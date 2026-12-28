@@ -11,7 +11,7 @@ use crate::frame::Ready;
 use crate::function;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::queue::queue;
-use crate::scope::{Scope, Within};
+use crate::scope::{Callee, Scope, Within};
 use crate::served::ConcurrentScope;
 use crate::task::{Ended, Event, Request, Source, Starts, Task, Wait, What};
 
@@ -64,6 +64,18 @@ pub(crate) fn sleep(cx: &mut Cx<'_>, at: Pos, time: &Value) -> Result<Answer, Ha
         at,
         answers: [Value::Unit, Value::Unit],
     })
+}
+
+/// Waits for this many nanoseconds. The answer says nothing.
+pub(crate) fn rest(cx: &Cx<'_>, at: Pos, time: u64) -> Next {
+    let wait = Wait {
+        on: None,
+        until: Some(cx.world.now().saturating_add(time)),
+        stop: None,
+        what: What::Time,
+        at,
+    };
+    wait.ask_with_task()
 }
 
 /// `ConcurrentScope.flush`: the tasks that run now have all ended.
@@ -410,11 +422,11 @@ struct Serving {
 
 impl Serving {
     fn call(&self, function: &Value, shielded: bool) -> Result<Next, Halt> {
-        let (mut callee, args) = function::call(function, Vec::new())?;
-        let mut within = self.within.of_call(callee.within);
-        within.shielded = shielded;
-        callee.within = Within::Scope(within);
-        Ok(Step::Call(callee, args))
+        let callee = Callee {
+            runs: function::runs(function)?,
+            within: Within::Scope(self.within.clone().shielded_when(shielded)),
+        };
+        Ok(Step::Call(callee, Vec::new()))
     }
 }
 

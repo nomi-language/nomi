@@ -12,6 +12,7 @@ use nomi_rt::{
     Record, SeqKind, Step, Value, Vector, OPTION, RESULT,
 };
 
+use crate::asking::{Asking, Chunks};
 use crate::capture::{run_captured, run_replayed};
 use crate::collections::{
     entries, seek, Contains, HashValue, Lexical, MapValues, Puts, Question, Sift,
@@ -23,11 +24,11 @@ use crate::iter::sequence;
 use crate::known::pipeline;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::parts::whole_payload;
-use crate::pulling::{Chunks, Pulling};
 use crate::queue;
 use crate::range::{Count, Holds, Range};
 use crate::slot;
 use crate::task::Request;
+use crate::within::run_on;
 
 /// Answers a call at `Pos` with these operands.
 pub(crate) type Intrinsic =
@@ -338,31 +339,31 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             let (map, function) = map_and(args)?;
             cx.start(Puts::renamed(&map, function))
         },
-        "Set.size" => |_, _, args| match &args[..] {
-            [set] => size(items(set)?.len()),
-            _ => Err(refused(&args)),
+        "Set.size" => |_, _, args| match <[Value; 1]>::try_from(args) {
+            Ok([set]) => size(items(set)?.len()),
+            Err(args) => Err(refused(&args)),
         },
         "Set.contains?" => |cx, _, args| {
             let [set, member] = two(args)?;
-            seek(cx, items(&set)?, member, |_, _, found| {
+            seek(cx, items(set)?, member, |_, _, found| {
                 Value::Bool(found.position().is_some())
             })
         },
         "Set.insert" => |cx, _, args| {
             let [set, member] = two(args)?;
-            seek(cx, items(&set)?, member, |prelude, find, found| {
+            seek(cx, items(set)?, member, |prelude, find, found| {
                 prelude.set(find.put(found, Value::Bool(true)))
             })
         },
         "Set.remove" => |cx, _, args| {
             let [set, member] = two(args)?;
-            seek(cx, items(&set)?, member, |prelude, find, found| {
+            seek(cx, items(set)?, member, |prelude, find, found| {
                 prelude.set(find.remove(found))
             })
         },
         "Set.union" => |cx, _, args| {
             let [a, b] = two(args)?;
-            cx.start(Puts::new(items(&a)?, entries(&items(&b)?), true))
+            cx.start(Puts::new(items(a)?, entries(&items(b)?), true))
         },
         "Set.intersection" => |cx, _, args| sift(cx, args, Question::Intersection),
         "Set.difference" => |cx, _, args| sift(cx, args, Question::Difference),
@@ -447,6 +448,10 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 failed: Some(Value::Bool(false)),
             })
         },
+        "fs/host.run_on" => |cx, _, args| run_on(cx, args, |with, files| with.files = Some(files)),
+        "process/host.run_on" => {
+            |cx, _, args| run_on(cx, args, |with, fake| with.processes = Some(fake))
+        }
         "vm.hash_value" => |cx, _, args| match <[Value; 1]>::try_from(args) {
             Ok([value]) => cx.start(HashValue(Hashing::new(*hash_key(), value))),
             Err(args) => Err(refused(&args)),
@@ -461,9 +466,11 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => {
             return match nomi_host::find(name) {
-                Some(host) => Ok(Arc::new(move |cx, _, args| match host.call(cx, &args)? {
-                    Reply::Value(value) => Ok(Answer::Value(value)),
-                    Reply::Pull(read) => cx.start(Pulling::new(read)),
+                Some(host) => Ok(Arc::new(move |cx, pos, args| {
+                    match host.call(cx, &args)? {
+                        Reply::Value(value) => Ok(Answer::Value(value)),
+                        Reply::Ask(ask) => cx.start(Asking::new(ask, pos)),
+                    }
                 })),
                 None => Err(Halt::unsupported(format!("host {name}"))),
             }
@@ -474,12 +481,10 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
 
 /// The intrinsics still to write. Any other name is a host's.
 const LATER: &[&str] = &[
-    "fs/host.run_on",
     "http/host.answer_on",
     "http/host.recorded_on",
     "http/host.request_on",
     "http/host.run_on",
-    "process/host.run_on",
 ];
 
 /// Asks a function for its answer to one argument.
@@ -533,16 +538,19 @@ fn map_and(args: Vec<Value>) -> Result<(Map, Value), Halt> {
 }
 
 /// A Set's members.
-fn items(set: &Value) -> Result<Map, Halt> {
-    let items = set.as_record().and_then(|r| members(r));
-    items
-        .cloned()
-        .ok_or_else(|| refused(std::slice::from_ref(set)))
+fn items(set: Value) -> Result<Map, Halt> {
+    match set {
+        Value::Record(set) if members(&set).is_some() => match set.into_field(0) {
+            Some(Value::Map(items)) => Ok(items),
+            _ => Err(refused(&[])),
+        },
+        other => Err(refused(&[other])),
+    }
 }
 
 fn sift(cx: &mut Cx<'_>, args: Vec<Value>, question: Question) -> Result<Answer, Halt> {
     let [a, b] = two(args)?;
-    cx.start(Sift::new(items(&a)?, items(&b)?, question))
+    cx.start(Sift::new(items(a)?, items(b)?, question))
 }
 
 fn one_range(args: &[Value]) -> Result<Range, Halt> {
@@ -560,7 +568,7 @@ fn fault(message: String) -> Halt {
     Halt::Fault(Fault::new(message))
 }
 
-fn refused(args: &[Value]) -> Halt {
+pub(crate) fn refused(args: &[Value]) -> Halt {
     Halt::malformed(format!("an intrinsic called with {args:?}"))
 }
 

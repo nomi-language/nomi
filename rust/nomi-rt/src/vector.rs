@@ -12,7 +12,10 @@ const WIDTH: usize = 1 << BITS;
 /// length. A change copies the nodes above its element, those that something
 /// else holds.
 #[derive(Clone, Default)]
-pub struct Vector {
+pub struct Vector(Shared<Window>);
+
+#[derive(Clone, Default)]
+struct Window {
     root: Shared<Node>,
     /// How many branches stand above each leaf.
     height: u32,
@@ -99,13 +102,13 @@ impl FromIterator<Value> for Vector {
 impl From<Vec<Value>> for Vector {
     fn from(items: Vec<Value>) -> Vector {
         match items.len() {
-            0..=WIDTH => Vector {
+            0..=WIDTH => Vector(Shared::new(Window {
                 height: 0,
                 held: items.len(),
                 from: 0,
                 to: items.len(),
                 root: Shared::new(Node::Leaf(items)),
-            },
+            })),
             _ => items.into_iter().collect(),
         }
     }
@@ -113,7 +116,7 @@ impl From<Vec<Value>> for Vector {
 
 impl Vector {
     pub fn len(&self) -> usize {
-        self.to - self.from
+        self.0.to - self.0.from
     }
 
     pub fn is_empty(&self) -> bool {
@@ -122,7 +125,7 @@ impl Vector {
 
     pub fn get(&self, index: usize) -> Option<&Value> {
         let at = self.position(index)?;
-        let (mut node, mut height) = (&*self.root, self.height);
+        let (mut node, mut height) = (&*self.0.root, self.0.height);
         loop {
             match node {
                 Node::Leaf(items) => return items.get(digit(at, 0)),
@@ -134,7 +137,7 @@ impl Vector {
 
     /// Where the tree holds the element at `index`.
     fn position(&self, index: usize) -> Option<usize> {
-        (index < self.len()).then(|| self.from + index)
+        (index < self.len()).then(|| self.0.from + index)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &Value> {
@@ -145,35 +148,38 @@ impl Vector {
     /// the end is the end.
     pub fn slice(&self, from: usize, to: usize) -> Vector {
         let to = to.min(self.len());
-        Vector {
-            root: self.root.clone(),
-            from: self.from + from.min(to),
-            to: self.from + to,
-            ..*self
-        }
+        Vector(Shared::new(Window {
+            root: self.0.root.clone(),
+            from: self.0.from + from.min(to),
+            to: self.0.from + to,
+            ..*self.0
+        }))
     }
 
     /// This vector with `item` after its last.
     pub fn push(mut self, item: Value) -> Vector {
-        if self.from > 0 && self.from >= self.len() {
+        if self.0.from > 0 && self.0.from >= self.len() {
             // A queue leaves behind more than it holds.
             self = self.iter().cloned().collect();
         }
-        if self.to < self.held {
+        let window = Shared::make_mut(&mut self.0);
+        if window.to < window.held {
             // The tree goes on past the window.
-            if let Some(next) = Shared::make_mut(&mut self.root).get_mut(self.height, self.to) {
+            let root = Shared::make_mut(&mut window.root);
+            if let Some(next) = root.get_mut(window.height, window.to) {
                 *next = item;
             }
         } else {
-            if self.held == WIDTH << (BITS * self.height) {
-                let full = std::mem::take(&mut self.root);
-                self.root = Shared::new(Node::Branch(vec![full]));
-                self.height += 1;
+            if window.held == WIDTH << (BITS * window.height) {
+                let full = std::mem::take(&mut window.root);
+                window.root = Shared::new(Node::Branch(vec![full]));
+                window.height += 1;
             }
-            Shared::make_mut(&mut self.root).append(self.height, self.held, item);
-            self.held += 1;
+            let root = Shared::make_mut(&mut window.root);
+            root.append(window.height, window.held, item);
+            window.held += 1;
         }
-        self.to += 1;
+        window.to += 1;
         self
     }
 
@@ -181,7 +187,8 @@ impl Vector {
     /// such position.
     pub fn with(mut self, index: usize, item: Value) -> Option<Vector> {
         let at = self.position(index)?;
-        *Shared::make_mut(&mut self.root).get_mut(self.height, at)? = item;
+        let window = Shared::make_mut(&mut self.0);
+        *Shared::make_mut(&mut window.root).get_mut(window.height, at)? = item;
         Some(self)
     }
 
@@ -194,12 +201,15 @@ impl Vector {
     }
 
     pub(crate) fn is_last_holder(&self) -> bool {
-        Shared::strong_count(&self.root) == 1 && self.held > 0
+        let window = &*self.0;
+        Shared::strong_count(&self.0) == 1
+            && Shared::strong_count(&window.root) == 1
+            && window.held > 0
     }
 
     /// The elements that nothing else holds, those outside the window too.
     pub(crate) fn into_last_items(self) -> Option<Vec<Value>> {
-        let mut root = Shared::into_inner(self.root)?;
+        let mut root = Shared::into_inner(Shared::into_inner(self.0)?.root)?;
         let mut items = Vec::new();
         root.take(&mut items);
         Some(items)
@@ -293,7 +303,7 @@ mod tests {
         let xs: Vector = (0..32_768).map(int).collect();
         let changed = xs.clone().with(5, Value::Unit).unwrap();
         let nodes = |xs: &Vector| {
-            let (mut all, mut pending) = (Vec::new(), vec![xs.root.clone()]);
+            let (mut all, mut pending) = (Vec::new(), vec![xs.0.root.clone()]);
             while let Some(node) = pending.pop() {
                 if let Node::Branch(nodes) = &*node {
                     pending.extend(nodes.iter().cloned());

@@ -2,11 +2,13 @@
 //! Go's `encoding/csv` does (internal/stdcsv/csv.go).
 
 use nomi_num::Int;
-use nomi_rt::Halt;
+use nomi_rt::{Halt, Shared, Value};
 use nomi_text::{codepoint, quote};
 
-use crate::fault;
+use crate::incoming::{next, Incoming, Pieces, Progress, Stop, Text, MALFORMED};
 use crate::text::column;
+use crate::value::Answer;
+use crate::{argument, fault, Acting, Reply};
 
 /// A decoded text: the records, the line each starts on, and why the reading
 /// stopped as its kind, line and column, and in words.
@@ -23,18 +25,135 @@ struct Options {
     fields: i64,
 }
 
-/// Why the reading stopped, and where. A column counts code points from 1.
-#[derive(Default)]
-struct Stop {
-    kind: i64,
+const BAD_OPTION: i64 = 3;
+
+/// Reads the records of a text.
+pub(crate) struct Records {
+    text: Text,
+    options: Options,
+    /// Where the next record is looked for, and how many lines are before it.
+    at: usize,
     line: usize,
-    column: usize,
-    message: String,
 }
 
-/// The kinds of a [`Stop`].
-const MALFORMED: i64 = 1;
-const BAD_OPTION: i64 = 3;
+/// A record's fields, and the line it starts on.
+type Row = (Vec<String>, i64);
+
+impl Records {
+    pub(crate) fn new(
+        text: Text,
+        delimiter: char,
+        comment: Option<char>,
+        trim: bool,
+        lazy: bool,
+        fields: &Int,
+    ) -> Records {
+        Records {
+            text,
+            options: Options {
+                delimiter,
+                comment: comment.filter(|&c| c != '\0'),
+                trim,
+                lazy,
+                fields: fields.saturated(),
+            },
+            at: 0,
+            line: 0,
+        }
+    }
+}
+
+impl Options {
+    /// Why no text can be read with them.
+    fn wrong(&self) -> Option<Stop> {
+        let bad_option = |message: String| Stop {
+            kind: BAD_OPTION,
+            message,
+            ..Stop::default()
+        };
+        if self.comment == Some(self.delimiter) {
+            let both = quote::quote_char(self.delimiter);
+            let message = format!("the comment character and the delimiter are both {both}");
+            return Some(bad_option(message));
+        }
+        if self.fields < -1 {
+            let message = format!("the field count {} is negative", self.fields);
+            return Some(bad_option(message));
+        }
+        let separates = |c: Option<char>| c.is_none_or(can_separate);
+        let malformed = || Stop {
+            kind: MALFORMED,
+            line: 0,
+            column: 1,
+            message: "malformed CSV".into(),
+        };
+        let separate = separates(Some(self.delimiter)) && separates(self.comment);
+        (!separate).then(malformed)
+    }
+}
+
+impl Pieces for Records {
+    const NAME: &'static str = "csv/host.Records";
+    type Piece = Row;
+
+    fn text(&mut self) -> &mut Text {
+        &mut self.text
+    }
+
+    fn at(&self) -> usize {
+        self.at
+    }
+
+    fn read(&mut self) -> Result<Result<Option<Row>, Stop>, Halt> {
+        Ok(self.record())
+    }
+
+    fn forget(&mut self) {
+        self.text.octets.drain(..self.at);
+        self.at = 0;
+    }
+
+    fn answer(piece: Option<&Row>) -> Value {
+        let fields = piece.map(|(fields, _)| fields.clone());
+        fields.unwrap_or_default().answer()
+    }
+}
+
+impl Records {
+    fn record(&mut self) -> Result<Option<Row>, Stop> {
+        let text = &self.text.octets[self.at..];
+        let mut lines = Lines {
+            text,
+            number: self.line,
+            whole: self.text.whole,
+            short: false,
+        };
+        let record = lines.record(&self.options);
+        if lines.short {
+            return Ok(None);
+        }
+        let record = record.ok_or_else(Stop::default)?;
+        let record = record.and_then(|record| record.of(self.options.fields));
+        let fields = record.map_err(|wrong| wrong.stop(text, self.line))?;
+        let line = fields.first().map_or(0, |field| field.line);
+        let read = fields.into_iter().map(|field| field.text(text, self.line));
+        let read: Vec<String> = read.collect::<Result<_, Stop>>()?;
+        if self.options.fields == 0 {
+            self.options.fields = read.len() as i64;
+        }
+        self.at = self.text.octets.len() - lines.text.len();
+        self.line = lines.number;
+        Ok(Some((read, line as i64)))
+    }
+}
+
+/// `csv/host.open` and `csv/host.decode` before their first record.
+fn start(records: Records) -> Progress<Records> {
+    let wrong = records.options.wrong();
+    let mut progress = Progress::new(records);
+    progress.stop = wrong;
+    progress
+}
 
 pub(crate) fn decode(
     data: &[u8],
@@ -43,67 +162,49 @@ pub(crate) fn decode(
     trim: bool,
     lazy: bool,
     fields: &Int,
-) -> Decoded {
-    let text = data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(data);
-    let options = Options {
-        delimiter,
-        comment: comment.filter(|&c| c != '\0'),
-        trim,
-        lazy,
-        fields: fields.saturated(),
-    };
+) -> Result<Decoded, Halt> {
+    let text = Text::held(data);
+    let mut progress = start(Records::new(text, delimiter, comment, trim, lazy, fields));
     let (mut records, mut lines) = (Vec::new(), Vec::new());
-    let stop = match read_all(text, options, &mut records, &mut lines) {
-        Ok(()) => Stop::default(),
-        Err(stop) => stop,
-    };
-    let place = vec![stop.kind, stop.line as i64, stop.column as i64];
-    (records, lines, place, stop.message)
+    while progress.step()? && progress.stop.is_none() {
+        if let Some((record, line)) = progress.last.take() {
+            records.push(record);
+            lines.push(line);
+        }
+    }
+    let stop = progress.stop.unwrap_or_default();
+    Ok((records, lines, stop.place(), stop.message))
 }
 
-fn read_all(
-    text: &[u8],
-    mut options: Options,
-    records: &mut Vec<Vec<String>>,
-    lines: &mut Vec<i64>,
-) -> Result<(), Stop> {
-    let bad_option = |message: String| Stop {
-        kind: BAD_OPTION,
-        message,
-        ..Stop::default()
-    };
-    if options.comment == Some(options.delimiter) {
-        let both = quote::quote_char(options.delimiter);
-        let message = format!("the comment character and the delimiter are both {both}");
-        return Err(bad_option(message));
-    }
-    if options.fields < -1 {
-        let message = format!("the field count {} is negative", options.fields);
-        return Err(bad_option(message));
-    }
-    let separates = |c: Option<char>| c.is_none_or(can_separate);
-    if !separates(Some(options.delimiter)) || !separates(options.comment) {
-        return Err(Stop {
-            kind: MALFORMED,
-            line: 0,
-            column: 1,
-            message: "malformed CSV".into(),
-        });
-    }
-    let mut lines_left = Lines { text, number: 0 };
-    while let Some(record) = lines_left.record(&options) {
-        let record = record.and_then(|record| record.of(options.fields));
-        let fields = record.map_err(|wrong| wrong.stop(text))?;
-        if options.fields == 0 {
-            options.fields = fields.len() as i64;
-        }
-        let line = fields.first().map_or(0, |field| field.line);
-        let fields: Result<Vec<String>, Stop> =
-            fields.into_iter().map(|field| field.text(text)).collect();
-        records.push(fields?);
-        lines.push(line as i64);
-    }
-    Ok(())
+pub(crate) fn acting(name: &str) -> Option<Acting> {
+    type Handle = Shared<Incoming<Records>>;
+    Some(match name {
+        "csv/host.open" => |_, a| {
+            let comment: Option<char> = argument(a, 2)?;
+            let (trim, lazy) = (argument(a, 3)?, argument(a, 4)?);
+            let text = Text::default();
+            let records = Records::new(text, argument(a, 1)?, comment, trim, lazy, argument(a, 5)?);
+            let handle = Incoming::new(argument(a, 0)?, start(records));
+            Ok(Reply::Value(handle.answer()))
+        },
+        "csv/host.next" => |cx, a| next(cx, argument::<Handle>(a, 0)?),
+        "csv/host.line" => |_, a| {
+            let line = argument::<Handle>(a, 0)?.with(|p| p.last.as_ref().map(|(_, line)| *line));
+            Ok(Reply::Value(line.unwrap_or(0).answer()))
+        },
+        "csv/host.stopped" => |_, a| {
+            Ok(Reply::Value(
+                argument::<Handle>(a, 0)?.stop().place().answer(),
+            ))
+        },
+        "csv/host.message" => |_, a| {
+            Ok(Reply::Value(
+                argument::<Handle>(a, 0)?.stop().message.answer(),
+            ))
+        },
+        "csv/host.failure" => |_, a| argument::<Handle>(a, 0)?.failure("csv"),
+        _ => return None,
+    })
 }
 
 /// Whether a delimiter or a comment's mark may be `c`.
@@ -134,6 +235,10 @@ impl<'a> Line<'a> {
 struct Lines<'a> {
     text: &'a [u8],
     number: usize,
+    /// Nothing comes after the text.
+    whole: bool,
+    /// A line was asked for that has not come to its end.
+    short: bool,
 }
 
 /// A field, and the line and the octet of it that it starts at, from 1.
@@ -144,14 +249,15 @@ struct Field {
 }
 
 impl Field {
-    fn text(self, text: &[u8]) -> Result<String, Stop> {
+    /// Its text. `text` is what follows the first `before` lines.
+    fn text(self, text: &[u8], before: usize) -> Result<String, Stop> {
         String::from_utf8(self.octets).map_err(|bad| {
             let valid = &bad.as_bytes()[..bad.utf8_error().valid_up_to()];
-            let before = String::from_utf8_lossy(valid).chars().count();
+            let valid = String::from_utf8_lossy(valid).chars().count();
             Stop {
                 kind: MALFORMED,
                 line: self.line,
-                column: column(text, self.line, self.column) + before,
+                column: column(text, self.line - before, self.column) + valid,
                 message: "the text is not UTF-8".into(),
             }
         })
@@ -187,11 +293,11 @@ struct Wrong {
 }
 
 impl Wrong {
-    fn stop(self, text: &[u8]) -> Stop {
+    fn stop(self, text: &[u8], before: usize) -> Stop {
         Stop {
             kind: MALFORMED,
             line: self.line,
-            column: column(text, self.line, self.column),
+            column: column(text, self.line - before, self.column),
             message: self.message,
         }
     }
@@ -199,11 +305,14 @@ impl Wrong {
 
 impl<'a> Lines<'a> {
     fn line(&mut self) -> Option<Line<'a>> {
-        if self.text.is_empty() {
+        let end = self.text.iter().position(|&b| b == b'\n');
+        if end.is_none() && !self.whole {
+            self.short = true;
+        }
+        if self.text.is_empty() || self.short {
             return None;
         }
         self.number += 1;
-        let end = self.text.iter().position(|&b| b == b'\n');
         let octets = &self.text[..end.unwrap_or(self.text.len())];
         self.text = &self.text[end.map_or(self.text.len(), |end| end + 1)..];
         Some(Line {
@@ -406,8 +515,8 @@ mod tests {
     #[test]
     fn a_quoted_field_holds_quotes_and_line_ends() {
         let text = "a,\"b\"\"c\r\nd\"\n";
-        let (records, _, _, why) =
-            decode(text.as_bytes(), ',', None, false, false, &Int::from(0i64));
+        let decoded = decode(text.as_bytes(), ',', None, false, false, &Int::from(0i64));
+        let (records, _, _, why) = decoded.unwrap_or_default();
         assert_eq!(records, [["a", "b\"c\nd"]]);
         assert_eq!(why, "");
     }

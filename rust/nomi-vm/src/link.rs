@@ -1,20 +1,32 @@
-//! What linking settles for each instruction beside what the instruction
-//! says: the function a call reaches, a constant's value, how a construction
-//! builds its record.
+//! A function's linked code: its blocks as the machine steps them.
+//!
+//! Linking settles what does not change between two runs of an instruction:
+//! the function a call reaches, a constant's value, how a construction builds
+//! its record, and where each operand stands. An operand is still a [`Temp`]
+//! in linked code, and says one of three things ([`Operand`]): a constant of
+//! the function's, a cell of its frame, or a cell that nothing reads after.
+//!
+//! An instruction that only gives a value another name is not stepped. What
+//! reads the name reads the constant or the cell it names (`fold.rs`). Then
+//! each operand that is the last read of its cell is marked (`live.rs`).
 //!
 //! A function links when it first runs. An instruction the engine does not
 //! run links to the reason, and the run stops when it reaches it, so a
 //! program that never does runs to its end.
 
 use nomi_image::{
-    BlockId, Call, CalleeForm, Const, ConstKind, Func, FuncId, Instr, Ref, RefKind, Render,
-    RenderKind, StoreKind, SymbolId, Temp, ValKind,
+    Arith, Assert, AssertBinding, AssertStage, Block, BlockId, Call, CalleeForm, Compare, Concat,
+    Const, ConstKind, Ctl, CtlPart, CtlRead, Func, FuncId, FuncValue, Instr, Iter, Match, Pos,
+    Proj, Ref, RefKind, Render, RenderKind, StoreKind, Subtests, SymbolId, Temp, Term, Todo, Try,
+    ValKind, ValTypeId,
 };
 use nomi_num::{Decimal, Int};
 use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value};
 
+use crate::fold::Folding;
 use crate::function;
 use crate::intrinsics::{self, Intrinsic, BLOCK_END};
+use crate::live;
 use crate::make::Plan;
 use crate::program::Program;
 use crate::render::Parts;
@@ -23,15 +35,75 @@ use crate::world::EmbeddedFile;
 
 /// One function's linked code.
 pub(crate) struct Code {
-    /// What a frame's cells start as, one for each temporary by its number.
-    /// The temporaries of a type with one value hold it, since the compiler
-    /// writes no such value.
-    pub(crate) temps: Vec<Option<Value>>,
-    pub(crate) params: Vec<Temp>,
-    /// For each block, what linking settled for each of its instructions.
-    pub(crate) blocks: Vec<Vec<Link>>,
+    /// How many cells a frame has: one that nothing reads, then one for each
+    /// parameter, then the others.
+    pub(crate) cells: usize,
+    pub(crate) params: usize,
+    pub(crate) constants: Vec<Value>,
+    pub(crate) blocks: Vec<Steps>,
     /// It is a boot, whose deferred calls run when the program is over.
     pub(crate) boot: bool,
+}
+
+/// One block.
+pub(crate) struct Steps {
+    pub(crate) steps: Vec<Step>,
+    pub(crate) exit: Exit,
+    /// How many instructions the image's block has.
+    len: u32,
+}
+
+pub(crate) struct Step {
+    pub(crate) link: Link,
+    /// The cell its answer goes to, or `Temp::NONE`.
+    pub(crate) dst: Temp,
+    /// Its place in the image's block.
+    pub(crate) at: u32,
+}
+
+/// How a block ends.
+pub(crate) enum Exit {
+    Jump(BlockId),
+    /// Goes to the first on True and to the second on False.
+    Branch(Temp, BlockId, BlockId),
+    /// Returns the value, or Unit without one.
+    Return(Option<Temp>, Ctl),
+    Missing,
+}
+
+/// Where an operand stands.
+pub(crate) enum Operand {
+    Constant(usize),
+    Cell(usize),
+    /// A cell that nothing reads after this.
+    Last(usize),
+}
+
+const CONSTANT: u32 = 1 << 31;
+const LAST: u32 = 1 << 30;
+
+/// An operand no frame has, for a temporary the image does not declare.
+pub(crate) const NOWHERE: Temp = Temp(LAST - 1);
+
+impl Operand {
+    #[inline(always)]
+    pub(crate) fn of(temp: Temp) -> Operand {
+        let at = (temp.0 & !(CONSTANT | LAST)) as usize;
+        match temp.0 {
+            n if n & CONSTANT != 0 => Operand::Constant(at),
+            n if n & LAST != 0 => Operand::Last(at),
+            _ => Operand::Cell(at),
+        }
+    }
+
+    pub(crate) fn constant(at: usize) -> Temp {
+        Temp(at as u32 | CONSTANT)
+    }
+
+    /// The last read of the cell that `temp` names.
+    pub(crate) fn last(temp: Temp) -> Temp {
+        Temp(temp.0 | LAST)
+    }
 }
 
 /// What a call reaches.
@@ -45,60 +117,312 @@ pub(crate) enum Target {
     Native(Intrinsic),
 }
 
+/// A call, which replaces the frame when `tail` is set.
+pub(crate) struct Calling {
+    pub(crate) target: Target,
+    pub(crate) call: Call,
+    pub(crate) tail: bool,
+}
+
+/// A `defer`.
+pub(crate) struct Deferring {
+    pub(crate) id: i64,
+    pub(crate) on_error: bool,
+    /// It is the end of a `concurrent` block.
+    pub(crate) block: bool,
+    pub(crate) calling: Calling,
+}
+
+/// One instruction. The machine matches on this and on nothing of the
+/// image's.
 pub(crate) enum Link {
-    /// The instruction says everything.
-    Plain,
     Value(Value),
-    Make(Plan),
-    /// A call, which replaces the frame when `tail` is set.
-    Call {
-        target: Target,
-        tail: bool,
-    },
-    /// A `defer`. `block` says it is the end of a `concurrent` block.
-    Defer {
-        target: Target,
-        block: bool,
-    },
-    Render(Shared<Parts>),
-    /// A module-level binding, by its place among the program's.
-    Binding(usize),
-    /// The parameter a name reads.
-    Local(Temp),
+    /// The operand itself.
+    Move(Temp),
+    Arith(Arith),
+    Compare(Compare),
+    Not(Temp),
+    Concat(Box<[Temp]>),
+    /// With its subject's static type.
+    Match(Box<(Match, Option<ValTypeId>)>),
+    Proj(Box<Proj>),
+    Make(Box<Plan>),
+    Function(Box<FuncValue>),
     /// A function as a value that keeps the app fields in force.
     Keeping(FuncId),
+    Call(Box<Calling>),
+    Defer(Box<Deferring>),
+    /// Ends the scope of the `defer` of this number.
+    RunDefer(i64),
+    Iter(Box<Iter>),
+    CtlRead(Temp, CtlPart),
+    Render(Temp, Shared<Parts>),
+    /// A module-level binding, by its place among the program's.
+    Binding(usize, Pos),
     /// Reads the app field of this name.
     AppField(Str),
     /// Replaces it.
-    Replace(Str),
-    /// Saves the app fields, or goes back to the ones saved.
-    Saved,
-    Embedded(EmbeddedFile),
+    Replace(Str, Temp),
+    /// Saves the app fields.
+    Save,
+    /// Goes back to the ones saved.
+    Restore(Temp),
+    Embedded(Box<EmbeddedFile>),
+    Try(Try),
+    Record(Temp),
+    Assert(Box<Assert>),
+    Subtests(Box<Subtests>),
+    NoMatch,
+    Todo(Box<Todo>),
+    Unreachable(Str),
     /// The run stops here.
-    Stop(Halt),
+    Stop(Box<Halt>),
 }
 
 impl Code {
     pub(crate) fn link(program: &Program, id: FuncId) -> Result<Code, Halt> {
         let func = &program.image[id];
         let transfers = Transfers::new(func);
-        let block = |(b, block): (usize, &nomi_image::Block)| {
-            let instr = |(i, instr): (usize, &Instr)| {
+        let block = |(b, block): (usize, &Block)| {
+            let step = |(i, instr): (usize, &Instr)| {
                 let tail = |call: &Call| transfers.at(call, BlockId(b as u32), i);
-                link(program, func, instr, tail).unwrap_or_else(Link::Stop)
+                let link = link(program, func, instr, tail)
+                    .unwrap_or_else(|halt| Some(Link::Stop(Box::new(halt))));
+                Some(Step {
+                    link: link?,
+                    dst: destination(instr),
+                    at: i as u32,
+                })
             };
-            block.instrs.iter().enumerate().map(instr).collect()
+            Steps {
+                steps: block.instrs.iter().enumerate().filter_map(step).collect(),
+                exit: match block.term.as_ref() {
+                    Some(Term::Jump(jump)) => Exit::Jump(jump.target),
+                    Some(Term::Branch(b)) => Exit::Branch(b.cond, b.if_true, b.if_false),
+                    Some(Term::Return(ret)) => {
+                        Exit::Return(ret.has_val.then_some(ret.val), ret.ctl)
+                    }
+                    None => Exit::Missing,
+                },
+                len: block.instrs.len() as u32,
+            }
         };
-        Ok(Code {
-            temps: func
-                .types
-                .iter()
-                .map(|&ty| only_value(program, ty))
-                .collect(),
-            params: func.params.iter().map(|p| p.temp).collect(),
-            blocks: func.blocks.iter().enumerate().map(block).collect(),
-            boot: program.is_boot(id),
-        })
+        let blocks = func.blocks.iter().enumerate().map(block).collect();
+        let only = func.types.iter().map(|&ty| only_value(program, ty));
+        let params: Vec<Temp> = func.params.iter().map(|p| p.temp).collect();
+        let mut code = Folding::new(only.collect(), &params, blocks).fold();
+        code.boot = program.is_boot(id);
+        if func.blocks.iter().all(|block| block.fault.is_none()) {
+            live::mark(&mut code.blocks, code.cells);
+        }
+        Ok(code)
+    }
+
+    /// The place in the image's block of a step, or of the block's end.
+    pub(crate) fn place(&self, block: u32, index: u32) -> u32 {
+        let Some(steps) = self.blocks.get(block as usize) else {
+            return 0;
+        };
+        let step = steps.steps.get(index as usize);
+        step.map_or(steps.len, |step| step.at)
+    }
+}
+
+impl Exit {
+    /// Gives `see` the operands that the end of the block reads.
+    pub(crate) fn operands(&mut self, see: &mut impl FnMut(&mut Temp)) {
+        match self {
+            Exit::Branch(cond, _, _) => see(cond),
+            Exit::Return(Some(value), _) => see(value),
+            Exit::Return(None, _) | Exit::Jump(_) | Exit::Missing => {}
+        }
+    }
+
+    pub(crate) fn targets(&mut self) -> impl Iterator<Item = &mut BlockId> {
+        let (first, second) = match self {
+            Exit::Jump(to) => (Some(to), None),
+            Exit::Branch(_, yes, no) => (Some(yes), Some(no)),
+            Exit::Return(..) | Exit::Missing => (None, None),
+        };
+        first.into_iter().chain(second)
+    }
+}
+
+impl Calling {
+    fn operands(&mut self, see: &mut impl FnMut(&mut Temp)) {
+        let Call {
+            pos: _,
+            dst: _,
+            form: _,
+            callee: _,
+            func,
+            key_at: _,
+            args,
+            tail: _,
+            crosses: _,
+        } = &mut self.call;
+        each(args, see);
+        if let Target::Indirect = self.target {
+            see(func);
+        }
+    }
+}
+
+/// Gives `see` each operand of a list, and keeps what it makes of them.
+fn each(operands: &mut nomi_image::List<Temp>, see: &mut impl FnMut(&mut Temp)) {
+    let mut seen = operands.to_vec();
+    seen.iter_mut().for_each(see);
+    *operands = seen.into();
+}
+
+impl Link {
+    /// Gives `see` each operand the instruction reads, in the order that
+    /// running it reads them. The patterns name every field, so that one more
+    /// in the image does not go unread here.
+    pub(crate) fn operands(&mut self, see: &mut impl FnMut(&mut Temp)) {
+        match self {
+            Link::Move(src)
+            | Link::Not(src)
+            | Link::CtlRead(src, _)
+            | Link::Render(src, _)
+            | Link::Replace(_, src)
+            | Link::Restore(src)
+            | Link::Record(src) => see(src),
+            Link::Arith(Arith {
+                pos: _,
+                dst: _,
+                lhs,
+                rhs,
+                op: _,
+                dom: _,
+                over: _,
+            }) => [lhs, rhs].into_iter().for_each(see),
+            Link::Compare(Compare {
+                pos: _,
+                dst: _,
+                op: _,
+                shape: _,
+                lhs,
+                rhs,
+                rank,
+            }) => {
+                see(lhs);
+                if !*rank {
+                    see(rhs);
+                }
+            }
+            Link::Concat(parts) => parts.iter_mut().for_each(see),
+            Link::Match(m) => {
+                let Match {
+                    pos: _,
+                    dst: _,
+                    subj,
+                    arg,
+                    kind: _,
+                    sym: _,
+                    text: _,
+                    idx: _,
+                    embeds: _,
+                } = &mut m.0;
+                [subj, arg].into_iter().for_each(see);
+            }
+            Link::Proj(proj) => {
+                let Proj {
+                    pos: _,
+                    dst: _,
+                    subj,
+                    kind: _,
+                    sym: _,
+                    text: _,
+                    idx: _,
+                    shape: _,
+                    field: _,
+                    embeds: _,
+                    drop: _,
+                } = &mut **proj;
+                see(subj);
+            }
+            Link::Make(plan) => plan.operands(see),
+            Link::Function(function) => {
+                let FuncValue {
+                    pos: _,
+                    dst: _,
+                    body: _,
+                    self_capture: _,
+                    keeps: _,
+                    captures,
+                } = &mut **function;
+                each(captures, see);
+            }
+            Link::Call(calling) => calling.operands(see),
+            Link::Defer(defer) => defer.calling.operands(see),
+            Link::Iter(iter) => {
+                let Iter {
+                    pos: _,
+                    dst: _,
+                    op: _,
+                    over: _,
+                    sig: _,
+                    args,
+                } = &mut **iter;
+                each(args, see);
+            }
+            Link::Try(Try {
+                pos: _,
+                src,
+                text: _,
+            }) => see(src),
+            Link::Assert(assert) => {
+                let Assert {
+                    pos: _,
+                    dst: _,
+                    subj,
+                    kw: _,
+                    text: _,
+                    mismatch: _,
+                    answer,
+                    binding,
+                } = &mut **assert;
+                [subj, answer].into_iter().for_each(&mut *see);
+                if let Some(AssertBinding {
+                    name: _,
+                    expr: _,
+                    val,
+                    stages,
+                }) = binding
+                {
+                    see(val);
+                    let mut seen = stages.to_vec();
+                    for AssertStage { text: _, val } in &mut seen {
+                        see(val);
+                    }
+                    *stages = seen.into();
+                }
+            }
+            Link::Subtests(subtests) => {
+                let Subtests {
+                    pos: _,
+                    rows,
+                    row,
+                    text: _,
+                    name,
+                    name_line: _,
+                    name_text: _,
+                } = &mut **subtests;
+                [row, name, rows].into_iter().for_each(see);
+            }
+            Link::Value(_)
+            | Link::Keeping(_)
+            | Link::RunDefer(_)
+            | Link::Binding(..)
+            | Link::AppField(_)
+            | Link::Save
+            | Link::Embedded(_)
+            | Link::NoMatch
+            | Link::Todo(_)
+            | Link::Unreachable(_)
+            | Link::Stop(_) => {}
+        }
     }
 }
 
@@ -112,53 +436,80 @@ fn only_value(program: &Program, ty: Option<nomi_image::ValTypeId>) -> Option<Va
     }
 }
 
+/// Links one instruction, or answers `None` for one that does nothing.
 fn link(
     program: &Program,
     func: &Func,
     instr: &Instr,
     tail: impl Fn(&Call) -> bool,
-) -> Result<Link, Halt> {
-    Ok(match instr {
+) -> Result<Option<Link>, Halt> {
+    Ok(Some(match instr {
+        Instr::Slot(_) => return Ok(None),
         Instr::Const(c) => constant(program, c)?,
-        Instr::Make(make) => Link::Make(Plan::new(program, func, make)?),
-        Instr::Call(call) => Link::Call {
-            target: target(program, call)?,
-            tail: tail(call),
+        Instr::Copy(copy) => Link::Move(copy.src),
+        Instr::Bind(bind) => Link::Move(bind.src),
+        Instr::Ref(r) => reference(program, func, r)?,
+        Instr::Arith(a) => Link::Arith(a.clone()),
+        Instr::Compare(c) => Link::Compare(c.clone()),
+        Instr::Not(not) => Link::Not(not.val),
+        Instr::Concat(Concat { parts, .. }) => Link::Concat(parts.to_vec().into()),
+        Instr::Match(m) => Link::Match(Box::new((m.clone(), program.temp_type(func, m.subj)))),
+        Instr::Proj(proj) => Link::Proj(Box::new(proj.clone())),
+        Instr::Make(make) => match Plan::new(program, func, make)? {
+            Plan::Value(value) => Link::Value(value),
+            Plan::Itself(operand) => Link::Move(operand),
+            plan => Link::Make(Box::new(plan)),
         },
-        Instr::Defer(defer) => Link::Defer {
-            target: target(program, &defer.call)?,
+        Instr::FuncValue(function) => Link::Function(Box::new(function.clone())),
+        Instr::Call(call) => Link::Call(Box::new(Calling {
+            target: target(program, call)?,
+            call: call.clone(),
+            tail: tail(call),
+        })),
+        Instr::Defer(defer) => Link::Defer(Box::new(Deferring {
+            id: defer.id,
+            on_error: defer.on_error,
             block: defer
                 .call
                 .callee
                 .is_some_and(|sym| **program.symbol(sym) == *BLOCK_END),
-        },
+            calling: Calling {
+                target: target(program, &defer.call)?,
+                call: defer.call.clone(),
+                tail: false,
+            },
+        })),
+        Instr::RunDefer(run) => Link::RunDefer(run.id),
+        Instr::Iter(iter) => Link::Iter(Box::new(iter.clone())),
+        Instr::CtlRead(CtlRead { src, part, .. }) => Link::CtlRead(*src, *part),
         Instr::Store(store) => match store.kind {
-            StoreKind::AppField => Link::Replace(app_field(program, store.sym)),
-            StoreKind::Scope => Link::Saved,
+            StoreKind::AppField => Link::Replace(app_field(program, store.sym), store.src),
+            StoreKind::Scope => Link::Restore(store.src),
         },
         Instr::Render(render) => rendering(program, func, render)?,
-        Instr::Ref(r) => reference(program, func, r)?,
-        Instr::Arith(_)
-        | Instr::Concat(_)
-        | Instr::Compare(_)
-        | Instr::Bind(_)
-        | Instr::FuncValue(_)
-        | Instr::Match(_)
-        | Instr::NoMatch(_)
-        | Instr::Not(_)
-        | Instr::Proj(_)
-        | Instr::RunDefer(_)
-        | Instr::Slot(_)
-        | Instr::Copy(_)
-        | Instr::Try(_)
-        | Instr::Iter(_)
-        | Instr::CtlRead(_)
-        | Instr::Todo(_)
-        | Instr::Assert(_)
-        | Instr::Record(_)
-        | Instr::Subtests(_)
-        | Instr::Unreachable(_) => Link::Plain,
-    })
+        Instr::Try(t) => Link::Try(t.clone()),
+        Instr::Record(record) => Link::Record(record.val),
+        Instr::Assert(assert) => Link::Assert(Box::new(assert.clone())),
+        Instr::Subtests(subtests) => Link::Subtests(Box::new(subtests.clone())),
+        Instr::NoMatch(_) => Link::NoMatch,
+        Instr::Todo(todo) => Link::Todo(Box::new(todo.clone())),
+        Instr::Unreachable(u) => Link::Unreachable(program.str(u.reason).clone()),
+    }))
+}
+
+/// Where an instruction writes its answer.
+fn destination(instr: &Instr) -> Temp {
+    macro_rules! dst {
+        ($($kind:ident)*; none: $($none:ident)*) => {
+            match instr {
+                $(Instr::$kind(i) => i.dst,)*
+                $(Instr::$none(_))|* => Temp::NONE,
+            }
+        };
+    }
+    dst!(Arith Call Concat FuncValue Assert Iter Compare Const Bind Match Not Proj Make Ref Copy
+         Render Todo CtlRead Unreachable;
+         none: Defer RunDefer Record NoMatch Slot Store Try Subtests)
 }
 
 fn constant(program: &Program, c: &Const) -> Result<Link, Halt> {
@@ -189,14 +540,14 @@ fn constant(program: &Program, c: &Const) -> Result<Link, Halt> {
             None => return Err(Halt::malformed("a marker of no type")),
         },
         ConstKind::Embedded => {
-            return Ok(Link::Embedded(EmbeddedFile {
+            return Ok(Link::Embedded(Box::new(EmbeddedFile {
                 path: text.clone(),
                 size: c.num,
                 sum: c
                     .sum
                     .map(|sum| program.str(sum).clone())
                     .unwrap_or_default(),
-            }));
+            })));
         }
     }))
 }
@@ -237,7 +588,8 @@ fn rendering(program: &Program, func: &Func, render: &Render) -> Result<Link, Ha
         RenderKind::Row => Err(Halt::unsupported("render Row")),
         _ => {
             let at = program.temp_type(func, render.src);
-            Ok(Link::Render(Shared::new(Parts::new(program, render, at))))
+            let parts = Shared::new(Parts::new(program, render, at));
+            Ok(Link::Render(render.src, parts))
         }
     }
 }
@@ -251,16 +603,18 @@ fn reference(program: &Program, func: &Func, r: &Ref) -> Result<Link, Halt> {
             }
             function::value(program, body, false, Vec::new(), None).map(Link::Value)
         }
-        RefKind::Once => program.binding(r.sym).map(Link::Binding),
+        RefKind::Once => program
+            .binding(r.sym)
+            .map(|binding| Link::Binding(binding, r.pos)),
         RefKind::Local => {
             let param = func.params.iter().find(|p| p.sym == r.sym);
-            param.map(|p| Link::Local(p.temp)).ok_or_else(|| {
+            param.map(|p| Link::Move(p.temp)).ok_or_else(|| {
                 let name = program.symbol(r.sym);
                 Halt::malformed(format!("{} is no parameter", &**name))
             })
         }
         RefKind::AppField => Ok(Link::AppField(app_field(program, r.sym))),
-        RefKind::Scope => Ok(Link::Saved),
+        RefKind::Scope => Ok(Link::Save),
         RefKind::TypeWitness => Err(Halt::unsupported(format!("ref {:?}", r.kind))),
     }
 }

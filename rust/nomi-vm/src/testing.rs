@@ -4,6 +4,7 @@ use nomi_image::*;
 use nomi_rt::Halt;
 
 use crate::intrinsics::BLOCK_END;
+use crate::link::{Code, Operand};
 use crate::program::Program;
 use crate::schedule::{MainLine, Stop};
 
@@ -255,6 +256,33 @@ impl Build {
         self.image.modules.push(self.module);
         Program::new(self.image).unwrap()
     }
+}
+
+/// The operands of each step of a function's linked code and of the end of
+/// each block, a block to a line. `c` is a constant, a number a cell, and a
+/// number with `!` the last read of the cell. The cell that a step writes
+/// comes after what it reads.
+pub(crate) fn operands(program: &Program, func: FuncId) -> Vec<String> {
+    let mut code = Code::link(program, func).unwrap();
+    let blocks = code.blocks.iter_mut().map(|block| {
+        let mut line = Vec::new();
+        let mut see = |temp: &mut Temp| {
+            line.push(match Operand::of(*temp) {
+                Operand::Constant(_) => "c".to_owned(),
+                Operand::Cell(at) => at.to_string(),
+                Operand::Last(at) => format!("{at}!"),
+            });
+        };
+        for step in &mut block.steps {
+            step.link.operands(&mut see);
+            if step.dst != Temp::NONE {
+                see(&mut step.dst);
+            }
+        }
+        block.exit.operands(&mut see);
+        line.join(" ")
+    });
+    blocks.collect()
 }
 
 fn direct(pos: Pos, dst: Temp, callee: SymbolId, args: &[Temp]) -> Call {
@@ -860,5 +888,25 @@ impl Body<'_> {
 
     pub(crate) fn otherwise(&mut self, block: BlockId) {
         self.at = block.0 as usize;
+    }
+
+    /// Goes on in a block of its own, which [`Body::jump`] can come back to.
+    pub(crate) fn again(&mut self) -> BlockId {
+        let next = BlockId(self.blocks.len() as u32);
+        self.jump(next);
+        self.blocks.push((Vec::new(), None));
+        self.at = next.0 as usize;
+        next
+    }
+
+    /// Ends the block by going to another.
+    pub(crate) fn jump(&mut self, target: BlockId) {
+        let pos = self.pos();
+        self.end(Term::Jump(Jump { pos, target }));
+    }
+
+    /// Writes a value to a temporary that can have one already.
+    pub(crate) fn set(&mut self, dst: Temp, src: Temp) {
+        self.emit(|pos, _| Instr::Copy(Copy { pos, dst, src }));
     }
 }

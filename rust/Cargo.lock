@@ -576,6 +576,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-check"
+version = "0.0.0"
+dependencies = [
+ "nomi-syntax",
+]
+
+[[package]]
 name = "nomi-format"
 version = "0.0.0"
 dependencies = [
@@ -596,6 +603,7 @@ dependencies = [
  "md-5",
  "nomi-locale",
  "nomi-num",
+ "nomi-phrase",
  "nomi-regex",
  "nomi-rt",
  "nomi-text",

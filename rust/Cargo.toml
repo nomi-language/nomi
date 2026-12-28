@@ -1,8 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["nomi-image", "nomi-locale", "nomi-num", "nomi-text", "nomi-regex", "nomi-rt", "nomi-host", "nomi-report", "nomi-zones", "nomi-phrase", "nomi-vm", "nomi-syntax", "nomi-format", "nomi-crypto"]
+members = ["nomi-image", "nomi-locale", "nomi-num", "nomi-text", "nomi-regex", "nomi-rt", "nomi-host", "nomi-report", "nomi-zones", "nomi-phrase", "nomi-vm", "nomi-syntax", "nomi-format", "nomi-check", "nomi-crypto"]
 
 [workspace.package]
 edition = "2021"
 license = "MIT OR Apache-2.0"
 publish = false
+
+# The engine's loop and the values it works on are in two crates.
+[profile.release]
+lto = "fat"
+codegen-units = 1

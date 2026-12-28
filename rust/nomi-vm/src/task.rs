@@ -17,6 +17,7 @@ use crate::frame::{Ready, Stack};
 use crate::native::Next;
 use crate::queue::Queue;
 use crate::served::{ConcurrentScope, Member};
+use crate::within::Replaced;
 use crate::world::{locked, World};
 
 /// Work in progress. It holds nothing of the thread it ran on.
@@ -49,6 +50,20 @@ pub(crate) struct Own {
     /// The module-level bindings being computed that led here, the last one
     /// innermost. One of them read again depends on itself.
     pub(crate) forcing: Vec<usize>,
+    pub(crate) replaced: Replaced,
+}
+
+impl Own {
+    /// What a task with this token starts with, which this run starts.
+    pub(crate) fn inherit(&self, token: Shared<Token>) -> Own {
+        Own {
+            token,
+            verdict: None,
+            captures: self.captures.clone(),
+            forcing: self.forcing.clone(),
+            replaced: self.replaced.clone(),
+        }
+    }
 }
 
 pub(crate) struct Task {

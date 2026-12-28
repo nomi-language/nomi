@@ -363,7 +363,9 @@ writes one case a line. It takes the functions from the binding table by the
 names in `hostPrefixes`, which is the list of modules the crate covers, and
 logs each one it leaves out with the reason: a type no case can hold, an
 effect, or what `hostLeftOut` says. The recorded programs of "The interpreter"
-hold those with an effect. An argument no text can hold, such as a Regex, is
+hold those with an effect. No recorded program starts one of the operating
+system's or asks for a directory of the user's, so the unit tests of
+`processes.rs` and `system.rs` hold those functions. An argument no text can hold, such as a Regex, is
 written as the call that makes it, and an answer that is one as what a
 function of its type says of it (`hosthandle_test.go`). The file's first line
 is the locale data the functions read. The cases of the functions over a
@@ -401,7 +403,19 @@ NOMI_HOST_TABLES=<checkout>/rust/nomi-host/src/tables.rs go test ./rt -run '^Tes
 NOMI_HOST_TEXT_TABLES=<checkout>/rust/nomi-host/src/text_tables.rs go test ./internal/stdlibadapters -run '^TestHostTextTables$' -count=1
 NOMI_HOST_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestHostExport$' -count=1 -v
 NOMI_HOST_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-host -- --nocapture
+NOMI_FS_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestFsExport$' -count=1 -v
+NOMI_FS_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-host -- --nocapture
 ```
+
+`TestFsExport` (`internal/stdlibadapters/fsexport_test.go`) writes scripts of
+about 170 file operations each, half of them on the disk and half on a
+sandbox of `std::fs::testing`, with what each operation answered. The Rust
+test runs them in order, each script in a directory or a sandbox of its own,
+and stops a script at its first difference. A script ends with all that its
+file system holds. Between them they call every function of `fs/host` and
+`io.File` but `disk_usage`, and see every kind of `io.Error`. The Go test's
+doc comment says how a script is written and what is left out of it because it
+differs from run to run.
 
 Write the cases on an arm64 machine. Go's `math` package rounds some results
 differently on amd64, and `math.rs` and `trig.rs` in `rust/nomi-num/src` give
@@ -609,6 +623,37 @@ formatter is made in the crate too. Both paths are absolute:
 ```sh
 NOMI_FORMAT_EXPORT=<empty dir> go test ./internal/format -run '^TestFormatExport$' -count=1 -v
 NOMI_FORMAT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-format --test differential -- --nocapture
+```
+
+### The checker
+
+The crate `nomi-check` holds the stages of the checker that run before any
+function body: names, imports, and declarations with their types. Its design
+is in its crate doc. `rust/nomi-check/tests/std` compares it with the tree
+`TestCheckExport` writes (`vmhost/checkexport_test.go`), whose `README.md`
+describes each file.
+
+`std_agrees_with_go` requires every name, type, function, `once` and impl row
+of std's modules and of the prelude to be the same. The rows that still differ
+are listed in `rust/nomi-check/tests/std/differences.txt`. The test fails when
+a listed row starts to agree and when another stops. Both fixes are a run with
+`NOMI_CHECK_WRITE=1`, which writes the list again. `NOMI_CHECK_SHOW=<file>`
+writes the differing rows of both sides to that file. The `program` and
+`ImportedPaths` rows are not compared.
+
+`programs_have_no_error_go_does_not_report` checks every other program of the
+export. It requires each error the crate reports to be one Go reports, with
+the same text and position. It does not look for the errors that are missing,
+since most come from bodies. It skips a program that Go's parser refuses, and
+one whose files find each other through a package.
+
+A change to scopes, imports, derives, impls or the types of declarations is
+made in the crate too. Without the variable these two tests check nothing and
+say so. Both paths are absolute:
+
+```sh
+NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
+NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-check --test std -- --nocapture
 ```
 
 ### Cryptography and compression

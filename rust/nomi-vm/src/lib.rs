@@ -8,14 +8,22 @@
 //!
 //! # Running
 //!
-//! The machine (`machine.rs`) runs the graph as it is: blocks, instructions
-//! and terminators. It owns a stack of frames (`frame.rs`), and one loop runs
-//! the next instruction of the innermost. A Nomi call is a frame, never a
-//! Rust call, and a call that nothing follows replaces its frame (`tail.rs`).
+//! A function is linked when it first runs (`link.rs`). Linked code is the
+//! image's graph, blocks of instructions with an end each, and settles for an
+//! instruction what does not change between runs of it: the function a call
+//! reaches, a constant's value, the descriptor of the record it builds, and
+//! the cell or the constant each operand reads (`fold.rs`). An operand that
+//! nothing reads after is marked (`live.rs`), and the step takes its value out
+//! of the cell. That is what lets a collection change in place: a `Map.put`
+//! of a map that no one else holds copies nothing.
 //!
-//! A function is linked when it first runs (`link.rs`). Linking settles for
-//! each instruction what does not change between runs of it: the function a
-//! call reaches, a constant's value, the descriptor of the record it builds.
+//! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps
+//! the function on top of it, one instruction after another. A Nomi call is a
+//! frame, never a Rust call: the same loop goes on with whichever function a
+//! call or a return leaves on top, and ends when the run waits, is over or
+//! has had its turn. A call's arguments go straight onto the stack's cells,
+//! where they are its parameters. A call that nothing follows replaces its
+//! frame (`tail.rs`).
 //!
 //! # Functions as values, and app fields
 //!
@@ -39,7 +47,9 @@
 //! initializer. Such an operation is a frame too (`native.rs`): it asks for a
 //! call, the same loop runs it, and the operation goes on with the answer, or
 //! with the fault when it can. Everything a run holds between two steps is in
-//! the machine's data.
+//! the machine's data. An operation is a frame only once it asks for a call.
+//! A comparison of two values with no parts never starts one
+//! ([`nomi_rt::equal_scalars`]).
 //!
 //! # Host functions
 //!
@@ -47,9 +57,14 @@
 //! `nomi-host`, by name. A host function that needs more than its arguments
 //! reaches the run through `nomi_host::Context`, which `Cx` implements
 //! (`native.rs`): the program's locale data, decoded once from its image
-//! (`program.rs`), the clock (`world.rs`) and the standard streams
-//! (`capture.rs`). A read of a stream whose bytes the program makes is a
-//! native operation around the host's read (`pulling.rs`).
+//! (`program.rs`), the clock and the file system (`world.rs`) and the standard
+//! streams (`capture.rs`). A host function that waits, for a function of the
+//! program that makes or takes the bytes of a stream or for some time, is a
+//! native operation around the host's (`asking.rs`).
+//!
+//! `std::fs::host.run_on` runs a function with another file system in the
+//! place of the program's (`within.rs`). What is in place is the run's own,
+//! and a task starts with what the one that started it had.
 //!
 //! # Iteration
 //!
@@ -128,7 +143,12 @@
 //! What a program prints goes to the innermost capture (`capture.rs`): a
 //! test's, or one that `io.run_captured` or `io.replay` opened, which also
 //! holds the input the program reads. Outside a capture the program reads the
-//! input it was started with ([`run_with_input`]).
+//! input it was started with ([`Host`]).
+//!
+//! A call may have a sandbox in the place of the program's file system, or a
+//! fake in the place of the operating system's programs (`within.rs`), and so
+//! have the tasks it starts. `phrases.rs` finds the phrases of a program, for
+//! the catalogs it loads.
 //!
 //! # How a run ends early
 //!
@@ -145,6 +165,7 @@
 //! `nomi-engine` runs one of them.
 
 mod arith;
+mod asking;
 mod assertion;
 mod capture;
 mod collections;
@@ -152,6 +173,7 @@ mod compare;
 mod concurrency;
 mod control;
 mod failure;
+mod fold;
 mod frame;
 mod function;
 mod intrinsics;
@@ -159,15 +181,16 @@ mod iter;
 mod json;
 mod known;
 mod link;
+mod live;
 mod machine;
 mod make;
 mod native;
 mod once;
 mod output;
 mod parts;
+mod phrases;
 mod pipeline;
 mod program;
-mod pulling;
 mod queue;
 mod range;
 mod record;
@@ -186,11 +209,13 @@ mod terminal;
 #[cfg(test)]
 mod testing;
 mod types;
+mod within;
 mod world;
 
 pub use output::Output;
 pub use program::Program;
 pub use record::Record;
-pub use run::{run, run_with_input, Outcome, Ran};
+pub use run::{run, run_on, Outcome, Ran};
 pub use schedule::Clock;
 pub use suite::{run_tests, Unit};
+pub use world::Host;

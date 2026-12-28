@@ -32,6 +32,14 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
     })
 }
 
+/// Random bytes for a name that nothing else has.
+pub(crate) fn drawn<const N: usize>() -> Result<[u8; N], Halt> {
+    let mut octets = [0; N];
+    let failed = |error| Halt::unsupported(format!("no random bytes: {error}"));
+    entropy(&mut octets)?.map_err(failed)?;
+    Ok(octets)
+}
+
 /// Fills `octets` with the operating system's secure random bytes.
 #[cfg(unix)]
 fn entropy(octets: &mut [u8]) -> Result<std::io::Result<()>, Halt> {
