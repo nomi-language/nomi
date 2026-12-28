@@ -17,6 +17,7 @@ use nomi_rt::{Halt, Shared, Value, Values};
 use crate::assertion::Verdict;
 use crate::drive::Drive;
 use crate::frame::Ready;
+use crate::limit;
 use crate::native::Cx;
 use crate::output::Output;
 use crate::program::Program;
@@ -235,16 +236,21 @@ async fn run_case(
     line.world.publish(None);
     let capture = line.own.captures.open_case(shown);
     let captures = line.own.captures.clone();
-    let mut blocked = None;
+    let (mut blocked, mut late) = (None, None);
     let mut ended = run_whole(line, test).await;
     let failure = loop {
-        let met = match ended {
-            Ok(failure) => break failure,
-            Err(Stop::Halt(Halt::Unsupported(what))) => what,
-            Err(Stop::OverTime) => "a test that runs past its time limit".to_owned(),
+        match ended {
+            Ok(failure) => break late.or(failure),
+            Err(Stop::Halt(Halt::Unsupported(what))) => {
+                blocked.get_or_insert(what);
+            }
+            Err(Stop::OverTime(stack)) => {
+                let limit = limit.unwrap_or_default();
+                let text = limit::reached(&line.world.program, test.func, limit, &stack);
+                late.get_or_insert(Failure::Fault(text));
+            }
             Err(stop) => return Err(stop),
-        };
-        blocked.get_or_insert(met);
+        }
         // Nothing of it goes on, but what its boot deferred still runs, as
         // after a test that fails. How that ends says no more of the test.
         line.allow(limit);

@@ -674,7 +674,7 @@ fn a_report_names_each_images_file_and_has_those_that_did_not_load() {
 
 /// One that waits and one that computes. The test after it is over in time.
 #[test]
-fn a_test_that_runs_past_its_limit_is_blocked() {
+fn a_test_that_runs_past_its_limit_fails_and_says_where_it_was() {
     for waits in [true, false] {
         let mut b = Build::new();
         let [quick, slow] = ["quick", "slow"].map(|n| b.symbol(n));
@@ -693,8 +693,12 @@ fn a_test_that_runs_past_its_limit_is_blocked() {
         b.test("quick", quick, None);
         let limit = Some(Duration::from_millis(20));
         let run = run_tests(&[image(whole(b))], limit, u64::MAX, Clock::Real).ran;
-        let want = "BLOCKED slow unsupported: a test that runs past its time limit\nok quick\n";
         let printed = utf8(run.output.stdout);
-        assert!(printed.starts_with(want), "{printed}");
+        let failed = printed.starts_with("FAIL slow: ");
+        let why = "did not finish within 20ms, so it was stopped\n";
+        let at = "it was running:\n";
+        let whole = failed && printed.contains(why) && printed.contains(at);
+        assert!(whole && printed.contains(" in slow\n"), "{printed}");
+        assert!(printed.contains("\nok quick\n"), "{printed}");
     }
 }
