@@ -207,7 +207,14 @@ fn run(dir: &Path, temp: &Path, library: &Arc<Library>) -> Result<Ran, Failed> {
         },
     };
     let folder = root.join(text(&program["folder"]));
-    client.ask("initialize", json!({"rootUri": uri::of(&folder)}))?;
+    let publish = json!({"relatedInformation": program["no_related"] != json!(true)});
+    client.ask(
+        "initialize",
+        json!({
+            "rootUri": uri::of(&folder),
+            "capabilities": {"textDocument": {"publishDiagnostics": publish}},
+        }),
+    )?;
     let searches = of_go("workspace_symbols")?;
     if !searches.is_empty() {
         // The server reads the folder, which only these rows need.
@@ -284,7 +291,7 @@ fn sources(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), Failed>
 /// Why an answer is another than Go's.
 fn why(kind: &str, own: &Value, of_go: &Value) -> String {
     if kind == CHECKER {
-        return "another answer".to_string();
+        return why_checker(own, of_go);
     }
     if *own == written_only(of_go) {
         return "Go has what it makes for a declaration, on a line the file does not have".into();
@@ -298,6 +305,35 @@ fn why(kind: &str, own: &Value, of_go: &Value) -> String {
         println!("{kind}\n  own {own}\n  go  {of_go}");
     }
     "another answer".to_string()
+}
+
+/// What a difference in what the checker says is of. Go's is `CHECKER` too when
+/// it is of a `dbg` or a `todo`, or in a manifest.
+fn why_checker(own: &Value, of_go: &Value) -> String {
+    if std::env::var("NOMI_LSP_SHOW").is_ok_and(|x| x == "checker") {
+        println!("{CHECKER}\n  own {own}\n  go  {of_go}");
+    }
+    let texts = |all: &Value, field: &str| -> BTreeSet<String> {
+        let all = all.as_array().into_iter().flatten();
+        all.map(|x| format!("{} {}", x["message"], x[field]))
+            .collect()
+    };
+    let of_tools = ["nomi-dbg", "nomi-todo"];
+    let is_tools = |x: &&Value| x["source"].as_str().is_some_and(|x| of_tools.contains(&x));
+    let left = of_go.as_array().into_iter().flatten();
+    let left: Value = left.filter(|x| !is_tools(x)).cloned().collect();
+    if *own == left {
+        return "no warning of a dbg or a todo".into();
+    }
+    if texts(own, "") != texts(of_go, "") {
+        return "another set of messages".into();
+    }
+    for field in ["range", "related", "severity", "code"] {
+        if texts(own, field) != texts(of_go, field) {
+            return format!("another {field}");
+        }
+    }
+    "another".into()
 }
 
 /// The codes of the errors that come from lowering a program and from running
@@ -449,10 +485,30 @@ impl Names {
                 let message = x["message"].as_str().unwrap_or_default();
                 let root = format!("{}/", self.root.display());
                 out["message"] = message.replace(&root, "").into();
+                if let Some(related) = x["relatedInformation"].as_array() {
+                    out["related"] = related.iter().map(|x| self.related(path, x)).collect();
+                    out.as_object_mut().map(|x| x.remove("relatedInformation"));
+                }
                 out
             }
         };
         items.iter().map(one).collect()
+    }
+
+    fn related(&self, path: &str, x: &Value) -> Value {
+        let location = &x["location"];
+        let file = self.file(location["uri"].as_str().unwrap_or_default());
+        let text = match file.strip_prefix("<std>/") {
+            Some(name) => fs::read_to_string(repository().join("std").join(name)),
+            None => Ok(self.text(&file)),
+        };
+        let text = text.unwrap_or_default();
+        let at = written(&Lines::new(&text), &location["range"]);
+        let place = match file == path {
+            true => at,
+            false => format!("{file}:{at}"),
+        };
+        json!([place, x["message"]])
     }
 
     fn text(&self, path: &str) -> String {

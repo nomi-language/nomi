@@ -165,10 +165,12 @@ impl Server {
         self.stage = Stage::Running;
         self.folder = params["rootUri"].as_str().and_then(uri::path);
         self.hints.apply(&params["initializationOptions"]);
+        let publish = &params["capabilities"]["textDocument"]["publishDiagnostics"];
         let checker = Checker::new(
             self.library.clone(),
             self.settings.clone(),
             self.folder.clone(),
+            publish["relatedInformation"] == json!(true),
             self.out.clone(),
         );
         let (tasks, of_checker) = channel();

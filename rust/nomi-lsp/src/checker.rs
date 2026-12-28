@@ -16,6 +16,9 @@
 //! of its package: `main.nomi`, then the entry points and the tools. A file
 //! that none reaches is its own entry.
 //!
+//! What is wrong in a catalog of translations is published for the catalog,
+//! by its text on the disk.
+//!
 //! # A file that does not parse
 //!
 //! `nomi-check` reads only files that parse. For one that does not, the
@@ -32,11 +35,13 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use nomi_check::arena::FileId;
+use nomi_check::source::Sources;
 use nomi_compile::load::{self, Reading, Unread};
 use nomi_project::{files, Manifest, Settings};
 use serde_json::{json, Value};
 
-use crate::diagnostics::{self, Extents};
+use crate::diagnostics::{self, Shown};
 use crate::document::{parse, Document};
 use crate::index::covers;
 use crate::library::{module_of, Library};
@@ -91,6 +96,8 @@ pub struct Checker {
     settings: Settings,
     /// The folder the editor opened.
     folder: Option<PathBuf>,
+    /// Whether the editor shows the other places that an error names.
+    takes_related: bool,
     out: Sender<Value>,
     open: BTreeMap<PathBuf, Arc<Document>>,
     /// The text that each file last parsed with.
@@ -112,12 +119,14 @@ impl Checker {
         library: Arc<Library>,
         settings: Settings,
         folder: Option<PathBuf>,
+        takes_related: bool,
         out: Sender<Value>,
     ) -> Checker {
         Checker {
             library,
             settings,
             folder,
+            takes_related,
             out,
             open: BTreeMap::new(),
             good: HashMap::new(),
@@ -215,8 +224,11 @@ impl Checker {
             if !self.first.contains(&path) {
                 self.first.push_back(path);
             }
-        } else if self.folder.as_ref().is_some_and(|x| covers(x, &path)) {
-            self.later.insert(path);
+        } else if let Some(folder) = &self.folder {
+            let is_catalog = path.extension().is_some_and(|x| x == "toml");
+            if covers(folder, &path) || is_catalog && path.starts_with(folder) {
+                self.later.insert(path);
+            }
         }
     }
 
@@ -271,6 +283,10 @@ impl Checker {
             return Some(Vec::new());
         }
         let entry = self.program_of(path)?;
+        if !self.programs.contains_key(&entry) {
+            // A catalog or a manifest that no program reads.
+            return Some(Vec::new());
+        }
         Some(match (&self.programs[&entry], document) {
             (Checked::Panicked(why), _) => vec![diagnostics::of_panic(why)],
             (Checked::Unread(why), Some(x)) => vec![diagnostics::of_project(&x.text, why)],
@@ -286,7 +302,9 @@ impl Checker {
     /// The entry of the program that the file at `path` is checked in, or None
     /// when one was checked first.
     fn program_of(&mut self, path: &Path) -> Option<PathBuf> {
-        let root = files::root_of(path, self.folder.as_deref());
+        // A file that is no source is in the package that one beside it is in.
+        let beside = path.with_extension("nomi");
+        let root = files::root_of(&beside, self.folder.as_deref());
         let manifest = Manifest::load(&root, &self.settings).ok().flatten();
         let listed = manifest.map_or(Vec::new(), |x| x.entries(&root));
         let listed = listed.iter().map(|x| x.strip_suffix(".nomi").unwrap_or(x));
@@ -295,28 +313,35 @@ impl Checker {
         let entries = entries.filter(|x| self.open.contains_key(x) || x.is_file());
         let entries: Vec<PathBuf> = entries.collect();
         for entry in entries {
-            if self.checked(&entry)?.reaches(path) {
+            let is_new = !self.programs.contains_key(&entry);
+            let checked = self.checked(&entry);
+            if is_new {
+                // A file it reaches was in another program until now.
+                if let Checked::Whole(files) = checked {
+                    let files: Vec<PathBuf> = files.keys().cloned().collect();
+                    files.into_iter().for_each(|x| self.stale(x));
+                }
+                return None;
+            }
+            if checked.reaches(path) {
                 return Some(entry);
             }
         }
-        self.checked(path)?;
+        if path.extension().is_some_and(|x| x == "nomi") && !self.programs.contains_key(path) {
+            self.checked(path);
+            return None;
+        }
         Some(path.to_path_buf())
     }
 
-    /// The check of the program that starts in `entry`, or None when it was
-    /// not made before.
-    fn checked(&mut self, entry: &Path) -> Option<&Checked> {
+    /// The check of the program that starts in `entry`.
+    fn checked(&mut self, entry: &Path) -> &Checked {
         if !self.programs.contains_key(entry) {
             let checked = caught(|| self.check(entry));
             let checked = checked.unwrap_or_else(Checked::Panicked);
-            // It may reach a file that another program did until now.
-            if let Checked::Whole(files) = &checked {
-                files.keys().for_each(|x| self.stale(x.clone()));
-            }
             self.programs.insert(entry.to_path_buf(), checked);
-            return None;
         }
-        self.programs.get(entry)
+        &self.programs[entry]
     }
 
     fn check(&mut self, entry: &Path) -> Checked {
@@ -351,32 +376,49 @@ impl Checker {
         // Std's bodies are not checked: they are this binary's own.
         let is_own = |file| loaded.paths.contains_key(&file);
         let program = nomi_check::check_bodies_of(sources, is_own);
+        let shown = Shown {
+            sources,
+            program: &program,
+            takes_related: self.takes_related,
+            uri: &|file| match loaded.paths.get(&file) {
+                Some(path) => Some(uri::of(path)),
+                None => {
+                    let module = sources[file].module.strip_prefix("std/")?;
+                    Some(uri::of(&self.library.file(module)?))
+                }
+            },
+        };
         let mut found = BTreeMap::new();
         for (&file, path) in &loaded.paths {
             if standing_in.contains_key(path) {
                 found.insert(path.clone(), None);
                 continue;
             }
-            let text = &sources[file].text;
-            self.good.insert(path.clone(), text.clone());
-            let mut errors = program
-                .diagnostics
-                .iter()
-                .filter(|x| x.file == file)
-                .peekable();
-            let of_file = match errors.peek() {
-                Some(_) => {
-                    let extents = Extents::new(text);
-                    errors
-                        .map(|x| diagnostics::of_checker(x, &program, &extents))
-                        .collect()
-                }
-                None => Vec::new(),
-            };
-            found.insert(path.clone(), Some(of_file));
+            self.good.insert(path.clone(), sources[file].text.clone());
+            found.insert(path.clone(), Some(shown.of(file, None)));
+            for (locale, path) in catalogs(sources, file, path) {
+                found.insert(path, Some(shown.of(file, Some(locale))));
+            }
         }
         Checked::Whole(found)
     }
+}
+
+/// The catalogs of `file`, which is at `path`, each with its locale.
+fn catalogs<'s>(
+    sources: &'s Sources,
+    file: FileId,
+    path: &Path,
+) -> impl Iterator<Item = (&'s str, PathBuf)> {
+    let package = sources.package(file);
+    let locales = package.map(|x| &x.locales);
+    let listed = locales.into_iter().flat_map(|x| &x.listed);
+    let listed = listed.filter(move |x| sources.catalog_text(file, &x.tag).is_some());
+    let module = sources[file].module.strip_prefix(&*sources[file].package);
+    let module = module.unwrap_or(&sources[file].module);
+    let depth = module.trim_start_matches('/').split('/').count();
+    let root = path.ancestors().nth(depth).unwrap_or(path).to_path_buf();
+    listed.map(move |x| (&*x.tag, root.join(sources.catalog_path(file, &x.tag))))
 }
 
 /// The parser's errors in the file at `path` on the disk.

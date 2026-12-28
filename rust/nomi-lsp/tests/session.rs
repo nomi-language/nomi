@@ -7,6 +7,8 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 
+use nomi_compile::load;
+use nomi_lsp::library::Library;
 use nomi_lsp::rpc::{self, Read};
 use nomi_lsp::uri;
 use serde_json::{json, Value};
@@ -94,6 +96,12 @@ impl Session {
 
     fn tell(&mut self, method: &str, params: Value) {
         self.send(rpc::notification(method, params));
+    }
+
+    /// Drops what came and was not asked for.
+    fn drain(&mut self) {
+        self.kept.clear();
+        while self.messages.try_recv().is_ok() {}
     }
 
     fn next(&mut self, is_it: impl Fn(&Value) -> bool) -> Value {
@@ -273,6 +281,38 @@ fn a_file_that_does_not_parse() {
 }
 
 #[test]
+fn a_catalog_and_a_place_beside() {
+    let cart = "/// Greets.\npub phrase greeting(name: String) `Hello, {$name}!`\n";
+    let catalog = "[greeting]\nsource = '''Hi, {$name}!'''\ntext = '''Hej, {$name}!'''\n";
+    let main = "import\n    std::io\n    cart\nend\n\nfn main()\n    io.print(Phrase.format(cart.greeting(\"Anna\"), Locale\"pl\"))\nend\n";
+    let manifest = "[package]\nname = \"shop\"\nentry_points = [\"main\"]\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n";
+    let folder = Folder::new(
+        "catalog",
+        &[
+            ("cart.nomi", cart),
+            ("locales/pl/cart.toml", catalog),
+            ("main.nomi", main),
+            ("nomi.toml", manifest),
+        ],
+    );
+    let (at_cart, at_catalog) = (folder.uri("cart.nomi"), folder.uri("locales/pl/cart.toml"));
+    let mut session = Session::new(&folder.0);
+    session.open(&at_cart, cart);
+    session.settles(&at_cart, &[]);
+    session.settles(&at_catalog, &[(1, "older English text")]);
+    session.edit(&at_cart, &cart.replace("Hello", "Hi"));
+    session.settles(&at_catalog, &[]);
+
+    // This client does not say that it shows the places beside an error.
+    let wrong = "fn one() -> Int\n    True\nend\n";
+    session.edit(&at_cart, wrong);
+    session.settles(
+        &at_cart,
+        &[(1, "note: the return type is declared here (cart.nomi:1:13)")],
+    );
+}
+
+#[test]
 fn the_closed_files_of_the_folder() {
     let main = "fn main()\n    area(2)\nend\n";
     let folder = Folder::new(
@@ -350,9 +390,33 @@ fn what_an_edit_costs() {
         return;
     };
     let project = Path::new(&project);
+    let library = Library::load().map_err(|x| x.to_string()).unwrap();
+    let check = |path: &Path| {
+        let at = Instant::now();
+        let read = load::program(&library.sources, path);
+        let loaded = read.unwrap_or_else(|_| panic!("{} is read", path.display()));
+        let took = at.elapsed();
+        let own = |file| loaded.paths.contains_key(&file);
+        let program = nomi_check::check_bodies_of(&loaded.sources, own);
+        assert!(program.diagnostics.is_empty());
+        let all = at.elapsed();
+        println!(
+            "{} files: read in {took:?}, checked in {:?}",
+            loaded.paths.len(),
+            all - took
+        );
+    };
+    let one = std::env::temp_dir().join(format!("nomi-lsp-{}-one.nomi", std::process::id()));
+    fs::write(&one, "fn main()\n    _ = 1\nend\n").unwrap();
+    for _ in 0..3 {
+        check(&one);
+        check(&project.join("main.nomi"));
+    }
+    fs::remove_file(&one).unwrap();
+
     let started = Instant::now();
     let mut session = Session::new(project);
-    let (body, signature) = ("(n: Int) -> Int\n    n + 1\n", "(n: Int) -> Int\n");
+    let hub_body = "(n: Int) -> Int\n    n + 1\n";
     let mut opened = Vec::new();
     for path in ["main.nomi", "core/util.nomi"] {
         let (uri, text) = (
@@ -381,15 +445,15 @@ fn what_an_edit_costs() {
             "a body of a hub",
             hub,
             hub_text,
-            body,
+            hub_body,
             "(n: Int) -> Int\n    n + N\n",
         ),
         (
             "a signature of a hub",
             hub,
             hub_text,
-            signature,
-            "(n: Int, extra: Int = N) -> Int\n",
+            hub_body,
+            "(n: Int, extra: Int = N) -> Int\n    n + extra + 1\n",
         ),
     ] {
         assert!(text.contains(old), "{what} is in the text");
@@ -400,7 +464,7 @@ fn what_an_edit_costs() {
                     session.settle();
                 }
                 let new = new.replace('N', &n.to_string());
-                session.kept.clear();
+                session.drain();
                 let sent = Instant::now();
                 session.edit(uri, &text.replacen(old, &new, 1));
                 assert_eq!(session.published(uri), []);

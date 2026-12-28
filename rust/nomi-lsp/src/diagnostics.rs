@@ -2,8 +2,11 @@
 
 use std::cell::OnceCell;
 
-use nomi_check::diagnostic::Diagnostic;
+use nomi_check::arena::FileId;
+use nomi_check::aside::Aside;
+use nomi_check::diagnostic::{Diagnostic, Problem, Severity};
 use nomi_check::program::Program;
+use nomi_check::source::Sources;
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::token::{Pos, TokenKind};
@@ -13,7 +16,11 @@ use crate::position::{Lines, Range};
 use crate::recover::Panic;
 
 const ERROR: u8 = 1;
+const WARNING: u8 = 2;
 const INFORMATION: u8 = 3;
+const HINT: u8 = 4;
+/// The tag of text that could go.
+const UNNECESSARY: u8 = 1;
 
 /// Where an error comes from, which an editor shows beside it: the parser and
 /// the server, or the checker.
@@ -74,14 +81,83 @@ pub fn of_parser(text: &str, errors: &[ParseError]) -> Vec<Value> {
     errors.iter().map(one).collect()
 }
 
-/// An error of the checker, in the file that `extents` are of.
-pub fn of_checker(error: &Diagnostic, program: &Program, extents: &Extents) -> Value {
-    let range = match error.end.is_known() {
-        true => extents.lines.range(error.pos, error.end),
-        false => extents.at(error.pos),
-    };
-    let message = helped(&error.problem.message(program), &error.hints(program));
-    diagnostic(range, ERROR, CHECKER, error.problem.code(), &message)
+/// What a check of a program found, and what it takes to write it.
+pub struct Shown<'c> {
+    pub sources: &'c Sources,
+    pub program: &'c Program,
+    /// Whether the editor shows the other places that an error names. For one
+    /// that does not, they are lines of the message.
+    pub takes_related: bool,
+    pub uri: &'c dyn Fn(FileId) -> Option<String>,
+}
+
+impl Shown<'_> {
+    /// What is wrong with `file`, or with its catalog for `locale`.
+    pub fn of(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
+        let all = self.program.diagnostics.iter();
+        let mut its = all
+            .filter(|x| x.file == file && x.catalog.as_deref() == locale)
+            .peekable();
+        if its.peek().is_none() {
+            return Vec::new();
+        }
+        let text = match locale {
+            None => &self.sources[file].text,
+            Some(locale) => self.sources.catalog_text(file, locale).unwrap_or_default(),
+        };
+        let extents = Extents::new(text);
+        its.map(|x| self.one(x, &extents)).collect()
+    }
+
+    fn one(&self, x: &Diagnostic, extents: &Extents) -> Value {
+        // A catalog's text is not Nomi's, and its errors have an end.
+        let range = match x.end.is_known() {
+            true => extents.lines.range(x.pos, x.end),
+            false => extents.at(x.pos),
+        };
+        let aside = match &x.problem {
+            Problem::Aside(aside) => Some(&**aside),
+            _ => None,
+        };
+        let (severity, source) = match (aside, x.problem.severity()) {
+            (Some(Aside::NoBase { .. }), _) => (WARNING, "nomi-embed"),
+            // `nomi check` prints it, and an editor only marks it.
+            (Some(Aside::AsInterface { .. }), _) => (HINT, NOMI),
+            (_, Severity::Error) => (ERROR, CHECKER),
+            (_, Severity::Warning) => (WARNING, NOMI),
+            (_, Severity::Hint) => (HINT, NOMI),
+        };
+        let mut message = helped(&x.problem.message(self.program), &x.hints(self.program));
+        let mut related = Vec::new();
+        for beside in &x.related {
+            let Some(uri) = (self.uri)(beside.file) else {
+                continue;
+            };
+            let what = beside.what.message(self.program);
+            if self.takes_related {
+                let lines = Lines::new(&self.sources[beside.file].text);
+                let end = match beside.end.is_known() {
+                    true => beside.end,
+                    false => beside.pos,
+                };
+                let range = lines.range(beside.pos, end).json();
+                let location = json!({"uri": uri, "range": range});
+                related.push(json!({"location": location, "message": what}));
+            } else {
+                let name = uri.rsplit('/').next().unwrap_or_default();
+                let Pos { line, col } = beside.pos;
+                message += &format!("\nnote: {what} ({name}:{line}:{col})");
+            }
+        }
+        let mut out = diagnostic(range, severity, source, x.problem.code(), &message);
+        if !related.is_empty() {
+            out["relatedInformation"] = related.into();
+        }
+        if matches!(aside, Some(Aside::SameType { .. })) {
+            out["tags"] = json!([UNNECESSARY]);
+        }
+        out
+    }
 }
 
 /// That the project does not load, so nothing in it is checked. It is over the
