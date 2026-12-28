@@ -99,11 +99,11 @@ fn an_import_is_given_the_memory_the_state_and_its_arguments() {
     };
     assert_eq!(state.as_str().map(|s| &**s), Some("state"));
     assert_eq!(Vec::<i64>::read(values), Some(vec![I32, 4]));
-    let size = |cx: &mut Caller| said(cx, "wasm/host.memory_size", &[memory.clone()]);
+    let size = |cx: &mut Caller| said(cx, "wasm/host.memory_size", std::slice::from_ref(memory));
     assert!(size(cx).contains("65536"));
 
     // Another operation waits for the instance.
-    let other = asks(cx.begin("wasm/host.size", &[on.clone()]));
+    let other = asks(cx.begin("wasm/host.size", std::slice::from_ref(&on)));
     assert!(matches!(other.wants(), Wants::Whole(time) if matches!(**time, Wants::Time(_))));
 
     let answer = Tried::<_, ()>(Ok((vec![I32, 6], "next"))).answer();
@@ -111,7 +111,7 @@ fn an_import_is_given_the_memory_the_state_and_its_arguments() {
     assert!(answer.contains('7'), "{answer}");
     assert!(size(cx).contains("expired"));
     assert!(print(other.answer(cx, &Value::Unit)).contains("65536"));
-    let left = cx.call("wasm/host.drop", &[on.clone()]);
+    let left = cx.call("wasm/host.drop", std::slice::from_ref(&on));
     assert_eq!(left.as_str().map(|s| &**s), Some("next"));
     assert!(said(cx, "wasm/host.size", &[on]).contains("dropped"));
 }

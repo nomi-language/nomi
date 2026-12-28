@@ -204,10 +204,11 @@ Add an entry whenever a port copies behavior that looks like a defect.
   since wazero has the size in 32 bits.
 - **A module that ends in an empty custom section is refused**, with `failed to
   read custom section name[x]: EOF`. The section is valid.
-- **Some of wazero's texts are wrong.** A second memory is refused with `at
-  most one table allowed`, and a minimum of 4294967295 pages is called `3 Ti`.
-  The trace of a start function names the export of another function when the
-  module has imports.
+- **Some of wazero's texts are wrong.** A module with a memory of its own
+  beside an imported one is refused with `at most one table allowed in module`,
+  and 4294967295 pages are called `3 Ti`. The text of a start function that
+  fails can name the export of another function, since wazero counts the
+  module's imports twice there.
 
 ## Test reports (`nomi-report`, `nomi-vm`)
 

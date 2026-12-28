@@ -820,6 +820,7 @@ stdlib/url
 stdlib/uuid
 stdlib/variants
 stdlib/vectors
+stdlib/wasm
 stdlib/websocket
 stdlib/xml
 tour/app-fields.md:L13
@@ -1006,6 +1007,9 @@ tour/concurrency.md:L407
 tour/concurrency.md:L511
 tour/databases.md:L130
 tour/databases.md:L163
+tour/databases.md:L219
+tour/databases.md:L47
+tour/databases.md:L493
 tour/dates-and-times.md:L109
 tour/dates-and-times.md:L151
 tour/dates-and-times.md:L175
@@ -1229,6 +1233,7 @@ tour/iteration-and-loops.md:L263
 tour/iteration-and-loops.md:L292
 tour/iteration-and-loops.md:L340
 tour/jobs.md:L128
+tour/jobs.md:L20
 tour/json-and-dynamic.md:L151
 tour/json-and-dynamic.md:L17
 tour/json-and-dynamic.md:L221
