@@ -34,6 +34,7 @@ use crate::http::split_address;
 use crate::streams::locked;
 use crate::system::process_id;
 use crate::tls::{Shaking, TlsConfig};
+use crate::trace::Trace;
 use crate::value::{Answer, Tried};
 use crate::{argument, Acting, Context, Reply};
 
@@ -111,15 +112,24 @@ pub(crate) struct Dialing {
     from: String,
     before: Before,
     probes: Probes,
+    trace: Trace,
 }
 
 impl Dialing {
+    pub(crate) fn traced(within: i64, trace: Trace) -> Dialing {
+        Dialing {
+            trace,
+            ..Dialing::within(within)
+        }
+    }
+
     pub(crate) fn within(within: i64) -> Dialing {
         Dialing {
             within,
             from: String::new(),
             before: Before::default(),
             probes: Probes::USUAL,
+            trace: Trace::default(),
         }
     }
 }
@@ -260,14 +270,47 @@ fn addresses(host: &str) -> Result<Vec<IpAddr>, Parts> {
     }
 }
 
+/// What a tracer is told of a lookup that is over.
+fn looked_up(found: &Result<Vec<IpAddr>, Parts>) -> Vec<String> {
+    // It was not done for another request too.
+    let mut event = vec!["DnsDone".to_owned(), "false".to_owned()];
+    match found {
+        Ok(found) => {
+            event.push(String::new());
+            event.extend(found.iter().map(IpAddr::to_string));
+        }
+        Err(parts) => event.push(match &parts[..] {
+            [_, name, why, ..] => format!("lookup {name}: {why}"),
+            _ => String::new(),
+        }),
+    }
+    event
+}
+
 /// The addresses that `host:port` stands for, best first.
 fn resolve(network: &str, address: &str, whose: For) -> Result<Vec<SocketAddr>, Parts> {
+    resolve_traced(network, address, whose, &Trace::default())
+}
+
+fn resolve_traced(
+    network: &str,
+    address: &str,
+    whose: For,
+    trace: &Trace,
+) -> Result<Vec<SocketAddr>, Parts> {
     let (host, service) = split_address(address).map_err(|why| invalid(address, why))?;
     let port = port(network, service)?;
     let mut ips = match (host, whose) {
         ("", For::Here) => vec![Ipv6Addr::UNSPECIFIED.into()],
         ("", For::There) => vec![Ipv4Addr::LOCALHOST.into()],
-        _ => addresses(host)?,
+        _ => {
+            let is_looked_up = !host.is_empty() && host.parse::<IpAddr>().is_err();
+            let trace = trace.clone().filter(is_looked_up);
+            trace.event(&["DnsStart", host]);
+            let found = addresses(host);
+            trace.with(|| vec![looked_up(&found)]);
+            found?
+        }
     };
     match whose {
         For::Here => {
@@ -336,9 +379,13 @@ pub(crate) fn dial(network: &str, address: &str, how: &Dialing) -> Result<Wire, 
     #[cfg(unix)]
     if network == "unix" {
         let from = Some(&*how.from).filter(|from| !from.is_empty());
-        return system::reach_unix(address, from, how.before)
+        how.trace.event(&["ConnectStart", network, address]);
+        let reached = system::reach_unix(address, from, how.before)
             .and_then(|socket| stream(socket).map_err(|error| ("connect", error)))
             .map_err(|(call, error)| doing.failed(address, call, &error));
+        let why = reached.as_ref().err().map_or("", |refusal| &refusal.text);
+        how.trace.event(&["ConnectDone", network, address, why]);
+        return reached;
     }
     if network != "tcp" {
         let why = format!("{} has no Unix sockets", std::env::consts::OS);
@@ -346,7 +393,7 @@ pub(crate) fn dial(network: &str, address: &str, how: &Dialing) -> Result<Wire, 
     }
     let start = Instant::now();
     let mut last = None;
-    let found = resolve(network, address, For::There);
+    let found = resolve_traced(network, address, For::There, &how.trace);
     let mut found = found.map_err(|parts| doing.unresolved(parts))?;
     if let Some(from) = from.filter(|from| !from.ip().is_unspecified()) {
         let is_v4 = |at: &SocketAddr| at.ip().to_canonical().is_ipv4();
@@ -359,6 +406,8 @@ pub(crate) fn dial(network: &str, address: &str, how: &Dialing) -> Result<Wire, 
     for at in found {
         let left = Duration::from_nanos(how.within.max(0).unsigned_abs());
         let left = left.checked_sub(start.elapsed()).unwrap_or_default();
+        let there = at.to_string();
+        how.trace.event(&["ConnectStart", network, &there]);
         let connected = match how.within {
             0 => system::reach(at, from, how.before, None),
             _ if left.is_zero() => Err(("connect", ErrorKind::TimedOut.into())),
@@ -366,17 +415,19 @@ pub(crate) fn dial(network: &str, address: &str, how: &Dialing) -> Result<Wire, 
         };
         let connected = connected
             .and_then(|socket| tcp(socket, how.probes).map_err(|error| ("connect", error)));
+        let connected = connected.map_err(|(call, error)| {
+            let at = match from {
+                Some(from) => format!("{from}->{there}"),
+                None => there.clone(),
+            };
+            doing.failed(&at, call, &error)
+        });
+        let why = connected.as_ref().err().map_or("", |refusal| &refusal.text);
+        how.trace.event(&["ConnectDone", network, &there, why]);
         match connected {
             Ok(wire) => return Ok(wire),
             // Go answers why the first could not be reached.
-            Err((call, error)) if last.is_none() => {
-                let at = match from {
-                    Some(from) => format!("{from}->{at}"),
-                    None => at.to_string(),
-                };
-                last = Some(doing.failed(&at, call, &error));
-            }
-            Err(_) => {}
+            Err(refusal) => last = last.or(Some(refusal)),
         }
     }
     Err(last.unwrap_or_else(|| doing.unresolved(unknown(address, "no such host"))))
@@ -1055,6 +1106,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
                 from: text(a, 3)?,
                 probes: Probes::read(a, 5)?,
                 before: before(a, 10)?,
+                trace: Trace::default(),
             };
             open(
                 cx,

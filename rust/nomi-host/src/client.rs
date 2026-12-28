@@ -3,11 +3,12 @@
 //! Go's net/http/client.go and transport.go).
 //!
 //! It speaks HTTP/1.1 to one server at a time, over TCP or a Unix socket, and
-//! over TLS on top of either (`tls`), where it offers `http/1.1` alone. A body
-//! that the server compressed because Go's client asks for that is
-//! decompressed as it is read. HTTP/2 and a proxy are unsupported, and each is
-//! told of when a request needs it. A connection that has waited too long for
-//! its next request closes when the client is next used.
+//! over TLS on top of either (`tls`), where it offers `http/1.1` alone. A
+//! `pool` has its connections between two requests, and `proxy` those that a
+//! proxy opens. A body that the server compressed because Go's client asks for
+//! that is decompressed as it is read. HTTP/2 is unsupported, which a client
+//! that speaks nothing else is told of. A connection that has waited too long
+//! for its next request closes when the client is next used.
 
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -18,22 +19,24 @@ use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 use crate::ask::{begin, later, Away, Operation, Turn, Wants};
 use crate::connection::{answer, wall_clock, Line, Way, Wire};
 use crate::cookie;
-use crate::encoding::base64_encode;
 use crate::flight::{Arriving, Flight, Lost, Rest, Shape};
 use crate::http::{canonical_key, is_token};
 use crate::http1::{
     asks_for_gzip, chunk, flat, rarely_has_body, request_head, text, unsendable, with_agent,
-    Encoding, Outgoing, UNKNOWN_SCHEME,
+    Encoding, Outgoing, Response, UNKNOWN_SCHEME,
 };
 use crate::io_error::{Did, IoError};
 use crate::jar::Jar;
+use crate::pool::{Found, Limits, Pool, Seat, Ticket};
+use crate::proxy::{basic, is_socks, Closed, Proxy, Tunnel};
 use crate::reply::{drop_header, has_word, value, values};
 use crate::sockets::{dial, Dialing, Refusal};
 use crate::streams::{locked, Chunks, Reader, Stage};
 use crate::tls::{self, Broke, Shaking, TlsConfig};
+use crate::trace::Trace;
 use crate::url::Url;
-use crate::value::{Answer, Tried};
-use crate::{argument, Acting, Context, Reply};
+use crate::value::{Answer, Arg, Tried};
+use crate::{argument, fault, Acting, Context, Reply};
 
 /// How long Go waits for a connection.
 const DIALS: i64 = 30_000_000_000;
@@ -55,6 +58,9 @@ const HELD: usize = 4096;
 /// The name of a response's body in its errors.
 const RESPONSE: &str = "<response>";
 
+/// What Go says before why it did not get to a proxy.
+const TO_PROXY: &str = "proxyconnect tcp: ";
+
 /// The name and the fields of an `http.Error`.
 type Parts = Vec<String>;
 
@@ -71,14 +77,16 @@ struct Options {
     timeout: Option<Duration>,
     /// The most it follows, or `None` to answer a redirect itself.
     redirects: Option<i64>,
-    /// Whether the environment may name a proxy, and whether one is given.
-    proxy: (bool, bool),
+    proxy: Proxy,
+    /// What a proxy is sent with a CONNECT, and who sees its answer.
+    connect_headers: Vec<String>,
+    on_connect: Option<Value>,
     unix_socket: String,
     keeps_alive: bool,
     asks_for_gzip: bool,
     idle: usize,
     idle_per_host: usize,
-    limits_connections: bool,
+    open_per_host: usize,
     idle_time: Option<Duration>,
     head_time: Option<Duration>,
     asks_within: Duration,
@@ -86,13 +94,6 @@ struct Options {
     shakes: i64,
     head: usize,
     speaks_http1: bool,
-}
-
-/// A connection between two requests.
-struct Idle {
-    place: String,
-    line: Shared<Line>,
-    since: Instant,
 }
 
 /// `http/host`'s `Client`.
@@ -105,7 +106,7 @@ struct Client {
 struct Transport {
     options: Shared<Options>,
     tls: Shared<TlsConfig>,
-    idle: Mutex<Vec<Idle>>,
+    pool: Pool,
 }
 
 impl Opaque for Client {
@@ -116,79 +117,18 @@ impl Opaque for Client {
 
 impl Client {
     fn new(options: Shared<Options>, tls: Shared<TlsConfig>) -> Client {
-        let idle = Mutex::default();
-        let transport = Transport { options, tls, idle };
+        let pool = Pool::new(Limits {
+            keeps_alive: options.keeps_alive,
+            idle: options.idle,
+            idle_per_place: options.idle_per_host,
+            open_per_place: options.open_per_host,
+            idle_time: options.idle_time,
+        });
+        let transport = Transport { options, tls, pool };
         Client {
             transport: Shared::new(transport),
             jar: None,
         }
-    }
-}
-
-impl Transport {
-    /// The connection to `place` that was used last, if any still stands.
-    fn take(&self, place: &str) -> Option<Shared<Line>> {
-        let mut idle = locked(&self.idle);
-        if let Some(time) = self.options.idle_time {
-            idle.retain(|idle| idle.since.elapsed() < time);
-        }
-        while let Some(at) = idle.iter().rposition(|idle| idle.place == place) {
-            let line = idle.remove(at).line;
-            // Nothing comes on one that stands.
-            let read = line.read(&mut [0; 1]);
-            if read.is_err_and(|error| error.kind() == std::io::ErrorKind::WouldBlock) {
-                return Some(line);
-            }
-        }
-        None
-    }
-
-    fn keep(&self, place: &str, line: Shared<Line>) {
-        let mut idle = locked(&self.idle);
-        let here = idle.iter().filter(|idle| idle.place == place).count();
-        if !self.options.keeps_alive || here >= self.options.idle_per_host {
-            return;
-        }
-        idle.push(Idle {
-            place: place.to_owned(),
-            line,
-            since: Instant::now(),
-        });
-        if self.options.idle > 0 && idle.len() > self.options.idle {
-            idle.remove(0);
-        }
-    }
-
-    /// Why this engine does not send a request to `url`.
-    fn check(&self, url: &Url) -> Result<(), Halt> {
-        let unsupported = |what: &str| Err(Halt::unsupported(what));
-        if !self.options.speaks_http1 {
-            return unsupported("a client of HTTP/2 alone");
-        }
-        if self.options.limits_connections {
-            return unsupported("a limit on the connections to a host");
-        }
-        let (by_environment, given) = self.options.proxy;
-        let is_named = || {
-            let names = match is_https(url) {
-                true => ["HTTPS_PROXY", "https_proxy"],
-                false => ["HTTP_PROXY", "http_proxy"],
-            };
-            let mut values = names.iter().filter_map(std::env::var_os);
-            values.any(|value| !value.is_empty())
-        };
-        // Go sends what is for this machine there itself.
-        let is_here = || {
-            let host = String::from_utf8_lossy(url.host_and_port().0).into_owned();
-            let ip = host.parse::<std::net::IpAddr>();
-            host == "localhost" || ip.is_ok_and(|ip| ip.is_loopback())
-        };
-        if self.options.unix_socket.is_empty()
-            && (given || by_environment && !is_here() && is_named())
-        {
-            return unsupported("a request through a proxy");
-        }
-        Ok(())
     }
 }
 
@@ -217,6 +157,23 @@ fn is_https(url: &Url) -> bool {
     url.scheme == b"https"
 }
 
+/// The host and the port that a connection for a URL goes to.
+fn address(url: &Url) -> Result<(String, String), Halt> {
+    let (host, port) = url.host_and_port();
+    let (host, port) = (text(host)?, text(port)?);
+    let host = match host.contains(':') {
+        true => format!("[{host}]"),
+        false => host,
+    };
+    let port = match (&*port, &url.scheme[..]) {
+        ("", b"https") => "443".to_owned(),
+        ("", b"http") => "80".to_owned(),
+        ("", b"socks5" | b"socks5h") => "1080".to_owned(),
+        _ => port,
+    };
+    Ok((host, port))
+}
+
 /// The first header of the name, or nothing.
 fn first<'a>(headers: &'a [String], name: &str) -> &'a str {
     value(headers, name).unwrap_or_default()
@@ -243,28 +200,6 @@ impl Hop {
             .map(|name| canonical_key(name));
         let has_key = names.any(|n| n == "Idempotency-Key" || n == "X-Idempotency-Key");
         !matches!(self.content, Content::Stream(_)) && (is_safe || has_key)
-    }
-
-    /// The host and the port it goes to.
-    fn address(&self) -> Result<(String, String), Halt> {
-        let (host, port) = self.url.host_and_port();
-        let (host, port) = (text(host)?, text(port)?);
-        let host = match host.contains(':') {
-            true => format!("[{host}]"),
-            false => host,
-        };
-        let port = match (&*port, is_https(&self.url)) {
-            ("", true) => "443".to_owned(),
-            ("", false) => "80".to_owned(),
-            _ => port,
-        };
-        Ok((host, port))
-    }
-
-    /// Which connections can carry it.
-    fn place(&self) -> Result<String, Halt> {
-        let (host, port) = self.address()?;
-        Ok(format!("{}://{host}:{port}", text(&self.url.scheme)?))
     }
 
     /// Why it is not sent, if it is not. `own` is where the program sent its
@@ -372,18 +307,23 @@ fn shares(here: &Url, there: &Url) -> bool {
 
 /// What a handshake that failed is to a program: `errorParts` of
 /// internal/stdhttp.
-fn unshaken(broke: &Broke) -> Parts {
+/// With `to_proxy` it was with the proxy, which Go says first.
+fn unshaken(broke: &Broke, to_proxy: bool) -> Parts {
+    let says = || match to_proxy {
+        true => format!("{TO_PROXY}{}", broke.text()),
+        false => broke.text(),
+    };
     match broke {
         Broke::NotTls {
             starts: [b'H', b'T', b'T', b'P', b'/'],
             ..
-        } => {
+        } if !to_proxy => {
             let why = "http: server gave HTTP response to HTTPS client";
             parts(["Protocol", why])
         }
-        Broke::Verification { .. } | Broke::NotTls { .. } => parts(["Tls", &broke.text()]),
+        Broke::Verification { .. } | Broke::NotTls { .. } => parts(["Tls", &says()]),
         broke if broke.is_late() => too_late(),
-        broke => parts(["Protocol", &broke.text()]),
+        _ => parts(["Protocol", &says()]),
     }
 }
 
@@ -404,14 +344,26 @@ struct Send {
     streams: bool,
     most: i64,
     until: Option<Instant>,
+    trace: Trace,
+    /// The proxy it goes through, and the room for the connection that is
+    /// being opened.
+    via: Option<Shared<Url>>,
+    seat: Option<Seat>,
     stage: At,
 }
 
 /// Where it stands.
 enum At {
     Starts,
+    /// It has no connection yet, and may have waited for one.
+    Finds(Option<Ticket>),
     Dials(Away<Result<Wire, Refusal>>),
-    Shakes(Box<Shaking>),
+    /// The handshake, which is with the proxy or with the server.
+    Shakes(Box<Shaking>, bool),
+    /// The proxy is asked for the connection.
+    Tunnels(Box<Tunnel>),
+    /// The program looks at the proxy's answer.
+    Judges(Shared<Line>, Box<Response>),
     /// The first chunk of the body is to come, which says whether there is one.
     Looks(Shared<Line>, bool, Chunks),
     Flies(Flight, bool),
@@ -438,13 +390,15 @@ impl Send {
         body: Option<(Chunks, Option<Vec<u8>>)>,
     ) -> Result<Go, Halt> {
         let (hop, options) = (&self.hop, &self.client.transport.options);
+        let via = self
+            .via
+            .as_deref()
+            .filter(|via| !is_socks(via) && !is_https(&hop.url));
         let mut headers = hop.headers.clone();
-        if let Some((name, password)) = &hop.url.user {
+        if let Some(who) = basic(&hop.url) {
             if first(&headers, "Authorization").is_empty() {
-                let password = password.as_deref().unwrap_or_default();
-                let who = base64_encode(&[name, password].join(&b':'), true);
                 drop_header(&mut headers, "Authorization");
-                headers.extend(["Authorization".to_owned(), format!("Basic {who}")]);
+                headers.extend(["Authorization".to_owned(), who]);
             }
         }
         let (headers, trailers) = (borrowed(&headers), borrowed(&hop.trailers));
@@ -460,6 +414,9 @@ impl Send {
         if !options.keeps_alive && !closes && !upgrades {
             extra.push_str("Connection: close\r\n");
         }
+        if let Some(who) = via.and_then(basic) {
+            extra.push_str(&format!("Proxy-Authorization: {who}\r\n"));
+        }
         let has_body = match (&hop.content, &body) {
             (_, Some((_, begun))) => begun.is_some(),
             (Content::Octets(octets), None) => !octets.is_empty(),
@@ -470,9 +427,15 @@ impl Send {
             "" => text(&hop.url.host)?,
             host => host.to_owned(),
         };
-        let failed = |why: String| Ok(Go::Done(Err(parts(["Protocol", &why]))));
-        let mut head = match request_head(&hop.url, &host, &out, false, &extra)? {
-            Ok(head) => head.into_bytes(),
+        let failed = |why: String| {
+            self.trace.event(&["WroteRequest", &why]);
+            Ok(Go::Done(Err(parts(["Protocol", &why]))))
+        };
+        let mut head = match request_head(&hop.url, &host, &out, via.is_some(), &extra)? {
+            Ok(head) => {
+                self.trace.head(&head);
+                head.into_bytes()
+            }
             Err(why) => return failed(why),
         };
         let rest = match (&hop.content, body) {
@@ -506,9 +469,13 @@ impl Send {
             _ => Rest::Nothing,
         };
         let asks = has_body && has_word(first(&hop.headers, "Expect"), "100-continue");
+        if asks {
+            self.trace.event(&["WaitContinue"]);
+        }
         let waits = asks.then(|| Instant::now() + options.asks_within);
         let most = options.head;
-        let flight = Flight::new(line, head, rest, waits, most, hop.closes);
+        let trace = self.trace.clone();
+        let flight = Flight::new(line, head, rest, waits, most, hop.closes, trace);
         Ok(Go::On(At::Flies(flight, is_old)))
     }
 
@@ -529,31 +496,105 @@ impl Send {
         Ok(match &refusal.parts[..] {
             [kind, ..] if kind == "Timeout" => too_late(),
             [kind, name, why, ..] if kind == "Dns" => parts(["Dns", name, why]),
+            _ if self.via.is_some() => parts(["Protocol", &format!("{TO_PROXY}{}", refusal.text)]),
             _ => parts(["Connect", &text(&self.own.url.host)?, &refusal.text]),
         })
     }
 
-    /// The handshake over a connection that is open.
-    fn shake(&self, line: Shared<Line>) -> Result<At, Halt> {
+    /// Which connections can carry it.
+    fn place(&self) -> Result<String, Halt> {
+        let scheme = text(&self.hop.url.scheme)?;
+        let (host, port) = address(&self.hop.url)?;
+        let there = format!("{scheme}://{host}:{port}");
+        Ok(match &self.via {
+            None => there,
+            // One to a proxy that speaks HTTP carries a request to anywhere.
+            Some(via) if !is_socks(via) && !is_https(&self.hop.url) => {
+                format!("{}|{scheme}", text(&via.format())?)
+            }
+            Some(via) => format!("{}|{there}", text(&via.format())?),
+        })
+    }
+
+    /// Where its connection goes first.
+    fn there(&self) -> &Url {
+        self.via.as_deref().unwrap_or(&self.hop.url)
+    }
+
+    /// Goes on over a connection to the proxy, or to the server when there is
+    /// none.
+    fn reached(&mut self, line: Shared<Line>) -> Result<Go, Halt> {
+        let Some(via) = self.via.clone() else {
+            return self.ready(line);
+        };
+        let (host, port) = address(&self.hop.url)?;
+        if is_socks(&via) {
+            let tunnel = Tunnel::socks(line, &via, &host, &port);
+            return Ok(Go::On(At::Tunnels(Box::new(tunnel))));
+        }
+        if !is_https(&self.hop.url) {
+            return self.ready(line);
+        }
+        let options = &self.client.transport.options;
+        let headers = &options.connect_headers;
+        let to = format!("{host}:{port}");
+        Ok(
+            match Tunnel::http(line, &via, &to, headers, options.head)? {
+                Ok(tunnel) => Go::On(At::Tunnels(Box::new(tunnel))),
+                Err(why) => Go::Done(Err(parts(["Protocol", &why]))),
+            },
+        )
+    }
+
+    /// Goes on over a connection that the proxy opened to the server.
+    fn through(&mut self, line: Shared<Line>) -> Result<Go, Halt> {
+        match is_https(&self.hop.url) {
+            true => Ok(Go::On(self.shake(line, false)?)),
+            false => self.ready(line),
+        }
+    }
+
+    /// Goes on over a new connection to the server.
+    fn ready(&mut self, line: Shared<Line>) -> Result<Go, Halt> {
+        if let Some(seat) = self.seat.take() {
+            // It is new, so it has none.
+            let _ = line.seat.set(seat);
+        }
+        self.trace.event(&["GotConnection", "false", "false", "0"]);
+        self.over(line, false)
+    }
+
+    /// Goes on when the proxy answered `response`, which the program has seen.
+    fn judged(&mut self, line: Shared<Line>, response: &Response) -> Result<Go, Halt> {
+        if response.status == 200 {
+            return self.through(line);
+        }
+        line.close();
+        let said = text(&response.said)?;
+        let why = said
+            .split_once(' ')
+            .map_or("unknown status code", |(_, why)| why);
+        Ok(Go::Done(Err(parts(["Protocol", why]))))
+    }
+
+    /// The handshake over a connection that is open, `first` with the end that
+    /// it was dialed to.
+    fn shake(&self, line: Shared<Line>, first: bool) -> Result<At, Halt> {
         let client = &self.client.transport;
         if client.options.shakes > 0 {
             let until = wall_clock().saturating_add(client.options.shakes);
             line.until(Way::Read, until);
             line.until(Way::Write, until);
         }
-        let (host, _) = self.hop.address()?;
+        let (host, _) = address(if first { self.there() } else { &self.hop.url })?;
+        self.trace.event(&["TlsStart"]);
         let protocols = client.tls.http_protocols();
         let shaking = Shaking::client(line, &client.tls, &host, protocols)?;
-        Ok(At::Shakes(Box::new(shaking)))
+        Ok(At::Shakes(Box::new(shaking), first))
     }
 
     /// What comes after the head of a response.
-    fn arrived(
-        &mut self,
-        flight: Flight,
-        response: crate::http1::Response,
-        place: String,
-    ) -> Result<Go, Halt> {
+    fn arrived(&mut self, flight: Flight, response: Response, place: String) -> Result<Go, Halt> {
         let (status, head) = (response.status, &response.head);
         let mut headers = flat(&head.headers)?;
         let is_zipped = {
@@ -578,6 +619,7 @@ impl Send {
             read: OnceLock::new(),
             tls: tls::state(&flight.line),
             client: self.client.transport.clone(),
+            trace: self.trace.clone(),
             place,
             arriving: Mutex::new(Some(flight.arrive(&response, is_zipped))),
             trailers: Mutex::default(),
@@ -692,55 +734,132 @@ impl Send {
                 if let Some(why) = self.hop.is_wrong(&self.own.url)? {
                     return Ok(Go::Done(Err(why)));
                 }
-                self.client.transport.check(&self.hop.url)?;
-                if let Some(line) = self.client.transport.take(&self.hop.place()?) {
-                    return self.over(line, true);
+                let options = &self.client.transport.options;
+                if !options.speaks_http1 {
+                    return Err(Halt::unsupported("a client of HTTP/2 alone"));
                 }
-                let (host, port) = self.hop.address()?;
+                self.via = None;
+                if options.unix_socket.is_empty() {
+                    let (host, port) = address(&self.hop.url)?;
+                    let bare = host.trim_start_matches('[').trim_end_matches(']');
+                    match options.proxy.of(&self.hop.url, bare, &port) {
+                        Ok(via) => self.via = via,
+                        Err(why) => return Ok(Go::Done(Err(parts(["Protocol", &why])))),
+                    }
+                }
+                let (host, port) = address(self.there())?;
+                self.trace
+                    .event(&["GetConnection", &format!("{host}:{port}")]);
+                Go::On(At::Finds(None))
+            }
+            At::Finds(ticket) => {
+                match self.client.transport.pool.find(&self.place()?, ticket) {
+                    Found::Idle(line, idle) => {
+                        let idle = idle.as_nanos().to_string();
+                        self.trace.event(&["GotConnection", "true", "true", &idle]);
+                        return self.over(line, true);
+                    }
+                    Found::Full(ticket) => return Ok(Go::Wait(At::Finds(Some(ticket)), later())),
+                    Found::Room(seat) => self.seat = seat,
+                }
+                let (host, port) = address(self.there())?;
                 let (network, address) = match &*self.client.transport.options.unix_socket {
                     "" => ("tcp", format!("{host}:{port}")),
                     path => ("unix", path.to_owned()),
                 };
-                let away = Away::start(move || dial(network, &address, &Dialing::within(DIALS)))?;
-                Go::On(At::Dials(away))
+                let how = Dialing::traced(DIALS, self.trace.clone());
+                Go::On(At::Dials(Away::start(move || {
+                    dial(network, &address, &how)
+                })?))
             }
             At::Dials(away) => match away.came()? {
                 None => Go::Wait(At::Dials(away), later()),
-                Some(Ok(wire)) if is_https(&self.hop.url) => {
-                    Go::On(self.shake(Line::new(wire, None))?)
+                Some(Ok(wire)) if is_https(self.there()) => {
+                    Go::On(self.shake(Line::new(wire, None), true)?)
                 }
-                Some(Ok(wire)) => self.over(Line::new(wire, None), false)?,
+                Some(Ok(wire)) => self.reached(Line::new(wire, None))?,
                 Some(Err(refusal)) => Go::Done(Err(self.failed(refusal)?)),
             },
-            At::Shakes(mut shaking) => match shaking.go(cx, answer)? {
-                Turn::Wait(wants) => Go::Wait(At::Shakes(shaking), wants),
+            At::Shakes(mut shaking, first) => match shaking.go(cx, answer)? {
+                Turn::Wait(wants) => Go::Wait(At::Shakes(shaking, first), wants),
                 Turn::Done(Ok(line)) => {
                     line.until(Way::Read, 0);
                     line.until(Way::Write, 0);
-                    self.over(line, false)?
+                    self.trace.with(|| tls::shaken(Ok(&line)));
+                    match first {
+                        true => self.reached(line)?,
+                        false => self.ready(line)?,
+                    }
                 }
                 Turn::Done(Err(broke)) => {
                     shaking.under().close();
-                    Go::Done(Err(unshaken(&broke)))
+                    self.trace.with(|| {
+                        tls::shaken(Err(&match broke.is_late() {
+                            true => "net/http: TLS handshake timeout".to_owned(),
+                            false => broke.text(),
+                        }))
+                    });
+                    let to_proxy = first && self.via.is_some();
+                    Go::Done(Err(unshaken(&broke, to_proxy)))
                 }
             },
+            At::Tunnels(mut tunnel) => match tunnel.go() {
+                None => Go::Wait(At::Tunnels(tunnel), later()),
+                Some(Ok(None)) => self.through(tunnel.line)?,
+                Some(Ok(Some(response))) => {
+                    let line = tunnel.line;
+                    let options = &self.client.transport.options;
+                    let (Some(looks), Some(via)) = (&options.on_connect, &self.via) else {
+                        return self.judged(line, &response);
+                    };
+                    let args = vec![
+                        text(&via.format())?.answer(),
+                        response.status.answer(),
+                        flat(&response.head.headers)?.answer(),
+                    ];
+                    let call = Wants::Call(looks.clone(), args);
+                    Go::Wait(At::Judges(line, Box::new(response)), call)
+                }
+                Some(Err(closed)) => {
+                    tunnel.line.close();
+                    Go::Done(Err(match closed {
+                        Closed::Late => too_late(),
+                        Closed::Said(why) => parts(["Protocol", &why]),
+                    }))
+                }
+            },
+            At::Judges(line, response) => {
+                let reason = answer.and_then(<&str>::read);
+                match reason.ok_or_else(|| Halt::malformed("a verdict that is no String"))? {
+                    "" => self.judged(line, &response)?,
+                    reason => {
+                        line.close();
+                        Go::Done(Err(parts(["Protocol", reason])))
+                    }
+                }
+            }
             At::Looks(line, is_old, mut from) => match from.next(cx, 1 << 16, answer)? {
                 Turn::Wait(wants) => Go::Wait(At::Looks(line, is_old, from), wants),
                 Turn::Done(Ok(begun)) => self.fly(line, is_old, Some((from, begun)))?,
-                Turn::Done(Err(_)) => {
-                    return Err(Halt::unsupported("a request whose body is not read"))
+                Turn::Done(Err(error)) => {
+                    let mut go = self.fly(line, is_old, Some((from, Some(Vec::new()))))?;
+                    if let Go::On(At::Flies(flight, _)) = &mut go {
+                        flight.rest = Rest::Broken(error);
+                    }
+                    go
                 }
             },
             At::Flies(mut flight, is_old) => {
                 let wants = flight.send(cx, answer)?;
                 match flight.head(&self.hop.method) {
                     Ok(Some(response)) => {
-                        let place = self.hop.place()?;
+                        let place = self.place()?;
                         return self.arrived(flight, response, place);
                     }
                     Err(Lost::Early(_)) if is_old && self.hop.is_replayable() => {
                         return Ok(Go::On(At::Starts));
                     }
+                    Err(Lost::Halted(halt)) => return Err(halt),
                     Err(Lost::Early(why) | Lost::Failed(why)) => {
                         return Ok(Go::Done(Err(parts(["Protocol", &why]))));
                     }
@@ -847,6 +966,7 @@ struct Exchange {
     /// What is known of its connection, when that is TLS.
     tls: Option<Vec<Vec<String>>>,
     client: Shared<Transport>,
+    trace: Trace,
     place: String,
     /// `None` when its body is over.
     arriving: Mutex<Option<Arriving>>,
@@ -884,7 +1004,11 @@ impl Exchange {
         // Trailers that are no text are dropped.
         *locked(&self.trailers) = arriving.body.trailers().unwrap_or_default();
         if let Some(line) = arriving.home() {
-            self.client.keep(&self.place, line);
+            match self.client.pool.keep(&self.place, line) {
+                Ok(()) => self.trace.event(&["PutIdleConnection", ""]),
+                Err(Some(why)) => self.trace.event(&["PutIdleConnection", why]),
+                Err(None) => {}
+            }
         }
     }
 }
@@ -917,6 +1041,10 @@ impl Drop for Reads {
     }
 }
 
+fn owned(texts: Vec<&str>) -> Vec<String> {
+    texts.into_iter().map(str::to_owned).collect()
+}
+
 fn new_client(a: &[Value]) -> Result<Reply, Halt> {
     let int = |at| Ok::<_, Halt>(argument::<&Int>(a, at)?.saturated());
     let time = |at| Ok::<_, Halt>(Some(int(at)?).filter(|&n| n > 0).map(nanoseconds));
@@ -930,7 +1058,24 @@ fn new_client(a: &[Value]) -> Result<Reply, Halt> {
     let options = Options {
         timeout: time(0)?,
         redirects: Some(int(1)?).filter(|&n| n >= 0),
-        proxy: (int(2)? == 0, int(2)? == 2),
+        proxy: match int(2)? {
+            0 => Proxy::Environment,
+            2 => {
+                let url: &str = argument(a, 3)?;
+                let at = nomi_text::quote::quote(url.as_bytes());
+                let wrong =
+                    |why| fault(format!("http: the proxy URL is invalid: parse {at}: {why}"));
+                Proxy::Given(Shared::new(
+                    Url::parse(url.as_bytes(), false).map_err(wrong)?,
+                ))
+            }
+            _ => Proxy::None,
+        },
+        connect_headers: owned(with_agent(argument(a, 22)?)),
+        on_connect: match argument(a, 24)? {
+            true => Some(argument::<&Value>(a, 23)?.clone()),
+            false => None,
+        },
         unix_socket: argument::<&str>(a, 4)?.to_owned(),
         keeps_alive: argument(a, 6)?,
         asks_for_gzip: argument(a, 7)?,
@@ -939,7 +1084,7 @@ fn new_client(a: &[Value]) -> Result<Reply, Halt> {
             0 => 2,
             _ => count(9)?,
         },
-        limits_connections: int(10)? > 0,
+        open_per_host: count(10)?,
         idle_time: time(11)?,
         head_time: time(12)?,
         asks_within: nanoseconds(int(13)?),
@@ -963,13 +1108,15 @@ fn default_client() -> Shared<Client> {
     let options = || Options {
         timeout: Some(Duration::from_secs(30)),
         redirects: Some(10),
-        proxy: (true, false),
+        proxy: Proxy::Environment,
+        connect_headers: owned(with_agent(Vec::new())),
+        on_connect: None,
         unix_socket: String::new(),
         keeps_alive: true,
         asks_for_gzip: true,
         idle: 100,
         idle_per_host: 2,
-        limits_connections: false,
+        open_per_host: 0,
         idle_time: Some(Duration::from_secs(90)),
         head_time: None,
         asks_within: Duration::from_secs(1),
@@ -987,9 +1134,6 @@ fn send(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     let client: Shared<Client> = argument(a, 0)?;
     let (method, target): (&str, &str) = (argument(a, 1)?, argument(a, 2)?);
     let refused = |why| answer(Tried::<(), _>(Err(why)));
-    if argument::<Option<&Value>>(a, 13)?.is_some() {
-        return Err(Halt::unsupported("the trace of a request"));
-    }
     let method = if method.is_empty() { "GET" } else { method };
     if !is_token(method) {
         let method = nomi_text::quote::quote(method.as_bytes());
@@ -1012,7 +1156,6 @@ fn send(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         (2, Some(from)) => (Content::Stream(from), -1),
         _ => (Content::Nothing, 0),
     };
-    let owned = |texts: Vec<&str>| texts.into_iter().map(str::to_owned).collect();
     let own = Hop {
         method: method.to_owned(),
         url,
@@ -1042,6 +1185,9 @@ fn send(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
             streams: argument(a, 11)?,
             most,
             until,
+            trace: Trace(argument(a, 13)?),
+            via: None,
+            seat: None,
             stage: At::Starts,
         },
     )
@@ -1072,7 +1218,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "http/host.default_client" => |_, _| answer(default_client()),
         "http/host.close_idle" => |_, a| {
             let client: Shared<Client> = argument(a, 0)?;
-            locked(&client.transport.idle).clear();
+            client.transport.pool.close();
             answer(())
         },
         "http/host.send" => send,
@@ -1152,6 +1298,26 @@ mod tests {
         ask_of(caller, client, url, Vec::new(), most, streams)
     }
 
+    /// A client with this proxy, if any, and at most so many connections to a
+    /// place.
+    fn made(caller: &mut Caller, proxy: Option<&str>, most: i64) -> Value {
+        let int = |n: i64| n.answer();
+        let none = Vec::<&str>::new;
+        let mut args = vec![int(5_000_000_000), int(10)];
+        args.extend([
+            int(if proxy.is_some() { 2 } else { 1 }),
+            proxy.unwrap_or("").answer(),
+        ]);
+        args.extend(["".answer(), int(0), true.answer(), true.answer()]);
+        args.extend([int(100), int(2), int(most)]);
+        args.extend([0, 0, 1_000_000_000, 0, 0, 0].map(int));
+        args.extend([true.answer(), Vec::<bool>::new().answer(), false.answer()]);
+        args.extend([Vec::<i64>::new().answer(), Vec::<bool>::new().answer()]);
+        args.extend([none().answer(), ().answer(), false.answer()]);
+        args.extend([().answer(), false.answer()]);
+        caller.call("http/host.new_client", &args)
+    }
+
     fn ask_of(
         caller: &mut Caller,
         client: Value,
@@ -1160,8 +1326,20 @@ mod tests {
         most: i64,
         streams: bool,
     ) -> Value {
+        let args = args_of(client, url, headers, most, streams, None);
+        caller.call("http/host.send", &args)
+    }
+
+    fn args_of(
+        client: Value,
+        url: &str,
+        headers: Vec<&str>,
+        most: i64,
+        streams: bool,
+        tracer: Option<Value>,
+    ) -> [Value; 14] {
         let nothing = Vec::<&str>::new;
-        let args = [
+        [
             client,
             "".answer(),
             url.answer(),
@@ -1175,9 +1353,113 @@ mod tests {
             nothing().answer(),
             streams.answer(),
             most.answer(),
-            None::<()>.answer(),
-        ];
-        caller.call("http/host.send", &args)
+            tracer.answer(),
+        ]
+    }
+
+    #[test]
+    fn a_tracer_is_told_of_each_step() {
+        let ok = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+        let hint = format!("HTTP/1.1 103 Early Hints\r\nX-A: 1\r\n\r\n{ok}");
+        let (at, _) = serves(&[ok, &hint]);
+        let mut caller = Caller::default();
+        let client = made(&mut caller, None, 0);
+        let mut events = Vec::new();
+        for _ in 0..2 {
+            let tracer = caller.call("http/host.new_tracer", &[]);
+            let headers = vec!["X-B", "2", "X-B", "1"];
+            let url = format!("http://{at}/");
+            let args = args_of(
+                client.clone(),
+                &url,
+                headers,
+                -1,
+                false,
+                Some(tracer.clone()),
+            );
+            exchange_of(&caller.call("http/host.send", &args));
+            events.push(shown(&caller.call("http/host.tracer_events", &[tracer])));
+        }
+        let head = format!(
+            "[[\"WroteHeader\", \"Host\", \"{at}\"]], \
+             [[\"WroteHeader\", \"User-Agent\", \"nomi\"]], \
+             [[\"WroteHeader\", \"X-B\", \"2\", \"1\"]], \
+             [[\"WroteHeader\", \"Accept-Encoding\", \"gzip\"]], \
+             [[\"WroteHeaders\"]], [[\"WroteRequest\", \"\"]], [[\"FirstResponseByte\"]]"
+        );
+        let first = format!(
+            "[[[\"GetConnection\", \"{at}\"]], [[\"ConnectStart\", \"tcp\", \"{at}\"]], \
+             [[\"ConnectDone\", \"tcp\", \"{at}\", \"\"]], \
+             [[\"GotConnection\", \"false\", \"false\", \"0\"]], {head}, \
+             [[\"PutIdleConnection\", \"\"]]]"
+        );
+        assert_eq!(events[0], first);
+        let got = "[[\"GotConnection\", \"true\", \"true\", \"";
+        assert!(events[1].contains(got), "{}", events[1]);
+        assert!(!events[1].contains("Connect\""), "{}", events[1]);
+        let hinted = "[[\"Informational\", \"103\", \"X-A\", \"1\"]]";
+        assert!(events[1].contains(hinted), "{}", events[1]);
+    }
+
+    #[test]
+    fn a_proxy_is_sent_the_whole_url_or_a_connect() {
+        let mut caller = Caller::default();
+        let (at, heads) = serves(&["HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"]);
+        let client = made(&mut caller, Some(&format!("http://ann:pw@{at}")), 0);
+        let sent = ask_of(
+            &mut caller,
+            client,
+            "http://a.test/x?y",
+            Vec::new(),
+            -1,
+            false,
+        );
+        exchange_of(&sent);
+        let head = heads.join().unwrap().remove(0);
+        assert!(head.starts_with("GET http://a.test/x?y HTTP/1.1\r\nHost: a.test\r\n"));
+        assert!(
+            head.contains("\r\nProxy-Authorization: Basic YW5uOnB3\r\n"),
+            "{head}"
+        );
+        let (at, heads) = serves(&["HTTP/1.1 407 Not You\r\n\r\n"]);
+        let client = made(&mut caller, Some(&format!("http://{at}")), 0);
+        let sent = ask_of(
+            &mut caller,
+            client,
+            "https://a.test/",
+            Vec::new(),
+            -1,
+            false,
+        );
+        assert_eq!(shown(&sent), "Err([\"Protocol\", \"Not You\"])");
+        let head = heads.join().unwrap().remove(0);
+        let want = "CONNECT a.test:443 HTTP/1.1\r\nHost: a.test:443\r\nUser-Agent: nomi\r\n\r\n";
+        assert_eq!(head, want);
+    }
+
+    #[test]
+    fn a_request_waits_when_a_place_has_its_connections() {
+        let ok = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+        let (at, heads) = serves(&[ok, ok, ok]);
+        let url = format!("http://{at}/");
+        let mut caller = Caller::default();
+        let client = made(&mut caller, None, 1);
+        let first = ask_of(&mut caller, client.clone(), &url, Vec::new(), -1, true);
+        let first = exchange_of(&first);
+        let ask = |caller: &mut Caller| {
+            let args = args_of(client.clone(), &url, Vec::new(), -1, false, None);
+            caller.begin("http/host.send", &args)
+        };
+        let waits = [ask(&mut caller), ask(&mut caller)];
+        for reply in &waits {
+            assert!(matches!(reply, Reply::Ask(_)));
+        }
+        caller.call("http/host.close_body", &[first]);
+        // They have the one connection in turn, as they came.
+        for reply in waits {
+            exchange_of(&caller.finish(reply));
+        }
+        assert_eq!(heads.join().unwrap().len(), 3);
     }
 
     #[test]

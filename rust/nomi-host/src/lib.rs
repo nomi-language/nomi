@@ -48,8 +48,9 @@
 //! from octets to octets; `wire` has those a program reads and writes itself.
 //! `inbox` is what a connection has sent and the body on its way. `server`
 //! takes requests off its connections and `reply` frames what answers them;
-//! `client` follows redirects and keeps connections, and `flight` is one of
-//! its requests. `handshake` opens a WebSocket and `websocket` carries its
+//! `client` follows redirects, `pool` keeps its connections, `proxy` has the
+//! ones it goes through, `flight` is one of its requests and `trace` what it
+//! tells of them. `handshake` opens a WebSocket and `websocket` carries its
 //! frames. `http` has the functions of `http/host` that open no connection,
 //! with `cookie` and the `jar` a client keeps cookies in, `mime` for headers,
 //! `sniff` for what kind of file octets are, `router` for Go's `ServeMux`,
@@ -61,7 +62,7 @@
 //! and checks the certificates, and the program's own functions run between
 //! two records of a handshake. A module in WebAssembly has none.
 //!
-//! HTTP/2 and a proxy are unsupported, and the call that needs one says so.
+//! HTTP/2 is unsupported, and the call that needs it says so.
 //!
 //! # Handles
 //!
@@ -113,7 +114,9 @@ mod mime;
 mod multipart;
 mod path;
 mod pattern;
+mod pool;
 mod processes;
+mod proxy;
 mod random;
 mod regex;
 mod reply;
@@ -133,6 +136,7 @@ mod text;
 mod text_tables;
 mod tls;
 mod toml;
+mod trace;
 mod url;
 mod value;
 mod websocket;
@@ -300,6 +304,7 @@ fn acting(name: &str) -> Option<Acting> {
         client::acting,
         jar::acting,
         multipart::acting,
+        trace::acting,
         wire::acting,
         crypto::acting,
         compress::acting,

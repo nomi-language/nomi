@@ -635,6 +635,20 @@ const MOST_EXPORTED: i64 = 1 << 16;
 const NOT_TLS: &str = "the connection is not TLS";
 
 /// The TLS state of a connection, if it has one.
+/// What a tracer is told of a handshake that is over.
+pub(crate) fn shaken(done: Result<&Line, &str>) -> Vec<Vec<String>> {
+    let event = |why: &str| vec!["TlsDone".to_owned(), why.to_owned()];
+    match done {
+        Ok(line) => [vec![event("")], state(line).unwrap_or_default()].concat(),
+        // Go's state of no connection.
+        Err(why) => {
+            let nothing = ["0", "false", "false", "0", "", "", ""];
+            let nothing = nothing.map(str::to_owned).to_vec();
+            vec![event(why), nothing, Vec::new(), Vec::new()]
+        }
+    }
+}
+
 pub(crate) fn state(line: &Line) -> Option<Vec<Vec<String>>> {
     line.tls.as_ref().map(|facts| facts.parts())
 }

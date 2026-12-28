@@ -13,9 +13,11 @@ use nomi_rt::{Halt, Shared, Value};
 
 use crate::ask::{later, Turn, Wants};
 use crate::connection::{Line, Put};
-use crate::http1::{chunk, read_response, says, wrong_length, Decoder, Response, ANY};
+use crate::http1::{chunk, flat, read_response, says, wrong_length, Decoder, Response, ANY};
 use crate::inbox::{Body, Inbox};
+use crate::io_error::IoError;
 use crate::streams::{Chunks, CHUNK};
+use crate::trace::Trace;
 use crate::Context;
 
 /// What a connection that fails is called.
@@ -25,6 +27,8 @@ const BROKEN: &str = "net/http: HTTP/1.x transport connection broken: ";
 pub(crate) enum Rest {
     Nothing,
     Octets(Vec<u8>),
+    /// A body whose reader has failed.
+    Broken(IoError),
     /// What a reader gives, in chunks or as it is.
     Stream(Chunks, Shape),
 }
@@ -43,12 +47,13 @@ pub(crate) enum Lost {
     /// one may do.
     Early(String),
     Failed(String),
+    Halted(Halt),
 }
 
 pub(crate) struct Flight {
     pub(crate) line: Shared<Line>,
     put: Option<Put>,
-    rest: Rest,
+    pub(crate) rest: Rest,
     /// Until when the body waits for the server to ask for it.
     waits: Option<Instant>,
     /// Whether what `rest` waits for is the program's to answer.
@@ -57,9 +62,15 @@ pub(crate) struct Flight {
     /// When all of it was sent.
     pub(crate) sent_at: Option<Instant>,
     inbox: Inbox,
-    /// The most that the head of the response takes.
+    /// The most that the head of the response takes, and what is left of that.
+    room: usize,
     most: usize,
     closes: bool,
+    trace: Trace,
+    /// Whether the server may yet ask for the body, and whether none of its
+    /// answer has come, which a tracer is told of.
+    is_asked: bool,
+    is_silent: bool,
 }
 
 /// What an operation on the connection is called when it fails.
@@ -80,6 +91,7 @@ impl Flight {
         waits: Option<Instant>,
         most: usize,
         closes: bool,
+        trace: Trace,
     ) -> Flight {
         Flight {
             put: Some(Put::new(&line, head)),
@@ -90,9 +102,23 @@ impl Flight {
             failed: None,
             sent_at: None,
             inbox: Inbox::default(),
+            room: most,
             most,
             closes,
+            trace,
+            is_asked: waits.is_some(),
+            is_silent: true,
         }
+    }
+
+    /// Sends no more of the request. `breaks` is whether the connection is
+    /// what broke.
+    fn fails(&mut self, why: String, breaks: bool) {
+        self.trace.event(&["WroteRequest", &why]);
+        self.failed = Some(match breaks {
+            true => format!("{BROKEN}{why}"),
+            false => why,
+        });
     }
 
     /// Sends as much as goes. Answers what the program has to do first, when
@@ -111,7 +137,7 @@ impl Flight {
                     Some(Ok(())) => self.put = None,
                     Some(Err(error)) => {
                         let why = failure(&self.line, "write", &error);
-                        self.failed = Some(format!("{BROKEN}{why}"));
+                        self.fails(why, true);
                     }
                 }
                 continue;
@@ -122,8 +148,13 @@ impl Flight {
             self.waits = None;
             let octets = match std::mem::replace(&mut self.rest, Rest::Nothing) {
                 Rest::Nothing => {
+                    self.trace.event(&["WroteRequest", ""]);
                     self.sent_at = Some(Instant::now());
                     return Ok(None);
+                }
+                Rest::Broken(error) => {
+                    self.fails(error.says()?, false);
+                    break;
                 }
                 Rest::Octets(octets) => octets,
                 Rest::Stream(mut from, shape) => match from.next(cx, CHUNK, answer.take())? {
@@ -135,8 +166,9 @@ impl Flight {
                         self.asks = true;
                         return Ok(Some(wants));
                     }
-                    Turn::Done(Err(_)) => {
-                        return Err(Halt::unsupported("a request whose body is not read"))
+                    Turn::Done(Err(error)) => {
+                        self.fails(error.says()?, false);
+                        break;
                     }
                     Turn::Done(Ok(Some(mut octets))) => match shape {
                         Shape::Chunks(last) => {
@@ -154,8 +186,7 @@ impl Flight {
                     Turn::Done(Ok(None)) => match shape {
                         Shape::Chunks(last) => last,
                         Shape::Exactly(length, came) if length != came as i64 => {
-                            let why = wrong_length(length, came);
-                            self.failed = Some(format!("{BROKEN}{why}"));
+                            self.fails(wrong_length(length, came), true);
                             break;
                         }
                         Shape::Exactly(..) => continue,
@@ -175,6 +206,10 @@ impl Flight {
             Ok(false) => return self.unanswered(),
             Err(error) => Some(failure(&self.line, "read", &error)),
         };
+        if self.is_silent && !self.inbox.held.is_empty() {
+            self.is_silent = false;
+            self.trace.event(&["FirstResponseByte"]);
+        }
         loop {
             let held = &self.inbox.held;
             if held.is_empty() && self.inbox.ended {
@@ -204,7 +239,7 @@ impl Flight {
                     self.closes |= response.head.closes;
                     match self.closes {
                         // The body has nowhere to go.
-                        true => self.failed = Some(String::new()),
+                        true => self.fails(String::new(), false),
                         false => self.waits = None,
                     }
                 }
@@ -212,6 +247,17 @@ impl Flight {
             }
             if response.status == 100 {
                 self.waits = None;
+                if std::mem::take(&mut self.is_asked) {
+                    self.trace.event(&["Continue"]);
+                }
+            }
+            if self.trace.is_on() {
+                // Go counts anew when a tracer is told.
+                self.most = self.room;
+                let headers = flat(&response.head.headers).map_err(Lost::Halted)?;
+                let mut event = vec!["Informational".to_owned(), response.status.to_string()];
+                event.extend(headers);
+                self.trace.with(|| vec![event]);
             }
         }
         self.unanswered()
