@@ -551,7 +551,7 @@ impl<'a> Reader<'_, 'a> {
     /// A name used as a value, found at `name` and typed at `whole`.
     fn name(&mut self, whole: &'a Json<'a>, name: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let Some(means) = self.meaning(name) else {
-            return gap("a name the checker did not record");
+            return gap(format!("a name the checker did not record {} {}", name.text("Name"), name.node()));
         };
         let at = means.text("at");
         match means.text("kind") {
@@ -600,9 +600,19 @@ impl<'a> Reader<'_, 'a> {
 
     fn type_args(&self, name: &Json, func: FnId) -> Result<Vec<(Str, Ty)>> {
         let decl = self.tables().func(func);
+        let around = match decl.home {
+            Home::Impl(id) => {
+                let imp = self.tables().implementation(id);
+                let hidden = imp.interface.is_some();
+                let free = imp.type_params.iter();
+                free.filter(|p| !hidden && !decl.type_params.contains(p)).cloned().collect()
+            }
+            Home::Interface(_) => vec!["self".into()],
+            _ => Vec::new(),
+        };
         let settled = self.site(name).map(|s| s.get("CallTypeArgs"));
         let mut out = Vec::new();
-        for param in &decl.type_params {
+        for param in around.iter().chain(&decl.type_params) {
             match settled.map(|s| s.text(param)) {
                 Some(text) if !text.is_empty() => {
                     out.push((param.clone(), self.world.ty(self.source, text)?));

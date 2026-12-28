@@ -54,7 +54,7 @@ fn expected(image: &str) -> Vec<Expected> {
     let mut open = false;
     for line in image.lines() {
         if let Some(rest) = line.strip_prefix("func ") {
-            found.push((function_name(rest).to_string(), String::new()));
+            found.push((function_name(&placed(rest)).to_string(), String::new()));
             open = true;
         } else if !line.starts_with(' ') {
             open = false;
@@ -93,11 +93,19 @@ fn function_name(rest: &str) -> &str {
     &rest[..end]
 }
 
-/// `line` with the places no text holds written `@~`: which made-up line one
-/// has is a number of the checker's.
+/// `line` in the form this crate prints. The places no text holds are written
+/// `@~`: which made-up line one has is a number of the checker's. And Go
+/// lowers some of std once and the rest again for each program, whose names
+/// end in `<>`; here every function of std is lowered when it is reached.
 fn placed(line: &str) -> String {
+    let mut parts = line.split("@\"std/");
+    let mut line = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let (name, rest) = part.split_once('"').unwrap_or((part, ""));
+        line += &format!("@\"std/{}\"{rest}", name.replacen("<>", "", 1));
+    }
     let mut out = String::new();
-    let mut rest = line;
+    let mut rest = &*line;
     while let Some(at) = rest.find('@') {
         let (before, from) = rest.split_at(at);
         let digits = |c: char| c.is_ascii_digit() || c == ':' || c == '-';
@@ -181,7 +189,7 @@ impl Export {
         while let Some(instance) = work.get(at).cloned() {
             at += 1;
             let decl = world.tables().func(instance.func);
-            let link = names::link(world.tables(), &decl, &instance.args);
+            let link = names::names(world.tables(), &decl, &instance.args).link;
             let name = format!("@{}", text::quote(&link));
             if decl.host || !wanted.contains_key(&name) {
                 continue;
@@ -265,12 +273,13 @@ fn programs(dir: &Path) -> Result<Vec<PathBuf>, String> {
 fn show(dir: &Path, outcomes: &[Outcome]) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let mut gaps: BTreeMap<&str, (usize, usize, &str, &str)> = BTreeMap::new();
-    let (mut differ, mut summary) = (String::new(), String::new());
+    let (mut differ, mut summary, mut all) = (String::new(), String::new(), String::new());
     for o in outcomes {
         for (why, name, n) in &o.gaps {
             let entry = gaps.entry(why).or_insert((0, 0, &o.id, name));
             entry.0 += n;
             entry.1 += 1;
+            let _ = writeln!(all, "{}\t{n}\t{name}\t{why}", o.id);
         }
         for (name, want, made) in &o.differ {
             let _ = writeln!(differ, "=== {} {name}\n{want}--- made\n{made}", o.id);
@@ -282,6 +291,7 @@ fn show(dir: &Path, outcomes: &[Outcome]) -> std::io::Result<()> {
         let _ = writeln!(summary, "{n} {calls} {why}  [{id} {name}]");
     }
     std::fs::write(dir.join("gaps.txt"), summary)?;
+    std::fs::write(dir.join("lost.txt"), all)?;
     std::fs::write(dir.join("differ.txt"), differ)
 }
 

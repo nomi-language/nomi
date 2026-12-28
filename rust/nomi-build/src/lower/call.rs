@@ -108,15 +108,6 @@ impl Builder<'_> {
         }
     }
 
-    pub(super) fn impl_func(
-        &self,
-        decl: &FnDecl,
-        _args: &[(Str, Ty)],
-    ) -> Option<[&'static str; 3]> {
-        let _ = decl;
-        None
-    }
-
     /// The function `callee` names for this instance.
     fn target(&mut self, callee: &Callee) -> Result<Instance> {
         match callee {

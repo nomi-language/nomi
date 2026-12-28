@@ -294,16 +294,11 @@ impl<'a> World<'a> {
             written => self.written(source, written)?,
         };
         let own = node.list("TypeParams").iter();
-        let mut type_params: Vec<Str> = own.map(|p| p.text("Name").into()).collect();
+        let type_params: Vec<Str> = own.map(|p| p.text("Name").into()).collect();
         let mut home = decl.home.clone();
         match &decl.home {
             Home::Impl(owner) => {
-                let owner = self.read_impl(*owner)?;
-                if owner.interface.is_none() {
-                    let own = std::mem::take(&mut type_params);
-                    type_params = owner.type_params.clone();
-                    type_params.extend(own);
-                }
+                self.read_impl(*owner)?;
             }
             Home::Interface(_) => {
                 let (file, _) = split_file(node.text("at"));

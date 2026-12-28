@@ -265,7 +265,10 @@ impl Source<'_> {
     pub fn place(&self, node: &Json) -> Place {
         let key = node.text("at");
         let (_, rest) = split_file(key);
-        let own = rest.split_once(':').and_then(|(at, _)| offsets(at));
+        // The key of a node no text wrote, or that only a record holds, starts
+        // with that of one around it.
+        let own = rest.split_once(':').filter(|(_, kind)| !kind.contains(':'));
+        let own = own.and_then(|(at, _)| offsets(at));
         let at = own.or_else(|| offsets(node.text("text")));
         let found = at.and_then(|at| Some((self.text_of(key)?, at)));
         let start = found.map(|(text, (start, _))| text.point(start));

@@ -16,6 +16,7 @@ use crate::body::{Body, LocalId};
 use crate::input::{gap, Checker, FileId, FnId, Point, Result, Span, Str, Tables, Ty, Type};
 use crate::names;
 use crate::pool::Pool;
+use crate::valtype::spelled;
 
 /// One function to lower: a declaration, and the types its parameters and
 /// those of what holds it stand for.
@@ -159,10 +160,9 @@ impl<'c> Builder<'c> {
             return sym;
         }
         let decl = self.tables.func(instance.func);
-        let link = names::link(self.tables, &decl, &instance.args);
-        let sym = self
-            .pool
-            .linked(&decl.name, &link, self.impl_func(&decl, &instance.args));
+        let names = names::names(self.tables, &decl, &instance.args);
+        let imp = names.imp.as_ref().map(|i| i.each_ref().map(|s| &**s));
+        let sym = self.pool.linked(&names.name, &names.link, imp);
         self.known.insert(instance.clone(), sym);
         self.reached.push(instance);
         sym
@@ -179,11 +179,9 @@ impl<'c> Builder<'c> {
         let sym = self.callee(instance.clone());
         let returns = self.plain(decl.result);
         let func = self.declared(&decl, &body, returns)?;
-        let name = self.pool.str(&decl.name);
-        let mut func = func;
-        func.name = name;
-        func.sym = Some(sym);
-        Ok(self.pool.func(func))
+        let name = self.pool.image[sym].name;
+        let sym = Some(sym);
+        Ok(self.pool.func(Func { name, sym, ..func }))
     }
 
     /// `ty` here: with this instance's types in it, and no subtype.
@@ -480,7 +478,7 @@ impl<'c> Builder<'c> {
         }
         let end = self.scope_end(at);
         let scope = self.span(at, end);
-        let ty = self.spelled(ty, true);
+        let ty = spelled(self.tables, ty, true);
         let var = Var {
             name: self.pool.str(name),
             temp: t,
