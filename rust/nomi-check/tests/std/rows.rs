@@ -4,27 +4,28 @@ use std::collections::HashSet;
 
 use nomi_check::arena::{DeclId, FileId, ImplId, ParamId, ScopeId, TypeId};
 use nomi_check::program::{
-    Binding, Decl, DeclKind, Field, ImplOrigin, Meaning, Member, Program, Shape, Target, TypeDecl,
+    Binding, Decl, DeclKind, Field, Impl, ImplOrigin, Meaning, Member, Program, Shape, Target, TypeDecl,
     Variant,
 };
 use nomi_check::source::Sources;
 use nomi_check::types::TypeKind;
-use nomi_syntax::ast::{Node, NodeKind, VariantKind, Visibility};
+use nomi_syntax::ast::{Node, NodeId, NodeKind, VariantKind, Visibility};
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_file;
+use nomi_syntax::shape::Shape as _;
 use nomi_syntax::token::Pos;
 
 use crate::json::{list, text, Object};
 
 pub struct Writer<'a> {
-    sources: &'a Sources,
-    program: &'a Program,
+    pub sources: &'a Sources,
+    pub program: &'a Program,
     /// Where each line of each file starts.
     lines: Vec<(FileId, Vec<usize>)>,
 }
 
 /// Go's name for a kind of symbol.
-fn symbol_kind(kind: DeclKind) -> &'static str {
+pub fn symbol_kind(kind: DeclKind) -> &'static str {
     match kind {
         DeclKind::Struct => "SymbolStruct",
         DeclKind::Enum => "SymbolEnum",
@@ -149,7 +150,7 @@ impl<'a> Writer<'a> {
         prelude.map_or(Vec::new(), |scope| self.scope(None, scope))
     }
 
-    fn ty(&self, ty: TypeId) -> String {
+    pub fn ty(&self, ty: TypeId) -> String {
         self.program.canonical(self.sources, ty)
     }
 
@@ -183,7 +184,7 @@ impl<'a> Writer<'a> {
         (!untyped).then(|| self.ty(ty))
     }
 
-    fn param(&self, param: ParamId) -> String {
+    pub fn param(&self, param: ParamId) -> String {
         let mut out = self.bounded(param, usize::MAX);
         if let Some(default) = self.program.types.params[param].default {
             out.put_text("Default", &self.ty(default));
@@ -311,7 +312,7 @@ impl<'a> Writer<'a> {
 
     /// Go's key of an impl the checker made: `std/bits.nomi:~impl Debug for
     /// Bits`.
-    fn made_key(&self, id: ImplId) -> String {
+    pub fn made_key(&self, id: ImplId) -> String {
         let of = &self.program.impls[id];
         let name = |decl: Option<DeclId>| {
             decl.map_or("", |x| self.program.text(self.program.decls[x].name))
@@ -334,17 +335,49 @@ impl<'a> Writer<'a> {
         format!("{}:~impl {interface}{whole}", self.file_name(of.file))
     }
 
-    fn decl_row(&self, decl: DeclId, of: &Decl) -> Option<String> {
-        let program = self.program;
-        let kind = row_kind(of.kind)?;
-        let held = of.holder.map(|id| (id, &program.impls[id]));
-        let at = match (of.node, held) {
-            (None, Some((id, held))) => match held.origin {
+    /// Where a declaration is, by its name or by the impl the checker made it
+    /// for.
+    pub fn decl_at(&self, decl: DeclId) -> String {
+        let of = &self.program.decls[decl];
+        match (of.node, of.holder) {
+            (None, Some(id)) => match self.program.impls[id].origin {
                 ImplOrigin::OptionFrom => format!("{}/2:FuncDef", self.made_key(id)),
                 _ => format!("{}:ImplBlock", self.made_key(id)),
             },
             _ => self.at(decl),
+        }
+    }
+
+    /// Go's key of a node: its text's place and its type.
+    pub fn node_key(&self, file: FileId, node: &Node) -> String {
+        let name = self.file_name(file);
+        let kind = node.kind.name();
+        let span = node.head.span;
+        let start = self.offset(file, span.start).unwrap_or_default();
+        let end = self.offset(file, span.end).unwrap_or_default();
+        format!("{name}:{start}-{end}:{kind}")
+    }
+
+    /// The function or `once` an impl holds as `id`.
+    pub fn item_node(&self, of: &Impl, id: NodeId) -> Option<&'a Node> {
+        let tree = &self.sources[of.file].tree;
+        let holder = tree.iter().find(|x| x.head.id == of.node)?;
+        let items: &[Node] = match &holder.kind {
+            NodeKind::ImplBlock(x) => &x.items,
+            NodeKind::StructDef(x) => &x.items,
+            NodeKind::EnumDef(x) => &x.items,
+            NodeKind::TypeDef(x) => &x.items,
+            NodeKind::ExternType(x) => &x.items,
+            _ => &[],
         };
+        items.iter().find(|x| x.head.id == id)
+    }
+
+    fn decl_row(&self, decl: DeclId, of: &Decl) -> Option<String> {
+        let program = self.program;
+        let kind = row_kind(of.kind)?;
+        let held = of.holder.map(|id| (id, &program.impls[id]));
+        let at = self.decl_at(decl);
         let mut row = Object::default();
         row.put_text("row", kind);
         row.put_text("at", &at);

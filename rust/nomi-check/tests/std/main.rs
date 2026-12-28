@@ -7,6 +7,7 @@
 
 mod json;
 mod rows;
+mod tables;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -56,7 +57,24 @@ fn check() -> (Sources, Program) {
 }
 
 /// The kinds of row this stage answers.
-const KINDS: &[&str] = &["name", "type", "function", "once"];
+const KINDS: &[&str] = &[
+    "name",
+    "type",
+    "function",
+    "once",
+    "DispatchNames",
+    "ImplBlockInterfaceKey",
+    "ImplBlockInterfaceKeyExtern",
+    "ImplBlockReceiver",
+    "ImplBlockReceiverExtern",
+    "ImplBlocks",
+    "ImplTypeArgSets",
+    "Impls",
+    "Origin",
+    "Package",
+    "TypeMethods",
+    "TypeOnces",
+];
 
 /// What kind of row this is, and which declaration it is about, by names
 /// alone: its file and its own.
@@ -68,7 +86,11 @@ fn kind_and_key(row: &str) -> (&str, String) {
     };
     let kind = field("row").or(field("table")).unwrap_or_default();
     let home = field("file").or(field("at")).unwrap_or_default();
-    let home = home.split_once(".nomi").map_or(home, |x| x.0);
+    let home = if field("table").is_some() {
+        home
+    } else {
+        home.split_once(".nomi").map_or(home, |x| x.0)
+    };
     let of = field("of").map_or(String::new(), |x| format!("{x}."));
     let name = field("name").unwrap_or_default();
     (kind, format!("{kind} {home} {of}{name}"))
@@ -144,6 +166,7 @@ fn std_agrees_with_go() {
         let want = expected(&cases.join("std").join(dir).join("declarations.jsonl"));
         let mut got: BTreeSet<String> = writer.names(file).into_iter().collect();
         got.extend(writer.declarations(file));
+        got.extend(writer.tables(file));
         found.compare(&want, &got);
     }
     let mut prelude = Differences::default();
