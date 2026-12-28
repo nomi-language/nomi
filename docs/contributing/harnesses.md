@@ -1118,7 +1118,8 @@ NOMI_PACKAGES_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.t
 ```
 
 The git repository of the export is read where it was made, so the directory
-stays until the Rust test has run.
+stays until the Rust test has run. The log of `git` is a file there too, so two
+runs at one time over one directory fail.
 
 ### Source to image
 

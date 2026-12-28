@@ -160,13 +160,11 @@ impl Command<'_> {
     /// The project, when it is a package, whose manifest the command edits.
     fn package(&self) -> Result<PathBuf, String> {
         let root = self.project(".")?;
-        if !root.join(workspace::FILE).is_file() {
+        let found = Workspace::at(&root, &self.session.settings);
+        let Some(found) = found.map_err(|why| self.failed(why))? else {
             return Ok(root);
-        }
-        let found = Workspace::of(&root, &self.session.settings);
-        let found = found.map_err(|why| self.failed(why))?;
-        let members = found.map_or(Vec::new(), |x| x.members);
-        let members: Vec<_> = members.iter().map(|x| self.shown(x)).collect();
+        };
+        let members: Vec<_> = found.members.iter().map(|x| self.shown(x)).collect();
         let (name, root) = (self.name, self.shown(&root));
         Err(self.failed(format!("{root} is a workspace's root, which is not a package; run nomi {name} in the member whose nomi.toml it changes: {}", listed(&members))))
     }

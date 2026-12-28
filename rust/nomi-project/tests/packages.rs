@@ -17,7 +17,7 @@ use std::sync::LazyLock;
 
 use json::{parse, Json};
 use nomi_locale::Data;
-use nomi_project::packages::{command, Answer, Host, Import, Session};
+use nomi_project::packages::{command, fetch_locked, Answer, Host, Import, Session};
 use nomi_project::Settings;
 use nomi_syntax::ast::{ImportStmt, NodeKind};
 use nomi_syntax::{lexer, parser};
@@ -442,6 +442,18 @@ fn takes_a_package_from_a_local_repository() -> Result<(), String> {
     let done = run("fetch", &["--offline"])?;
     assert_eq!(done.text, "1 package in the package cache for .\n");
     assert_eq!(text("nomi.lock"), lock);
+    // A run fills an empty cache as the lock has it, and takes nothing else.
+    let app = base.join("app");
+    remove(&base.join("cache")).map_err(|x| x.to_string())?;
+    let done = fetch_locked(&app, &session).map_err(|x| x.to_string())?;
+    let packages: Vec<_> = done.packages.iter().map(|x| x.to_string()).collect();
+    assert_eq!(packages, ["git.example.org/team/tools v0.1.0"]);
+    assert!(base.join("cache/git.example.org").is_dir());
+    file("app/nomi.lock", "")?;
+    let refused = fetch_locked(&app, &session).err().map(|x| x.to_string());
+    let refused = refused.unwrap_or_default();
+    assert!(refused.contains("nomi.lock has no entry"), "{refused}");
+    file("app/nomi.lock", &lock)?;
     let done = run("remove", &["tools"])?;
     assert_eq!(
         done.text,
