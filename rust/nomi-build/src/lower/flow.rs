@@ -116,7 +116,7 @@ impl Builder<'_> {
             steady: true,
         };
         let elem = self.element(ty)?;
-        let seq = self.user_view(at, source, elem)?;
+        let seq = self.user_view(at, source, elem, false)?;
         let args = vec![seq.t, yields];
         let v = self.iter(at, IterOp::EachWhile, IterDomain::Seq, args, bool);
         self.copy_to(at, result, v.t);
@@ -301,6 +301,9 @@ impl Builder<'_> {
         let (at, ExprKind::Return(value)) = (e.pos, &e.kind) else {
             return gap("a return that is none");
         };
+        if self.frame().test {
+            return self.test_return(at, value.as_deref());
+        }
         let Some(value) = value else {
             self.give_back(at, None, Ctl::None);
             return Ok(());

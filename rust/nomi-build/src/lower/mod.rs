@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 use nomi_image::*;
 
-use crate::body::{Body, LocalId};
+use crate::body::{Body, LocalId, Seen};
 use crate::input::{gap, Checker, FileId, Point, Result, Span, Str, Tables, Ty, Type};
 use crate::pool::Pool;
 use crate::valtype::shown_type;
@@ -153,9 +153,15 @@ pub struct Builder<'c> {
     pub pool: Pool,
     pub(crate) vals: HashMap<Ty, ValTypeId>,
     /// The functions the ones lowered so far call, each once.
-    pub reached: Vec<Item>,
+    reached: Vec<Item>,
     known: HashMap<Item, SymbolId>,
+    /// Declared types met whose functions are still to reach.
+    pub(crate) instances: Vec<Ty>,
     sites: HashMap<Item, Site>,
+    /// The module of the program that first asked for each function, and the
+    /// one of what is being lowered: a function of std's is made for it.
+    askers: HashMap<Item, Str>,
+    asker: Str,
     /// A test is being lowered.
     testing: bool,
     /// What the function being built stands for.
@@ -176,7 +182,10 @@ impl<'c> Builder<'c> {
             vals: HashMap::new(),
             reached: Vec::new(),
             known: HashMap::new(),
+            instances: Vec::new(),
             sites: HashMap::new(),
+            askers: HashMap::new(),
+            asker: "".into(),
             testing: false,
             args: Vec::new(),
             body: None,
@@ -496,7 +505,7 @@ impl<'c> Builder<'c> {
             self.tables,
             ty,
             &self.tables.file(self.file).module,
-            self.checker.entry(),
+            &self.asker,
         );
         let var = Var {
             name: self.pool.str(name),
@@ -510,17 +519,17 @@ impl<'c> Builder<'c> {
 
     fn scope_end(&self, at: Point) -> Point {
         let within = self.frame_ref().within.unwrap_or_default();
-        let holds = |s: &Span| {
+        let holds = |s: &Seen| {
+            let s = &s.span;
             s.start >= within
                 && (s.start.line, s.start.col) <= (at.line, at.col)
                 && (at.line, at.col) <= (s.end.line, s.end.col)
         };
         let body = self.body.iter().flat_map(|b| &b.scopes);
-        let best = body.filter(|s| holds(s)).max_by_key(|s| s.start);
+        let best = body.filter(|s| holds(s)).max_by_key(|s| s.span.start);
         match best {
-            Some(s) if s.end >= at => s.end,
-            Some(_) => at,
-            None => Point {
+            Some(s) if s.name.is_none_or(|name| name == at) => s.span.end.max(at),
+            _ => Point {
                 line: i32::MAX,
                 col: 0,
                 made: false,

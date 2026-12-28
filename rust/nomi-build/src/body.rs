@@ -24,6 +24,15 @@ pub struct Local {
     pub pos: Point,
 }
 
+/// A part of the text a name can be seen in.
+#[derive(Clone, Copy, Debug)]
+pub struct Seen {
+    pub span: Span,
+    /// Of a function in a body, where its own name is. The text does not say
+    /// where another name bound right in it, a parameter, ends.
+    pub name: Option<Point>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Body {
     pub file: FileId,
@@ -35,7 +44,7 @@ pub struct Body {
     /// The parts of the text a name can be seen in: the function, and each
     /// block, function and arm in it. A debugger shows a name to the end of
     /// the smallest that holds it.
-    pub scopes: Vec<Span>,
+    pub scopes: Vec<Seen>,
     /// The checker made it, or it is an expansion's: it has no statements a
     /// debugger stops at.
     pub made: bool,

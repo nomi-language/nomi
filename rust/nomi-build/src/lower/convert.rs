@@ -55,6 +55,12 @@ impl Builder<'_> {
         if matches!(&*have, Type::Never) {
             return Ok(self.never_as(at, v, ty));
         }
+        if matches!(&*want, Type::Unit) {
+            return Ok(Val {
+                steady: false,
+                ..self.unit_const(at)
+            });
+        }
         if let Some(of) = self.embedding(v.ty, ty)? {
             return self.embed(at, v, ty, of);
         }
@@ -433,7 +439,7 @@ impl Builder<'_> {
                 }
             }
             (Type::Named(..), Type::Named(..)) => gap(format!("a declared conversion of {} to {}", crate::valtype::spelled(self.tables, v.ty, true), crate::valtype::spelled(self.tables, ty, true))),
-            _ => gap(format!("a conversion of {} to {}", crate::valtype::spelled(self.tables, v.ty, true), crate::valtype::spelled(self.tables, ty, true))),
+            _ => gap(format!("a conversion at {}:{} {} of {} to {}", at.line, at.col, self.frames.len(), crate::valtype::spelled(self.tables, v.ty, true), crate::valtype::spelled(self.tables, ty, true))),
         }
     }
 

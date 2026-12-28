@@ -26,6 +26,7 @@ const TABLES: &[&str] = &[
     "SubtestsRowTypes",
     "GroupRowTypes",
     "AppReads",
+    "CheckedLiterals",
     "BindingFallbacks",
     "CallDefaults",
     "Calls",
@@ -319,6 +320,25 @@ pub struct Std {
     pub export: PathBuf,
     pub root: PathBuf,
     modules: Mutex<HashMap<String, &'static OnceLock<Result<&'static Source<'static>, String>>>>,
+}
+
+impl<'a> Source<'a> {
+    pub fn is_std(&self) -> bool {
+        self.files.values().any(|f| f.std)
+    }
+
+    /// The modules it imports, `fs/testing`.
+    pub fn imports(&self) -> Vec<String> {
+        let blocks = self.tree.iter().filter(|n| n.node() == "ImportBlock");
+        let entries = blocks.flat_map(|n| n.list("Entries"));
+        let alone = self.tree.iter().filter(|n| n.node() == "ImportStmt");
+        let path = |n: &Json| {
+            let parts = n.list("ModulePath").iter().map(|p| p.text("Name"));
+            let file: Vec<&str> = parts.take(n.int("FileSegments") as usize).collect();
+            file.join("/")
+        };
+        entries.chain(alone).map(path).collect()
+    }
 }
 
 impl Std {

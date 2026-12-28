@@ -13,7 +13,7 @@
 
 mod export;
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -225,21 +225,39 @@ impl Export {
         let mut builder = Builder::new(&world);
         let mut work: Vec<Item> = roots(&world);
         let mut seen: HashSet<Item> = work.iter().cloned().collect();
-        let mut at = 0;
-        while let Some(item) = work.get(at).cloned() {
-            at += 1;
+        // What the export leaves out, std's own, may reach what it holds. It
+        // is lowered when the rest has reached no more.
+        let mut aside = VecDeque::new();
+        let (mut at, mut followed) = (0, 0);
+        loop {
+            let (item, again) = match work.get(at).cloned() {
+                Some(item) => (item, false),
+                None if wanted.is_empty() || followed == MOST_FOLLOWED => break,
+                None => match aside.pop_front() {
+                    Some(item) => (item, true),
+                    None => break,
+                },
+            };
+            at += usize::from(!again);
+            followed += usize::from(again);
             let name = builder.name(&item);
             let host = match &item {
                 Item::Function(of) => world.tables().func(of.func).host,
                 _ => false,
             };
-            if host || !wanted.contains_key(&name) {
+            if host {
                 continue;
             }
-            let made = builder
-                .function(&item)
-                .map(|f| text::functions(&builder.pool.image, f, &name));
-            for next in std::mem::take(&mut builder.reached) {
+            let kept = wanted.contains_key(&name);
+            if !kept && !again {
+                aside.push_back(item);
+                continue;
+            }
+            let made = builder.function(&item).map(|f| match kept {
+                true => text::functions(&builder.pool.image, f, &name),
+                false => Vec::new(),
+            });
+            for next in builder.take_reached() {
                 if seen.insert(next.clone()) {
                     work.push(next);
                 }
@@ -252,6 +270,7 @@ impl Export {
             }) else {
                 continue;
             };
+            wanted.retain(|_, all| !all.is_empty());
             match made {
                 Ok(made) => check(expected, made, out),
                 Err(Gap(why)) => {
@@ -264,9 +283,13 @@ impl Export {
     }
 }
 
+/// The most functions the export leaves out that are lowered for one program.
+const MOST_FOLLOWED: usize = 1000;
+
 /// What the program holds whether or not anything calls it: each function
 /// with no type parameters around it, its defaults, and each `once`.
 fn roots(world: &World) -> Vec<Item> {
+    let _ = world.link_std();
     let mut out: Vec<Item> = world.onces().into_iter().map(Item::Once).collect();
     out.extend((0..world.tests()).map(Item::Test));
     for func in world.functions() {

@@ -135,6 +135,7 @@ impl Builder<'_> {
         };
         let (made, new) = self.pool.val_type(kind, sym, parts, Vec::new(), None);
         self.vals.insert(ty, made);
+        self.instances.push(ty);
         if !new {
             return made;
         }

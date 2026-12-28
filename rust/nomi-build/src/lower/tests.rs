@@ -561,22 +561,30 @@ impl Builder<'_> {
         }
     }
 
+    /// `return value` in a test, or in the setup of one.
+    pub(super) fn test_return(&mut self, at: Point, value: Option<&Expr>) -> Result<()> {
+        if let Some(to) = self.frame().answer {
+            return self.setup_value(at, value, to);
+        }
+        if let Some(value) = value {
+            let v = self.lower(value)?;
+            if !self.verdict(value, v) {
+                self.drop_value(value.pos, v);
+            }
+        }
+        self.give_back(at, None, Ctl::None);
+        Ok(())
+    }
+
     fn test_expr(&mut self, at: Point, e: &Expr, tail: bool) -> Result<()> {
         let answer = self.frame().answer;
         match &e.kind {
             ExprKind::Return(value) => {
-                if let Some(to) = answer {
-                    return self.setup_value(at, value.as_deref(), to);
+                self.test_return(at, value.as_deref())?;
+                if answer.is_none() {
+                    let after = self.block(at, "after-return");
+                    self.enter(after);
                 }
-                if let Some(value) = value {
-                    let v = self.lower(value)?;
-                    if !self.verdict(value, v) {
-                        self.drop_value(value.pos, v);
-                    }
-                }
-                self.give_back(at, None, Ctl::None);
-                let after = self.block(at, "after-return");
-                self.enter(after);
                 Ok(())
             }
             ExprKind::If(_) | ExprKind::Case(_) => {

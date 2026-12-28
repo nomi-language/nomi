@@ -119,8 +119,45 @@ impl Builder<'_> {
             false => self.pool.linked(&name, &link, imp),
         };
         self.known.insert(item.clone(), sym);
+        let here = self.tables.file(self.file).module.clone();
+        let asker = match names::shared(&here) || here.is_empty() {
+            true => self.asker.clone(),
+            false => here,
+        };
+        self.askers.insert(item.clone(), asker);
+        self.comes_with(&item);
         self.reached.push(item);
         sym
+    }
+
+    /// Reaches what is made with `item` whether or not a call names it: the
+    /// defaults of a generic function, and the rest of a generic type's impl.
+    fn comes_with(&mut self, item: &Item) {
+        let Item::Function(of) = item else {
+            return;
+        };
+        let decl = self.tables.func(of.func);
+        if of.args.is_empty() || names::shared(&self.tables.file(decl.file).module) {
+            return;
+        }
+        for (i, _) in decl.params.iter().enumerate().filter(|(_, p)| p.default) {
+            self.symbol(Item::Default(of.clone(), i));
+        }
+        for next in self.checker.beside(of).unwrap_or_default() {
+            self.callee(next);
+        }
+    }
+
+    /// What was reached since this was last asked: what the functions lowered
+    /// since name, and the functions made with each instance of a generic
+    /// type they have values of.
+    pub fn take_reached(&mut self) -> Vec<Item> {
+        while let Some(ty) = self.instances.pop() {
+            for next in self.checker.made_with(ty).unwrap_or_default() {
+                self.callee(next);
+            }
+        }
+        std::mem::take(&mut self.reached)
     }
 
     /// The symbol of a function's instance.
@@ -147,6 +184,8 @@ impl Builder<'_> {
         self.body = None;
         self.testing = matches!(item, Item::Test(_));
         let sym = self.symbol(item.clone());
+        let asker = self.askers.get(item).cloned();
+        self.asker = asker.unwrap_or_else(|| self.checker.entry().into());
         let mut func = match item {
             Item::Function(of) => {
                 let body = self.enter_code(&Code::Function(of.func), &of.args)?;

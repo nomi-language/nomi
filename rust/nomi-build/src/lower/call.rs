@@ -313,7 +313,7 @@ impl Builder<'_> {
                 let mut vals = self.arguments(c, &types)?;
                 if let Some(Arg::Value(last)) = c.args.get(last_given(c)) {
                     let v = &mut vals[last_given(c)];
-                    if let Some(own) = v.filter(|_| self.watching() && !early) {
+                    if let Some(own) = v.filter(|_| self.watching() && !early && !c.by_name) {
                         *v = Some(self.held(last.pos, own));
                     }
                 }
@@ -421,7 +421,7 @@ impl Builder<'_> {
         let module = &self.tables.file(decl.file).module;
         let shared = names::shared(module);
         if c.by_name {
-            return false;
+            return shared && !target.args.is_empty() && !decl.host;
         }
         match decl.home {
             Home::Module => {

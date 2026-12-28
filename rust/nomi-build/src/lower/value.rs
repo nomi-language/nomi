@@ -1023,11 +1023,10 @@ impl Builder<'_> {
                 ValShape::Int | ValShape::Float | ValShape::Bool => {
                     Ok(self.compare(at, op, shape, lhs.t, rhs.t, false))
                 }
-                _ if matches!(&*self.tables.kind(lhs.ty), Type::Tuple(_)) => {
-                    let order = self.tuple_order(at, lhs, rhs)?;
+                _ => {
+                    let order = self.order(at, lhs, rhs)?;
                     Ok(self.compare(at, op, ValShape::Variant, order.t, Temp::NONE, true))
                 }
-                _ => gap("the order of a type the machine has none for"),
             };
         }
         // Both answers of one test are the machine's, except over parts,

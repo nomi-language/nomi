@@ -351,7 +351,7 @@ impl Builder<'_> {
                 let next = self.reference(at, step, next_ty)?;
                 (IterDomain::Range, vec![v.t, order, next])
             }
-            _ => return self.user_view(at, v, elem),
+            _ => return self.user_view(at, v, elem, true),
         };
         Ok(self.iter(at, IterOp::View, over, args, ty))
     }
@@ -396,8 +396,9 @@ impl Builder<'_> {
         Ok(self.iter(at, op, IterDomain::Seq, vec![seq.t], ty))
     }
 
-    /// `v` as the sequence its type's own `Iter` impl walks.
-    pub(super) fn user_view(&mut self, at: Point, v: Val, elem: Ty) -> Result<Val> {
+    /// `v` as the sequence its type's own `Iter` impl walks. `whole`: the
+    /// machine may ask the impl how many it holds.
+    pub(super) fn user_view(&mut self, at: Point, v: Val, elem: Ty, whole: bool) -> Result<Val> {
         let own = self.element(v.ty)?;
         let each = self.wanted("Iter", &[], "each_while?", v.ty)?;
         let t = self.tables;
@@ -406,6 +407,9 @@ impl Builder<'_> {
         let each_ty = t.ty(Type::Func([v.ty, yields].into(), bool));
         let mut args = vec![v.t, self.reference(at, each, each_ty)?];
         let own = |b: &Self, name: &str| -> Option<_> {
+            if !whole {
+                return None;
+            }
             let found = b.checker.shown("Iter", &[], name, v.ty).ok()??;
             matches!(b.tables.func(found.func).home, Home::Impl(_)).then_some(found)
         };

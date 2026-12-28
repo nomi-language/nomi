@@ -454,6 +454,10 @@ impl<'a> World<'a> {
         }
     }
 
+    pub fn is_never(&self, ty: Ty) -> bool {
+        matches!(&*self.tables.kind(ty), Type::Never)
+    }
+
     /// Settles the parameters in `open` so that it is `ty`.
     pub fn unify(&self, open: Ty, ty: Ty, out: &mut Vec<(Str, Ty)>) -> bool {
         let (a, b) = (self.tables.kind(open), self.tables.kind(ty));
@@ -463,9 +467,6 @@ impl<'a> World<'a> {
                 out.push((name.clone(), ty));
             }
             return had.is_none_or(|had| had == ty);
-        }
-        if open == ty {
-            return true;
         }
         let mut all = |a: &[Ty], b: &[Ty]| {
             a.len() == b.len() && a.iter().zip(b).all(|(&a, &b)| self.unify(a, b, out))
@@ -487,7 +488,7 @@ impl<'a> World<'a> {
                 let same = |((n, a), (m, b)): (&(Str, Ty), &(Str, Ty))| n == m && all(&[*a], &[*b]);
                 a.len() == b.len() && a.iter().zip(b.iter()).all(same)
             }
-            _ => false,
+            _ => open == ty,
         }
     }
 
@@ -743,26 +744,92 @@ impl<'a> World<'a> {
         let nodes = self.state.borrow().impl_nodes.clone();
         for (id, at) in nodes {
             let imp = self.read_impl(id)?;
-            let block = at.node.text("at");
-            let row = at.source.impls.iter().find(|i| i.text("Block") == block);
-            let Some(row) = row.filter(|r| !r.text("Origin").starts_with("std")) else {
-                continue;
-            };
-            if !imp.type_params.is_empty() {
-                continue;
-            }
-            let own = |name: &str| at.node.list("Items").iter().any(|i| i.text("Name") == name);
-            for name in self.method_names(row.text("Origin"), row.text("Interface")) {
-                let func = self.interface_function(at, name)?;
-                let has = !self.fn_node(func)?.node.get("Body").is_null();
-                self.read_function(func)?;
-                let decl = self.tables.func(func);
-                if has && !own(name) && decl.type_params.is_empty() {
-                    out.push(self.inherited(func, id, imp.receiver, &[]));
-                }
+            if imp.type_params.is_empty() && !at.source.is_std() {
+                self.inherits(id, at, imp.receiver, &[], &mut out)?;
             }
         }
         Ok(out)
+    }
+
+    /// Adds what the impl `id` has of its interface's own functions for `ty`.
+    fn inherits(
+        &self,
+        id: ImplId,
+        at: At<'a>,
+        ty: Ty,
+        args: &[(Str, Ty)],
+        out: &mut Vec<Instance>,
+    ) -> Result<()> {
+        let block = at.node.text("at");
+        let row = at.source.impls.iter().find(|i| i.text("Block") == block);
+        let Some(row) = row.filter(|r| !r.text("Origin").starts_with("std")) else {
+            return Ok(());
+        };
+        let own = |name: &str| at.node.list("Items").iter().any(|i| i.text("Name") == name);
+        for name in self.method_names(row.text("Origin"), row.text("Interface")) {
+            let func = self.interface_function(at, name)?;
+            let has = !self.fn_node(func)?.node.get("Body").is_null();
+            self.read_function(func)?;
+            let decl = self.tables.func(func);
+            if has && !own(name) && decl.type_params.is_empty() {
+                out.push(self.inherited(func, id, ty, args));
+            }
+        }
+        Ok(())
+    }
+
+    /// Adds every function of the impl `id` at `args`, for a `ty`, but for
+    /// one with type parameters of its own.
+    fn block_functions(
+        &self,
+        id: ImplId,
+        at: At<'a>,
+        ty: Ty,
+        args: &[(Str, Ty)],
+        out: &mut Vec<Instance>,
+    ) -> Result<()> {
+        let around = &self.read_impl(id)?.type_params;
+        for item in at.node.list("Items") {
+            if item.node() != "FuncDef" {
+                continue;
+            }
+            let func = self.function(item.text("at"))?;
+            let own = &self.tables.func(func).type_params;
+            if own.iter().all(|p| around.contains(p)) {
+                out.push(Instance {
+                    func,
+                    args: args.to_vec(),
+                    via: None,
+                });
+            }
+        }
+        self.inherits(id, at, ty, args, out)
+    }
+
+    /// Loads the modules a program of std's holds whole: those it imports
+    /// that are lowered with a program.
+    pub fn link_std(&self) -> Result<()> {
+        let Some(entry) = self.entry.strip_prefix("std/") else {
+            return Ok(());
+        };
+        let mut work = vec![self.user];
+        let mut seen = vec![entry.to_string()];
+        while let Some(source) = work.pop() {
+            for module in source.imports() {
+                if !seen.contains(&module) {
+                    seen.push(module.clone());
+                    let file = format!("std/{module}.nomi");
+                    work.extend(self.std.module(&file).ok());
+                }
+            }
+        }
+        for module in seen {
+            let name = format!("std/{module}");
+            if !nomi_build::names::shared(&name) {
+                self.source_of_file(&format!("{name}.nomi"))?;
+            }
+        }
+        Ok(())
     }
 
     fn interface_function(&self, imp: At<'a>, method: &str) -> Result<FnId> {
@@ -966,6 +1033,48 @@ impl Checker for World<'_> {
             }
             name => gap(format!("no impl of {name} found")),
         }
+    }
+
+    fn made_with(&self, ty: Ty) -> Result<Vec<Instance>> {
+        let mut out = Vec::new();
+        let mut open = Vec::new();
+        self.open_params(ty, &mut open);
+        let Type::Named(decl, of) = &*self.tables.kind(ty) else {
+            return Ok(out);
+        };
+        let shared = nomi_build::names::shared(&self.tables.decl(*decl).module);
+        if of.is_empty() || !open.is_empty() {
+            return Ok(out);
+        }
+        let nodes = self.state.borrow().impl_nodes.clone();
+        for (id, at) in nodes {
+            let imp = self.read_impl(id)?;
+            let mut args = Vec::new();
+            let fits = !imp.type_params.is_empty()
+                && imp.args.is_empty()
+                && (imp.interface.is_some() || !shared)
+                && self.unify(imp.receiver, ty, &mut args);
+            if fits {
+                self.block_functions(id, at, ty, &args, &mut out)?;
+            }
+        }
+        Ok(out)
+    }
+
+    fn beside(&self, of: &Instance) -> Result<Vec<Instance>> {
+        let mut out = Vec::new();
+        let (id, args) = match (of.via, &self.tables.func(of.func).home) {
+            (None, Home::Impl(id)) => (*id, &of.args),
+            _ => return Ok(out),
+        };
+        let imp = self.read_impl(id)?;
+        if imp.interface.is_some() && !imp.type_params.is_empty() {
+            let ty = self.tables.substitute(imp.receiver, args);
+            if let Some(at) = self.impl_node(id) {
+                self.block_functions(id, at, ty, args, &mut out)?;
+            }
+        }
+        Ok(out)
     }
 
     fn implementors(&self, interface: TypeId) -> Result<Vec<Ty>> {

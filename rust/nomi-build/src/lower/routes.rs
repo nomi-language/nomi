@@ -8,7 +8,7 @@ use nomi_image::*;
 
 use super::{Def, Builder, Val};
 use crate::body::{self, Arg, Callee, Expr, ExprKind};
-use crate::input::{gap, FnDecl, Home, Payload, Point, Result, Shape, Ty, Type};
+use crate::input::{gap, FnDecl, Home, Point, Result, Shape, Str, Ty, Type};
 use crate::names;
 
 /// The functions of collections the host has, by the type and the name.
@@ -96,11 +96,14 @@ pub(super) enum Route {
     /// Whether a value is this variant.
     Test(&'static str),
     Hash,
+    Equal,
     /// The text `Display` and `Debug` show.
     Display,
     Debug,
     /// A sequence's own function.
     Iter,
+    /// The groups of a regex, as the value its type says they are.
+    Captures,
     Graphemes,
     Join,
     /// An unbounded range.
@@ -158,6 +161,9 @@ impl Builder<'_> {
         }
         let owner = self.owner(decl);
         let name = &*decl.name;
+        if decl.host && name == "capture_shape" {
+            return Some(Route::Captures);
+        }
         let interface = match decl.home {
             Home::Impl(id) => self.tables.implementation(id).interface.clone(),
             _ => None,
@@ -179,6 +185,10 @@ impl Builder<'_> {
             }
             ("List", "Add", "add") => return Some(Route::Host("List.concat".into())),
             ("Iter", _, _) => return super::iter::known(name).then_some(Route::Iter),
+            ("Decimal", _, "to_string") => {
+                return Some(Route::Host("decimal.Decimal.to_string".into()))
+            }
+            (_, "Equatable", "equal?") if collection => return Some(Route::Equal),
             ("Set", "Iter", "each_while?" | "known_count") | ("Bytes", _, "each_while?") => {
                 return Some(Route::Iter)
             }
@@ -283,6 +293,9 @@ impl Builder<'_> {
                 Ok(self.host_call(at, &name, args, result, c.tail))
             }
             (Route::Test(name), Some((_, v))) => self.is_variant(at, v, name),
+            (Route::Equal, Some((_, l))) if vals.len() == 2 => {
+                self.compared(at, body::CompareOp::Eq, l, vals[1].1)
+            }
             (Route::Hash, Some((_, v))) => Ok(self.host(at, "vm.hash_value", vec![v.t], result)),
             (Route::Display, Some((pos, v))) => self.display(pos, v),
             (Route::Debug, Some((_, v))) => self.debug(at, v),
@@ -303,6 +316,15 @@ impl Builder<'_> {
                     vec![from, Temp::NONE],
                     |_, _| {},
                 ))
+            }
+            (Route::Captures, Some((_, re))) if vals.len() == 2 => {
+                let Some(shape) = self.capture_shape(result) else {
+                    return gap("the groups of a regex as a type they are not");
+                };
+                let pos = self.pos(at);
+                let shape = self.text_const(pos, &shape).t;
+                let args = vec![vals[1].1.t, shape, re.t];
+                Ok(self.host(at, "strings.capture_shape", args, result))
             }
             (Route::Step, _) => {
                 let mut args = convert(self)?;
@@ -393,9 +415,37 @@ impl Builder<'_> {
         Ok(self.func_of(at, body, ty, Vec::new(), false).t)
     }
 
+    /// The order of two values of one type, by its `Comparable`.
+    pub(super) fn order(&mut self, at: Point, l: Val, r: Val) -> Result<Val> {
+        if let Type::Tuple(_) = &*self.tables.kind(l.ty) {
+            return self.tuple_order(at, l, r);
+        }
+        let of = self.wanted("Comparable", &[], "compare", l.ty)?;
+        let decl = self.tables.func(of.func);
+        let result = self.plain(decl.result);
+        let mut args = vec![l.t, r.t];
+        if let Some(Route::Order(name)) = self.route(&decl) {
+            let Some(elem) = self.elem(l.ty) else {
+                return gap("the order of a collection of nothing");
+            };
+            args.push(self.comparator(at, elem)?);
+            return Ok(self.host(at, &name, args, result));
+        }
+        Ok(match decl.host {
+            true => {
+                let name = self.host_name(&decl);
+                self.host(at, &name, args, result)
+            }
+            false => {
+                let sym = self.callee(of);
+                self.emit_call(at, super::call::Out::direct(sym, false), args, result)
+            }
+        })
+    }
+
     /// The order of two tuples: that of their first items that differ. An
     /// item after them is not compared.
-    pub(super) fn tuple_order(&mut self, at: Point, l: Val, r: Val) -> Result<Val> {
+    fn tuple_order(&mut self, at: Point, l: Val, r: Val) -> Result<Val> {
         let kind = self.tables.kind(l.ty);
         let Type::Tuple(parts) = &*kind else {
             return gap("the order of no tuple");
@@ -404,25 +454,7 @@ impl Builder<'_> {
         let mut dst = None;
         for (i, &part) in parts.iter().enumerate() {
             let (a, b) = (self.item(at, l, i, part), self.item(at, r, i, part));
-            let c = match &*self.tables.kind(part) {
-                Type::Tuple(_) => self.tuple_order(at, a, b)?,
-                _ => {
-                    let of = self.wanted("Comparable", &[], "compare", part)?;
-                    let decl = self.tables.func(of.func);
-                    let result = self.plain(decl.result);
-                    match decl.host {
-                        true => {
-                            let name = self.host_name(&decl);
-                            self.host(at, &name, vec![a.t, b.t], result)
-                        }
-                        false => {
-                            let sym = self.callee(of);
-                            let out = super::call::Out::direct(sym, false);
-                            self.emit_call(at, out, vec![a.t, b.t], result)
-                        }
-                    }
-                }
-            };
+            let c = self.order(at, a, b)?;
             let dst = *dst.get_or_insert_with(|| self.temp(c.ty, Def::Held));
             if i + 1 == parts.len() {
                 self.copy_to(at, dst, c.t);
@@ -525,14 +557,28 @@ impl Builder<'_> {
         Ok(self.closure(at, body, ty, Vec::new(), false).t)
     }
 
-    /// Whether some variant of `ty` holds a value.
-    pub(super) fn holds_values(&self, ty: Ty) -> bool {
-        let Type::Named(decl, _) = &*self.tables.kind(ty) else {
-            return false;
+    /// The type the groups of a regex are to be, as the machine reads it:
+    /// `L` a List, `U` Unit, `S` a String and `M` an Option of one, `T` and
+    /// `R` the parts of a tuple and the fields of a record.
+    fn capture_shape(&self, ty: Ty) -> Option<String> {
+        let one = |ty: Ty| match &*self.tables.kind(ty) {
+            Type::String => Some("S"),
+            Type::Named(_, of) => matches!(&**of, &[t] if self.is(t, &Type::String)).then_some("M"),
+            _ => None,
         };
-        match &self.tables.decl(*decl).shape {
-            Shape::Enum(all) => all.iter().any(|v| !matches!(v.payload, Payload::None)),
-            _ => false,
-        }
+        Some(match &*self.tables.kind(ty) {
+            Type::List(_) => "L".to_string(),
+            Type::Unit => "U".to_string(),
+            Type::Tuple(parts) => {
+                let parts: Option<String> = parts.iter().map(|&p| one(p)).collect();
+                format!("T{}", parts?)
+            }
+            Type::Record(fields) => {
+                let field = |(name, ty): &(Str, Ty)| Some(format!("{name}:{}", one(*ty)?));
+                let fields: Option<Vec<String>> = fields.iter().map(field).collect();
+                format!("R{}", fields?.join(","))
+            }
+            _ => one(ty)?.to_string(),
+        })
     }
 }
