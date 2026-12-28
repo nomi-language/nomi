@@ -18,7 +18,7 @@ pub fn short(module: &str) -> &str {
 
 /// The enums a program writes without a module, and whose spelling shows
 /// their arguments in a slot.
-fn prelude(decl: &TypeDecl) -> bool {
+pub fn prelude(decl: &TypeDecl) -> bool {
     matches!(&*decl.module, "std/option" | "std/results")
 }
 
@@ -235,9 +235,15 @@ impl Builder<'_> {
     }
 }
 
-/// The type of a variable, as a debugger shows it in a file of `module`.
-pub fn shown_type(t: &Tables, ty: Ty, module: &str) -> String {
-    spell(t, ty, &|decl| prelude(decl) || &*decl.module == module)
+/// The type of a variable, as a debugger shows it in a file of `module`. A
+/// generic type of another module of the program is shown without its
+/// arguments, but for one of the module the program starts in where std has
+/// a value of it.
+pub fn shown_type(t: &Tables, ty: Ty, module: &str, entry: &str) -> String {
+    spell(t, ty, &|decl| {
+        let own = &*decl.module == module || module.starts_with("std/") && &*decl.module == entry;
+        !names::phantom(decl) && (prelude(decl) || names::shared(&decl.module) || own)
+    })
 }
 
 /// The type as Nomi writes it. A slot leaves out the arguments of a

@@ -40,15 +40,22 @@ pub struct World<'a> {
     tables: Tables,
     pub user: &'a Source<'a>,
     std: &'static Std,
+    entry: String,
     state: RefCell<State<'a>>,
 }
 
 impl<'a> World<'a> {
-    pub fn new(user: &'a Source<'a>, std: &'static Std) -> Result<World<'a>> {
+    pub fn new(
+        user: &'a Source<'a>,
+        std: &'static Std,
+        entry: &str,
+    ) -> Result<World<'a>> {
+        let entry = user.files.get(entry).map_or("", |f| &f.origin).to_string();
         let world = World {
             tables: Tables::default(),
             user,
             std,
+            entry,
             state: RefCell::default(),
         };
         world.index(user)?;
@@ -151,9 +158,12 @@ impl<'a> World<'a> {
                     let owner = owner(node);
                     let id = self.tables.add_impl(Impl {
                         path: name(owner.clone()),
+                        file,
+                        pos: source.place(node).pos,
                         interface: None,
                         receiver: self.tables.ty(Type::Open),
                         args: Vec::new(),
+                        apart: false,
                         type_params: Vec::new(),
                     });
                     self.state.borrow_mut().impl_nodes.push((id, at));
@@ -364,15 +374,17 @@ impl<'a> World<'a> {
             .iter()
             .find(|i| i.text("Block") == node.text("at"));
         let mut args = Vec::new();
-        let named = !node.get("Interface").list("TypeArgs").is_empty();
-        let own = |i: &&Json| named || !i.text("Origin").starts_with("std");
-        for arg in row.filter(|i| own(&i)).map_or(&[][..], |i| i.list("Args")) {
+        let written = !node.get("Interface").list("Params").is_empty();
+        let own = |i: &Json| written || !i.text("Origin").starts_with("std");
+        let apart = row.is_some_and(|i| own(i) && !i.list("Args").is_empty());
+        for arg in row.map_or(&[][..], |i| i.list("Args")) {
             args.push(self.ty(source, arg.str())?);
         }
         let made = Impl {
             interface,
             receiver,
             args,
+            apart,
             type_params,
             ..(*imp).clone()
         };
@@ -654,25 +666,64 @@ impl<'a> World<'a> {
             }
             let mut items = at.node.list("Items").iter();
             if let Some(item) = items.find(|i| i.text("Name") == method) {
-                return Ok(Found::Fn((self.function(item.text("at"))?, args)));
+                return Ok(Found::Fn(Instance {
+                    func: self.function(item.text("at"))?,
+                    args,
+                    via: None,
+                }));
             }
-            // The interface's own, for this type.
-            let of: Vec<Ty> = imp
-                .args
-                .iter()
-                .map(|&a| self.tables.substitute(a, &args))
-                .collect();
             let func = self.interface_function(at, method)?;
             if self.fn_node(func)?.node.get("Body").is_null() {
                 return Ok(Found::ByParts);
             }
-            let mut args = vec![("self".into(), ty)];
-            if let Home::Interface(id) = self.tables.func(func).home {
-                args.extend(self.tables.args_of(id, &of));
-            }
-            return Ok(Found::Fn((func, args)));
+            return Ok(Found::Fn(self.inherited(func, id, ty, &args)));
         }
         Ok(Found::None)
+    }
+
+    /// The interface's own `func`, as the impl `id` has it for a `ty`.
+    fn inherited(&self, func: FnId, id: ImplId, ty: Ty, args: &[(Str, Ty)]) -> Instance {
+        let imp = self.tables.implementation(id);
+        let fits = |&a: &Ty| self.tables.substitute(a, args);
+        let of: Vec<Ty> = imp.args.iter().map(fits).collect();
+        let mut args = vec![("self".into(), ty)];
+        if let Home::Interface(id) = self.tables.func(func).home {
+            args.extend(self.tables.args_of(id, &of));
+        }
+        Instance {
+            func,
+            args,
+            via: Some(id),
+        }
+    }
+
+    /// What the program's impls have of their interfaces' own functions,
+    /// where no type parameter is open.
+    pub fn passed_down(&self) -> Result<Vec<Instance>> {
+        let mut out = Vec::new();
+        let nodes = self.state.borrow().impl_nodes.clone();
+        for (id, at) in nodes {
+            let imp = self.read_impl(id)?;
+            let block = at.node.text("at");
+            let row = at.source.impls.iter().find(|i| i.text("Block") == block);
+            let Some(row) = row.filter(|r| !r.text("Origin").starts_with("std")) else {
+                continue;
+            };
+            if !imp.type_params.is_empty() {
+                continue;
+            }
+            let own = |name: &str| at.node.list("Items").iter().any(|i| i.text("Name") == name);
+            for name in self.method_names(row.text("Origin"), row.text("Interface")) {
+                let func = self.interface_function(at, name)?;
+                let has = !self.fn_node(func)?.node.get("Body").is_null();
+                self.read_function(func)?;
+                let decl = self.tables.func(func);
+                if has && !own(name) && decl.type_params.is_empty() {
+                    out.push(self.inherited(func, id, imp.receiver, &[]));
+                }
+            }
+        }
+        Ok(out)
     }
 
     fn interface_function(&self, imp: At<'a>, method: &str) -> Result<FnId> {
@@ -689,7 +740,7 @@ impl<'a> World<'a> {
         self.method_of(&format!("std/{module}"), interface, method)
     }
 
-    fn method_of(&self, origin: &str, name: &str, method: &str) -> Result<FnId> {
+    fn interface_node(&self, origin: &str, name: &str) -> Result<Option<&'a Json<'a>>> {
         let source = match self.user.files.values().any(|f| f.origin == origin) {
             true => self.user,
             false => self.source_of_file(&format!("{origin}.nomi"))?,
@@ -698,10 +749,20 @@ impl<'a> World<'a> {
             let (file, _) = split_file(n.text("at"));
             source.files.get(file).is_some_and(|f| f.origin == origin)
         };
-        let decl = source
+        Ok(source
             .tree
             .iter()
-            .find(|n| n.node() == "InterfaceDef" && n.text("Name") == name && of_module(n));
+            .find(|n| n.node() == "InterfaceDef" && n.text("Name") == name && of_module(n)))
+    }
+
+    fn method_names(&self, origin: &str, name: &str) -> Vec<&'a str> {
+        let node = self.interface_node(origin, name).ok().flatten();
+        let methods = node.map_or(&[][..], |d| d.list("Methods"));
+        methods.iter().map(|m| m.text("Name")).collect()
+    }
+
+    fn method_of(&self, origin: &str, name: &str, method: &str) -> Result<FnId> {
+        let decl = self.interface_node(origin, name)?;
         let methods = decl.map_or(&[][..], |d| d.list("Methods"));
         match methods.iter().find(|m| m.text("Name") == method) {
             Some(m) => self.function(m.text("at")),
@@ -780,6 +841,10 @@ impl Checker for World<'_> {
         &self.tables
     }
 
+    fn entry(&self) -> &str {
+        &self.entry
+    }
+
     fn body(&self, code: &Code) -> Result<Rc<Body>> {
         match code {
             Code::Function(func) => {
@@ -841,12 +906,12 @@ impl Checker for World<'_> {
             if let Found::ByParts = found {
                 return Ok(Reached::Structural);
             }
-            if let Found::Fn((func, mut around)) = found {
+            if let Found::Fn(mut found) = found {
                 let own = args.iter().filter(|(n, _)| decl.type_params.contains(n));
                 // The impl may call the function's own parameters otherwise.
-                let names = self.tables.func(func).type_params.clone();
-                around.extend(names.into_iter().zip(own.map(|x| x.1)));
-                return Ok(Reached::Fn(func, around));
+                let names = self.tables.func(found.func).type_params.clone();
+                found.args.extend(names.into_iter().zip(own.map(|x| x.1)));
+                return Ok(Reached::Fn(found));
             }
         }
         match &*interface.name {
@@ -857,9 +922,15 @@ impl Checker for World<'_> {
         }
     }
 
-    fn shown(&self, interface: &str, method: &str, ty: Ty) -> Result<Option<Fits>> {
+    fn shown(
+        &self,
+        interface: &str,
+        of: &[Ty],
+        method: &str,
+        ty: Ty,
+    ) -> Result<Option<Instance>> {
         for ty in [ty, self.tables.plain(ty)] {
-            match self.method(interface, &[], method, ty)? {
+            match self.method(interface, of, method, ty)? {
                 Found::Fn(found) => return Ok(Some(found)),
                 Found::ByParts => return Ok(None),
                 Found::None => {}
@@ -870,20 +941,11 @@ impl Checker for World<'_> {
         }
         gap(format!("no impl of {interface} found"))
     }
-
-    fn literal(&self, ty: Ty, slot: Ty) -> Result<Fits> {
-        for ty in [ty, self.tables.plain(ty)] {
-            if let Found::Fn(found) = self.method("Literal", &[slot], "from_fragments", ty)? {
-                return Ok(found);
-            }
-        }
-        gap("a literal of a type with no `from_fragments`")
-    }
 }
 
 /// What an impl has for an interface's function.
 enum Found {
-    Fn(Fits),
+    Fn(Instance),
     /// The impl has none, and nor does the interface: the language does it.
     ByParts,
     None,

@@ -18,7 +18,7 @@
 
 use std::fmt::Write;
 
-use crate::input::{FnDecl, Home, Impl, Shape, Str, Tables, Ty, Type, TypeDecl};
+use crate::input::{FnDecl, Home, Impl, ImplId, Shape, Str, Tables, Ty, Type, TypeDecl};
 use crate::valtype::{short, spelled};
 
 /// The std modules written in Nomi alone, which are a part of each program
@@ -123,7 +123,7 @@ fn runtime(decl: &TypeDecl) -> bool {
 
 /// Whether `decl`'s arguments are the checker's alone: a host type holds no
 /// value of them, but for a task.
-fn phantom(decl: &TypeDecl) -> bool {
+pub fn phantom(decl: &TypeDecl) -> bool {
     matches!(decl.shape, Shape::Host) && &*decl.name != "Task"
 }
 
@@ -138,7 +138,7 @@ pub struct Names {
 }
 
 /// The names of `func` where the parameters around it stand for `args`.
-pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)]) -> Names {
+pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>) -> Names {
     let module = &t.file(func.file).module;
     let shared = shared(module);
     let own = of(&func.type_params, args);
@@ -187,7 +187,7 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)]) -> Names {
                         None => keys(t, &[plain]),
                     };
                     let of = imp.interface.as_deref();
-                    if !imp.args.is_empty() && !of.is_some_and(|i| OPERATORS.contains(&i)) {
+                    if imp.apart && !of.is_some_and(|i| OPERATORS.contains(&i)) {
                         let args: Vec<Ty> =
                             imp.args.iter().map(|&a| t.substitute(a, args)).collect();
                         let _ = write!(at, "|{}", keys(t, &args));
@@ -214,15 +214,27 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)]) -> Names {
             }
         }
         Home::Interface(id) => {
-            let interface = &t.decl(id).name;
+            let decl = t.decl(id);
+            let interface = &decl.name;
             let me: Vec<Ty> = of(&["self".into()], args);
+            // An impl of the program has the function as its own.
+            let beside = via.map(|id| t.implementation(id));
+            let beside = beside.filter(|_| !module.starts_with("std/"));
+            let link = beside.map(|imp| {
+                let module = &t.file(imp.file).module;
+                let mut at = keys(t, &me);
+                if imp.apart {
+                    let _ = write!(at, "|{}", keys(t, &of(&decl.params, args)));
+                }
+                after(format!("{module}.{}[{at}].{}", imp.path, func.name), &own)
+            });
             let shown = me
                 .first()
                 .map_or(String::new(), |&t_| spelled(t, t.plain(t_), true));
             let mut all = me;
             all.extend(&own);
             Names {
-                link: after(path, &all),
+                link: link.unwrap_or_else(|| after(path, &all)),
                 name: format!("{interface}.{} for {shown}", func.name),
                 imp: Some([shown, interface.to_string(), func.name.to_string()]),
             }

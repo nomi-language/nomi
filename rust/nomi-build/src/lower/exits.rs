@@ -255,6 +255,7 @@ pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
                 | ExprKind::Once(_)
                 | ExprKind::Func(_)
                 | ExprKind::Forward(_)
+                | ExprKind::Outer(..)
                 | ExprKind::Lambda(_)
                 | ExprKind::Int(_)
                 | ExprKind::BigInt(_)

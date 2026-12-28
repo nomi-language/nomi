@@ -11,25 +11,20 @@ mod routes;
 mod value;
 
 use std::collections::HashMap;
+use std::borrow::Cow;
 use std::rc::Rc;
 
 use nomi_image::*;
 
 use crate::body::{Body, LocalId};
-use crate::input::{gap, Checker, FileId, FnId, Point, Result, Span, Str, Tables, Ty, Type};
+use crate::input::{gap, Checker, FileId, Point, Result, Span, Str, Tables, Ty, Type};
 use crate::pool::Pool;
 use crate::valtype::shown_type;
 
 pub use item::Item;
 use item::Site;
 
-/// One function to lower: a declaration, and the types its parameters and
-/// those of what holds it stand for.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct Instance {
-    pub func: FnId,
-    pub args: Vec<(Str, Ty)>,
-}
+pub use crate::input::Instance;
 
 /// A value an expression left in a temporary.
 #[derive(Clone, Copy, Debug)]
@@ -57,7 +52,7 @@ enum Def {
 
 struct BlockBuilder {
     pos: Pos,
-    label: &'static str,
+    label: Cow<'static, str>,
     instrs: Vec<Instr>,
     term: Option<Term>,
     marks: Vec<StmtMark>,
@@ -113,6 +108,8 @@ struct Frame {
     /// The machine runs what the body itself defers: a lambda's as it is
     /// left, and that of `boot` at the program's end.
     unrun: bool,
+    /// The functions a closure holds by name.
+    outer: Vec<(Str, Val)>,
     /// The parent's temporaries a closure is made with.
     captures: Vec<Temp>,
     inside: Point,
@@ -130,6 +127,10 @@ struct Frame {
     old: Vec<Val>,
 }
 
+/// A function being written that makes a value of the first type one of the
+/// second, how deep it is, and the parameter it finds itself in.
+type Rebuild = ((Ty, Ty), usize, Temp);
+
 pub struct Builder<'c> {
     checker: &'c dyn Checker,
     pub(crate) tables: &'c Tables,
@@ -145,6 +146,7 @@ pub struct Builder<'c> {
     file: FileId,
     /// The functions being built, the one a lambda is in before it.
     frames: Vec<Frame>,
+    rebuilding: Vec<Rebuild>,
 }
 
 impl<'c> Builder<'c> {
@@ -161,6 +163,7 @@ impl<'c> Builder<'c> {
             body: None,
             file: FileId(0),
             frames: Vec::new(),
+            rebuilding: Vec::new(),
         }
     }
 
@@ -218,7 +221,8 @@ impl<'c> Builder<'c> {
         &self.frames[self.frames.len() - 1]
     }
 
-    fn block(&mut self, at: Point, label: &'static str) -> BlockId {
+    fn block(&mut self, at: Point, label: impl Into<Cow<'static, str>>) -> BlockId {
+        let label = label.into();
         let pos = self.pos(at);
         let f = self.frame();
         f.blocks.push(BlockBuilder {
@@ -390,6 +394,7 @@ impl<'c> Builder<'c> {
             result: Temp::NONE,
             returns,
             unrun: false,
+            outer: Vec::new(),
             captures: Vec::new(),
             inside: at,
             defers: 0,
@@ -413,7 +418,7 @@ impl<'c> Builder<'c> {
         for b in f.blocks {
             blocks.push(Block {
                 pos: b.pos,
-                label: self.pool.str(b.label),
+                label: self.pool.str(&b.label),
                 fault: None,
                 instrs: List::from(b.instrs),
                 term: b.term,
@@ -459,7 +464,12 @@ impl<'c> Builder<'c> {
         }
         let end = self.scope_end(at);
         let scope = self.span(at, end);
-        let ty = shown_type(self.tables, ty, &self.tables.file(self.file).module);
+        let ty = shown_type(
+            self.tables,
+            ty,
+            &self.tables.file(self.file).module,
+            self.checker.entry(),
+        );
         let var = Var {
             name: self.pool.str(name),
             temp: t,

@@ -172,14 +172,17 @@ pub enum Home {
 #[derive(Clone, Debug)]
 pub struct Impl {
     pub path: Str,
+    pub file: FileId,
+    pub pos: Point,
     /// Absent for the functions in a type's own body.
     pub interface: Option<Str>,
     /// What it is written for, with its type parameters open.
     pub receiver: Ty,
-    /// The interface's arguments, by which two impls of it for one type are
-    /// told apart: a program interface's, or the ones a std one is written
-    /// with.
+    /// The interface's arguments.
     pub args: Vec<Ty>,
+    /// Two impls of the interface for one type are told apart by them: it is
+    /// one of the program's, or they are written.
+    pub apart: bool,
     pub type_params: Vec<Str>,
 }
 
@@ -374,14 +377,21 @@ pub enum Code {
     Once(OnceId),
 }
 
-/// A function, and the types the parameters around it stand for.
-pub type Fits = (FnId, Vec<(Str, Ty)>);
+/// One function to lower: a declaration, and the types its parameters and
+/// those of what holds it stand for.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Instance {
+    pub func: FnId,
+    pub args: Vec<(Str, Ty)>,
+    /// The impl an interface's own function answers for. It is absent for any
+    /// other function.
+    pub via: Option<ImplId>,
+}
 
 /// The function an interface's reaches for a type.
 #[derive(Clone, Debug)]
 pub enum Reached {
-    /// It, and the types the parameters around it stand for.
-    Fn(FnId, Vec<(Str, Ty)>),
+    Fn(Instance),
     /// The value holds an interface, so its own type says which when it runs.
     Dispatched,
     /// The type has no impl: the language does it by the type's parts.
@@ -391,6 +401,9 @@ pub enum Reached {
 /// What answers for a program. The builder asks nothing else about it.
 pub trait Checker {
     fn tables(&self) -> &Tables;
+
+    /// The module of the file the program starts in.
+    fn entry(&self) -> &str;
 
     /// The checked tree of `code`, with every step the text leaves out
     /// written in it. Its types may name the type parameters around it. The
@@ -406,9 +419,7 @@ pub trait Checker {
     /// written: `Display` where a value is shown, `Comparable` in a sort.
     /// `None` when the language does it by the type's parts, and an error
     /// when the type has no impl.
-    fn shown(&self, interface: &str, method: &str, ty: Ty) -> Result<Option<Fits>>;
-
-    /// The `from_fragments` that makes a literal of `ty` with values of
-    /// `slot` in it.
-    fn literal(&self, ty: Ty, slot: Ty) -> Result<Fits>;
+    /// `of` holds the interface's arguments, or its first ones.
+    fn shown(&self, interface: &str, of: &[Ty], method: &str, ty: Ty)
+        -> Result<Option<Instance>>;
 }

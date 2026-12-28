@@ -45,7 +45,7 @@ pub(super) fn last_given(c: &body::Call) -> usize {
 }
 
 /// What a callee is for one instance.
-enum Target {
+pub(super) enum Target {
     Fn(Instance),
     /// An interface's function, and the parameter whose value has the impl.
     Dispatched(Instance, usize),
@@ -63,6 +63,18 @@ pub(super) struct Out {
 }
 
 impl Out {
+    /// A call of the function `func` holds.
+    pub(super) fn value(func: Temp) -> Out {
+        Out {
+            form: CalleeForm::Indirect,
+            callee: None,
+            func,
+            key_at: -1,
+            tail: false,
+            crosses: false,
+        }
+    }
+
     pub(super) fn direct(callee: SymbolId, tail: bool) -> Out {
         Out {
             form: CalleeForm::Direct,
@@ -98,6 +110,22 @@ impl Builder<'_> {
             ty,
             steady: false,
         }
+    }
+
+    /// Calls `callee` with values that are worked out already.
+    pub(super) fn call_with(&mut self, at: Point, callee: &Callee, vals: Vec<Val>) -> Result<Val> {
+        let Target::Fn(of) = self.target(callee)? else {
+            return gap("a function no text calls, chosen when it runs");
+        };
+        let decl = self.tables.func(of.func);
+        let result = self.instance_type(decl.result, &of);
+        let args = vals.iter().map(|v| v.t).collect();
+        if decl.host {
+            let name = self.host_name(&decl);
+            return Ok(self.host(at, &name, args, result));
+        }
+        let sym = self.callee(of);
+        Ok(self.emit_call(at, Out::direct(sym, false), args, result))
     }
 
     /// Calls a function of the host's by the name it has there.
@@ -147,7 +175,7 @@ impl Builder<'_> {
     }
 
     /// The function `callee` names for this instance.
-    fn target(&mut self, callee: &Callee) -> Result<Target> {
+    pub(super) fn target(&mut self, callee: &Callee) -> Result<Target> {
         let plain = |b: &Self, args: &[(Str, Ty)]| -> Vec<(Str, Ty)> {
             let one = |(name, ty): &(Str, Ty)| (name.clone(), b.plain(*ty));
             args.iter().map(one).collect()
@@ -156,6 +184,7 @@ impl Builder<'_> {
             Callee::Fn(func, args) => Ok(Target::Fn(Instance {
                 func: *func,
                 args: plain(self, args),
+                via: None,
             })),
             Callee::Method {
                 method,
@@ -166,13 +195,14 @@ impl Builder<'_> {
                 let ty = self.plain(*ty);
                 let mut args = plain(self, args);
                 Ok(match self.checker.reached(*method, &args, ty)? {
-                    Reached::Fn(func, args) => Target::Fn(Instance { func, args }),
+                    Reached::Fn(of) => Target::Fn(of),
                     Reached::Structural => Target::Structural(*method, ty),
                     Reached::Dispatched => {
                         args.push(("self".into(), ty));
                         let method = Instance {
                             func: *method,
                             args,
+                            via: None,
                         };
                         match by {
                             Some(by) => Target::Dispatched(method, *by),
@@ -237,7 +267,10 @@ impl Builder<'_> {
                 self.fill(e.pos, c, &target, &types, &mut vals)?;
                 match decl.host {
                     true => {
-                        let name = self.host_name(&decl);
+                        let name = match c.unread {
+                            true => "vm.task_start".into(),
+                            false => self.host_name(&decl),
+                        };
                         Out {
                             crosses: true,
                             ..Out::direct(self.pool.plain("host", &name), c.tail)
@@ -310,10 +343,14 @@ impl Builder<'_> {
             return false;
         }
         match decl.home {
-            Home::Module => shared && decl.type_params.is_empty(),
-            Home::Impl(_) | Home::Interface(_) => {
+            Home::Module => {
+                let left = c.args.iter().any(|a| matches!(a, Arg::Default(_)));
+                shared && decl.type_params.is_empty() && !left
+            }
+            Home::Interface(_) => true,
+            Home::Impl(_) => {
                 let collection = matches!(self.owner(decl), "List" | "Map" | "Set" | "Vector");
-                !shared || target.args.is_empty() || collection
+                !shared || target.args.is_empty() || collection || decl.host
             }
             Home::Body | Home::Test => false,
         }
@@ -394,16 +431,16 @@ impl Builder<'_> {
         interface: &str,
         method: &str,
     ) -> Result<Option<Val>> {
-        let Some((func, args)) = self.checker.shown(interface, method, v.ty)? else {
+        let Some(of) = self.checker.shown(interface, &[], method, v.ty)? else {
             return Ok(None);
         };
-        let decl = self.tables.func(func);
+        let decl = self.tables.func(of.func);
         let text = self.string();
         if decl.host {
             let name = self.host_name(&decl);
             return Ok(Some(self.host(at, &name, vec![v.t], text)));
         }
-        let sym = self.callee(Instance { func, args });
+        let sym = self.callee(of);
         let text = self.emit_call(at, Out::direct(sym, false), vec![v.t], text);
         Ok(Some(text))
     }
@@ -530,7 +567,7 @@ impl Builder<'_> {
             OperatorUse::Value | OperatorUse::Equal(body::CompareOp::Eq) => v,
             OperatorUse::Equal(_) => self.not(e.pos, v),
             OperatorUse::Rank(op) => {
-                self.compare(e.pos, op, ValShape::Unknown, v.t, Temp::NONE, true)
+                self.compare(e.pos, op, ValShape::Variant, v.t, Temp::NONE, true)
             }
         })
     }

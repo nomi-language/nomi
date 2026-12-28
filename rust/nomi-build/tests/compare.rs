@@ -104,6 +104,13 @@ fn placed(line: &str) -> String {
         let (name, rest) = part.split_once('"').unwrap_or((part, ""));
         line += &format!("@\"std/{}\"{rest}", name.replacen("<>", "", 1));
     }
+    // One printed as its module's: `"path.join<>"`.
+    if let Some((before, rest)) = line.split_once("<>\"") {
+        if let Some((start, name)) = before.rsplit_once('"') {
+            let name = name.rsplit('.').next().unwrap_or(name);
+            line = format!("{start}\"{name}\"{rest}");
+        }
+    }
     let mut out = String::new();
     let mut rest = &*line;
     while let Some(at) = rest.find('@') {
@@ -168,16 +175,22 @@ impl Export {
                 &own
             }
         };
-        self.compare(user, want, &mut out);
+        self.compare(user, manifest.text("entry"), want, &mut out);
         Ok(Some(out))
     }
 
-    fn compare<'a>(&self, user: &'a Source<'a>, want: Vec<Expected>, out: &mut Outcome) {
+    fn compare<'a>(
+        &self,
+        user: &'a Source<'a>,
+        entry: &str,
+        want: Vec<Expected>,
+        out: &mut Outcome,
+    ) {
         let mut wanted: HashMap<String, Vec<Expected>> = HashMap::new();
         for e in want {
             wanted.entry(e.name.clone()).or_default().push(e);
         }
-        let world = match World::new(user, self.std) {
+        let world = match World::new(user, self.std, entry) {
             Ok(world) => world,
             Err(Gap(why)) => return lost(wanted, &why, out),
         };
@@ -203,7 +216,12 @@ impl Export {
                     work.push(next);
                 }
             }
-            let Some(expected) = wanted.get_mut(&name).and_then(Vec::pop) else {
+            // Two made for types of one short name have one name.
+            let same = |e: &Expected| made.as_ref().is_ok_and(|m| agrees(e, m));
+            let Some(expected) = wanted.get_mut(&name).and_then(|all| {
+                let at = all.iter().position(same).or(all.len().checked_sub(1))?;
+                Some(all.remove(at))
+            }) else {
                 continue;
             };
             match made {
@@ -238,8 +256,14 @@ fn roots(world: &World) -> Vec<Item> {
         let of = Instance {
             func,
             args: Vec::new(),
+            via: None,
         };
         let defaults = world.defaults(func).into_iter();
+        out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
+        out.push(Item::Function(of));
+    }
+    for of in world.passed_down().unwrap_or_default() {
+        let defaults = world.defaults(of.func).into_iter();
         out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
         out.push(Item::Function(of));
     }
@@ -250,6 +274,11 @@ fn lost(wanted: HashMap<String, Vec<Expected>>, why: &str, out: &mut Outcome) {
     for e in wanted.into_values().flatten() {
         out.gaps.push((why.to_string(), e.name, 1 + e.nested.len()));
     }
+}
+
+/// Whether `made` is `want`, but for the functions inside it.
+fn agrees(want: &Expected, made: &[(String, String)]) -> bool {
+    made.iter().any(|(n, t)| *n == want.name && *t == want.text)
 }
 
 fn check(want: Expected, made: Vec<(String, String)>, out: &mut Outcome) {

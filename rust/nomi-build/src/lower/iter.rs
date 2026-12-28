@@ -96,7 +96,11 @@ impl Builder<'_> {
                     sig = true;
                     self.lambda_with(l, Signal::Plain)?
                 }
-                _ => self.lower(value)?,
+                _ => match &value.kind {
+                    // The machine calls it, so no lambda around it holds it.
+                    ExprKind::Outer(_, f) if i > 0 => self.lower(f)?,
+                    _ => self.lower(value)?,
+                },
             };
             if i != super::call::last_given(c) {
                 v = self.settled(value.pos, v);
@@ -148,24 +152,19 @@ impl Builder<'_> {
             }
             _ => {}
         }
-        let (seq, elem) = self.own_view(first.pos, src)?;
-        if let Some(&want) = types.first() {
-            if let Some(want) = self.elem(want) {
-                if want != elem && op != IterOp::Concat {
-                    return gap("a sequence whose elements are converted");
-                }
-            }
-        }
+        let own = self.element(src.ty)?;
+        let elem = types.first().and_then(|&t| self.elem(t)).unwrap_or(own);
+        let seq = self.view(first.pos, src, elem)?;
         vals[0].1 = seq;
         let mut op = op;
         match op {
             IterOp::Concat | IterOp::Zip => {
                 let (value, right) = vals[1];
-                let (right, own) = self.own_view(value.pos, right)?;
-                if op == IterOp::Concat && own != elem {
-                    return gap("a sequence whose elements are converted");
-                }
-                vals[1].1 = right;
+                let own = match types.get(1).and_then(|&t| self.elem(t)) {
+                    Some(own) => own,
+                    None => self.element(right.ty)?,
+                };
+                vals[1].1 = self.view(value.pos, right, own)?;
             }
             IterOp::Sort => {
                 let order = self.comparator(at, elem)?;
@@ -179,7 +178,11 @@ impl Builder<'_> {
                     Type::Func(_, key) => *key,
                     _ => return gap("a key that is no function"),
                 };
-                let key = self.copy(value.pos, key);
+                let at_key = match c.order.get(1).and_then(|&i| c.args.get(i)) {
+                    Some(Arg::Value(second)) => second.pos,
+                    _ => value.pos,
+                };
+                let key = self.copy(at_key, key);
                 let order = self.comparator(at, key_ty)?;
                 let mut args = vec![seq.t, key.t, order];
                 args.extend(direction);
@@ -197,6 +200,18 @@ impl Builder<'_> {
                 }
             }
             _ => {}
+        }
+        for (i, (value, v)) in vals.iter_mut().enumerate().skip(1) {
+            let Some(&want) = types.get(i) else {
+                continue;
+            };
+            if let (Type::Func(takes, _), Type::Func(given, _)) =
+                (&*self.tables.kind(v.ty), &*self.tables.kind(want))
+            {
+                if takes != given {
+                    *v = self.convert(value, *v, want)?;
+                }
+            }
         }
         let args = operands(&vals);
         Ok(self.iter_with(at, op, IterDomain::Seq, sig, args, result))
@@ -236,7 +251,8 @@ impl Builder<'_> {
                 (self.want(from, ty)?, f)
             }
         };
-        let (seq, _) = self.own_view(source.pos, src)?;
+        let elem = self.element(src.ty)?;
+        let seq = self.view(source.pos, src, elem)?;
         Ok(self.iter_with(
             e.pos,
             op,
@@ -265,7 +281,8 @@ impl Builder<'_> {
                 self.text_const(pos, "")
             }
         };
-        let (seq, _) = self.own_view(first.pos, src)?;
+        let string = self.string();
+        let seq = self.view(first.pos, src, string)?;
         Ok(self.iter(
             e.pos,
             IterOp::Join,
@@ -296,43 +313,58 @@ impl Builder<'_> {
         })
     }
 
-    /// `v` as a sequence of the elements it has, and their type.
-    pub(super) fn own_view(&mut self, at: Point, v: Val) -> Result<(Val, Ty)> {
-        let elem = match &*self.tables.kind(v.ty) {
-            Type::Seq(t) => return Ok((v, *t)),
-            Type::List(t) | Type::Set(t) | Type::Vector(t) | Type::Range(t) => *t,
+    /// What a sequence of the values of `ty` is one of.
+    pub(super) fn element(&self, ty: Ty) -> Result<Ty> {
+        Ok(match &*self.tables.kind(ty) {
+            Type::Seq(t) | Type::List(t) | Type::Set(t) | Type::Vector(t) | Type::Range(t) => *t,
             Type::Bytes => self.tables.ty(Type::Byte),
             Type::Map(k, x) => self.tables.ty(Type::Tuple([*k, *x].into())),
-            _ => return self.user_view(at, v),
-        };
+            _ => {
+                let each = self.wanted("Iter", &[], "each_while?", ty)?;
+                let Home::Impl(id) = self.tables.func(each.func).home else {
+                    return gap("an `Iter` impl with no walk");
+                };
+                let Some(&elem) = self.tables.implementation(id).args.first() else {
+                    return gap("an `Iter` of nothing");
+                };
+                self.tables.plain(self.tables.substitute(elem, &each.args))
+            }
+        })
+    }
+
+    /// `v` as the sequence it is itself, of `elem`s: a value of what it holds
+    /// is one as it is.
+    pub(super) fn own_view(&mut self, at: Point, v: Val, elem: Ty) -> Result<Val> {
+        if let Type::Seq(_) = &*self.tables.kind(v.ty) {
+            return Ok(v);
+        }
         let ty = self.tables.ty(Type::Seq(elem));
-        let (over, args) = match self.domain(v.ty) {
-            Some(over) => (over, vec![v.t]),
-            None => {
-                let order = self.comparator(at, elem)?;
-                let option = self.wanted("Discrete", "next", elem)?;
-                let decl = self.tables.func(option.0);
-                let next = self.plain(decl.result);
-                let ty = self.tables.ty(Type::Func([elem].into(), next));
-                let next = self.reference(at, option, ty)?;
+        let (over, args) = match (self.domain(v.ty), &*self.tables.kind(v.ty)) {
+            (Some(over), _) => (over, vec![v.t]),
+            (None, Type::Range(own)) => {
+                let order = self.comparator(at, *own)?;
+                let step = self.wanted("Discrete", &[], "next", *own)?;
+                let next = self.plain(self.tables.func(step.func).result);
+                let next_ty = self.tables.ty(Type::Func([*own].into(), next));
+                let next = self.reference(at, step, next_ty)?;
                 (IterDomain::Range, vec![v.t, order, next])
             }
+            _ => return self.user_view(at, v, elem),
         };
-        Ok((self.iter(at, IterOp::View, over, args, ty), elem))
+        Ok(self.iter(at, IterOp::View, over, args, ty))
     }
 
     /// A function an impl has, as a value.
     fn reference(
         &mut self,
         at: Point,
-        of: (crate::input::FnId, Vec<(crate::input::Str, Ty)>),
+        of: Instance,
         ty: Ty,
     ) -> Result<Temp> {
-        let (func, args) = of;
-        if self.tables.func(func).host {
+        if self.tables.func(of.func).host {
             return gap("a host function used as a value");
         }
-        let sym = self.callee(Instance { func, args });
+        let sym = self.callee(of);
         Ok(self.reference_to(at, sym, ty))
     }
 
@@ -355,34 +387,28 @@ impl Builder<'_> {
         let Some(&(_, op, _)) = OPS.iter().find(|o| o.0 == name) else {
             return gap("a collection nothing collects");
         };
-        let (seq, elem) = self.own_view(at, v)?;
-        if self.elem(ty) != Some(elem) {
-            return gap("a spread whose elements are converted");
-        }
+        let Some(elem) = self.elem(ty) else {
+            return gap("a collection of no elements");
+        };
+        let seq = self.view(at, v, elem)?;
         Ok(self.iter(at, op, IterDomain::Seq, vec![seq.t], ty))
     }
 
     /// `v` as the sequence its type's own `Iter` impl walks.
-    fn user_view(&mut self, at: Point, v: Val) -> Result<(Val, Ty)> {
-        let each = self.wanted("Iter", "each_while?", v.ty)?;
-        let Home::Impl(id) = self.tables.func(each.0).home else {
-            return gap("an `Iter` impl with no walk");
-        };
-        let Some(&elem) = self.tables.implementation(id).args.first() else {
-            return gap("an `Iter` of nothing");
-        };
-        let elem = self.tables.plain(self.tables.substitute(elem, &each.1));
+    pub(super) fn user_view(&mut self, at: Point, v: Val, elem: Ty) -> Result<Val> {
+        let own = self.element(v.ty)?;
+        let each = self.wanted("Iter", &[], "each_while?", v.ty)?;
         let t = self.tables;
         let bool = self.bool();
-        let yields = t.ty(Type::Func([elem].into(), bool));
+        let yields = t.ty(Type::Func([own].into(), bool));
         let each_ty = t.ty(Type::Func([v.ty, yields].into(), bool));
         let mut args = vec![v.t, self.reference(at, each, each_ty)?];
         let own = |b: &Self, name: &str| -> Option<_> {
-            let found = b.checker.shown("Iter", name, v.ty).ok()??;
-            matches!(b.tables.func(found.0).home, Home::Impl(_)).then_some(found)
+            let found = b.checker.shown("Iter", &[], name, v.ty).ok()??;
+            matches!(b.tables.func(found.func).home, Home::Impl(_)).then_some(found)
         };
         if let Some(count) = own(self, "known_count") {
-            let result = self.tables.plain(self.tables.func(count.0).result);
+            let result = self.tables.plain(self.tables.func(count.func).result);
             let ty = t.ty(Type::Func([v.ty].into(), result));
             args.push(self.reference(at, count, ty)?);
         }
@@ -394,10 +420,7 @@ impl Builder<'_> {
             args.push(self.reference(at, infinite, ty)?);
         }
         let ty = t.ty(Type::Seq(elem));
-        Ok((
-            self.iter(at, IterOp::View, IterDomain::UserImpl, args, ty),
-            elem,
-        ))
+        Ok(self.iter(at, IterOp::View, IterDomain::UserImpl, args, ty))
     }
 
     pub(super) fn iter(

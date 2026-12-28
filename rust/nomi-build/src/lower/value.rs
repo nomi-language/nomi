@@ -3,7 +3,7 @@
 use nomi_image::{Make, StmtKind, *};
 
 use super::flow::Sig;
-use super::{Builder, Def, Instance, Val};
+use super::{Builder, Def, Val};
 use crate::body::{self, *};
 use crate::input::{gap, Payload, Point, Result, Shape, Str, Ty, Type, TypeId};
 
@@ -105,7 +105,7 @@ impl Builder<'_> {
         }
     }
 
-    fn marker(&mut self, at: Point, ty: Ty, decl: TypeId) -> Val {
+    pub(super) fn marker(&mut self, at: Point, ty: Ty, decl: TypeId) -> Val {
         let pos = self.pos(at);
         let (t, c) = self.constant(pos, ty, ConstKind::Marker);
         let typ = Some(self.type_sym(decl));
@@ -135,7 +135,7 @@ impl Builder<'_> {
         Val { t: dst, ty, steady }
     }
 
-    fn wrap(&mut self, at: Point, ty: Ty, decl: TypeId, inner: Val) -> Val {
+    pub(super) fn wrap(&mut self, at: Point, ty: Ty, decl: TypeId, inner: Val) -> Val {
         self.make(
             at,
             ty,
@@ -595,7 +595,7 @@ impl Builder<'_> {
                 };
                 let v = self.sequence(at, inner, s)?;
                 let v = self.wrap(at, ty, *decl, v);
-                return Ok(self.copy(at, v));
+                return Ok(Val { steady: false, ..v });
             }
             _ => return gap("a literal of no collection"),
         };
@@ -665,7 +665,7 @@ impl Builder<'_> {
         if same {
             return match v.ty == ty {
                 true => Ok(v),
-                false => gap("a spread whose elements are converted"),
+                false => self.convert(e, v, ty),
             };
         }
         if self.inner_type(v.ty).is_some() {
@@ -707,10 +707,7 @@ impl Builder<'_> {
                 next = end;
             }
             if let Some(e) = spread {
-                let v = self.lower(e)?;
-                if v.ty != ty {
-                    return gap("a spread whose elements are converted");
-                }
+                let v = self.want(e, ty)?;
                 had = Some(self.merged(at, ty, had, v));
             }
         }
@@ -1112,6 +1109,7 @@ impl Builder<'_> {
             }
             ExprKind::Func(callee) => self.func_ref(e, callee),
             ExprKind::Forward(f) => self.forwarder(e, f),
+            ExprKind::Outer(name, value) => self.outer(self.frames.len() - 1, name, value),
             ExprKind::Literal(l) => self.typed_literal(e, l),
             ExprKind::Rule(rule, value) => {
                 let rule = self.lower(rule)?;
@@ -1198,7 +1196,9 @@ impl Builder<'_> {
                 self.drop_value(at, answer);
                 Ok(v)
             }
-            ExprKind::Try(value, whole, text) => self.try_value(at, value, *whole, text),
+            ExprKind::Try(value, whole, text, from) => {
+                self.try_value(at, value, *whole, text, from.as_deref())
+            }
             ExprKind::Must(value, text) => self.must(at, value, text),
             ExprKind::Dbg(value, text) => {
                 let v = self.lower(value)?;
@@ -1456,15 +1456,15 @@ impl Builder<'_> {
             Type::Named(..) | Type::Range(_) => {
                 let own = match whole {
                     true => None,
-                    false => self.checker.shown(interface, method, ty)?,
+                    false => self.checker.shown(interface, &[], method, ty)?,
                 };
-                if let Some((func, args)) = own {
+                if let Some(of) = own {
                     seen.push(ty);
-                    let decl = t.func(func);
+                    let decl = t.func(of.func);
                     if decl.host {
                         return gap("a part the host shows");
                     }
-                    let func = self.callee(Instance { func, args });
+                    let func = self.callee(of);
                     let (name, inst) = self.instance_key(ty);
                     let (ty, inst) = (self.pool.str(&name), self.pool.str(&inst));
                     out.push(PartImpl { ty, inst, func });

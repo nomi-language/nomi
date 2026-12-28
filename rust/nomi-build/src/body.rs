@@ -156,6 +156,9 @@ pub enum ExprKind {
     /// What else a name used as a function calls or makes: a type's
     /// function, a variant, a function that has defaults to fill.
     Forward(Rc<Forward>),
+    /// A function by its bare name. A lambda is given its value by what is
+    /// around it, as it is a local's.
+    Outer(Str, Box<Expr>),
     /// `Tag"text"`
     Literal(Rc<Literal>),
     /// Whether a value meets the rule of a subtype.
@@ -205,8 +208,9 @@ pub enum ExprKind {
     Pipe(Box<Expr>, Str, Point),
     /// `value |> tap(f)`: the value, a name for it, and the call.
     Tap(Box<Expr>, LocalId, Box<Expr>),
-    /// The value, the place of the whole expression, and its text.
-    Try(Box<Expr>, Point, Str),
+    /// The value, the place of the whole expression, its text, and the
+    /// `From` function that makes the error the function answers of it.
+    Try(Box<Expr>, Point, Str, Option<Box<Callee>>),
     Must(Box<Expr>, Str),
     Dbg(Box<Expr>, Str),
     /// `value: Type`

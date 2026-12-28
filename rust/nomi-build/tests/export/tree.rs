@@ -492,7 +492,21 @@ impl<'w, 'a> Reader<'w, 'a> {
     fn form(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let at = self.source.place(node).pos;
         Ok(match node.node() {
-            "Ident" | "TypeIdent" => return self.name(node, node, ty),
+            "Ident" => {
+                let kind = self.name(node, node, ty)?;
+                if !matches!(kind, ExprKind::Func(_) | ExprKind::Forward(_)) {
+                    return Ok(kind);
+                }
+                let value = Expr {
+                    pos: at,
+                    span: None,
+                    ty,
+                    steps: Vec::new(),
+                    kind,
+                };
+                ExprKind::Outer(node.text("Name").into(), Box::new(value))
+            }
+            "TypeIdent" => return self.name(node, node, ty),
             "DotVariant" => return self.variant(node.text("Name"), ty),
             "IntLit" | "FloatLit" | "DecimalLit" | "PercentLit" => return self.number(node, ty),
             "CodepointLit" => {
@@ -529,7 +543,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             "GroupedExpr" => ExprKind::Group(self.boxed(node.get("Expr"))?),
             "Block" => ExprKind::Block(self.block(node)?),
-            "If" => return self.condition(node),
+            "If" => return self.condition(node, None),
             "Case" => {
                 let subject = match node.get("Value") {
                     Json::Null => None,
@@ -577,10 +591,10 @@ impl<'w, 'a> Reader<'w, 'a> {
             "TryOp" | "Unwrap" | "Dbg" => {
                 let value = self.boxed(node.get("Expr"))?;
                 let text = match node.node() {
-                    "TryOp" => self.text(node),
-                    _ => self.text(node.get("Expr")),
+                    "Dbg" => self.text(node.get("Expr")),
+                    _ => self.text(node),
                 };
-                self.keyword(node, value, text, at)
+                self.keyword(node, value, text, at)?
             }
             "Ascription" => ExprKind::Ascribe(self.boxed(node.get("Value"))?),
             "CurrentValue" => ExprKind::Old,
@@ -775,12 +789,26 @@ impl<'w, 'a> Reader<'w, 'a> {
         Ok(out)
     }
 
-    fn keyword(&self, node: &Json, value: Box<Expr>, text: Str, whole: Point) -> ExprKind {
-        match node.node() {
-            "TryOp" => ExprKind::Try(value, whole, text),
+    fn keyword(
+        &self,
+        node: &Json<'a>,
+        value: Box<Expr>,
+        text: Str,
+        whole: Point,
+    ) -> Result<ExprKind> {
+        Ok(match node.node() {
+            "TryOp" => {
+                let site = self.site(node);
+                let from = site.map_or("", |s| s.text("DispatchImpl"));
+                let from = match from.is_empty() {
+                    true => None,
+                    false => Some(Box::new(Callee::Fn(self.world.function(from)?, Vec::new()))),
+                };
+                ExprKind::Try(value, whole, text, from)
+            }
             "Unwrap" => ExprKind::Must(value, text),
             _ => ExprKind::Dbg(value, text),
-        }
+        })
     }
 
     fn number(&self, node: &Json, ty: Ty) -> Result<ExprKind> {
@@ -1024,11 +1052,11 @@ impl<'w, 'a> Reader<'w, 'a> {
         }
     }
 
-    fn condition(&mut self, node: &'a Json<'a>) -> Result<ExprKind> {
-        if node.get("Cond").is_null() {
-            return gap("an `if` stage of a pipe");
-        }
-        let value = self.expr(node.get("Cond"))?;
+    fn condition(&mut self, node: &'a Json<'a>, piped: Option<Expr>) -> Result<ExprKind> {
+        let value = match piped {
+            Some(value) => value,
+            None => self.expr(node.get("Cond"))?,
+        };
         let cond = match node.get("CondPattern") {
             Json::Null => Cond::Holds(value),
             pattern => Cond::Matches(self.pattern(pattern)?, value),
@@ -1215,15 +1243,84 @@ impl<'w, 'a> Reader<'w, 'a> {
             ty: head.ty,
             kind: ExprKind::Piped(Box::new(head), self.stage_text(left), start),
         };
+        let stage = self.pipe_stage(node, right, piped, ty)?;
+        let text = format!("|> {}", self.stage_text(right)).into();
+        Ok(ExprKind::Pipe(Box::new(stage), text, start))
+    }
+
+    /// The stage `right` of the pipe `node`, which `piped` goes into.
+    fn pipe_stage(
+        &mut self,
+        node: &'a Json<'a>,
+        right: &'a Json<'a>,
+        piped: Expr,
+        ty: Ty,
+    ) -> Result<Expr> {
+        let place = self.source.place(right);
+        let mut ty = ty;
         let kind = match right.node() {
-            "Call" => self.call(right, right, ty, Some(piped))?,
-            "TryOp" | "Unwrap" | "Dbg" if right.get("Expr").is_null() => {
+            "Call" => {
+                let kind = self.call(right, right, ty, Some(piped))?;
+                if let ExprKind::Call(call) = &kind {
+                    // Under a `must` or a `not`, the pipe's type is not the
+                    // call's.
+                    ty = self.answers(&call.callee).unwrap_or(ty);
+                }
+                kind
+            }
+            "Then" => {
+                let func = right.get("Lambda");
+                let at = self.source.place(func);
+                let kind = self.applied(right, func, piped)?;
+                return Ok(Expr {
+                    pos: at.pos,
+                    span: at.span,
+                    ty,
+                    steps: Vec::new(),
+                    kind,
+                });
+            }
+            "Tap" => {
+                let func = match right.get("Lambda") {
+                    Json::Null => right.get("Name"),
+                    lambda => lambda,
+                };
+                let at = self.source.place(func);
+                let id = LocalId(self.locals.len() as u32);
+                self.locals.push(Local {
+                    name: "tapped".into(),
+                    ty: piped.ty,
+                    pos: MADE_POINT,
+                });
+                let held = Expr {
+                    kind: ExprKind::Local(id),
+                    steps: Vec::new(),
+                    ..piped.clone()
+                };
+                let kind = self.applied(right, func, held)?;
+                let call = Expr {
+                    pos: at.pos,
+                    span: at.span,
+                    ty: self.tables().ty(Type::Unit),
+                    steps: Vec::new(),
+                    kind,
+                };
+                ExprKind::Tap(Box::new(piped), id, Box::new(call))
+            }
+            "TryOp" | "Dbg" if right.get("Expr").is_null() => {
                 let whole = self.source.place(node).pos;
                 let text = match right.node() {
                     "TryOp" => self.text(node),
-                    _ => self.text(left),
+                    _ => self.text(node.get("Left")),
                 };
-                self.keyword(right, Box::new(piped), text, whole)
+                self.keyword(right, Box::new(piped), text, whole)?
+            }
+            "Unwrap" => {
+                let inner = self.pipe_stage(node, right.get("Expr"), piped, ty)?;
+                ExprKind::Must(Box::new(inner), self.text(right))
+            }
+            "Unary" if right.text("Op") == "not" => {
+                ExprKind::Not(Box::new(self.pipe_stage(node, right.get("Right"), piped, ty)?))
             }
             "Case" => {
                 let arms = self.arms(right.list("Branches"), true)?;
@@ -1232,17 +1329,49 @@ impl<'w, 'a> Reader<'w, 'a> {
                     arms,
                 }))
             }
+            "If" => self.condition(right, Some(piped))?,
             other => return gap(format!("a pipe stage: {other}")),
         };
-        let stage = Expr {
+        Ok(Expr {
             pos: place.pos,
             span: place.span,
             ty,
             steps: Vec::new(),
             kind,
-        };
-        let text = format!("|> {}", self.stage_text(right)).into();
-        Ok(ExprKind::Pipe(Box::new(stage), text, start))
+        })
+    }
+
+    /// The function `func` of the stage `at`, called with `value`.
+    fn applied(&mut self, at: &'a Json<'a>, func: &'a Json<'a>, value: Expr) -> Result<ExprKind> {
+        let never = self.record("Calls", at).is_some_and(|r| r.flag("NeverReturns"));
+        Ok(ExprKind::Call(Box::new(Call {
+            callee: Callee::Value(Rc::new(ExprBox(self.expr(func)?))),
+            args: vec![Arg::Value(value)],
+            order: vec![0],
+            tail: false,
+            never,
+            by_name: false,
+            unread: false,
+        })))
+    }
+
+    /// What a call of `callee` answers.
+    fn answers(&self, callee: &Callee) -> Option<Ty> {
+        let t = self.tables();
+        match callee {
+            Callee::Fn(func, args) => Some(t.substitute(t.func(*func).result, args)),
+            Callee::Method {
+                method, args, ty, ..
+            } => {
+                let mut args = args.clone();
+                args.push(("self".into(), *ty));
+                Some(t.substitute(t.func(*method).result, &args))
+            }
+            Callee::Value(func) => match &*t.kind(func.0.ty) {
+                Type::Func(_, result) => Some(*result),
+                _ => None,
+            },
+        }
     }
 
     // --- calls -------------------------------------------------------------

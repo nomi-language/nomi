@@ -1130,7 +1130,7 @@ func (k *exKeys) tree(f *exFile) []string {
 func (k *exKeys) texts(f *exFile) []string {
 	var out []string
 	done := map[ast.Node]bool{}
-	write := func(n ast.Node) {
+	put := func(n ast.Node, text func() string) {
 		if ast.IsNilNode(n) || done[n] {
 			return
 		}
@@ -1142,10 +1142,11 @@ func (k *exKeys) texts(f *exFile) []string {
 		r := k.row(f, "texts")
 		r.Reset()
 		r.put0("at", key)
-		r.put("text", format.RenderNode(n))
+		r.put("text", text())
 		r.WriteByte('}')
 		out = append(out, r.String())
 	}
+	write := func(n ast.Node) { put(n, func() string { return format.RenderNode(n) }) }
 	// An assertion shows the values of its subject's operands.
 	var shown func(n ast.Node)
 	shown = func(n ast.Node) {
@@ -1166,7 +1167,7 @@ func (k *exKeys) texts(f *exFile) []string {
 		case *ast.TryOp:
 			write(n)
 		case *ast.Unwrap:
-			write(n.Expr)
+			put(n, func() string { return analysis.UnwrapSource(n.Expr) })
 		case *ast.TaggedString:
 			write(n)
 		case *ast.Binding:
@@ -1193,9 +1194,18 @@ func (k *exKeys) texts(f *exFile) []string {
 					}
 					right = grouped.Expr
 				}
-				write(right)
-				if _, ok := right.(*ast.TryOp); ok {
+				if _, ok := right.(*ast.Unwrap); !ok {
+					write(right)
+				}
+				switch right := right.(type) {
+				case *ast.TryOp:
 					write(n)
+				case *ast.Unwrap:
+					put(right, func() string {
+						plain := *n
+						plain.Right = right.Expr
+						return analysis.UnwrapSource(&plain)
+					})
 				}
 			}
 		}

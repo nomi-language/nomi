@@ -19,6 +19,12 @@ pub(super) struct VariantOf {
     payload: Payload,
 }
 
+impl VariantOf {
+    pub(super) fn name(&self) -> &str {
+        &self.name
+    }
+}
+
 impl Builder<'_> {
     /// Goes on in a new block when `cond` holds, else to `next`.
     pub(super) fn pass(&mut self, at: Point, cond: Temp, next: Option<BlockId>) {
@@ -118,16 +124,30 @@ impl Builder<'_> {
         })
     }
 
+    /// The value a variant holds, or the one of a field. One with no parts is
+    /// not read: it is made again.
+    pub(super) fn payload_value(
+        &mut self,
+        at: Point,
+        subj: Val,
+        v: &VariantOf,
+        field: Option<(usize, &str)>,
+        ty: Ty,
+    ) -> Val {
+        match &*self.tables.kind(ty) {
+            Type::Unit => self.unit_const(at),
+            Type::Named(decl, _) if self.is_marker(ty) => self.marker(at, ty, *decl),
+            _ => self.payload_part(at, subj, v, field, ty),
+        }
+    }
+
     /// What a variant holds: its one value, or a record of its fields.
     pub(super) fn variant_value(&mut self, at: Point, subj: Val, v: &VariantOf) -> Result<Val> {
         match &v.payload {
             Payload::None => gap("the value of a variant that holds none"),
             Payload::Value { ty, .. } | Payload::Embedded(ty) => {
                 let ty = self.part(subj.ty, *ty);
-                if matches!(self.tables.kind(ty).as_ref(), Type::Unit) || self.is_marker(ty) {
-                    return gap("the value of a variant that holds one with no parts");
-                }
-                let value = self.payload_part(at, subj, v, None, ty);
+                let value = self.payload_value(at, subj, v, None, ty);
                 match (&v.payload, self.inner_type(ty)) {
                     (Payload::Embedded(_), Some((_, inner))) => Ok(self.inner(at, value, inner)),
                     _ => Ok(value),
@@ -137,7 +157,7 @@ impl Builder<'_> {
                 let mut parts = Vec::new();
                 for (i, f) in fields.iter().enumerate() {
                     let ty = self.part(subj.ty, f.ty);
-                    let value = self.payload_part(at, subj, v, Some((i, &f.name)), ty);
+                    let value = self.payload_value(at, subj, v, Some((i, &f.name)), ty);
                     parts.push((f.name.clone(), value));
                 }
                 parts.sort_by(|a, b| a.0.cmp(&b.0));
@@ -532,17 +552,43 @@ impl Builder<'_> {
         value: &Expr,
         whole: Point,
         text: &str,
+        from: Option<&crate::body::Callee>,
     ) -> Result<Val> {
         let v = self.lower(value)?;
         let (good, bad) = self.outcomes(v.ty)?;
         let returns = self.frame().returns;
-        if let Payload::Value { ty, .. } = bad.payload {
-            let (have, want) = (self.part(v.ty, ty), self.part(returns, ty));
+        let v = self.settled(value.pos, v);
+        if let (Payload::Value { ty, .. }, Type::Named(id, _)) =
+            (&bad.payload, &*self.tables.kind(returns))
+        {
+            let (have, want) = (self.part(v.ty, *ty), self.part(returns, *ty));
             if have != want {
-                return gap("a `try` that converts its error");
+                let test = self.variant_test(at, v, &bad)?;
+                let failed = self.block(at, "try convert");
+                let next = self.block(at, "try unwrap");
+                self.branch(at, test, failed, next);
+                self.enter(failed);
+                let error = self.payload_value(at, v, &bad, None, have);
+                let error = match from {
+                    Some(from) => self.call_with(at, from, vec![error])?,
+                    None => self.converted(at, error, want)?,
+                };
+                let steady = false;
+                let error = Val { steady, ..error };
+                let made = self.variant_make(at, returns, *id, bad.name(), vec![error]);
+                let (pos, text) = (self.pos(at), self.pool.str(text));
+                self.emit(Instr::Try(Try {
+                    pos,
+                    src: made.t,
+                    text,
+                }));
+                self.jump(at, next);
+                self.enter(next);
+                let out = self.success(whole, v, &good)?;
+                let steady = true;
+                return Ok(Val { steady, ..out });
             }
         }
-        let v = self.settled(value.pos, v);
         let (pos, text) = (self.pos(at), self.pool.str(text));
         self.emit(Instr::Try(Try {
             pos,
@@ -568,7 +614,7 @@ impl Builder<'_> {
         match good.payload {
             Payload::Value { ty, .. } => {
                 let ty = self.part(v.ty, ty);
-                Ok(self.payload_part(at, v, good, None, ty))
+                Ok(self.payload_value(at, v, good, None, ty))
             }
             _ => gap("an Option or a Result whose success holds no value"),
         }

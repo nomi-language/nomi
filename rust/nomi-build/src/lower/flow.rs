@@ -12,7 +12,7 @@ use nomi_image::{StmtKind, *};
 use super::exits::{self, Node};
 use super::{Builder, Def, Frame, Place, Scope, Signal, Val};
 use crate::body::{Bind, Block, *};
-use crate::input::{gap, FnDecl, Point, Result, Ty, Type};
+use crate::input::{Home, Str, gap, FnDecl, Point, Result, Ty, Type};
 
 /// What the arms of a region answer.
 #[derive(Clone, Copy)]
@@ -42,6 +42,7 @@ impl Builder<'_> {
         let result = self.slot(decl.pos, returns);
         self.frame().result = result;
         self.frame().unrun = decl.boot;
+        self.guard_yield(decl, result)?;
         let (mut lead, mut tail) = exits::split(&body.block);
         let unit = self.is(returns, &Type::Unit);
         if let Node::Expr(e) = tail {
@@ -81,6 +82,44 @@ impl Builder<'_> {
             self.give_back(at, Some(result), Ctl::None);
         }
         Ok(self.close())
+    }
+
+    /// Opens an `each_while?` the program writes: called with a `yield` that
+    /// may be called again once it has answered False, it walks its source
+    /// through the machine's view, which guards one.
+    fn guard_yield(&mut self, decl: &FnDecl, result: Temp) -> Result<()> {
+        let Home::Impl(id) = decl.home else {
+            return Ok(());
+        };
+        let of = self.tables.implementation(id).interface.clone();
+        if &*decl.name != "each_while?" || of.as_deref() != Some("Iter") {
+            return Ok(());
+        }
+        let params = &self.frame().params;
+        let [source, yields] = [0, 1].map(|i| params.get(i).map_or(Temp::NONE, |p| p.temp));
+        let at = decl.pos;
+        let bool = self.bool();
+        let guarded = self.host(at, "vm.yield_guarded?", vec![yields], bool);
+        let walk = self.block(at, "each_while");
+        let guard = self.block(at, "guard yield");
+        self.branch(at, guarded.t, walk, guard);
+        self.enter(guard);
+        let Some(ty) = decl.params.first().map(|p| self.plain(p.ty)) else {
+            return gap("an `each_while?` of nothing");
+        };
+        let source = Val {
+            t: source,
+            ty,
+            steady: true,
+        };
+        let elem = self.element(ty)?;
+        let seq = self.user_view(at, source, elem)?;
+        let args = vec![seq.t, yields];
+        let v = self.iter(at, IterOp::EachWhile, IterDomain::Seq, args, bool);
+        self.copy_to(at, result, v.t);
+        self.give_back(at, Some(result), Ctl::None);
+        self.enter(walk);
+        Ok(())
     }
 
     /// The parameters of a declared function, and the patterns that take some
@@ -1057,6 +1096,31 @@ impl Builder<'_> {
         captures: Vec<Temp>,
         self_capture: bool,
     ) -> Val {
+        self.function_value(at, body, ty, captures, self_capture, true)
+    }
+
+    /// A function the builder writes to change what another takes or answers.
+    /// It is the caller's own: it keeps no app fields.
+    pub(super) fn func_of(
+        &mut self,
+        at: Point,
+        body: FuncId,
+        ty: Ty,
+        captures: Vec<Temp>,
+        self_capture: bool,
+    ) -> Val {
+        self.function_value(at, body, ty, captures, self_capture, false)
+    }
+
+    fn function_value(
+        &mut self,
+        at: Point,
+        body: FuncId,
+        ty: Ty,
+        captures: Vec<Temp>,
+        self_capture: bool,
+        keeps: bool,
+    ) -> Val {
         let dst = self.temp(ty, Def::Other);
         let pos = self.pos(at);
         self.emit(Instr::FuncValue(FuncValue {
@@ -1064,7 +1128,7 @@ impl Builder<'_> {
             dst,
             body,
             self_capture,
-            keeps: true,
+            keeps,
             captures: match captures.is_empty() {
                 true => List::NIL,
                 false => List::from(captures),
@@ -1075,6 +1139,27 @@ impl Builder<'_> {
             ty,
             steady: true,
         }
+    }
+
+    /// The function `value` names, which the function at `depth` captures.
+    pub(super) fn outer(&mut self, depth: usize, name: &Str, value: &Expr) -> Result<Val> {
+        let Some(around) = depth.checked_sub(1) else {
+            return self.lower(value);
+        };
+        if let Some((_, v)) = self.frame_ref().outer.iter().find(|(n, _)| n == name) {
+            return Ok(*v);
+        }
+        let inner = self.frames.pop();
+        let src = self.outer(around, name, value);
+        self.frames.extend(inner);
+        let src = src?;
+        let (_, t) = self.param(name, src.ty);
+        let v = Val { t, ..src };
+        self.frame().captures.push(src.t);
+        self.frame().outer.push((name.clone(), v));
+        let inside = self.frame().inside;
+        self.show(name, t, src.ty, inside, Pos::default());
+        Ok(v)
     }
 
     /// The value of a name.

@@ -39,12 +39,12 @@ impl Builder<'_> {
         match item {
             Item::Function(of) => {
                 let decl = self.tables.func(of.func);
-                let n = names::names(self.tables, &decl, &of.args);
+                let n = names::names(self.tables, &decl, &of.args, of.via);
                 (n.name, n.link, n.imp)
             }
             Item::Default(of, slot) => {
                 let decl = self.tables.func(of.func);
-                let n = names::names(self.tables, &decl, &of.args);
+                let n = names::names(self.tables, &decl, &of.args, of.via);
                 let slot = slot + 1;
                 (
                     format!("{} default {slot}", n.name),
@@ -122,6 +122,7 @@ impl Builder<'_> {
     /// Lowers one function.
     pub fn function(&mut self, item: &Item) -> Result<FuncId> {
         self.frames.clear();
+        self.rebuilding.clear();
         self.args.clear();
         self.body = None;
         let sym = self.symbol(item.clone());
@@ -130,7 +131,17 @@ impl Builder<'_> {
                 let body = self.enter_code(&Code::Function(of.func), &of.args)?;
                 let decl = self.tables.func(of.func);
                 let returns = self.plain(decl.result);
-                self.declared(&decl, &body, returns)?
+                let imp = of.via.map(|id| self.tables.implementation(id));
+                let imp = imp.filter(|_| !self.std_file(decl.file));
+                match imp {
+                    None => self.declared(&decl, &body, returns)?,
+                    Some(imp) if imp.file == decl.file => {
+                        let mut own = (*decl).clone();
+                        own.pos.col = 0;
+                        self.declared(&own, &body, returns)?
+                    }
+                    Some(imp) => self.passed_on(&decl, &body, &imp, of, returns)?,
+                }
             }
             Item::Default(of, slot) => {
                 let body = self.enter_code(&Code::Default(of.func, *slot), &of.args)?;
@@ -285,6 +296,34 @@ impl Builder<'_> {
         out
     }
 
+    fn std_file(&self, file: FileId) -> bool {
+        self.tables.file(file).module.starts_with("std/")
+    }
+
+    /// The function an impl has of an interface of another file: it calls the
+    /// interface's own.
+    fn passed_on(
+        &mut self,
+        decl: &FnDecl,
+        body: &body::Body,
+        imp: &crate::input::Impl,
+        of: &Instance,
+        returns: Ty,
+    ) -> Result<Func> {
+        self.file = imp.file;
+        let at = imp.pos;
+        self.open(at, "fn", returns);
+        self.params(decl, body)?;
+        let result = self.slot(at, returns);
+        let args = self.frame().params.iter().map(|p| p.temp).collect();
+        let via = None;
+        let sym = self.callee(Instance { via, ..of.clone() });
+        let v = self.emit_call(at, super::call::Out::direct(sym, true), args, returns);
+        self.copy_to(at, result, v.t);
+        self.give_back(at, Some(result), Ctl::None);
+        Ok(self.close())
+    }
+
     /// Fills the parameters of a call that are left out. The ones that are
     /// written are worked out already.
     pub(super) fn fill(
@@ -309,9 +348,13 @@ impl Builder<'_> {
         if matches!(&c.args[first], Arg::Default(from) if !inline(self, *from)) {
             // One after a value the call leaves out is held as well: a
             // default before it runs before it is used.
-            let gap = first < super::call::last_given(c);
+            let own = self.tables.func(target.func).home != Home::Module;
+            let gap = c.by_name && first < super::call::last_given(c);
             for v in vals.iter_mut().flatten() {
-                if gap || !v.steady {
+                if own && c.by_name && !gap {
+                    continue;
+                }
+                if own && gap || !v.steady {
                     *v = self.held(at, *v);
                 }
             }
@@ -391,13 +434,13 @@ impl Builder<'_> {
     fn literal_target(&mut self, l: &body::Literal) -> Result<(Instance, Ty, Ty)> {
         let tag = self.plain(l.tag);
         let slot = self.plain(l.slot);
-        let (func, args) = self.checker.literal(tag, slot)?;
-        let decl = self.tables.func(func);
-        let of = |ty: Ty| self.tables.plain(self.tables.substitute(ty, &args));
+        let made = self.wanted("Literal", &[slot], "from_fragments", tag)?;
+        let decl = self.tables.func(made.func);
+        let of = |ty: Ty| self.tables.plain(self.tables.substitute(ty, &made.args));
         let (Some(param), result) = (decl.params.first().map(|p| of(p.ty)), of(decl.result)) else {
             return gap("a `from_fragments` of no parameters");
         };
-        Ok((Instance { func, args }, param, result))
+        Ok((made, param, result))
     }
 
     pub(super) fn typed_literal(&mut self, e: &Expr, l: &Rc<body::Literal>) -> Result<Val> {
@@ -495,7 +538,7 @@ impl Builder<'_> {
         };
         let v = match &*self.tables.kind(ty) {
             Type::String => v,
-            _ => match self.checker.shown("Display", "to_string", ty) {
+            _ => match self.checker.shown("Display", &[], "to_string", ty) {
                 Ok(_) => self.display(shown, v)?,
                 Err(_) => self.debug(shown, v)?,
             },
@@ -515,9 +558,36 @@ impl Builder<'_> {
         self.emit_call(at, super::call::Out::direct(sym, false), vec![v.t], text)
     }
 
+    /// The function of std's a name is of, as it is: one with no type
+    /// parameters that is called with every one of its parameters.
+    fn std_function(&mut self, e: &Expr, f: &body::Forward) -> Result<Option<Val>> {
+        let body::ExprKind::Call(c) = &f.value.kind else {
+            return Ok(None);
+        };
+        let of = match (&c.callee, c.order.len() == c.args.len()) {
+            (body::Callee::Fn(..) | body::Callee::Method { .. }, true) => match self.target(&c.callee)? {
+                super::call::Target::Fn(of) => of,
+                _ => return Ok(None),
+            },
+            _ => return Ok(None),
+        };
+        let decl = self.tables.func(of.func);
+        let std = self.tables.file(decl.file).module.starts_with("std/");
+        if !std || !of.args.is_empty() || decl.host {
+            return Ok(None);
+        }
+        let params = decl.params.iter().map(|p| self.plain(p.ty)).collect();
+        let ty = self.tables.ty(Type::Func(params, self.plain(decl.result)));
+        let sym = self.callee(of);
+        Ok(Some(self.func_value(e.pos, sym, ty)))
+    }
+
     /// A function made of a name.
     pub(super) fn forwarder(&mut self, e: &Expr, f: &body::Forward) -> Result<Val> {
         if let Some(v) = self.host_forwarder(e, f)? {
+            return Ok(v);
+        }
+        if let Some(v) = self.std_function(e, f)? {
             return Ok(v);
         }
         let returns = self.plain(f.result);

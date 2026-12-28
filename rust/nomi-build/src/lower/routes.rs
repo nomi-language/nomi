@@ -8,7 +8,7 @@ use nomi_image::*;
 
 use super::{Builder, Val};
 use crate::body::{self, Arg, Callee, Expr, ExprKind};
-use crate::input::{gap, Fits, FnDecl, Home, Payload, Point, Result, Shape, Ty, Type};
+use crate::input::{gap, FnDecl, Home, Payload, Point, Result, Shape, Ty, Type};
 use crate::names;
 
 /// The functions of collections the host has, by the type and the name.
@@ -307,10 +307,11 @@ impl Builder<'_> {
                     return gap("a range of nothing");
                 };
                 args.push(self.comparator(at, elem)?);
-                let (func, fits) = self.wanted("Steppable", "step_by", elem)?;
+                let of = self.wanted("Steppable", &[], "step_by", elem)?;
                 let step = types.get(1).copied().unwrap_or(elem);
-                let ty = self.tables.ty(Type::Func([elem, step].into(), elem));
-                let sym = self.callee(super::Instance { func, args: fits });
+                let next = self.plain(self.tables.func(of.func).result);
+                let ty = self.tables.ty(Type::Func([elem, step].into(), next));
+                let sym = self.callee(of);
                 args.push(self.reference_to(at, sym, ty));
                 Ok(self.host_call(at, "Range.step_by", args, result, c.tail))
             }
@@ -361,21 +362,27 @@ impl Builder<'_> {
         if let Type::Tuple(_) = &*self.tables.kind(ty) {
             return gap("the order of a tuple");
         }
-        let (func, args) = self.wanted("Comparable", "compare", ty)?;
-        let decl = self.tables.func(func);
+        let of = self.wanted("Comparable", &[], "compare", ty)?;
+        let decl = self.tables.func(of.func);
         let ordering = self.plain(decl.result);
         let fn_ty = self.tables.ty(Type::Func([ty, ty].into(), ordering));
         if decl.host {
             let name = self.host_name(&decl);
             return self.forward(at, &name, &[ty, ty], ordering, fn_ty);
         }
-        let sym = self.callee(super::Instance { func, args });
+        let sym = self.callee(of);
         Ok(self.reference_to(at, sym, fn_ty))
     }
 
     /// The function of an impl the machine is given to call.
-    pub(super) fn wanted(&self, interface: &str, method: &str, ty: Ty) -> Result<Fits> {
-        match self.checker.shown(interface, method, ty)? {
+    pub(super) fn wanted(
+        &self,
+        interface: &str,
+        of: &[Ty],
+        method: &str,
+        ty: Ty,
+    ) -> Result<super::Instance> {
+        match self.checker.shown(interface, of, method, ty)? {
             Some(found) => Ok(found),
             None => gap(format!("{interface} by the parts of a type, as a function")),
         }
@@ -390,7 +397,7 @@ impl Builder<'_> {
             return Ok(None);
         };
         let decl = self.tables.func(*func);
-        if !decl.host || c.order.len() != c.args.len() || self.route(&decl).is_some() {
+        if !decl.host || c.order.len() != c.args.len() {
             return Ok(None);
         }
         let mut params = Vec::new();
