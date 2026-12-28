@@ -74,6 +74,7 @@ impl Builder<'_> {
             (body::ExprKind::Text(_), Some(s)) if s.end.line > s.start.line => {
                 self.span(s.start, s.end)
             }
+            (body::ExprKind::Literal(l), _) if l.parts.len() > 1 => self.span(l.at, l.last),
             _ => self.pos(e.pos),
         };
         let text = self.pool.str(&shown.text);

@@ -1097,6 +1097,12 @@ impl<'w, 'a> Reader<'w, 'a> {
                 ExprKind::Outer(node.text("Name").into(), Box::new(value))
             }
             "TypeIdent" => return self.name(node, node, ty),
+            // The name of the `type` that `self` is, as the function it is.
+            "SelfExpr" => {
+                return self.forward(node, node, ty, |_, values| {
+                    Ok(ExprKind::Make(Box::new(Make::Wrapper(values))))
+                })
+            }
             "DotVariant" => return self.variant(node.text("Name"), ty),
             "IntLit" | "FloatLit" | "DecimalLit" | "PercentLit" => return self.number(node, ty),
             "CodepointLit" => {
@@ -1939,9 +1945,14 @@ impl<'w, 'a> Reader<'w, 'a> {
             "~~~" if matches!(&*self.kind(value.ty), Type::Int) => Ok(ExprKind::BitNot(value)),
             "~~~" => {
                 let callee = self.operator(record, form, &[value.ty, ty], "~~~")?;
+                // A report shows an operator's value alone.
+                let value = Expr {
+                    shown: None,
+                    ..*value
+                };
                 Ok(ExprKind::Call(Box::new(Call {
                     callee,
-                    args: vec![Arg::Value(*value)],
+                    args: vec![Arg::Value(value)],
                     order: vec![0],
                     tail: false,
                     never: false,
@@ -2289,7 +2300,8 @@ impl<'w, 'a> Reader<'w, 'a> {
         };
         let callee = record.get("Callee");
         // A variant named through a `typealias`.
-        let aliased = callee.get("Qualifier").text("Kind") == "QualType";
+        let owner = self.meaning(node.get("Func").get("Object"));
+        let aliased = owner.is_some_and(|m| m.text("kind") == "SymbolTypeAlias");
         let kind = match callee.text("Kind") {
             "CalleeValue" if aliased => "CalleeVariant",
             kind => kind,
@@ -2303,9 +2315,11 @@ impl<'w, 'a> Reader<'w, 'a> {
             let stages = self.pipe_texts(value);
             return self.assertion(Keyword::Check, name, value, stages);
         }
+        // A function in a body is a value, which has its own defaults.
+        let inner = self.names.contains_key(callee.get("Ref").text("at"));
         let defaults = match self.record("CallDefaults", at) {
-            Some(record) => self.filled(record)?,
-            None => Vec::new(),
+            Some(record) if !inner => self.filled(record)?,
+            _ => Vec::new(),
         };
         let mut args = Vec::new();
         let mut of = vec![usize::MAX; written.len()];
@@ -2325,7 +2339,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 },
                 "SlotDefault" => match defaults.iter().find(|(slot, _)| *slot == i) {
                     Some(&(_, from)) => Arg::Default(from),
-                    None if kind == "CalleeValue" => Arg::Own,
+                    None if inner || kind == "CalleeValue" => Arg::Own,
                     None => return gap("a default the checker did not record"),
                 },
                 "SlotNone" => Arg::Nothing,
@@ -2410,16 +2424,33 @@ impl<'w, 'a> Reader<'w, 'a> {
                     "" => callee.text("Method").into(),
                     name => name.into(),
                 };
-                let fields = match &self.tables().decl(*decl).shape {
-                    Shape::Enum(all) => all.iter().find(|v| v.name == name).and_then(|v| {
-                        let Payload::Fields(all) = &v.payload else {
-                            return None;
-                        };
+                let payload = match &self.tables().decl(*decl).shape {
+                    Shape::Enum(all) => all.iter().find(|v| v.name == name),
+                    _ => None,
+                }
+                .map(|v| v.payload.clone());
+                let mut values = values()?;
+                let fields = match payload {
+                    Some(Payload::Fields(all)) => {
                         Some(all.iter().map(|f| f.name.clone()).collect::<Vec<_>>())
-                    }),
+                    }
+                    // A record is made the struct the variant is.
+                    Some(Payload::Embedded(of)) if values.len() == 1 => {
+                        let value = &values[0];
+                        if matches!(&*self.kind(value.ty), Type::Record(_)) {
+                            values = vec![Expr {
+                                pos: value.pos,
+                                span: None,
+                                ty: of,
+                                steps: Vec::new(),
+                                shown: None,
+                                kind: self.made(of, values)?,
+                            }];
+                        }
+                        None
+                    }
                     _ => None,
                 };
-                let mut values = values()?;
                 if let Some(all) = fields.filter(|_| values.len() == 1) {
                     let make = |fields, left| Make::VariantFields(*decl, name, fields, left);
                     return self.of_record(values.remove(0), &all, make);

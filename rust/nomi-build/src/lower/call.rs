@@ -228,18 +228,23 @@ impl Builder<'_> {
 
     pub(super) fn call(&mut self, e: &Expr, c: &body::Call) -> Result<Val> {
         let piped = |a: &Arg| matches!(a, Arg::Value(e) if matches!(e.kind, ExprKind::Piped(..)));
-        // One that leaves a default out before what it gives shows its value.
+        let of_std = match c.callee {
+            Callee::Fn(f, _) | Callee::Method { method: f, .. } => {
+                names::shared(&self.tables.file(self.tables.func(f).file).module)
+            }
+            Callee::Value(_) => false,
+        };
+        // One of std's that leaves a default out before what it gives shows
+        // its value alone.
         let left = c.args.iter().position(|a| matches!(a, Arg::Default(_)));
-        let gap = left.is_some_and(|n| n < last_given(c));
+        let gap = of_std && left.is_some_and(|n| n < last_given(c));
         let shows = self.watching() && !gap && !c.args.iter().any(piped);
         // One of the program's records its arguments before it is made.
         let before = match &c.callee {
             Callee::Value(_) => true,
             Callee::Fn(f, _) => {
                 let decl = self.tables.func(*f);
-                !decl.host
-                    && matches!(decl.home, Home::Module | Home::Body)
-                    && !names::shared(&self.tables.file(decl.file).module)
+                !decl.host && matches!(decl.home, Home::Module | Home::Body) && !of_std
             }
             Callee::Method { .. } => false,
         };
