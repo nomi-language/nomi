@@ -482,14 +482,20 @@ impl<'a> Checker<'_, 'a> {
         scope.names.get(&name).map(|x| x.target)
     }
 
-    /// Whether `object.text` reads a field of the running application.
-    pub(super) fn is_app_field(&mut self, object: &'a Node, text: &str) -> bool {
-        let Owner::Type(decl) = self.quietly(|c| c.owner(object)) else {
-            return false;
+    /// The type of the field of the running application that `object.text`
+    /// reads.
+    pub(super) fn app_field(&mut self, object: &Node, text: &str) -> Ty {
+        let found = match &object.kind {
+            NodeKind::TypeIdent(owner) => self.find(&owner.name)?,
+            _ => self.named_value(object)?,
+        };
+        let Found::Decl(decl) = found else {
+            return None;
         };
         let whole = self.program().types.named(decl, &[]);
         let fields = self.fields_of(whole).unwrap_or_default();
-        fields.iter().any(|x| *self.text(x.name) == *text)
+        let field = fields.iter().find(|x| *self.text(x.name) == *text);
+        field.map(|x| x.ty)
     }
 
     pub(super) fn field_access(

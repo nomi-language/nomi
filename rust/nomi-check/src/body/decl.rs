@@ -578,8 +578,8 @@ impl<'a> Checker<'_, 'a> {
         };
         let env = self.declared.env(decl);
         self.in_body(env, |c| {
+            // Nothing is known of the value a rule over an unknown type reads.
             let (Some(over), Some(bool)) = (over, c.std(Item::Bool, &[])) else {
-                c.expr(rule);
                 return;
             };
             let want = c.program().types.func(&[over], bool);

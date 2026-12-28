@@ -303,7 +303,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// What `node` names, when it is a name and names a value.
-    fn named_value(&mut self, node: &Node) -> Option<Found> {
+    pub(super) fn named_value(&mut self, node: &Node) -> Option<Found> {
         let NodeKind::FieldAccess(x) = &node.kind else {
             return match &node.kind {
                 NodeKind::Ident(x) => self.find(&x.name),
@@ -355,7 +355,13 @@ impl<'a> Checker<'_, 'a> {
                 self.program().meaning(decl),
                 Meaning::Function(_) | Meaning::Member(_)
             ),
-            _ => false,
+            _ => match &node.kind {
+                NodeKind::FieldAccess(x) => {
+                    let ty = self.app_field(&x.object, &x.field.kind.name);
+                    self.func_of(ty).is_some()
+                }
+                _ => false,
+            },
         }
     }
 

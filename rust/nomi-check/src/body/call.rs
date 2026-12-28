@@ -776,12 +776,21 @@ impl<'a> Checker<'_, 'a> {
         // An interface's own come first in a call of its function.
         let own = match callee.interface {
             Some((_, None)) => 0,
+            _ if callee.builds => 0,
             _ => opening.vars.len().saturating_sub(type_args.len()),
         };
         for (i, written) in type_args.iter().enumerate() {
             let ty = self.declared.resolve(&env, written, Bare::Filled);
             if let (Some(ty), Some(&var)) = (ty, opening.vars.get(own + i)) {
                 self.unify(Mode::Same, var, ty);
+            }
+        }
+        if !callee.builds || type_args.is_empty() {
+            return;
+        }
+        for (i, &param) in opening.params.iter().enumerate().skip(type_args.len()) {
+            if let Some(default) = self.program().types.params[param].default {
+                self.unify(Mode::Same, opening.vars[i], default);
             }
         }
     }

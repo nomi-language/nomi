@@ -442,6 +442,14 @@ impl Infer {
                 self.solve(var, joined);
                 return Ok(());
             }
+            // The later one may be the type that holds the earlier one's.
+            if matches!(mode, Mode::Assign | Mode::AssignPart) {
+                let wider = self.attempt(|infer| infer.unify(program, mode, have, solved));
+                if wider.is_ok() {
+                    self.solve(var, have);
+                    return Ok(());
+                }
+            }
         }
         result
     }

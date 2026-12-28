@@ -384,7 +384,7 @@ impl<'a> Checker<'_, 'a> {
         let target = &x.target.kind;
         let name = &target.field.kind.name;
         let written: Box<str> = format!("{}.{name}", self.written(&target.object)).into();
-        if !self.is_app_field(&target.object, name) {
+        if self.app_field(&target.object, name).is_none() {
             self.problem(target.field.head.pos, Problem::NotAnAppField { written });
             self.expr(&x.value);
             return;
