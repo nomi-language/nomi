@@ -234,6 +234,11 @@ impl<'a> Checker<'_, 'a> {
         if self.known(Item::Unit) == Some(decl) {
             return Some(self.unit());
         }
+        for item in [Item::True, Item::False] {
+            if self.known(item) == Some(decl) {
+                return self.std(Item::Bool, &[]);
+            }
+        }
         if callee {
             if let Shape::Alias { target } = of.shape {
                 return Some(target);
@@ -260,8 +265,8 @@ impl<'a> Checker<'_, 'a> {
 
     // What follows a `.`.
 
-    /// The type `A.B` names, where `A` is a type.
-    fn dotted_type(&mut self, node: &Node) -> Option<(Pos, Pos, DeclId)> {
+    /// The type `A.B` names, where `A` is a type, after `A` and where `B` is.
+    fn dotted_type(&mut self, node: &'a Node) -> Option<(&'a Node, DeclId, Pos, DeclId)> {
         let NodeKind::FieldAccess(x) = &node.kind else {
             return None;
         };
@@ -274,14 +279,13 @@ impl<'a> Checker<'_, 'a> {
         let name = self.program().names.find(&x.field.kind.name)?;
         let found = self.program().members.get(&(base, name)).copied()?;
         let is = self.is_type(found);
-        is.then_some((x.object.head.pos, x.field.head.pos, found))
+        is.then_some((&*x.object, base, x.field.head.pos, found))
     }
 
     fn owner(&mut self, node: &'a Node) -> Owner {
-        if let Some((base, member, decl)) = self.dotted_type(node) {
-            self.used(base, Means::Decl(decl), None);
-            self.used(member, Means::Decl(decl), None);
-            return Owner::Type(decl);
+        if let Some((object, base, member, decl)) = self.dotted_type(node) {
+            self.type_owner(object, object.head.pos, base);
+            return self.type_owner(node, member, decl);
         }
         let pos = node.head.pos;
         match &node.kind {
@@ -317,6 +321,9 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::FilePath(x) => {
                 if let Some(file) = self.path_file(x) {
+                    for segment in &x.segments {
+                        self.used(segment.pos, Means::Module(file), None);
+                    }
                     return Owner::Module(file);
                 }
             }

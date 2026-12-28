@@ -116,9 +116,16 @@ impl<'a> Checker<'_, 'a> {
                 let scope = self.body.env.scope;
                 let target = self.program().lookup(scope, name).map(|x| x.target);
                 match target {
+                    Some(Target::Decl(_)) if variant.is_none() => {
+                        if let Some(decl) = self.head_type(head) {
+                            self.used(pos, Means::Decl(decl), None);
+                            self.used(x.member.head.pos, Means::Decl(decl), None);
+                        }
+                    }
                     Some(Target::Decl(decl)) => self.used(pos, Means::Decl(decl), None),
                     Some(Target::Module(file)) => {
-                        self.used(pos, Means::Module(file), None);
+                        let env = self.body.env.clone();
+                        self.declared.note_module(&env, pos, &x.module);
                         if variant.is_none() {
                             let member = self.intern(last_name(&x.member));
                             let scope = self.program().module_scope(file);
@@ -383,7 +390,7 @@ impl<'a> Checker<'_, 'a> {
             if !x.bare_rest {
                 self.pattern(rest, shape);
             } else if let NodeKind::WildcardPattern(_) = rest.kind {
-                self.wildcard(rest.head.pos, None);
+                self.wildcard(rest.head.pos, shape);
             }
         }
         for tail in &x.tails {

@@ -14,14 +14,15 @@
 //!   nothing, and the kind and the name are compared.
 //! - Go places a module in the file that imports it when the name is the
 //!   import's own. That says nothing of the module, and the kind and the name
-//!   are compared.
+//!   are compared. Any other module is compared by its file, since Go names it
+//!   as the path to it is written.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use nomi_check::arena::{FileId, TypeId};
-use nomi_check::program::{Decl, LocalKind, Meaning, Means, Shape, Target};
+use nomi_check::program::{Decl, ImplOrigin, LocalKind, Meaning, Means, Shape, Target};
 use nomi_syntax::ast::{Head, NodeId};
 use nomi_syntax::shape::{Shape as Syntax, View};
 use nomi_syntax::token::Pos;
@@ -304,6 +305,16 @@ impl Writer<'_> {
             let row = self.means(used.means, used.ty);
             out.insert(format!("ref {}", self.position(file, *pos)), row);
         }
+        // Go makes a type's body an impl whose receiver is written at the
+        // type's own name.
+        let bodies = program.impls.iter().map(|x| x.1);
+        for of in bodies.filter(|x| x.file == file && x.origin == ImplOrigin::TypeBody) {
+            let Some(decl) = of.receiver else {
+                continue;
+            };
+            let at = self.position(file, program.decls[decl].pos);
+            out.insert(format!("ref {at}"), self.means(Means::Decl(decl), None));
+        }
         self.defined(file, &mut out);
         out
     }
@@ -380,7 +391,10 @@ fn agrees(file: &str, own: Option<&str>, want: &Row, have: &Row) -> bool {
         let line = x.split(':').next().and_then(|x| x.parse::<i64>().ok());
         Some(at) == own || line.is_some_and(|x| x >= MADE_LINES)
     });
-    let module = want.means.starts_with("SymbolModule ") && at == file;
+    let module = want.means.starts_with("SymbolModule ");
+    if module && at != file {
+        return have.means.starts_with("SymbolModule ") && have.means.ends_with(&format!(" {at}"));
+    }
     let place = if nowhere || module {
         named(want) == named(have)
     } else if at.starts_with("?:") {

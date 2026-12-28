@@ -66,6 +66,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>) {
                 None => return,
             },
             params: Vec::new(),
+            interface: None,
         }),
         declared,
         twins: HashMap::new(),

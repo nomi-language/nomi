@@ -26,7 +26,7 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::print::spelled;
-use crate::program::{Meaning, Means, Program, Shape, TypeDecl, Use};
+use crate::program::{DeclKind, Meaning, Means, Program, Shape, TypeDecl, Use};
 use crate::source::Sources;
 use crate::types::{Param, TypeKind};
 
@@ -237,6 +237,11 @@ impl<'a> Declaring<'a> {
             file: of.file,
             scope: of.scope,
             params: Vec::new(),
+            interface: match of.kind {
+                DeclKind::Interface => Some(decl),
+                DeclKind::Member => of.parent,
+                _ => None,
+            },
         }
     }
 
@@ -245,6 +250,7 @@ impl<'a> Declaring<'a> {
             file,
             scope: self.program.files[file].scope,
             params: Vec::new(),
+            interface: None,
         }
     }
 
@@ -429,6 +435,9 @@ impl<'a> Declaring<'a> {
                 self.report(env.file, clause.pos, 0, problem);
                 continue;
             };
+            if &*clause.name != "self" {
+                self.used(env.file, clause.pos, Means::Param(param));
+            }
             let mut bounds = Vec::new();
             for bound in &clause.bounds {
                 let Some(ty) = self.resolve(env, bound, Bare::Filled) else {
