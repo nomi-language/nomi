@@ -337,7 +337,7 @@ machine's name and a file system's size and sizes a socket's buffers, and
 `getrandom` has the system's random bytes. The first two are built on Unix
 systems alone. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
-elsewhere. None of these is built for WebAssembly. After a change to any of
+elsewhere. Only `getrandom` is built for WebAssembly. After a change to any of
 them, build the engine for a WASI host too:
 
 ```sh
