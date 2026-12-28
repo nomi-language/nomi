@@ -1,6 +1,6 @@
 use nomi_image::{ArithOp, Ctl, IterDomain, IterOp, MakeKind, Temp, ValShape};
 
-use crate::concurrency::tests::{printed, say, sleep};
+use crate::concurrency::tests::{failed, printed, say, sleep};
 use crate::testing::{operands, Body, Build};
 
 /// A Vector of one Int, which only the temporary holds.
@@ -47,7 +47,8 @@ fn a_value_that_the_next_pass_reads_stays() {
     let marked = operands(&program, id);
     // The Vector is the cell 1 and the count is the cell 3.
     assert_eq!(marked[0], "2! 3");
-    assert_eq!(marked[1], "c 3 4 4!");
+    // The branch asks the comparison itself.
+    assert_eq!(marked[1], "c 3");
     assert!(marked[2].starts_with("1 c "), "{marked:?}");
     assert_eq!(marked[3], "1!");
     let pass = "Vector[1, 9]\n".repeat(3);
@@ -243,4 +244,343 @@ fn the_cleanup_of_a_canceled_task_has_its_values() {
     assert!(marked[0].starts_with("1 1! c 2 2 "), "{marked:?}");
     let want = "Vector[1, 2]\nVector[1]\nVector[1]\nafter\n";
     assert_eq!(printed(&program), want);
+}
+
+/// `{..p, xs: Vector.push(p.xs, 9)}` in the function `grow`, with what
+/// `before` does ahead of the push and `after` ahead of the update. Both are
+/// given the record.
+fn grows(
+    b: &mut Build,
+    before: impl FnOnce(&mut Body<'_>, Temp),
+    after: impl FnOnce(&mut Body<'_>, Temp),
+) -> [nomi_image::SymbolId; 2] {
+    let [ty, grow] = ["m.P", "grow"].map(|n| b.symbol(n));
+    b.func(grow, 1, false, |f| {
+        let p = Temp(1);
+        let xs = f.field(p, "xs");
+        before(f, p);
+        let longer = push(f, xs, 9);
+        after(f, p);
+        let answer = f.update(p, &["xs"], &[longer]);
+        f.ret(answer);
+    });
+    [ty, grow]
+}
+
+/// The linked code of the first function `b` defines, and what a `main`
+/// prints that grows a `P` twice: one that nothing else holds, and one that
+/// it shows again afterwards.
+fn grown(mut b: Build, [ty, grow]: [nomi_image::SymbolId; 2]) -> (String, String) {
+    let main = b.symbol("main");
+    b.func(main, 0, false, |f| {
+        for held in [false, true] {
+            let (xs, n) = (one(f, 1), f.int(5));
+            let p = f.structure(ty, &["n", "xs"], &[n, xs]);
+            let longer = f.call(grow, &[p]);
+            f.show_debug(longer);
+            if held {
+                f.show_debug(p);
+            }
+        }
+        f.unit();
+    });
+    let program = b.program();
+    let marked = operands(&program, nomi_image::FuncId(0));
+    (marked.join("; "), printed(&program))
+}
+
+const GROWN: &str = "P{n: 5, xs: Vector[1, 9]}\n";
+const KEPT: &str = "P{n: 5, xs: Vector[1]}\n";
+
+#[test]
+fn an_update_computed_from_the_field_it_replaces_takes_the_field() {
+    let mut b = Build::new();
+    let names = grows(&mut b, |_, _| {}, |_, _| {});
+    let (marked, printed) = grown(b, names);
+    assert_eq!(marked, "takes 1 2 2! c 3 3! 1! 4 4!");
+    assert_eq!(printed, format!("{GROWN}{GROWN}{KEPT}"));
+}
+
+#[test]
+fn a_field_is_taken_after_what_reads_the_record_before() {
+    let mut b = Build::new();
+    let names = grows(&mut b, |f, p| f.show_debug(p), |_, _| {});
+    let (marked, printed) = grown(b, names);
+    assert!(marked.starts_with("1 "), "{marked}");
+    assert!(marked.contains("takes 1 "), "{marked}");
+    assert_eq!(printed, format!("{KEPT}{GROWN}{KEPT}{GROWN}{KEPT}"));
+}
+
+#[test]
+fn a_field_stays_when_the_whole_record_is_read_before_the_update() {
+    type Reads = fn(&mut Body<'_>, Temp);
+    let reads: [Reads; 3] = [
+        |f, p| f.show_debug(p),
+        |f, p| {
+            f.list(&[p]);
+        },
+        |f, p| {
+            f.field(p, "xs");
+        },
+    ];
+    for (i, read) in reads.into_iter().enumerate() {
+        let mut b = Build::new();
+        let names = grows(&mut b, |_, _| {}, read);
+        let (marked, printed) = grown(b, names);
+        // The third reads the field a second time, and that one takes it.
+        assert!(marked.starts_with("1 2 "), "{marked}");
+        assert_eq!(marked.contains("takes"), i == 2, "{marked}");
+        let shown = if i == 0 { KEPT } else { "" };
+        assert_eq!(printed, format!("{shown}{GROWN}{shown}{GROWN}{KEPT}"));
+    }
+}
+
+#[test]
+fn a_field_that_no_update_replaces_is_read_beside_the_one_taken() {
+    let mut b = Build::new();
+    let read = |f: &mut Body<'_>, p| {
+        let n = f.field(p, "n");
+        f.show(n);
+    };
+    let names = grows(&mut b, |_, _| {}, read);
+    let (marked, printed) = grown(b, names);
+    assert!(marked.starts_with("takes 1 "), "{marked}");
+    assert_eq!(printed, format!("5\n{GROWN}5\n{GROWN}{KEPT}"));
+}
+
+#[test]
+fn a_field_that_is_read_after_the_update_stays() {
+    let mut b = Build::new();
+    let [ty, grow] = ["m.P", "grow"].map(|n| b.symbol(n));
+    b.func(grow, 1, false, |f| {
+        let p = Temp(1);
+        let xs = f.field(p, "xs");
+        let longer = push(f, xs, 9);
+        let answer = f.update(p, &["xs"], &[longer]);
+        let had = f.field(p, "xs");
+        f.show(had);
+        f.ret(answer);
+    });
+    let (marked, printed) = grown(b, [ty, grow]);
+    assert!(!marked.contains("takes"), "{marked}");
+    let had = "Vector[1]\n";
+    assert_eq!(printed, format!("{had}{GROWN}{had}{GROWN}{KEPT}"));
+}
+
+/// The update is on one path. The other reads the field again.
+#[test]
+fn a_field_stays_when_one_path_reads_it_again() {
+    for again in [false, true] {
+        let mut b = Build::new();
+        let [ty, grow] = ["m.P", "grow"].map(|n| b.symbol(n));
+        b.func(grow, 1, false, |f| {
+            let p = Temp(1);
+            let xs = f.field(p, "xs");
+            let longer = push(f, xs, 9);
+            let (n, five) = (f.field(p, "n"), f.int(5));
+            let same = f.equal(ValShape::Int, n, five);
+            let other = f.branch(same);
+            let answer = f.update(p, &["xs"], &[longer]);
+            f.ret(answer);
+            f.otherwise(other);
+            let answer = if again { f.field(p, "xs") } else { longer };
+            f.ret(answer);
+        });
+        let (marked, printed) = grown(b, [ty, grow]);
+        assert_eq!(marked.starts_with("takes 1 "), !again, "{marked}");
+        assert_eq!(printed, format!("{GROWN}{GROWN}{KEPT}"));
+    }
+}
+
+/// Each pass of a loop updates the record that the last one made.
+#[test]
+fn a_loop_takes_the_field_in_each_pass() {
+    let mut b = Build::new();
+    let [ty, grow] = ["m.P", "grow"].map(|n| b.symbol(n));
+    b.func(grow, 1, false, |f| {
+        let p = f.temp();
+        f.set(p, Temp(1));
+        let left = f.temp();
+        let two = f.int(2);
+        f.set(left, two);
+        let top = f.again();
+        let zero = f.int(0);
+        let more = f.less(zero, left);
+        let done = f.branch(more);
+        let xs = f.field(p, "xs");
+        let longer = push(f, xs, 9);
+        let next = f.update(p, &["xs"], &[longer]);
+        f.set(p, next);
+        let one = f.int(1);
+        let less = f.arith(ArithOp::Sub, left, one);
+        f.set(left, less);
+        f.jump(top);
+        f.otherwise(done);
+        f.ret(p);
+    });
+    let (marked, printed) = grown(b, [ty, grow]);
+    assert!(marked.contains("takes"), "{marked}");
+    let grown = "P{n: 5, xs: Vector[1, 9, 9]}\n";
+    assert_eq!(printed, format!("{grown}{grown}{KEPT}"));
+}
+
+/// A deferred call and a closure hold the record before the field would be
+/// taken, so it is not, and the call that computes the new value fails.
+#[test]
+fn a_fault_between_the_two_leaves_what_others_hold_whole() {
+    let mut b = Build::new();
+    let [shows, fails] = ["shows", "fails"].map(|n| b.symbol(n));
+    b.func(shows, 1, false, |f| {
+        f.show_debug(Temp(1));
+        f.unit();
+    });
+    b.func(fails, 1, false, |f| {
+        f.line = 3;
+        f.show(Temp(1));
+        f.unreachable("no");
+        f.unit();
+    });
+    let [ty, grow] = ["m.P", "grow"].map(|n| b.symbol(n));
+    let id = b.func(grow, 1, false, |f| {
+        let p = Temp(1);
+        f.defer(1, false, shows, &[p]);
+        let closure = f.function(shows, false, &[p]);
+        let xs = f.field(p, "xs");
+        let longer = push(f, xs, 9);
+        f.indirect(closure, &[]);
+        let longer = f.call(fails, &[longer]);
+        let answer = f.update(p, &["xs"], &[longer]);
+        f.ret(answer);
+    });
+    let main = b.symbol("main");
+    b.func(main, 0, false, |f| {
+        let (xs, n) = (one(f, 1), f.int(5));
+        let p = f.structure(ty, &["n", "xs"], &[n, xs]);
+        f.call(grow, &[p]);
+        f.unit();
+    });
+    let program = b.program();
+    let marked = operands(&program, id);
+    assert!(marked[0].contains("takes 1 "), "{marked:?}");
+    let [stdout, stderr] = failed(&program);
+    assert_eq!(stdout, format!("{KEPT}Vector[1, 9]\n{KEPT}"));
+    assert!(stderr.contains("unreachable: no"), "{stderr}");
+}
+
+/// Two tasks grow one record, and each waits between the read and the
+/// update while the other and `main` run.
+#[test]
+fn a_task_that_waits_between_the_two_shows_others_the_whole_record() {
+    let mut b = Build::new();
+    let slow = b.symbol("slow");
+    b.func(slow, 1, false, |f| {
+        sleep(f, 2);
+        f.ret(Temp(1));
+    });
+    let [ty, grow] = ["m.P", "grow"].map(|n| b.symbol(n));
+    let id = b.func(grow, 1, false, |f| {
+        let p = Temp(1);
+        let xs = f.field(p, "xs");
+        let longer = push(f, xs, 9);
+        let longer = f.call(slow, &[longer]);
+        let answer = f.update(p, &["xs"], &[longer]);
+        f.show_debug(answer);
+        f.unit();
+    });
+    let main = b.symbol("main");
+    b.func(main, 0, false, |f| {
+        let scope = f.block(1);
+        let (xs, n) = (one(f, 1), f.int(5));
+        let p = f.structure(ty, &["n", "xs"], &[n, xs]);
+        let body = f.function(grow, false, &[p]);
+        let tasks = [0; 2].map(|_| f.intrinsic("Task.spawn", &[scope, body]));
+        sleep(f, 1);
+        f.show_debug(p);
+        for task in tasks {
+            f.intrinsic("Task.outcome", &[task]);
+        }
+        f.show_debug(p);
+        f.run_defer(1);
+        f.unit();
+    });
+    let program = b.program();
+    let marked = operands(&program, id);
+    assert!(marked[0].starts_with("takes 1 "), "{marked:?}");
+    assert_eq!(printed(&program), format!("{KEPT}{GROWN}{GROWN}{KEPT}"));
+}
+
+/// A `case` whose arms answer into one temporary ends with a step that fails.
+/// The temporary has no value there, and nothing reads it.
+#[test]
+fn nothing_is_read_after_a_step_that_fails() {
+    let mut b = Build::new();
+    let mut picks = |name, fails: bool| {
+        let sym = b.symbol(name);
+        b.func(sym, 1, false, |f| {
+            let answer = f.temp();
+            let other = f.branch(Temp(1));
+            // Written twice, so it has a cell.
+            for n in [1, 2] {
+                let n = f.int(n);
+                f.set(answer, n);
+            }
+            let after = f.again();
+            f.ret(answer);
+            f.otherwise(other);
+            if fails {
+                f.unreachable("no arm");
+            }
+            f.jump(after);
+        })
+    };
+    let (fails, goes_on) = (picks("fails", true), picks("goes_on", false));
+    let program = b.program();
+    assert!(!program.code(fails).unwrap().reads_unwritten);
+    assert!(program.code(goes_on).unwrap().reads_unwritten);
+}
+
+/// A comparison is the branch's own only when the branch alone reads what it
+/// answers and no impl can take part in it.
+#[test]
+fn a_branch_asks_the_comparison_that_only_it_reads() {
+    let mut b = Build::new();
+    let mut picks = |name, shape, again: bool| {
+        let sym = b.symbol(name);
+        b.func(sym, 2, false, |f| {
+            let same = f.equal(shape, Temp(1), Temp(2));
+            let other = f.branch(same);
+            if again {
+                f.show(same);
+            }
+            say(f, "same");
+            f.unit();
+            f.otherwise(other);
+            say(f, "different");
+            f.unit();
+        });
+        sym
+    };
+    let asked = picks("asked", ValShape::String, false);
+    let read_twice = picks("read_twice", ValShape::String, true);
+    let walks = picks("walks", ValShape::Container, false);
+    let ids = [0, 1, 2].map(nomi_image::FuncId);
+    let main = b.symbol("main");
+    b.func(main, 0, false, |f| {
+        for (x, y) in [("a", "a"), ("a", "b")] {
+            for picks in [asked, read_twice] {
+                let args = [f.text(x), f.text(y)];
+                f.call(picks, &args);
+            }
+        }
+        for n in [1, 2] {
+            let args = [one(f, 1), one(f, n)];
+            f.call(walks, &args);
+        }
+        f.unit();
+    });
+    let program = b.program();
+    let first = ids.map(|id| operands(&program, id)[0].clone());
+    assert_eq!(first, ["1! 2!", "1! 2! 3 3", "1! 2! 3 3!"]);
+    let said = "same\nTrue\nsame\ndifferent\ndifferent\nsame\ndifferent\n";
+    assert_eq!(printed(&program), said);
 }

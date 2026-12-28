@@ -179,6 +179,8 @@ impl Folding {
             constants: self.constants,
             blocks,
             boot: false,
+            stdlib: false,
+            reads_unwritten: true,
         }
     }
 }

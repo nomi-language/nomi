@@ -227,9 +227,8 @@ const MARK_EVERY: usize = 32;
 /// and segmenter state of each `MARK_EVERY`-th one, so that finding a cluster
 /// by its number costs a bounded number of steps whatever the number.
 ///
-/// The Go runtime keeps the indexes of the last strings of 256 bytes or more
-/// that were asked for in a table keyed by address. Here the owner of the
-/// string keeps its index.
+/// Whoever asks more than once about one string keeps its index, as
+/// `nomi-host` does for the String functions of a program.
 #[derive(Clone, Debug)]
 pub struct Index {
     count: usize,

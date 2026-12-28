@@ -8,7 +8,9 @@
 //!
 //! An instruction that only gives a value another name is not stepped. What
 //! reads the name reads the constant or the cell it names (`fold.rs`). Then
-//! each operand that is the last read of its cell is marked (`live.rs`).
+//! each operand that is the last read of its cell is marked (`live.rs`). A
+//! comparison or a match that only the block's branch reads is not stepped
+//! either: the branch asks it ([`Test`]).
 //!
 //! A function links when it first runs. An instruction the engine does not
 //! run links to the reason, and the run stops when it reaches it, so a
@@ -23,6 +25,7 @@ use nomi_image::{
 use nomi_num::{Decimal, Int};
 use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value};
 
+use crate::compare;
 use crate::fold::Folding;
 use crate::function;
 use crate::intrinsics::{self, Intrinsic, BLOCK_END};
@@ -43,6 +46,11 @@ pub(crate) struct Code {
     pub(crate) blocks: Vec<Steps>,
     /// It is a boot, whose deferred calls run when the program is over.
     pub(crate) boot: bool,
+    /// It is the standard library's.
+    pub(crate) stdlib: bool,
+    /// Some path reads a cell that nothing on it wrote. The compiler makes no
+    /// such function, and the cells of others hold anything when they start.
+    pub(crate) reads_unwritten: bool,
 }
 
 /// One block.
@@ -65,10 +73,19 @@ pub(crate) struct Step {
 pub(crate) enum Exit {
     Jump(BlockId),
     /// Goes to the first on True and to the second on False.
-    Branch(Temp, BlockId, BlockId),
+    Branch(Test, BlockId, BlockId),
     /// Returns the value, or Unit without one.
     Return(Option<Temp>, Ctl),
     Missing,
+}
+
+/// What a branch asks.
+pub(crate) enum Test {
+    /// Whether the operand is True.
+    Is(Temp),
+    /// Whether the comparison holds, which calls no function to tell.
+    Compare(Compare),
+    Match(Box<(Match, Option<ValTypeId>)>),
 }
 
 /// Where an operand stands.
@@ -145,7 +162,8 @@ pub(crate) enum Link {
     Concat(Box<[Temp]>),
     /// With its subject's static type.
     Match(Box<(Match, Option<ValTypeId>)>),
-    Proj(Box<Proj>),
+    /// With whether it is the last read of a field that an update replaces.
+    Proj(Box<Proj>, bool),
     Make(Box<Plan>),
     Function(Box<FuncValue>),
     /// A function as a value that keeps the app fields in force.
@@ -198,7 +216,7 @@ impl Code {
                 steps: block.instrs.iter().enumerate().filter_map(step).collect(),
                 exit: match block.term.as_ref() {
                     Some(Term::Jump(jump)) => Exit::Jump(jump.target),
-                    Some(Term::Branch(b)) => Exit::Branch(b.cond, b.if_true, b.if_false),
+                    Some(Term::Branch(b)) => Exit::Branch(Test::Is(b.cond), b.if_true, b.if_false),
                     Some(Term::Return(ret)) => {
                         Exit::Return(ret.has_val.then_some(ret.val), ret.ctl)
                     }
@@ -212,8 +230,11 @@ impl Code {
         let params: Vec<Temp> = func.params.iter().map(|p| p.temp).collect();
         let mut code = Folding::new(only.collect(), &params, blocks).fold();
         code.boot = program.is_boot(id);
+        code.stdlib = func.pos.stdlib;
         if func.blocks.iter().all(|block| block.fault.is_none()) {
-            live::mark(&mut code.blocks, code.cells);
+            let needed = live::mark(program, &mut code.blocks, code.cells);
+            code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
+            code.blocks.iter_mut().for_each(Steps::ask_at_the_end);
         }
         Ok(code)
     }
@@ -228,11 +249,43 @@ impl Code {
     }
 }
 
+impl Steps {
+    /// Has the branch ask what the last step asks, when nothing else reads
+    /// that step's answer.
+    fn ask_at_the_end(&mut self) {
+        let Exit::Branch(test, ..) = &mut self.exit else {
+            return;
+        };
+        let answer = match test {
+            Test::Is(cond) => match Operand::of(*cond) {
+                Operand::Last(at) => Temp(at as u32),
+                _ => return,
+            },
+            _ => return,
+        };
+        let asks = self.steps.pop_if(|step| {
+            step.dst == answer
+                && match &step.link {
+                    Link::Compare(c) => compare::is_settled(c),
+                    Link::Match(_) => true,
+                    _ => false,
+                }
+        });
+        match asks.map(|step| step.link) {
+            Some(Link::Compare(c)) => *test = Test::Compare(c),
+            Some(Link::Match(m)) => *test = Test::Match(m),
+            _ => {}
+        }
+    }
+}
+
 impl Exit {
     /// Gives `see` the operands that the end of the block reads.
     pub(crate) fn operands(&mut self, see: &mut impl FnMut(&mut Temp)) {
         match self {
-            Exit::Branch(cond, _, _) => see(cond),
+            Exit::Branch(Test::Is(cond), _, _) => see(cond),
+            Exit::Branch(Test::Compare(c), _, _) => compared(c, see),
+            Exit::Branch(Test::Match(m), _, _) => matched(&mut m.0, see),
             Exit::Return(Some(value), _) => see(value),
             Exit::Return(None, _) | Exit::Jump(_) | Exit::Missing => {}
         }
@@ -275,7 +328,46 @@ fn each(operands: &mut nomi_image::List<Temp>, see: &mut impl FnMut(&mut Temp)) 
     *operands = seen.into();
 }
 
+fn compared(compare: &mut Compare, see: &mut impl FnMut(&mut Temp)) {
+    let Compare {
+        pos: _,
+        dst: _,
+        op: _,
+        shape: _,
+        lhs,
+        rhs,
+        rank,
+    } = compare;
+    see(lhs);
+    if !*rank {
+        see(rhs);
+    }
+}
+
+fn matched(question: &mut Match, see: &mut impl FnMut(&mut Temp)) {
+    let Match {
+        pos: _,
+        dst: _,
+        subj,
+        arg,
+        kind: _,
+        sym: _,
+        text: _,
+        idx: _,
+        embeds: _,
+    } = question;
+    [subj, arg].into_iter().for_each(see);
+}
+
 impl Link {
+    /// Whether nothing of the function runs after it.
+    pub(crate) fn ends_the_run(&self) -> bool {
+        matches!(
+            self,
+            Link::NoMatch | Link::Todo(_) | Link::Unreachable(_) | Link::Stop(_)
+        )
+    }
+
     /// Gives `see` each operand the instruction reads, in the order that
     /// running it reads them. The patterns name every field, so that one more
     /// in the image does not go unread here.
@@ -297,36 +389,10 @@ impl Link {
                 dom: _,
                 over: _,
             }) => [lhs, rhs].into_iter().for_each(see),
-            Link::Compare(Compare {
-                pos: _,
-                dst: _,
-                op: _,
-                shape: _,
-                lhs,
-                rhs,
-                rank,
-            }) => {
-                see(lhs);
-                if !*rank {
-                    see(rhs);
-                }
-            }
+            Link::Compare(c) => compared(c, see),
             Link::Concat(parts) => parts.iter_mut().for_each(see),
-            Link::Match(m) => {
-                let Match {
-                    pos: _,
-                    dst: _,
-                    subj,
-                    arg,
-                    kind: _,
-                    sym: _,
-                    text: _,
-                    idx: _,
-                    embeds: _,
-                } = &mut m.0;
-                [subj, arg].into_iter().for_each(see);
-            }
-            Link::Proj(proj) => {
+            Link::Match(m) => matched(&mut m.0, see),
+            Link::Proj(proj, _) => {
                 let Proj {
                     pos: _,
                     dst: _,
@@ -454,7 +520,7 @@ fn link(
         Instr::Not(not) => Link::Not(not.val),
         Instr::Concat(Concat { parts, .. }) => Link::Concat(parts.to_vec().into()),
         Instr::Match(m) => Link::Match(Box::new((m.clone(), program.temp_type(func, m.subj)))),
-        Instr::Proj(proj) => Link::Proj(Box::new(proj.clone())),
+        Instr::Proj(proj) => Link::Proj(Box::new(proj.clone()), false),
         Instr::Make(make) => match Plan::new(program, func, make)? {
             Plan::Value(value) => Link::Value(value),
             Plan::Itself(operand) => Link::Move(operand),
