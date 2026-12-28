@@ -2,7 +2,7 @@
 //! endless, and how many elements it has (rt/seqendless.go).
 
 use nomi_num::Int;
-use nomi_rt::{short_type_name, Halt, RecordKind, Seq, SeqKind, Shared, Step, Value};
+use nomi_rt::{short_type_name, Halt, RecordKind, Seq, SeqKind, Shared, Stack, Step, Value};
 
 use crate::intrinsics::Apply;
 use crate::native::{Cx, Native};
@@ -11,8 +11,8 @@ use crate::scope::Callee;
 
 /// One question in progress. Its answer is `None` where nothing says.
 pub(crate) struct Known {
-    /// What is still to ask, and what to make of an answer, the next last.
-    pending: Vec<Pending>,
+    /// What is still to ask, and what to make of an answer.
+    pending: Stack<Pending>,
     answer: Option<Value>,
     /// The program's own function that answers next.
     asked: Option<(Box<dyn Native>, Reads)>,
@@ -55,7 +55,7 @@ impl Known {
 
     fn new(first: Pending) -> Known {
         Known {
-            pending: vec![first],
+            pending: Stack::of(first),
             answer: None,
             asked: None,
         }

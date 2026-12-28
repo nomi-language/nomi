@@ -220,7 +220,7 @@ impl<At: Clone> Rendering<At> {
             }
             Value::Vector(xs) => {
                 self.out.push_str("Vector[");
-                self.elements(Elements::Vector(xs.clone()), hooks.part(at, Part::Elem));
+                self.elements(Elements::Vector(xs.clone(), 0), hooks.part(at, Part::Elem));
                 Ok(())
             }
             Value::Map(m) => {

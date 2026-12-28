@@ -11,6 +11,7 @@ use crate::handle::Handle;
 use crate::list::List;
 use crate::map::Map;
 use crate::seq::Seq;
+use crate::stack::Stack;
 use crate::values::Values;
 use crate::vector::Vector;
 use crate::Shared;
@@ -441,53 +442,43 @@ impl fmt::Debug for Value {
 /// inside the call that frees its holder, and a list of a million elements
 /// would take a million nested calls.
 pub(crate) fn release(values: impl IntoIterator<Item = Value>) {
-    let mut freeing = Freeing::default();
-    freeing.add(values);
-    while let Some(value) = freeing.next.take().or_else(|| freeing.rest.pop()) {
+    let mut left = Stack::default();
+    add(&mut left, values);
+    while let Some(value) = left.pop() {
         match value {
             Value::List(xs) => {
                 if let Some((head, tail)) = xs.into_last_cell() {
-                    freeing.add([Value::List(tail), head]);
+                    add(&mut left, [head, Value::List(tail)]);
                 }
             }
-            Value::Vector(xs) => freeing.add(xs.into_last_items().unwrap_or_default()),
-            Value::Map(m) => freeing.add(m.into_last_parts().unwrap_or_default()),
+            Value::Vector(xs) => add(&mut left, xs.into_last_items().unwrap_or_default()),
+            Value::Map(m) => add(&mut left, m.into_last_parts().unwrap_or_default()),
             Value::Record(r) => {
                 if let Some(mut r) = Shared::into_inner(r) {
-                    freeing.add(std::mem::take(&mut r.fields));
+                    add(&mut left, std::mem::take(&mut r.fields));
                 }
             }
             Value::Function(f) => {
                 if let Some(mut f) = Shared::into_inner(f) {
-                    freeing.add(f.take_values());
+                    add(&mut left, f.take_values());
                 }
             }
             Value::Seq(s) => {
                 if let Some(mut s) = Shared::into_inner(s) {
-                    freeing.add(std::mem::take(&mut s.operands));
+                    add(&mut left, std::mem::take(&mut s.operands));
                 }
             }
-            Value::Handle(h) => freeing.add(h.into_last_values()),
+            Value::Handle(h) => add(&mut left, h.into_last_values()),
             _ => {}
         }
     }
-}
 
-/// The values still to free. One waits outside the list, so that a chain of
-/// values, each with one more to free, needs no memory for it.
-#[derive(Default)]
-struct Freeing {
-    next: Option<Value>,
-    rest: Vec<Value>,
-}
-
-impl Freeing {
-    fn add(&mut self, values: impl IntoIterator<Item = Value>) {
+    /// Frees those that hold nothing more, and leaves the others for later.
+    #[inline]
+    fn add(left: &mut Stack<Value>, values: impl IntoIterator<Item = Value>) {
         for value in values {
-            match value.owns_more() {
-                true if self.next.is_none() => self.next = Some(value),
-                true => self.rest.push(value),
-                false => {}
+            if value.owns_more() {
+                left.push(value);
             }
         }
     }

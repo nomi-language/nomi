@@ -90,6 +90,7 @@ pub use prelude::{
 };
 pub use render::{Leaves, Part, RenderHooks, Rendering, BYTES};
 pub use seq::{Seq, SeqKind};
+pub use stack::Stack;
 pub use value::{Body, Bytes, Function, Record, Str, Value};
 pub use values::{Values, ValuesIter};
 pub use vector::Vector;

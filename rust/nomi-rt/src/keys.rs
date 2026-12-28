@@ -167,7 +167,7 @@ impl Hashing {
             }
             Value::Vector(xs) => {
                 self.pending
-                    .push(Pending::Elements(Elements::Vector(xs.clone())));
+                    .push(Pending::Elements(Elements::Vector(xs.clone(), 0)));
                 VECTOR_SEED
             }
             // A sum, since the order of the entries does not tell two maps

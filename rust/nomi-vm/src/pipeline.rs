@@ -16,8 +16,8 @@ use std::collections::VecDeque;
 
 use nomi_num::Int;
 use nomi_rt::{
-    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Seq, SeqKind, Step, Str,
-    Value,
+    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Seq, SeqKind, Stack,
+    Step, Str, Value,
 };
 
 use crate::control::{decided, Outcome};
@@ -459,15 +459,15 @@ impl Pipeline {
     /// went. The walks that wait in it are to end: the inner one of a
     /// `flat_map` before the outer, and the left of a zip before the right.
     fn close(&mut self, at: usize) -> Option<Place> {
-        let mut to = None;
-        let mut pending = vec![(at, false)];
+        let to = self.nodes.get(at)?.as_ref()?.to;
+        let mut pending = Stack::of((at, false));
         while let Some((node_at, pulled)) = pending.pop() {
             let Some(node) = self.nodes.get_mut(node_at).and_then(Option::take) else {
                 continue;
             };
-            self.free.push(node_at);
-            if node_at == at {
-                to = node.to;
+            // A run whose root is over opens no other node.
+            if to.is_some() {
+                self.free.push(node_at);
             }
             let zip = matches!(node.stage, Stage::Zip { .. });
             let flat = matches!(node.stage, Stage::FlatMap { .. });
@@ -488,7 +488,9 @@ impl Pipeline {
             } else {
                 [second, first]
             };
-            pending.extend(inputs.into_iter().flatten());
+            for input in inputs.into_iter().flatten() {
+                pending.push(input);
+            }
         }
         if let Some((parent, which)) = to {
             if let Some(Some(node)) = self.nodes.get_mut(parent) {
