@@ -65,6 +65,9 @@ pub(crate) struct Body {
     /// Whether the program has closed it, which leaves the rest to be read
     /// by what the connection serves next.
     closed: bool,
+    /// Whether the message has none. Such a body stays at its end when it is
+    /// closed (Go's `http.NoBody`).
+    absent: bool,
     /// What the other end waits for before it sends the body.
     invites: Option<Put>,
 }
@@ -85,6 +88,7 @@ impl Body {
                 true => Stands::Read,
                 false => Stands::Coming,
             },
+            absent: framing.is_done(),
             framing,
             closed: false,
             invites: invited.map(|text| Put::new(line, text.to_vec())),
@@ -119,7 +123,7 @@ impl Body {
     /// What it has for a reader of this name: its next octets, or `None` at the
     /// end.
     pub(crate) fn chunk(&mut self, name: &str) -> Turn<Did<Option<Vec<u8>>>> {
-        if self.closed {
+        if self.closed && !self.absent {
             return Turn::Done(Err(CLOSED));
         }
         Turn::Done(match self.next(CHUNK) {
