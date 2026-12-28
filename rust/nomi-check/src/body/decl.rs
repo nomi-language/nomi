@@ -104,6 +104,9 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::ImplBlock(x) => {
                 self.attached(file, &x.attached_tests);
+                let header = self.declared.headers.remove(&(file, node.head.id));
+                let header = header.unwrap_or_default();
+                self.program().diagnostics.extend(header);
                 self.items(file, &x.items);
             }
             NodeKind::ImplConformance(x) => self.attached(file, &x.attached_tests),

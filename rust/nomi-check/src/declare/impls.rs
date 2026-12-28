@@ -63,17 +63,26 @@ impl<'a> Declaring<'a> {
         let wheres = self.where_bounds(&env, &x.where_clauses, "impl block");
         self.apply_wheres(&wheres);
 
+        for &item in &of.items {
+            self.function(&env, item, &params);
+        }
+        let before = self.program.diagnostics.len();
         let receiver = self.resolve(&env, written, Bare::Filled);
         let interface = x.interface.as_deref();
         let mut args = Vec::new();
-        if let Some(interface) = interface.filter(|_| of.interface.is_some()) {
-            // The scope stage has reported an interface nothing declares.
+        if of.interface.is_none() {
+            // The scope stage has reported the interface.
+            for arg in interface.map_or(&[][..], written_args) {
+                self.resolve(&env, arg, Bare::Filled);
+            }
+        } else if let Some(interface) = interface {
             let ty = self.resolve(&env, interface, Bare::Allowed);
             let named = ty.and_then(|ty| self.program.types.as_named(ty));
             args = named.map_or(Vec::new(), |x| x.1.iter().map(|&x| Some(x)).collect());
         }
-        for &item in &of.items {
-            self.function(&env, item, &params);
+        let wrong = self.program.diagnostics.split_off(before);
+        if !wrong.is_empty() {
+            self.headers.insert((of.file, of.node), wrong);
         }
         if let Some(receiver) = receiver {
             self.set_head(

@@ -5,15 +5,6 @@ embedded/tests__11-interfaces-and-impls__multiple_instantiations_test.nomi_1 + m
 embedded/tests__11-interfaces-and-impls__multiple_instantiations_test.nomi_1 + main.nomi:30:30: .Red requires a determinable enum type at this position; annotate the binding or qualify the variant
 embedded/tests__11-interfaces-and-impls__same_owner_calls__same_owner_calls_test.nomi_2 + main.nomi:33:5: undefined variable 'greet'
 files/tests__10-generics-and-type-wrappers__lambda_struct_result_test.nomi + tests/10-generics-and-type-wrappers/lambda_struct_result_test.nomi:77:44: case branch type mismatch: expected Turn<Reply<R, List<Int>>>, got Turn<Reply<Int, List<Int>>>
-go/cmd__nomi__artifact_cache_test.go_754 order
-go/cmd__nomi__repl_files_test.go_152 order
-go/cmd__nomi__repl_files_test.go_157 order
-go/cmd__nomi__repl_files_test.go_180 order
-go/cmd__nomi__repl_files_test.go_202 order
-go/cmd__nomi__repl_files_test.go_227 order
-go/cmd__nomi__repl_files_test.go_241 order
-go/cmd__nomi__repl_phrases_test.go_104 order
-go/cmd__nomi__repl_phrases_test.go_105 order
 go/cmd__nomi__repl_vm_test.go_137 + main.nomi:3:7: undefined variable 'x'
 go/cmd__nomi__repl_vm_test.go_137 + main.nomi:10:7: undefined variable 'x'
 go/cmd__nomi__repl_vm_test.go_155 + main.nomi:3:3: undefined variable 'inc'
@@ -28,7 +19,6 @@ go/internal__analysis__bidirectional_constructor_test.go_216 + main.nomi:11:32: 
 go/internal__analysis__bidirectional_constructor_test.go_216 + main.nomi:11:42: .Blue requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__bracket_literals_test.go_165 - main.nomi:3:12: unknown type "Some"
 go/internal__analysis__bracket_literals_test.go_165 + main.nomi:3:12: enum pattern requires an enum type, got Vector<Int>
-go/internal__analysis__branch_join_test.go_169 order
 go/internal__analysis__builder_test.go_1544 + main.nomi:4:5: undefined variable 'thing'
 go/internal__analysis__checker_boundary_return_test.go_174 - main.nomi:5:13: return type mismatch: boundary returns Int, got String
 go/internal__analysis__checker_boundary_return_test.go_174 + main.nomi:6:20: return type mismatch: boundary returns Int, got String
@@ -56,23 +46,15 @@ go/internal__analysis__checker_test.go_4922 - main.nomi:5:9: variant 'Arr' must 
 go/internal__analysis__checker_test.go_5912 - main.nomi:6:12: .Post requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__checker_test.go_5912 + main.nomi:6:12: .Post resolves only to enum variants, but the expected type at this position is _
 go/internal__analysis__checker_test.go_6031 + main.nomi:1:6: unknown type "None"
-go/internal__analysis__checker_typed_literal_test.go_379 order
-go/internal__analysis__checker_typed_literal_test.go_381 order
-go/internal__analysis__checker_typed_literal_test.go_441 order
-go/internal__analysis__checker_typed_literal_test.go_443 order
-go/internal__analysis__checker_typed_literal_test.go_626 order
 go/internal__analysis__comparison_operands_test.go_56 + main.nomi:7:8: .Deposit requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__comparison_operands_test.go_56 + main.nomi:7:20: .Withdrawal requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__conjunction_test.go_85 - main.nomi:1:35: unknown type "Tagged"
-go/internal__analysis__declaration_shape_order_test.go_144 order
 go/internal__analysis__default_type_args_endless_test.go_55 - boxes.nomi:3:16: `Box`'s default for `T` names `Other`, whose default names `Box` again, which would never end; write the argument where `Other` is used
 go/internal__analysis__default_type_args_endless_test.go_55 + other.nomi:3:18: `Other`'s default for `U` names `Box`, whose default names `Other` again, which would never end; write the argument where `Box` is used
 go/internal__analysis__default_type_test.go_279 - main.nomi:8:18: default value for parameter 'x' is String, expected Int
 go/internal__analysis__default_type_test.go_92 + main.nomi:10:15: .Temporary requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__default_type_test.go_92 + main.nomi:10:15: .Temporary resolves only to enum variants, but the expected type at this position is _
 go/internal__analysis__deferred_bodies_test.go_24 order
-go/internal__analysis__derive_hashable_test.go_70 order
-go/internal__analysis__derive_hashable_test.go_71 order
 go/internal__analysis__derive_lowering_test.go_122 + main.nomi:6:5: undefined variable 'none'
 go/internal__analysis__derive_written_impl_test.go_100 - main.nomi:5:40: unknown type "Unit2"
 go/internal__analysis__derive_written_impl_test.go_83 - main.nomi:5:39: unknown type "Unit2"
@@ -80,11 +62,6 @@ go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:5:13: case branc
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:3:5: argument 1: expected (Int) -> Int, got (?) -> Unit
 go/internal__analysis__discard_value_test.go_43 - main.nomi:2:5: return type mismatch: expected (Int) -> Map<String, Int>, got Map<String, _>
 go/internal__analysis__discard_value_test.go_78 + main.nomi:2:18: `_` is a discard name, not a value
-go/internal__analysis__distinct_at_param_test.go_75 order
-go/internal__analysis__distinct_default_rule_test.go_101 - main.nomi:1:14: unknown type "Percent"
-go/internal__analysis__distinct_default_rule_test.go_119 order
-go/internal__analysis__distinct_default_rule_test.go_78 - main.nomi:1:14: unknown type "Percent"
-go/internal__analysis__distinct_default_rule_test.go_99 order
 go/internal__analysis__dot_variant_earlier_element_test.go_193 + main.nomi:14:11: .Large requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__dot_variant_earlier_element_test.go_193 + main.nomi:14:20: .Blue requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__dot_variant_earlier_element_test.go_193 + main.nomi:15:11: .Small requires a determinable enum type at this position; annotate the binding or qualify the variant
@@ -96,9 +73,6 @@ go/internal__analysis__dot_variant_generic_result_test.go_30 + main.nomi:3:14: .
 go/internal__analysis__dot_variant_generic_result_test.go_31 + main.nomi:2:7: .A requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__dot_variant_generic_result_test.go_32 + main.nomi:2:7: .B requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__elseless_if_test.go_69 + main.nomi:2:34: if/else branch type mismatch: then is Option<String>, else is String
-go/internal__analysis__embed_downcast_test.go_175 order
-go/internal__analysis__embed_downcast_test.go_177 order
-go/internal__analysis__embed_downcast_test.go_179 order
 go/internal__analysis__expected_type_seed_test.go_265 + main.nomi:2:28: argument 1: expected Int, got String
 go/internal__analysis__expected_type_seed_test.go_292 - main.nomi:2:34: argument 1: expected (Int) -> Int, got (Int) -> String
 go/internal__analysis__expected_type_seed_test.go_292 + main.nomi:2:34: argument 1: expected (Int) -> Int, got (_) -> String
@@ -119,68 +93,31 @@ go/internal__analysis__generic_interface_self_test.go_276 + main.nomi:24:5: retu
 go/internal__analysis__host_type_identity_test.go_134 - main.nomi:9:8: argument 1: expected alpha.Handle, got beta.Handle
 go/internal__analysis__host_type_identity_test.go_134 + main.nomi:9:8: argument 1: expected Handle, got Handle
 go/internal__analysis__impl_block_test.go_478 - main.nomi:5:12: `self` is a type only in an interface's signatures
-go/internal__analysis__impl_conformance_test.go_145 order
-go/internal__analysis__impl_conformance_test.go_182 order
-go/internal__analysis__impl_conformance_test.go_183 order
-go/internal__analysis__impl_conformance_test.go_69 - main.nomi:1:20: unknown type "T"
-go/internal__analysis__impl_header_typeargs_test.go_41 - main.nomi:1:20: unknown type "T"
-go/internal__analysis__impl_header_typeargs_test.go_48 - main.nomi:1:20: unknown type "T"
-go/internal__analysis__impl_header_typeargs_test.go_52 - main.nomi:1:20: unknown type "T"
-go/internal__analysis__impl_header_typeargs_test.go_56 - main.nomi:1:20: unknown type "T"
-go/internal__analysis__impl_header_typeargs_test.go_60 - main.nomi:1:20: unknown type "T"
-go/internal__analysis__impl_header_typeargs_test.go_64 - main.nomi:1:20: unknown type "T"
 go/internal__analysis__impl_receiver_instance_test.go_31 - main.nomi:19:14: argument 1: expected Opt, got Option<Int>
 go/internal__analysis__impl_receiver_instance_test.go_31 + main.nomi:19:19: argument 1: expected String, got Int
-go/internal__analysis__impl_receiver_test.go_35 order
-go/internal__analysis__impl_receiver_test.go_61 order
-go/internal__analysis__impl_receiver_test.go_62 order
-go/internal__analysis__impl_receiver_test.go_74 order
 go/internal__analysis__impl_selection_test.go_158 + main.nomi:40:20: no impl of holds? for Box takes these arguments
 go/internal__analysis__impl_selection_test.go_168 + main.nomi:40:18: .Red requires a determinable enum type at this position; annotate the binding or qualify the variant
-go/internal__analysis__impl_selection_test.go_646 order
-go/internal__analysis__impl_selection_test.go_700 order
 go/internal__analysis__import_suggest_test.go_138 + main.nomi:6:3: constructor of opaque type 'Set' is private to `sets.nomi` — use an exported constructor function
 go/internal__analysis__import_suggest_test.go_90 - main.nomi:3:3: return type mismatch: expected Unit, got Map<Int, _>
 go/internal__analysis__in_test.go_112 + main.nomi:2:7: no impl of contains? for String takes these arguments
-go/internal__analysis__incremental_option_from_test.go_72 order
-go/internal__analysis__incremental_test.go_339 order
-go/internal__analysis__incremental_test.go_378 order
-go/internal__analysis__incremental_test.go_409 order
-go/internal__analysis__incremental_test.go_575 order
 go/internal__analysis__incremental_test.go_667 + main.nomi:3:25: no impl of contains? for String takes these arguments
-go/internal__analysis__incremental_test.go_676 order
-go/internal__analysis__instantiation_cycle_test.go_282 order
-go/internal__analysis__instantiation_cycle_test.go_288 order
 go/internal__analysis__instantiation_cycle_test.go_305 order
-go/internal__analysis__instantiation_cycle_test.go_330 order
-go/internal__analysis__instantiation_cycle_test.go_336 order
 go/internal__analysis__instantiation_cycle_test.go_342 order
-go/internal__analysis__interface_demand_identity_test.go_455 order
 go/internal__analysis__interface_demand_identity_test.go_467 - main.nomi:27:19: type 'User' impl 'main.ToJson' and 'json.ToJson', which each declare 'to_json' — type-qualified 'User.to_json(...)' is ambiguous; qualify by interface, e.g. 'main.ToJson.to_json(...)'
 go/internal__analysis__interface_demand_identity_test.go_467 + main.nomi:27:19: type 'User' has no member 'to_json'
-go/internal__analysis__interface_demand_identity_test.go_496 order
 go/internal__analysis__interface_fuzz_test.go_553 + solve.nomi:8:13: argument 1: expected Box<String>, got Box<Int>
-go/internal__analysis__interface_header_lowering_test.go_184 order
-go/internal__analysis__interface_header_lowering_test.go_211 order
-go/internal__analysis__interface_value_hint_test.go_144 order
-go/internal__analysis__interface_value_hint_test.go_146 order
-go/internal__analysis__interface_value_hint_test.go_225 order
 go/internal__analysis__is_test.go_59 - main.nomi:2:21: 'or' operands must be Bool, got Option<?1>
 go/internal__analysis__is_test.go_59 + main.nomi:2:21: 'or' operands must be Bool, got Option<_>
 go/internal__analysis__lambda_no_params_test.go_36 + main.nomi:6:12: argument 1: expected (T) -> T, got (Unit) -> Int
-go/internal__analysis__literal_handler_population_test.go_181 order
 go/internal__analysis__literal_pattern_check_test.go_98 + main.nomi:2:8: pattern "q" is a String, but the value is an Int
 go/internal__analysis__map_pattern_key_test.go_67 + main.nomi:2:21: expected 1 argument, got 3
 go/internal__analysis__membership_hint_test.go_45 + main.nomi:5:12: type 'Map' has no member 'has_key'
 go/internal__analysis__mismatch_position_test.go_54 + main.nomi:3:29: unknown type "Both"
-go/internal__analysis__missing_impl_home_test.go_150 order
-go/internal__analysis__missing_impl_identity_test.go_491 order
 go/internal__analysis__missing_import_test.go_174 + main.nomi:4:5: undefined variable 'nosuchname'
 go/internal__analysis__named_arg_function_value_test.go_82 + main.nomi:3:18: no parameter named 'port'
 go/internal__analysis__named_arg_function_value_test.go_82 + main.nomi:3:27: no parameter named 'host'
 go/internal__analysis__nonlitctor_test.go_323 - main.nomi:11:5: return type mismatch: expected Box<Int>, got Box<String>
 go/internal__analysis__nonlitctor_test.go_323 + main.nomi:11:9: field 'v' of Box: expected Int, got String
-go/internal__analysis__nonlitctor_test.go_370 order
 go/internal__analysis__number_literal_test.go_88 - main.nomi:3:5: `256` does not fit in a Byte (0 to 255)
 go/internal__analysis__number_literal_test.go_89 - main.nomi:3:5: `-2` does not fit in a Byte (0 to 255)
 go/internal__analysis__occurs_typevar_test.go_11 - main.nomi:2:30: default value for parameter 'acc' is Int, expected (Int, Int)
@@ -191,8 +128,6 @@ go/internal__analysis__opaque_project_test.go_429 - main.nomi:4:14: constructor 
 go/internal__analysis__opaque_project_test.go_453 - main.nomi:4:14: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
 go/internal__analysis__open_literal_test.go_38 + main.nomi:2:23: undefined type Short
 go/internal__analysis__open_literal_test.go_39 + main.nomi:2:23: undefined type Few
-go/internal__analysis__open_literal_test.go_45 order
-go/internal__analysis__optionfrom_test.go_76 order
 go/internal__analysis__or_pattern_test.go_156 + main.nomi:3:34: undefined variable 'r'
 go/internal__analysis__owner_type_params_test.go_137 + main.nomi:11:6: `Seq` expects 1 type argument, got 0
 go/internal__analysis__owner_type_params_test.go_137 + main.nomi:17:18: `Pair` expects 2 type arguments, got 0
@@ -208,17 +143,13 @@ go/internal__analysis__qualified_interface_test.go_179 + main.nomi:22:19: argume
 go/internal__analysis__stored_facts_test.go_363 - main.nomi:6:9: `changes.Changes` is a type, not a value
 go/internal__analysis__stored_facts_test.go_363 + main.nomi:6:17: `Changes` is a type, not a value
 go/internal__analysis__subtype_base_forms_test.go_200 - main.nomi:2:5: map pattern with type prefix Kvs requires a map-distinct scrutinee, got %!s(<nil>)
-go/internal__analysis__subtype_check_test.go_147 order
-go/internal__analysis__subtype_check_test.go_149 order
 go/internal__analysis__subtype_named_lit_test.go_162 + main.nomi:2:13: list element type mismatch: expected Int, got String
 go/internal__analysis__subtype_rule_call_test.go_159 + main.nomi:2:10: type mismatch: expected (SmallEvenPositive) -> Bool, got (Int) -> Bool
 go/internal__analysis__task_lifetime_positions_test.go_35 order
 go/internal__analysis__testing_check_identity_test.go_76 - main.nomi:7:49: testing.check expects Bool, Result, Option, or Assertable, got Int
 go/internal__analysis__testing_check_identity_test.go_77 - main.nomi:4:28: testing.check expects Bool, Result, Option, or Assertable, got Int
 go/internal__analysis__testing_check_identity_test.go_78 - main.nomi:4:28: testing.check expects Bool, Result, Option, or Assertable, got Int
-go/internal__analysis__type_arg_count_test.go_106 order
 go/internal__analysis__type_arg_count_test.go_116 - main.nomi:2:9: unknown type "Two"
-go/internal__analysis__type_arg_count_test.go_93 order
 go/internal__analysis__type_cycle_test.go_58 - main.nomi:5:6: type 'B' is defined in terms of itself (B → W.b → B)
 go/internal__analysis__type_method_identity_test.go_240 - main.nomi:8:24: argument 1: expected beta.Error, got alpha.Error
 go/internal__analysis__type_method_identity_test.go_240 + main.nomi:8:24: argument 1: expected Error, got Error
@@ -229,7 +160,6 @@ go/internal__analysis__unit_pattern_test.go_60 + main.nomi:3:8: enum pattern req
 go/internal__analysis__unsolved_render_test.go_16 - main.nomi:10:21: field 'name' of Contact: expected String, got Option<_>
 go/internal__analysis__unsolved_render_test.go_16 + main.nomi:10:25: field 'name' of Contact: expected String, got Option<_>
 go/internal__analysis__variant_named_interface_test.go_48 + main.nomi:6:7: `Debug` is an interface, not a struct, so a struct literal cannot build it
-go/internal__analysis__written_impl_route_test.go_157 order
 go/internal__frontend__interface_position_test.go_157 + main.nomi:24:25: argument 2: expected Display, got Measure<Bare>
 go/internal__frontend__reserved_name_test.go_18 + units.nomi:9:13: enum pattern requires an enum type, got Unit
 go/internal__frontend__reserved_name_test.go_18 + units.nomi:10:13: enum pattern requires an enum type, got Unit
@@ -241,8 +171,6 @@ go/internal__irbuild__inheriteddefaultsource_test.go_56 + main.nomi:7:9: undefin
 go/internal__irbuild__irstructuralequal_test.go_49 + main.nomi:26:37: argument 2: expected Option<Circle>, got Option<Shape>
 go/internal__irbuild__irstructuralequal_test.go_49 + main.nomi:27:37: argument 2: expected Option<Circle>, got Option<Shape>
 go/internal__irbuild__literaloperand_test.go_14 + main.nomi:41:43: `+` needs two values of one type, and these are Vector<(String, (Int) -> Page)> and Vector<(String, (Int) -> Reply)>
-go/internal__irbuild__literalsibling_test.go_27 order
-go/internal__irbuild__literalsibling_test.go_31 order
 go/internal__irbuild__operimpl_test.go_247 - main.nomi:1:17: unknown type "Score"
 go/internal__irbuild__operimpl_test.go_251 - main.nomi:1:17: unknown type "Score"
 go/internal__irbuild__operimpl_test.go_255 - main.nomi:1:17: unknown type "Score"
@@ -255,60 +183,25 @@ go/internal__irbuild__typealias_test.go_22 order
 go/internal__irbuild__typecycle_test.go_20 - main.nomi:28:38: unknown type "ToJson"
 go/internal__irbuild__vectors_test.go_18 + main.nomi:8:7: `Vector<_>` is a host type, not a struct, so a struct literal cannot build it
 go/internal__irbuild__vectors_test.go_18 + main.nomi:9:17: 'Vector' has no field 'n'
-go/internal__lsp__code_action_fill_test.go_126 order
-go/internal__lsp__code_action_fill_test.go_150 - main.nomi:1:20: unknown type "T"
-go/internal__lsp__code_action_fill_test.go_163 order
 go/internal__lsp__code_action_fill_test.go_220 - main.nomi:2:5: .Rect requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__lsp__code_action_fill_test.go_222 - main.nomi:2:5: .Rect requires a determinable enum type at this position; annotate the binding or qualify the variant
-go/internal__lsp__code_action_fill_test.go_293 order
-go/internal__lsp__code_action_fill_test.go_294 order
-go/internal__lsp__code_action_fill_test.go_339 order
-go/internal__lsp__lowering_member_test.go_297 order
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:13: undefined variable 'p'
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:22: undefined variable 'p'
 go/internal__lsp__typing_test.go_951 order
-go/vmhost__app_inputs_test.go_68 order
-go/vmhost__app_inputs_test.go_95 order
-go/vmhost__checked_literals_test.go_14 order
-go/vmhost__checked_literals_url_test.go_57 order
-go/vmhost__checked_literals_url_test.go_60 order
 go/vmhost__codepoint_option_from_test.go_16 - main.nomi:2:19: `Codepoint.option_from` constructs the opaque type 'Codepoint', whose construction is private to `code_points.nomi` — use an exported constructor function
 go/vmhost__codepoint_option_from_test.go_17 - main.nomi:2:19: `Codepoint.option_from` constructs the opaque type 'Codepoint', whose construction is private to `code_points.nomi` — use an exported constructor function
 go/vmhost__constructor_type_args_test.go_18 + main.nomi:26:29: field 'b' of Pair: expected Int, got String
 go/vmhost__default_self_use_test.go_174 + main.nomi:3:18: type parameter self cannot use `+` without an Add bound
 go/vmhost__derive_written_impl_test.go_91 - main.nomi:6:39: unknown type "Unit2"
-go/vmhost__display_records_test.go_49 order
-go/vmhost__display_test.go_321 order
 go/vmhost__display_test.go_591 + main.nomi:3:28: .Space requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/vmhost__distinct_self_test.go_393 - main.nomi:4:13: pattern "x" is a String, but the value is a Decimal
-go/vmhost__distinct_self_test.go_444_2 order
-go/vmhost__distinct_self_test.go_448_2 order
-go/vmhost__effects_bound_std_test.go_25 order
-go/vmhost__effects_bound_std_test.go_46 order
-go/vmhost__effects_bound_std_test.go_69 order
-go/vmhost__effects_bound_std_test.go_80 order
-go/vmhost__effects_bound_std_test.go_91 order
-go/vmhost__effects_shapes_test.go_200 order
 go/vmhost__internal_std_test.go_52 - main.nomi:4:18: type 'Currency' has no member 'iso'
-go/vmhost__literal_position_expected_test.go_109 order
-go/vmhost__literal_position_expected_test.go_149 order
-go/vmhost__literals_test.go_207 order
-go/vmhost__literals_test.go_216 order
-go/vmhost__literals_test.go_221 order
-go/vmhost__literals_test.go_230 order
-go/vmhost__missing_impl_home_test.go_215 order
-go/vmhost__money_image_test.go_105 order
-go/vmhost__money_image_test.go_148 order
-go/vmhost__money_image_test.go_176 order
-go/vmhost__money_image_test.go_91 order
 go/vmhost__name_routing_test.go_10 + main.nomi:32:32: missing argument for parameter 'f'; positional arguments fill parameters in order and cannot skip the defaulted 'factor', so pass this one by name (f: ...)
 go/vmhost__name_routing_test.go_10 + main.nomi:32:41: argument 2: expected Int, got (Int) -> Int
 go/vmhost__open_literal_test.go_32 + main.nomi:2:23: undefined type Short
 go/vmhost__open_literal_test.go_33 + main.nomi:2:23: undefined type Few
 go/vmhost__open_literal_test.go_46 - main.nomi:20:24: type mismatch: expected Some1<String>, got List<String>
-go/vmhost__own_function_wins_test.go_81 order
 go/vmhost__programstd_test.go_82 - main.nomi:4:58: tag 'Sql' is not in scope — a typed literal `Sql"..."` requires `Sql` to be a type with an `impl Literal for Sql` block
-go/vmhost__seeded_hash_test.go_143 order
 go/vmhost__std_call_widened_param_test.go_19 + main.nomi:46:36: argument 2: expected Iter<Circle>, got List<Shape>
 go/vmhost__subtype_checks_test.go_1074 + main.nomi:2:23: unknown type "Score"
 go/vmhost__subtype_checks_test.go_1114 + main.nomi:2:25: unknown type "Loud"

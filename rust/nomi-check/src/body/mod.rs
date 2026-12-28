@@ -52,9 +52,10 @@ use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
 use crate::declare::annotation::Env;
 use crate::declare::Declaring;
 use crate::infer::{Infer, Mode};
+use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::names::Name;
-use crate::program::{DeclKind, Means, Program, Shape, Use};
+use crate::program::{DeclKind, Means, Program, Use};
 use crate::range::{Family, Range};
 use crate::types::TypeKind;
 
@@ -93,6 +94,9 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
     checker.index_ruled();
     checker.untyped();
     checker.files(files);
+    // A tag is looked up before anything is checked.
+    let found = &mut declared.program.diagnostics;
+    found.sort_by_key(|x| !matches!(x.problem, Problem::NoLiteralTag { .. }));
 }
 
 struct Checker<'c, 'a> {

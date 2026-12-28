@@ -45,6 +45,7 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
         asked: HashSet::new(),
         working: Vec::new(),
         cyclic: HashSet::new(),
+        headers: HashMap::new(),
     };
     stage.index();
     let types = stage.types();
@@ -99,6 +100,9 @@ pub(crate) struct Declaring<'a> {
     working: Vec<Demand>,
     /// The aliases on a cycle, which stand for nothing.
     cyclic: HashSet<DeclId>,
+    /// What is wrong with the types in an impl block's header, by the block,
+    /// which is reported before the errors of its functions' bodies.
+    pub(crate) headers: HashMap<(FileId, NodeId), Vec<Diagnostic>>,
 }
 
 /// The type parameters and the `where` of a type's declaration, and what an
