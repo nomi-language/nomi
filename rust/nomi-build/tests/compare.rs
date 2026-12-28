@@ -240,6 +240,8 @@ impl Export {
         let mut builder = Builder::new(&world);
         let mut work: Vec<Item> = roots(&world);
         let _ = world.link();
+        let left = world.left_to_std().unwrap_or_default().into_iter();
+        work.extend(left.map(|(id, func)| Item::Inherited(id, func)));
         let mut seen: HashSet<Item> = work.iter().cloned().collect();
         // What the export leaves out, std's own, may reach what it holds. It
         // is lowered when the rest has reached no more.
@@ -361,8 +363,6 @@ fn roots(world: &World) -> Vec<Item> {
         out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
         out.push(Item::Function(of));
     }
-    let left = world.left_to_std().unwrap_or_default().into_iter();
-    out.extend(left.map(|(id, func)| Item::Inherited(id, func)));
     for of in world.passed_down().unwrap_or_default() {
         let defaults = world.defaults(of.func).into_iter();
         out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
@@ -379,7 +379,20 @@ fn idle(image: &str, lost: &HashMap<String, Vec<Expected>>) -> HashSet<String> {
     let mut names: HashMap<&str, Vec<String>> = HashMap::new();
     let mut within = None;
     let mut work: Vec<String> = lost.keys().filter(|n| n.starts_with("site/")).cloned().collect();
-    for line in image.lines().filter(|_| !lost.is_empty()) {
+    // Go makes a generic function of an interface's for each impl at every
+    // type std's own code calls it at, whether or not the program has that
+    // code. Such a row reaches nothing when no call names its method.
+    let called: HashSet<String> = image
+        .lines()
+        .filter(|l| l.contains("form=CalleeDispatched") && !lost.is_empty())
+        .flat_map(|l| named(l).into_iter().map(String::from).collect::<Vec<_>>())
+        .collect();
+    let spare = |line: &str| {
+        let row = line.strip_prefix("  dispatch method=");
+        let method = row.map(function_name);
+        method.is_some_and(|m| m.ends_with(">\"") && !called.contains(m))
+    };
+    for line in image.lines().filter(|l| !lost.is_empty() && !spare(l)) {
         let line = &placed(line);
         if let Some(rest) = line.strip_prefix("func ") {
             let name = outer(function_name(rest));
