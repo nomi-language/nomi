@@ -11,8 +11,10 @@ use crate::frame::{Deferred, WalkId};
 use crate::once::Cell;
 use crate::output::Output;
 use crate::program::Program;
+use crate::queue::Queue;
 use crate::schedule::{Clock, Scheduler};
-use crate::task::{Run, TaskScope, Wait, WaitId};
+use crate::served::ConcurrentScope;
+use crate::task::{Run, Source, Wait, WaitId};
 
 pub(crate) struct World<'p> {
     pub(crate) program: &'p Program,
@@ -35,7 +37,7 @@ pub(crate) struct World<'p> {
     /// How many walks have started.
     walks: AtomicU64,
     /// The scope the program's tasks run on, until it is over.
-    scope: Mutex<Shared<TaskScope>>,
+    scope: Mutex<Shared<ConcurrentScope>>,
     pub(crate) scheduler: Mutex<Scheduler>,
 }
 
@@ -78,7 +80,7 @@ impl<'p> World<'p> {
             boot_cleanup: Mutex::default(),
             embedded: Mutex::default(),
             walks: AtomicU64::new(0),
-            scope: Mutex::new(Shared::new(TaskScope::program())),
+            scope: Mutex::new(Shared::new(ConcurrentScope::program())),
             scheduler: Mutex::default(),
         }
     }
@@ -103,7 +105,7 @@ impl<'p> World<'p> {
         locked(&self.boot_cleanup)
     }
 
-    pub(crate) fn scope(&self) -> Shared<TaskScope> {
+    pub(crate) fn scope(&self) -> Shared<ConcurrentScope> {
         locked(&self.scope).clone()
     }
 
@@ -120,7 +122,7 @@ impl<'p> World<'p> {
         for binding in &self.bindings {
             binding.abandon();
         }
-        *locked(&self.scope) = Shared::new(TaskScope::program());
+        *locked(&self.scope) = Shared::new(ConcurrentScope::program());
     }
 
     /// Reports the failure of work that nothing waits for (`ReportFailure` in
@@ -169,30 +171,49 @@ impl<'p> World<'p> {
 
     /// Puts a run into what it waits for.
     pub(crate) fn park(&self, run: Box<Run>, wait: Wait) {
-        let event = wait.event.clone();
+        let on = wait.on.clone();
         let stop = wait.stop.clone();
         let id = locked(&self.scheduler).park(run, wait);
-        // One that has happened meanwhile wakes nothing by itself.
-        if !event.is_none_or(|event| event.list(id)) {
-            self.wake(id, Ok(Value::Bool(true)));
-        }
-        if !stop.is_none_or(|token| token.canceled.list(id)) {
+        // What has happened meanwhile wakes nothing by itself.
+        if stop.is_some_and(|token| !token.canceled.enlist(id)) {
             self.wake(id, Err(Halt::Canceled));
+        } else if let Some(on) = on {
+            on.list(self, id);
         }
     }
 
-    /// Ends a wait, unless something else has.
+    /// Ends a wait with the answer of what it waits for, which has taken it
+    /// off its list and may hold a lock of its own. False when something else
+    /// has ended the wait.
+    pub(crate) fn answer(&self, id: WaitId, value: Value) -> bool {
+        let ended = locked(&self.scheduler).unpark(id, Ok(value));
+        let Some((run, wait)) = ended else {
+            return false;
+        };
+        if let Some(token) = &wait.stop {
+            token.canceled.unlist(id);
+        }
+        self.queue(run);
+        true
+    }
+
+    /// Ends a wait for another reason, unless something else has.
     pub(crate) fn wake(&self, id: WaitId, with: Result<Value, Halt>) {
         let Some((run, wait)) = locked(&self.scheduler).unpark(id, with) else {
             return;
         };
-        if let Some(event) = &wait.event {
-            event.unlist(id);
+        if let Some(on) = &wait.on {
+            on.unlist(id);
         }
         if let Some(token) = &wait.stop {
             token.canceled.unlist(id);
         }
         self.queue(run);
+    }
+
+    /// Puts a value on a queue when a time has passed.
+    pub(crate) fn put_after(&self, delay: u64, queue: Shared<Queue>, value: Value) {
+        locked(&self.scheduler).put_after(delay, queue, value);
     }
 
     /// A name no other walk of the run has.

@@ -80,16 +80,27 @@
 //! One worker (`schedule.rs`) takes the run at the head of a queue and goes on
 //! with it for a slice of steps. A native operation waits by asking for it
 //! (`Request` in `task.rs`), as it asks for a call. The run then leaves its
-//! worker and stands in the scheduler under a number, which the event, the
-//! time and the token that can end the wait each hold. The first of them to
-//! come queues the run again. When every run waits and no time is left to
-//! wait for, the main line fails with a report of what each waits for.
+//! worker and stands in the scheduler under a number. What it waits for (a
+//! `Source`: an event, a queue, a slot), the time and the token that can end
+//! the wait each hold the number. The first of them to come queues the run
+//! again. When every run waits and no time is left to wait for, the main line
+//! fails with a report of what each waits for. A program that something
+//! outside it could still end waits on, as one with an actor on its own scope
+//! does.
 //!
-//! A `concurrent` block and the program each have a `TaskScope`. The end of a
-//! block is a deferred call (`concurrency.rs`), which waits for the tasks
-//! whose handles are discarded, cancels the others and fails with the first
-//! failure that nothing read. The program's scope is drained after `main` and
-//! before what the boot deferred.
+//! A queue (`queue.rs`) is what a stream's values and an actor's messages go
+//! through. A put and a take that must wait stand in line in it by their
+//! numbers, and the scheduler says whether one of them still waits before it
+//! is given a value. A slot (`slot.rs`) holds the answer of one call to an
+//! actor. `Stream`, `Actor` and `Task.map` themselves are Nomi code of std.
+//!
+//! A `concurrent` block and the program each have a `TaskScope` (`served.rs`),
+//! which also lists the tasks that it closes as it ends: the producers of
+//! streams first, then the actors one at a time, the last started first. The
+//! end of a block is a deferred call (`concurrency.rs`), which waits for the
+//! tasks whose handles are discarded, closes those, cancels the others and
+//! fails with the first failure that nothing read. The program's scope is
+//! drained after `main` and before what the boot deferred (`schedule.rs`).
 //!
 //! A cancel marks a token and those under it, and ends their waits. A task
 //! looks at its token when it calls a function, jumps back or has walked many
@@ -157,12 +168,15 @@ mod parts;
 mod pipeline;
 mod program;
 mod pulling;
+mod queue;
 mod range;
 mod record;
 mod render;
 mod run;
 mod schedule;
 mod scope;
+mod served;
+mod slot;
 mod sort;
 mod subtests;
 mod suite;

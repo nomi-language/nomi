@@ -511,6 +511,37 @@ NOMI_REGEX_CASES=<that file> cargo test --release --manifest-path rust/Cargo.tom
 
 Each of the last two takes a minute or so.
 
+### Phrases
+
+The crate `nomi-phrase` answers the host functions of `std::phrase::format`:
+it writes a phrase and a noun in a locale, and checks a catalog loaded while a
+program runs. It does the work of `internal/mf2`, `internal/catalog`,
+`internal/catalogcheck` and `internal/stdphraseformat`, without what only the
+compiler and the editors use: the position of a problem, its hint, and any
+problem of an entry after the first. `nomi-locale` writes the numbers, amounts
+and dates and picks the plural categories. A change to one of those packages
+that a running program can see is made in the crate too.
+
+`TestPhraseExport` (`internal/stdphraseformat/phraseexport_test.go`) writes what
+the Go functions answer: for each form of the message syntax and of a catalog,
+and texts a change or two away from each; for each function with each kind of
+value and each option; for the messages and catalogs written in the
+repository's sources, tests and documents; and for numbers, dates, nouns and
+plural variants over a spread of locales, with the plural rules, genders and
+cases of every locale. `rust/nomi-phrase/tests/cases.rs` requires every answer
+and every reason's text to agree, and prints how many cases of each function it
+checked. Without its variable each of these tests checks nothing and says so.
+
+The languages' English names (`rust/nomi-phrase/src/names.rs`) are written by
+`TestLanguageNamesTable` from `internal/catalogcheck/langnames.go`. Write them
+again when that file changes. Every path is absolute:
+
+```sh
+NOMI_PHRASE_TABLES=<checkout>/rust/nomi-phrase/src/names.rs go test ./internal/catalogcheck -run '^TestLanguageNamesTable$' -count=1
+NOMI_PHRASE_EXPORT=<file> go test ./internal/stdphraseformat -run '^TestPhraseExport$' -count=1 -v
+NOMI_PHRASE_CASES=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-phrase -- --nocapture
+```
+
 ### The compiler's exports
 
 `TestCheckExport` (`vmhost/checkexport_test.go`) writes what the Go checker and
@@ -531,6 +562,31 @@ NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1
 ```
 
 It takes about a minute and writes 1.4 GB. Two runs give the same tree.
+
+### Syntax
+
+The crate `nomi-syntax` holds the lexer, the tree and the parser.
+`TestSyntaxExport` (`internal/parser/syntax_export_test.go`) writes, for each
+input, the tokens, the trees and the errors the Go front end answers, from
+`ParseFile`, `ParseAll` and `ParseResilient`. The inputs are every tracked
+`.nomi` file, the code blocks of the spec and the tour's pages, the saved
+inputs of the fuzz targets, and the string literals in the lexer's and the
+parser's tests, which are most of the malformed ones. It writes the trees by
+reflection, so a new node type or field is in them at once.
+
+`rust/nomi-syntax/tests/differential.rs` requires the same tokens, trees and
+errors, with hints and fixes. It also holds the crate's node types to the
+structs `internal/ast` declares, field by field. A field only a later stage
+fills in is listed there in `LEFT_OUT`, and such a type in `NOT_HERE`. It
+prints how many inputs it compared, and the first difference of each of the
+first ten that differ. Without its variable each of these tests checks nothing
+and says so. A change to the lexer, the parser or a node type is made in the
+crate too. Both paths are absolute:
+
+```sh
+NOMI_SYNTAX_EXPORT=<empty dir> go test ./internal/parser -run '^TestSyntaxExport$' -count=1 -v
+NOMI_SYNTAX_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-syntax --test differential -- --nocapture
+```
 
 ## Golden files
 

@@ -180,6 +180,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-phrase"
+version = "0.0.0"
+dependencies = [
+ "nomi-locale",
+ "nomi-num",
+ "nomi-text",
+ "nomi-zones",
+]
+
+[[package]]
 name = "nomi-regex"
 version = "0.0.0"
 dependencies = [
@@ -196,6 +206,14 @@ dependencies = [
 
 [[package]]
 name = "nomi-rt"
+version = "0.0.0"
+dependencies = [
+ "nomi-num",
+ "nomi-text",
+]
+
+[[package]]
+name = "nomi-syntax"
 version = "0.0.0"
 dependencies = [
  "nomi-num",

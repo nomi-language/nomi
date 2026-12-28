@@ -68,7 +68,7 @@ func TestLocaleExport(t *testing.T) {
 	parts := stdlibbindings.LocaleParts()
 	for _, b := range stdlibbindings.Funcs() {
 		_, reads := parts[b.Name]
-		// The Rust engine has no messages yet, which std/phrase formats.
+		// std/phrase's are the phrase crate's (TestPhraseExport).
 		reads = reads && !strings.HasPrefix(b.Name, "phrase/")
 		if (reads || strings.HasPrefix(b.Name, "locale.")) && x.counts[b.Name] == 0 {
 			t.Errorf("%s has no case", b.Name)

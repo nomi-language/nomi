@@ -199,8 +199,13 @@ impl<'a> Numbers<'a> {
         digits.bytes().map(|b| self.digit(b)).collect()
     }
 
+    /// A byte that is no digit, as those of `NaN` in [`number_format`]'s text
+    /// are, is written as it is.
     fn digit(&self, ascii: u8) -> char {
-        self.digits[usize::from(ascii.wrapping_sub(b'0')) % 10]
+        if !ascii.is_ascii_digit() {
+            return char::from(ascii);
+        }
+        self.digits[usize::from(ascii - b'0')]
     }
 
     /// Writes a pattern's affixes around a number.
@@ -364,4 +369,54 @@ pub fn decimal_format_percent(
     fraction_bounds("Decimal.format_percent", min_fraction, max_fraction)?;
     let numbers = Numbers::of(data, locale);
     Ok(numbers.write(&Digits::of(text), &numbers.percent, true, ""))
+}
+
+/// When a number's digits are written in groups.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Grouping {
+    /// When the locale writes groups in a number this long.
+    Auto,
+    Never,
+    /// Not when the first group would be of one digit.
+    Min2,
+}
+
+/// How [`number_format`] writes a number.
+#[derive(Clone, Debug)]
+pub struct NumberStyle {
+    /// The number is a percentage, and is written with its sign.
+    pub percent: bool,
+    pub grouping: Grouping,
+    pub min_integer: usize,
+    pub min_fraction: usize,
+    /// Every digit after the point is written when there is no most.
+    pub max_fraction: Option<usize>,
+}
+
+/// Writes a decimal text (`-1234.5`) as a message does
+/// (internal/stdformat's Number).
+pub fn number_format(data: &Data, locale: &str, text: &str, style: &NumberStyle) -> String {
+    let numbers = Numbers::of(data, locale);
+    let pattern = if style.percent {
+        &numbers.percent
+    } else {
+        &numbers.decimal
+    };
+    let mut digits = Digits::of(text);
+    if let Some(most) = style.max_fraction {
+        digits.round(most);
+        let kept = digits.fraction.trim_end_matches('0').len();
+        let kept = kept.max(style.min_fraction.min(digits.fraction.len()));
+        digits.fraction.truncate(kept);
+    }
+    let zeros = |least: usize, digits: &str| "0".repeat(least.saturating_sub(digits.len()));
+    digits.fraction += &zeros(style.min_fraction, &digits.fraction);
+    digits.whole = zeros(style.min_integer, &digits.whole) + &digits.whole;
+    digits.negative &= !digits.is_zero();
+    let group = match style.grouping {
+        Grouping::Auto => true,
+        Grouping::Never => false,
+        Grouping::Min2 => digits.whole.len() >= pattern.primary + 2,
+    };
+    numbers.write(&digits, pattern, group, "")
 }

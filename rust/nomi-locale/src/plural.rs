@@ -209,3 +209,24 @@ pub fn plural_cardinal_tags(data: &Data, locale: &str) -> Vec<i64> {
 pub fn plural_ordinal_tags(data: &Data, locale: &str) -> Vec<i64> {
     Rules::of(data, locale, true).map_or(vec![OTHER as i64], Rules::categories)
 }
+
+/// The rules of one kind in one locale, by the names of the categories.
+pub struct PluralRules<'a>(Option<&'a Rules>);
+
+impl<'a> PluralRules<'a> {
+    pub fn of(data: &'a Data, locale: &str, ordinal: bool) -> PluralRules<'a> {
+        PluralRules(Rules::of(data, locale, ordinal))
+    }
+
+    /// The category of the number `text` writes, whose digits after the point
+    /// are those a reader sees.
+    pub fn category(&self, text: &str) -> &'static str {
+        CATEGORIES[self.0.map_or(OTHER, |rules| rules.category(text))]
+    }
+
+    /// The categories the rules can give, `other` last.
+    pub fn categories(&self) -> Vec<&'static str> {
+        let all = self.0.map_or(vec![OTHER as i64], Rules::categories);
+        all.iter().map(|at| CATEGORIES[*at as usize]).collect()
+    }
+}

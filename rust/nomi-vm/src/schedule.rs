@@ -9,11 +9,13 @@
 //! So tasks take turns in the order they started and were woken. A program
 //! must not rely on that, and the Go engine gives it no order at all.
 //!
+//! A timer can also put a value on a queue, which no run waits for as such.
+//!
 //! When nothing is queued, time passes until the next timer. With no timer
 //! either, every task waits for another, and the main line is told so
 //! (rt/deadlock.go).
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -24,7 +26,9 @@ use crate::frame::Ready;
 use crate::machine::Stopped;
 use crate::native::{Cx, Native, Next};
 use crate::program::Program;
-use crate::task::{Due, Ended, Own, Run, Task, TaskScope, Wait, WaitId, What, Who};
+use crate::queue::Queue;
+use crate::served::ConcurrentScope;
+use crate::task::{Due, Ended, Own, Run, Task, Wait, WaitId, What, Who};
 use crate::world::{locked, World};
 
 /// How many steps a run takes before the next one has its turn.
@@ -49,11 +53,19 @@ pub enum Clock {
 pub(crate) struct Scheduler {
     ready: VecDeque<Box<Run>>,
     parked: BTreeMap<WaitId, (Box<Run>, Wait)>,
-    /// When a wait is over.
-    timers: BTreeSet<(u64, WaitId)>,
+    /// What happens at a time. Two at one time happen in the order they were
+    /// set.
+    timers: BTreeMap<(u64, WaitId), Alarm>,
+    /// The last number given to a wait or a timer.
     waits: WaitId,
     tasks: u64,
     time: Time,
+}
+
+enum Alarm {
+    /// The wait of the same number is over.
+    Wake,
+    Put(Shared<Queue>, Value),
 }
 
 enum Time {
@@ -96,10 +108,17 @@ impl Scheduler {
     pub(crate) fn park(&mut self, run: Box<Run>, wait: Wait) -> WaitId {
         self.waits += 1;
         if let Some(until) = wait.until {
-            self.timers.insert((until, self.waits));
+            self.timers.insert((until, self.waits), Alarm::Wake);
         }
         self.parked.insert(self.waits, (run, wait));
         self.waits
+    }
+
+    pub(crate) fn put_after(&mut self, delay: u64, queue: Shared<Queue>, value: Value) {
+        self.waits += 1;
+        let time = self.now().saturating_add(delay);
+        self.timers
+            .insert((time, self.waits), Alarm::Put(queue, value));
     }
 
     pub(crate) fn unpark(
@@ -117,27 +136,45 @@ impl Scheduler {
 
     /// Forgets every run, and answers them for the caller to free.
     pub(crate) fn clear(&mut self) -> impl Sized {
-        self.timers.clear();
         (
+            std::mem::take(&mut self.timers),
             std::mem::take(&mut self.ready),
             std::mem::take(&mut self.parked),
         )
     }
 
-    /// The next wait whose time has come. Virtual time passes when nothing
+    /// The next timer whose time has come. Virtual time passes when nothing
     /// is queued.
-    fn over(&mut self) -> Option<WaitId> {
-        let &(until, id) = self.timers.first()?;
+    fn over(&mut self) -> Option<(WaitId, Alarm)> {
+        let (&(until, _), _) = self.timers.first_key_value()?;
         if let (Time::Virtual(now), true) = (&mut self.time, self.ready.is_empty()) {
             *now = until.max(*now);
         }
-        (until <= self.now()).then_some(id)
+        if until > self.now() {
+            return None;
+        }
+        let ((_, id), alarm) = self.timers.pop_first()?;
+        Some((id, alarm))
     }
 
     /// How long until something can run, when nothing is queued.
     fn until_next(&self) -> Option<Duration> {
-        let &(until, _) = self.timers.first()?;
+        let (&(until, _), _) = self.timers.first_key_value()?;
         Some(Duration::from_nanos(until.saturating_sub(self.now())))
+    }
+
+    /// What the program's tasks wait for, when its end could still come from
+    /// outside. A virtual clock has no outside, and a test that nothing in it
+    /// can end has failed.
+    fn may_end_from_outside(&self) -> Vec<Wait> {
+        let mut parked = self.parked.values();
+        let on = match self.time {
+            Time::Real(_) if !parked.any(|(run, _)| matches!(run.task.who, Who::Test)) => {
+                self.parked.values()
+            }
+            _ => return Vec::new(),
+        };
+        on.map(|(_, wait)| wait.clone()).collect()
     }
 
     /// What each task waits for, when they all wait for each other
@@ -148,7 +185,8 @@ impl Scheduler {
         let mut report = "every task is waiting, so none can run again:".to_owned();
         for (run, wait) in waits {
             let who = match run.task.who {
-                Who::Main(name) => name.to_owned(),
+                Who::Main => "main".to_owned(),
+                Who::Test => "the test".to_owned(),
                 Who::Spawned { at, background } => {
                     let kind = if background {
                         "background task"
@@ -160,8 +198,7 @@ impl Scheduler {
             };
             let line = format!("\n  {who} {}", wait.what.text());
             report.push_str(&line);
-            // A flush says no more in the Go engine either.
-            if !matches!(wait.what, What::Flush) {
+            if wait.what.has_place() {
                 report.push_str(&format!(" at {}", place(program, wait.at)));
             }
         }
@@ -199,8 +236,8 @@ pub(crate) struct MainLine<'p> {
     steps_left: u64,
 }
 
-fn main_task(name: &'static str) -> Shared<Task> {
-    Shared::new(Task::new(0, Who::Main(name), Shared::default()))
+fn main_task(who: Who) -> Shared<Task> {
+    Shared::new(Task::new(0, who, Shared::default()))
 }
 
 impl<'p> MainLine<'p> {
@@ -209,16 +246,15 @@ impl<'p> MainLine<'p> {
         MainLine {
             world: World::new(program),
             own: Own::default(),
-            task: main_task("main"),
+            task: main_task(Who::Main),
             steps_left: steps,
         }
     }
 
-    /// Starts a test, which its own report of a deadlock calls `name`.
-    pub(crate) fn start_test(&mut self, name: &'static str, clock: Clock) {
+    pub(crate) fn start_test(&mut self, clock: Clock) {
         self.world.abandon_tasks();
         self.world.set_clock(clock);
-        self.task = main_task(name);
+        self.task = main_task(Who::Test);
     }
 
     /// Runs a function to its answer.
@@ -263,7 +299,7 @@ impl<'p> MainLine<'p> {
             if let Err(halt @ (Halt::Unsupported(_) | Halt::Malformed(_))) = ended {
                 return Err(Stop::Halt(halt));
             }
-            let Some(scope) = run.member_of else {
+            let Some(member) = run.member_of else {
                 self.own = run.own;
                 return ended.map_err(|halt| {
                     Stop::Halt(match halt {
@@ -281,19 +317,23 @@ impl<'p> MainLine<'p> {
                 Err(Halt::Fault(fault)) => Ended::Failed(fault.to_string()),
                 Err(_) => Ended::Canceled,
             };
-            scope.end(world, &run.task, ended);
+            member.end(world, &run.task, ended);
         }
     }
 
-    /// Shuts the program's scope down: its tasks may go on for a while, and
-    /// are canceled then (`DrainProgram` in rt/programscope.go). One that has
-    /// not ended even so never runs again.
+    /// Shuts the program's scope down (`DrainProgram` in rt/programscope.go).
+    /// A task that has not ended even so never runs again.
     pub(crate) fn drain(&mut self) -> Result<(), Stop> {
-        let scope = self.world.scope();
-        let drain: crate::intrinsics::Intrinsic = Arc::new(move |cx, _, _| {
+        let drain: crate::intrinsics::Intrinsic = Arc::new(|cx, _, _| {
+            let scope = cx.world.scope();
+            if let Some(draining) = scope.on.draining() {
+                draining.happen(cx.world);
+            }
+            scope.on.close_streams(cx.world);
             cx.start(Drain {
-                scope: scope.clone(),
-                until: None,
+                scope,
+                phase: Phase::Finishing,
+                until: cx.world.now().saturating_add(SHUTDOWN),
             })
         });
         self.finish(Ready::Native(drain, Pos::default(), Vec::new()))?;
@@ -307,9 +347,12 @@ impl<'p> MainLine<'p> {
 fn next(world: &World<'_>) -> Option<Box<Run>> {
     loop {
         let mut scheduler = locked(&world.scheduler);
-        if let Some(id) = scheduler.over() {
+        if let Some((id, alarm)) = scheduler.over() {
             drop(scheduler);
-            world.wake(id, Ok(Value::Bool(false)));
+            match alarm {
+                Alarm::Wake => world.wake(id, Ok(Value::Bool(false))),
+                Alarm::Put(queue, value) => queue.push(world, value, false),
+            }
             continue;
         }
         if let Some(run) = scheduler.ready.pop_front() {
@@ -320,6 +363,14 @@ fn next(world: &World<'_>) -> Option<Box<Run>> {
             std::thread::sleep(rest);
             continue;
         }
+        let waits = scheduler.may_end_from_outside();
+        drop(scheduler);
+        if waits.iter().any(Wait::ends_from_outside) {
+            // The program goes on until its process is stopped.
+            std::thread::park();
+            continue;
+        }
+        let scheduler = locked(&world.scheduler);
         let report = scheduler.deadlock(world.program);
         let mut parked = scheduler.parked.iter();
         let main = parked.find(|(_, (run, _))| run.task.is_main());
@@ -331,34 +382,60 @@ fn next(world: &World<'_>) -> Option<Box<Run>> {
 
 /// The end of a program's scope in progress.
 struct Drain {
-    scope: Shared<TaskScope>,
-    /// When its tasks are canceled, and then when they are given up.
-    until: Option<u64>,
+    scope: Shared<ConcurrentScope>,
+    phase: Phase,
+    /// When the next phase begins, whatever has not ended.
+    until: u64,
+}
+
+enum Phase {
+    /// The tasks go on, all but the actors, which serve them.
+    Finishing,
+    /// Those that were left are canceled.
+    Unwinding,
+    /// The actors close one after another. This one has.
+    Closing(Shared<Task>),
+    /// The actors that were left are canceled.
+    Leaving(Vec<Shared<Task>>),
 }
 
 impl Native for Drain {
     fn resume(&mut self, cx: &mut Cx<'_>, _: Option<Value>) -> Result<Next, Halt> {
-        let now = cx.world.now();
-        if self.until.is_none() {
-            if let Some(draining) = self.scope.draining() {
-                draining.happen(cx.world);
+        let (world, on) = (cx.world, &self.scope.on);
+        let running = |task: &&Shared<Task>| task.outcome().is_none();
+        loop {
+            let now = world.now();
+            let left = match &self.phase {
+                Phase::Finishing | Phase::Unwinding => on.live.idle(),
+                Phase::Closing(task) => Some(task).filter(running).map(|t| t.ended.clone()),
+                Phase::Leaving(tasks) => tasks.iter().find(running).map(|t| t.ended.clone()),
+            };
+            if let (Some(left), true) = (&left, now < self.until) {
+                let mut wait = Wait::of(left.clone(), What::Flush, Pos::default());
+                wait.until = Some(self.until);
+                return Ok(wait.ask());
+            }
+            let next = match &self.phase {
+                Phase::Finishing => {
+                    on.token.cancel(world);
+                    self.until = now.saturating_add(UNWINDING);
+                    Some(Phase::Unwinding)
+                }
+                Phase::Closing(_) if left.is_some() => {
+                    self.until = now.saturating_add(UNWINDING);
+                    Some(Phase::Leaving(on.give_up(world)))
+                }
+                Phase::Unwinding => {
+                    self.until = now.saturating_add(SHUTDOWN);
+                    on.close_next(world).map(Phase::Closing)
+                }
+                Phase::Closing(_) => on.close_next(world).map(Phase::Closing),
+                Phase::Leaving(_) => None,
+            };
+            match next {
+                Some(next) => self.phase = next,
+                None => return Ok(Next::Done(Value::Unit)),
             }
         }
-        let Some(idle) = self.scope.idle() else {
-            return Ok(Next::Done(Value::Unit));
-        };
-        let until = match self.until {
-            None => now.saturating_add(SHUTDOWN),
-            Some(until) if now < until => until,
-            Some(_) if self.scope.token.is_canceled() => return Ok(Next::Done(Value::Unit)),
-            Some(_) => {
-                self.scope.token.cancel(cx.world);
-                now.saturating_add(UNWINDING)
-            }
-        };
-        self.until = Some(until);
-        let mut wait = Wait::of(idle, What::Flush, Pos::default());
-        wait.until = Some(until);
-        Ok(wait.ask())
     }
 }
