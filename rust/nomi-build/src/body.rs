@@ -204,6 +204,8 @@ pub enum ExprKind {
     Marker(TypeId),
     Interp(Vec<Part>),
     Local(LocalId),
+    /// A generic function of the body's, at these types.
+    Instance(LocalId, Vec<(Str, Ty)>),
     /// `old`: the field's value before the update around it.
     Old,
     Once(OnceId),
@@ -420,6 +422,9 @@ pub enum PatternKind {
 #[derive(Clone, Debug)]
 pub struct Lambda {
     pub pos: Point,
+    /// Those of a function a body declares, which is made where it is used,
+    /// at the types it is used at.
+    pub type_params: Vec<Str>,
     pub params: Vec<BodyParam>,
     pub param_types: Vec<Ty>,
     pub result: Ty,

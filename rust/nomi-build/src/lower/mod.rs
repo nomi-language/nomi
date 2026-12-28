@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 use nomi_image::*;
 
-use crate::body::{Body, LocalId, Seen};
+use crate::body::{Body, Lambda, LocalId, Seen};
 use crate::input::{gap, Checker, FileId, Point, Result, Str, Tables, Ty, Type, TypeId};
 use crate::pool::Pool;
 use crate::valtype::shown_type;
@@ -169,6 +169,10 @@ pub struct Builder<'c> {
     /// What the function being built stands for.
     args: Vec<(Str, Ty)>,
     body: Option<Rc<Body>>,
+    /// The generic functions of the body, and those being made, at their
+    /// types.
+    generics: HashMap<LocalId, Rc<Lambda>>,
+    instancing: Vec<(LocalId, Vec<(Str, Ty)>)>,
     pub(crate) file: FileId,
     /// The functions being built, the one a lambda is in before it.
     frames: Vec<Frame>,
@@ -196,6 +200,8 @@ impl<'c> Builder<'c> {
             testing: false,
             args: Vec::new(),
             body: None,
+            generics: HashMap::new(),
+            instancing: Vec::new(),
             file: FileId(0),
             frames: Vec::new(),
             rebuilding: Vec::new(),

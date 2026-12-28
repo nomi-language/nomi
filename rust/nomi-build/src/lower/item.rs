@@ -465,6 +465,8 @@ impl Builder<'_> {
         self.vals.clear();
         self.args.clear();
         self.body = None;
+        self.generics.clear();
+        self.instancing.clear();
         self.testing = matches!(item, Item::Test(_));
         let sym = self.symbol(item.clone());
         let asker = self.askers.get(item).cloned();
@@ -710,6 +712,9 @@ impl Builder<'_> {
         let outer = (self.args.clone(), self.file, self.body.clone());
         let body = self.enter_code(code, args)?;
         let mut places = std::mem::take(&mut self.frame().places);
+        // What it declares is its own body's.
+        let generics = std::mem::take(&mut self.generics);
+        let instancing = std::mem::take(&mut self.instancing);
         for (param, v) in body.params.iter().zip(given) {
             if let Some(v) = v {
                 self.frame()
@@ -723,6 +728,7 @@ impl Builder<'_> {
         };
         std::mem::swap(&mut self.frame().places, &mut places);
         (self.args, self.file, self.body) = outer;
+        (self.generics, self.instancing) = (generics, instancing);
         made
     }
 

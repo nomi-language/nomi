@@ -1158,6 +1158,7 @@ impl Builder<'_> {
             }
             ExprKind::Interp(parts) => self.interp(e, parts),
             ExprKind::Local(id) => self.read(at, *id),
+            ExprKind::Instance(id, args) => self.instance(at, *id, args),
             ExprKind::Old => match self.frame().old.last() {
                 Some(&v) => Ok(v),
                 None => gap("`old` in a function inside an update"),

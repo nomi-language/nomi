@@ -77,7 +77,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
         ExprKind::Call(c) => {
             let mut out: Vec<&Expr> = Vec::new();
             if let Callee::Value(f) = &c.callee {
-                if !matches!(f.0.kind, ExprKind::Local(_)) {
+                if !matches!(f.0.kind, ExprKind::Local(_) | ExprKind::Instance(..)) {
                     out.push(&f.0);
                 }
             }
@@ -259,6 +259,7 @@ pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
         let silent = matches!(
             operand.kind,
             ExprKind::Local(_)
+                | ExprKind::Instance(..)
                 | ExprKind::Once(_)
                 | ExprKind::Func(_)
                 | ExprKind::Forward(_)

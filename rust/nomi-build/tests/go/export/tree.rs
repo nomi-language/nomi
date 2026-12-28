@@ -20,6 +20,8 @@ struct Reader<'w, 'a> {
     /// The names of an `or` pattern, which each alternative binds.
     shared: Option<HashMap<String, LocalId>>,
     read: HashSet<LocalId>,
+    /// The type parameters of the functions the body declares.
+    generics: HashMap<LocalId, Vec<Str>>,
     scopes: Vec<Seen>,
     /// The interface the body is a default of, as the export writes it: there
     /// it is also what the export writes for `self`.
@@ -358,6 +360,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             names: HashMap::new(),
             shared: None,
             read: HashSet::new(),
+            generics: HashMap::new(),
             scopes: Vec::new(),
             own: None,
             testing: false,
@@ -894,16 +897,17 @@ impl<'w, 'a> Reader<'w, 'a> {
     }
 
     fn inner_function(&mut self, node: &'a Json<'a>) -> Result<StmtKind> {
-        if node.has("TypeParams") {
-            return gap("a generic function in a body");
-        }
         let id = self.bind(node, "", point(node, ""), node.text("Name"))?;
+        let own = node.list("TypeParams").iter();
+        let type_params: Vec<Str> = own.map(|p| p.text("Name").into()).collect();
+        self.generics.insert(id, type_params.clone());
         let ty = self.locals[id.0 as usize].ty;
         let Type::Func(types, result) = &*self.tables().kind(ty) else {
             return gap("a function in a body with no type");
         };
         let mut lambda = self.closure(node, types, *result)?;
         lambda.itself = self.read.contains(&id).then_some(id);
+        lambda.type_params = type_params;
         Ok(StmtKind::Func(id, Rc::new(lambda)))
     }
 
@@ -931,6 +935,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 (Json::Null, _) | (_, None) => None,
                 (value, Some(&ty)) => Some(Rc::new(Lambda {
                     pos: place.pos,
+                    type_params: Vec::new(),
                     params: params.iter().take(i).cloned().collect(),
                     param_types: types.iter().take(i).copied().collect(),
                     result: ty,
@@ -943,6 +948,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         }
         Ok(Lambda {
             pos: place.pos,
+            type_params: Vec::new(),
             params,
             param_types: types.to_vec(),
             result,
@@ -1566,7 +1572,13 @@ impl<'w, 'a> Reader<'w, 'a> {
             "SymbolFunction" => {
                 if let Some(&id) = self.names.get(at) {
                     self.read.insert(id);
-                    return Ok(ExprKind::Local(id));
+                    let own = self.generics.get(&id);
+                    let Some(own) = own.filter(|own| !own.is_empty()) else {
+                        return Ok(ExprKind::Local(id));
+                    };
+                    let open = self.locals[id.0 as usize].ty;
+                    let args = self.settled_args(name, own, open, Some(ty))?;
+                    return Ok(ExprKind::Instance(id, args));
                 }
                 let func = self.world.function_named(at, name.text("Name"))?;
                 let args = self.type_args(name, func, Some(ty))?;
@@ -1652,9 +1664,24 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             _ => Vec::new(),
         };
+        let own: Vec<Str> = around.iter().chain(&decl.type_params).cloned().collect();
+        let params = decl.params.iter().map(|p| p.ty).collect();
+        let open = self.tables().ty(Type::Func(params, decl.result));
+        self.settled_args(name, &own, open, made)
+    }
+
+    /// What `own`, the type parameters of a function of the type `open`, are
+    /// where `name` names it.
+    fn settled_args(
+        &self,
+        name: &Json,
+        own: &[Str],
+        open: Ty,
+        made: Option<Ty>,
+    ) -> Result<Vec<(Str, Ty)>> {
         let settled = self.site(name).map(|s| s.get("CallTypeArgs"));
         let (mut out, mut left) = (Vec::new(), Vec::new());
-        for param in around.iter().chain(&decl.type_params) {
+        for param in own {
             match settled.map(|s| s.text(param)) {
                 Some(text) if !text.is_empty() => {
                     out.push((param.clone(), self.typed(text)?));
@@ -1668,20 +1695,15 @@ impl<'w, 'a> Reader<'w, 'a> {
         }
         let called = self.site(name).map_or("", |s| s.text("CallType"));
         let t = self.tables();
+        let Type::Func(_, result) = *t.kind(open) else {
+            return gap("type arguments of no function");
+        };
         // Or what the call answers does, or a function's own type as a value.
+        let func = |ty: Ty| matches!(&*t.kind(ty), Type::Func(..));
         let (open, called) = match (called.is_empty(), made) {
-            (false, _) => {
-                let params = decl.params.iter().map(|p| p.ty).collect();
-                let open = t.ty(Type::Func(params, decl.result));
-                (open, self.typed(called)?)
-            }
-            (true, Some(made)) => match &*t.kind(made) {
-                Type::Func(..) if !matches!(&*t.kind(decl.result), Type::Func(..)) => {
-                    let params = decl.params.iter().map(|p| p.ty).collect();
-                    (t.ty(Type::Func(params, decl.result)), made)
-                }
-                _ => (decl.result, made),
-            },
+            (false, _) => (open, self.typed(called)?),
+            (true, Some(made)) if func(made) && !func(result) => (open, made),
+            (true, Some(made)) => (result, made),
             _ => return gap("a type argument the checker did not record"),
         };
         let mut found = Vec::new();

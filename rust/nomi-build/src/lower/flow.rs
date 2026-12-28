@@ -814,6 +814,10 @@ impl Builder<'_> {
             crate::body::StmtKind::Match(m) => self.match_binding(s.pos, m),
             crate::body::StmtKind::AssertMatch(m) => self.assert_match(s.pos, m),
             crate::body::StmtKind::Subtests(rows) => self.subtests(s.pos, rows),
+            crate::body::StmtKind::Func(local, l) if !l.type_params.is_empty() => {
+                self.generics.insert(*local, Rc::clone(l));
+                Ok(())
+            }
             crate::body::StmtKind::Func(local, lambda) => {
                 let v = self.lambda(lambda)?;
                 self.bind(s.pos, *local, v)
@@ -1004,6 +1008,28 @@ impl Builder<'_> {
             self.frame().supplied.insert(v.t, supplied);
         }
         Ok(v)
+    }
+
+    /// The generic function `id` of the body, made here at `args`.
+    pub(super) fn instance(&mut self, at: Point, id: LocalId, args: &[(Str, Ty)]) -> Result<Val> {
+        let plain = |(n, t): &(Str, Ty)| (n.clone(), self.plain(*t));
+        let args: Vec<_> = args.iter().map(plain).collect();
+        if let Some((_, own)) = self.instancing.iter().find(|(of, _)| *of == id) {
+            return match *own == args {
+                true => self.read(at, id),
+                false => gap("a function in a body that calls itself at another type"),
+            };
+        }
+        let Some(lambda) = self.generics.get(&id).cloned() else {
+            return gap("a generic function read before it is declared");
+        };
+        let outer = self.args.clone();
+        self.args.splice(0..0, args.iter().cloned());
+        self.instancing.push((id, args));
+        let made = self.lambda(&lambda);
+        self.instancing.pop();
+        self.args = outer;
+        made
     }
 
     /// `signal`: how a `break` or a `continue` in it tells what calls it.
