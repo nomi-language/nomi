@@ -560,3 +560,259 @@ fn known(x: Int) -> (Int, Float)
   e = [1] as List<Int>
   (a + b + d + List.length(e), c)
 end
+
+=== the text of a phrase
+import std::calendar.{Date, NaiveDateTime, Time}
+import std::money.Money
+import std::phrase.Noun
+
+enum Size
+  Small
+  Large
+end
+
+struct Point
+  x: Int
+end
+
+phrase unused(a: Int, b: Int) `Only {$a}`
+phrase none() `Hello {$who}, {$who} and {$you :string}`
+phrase point(p: Point) `At {$p}, {$p :string}`
+phrase twice(n: Int) `.input {$n :integer} .input {$n :number} {{{$n}}}`
+phrase locals(n: Int) `.local $n = {1} .local $x = {:integer} .local $x = {$n} {{{$n} {$x}}}`
+phrase late(n: Int) `.local $a = {$b} .local $b = {$n} .local $c = {$n} .input {$n :integer} {{{$a} {$b} {$c}}}`
+phrase functions(n: Int, s: String) `{$n :nope} {$n :offset} {$n :unit} {$s :integer} {$s :number} {|x| :percent} {$n :string}`
+phrase kinds(n: Int, s: String) `{$n :nomi:noun} {$n :nomi:gender} {$n :nomi:list} {$n :nomi:weekday} {$s :currency} {$s :date} {|x| :datetime}`
+phrase options(n: Int) `{$n :integer foo=1 select=two select=exact} {$n :string bar=1} {$n :number useGrouping=$n minimumIntegerDigits=0 maximumFractionDigits=21}`
+phrase dates(d: Date, t: Time, m: NaiveDateTime) `{$t :date} {$d :time} {$d :datetime hour=numeric dateStyle=long} {$t :datetime day=numeric} {$m :datetime month=longer dateStyle=huge} {$m :date style=x} {$d :nomi:weekday}`
+phrase nouns(n: Noun, s: String, k: Int) `{$n :nomi:noun case=genitive} {$n :nomi:noun count=$s} {$n :nomi:noun count=-1} {$n :nomi:noun count=$k} {$n :nomi:noun count=$z}`
+phrase money(m: Money) `{$m :currency currencyDisplay=big} {$m :currency style=x} {}`
+phrase placeholder(m: Int) `{:integer} {$m}`
+
+phrase no_function(n: Int, s: String) `.match $n $s * * {{a}}`
+phrase arms(n: Int, s: Size) `.input {$n :integer} .input {$s :string} .match $n $s one Small {{a}} two Medium {{b}} one Small {{c}} * {{d}} 1 Large {{e}}`
+phrase ordinal(n: Int) `.input {$n :integer select=ordinal} .match $n one {{st}} many {{nd}} * {{th}}`
+phrase exact(n: Int) `.input {$n :integer select=exact} .match $n one {{st}} 2 {{nd}} * {{th}}`
+phrase floats(n: Float, d: Decimal) `.input {$n :number} .input {$d :number} .match $n $d one one {{a}} * * {{b}}`
+phrase selects(n: Noun, m: Money, d: Date) `.input {$n :nomi:noun} .input {$m :currency} .input {$d :date} .match $n $m $d * * * {{b}}`
+phrase genders(n: Noun, d: Date) `.input {$n :nomi:gender} .input {$d :nomi:weekday} .match $n $d a monday {{a}} b noday {{b}} * * {{c}}`
+
+phrase long(n: Int) `
+    .input {$n :integer}
+    .match $n
+    one {{A {$what}}}
+      few {{é {$ever}}}
+    * {{B}}
+    `
+
+fn main()
+end
+
+=== the syntax of a phrase
+phrase a() `a } b`
+phrase b() `a {`
+phrase c() `a {$x`
+phrase d() `{$x :}`
+phrase e() `a \n`
+phrase f() `.inputs {$x} {{a}}`
+phrase g() `.input $x {{a}}`
+phrase h() `.input {:integer} {{a}}`
+phrase i() `.local $x {1} {{a}}`
+phrase j() `.local x = {1} {{a}}`
+phrase k() `.local $x = 1 {{a}}`
+phrase l() `.match {{a}}`
+phrase m() `.match $x`
+phrase n() `.match $x {{a}}`
+phrase o() `.match $x one`
+phrase p() `{{a}} b`
+phrase q() `{{a`
+phrase r() `{|a`
+phrase s() `{01}`
+phrase t() `{$x :integer select}`
+phrase u() `{$x :integer select=}`
+phrase v() `{#b a}`
+phrase w() `{$x:integer}`
+phrase x() `{$x @}`
+phrase y() `.input {$x}`
+phrase z() `é {|é| é}`
+noun aa `{$x`
+
+fn main()
+end
+
+=== a parameter that is not std's
+import std::calendar
+import std::phrase
+
+struct Money
+  n: Int
+end
+
+struct Date
+  n: Int
+end
+
+struct NaiveDateTime
+  n: Int
+end
+
+typealias Count Int
+
+phrase a(m: Money) `{$m}`
+phrase b(d: Date) `{$d :date}`
+phrase d(n: Count) `{$n}`
+phrase e(n: Nothing) `{$m}`
+phrase f(n: NaiveDateTime) `{$n :datetime}`
+
+fn main()
+end
+
+=== the catalogs of a program
+// FILE: main.nomi
+import words
+import std::phrase.Noun
+
+pub noun cat `.input {$count :integer} .match $count one {{cat}} * {{cats}}`
+
+phrase hello(name: String) `Hello {$name}`
+phrase bye(name: String) `Bye {$name}`
+phrase stale(n: Int) `
+  .input {$n :integer}
+  .match $n
+  one {{one}}
+  * {{{$n}}}
+  `
+phrase bare(n: Int) `n {$n}`
+phrase extra(n: Int) `n {$n}`
+phrase wrong(n: Int) `n {$n}`
+phrase escaped(n: Int) `n {$n}`
+phrase quoted(n: Int) `it's`
+phrase sees(what: Noun) `I see {$what :nomi:noun}`
+phrase likes(what: Noun) `I like {$what :nomi:noun}`
+
+fn main()
+end
+// FILE: words.nomi
+pub noun dog `.input {$count :integer} .match $count one {{dog}} * {{dogs}}`
+pub noun bird `bird`
+pub noun fish `fish`
+pub noun cow `cow`
+// FILE: nomi.toml
+[package]
+name = "words"
+entry_points = ["main"]
+
+[i18n]
+locales = ["en", "pl", "pl-PL"]
+partial_locales = ["tr"]
+// FILE: locales/pl/main.toml
+top = "x"
+
+[cat]
+source = '.input {$count :integer} .match $count one {{cat}} * {{cats}}'
+gender = "feminine"
+nominative = '.input {$count :integer} .match $count one {{kot}} few {{koty}} * {{kota}}'
+sideways = 'x'
+
+[hello]
+source = 'Hello {$name}'
+text = 'Hej {$nam} { $name }'
+
+[bye]
+text = 'Pa {$name}'
+
+[stale]
+source = '''.input {$n :integer} .match $n one {{one}} * {{two}}'''
+text = '''
+.input {$n :integer}
+.match $n
+one {{a}}
+two {{b}}
+* {{c}}
+'''
+
+[bare]
+source = 'n {$n}'
+
+[extra]
+source = 'n {$n}'
+text = 'n {$n}'
+note = 'x'
+note = 'y'
+
+[wrong]
+source = 'n {$n}'
+text = 5
+
+[escaped]
+source = 'n {$n}'
+text = "n\t{$m}"
+
+[quoted]
+text = 'x'
+
+[nothing]
+source = 'x'
+
+[a.b]
+[[c]]
+[hello]
+text = 'z'
+
+[sees]
+source = 'I see {$what :nomi:noun}'
+text = 'Widzę {$what :nomi:noun case=accusative}'
+
+[likes]
+source = 'I like {$what :nomi:noun}'
+text = '.input {$what :nomi:gender} .match $what feminine {{a}} * {{b}}'
+// FILE: locales/pl/words.toml
+[dog]
+source = 'dog'
+text = 'pies'
+gender = 'big'
+
+[bird]
+source = 'bird'
+nominative = 'ptak {$x'
+
+[fish]
+source = 'fish'
+gender = 'feminine'
+nominative = 'ryba'
+
+[cow]
+source = 'cow'
+gender = 'neuter'
+nominative = 'krowa'
+accusative = 'krowę'
+// FILE: locales/tr/words.toml
+[dog]
+source = 'dog'
+gender = 'neuter'
+nominative = 'köpek'
+ergative = 'köpek'
+
+[bird]
+source = 'bird
+
+=== a noun in a language whose nouns have a gender
+// FILE: main.nomi
+pub noun chat `chat`
+
+phrase bonjour(nom: String) `Bonjour {$nom}`
+
+fn main()
+end
+// FILE: nomi.toml
+[package]
+name = "mots"
+entry_points = ["main"]
+
+[i18n]
+source_locale = "fr"
+locales = ["fr", "en"]
+// FILE: locales/en/main.toml
+[bonjour]
+source = 'Bonjour {$nom}'
+text = 'Hello {$name}'

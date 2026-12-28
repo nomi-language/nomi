@@ -67,6 +67,9 @@ type exInput struct {
 	// and entry the one of them that is run when that is not the block's own.
 	// Its data files and the packages the tour links come from there.
 	block, entry string
+	// own says that the text is one of checkexport_programs.txt, whose files
+	// may be of any kind.
+	own bool
 	// hosts says that the host that loads the program answers its own `host
 	// fn`s.
 	hosts bool
@@ -132,7 +135,9 @@ func (in exInput) project() (virtualproject.Project, error) {
 func (in exInput) files() ([]string, map[string]string, error) {
 	if in.block == "" {
 		names, files, ok := splitFiles(in.src)
-		if !ok {
+		if !ok && in.own {
+			names, files = sections(in.src)
+		} else if !ok {
 			return nil, nil, errors.New("not a program's files")
 		}
 		return names, files, nil
@@ -351,7 +356,7 @@ func (x *checkExporter) ownPrograms() []exInput {
 	var out []exInput
 	for _, section := range strings.Split(string(text), "\n=== ")[1:] {
 		title, src, _ := strings.Cut(section, "\n")
-		out = append(out, exInput{id: name + "#" + strings.ReplaceAll(title, " ", "_"), population: "go", src: src})
+		out = append(out, exInput{id: name + "#" + strings.ReplaceAll(title, " ", "_"), population: "go", src: src, own: true})
 	}
 	return out
 }

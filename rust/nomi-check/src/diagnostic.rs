@@ -54,6 +54,9 @@ use crate::unreached::Unreached;
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
     pub file: FileId,
+    /// The locale whose catalog of `file` the place is in, when it is not in
+    /// the file.
+    pub catalog: Option<Box<str>>,
     pub pos: Pos,
     /// One past the last byte, or unknown when only the start is.
     pub end: Pos,
@@ -80,6 +83,7 @@ impl Diagnostic {
         });
         Diagnostic {
             file,
+            catalog: None,
             pos: at.start,
             end: at.end,
             problem,
@@ -87,6 +91,12 @@ impl Diagnostic {
             fix,
             related: Vec::new(),
         }
+    }
+
+    /// Says that the place is in the file's catalog for `locale`.
+    pub(crate) fn in_catalog(mut self, locale: &str) -> Diagnostic {
+        self.catalog = Some(locale.into());
+        self
     }
 
     pub(crate) fn helped(

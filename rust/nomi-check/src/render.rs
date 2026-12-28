@@ -28,7 +28,8 @@ fn location(path: &str, at: Pos) -> String {
     }
 }
 
-/// Writes `x`, with each file named as `path` says.
+/// Writes `x`, with each file named as `path` says. A catalog is in the
+/// directory that holds its file's package.
 pub fn rendered(
     sources: &Sources,
     program: &Program,
@@ -42,12 +43,22 @@ pub fn rendered(
     };
     let mut lines = vec![format!("{label}: {}", x.problem.message(program))];
     let text = (x.pos.line as usize).checked_sub(1);
-    let text = text.and_then(|line| sources[x.file].text.split('\n').nth(line));
+    let (whole, path_of) = match &x.catalog {
+        None => (&*sources[x.file].text, path(x.file)),
+        Some(locale) => {
+            let file = path(x.file);
+            let inside = format!("{}.nomi", sources[x.file].module);
+            let root = file.strip_suffix(&*inside).unwrap_or_default();
+            let text = sources.catalog_text(x.file, locale).unwrap_or_default();
+            (text, root.to_string() + &sources.catalog_path(x.file, locale))
+        }
+    };
+    let text = text.and_then(|line| whole.split('\n').nth(line));
     let text = text.map(|x| x.strip_suffix('\r').unwrap_or(x));
     let text = text.filter(|x| !x.is_empty());
     let number = x.pos.line.to_string();
     let pad = " ".repeat(if text.is_some() { number.len() } else { 1 });
-    lines.push(format!("{pad}--> {}", location(&path(x.file), x.pos)));
+    lines.push(format!("{pad}--> {}", location(&path_of, x.pos)));
     if let Some(text) = text {
         lines.push(format!("{pad} |"));
         lines.push(format!("{number} | {text}"));

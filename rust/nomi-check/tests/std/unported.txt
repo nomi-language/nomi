@@ -3,10 +3,6 @@
 * needs * by *, and nothing names the type its * stands for
 binary + operands must use a left-hand type that implements *, got *
 can't tell this field's type from *: it depends on a type that comes from this default
-en: * is a *, which does not implement *
-en: * is not a parameter of *
-en: * is not a plural category in *
-en: this * is not closed
 overlapping impls: * for * is generic in its type arguments, so it covers * and *, which * also implements
 set spread * requires a set, got *
 this value is a *, and * does not require * of its implementors

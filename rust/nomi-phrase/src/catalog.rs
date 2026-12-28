@@ -1,7 +1,10 @@
 //! Reading a catalog (internal/catalog): the part of TOML that one is written
 //! in. It holds comments, a table for each phrase or noun, named by its file
-//! and its declaration (`[cart.cart_items]`), and keys whose values are
-//! strings of any of TOML's four kinds.
+//! and its declaration (`[cart.cart_items]`) or, in the catalog of one file, by
+//! its declaration alone, and keys whose values are strings of any of TOML's
+//! four kinds.
+
+use crate::problem::{Problem, Span};
 
 /// A catalog's entries in the order written, and what is wrong with it.
 #[derive(Debug, Default)]
@@ -14,26 +17,60 @@ pub struct Catalog {
 #[derive(Debug)]
 pub(crate) struct Entry {
     pub name: String,
-    /// Where its table starts in the catalog.
-    pub start: usize,
-    pub source: Option<String>,
-    pub text: Option<String>,
+    /// Its table's header.
+    pub span: Span,
+    pub source: Option<Value>,
+    pub text: Option<Value>,
     /// Its other keys.
-    pub fields: Vec<(String, String)>,
+    pub fields: Vec<(String, Value)>,
 }
 
-#[derive(Debug)]
-pub(crate) struct Problem {
-    /// Where it is in the catalog.
-    pub at: usize,
-    pub message: String,
+/// What a key is given.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Value {
+    pub text: String,
+    pub key: Span,
+    /// The string, with its quotes.
+    pub span: Span,
+    /// Where the text starts in the catalog, when it is there as it is: an
+    /// escape or a joined line makes it another.
+    pub body: Option<usize>,
+}
+
+impl Value {
+    /// Where the part `of` of its text is in the catalog.
+    pub fn placed(&self, of: Span) -> Span {
+        match self.body {
+            Some(at) => Span::new(at + of.start, at + of.end),
+            None => self.span,
+        }
+    }
+}
+
+impl Entry {
+    pub fn field(&self, name: &str) -> Option<&Value> {
+        let mut fields = self.fields.iter();
+        fields.find(|(key, _)| key == name).map(|(_, value)| value)
+    }
 }
 
 impl Catalog {
-    /// Reads a catalog. What is wrong with one entry does not keep the others
+    /// Reads the catalog of a file, whose tables are named by the file's
+    /// declarations. What is wrong with one entry does not keep the others
     /// from being read.
     pub fn read(text: &str) -> Catalog {
+        Catalog::read_as(text, false)
+    }
+
+    /// Reads a catalog of a whole program, each of whose tables names a file
+    /// too.
+    pub(crate) fn of_program(text: &str) -> Catalog {
+        Catalog::read_as(text, true)
+    }
+
+    fn read_as(text: &str, qualified: bool) -> Catalog {
         let mut reader = Reader {
+            qualified,
             text,
             at: 0,
             out: Catalog::default(),
@@ -54,6 +91,16 @@ impl Catalog {
         self.entries.iter().find(|x| x.name == name)
     }
 
+    /// What is wrong with how it is written.
+    pub fn problems(&self) -> &[Problem] {
+        &self.problems
+    }
+
+    /// The name of each entry, and where its table starts.
+    pub fn entries(&self) -> impl Iterator<Item = (&str, Span)> {
+        self.entries.iter().map(|x| (&*x.name, x.span))
+    }
+
     /// Whether it has an entry for the phrase or the noun `name`.
     pub fn has(&self, name: &str) -> bool {
         self.entry(name).is_some()
@@ -61,6 +108,8 @@ impl Catalog {
 }
 
 struct Reader<'a> {
+    /// Whether a table's name may start with a file's.
+    qualified: bool,
     text: &'a str,
     /// Where the reader is, at the start of a character.
     at: usize,
@@ -84,11 +133,9 @@ impl<'a> Reader<'a> {
         found
     }
 
-    fn problem(&mut self, at: usize, message: impl Into<String>) {
-        self.out.problems.push(Problem {
-            at: at.min(self.text.len().saturating_sub(1)),
-            message: message.into(),
-        });
+    fn problem(&mut self, start: usize, end: usize, message: impl Into<String>) {
+        let span = Span::within(self.text.len(), start, end);
+        self.out.problems.push(Problem::new(span, message));
     }
 
     /// The character after spaces and tabs.
@@ -114,6 +161,7 @@ impl<'a> Reader<'a> {
         if next != Some('#') {
             self.problem(
                 start,
+                self.at,
                 "unexpected text after the value; a catalog line holds one key and its string",
             );
         }
@@ -126,6 +174,7 @@ impl<'a> Reader<'a> {
             self.skip_line();
             self.problem(
                 start,
+                self.at,
                 "a catalog has no arrays of tables: each phrase is one `[name]` table",
             );
             return;
@@ -133,26 +182,39 @@ impl<'a> Reader<'a> {
         self.at += 1;
         self.after_blanks();
         let mut name = self.key();
-        if name.is_some() && self.eat(".") {
+        if self.qualified && name.is_some() && self.eat(".") {
             let declared = self.key();
             name = name.zip(declared).map(|(file, name)| file + "." + &name);
         }
+        let after = self.at;
         self.after_blanks();
+        let named = name.is_some();
         let Some(name) = name.filter(|_| self.eat("]")) else {
             self.skip_line();
+            let dotted = named && self.text[after..self.at].contains('.');
             self.problem(
                 start,
-                "expected `[file.name]`, a phrase or noun by the name of its file",
+                self.at,
+                match (self.qualified, dotted) {
+                    (true, _) => "expected `[file.name]`, a phrase or noun by the name of its file",
+                    (_, true) => "a catalog's tables are phrases: `[name]`, with no dotted name",
+                    _ => "expected `[name]`, the name of a phrase",
+                },
             );
             return;
         };
+        let span = Span::new(start, self.at);
         if self.out.entries.iter().any(|entry| entry.name == name) {
-            self.problem(start, format!("`{name}` has two tables in this catalog"));
+            self.problem(
+                start,
+                self.at,
+                format!("`{name}` has two tables in this catalog"),
+            );
         } else {
             self.current = Some(self.out.entries.len());
             self.out.entries.push(Entry {
                 name,
-                start,
+                span,
                 source: None,
                 text: None,
                 fields: Vec::new(),
@@ -165,7 +227,7 @@ impl<'a> Reader<'a> {
     fn key(&mut self) -> Option<String> {
         let rest = self.rest();
         if rest.starts_with(['"', '\'']) {
-            let key = self.string()?;
+            let key = self.string()?.text;
             let long = rest.starts_with("\"\"\"") || rest.starts_with("'''");
             return Some(key).filter(|_| !long);
         }
@@ -178,10 +240,11 @@ impl<'a> Reader<'a> {
     fn key_value(&mut self) {
         let start = self.at;
         let key = self.key();
+        let named = Span::new(start, self.at);
         self.after_blanks();
         let Some(key) = key.filter(|_| self.eat("=")) else {
             self.skip_line();
-            self.problem(start, "expected `key = '''text'''`");
+            self.problem(start, self.at, "expected `key = '''text'''`");
             return;
         };
         if !matches!(self.after_blanks(), Some('"' | '\'')) {
@@ -189,20 +252,26 @@ impl<'a> Reader<'a> {
             self.skip_line();
             self.problem(
                 value,
+                self.at,
                 format!("a catalog's values are strings: write `{key} = '''...'''`"),
             );
             return;
         }
-        let Some(value) = self.string() else {
+        let Some(mut value) = self.string() else {
             return;
         };
+        value.key = named;
         self.end_line();
         let Some(current) = self.current else {
             // The keys of a table that is left out are too.
             if self.out.entries.is_empty() {
+                let table = if self.qualified { "file.name" } else { "name" };
                 self.problem(
-                    start,
-                    format!("`{key}` is outside any phrase: a catalog's keys are in `[file.name]` tables"),
+                    named.start,
+                    named.end,
+                    format!(
+                        "`{key}` is outside any phrase: a catalog's keys are in `[{table}]` tables"
+                    ),
                 );
             }
             return;
@@ -215,7 +284,7 @@ impl<'a> Reader<'a> {
         };
         if given {
             let message = format!("`{}` gives `{key}` twice", entry.name);
-            self.problem(start, message);
+            self.problem(named.start, named.end, message);
             return;
         }
         match key.as_str() {
@@ -227,14 +296,15 @@ impl<'a> Reader<'a> {
 
     /// Reads a string of any kind. `None` is for one that is wrong, which it
     /// has then said.
-    fn string(&mut self) -> Option<String> {
+    fn string(&mut self) -> Option<Value> {
         let start = self.at;
         if self.eat("'''") {
             self.line_break();
+            let body = self.at;
             let rest = self.rest();
             let Some(mut end) = rest.find("'''") else {
                 self.at = self.text.len();
-                self.problem(start, "this `'''` string is not closed");
+                self.problem(start, start + 3, "this `'''` string is not closed");
                 return None;
             };
             // Up to two quotes may end the text, before the three that close
@@ -242,7 +312,7 @@ impl<'a> Reader<'a> {
             let quotes = rest[end + 3..].bytes().take_while(|b| *b == b'\'');
             end += quotes.take(2).count();
             self.at += end + 3;
-            return Some(rest[..end].to_string());
+            return Some(self.value(start, body, 3, rest[..end].to_string()));
         }
         if self.eat("\"\"\"") {
             self.line_break();
@@ -253,14 +323,30 @@ impl<'a> Reader<'a> {
             let end = rest.find(['\'', '\n']);
             let Some(end) = end.filter(|end| rest[*end..].starts_with('\'')) else {
                 self.skip_line();
-                self.problem(start, "this `'` string is not closed on its line");
+                self.problem(
+                    start,
+                    start + 1,
+                    "this `'` string is not closed on its line",
+                );
                 return None;
             };
             self.at += end + 1;
-            return Some(rest[..end].to_string());
+            return Some(self.value(start, start + 1, 1, rest[..end].to_string()));
         }
         self.at += 1;
         self.basic(start, false)
+    }
+
+    /// The string from `start` to here, whose text starts at `body` and is
+    /// closed by `quotes` bytes.
+    fn value(&self, start: usize, body: usize, quotes: usize, text: String) -> Value {
+        let body = Some(body).filter(|x| x + text.len() + quotes == self.at);
+        Value {
+            text,
+            key: Span::default(),
+            span: Span::new(start, self.at),
+            body,
+        }
     }
 
     /// Skips the line break that follows the quotes of a long string.
@@ -269,11 +355,13 @@ impl<'a> Reader<'a> {
     }
 
     /// Reads the rest of a string that has escapes.
-    fn basic(&mut self, start: usize, long: bool) -> Option<String> {
+    fn basic(&mut self, start: usize, long: bool) -> Option<Value> {
+        let body = self.at;
+        let quotes = if long { "\"\"\"" } else { "\"" };
         let mut out = String::new();
         loop {
-            if self.eat(if long { "\"\"\"" } else { "\"" }) {
-                return Some(out);
+            if self.eat(quotes) {
+                return Some(self.value(start, body, quotes.len(), out));
             }
             match self.peek() {
                 Some('\\') => out.extend(self.escape(long)?),
@@ -284,6 +372,7 @@ impl<'a> Reader<'a> {
                 _ => {
                     self.problem(
                         start,
+                        start + quotes.len(),
                         match long {
                             true => "this \"\"\" string is not closed",
                             false => "this \" string is not closed on its line",
@@ -300,7 +389,7 @@ impl<'a> Reader<'a> {
         let start = self.at;
         let after = &self.rest()[1..];
         let Some(&kind) = after.as_bytes().first() else {
-            self.problem(start, "a `\\` ends the catalog");
+            self.problem(start, start + 1, "a `\\` ends the catalog");
             return None;
         };
         let c = match kind {
@@ -317,6 +406,7 @@ impl<'a> Reader<'a> {
                 let Some(digits) = after.as_bytes().get(1..=count) else {
                     self.problem(
                         start,
+                        start + 2,
                         format!("a `\\{kind}` escape takes {count} hexadecimal digits"),
                     );
                     return None;
@@ -327,6 +417,7 @@ impl<'a> Reader<'a> {
                 let Some(c) = code.and_then(char::from_u32) else {
                     self.problem(
                         start,
+                        start + 2 + count,
                         format!("`\\{kind}{digits}` is not a Unicode scalar value"),
                     );
                     return None;
@@ -344,6 +435,7 @@ impl<'a> Reader<'a> {
                 let kind = char::from(kind);
                 self.problem(
                     start,
+                    start + 2,
                     format!("`\\{kind}` is not a TOML escape; a `'''` string needs none"),
                 );
                 return None;
@@ -352,6 +444,25 @@ impl<'a> Reader<'a> {
         self.at += 2;
         Some(Some(c))
     }
+}
+
+/// `text` as a string of a catalog: a literal one when it can be. One of
+/// several lines starts on the line after its quotes.
+pub(crate) fn literal(text: &str) -> String {
+    if !text.contains("'''") && !text.ends_with('\'') && !text.contains('\r') {
+        let start = if text.contains('\n') { "\n" } else { "" };
+        return format!("'''{start}{text}'''");
+    }
+    let mut out = String::from("\"");
+    for c in text.chars() {
+        match c {
+            '"' | '\\' => out.extend(['\\', c]),
+            '\n' => out.push_str("\\n"),
+            '\0'..='\x1f' | '\x7f' => out.push_str(&format!("\\u{:04X}", u32::from(c))),
+            _ => out.push(c),
+        }
+    }
+    out + "\""
 }
 
 #[cfg(test)]
@@ -365,19 +476,36 @@ mod tests {
             "[a.c]\nsource = 5\n",
             "[a.d]\nnominative = '''it's''''\n",
         );
-        let catalog = Catalog::read(text);
+        let catalog = Catalog::of_program(text);
         let [b, c, d] = &catalog.entries[..] else {
             panic!("{:?}", catalog.entries);
         };
-        assert_eq!(b.source.as_deref(), Some("x"));
-        assert_eq!(b.text.as_deref(), Some("yz"));
-        assert_eq!((c.name.as_str(), &c.source), ("a.c", &None));
-        assert_eq!(d.fields, [("nominative".to_string(), "it's'".to_string())]);
+        let shown = |x: &Option<Value>| x.as_ref().map(|x| (x.text.clone(), x.body));
+        assert_eq!(shown(&b.source), Some(("x".into(), Some(16))));
+        assert_eq!(shown(&b.text), Some(("yz".into(), None)));
+        assert_eq!((c.name.as_str(), shown(&c.source)), ("a.c", None));
+        let form = d.field("nominative").expect("a form");
+        assert_eq!(form.text, "it's'");
+        let placed = form.placed(Span::new(0, 2));
+        assert_eq!(&text[placed.start..placed.end], "it");
         let [problem] = &catalog.problems[..] else {
             panic!("{:?}", catalog.problems);
         };
         let why = "a catalog's values are strings: write `source = '''...'''`";
         assert_eq!(problem.message, why);
-        assert!(c.start < problem.at && problem.at < d.start);
+        assert_eq!(&text[problem.span.start..problem.span.end], "5");
+    }
+
+    #[test]
+    fn a_catalog_of_a_file_names_no_file() {
+        let read = |text| {
+            let mut problems = Catalog::read(text).problems.into_iter();
+            problems.next().map(|x| x.message)
+        };
+        assert_eq!(read("[a]\ntext = 'x'\n"), None);
+        let dotted = "a catalog's tables are phrases: `[name]`, with no dotted name";
+        assert_eq!(read("[a.b]\n").as_deref(), Some(dotted));
+        let outside = "`text` is outside any phrase: a catalog's keys are in `[name]` tables";
+        assert_eq!(read("text = 'x'\n").as_deref(), Some(outside));
     }
 }

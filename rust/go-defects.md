@@ -177,6 +177,8 @@ Add an entry whenever a port copies behavior that looks like a defect.
   The Rust crate gives U+FFFD for the part left.
 - A `\` before a character that is not ASCII is reported with the character's
   first byte: `"\é"` gives `\Ã`.
+- A key that is no ordinal category is `not a ordinal category in English`. It
+  should be `not an ordinal category`.
 
 ## Cryptography and compression (`nomi-crypto`)
 

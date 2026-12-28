@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use nomi_locale::Data;
 use nomi_phrase::Catalog;
 use nomi_syntax::ast::{Head, Node, NodeKind, Spread};
 use nomi_syntax::diagnostic::Failure;
@@ -153,8 +154,11 @@ pub struct Sources {
     files: Arena<FileId, Arc<Source>>,
     modules: HashMap<Box<str>, FileId>,
     packages: HashMap<Box<str>, Package>,
-    /// The translations of a file for a locale.
-    catalogs: HashMap<(FileId, Box<str>), Arc<Catalog>>,
+    /// The translations of a file for a locale, and the text they are read
+    /// from.
+    catalogs: HashMap<(FileId, Box<str>), Arc<(Catalog, Box<str>)>>,
+    /// What is known of every locale.
+    pub(crate) locale_data: Option<Arc<Data>>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
 }
@@ -185,8 +189,15 @@ impl Sources {
 
     /// Adds `text`, the catalog of `file` for `locale`.
     pub fn add_catalog(&mut self, file: FileId, locale: &str, text: &str) {
-        let catalog = Arc::new(Catalog::read(text));
+        let catalog = Arc::new((Catalog::read(text), text.into()));
         self.catalogs.insert((file, locale.into()), catalog);
+    }
+
+    /// Gives what is known of every locale: its plural rules, and the genders
+    /// and the cases of its nouns. What the texts of phrases, nouns and
+    /// catalogs say is checked only with it.
+    pub fn set_locale_data(&mut self, data: Arc<Data>) {
+        self.locale_data = Some(data);
     }
 
     /// Whether `file` is one of the standard library's.
@@ -200,7 +211,19 @@ impl Sources {
     }
 
     pub(crate) fn catalog(&self, file: FileId, locale: &str) -> Option<&Catalog> {
-        self.catalogs.get(&(file, locale.into())).map(|x| &**x)
+        self.catalogs.get(&(file, locale.into())).map(|x| &x.0)
+    }
+
+    /// The text of the catalog of `file` for `locale`.
+    pub fn catalog_text(&self, file: FileId, locale: &str) -> Option<&str> {
+        self.catalogs.get(&(file, locale.into())).map(|x| &*x.1)
+    }
+
+    /// Where the catalog of `file` for `locale` is, from the package's root.
+    pub fn catalog_path(&self, file: FileId, locale: &str) -> String {
+        let english = Locales::default();
+        let locales = self.package(file).map_or(&english, |x| &x.locales);
+        format!("{}/{locale}/{}.toml", locales.dir, self[file].module)
     }
 
     pub fn ids(&self) -> impl Iterator<Item = FileId> {

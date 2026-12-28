@@ -19,7 +19,7 @@ mod tables;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use std::time::Instant;
 
 use nomi_check::program::Program;
@@ -51,11 +51,23 @@ fn add_modules(sources: &mut Sources, dir: &Path, module: &str) {
     }
 }
 
+/// What the Go compiler knows of every locale (internal/cldrfull).
+fn locale_data() -> nomi_locale::Data {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/cldrfull");
+    let mut data = nomi_locale::Data::default();
+    for name in ["root.cldr", "locales.cldr"] {
+        let bundle = fs::read(dir.join(name)).expect("a bundle");
+        data.read(&bundle).expect("a bundle Go wrote");
+    }
+    data
+}
+
 /// The standard library's files, parsed once for every test.
 fn std_sources() -> Sources {
     static STD: LazyLock<Sources> = LazyLock::new(|| {
         let mut sources = Sources::default();
         add_modules(&mut sources, &std_dir(), "std");
+        sources.set_locale_data(Arc::new(locale_data()));
         sources
     });
     STD.clone()

@@ -7,7 +7,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::catalog::{Catalog, Entry};
+use nomi_locale::{locale_fallbacks, Data};
+
+use crate::check::{check, Language};
+use crate::entry::{self, agreement, Origin, ReadNoun, GENDER};
 use crate::message::{Message, Operand, Part};
+use crate::problem::Problem;
 use crate::table::{NounForms, NounTable, Param, PhraseTable, Signature};
 
 /// A declaration, and the catalogs of its file by locale.
@@ -18,6 +23,19 @@ pub struct Declared<'a> {
     pub source: &'a str,
     pub text: &'a str,
     pub catalogs: Vec<(&'a str, &'a Catalog)>,
+    /// The locales of them that may be left without a translation.
+    pub partial: Vec<&'a str>,
+}
+
+/// A noun and a phrase that do not fit, which is said in a catalog of one of
+/// the two.
+pub struct Disagreement {
+    /// The noun, by its place, when it lacks a form. The phrase lacks an arm
+    /// otherwise.
+    pub noun: Option<usize>,
+    /// The locale of the catalog.
+    pub locale: String,
+    pub problem: Problem,
 }
 
 /// How the texts of a phrase use one of its parameters.
@@ -47,7 +65,128 @@ impl Declared<'_> {
     /// Whether an entry was translated from the text there is now.
     fn is_current(&self, entry: &Entry) -> bool {
         let source = entry.source.as_ref();
-        source.is_some_and(|x| Message::same(x, self.text))
+        source.is_some_and(|x| Message::same(&x.text, self.text))
+    }
+
+    /// Whether `locale` has a translation of the text there is now.
+    pub fn is_translated(&self, locale: &str, noun: bool) -> bool {
+        let mut entries = self.entries();
+        entries.any(|(tag, x)| {
+            tag == locale && (noun || x.text.is_some()) && self.is_current(x)
+        })
+    }
+
+    fn name(&self) -> &str {
+        crate::table::declared(self.qualified)
+    }
+
+    fn signature(&self, params: Option<&[Param]>) -> Signature {
+        match params {
+            Some(params) => Signature {
+                name: self.name().to_string(),
+                params: params.to_vec(),
+            },
+            None => Signature::of_noun(self.name()),
+        }
+    }
+
+    /// What is wrong with its own text. A noun has no `params`.
+    pub fn check_text(&self, data: &Data, params: Option<&[Param]>) -> Vec<Problem> {
+        let found = match Message::read(self.text) {
+            Ok(message) => {
+                let language = Language::of(data, self.source);
+                check(
+                    &message,
+                    &self.signature(params),
+                    &language,
+                    params.is_some(),
+                )
+            }
+            Err(problem) => vec![problem],
+        };
+        let found = found.into_iter();
+        found.map(|x| x.in_locale(self.source)).collect()
+    }
+
+    /// What is wrong with its entry in the catalog of `locale`, when there is
+    /// one.
+    pub fn check_entry(&self, data: &Data, params: Option<&[Param]>, locale: &str) -> Vec<Problem> {
+        let mut entries = self.entries();
+        let Some((_, entry)) = entries.find(|x| x.0 == locale) else {
+            return Vec::new();
+        };
+        let of = Origin {
+            name: self.name(),
+            text: self.text,
+            locale: self.source,
+        };
+        let partial = self.partial.contains(&locale);
+        let language = Language::of(data, locale);
+        let found = match params {
+            Some(_) => entry::phrase(entry, &of, &self.signature(params), &language, partial),
+            None => entry::noun(entry, &of, &language, partial),
+        };
+        let found = found.into_iter();
+        found.map(|x| x.in_locale(locale)).collect()
+    }
+
+    /// The entry a noun is read from in a locale: its own there, or that of
+    /// the nearest locale above it which has to have one. It has to be
+    /// current.
+    fn read_in(&self, chain: &[String]) -> Option<(&str, &Entry)> {
+        let above = chain.iter().take_while(|x| *x != self.source).enumerate();
+        let mut above = above.filter(|(i, x)| *i == 0 || !self.partial.contains(&x.as_str()));
+        above.find_map(|(_, tag)| self.entries().find(|x| x.0 == tag && self.is_current(x.1)))
+    }
+
+    /// Holds the translations of a phrase to every noun of its program.
+    pub fn disagreements(
+        &self,
+        data: &Data,
+        params: &[Param],
+        nouns: &[Declared],
+    ) -> Vec<Disagreement> {
+        let signature = self.signature(Some(params));
+        let mut out = Vec::new();
+        for (locale, entry) in self.entries().filter(|x| self.is_current(x.1)) {
+            let Some(text) = &entry.text else {
+                continue;
+            };
+            let Ok(message) = Message::read(&text.text) else {
+                continue;
+            };
+            let chain = locale_fallbacks(data, locale);
+            let nouns = nouns.iter().enumerate();
+            let read = nouns.filter_map(|(i, x)| Some((i, x, x.read_in(&chain)?)));
+            let read: Vec<_> = read.collect();
+            let forms = read.iter().map(|(_, noun, (_, entry))| ReadNoun {
+                name: noun.qualified,
+                gender: entry.field(GENDER).map_or("", |x| &x.text),
+                forms: entry.fields.iter().map(|x| x.0.as_str()).collect(),
+            });
+            let forms: Vec<ReadNoun> = forms.collect();
+            let language = Language::of(data, locale);
+            for found in agreement(&message, &signature, &language, &forms) {
+                let (noun, catalog, mut problem) = match found {
+                    entry::Disagreement::Form(i, mut problem) => {
+                        let (at, _, (tag, entry)) = &read[i];
+                        problem.span = entry.span;
+                        (Some(*at), *tag, problem)
+                    }
+                    entry::Disagreement::Arm(_, mut problem) => {
+                        problem.span = text.placed(problem.span);
+                        (None, locale, problem)
+                    }
+                };
+                problem = problem.in_locale(locale);
+                out.push(Disagreement {
+                    noun,
+                    locale: catalog.to_string(),
+                    problem,
+                });
+            }
+        }
+        out
     }
 
     pub fn phrase(&self) -> Phrase {
@@ -63,7 +202,7 @@ impl Declared<'_> {
                 .insert(self.source.to_string(), message.to_string());
         }
         for (locale, entry) in self.entries() {
-            let message = entry.text.as_ref().map(|x| Message::read(x));
+            let message = entry.text.as_ref().map(|x| Message::read(&x.text));
             let Some(Ok(message)) = message else {
                 continue;
             };
@@ -89,9 +228,9 @@ impl Declared<'_> {
         for (locale, entry) in self.entries().filter(|x| self.is_current(x.1)) {
             let mut of = NounForms::default();
             for (key, value) in &entry.fields {
-                if key == "gender" {
-                    of.gender = value.clone();
-                } else if let Some(text) = canonical(value) {
+                if key == GENDER {
+                    of.gender.clone_from(&value.text);
+                } else if let Some(text) = canonical(&value.text) {
                     of.forms.insert(key.clone(), text);
                 }
             }
@@ -145,14 +284,14 @@ impl Phrase {
         };
         for x in &message.declarations {
             let function = x.value.function.as_ref().map(|x| &*x.name);
-            if let Some(Operand::Variable(name)) = &x.value.operand {
+            if let Some(Operand::Variable(name)) = x.value.operand.as_deref() {
                 of(&from, name, function, false);
                 if x.local {
                     from.insert(&x.name, name);
                 }
             }
             if function.is_some() {
-                annotated.insert(&*x.name);
+                annotated.insert(x.name.as_str());
             }
         }
         let variants = message.variants.iter().map(|x| &x.pattern);
@@ -160,9 +299,9 @@ impl Phrase {
             let Part::Expression(x) = part else {
                 continue;
             };
-            if let Some(Operand::Variable(name)) = &x.operand {
+            if let Some(Operand::Variable(name)) = x.operand.as_deref() {
                 let function = x.function.as_ref().map(|x| &*x.name);
-                let bare = function.is_none() && !annotated.contains(&**name);
+                let bare = function.is_none() && !annotated.contains(name.as_str());
                 of(&from, name, function, bare);
             }
         }
@@ -194,6 +333,7 @@ mod tests {
             source: "en",
             text,
             catalogs: vec![("de", &catalog)],
+            partial: Vec::new(),
         };
         let phrase = of("a.hi", "Hi {$who}").phrase();
         let used = phrase.uses("who").expect("a use");
@@ -224,6 +364,7 @@ mod tests {
             source: "en",
             text: "book",
             catalogs: vec![("de", &catalog)],
+            partial: Vec::new(),
         };
         assert_eq!(
             noun.noun(),
@@ -239,6 +380,7 @@ mod tests {
             source: "en",
             text,
             catalogs: Vec::new(),
+            partial: Vec::new(),
         };
         let phrase = phrase.phrase();
         let n = phrase.uses("n").expect("a use of $n");

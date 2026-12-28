@@ -393,7 +393,10 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
     let runs = runs && program.diagnostics.is_empty();
     let warnings = program.warnings.iter().filter(|_| runs);
     for x in program.diagnostics.iter().chain(warnings) {
-        let file = files.get(&x.file).map_or("std", String::as_str);
+        let file = match &x.catalog {
+            Some(locale) => sources.catalog_path(x.file, locale),
+            None => files.get(&x.file).map_or("std".into(), String::clone),
+        };
         let message = x.problem.message(&program);
         if message.starts_with("no module `") {
             return Checked::Skipped;

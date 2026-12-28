@@ -122,7 +122,20 @@
 //! is said at a point ends where the token there does. [`advice`] holds the
 //! arguments and the hints that follow from the problem alone. The help that
 //! its place decides, such as the name in scope a misspelled one is close to,
-//! and the fix, which is a list of edits, are the diagnostic's own.
+//! and the fix, which is a list of edits, are the diagnostic's own. So are the
+//! other places it speaks of ([`related`]), such as where an import or a
+//! parameter is. [`render`] writes a diagnostic as `nomi check` prints it.
+//!
+//! What is said of a program that is right, a warning or a hint, is a problem
+//! too ([`aside`]). `Program::warnings` has those, and `Program::diagnostics`
+//! the errors.
+//!
+//! What the text of a phrase, a noun or a catalog's entry says is checked by
+//! nomi-phrase, which needs what CLDR knows of every locale the package may
+//! list: its plural rules, the genders and the cases of its nouns, and what it
+//! falls back to. [`source::Sources::set_locale_data`] gives it, and without
+//! it no text is checked. A diagnostic in a catalog names the catalog's locale
+//! and the Nomi file it is for.
 //!
 //! Errors are in the order they are found, and that is Go's order: a body is
 //! walked as Go walks it. A name a pattern binds whose type nothing decides is
@@ -146,12 +159,11 @@
 //! # What is left out
 //!
 //! The kinds of error the crate never reports are listed in
-//! `tests/std/unported.txt`. The largest is what is wrong inside the text of a
-//! phrase, a noun or a catalog's entry. The crate makes no warnings: the
-//! caller reads the patterns of an `embed` that match no file in
-//! `made::Given::Embed`. The other places an error names, which Go calls
-//! related, are not said, and `tests/std/details.txt` counts the hints and
-//! fixes that are not.
+//! `tests/std/unported.txt`, the others that differ from Go's in
+//! `tests/std/programs.txt`, and `tests/std/details.txt` counts the hints and
+//! fixes that do. A catalog that nothing reads, for a locale the package does
+//! not list or a Nomi file it does not have, is not reported: it is found by
+//! reading the package's directory, and is of no file of the program.
 //!
 //! # A language server
 //!
@@ -269,6 +281,10 @@ pub fn check_bodies_of(
         of.late.append(&mut declared.program.diagnostics);
         of.late
             .extend(twice.iter().filter(|x| x.file == of.file).cloned());
+    }
+    let mut disagreeing = rules::keywords::agreement(sources);
+    for of in &mut found.files {
+        of.late.extend(disagreeing.remove(&of.file).into_iter().flatten());
     }
     rules::asides::asides(&mut declared, &files);
     program.diagnostics = found.in_order(sources.entry);
