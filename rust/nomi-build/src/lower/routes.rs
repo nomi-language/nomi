@@ -210,7 +210,10 @@ impl Builder<'_> {
             ("Debug", "inspect") if !matches!(owner, "Option" | "Result") => {
                 return Some(Route::Debug)
             }
-            ("Display", "to_string") if matches!(owner, "Int" | "Float" | "String" | "Decimal") => {
+            ("Display", "to_string") if owner == "Decimal" && !self.std_file(self.file) => {
+                return Some(Route::Host(self.host_name(decl)))
+            }
+            ("Display", "to_string") if matches!(owner, "Int" | "Float" | "String") => {
                 return Some(Route::Display)
             }
             _ => {}
@@ -400,7 +403,8 @@ impl Builder<'_> {
         let fn_ty = self.tables.ty(Type::Func([ty, ty].into(), ordering));
         if decl.host {
             let name = self.host_name(&decl);
-            let made = self.forward(at, (&name, &name, true), &[ty, ty], ordering, fn_ty)?;
+            let out = self.to_host(&name, false);
+            let made = self.forward(at, out, (&name, true), fn_ty)?;
             if let Some(Instr::FuncValue(f)) = self.here().instrs.last_mut() {
                 f.keeps = false;
             }
@@ -521,11 +525,12 @@ impl Builder<'_> {
             );
         if shows
             || !decl.host
+            || decl.file == self.file
             || !shared
             || !f.bare
             || !given.is_empty() && decl.home != Home::Module
             || c.order.len() != c.args.len()
-            || matches!(self.route(&decl), Some(route) if !matches!(route, Route::Host(_)))
+            || matches!(self.route(&decl), Some(r) if !matches!(r, Route::Host(_) | Route::Display))
         {
             return Ok(None);
         }
@@ -538,25 +543,26 @@ impl Builder<'_> {
         let result = self.plain(f.result);
         let ty = self.tables.ty(Type::Func(params.clone().into(), result));
         let name = self.host_name(&decl);
-        let label = match decl.home {
-            Home::Module => &f.name,
-            _ => &*name,
-        };
         let of_type = decl.home != Home::Module;
-        let t = self.forward(e.pos, (&name, label, of_type), &params, result, ty)?;
+        let out = self.to_host(&name, false);
+        let t = self.forward(e.pos, out, (&name, of_type), ty)?;
         Ok(Some(Val { t, ty }))
     }
 
-    /// A function that only calls the host's `name`.
-    fn forward(
+    /// A function of the type `ty` that only makes the call `out`, shown as
+    /// `label`. `of_type`: what it calls is one of a type's.
+    pub(super) fn forward(
         &mut self,
         at: Point,
-        (name, label, of_type): (&str, &str, bool),
-        params: &[Ty],
-        result: Ty,
+        out: super::call::Out,
+        (label, of_type): (&str, bool),
         ty: Ty,
     ) -> Result<Temp> {
-        self.open(at, "entry", result);
+        let kind = self.tables.kind(ty);
+        let Type::Func(params, result) = &*kind else {
+            return gap("a function given as no function");
+        };
+        self.open(at, "entry", *result);
         let label = self.pool.str(label);
         let mut args = Vec::new();
         for (i, &ty) in params.iter().enumerate() {
@@ -567,7 +573,7 @@ impl Builder<'_> {
             };
             args.push(self.param(&param, ty).1);
         }
-        let v = self.host(at, name, args, result);
+        let v = self.emit_call(at, out, args, *result);
         self.give_back(at, Some(v.t), Ctl::None);
         let func = self.close();
         let body = self.built(Func {

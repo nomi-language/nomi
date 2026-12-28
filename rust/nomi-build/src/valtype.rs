@@ -251,37 +251,41 @@ impl Builder<'_> {
 /// arguments, but for one of the module the program starts in where std has
 /// a value of it.
 pub fn shown_type(t: &Tables, ty: Ty, module: &str, entry: &str) -> String {
-    spell(t, ty, &|decl| {
+    let kept = |decl: &TypeDecl, _| {
         let own = &*decl.module == module || module.starts_with("std/") && &*decl.module == entry;
         let own = own && !matches!(decl.shape, Shape::Interface);
         !names::phantom(decl) && (prelude(decl) || names::shared(&decl.module) || own)
-    })
+    };
+    spell(t, ty, &kept, false)
 }
 
 /// The type as Nomi writes it. A slot leaves out the arguments of a generic
 /// type declared in the program, which a debugger's variable shows
 /// (`args`).
 pub fn spelled(t: &Tables, ty: Ty, args: bool) -> String {
-    let kept = |d: &TypeDecl| {
+    let kept = |d: &TypeDecl, _| {
         let task = &*d.module == "std/tasks" && matches!(&*d.name, "Task" | "Outcome");
         !names::phantom(d) && (prelude(d) || names::shared(&d.module) || task)
     };
-    spell(t, ty, &|decl| args || kept(decl))
+    spell(t, ty, &|decl, held| args || kept(decl, held), false)
 }
 
 /// The type as a trace shows it in what `module` declares: the arguments of a
-/// generic type another module declares are left out, but for the language's.
+/// generic type another module declares are left out, but for the language's,
+/// and so are those of one a List or another of the language's types holds.
 pub fn named_in(t: &Tables, ty: Ty, module: &str) -> String {
-    let kept = |d: &TypeDecl| {
-        !names::phantom(d) && (prelude(d) || names::shared(&d.module) || &*d.module == module)
+    let kept = |d: &TypeDecl, held: bool| {
+        let own = &*d.module == module && !held;
+        !names::phantom(d) && (prelude(d) || names::shared(&d.module) || own)
     };
-    spell(t, ty, &kept)
+    spell(t, ty, &kept, false)
 }
 
-/// `args`: whether a declared type's arguments are written.
-fn spell(t: &Tables, ty: Ty, args: &dyn Fn(&TypeDecl) -> bool) -> String {
+/// `args`: whether a declared type's arguments are written, and those of one
+/// that is `held` by one of the language's types.
+fn spell(t: &Tables, ty: Ty, args: &dyn Fn(&TypeDecl, bool) -> bool, held: bool) -> String {
     let list = |items: &[Ty]| -> String {
-        let items: Vec<_> = items.iter().map(|&i| spell(t, i, args)).collect();
+        let items: Vec<_> = items.iter().map(|&i| spell(t, i, args, true)).collect();
         items.join(", ")
     };
     match &*t.kind(ty) {
@@ -294,29 +298,31 @@ fn spell(t: &Tables, ty: Ty, args: &dyn Fn(&TypeDecl) -> bool) -> String {
         Type::Seq(i) => format!("Iter<{}>", list(&[*i])),
         Type::Tuple(parts) => format!("({})", list(parts)),
         Type::Record(fields) => {
-            let field = |(n, i): &(Str, Ty)| format!("{n}: {}", spell(t, *i, args));
+            let field = |(n, i): &(Str, Ty)| format!("{n}: {}", spell(t, *i, args, true));
             format!(
                 "{{{}}}",
                 fields.iter().map(field).collect::<Vec<_>>().join(", ")
             )
         }
         Type::Func(params, result) => {
-            format!("({}) -> {}", list(params), spell(t, *result, args))
+            format!("({}) -> {}", list(params), spell(t, *result, args, true))
         }
         Type::Both(items) | Type::Meet(items) => {
-            let items: Vec<_> = items.iter().map(|&i| spell(t, i, args)).collect();
+            let items: Vec<_> = items.iter().map(|&i| spell(t, i, args, true)).collect();
             items.join(" and ")
         }
         Type::Named(decl, targs) => {
             let decl = t.decl(*decl);
-            match targs.is_empty() || !args(&decl) {
-                true => decl.path.to_string(),
-                false => format!("{}<{}>", decl.path, list(targs)),
+            if targs.is_empty() || !args(&decl, held) {
+                return decl.path.to_string();
             }
+            let held = held || prelude(&decl);
+            let targs = targs.iter().map(|&a| spell(t, a, args, held));
+            format!("{}<{}>", decl.path, targs.collect::<Vec<_>>().join(", "))
         }
         Type::Dyn(decl, targs) => {
             let decl = t.decl(*decl);
-            match targs.is_empty() || !args(&decl) {
+            match targs.is_empty() || !args(&decl, held) {
                 true => decl.name.to_string(),
                 false => format!("{}<{}>", decl.name, list(targs)),
             }

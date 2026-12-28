@@ -1200,7 +1200,7 @@ impl Builder<'_> {
         };
         let decl = self.tables.func(of.func);
         let shared = names::shared(&self.tables.file(decl.file).module);
-        if !shared || !of.args.is_empty() || decl.host {
+        if !shared || !of.args.is_empty() || decl.host || decl.file == self.file {
             return Ok(None);
         }
         let params = decl.params.iter().map(|p| self.plain(p.ty)).collect();

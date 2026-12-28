@@ -226,12 +226,16 @@ impl Builder<'_> {
         ty: Ty,
         tail: bool,
     ) -> Val {
-        let sym = self.pool.plain("host", name);
-        let out = Out {
-            crosses: true,
-            ..Out::direct(sym, tail)
-        };
+        let out = self.to_host(name, tail);
         self.emit_call(at, out, args, ty)
+    }
+
+    /// A call of the host's function `name`.
+    pub(super) fn to_host(&mut self, name: &str, tail: bool) -> Out {
+        Out {
+            crosses: true,
+            ..Out::direct(self.pool.plain("host", name), tail)
+        }
     }
 
     /// The name the host knows a declared function by.
@@ -883,6 +887,13 @@ impl Builder<'_> {
         let result = self.instance_type(decl.result, &target);
         let ty = self.tables.ty(Type::Func(params, result));
         let sym = self.callee(target);
+        // One of std's in its own module is given by a function that calls it.
+        if decl.file == self.file && names::shared(&self.tables.file(decl.file).module) {
+            let label = self.host_name(&decl);
+            let out = Out::direct(sym, false);
+            let t = self.forward(e.pos, out, (&label, false), ty)?;
+            return Ok(Val { t, ty });
+        }
         Ok(self.func_value(e.pos, sym, ty))
     }
 

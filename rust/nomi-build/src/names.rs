@@ -204,7 +204,7 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
                 }
             };
             let shown = match subtype {
-                Some(decl) if !shared => decl.path.to_string(),
+                Some(decl) if !shared || t.kind(plain).parts().is_empty() => decl.path.to_string(),
                 _ if hidden => {
                     let whole = spelled(t, plain, true);
                     whole.split('<').next().unwrap_or("").to_string()
@@ -237,8 +237,12 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
                 after(format!("{module}.{}[{at}].{}", imp.path, func.name), &own)
             });
             let place = beside.as_ref().map_or(func.file, |imp| imp.file);
-            let shown = me.first().map_or(String::new(), |&t_| {
-                named_in(t, t.plain(t_), &t.file(place).module)
+            let shown = me.first().map_or(String::new(), |&ty| {
+                let ty = t.plain(ty);
+                match &*t.kind(ty) {
+                    Type::Named(of, _) if shared => named_in(t, ty, &t.decl(*of).module),
+                    _ => named_in(t, ty, &t.file(place).module),
+                }
             });
             let mut all = me;
             all.extend(&own);
@@ -335,6 +339,9 @@ fn around(t: &Tables, imp: &Impl, func: &FnDecl, args: &[(Str, Ty)]) -> Vec<Ty> 
         if phantom(&t.decl(*decl)) {
             return Vec::new();
         }
+    }
+    if imp.interface.is_none() && unsolved(t, args) {
+        return Vec::new();
     }
     let free = imp
         .type_params
