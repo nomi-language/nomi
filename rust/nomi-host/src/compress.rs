@@ -13,7 +13,7 @@ use crate::ask::Turn;
 use crate::io_error::{At, Did, IoError};
 use crate::streams::{Chunks, Reader, Stage};
 use crate::value::{Answer, Outcome};
-use crate::writers::Writer;
+use crate::writers::{Coder, Writer};
 use crate::{argument, four, two, Acting, Context, Pure, Reply};
 
 /// How much an encoding reader takes of its source at once.
@@ -224,7 +224,10 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         },
         "compress/host.writer" => |_, a| {
             let sink: Shared<Writer> = argument(a, 1)?;
-            let writer = Writer::encoded(Encoder::new(&encoding(a)?), sink);
+            let writer = Writer::encoded(
+                Coder::Compressed(Box::new(Encoder::new(&encoding(a)?))),
+                sink,
+            );
             Ok(Reply::Value(writer.answer()))
         },
         _ => return None,

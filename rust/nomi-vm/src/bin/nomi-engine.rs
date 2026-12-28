@@ -100,6 +100,7 @@ fn run(image: Vec<u8>, args: &[OsString]) -> Outcome {
         input: Box::new(std::io::stdin()),
         args: args.iter().map(|a| a.to_string_lossy().into()).collect(),
         output: Some(Box::new(write)),
+        standard: true,
         stops_on_signals: true,
         ..Host::default()
     };

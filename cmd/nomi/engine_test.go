@@ -226,7 +226,6 @@ func TestRustEngine_RefusesInOneLine(t *testing.T) {
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "main.nomi"), "fn main()\n  ()\nend\n")
 	mustWrite(t, filepath.Join(dir, "compiles.nomi"), "import std::compiler\n\nfn main()\n  _ = compiler.check(\"\")\nend\n")
-	mustWrite(t, filepath.Join(dir, "wasm.nomi"), "import std::wasm\n\nfn main()\n  _ = wasm.compile(Bytes.from_list([]))\nend\n")
 	env := engineEnv(t)
 	for _, tc := range []struct {
 		env  []string
@@ -246,7 +245,6 @@ func TestRustEngine_RefusesInOneLine(t *testing.T) {
 		{nil, []string{"build", "main.nomi", "--no-vm"}, "nomi build: the Rust engine does not support --no-vm; unset NOMI_ENGINE to use it"},
 		{nil, []string{"build", "main.nomi", "--target", "wasip1/wasm"}, "nomi build: the Rust engine does not support --target wasip1/wasm; unset NOMI_ENGINE to use it"},
 		{nil, []string{"build", "compiles.nomi"}, "nomi build: the Rust engine does not support a program that uses std::compiler; unset NOMI_ENGINE to use it"},
-		{nil, []string{"build", "wasm.nomi"}, "nomi build: the Rust engine does not support a program that uses std::wasm; unset NOMI_ENGINE to use it"},
 		{nil, []string{"build-vm"}, "nomi build-vm: the Rust engine does not support a runner with no program; unset NOMI_ENGINE to use it"},
 		{[]string{"NOMI_ENGINE=go"}, []string{"run", "main.nomi"}, "nomi run: NOMI_ENGINE=go names no engine; use NOMI_ENGINE=rust, or leave it unset"},
 		{[]string{"NOMI_ENGINE_BIN=nomi-no-such-engine"}, []string{"run", "main.nomi"}, "nomi run: NOMI_ENGINE_BIN=nomi-no-such-engine: " + exec.ErrNotFound.Error()},

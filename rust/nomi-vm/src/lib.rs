@@ -72,9 +72,10 @@
 //! reaches the run through `nomi_host::Context`, which `Cx` implements
 //! (`native.rs`): the program's locale data, decoded once from its image
 //! (`program.rs`), the clock and the file system (`world.rs`) and the standard
-//! streams (`capture.rs`). A host function that waits, for a function of the
-//! program that makes or takes the bytes of a stream or for some time, is a
-//! native operation around the host's (`asking.rs`).
+//! streams (`capture.rs`). A host function that waits, for some time or for a
+//! function of the program, such as an import of a WebAssembly module, is a
+//! native operation around the host's (`asking.rs`). One that may run without
+//! end does so through `Context::away`, so the program can end meanwhile.
 //!
 //! `std::fs::host.run_on` runs a function with another file system in the
 //! place of the program's (`within.rs`). What is in place is the run's own,
@@ -156,6 +157,21 @@
 //! as it is written, and can be stopped. All of them run the same loop
 //! (`drive.rs`).
 //!
+//! # Debugging
+//!
+//! A [`Debugger`] prepares a program to be stopped and looked at, and holds
+//! its breakpoints. A [`DebugSession`] runs it, a pump at a time as a
+//! `Session` does, and answers a pump that came to a stop with where and why.
+//! While the program is stopped the session shows its threads, their stacks
+//! and the names of each frame ([`Inspected`]), until it is told how to go on.
+//! It can also start a call again, step into one call of a statement, show the
+//! values between a pipeline's stages and what a capture holds so far, and go
+//! back to an earlier statement.
+//! `debug.rs` says how a program stops. Its functions are linked with a step
+//! before each statement and before each last read, and without the passes
+//! that leave a value out. A program with no debugger is linked as if there
+//! were none.
+//!
 //! # Tests
 //!
 //! `suite.rs` runs each test on a main line of its own: its group's boot, its
@@ -215,6 +231,7 @@ mod collections;
 mod compare;
 mod concurrency;
 mod control;
+mod debug;
 mod drive;
 mod failure;
 mod fold;
@@ -260,6 +277,12 @@ mod within;
 mod world;
 
 pub use attached::attached_image;
+pub use capture::{CaptureView, ReplayView};
+pub use debug::{
+    Arrival, Breakpoint, Captured, Child, DebugSession, DebugThread, Debugged, Debuggee, Debugger,
+    Decides, Exceptions, FrameId, FunctionBreakpoint, Hit, Inspected, Named, Position, Reason,
+    Resume, StackFrame, StepTarget, Stop, TargetId, Variable,
+};
 pub use drive::Pumped;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;

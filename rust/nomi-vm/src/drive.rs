@@ -90,6 +90,10 @@ impl<T: Send + 'static> Drive<T> {
         *held = Some(self.world.era());
     }
 
+    pub(crate) fn world(&self) -> &World {
+        &self.world
+    }
+
     /// What the script came to, once.
     pub(crate) fn take(&self) -> Option<T> {
         locked(&self.came_to).take()
@@ -168,8 +172,18 @@ impl<T: Send + 'static> Drive<T> {
                 let late = world.schedule(|scheduler| scheduler.requeue(run));
                 drop(late);
             }
+            Stopped::Halted(due) => {
+                run.due = due;
+                let late = world.schedule(|scheduler| scheduler.halt(run));
+                drop(late);
+                // Nothing runs until the debugger lets it.
+                return u64::MAX;
+            }
             Stopped::Parked(wait) => world.park(run, wait),
             Stopped::Ended(ended) => {
+                if let (Some(debug), Some(thread)) = (&world.debug, &run.own.thread) {
+                    debug.ends(thread);
+                }
                 #[cfg(test)]
                 assert_eq!(run.stack.len(), 0, "frames are left");
                 self.end(*run, ended, held);

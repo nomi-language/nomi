@@ -32,14 +32,15 @@
 //! `incoming` is a text that `csv` and `xml` read as it comes. `streams` and
 //! `writers` are the readers and the writers, `compress` makes one of each over
 //! another, and `files` is the disk and the sandbox a test runs over. `processes` starts programs, or has a test's fake
-//! answer for them, and `system` is what the machine is. A function that can
+//! answer for them. `system` is what the machine is, and `terminal` what the
+//! standard streams are when they are the process's own. A function that can
 //! fail for a reason of the world answers an `IoError`.
 //!
 //! # The network
 //!
 //! `connection` is a connection, which a pipe in memory, a socket or a Unix
 //! socket carries, and `sockets` dials and listens, over the standard
-//! library's own sockets, whose buffers `rustix` sizes. A read or a write that cannot go on rests the
+//! library's own sockets, whose options `socket2` sets. A read or a write that cannot go on rests the
 //! engine's worker for a fifth of a millisecond at most and is tried again, so
 //! other tasks run between. What only waits by blocking (a name to look up, a
 //! connection to open) runs on a thread of its own.
@@ -48,28 +49,38 @@
 //! from octets to octets; `wire` has those a program reads and writes itself.
 //! `inbox` is what a connection has sent and the body on its way. `server`
 //! takes requests off its connections and `reply` frames what answers them;
-//! `client` follows redirects and keeps connections, and `flight` is one of
-//! its requests. `handshake` opens a WebSocket and `websocket` carries its
+//! `client` follows redirects, `pool` keeps its connections, `proxy` has the
+//! ones it goes through, `flight` is one of its requests and `trace` what it
+//! tells of them. `handshake` opens a WebSocket and `websocket` carries its
 //! frames. `http` has the functions of `http/host` that open no connection,
-//! with `cookie`, `mime` for headers, `sniff` for what kind of file octets
-//! are, `router` for Go's `ServeMux`, `content` for a file with its ranges,
-//! `multipart` for a form in parts and `bodies` for a limit on one.
+//! with `cookie` and the `jar` a client keeps cookies in, `mime` for headers,
+//! `sniff` for what kind of file octets are, `router` for Go's `ServeMux`,
+//! `content` for a file with its ranges, `multipart` for a form in parts, held
+//! or on its way, and `bodies` for a limit on one.
 //!
 //! `tls` is TLS over any of these connections, which makes a connection that
 //! the rest uses like the others. rustls speaks it, `nomi_crypto::x509` reads
 //! and checks the certificates, and the program's own functions run between
 //! two records of a handshake. A module in WebAssembly has none.
 //!
-//! HTTP/2 and a proxy are unsupported, and the call that needs one says so.
+//! HTTP/2 is unsupported, and the call that needs it says so.
+//!
+//! # WebAssembly
+//!
+//! `wasm` has the functions of `wasm/host` over `nomi-wasm`, which compiles
+//! and runs a module. An engine that is itself a module in WebAssembly has
+//! none, and says so.
 //!
 //! # Handles
 //!
 //! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader`, a
 //! `Writer`, a `File`, a `FileSystem`, a `Child`, a `Fake`, a connection, a
 //! listener, a WebSocket, a router, a server and its requests, a client and
-//! its responses, and what reads the records or the tokens of a `Reader` are
-//! handles over a type of this crate ([`nomi_rt::Opaque`]). The first two are
-//! values: they compare and hash by their key.
+//! its responses, a cookie jar, a form and its parts, a WebAssembly module, its
+//! instance and the memory of one, and what reads the records or the tokens of a
+//! `Reader` are handles over a type of this crate
+//! ([`nomi_rt::Opaque`]). The first two are values: they compare and hash by
+//! their key.
 //!
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
@@ -103,6 +114,7 @@ mod http1;
 mod inbox;
 mod incoming;
 mod io_error;
+mod jar;
 mod json;
 mod locale;
 mod mail;
@@ -110,7 +122,9 @@ mod mime;
 mod multipart;
 mod path;
 mod pattern;
+mod pool;
 mod processes;
+mod proxy;
 mod random;
 mod regex;
 mod reply;
@@ -121,6 +135,7 @@ mod sniff;
 mod sockets;
 mod streams;
 mod system;
+mod terminal;
 #[rustfmt::skip]
 mod tables;
 #[cfg(test)]
@@ -130,13 +145,18 @@ mod text;
 mod text_tables;
 mod tls;
 mod toml;
+mod trace;
 mod url;
 mod value;
+#[cfg_attr(target_family = "wasm", path = "wasm/none.rs")]
+mod wasm;
 mod websocket;
 mod width;
 mod wire;
 mod writers;
 mod xml;
+
+use std::time::Duration;
 
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
 use nomi_rt::{Bytes, Halt, Handle, Opaque, Shared, Value};
@@ -153,6 +173,7 @@ pub use nomi_phrase::Tables as PhraseTables;
 pub use processes::Fake as FakeProcesses;
 pub use server::stop_with;
 pub use streams::{Buffer, Got, Reader};
+pub use terminal::{input_is_ready, is_terminal, restore as restore_terminal};
 pub use writers::Standard;
 
 use builder::Builder;
@@ -218,6 +239,16 @@ pub trait Context {
     /// The program's own phrases and nouns.
     fn phrases(&self) -> &PhraseTables;
 
+    /// Whether the task that runs was canceled.
+    fn is_canceled(&self) -> bool;
+
+    /// Does this once. It may take without end, so the program's other tasks go
+    /// on, and the program's end does not wait for it.
+    fn away(&mut self, work: &mut dyn FnMut());
+
+    /// How many tasks of the program go on, and how many it ever started.
+    fn tasks(&self) -> (u64, u64);
+
     /// Whether standard input (0), output (1) or error (2) is a terminal, or
     /// `None` when the running call has something in its place, or the engine
     /// is given no file for it.
@@ -227,6 +258,10 @@ pub trait Context {
 
     /// The next line of standard input, without what ends it.
     fn read_line(&mut self) -> Result<Got, Halt>;
+
+    /// Whether a read of standard input would answer at once, or does within
+    /// this time.
+    fn input_is_ready(&mut self, within: Duration) -> bool;
 
     /// Up to `max` bytes of standard input.
     fn read_chunk(&mut self, max: usize) -> Result<Got, Halt>;
@@ -248,6 +283,7 @@ pub fn find(name: &str) -> Option<HostFn> {
         pure,
         locale::pure,
         system::pure,
+        terminal::pure,
         crypto::pure,
         compress::pure,
     ];
@@ -285,6 +321,7 @@ fn acting(name: &str) -> Option<Acting> {
         random::acting,
         processes::acting,
         system::acting,
+        terminal::acting,
         csv::acting,
         xml::acting,
         canvas::acting,
@@ -295,9 +332,13 @@ fn acting(name: &str) -> Option<Acting> {
         websocket::acting,
         server::acting,
         client::acting,
+        jar::acting,
+        multipart::acting,
+        trace::acting,
         wire::acting,
         crypto::acting,
         compress::acting,
+        wasm::acting,
     ];
     groups.into_iter().find_map(|acting| acting(name))
 }

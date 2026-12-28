@@ -58,11 +58,13 @@ enum Means {
 
 impl Folding {
     /// `types` holds, for each temporary, the one value of its type when that
-    /// has just one, and whether its type is a scalar's.
+    /// has just one, and whether its type is a scalar's. `whole` keeps a cell
+    /// for each other temporary, and each step that writes one.
     pub(crate) fn new(
         types: Vec<(Option<Value>, bool)>,
         params: &[Temp],
         blocks: Vec<Steps>,
+        whole: bool,
     ) -> Folding {
         let mut folding = Folding {
             temps: Vec::new(),
@@ -94,6 +96,10 @@ impl Folding {
             if let Some(named) = folding.named(param) {
                 named.cell = Some(i + 1);
             }
+        }
+        if whole {
+            folding.blocks = blocks;
+            return folding;
         }
         for step in blocks.iter().flat_map(|b| &b.steps) {
             if !folding.named(step.dst).is_some_and(|n| n.is_named_once()) {
@@ -212,7 +218,7 @@ impl Folding {
     }
 
     /// The operand that reads a temporary.
-    fn operand(&mut self, temp: Temp) -> Temp {
+    pub(crate) fn operand(&mut self, temp: Temp) -> Temp {
         if temp == Temp::NONE {
             return temp;
         }
@@ -246,6 +252,11 @@ impl Folding {
             }
     }
 
+    /// How many temporaries the function has, the one that is none counted.
+    pub(crate) fn temps(&self) -> usize {
+        self.temps.len()
+    }
+
     pub(crate) fn fold(mut self) -> Code {
         let mut blocks = std::mem::take(&mut self.blocks);
         for block in &mut blocks {
@@ -273,6 +284,8 @@ impl Folding {
             boot: false,
             stdlib: false,
             reads_unwritten: true,
+            seen: Vec::new(),
+            app: None,
         }
     }
 }

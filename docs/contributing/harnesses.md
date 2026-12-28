@@ -332,17 +332,80 @@ with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
 The crates have no `unsafe` code. What the standard library has no call for
-comes from others: `signal-hook` hears signals, `rustix` reads the
-machine's name and a file system's size and sizes a socket's buffers, and
-`getrandom` has the system's random bytes. The first two are built on Unix
-systems alone. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
+comes from others. `signal-hook` hears signals. `rustix` reads the machine's
+name and a file system's size, sets a file's times, locks a file, sends a
+program a signal, and has a terminal's size and mode. `nix` has
+the names of users and the network interfaces. These three are built on Unix
+systems alone. `socket2` makes a socket and has its options. `getrandom` has
+the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
-elsewhere. Only `getrandom` is built for WebAssembly. After a change to any of
+elsewhere. `wasmtime`, which compiles with Cranelift, runs the modules of
+`std::wasm`. Only `getrandom` is built for WebAssembly. After a change to any of
 them, build the engine for a WASI host too:
 
 ```sh
 cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
 ```
+
+### What it does not run
+
+Each of these is unsupported when a program reaches it:
+
+- `std::wasm` where the engine is itself WebAssembly.
+- `system.memory`. Rust's allocator does not say what it holds.
+- HTTP/2 where nothing else is allowed, and unencrypted HTTP/2.
+- A lock on a part of a file on macOS, and a directory of the disk that
+  `fs.within` keeps a program in.
+- The DNS lookups of `std::net` but those of a host's addresses and a
+  service's port, a listener or a socket that a service manager opened, and
+  Multipath TCP.
+- On a system that is no Unix: files, the programs it starts, the mode and the
+  size of a terminal, and the facts about the machine and its user.
+- Text that is not UTF-8 in a path, a variable or a header, and a host outside
+  ASCII in a request.
+- What "TLS" below lists.
+
+`rust/nomi-wasm` runs the modules of `std::wasm`. It reads a module as wazero,
+the Go engine's runtime, does, and refuses a bad one in wazero's words. A few
+answers still differ from Go's:
+
+- Where only a check of a function's body, a constant expression or a segment
+  finds the mistake, the text is `wasmtime`'s.
+- A module that needs more than WebAssembly 2.0 is refused. wazero accepts a
+  few of those, and a segment of a table that lies outside it.
+- A recursion of millions of small calls that overflows wazero's stack can
+  end well here, since its frames are smaller.
+- The size of an instance without a memory is 0. The Go engine crashes.
+
+`cargo test --manifest-path rust/Cargo.toml -p nomi-wasm` holds the reading,
+the traps and the calls that wait for an import. The modules it runs are in
+`rust/nomi-wasm/testdata`, each beside its text.
+
+A terminal is asked about only under `nomi-engine run`, whose standard streams
+are the process's own, so no record has one. The rest of `std::terminal` is
+held by the unit test of `terminal.rs`.
+
+### Debugging
+
+`rust/nomi-vm/src/debug.rs` runs a program under a debugger, through a Rust
+API (`Debugger` and `DebugSession`). `nomi dap` does not use it. It debugs on
+the VM whatever `NOMI_ENGINE` says.
+
+`TestDebug_Export` (`internal/vm/debugexport_test.go`) runs a list of scripts
+on the VM. A script is a program and what a user does to it: sets breakpoints,
+steps, starts a call again, goes back. The test writes each program's image,
+its script, and the stops, stacks and variables the VM showed.
+`rust/nomi-vm/tests/debugging.rs` runs the same scripts on the Rust engine and
+requires the same text. `listed` in that file holds the lines that differ,
+each with what the VM shows and what the engine shows. Without its variable
+each test checks nothing. Both paths are absolute:
+
+```sh
+NOMI_EXPORT_DEBUG=<empty dir> go test ./internal/vm -run '^TestDebug_Export$' -count=1
+NOMI_DEBUG_SCRIPTS=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --test debugging -- --nocapture
+```
+
+`NOMI_DEBUG_SEEN=<dir>` has the Rust test write what it saw there too.
 
 ### From the command
 
@@ -405,7 +468,7 @@ The file needs neither `nomi` nor `nomi-engine` where it runs. The image, with
 the files the program embeds, is read into memory at the start.
 
 `nomi build` refuses `--web`, `--no-vm`, a `--target` other than the machine's
-own, and a program that uses `std::compiler` or `std::wasm`. `nomi build-vm` is
+own, and a program that uses `std::compiler`. `nomi build-vm` is
 refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
 
 On macOS the linker signs the engine's binary ad hoc, as Go's does `nomi-vm`.
@@ -527,7 +590,7 @@ the arm64 results on every machine.
 
 `rust/nomi-crypto/tests/certificates.rs` holds the reading and checking of
 certificates to Go's `crypto/x509`, whose answers
-`tests/certificates/generate.go` writes. The unit tests of
+`rust/nomi-crypto/tests/certificates/generate.go` writes. The unit tests of
 `rust/nomi-host/src/tls` run both ends of a handshake over a pipe, and the
 recorded programs of std::http and std::tls run on the engine like the others.
 

@@ -206,6 +206,17 @@ impl Scheduler {
         }
     }
 
+    /// Has the clock say at least this.
+    pub(crate) fn go_to(&mut self, time: u64) {
+        match &mut self.time {
+            Time::Real(start) => {
+                let began = Instant::now().checked_sub(Duration::from_nanos(time));
+                *start = began.map_or(*start, |began| began.min(*start));
+            }
+            Time::Virtual(now) | Time::Moved(now) => *now = time.max(*now),
+        }
+    }
+
     /// The number of the next task to start.
     pub(crate) fn number(&mut self) -> u64 {
         self.tasks += 1;
@@ -238,6 +249,28 @@ impl Scheduler {
             }
             _ => self.queue(run),
         }
+    }
+
+    /// Puts a run that a debugger stopped where the next turn is its own.
+    pub(crate) fn halt(&mut self, run: Box<Run>) -> Option<Box<Run>> {
+        if run.era != self.era {
+            return Some(run);
+        }
+        self.ready.push_front(run);
+        None
+    }
+
+    /// Every run that no worker is in the middle of, and what it waits for.
+    pub(crate) fn runs(&self) -> impl Iterator<Item = (&Run, Option<&Wait>)> {
+        let ready = self.ready.iter().map(|run| (&**run, None));
+        let parked = self.parked.values();
+        ready.chain(parked.map(|(run, wait)| (&**run, Some(wait))))
+    }
+
+    /// The run that `is_it` finds among those that can go on.
+    pub(crate) fn run_mut(&mut self, is_it: impl Fn(&Run) -> bool) -> Option<&mut Run> {
+        let mut ready = self.ready.iter_mut().map(|run| &mut **run);
+        ready.find(|run| is_it(run))
     }
 
     /// The era that is now, in which what is queued must be.
@@ -567,6 +600,7 @@ impl MainLine {
         signals::release(&self.world);
         self.world.set_clock(clock);
         self.task = main_task(Who::Test);
+        self.own.thread = None;
     }
 
     /// Has what runs from now on stopped after this long. The runs from before

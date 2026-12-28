@@ -405,6 +405,7 @@ impl ConcurrentScope {
             task.settle(world, Ended::Canceled);
             return (task, None);
         }
+        world.tasks.start();
         if member.is_spawned() {
             self.spawned().enter(|| true);
         }
@@ -426,6 +427,8 @@ impl Member {
                 Kind::Program { .. } => world.report("background task", false, text),
             }
         }
+        // Whoever waits for its end sees it gone.
+        world.tasks.end();
         task.settle(world, ended);
         if let Some(server) = &self.server {
             on.unserve(world, server);

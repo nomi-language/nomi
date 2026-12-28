@@ -14,27 +14,27 @@ const MOST: usize = 3000;
 
 /// A cookie, whose thirteen parts and `unparsed` a flat list of text holds.
 #[derive(Default)]
-struct Cookie<'a> {
-    name: &'a str,
-    value: &'a str,
-    quoted: bool,
-    path: &'a str,
-    domain: &'a str,
+pub(crate) struct Cookie<'a> {
+    pub(crate) name: &'a str,
+    pub(crate) value: &'a str,
+    pub(crate) quoted: bool,
+    pub(crate) path: &'a str,
+    pub(crate) domain: &'a str,
     /// Never the moment Go has for none.
-    expires: Option<Naive>,
-    raw_expires: &'a str,
+    pub(crate) expires: Option<Naive>,
+    pub(crate) raw_expires: &'a str,
     /// Below 0 for a cookie to delete, and 0 for no age.
-    max_age: i64,
-    secure: bool,
-    http_only: bool,
-    same_site: &'a str,
-    partitioned: bool,
-    raw: &'a str,
-    unparsed: Vec<&'a str>,
+    pub(crate) max_age: i64,
+    pub(crate) secure: bool,
+    pub(crate) http_only: bool,
+    pub(crate) same_site: &'a str,
+    pub(crate) partitioned: bool,
+    pub(crate) raw: &'a str,
+    pub(crate) unparsed: Vec<&'a str>,
 }
 
 impl<'a> Cookie<'a> {
-    fn of(parts: &[&'a str]) -> Cookie<'a> {
+    pub(crate) fn of(parts: &[&'a str]) -> Cookie<'a> {
         let part = |at: usize| parts.get(at).copied().unwrap_or_default();
         let is_true = |at: usize| part(at).eq_ignore_ascii_case("true");
         Cookie {
@@ -55,7 +55,7 @@ impl<'a> Cookie<'a> {
         }
     }
 
-    fn parts(self) -> Vec<String> {
+    pub(crate) fn parts(&self) -> Vec<String> {
         let max_age = match self.max_age {
             0 => String::new(),
             ..0 => "-1".into(),
@@ -68,6 +68,7 @@ impl<'a> Cookie<'a> {
             self.path.into(),
             self.domain.into(),
             self.expires
+                .as_ref()
                 .map_or_else(String::new, |at| at.nanos().to_string()),
             self.raw_expires.into(),
             max_age,
@@ -77,7 +78,7 @@ impl<'a> Cookie<'a> {
             self.partitioned.to_string(),
             self.raw.into(),
         ];
-        parts.extend(self.unparsed.into_iter().map(str::to_owned));
+        parts.extend(self.unparsed.iter().copied().map(str::to_owned));
         parts
     }
 
@@ -142,13 +143,13 @@ pub(crate) fn parse(text: &str) -> Tried<Vec<Vec<String>>> {
     if pairs.len() == 1 && trim(text).is_empty() {
         return Tried(Err("http: blank cookie"));
     }
-    let read = |pair: &str| read_pair(trim(pair), |name| name).map(Cookie::parts);
+    let read = |pair: &str| read_pair(trim(pair), |name| name).map(|cookie| cookie.parts());
     Tried(pairs.into_iter().map(read).collect())
 }
 
 /// The cookie of a `Set-Cookie` header.
 pub(crate) fn parse_set(text: &str) -> Tried<Vec<String>> {
-    Tried(read_set(text).map(Cookie::parts))
+    Tried(read_set(text).map(|cookie| cookie.parts()))
 }
 
 fn read_set(text: &str) -> Result<Cookie<'_>, &'static str> {
@@ -277,16 +278,48 @@ pub(crate) fn check(parts: Vec<&str>) -> String {
     }
 }
 
-/// A `Cookie` header with one more cookie, whose name is written as it is but
-/// for its line ends.
+/// The cookies of a response's `Set-Cookie` headers. One that is none is left
+/// out.
+pub(crate) fn given<'a>(headers: impl Iterator<Item = &'a str>) -> Vec<Cookie<'a>> {
+    let headers: Vec<&str> = headers.collect();
+    match headers.len() > MOST {
+        true => Vec::new(),
+        false => headers.into_iter().flat_map(read_set).collect(),
+    }
+}
+
+/// The names and the values of a request's `Cookie` headers, without what is
+/// no cookie.
+pub(crate) fn sent<'a>(headers: impl Iterator<Item = &'a str>) -> Vec<(&'a str, &'a str)> {
+    let pairs: Vec<&str> = headers.flat_map(|header| header.split(';')).collect();
+    if pairs.len() > MOST {
+        return Vec::new();
+    }
+    let read = |pair: &'a str| {
+        let (name, value) = trim(pair).split_once('=').unwrap_or((trim(pair), ""));
+        let name = trim(name);
+        let (value, _) = read_value(value, true).filter(|_| is_token(name))?;
+        Some((name, value))
+    };
+    pairs.into_iter().filter_map(read).collect()
+}
+
+/// A `Cookie` header with one more cookie.
 pub(crate) fn add(existing: &str, parts: Vec<&str>) -> String {
-    let cookie = Cookie::of(&parts);
-    let name = cookie.name.replace(['\n', '\r'], "-");
-    let pair = format!("{name}={}", cookie.written_value());
-    if existing.is_empty() {
-        pair
-    } else {
-        format!("{existing}; {pair}")
+    Cookie::of(&parts).added(existing)
+}
+
+impl Cookie<'_> {
+    /// A `Cookie` header with this cookie too, whose name is written as it is
+    /// but for its line ends.
+    pub(crate) fn added(&self, existing: &str) -> String {
+        let name = self.name.replace(['\n', '\r'], "-");
+        let pair = format!("{name}={}", self.written_value());
+        if existing.is_empty() {
+            pair
+        } else {
+            format!("{existing}; {pair}")
+        }
     }
 }
 

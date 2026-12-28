@@ -42,6 +42,7 @@ arg!(&'a Decimal, Value::Decimal(d) => d);
 arg!(&'a str, Value::String(s) => s);
 arg!(&'a Str, Value::String(s) => s);
 arg!(&'a [u8], Value::Bytes(b) => b);
+arg!(&'a Bytes, Value::Bytes(b) => b);
 
 /// Any value, for a function that reads it itself.
 impl<'a> Arg<'a> for &'a Value {

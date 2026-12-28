@@ -7,8 +7,9 @@
 //! up no other task. A kill waits for the program to be gone, which it is at
 //! once.
 //!
-//! The standard library sends no signal but the one that kills, and that to
-//! one program alone.
+//! A signal goes to one program that has not been waited for, whose number is
+//! still its own, or to the group that a program leads, which may go on after
+//! it.
 
 #[cfg(unix)]
 use std::os::unix::process::{CommandExt, ExitStatusExt};
@@ -134,6 +135,9 @@ fn words(a: &[Value], at: usize) -> Result<Vec<String>, Halt> {
 struct Child {
     program: Str,
     id: i64,
+    /// The number the operating system knows it by. A fake's program has
+    /// none, and no signal is sent for it.
+    real: Option<u32>,
     /// It leads a group of its own.
     group: bool,
     stdin: Option<Shared<Writer>>,
@@ -420,6 +424,7 @@ fn launch(files: &FileSystem, now: i64, start: &Start) -> Did<Child> {
     Ok(Child {
         program: start.program.clone(),
         id: child.id().into(),
+        real: Some(child.id()),
         group: start.new_group,
         stdin: stdin.map(|pipe| Writer::over(Box::new(pipe), true)),
         piped,
@@ -538,16 +543,50 @@ impl Child {
             let target = "a child not started with new_group";
             return Err(IoError::Unsupported { operation, target });
         }
-        let gone = || IoError::other(operation, &self.program, "ESRCH");
-        match &mut locked(&self.state).run {
-            Run::Going(going) if going.exited.is_none() => match (name, group) {
-                ("SIGKILL", false) => going.child.kill().map_err(|_| gone()),
-                (_, true) => Err(Halt::unsupported("a signal to a group of programs").into()),
-                _ => Err(Halt::unsupported("a signal but the one that kills").into()),
-            },
-            _ => Err(gone()),
+        // It is not waited for in the middle of this, so its number stays its
+        // own.
+        let state = locked(&self.state);
+        let goes_on = matches!(&state.run, Run::Going(going) if going.exited.is_none());
+        match self.real.filter(|_| group || goes_on) {
+            Some(id) => send(id, name, group)?
+                .map_err(|error| IoError::of(operation, &self.program, &error)),
+            None => Err(IoError::other(operation, &self.program, "ESRCH")),
         }
     }
+}
+
+type Sent = Result<std::io::Result<()>, Halt>;
+
+/// Sends a signal to a program, or to the group it leads.
+#[cfg(unix)]
+fn send(id: u32, name: &str, group: bool) -> Sent {
+    use rustix::process::{kill_process, kill_process_group, Pid, Signal};
+    let signal = match name {
+        "SIGTERM" => Signal::TERM,
+        "SIGINT" => Signal::INT,
+        "SIGHUP" => Signal::HUP,
+        "SIGKILL" => Signal::KILL,
+        "SIGUSR1" => Signal::USR1,
+        "SIGUSR2" => Signal::USR2,
+        "SIGSTOP" => Signal::STOP,
+        "SIGCONT" => Signal::CONT,
+        "SIGQUIT" => Signal::QUIT,
+        _ => return Err(Halt::malformed(format!("the signal {name}"))),
+    };
+    let id = i32::try_from(id).ok().and_then(Pid::from_raw);
+    // The first process is no child, and its number names every group.
+    let id = id.filter(|id| !id.is_init());
+    let id = id.ok_or_else(|| Halt::malformed("the number of a program"))?;
+    let sent = match group {
+        true => kill_process_group(id, signal),
+        false => kill_process(id, signal),
+    };
+    Ok(sent.map_err(Into::into))
+}
+
+#[cfg(not(unix))]
+fn send(_: u32, _: &str, _: bool) -> Sent {
+    Err(Halt::unsupported("a signal on this operating system"))
 }
 
 /// `Child.wait` in progress.
@@ -751,6 +790,7 @@ impl Operation for Pretending {
         let child = Child {
             program: self.start.program.clone(),
             id: self.call as i64 + 1,
+            real: None,
             group: self.start.new_group,
             stdin: (self.start.stdin == Given::Piped).then(recorder),
             piped,
@@ -958,6 +998,36 @@ mod tests {
         let late = caller.call("process/host.signal", &signal("SIGTERM"));
         let late = shown(&late);
         assert!(late.contains("ESRCH"), "{late}");
+    }
+
+    #[test]
+    fn a_signal_reaches_a_program_or_its_group() {
+        let mut caller = Caller::default();
+        let script =
+            "trap 'echo hup; exit 4' HUP; echo up; for i in $(seq 500); do sleep 0.01; done";
+        let child = caller.must("process/host.start", &shell(script, 0, b"", 3));
+        let stdout = caller.call("process/host.child_stdout", from_ref(&child));
+        let up = caller.must("io.Reader.read_line", from_ref(&stdout));
+        assert!(shown(&up).contains("up"), "{}", shown(&up));
+        let signal = [child.clone(), "SIGHUP".answer(), false.answer()];
+        caller.must("process/host.signal", &signal);
+        caller.must("io.Reader.read_all", &[stdout]);
+        let ended = caller.must("process/host.wait", &[child]);
+        assert_eq!(shown(&ended), "[0, 4]");
+
+        // The group goes on after the program that leads it.
+        let mut start = shell("sleep 30 & echo $!", 0, b"", 3);
+        start[9] = true.answer();
+        let child = caller.must("process/host.start", &start);
+        let stdout = caller.call("process/host.child_stdout", from_ref(&child));
+        let ended = caller.must("process/host.wait", from_ref(&child));
+        assert_eq!(shown(&ended), "[0, 0]");
+        let group = |name: &str| [child.clone(), name.answer(), true.answer()];
+        caller.must("process/host.signal", &group("SIGTERM"));
+        // Its output ends with the last program that holds it.
+        caller.must("io.Reader.read_all", &[stdout]);
+        let late = caller.call("process/host.signal", &group("SIGTERM"));
+        assert!(shown(&late).starts_with("Err("), "{}", shown(&late));
     }
 
     #[test]
