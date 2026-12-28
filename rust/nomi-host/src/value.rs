@@ -10,8 +10,7 @@ use nomi_rt::{
     Bytes, Halt, Handle, Layout, List, Opaque, Prelude, Record, Shared, Str, TypeDesc, Value,
     VariantDesc, OPTION,
 };
-
-use crate::normalize::Form;
+use nomi_text::normalize::Form;
 
 const CODEPOINT: &str = "code_points.Codepoint";
 

@@ -4,7 +4,8 @@
 //! time and text.
 //!
 //! Each public function is the host function of its name, over plain data: a
-//! tag is a `&str`. An `Err` that is a `String` is a fault's text. Tags follow
+//! tag is a `&str`. [`pieces`] is not one: it reads a date's pattern, for
+//! `nomi-host`'s fixed patterns too. An `Err` that is a `String` is a fault's text. Tags follow
 //! golang.org/x/text/language, which the Go functions call
 //! (internal/stdlocale). [`scan`] and [`tag`] port its parser and its
 //! canonical form, [`likely`] its likely subtags and [`matcher`] its language
@@ -35,7 +36,6 @@ mod list;
 mod locale;
 mod matcher;
 mod money;
-mod nfd;
 mod number;
 mod pattern;
 mod plural;
@@ -70,3 +70,4 @@ pub use read::{
     decimal_parse_in, decimal_parse_percent_in, float_parse_in, float_parse_percent_in,
     int_parse_in, NumberParseError,
 };
+pub use skeleton::{pieces, NoPattern, Part, Piece};

@@ -21,9 +21,9 @@
 //! text: `http` has `cookie` and `sniff`, which says what kind of file octets
 //! are, beside it, `calendar` has its `pattern`s, and `gotime` reads a moment
 //! for `http` and `toml` as Go's `time.Parse` does. The digests of `digest`
-//! are RustCrypto's. The Unicode algorithms are `casing`, `segment`, `width`
-//! and `normalize`, and `tables` and `text_tables` are generated. `value`
-//! reads arguments and makes answers.
+//! are RustCrypto's. The Unicode algorithms are `casing`, `segment` and
+//! `width`, and `tables` and `text_tables` are generated. `value` reads
+//! arguments and makes answers.
 //!
 //! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader` and a
 //! `Writer` are handles over a type of this crate
@@ -49,7 +49,6 @@ mod html;
 mod http;
 mod json;
 mod locale;
-mod normalize;
 mod path;
 mod pattern;
 mod random;
@@ -70,7 +69,8 @@ mod xml;
 
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
-use nomi_text::{codepoint, grapheme, literal};
+use nomi_text::ranges::{class, find_range};
+use nomi_text::{codepoint, grapheme, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
@@ -800,19 +800,4 @@ fn int_from_digits(digits: Vec<&Int>, base: &Int) -> Result<Option<Int>, Fault> 
 /// `testing.last_or`: the last item, or `fallback` when there is none.
 fn last_or(items: Vec<&Value>, fallback: &Value) -> Value {
     items.last().map_or(fallback, |last| last).clone()
-}
-
-/// The row of a table of ranges that holds `c`: its first code point and what
-/// the table says of it. A table is sorted, and a range holds its last code
-/// point.
-fn find_range<T: Copy>(table: &[(u32, u32, T)], c: char) -> Option<(u32, T)> {
-    let c = u32::from(c);
-    let at = table.partition_point(|&(_, last, _)| last < c);
-    let &(first, _, found) = table.get(at)?;
-    (first <= c).then_some((first, found))
-}
-
-/// What a table of ranges says of `c`.
-fn class<T: Copy>(table: &[(u32, u32, T)], c: char) -> Option<T> {
-    find_range(table, c).map(|(_, found)| found)
 }

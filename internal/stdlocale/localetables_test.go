@@ -9,16 +9,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
-	"unicode"
-	"unicode/utf8"
 
 	"golang.org/x/text/language"
-	"golang.org/x/text/unicode/norm"
 )
 
 // TestLocaleTables writes the tables of the Rust engine's locale crate
@@ -28,9 +24,8 @@ import (
 // The crate is a port of the parts of golang.org/x/text/language this
 // package calls, and keeps that module's numbering of languages, scripts and
 // regions, so its tables are that module's own. They are unexported, so the
-// test reads them from the source of the version this module requires. The
-// tables of decomposition are its unicode/norm's answers. Write the file again
-// after a new version.
+// test reads them from the source of the version this module requires. Write
+// the file again after a new version.
 func TestLocaleTables(t *testing.T) {
 	path := os.Getenv("NOMI_LOCALE_TABLES")
 	if path == "" {
@@ -38,13 +33,12 @@ func TestLocaleTables(t *testing.T) {
 	}
 	x := readTextTables(t)
 	b := &rustTables{t: t}
-	fmt.Fprintf(b, `//! Tables of language tags and of canonical decomposition, written by TestLocaleTables
+	fmt.Fprintf(b, `//! Tables of language tags, written by TestLocaleTables
 //! (internal/stdlocale/localetables_test.go). Do not edit:
 //! docs/contributing/harnesses.md ("The Rust engine") says how to write them
 //! again.
 //!
-//! They are golang.org/x/text %s's, of CLDR %s and Unicode %s. A
-//! language, a script
+//! They are golang.org/x/text %s's, of CLDR %s. A language, a script
 //! and a region are numbers: a script's is its index in SCRIPT, a region's its
 //! index in REGION and REGION_OFFSET, and a language's its index in LANG or,
 //! from LANG_OFFSET, its three letters read as a number in base 26. 0 is none
@@ -52,7 +46,7 @@ func TestLocaleTables(t *testing.T) {
 
 use crate::tag::Alias;
 
-`, x.version, language.CLDRVersion, norm.Version)
+`, x.version, language.CLDRVersion)
 
 	in, match := x.language, x.match
 	for _, c := range []struct {
@@ -151,51 +145,10 @@ use crate::tag::Alias;
 		paradigms = append(paradigms, fmt.Sprintf("(%#x, %#x, %#x)", p[0], number(p[1]), p[2]))
 	}
 	b.table("PARADIGM", "(u16, u16, u16)", "A language with two regions it is preferred in; 0 is its likely one.", paradigms)
-	b.decompositions()
 
 	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
-}
-
-// decompositions writes what NFD, which text is compared in, knows of each
-// code point. norm.Properties does not export the counts of non-starters.
-func (b *rustTables) decompositions() {
-	var marks, decomposed []string
-	var first, last rune
-	var of string
-	flush := func() {
-		if of != "" {
-			marks = append(marks, fmt.Sprintf("(%#x, %#x, %s)", first, last, of))
-		}
-	}
-	for r := rune(0); r <= unicode.MaxRune; r++ {
-		if !utf8.ValidRune(r) {
-			continue
-		}
-		p := norm.NFD.PropertiesString(string(r))
-		fields := reflect.ValueOf(p)
-		leading, trailing := fields.FieldByName("nLead").Uint(), fields.FieldByName("flags").Uint()&3
-		mark := ""
-		if d := p.Decomposition(); d != nil {
-			var text strings.Builder
-			for _, c := range string(d) {
-				fmt.Fprintf(&text, `\u{%x}`, c)
-			}
-			decomposed = append(decomposed, fmt.Sprintf(`(%#x, %d, %d, "%s")`, r, leading, trailing, text.String()))
-		} else if p.CCC() != 0 || leading != 0 || trailing != 0 {
-			mark = fmt.Sprintf("(%d, %d, %d)", p.CCC(), leading, trailing)
-		}
-		if mark == of && r == last+1 {
-			last = r
-			continue
-		}
-		flush()
-		first, last, of = r, r, mark
-	}
-	flush()
-	b.table("MARKS", "(u32, u32, (u8, u8, u8))", "Ranges of code points with no decomposition that are not plain starters: the\n/// combining class, and how many non-starters each starts and ends with.", marks)
-	b.table("DECOMPOSED", "(u32, u8, u8, &str)", "Each canonical decomposition but Hangul's, whole, after how many\n/// non-starters it starts and ends with.", decomposed)
 }
 
 // rustTables is a Rust source of static tables.

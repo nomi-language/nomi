@@ -337,10 +337,12 @@ fails on an operation it does not know.
 ### Text
 
 The crate `nomi-text` holds the text operations of `rt`: grapheme clusters,
-codepoints, string literals, the string diff and the string hash. Its Unicode
-tables (`rust/nomi-text/src/tables.rs`) are written by `TestTextTables` from
-Go's `unicode` package and uniseg. Write them again after a new Go toolchain
-or a new uniseg. Its differential test
+codepoints, normal forms, string literals, the string diff and the string
+hash. Its Unicode tables (`rust/nomi-text/src/tables.rs`) are written by
+`TestTextTables` from Go's `unicode` package, uniseg and
+`golang.org/x/text/unicode/norm`. Write them again after a new Go toolchain or
+a new version of either module. `TestHostExport` ("Host functions" below) holds
+the normal forms to Go's. Its differential test
 (`rust/nomi-text/tests/differential.rs`) requires the answers `TestTextExport`
 recorded from the Go functions, and prints how many cases it checked. A change
 to one of those functions is made in the crate too. Without its variable each
@@ -386,9 +388,9 @@ the names in another case, such as `america/new_york`, since file names there
 ignore case.
 
 The crate's tables are generated from Go. `TestHostTables` writes
-`rust/nomi-host/src/tables.rs`, with the tables of segments, widths and normal
-forms, from the `unicode` package, uniseg and
-`golang.org/x/text/unicode/norm`. `TestHostTextTables` writes
+`rust/nomi-host/src/tables.rs`, with the case mappings and the tables of
+segments and widths, from the `unicode` package and uniseg.
+`TestHostTextTables` writes
 `rust/nomi-host/src/text_tables.rs`, with the case mappings, the letters and
 digits, and the names HTML and XML have, from `unicode`, `html`,
 `encoding/xml` and `internal/stdstrings`. Write both again after a new Go
@@ -453,8 +455,7 @@ of `std::currency` that read ISO 4217, and every one that reads the program's
 locale data except `std::phrase`'s: numbers, money, plural categories, lists,
 dates, lengths of time and collation. For tags it is a port of the parts of
 `golang.org/x/text/language` that `internal/stdlocale` calls. The tables of
-tags and of canonical decomposition (`rust/nomi-locale/src/tables.rs`) are
-written by `TestLocaleTables` (`internal/stdlocale/localetables_test.go`) from
+tags (`rust/nomi-locale/src/tables.rs`) are written by `TestLocaleTables` (`internal/stdlocale/localetables_test.go`) from
 the version of `golang.org/x/text` that `go.mod` requires. Write them again
 after a new version. The program's locales and all that is written or compared
 as one of them are in no table: the crate reads them from the CLDR bundle of

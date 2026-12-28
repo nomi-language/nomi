@@ -7,8 +7,8 @@ use std::cmp::Ordering;
 
 use nomi_text::codepoint::{is_decimal_digit, is_lower, is_title, is_upper, is_white_space};
 use nomi_text::grapheme::graphemes;
+use nomi_text::normalize::{beside_above, normalize, Form};
 
-use crate::normalize::{beside_above, normalize, Form};
 use crate::text::{to_lower, to_upper};
 use crate::text_tables as tables;
 use crate::value::Locale;
