@@ -392,3 +392,13 @@ fn main() -> Unit
   dbg work(1)
   dbg never(1)
 end
+
+=== a type's function that several impls have, as a value
+import std::io
+
+fn main() -> Unit
+  within: (String, String) -> Bool = String.contains?
+  holds: (String, Codepoint) -> Bool = String.contains?
+  io.inspect(within("abc", "b"))
+  io.inspect(holds("abc", 'b'))
+end

@@ -1,4 +1,3 @@
-embedded Sites differs name 1
 files Calls differs Binary 1
 files Calls differs Call 2
 files Coercions alone Call 1
@@ -17,10 +16,8 @@ files ExpectedTypes differs Ident 4
 files ExpectedTypes differs IntLit 14
 files ExpectedTypes differs ListLit 5
 files Operators differs Binary 1
-files PatternTypes differs TuplePattern 1
-files Sites alone name 14
-files Sites differs name 30
-files Sites missing name 13
+files Sites alone name 1
+files Sites differs name 20
 files SubtypeLiterals alone IntLit 1
 files TargetStructs alone StructLit 2
 files TargetStructs missing StructLit 2
@@ -66,10 +63,8 @@ go IrrefutablePatterns differs ListPattern 1
 go Operators alone Binary 1
 go Operators differs Binary 2
 go Operators differs Dbg 2
-go PatternTypes differs TuplePattern 7
-go Sites alone name 8
-go Sites differs name 20
-go Sites missing name 2
+go Sites alone name 1
+go Sites differs name 14
 go SubtypeLiterals differs ListLit 1
 go SubtypeLiterals missing Call 1
 go TargetStructs alone StructLit 5
@@ -81,12 +76,10 @@ spec Coercions alone StructLit 1
 spec Conversions missing Call 1
 spec Conversions missing Lambda 1
 spec Sites differs name 1
-spec Sites missing name 2
 tour ExpectedTypes alone Binary 3
 tour ExpectedTypes alone Call 2
 tour ExpectedTypes differs Call 1
 tour ExpectedTypes differs Ident 1
 tour ExpectedTypes differs IntLit 6
 tour ExpectedTypes differs ListLit 1
-tour Sites alone name 6
-tour Sites differs name 6
+tour Sites differs name 5

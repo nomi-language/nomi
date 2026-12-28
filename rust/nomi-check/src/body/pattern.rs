@@ -682,7 +682,13 @@ impl<'a> Checker<'_, 'a> {
         if variant.is_none() {
             if let Some(tested) = self.subtype_head(node, &x.variant, value) {
                 let both = self.program().intersection(&[value, tested.subtype]);
-                return bind(self, Some(both));
+                // `Pair(a, b)` takes the tuple apart too.
+                let flat = |x: &Node| matches!(&x.kind, NodeKind::TuplePattern(x) if x.flat);
+                let takes = match x.payload.as_deref().is_some_and(flat) {
+                    true => self.base(both),
+                    false => both,
+                };
+                return bind(self, Some(takes));
             }
         }
         match (self.shape_of(whole), self.named(whole)) {

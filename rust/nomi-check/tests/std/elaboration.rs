@@ -24,8 +24,9 @@ use nomi_check::elaborate::{
 };
 use nomi_check::known::Item;
 use nomi_check::made::Made;
-use nomi_check::program::{DeclKind, Program, Shape};
+use nomi_check::program::{DeclKind, Meaning, Program, Shape};
 use nomi_check::source::Sources;
+use nomi_check::types::TypeKind;
 use nomi_syntax::ast::{self, Node, NodeId, NodeKind};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
@@ -361,6 +362,7 @@ struct Syntax {
 fn site_of(node: &Node) -> Pos {
     match &node.kind {
         NodeKind::FieldAccess(x) => x.field.head.pos,
+        NodeKind::DotVariant(_) => node.head.pos.right(1),
         _ => node.head.pos,
     }
 }
@@ -754,6 +756,7 @@ impl Records<'_, '_> {
         out.extend(args);
         if let Some(through) = &x.through {
             out.push(format!("self={}", self.ty(through.receiver)));
+            out.extend(self.of_impl(through));
         }
         out.sort_unstable();
         out.dedup();
@@ -779,6 +782,59 @@ impl Records<'_, '_> {
         (!out.is_empty()).then(|| out.join("; "))
     }
 
+    /// What each type parameter of the impl that answers is, which its head
+    /// says beside what it is used for.
+    fn of_impl(&self, x: &Through) -> Vec<String> {
+        let program = self.writer.program;
+        let Some(Reach::Impl(block)) = x.reach else {
+            return Vec::new();
+        };
+        let Some(head) = program.head(block) else {
+            return Vec::new();
+        };
+        let args = head.args.iter().zip(&x.args);
+        let args = args.filter_map(|x| Some(((*x.0)?, *x.1)));
+        let mut pairs: Vec<_> = args.chain([(head.receiver, x.receiver)]).collect();
+        let mut out = Vec::new();
+        while let Some((of, is)) = pairs.pop() {
+            match (program.types.kind(of), program.types.kind(is)) {
+                (TypeKind::Param(param), _) if head.params.contains(param) => {
+                    out.push(format!("{}={}", self.param(*param), self.ty(is)));
+                }
+                (TypeKind::Named(_, of), TypeKind::Named(_, is)) => {
+                    pairs.extend(of.iter().copied().zip(is.iter().copied()));
+                }
+                (TypeKind::Tuple(of), TypeKind::Tuple(is)) => {
+                    pairs.extend(of.iter().copied().zip(is.iter().copied()));
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+
+    /// Whether nothing a call passes says what a type parameter of what it
+    /// calls is, only its place. Go records nothing there
+    /// (rust/go-defects.md).
+    fn by_place(&self, x: &Call) -> bool {
+        let program = self.writer.program;
+        let params = match x.decl.map(|x| program.meaning(x)) {
+            Some(Meaning::Function(x)) => program.types.as_func(x.ty).map(|x| &x.params[..]),
+            Some(Meaning::Member(x)) => Some(&x.params[..]),
+            _ => None,
+        };
+        let Some(params) = params else {
+            return false;
+        };
+        let mut said = false;
+        for &param in params {
+            program.types.walk(param, &mut |x| {
+                said |= matches!(x, TypeKind::Param(_));
+            });
+        }
+        !said
+    }
+
     /// A declaration's name after its module's.
     fn whole_name(&self, decl: DeclId) -> String {
         let decl = &self.writer.program.decls[decl];
@@ -793,6 +849,7 @@ impl Records<'_, '_> {
 
     fn sites(&self, out: &mut Lines, file: FileId) {
         let of = &self.writer.program.elaboration;
+        let mut slots = Vec::new();
         let mut put = |at: &(FileId, NodeId), line: String| {
             let pos = self.syntax.sites.get(at);
             if let Some(start) = pos.and_then(|x| self.writer.offset(file, *x)) {
@@ -807,6 +864,16 @@ impl Records<'_, '_> {
         for (at, x) in of.references.iter().filter(|x| x.0 .0 == file) {
             if let Some(line) = self.callee(x) {
                 put(at, line);
+            }
+        }
+        // Go keeps what writes a slot at the brace that opens it.
+        for (at, x) in of.slots.iter().filter(|x| x.0 .0 == file) {
+            let key = self.key(file, at.1).unwrap_or_default();
+            let place = key.rsplit_once(':').and_then(|x| x.0.rsplit_once('-'));
+            let place = place.and_then(|x| x.0.rsplit_once(':'));
+            let start = place.and_then(|x| Some((x.0, x.1.parse::<usize>().ok()?.checked_sub(1)?)));
+            if let (Some((name, start)), Some(line)) = (start, self.callee(x)) {
+                slots.push((format!("{name}:{start}"), line));
             }
         }
         for (at, x) in of.tries.iter().filter(|x| x.0 .0 == file) {
@@ -838,6 +905,7 @@ impl Records<'_, '_> {
                 put(at, format!("DispatchImpl {of}"));
             }
         }
+        out.extend(slots.into_iter().map(|x| (("Sites", x.0), x.1)));
     }
 
     /// The function that reads a literal.
@@ -1027,6 +1095,7 @@ impl Records<'_, '_> {
             out.implied.extend(key(&at).map(|x| ("TypeExprTypes", x)));
         }
         for (at, x) in of.calls.iter().filter(|x| x.0 .0 == file) {
+            let of_place = self.by_place(x);
             let builds = x.decl.is_none_or(|x| {
                 let of = program.decls[x].kind;
                 matches!(
@@ -1040,7 +1109,8 @@ impl Records<'_, '_> {
                 let rules = args.chain([*at]).filter_map(|x| key(&x));
                 out.implied.extend(rules.map(|x| ("SubtypeLiterals", x)));
             }
-            let site = self.syntax.sites.get(at).filter(|_| builds);
+            let site = self.syntax.sites.get(at);
+            let site = site.filter(|_| builds || of_place);
             if let Some(start) = site.and_then(|x| self.writer.offset(file, *x)) {
                 let at = format!("{}:{start}", self.writer.file_name(file));
                 out.implied.insert(("Sites", at));

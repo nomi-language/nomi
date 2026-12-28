@@ -1185,7 +1185,14 @@ impl<'a> Checker<'_, 'a> {
     /// Notes the function that `node` names as a value. Its place gives it
     /// what `opening` solved, and calls it with a number of arguments.
     fn refers(&mut self, node: &Node, found: Reference, place: Option<(Option<&Opening>, usize)>) {
-        let callee = found.decl.and_then(|x| self.callee_of(x, found.owner));
+        // As a value, a function that a type has from several impls of one
+        // interface is the first one's (rust/go-defects.md).
+        let shared = |c: &mut Self, x| c.shared_member(x, found.owner).is_some();
+        let owner = match found.decl {
+            Some(decl) if shared(self, decl) => None,
+            _ => found.owner,
+        };
+        let callee = found.decl.and_then(|x| self.callee_of(x, owner));
         let Some(callee) = callee.filter(|x| x.decl.is_some()) else {
             return;
         };
