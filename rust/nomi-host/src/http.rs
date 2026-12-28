@@ -5,12 +5,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use nomi_num::Int;
-use nomi_rt::{Bytes, Fault, Halt};
+use nomi_rt::{Bytes, Halt};
 use nomi_text::{codepoint, quote};
 use nomi_zones::civil::Naive;
 
 use crate::digest::{sha1, sha256};
 use crate::encoding::{base64_encode, base64_padded, hex_encode};
+use crate::fault;
 use crate::url::Url;
 use crate::value::Tried;
 use crate::{class, gotime, html, path, text, text_tables};
@@ -384,7 +385,7 @@ pub(crate) fn encode_multipart(items: Vec<&[u8]>) -> Result<Vec<Bytes>, Halt> {
                 let kind = String::from_utf8_lossy(kind);
                 let kind = kind.trim();
                 let why = format!("http: a multipart part of unknown kind {kind}");
-                return Err(Halt::Fault(Fault::new(why)));
+                return Err(fault(why));
             }
         };
     }
@@ -600,10 +601,11 @@ fn resolve(from: &Url, to: &str) -> String {
 
 /// A moment as HTTP writes it, in nanoseconds from the start of 1970.
 pub(crate) fn format_time(nanos: &Int) -> String {
-    write_date(&gotime::instant(nanos))
+    write_date(&gotime::instant(nanos), "GMT")
 }
 
-pub(crate) fn write_date(at: &Naive) -> String {
+/// A moment in the layout of RFC 1123, in the zone it says it is in.
+pub(crate) fn write_date(at: &Naive, zone: &str) -> String {
     let (date, time) = (&at.date, &at.time);
     let name = |names: &[&'static str], at: i64| {
         let at = usize::try_from(at).unwrap_or_default();
@@ -611,7 +613,7 @@ pub(crate) fn write_date(at: &Naive) -> String {
     };
     let sign = if date.year.is_negative() { "-" } else { "" };
     format!(
-        "{}, {:02} {} {sign}{:0>4} {:02}:{:02}:{:02} GMT",
+        "{}, {:02} {} {sign}{:0>4} {:02}:{:02}:{:02} {zone}",
         name(&gotime::DAYS, date.day_of_week()),
         date.day,
         name(&gotime::MONTHS, date.month - 1),

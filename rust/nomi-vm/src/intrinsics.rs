@@ -3,14 +3,16 @@
 
 use std::sync::Arc;
 
+use nomi_host::Reply;
 use nomi_image::Pos;
 use nomi_num::Int;
 use nomi_report::format_assertion_failure;
 use nomi_rt::{
-    hash_key, members, tuple, Body, Elements, Fault, Halt, Hashing, List, Map, Prelude, Record,
-    SeqKind, Step, Value, Vector, OPTION, RESULT,
+    hash_key, members, tuple, Body, Elements, Fault, Halt, Handle, Hashing, List, Map, Prelude,
+    Record, SeqKind, Step, Value, Vector, OPTION, RESULT,
 };
 
+use crate::asking::{Asking, Chunks};
 use crate::capture::{run_captured, run_replayed};
 use crate::collections::{
     entries, seek, Contains, HashValue, Lexical, MapValues, Puts, Question, Sift,
@@ -19,12 +21,14 @@ use crate::concurrency;
 use crate::failure;
 use crate::function::ask;
 use crate::iter::sequence;
+use crate::known::pipeline;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::parts::whole_payload;
 use crate::queue;
 use crate::range::{Count, Holds, Range};
 use crate::slot;
 use crate::task::Request;
+use crate::within::run_on;
 
 /// Answers a call at `Pos` with these operands.
 pub(crate) type Intrinsic =
@@ -59,11 +63,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 unit()
             }
             _ => Err(refused(&args)),
-        },
-        "io.read_line" => |cx, _, _| {
-            let line = cx.read_line()?.map(Value::string);
-            let prelude = &cx.program.prelude;
-            Ok(Answer::Value(prelude.ok(prelude.option(line))))
         },
         "io.run_captured" => |cx, _, args| match <[Value; 3]>::try_from(args) {
             Ok([Value::String(input), run, finish]) => run_captured(cx, &input, run, finish),
@@ -433,6 +432,12 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 None => Err(refused(&[result])),
             }
         },
+        "io.Reader.from_chunks" | "io.Reader.from_text_chunks" => |_, _, args| {
+            let [chunks] = <[Value; 1]>::try_from(args).map_err(|args| refused(&args))?;
+            pipeline(&chunks)?;
+            let reader = nomi_host::Reader::pulled("<chunks>", Chunks::of(chunks));
+            Ok(Answer::Value(Value::Handle(Handle::new(reader))))
+        },
         // A subtype's rule that fails says the value does not hold it.
         "vm.when_rule" => |cx, _, args| {
             let [function, argument] = two(args)?;
@@ -443,6 +448,10 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 failed: Some(Value::Bool(false)),
             })
         },
+        "fs/host.run_on" => |cx, _, args| run_on(cx, args, |with, files| with.files = Some(files)),
+        "process/host.run_on" => {
+            |cx, _, args| run_on(cx, args, |with, fake| with.processes = Some(fake))
+        }
         "vm.hash_value" => |cx, _, args| match <[Value; 1]>::try_from(args) {
             Ok([value]) => cx.start(HashValue(Hashing::new(*hash_key(), value))),
             Err(args) => Err(refused(&args)),
@@ -454,16 +463,15 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             }
             _ => Err(refused(&args)),
         },
-        "strings.capture_shape" => |_, _, args| match &args[..] {
-            [Value::List(groups), Value::String(shape), _] => {
-                captures(groups, shape).map(Answer::Value)
-            }
-            _ => Err(refused(&args)),
-        },
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => {
             return match nomi_host::find(name) {
-                Some(host) => Ok(Arc::new(move |_, _, args| host(&args).map(Answer::Value))),
+                Some(host) => Ok(Arc::new(move |cx, pos, args| {
+                    match host.call(cx, &args)? {
+                        Reply::Value(value) => Ok(Answer::Value(value)),
+                        Reply::Ask(ask) => cx.start(Asking::new(ask, pos)),
+                    }
+                })),
                 None => Err(Halt::unsupported(format!("host {name}"))),
             }
         }
@@ -473,14 +481,10 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
 
 /// The intrinsics still to write. Any other name is a host's.
 const LATER: &[&str] = &[
-    "fs/host.run_on",
     "http/host.answer_on",
     "http/host.recorded_on",
     "http/host.request_on",
     "http/host.run_on",
-    "io.Reader.from_chunks",
-    "io.Reader.from_text_chunks",
-    "process/host.run_on",
 ];
 
 /// Asks a function for its answer to one argument.
@@ -507,30 +511,6 @@ impl Native for Apply {
             (Halt::Fault(_), Some(answer)) => Ok(Step::Done(answer)),
             (halt, _) => Err(halt),
         }
-    }
-}
-
-/// The groups of a match as the type of its regex's captures, which `shape`
-/// says (internal/vm/captureshape.go).
-fn captures(groups: &List, shape: &str) -> Result<Value, Halt> {
-    let wrong = || Halt::malformed(format!("capture shape {shape} of {} groups", groups.len()));
-    let part = |(i, part): (usize, u8)| {
-        let group = groups.skip(i).and_then(List::first).ok_or_else(wrong)?;
-        if part == b'M' {
-            return Ok(group.clone());
-        }
-        let text = group.as_variant().and_then(|r| r.payload());
-        text.cloned().ok_or_else(wrong)
-    };
-    let parts = shape.bytes().skip(1).enumerate();
-    match shape.as_bytes() {
-        b"L" => Ok(Value::List(groups.clone())),
-        b"U" => Ok(Value::Unit),
-        [one @ (b'S' | b'M')] => part((0, *one)),
-        [b'T', ..] => Ok(tuple(parts.map(part).collect::<Result<_, _>>()?)),
-        // The regex says which group each name is.
-        [b'R', ..] => Err(Halt::unsupported("captures by name")),
-        _ => Err(wrong()),
     }
 }
 
@@ -585,7 +565,7 @@ fn fault(message: String) -> Halt {
     Halt::Fault(Fault::new(message))
 }
 
-fn refused(args: &[Value]) -> Halt {
+pub(crate) fn refused(args: &[Value]) -> Halt {
     Halt::malformed(format!("an intrinsic called with {args:?}"))
 }
 
@@ -777,21 +757,6 @@ mod tests {
             }
         });
         assert_eq!(out, "True\nFalse\nOk(bad)\nErr(bad!)\n");
-    }
-
-    #[test]
-    fn a_matchs_groups_take_the_shape_of_the_captures() {
-        let prelude = Prelude::default();
-        let groups = [Some(Value::string("a")), None].map(|g| prelude.option(g));
-        let groups = List::onto(groups, List::EMPTY);
-        let shaped = |shape| captures(&groups, shape).map(|v| format!("{v:?}"));
-        assert_eq!(shaped("U"), Ok(format!("{:?}", Value::Unit)));
-        assert_eq!(shaped("S"), Ok(format!("{:?}", Value::string("a"))));
-        let parts = captures(&groups, "TSM").unwrap();
-        assert_eq!(parts.as_record().map(|r| r.fields().len()), Some(2));
-        assert!(matches!(shaped("TSS"), Err(Halt::Malformed(_))));
-        assert!(matches!(shaped("TSMM"), Err(Halt::Malformed(_))));
-        assert!(matches!(shaped("Ra:S,b:M"), Err(Halt::Unsupported(_))));
     }
 
     #[test]

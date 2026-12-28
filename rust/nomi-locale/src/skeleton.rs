@@ -11,15 +11,15 @@ const LETTERS: &str = "GyYuUrQqMLlwWdDFgEecabBhHKkjJCmsSAzZOvVXx";
 
 /// A piece of a pattern.
 #[derive(Clone, Debug)]
-pub(crate) enum Piece {
+pub enum Piece {
     /// A letter, this many times.
     Field(char, usize),
     Text(String),
 }
 
 /// What a letter says of a moment, the parts of a date first.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Part {
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Part {
     Era,
     Year,
     Quarter,
@@ -55,8 +55,27 @@ impl Part {
         })
     }
 
-    fn is_date(self) -> bool {
+    pub fn is_date(self) -> bool {
         self <= Part::Weekday
+    }
+
+    /// What English calls it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Part::Era => "era",
+            Part::Year => "year",
+            Part::Quarter => "quarter",
+            Part::Month => "month",
+            Part::Day => "day",
+            Part::DayOfYear => "day of the year",
+            Part::Weekday => "weekday",
+            Part::Period => "period",
+            Part::Hour => "hour",
+            Part::Minute => "minute",
+            Part::Second => "second",
+            Part::Fraction => "fraction of a second",
+            Part::Zone => "zone",
+        }
     }
 }
 
@@ -69,12 +88,22 @@ pub(crate) fn is_word(letter: char, count: usize) -> bool {
     }
 }
 
-/// Reads a pattern. Text that is none is itself, literally.
-pub(crate) fn parse(pattern: &str) -> Vec<Piece> {
-    pieces(pattern).unwrap_or_else(|| vec![Piece::Text(pattern.to_string())])
+/// Why a text is no pattern.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoPattern {
+    /// A quote in it has no end.
+    Unclosed,
+    /// This letter, outside quotes, writes no field.
+    Letter(char),
 }
 
-fn pieces(pattern: &str) -> Option<Vec<Piece>> {
+/// Reads a pattern. Text that is none is itself, literally.
+pub(crate) fn parse(pattern: &str) -> Vec<Piece> {
+    pieces(pattern).unwrap_or_else(|_| vec![Piece::Text(pattern.to_string())])
+}
+
+/// The pieces of a pattern.
+pub fn pieces(pattern: &str) -> Result<Vec<Piece>, NoPattern> {
     let mut out = Vec::new();
     let literal = |out: &mut Vec<Piece>, c: char| match out.last_mut() {
         Some(Piece::Text(text)) => text.push(c),
@@ -88,7 +117,7 @@ fn pieces(pattern: &str) -> Option<Vec<Piece>> {
                 continue;
             }
             loop {
-                match chars.next()? {
+                match chars.next().ok_or(NoPattern::Unclosed)? {
                     '\'' if chars.next_if_eq(&'\'').is_none() => break,
                     c => literal(&mut out, c),
                 }
@@ -99,10 +128,10 @@ fn pieces(pattern: &str) -> Option<Vec<Piece>> {
             let count = 1 + std::iter::from_fn(|| chars.next_if_eq(&c)).count();
             out.push(Piece::Field(c, count));
         } else {
-            return None;
+            return Err(NoPattern::Letter(c));
         }
     }
-    Some(out)
+    Ok(out)
 }
 
 /// Writes a pattern's text.

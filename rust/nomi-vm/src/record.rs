@@ -3,13 +3,18 @@
 //! internal/vm writes them).
 
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+
+use nomi_host::{FileSystem, Locales};
+use nomi_rt::{Halt, Shared};
 
 use crate::json::Json;
 use crate::output::Output;
 use crate::program::Program;
-use crate::run::{ended, run, Ran};
+use crate::run::{ended, run_on, Ran};
 use crate::schedule::{Clock, Stop};
 use crate::suite::{run_tests, Unit};
+use crate::world::{since_1970, Host};
 
 pub struct Record {
     /// Its population and its id there, `tour/files.md:L106`.
@@ -25,7 +30,25 @@ pub struct Record {
     env: Vec<(String, String)>,
     /// The images, in the order they run, and whether the `main` of each does.
     images: Vec<(PathBuf, bool)>,
+    /// Whether the program lists the locales it is in. One that does not is
+    /// in all of them.
+    lists_locales: bool,
+    /// The files in memory that each image starts from, or `None` when it
+    /// runs over the disk.
+    files: Option<Files>,
     dir: PathBuf,
+}
+
+struct Files {
+    cwd: String,
+    /// Each by its path.
+    held: Vec<(String, Vec<u8>)>,
+}
+
+impl Files {
+    fn file_system(&self) -> Shared<FileSystem> {
+        FileSystem::memory(&self.cwd, since_1970(), &self.held)
+    }
 }
 
 /// The variable that says which environment a program runs in.
@@ -58,7 +81,28 @@ impl Record {
                 let main = main.ok_or_else(|| missing("run_main"))?;
                 Ok((dir.join(text(image, "file")?), main))
             });
+        let files = match manifest.get("files") {
+            Some(files @ Json::Object(_)) => {
+                let (root, names) = (text(files, "root")?, files.get("names"));
+                let names = names
+                    .and_then(Json::items)
+                    .ok_or_else(|| missing("names"))?;
+                let held = names.iter().map(|name| {
+                    let name = name.str().ok_or_else(|| missing("names"))?;
+                    let path = dir.join("files").join(name);
+                    let data = std::fs::read(&path);
+                    let data = data.map_err(|e| format!("{}: {e}", path.display()))?;
+                    Ok((format!("{root}/{name}"), data))
+                });
+                Some(Files {
+                    cwd: text(files, "cwd")?,
+                    held: held.collect::<Result<_, String>>()?,
+                })
+            }
+            _ => None,
+        };
         Ok(Record {
+            files,
             id: format!("{population}/{}", text(&manifest, "id")?),
             population,
             kind: text(&manifest, "kind")?,
@@ -69,6 +113,7 @@ impl Record {
             label: text(&manifest, "label")?,
             env: env.collect::<Result<_, String>>()?,
             images: images.collect::<Result<_, String>>()?,
+            lists_locales: manifest.get("locales").is_some_and(|l| l.items().is_some()),
             dir: dir.to_owned(),
         })
     }
@@ -90,10 +135,20 @@ impl Record {
         for (path, main) in &self.images {
             let image = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
             match Program::load(&image) {
-                Ok(program) => units.push(Unit {
-                    program,
-                    main: *main,
-                }),
+                Ok(mut program) => {
+                    program.read_locales_with(match self.lists_locales {
+                        true => |_| Err(Halt::unsupported("locales a record's image leaves out")),
+                        false => |_| every_locale(),
+                    });
+                    units.push(Unit {
+                        program,
+                        main: *main,
+                        files: match &self.files {
+                            Some(files) => files.file_system(),
+                            None => FileSystem::disk(None),
+                        },
+                    })
+                }
                 Err(halt) => {
                     return Ok(Ran {
                         outcome: ended(Stop::Halt(halt)),
@@ -103,9 +158,32 @@ impl Record {
             }
         }
         match (&*self.kind, &units[..]) {
-            ("program", [unit]) => Ok(run(&unit.program, steps, clock)),
+            ("program", [unit]) => {
+                let host = Host {
+                    files: unit.files.clone(),
+                    ..Host::default()
+                };
+                Ok(run_on(&unit.program, steps, clock, host))
+            }
             ("report", units) => Ok(run_tests(units, &self.label, steps, clock)),
             (kind, units) => Err(format!("{}: a {kind} of {} images", self.id, units.len())),
         }
     }
+}
+
+/// Every locale's data (`cldrfull.Full`), which an image that is in all of
+/// them does not repeat.
+fn every_locale() -> Result<Arc<Locales>, Halt> {
+    static EVERY: OnceLock<Result<Arc<Locales>, String>> = OnceLock::new();
+    let read = || {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/cldrfull");
+        let mut locales = Locales::default();
+        for name in ["root.cldr", "locales.cldr"] {
+            let path = dir.join(name);
+            let bundle = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            locales.read(&bundle)?;
+        }
+        Ok(Arc::new(locales))
+    };
+    EVERY.get_or_init(read).clone().map_err(Halt::malformed)
 }

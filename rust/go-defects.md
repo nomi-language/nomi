@@ -26,6 +26,10 @@ Add an entry whenever a port copies behavior that looks like a defect.
   hold that.
 - **Strings that are not UTF-8.** `Url.parse` of the path `/%ff` answers one in
   Go. The Rust function refuses. Decide whether a String may hold such bytes.
+- **A line of a message's body.** In quoted-printable text, a line feed is lost
+  when only encoded characters are between it and a lone carriage return:
+  `\ré\nb` puts `b` on the line of the `é`. Go's `mime/quotedprintable` keeps
+  the carriage return in mind through them.
 
 ## Numbers (`nomi-num`)
 
@@ -50,6 +54,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
 
 ## JSON, TOML, XML, HTML (`nomi-host`)
 
+- **An Int past 64 bits in a `Dynamic`.** `Dynamic.inspect` writes it
+  `<*big.Int>`, and an extractor of another type names its kind so. `as_float`
+  refuses it, where it widens a smaller Int. In Go such a Dynamic does not
+  equal itself, and two that are equal can hash apart; that part is not
+  copied.
+- `Dynamic.index` at the largest Int64 says `list with at least
+  -9223372036854775808 elements`.
 - `Json.decode("1 ]")` and `"1 }"` answer `Ok(1)`; `"1 ,"` is an error.
 - A JSON error for a misplaced multi-byte character names its last byte, and
   its text depends on where the character falls in a 64-byte buffer.
@@ -61,6 +72,29 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - HTML unescaping: `&#x100000041;` gives `A`; `&#1` without a semicolon stays
   text but `&#12` is read.
 - An XML mistake just after a line end is given column 0.
+
+## Files (`nomi-host`)
+
+- `fs.create_dir(path, parents: True)` of a path that is a file answers
+  `NotADirectory` on the disk. The doc comment and the sandbox say
+  `AlreadyExists`.
+- `fs.rename` to a directory answers `AlreadyExists` on the disk, whatever is
+  moved. The sandbox answers `IsADirectory` for a file and replaces an empty
+  directory with another.
+- `fs.list` names an entry that is not UTF-8 with one U+FFFD for a run of bad
+  bytes, where its doc comment says one for each bad sequence.
+- `fs.set_times` keeps the low 64 bits of a time's nanoseconds, so one after
+  the year 2262 becomes another time. It should be refused.
+- A sandbox takes `b.txt/../new` when `b.txt` is a file or is missing, and
+  makes a file no other path reaches. A listing then has `new` twice. The
+  answer is `NotADirectory` or `NotFound`, as on the disk.
+- `fs.rename` of a sandbox's `/` moves the root and leaves everything below it
+  without one. Not copied: Rust answers `EINVAL`.
+- A write or a `File.truncate` far past the end of a sandbox's file panics.
+  Not copied: Rust answers `EFBIG`, as the disk does.
+- `ReplaceAtomically` makes its temporary file in the directory that is left
+  when `..` is taken out of the path's text, which is another one when a
+  symlink comes before the `..`.
 
 ## Dates, times and zones (`nomi-host`, `nomi-zones`)
 
@@ -127,6 +161,30 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **A string where a name goes** is refused as a keyword when its value is
   one: the field `"fn": Int` answers that `fn` is a keyword. It should say
   that a field's name is not a string.
+
+## The formatter (`nomi-format`)
+
+- **Parentheses around a name before an `else`.** `(y) = x |> g() else ... end`
+  over several lines is written as `y =`, the pipeline below it, and an `else`
+  on its own line, which does not parse. The parentheses should stay, or the
+  `else` should end the pipeline's line.
+- **A comment after the `..` of a list in an assertion's left side.** In
+  `assert Vector[.., a] // c` with a comment on the line after `..`, that comment
+  moves below the assertion's first line, and the `==` after it starts a line,
+  which does not parse.
+- **The comments at the end of a group's `boot case`** are written twice, in the
+  `case` and after its `end`, and each format adds one more of each.
+- **Imports in the body of a type's or an `impl`'s function** are not gathered
+  into a block or sorted, and neither are those under a `once`. Those in a
+  top-level function are.
+- **A second format changes some texts again.** An arm or an argument whose
+  value the author broke over lines counts as one on several lines, even when it
+  is then written on one. So a `case` gets each arm's value below its pattern,
+  and the next format puts them beside it. The choice should be made from what
+  is written.
+- **Nested `if`s take time that doubles with each level:** 20 of them, one in
+  the `then` of the next, take over a second, and 40 do not end. The Rust crate
+  lays a document out once for each indentation and is not slow.
 
 ## The checker
 

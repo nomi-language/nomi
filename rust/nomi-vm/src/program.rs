@@ -2,15 +2,17 @@
 //! changes.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
+use nomi_host::{Locales, PhraseTables};
 use nomi_image::{
     DisplayImpl, Func, FuncId, Image, List, Module, ModuleId, StrId, SymbolId, TestCase, ValKind,
     ValType, ValTypeId,
 };
-use nomi_rt::{Halt, Prelude, Record, RecordKind, Shared, Str, TypeDesc, Value};
+use nomi_rt::{Bytes, Halt, Prelude, Record, RecordKind, Shared, Str, TypeDesc, Value};
 
 use crate::link::Code;
+use crate::phrases;
 use crate::render::Parts;
 use crate::types::Types;
 
@@ -57,6 +59,13 @@ pub struct Program {
     /// Each function's code, linked when it first runs.
     code: Vec<OnceLock<Result<Code, Halt>>>,
     pub(crate) prelude: Prelude,
+    /// The locale data, read when something first asks for it.
+    locales: OnceLock<Result<Arc<Locales>, Halt>>,
+    read_locales: fn(&Program) -> Result<Arc<Locales>, Halt>,
+    /// Its own phrases and nouns, found when something first asks for them.
+    phrases: OnceLock<PhraseTables>,
+    /// What each embedded file holds, by its SHA-256.
+    embedded: HashMap<Str, Bytes>,
 }
 
 impl Program {
@@ -64,7 +73,19 @@ impl Program {
     /// engine does not run yet: a run says so where it meets it.
     pub fn load(bytes: &[u8]) -> Result<Program, Halt> {
         let image = nomi_image::decode(bytes).map_err(|e| Halt::malformed(e.to_string()))?;
-        Program::new(image)
+        let mut program = Program::new(image)?;
+        let split = nomi_image::split_image(bytes);
+        let (_, region) = split.map_err(|e| Halt::malformed(e.to_string()))?;
+        for file in &program.image.files {
+            let at = |at: u64| usize::try_from(at).unwrap_or(usize::MAX);
+            let held = region.get(at(file.offset)..at(file.offset.saturating_add(file.size)));
+            // An image may come without the files, which only a read misses.
+            if let Some(held) = held {
+                let sum = program.strings[file.sum.0 as usize].clone();
+                program.embedded.insert(sum, Bytes::from(held));
+            }
+        }
+        Ok(program)
     }
 
     pub(crate) fn new(image: Image) -> Result<Program, Halt> {
@@ -93,6 +114,10 @@ impl Program {
             boot: None,
             boots: Vec::new(),
             prelude: Prelude::default(),
+            locales: OnceLock::new(),
+            read_locales: Program::carried_locales,
+            phrases: OnceLock::new(),
+            embedded: HashMap::new(),
         };
         let modules = std::mem::take(&mut program.image.modules);
         let entry = program.image.entry.map(|ModuleId(i)| i as usize);
@@ -116,6 +141,34 @@ impl Program {
         program.boots = boots.filter_map(|&sym| program.resolve(sym).ok()).collect();
         program.image.modules = modules;
         Ok(program)
+    }
+
+    pub(crate) fn locales(&self) -> Result<&Locales, Halt> {
+        let locales = self.locales.get_or_init(|| (self.read_locales)(self));
+        locales.as_deref().map_err(Halt::clone)
+    }
+
+    pub(crate) fn phrases(&self) -> &PhraseTables {
+        self.phrases.get_or_init(|| phrases::tables(self))
+    }
+
+    /// What the embedded file with this SHA-256 holds.
+    pub(crate) fn embedded(&self, sum: &str) -> Option<&Bytes> {
+        self.embedded.get(sum)
+    }
+
+    /// The locale data the image carries, which is empty when it has none.
+    fn carried_locales(&self) -> Result<Arc<Locales>, Halt> {
+        let locales = Locales::decode(&self.image[self.image.locales]);
+        locales.map(Arc::new).map_err(Halt::malformed)
+    }
+
+    /// Has an image that carries no locale data read it with `read`, as an
+    /// image a record is of does.
+    pub(crate) fn read_locales_with(&mut self, read: fn(&Program) -> Result<Arc<Locales>, Halt>) {
+        if self.image[self.image.locales].is_empty() {
+            self.read_locales = read;
+        }
     }
 
     fn functions(&self, module: &Module) -> Vec<(SymbolId, FuncId)> {
@@ -325,6 +378,7 @@ pub(crate) fn run_time_name(value: &Value) -> &str {
             RecordKind::Struct | RecordKind::Distinct => &r.desc().name,
             _ => "",
         },
+        Value::Handle(handle) => handle.type_name(),
         _ => "",
     }
 }

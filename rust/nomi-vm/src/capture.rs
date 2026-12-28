@@ -9,6 +9,7 @@
 
 use std::sync::{Mutex, MutexGuard};
 
+use nomi_host::{Buffer, Got};
 use nomi_rt::{Halt, Shared, Step, Value};
 
 use crate::function::ask;
@@ -38,7 +39,7 @@ enum Input {
     /// It is a test case's, which gives no input of its own.
     Case(Rows),
     /// The rest of a text.
-    Text(String),
+    Text(Buffer),
     /// The lines of a replay's script still to read, the next one last, each
     /// with its indentation.
     Script(Vec<(String, String)>),
@@ -74,6 +75,32 @@ impl Capture {
                 None => self.line.push_str(part),
             }
         }
+    }
+
+    /// The next line of its input, which the transcript has after the line it
+    /// ends.
+    fn read_line(&mut self) -> Result<Got, Halt> {
+        let (indent, line) = match &mut self.input {
+            Input::Case(_) => return Ok(Got::End),
+            Input::Script(lines) => match lines.pop() {
+                Some((indent, line)) => (indent, line.into_bytes()),
+                None => return Ok(Got::End),
+            },
+            Input::Text(text) => match text.line()? {
+                Got::Octets(line) => (INDENT.to_owned(), line),
+                end => return Ok(end),
+            },
+        };
+        // A line that is not text is an error of the read's.
+        if let Ok(text) = std::str::from_utf8(&line) {
+            if !self.line.is_empty() {
+                self.end_line();
+            }
+            for part in [&*indent, INPUT, text, "\n"] {
+                self.transcript.push_str(part);
+            }
+        }
+        Ok(Got::Octets(line))
     }
 
     fn end_line(&mut self) {
@@ -126,6 +153,11 @@ impl Captures {
     fn innermost(&self, wanted: impl Fn(&Input) -> bool) -> Option<MutexGuard<'_, Capture>> {
         let mut captures = self.0.iter().rev().map(|c| locked(c));
         captures.find(|c| c.open && wanted(&c.input))
+    }
+
+    /// Whether something has the place of the standard streams.
+    pub(crate) fn any(&self) -> bool {
+        self.innermost(|_| true).is_some()
     }
 
     /// Goes to the row count of the test case in progress, when there is one.
@@ -182,36 +214,43 @@ impl Cx<'_> {
         }
     }
 
-    /// The next line of the innermost capture's input, or `None` at its end.
-    /// Outside every capture there is no input to answer with.
-    pub(crate) fn read_line(&mut self) -> Result<Option<String>, Halt> {
+    /// Goes to the input that a read of standard input reads: the innermost
+    /// capture's, or the program's, which no capture notes.
+    fn input<T>(&self, then: impl FnOnce(Result<&mut Capture, &mut Buffer>) -> T) -> T {
         let captures = &self.own.captures;
-        let capture = captures.innermost(|input| !matches!(input, Input::Case(_)));
-        let mut capture = capture.ok_or_else(|| Halt::unsupported("host io.read_line"))?;
-        let next = match &mut capture.input {
-            Input::Case(_) => None,
-            Input::Script(lines) => lines.pop(),
-            Input::Text(rest) if rest.is_empty() => None,
-            Input::Text(rest) => {
-                let (line, after) = match rest.split_once('\n') {
-                    Some((line, after)) => (line, after.to_owned()),
-                    None => (&**rest, String::new()),
-                };
-                let line = line.strip_suffix('\r').unwrap_or(line).to_owned();
-                *rest = after;
-                Some((INDENT.to_owned(), line))
+        match captures.innermost(|input| !matches!(input, Input::Case(_))) {
+            Some(mut capture) => then(Ok(&mut capture)),
+            None => then(Err(&mut self.world.input())),
+        }
+    }
+
+    /// The next line of standard input.
+    pub(crate) fn input_line(&self) -> Result<Got, Halt> {
+        self.input(|input| match input {
+            Ok(capture) => capture.read_line(),
+            Err(program) => program.line(),
+        })
+    }
+
+    /// Up to `max` bytes of it. A replay answers its script's next line, and
+    /// a transcript says nothing of the bytes read of a text.
+    pub(crate) fn input_chunk(&self, max: usize) -> Result<Got, Halt> {
+        self.input(|input| {
+            let capture = match input {
+                Ok(capture) => capture,
+                Err(program) => return program.chunk(max),
+            };
+            if let Input::Text(text) = &mut capture.input {
+                return text.chunk(max);
             }
-        };
-        let Some((indent, line)) = next else {
-            return Ok(None);
-        };
-        if !capture.line.is_empty() {
-            capture.end_line();
-        }
-        for part in [&*indent, INPUT, &line, "\n"] {
-            capture.transcript.push_str(part);
-        }
-        Ok(Some(line))
+            Ok(match capture.read_line()? {
+                Got::Octets(mut line) => {
+                    line.push(b'\n');
+                    Got::Octets(line)
+                }
+                end => end,
+            })
+        })
     }
 }
 
@@ -290,7 +329,7 @@ pub(crate) fn run_captured(
         run,
         finish,
         script: None,
-        phase: Phase::Opening(Input::Text(input.to_owned())),
+        phase: Phase::Opening(Input::Text(Buffer::standard_text(input))),
     })
 }
 

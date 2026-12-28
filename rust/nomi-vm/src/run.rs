@@ -11,6 +11,7 @@ use crate::output::Output;
 use crate::parts::whole_payload;
 use crate::program::{Failure, Program};
 use crate::schedule::{Clock, MainLine, Stop};
+use crate::world::Host;
 
 /// One finished run.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -36,8 +37,14 @@ pub enum Outcome {
 /// Runs a program for at most `steps` instructions: its boot, its `main`, the
 /// end of its tasks, and then what the boot deferred.
 pub fn run(program: &Program, steps: u64, clock: Clock) -> Ran {
+    run_on(program, steps, clock, Host::default())
+}
+
+/// Runs a program as [`run`] does, with this around it.
+pub fn run_on(program: &Program, steps: u64, clock: Clock, host: Host) -> Ran {
     let mut line = MainLine::new(program, steps);
     line.world.set_clock(clock);
+    line.world.surround(host);
     let outcome = match run_main(program, &mut line) {
         Ok(ending) => {
             line.world.output().stderr.push_str(&ending.report);
@@ -440,5 +447,51 @@ mod tests {
             Outcome::MachineError(what) => assert!(what.contains("name is not published")),
             other => panic!("{other:?}"),
         }
+    }
+
+    /// A read inside a capture has the capture's input, and one outside the
+    /// program's, from where the last such read left it.
+    #[test]
+    fn a_program_reads_its_standard_input() {
+        let mut b = Build::new();
+        let [inside, answer, next, main] =
+            ["inside", "answer", "next", "main"].map(|n| b.symbol(n));
+        b.func(inside, 0, false, |f| {
+            let line = f.intrinsic("io.read_line", &[]);
+            f.show(line);
+            f.unit();
+        });
+        b.func(answer, 4, false, |f| f.ret(Temp(2)));
+        b.func(next, 0, false, |f| {
+            let input = f.intrinsic("io.standard_input", &[]);
+            let two = f.int(2);
+            let chunk = f.intrinsic("io.read_up_to", &[input, two]);
+            f.ret(chunk);
+        });
+        b.func(main, 0, false, |f| {
+            let line = f.intrinsic("io.read_line", &[]);
+            f.show(line);
+            let text = f.text("own\n");
+            let [run, finish, next] =
+                [inside, answer, next].map(|body| f.function(body, false, &[]));
+            let seen = f.intrinsic("io.run_captured", &[text, run, finish]);
+            f.show(seen);
+            // A reader that a function feeds, two bytes at a time.
+            let fed = f.intrinsic("io.Reader.from_fn", &[next]);
+            for _ in 0..3 {
+                let line = f.intrinsic("io.Reader.read_line", &[fed]);
+                f.show(line);
+            }
+            f.unit();
+        });
+        let host = Host {
+            input: Box::new("first\r\nsecond\nthird".as_bytes()),
+            ..Host::default()
+        };
+        let ran = run_on(&b.program(), 10_000, Clock::Virtual, host);
+        assert_eq!(ran.outcome, Outcome::Exited(0));
+        let want =
+            "Ok(Some(first))\nOk(Some(own))\n\nOk(Some(second))\nOk(Some(third))\nOk(None)\n";
+        assert_eq!(ran.output.stdout, want);
     }
 }

@@ -1,8 +1,11 @@
 //! What every task of a program's run reaches and none owns.
 
+use std::io::Read;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use nomi_host::{Buffer, FileSystem};
 use nomi_rt::{Halt, Handle, Record, Shared, Str, Value};
 
 use crate::frame::{Deferred, WalkId};
@@ -14,11 +17,36 @@ use crate::schedule::{Clock, Scheduler};
 use crate::served::ConcurrentScope;
 use crate::task::{Run, Source, Wait, WaitId};
 
+/// What a program finds around it.
+pub struct Host {
+    /// Its standard input. A read that waits for it holds up every task.
+    pub input: Box<dyn Read + Send>,
+    pub files: Shared<FileSystem>,
+}
+
+/// No input, and the disk.
+impl Default for Host {
+    fn default() -> Host {
+        Host {
+            input: Box::new(std::io::empty()),
+            files: FileSystem::disk(None),
+        }
+    }
+}
+
 pub(crate) struct World<'p> {
     pub(crate) program: &'p Program,
     /// The module-level bindings, by their place among the program's.
     pub(crate) bindings: Vec<Cell>,
     output: Mutex<Output>,
+    /// The program's standard input, which no task reads in the middle of
+    /// another's read.
+    input: Mutex<Buffer>,
+    /// The file system it reaches.
+    pub(crate) files: Shared<FileSystem>,
+    /// The date a virtual clock started at, or `None` for the machine's
+    /// clock.
+    date: Mutex<Option<i64>>,
     /// The application struct the boot answered.
     app: Mutex<Option<Shared<Record>>>,
     /// What the boot deferred, which runs when the program is over, the last
@@ -42,6 +70,18 @@ pub(crate) struct EmbeddedFile {
     pub(crate) sum: Str,
 }
 
+/// The start of the year 2000 in UTC, in nanoseconds since 1970.
+const YEAR_2000: i64 = 946_684_800_000_000_000;
+
+/// The machine's wall clock, in nanoseconds since 1970.
+pub(crate) fn since_1970() -> i64 {
+    let whole = |time: Duration| i64::try_from(time.as_nanos()).unwrap_or(i64::MAX);
+    match SystemTime::now().duration_since(UNIX_EPOCH) {
+        Ok(since) => whole(since),
+        Err(before) => -whole(before.duration()),
+    }
+}
+
 /// Locks state that no holder of the lock leaves half changed, so what a
 /// thread that panicked left there is still good.
 pub(crate) fn locked<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -54,6 +94,9 @@ impl<'p> World<'p> {
             program,
             bindings: (0..program.bindings()).map(|_| Cell::default()).collect(),
             output: Mutex::default(),
+            input: Mutex::new(Buffer::standard_text("")),
+            files: FileSystem::disk(None),
+            date: Mutex::new(Some(since_1970())),
             app: Mutex::default(),
             boot_cleanup: Mutex::default(),
             embedded: Mutex::default(),
@@ -63,8 +106,18 @@ impl<'p> World<'p> {
         }
     }
 
+    /// Sets what the program finds, before it runs.
+    pub(crate) fn surround(&mut self, host: Host) {
+        self.input = Mutex::new(Buffer::standard_input(host.input));
+        self.files = host.files;
+    }
+
     pub(crate) fn output(&self) -> MutexGuard<'_, Output> {
         locked(&self.output)
+    }
+
+    pub(crate) fn input(&self) -> MutexGuard<'_, Buffer> {
+        locked(&self.input)
     }
 
     pub(crate) fn app(&self) -> Option<Shared<Record>> {
@@ -107,13 +160,31 @@ impl<'p> World<'p> {
         self.output().stderr.push_str(&text);
     }
 
+    /// Starts a virtual clock at the date Go's starts at (testing/synctest),
+    /// for a test that asks for one.
+    pub(crate) fn start_in_2000(&self) {
+        *locked(&self.date) = Some(YEAR_2000);
+    }
+
     pub(crate) fn set_clock(&self, clock: Clock) {
+        *locked(&self.date) = match clock {
+            Clock::Real => None,
+            Clock::Virtual => Some(since_1970()),
+        };
         locked(&self.scheduler).set_clock(clock);
     }
 
     /// The program's time, in nanoseconds.
     pub(crate) fn now(&self) -> u64 {
         locked(&self.scheduler).now()
+    }
+
+    /// The wall clock, in nanoseconds since 1970.
+    pub(crate) fn wall_clock(&self) -> i64 {
+        match *locked(&self.date) {
+            Some(start) => start.saturating_add_unsigned(self.now()),
+            None => since_1970(),
+        }
     }
 
     pub(crate) fn number_task(&self) -> u64 {
@@ -186,5 +257,10 @@ impl<'p> World<'p> {
             embedded.push(file);
             embedded.len() - 1
         })
+    }
+
+    /// The embedded file a handle names.
+    pub(crate) fn embedded(&self, handle: usize) -> Option<EmbeddedFile> {
+        locked(&self.embedded).get(handle).cloned()
     }
 }

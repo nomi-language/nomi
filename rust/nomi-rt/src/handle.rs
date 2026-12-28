@@ -17,6 +17,12 @@ pub trait Opaque: Any + Send + Sync {
         short_type_name(self.type_name())
     }
 
+    /// What it is compared and hashed by, when it is a value. Without one it
+    /// is equal to itself alone.
+    fn key(&self) -> Option<Value> {
+        None
+    }
+
     /// Gives up the values it holds, when nothing else holds it.
     fn take_values(&mut self) -> Vec<Value> {
         Vec::new()
@@ -24,7 +30,7 @@ pub trait Opaque: Any + Send + Sync {
 }
 
 /// A shared reference to such a thing. Two are equal when they are of the
-/// same one.
+/// same one, or of two of one type with equal keys.
 #[derive(Clone)]
 pub struct Handle(Shared<dyn Opaque>);
 
@@ -39,6 +45,11 @@ impl Handle {
 
     pub fn text(&self) -> &str {
         self.0.text()
+    }
+
+    /// [`Opaque::key`].
+    pub fn key(&self) -> Option<Value> {
+        self.0.key()
     }
 
     /// What it is of, when that is a `T`.
@@ -117,6 +128,30 @@ mod tests {
         assert!(!equal(&a, &b));
         let hash = |x: &Value| done(Hashing::new(*hash_key(), x.clone()).step(&(), None));
         assert_eq!(hash(&a), hash(&same));
+    }
+
+    struct Keyed(&'static str, i64);
+
+    impl Opaque for Keyed {
+        fn type_name(&self) -> &str {
+            self.0
+        }
+
+        fn key(&self) -> Option<Value> {
+            Some(Value::Int(self.1.into()))
+        }
+    }
+
+    #[test]
+    fn handles_with_equal_keys_are_equal_and_hash_alike() {
+        let keyed = |name, n| Value::Handle(Handle::new(Shared::new(Keyed(name, n))));
+        let equal = |x: Value, y: Value| done(Equality::new(x, y).step(&(), None));
+        assert!(equal(keyed("m.Door", 1), keyed("m.Door", 1)));
+        assert!(!equal(keyed("m.Door", 1), keyed("m.Door", 2)));
+        assert!(!equal(keyed("m.Door", 1), keyed("m.Gate", 1)));
+        let hash = |x: Value| done(Hashing::new(*hash_key(), x).step(&(), None));
+        assert_eq!(hash(keyed("m.Door", 1)), hash(keyed("m.Door", 1)));
+        assert_ne!(hash(keyed("m.Door", 1)), hash(keyed("m.Door", 2)));
     }
 
     #[test]

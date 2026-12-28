@@ -2,10 +2,11 @@
 //! Unicode's segments (rt/stdlib.go).
 
 use nomi_num::{Int, MAX_SHIFT};
-use nomi_rt::{Fault, Halt};
+use nomi_rt::Halt;
 use nomi_text::codepoint::{self, is_lower, is_title, is_upper};
 use nomi_text::grapheme::{graphemes, Index};
 
+use crate::fault;
 use crate::tables;
 
 /// The most bytes `String.repeat` and `Bytes.fill` make.
@@ -74,10 +75,10 @@ pub(crate) fn repeat(s: &str, count: &Int) -> Result<String, Halt> {
     }
     let most = MAX_BYTES / s.len() as i64;
     let Some(n) = count.as_i64().filter(|&n| n <= most) else {
-        return Err(Halt::Fault(Fault::new(format!(
+        return Err(fault(format!(
             "String.repeat: {count} copies of a {}-byte string are more than memory holds",
             s.len()
-        ))));
+        )));
     };
     Ok(s.repeat(length(n)?))
 }

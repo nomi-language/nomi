@@ -295,6 +295,10 @@ so a recorded sleep takes no time. Tasks take turns in the order they started
 and were woken. The Go engine gives them no order, so a record must not depend
 on one.
 
+An image holds no locale data when its program is in every locale. The test
+then reads the full data in `internal/cldrfull`. `TestIRImage_Export` puts
+into an image the data of the locales its program's manifest lists.
+
 The records come from a Go test binary, whose hash seed is fixed, so the test
 sets `NOMI_HASH_SEED` to the same seed when it is unset.
 
@@ -333,10 +337,12 @@ fails on an operation it does not know.
 ### Text
 
 The crate `nomi-text` holds the text operations of `rt`: grapheme clusters,
-codepoints, string literals, the string diff and the string hash. Its Unicode
-tables (`rust/nomi-text/src/tables.rs`) are written by `TestTextTables` from
-Go's `unicode` package and uniseg. Write them again after a new Go toolchain
-or a new uniseg. Its differential test
+codepoints, normal forms, string literals, the string diff and the string
+hash. Its Unicode tables (`rust/nomi-text/src/tables.rs`) are written by
+`TestTextTables` from Go's `unicode` package, uniseg and
+`golang.org/x/text/unicode/norm`. Write them again after a new Go toolchain or
+a new version of either module. `TestHostExport` ("Host functions" below) holds
+the normal forms to Go's. Its differential test
 (`rust/nomi-text/tests/differential.rs`) requires the answers `TestTextExport`
 recorded from the Go functions, and prints how many cases it checked. A change
 to one of those functions is made in the crate too. Without its variable each
@@ -350,13 +356,21 @@ NOMI_TEXT_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-t
 
 ### Host functions
 
-The crate `nomi-host` answers std's pure host functions. `TestHostExport`
-(`internal/stdlibadapters/hostexport_test.go`) calls each through the adapter
-the Go engine calls, over edge cases and arguments from a fixed seed, and
+The crate `nomi-host` answers std's host functions. `TestHostExport`
+(`internal/stdlibadapters/hostexport_test.go`) calls each pure one through the
+adapter the Go engine calls, over edge cases and arguments from a fixed seed, and
 writes one case a line. It takes the functions from the binding table by the
 names in `hostPrefixes`, which is the list of modules the crate covers, and
-logs each one it leaves out with the reason: a type no case can hold, a read
-of locale data, an effect, or what `hostLeftOut` says the crate waits for.
+logs each one it leaves out with the reason: a type no case can hold, an
+effect, or what `hostLeftOut` says. The recorded programs of "The interpreter"
+hold those with an effect. No recorded program starts one of the operating
+system's or asks for a directory of the user's, so the unit tests of
+`processes.rs` and `system.rs` hold those functions. An argument no text can hold, such as a Regex, is
+written as the call that makes it, and an answer that is one as what a
+function of its type says of it (`hosthandle_test.go`). The file's first line
+is the locale data the functions read. The cases of the functions over a
+locale are a sample (`hostlocale_test.go`), since "Locales" below holds what
+they do.
 `rust/nomi-host/tests/cases.rs` requires every answer and every fault's text
 to agree, and prints how many cases it checked. It fails on a function the
 crate does not have. A Go String can hold bytes that are not UTF-8, as the
@@ -376,9 +390,9 @@ the names in another case, such as `america/new_york`, since file names there
 ignore case.
 
 The crate's tables are generated from Go. `TestHostTables` writes
-`rust/nomi-host/src/tables.rs`, with the tables of segments, widths and normal
-forms, from the `unicode` package, uniseg and
-`golang.org/x/text/unicode/norm`. `TestHostTextTables` writes
+`rust/nomi-host/src/tables.rs`, with the case mappings and the tables of
+segments and widths, from the `unicode` package and uniseg.
+`TestHostTextTables` writes
 `rust/nomi-host/src/text_tables.rs`, with the case mappings, the letters and
 digits, and the names HTML and XML have, from `unicode`, `html`,
 `encoding/xml` and `internal/stdstrings`. Write both again after a new Go
@@ -389,7 +403,19 @@ NOMI_HOST_TABLES=<checkout>/rust/nomi-host/src/tables.rs go test ./rt -run '^Tes
 NOMI_HOST_TEXT_TABLES=<checkout>/rust/nomi-host/src/text_tables.rs go test ./internal/stdlibadapters -run '^TestHostTextTables$' -count=1
 NOMI_HOST_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestHostExport$' -count=1 -v
 NOMI_HOST_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-host -- --nocapture
+NOMI_FS_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestFsExport$' -count=1 -v
+NOMI_FS_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-host -- --nocapture
 ```
+
+`TestFsExport` (`internal/stdlibadapters/fsexport_test.go`) writes scripts of
+about 170 file operations each, half of them on the disk and half on a
+sandbox of `std::fs::testing`, with what each operation answered. The Rust
+test runs them in order, each script in a directory or a sandbox of its own,
+and stops a script at its first difference. A script ends with all that its
+file system holds. Between them they call every function of `fs/host` and
+`io.File` but `disk_usage`, and see every kind of `io.Error`. The Go test's
+doc comment says how a script is written and what is left out of it because it
+differs from run to run.
 
 Write the cases on an arm64 machine. Go's `math` package rounds some results
 differently on amd64, and `math.rs` and `trig.rs` in `rust/nomi-num/src` give
@@ -443,8 +469,7 @@ of `std::currency` that read ISO 4217, and every one that reads the program's
 locale data except `std::phrase`'s: numbers, money, plural categories, lists,
 dates, lengths of time and collation. For tags it is a port of the parts of
 `golang.org/x/text/language` that `internal/stdlocale` calls. The tables of
-tags and of canonical decomposition (`rust/nomi-locale/src/tables.rs`) are
-written by `TestLocaleTables` (`internal/stdlocale/localetables_test.go`) from
+tags (`rust/nomi-locale/src/tables.rs`) are written by `TestLocaleTables` (`internal/stdlocale/localetables_test.go`) from
 the version of `golang.org/x/text` that `go.mod` requires. Write them again
 after a new version. The program's locales and all that is written or compared
 as one of them are in no table: the crate reads them from the CLDR bundle of
@@ -575,6 +600,29 @@ crate too. Both paths are absolute:
 ```sh
 NOMI_SYNTAX_EXPORT=<empty dir> go test ./internal/parser -run '^TestSyntaxExport$' -count=1 -v
 NOMI_SYNTAX_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-syntax --test differential -- --nocapture
+```
+
+### Formatter
+
+The crate `nomi-format` is `nomi fmt` over the tree of `nomi-syntax`.
+`TestFormatExport` (`internal/format/format_export_test.go`) writes what the
+Go formatter answers for each input: the formatted text, or the error of a text
+that does not parse. The inputs are every tracked `.nomi` file, the code blocks
+of the spec and the tour's pages, the string literals in the formatter's tests,
+and each file again after each of five disturbances: without its indentation,
+with more blank lines, on as few lines as it parses on, with line breaks
+between tokens, and with comments between tokens. Where a second format in Go
+changes the text again, that text is written too.
+
+`rust/nomi-format/tests/differential.rs` requires the same bytes from the first
+and the second format. It prints how many inputs of each kind it compared, and
+the first line that differs for each of the first forty that do. Without its
+variable each of these tests checks nothing and says so. A change to the
+formatter is made in the crate too. Both paths are absolute:
+
+```sh
+NOMI_FORMAT_EXPORT=<empty dir> go test ./internal/format -run '^TestFormatExport$' -count=1 -v
+NOMI_FORMAT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-format --test differential -- --nocapture
 ```
 
 ### The checker
