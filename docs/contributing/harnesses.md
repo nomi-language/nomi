@@ -332,11 +332,13 @@ with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
 The crates have no `unsafe` code. What the standard library has no call for
-comes from three others: `signal-hook` hears signals, `rustix` reads the
+comes from others: `signal-hook` hears signals, `rustix` reads the
 machine's name and a file system's size and sizes a socket's buffers, and
 `getrandom` has the system's random bytes. The first two are built on Unix
-systems alone. After a change to any of them, build the engine for a WASI host
-too:
+systems alone. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
+trusts comes from `security-framework` on macOS and `rustls-native-certs`
+elsewhere. Only `getrandom` is built for WebAssembly. After a change to any of
+them, build the engine for a WASI host too:
 
 ```sh
 cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
@@ -502,6 +504,41 @@ differs from run to run.
 Write the cases on an arm64 machine. Go's `math` package rounds some results
 differently on amd64, and `math.rs` and `trig.rs` in `rust/nomi-num/src` give
 the arm64 results on every machine.
+
+### TLS
+
+`rust/nomi-crypto/tests/certificates.rs` holds the reading and checking of
+certificates to Go's `crypto/x509`, whose answers
+`tests/certificates/generate.go` writes. The unit tests of
+`rust/nomi-host/src/tls` run both ends of a handshake over a pipe, and the
+recorded programs of std::http and std::tls run on the engine like the others.
+
+These differ from Go, whose engine uses `crypto/tls`:
+
+- HTTP/2 is not offered, so a request or a server that would use it over TLS
+  with Go uses HTTP/1.1. One that allows HTTP/2 alone is unsupported.
+- TLS 1.0 and 1.1 are unsupported when nothing newer is allowed, and are left
+  out otherwise. So are the cipher suites with CBC, 3DES, RC4 or the key
+  exchange of RSA, and the curves but X25519, P-256 and P-384. The key
+  exchanges with ML-KEM are not offered, so the curve two sides agree on is
+  `X25519` where Go's is `X25519MlKem768`.
+- A certificate's own key of P-521 is unsupported, and so is one of RSA that
+  `ring` finds too short. The peer's certificate has to be one of version 3
+  whose key and signature `ring` checks.
+- A server chooses among the suites in one order. Go puts ChaCha20 first for a
+  client that does. A client of TLS 1.2 also sends the number `0xff`, which
+  its server's `ClientHello.cipher_suites` shows.
+- Renegotiation never happens. Go allows it to a client that asks for it.
+- When a `verify` of either side refuses a connection of TLS 1.3, the peer
+  finds it closed. With Go it reads the alert `bad certificate`.
+- A server over a pipe does not wait for the client to read its session
+  tickets. With Go it does, and a client that writes first waits for ever.
+- What a program reads comes in other pieces. Go's first records are short.
+- A few texts of a failed handshake are rustls's: a message out of order, and
+  a field that breaks a rule of the protocol. They follow `tls: `, as Go's do.
+- A name constraint or a policy of a certificate authority is unsupported, and
+  so is a client's certificate checked against the roots of macOS. On Windows
+  the roots are read from the system's list, where Go asks Windows itself.
 
 ### Test reports
 

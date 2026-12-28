@@ -1,5 +1,6 @@
 //! `http/host`'s `Conn`: two ends in memory, a stream socket or a datagram
-//! socket (internal/stdhttp/netconn.go, internal/websocket/pipe.go).
+//! socket (internal/stdhttp/netconn.go, internal/websocket/pipe.go), or TLS
+//! over another connection (`tls`).
 //!
 //! No read or write of a [`Line`] waits. One that cannot go on fails with
 //! `WouldBlock`, and the operation that made it looks again later. A closed
@@ -20,7 +21,8 @@ use nomi_rt::{Halt, Opaque, Shared};
 
 use crate::io_error::{Did, IoError};
 use crate::streams::{locked, Input, Reader};
-use crate::value::{Answer, Tried};
+use crate::tls::{Facts, Secure};
+use crate::value::Answer;
 use crate::writers::{Sink, Writer};
 use crate::{argument, Acting, Reply};
 
@@ -70,6 +72,7 @@ pub(crate) enum Wire {
     Unix(UnixStream),
     #[cfg(unix)]
     Datagrams(UnixDatagram),
+    Tls(Box<Secure>),
 }
 
 /// The bytes on their way from one end of a pipe to the other.
@@ -199,6 +202,7 @@ impl Wire {
         };
         match self {
             Wire::Pipe(end) => end.read(into, is_late),
+            Wire::Tls(secure) => secure.read(into, is_late),
             _ if is_late => late(),
             Wire::Tcp(socket) => (&*socket).read(into),
             Wire::Udp(socket) => socket.recv(into).and_then(whole),
@@ -212,6 +216,7 @@ impl Wire {
     fn write(&self, octets: &[u8], waits: &mut bool, is_late: bool) -> std::io::Result<usize> {
         match self {
             Wire::Pipe(end) => end.write(octets, waits, is_late),
+            Wire::Tls(secure) => secure.write(octets, waits, is_late),
             _ if is_late => late(),
             Wire::Tcp(socket) => (&*socket).write(octets),
             Wire::Udp(socket) => socket.send(octets),
@@ -228,8 +233,31 @@ impl Wire {
             Wire::Tcp(socket) => socket.shutdown(how),
             #[cfg(unix)]
             Wire::Unix(socket) => socket.shutdown(how),
+            // The end of what TLS sends is its own to say, and it has none
+            // for what it reads.
+            Wire::Tls(secure) if how == Shutdown::Write => {
+                secure.shut();
+                Ok(())
+            }
+            Wire::Tls(secure) => secure.under().on(|wire| {
+                wire.shut(how);
+                Ok(())
+            }),
             _ => Ok(()),
         };
+    }
+
+    /// Octets that both ends of TLS make out of its secrets.
+    pub(crate) fn export(
+        &self,
+        label: &[u8],
+        context: Option<&[u8]>,
+        count: usize,
+    ) -> std::io::Result<Vec<u8>> {
+        match self {
+            Wire::Tls(secure) => secure.export(label, context, count),
+            _ => Err(ErrorKind::Unsupported.into()),
+        }
     }
 
     fn ends(&self) -> (Address, Address) {
@@ -256,6 +284,10 @@ impl Wire {
                     peer => Address::unix(peer),
                 },
             ),
+            Wire::Tls(secure) => {
+                let under = secure.under();
+                (under.local.clone(), under.remote.clone())
+            }
         }
     }
 }
@@ -281,6 +313,8 @@ pub(crate) struct Line {
     pub(crate) remote: Address,
     /// The Unix socket's file that goes with it.
     file: Option<PathBuf>,
+    /// What its handshake came to, when TLS carries it.
+    pub(crate) tls: Option<Facts>,
 }
 
 /// Which way a deadline is of.
@@ -292,6 +326,14 @@ pub(crate) enum Way {
 
 impl Line {
     pub(crate) fn new(wire: Wire, file: Option<PathBuf>) -> Shared<Line> {
+        Line::with(wire, file, None)
+    }
+
+    pub(crate) fn secured(secure: Secure, facts: Facts) -> Shared<Line> {
+        Line::with(Wire::Tls(Box::new(secure)), None, Some(facts))
+    }
+
+    fn with(wire: Wire, file: Option<PathBuf>, tls: Option<Facts>) -> Shared<Line> {
         let (local, remote) = wire.ends();
         Shared::new(Line {
             wire: Mutex::new(Some(wire)),
@@ -300,6 +342,7 @@ impl Line {
             local,
             remote,
             file,
+            tls,
         })
     }
 
@@ -319,8 +362,24 @@ impl Line {
         }
     }
 
+    /// Does something with the socket, which TLS may be over.
+    pub(crate) fn socket<T>(
+        &self,
+        act: impl FnOnce(&Wire) -> std::io::Result<T>,
+    ) -> std::io::Result<T> {
+        self.on(|wire| match wire {
+            Wire::Tls(secure) => secure.under().socket(act),
+            wire => act(wire),
+        })
+    }
+
+    /// When a read or a write fails, or 0.
+    pub(crate) fn until_of(&self, way: Way) -> i64 {
+        self.until[way as usize].load(Ordering::Relaxed)
+    }
+
     pub(crate) fn is_late(&self, way: Way) -> bool {
-        let at = self.until[way as usize].load(Ordering::Relaxed);
+        let at = self.until_of(way);
         at != 0 && wall_clock() >= at
     }
 
@@ -534,8 +593,6 @@ pub(crate) fn parts(
     }
 }
 
-const NOT_TLS: &str = "the connection is not TLS";
-
 pub(crate) fn conn(a: &[nomi_rt::Value]) -> Result<Shared<Conn>, Halt> {
     argument(a, 0)
 }
@@ -568,18 +625,6 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
                 line.until(Way::Write, at);
             }
             answer(())
-        },
-        "http/host.tls_state_parts" => |_, a| {
-            conn(a)?;
-            answer(None::<()>)
-        },
-        "http/host.tls_export_keying_material" | "http/host.tls_server_end_point" => |_, a| {
-            conn(a)?;
-            answer(Tried::<()>(Err(NOT_TLS)))
-        },
-        "http/host.tls_verify_hostname" => |_, a| {
-            conn(a)?;
-            answer(NOT_TLS)
         },
         _ => return None,
     })

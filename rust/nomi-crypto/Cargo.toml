@@ -21,6 +21,7 @@ miniz_oxide = { version = "0.9", default-features = false, features = ["with-all
 hmac = "0.13"
 nomi-num = { path = "../nomi-num" }
 nomi-text = { path = "../nomi-text" }
+nomi-zones = { path = "../nomi-zones" }
 num-bigint = "0.4"
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "precomputed-tables", "std"] }
 p384 = { version = "0.14", default-features = false, features = ["ecdsa", "precomputed-tables", "std"] }

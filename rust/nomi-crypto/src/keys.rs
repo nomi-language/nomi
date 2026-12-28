@@ -8,14 +8,14 @@ use crate::asn1::{self, strict, Fields};
 use crate::key_exchange::{self, Curve};
 use crate::rsa_key::RsaKey;
 
-const RSA: &[u8] = b"\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01";
-const ECDSA: &[u8] = b"\x2a\x86\x48\xce\x3d\x02\x01";
-const DSA: &[u8] = b"\x2a\x86\x48\xce\x38\x04\x01";
-const X25519: &[u8] = b"\x2b\x65\x6e";
-const ED25519: &[u8] = b"\x2b\x65\x70";
+pub(crate) const RSA: &[u8] = b"\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01";
+pub(crate) const ECDSA: &[u8] = b"\x2a\x86\x48\xce\x3d\x02\x01";
+pub(crate) const DSA: &[u8] = b"\x2a\x86\x48\xce\x38\x04\x01";
+pub(crate) const X25519: &[u8] = b"\x2b\x65\x6e";
+pub(crate) const ED25519: &[u8] = b"\x2b\x65\x70";
 
 /// The ML-DSA parameter sets, and the size of each one's public key.
-const ML_DSA: [(&[u8], usize); 3] = [
+pub(crate) const ML_DSA: [(&[u8], usize); 3] = [
     (b"\x60\x86\x48\x01\x65\x03\x04\x03\x11", 1312),
     (b"\x60\x86\x48\x01\x65\x03\x04\x03\x12", 1952),
     (b"\x60\x86\x48\x01\x65\x03\x04\x03\x13", 2592),
@@ -94,13 +94,10 @@ impl Nist {
         self.parameters().size
     }
 
-    /// The curve `std::key_exchange` has, or what `std::signatures` says of
-    /// a key over the one it does not.
-    pub(crate) fn supported(self) -> Result<Curve, String> {
+    /// The curve `std::key_exchange` has.
+    pub(crate) fn supported(self) -> Result<Curve, Other> {
         match self {
-            Nist::P224 => {
-                Err("unsupported ECDSA curve P-224; P-256, P-384 and P-521 are supported".into())
-            }
+            Nist::P224 => Err(Other::P224),
             Nist::P256 => Ok(Curve::P256),
             Nist::P384 => Ok(Curve::P384),
             Nist::P521 => Ok(Curve::P521),
@@ -155,24 +152,50 @@ fn number(hex: &str) -> BigUint {
 
 pub(crate) enum PrivateKey {
     Ed25519([u8; 32]),
-    Ecdsa {
-        curve: Curve,
-        scalar: Vec<u8>,
-    },
+    Ecdsa { curve: Curve, scalar: Vec<u8> },
     Rsa(Box<RsaKey>),
-    /// A key Go reads and `std::signatures` does not take, and what it says.
-    Unsupported(String),
+    Unsupported(Other),
 }
 
+#[derive(PartialEq)]
 pub(crate) enum PublicKey {
     Ed25519([u8; 32]),
     Ecdsa { curve: Curve, point: Vec<u8> },
     Rsa { n: BigUint, e: i64 },
-    Unsupported(String),
+    Unsupported(Other),
 }
 
-fn unsupported(go_type: &str) -> String {
-    format!("unsupported key type *{go_type}")
+/// A key Go reads and `std::signatures` does not take.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Other {
+    P224,
+    X25519,
+    Dsa,
+    MlDsa,
+}
+
+impl Other {
+    /// What `std::signatures` says of one, which is a `PrivateKey` or a
+    /// `PublicKey`.
+    fn refusal(self, half: &str) -> String {
+        let package = match self {
+            Other::P224 => {
+                return "unsupported ECDSA curve P-224; P-256, P-384 and P-521 are supported".into()
+            }
+            Other::X25519 => "ecdh",
+            Other::Dsa => "dsa",
+            Other::MlDsa => "mldsa",
+        };
+        format!("unsupported key type *{package}.{half}")
+    }
+
+    pub(crate) fn private(self) -> String {
+        self.refusal("PrivateKey")
+    }
+
+    pub(crate) fn public(self) -> String {
+        self.refusal("PublicKey")
+    }
 }
 
 /// `x509: failed to parse … key (use … instead for this key format)`.
@@ -323,11 +346,11 @@ pub(crate) fn private_from_pkcs8(der: &[u8]) -> Result<PrivateKey, String> {
             if montgomery("X25519", &outer)?.len() != 32 {
                 return Err("crypto/ecdh: invalid private key size".into());
             }
-            Ok(PrivateKey::Unsupported(unsupported("ecdh.PrivateKey")))
+            Ok(PrivateKey::Unsupported(Other::X25519))
         }
         oid if ML_DSA.iter().any(|(named, _)| *named == oid) => {
             check_ml_dsa(&outer)?;
-            Ok(PrivateKey::Unsupported(unsupported("mldsa.PrivateKey")))
+            Ok(PrivateKey::Unsupported(Other::MlDsa))
         }
         oid => {
             let arcs: Vec<String> = asn1::arcs(oid)?.iter().map(i64::to_string).collect();
@@ -468,7 +491,7 @@ pub(crate) fn private_from_sec1(curve: Option<&[u8]>, der: &[u8]) -> Result<Priv
             curve,
             scalar: padded,
         },
-        Err(refusal) => PrivateKey::Unsupported(refusal),
+        Err(other) => PrivateKey::Unsupported(other),
     })
 }
 
@@ -484,11 +507,16 @@ pub(crate) fn public_from_pkix(der: &[u8]) -> Result<PublicKey, String> {
     if !rest.is_empty() {
         return Err("x509: trailing data after ASN.1 of public-key".into());
     }
-    let Pkix {
-        algorithm,
-        parameters,
-        key,
-    } = outer;
+    public_key(outer.algorithm, outer.parameters, outer.key)
+}
+
+/// Go's `parsePublicKey`: the key of an algorithm with these parameters, each
+/// as DER has it.
+pub(crate) fn public_key(
+    algorithm: &[u8],
+    parameters: &[u8],
+    key: Vec<u8>,
+) -> Result<PublicKey, String> {
     let no_parameters = |name: &str| match parameters {
         [] => Ok(()),
         _ => Err(format!("x509: {name} key encoded with illegal parameters")),
@@ -520,7 +548,7 @@ pub(crate) fn public_from_pkix(der: &[u8]) -> Result<PublicKey, String> {
             curve.check_point(&key)?;
             Ok(match curve.supported() {
                 Ok(curve) => PublicKey::Ecdsa { curve, point: key },
-                Err(refusal) => PublicKey::Unsupported(refusal),
+                Err(other) => PublicKey::Unsupported(other),
             })
         }
         ED25519 => {
@@ -534,11 +562,11 @@ pub(crate) fn public_from_pkix(der: &[u8]) -> Result<PublicKey, String> {
             if key.len() != 32 {
                 return Err("crypto/ecdh: invalid public key".into());
             }
-            Ok(PublicKey::Unsupported(unsupported("ecdh.PublicKey")))
+            Ok(PublicKey::Unsupported(Other::X25519))
         }
         DSA => {
             check_dsa(parameters, &key)?;
-            Ok(PublicKey::Unsupported(unsupported("dsa.PublicKey")))
+            Ok(PublicKey::Unsupported(Other::Dsa))
         }
         oid => {
             let Some((_, size)) = ML_DSA.iter().find(|(named, _)| *named == oid) else {
@@ -548,7 +576,7 @@ pub(crate) fn public_from_pkix(der: &[u8]) -> Result<PublicKey, String> {
             if key.len() != *size {
                 return Err("mldsa: invalid public key length".into());
             }
-            Ok(PublicKey::Unsupported(unsupported("mldsa.PublicKey")))
+            Ok(PublicKey::Unsupported(Other::MlDsa))
         }
     }
 }
@@ -607,6 +635,21 @@ fn write_algorithm(oid: &[u8], parameters: Vec<u8>) -> Vec<u8> {
     asn1::write_sequence(&[asn1::write(asn1::OID, oid), parameters])
 }
 
+/// An ECDSA key as SEC 1, which names its curve when `named`.
+pub(crate) fn write_sec1(curve: Curve, scalar: &[u8], named: bool) -> Result<Vec<u8>, String> {
+    let point = key_exchange::public_of(curve, scalar)?;
+    let name = match named {
+        true => asn1::write(0xa0, &curve_oid(curve)),
+        false => Vec::new(),
+    };
+    Ok(asn1::write_sequence(&[
+        asn1::write_int(1),
+        asn1::write(asn1::OCTET_STRING, scalar),
+        name,
+        asn1::write(0xa1, &asn1::write_bits(&point)),
+    ]))
+}
+
 impl PrivateKey {
     /// The key as PKCS #8.
     pub(crate) fn to_der(&self) -> Result<Vec<u8>, String> {
@@ -615,20 +658,15 @@ impl PrivateKey {
                 write_algorithm(ED25519, Vec::new()),
                 asn1::write(asn1::OCTET_STRING, seed),
             ),
-            PrivateKey::Ecdsa { curve, scalar } => {
-                let point = key_exchange::public_of(*curve, scalar)?;
-                let key = asn1::write_sequence(&[
-                    asn1::write_int(1),
-                    asn1::write(asn1::OCTET_STRING, scalar),
-                    asn1::write(0xa1, &asn1::write_bits(&point)),
-                ]);
-                (write_algorithm(ECDSA, curve_oid(*curve)), key)
-            }
+            PrivateKey::Ecdsa { curve, scalar } => (
+                write_algorithm(ECDSA, curve_oid(*curve)),
+                write_sec1(*curve, scalar, false)?,
+            ),
             PrivateKey::Rsa(key) => (
                 write_algorithm(RSA, asn1::write(asn1::NULL, &[])),
                 key.to_pkcs1(),
             ),
-            PrivateKey::Unsupported(refusal) => return Err(refusal.clone()),
+            PrivateKey::Unsupported(other) => return Err(other.private()),
         };
         Ok(asn1::write_sequence(&[
             asn1::write_int(0),
@@ -651,7 +689,7 @@ impl PrivateKey {
                 n: key.n.clone(),
                 e: key.e,
             },
-            PrivateKey::Unsupported(refusal) => return Err(refusal.clone()),
+            PrivateKey::Unsupported(other) => return Err(other.private()),
         })
     }
 }
@@ -668,7 +706,7 @@ impl PublicKey {
                 write_algorithm(RSA, asn1::write(asn1::NULL, &[])),
                 asn1::write_sequence(&[asn1::write_natural(n), asn1::write_int(*e)]),
             ),
-            PublicKey::Unsupported(refusal) => return Err(refusal.clone()),
+            PublicKey::Unsupported(other) => return Err(other.public()),
         };
         Ok(asn1::write_sequence(&[algorithm, asn1::write_bits(&key)]))
     }

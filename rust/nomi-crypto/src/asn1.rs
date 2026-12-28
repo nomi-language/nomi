@@ -2,11 +2,12 @@
 //!
 //! A key is refused with the text Go's parser gives, so [`Fields`] reads a
 //! SEQUENCE's fields by `encoding/asn1`'s rules and in its order. `strict`
-//! has cryptobyte's, which Go reads the inside of a public key and an ECDSA
-//! signature with. The rest writes DER.
+//! has cryptobyte's, which Go reads a certificate, the inside of a public key
+//! and an ECDSA signature with. The rest writes DER.
 
 use num_bigint::{BigInt, BigUint};
 
+pub(crate) const BOOLEAN: u8 = 1;
 pub(crate) const INTEGER: u8 = 2;
 pub(crate) const BIT_STRING: u8 = 3;
 pub(crate) const OCTET_STRING: u8 = 4;
@@ -363,7 +364,7 @@ fn big(content: &[u8]) -> Result<BigInt, String> {
     Ok(BigInt::from_signed_bytes_be(content))
 }
 
-fn bits(content: &[u8]) -> Result<Vec<u8>, String> {
+pub(crate) fn bits(content: &[u8]) -> Result<Vec<u8>, String> {
     let Some((&unused, bytes)) = content.split_first() else {
         return Err(syntax("zero length BIT STRING"));
     };
@@ -407,10 +408,23 @@ pub(crate) fn arcs(content: &[u8]) -> Result<Vec<i64>, String> {
 pub(crate) mod strict {
     use super::*;
 
-    /// Takes the element with the one-byte tag `tag` off the front of
-    /// `bytes`, and answers its content.
-    pub(crate) fn element<'a>(bytes: &mut &'a [u8], tag: u8) -> Option<&'a [u8]> {
-        let (&found, rest) = bytes.split_first()?;
+    /// An element with a tag of one byte.
+    #[derive(Clone, Copy)]
+    pub(crate) struct Item<'a> {
+        pub(crate) tag: u8,
+        pub(crate) content: &'a [u8],
+        /// The element with its tag and length.
+        pub(crate) whole: &'a [u8],
+    }
+
+    /// Takes the next element off the front of `bytes`.
+    pub(crate) fn any<'a>(bytes: &mut &'a [u8]) -> Option<Item<'a>> {
+        let all = *bytes;
+        let (&tag, rest) = all.split_first()?;
+        // Go refuses a tag of several bytes.
+        if tag & 0x1f == 0x1f {
+            return None;
+        }
         let (&length, mut rest) = rest.split_first()?;
         let mut size = usize::from(length);
         if length & 0x80 != 0 {
@@ -429,8 +443,41 @@ pub(crate) mod strict {
         }
         let content = rest.get(..size)?;
         *bytes = &rest[size..];
-        // Go refuses a tag of several bytes, which none of these is.
-        (found == tag).then_some(content)
+        Some(Item {
+            tag,
+            content,
+            whole: &all[..all.len() - bytes.len()],
+        })
+    }
+
+    /// Takes the element with the one-byte tag `tag` off the front of
+    /// `bytes`, and answers its content.
+    pub(crate) fn element<'a>(bytes: &mut &'a [u8], tag: u8) -> Option<&'a [u8]> {
+        any(bytes)
+            .filter(|item| item.tag == tag)
+            .map(|item| item.content)
+    }
+
+    /// The content of an element that may be left out, or `None` inside when
+    /// it is.
+    pub(crate) fn optional<'a>(bytes: &mut &'a [u8], tag: u8) -> Option<Option<&'a [u8]>> {
+        match bytes.first() {
+            Some(&next) if next == tag => element(bytes, tag).map(Some),
+            _ => Some(None),
+        }
+    }
+
+    pub(crate) fn boolean(bytes: &mut &[u8]) -> Option<bool> {
+        match element(bytes, BOOLEAN)? {
+            [0] => Some(false),
+            [0xff] => Some(true),
+            _ => None,
+        }
+    }
+
+    /// A BIT STRING's bits, shifted down to end on a byte.
+    pub(crate) fn bits(bytes: &mut &[u8]) -> Option<Vec<u8>> {
+        super::bits(element(bytes, BIT_STRING)?).ok()
     }
 
     pub(crate) fn integer<'a>(bytes: &mut &'a [u8]) -> Option<&'a [u8]> {

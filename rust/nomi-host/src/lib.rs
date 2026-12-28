@@ -55,8 +55,12 @@
 //! are, `router` for Go's `ServeMux`, `content` for a file with its ranges,
 //! `multipart` for a form in parts and `bodies` for a limit on one.
 //!
-//! TLS, HTTP/2 and a proxy are unsupported, and the call that needs one says
-//! so.
+//! `tls` is TLS over any of these connections, which makes a connection that
+//! the rest uses like the others. rustls speaks it, `nomi_crypto::x509` reads
+//! and checks the certificates, and the program's own functions run between
+//! two records of a handshake. A module in WebAssembly has none.
+//!
+//! HTTP/2 and a proxy are unsupported, and the call that needs one says so.
 //!
 //! # Handles
 //!
@@ -124,6 +128,7 @@ mod testing;
 mod text;
 #[rustfmt::skip]
 mod text_tables;
+mod tls;
 mod toml;
 mod url;
 mod value;
@@ -285,6 +290,7 @@ fn acting(name: &str) -> Option<Acting> {
         canvas::acting,
         bodies::acting,
         connection::acting,
+        tls::acting,
         sockets::acting,
         websocket::acting,
         server::acting,
