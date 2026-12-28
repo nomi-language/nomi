@@ -75,7 +75,8 @@ own directory is left out.
 
 The populations:
 
-- ''std'': each module of the standard library, with its tests.
+- ''std'': each module of the standard library, with its tests. The four files under
+  ''std/_fixtures'', modules only a Go test's binary can have, are left out.
 - ''files'': each tracked ''.nomi'' file outside ''std/'', as the entry of a program.
 - ''embedded'': the programs the corpus holds as text inside a file.
 - ''tour'', ''spec'': the site's and the spec's code blocks.
@@ -185,7 +186,7 @@ effect is no part of a signature: see ''effects.jsonl''.
 A record writes a struct as an object of its fields that are not zero, by their
 Go names: one that is missing is false, 0, empty or the first of its
 enumeration's names. A node, a position, a type and a symbol inside one are written as
-above, and an enumeration as its constant's name.
+above, and an enumeration as its constant's name. A list of ''Recording'' is a set.
 
 ## bodies.jsonl
 

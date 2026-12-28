@@ -518,14 +518,15 @@ func writeType(b *strings.Builder, t analysis.Type, each func(*analysis.TypePara
 
 // The types a record spells as one text, whatever holds them.
 var (
-	exTypeOf   = reflect.TypeOf((*analysis.Type)(nil)).Elem()
-	exNodeOf   = reflect.TypeOf((*ast.Node)(nil)).Elem()
-	exSymbolOf = reflect.TypeOf((*analysis.Symbol)(nil))
-	exParamOf  = reflect.TypeOf((*analysis.TypeParam_)(nil))
-	exFileOf   = reflect.TypeOf((*analysis.FileAnalysis)(nil))
-	exScopeOf  = reflect.TypeOf((*analysis.Scope)(nil))
-	exPosOf    = reflect.TypeOf(analysis.Pos{})
-	exSpanOf   = reflect.TypeOf(ast.Span{})
+	exTypeOf      = reflect.TypeOf((*analysis.Type)(nil)).Elem()
+	exNodeOf      = reflect.TypeOf((*ast.Node)(nil)).Elem()
+	exSymbolOf    = reflect.TypeOf((*analysis.Symbol)(nil))
+	exParamOf     = reflect.TypeOf((*analysis.TypeParam_)(nil))
+	exFileOf      = reflect.TypeOf((*analysis.FileAnalysis)(nil))
+	exScopeOf     = reflect.TypeOf((*analysis.Scope)(nil))
+	exPosOf       = reflect.TypeOf(analysis.Pos{})
+	exRecordingOf = reflect.TypeOf(analysis.Recording{})
+	exSpanOf      = reflect.TypeOf(ast.Span{})
 )
 
 // exRow writes one JSON object, or a part of one.
@@ -654,14 +655,18 @@ func (r *exRow) value(v reflect.Value) {
 			r.value(v.Elem())
 		}
 	case reflect.Slice, reflect.Array:
-		r.WriteByte('[')
-		for i := 0; i < v.Len(); i++ {
-			if i > 0 {
-				r.WriteByte(',')
-			}
+		items := make([]string, v.Len())
+		start := r.Len()
+		for i := range items {
 			r.value(v.Index(i))
+			items[i] = string(r.Bytes()[start:])
+			r.Truncate(start)
 		}
-		r.WriteByte(']')
+		if t.Elem() == exRecordingOf {
+			// The checker appends these as it walks a map.
+			sort.Strings(items)
+		}
+		r.WriteString("[" + strings.Join(items, ",") + "]")
 	case reflect.Map:
 		type entry struct {
 			key   string
