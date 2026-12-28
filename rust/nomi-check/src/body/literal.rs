@@ -332,7 +332,7 @@ impl<'a> Checker<'_, 'a> {
         let item = if x.spreads.is_empty() {
             match item {
                 Some(item) => self.items_as(&x.items, item, "list element type mismatch"),
-                None => self.items(&x.items, "list element type mismatch"),
+                None => self.joined_items(&x.items, "list element type mismatch"),
             }
         } else if let Some(item) = item.filter(|&x| !self.unsolved(Some(x))) {
             self.spread_as(x, kind, item)
@@ -347,7 +347,7 @@ impl<'a> Checker<'_, 'a> {
         if self.unsolved(Some(item)) {
             let typed = !self.open(item) && !items.is_empty() && self.says_something(item);
             if !typed {
-                return self.items(items, what);
+                return self.joined_items(items, what);
             }
             let mut joined = None;
             for node in items {
@@ -374,7 +374,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The one type of `items`, or a hole when there is none.
-    fn items(&mut self, items: &'a [Node], what: &'static str) -> Ty {
+    fn joined_items(&mut self, items: &'a [Node], what: &'static str) -> Ty {
         let mut joined: Ty = None;
         for node in items {
             let ty = self.next_item(node, joined);

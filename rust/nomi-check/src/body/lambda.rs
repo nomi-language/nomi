@@ -212,7 +212,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// `ty` with a hole for each type parameter the call around it has yet
     /// to solve, the same hole for the same one.
-    fn opened(&mut self, ty: TypeId, open: &mut Vec<(ParamId, TypeId)>) -> TypeId {
+    pub(super) fn opened(&mut self, ty: TypeId, open: &mut Vec<(ParamId, TypeId)>) -> TypeId {
         let ty = self.resolved(ty);
         let mut foreign = Vec::new();
         let own = &self.body.env.params;

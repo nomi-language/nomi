@@ -176,7 +176,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// A block reached without a node of its own being typed.
-    fn block_node(&mut self, node: &'a Node, want: Ty) -> Ty {
+    pub(super) fn block_node(&mut self, node: &'a Node, want: Ty) -> Ty {
         let NodeKind::Block(block) = &node.kind else {
             return None;
         };

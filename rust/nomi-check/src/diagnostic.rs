@@ -167,6 +167,65 @@ pub enum Problem {
     TypeCycle {
         path: Vec<Name>,
     },
+    /// A value of `have` where only a `want` will do.
+    Mismatch {
+        what: &'static str,
+        want: TypeId,
+        have: TypeId,
+    },
+    UndefinedName {
+        name: Name,
+    },
+    TypeAsValue {
+        name: Name,
+    },
+    /// A module or a type has nothing called that.
+    NoMember {
+        name: Name,
+    },
+    NoField {
+        ty: TypeId,
+        name: Name,
+    },
+    MissingField {
+        name: Name,
+    },
+    VariantWithoutEnum {
+        name: Name,
+    },
+    NoVariant {
+        owner: Name,
+        name: Name,
+    },
+    ArgumentCount {
+        least: usize,
+        most: usize,
+        got: usize,
+    },
+    NotSpreadable {
+        ty: TypeId,
+    },
+    NoLiteralHandler {
+        name: Name,
+    },
+    NothingToUnwrap {
+        what: &'static str,
+        ty: TypeId,
+    },
+    TryCannotLeave {
+        ty: TypeId,
+    },
+    NotAStruct {
+        ty: TypeId,
+    },
+    NotNumeric {
+        ty: TypeId,
+    },
+    NoOperator {
+        interface: Name,
+        ty: TypeId,
+    },
+    NotAStage,
 }
 
 /// Which files a module was looked for among.
@@ -198,6 +257,52 @@ impl Problem {
     pub fn message(&self, program: &Program) -> String {
         let text = |name: &Name| program.text(*name).to_string();
         match self {
+            Problem::Mismatch { what, want, have } => format!(
+                "{what}: expected {}, got {}",
+                program.display(*want),
+                program.display(*have)
+            ),
+            Problem::UndefinedName { name } => format!("undefined name '{}'", text(name)),
+            Problem::TypeAsValue { name } => format!("type '{}' is not a value", text(name)),
+            Problem::NoMember { name } => format!("no member '{}'", text(name)),
+            Problem::NoField { ty, name } => {
+                format!("{} has no field '{}'", program.display(*ty), text(name))
+            }
+            Problem::MissingField { name } => format!("missing field '{}'", text(name)),
+            Problem::VariantWithoutEnum { name } => {
+                format!("no enum is expected here for '.{}'", text(name))
+            }
+            Problem::NoVariant { owner, name } => {
+                format!("no variant '{}' on enum {}", text(name), text(owner))
+            }
+            Problem::ArgumentCount { least, most, got } => {
+                format!("expected {least} to {most} arguments, got {got}")
+            }
+            Problem::NotSpreadable { ty } => {
+                format!("spread requires a collection, got {}", program.display(*ty))
+            }
+            Problem::NoLiteralHandler { name } => {
+                format!("type '{}' has no typed-literal handler", text(name))
+            }
+            Problem::NothingToUnwrap { what, ty } => format!(
+                "`{what}` requires a Result or Option, got {}",
+                program.display(*ty)
+            ),
+            Problem::TryCannotLeave { ty } => format!(
+                "`try` cannot propagate out of a function returning {}",
+                program.display(*ty)
+            ),
+            Problem::NotAStruct { ty } => format!("{} is not a struct", program.display(*ty)),
+            Problem::NotNumeric { ty } => format!(
+                "unary - operand must be numeric, got {}",
+                program.display(*ty)
+            ),
+            Problem::NoOperator { interface, ty } => format!(
+                "no impl of `{}` for `{}`",
+                text(interface),
+                program.display(*ty)
+            ),
+            Problem::NotAStage => "right side of `|>` must be a call".to_string(),
             Problem::AlreadyDefined { name, prior } => format!(
                 "'{}' is already defined in this scope as a {}",
                 text(name),

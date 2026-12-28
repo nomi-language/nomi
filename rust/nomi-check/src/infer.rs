@@ -705,7 +705,7 @@ impl Infer {
 
     /// The impls of `interface` that are for `have`, each with new variables
     /// for its type parameters.
-    fn answers(&mut self, program: &mut Program, interface: DeclId, have: TypeId) -> Vec<Answer> {
+    pub(crate) fn answers(&mut self, program: &mut Program, interface: DeclId, have: TypeId) -> Vec<Answer> {
         let Some((decl, _)) = program.types.as_named(have) else {
             return Vec::new();
         };
@@ -829,10 +829,10 @@ impl Infer {
 }
 
 /// An impl that is for the type asked about.
-struct Answer {
-    receiver: TypeId,
-    have: TypeId,
-    args: Vec<Option<TypeId>>,
+pub(crate) struct Answer {
+    pub(crate) receiver: TypeId,
+    pub(crate) have: TypeId,
+    pub(crate) args: Vec<Option<TypeId>>,
 }
 
 impl Program {

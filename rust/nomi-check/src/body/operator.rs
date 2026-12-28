@@ -1,0 +1,547 @@
+//! Operators, and the pipe.
+
+use nomi_syntax::ast::{Binary, Call, If, Node, NodeKind, Tap, Unary};
+use nomi_syntax::token::Pos;
+
+use crate::arena::TypeId;
+use crate::diagnostic::Problem;
+use crate::infer::Mode;
+use crate::known::Item;
+use crate::names::Name;
+use crate::program::Means;
+use crate::types::{FuncType, TypeKind};
+
+use super::block::ungrouped;
+use super::call::Arg;
+use super::literal::{literal_form, literals_take};
+use super::member::Owner;
+use super::syntax::{is_number, needs_type};
+use super::{Checker, Ty};
+
+/// The interface an operator is a function of.
+fn interface_of(op: &str) -> Option<Item> {
+    Some(match op {
+        "+" => Item::Add,
+        "-" => Item::Subtract,
+        "*" => Item::Multiply,
+        "/" => Item::Divide,
+        "&&&" => Item::BitwiseAnd,
+        "|||" => Item::BitwiseOr,
+        "^^^" => Item::BitwiseXor,
+        "<<<" => Item::ShiftLeft,
+        ">>>" => Item::ShiftRight,
+        _ => return None,
+    })
+}
+
+/// Whether `node` is a list or a map literal that does not name its type.
+fn is_unnamed_collection(node: &Node) -> bool {
+    match &ungrouped(node).kind {
+        NodeKind::ListLit(x) => x.type_name.is_none(),
+        NodeKind::MapLit(x) => x.type_name.is_none(),
+        _ => false,
+    }
+}
+
+impl<'a> Checker<'_, 'a> {
+    pub(super) fn unary(&mut self, node: &'a Node, x: &'a Unary, want: Ty) -> Ty {
+        let asked = self.arithmetic_as(node, want);
+        let operand = self.expr_wanting(&x.right, asked)?;
+        let pos = node.head.pos;
+        match x.op.0 {
+            "-" => {
+                let base = self.base(operand);
+                let numbers = [Item::Int, Item::Float, Item::Decimal];
+                if !numbers.into_iter().any(|x| self.is(Some(base), x)) {
+                    self.problem(pos, Problem::NotNumeric { ty: base });
+                    return Some(operand);
+                }
+                Some(base)
+            }
+            "not" => {
+                self.must_be_bool("`not`", pos, operand);
+                self.std(Item::Bool, &[])
+            }
+            _ => self.bitwise_not(pos, operand),
+        }
+    }
+
+    fn bitwise_not(&mut self, pos: Pos, operand: TypeId) -> Ty {
+        let operand = self.base(operand);
+        if let TypeKind::Var(_) = self.kind(operand) {
+            return Some(operand);
+        }
+        let interface = self.known(Item::BitwiseNot)?;
+        match self.arguments_of(interface, operand).as_deref() {
+            Some(&[out]) => Some(out),
+            _ => {
+                let found = self.impls_for(interface, operand);
+                match found.first().map(Vec::as_slice) {
+                    Some(&[out]) => out,
+                    _ if self.is(Some(operand), Item::Int) => Some(operand),
+                    _ => {
+                        let interface = self.name_of(interface);
+                        let ty = operand;
+                        self.problem(pos, Problem::NoOperator { interface, ty });
+                        Some(operand)
+                    }
+                }
+            }
+        }
+    }
+
+    fn must_be_bool(&mut self, what: &'static str, pos: Pos, have: TypeId) {
+        let Some(bool) = self.std(Item::Bool, &[]) else {
+            return;
+        };
+        if !self.attempt(Mode::Same, bool, have) {
+            self.mismatch(what, pos, bool, have);
+        }
+    }
+
+    pub(super) fn binary(&mut self, node: &'a Node, x: &'a Binary, want: Ty) -> Ty {
+        let pos = node.head.pos;
+        match x.op.0 {
+            "|>" => self.pipe(node, &x.left, &x.right, want),
+            "in" => self.contains(pos, x),
+            "==" | "!=" | "<" | ">" | "<=" | ">=" => {
+                let (left, right) = self.compared(x);
+                if let (Some(left), Some(right)) = (left, right) {
+                    let (left, right) = (self.without_subtypes(left), self.without_subtypes(right));
+                    if !self.unify(Mode::Same, left, right) {
+                        let what = match x.op.0 {
+                            "==" | "!=" => "equality type mismatch",
+                            _ => "comparison type mismatch",
+                        };
+                        self.mismatch(what, pos, left, right);
+                    }
+                }
+                self.std(Item::Bool, &[])
+            }
+            "and" | "or" => {
+                let left = self.expr(&x.left);
+                let right = self.in_scope(None, |c| {
+                    c.narrow_by(&x.left, x.op.0 == "and");
+                    c.expr(&x.right)
+                });
+                for (side, ty) in [(&x.left, left), (&x.right, right)] {
+                    if let Some(ty) = ty {
+                        self.must_be_bool("logical operand", side.head.pos, ty);
+                    }
+                }
+                self.std(Item::Bool, &[])
+            }
+            _ => self.arithmetic(node, x, want),
+        }
+    }
+
+    // Arithmetic.
+
+    fn arithmetic(&mut self, node: &'a Node, x: &'a Binary, want: Ty) -> Ty {
+        let (left, right) = self.operands(node, x, want);
+        let (Some(left), Some(right)) = (left, right) else {
+            return left;
+        };
+        let (mut left, mut right) = (self.base(left), self.base(right));
+        if left != right {
+            let has_subtype = |c: &mut Self, ty| c.without_subtypes(ty) != ty;
+            if has_subtype(self, left) || has_subtype(self, right) {
+                if let Some(joined) = self.subtype_join(left, right) {
+                    (left, right) = (joined, joined);
+                }
+            }
+        }
+        self.operator(node.head.pos, x.op.0, left, right, want)
+    }
+
+    fn operands(&mut self, node: &'a Node, x: &'a Binary, want: Ty) -> (Ty, Ty) {
+        match (is_number(&x.left), is_number(&x.right)) {
+            (true, true) => {
+                let mut asked = self.arithmetic_as(node, want);
+                if asked.is_none() {
+                    asked = literal_form(node).and_then(|x| self.std(x, &[]));
+                }
+                let left = self.expr_wanting(&x.left, asked);
+                return (left, self.expr_wanting(&x.right, asked));
+            }
+            (false, true) => {
+                let left = self.expr(&x.left);
+                let asked = left.and_then(|ty| self.literal_operand(x.op.0, &x.right, ty, true));
+                return (left, self.expr_wanting(&x.right, asked));
+            }
+            (true, false) => {
+                let right = self.expr(&x.right);
+                let asked = right.and_then(|ty| self.literal_operand(x.op.0, &x.left, ty, false));
+                return (self.expr_wanting(&x.left, asked), right);
+            }
+            (false, false) => {}
+        }
+        if matches!(x.op.0, "+" | "-") {
+            match (
+                is_unnamed_collection(&x.left),
+                is_unnamed_collection(&x.right),
+            ) {
+                (false, true) => {
+                    let left = self.expr(&x.left);
+                    let right = self.collection_operand(&x.right, left);
+                    return (left, right);
+                }
+                (true, false) => {
+                    let right = self.expr(&x.right);
+                    let left = self.collection_operand(&x.left, right);
+                    return (left, right);
+                }
+                _ => {}
+            }
+        }
+        let left = self.expr(&x.left);
+        (left, self.expr(&x.right))
+    }
+
+    /// What a number literal beside a value of `other` is read as.
+    fn literal_operand(&mut self, op: &str, node: &Node, other: TypeId, on_right: bool) -> Ty {
+        let other = self.base(other);
+        if let Some(item) = self.number_item(other) {
+            return literals_take(node, item).then_some(other);
+        }
+        if !matches!(self.kind(other), TypeKind::Named(..)) {
+            return None;
+        }
+        let interface = interface_of(op).and_then(|x| self.known(x))?;
+        let own = literal_form(node).unwrap_or(Item::Int);
+        let takes = |c: &mut Self, item: Item| {
+            let Some(ty) = c.std(item, &[]) else {
+                return false;
+            };
+            let (receiver, operand) = if on_right { (other, ty) } else { (ty, other) };
+            let operand = c.resolved(operand);
+            let found = c.impls_for(interface, receiver);
+            found
+                .iter()
+                .any(|x| x.first().copied().flatten() == Some(operand))
+        };
+        if takes(self, own) {
+            return None;
+        }
+        let mut found = None;
+        for item in [Item::Byte, Item::Float, Item::Decimal] {
+            if item != own && literals_take(node, item) && takes(self, item) {
+                if found.is_some() {
+                    return None;
+                }
+                found = Some(item);
+            }
+        }
+        self.std(found?, &[])
+    }
+
+    fn collection_operand(&mut self, node: &'a Node, other: Ty) -> Ty {
+        let Some(other) = other else {
+            return self.expr(node);
+        };
+        let other = self.base(other);
+        let is_map = self.is(Some(other), Item::Map);
+        let is_seq = [Item::List, Item::Vector, Item::Set]
+            .into_iter()
+            .any(|x| self.is(Some(other), x));
+        let fits = match &ungrouped(node).kind {
+            NodeKind::MapLit(_) => is_map,
+            _ => is_seq,
+        };
+        if !fits || !self.concrete(Some(other)) {
+            return self.expr(node);
+        }
+        self.either_way(node, other)
+    }
+
+    /// Checks `node` as an `asked`, or by itself when it is not one.
+    fn either_way(&mut self, node: &'a Node, asked: TypeId) -> Ty {
+        let before = self.program().diagnostics.len();
+        let point = self.body.infer.snapshot();
+        let ty = self.expr_as(node, asked);
+        if self.program().diagnostics.len() == before {
+            return ty;
+        }
+        self.program().diagnostics.truncate(before);
+        self.body.infer.rollback(point);
+        self.expr(node)
+    }
+
+    /// The arguments of `interface` that a type parameter or an interface
+    /// says for itself.
+    fn arguments_of(
+        &mut self,
+        interface: crate::arena::DeclId,
+        ty: TypeId,
+    ) -> Option<Vec<TypeId>> {
+        let bounds = match self.kind(ty) {
+            &TypeKind::Param(param) => self.program().types.params[param].bounds.clone(),
+            _ => vec![ty],
+        };
+        let mut bounds = bounds.into_iter();
+        bounds.find_map(|x| {
+            let of = self.program().as_interface(x)?;
+            (of.0 == interface).then_some(of.1)
+        })
+    }
+
+    /// What `left op right` is.
+    fn operator(&mut self, pos: Pos, op: &str, left: TypeId, right: TypeId, want: Ty) -> Ty {
+        let left = self.resolved(left);
+        if let TypeKind::Var(_) = self.kind(left) {
+            self.attempt(Mode::Same, left, right);
+            return Some(left);
+        }
+        let interface = interface_of(op).and_then(|x| self.known(x))?;
+        if let Some(args) = self.arguments_of(interface, left) {
+            let &[operand, out] = &args[..] else {
+                return Some(left);
+            };
+            if !self.unify(Mode::Assign, operand, right) {
+                self.mismatch("operand type mismatch", pos, operand, right);
+            }
+            return Some(out);
+        }
+        let mut found: Vec<(TypeId, TypeId)> = Vec::new();
+        for args in self.impls_for(interface, left) {
+            if let [Some(operand), Some(out)] = args[..] {
+                found.push((operand, out));
+            }
+        }
+        let only = found.len() == 1;
+        let mut fit: Vec<(TypeId, TypeId)> = found
+            .iter()
+            .copied()
+            .filter(|x| only || self.would(Mode::Assign, x.0, right))
+            .collect();
+        if fit.len() > 1 {
+            let right = self.resolved(right);
+            let same = fit.iter().filter(|x| self.resolved(x.0) == right).count();
+            if same > 0 {
+                fit.retain(|x| self.resolved(x.0) == right);
+            }
+        }
+        if let (Some(want), true) = (want, fit.len() > 1) {
+            let fits = fit
+                .iter()
+                .copied()
+                .filter(|x| self.would(Mode::Assign, want, x.1));
+            let fits: Vec<_> = fits.collect();
+            if fits.len() == 1 {
+                fit = fits;
+            }
+        }
+        match fit.first() {
+            Some(&(operand, out)) => {
+                if !self.unify(Mode::Assign, operand, right) {
+                    self.mismatch("operand type mismatch", pos, operand, right);
+                }
+                Some(self.resolved(out))
+            }
+            None => {
+                let interface = self.name_of(interface);
+                self.problem(pos, Problem::NoOperator { interface, ty: left });
+                Some(left)
+            }
+        }
+    }
+
+    // Comparison.
+
+    fn compared(&mut self, x: &'a Binary) -> (Ty, Ty) {
+        let outer = self.body.expected.take();
+        let types = match (needs_type(&x.left), needs_type(&x.right)) {
+            (true, false) => {
+                let right = self.expr(&x.right);
+                (self.against(&x.left, right), right)
+            }
+            (_, true) => {
+                let left = self.expr(&x.left);
+                (left, self.against(&x.right, left))
+            }
+            (false, false) => self.compared_numbers(x),
+        };
+        self.body.expected = outer;
+        types
+    }
+
+    fn compared_numbers(&mut self, x: &'a Binary) -> (Ty, Ty) {
+        let number = |c: &mut Self, node: &Node, ty: Ty| {
+            let ty = c.base(ty?);
+            let item = c.number_item(ty)?;
+            literals_take(node, item).then_some(ty)
+        };
+        match (is_number(&x.left), is_number(&x.right)) {
+            (true, true) => {
+                let forms = [literal_form(&x.left), literal_form(&x.right)];
+                let form = match forms.contains(&Some(Item::Decimal)) {
+                    true => Some(Item::Decimal),
+                    false => forms[0].or(forms[1]),
+                };
+                let asked = form.and_then(|x| self.std(x, &[]));
+                let left = self.expr_wanting(&x.left, asked);
+                (left, self.expr_wanting(&x.right, asked))
+            }
+            (true, false) => {
+                let right = self.expr(&x.right);
+                let asked = number(self, &x.left, right);
+                (self.expr_wanting(&x.left, asked), right)
+            }
+            (false, true) => {
+                let left = self.expr(&x.left);
+                let asked = number(self, &x.right, left);
+                (left, self.expr_wanting(&x.right, asked))
+            }
+            (false, false) => {
+                let left = self.expr(&x.left);
+                (left, self.expr(&x.right))
+            }
+        }
+    }
+
+    /// Checks the side of a comparison that takes its type from the other.
+    fn against(&mut self, node: &'a Node, other: Ty) -> Ty {
+        let Some(other) = other else {
+            return self.expr(node);
+        };
+        let other = self.without_subtypes(other);
+        if let TypeKind::Var(_) = self.kind(other) {
+            return self.expr(node);
+        }
+        self.either_way(node, other)
+    }
+
+    /// `x in xs`, a call of `Contains.contains?`.
+    fn contains(&mut self, pos: Pos, x: &'a Binary) -> Ty {
+        let interface = self.known(Item::Contains)?;
+        let name: Name = self.intern("contains?");
+        let member = self.program().members.get(&(interface, name)).copied()?;
+        self.used(pos, Means::Decl(interface), None);
+        self.used(pos.right(1), Means::Decl(member), None);
+        let callee = self.callee_of(member, Some(Owner::Type(interface)));
+        let args = [&*x.right, &*x.left].map(|node| Arg {
+            node,
+            checked: None,
+            piped: false,
+        });
+        self.apply(pos, &[], callee, &args, None);
+        self.std(Item::Bool, &[])
+    }
+
+    // The pipe.
+
+    /// `left |> stage`
+    fn pipe(&mut self, node: &'a Node, left: &'a Node, stage: &'a Node, want: Ty) -> Ty {
+        match &stage.kind {
+            NodeKind::Unwrap(x) => {
+                let ty = self.pipe(node, left, &x.expr, None);
+                return self.payload(stage, ty);
+            }
+            NodeKind::Unary(x) if x.op.0 == "not" => {
+                let ty = self.pipe(node, left, &x.right, None);
+                let bool = self.std(Item::Bool, &[]);
+                self.record(stage, bool);
+                self.must_be_bool("`not`", stage.head.pos, ty?);
+                return bool;
+            }
+            NodeKind::Call(x) => return self.pipe_call(stage, x, left, want),
+            _ => {}
+        }
+        let ty = self.expr(left);
+        let inner = ungrouped(stage);
+        match &inner.kind {
+            NodeKind::Dbg(x) if x.expr.is_none() => {
+                self.record(inner, ty);
+                ty
+            }
+            NodeKind::TryOp(x) if x.expr.is_none() => self.tried(inner, ty),
+            NodeKind::If(x) if x.cond.is_none() => self.pipe_if(inner, x, left, ty, want),
+            NodeKind::Case(x) if x.value.is_none() => {
+                let result = self.arms(x, Some(left), ty, want);
+                self.record(inner, result);
+                result
+            }
+            NodeKind::Tap(x) => {
+                self.tap(x, ty);
+                ty
+            }
+            NodeKind::Then(x) => {
+                let result = self.stage_lambda(&x.lambda.kind, ty, want);
+                self.body
+                    .values
+                    .extend(result.map(|ty| (x.lambda.head.id, ty)));
+                self.returned_by(result)
+            }
+            NodeKind::Lambda(x) => {
+                let result = self.stage_lambda(x, ty, want);
+                self.record(inner, result);
+                self.returned_by(result)
+            }
+            NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.expr(stage),
+            _ => {
+                self.expr(stage);
+                self.problem(stage.head.pos, Problem::NotAStage);
+                None
+            }
+        }
+    }
+
+    fn pipe_if(&mut self, node: &'a Node, x: &'a If, left: &'a Node, ty: Ty, want: Ty) -> Ty {
+        let result = self.if_branches(node, x, Some(left), ty, want);
+        self.record(node, result);
+        result
+    }
+
+    fn returned_by(&mut self, lambda: Ty) -> Ty {
+        self.func_of(lambda).map(|f| f.ret)
+    }
+
+    fn stage_type(&mut self, given: Ty, ret: Ty) -> FuncType {
+        let given = given.unwrap_or_else(|| self.hole());
+        let ret = ret.unwrap_or_else(|| self.hole());
+        FuncType {
+            params: [given].into(),
+            ret,
+            defaults: 0,
+            wheres: Box::default(),
+        }
+    }
+
+    fn stage_lambda(
+        &mut self,
+        x: &'a nomi_syntax::ast::Lambda,
+        given: Ty,
+        want: Ty,
+    ) -> Ty {
+        let of = self.stage_type(given, want);
+        self.lambda_as(x, &of)
+    }
+
+    /// `|> tap f`, which passes its value on.
+    fn tap(&mut self, x: &'a Tap, given: Ty) {
+        let unit = self.unit();
+        let of = self.stage_type(given, Some(unit));
+        if let Some(name) = &x.name {
+            let of = self.program().types.intern(TypeKind::Func(of));
+            self.expr_as(name, of);
+        } else if let Some(lambda) = &x.lambda {
+            let ty = self.lambda_as(&lambda.kind, &of);
+            self.body.values.extend(ty.map(|ty| (lambda.head.id, ty)));
+        }
+    }
+
+    fn pipe_call(&mut self, stage: &'a Node, x: &'a Call, left: &'a Node, want: Ty) -> Ty {
+        let callee = self.callee(&x.func, x.args.len() + 1);
+        let mut args = vec![Arg {
+            node: left,
+            checked: None,
+            piped: true,
+        }];
+        args.extend(x.args.iter().map(|node| Arg {
+            node,
+            checked: None,
+            piped: false,
+        }));
+        self.apply(stage.head.pos, &x.type_args, callee, &args, want)
+    }
+}

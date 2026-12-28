@@ -5,7 +5,7 @@
 //! value is the first argument. So one rule places the arguments and one
 //! solves the type parameters, whatever is called and however.
 
-use nomi_syntax::ast::{Call, Node, NodeKind};
+use nomi_syntax::ast::{Call, Node, NodeKind, TypeExpr};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ParamId, TypeId};
@@ -45,14 +45,16 @@ pub(super) struct Callee {
 #[derive(Clone, Copy)]
 pub(super) struct Arg<'a> {
     pub node: &'a Node,
-    /// The type of a pipe's value, which is checked before the call.
+    /// Its type, when it was checked to choose what is called.
     pub checked: Option<Ty>,
+    /// Whether a pipe passes it, so that it is the first parameter's.
+    pub piped: bool,
 }
 
 impl<'a> Arg<'a> {
     fn name(&self) -> Option<&'a str> {
         match &self.node.kind {
-            NodeKind::NamedArg(x) if self.checked.is_none() => Some(&x.name),
+            NodeKind::NamedArg(x) if !self.piped => Some(&x.name),
             _ => None,
         }
     }
@@ -62,8 +64,14 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn call(&mut self, node: &'a Node, x: &'a Call, want: Ty) -> Ty {
         let callee = self.callee(&x.func, x.args.len());
         let args = x.args.iter();
-        let args: Vec<Arg<'a>> = args.map(|node| Arg { node, checked: None }).collect();
-        self.apply(node.head.pos, x, callee, &args, want)
+        let args: Vec<Arg<'a>> = args
+            .map(|node| Arg {
+                node,
+                checked: None,
+                piped: false,
+            })
+            .collect();
+        self.apply(node.head.pos, &x.type_args, callee, &args, want)
     }
 
     /// What `func` calls, and the type of the name that says so.
@@ -244,7 +252,7 @@ impl<'a> Checker<'_, 'a> {
             }
             out[i] = Some(next);
             next += 1;
-            if arg.checked.is_none() {
+            if !arg.piped {
                 last = Some(i);
             }
         }
@@ -320,7 +328,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn apply(
         &mut self,
         pos: Pos,
-        x: &'a Call,
+        type_args: &'a [TypeExpr],
         callee: Option<Callee>,
         args: &[Arg<'a>],
         want: Ty,
@@ -355,7 +363,7 @@ impl<'a> Checker<'_, 'a> {
         let params = callee.ty.params.iter();
         let params: Vec<TypeId> = params.map(|&x| self.open_type(&opening, x)).collect();
         let ret = self.open_type(&opening, callee.ty.ret);
-        self.type_args(&opening, x);
+        self.type_args(&opening, type_args);
         self.whole(&opening, &callee, ret);
 
         let seed = self.seed(&opening, &callee, args, ret, want);
@@ -403,13 +411,10 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// `f<Int>(x)`
-    fn type_args(&mut self, opening: &Opening, x: &'a Call) {
-        if x.type_args.is_empty() {
-            return;
-        }
+    fn type_args(&mut self, opening: &Opening, type_args: &'a [TypeExpr]) {
         let env = self.body.env.clone();
-        let own = opening.vars.len().saturating_sub(x.type_args.len());
-        for (i, written) in x.type_args.iter().enumerate() {
+        let own = opening.vars.len().saturating_sub(type_args.len());
+        for (i, written) in type_args.iter().enumerate() {
             let ty = self.declared.resolve(&env, written, Bare::Filled);
             if let (Some(ty), Some(&var)) = (ty, opening.vars.get(own + i)) {
                 self.unify(Mode::Same, var, ty);

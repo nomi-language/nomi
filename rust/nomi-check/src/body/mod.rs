@@ -36,7 +36,7 @@ mod solve;
 mod syntax;
 mod unwrap;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use nomi_syntax::ast::{Node, NodeId};
 use nomi_syntax::token::Pos;
@@ -71,14 +71,17 @@ pub(crate) fn run(declared: &mut Declaring<'_>) {
         twins: HashMap::new(),
         locals: HashMap::new(),
         working: Vec::new(),
+        typed: HashSet::new(),
+        provided: HashMap::new(),
     };
+    checker.index_provided();
     checker.untyped();
     checker.files();
 }
 
 struct Checker<'c, 'a> {
     declared: &'c mut Declaring<'a>,
-    body: Body<'a>,
+    body: Body,
     /// For each type parameter one that stands for it in the types a call
     /// passes down before it has solved it. It belongs to no function, so no
     /// body takes it for its own.
@@ -88,6 +91,10 @@ struct Checker<'c, 'a> {
     locals: HashMap<(FileId, Pos), LocalId>,
     /// The `once`s being typed, each for the one before it.
     working: Vec<DeclId>,
+    /// The `once`s without an annotation that were typed.
+    typed: HashSet<DeclId>,
+    /// Where each type has each of its functions from.
+    provided: HashMap<(DeclId, Name), Vec<member::Provided>>,
 }
 
 /// One entry of what a body has in scope.
@@ -124,7 +131,7 @@ enum Boundary {
 }
 
 /// What is known while one body is checked.
-struct Body<'a> {
+struct Body {
     infer: Infer,
     env: Env,
     frames: Vec<Frame>,
@@ -158,10 +165,9 @@ struct Body<'a> {
     elseless: Vec<NodeId>,
     /// The `if` that is a whole statement.
     statement_if: Option<NodeId>,
-    held: Vec<&'a Node>,
 }
 
-impl Body<'_> {
+impl Body {
     fn new(env: Env) -> Self {
         Body {
             infer: Infer::default(),
@@ -183,7 +189,6 @@ impl Body<'_> {
             function: None,
             elseless: Vec::new(),
             statement_if: None,
-            held: Vec::new(),
         }
     }
 }

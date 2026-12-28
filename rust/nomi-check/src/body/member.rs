@@ -1,6 +1,6 @@
 //! Names as expressions, and what follows a `.`.
 
-use nomi_syntax::ast::{Ident, Node, NodeKind, Syntax};
+use nomi_syntax::ast::{FilePath, Ident, Node, NodeKind, Syntax};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
@@ -174,7 +174,8 @@ impl<'a> Checker<'_, 'a> {
         if let Some((interface, _)) = self.body.interface {
             return self.program().members.get(&(interface, name)).copied();
         }
-        let holder = self.program().decls[self.body.function?].holder?;
+        let function = self.body.function?;
+        let holder = self.program().decls[function].holder?;
         let receiver = self.program().impls[holder].receiver?;
         self.type_function(receiver, name)
     }
@@ -340,6 +341,12 @@ impl<'a> Checker<'_, 'a> {
             },
             _ => Owner::Value(None),
         }
+    }
+
+    /// The file a path written in an expression names.
+    fn path_file(&self, x: &FilePath) -> Option<FileId> {
+        let path: Vec<&str> = x.segments.iter().map(|x| &*x.name).collect();
+        self.declared.sources.import(self.file(), &path)
     }
 
     fn type_owner(&mut self, node: &'a Node, pos: Pos, decl: DeclId) -> Owner {

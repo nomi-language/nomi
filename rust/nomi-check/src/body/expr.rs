@@ -96,12 +96,12 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Dbg(x) => self.expr(x.expr.as_deref()?),
             NodeKind::Unwrap(x) => {
                 let ty = self.expr(&x.expr);
-                self.payload(ty)
+                self.payload(node, ty)
             }
             NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.never(),
             NodeKind::ConcurrentBlock(x) => self.concurrent(x.scope.as_deref(), &x.body),
             NodeKind::Call(x) => self.call(node, x, None),
-            NodeKind::FilePath(x) => self.file_path(node, x),
+            NodeKind::FilePath(_) => None,
             NodeKind::RangeLit(x) => self.range(x, None),
             NodeKind::Lambda(x) => self.lambda(x),
             NodeKind::Return(x) => self.returned(pos, x.value.as_deref()),
@@ -153,7 +153,10 @@ impl<'a> Checker<'_, 'a> {
             | NodeKind::KeywordDecl(_)
             | NodeKind::EmbedDecl(_)
             | NodeKind::ExternFunc(_)
-            | NodeKind::ExternType(_) => Some(self.unit()),
+            | NodeKind::ExternType(_) => {
+                self.nested(node);
+                Some(self.unit())
+            }
         }
     }
 
