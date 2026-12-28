@@ -294,20 +294,12 @@ impl Builder<'_> {
                 self.fields(at, fields, v, next)
             }
             PatternKind::Record(fields) => self.fields(at, fields, v, next),
-            PatternKind::Rule(local, option_from, inner) => {
-                let joins = self.frame().joins.take();
-                let bound = self.bind(at, *local, v);
-                self.frame().joins = joins;
-                bound?;
-                let read = match self.frame_ref().places.get(local) {
-                    Some(&super::Place::Temp(t, ty)) => Val { t, ty },
-                    _ => v,
-                };
-                let line = Point { col: 0, ..at };
-                let answer = self.call_with(line, option_from, vec![read])?;
-                let (some, _) = self.outcomes(answer.ty)?;
-                let ok = self.variant_test(at, answer, &some)?;
-                self.pass(at, ok, next);
+            PatternKind::Rule(ty, inner) => {
+                let ty = self.tables.substitute(*ty, &self.args);
+                for (n, rule) in self.tables.rules(ty).into_iter().enumerate() {
+                    let ok = self.has_rules(at, n, rule, v)?;
+                    self.pass(at, ok, next);
+                }
                 self.pattern(inner, v, next)
             }
             PatternKind::Wrapper(inner) => {
@@ -760,7 +752,7 @@ fn binds(p: &Pattern) -> bool {
         }
         PatternKind::Tuple(items) | PatternKind::Or(items) => items.iter().any(binds),
         PatternKind::Struct(_, fields) | PatternKind::Record(fields) => any(fields),
-        PatternKind::Wrapper(p) | PatternKind::Prefix(_, _, p) | PatternKind::Rule(_, _, p) => {
+        PatternKind::Wrapper(p) | PatternKind::Prefix(_, _, p) | PatternKind::Rule(_, p) => {
             binds(p)
         }
         PatternKind::List {

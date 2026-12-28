@@ -61,6 +61,10 @@ pub(super) enum Target {
     Structural(FnId, Ty),
 }
 
+/// The interfaces of std's that read a subtype: by its base's impl, and then
+/// by its rules.
+const READERS: [&str; 2] = ["FromJson", "ParseFields"];
+
 /// A call before it is made.
 pub(super) struct Out {
     form: CalleeForm,
@@ -96,6 +100,16 @@ impl Out {
     }
 }
 
+/// When an argument is made what its parameter takes.
+enum Turn {
+    /// Where it is worked out.
+    Now,
+    /// There, for a function of std's ([`Builder::given`]).
+    Std,
+    /// After every argument is worked out.
+    Last,
+}
+
 impl Builder<'_> {
     pub(super) fn emit_call(&mut self, at: Point, out: Out, args: Vec<Temp>, ty: Ty) -> Val {
         let dst = self.temp(ty);
@@ -125,6 +139,77 @@ impl Builder<'_> {
         Ok(self.call_instance(at, of, &vals))
     }
 
+    /// The function that answers `Some` of a value that has the rules of the
+    /// type `ty`.
+    pub(super) fn option_from(&self, ty: Ty) -> Result<Instance> {
+        let ty = self.tables.substitute(ty, &self.args);
+        let Type::Named(id, args) = &*self.tables.kind(ty) else {
+            return gap("the rules of a type of the language");
+        };
+        let args: Vec<Ty> = args.iter().map(|&a| self.tables.plain(a)).collect();
+        Ok(Instance {
+            func: self.checker.option_from(*id)?,
+            args: self.tables.args_of(*id, &args),
+            via: None,
+        })
+    }
+
+    /// Whether `v` has the rules of the subtype `ty`, the check of the number
+    /// `n` that is made here.
+    pub(super) fn has_rules(&mut self, at: Point, n: usize, ty: Ty, v: Val) -> Result<Temp> {
+        let rules = self.option_from(ty)?;
+        let v = self.held(at, &format!("%subtype{}.{}.{n}", at.line, at.col), v);
+        let answer = self.call_instance(Point { col: 0, ..at }, rules, &[v]);
+        let (some, _) = self.outcomes(answer.ty)?;
+        self.variant_test(at, answer, &some)
+    }
+
+    /// What a call that reads a value of the subtype `ty` answers, where the
+    /// one for its base answers `v`: a value that breaks a rule is a read
+    /// that fails.
+    pub(super) fn narrow(&mut self, at: Point, ty: Ty, v: Val) -> Result<Val> {
+        let rules = self.tables.rules(ty);
+        if rules.is_empty() {
+            return Ok(v);
+        }
+        let (good, _) = self.outcomes(v.ty)?;
+        let slot = self.slot(at, v.ty);
+        let done = self.block(at, "subtype read");
+        let broken = self.block(at, "subtype rule broken");
+        let test = self.variant_test(at, v, &good)?;
+        let made = self.block(at, "subtype read made a value");
+        let none = self.block(at, "subtype read made none");
+        self.branch(at, test, made, none);
+        self.enter(none);
+        self.copy_to(at, slot, v.t);
+        self.jump(at, done);
+
+        self.enter(made);
+        let value = self.success(at, v, &good)?;
+        for (n, rule) in rules.into_iter().enumerate() {
+            let holds = self.has_rules(at, n, rule, value)?;
+            let next = self.block(at, "subtype rule holds");
+            self.branch(at, holds, next, broken);
+            self.enter(next);
+        }
+        self.copy_to(at, slot, v.t);
+        self.jump(at, done);
+
+        self.enter(broken);
+        let slot = Val { t: slot, ty: v.ty };
+        self.not_read(at, slot, ty, value, done)?;
+        self.enter(done);
+        Ok(slot)
+    }
+
+    /// `v`, by a `name` that a debugger shows.
+    pub(super) fn held(&mut self, at: Point, name: &str, v: Val) -> Val {
+        let v = self.bound(at, name, v);
+        let decl = self.name_pos(name, at);
+        self.show(name, v.t, v.ty, at, decl);
+        v
+    }
+
     /// Calls `of`, the host's or one with a body.
     pub(super) fn call_instance(&mut self, at: Point, of: Instance, vals: &[Val]) -> Val {
         let decl = self.tables.func(of.func);
@@ -151,12 +236,16 @@ impl Builder<'_> {
         ty: Ty,
         tail: bool,
     ) -> Val {
-        let sym = self.pool.plain("host", name);
-        let out = Out {
-            crosses: true,
-            ..Out::direct(sym, tail)
-        };
+        let out = self.host_out(name, tail);
         self.emit_call(at, out, args, ty)
+    }
+
+    /// A call of the host's function `name`.
+    pub(super) fn host_out(&mut self, name: &str, tail: bool) -> Out {
+        Out {
+            crosses: true,
+            ..Out::direct(self.pool.plain("host", name), tail)
+        }
     }
 
     /// The name the host knows a declared function by.
@@ -185,27 +274,50 @@ impl Builder<'_> {
         }
     }
 
-    /// Whether `func` reads a value of a subtype `args` gives it, by the rule
-    /// its types erased leave out.
-    fn reads_subtype(&self, func: FnId, args: &[(Str, Ty)]) -> bool {
+    /// What the parameters of `func` stand for in a call from here. A subtype
+    /// is its base, but for a parameter whose values `func` reads, which
+    /// have its rules.
+    pub(super) fn standing(&self, func: FnId, args: &[(Str, Ty)]) -> Vec<(Str, Ty)> {
         let decl = self.tables.func(func);
-        args.iter()
-            .any(|(name, ty)| decl.reads.contains(name) && self.tables.plain(*ty) != *ty)
+        let one = |(name, ty): &(Str, Ty)| {
+            let ty = match decl.reads.contains(name) {
+                true => self.tables.substitute(*ty, &self.args),
+                false => self.plain(*ty),
+            };
+            (name.clone(), ty)
+        };
+        args.iter().map(one).collect()
+    }
+
+    /// Whether `method`, an interface's function, reads values of its type
+    /// by the rules of the subtypes in it.
+    fn reads_rules(&self, method: FnId) -> bool {
+        let decl = self.tables.func(method);
+        matches!(decl.home, Home::Interface(id)
+            if self.std_file(decl.file) && READERS.contains(&&*self.tables.decl(id).name))
+    }
+
+    /// `found`, the function that reads a `ty`. One of std's reads by the
+    /// rules in it, and any other is for the type without them.
+    pub(super) fn by_rules(&self, mut found: Instance, ty: Ty) -> Instance {
+        let decl = self.tables.func(found.func);
+        let std = self.std_file(decl.file);
+        for (name, arg) in &mut found.args {
+            match std {
+                true if &**name == "self" => *arg = ty,
+                true => {}
+                false => *arg = self.tables.plain(*arg),
+            }
+        }
+        found
     }
 
     /// The function `callee` names for this instance.
     pub(super) fn target(&mut self, callee: &Callee) -> Result<Target> {
-        let plain = |b: &Self, args: &[(Str, Ty)]| -> Vec<(Str, Ty)> {
-            let one = |(name, ty): &(Str, Ty)| (name.clone(), b.plain(*ty));
-            args.iter().map(one).collect()
-        };
         match callee {
-            Callee::Fn(func, args) if self.reads_subtype(*func, args) => {
-                gap("a subtype read through a type parameter")
-            }
             Callee::Fn(func, args) => Ok(Target::Fn(Instance {
                 func: *func,
-                args: plain(self, args),
+                args: self.standing(*func, args),
                 via: None,
             })),
             Callee::Method {
@@ -214,10 +326,14 @@ impl Builder<'_> {
                 ty,
                 by,
             } => {
-                let ty = self.plain(*ty);
-                let mut args = plain(self, args);
+                let full = match self.reads_rules(*method) {
+                    true => self.tables.substitute(*ty, &self.args),
+                    false => self.plain(*ty),
+                };
+                let ty = self.tables.base(full);
+                let mut args = self.standing(*method, args);
                 Ok(match self.checker.reached(*method, &args, ty)? {
-                    Reached::Fn(of) => Target::Fn(of),
+                    Reached::Fn(of) => Target::Fn(self.by_rules(of, full)),
                     Reached::Structural => Target::Structural(*method, ty),
                     Reached::Dispatched => {
                         args.insert(0, ("self".into(), ty));
@@ -260,7 +376,13 @@ impl Builder<'_> {
             Callee::Method { .. } => false,
         };
         self.frame().early = shows && before;
-        let v = self.call_of(e, c)?;
+        let mut v = self.call_of(e, c)?;
+        if let Callee::Method { method, ty, .. } = &c.callee {
+            if self.reads_rules(*method) {
+                let ty = self.tables.substitute(*ty, &self.args);
+                v = self.narrow(e.pos, ty, v)?;
+            }
+        }
         if shows && !before {
             self.record_arguments(c, v.ty, true);
         }
@@ -287,6 +409,16 @@ impl Builder<'_> {
                 _ => false,
             }
         };
+        // No value of the type is ever there to call the function of.
+        if let Callee::Method { ty, .. } = &c.callee {
+            if self.is(self.plain(*ty), &Type::Never) {
+                let given = self.raw_arguments(c)?.into_iter().flatten();
+                let never: Vec<Val> = given.filter(|v| self.is(v.ty, &Type::Never)).collect();
+                if let Some(&v) = never.first() {
+                    return Ok(self.relabel(e.pos, v, self.plain(e.ty)));
+                }
+            }
+        }
         let (target, by) = match self.target(&c.callee)? {
             Target::Structural(method, ty) if of_sequence(self, method) => {
                 let decl = self.tables.func(method);
@@ -356,32 +488,60 @@ impl Builder<'_> {
         if let Some(route) = route.filter(|_| by.is_none()) {
             return self.routed(e, c, route, &decl, &types, result);
         }
-        let mut vals = self.arguments(c, &types)?;
+        // A collection given to a function called by its type's name is viewed
+        // as a sequence after the others are there.
+        let late = c.through == Through::Type;
+        let std = self.std_file(decl.file);
+        let shared = names::shared(&self.tables.file(decl.file).module);
+        let mut vals = self.arguments(c, &types, |ty| match ty {
+            Type::Seq(_) if late => Turn::Last,
+            Type::Func(..) if shared => Turn::Last,
+            Type::Func(..) if std && late => Turn::Std,
+            _ => Turn::Now,
+        })?;
+        for ((val, arg), &ty) in vals.iter_mut().zip(&c.args).zip(&types) {
+            if let (Some(v), Arg::Value(value)) = (&mut *val, arg) {
+                *v = self.given(value, *v, ty, std)?;
+            }
+        }
         let out = match by {
             Some(by) => {
                 self.fill(e.pos, c, &target, Some(by), &types, &mut vals)?;
-                self.dispatched(&target, None, by, c.tail)?
+                self.dispatched(&target, None, by, self.is_tail(c))?
             }
             None => {
                 self.fill(e.pos, c, &target, None, &types, &mut vals)?;
                 match decl.host {
                     true => {
-                        let name = match c.unread {
+                        let name = match self.starts_unread(&decl, c) {
                             true => "vm.task_start".into(),
                             false => self.host_name(&decl),
                         };
                         Out {
                             crosses: true,
-                            ..Out::direct(self.pool.plain("host", &name), c.tail)
+                            ..Out::direct(self.pool.plain("host", &name), self.is_tail(c))
                         }
                     }
-                    false => Out::direct(self.callee(target), c.tail),
+                    false => Out::direct(self.callee(target), self.is_tail(c)),
                 }
             }
         };
         self.record_early(c, early, result);
         let args = vals.iter().flatten().map(|v| v.t).collect();
         Ok(self.emit_call(e.pos, out, args, result))
+    }
+
+    /// Whether `c` starts a task that answers nothing, and nothing reads the
+    /// task.
+    fn starts_unread(&self, decl: &FnDecl, c: &body::Call) -> bool {
+        let unit = |e: &Expr| match &*self.tables.kind(e.ty) {
+            Type::Func(_, result) => self.is(*result, &Type::Unit),
+            _ => false,
+        };
+        self.unread == Some(std::ptr::from_ref(c))
+            && &*self.tables.file(decl.file).module == "std/tasks"
+            && self.host_name(decl) == "Task.spawn"
+            && matches!(&c.args[..], [_, Arg::Value(work)] if unit(work))
     }
 
     /// A call of an interface's function that the value at `by` chooses, or
@@ -590,7 +750,25 @@ impl Builder<'_> {
         let name = self.tables.func(method).name.clone();
         if let ("update", [Arg::Value(base), Arg::Value(with)]) = (&*name, c.args.as_slice()) {
             let ExprKind::Record(fields) = &with.kind else {
-                return gap("a struct updated with a record made elsewhere");
+                let &[Some(base), Some(new)] = &*self.raw_arguments(c)? else {
+                    return gap("an update of nothing");
+                };
+                let Type::Record(fields) = &*self.tables.kind(new.ty) else {
+                    // One of the struct's own type has all of its fields.
+                    return self.convert(with, new, ty);
+                };
+                let (mut names, mut ops) = (Vec::new(), vec![base.t]);
+                for (name, has) in fields.iter() {
+                    let Some(want) = self.field_type(base.ty, name) else {
+                        return gap("an updated field its type does not declare");
+                    };
+                    let v = self.field(with.pos, new, name, *has);
+                    ops.push(self.converted(with.pos, v, want)?.t);
+                    names.push(self.pool.str(name));
+                }
+                return Ok(self.make(e.pos, base.ty, MakeKind::Update, ops, |_, m| {
+                    m.names = List::from(names)
+                }));
             };
             let base = self.lower(base)?;
             return self.merge(e.pos, base, fields);
@@ -601,7 +779,7 @@ impl Builder<'_> {
             Some(Arg::Value(value)) if &*name == "to_string" => value.pos,
             _ => e.pos,
         };
-        self.by_language(at, &name, ty, &raw, e.ty, c.tail)
+        self.by_language(at, &name, ty, &raw, e.ty, self.is_tail(c))
     }
 
     /// What the language has for an interface's function `method` at a `ty`
@@ -629,13 +807,37 @@ impl Builder<'_> {
         self.tables.plain(self.tables.substitute(ty, &of.args))
     }
 
-    fn arguments(&mut self, c: &body::Call, types: &[Ty]) -> Result<Vec<Option<Val>>> {
+    /// The value `v` of `e`, given to a function that takes a `ty` there.
+    /// std's take a function that is one of theirs as it is.
+    fn given(&mut self, e: &Expr, v: Val, ty: Ty, std: bool) -> Result<Val> {
+        let func = std && matches!(&*self.tables.kind(v.ty), Type::Func(..));
+        match func && self.same_value(v.ty, ty)? {
+            true => Ok(Val { ty, ..v }),
+            false => self.convert(e, v, ty),
+        }
+    }
+
+    /// The written arguments of `c`, each as what its parameter takes, when
+    /// `turn` says so.
+    fn arguments(
+        &mut self,
+        c: &body::Call,
+        types: &[Ty],
+        turn: impl Fn(&Type) -> Turn,
+    ) -> Result<Vec<Option<Val>>> {
         let mut out = vec![None; c.args.len()];
         for &i in &c.order {
             let (Some(Arg::Value(value)), Some(&ty)) = (c.args.get(i), types.get(i)) else {
                 return gap("an argument with no parameter");
             };
-            out[i] = Some(self.want(value, ty)?);
+            out[i] = Some(match turn(&self.tables.kind(ty)) {
+                Turn::Now => self.want(value, ty)?,
+                Turn::Std => {
+                    let v = self.typed(value, ty)?;
+                    self.given(value, v, ty, true)?
+                }
+                Turn::Last => self.typed(value, ty)?,
+            });
         }
         Ok(out)
     }
@@ -657,7 +859,7 @@ impl Builder<'_> {
             tail,
             crosses: false,
         };
-        let mut args = self.arguments(c, params)?;
+        let mut args = self.arguments(c, params, |_| Turn::Now)?;
         for (i, arg) in c.args.iter().enumerate() {
             let (Arg::Own, Some(&ty)) = (arg, params.get(i)) else {
                 continue;
@@ -667,11 +869,11 @@ impl Builder<'_> {
                 return gap("a default of a lambda made elsewhere");
             };
             let before = args.iter().take(i).flatten().map(|v| v.t).collect();
-            args[i] = Some(self.emit_call(e.pos, out(made, false), before, ty));
+            args[i] = Some(self.emit_call(e.pos, out(made.t, false), before, ty));
         }
         self.record_early(c, early, *result);
         let args = args.iter().flatten().map(|v| v.t).collect();
-        let out = out(f.t, c.tail);
+        let out = out(f.t, self.is_tail(c));
         Ok(self.emit_call(e.pos, out, args, *result))
     }
 
@@ -699,7 +901,7 @@ impl Builder<'_> {
         let sym = self.pool.plain("host", &format!("io.{}", decl.name));
         let out = Out {
             crosses: true,
-            ..Out::direct(sym, c.tail)
+            ..Out::direct(sym, self.is_tail(c))
         };
         Ok(Some(self.emit_call(e.pos, out, vec![text.t], unit)))
     }
@@ -732,6 +934,13 @@ impl Builder<'_> {
         let result = self.instance_type(decl.result, &target);
         let ty = self.tables.ty(Type::Func(params, result));
         let sym = self.callee(target);
+        // One of std's in its own module is given by a function that calls it.
+        if decl.file == self.file && names::shared(&self.tables.file(decl.file).module) {
+            let label = self.host_name(&decl);
+            let out = Out::direct(sym, false);
+            let t = self.forward(e.pos, out, (&label, false), ty)?;
+            return Ok(Val { t, ty });
+        }
         Ok(self.func_value(e.pos, sym, ty))
     }
 

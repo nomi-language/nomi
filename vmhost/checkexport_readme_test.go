@@ -248,9 +248,13 @@ binding, a table of subtests, a typed literal, what a test's blocks end in and
 its setup. The row of a ''must'' has ''must'' in place of ''text'': what a failure
 shows of its operand. A literal in triple quotes that an assertion compares has
 ''before'' and ''after'': the assertion's text around it, since the report leaves the
-literal out. The literal a phrase expands to has ''phrase'': the table it is lowered
-to, with the types of the phrase's parameters. The body of a test has ''cases'':
-the name a report gives it, its group's clock when that is ''Virtual'', and the
+literal out. What a ''phrase'', a ''noun'' or an ''embed'' declares has ''made'', the
+keyword: the name and the table of the first two, the table of a phrase with the
+types of its parameters and ''arguments'' with the function of ''std/phrase'' that takes
+each, and of an ''embed'' its files and the directories it names that do not exist.
+A ''host fn'' of the
+program has ''host'': why its signature cannot cross as JSON, or nothing. The body of a
+test has ''cases'': the name a report gives it, its group's clock when that is ''Virtual'', and the
 key, the line and the text of the ''boot'' its group calls. There is one for each row
 of the group's table.
 
@@ -304,6 +308,6 @@ they do not depend on the order a builder makes things in.
   ''display'', ''row_debug'', ''equates'' and ''hashes'' which one the runtime calls;
   ''unretained'' the impls no program can reach.
 - After the modules come the values a load checks or a host uses: ''literal'',
-  ''subtype'', ''subtype_rule'', ''export'' and ''host_fn'' lines. Then a ''layout'' line for
+  ''subtype'', ''subtype_rule'', ''export'', ''host_fn'' and ''host_key'' lines. Then a ''layout'' line for
   each struct and enum type the text names: its fields or variants, in order.
 `

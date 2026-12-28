@@ -110,8 +110,8 @@ struct Frame {
     /// Where a region that a statement drops puts its slot, by the block it
     /// starts in.
     prefix: HashMap<BlockId, usize>,
-    /// The value `old` reads.
-    old: Vec<Val>,
+    /// What `old` reads, in the innermost update last.
+    old: Vec<value::Old>,
     /// It is a test's, whose `if`s and `case`s are statements.
     test: bool,
     watch: tests::Watch,
@@ -124,7 +124,7 @@ struct Frame {
     staged: HashMap<LocalId, Vec<(Str, Temp)>>,
     /// The functions that make what a call of a lambda leaves out, by the
     /// temporary that holds the lambda.
-    supplied: HashMap<Temp, Vec<Option<Temp>>>,
+    supplied: HashMap<Temp, Vec<Option<Val>>>,
     shows: Vec<(Temp, Ty)>,
     /// The parts of a tuple that is matched and never made, by the temporary
     /// that would hold it.
@@ -180,6 +180,10 @@ pub struct Builder<'c> {
     /// The generic functions of the body, and those being made, at their
     /// types.
     generics: HashMap<LocalId, Rc<Lambda>>,
+    /// The calls of `body` after which nothing is left to do, and the one
+    /// whose answer the statement being lowered drops.
+    last: HashSet<*const crate::body::Call>,
+    unread: Option<*const crate::body::Call>,
     instancing: Vec<(LocalId, Vec<(Str, Ty)>)>,
     pub(crate) file: FileId,
     /// The functions being built, the one a lambda is in before it.
@@ -212,6 +216,8 @@ impl<'c> Builder<'c> {
             args: Vec::new(),
             body: None,
             generics: HashMap::new(),
+            last: HashSet::new(),
+            unread: None,
             instancing: Vec::new(),
             file: FileId(0),
             frames: Vec::new(),

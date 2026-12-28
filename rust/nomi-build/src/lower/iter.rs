@@ -74,7 +74,7 @@ impl Builder<'_> {
     fn named_signals(&self, e: &Expr) -> Result<bool> {
         match &e.kind {
             ExprKind::Func(body::Callee::Fn(of, _)) if !self.tables.func(*of).host => {
-                let body = self.checker.body(&Code::Function(*of))?;
+                let body = self.code(&Code::Function(*of))?;
                 Ok(exits::block_signals(&body.block))
             }
             ExprKind::Group(inner) | ExprKind::Outer(_, inner) => self.named_signals(inner),
@@ -180,9 +180,6 @@ impl Builder<'_> {
                 let steps_ty = self.tables.ty(Type::Func([own, own].into(), answer));
                 let steps = self.reference(at, steps, steps_ty)?;
                 return Ok(self.host(at, "Range.known_count", vec![src.t, order, steps], result));
-            }
-            (IterOp::KnownCount, _) if matches!(&*self.tables.kind(src.ty), Type::Range(_)) => {
-                return gap("the count of a range of a type of its own");
             }
             _ => {}
         }

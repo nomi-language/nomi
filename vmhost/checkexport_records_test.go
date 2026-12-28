@@ -1130,7 +1130,9 @@ func (k *exKeys) tree(f *exFile) []string {
 // assertion on the name shows), a table of subtests and a typed literal. What a
 // `must` shows of its operand is a row of its own, under `must`, and so are
 // the text around a literal an assertion's report leaves out, under `before`
-// and `after`, and the table a phrase's literal is lowered to, under `phrase`.
+// and `after`, what a `phrase`, a `noun` and an `embed` declare, under `made`,
+// and why a `host fn` of the program cannot cross as JSON, or nothing, under
+// `host`.
 // The body of a test has what a runner is told of it, under `cases`.
 func (k *exKeys) texts(f *exFile) []string {
 	out := k.cases(f)
@@ -1255,14 +1257,17 @@ func (k *exKeys) texts(f *exFile) []string {
 	visit := func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncDef:
-			ast.Inspect(n, func(in ast.Node) bool {
-				if lit, ok := in.(*ast.StringLit); ok {
-					if table, ok := analysis.PhraseTableText(f.fa, n, lit); ok {
-						put(lit, "phrase", func() string { return table })
-					}
-				}
-				return true
-			})
+			if n.Expansion != nil {
+				out = append(out, k.made(f, n, n.Expansion.Keyword, n.Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.Call), n))
+			}
+		case *ast.ExternFunc:
+			if why, ok := f.fa.HostJSONForms[n]; ok {
+				put(n, "host", func() string { return why })
+			}
+		case *ast.OnceBinding:
+			if n.Expansion != nil {
+				out = append(out, k.made(f, n, n.Expansion.Keyword, n.Value.(*ast.Call), nil))
+			}
 		case *ast.Dbg:
 			write(n.Expr)
 		case *ast.TryOp:
@@ -1288,9 +1293,15 @@ func (k *exKeys) texts(f *exFile) []string {
 		case *ast.Assertion:
 			asserted(n.Expr)
 		case *ast.Call:
-			// `testing.check`
-			if fa, ok := n.Func.(*ast.FieldAccess); ok && fa.Field != nil && fa.Field.Name == "check" && len(n.Args) == 1 {
-				asserted(n.Args[0])
+			// `testing.check`, by any name.
+			if c := f.fa.CalleeOf(n.Func); c.Kind == analysis.CalleeKeyword && len(n.Args) == 1 {
+				ref := c.Ref
+				for ref.Resolved != nil && ref.Resolved != ref {
+					ref = ref.Resolved
+				}
+				if ref.Kind == analysis.SymbolAssertion {
+					asserted(n.Args[0])
+				}
 			}
 		case *ast.Binary:
 			if n.Op == "|>" {
@@ -1335,6 +1346,50 @@ func (k *exKeys) texts(f *exFile) []string {
 		ast.Inspect(n, visit)
 	}
 	return out
+}
+
+// made is the row of what decl, a declaration keyword expanded into, holds:
+// the name and the table of a phrase, with the function of std/phrase that
+// takes each of its parameters, or of a noun, and the files of an embed with
+// the directories it names that do not exist. call is the call it was
+// expanded into, and fn the function of a phrase.
+func (k *exKeys) made(f *exFile, decl ast.Node, keyword string, call *ast.Call, fn *ast.FuncDef) string {
+	key, _ := k.node(decl)
+	r := k.row(f, "texts")
+	r.Reset()
+	r.put0("at", key)
+	r.put("made", keyword)
+	texts := func(name string, items []ast.Node, text func(ast.Node) string) {
+		r.name(name)
+		r.WriteByte('[')
+		for i, item := range items {
+			if i > 0 {
+				r.WriteByte(',')
+			}
+			r.text(text(item))
+		}
+		r.WriteByte(']')
+	}
+	literal := func(n ast.Node) string { return n.(*ast.StringLit).Value }
+	if files, ok := call.Args[0].(*ast.EmbeddedFiles); ok {
+		r.name("files")
+		r.value(reflect.ValueOf(files.Files))
+		texts("missing", call.Args[1].(*ast.ListLit).Items, literal)
+	} else {
+		table := call.Args[1].(*ast.StringLit)
+		r.put("name", literal(call.Args[0]))
+		if fn == nil {
+			r.put("table", table.Value)
+		} else {
+			typed, _ := analysis.PhraseTableText(f.fa, fn, table)
+			r.put("table", typed)
+			texts("arguments", call.Args[2].(*ast.ListLit).Items, func(n ast.Node) string {
+				return n.(*ast.Call).Func.(*ast.FieldAccess).Field.Name
+			})
+		}
+	}
+	r.WriteByte('}')
+	return r.String()
 }
 
 // cases is a row for each body a test of f runs, by the body's key: the name a

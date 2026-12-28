@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use nomi_image::*;
 
 use crate::body::Embedded;
-use crate::input::{Checker, FnId, Gap, Home, Instance, Result, TestBoot};
+use crate::input::{self, Checker, FnId, Gap, Home, Instance, Result, TestBoot};
 use crate::lower::{Builder, Item};
 use crate::pool::Pool;
 use crate::valtype::spelled;
@@ -55,7 +55,7 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
     }
     b.finish();
     let own = modules.named(&mut b, &entry);
-    let mut boots = Vec::new();
+    let (mut boots, mut hosts) = (Vec::new(), Vec::new());
     let mut tests = false;
     for (n, case) in checker.tests()?.into_iter().enumerate() {
         let Some(&func) = made.get(&Item::Test(n as u32)) else {
@@ -95,6 +95,9 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
             let export = export(&mut b, func, &made)?;
             b.pool.image.exports.extend(export);
         }
+        if let Some(input::Made::Host { no_json }) = &decl.made {
+            hosts.push((func, no_json.clone()));
+        }
         if !decl.boot {
             continue;
         }
@@ -110,6 +113,23 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
                 exit,
             });
         }
+    }
+    let exports = !b.pool.image.exports.is_empty();
+    for (func, no_json) in hosts {
+        let key = b.project_key(&b.tables.func(func));
+        let key = b.pool.str(&key);
+        b.pool.image.host_keys.push(key);
+        if exports {
+            let of = host_fn(&mut b, func, key, &no_json, &made)?;
+            b.pool.image.host_fns.push(of);
+        }
+    }
+    let strings = &b.pool.image.strings;
+    let mut keys = std::mem::take(&mut b.pool.image.host_keys);
+    keys.sort_by(|&a, &b| strings[a.0 as usize].cmp(&strings[b.0 as usize]));
+    b.pool.image.host_keys = keys;
+    if b.pool.compiles() {
+        b.pool.image.root = b.pool.str(checker.root());
     }
     if tests {
         modules.list[own].test_boots = boots;
@@ -154,6 +174,45 @@ fn export(b: &mut Builder, func: FnId, made: &HashMap<Item, FuncId>) -> Result<O
         encode: found(encode.clone()),
     };
     Ok(Some(export).filter(|e| encode.is_none() || e.encode.is_some()))
+}
+
+/// The `host fn` `func`, as a host that answers it in JSON calls it. One that
+/// cannot cross has no functions that turn its values.
+fn host_fn(
+    b: &mut Builder,
+    func: FnId,
+    key: StrId,
+    no_json: &str,
+    made: &HashMap<Item, FuncId>,
+) -> Result<HostFn> {
+    let decl = b.tables.func(func);
+    let mut all = match no_json.is_empty() {
+        true => b.crossings(func)?,
+        false => vec![None; decl.params.len() + 1],
+    };
+    let found = |item: Option<Item>| item.and_then(|i| made.get(&i).copied());
+    let decode = found(all.pop().flatten());
+    let result = match b.tables.plain(decl.result) == b.tables.ty(input::Type::Unit) {
+        true => String::new(),
+        false => spelled(b.tables, decl.result, true),
+    };
+    let mut params = Vec::new();
+    for (p, encode) in decl.params.iter().zip(all) {
+        let ty = spelled(b.tables, p.ty, true);
+        params.push(HostFnParam {
+            name: b.pool.str(&p.name),
+            ty: b.pool.str(&ty),
+            encode: found(encode),
+        });
+    }
+    Ok(HostFn {
+        key,
+        name: b.pool.str(&decl.name),
+        params,
+        result: b.pool.str(&result),
+        decode,
+        no_json: b.pool.str(no_json),
+    })
 }
 
 /// What shows the error `func` ends the program with, when it can end it with

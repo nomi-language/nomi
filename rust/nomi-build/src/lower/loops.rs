@@ -110,9 +110,13 @@ impl super::Builder<'_> {
         };
         if let Some(p) = param {
             let takes = written.and_then(|l| l.param_types.first());
-            if takes.is_some_and(|&t| self.plain(t) != ty) {
-                return gap("an `Iter.loop` whose callback takes another type");
-            }
+            let state = match takes {
+                Some(&takes) => {
+                    let takes = self.plain(takes);
+                    self.converted(at, state, takes)?
+                }
+                None => state,
+            };
             match &p.pattern {
                 Some(pattern) => {
                     let v = self.bound(pattern.pos, "$state", state);
