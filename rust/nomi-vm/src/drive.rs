@@ -135,6 +135,7 @@ impl<T: Send + 'static> Drive<T> {
                 Pick::Alarm(id, Alarm::Wake) => world.wake(id, Ok(Value::Bool(false))),
                 Pick::Alarm(_, Alarm::Put(queue, value)) => queue.push(world, value, false),
                 Pick::OverBudget => self.fail(Stop::OverBudget, &mut held),
+                Pick::OverTime => self.fail(Stop::OverTime, &mut held),
                 Pick::Quota => break Pumped::Quota,
                 Pick::Later(time) => break Pumped::Idle(time),
                 Pick::Over => break Pumped::Over,

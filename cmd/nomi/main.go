@@ -6,6 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/dap"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/rustengine"
 	"github.com/nomi-language/nomi/internal/termcolor"
 	"github.com/nomi-language/nomi/vmhost"
 	"io"
@@ -426,6 +427,9 @@ func runCommand(args []string) error {
 		return nil
 	}
 	if isFlag(args[0]) {
+		if chosenEngine("run") != nil {
+			return notOnTheEngine("run", flagName(args[0]))
+		}
 		watch, entry, progArgs, err := parseRunWatchArgs(args)
 		if err != nil {
 			return err
@@ -767,6 +771,11 @@ func runTest(args []string) error {
 	if err != nil {
 		return err
 	}
+	if parsed.engine = chosenEngine("test"); parsed.engine != nil {
+		if what := beyondTheEngine(parsed); what != "" {
+			return notOnTheEngine("test", what)
+		}
+	}
 	if parsed.watch {
 		os.Exit(testWatchCommand(parsed))
 	}
@@ -792,6 +801,9 @@ type testArgs struct {
 	// reaching is --reaching <file>:<line>: only the cases whose code
 	// reaches the function there run (vmcmd.Tester.Reaching).
 	reaching *vmhost.TestLocation
+	// engine is what runs the tests (NOMI_ENGINE), or nil for this process's
+	// VM.
+	engine *rustengine.Engine
 }
 
 func parseTestArgs(args []string) (testArgs, error) {

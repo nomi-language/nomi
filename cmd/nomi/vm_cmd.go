@@ -20,6 +20,9 @@ import (
 
 // runFileVM is `nomi run <file>` on the VM.
 func runFileVM(path string, args ...string) {
+	if engine := chosenEngine("run"); engine != nil {
+		os.Exit(runFileOn(engine, path, args))
+	}
 	if isImageFilePath(path) {
 		os.Exit(runImageFile(path, args))
 	}
@@ -82,6 +85,9 @@ func testVM(stop context.Context, parsed testArgs, stdout, stderr io.Writer, std
 		}
 		fmt.Fprintf(stdout, "no test files found in %s\n", root)
 		return nil
+	}
+	if parsed.engine != nil {
+		return testFilesOn(parsed.engine, files, parsed.timeout, rep, stderr)
 	}
 	// A case's own output is reported under the case, in its record in json
 	// mode. out takes only a write from outside every case (a task that

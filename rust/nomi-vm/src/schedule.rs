@@ -36,7 +36,7 @@ use crate::program::Program;
 use crate::queue::Queue;
 use crate::served::ConcurrentScope;
 use crate::task::{Due, Own, Run, Task, Wait, WaitId, What, Who};
-use crate::threads::{Rest, Threads};
+use crate::threads::Threads;
 use crate::world::World;
 
 /// How many steps a run takes before the next one has its turn.
@@ -116,6 +116,8 @@ pub(crate) struct Scheduler {
     /// No program runs, or it is over.
     over: bool,
     shuffled: Option<u64>,
+    /// When what still runs is stopped.
+    pub(crate) deadline: Option<Instant>,
     pub(crate) threads: Threads,
 }
 
@@ -135,6 +137,8 @@ pub(crate) enum Pick {
     Alarm(WaitId, Alarm),
     /// The program took more steps than it was allowed.
     OverBudget,
+    /// The main line was not over by its deadline.
+    OverTime,
     /// Nothing else can run before so much time has passed, or with `None`
     /// before a worker is done with what it holds.
     Later(Option<Duration>),
@@ -178,6 +182,7 @@ impl Scheduler {
             over: true,
             // Xorshift stays at 0.
             shuffled: pace.shuffled.map(|seed| seed.max(1)),
+            deadline: None,
             threads: Threads::default(),
         }
     }
@@ -278,6 +283,9 @@ impl Scheduler {
     }
 
     fn next(&mut self, quota: u64) -> Pick {
+        if self.is_late() {
+            return Pick::OverTime;
+        }
         if let Some((id, alarm)) = self.due() {
             return Pick::Alarm(id, alarm);
         }
@@ -294,6 +302,10 @@ impl Scheduler {
             None if self.busy > 0 || !self.timers.is_empty() => Pick::Later(self.until_next()),
             None => Pick::Stuck,
         }
+    }
+
+    fn is_late(&self) -> bool {
+        self.deadline.is_some_and(|at| at <= Instant::now())
     }
 
     /// Counts a worker busy in the era that is now, whatever it held.
@@ -397,6 +409,17 @@ impl Scheduler {
         Some(Duration::from_nanos(until.saturating_sub(self.now())))
     }
 
+    /// The next time of the machine's at which something is to be done. By
+    /// another clock none is waited for.
+    pub(crate) fn next_time(&self) -> Option<Instant> {
+        let Time::Real(start) = self.time else {
+            return None;
+        };
+        let timer = self.timers.first_key_value();
+        let timer = timer.and_then(|(&(at, _), _)| start.checked_add(Duration::from_nanos(at)));
+        [timer, self.deadline].into_iter().flatten().min()
+    }
+
     /// Whether the other workers can do anything. By a clock that is not the
     /// machine's one of them does it all.
     fn is_shared(&self) -> bool {
@@ -404,10 +427,9 @@ impl Scheduler {
     }
 
     /// Whether an idle worker is to be called: for a run that is queued, or
-    /// to come when the next timer does.
+    /// to come when the next time does.
     pub(crate) fn wants_help(&self) -> bool {
-        let timer = self.timers.first_key_value().map(|(&(at, _), _)| at);
-        self.is_shared() && self.threads.wants_help(self.ready.len(), timer)
+        self.is_shared() && self.threads.wants_help(self.ready.len(), self.next_time())
     }
 
     /// Whether another thread is to start.
@@ -418,16 +440,11 @@ impl Scheduler {
     /// Whether a worker is to go on, since the program is over or something
     /// can run.
     pub(crate) fn has_work(&self) -> bool {
-        let is_due = self.until_next() == Some(Duration::ZERO);
-        let can_run = is_due || !self.ready.is_empty();
-        self.over || can_run && !self.one_at_a_time() && self.threads.may_run()
-    }
-
-    /// The first timer that a worker can wait for.
-    pub(crate) fn next_timer(&self) -> Rest {
-        let (&(at, _), _) = self.timers.first_key_value()?;
-        let shared = matches!(self.time, Time::Real(_));
-        shared.then(|| Some((at, self.until_next()?))).flatten()
+        let is_due = || self.next_time().is_some_and(|at| at <= Instant::now());
+        self.over
+            || !self.one_at_a_time()
+                && self.threads.may_run()
+                && (!self.ready.is_empty() || is_due())
     }
 
     /// What the program's tasks wait for, when its end could still come from
@@ -498,6 +515,8 @@ pub(crate) enum Stop {
     Halt(Halt),
     /// The program took more steps than it was allowed.
     OverBudget,
+    /// The main line was not over by its deadline.
+    OverTime,
 }
 
 impl Stop {

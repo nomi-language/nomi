@@ -3,7 +3,7 @@
 use std::io::Read;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use nomi_host::{Buffer, Display, FileSystem, Standard};
 use nomi_rt::{Fault, Halt, Handle, Record, Shared, Str, Value};
@@ -24,18 +24,21 @@ pub struct Host {
     pub files: Shared<FileSystem>,
     /// What it draws on.
     pub display: Option<Shared<Display>>,
+    /// The arguments its boot is given.
+    pub args: Vec<String>,
     /// What takes the text it writes. Without one the run keeps it all and
     /// answers it at its end ([`Ran::output`](crate::Ran::output)).
     pub output: Option<Sink>,
 }
 
-/// No input, the disk, and nothing to draw on.
+/// No input, the disk, nothing to draw on and no arguments.
 impl Default for Host {
     fn default() -> Host {
         Host {
             input: Box::new(std::io::empty()),
             files: FileSystem::disk(None),
             display: None,
+            args: Vec::new(),
             output: None,
         }
     }
@@ -46,6 +49,8 @@ pub(crate) struct World {
     /// The module-level bindings, by their place among the program's.
     pub(crate) bindings: Vec<Cell>,
     output: Mutex<Sink>,
+    /// The arguments its boot is given.
+    pub(crate) args: Vec<String>,
     /// What the last call of the main line came to, until that takes it.
     answer: Mutex<Slot>,
     /// The program's standard input, which no task reads in the middle of
@@ -141,6 +146,7 @@ impl World {
             program,
             output: Mutex::new(host.output.unwrap_or_else(|| Box::new(|_, _| {}))),
             answer: Mutex::default(),
+            args: host.args,
             input: Mutex::new(Buffer::standard_input(host.input)),
             files: host.files,
             display: host.display,
@@ -209,10 +215,11 @@ impl World {
     pub(crate) fn rest(&self) {
         let mut scheduler = locked(&self.scheduler);
         while !scheduler.has_work() {
-            let timer = scheduler.next_timer();
-            let rest = scheduler.threads.rests(timer);
-            scheduler = match rest {
-                Some((_, most)) => {
+            let time = scheduler.next_time();
+            let time = scheduler.threads.rests(time);
+            scheduler = match time {
+                Some(at) => {
+                    let most = at.saturating_duration_since(Instant::now());
                     let waited = self.work.wait_timeout(scheduler, most);
                     waited.unwrap_or_else(PoisonError::into_inner).0
                 }
@@ -221,7 +228,7 @@ impl World {
                     waited.unwrap_or_else(PoisonError::into_inner)
                 }
             };
-            scheduler.threads.wakes(rest);
+            scheduler.threads.wakes(time);
         }
     }
 

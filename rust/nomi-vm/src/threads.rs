@@ -5,7 +5,7 @@
 //! another to call. A worker calls one, too, when it takes a run and more are
 //! queued.
 
-use std::time::Duration;
+use std::time::Instant;
 
 pub(crate) struct Threads {
     /// How many may run at one time.
@@ -23,12 +23,8 @@ pub(crate) struct Threads {
     /// that takes.
     away: usize,
     /// The earliest time that an idle one comes at by itself.
-    comes_at: Option<u64>,
+    comes_at: Option<Instant>,
 }
-
-/// How a thread waits: until a time of the clock, which is so far off, or
-/// until it is called.
-pub(crate) type Rest = Option<(u64, Duration)>;
 
 /// The one that calls the pump.
 impl Default for Threads {
@@ -53,16 +49,17 @@ impl Threads {
     }
 
     /// Whether an idle one is to be called, with so many runs queued and the
-    /// first timer at this time.
-    pub(crate) fn wants_help(&self, queued: usize, timer: Option<u64>) -> bool {
+    /// next thing to do at this time.
+    pub(crate) fn wants_help(&self, queued: usize, time: Option<Instant>) -> bool {
         self.idle > self.called
             && self.running() < self.most
-            && (queued > self.called || self.called == 0 && timer.is_some_and(|t| self.is_first(t)))
+            && (queued > self.called
+                || self.called == 0 && time.is_some_and(|at| self.is_first(at)))
     }
 
     /// Whether no idle one comes by itself at this time.
-    fn is_first(&self, timer: u64) -> bool {
-        self.comes_at.is_none_or(|at| timer < at)
+    fn is_first(&self, time: Instant) -> bool {
+        self.comes_at.is_none_or(|at| time < at)
     }
 
     pub(crate) fn call(&mut self) {
@@ -121,22 +118,20 @@ impl Threads {
         self.running() <= self.most
     }
 
-    /// One starts to wait. It comes by itself for the first timer, which is
-    /// so far off, unless another does or it is one too many.
-    pub(crate) fn rests(&mut self, timer: Rest) -> Rest {
-        let timer = timer.filter(|&(at, _)| self.may_run() && self.is_first(at));
-        if let Some((at, _)) = timer {
-            self.comes_at = Some(at);
-        }
+    /// One starts to wait. Answers when it comes by itself: at this time,
+    /// unless another does or it is one too many.
+    pub(crate) fn rests(&mut self, time: Option<Instant>) -> Option<Instant> {
+        let time = time.filter(|&at| self.may_run() && self.is_first(at));
+        self.comes_at = time.or(self.comes_at);
         self.idle += 1;
-        timer
+        time
     }
 
     /// It waits no longer.
-    pub(crate) fn wakes(&mut self, rest: Rest) {
+    pub(crate) fn wakes(&mut self, came_at: Option<Instant>) {
         self.idle -= 1;
         self.called = self.called.saturating_sub(1);
-        if rest.is_some_and(|(at, _)| self.comes_at == Some(at)) {
+        if came_at.is_some() && self.comes_at == came_at {
             self.comes_at = None;
         }
     }

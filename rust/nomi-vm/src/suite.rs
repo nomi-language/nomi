@@ -4,11 +4,13 @@
 //! Every test runs before the report is written. The report of a run the
 //! engine could not finish would be a part of one, so there is none then.
 
+use std::future::Future;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use nomi_host::{Display, FileSystem};
 use nomi_image::{FuncId, Pos, TestCase, TestGroup};
-use nomi_report::{report_run, Case, EarlyReturnFailure, Failure};
+use nomi_report::{case_label, report_run, Case, EarlyReturnFailure, Failure};
 use nomi_rt::{Halt, Shared, Value};
 
 use crate::assertion::Verdict;
@@ -28,6 +30,8 @@ pub struct Unit {
     pub program: Shared<Program>,
     /// Its `main` runs before its tests.
     pub main: bool,
+    /// The file a report names before each of its tests, or "".
+    pub label: String,
     /// The file system it starts from.
     pub files: Shared<FileSystem>,
     /// What its `main` and its tests draw on.
@@ -35,10 +39,15 @@ pub struct Unit {
 }
 
 /// Runs the tests of `units` in order, each unit for at most `steps`
-/// instructions, and prints one report of them all. `label` is the file a
-/// report names before each test, or "". The clock of `pace` is for `main`
-/// and for each test whose group names none.
-pub fn run_tests(units: &[Unit], label: &str, steps: u64, pace: impl Into<Pace>) -> Ran {
+/// instructions and each test for at most `limit` of the machine's time, and
+/// prints one report of them all. The clock of `pace` is for `main` and for
+/// each test whose group names none.
+pub fn run_tests(
+    units: &[Unit],
+    limit: Option<Duration>,
+    steps: u64,
+    pace: impl Into<Pace>,
+) -> Ran {
     let pace = pace.into();
     let (kept, _) = Output::kept();
     let output = || std::mem::take(&mut *locked(&kept));
@@ -53,7 +62,7 @@ pub fn run_tests(units: &[Unit], label: &str, steps: u64, pace: impl Into<Pace>)
         };
         let world = World::new(unit.program.clone(), steps, pace, host);
         let line = MainLine::new(Shared::new(world));
-        let drive = Drive::start(line.world.clone(), run_unit(line, pace.clock, unit.main));
+        let drive = Drive::start(line.world.clone(), run_unit(line, pace.clock, limit, unit));
         drive.finish(pace.workers);
         match drive.take().unwrap_or_else(|| Err(Stop::unended())) {
             Ok(ran) => cases.extend(ran),
@@ -73,7 +82,7 @@ pub fn run_tests(units: &[Unit], label: &str, steps: u64, pace: impl Into<Pace>)
         };
     }
     let mut report = Vec::new();
-    let failed = report_run(&mut report, false, label, &cases);
+    let failed = report_run(&mut report, false, "", &cases);
     let mut output = output();
     output.stdout.push_str(&String::from_utf8_lossy(&report));
     Ran {
@@ -82,25 +91,43 @@ pub fn run_tests(units: &[Unit], label: &str, steps: u64, pace: impl Into<Pace>)
     }
 }
 
-async fn run_unit(mut line: MainLine, clock: Clock, main: bool) -> Result<Vec<Case>, Stop> {
-    if main {
-        let ending = run_main(&mut line).await?;
-        if ending.status != 0 || !ending.report.is_empty() {
-            // The report would not say so.
-            let what = format!("main failed before its tests: {}", ending.report.trim_end());
-            return Err(Stop::Halt(Halt::malformed(what)));
+fn run_unit(
+    mut line: MainLine,
+    clock: Clock,
+    limit: Option<Duration>,
+    unit: &Unit,
+) -> impl Future<Output = Result<Vec<Case>, Stop>> + Send + 'static {
+    let (main, label) = (unit.main, unit.label.clone());
+    async move {
+        if main {
+            let ending = run_main(&mut line).await?;
+            if ending.status != 0 || !ending.report.is_empty() {
+                // The report would not say so.
+                let what = format!("main failed before its tests: {}", ending.report.trim_end());
+                return Err(Stop::Halt(Halt::malformed(what)));
+            }
         }
+        let program = line.world.program.clone();
+        let mut cases = Vec::new();
+        for test in program.tests() {
+            let name = case_label(&label, program.str(test.name));
+            let deadline = limit.map(|limit| Instant::now() + limit);
+            line.world
+                .schedule(|scheduler| scheduler.deadline = deadline);
+            cases.push(match run_case(&mut line, clock, test).await {
+                Err(Stop::OverTime) => {
+                    let what = format!("a test that runs past its time limit: {name}");
+                    return Err(Stop::Halt(Halt::unsupported(what)));
+                }
+                ran => Case { name, ..ran? },
+            });
+        }
+        Ok(cases)
     }
-    let program = line.world.program.clone();
-    let mut cases = Vec::new();
-    for test in program.tests() {
-        cases.push(run_case(&mut line, clock, test).await?);
-    }
-    Ok(cases)
 }
 
 /// Runs one test: its group's boot, its body, the end of its tasks, and what
-/// the boot deferred.
+/// the boot deferred. The caller names the case.
 /// What it prints goes to its case, and it has the app fields of its own boot
 /// alone.
 async fn run_case(line: &mut MainLine, clock: Clock, test: &TestCase) -> Result<Case, Stop> {
@@ -129,7 +156,7 @@ async fn run_case(line: &mut MainLine, clock: Clock, test: &TestCase) -> Result<
     };
     let printed = line.own.captures.close(&capture);
     Ok(Case {
-        name: line.world.program.str(test.name).to_string(),
+        name: String::new(),
         failure,
         output: printed.out.into_bytes(),
         rows: printed.rows,

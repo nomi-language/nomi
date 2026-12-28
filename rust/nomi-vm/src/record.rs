@@ -9,11 +9,11 @@ use nomi_host::{Display, FileSystem, Locales};
 use nomi_rt::{Halt, Shared};
 
 use crate::json::Json;
-use crate::output::Output;
+use crate::manifest::{Listed, Manifest};
 use crate::program::Program;
-use crate::run::{ended, run_on, Ran};
-use crate::schedule::{Pace, Stop};
-use crate::suite::{run_tests, Unit};
+use crate::run::{run_on, Ran};
+use crate::schedule::Pace;
+use crate::suite::run_tests;
 use crate::world::{since_1970, Host};
 
 pub struct Record {
@@ -24,12 +24,10 @@ pub struct Record {
     pub kind: String,
     /// The status it exits with.
     pub exit: i32,
-    /// The path a report names before each test, or "".
-    label: String,
     /// What the environment holds for the run.
     env: Vec<(String, String)>,
-    /// The images, in the order they run, and whether the `main` of each does.
-    images: Vec<(PathBuf, bool)>,
+    /// The images, in the order they run.
+    images: Vec<Listed>,
     /// Whether the program lists the locales it is in. One that does not is
     /// in all of them.
     lists_locales: bool,
@@ -59,69 +57,49 @@ const ENV: &str = "NOMI_ENV";
 impl Record {
     /// Reads the record a directory holds.
     pub fn read(dir: &Path) -> Result<Record, String> {
-        let path = dir.join("manifest.json");
-        let at = |e: String| format!("{}: {e}", path.display());
-        let text = std::fs::read_to_string(&path).map_err(|e| at(e.to_string()))?;
-        let manifest = Json::parse(&text).map_err(at)?;
-        let missing = |name: &str| at(format!("no {name}"));
-        let text = |of: &Json, name: &str| {
-            let field = of.get(name).and_then(Json::str);
-            field.map(str::to_owned).ok_or_else(|| missing(name))
-        };
-        let population = text(&manifest, "population")?;
-        let env = manifest.get("env").and_then(Json::members).unwrap_or(&[]);
+        let manifest = Manifest::read(dir)?;
+        let json = &manifest.json;
+        let population = manifest.text(json, "population")?;
+        let env = json.get("env").and_then(Json::members).unwrap_or(&[]);
         let env = env.iter().map(|(name, value)| {
-            let value = value.str().ok_or_else(|| missing(name))?;
+            let value = value.str().ok_or_else(|| manifest.missing(name))?;
             Ok((name.clone(), value.to_owned()))
         });
-        let images = manifest.get("images").and_then(Json::items);
-        let images = images
-            .ok_or_else(|| missing("images"))?
-            .iter()
-            .map(|image| {
-                let main = image.get("run_main").and_then(Json::bool);
-                let main = main.ok_or_else(|| missing("run_main"))?;
-                Ok((dir.join(text(image, "file")?), main))
-            });
-        let files = match manifest.get("files") {
+        let files = match json.get("files") {
             Some(files @ Json::Object(_)) => {
-                let (root, names) = (text(files, "root")?, files.get("names"));
-                let names = names
-                    .and_then(Json::items)
-                    .ok_or_else(|| missing("names"))?;
+                let root = manifest.text(files, "root")?;
+                let names = files.get("names").and_then(Json::items);
+                let names = names.ok_or_else(|| manifest.missing("names"))?;
                 let held = names.iter().map(|name| {
-                    let name = name.str().ok_or_else(|| missing("names"))?;
+                    let name = name.str().ok_or_else(|| manifest.missing("names"))?;
                     let path = dir.join("files").join(name);
                     let data = std::fs::read(&path);
                     let data = data.map_err(|e| format!("{}: {e}", path.display()))?;
                     Ok((format!("{root}/{name}"), data))
                 });
                 Some(Files {
-                    cwd: text(files, "cwd")?,
+                    cwd: manifest.text(files, "cwd")?,
                     held: held.collect::<Result<_, String>>()?,
                 })
             }
             _ => None,
         };
-        let ticks = manifest.get("display").and_then(|d| d.get("ticks"));
+        let ticks = json.get("display").and_then(|d| d.get("ticks"));
         let ticks = ticks.map(|ticks| {
             let ticks = ticks.int().and_then(|ticks| u64::try_from(ticks).ok());
-            ticks.ok_or_else(|| missing("ticks"))
+            ticks.ok_or_else(|| manifest.missing("ticks"))
         });
+        let exit = json.get("exit").and_then(Json::int);
         Ok(Record {
             files,
             ticks: ticks.transpose()?,
-            id: format!("{population}/{}", text(&manifest, "id")?),
+            id: format!("{population}/{}", manifest.text(json, "id")?),
             population,
-            kind: text(&manifest, "kind")?,
-            exit: manifest
-                .get("exit")
-                .and_then(Json::int)
-                .ok_or_else(|| missing("exit"))?,
-            label: text(&manifest, "label")?,
+            kind: manifest.text(json, "kind")?,
+            exit: exit.ok_or_else(|| manifest.missing("exit"))?,
             env: env.collect::<Result<_, String>>()?,
-            images: images.collect::<Result<_, String>>()?,
-            lists_locales: manifest.get("locales").is_some_and(|l| l.items().is_some()),
+            images: manifest.images()?,
+            lists_locales: json.get("locales").is_some_and(|l| l.items().is_some()),
             dir: dir.to_owned(),
         })
     }
@@ -140,31 +118,22 @@ impl Record {
             std::env::set_var(name, value);
         }
         let mut units = Vec::new();
-        for (path, main) in &self.images {
-            let image = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-            match Program::load(&image) {
-                Ok(mut program) => {
-                    program.read_locales_with(match self.lists_locales {
-                        true => |_| Err(Halt::unsupported("locales a record's image leaves out")),
-                        false => |_| every_locale(),
-                    });
-                    units.push(Unit {
-                        program: Shared::new(program),
-                        main: *main,
-                        files: match &self.files {
-                            Some(files) => files.file_system(),
-                            None => FileSystem::disk(None),
-                        },
-                        display: self.ticks.map(Display::idle),
-                    })
-                }
-                Err(halt) => {
-                    return Ok(Ran {
-                        outcome: ended(Stop::Halt(halt)),
-                        output: Output::default(),
-                    })
-                }
+        for image in &self.images {
+            let locales = |program: &mut Program| {
+                program.read_locales_with(match self.lists_locales {
+                    true => |_| Err(Halt::unsupported("locales a record's image leaves out")),
+                    false => |_| every_locale(),
+                });
+            };
+            let mut unit = match image.load(locales)? {
+                Ok(unit) => unit,
+                Err(halt) => return Ok(Ran::stopped(halt)),
+            };
+            if let Some(files) = &self.files {
+                unit.files = files.file_system();
             }
+            unit.display = self.ticks.map(Display::idle);
+            units.push(unit);
         }
         match (&*self.kind, &units[..]) {
             ("program", [unit]) => {
@@ -175,7 +144,7 @@ impl Record {
                 };
                 Ok(run_on(&unit.program, steps, pace, host))
             }
-            ("report", units) => Ok(run_tests(units, &self.label, steps, pace)),
+            ("report", units) => Ok(run_tests(units, None, steps, pace)),
             (kind, units) => Err(format!("{}: a {kind} of {} images", self.id, units.len())),
         }
     }

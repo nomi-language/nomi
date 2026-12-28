@@ -328,8 +328,45 @@ with `NOMI_PASSING_UPDATE=1`, which rewrites the list, and commit the list.
 `cargo run --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine --
 <record directory>` runs one record of either kind, with a worker for each
 core or as many as `--workers <n>` says. It prints the transcript and exits
-with the run's status. For a record the engine does not run it
-prints the reason to stderr and exits 3.
+with the run's status. For a record the engine does not run it prints the
+reason to stderr and exits 3.
+
+### From the command
+
+`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine. Without the
+variable nothing changes. `nomi run` checks and lowers the program as it does
+without it, writes the image to a temporary directory and starts
+`nomi-engine run <image> [args]` with its own standard streams, environment and
+working directory (`internal/rustengine`). It exits with the engine's status.
+The engine writes what the program prints as it prints it. Where it meets
+something it does not implement, it stops with `nomi-engine: unsupported: ...`
+on stderr and status 3.
+
+The binary is the one `NOMI_ENGINE_BIN` names, else the `nomi-engine` beside
+`nomi`, else the one on `PATH`:
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine
+NOMI_ENGINE=rust NOMI_ENGINE_BIN=rust/target/release/nomi-engine nomi run <file>
+```
+
+`nomi run` refuses what the engine has no part in, in one line that names it:
+`--watch`, `--web` and the flags of a page, `--profile`, and a compiled
+program (`.nomic`). A program that draws is refused too. The engine prints no
+colors, and a signal ends it without what the program deferred.
+
+`nomi test` writes one image for each test file, with a manifest that names
+the file and its working directory, and starts `nomi-engine test <directory>`,
+which prints the report. It runs every case, as `--all` does, and reads and
+writes no stored pass. It refuses `--line`, `--run`, `--reaching`,
+`--changed`, `--watch` and `--format json`, and a run with a file that does
+not load or a case that would be `BLOCKED`. A case that runs past `--timeout`
+stops the engine as something it does not implement does, and then there is no
+report.
+
+`TestRustEngine_` (`cmd/nomi/engine_test.go`) holds what the command hands the
+engine to what the program does in process, with the test binary standing in
+for the engine.
 
 ### Numbers
 
