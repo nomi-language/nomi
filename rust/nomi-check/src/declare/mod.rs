@@ -277,6 +277,7 @@ impl<'a> Declaring<'a> {
             bounds: Vec::new(),
             written: Vec::new(),
             default: None,
+            twin_of: None,
         })
     }
 

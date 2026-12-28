@@ -278,7 +278,9 @@ impl<'a> Writer<'a> {
                 }
             }
         }
-        for (param, of) in program.types.params.iter().filter(|(_, x)| x.file == file) {
+        let written = program.types.params.iter();
+        let written = written.filter(|(_, x)| x.file == file && x.twin_of.is_none());
+        for (param, of) in written {
             if made.contains(&param) || program.text(of.name) == "self" {
                 continue;
             }

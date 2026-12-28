@@ -3,7 +3,7 @@
 //!
 //! The Go checker (`internal/analysis`) is the specification. This crate
 //! gives its answers and its messages, and holds them its own way. It has the
-//! stages that run before any function body: names and declarations.
+//! stages for names, for declarations, and for what is inside a body.
 //!
 //! # A program
 //!
@@ -28,6 +28,13 @@
 //!    for each impl.
 //! 3. [`variance`] works out how each generic type varies with its
 //!    parameters, which needs every type's parts.
+//! 4. [`body`] checks what is inside functions, tests, defaults, rules and
+//!    `once` values: what each name stands for and the type of each
+//!    expression. Its answers are `Program::uses`, `Program::locals` and
+//!    `Program::values`, by place and by node. It also types the parameters,
+//!    fields and `once`s that `Program::untyped` lists, whose type is that of
+//!    their value. A body that reads one has it typed first. Until then its
+//!    type is `TypeKind::Unknown`, which unifies with anything.
 //!
 //! [`check`] runs them. A stage covers every file before the next begins, so
 //! files may import each other.
@@ -86,32 +93,35 @@
 //! stage formats a message and nothing recognizes an error by its text. The
 //! texts are Go's. Most have no code there, and none here.
 //!
+//! Three families of message have an enum of their own in it: a value whose
+//! type its place does not take ([`misfit`]), a call or a literal that cannot
+//! build what it names ([`refusal`]), and a pattern no value fits
+//! ([`mispattern`]).
+//!
+//! Errors are in the order they are found, and that is Go's order: a body is
+//! walked as Go walks it.
+//!
 //! # What later stages add
 //!
-//! - *Values without an annotation.* `Program::untyped` lists each parameter,
-//!   field and `once` whose type is that of its value. The stage for bodies
-//!   types the value and fills in the meaning. Until then the type there is
-//!   `TypeKind::Unknown`, which unifies with anything.
-//! - *Bodies.* A body is checked with the tables here read only and an
-//!   `Infer` of its own, starting from the `Decl`'s scope and the parameters
-//!   in its meaning. A block that declares or imports has its scope in
-//!   `Program::blocks`. Two bodies need nothing of each other.
 //! - *Elaboration.* A checked body is a tree of its own with every implicit
 //!   step written out: the impl a call reaches, a conversion, a filled-in
 //!   default. It refers to declarations, impls and types by id, so what
-//!   lowers it needs the tables and not this crate's rules.
-//! - *Patterns and whole-body rules* read that tree. Rules over the whole
-//!   program read a summary from each body.
+//!   lowers it needs the tables and not this crate's rules. The body stage
+//!   makes each of these choices and keeps only the types and the names.
+//! - *Patterns and whole-body rules* read that tree: whether a `case` covers
+//!   every value, what is never used or never reached, which effects a body
+//!   has. Rules over the whole program read a summary from each body.
 //!
 //! # A language server
 //!
 //! Each stage's answer for a file depends on that file and on the earlier
 //! stages' answers for the files it reaches, which is what a cache per stage
-//! would be keyed by. A clone of [`source::Sources`] shares the parsed files,
+//! would be keyed by. [`check_bodies_of`] checks the bodies of some files
+//! alone. A clone of [`source::Sources`] shares the parsed files,
 //! so replacing one leaves the others parsed. The ids are only good for one
 //! `Program`: to keep a stage's tables over an edit, the declarations of
 //! each file need ids that do not depend on the files before it. Nothing
-//! does this yet. Checking all of std's declarations takes about 30 ms.
+//! does this yet. Checking all of std takes about 130 ms.
 
 pub mod arena;
 pub mod body;

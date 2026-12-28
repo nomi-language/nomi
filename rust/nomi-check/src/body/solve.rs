@@ -14,7 +14,7 @@ use nomi_syntax::ast::{Node, NodeKind};
 use crate::arena::{ParamId, TypeId};
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::types::TypeKind;
+use crate::types::{Param, TypeKind};
 
 use super::answers::Mark;
 use super::block::ungrouped;
@@ -84,13 +84,20 @@ impl<'a> Checker<'_, 'a> {
         self.program().types.substitute(ty, &of.params, &of.vars)
     }
 
+    /// What stands in for `param`, with the bounds `param` has here: its own
+    /// function's `where` adds to them in that function's body.
     fn twin(&mut self, param: ParamId) -> ParamId {
+        let params = &mut self.declared.program.types.params;
         if let Some(&twin) = self.twins.get(&param) {
+            if params[twin].bounds != params[param].bounds {
+                params[twin].bounds = params[param].bounds.clone();
+            }
             return twin;
         }
-        let params = &mut self.declared.program.types.params;
-        let twin = params[param].clone();
-        let twin = params.push(twin);
+        let twin = params.push(Param {
+            twin_of: Some(param),
+            ..params[param].clone()
+        });
         self.twins.insert(param, twin);
         twin
     }

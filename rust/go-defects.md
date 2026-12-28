@@ -244,6 +244,33 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **Of the types on a cycle, only one has the error.** For `type A B end` and
   `type B A end` it is `B`, the later. For aliases each one on the cycle has
   it. The two should agree. (`nomi-check` copies it.)
+- **A type that nothing has decided is shown as `_`** in one message and as
+  `?` or `?1` in another, by where the message is made. One spelling should do.
+- **`'X' is a interface`** should say "an interface". (`nomi-check` copies it.)
+- **The named arguments of a call whose callee is unknown** are never checked,
+  where its positional ones are, so an error in one shows only once the callee
+  is right. (`nomi-check` copies it.)
+- **A map pattern after a type's name,** `Kvs{"a" => v}`, over a value of an
+  unknown type says `got %!s(<nil>)`. Nothing should be said there.
+  (`nomi-check` says nothing.)
+- **A call's solution is written over the types inside its arguments.** After
+  a generic call is solved, `checkGenericCall` replaces its type parameters in
+  every type recorded below it. An argument that calls another function with
+  parameters of the same declaration has those replaced too, so its recorded
+  type is not its own. About 60 rows of std have this. (`nomi-check` keeps the
+  right type.)
+- **The text `rigid type parameter`** is in some recorded types of std's
+  `lists`, `sessions` and `http/testing`: the stand-in that `unifiesAsResult`
+  makes for a type parameter is never taken out again. (`nomi-check` keeps the
+  right type.)
+- **Some names have no entry for the editor:** a prelude name in an
+  annotation, a type parameter of a `subtype`, and a parameter of a `host fn`
+  in a type. So hover and rename miss them. (`nomi-check` has them.)
+- **A field is found by its struct's name alone** when the editor asks where
+  it is, so 54 uses in std lead to a struct of that name in another file.
+  (`nomi-check` leads to the field.)
+- **A type with the name of one of the file's variants** leads the editor to the
+  variant: `Bool` in `std/log.nomi` does. (`nomi-check` leads to the type.)
 
 ## Tasks (`nomi-vm`)
 
