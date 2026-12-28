@@ -14,7 +14,8 @@
 //! are made. A step is never run twice, whether the task waits in it, gives
 //! its turn to another or is canceled, and a fault or a cancel leaves the
 //! function, so neither reads a cell after a step has taken from it. A
-//! function with a fault edge would, and none of its reads is marked.
+//! function with a fault edge would, and none of its reads is marked. The
+//! image format has such edges and the compiler makes none.
 //!
 //! A step that only looks at an operand leaves it in the cell, marked or not,
 //! and there it stays until the cell is written again or the call ends.

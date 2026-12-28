@@ -41,7 +41,9 @@
 //! left to do in its own data and answers a [`Step`], either its result or a
 //! call for the engine to make, after which the engine steps it again with
 //! the call's answer. Nothing waits on the Rust stack, so a value may nest as
-//! deep as memory allows and a run may stop between any two steps.
+//! deep as memory allows and a run may stop between any two steps. Two values
+//! with no parts need no walk: [`equal_scalars`] answers for them, in an
+//! [`Equality`] and outside one.
 //!
 //! # How a run ends early
 //!

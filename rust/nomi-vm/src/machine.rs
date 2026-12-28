@@ -1,4 +1,5 @@
-//! The machine: one loop over the innermost frame.
+//! The machine: one loop over the innermost frame, whichever that is after
+//! each call and return ([`Machine::run`]).
 
 use nomi_image::{Assert, FuncId, Instr, Pos, Record, Term, Todo};
 use nomi_rt::{Body, Fault, Function, Halt, Handle, Shared, Step, Value, OPTION, RESULT};

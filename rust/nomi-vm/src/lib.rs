@@ -18,10 +18,12 @@
 //! of a map that no one else holds copies nothing.
 //!
 //! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps
-//! the function on top of it, one instruction after another, until one needs
-//! another frame. A Nomi call is a frame, never a Rust call. Its arguments go
-//! straight onto the stack's cells, where they are its parameters. A call that
-//! nothing follows replaces its frame (`tail.rs`).
+//! the function on top of it, one instruction after another. A Nomi call is a
+//! frame, never a Rust call: the same loop goes on with whichever function a
+//! call or a return leaves on top, and ends when the run waits, is over or
+//! has had its turn. A call's arguments go straight onto the stack's cells,
+//! where they are its parameters. A call that nothing follows replaces its
+//! frame (`tail.rs`).
 //!
 //! # Functions as values, and app fields
 //!
@@ -45,7 +47,9 @@
 //! initializer. Such an operation is a frame too (`native.rs`): it asks for a
 //! call, the same loop runs it, and the operation goes on with the answer, or
 //! with the fault when it can. Everything a run holds between two steps is in
-//! the machine's data.
+//! the machine's data. An operation is a frame only once it asks for a call.
+//! A comparison of two values with no parts never starts one
+//! ([`nomi_rt::equal_scalars`]).
 //!
 //! # Host functions
 //!
