@@ -11,6 +11,7 @@ blake2 = "0.10"
 crc32fast = "1.5"
 hmac = "0.12"
 md-5 = "0.10"
+nomi-crypto = { path = "../nomi-crypto" }
 nomi-locale = { path = "../nomi-locale" }
 nomi-num = { path = "../nomi-num" }
 nomi-phrase = { path = "../nomi-phrase" }

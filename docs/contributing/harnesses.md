@@ -363,7 +363,9 @@ writes one case a line. It takes the functions from the binding table by the
 names in `hostPrefixes`, which is the list of modules the crate covers, and
 logs each one it leaves out with the reason: a type no case can hold, an
 effect, or what `hostLeftOut` says. The recorded programs of "The interpreter"
-hold those with an effect. No recorded program starts one of the operating
+hold those with an effect. The functions of "Cryptography and compression"
+below are called with its cases, short ones, that have one answer. No recorded
+program starts one of the operating
 system's or asks for a directory of the user's, so the unit tests of
 `processes.rs` and `system.rs` hold those functions. An argument no text can hold, such as a Regex, is
 written as the call that makes it, and an answer that is one as what a

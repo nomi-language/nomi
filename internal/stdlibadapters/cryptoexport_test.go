@@ -14,10 +14,12 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"io"
 	"maps"
 	"math/big"
 	"math/rand"
 	"os"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,6 +29,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdcipher"
 	"github.com/nomi-language/nomi/internal/stdcompress"
 	"github.com/nomi-language/nomi/internal/stdhttp"
+	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/internal/stdpasswords"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -54,24 +57,13 @@ func TestCryptoExport(t *testing.T) {
 	if path == "" {
 		t.Skip("writes the cryptography and compression functions' answers for the Rust engine; set NOMI_CRYPTO_EXPORT to the file to write")
 	}
-	cryptotest.SetGlobalRandom(t, 20261227)
 	file, err := os.Create(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer file.Close()
 	out := bufio.NewWriter(file)
-	x := &cryptoExport{
-		t: t, rnd: rand.New(rand.NewSource(20261227)), enc: json.NewEncoder(out),
-		funcs: cryptoFuncs(), counts: map[string]int{}, went: map[string]int{},
-	}
-	x.enc.SetEscapeHTML(false)
-	x.ciphers()
-	x.keyExchange()
-	x.passwords()
-	x.signatures()
-	x.compress()
-	x.multipart()
+	x := writeCryptoCases(t, out)
 	if err := out.Flush(); err != nil {
 		t.Fatal(err)
 	}
@@ -84,6 +76,79 @@ func TestCryptoExport(t *testing.T) {
 		total += x.counts[name]
 	}
 	t.Logf("%d cases of %d functions: %v", total, len(x.counts), x.went)
+}
+
+// writeCryptoCases writes every case to out, and answers how many there are.
+func writeCryptoCases(t *testing.T, out io.Writer) *cryptoExport {
+	cryptotest.SetGlobalRandom(t, 20261227)
+	x := &cryptoExport{
+		t: t, rnd: rand.New(rand.NewSource(20261227)), enc: json.NewEncoder(out),
+		funcs: cryptoFuncs(), counts: map[string]int{}, went: map[string]int{},
+	}
+	x.enc.SetEscapeHTML(false)
+	x.ciphers()
+	x.keyExchange()
+	x.passwords()
+	x.signatures()
+	x.compress()
+	x.multipart()
+	return x
+}
+
+// cryptoCases is the cases of writeCryptoCases as the host functions take
+// them. It leaves out a call with more than 8 KB of arguments, one that Go
+// answers otherwise each time, and one of an operand std never passes, which
+// Go panics for.
+func (x *hostExport) cryptoCases() map[string][][]any {
+	var lines bytes.Buffer
+	writeCryptoCases(x.t, &lines)
+	types := map[string]reflect.Type{}
+	for _, b := range slices.Concat(stdlibbindings.RtFuncs(), stdlibbindings.Funcs()) {
+		types[b.Name] = reflect.TypeOf(b.Fn)
+	}
+	cases := map[string][][]any{}
+	for line := range bytes.Lines(lines.Bytes()) {
+		var c cryptoCase
+		if err := json.Unmarshal(line, &c); err != nil {
+			x.t.Fatal(err)
+		}
+		// Its cases say how a stream is read, which no one call answers.
+		if len(line) > 16<<10 || c.Name == "compress/host.reader" {
+			continue
+		}
+		var args []any
+		for i := range c.Args {
+			args = append(args, cryptoArgs(c.Args).value(i, types[c.Name].In(i)))
+		}
+		answer := func() string {
+			got := classify(func() (rt.Value, error) { return x.table[c.Name](rt.NewFrame(x.ctx), args) })
+			if got.panic != "" || got.err != nil || got.fault != "" {
+				return got.fault
+			}
+			return x.textOf(got.val)
+		}
+		if first := answer(); first != "" && first == answer() {
+			cases[c.Name] = append(cases[c.Name], args)
+		}
+	}
+	return cases
+}
+
+// value is the argument at i of a function that takes a k there.
+func (a cryptoArgs) value(i int, k reflect.Type) any {
+	switch {
+	case k == hostString:
+		return a.text(i)
+	case k == hostBytes, k == reflect.TypeFor[[]byte]():
+		return a.data(i)
+	case k == reflect.TypeFor[rt.Option[rt.Bytes]]():
+		if a[i] == "none" {
+			return rb.Variant("option.Option", "None")
+		}
+		return rb.Variant("option.Option", "Some", a.data(i))
+	default:
+		return hBig(a[i])
+	}
 }
 
 // TestCryptoAnswers checks what the Rust engine made: its keys, signatures,
