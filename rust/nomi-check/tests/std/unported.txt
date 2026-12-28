@@ -3,7 +3,6 @@
 * body must contain an assert or refute, or end each row with a *
 * cannot be used in a *: a setup builds the value each test binds
 * conflicts with a hand-written * block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one
-* does not implement *, which * self: *
 * expects * type argument, got *
 * expects * type arguments, got *
 * for * has impls at * and *, and none takes *
@@ -126,14 +125,6 @@ field * is given twice in this struct literal
 function * is declared twice in *
 function * is declared twice in interface *
 if condition must be *, got *
-impl * for *: function * is not part of the interface
-impl function * is a final default on interface *; mark it * on the interface to allow overriding
-impl function * is not required by interface *, and a call through the interface does not check it; put it on the impl block *
-impl function * takes * parameters, but interface * declares *
-impl function *: parameter * has type *, but interface * declares *
-impl function *: parameter * has type *, but it stands for *, which this block implements for *
-impl function *: parameter name * does not match interface declaration *
-impl function *: return type * does not match interface * return type *
 impl-of-type
 interface-value-self
 internal-declaration
@@ -143,7 +134,6 @@ literal-of-open-type
 main has a * but is not declared in *; add * to *, or move * to an entry file or to a tool under *
 manifest
 member-more-visible-than-type
-missing-impl-function
 missing-translation
 named-collection-literal
 neither operand of * names its enum; qualify one variant with the enum's name * for *
@@ -187,7 +177,6 @@ parameter * needs a name
 parameter * of exported function * cannot cross as * does not implement *
 parameter * of exported function * has type *, which is not concrete: a host passes * values of one known type
 path-at-use
-polymorphic-recursion
 private-declaration
 public once binding exposes private type *, which is declared inside a body
 range endpoints must have the same type, got * and *

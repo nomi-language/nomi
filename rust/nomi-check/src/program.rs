@@ -397,6 +397,8 @@ pub struct Member {
     pub has_default: bool,
     /// Whether its body makes a value of the implementing type, `self(x)`.
     pub builds_self: bool,
+    /// Whether it takes one apart, by a pattern `self(x)`.
+    pub takes_self_apart: bool,
     pub defaults: u32,
     pub open: bool,
     pub host: bool,

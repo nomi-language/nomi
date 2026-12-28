@@ -127,6 +127,7 @@
 
 pub mod arena;
 pub mod body;
+pub mod conformance;
 pub mod coverage;
 pub mod declare;
 pub mod diagnostic;
@@ -152,6 +153,8 @@ mod template;
 pub mod types;
 pub mod variance;
 
+use diagnostic::{Diagnostic, Problem};
+
 /// Runs every stage over `sources`.
 pub fn check(sources: &source::Sources) -> program::Program {
     check_bodies_of(sources, |_| true)
@@ -169,5 +172,11 @@ pub fn check_bodies_of(
     variance::run(sources, declared.program);
     let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
     body::run(&mut declared, &files);
+    // A name of the language's that means another type makes what follows
+    // wrong wherever it is used.
+    let reserved = |x: &Diagnostic| matches!(x.problem, Problem::ReservedName { .. });
+    if program.diagnostics.iter().any(reserved) {
+        program.diagnostics.retain(reserved);
+    }
     program
 }

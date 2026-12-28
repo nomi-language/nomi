@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
+use crate::conformance::Nonconforming;
 use crate::coverage::Coverage;
 use crate::exit::BadExit;
 use crate::known::Item;
@@ -19,6 +20,7 @@ use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
 use crate::rules::exits::Useless;
+use crate::rules::instances::Growth;
 use crate::rules::iteration::Misplaced;
 use crate::rules::recursion::Endless;
 use crate::rules::returns::Idle;
@@ -290,6 +292,8 @@ pub enum Problem {
     Coverage(Coverage),
     Lack(Lack),
     Useless(Useless),
+    Grows(Box<Growth>),
+    Nonconforming(Box<Nonconforming>),
     Endless(Endless),
     Idle(Idle),
     Misplaced(Misplaced),
@@ -702,6 +706,8 @@ impl Problem {
             Problem::Coverage(x) => x.code(),
             Problem::Lack(x) => x.code(),
             Problem::Useless(x) => x.code(),
+            Problem::Grows(_) => "polymorphic-recursion",
+            Problem::Nonconforming(x) => x.code(),
             Problem::Endless(x) => x.code(),
             Problem::Idle(x) => x.code(),
             Problem::EndlessIterator { .. } => "infinite-iterator",
@@ -845,6 +851,8 @@ impl Problem {
             Problem::Coverage(x) => x.message(program),
             Problem::Lack(x) => x.message(program),
             Problem::Useless(x) => x.message(),
+            Problem::Grows(x) => x.message(program),
+            Problem::Nonconforming(x) => x.message(program),
             Problem::Endless(x) => x.message(),
             Problem::Idle(x) => x.message(),
             Problem::Misplaced(x) => x.message(),

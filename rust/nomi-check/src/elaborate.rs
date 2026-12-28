@@ -124,6 +124,9 @@ steps! {
     /// What the `else` of a binding gives in place of what the pattern
     /// takes out. None where every path of it must leave.
     fallbacks: Fallback(Option<TypeId>),
+    /// Every function of an impl whose interface declares it with type
+    /// parameters of its own.
+    implements: Implements(Implements),
 }
 
 impl Types for TypeId {
@@ -138,6 +141,17 @@ impl Types for Option<TypeId> {
             ty.types(change);
         }
     }
+}
+
+/// Which type parameter of an impl's function each of the interface's
+/// function is.
+#[derive(Clone, Debug)]
+pub struct Implements {
+    pub params: Vec<(ParamId, ParamId)>,
+}
+
+impl Types for Implements {
+    fn types(&mut self, _: &mut dyn FnMut(TypeId) -> TypeId) {}
 }
 
 impl Types for usize {

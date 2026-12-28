@@ -235,6 +235,18 @@ impl<'a> Checker<'_, 'a> {
         bounds
     }
 
+    /// Whether `ty` implements `asked`, an interface with its arguments.
+    pub(super) fn meets(&mut self, ty: TypeId, asked: TypeId) -> bool {
+        let Some((interface, args)) = self.program().as_interface(asked) else {
+            return true;
+        };
+        if !self.lacking(ty, interface).is_empty() {
+            return false;
+        }
+        let known = !args.is_empty() && self.concrete(Some(ty)) && self.concrete(Some(asked));
+        !known || self.would(Mode::Assign, asked, ty)
+    }
+
     /// Whether `ty`, which `param` is, is what `bound` asks for, which is
     /// `asked` about this use. Reports it when it is not.
     fn bound(
@@ -244,20 +256,17 @@ impl<'a> Checker<'_, 'a> {
         ty: TypeId,
         (bound, asked): (TypeId, TypeId),
     ) -> bool {
-        let Some((interface, args)) = self.program().as_interface(asked) else {
+        let Some((interface, _)) = self.program().as_interface(asked) else {
             return true;
         };
+        if self.meets(ty, asked) {
+            return true;
+        }
         let found = self.lacking(ty, interface);
         let base = self.base(ty);
         // The impl's own bounds ask a part for more than it has.
         let of_parts = matches!(self.kind(base), TypeKind::Named(..))
             && found.iter().all(|x| x.ty != ty && x.ty != base);
-        if found.is_empty() {
-            let known = !args.is_empty() && self.concrete(Some(ty)) && self.concrete(Some(asked));
-            if !known || self.would(Mode::Assign, asked, ty) {
-                return true;
-            }
-        }
         let Some(site) = self.site(at) else {
             return false;
         };

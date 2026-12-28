@@ -57,6 +57,7 @@ const TABLES: &[&str] = &[
     "ExpectedTypes",
     "GroupRowTypes",
     "HoleDisplays",
+    "ImplFuncTypeParams",
     "IrrefutablePatterns",
     "IterViews",
     "Operators",
@@ -183,6 +184,15 @@ fn go_line(table: &str, x: &Json) -> String {
             x.text("Domain").trim_start_matches("IterView"),
             x.text("Impl")
         ),
+        "ImplFuncTypeParams" => {
+            let Json::Object(of) = x else {
+                return String::new();
+            };
+            let of = of.iter().map(|x| format!("{}={}", x.0, x.1.own_text()));
+            let mut of: Vec<String> = of.collect();
+            of.sort_unstable();
+            of.join("; ")
+        }
         "SubtypePatterns" => format!("{} {}", x.text("Subtype"), x.text("Tests") == "true"),
         _ => x.own_text().to_string(),
     }
@@ -782,6 +792,18 @@ impl Records<'_, '_> {
         self.table(out, "SubtypeLiterals", file, &of.ruled, |x| {
             let steps: Vec<String> = x.of.iter().map(|&x| self.ty(x)).collect();
             Some(format!("{} by {}", self.ty(x.ty), steps.join(", ")))
+        });
+        self.table(out, "ImplFuncTypeParams", file, &of.implements, |x| {
+            let name = |x| {
+                self.writer
+                    .program
+                    .text(self.writer.program.types.params[x].name)
+            };
+            let of = x.params.iter();
+            let of = of.map(|x| format!("{}={}", name(x.0), name(x.1)));
+            let mut of: Vec<String> = of.collect();
+            of.sort_unstable();
+            Some(of.join("; "))
         });
         self.table(out, "OwnTypeSpreads", file, &of.spreads, |x| {
             x.own.then(|| "true".to_string())

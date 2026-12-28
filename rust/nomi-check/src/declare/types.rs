@@ -1,8 +1,8 @@
 //! What each type declaration holds.
 
 use nomi_syntax::ast::{
-    EnumVariant, NodeKind, SelfExpr, StructField, Syntax, TypeExpr, TypeKind as Written,
-    VariantKind,
+    EnumPattern, EnumVariant, NodeKind, SelfExpr, StructField, Syntax, TypeExpr,
+    TypeKind as Written, VariantKind,
 };
 
 use nomi_syntax::shape::{cast, walk};
@@ -375,13 +375,21 @@ impl<'a> Declaring<'a> {
         let of_params = (&x.type_params[..], &type_params[..]);
         self.signature_names(env.file, decl, of_params, (&params, answer, &wheres));
         self.names_answer(decl, answer);
+        let in_body = x.body.as_ref().map_or((false, false), |body| {
+            let (mut takes_apart, builds) = uses_self(body);
+            for param in x.params.iter().filter_map(|x| x.destructure.as_ref()) {
+                takes_apart |= uses_self(param).0;
+            }
+            (takes_apart, builds)
+        });
         let member = Member {
             type_params,
             params,
             param_names,
             ret,
             has_default: x.body.is_some(),
-            builds_self: x.body.as_ref().is_some_and(builds_self),
+            builds_self: in_body.1,
+            takes_self_apart: in_body.0,
             defaults: x.params.iter().filter(|x| x.default.is_some()).count() as u32,
             open: x.open,
             host,
@@ -430,13 +438,15 @@ impl<'a> Declaring<'a> {
     }
 }
 
-/// Whether an interface's body for a function makes a value of the type that
-/// implements it.
-fn builds_self(body: &impl nomi_syntax::shape::Field) -> bool {
-    let mut found = false;
+/// Whether an interface's body for a function takes a value of the type that
+/// implements it apart, and whether it makes one.
+fn uses_self(body: &impl nomi_syntax::shape::Field) -> (bool, bool) {
+    let (mut takes_apart, mut builds) = (false, false);
     walk(body.view(), &mut |_, shape| {
-        found |= cast::<SelfExpr>(shape).is_some();
-        !found
+        builds |= cast::<SelfExpr>(shape).is_some();
+        let pattern = cast::<EnumPattern>(shape);
+        takes_apart |= pattern.is_some_and(|x| matches!(x.variant.kind, Written::SelfType(_)));
+        true
     });
-    found
+    (takes_apart, builds)
 }

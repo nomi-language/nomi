@@ -5,6 +5,7 @@
 //! rule is a module with its own messages, and walks the text it is about.
 //!
 //! - [`exits`]: what always leaves a block, and what stands after it.
+//! - [`instances`]: a generic declaration that needs endless instances.
 //! - [`iteration`]: where a `break` and a `continue` have an iteration to
 //!   act on.
 //! - [`recursion`]: a function that calls itself with what it was given.
@@ -13,6 +14,7 @@
 
 pub mod endless;
 pub mod exits;
+pub mod instances;
 pub mod iteration;
 pub mod recursion;
 pub mod returns;
@@ -47,6 +49,11 @@ pub(crate) fn statements(declared: &mut Declaring<'_>, file: FileId) {
     let mut rules = Rules { declared, file };
     rules.block_statements();
     rules.recursion();
+}
+
+/// Reports the generic declarations of `file` that need endless instances.
+pub(crate) fn instances(declared: &mut Declaring<'_>, file: FileId) {
+    Rules { declared, file }.instances();
 }
 
 /// Reports what `file` does wrong with iterations.

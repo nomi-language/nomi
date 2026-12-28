@@ -13,10 +13,6 @@ go/cmd__nomi__repl_vm_test.go_374 + main.nomi:9:11: undefined variable 'k'
 go/cmd__nomi__repl_vm_test.go_374 + main.nomi:14:7: undefined variable 'k'
 go/cmd__nomi__repl_vm_test.go_374 + main.nomi:15:14: undefined variable 'k'
 go/cmd__nomi__repl_vm_test.go_374 + main.nomi:24:7: undefined variable 'k'
-go/internal__analysis__bidirectional_constructor_test.go_156 + main.nomi:14:13: no variant 'Quit' on enum Other
-go/internal__analysis__bidirectional_constructor_test.go_216 + main.nomi:11:32: .Red cannot be resolved here: nothing at this position determines its enum
-go/internal__analysis__bidirectional_constructor_test.go_216 + main.nomi:11:42: .Blue cannot be resolved here: nothing at this position determines its enum
-go/internal__analysis__bidirectional_constructor_test.go_216 + main.nomi:11:3: binding 'r' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`r: T = …`) or a type argument (`f<T>(…)`)
 go/internal__analysis__bracket_literals_test.go_165 - main.nomi:3:12: unknown type "Some"
 go/internal__analysis__bracket_literals_test.go_165 + main.nomi:3:12: enum pattern requires an enum type, got Vector<Int>
 go/internal__analysis__builder_test.go_1544 + main.nomi:4:5: undefined variable 'thing'
@@ -28,15 +24,12 @@ go/internal__analysis__checker_loop_state_test.go_91 + main.nomi:9:18: break val
 go/internal__analysis__checker_param_default_test.go_13 - main.nomi:2:10: default value for parameter 'a' is String, expected Int
 go/internal__analysis__checker_param_default_test.go_16 - main.nomi:2:27: default value for parameter 'c' is String, expected Int
 go/internal__analysis__checker_stdlib_test.go_968 + main.nomi:3:21: argument 1: Range<String> does not implement Iter
-go/internal__analysis__checker_test.go_178 + main.nomi:10:15: `assert` can return AssertionFailure, but the enclosing function returns Result<_, AssertionFailure>
 go/internal__analysis__checker_test.go_2450 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got Int
 go/internal__analysis__checker_test.go_2472 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got (Int, Int)
 go/internal__analysis__checker_test.go_348 + main.nomi:6:10: `True` is a type, not a value
 go/internal__analysis__checker_test.go_348 + main.nomi:6:18: `True` is a type, not a value
 go/internal__analysis__checker_test.go_348 + main.nomi:7:15: `True` is a type, not a value
 go/internal__analysis__checker_test.go_348 + main.nomi:7:23: `False` is a type, not a value
-go/internal__analysis__checker_test.go_4178 + main.nomi:8:5: variant Err carries data; pattern needs an explicit payload (e.g. Err(_) or Err(name))
-go/internal__analysis__checker_test.go_4196 + main.nomi:12:10: variant Err carries data; pattern needs an explicit payload (e.g. Err(_) or Err(name))
 go/internal__analysis__checker_test.go_450 - main.nomi:2:14: type mismatch: expected Int, got (?) -> Unit
 go/internal__analysis__checker_test.go_450 + main.nomi:2:14: type mismatch: expected Int, got (_) -> Unit
 go/internal__analysis__checker_test.go_4910 - main.nomi:5:9: variant 'Obj' must be qualified through its enum; use 'E.Obj'
@@ -55,7 +48,6 @@ go/internal__analysis__default_type_test.go_279 - main.nomi:8:18: default value 
 go/internal__analysis__default_type_test.go_92 + main.nomi:10:15: .Temporary requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__default_type_test.go_92 + main.nomi:10:15: .Temporary resolves only to enum variants, but the expected type at this position is _
 go/internal__analysis__deferred_bodies_test.go_24 order
-go/internal__analysis__derive_lowering_test.go_122 + main.nomi:6:5: undefined variable 'none'
 go/internal__analysis__derive_written_impl_test.go_100 - main.nomi:5:40: unknown type "Unit2"
 go/internal__analysis__derive_written_impl_test.go_83 - main.nomi:5:39: unknown type "Unit2"
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:5:13: case branch type mismatch: expected (?) -> Unit, got (Int) -> Int
@@ -75,12 +67,10 @@ go/internal__analysis__generic_func_ref_test.go_117 - main.nomi:5:24: type misma
 go/internal__analysis__generic_func_ref_test.go_117 + main.nomi:5:24: type mismatch: expected (Int) -> String, got (_) -> _
 go/internal__analysis__generic_func_ref_test.go_79 - main.nomi:8:7: cannot infer type parameter T of generic function 'make' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = make`) or pass it where a function type is expected
 go/internal__analysis__generic_func_ref_test.go_79 + main.nomi:8:3: return type mismatch: expected Unit, got List<_>
-go/internal__analysis__impl_block_test.go_129 + main.nomi:16:11: no impl of `main.Divide` for `Int` (required by the call `divide`)
 go/internal__analysis__impl_block_test.go_478 - main.nomi:5:12: `self` is a type only in an interface's signatures
 go/internal__analysis__impl_receiver_instance_test.go_31 - main.nomi:19:14: argument 1: expected Opt, got Option<Int>
 go/internal__analysis__impl_receiver_instance_test.go_31 + main.nomi:19:19: argument 1: expected String, got Int
 go/internal__analysis__impl_selection_test.go_158 + main.nomi:40:20: no impl of holds? for Box takes these arguments
-go/internal__analysis__import_suggest_test.go_138 + main.nomi:6:3: constructor of opaque type 'Set' is private to `sets.nomi` — use an exported constructor function
 go/internal__analysis__import_suggest_test.go_90 - main.nomi:3:3: return type mismatch: expected Unit, got Map<Int, _>
 go/internal__analysis__in_test.go_112 + main.nomi:2:7: no impl of contains? for String takes these arguments
 go/internal__analysis__incremental_test.go_667 + main.nomi:3:25: no impl of contains? for String takes these arguments
@@ -101,7 +91,6 @@ go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:2:3: no impl of `
 go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:3:3: no impl of `ToJson` for `Map<Key, List<Key>>` (required via `derive ToJson for W`, field `n`)
 go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:2:3: no impl of `FromJson` for `Map<Key, Int>` (required via `derive FromJson for W`, field `m`)
 go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:3:3: no impl of `FromJson` for `Map<Key, List<Key>>` (required via `derive FromJson for W`, field `n`)
-go/internal__analysis__membership_hint_test.go_45 + main.nomi:5:12: type 'Map' has no member 'has_key'
 go/internal__analysis__mismatch_position_test.go_54 + main.nomi:3:29: unknown type "Both"
 go/internal__analysis__missing_import_test.go_174 + main.nomi:4:5: undefined variable 'nosuchname'
 go/internal__analysis__named_arg_constructor_test.go_52 + main.nomi:2:3: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
@@ -119,6 +108,7 @@ go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:0: refutable patt
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:24: argument 1: expected (S) -> S, got (Int, _) -> (PositiveInt, Int)
 go/internal__analysis__opaque_project_test.go_429 - main.nomi:4:14: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
 go/internal__analysis__opaque_project_test.go_453 - main.nomi:4:14: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
+go/internal__analysis__optionfrom_test.go_76 - main.nomi:2:8: impl function 'option_from': return type Unit does not match interface 'OptionFrom' return type Option<self>
 go/internal__analysis__owner_type_params_test.go_137 + main.nomi:11:6: `Seq` expects 1 type argument, got 0
 go/internal__analysis__owner_type_params_test.go_137 + main.nomi:17:18: `Pair` expects 2 type arguments, got 0
 go/internal__analysis__owner_type_params_test.go_20 + main.nomi:17:7: type parameter 'T' has no interface bound, so 'T.to_string' has nothing to dispatch through; add a `where T: SomeInterface` bound whose interface declares 'to_string'
@@ -133,6 +123,7 @@ go/internal__analysis__stored_facts_test.go_363 + main.nomi:6:17: `Changes` is a
 go/internal__analysis__stored_facts_test.go_407 order
 go/internal__analysis__subtype_base_forms_test.go_200 - main.nomi:2:5: map pattern with type prefix Kvs requires a map-distinct scrutinee, got %!s(<nil>)
 go/internal__analysis__subtype_named_lit_test.go_162 + main.nomi:2:13: list element type mismatch: expected Int, got String
+go/internal__analysis__synth_diag_position_test.go_168 - main.nomi:11:6: impl function 'to_string': return type Unit does not match interface 'Display' return type String
 go/internal__analysis__task_lifetime_positions_test.go_35 order
 go/internal__analysis__testing_check_identity_test.go_76 - main.nomi:7:49: testing.check expects Bool, Result, Option, or Assertable, got Int
 go/internal__analysis__testing_check_identity_test.go_77 - main.nomi:4:28: testing.check expects Bool, Result, Option, or Assertable, got Int
@@ -147,10 +138,7 @@ go/internal__analysis__unsolved_render_test.go_16 - main.nomi:10:21: field 'name
 go/internal__analysis__unsolved_render_test.go_16 + main.nomi:10:25: field 'name' of Contact: expected String, got Option<_>
 go/internal__analysis__variant_field_access_test.go_31 - main.nomi:2:12: (T) -> Option<T> has no field 'foo'
 go/internal__analysis__variant_field_access_test.go_31 + main.nomi:2:7: cannot infer type parameter T of generic constructor 'Some' used as a value: nothing here gives it a function type; annotate the binding its results flow into (`xs: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()`) or the function (`f: (Int) -> Option<Int> = Some`)
-go/internal__analysis__variant_named_interface_test.go_48 + main.nomi:6:7: `Debug` is an interface, not a struct, so a struct literal cannot build it
 go/internal__frontend__interface_position_test.go_157 + main.nomi:24:25: argument 2: expected Display, got Measure<Bare>
-go/internal__frontend__reserved_name_test.go_18 + units.nomi:9:13: enum pattern requires an enum type, got Unit
-go/internal__frontend__reserved_name_test.go_18 + units.nomi:10:13: enum pattern requires an enum type, got Unit
 go/internal__irbuild__defaulttypeargs_test.go_87 - main.nomi:33:19: .Empty requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__irbuild__defaulttypeargs_test.go_87 + main.nomi:33:19: .Empty resolves only to enum variants, but the expected type at this position is _
 go/internal__irbuild__fieldaccess_test.go_38 - main.nomi:8:5: 'W' has no field 'r'
@@ -163,12 +151,8 @@ go/internal__irbuild__structlitchecked_test.go_66 + main.nomi:3:5: {a: Int} has 
 go/internal__irbuild__typealias_test.go_21 order
 go/internal__irbuild__typealias_test.go_22 order
 go/internal__irbuild__typecycle_test.go_20 - main.nomi:28:38: unknown type "ToJson"
-go/internal__irbuild__vectors_test.go_18 + main.nomi:8:7: `Vector<_>` is a host type, not a struct, so a struct literal cannot build it
-go/internal__irbuild__vectors_test.go_18 + main.nomi:8:3: binding 'v' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`v: T = …`) or a type argument (`f<T>(…)`)
-go/internal__irbuild__vectors_test.go_18 + main.nomi:9:17: 'Vector' has no field 'n'
 go/internal__lsp__code_action_fill_test.go_220 - main.nomi:2:5: .Rect requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__lsp__code_action_fill_test.go_222 - main.nomi:2:5: .Rect requires a determinable enum type at this position; annotate the binding or qualify the variant
-go/internal__lsp__hover_test.go_2573 + main.nomi:7:7: `assert` can return AssertionFailure, but the enclosing function returns Result<_, AssertionFailure>
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:13: undefined variable 'p'
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:22: undefined variable 'p'
 go/internal__lsp__typing_test.go_951 order

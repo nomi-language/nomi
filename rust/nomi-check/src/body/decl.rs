@@ -42,6 +42,7 @@ impl<'a> Checker<'_, 'a> {
             }
             rules::statements(self.declared, file);
             self.conventions(file);
+            rules::instances(self.declared, file);
             let late = std::mem::take(&mut self.late);
             let mut loose = std::mem::take(&mut self.loose);
             let found = &mut self.program().diagnostics;
@@ -120,8 +121,15 @@ impl<'a> Checker<'_, 'a> {
                 self.attached(file, node, &x.attached_tests);
                 let header = self.declared.headers.remove(&(file, node.head.id));
                 let header = header.unwrap_or_default();
+                // What the receiver lacks comes after the interface.
+                let receiver = x.receiver.as_ref().map(|x| x.head.pos);
+                let named = header.iter().all(|x| Some(x.pos) >= receiver);
                 self.program().diagnostics.extend(header);
                 self.items(file, &x.items);
+                if named {
+                    let env = self.declared.file_env(file);
+                    self.conforms(env, node, x);
+                }
             }
             NodeKind::ImplConformance(x) => self.attached(file, node, &x.attached_tests),
             NodeKind::TestDecl(x) => {
