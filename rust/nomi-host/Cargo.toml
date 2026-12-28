@@ -13,6 +13,7 @@ md-5 = "0.10"
 nomi-num = { path = "../nomi-num" }
 nomi-rt = { path = "../nomi-rt" }
 nomi-text = { path = "../nomi-text" }
+nomi-zones = { path = "../nomi-zones" }
 pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
 sha1 = "0.10"
 sha2 = "0.10"

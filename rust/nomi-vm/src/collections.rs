@@ -14,7 +14,7 @@ use crate::native::{Answer, Cx, Native, Next};
 /// Finds `key` in `map` and answers what `then` makes of where it is.
 pub(crate) fn seek<F>(cx: &mut Cx<'_>, map: Map, key: Value, then: F) -> Result<Answer, Halt>
 where
-    F: FnOnce(&Prelude, Find, Found) -> Value + 'static,
+    F: FnOnce(&Prelude, Find, Found) -> Value + Send + 'static,
 {
     let find = Find::new(*hash_key(), map, key);
     cx.start(Seek(Some((find, then))))
@@ -22,7 +22,7 @@ where
 
 struct Seek<F>(Option<(Find, F)>);
 
-impl<F: FnOnce(&Prelude, Find, Found) -> Value> Native for Seek<F> {
+impl<F: FnOnce(&Prelude, Find, Found) -> Value + Send> Native for Seek<F> {
     fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
         let Some((mut find, then)) = self.0.take() else {
             return Err(Halt::malformed("a search that is over"));

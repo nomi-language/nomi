@@ -290,6 +290,11 @@ transcript and the exit status with the Go engine's. A program record runs
 NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --test records -- --nocapture
 ```
 
+The records run by a virtual clock, which passes only when every task waits,
+so a recorded sleep takes no time. Tasks take turns in the order they started
+and were woken. The Go engine gives them no order, so a record must not depend
+on one.
+
 The records come from a Go test binary, whose hash seed is fixed, so the test
 sets `NOMI_HASH_SEED` to the same seed when it is unset.
 
@@ -351,14 +356,24 @@ the Go engine calls, over edge cases and arguments from a fixed seed, and
 writes one case a line. It takes the functions from the binding table by the
 names in `hostPrefixes`, which is the list of modules the crate covers, and
 logs each one it leaves out with the reason: a type no case can hold, a read
-of locale data or of the time zones' rules, an effect, or what `hostLeftOut`
-says the crate waits for. `rust/nomi-host/tests/cases.rs` requires every answer and every
-fault's text to agree, and prints how many cases it checked. It fails on a
-function the crate does not have. A Go String can hold bytes that are not
-UTF-8, as the path of the URL `/%ff` does, and a String of the Rust engine
-cannot. Where the Go function answers one, the test requires the crate's to
-refuse the call as unsupported, and it prints how many cases that is. Without
-its variable each of these tests checks nothing and says so.
+of locale data, an effect, or what `hostLeftOut` says the crate waits for.
+`rust/nomi-host/tests/cases.rs` requires every answer and every fault's text
+to agree, and prints how many cases it checked. It fails on a function the
+crate does not have. A Go String can hold bytes that are not UTF-8, as the
+path of the URL `/%ff` does, and a String of the Rust engine cannot. Where the
+Go function answers one, the test requires the crate's to refuse the call as
+unsupported, and it prints how many cases that is. Without its variable each
+of these tests checks nothing and says so.
+
+The functions that read a time zone's rules are called at the changes of
+zones, around readings a zone skips or shows twice, and with malformed names
+and texts (`zoneCases`, `internal/stdlibadapters/zoneexport_test.go`). Go
+looks for a zone in the machine's database before the one it embeds, and the
+crate has only the embedded one, so the export sets `ZONEINFO` to the
+toolchain's copy, which Go reads first. It leaves out the names only the
+machine's database has, and logs how many cases that is. On macOS these are
+the names in another case, such as `america/new_york`, since file names there
+ignore case.
 
 The crate's tables are generated from Go. `TestHostTables` writes
 `rust/nomi-host/src/tables.rs`, with the tables of segments, widths and normal
@@ -403,17 +418,17 @@ colored report.
 
 ### Time zones
 
-The crate `nomi-zones` answers the host functions that read a time zone's
-rules: `calendar.zoned_*` and the functions of `DateTime`. Its database
+The crate `nomi-zones` holds the time zones' rules, and the dates and times
+that `nomi-host` answers std's calendar functions with. Its database
 (`rust/nomi-zones/src/zones.bin`) is the one Go's `time/tzdata` embeds, which
 `TestZoneTables` (`internal/stdlibadapters/zoneexport_test.go`) writes from the
 toolchain's copy of it. Write it again after a new Go toolchain.
-`TestZoneExport` calls each function through the adapter the Go engine calls,
-at the changes of every zone, around readings a zone skips or shows twice, and
-with malformed names and texts. `rust/nomi-zones/tests/cases.rs` requires
-every answer and every fault's text to agree, and prints how many cases it
-checked. Without its variable each of these tests checks nothing and says so.
-Every path is absolute:
+The cases of "Host functions" above hold the functions of `DateTime` to Go's.
+`TestZoneExport` writes what no host function answers: every name of the
+database, and a zone's abbreviation, offset and daylight saving flag on both
+sides of each of its changes. `rust/nomi-zones/tests/cases.rs` requires every
+answer to agree, and prints how many cases it checked. Without its variable
+each of these tests checks nothing and says so. Every path is absolute:
 
 ```sh
 NOMI_ZONE_TABLES=<checkout>/rust/nomi-zones/src/zones.bin go test ./internal/stdlibadapters -run '^TestZoneTables$' -count=1
@@ -421,31 +436,32 @@ NOMI_ZONE_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestZoneExport$
 NOMI_ZONE_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-zones -- --nocapture
 ```
 
-Go looks for a zone in the machine's database before the one it embeds, and
-the crate has only the embedded one. The export makes Go read the toolchain's
-copy first. It leaves out the names only the machine's database has, and logs
-how many cases that is. On macOS these are the names in another case, such as
-`america/new_york`, since file names there ignore case.
-
 ### Locales
 
-The crate `nomi-locale` answers the host functions of `std::locale`, and those
-of `std::currency` that read ISO 4217. It is a port of the parts of
-`golang.org/x/text/language` that `internal/stdlocale` calls, and its tables
-(`rust/nomi-locale/src/tables.rs`) are written by `TestLocaleTables`
-(`internal/stdlocale/localetables_test.go`) from the source of the version
-`go.mod` requires. Write them again after a new version of
-`golang.org/x/text`. The locales a program lists, the parent locales and the
-currencies are in no table: the crate reads them from the CLDR bundle of the
-program's image, so a change to the bundle's format (`internal/cldrdata`) is
-made in `rust/nomi-locale/src/data.rs` too.
+The crate `nomi-locale` answers the host functions of `std::locale`, those
+of `std::currency` that read ISO 4217, and every one that reads the program's
+locale data except `std::phrase`'s: numbers, money, plural categories, lists,
+dates, lengths of time and collation. For tags it is a port of the parts of
+`golang.org/x/text/language` that `internal/stdlocale` calls. The tables of
+tags and of canonical decomposition (`rust/nomi-locale/src/tables.rs`) are
+written by `TestLocaleTables` (`internal/stdlocale/localetables_test.go`) from
+the version of `golang.org/x/text` that `go.mod` requires. Write them again
+after a new version. The program's locales and all that is written or compared
+as one of them are in no table: the crate reads them from the CLDR bundle of
+the program's image, so a change to the bundle's format (`internal/cldrdata`)
+is made in `rust/nomi-locale/src/data.rs` too, and one to a collation table's
+(`internal/collation/encode.go`) in `collation.rs` beside it.
 
 `TestLocaleExport` (`internal/stdlocale/localeexport_test.go`) writes what the
 Go host functions answer for every subtag, CLDR's locales, hand-picked tags and
-tags from a fixed seed. `rust/nomi-locale/tests/cases.rs` requires every answer
-to agree, and prints how many cases of each function it checked. A change to
-`internal/stdlocale` is made in the crate too. Without its variable each of
-these tests checks nothing and says so. Every path is absolute:
+tags from a fixed seed, and what those over locale data answer in every locale
+of the full data and in programs that carry less (`formatexport_test.go`). It
+fails when one of the functions has no case. `rust/nomi-locale/tests/cases.rs`
+requires every answer to agree, and prints how many cases of each function it
+checked. A change to `internal/stdlocale`, `internal/stdformat`,
+`internal/stdplural` or `internal/collation` is made in the crate too. Without
+its variable each of these tests checks nothing and says so. Every path is
+absolute:
 
 ```sh
 NOMI_LOCALE_TABLES=<checkout>/rust/nomi-locale/src/tables.rs go test ./internal/stdlocale -run '^TestLocaleTables$' -count=1
@@ -453,15 +469,67 @@ NOMI_LOCALE_EXPORT=<file> go test ./internal/stdlocale -run '^TestLocaleExport$'
 NOMI_LOCALE_CASES=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-locale -- --nocapture
 ```
 
+### Regex
+
+The crate `nomi-regex` compiles and matches std's regular expressions. It
+parses a pattern as Go's `regexp/syntax` does, hands what it read to the
+`regex` crate, and steps from match to match as Go does. `TestRegexExport`
+(`internal/stdstrings/regexexport_test.go`) writes what the functions behind
+`Regex` and `String.captures` answer: for each form of the syntax and each
+kind of error, for every pattern written in the repository's Nomi sources and
+documents, at each limit on a pattern's size and depth, for every Unicode
+class and pair of cases, and for patterns made at random from a fixed seed.
+`rust/nomi-regex/tests/differential.rs` requires every answer and every
+error's text to agree, but for the differences its `KNOWN` lists, and prints how
+many cases of each function it checked. It fails when a listed difference no
+longer occurs. A difference goes on the list only when closing it would mean
+matching without the `regex` crate, or copying a crash. Without its variable
+each of these tests checks nothing and says so. A text that is not UTF-8 has no
+case, since no String of the Rust engine holds one.
+
+The classes and the case orbits (`rust/nomi-regex/src/tables.rs`) are written
+by `TestRegexTables` from Go's `unicode` package. Write them again after a new
+Go toolchain, and compare Go's `regexp/syntax/parse.go` with the parser in
+`rust/nomi-regex/src/parse.rs`. Every path is absolute:
+
+```sh
+NOMI_REGEX_TABLES=<checkout>/rust/nomi-regex/src/tables.rs go test ./internal/stdstrings -run '^TestRegexTables$' -count=1
+NOMI_REGEX_EXPORT=<file> go test ./internal/stdstrings -run '^TestRegexExport$' -count=1 -v
+NOMI_REGEX_CASES=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-regex -- --nocapture
+```
+
+Each of the last two takes a minute or so.
+
+### The compiler's exports
+
+`TestCheckExport` (`vmhost/checkexport_test.go`) writes what the Go checker and
+IR builder answer for every program the repository holds: std's modules, the
+tracked `.nomi` files, the spec's and the tour's blocks, and the programs Go
+tests hold as strings, about half of which are rejected. A checker or a builder
+in Rust is compared with it a part at a time, since each part of a program is a
+file of its own: the diagnostics in order, the declarations, what each name
+means and each expression's type, the checker's records for the builder, the
+checked syntax tree, and the lowered functions, one by one, with their
+temporaries and blocks renumbered. Rows name a node by its file, bytes and
+type. The `README.md` it writes gives every format, and `index.json` the counts.
+A std module an image links and no file holds fails the test, as does a type or
+an instruction part it cannot spell.
+
+```sh
+NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -v -timeout 30m
+```
+
+It takes about a minute and writes 1.4 GB. Two runs give the same tree.
+
 ### Syntax
 
-The crate `nomi-syntax` holds the lexer, the tree and the parser. `TestSyntaxExport`
-(`internal/parser/syntax_export_test.go`) writes, for each input, the tokens,
-the trees and the errors the Go front end answers, from `ParseFile`,
-`ParseAll` and `ParseResilient`. The inputs are every tracked `.nomi` file,
-the code blocks of the spec, the tour and the other docs, the saved inputs of
-the fuzz targets, and the string literals in the lexer's and the parser's
-tests, which are most of the malformed ones. It writes the trees by
+The crate `nomi-syntax` holds the lexer, the tree and the parser.
+`TestSyntaxExport` (`internal/parser/syntax_export_test.go`) writes, for each
+input, the tokens, the trees and the errors the Go front end answers, from
+`ParseFile`, `ParseAll` and `ParseResilient`. The inputs are every tracked
+`.nomi` file, the code blocks of the spec and the tour's pages, the saved
+inputs of the fuzz targets, and the string literals in the lexer's and the
+parser's tests, which are most of the malformed ones. It writes the trees by
 reflection, so a new node type or field is in them at once.
 
 `rust/nomi-syntax/tests/differential.rs` requires the same tokens, trees and

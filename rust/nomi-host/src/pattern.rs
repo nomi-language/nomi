@@ -7,8 +7,9 @@ use nomi_num::Int;
 use nomi_rt::Halt;
 use nomi_text::codepoint::is_separator;
 use nomi_text::quote::quote_char;
+use nomi_zones::civil::{Date, Invalid, Naive, Time};
 
-use crate::calendar::{Attempt, Date, Invalid, Naive, Time};
+use crate::calendar::Attempt;
 use crate::text::clusters;
 
 /// The letters UTS #35 gives a meaning in a date pattern.

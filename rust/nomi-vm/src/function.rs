@@ -77,7 +77,7 @@ mod tests {
     use nomi_image::{ArithOp, Temp, ValShape};
 
     use super::*;
-    use crate::machine::{Machine, Stop};
+    use crate::schedule::{MainLine, Stop};
     use crate::testing::Build;
 
     #[test]
@@ -138,7 +138,7 @@ mod tests {
             f.ret(answer);
         });
         let program = b.program();
-        match Machine::new(&program, 100).call(start, Vec::new()) {
+        match MainLine::new(&program, 100).call(start, Vec::new()) {
             Err(Stop::Halt(Halt::Malformed(what))) => {
                 assert!(what.contains("2 arguments for a function value of 1"));
             }

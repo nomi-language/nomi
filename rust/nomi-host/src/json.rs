@@ -12,6 +12,7 @@
 //! [`Scanner::window`] follows.
 
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
 
 use nomi_num::{float, Int};
 use nomi_rt::{
@@ -35,15 +36,13 @@ struct Maker(Shared<TypeDesc>);
 
 impl Maker {
     fn new() -> Maker {
-        thread_local! {
-            static DESC: Shared<TypeDesc> = {
-                let carries = |name: &str| VariantDesc::positional(name.into(), false);
-                let mut variants: Vec<VariantDesc> = VARIANTS.map(carries).into();
-                variants.push(VariantDesc::bare("Null".into()));
-                Shared::new(TypeDesc::enumeration(JSON.into(), Str::default(), variants))
-            };
-        }
-        Maker(DESC.with(Shared::clone))
+        static DESC: LazyLock<Shared<TypeDesc>> = LazyLock::new(|| {
+            let carries = |name: &str| VariantDesc::positional(name.into(), false);
+            let mut variants: Vec<VariantDesc> = VARIANTS.map(carries).into();
+            variants.push(VariantDesc::bare("Null".into()));
+            Shared::new(TypeDesc::enumeration(JSON.into(), Str::default(), variants))
+        });
+        Maker(DESC.clone())
     }
 
     /// The variant this payload has, `Null` for none.

@@ -12,6 +12,7 @@ corpus/02-testing/assertion_pipe_test.nomi
 corpus/02-testing/assertion_rendering_test.nomi
 corpus/02-testing/assertion_unwrap_test.nomi
 corpus/02-testing/attached_tests_test.nomi
+corpus/02-testing/group_subtests_test.nomi
 corpus/02-testing/setup_semantics_test.nomi
 corpus/02-testing/setup_try_test.nomi
 corpus/02-testing/subtests_test.nomi
@@ -28,6 +29,10 @@ corpus/04-scalars-and-text/random_test.nomi
 corpus/04-scalars-and-text/ranges_test.nomi
 corpus/04-scalars-and-text/words_and_lines_test.nomi
 corpus/05-calendar-and-time/dates_test.nomi
+corpus/05-calendar-and-time/datetime_test.nomi
+corpus/05-calendar-and-time/datetime_zone_changes_test.nomi
+corpus/05-calendar-and-time/dst_fall_back_test.nomi
+corpus/05-calendar-and-time/dst_spring_forward_test.nomi
 corpus/05-calendar-and-time/durations_test.nomi
 corpus/05-calendar-and-time/instant_test.nomi
 corpus/05-calendar-and-time/naive_datetime_test.nomi
@@ -167,6 +172,7 @@ corpus/15-app-and-defer/import_vs_app/import_vs_app_test.nomi
 corpus/15-app-and-defer/release_test.nomi
 corpus/15-app-and-defer/with_overrides/app.nomi
 corpus/15-app-and-defer/with_overrides/with_overrides_test.nomi
+corpus/16-concurrency/unobserved_failure_test.nomi
 corpus/17-typed-literals/fragments_test.nomi
 corpus/17-typed-literals/html_templates_test.nomi
 corpus/17-typed-literals/toml_literal_test.nomi
@@ -364,6 +370,7 @@ failure/try_in_test.nomi
 failure/unit_value.nomi
 failure/untyped_equality_report.nomi
 failure/untyped_list_report.nomi
+failure/virtual_clock_trap.nomi
 irbuild/internal/irbuild/testdata/anon_recursive.nomi@98328af8628a69c5
 irbuild/internal/irbuild/testdata/anon_struct.nomi@6fc1093825b798f3
 irbuild/internal/irbuild/testdata/anon_vs_nominal.nomi@530fc7c3521ec9cd
@@ -379,8 +386,13 @@ irbuild/internal/irbuild/testdata/bare_import/main.nomi@99c06a8ce8040b74
 irbuild/internal/irbuild/testdata/binding_else.nomi@cf74d4fc70a86cc1
 irbuild/internal/irbuild/testdata/block_local_types.nomi@b62e0354fd5bb68b
 irbuild/internal/irbuild/testdata/branch_untyped_literal.nomi@10196373e497bffa
+irbuild/internal/irbuild/testdata/calendar_civil_rungs.nomi@eeee755a29e6b83c
 irbuild/internal/irbuild/testdata/calendar_date_time.nomi@235c12ebc1c929b1
+irbuild/internal/irbuild/testdata/calendar_datetime.nomi@074fb149557a10ee
+irbuild/internal/irbuild/testdata/calendar_default_arity.nomi@53f8fc5bffd446c2
+irbuild/internal/irbuild/testdata/calendar_fold.nomi@785d6be63a40620e
 irbuild/internal/irbuild/testdata/calendar_naive_new.nomi@217196713d91fac2
+irbuild/internal/irbuild/testdata/calendar_offset_datetime.nomi@e1f7f49ff9f41977
 irbuild/internal/irbuild/testdata/case_adhoc.nomi@424349c53af7be78
 irbuild/internal/irbuild/testdata/case_distinct.nomi@2ecfa2362d43e832
 irbuild/internal/irbuild/testdata/case_embeds.nomi@7bf8afacc4a7f448
@@ -394,10 +406,12 @@ irbuild/internal/irbuild/testdata/check_shape.nomi@a2ba53ffd3a43e72
 irbuild/internal/irbuild/testdata/check_shape_report.nomi@f30fb09fe35ce158
 irbuild/internal/irbuild/testdata/closures.nomi@1fb12bc42ceb7423
 irbuild/internal/irbuild/testdata/codepoint.nomi@4c4c65eb16d210e2
+irbuild/internal/irbuild/testdata/concurrent_try.nomi@12da3d4195e01784
 irbuild/internal/irbuild/testdata/cotenant_existential/main.nomi@5dc407347bfd71bd
 irbuild/internal/irbuild/testdata/cycle_merge/main.nomi@3fa97cad2973c56e
 irbuild/internal/irbuild/testdata/dbg_shapes.nomi@c4be17f619880548
 irbuild/internal/irbuild/testdata/dbg_surfaces.nomi@95c34185002679d9
+irbuild/internal/irbuild/testdata/deadline_blocking_wait.nomi@753e2faeaed14a61
 irbuild/internal/irbuild/testdata/debug_containers.nomi@c3c20db63d73b027
 irbuild/internal/irbuild/testdata/debug_display_surfaces.nomi@e237709ec43bbf5d
 irbuild/internal/irbuild/testdata/debug_embeds.nomi@7f6fc76b4a944fdd
@@ -502,6 +516,7 @@ irbuild/internal/irbuild/testdata/once_alias/main.nomi@e3f81a6fb7d92a5c
 irbuild/internal/irbuild/testdata/once_bindings.nomi@f8459aa2c9b8c332
 irbuild/internal/irbuild/testdata/once_sibling/main.nomi@7596540c02b8edc2
 irbuild/internal/irbuild/testdata/once_sibling_cycle/main.nomi@be455f7feef20af4
+irbuild/internal/irbuild/testdata/opaque_duration.nomi@27214c157e9ae81e
 irbuild/internal/irbuild/testdata/ordering.nomi@968c7f3f03a4015f
 irbuild/internal/irbuild/testdata/pattern_assert.nomi@77fc51901e2ead99
 irbuild/internal/irbuild/testdata/pattern_if.nomi@31892cf25eaa5c8f
@@ -605,6 +620,7 @@ irbuild/internal/irbuild/testdata/variant_alias.nomi@a9ca589d6c663223
 irbuild/internal/irbuild/testdata/variant_name_collision.nomi@6c264673f8d8fc68
 irbuild/internal/irbuild/testdata/variantdefault/entry.nomi@9eff8399e88640fd
 irbuild/internal/irbuild/testdata/vectors.nomi@8572cb69f2955cfd
+irbuild/internal/irbuild/testdata/virtual_clock_trap.nomi@677d9da74885c715
 irbuild/tests/03-tooling-and-diagnostics/formatting_test.nomi@6d6114bee6589f04
 irbuild/tests/05-calendar-and-time/dates_test.nomi@782d98b6428bbdd1
 irbuild/tests/05-calendar-and-time/naive_datetime_test.nomi@fc4803c0c66ef901
@@ -623,6 +639,7 @@ stdlib/bytes/cursor
 stdlib/canvas
 stdlib/code_points
 stdlib/comparable
+stdlib/concurrency
 stdlib/contains
 stdlib/embed
 stdlib/hex
@@ -642,8 +659,10 @@ stdlib/reverse
 stdlib/secret
 stdlib/sets
 stdlib/sound
+stdlib/startup
 stdlib/summable
 stdlib/testing
+stdlib/timer
 stdlib/toml
 stdlib/unit
 stdlib/url
@@ -657,6 +676,9 @@ tour/app-fields.md:L367
 tour/app-fields.md:L409
 tour/app-fields.md:L515
 tour/app-fields.md:L82
+tour/background-work.md:L21
+tour/background-work.md:L282
+tour/background-work.md:L77
 tour/bindings-and-expressions.md:L116
 tour/bindings-and-expressions.md:L12
 tour/bindings-and-expressions.md:L136
@@ -767,6 +789,7 @@ tour/cheat-sheet.md:L343
 tour/cheat-sheet.md:L430
 tour/cheat-sheet.md:L472
 tour/cheat-sheet.md:L48
+tour/cheat-sheet.md:L536
 tour/collections.md:L137
 tour/collections.md:L188
 tour/collections.md:L233
@@ -778,9 +801,18 @@ tour/collections.md:L400
 tour/collections.md:L420
 tour/collections.md:L436
 tour/collections.md:L97
+tour/concurrency.md:L118
+tour/concurrency.md:L208
+tour/concurrency.md:L356
+tour/concurrency.md:L407
 tour/databases.md:L130
 tour/databases.md:L163
 tour/dates-and-times.md:L109
+tour/dates-and-times.md:L151
+tour/dates-and-times.md:L175
+tour/dates-and-times.md:L197
+tour/dates-and-times.md:L233
+tour/dates-and-times.md:L37
 tour/dates-and-times.md:L66
 tour/defer.md:L12
 tour/examples/affine-cipher.md:L12
@@ -1075,6 +1107,7 @@ tour/testing.md:L358
 tour/testing.md:L40
 tour/testing.md:L453
 tour/testing.md:L516
+tour/testing.md:L563
 tour/testing.md:L69
 tour/testing.md:L84
 tour/typed-literals.md:L107

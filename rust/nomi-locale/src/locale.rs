@@ -134,15 +134,27 @@ impl Parts {
     }
 
     /// The parent by CLDR's inheritance, and none at root.
-    fn parent(&self, data: &Data) -> Option<Parts> {
-        if let Some(parent) = data.parents.get(&self.text()) {
-            let named = parent != "und" && parent != "root";
-            return named.then(|| Parts::of(&known(parent)));
+    fn parent(&self, data: &Data, by: Inheritance) -> Option<Parts> {
+        let text = self.text();
+        let root = |tag: &&String| *tag == "und" || *tag == "root";
+        let named = match by {
+            Inheritance::Main => data.parents.get(&text),
+            Inheritance::Plural => data.plural_parents.get(&text),
+            // The main parent, but for one that is root.
+            Inheritance::Collation => {
+                let main = data.parents.get(&text).filter(|tag| !root(tag));
+                data.collation_parents.get(&text).or(main)
+            }
+        };
+        if let Some(parent) = named {
+            return Some(parent)
+                .filter(|tag| !root(tag))
+                .map(|tag| Parts::of(&known(tag)));
         }
         let mut parent = self.clone();
         if parent.variants.pop().is_some() {
         } else if let Some(region) = parent.region.take() {
-            if self.script.is_none() {
+            if self.script.is_none() && by != Inheritance::Plural {
                 // A region that implies another script than the language's
                 // own inherits from the language in that script.
                 let script = likely_script(&format!("{}-{region}", self.lang));
@@ -153,12 +165,24 @@ impl Parts {
             }
         } else {
             let script = parent.script.take()?;
-            if data.nonlikely_script_parent && Some(script) != likely_script(&self.lang) {
+            if by == Inheritance::Main
+                && data.nonlikely_script_parent
+                && Some(script) != likely_script(&self.lang)
+            {
                 return None;
             }
         }
         Some(parent).filter(|parent| parent.text() != "und")
     }
+}
+
+/// Which of CLDR's kinds of data a chain of parents is for. Each has rules of
+/// its own.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Inheritance {
+    Main,
+    Plural,
+    Collation,
 }
 
 fn likely_script(tag: &str) -> Option<String> {
@@ -169,6 +193,12 @@ fn likely_script(tag: &str) -> Option<String> {
 /// `Locale.fallbacks`: the tag, the tag without its extensions, and its
 /// parents, nearest first.
 pub fn locale_fallbacks(data: &Data, tag: &str) -> Vec<String> {
+    chain(data, tag, Inheritance::Main)
+}
+
+/// The locales the data of one kind is looked up in for a tag, nearest first,
+/// without root.
+pub(crate) fn chain(data: &Data, tag: &str, by: Inheritance) -> Vec<String> {
     let tag = known(tag);
     let mut out = Vec::new();
     if tag != Tag::default() {
@@ -179,19 +209,26 @@ pub fn locale_fallbacks(data: &Data, tag: &str) -> Vec<String> {
     if text != tag.to_string() && text != "und" {
         out.push(text);
     }
-    while let Some(parent) = parts.parent(data) {
+    while let Some(parent) = parts.parent(data, by) {
         out.push(parent.text());
         parts = parent;
     }
     out
 }
 
+/// The value of a key of a tag's `-u-` extension (`latn` for the `nu` of
+/// `ar-u-nu-latn`), or "".
+pub(crate) fn extension(tag: &str, key: &str) -> String {
+    let tag = known(tag);
+    tag.type_for_key(key).unwrap_or("").to_string()
+}
+
 /// `Locale.available`: the locales the program lists, or every one it has
 /// data for.
 pub fn locale_available(data: &Data) -> Vec<String> {
     data.available.clone().unwrap_or_else(|| {
-        let sections = data.sections.iter().filter(|tag| *tag != "und");
-        sections.cloned().collect()
+        let locales = data.locales().filter(|tag| *tag != "und");
+        locales.cloned().collect()
     })
 }
 

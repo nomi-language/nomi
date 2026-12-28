@@ -7,7 +7,7 @@
 
 use nomi_image::{FuncId, Subtests, Temp};
 use nomi_report::{subtest_name_trap_failure, subtests_failure, AssertionFailure, SubtestFailure};
-use nomi_rt::{Fault, Halt, Step, Value};
+use nomi_rt::{Halt, Step, Value};
 
 use crate::assertion::Verdict;
 use crate::frame::Temps;
@@ -17,29 +17,6 @@ use crate::native::{Answer, Cx};
 use crate::render::Rows;
 use crate::scope::Runs;
 use crate::terminal::{Terminal, Took};
-
-/// How many rows the test in progress has run to their end. A row of a
-/// statement inside another's is part of that one's row.
-#[derive(Default)]
-pub(crate) struct RowCount {
-    /// How many statements are in progress.
-    open: usize,
-    ran: usize,
-}
-
-impl RowCount {
-    fn close(&mut self, ran: usize) {
-        self.open = self.open.saturating_sub(1);
-        if self.open == 0 {
-            self.ran += ran;
-        }
-    }
-
-    /// The rows counted since the last test.
-    pub(crate) fn take(&mut self) -> usize {
-        std::mem::take(self).ran
-    }
-}
 
 /// A `subtests` statement in progress.
 pub(crate) struct Table {
@@ -54,8 +31,8 @@ pub(crate) struct Table {
     failed: Vec<SubtestFailure>,
     total: usize,
     ran: usize,
-    /// Its rows are being counted.
-    open: bool,
+    /// Whether its rows count toward the test's, once it has started.
+    counts: Option<bool>,
     /// The verdict that ends the statement: a row's `try` that returned
     /// something else than a failed assertion.
     early: Option<Verdict>,
@@ -89,7 +66,7 @@ pub(crate) fn run(
         failed: Vec::new(),
         total: 0,
         ran: 0,
-        open: false,
+        counts: None,
         early: None,
     };
     let rows = temps.get(n.rows)?;
@@ -98,10 +75,8 @@ pub(crate) fn run(
 
 impl Table {
     pub(crate) fn item(&mut self, cx: &mut Cx<'_>, item: Value) -> Result<Took, Halt> {
-        if !self.open {
-            self.open = true;
-            cx.rows.open += 1;
-        }
+        self.counts
+            .get_or_insert_with(|| cx.own.captures.open_table());
         self.total += 1;
         self.label = item.clone();
         match &self.name {
@@ -134,7 +109,7 @@ impl Table {
                 self.label = answer;
                 self.start(item)
             }
-            Doing::Row => match cx.verdict.take() {
+            Doing::Row => match cx.own.verdict.take() {
                 None => {
                     self.ran += 1;
                     Ok(Took::More)
@@ -151,15 +126,15 @@ impl Table {
 
     /// Goes on after a fault. One in a row's name fails the row, which does
     /// not run. Any other ends the statement.
-    pub(crate) fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Took, Halt> {
-        if let Doing::Naming(_) = self.doing {
+    pub(crate) fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Took, Halt> {
+        if let (Doing::Naming(_), Halt::Fault(fault)) = (&self.doing, &halt) {
             let expr = cx.program.str(self.statement.name_text);
             let line = self.statement.name_line.into();
             let failure = subtest_name_trap_failure(line, expr, &fault.to_string());
             return self.failed(cx, Box::new(failure));
         }
         self.close(cx);
-        Err(Halt::Fault(fault))
+        Err(halt)
     }
 
     fn failed(&mut self, cx: &mut Cx<'_>, failure: Box<AssertionFailure>) -> Result<Took, Halt> {
@@ -190,8 +165,9 @@ impl Table {
     }
 
     fn close(&mut self, cx: &mut Cx<'_>) {
-        if std::mem::take(&mut self.open) {
-            cx.rows.close(self.ran);
+        if let Some(counts) = self.counts.take() {
+            let ran = if counts { self.ran } else { 0 };
+            cx.own.captures.close_table(ran);
         }
     }
 
@@ -200,7 +176,7 @@ impl Table {
         self.close(cx);
         let expr = cx.program.str(self.statement.text);
         let line = self.statement.pos.line.into();
-        cx.verdict = self.early.take().or_else(|| {
+        cx.own.verdict = self.early.take().or_else(|| {
             let failure = subtests_failure(line, expr, self.total, self.failed);
             failure.map(|f| Verdict::Assertion(Box::new(f)))
         });

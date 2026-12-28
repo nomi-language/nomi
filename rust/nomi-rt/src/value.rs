@@ -7,6 +7,7 @@ use std::ops::Deref;
 use nomi_num::{Decimal, Int};
 
 use crate::desc::{Layout, RecordKind, TypeDesc, VariantDesc, VariantShape};
+use crate::handle::Handle;
 use crate::list::List;
 use crate::map::Map;
 use crate::seq::Seq;
@@ -36,9 +37,8 @@ pub enum Value {
     /// What a callback that ended early answered. Only the iteration that
     /// calls one reads it.
     Signal(Signal),
-    /// A host's value of the type named here, which a program holds and
-    /// cannot look into.
-    Handle(Str),
+    /// A thing of the host's, which a program holds and cannot look into.
+    Handle(Handle),
 }
 
 /// Text, which is UTF-8.
@@ -346,6 +346,7 @@ impl Value {
             Value::Record(r) => Shared::strong_count(r) == 1 && !r.fields.is_empty(),
             Value::Function(f) => Shared::strong_count(f) == 1 && f.holds_values(),
             Value::Seq(s) => Shared::strong_count(s) == 1,
+            Value::Handle(h) => h.is_last_holder(),
             _ => false,
         }
     }
@@ -361,7 +362,7 @@ impl fmt::Debug for Value {
             Value::Float(x) => write!(f, "{x}"),
             Value::String(s) => write!(f, "{s:?}"),
             Value::Record(r) => write!(f, "<{} {}>", self.kind(), r.desc.name.deref()),
-            Value::Handle(name) => write!(f, "<handle {}>", name.deref()),
+            Value::Handle(handle) => write!(f, "{handle:?}"),
             _ => write!(f, "<{}>", self.kind()),
         }
     }
@@ -396,6 +397,7 @@ pub(crate) fn release(mut pending: Vec<Value>) {
                     pending.append(&mut s.operands);
                 }
             }
+            Value::Handle(h) => pending.append(&mut h.into_last_values()),
             _ => {}
         }
     }

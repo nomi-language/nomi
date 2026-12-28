@@ -22,6 +22,16 @@
 //! An `Iter<T>` that has not run is a [`Seq`]: which source or stage it is and
 //! the operands it was made from. The engine makes its elements.
 //!
+//! # Things of the host's
+//!
+//! A task, the scope it runs on and a compiled pattern are each a [`Handle`]:
+//! one kind of value, a shared reference to an object behind the trait
+//! [`Opaque`]. A program can hold one, render it and pass it to the functions
+//! that take it. Equality is by which object it is of.
+//!
+//! Everything a value holds is `Send` and `Sync`, so tasks on different
+//! threads can share one.
+//!
 //! # Work that a program's own code takes part in
 //!
 //! A type can have its own `Equatable`, `Hashable`, `Display` or `Debug`
@@ -43,6 +53,7 @@ mod desc;
 mod elements;
 mod equal;
 mod halt;
+mod handle;
 mod hash;
 mod keys;
 mod list;
@@ -58,6 +69,7 @@ pub use desc::{short_type_name, Layout, RecordKind, TypeDesc, VariantDesc, Varia
 pub use elements::Elements;
 pub use equal::Equality;
 pub use halt::{Fault, Halt, Step};
+pub use handle::{Handle, Opaque};
 pub use hash::{hash_decimal, hash_key};
 pub use keys::{Find, Found, Hashing, KeyHooks};
 pub use list::List;
@@ -66,13 +78,13 @@ pub use nomi_text::grapheme::graphemes;
 pub use nomi_text::hash::HashKey;
 pub use order::{order, rank};
 pub use prelude::{
-    members, tuple, Prelude, Reported, OPTION, ORDERING, RANGE, RESULT, SCOPE, SET, STARTUP,
+    members, tuple, Prelude, Reported, OPTION, ORDERING, RANGE, RESULT, SET, STARTUP,
 };
 pub use render::{Leaves, Part, RenderHooks, Rendering, BYTES};
 pub use seq::{Seq, SeqKind};
 pub use value::{Body, Bytes, Function, Record, Signal, Str, Value};
 pub use vector::Vector;
 
-/// How values share what they hold. A build with one thread can make this
-/// `Rc` without touching anything else.
+/// How values share what they hold. Tasks on different threads share them,
+/// so it counts its references atomically.
 pub type Shared<T> = std::sync::Arc<T>;
