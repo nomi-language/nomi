@@ -12,21 +12,17 @@
 //! functions that were built and are not the same, and why the others were
 //! not. `NOMI_BUILD_ONLY` keeps the programs whose id holds it.
 
-mod export;
-
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
 
 use nomi_build::input::Gap;
 use nomi_build::lower::{Builder, Item};
 use nomi_build::text;
 
-use export::json::parse;
-use export::source::{read, Source, Std, Text, Texts};
-use export::world::World;
+use super::export::source::read;
+use super::export::world::World;
+use super::export::{each, Export, Program};
 
 const POPULATIONS: [&str; 6] = ["std", "files", "embedded", "tour", "spec", "go"];
 
@@ -177,66 +173,32 @@ fn placed(line: &str) -> String {
     out + rest
 }
 
-struct Export {
-    dir: PathBuf,
-    root: PathBuf,
-    std: &'static Std,
-}
-
 impl Export {
     fn program(&self, dir: &Path) -> Result<Option<Outcome>, String> {
-        let manifest = read(&dir.join("manifest.json"))?;
-        let manifest = parse(&manifest)?;
-        if !manifest.flag("lowered") {
-            return Ok(None);
-        }
-        let id = manifest.text("id").to_string();
-        let image = read(&dir.join("image.txt"))?;
-        let want = expected(&image);
-        let functions = want.iter().map(|e| 1 + e.nested.len()).sum();
-        let mut out = Outcome {
-            id,
-            functions,
-            ..Outcome::default()
-        };
-        let is_std = manifest.text("population") == "std";
-        let texts;
-        let own;
-        let user: &Source = match is_std {
-            true => self.std.module(manifest.text("entry"))?,
-            false => {
-                let mut files = HashMap::new();
-                for f in manifest.list("files") {
-                    let name = f.text("name");
-                    let kept = dir.join("src").join(name);
-                    let path = match kept.exists() {
-                        true => kept,
-                        false => self.root.join(name),
-                    };
-                    let origin = f.text("origin").to_string();
-                    files.insert(name.to_string(), Text::new(&read(&path)?, origin, false));
-                }
-                texts = Texts::read(dir)?;
-                own = Source::parse(&texts, files)?;
-                &own
-            }
-        };
-        self.compare(user, manifest.text("entry"), (want, &image), &mut out);
-        Ok(Some(out))
+        self.read(dir, |program| {
+            let image = read(&dir.join("image.txt"))?;
+            Ok(self.compare(program, &image))
+        })?
+        .transpose()
     }
 
-    fn compare<'a>(
-        &self,
-        user: &'a Source<'a>,
-        entry: &str,
-        (want, image): (Vec<Expected>, &str),
-        out: &mut Outcome,
-    ) {
+    fn compare(&self, program: &Program, image: &str) -> Outcome {
+        let want = expected(image);
+        let mut outcome = Outcome {
+            id: program.id.clone(),
+            functions: want.iter().map(|e| 1 + e.nested.len()).sum(),
+            ..Outcome::default()
+        };
+        self.against(program, (want, image), &mut outcome);
+        outcome
+    }
+
+    fn against(&self, program: &Program, (want, image): (Vec<Expected>, &str), out: &mut Outcome) {
         let mut wanted: HashMap<String, Vec<Expected>> = HashMap::new();
         for e in want {
             wanted.entry(e.name.clone()).or_default().push(e);
         }
-        let world = match World::new(user, self.std, entry) {
+        let world = match World::new(program, self.std) {
             Ok(world) => world,
             Err(Gap(why)) => return lost(wanted, &why, out),
         };
@@ -490,35 +452,17 @@ fn show(dir: &Path, outcomes: &[Outcome]) -> std::io::Result<()> {
 
 #[test]
 fn functions_match_go() -> Result<(), String> {
-    let Some(dir) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
+    let Some(export) = Export::named() else {
         return Ok(());
     };
-    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let root = here.join("../..");
-    let std: &'static Std = Box::leak(Box::new(Std::new(dir.clone(), root.clone())));
-    let export = Export { dir, root, std };
+    let (mut outcomes, mut broken) = (Vec::new(), Vec::new());
     let programs = programs(&export.dir)?;
-    let next = AtomicUsize::new(0);
-    let done = Mutex::new((Vec::new(), Vec::new()));
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
-    std::thread::scope(|s| {
-        for _ in 0..threads {
-            let work = || {
-                while let Some(dir) = programs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let outcome = export.program(dir);
-                    let Ok(mut done) = done.lock() else { return };
-                    match outcome {
-                        Ok(outcome) => done.0.extend(outcome),
-                        Err(why) => done.1.push(format!("{}: {why}", dir.display())),
-                    }
-                }
-            };
-            let _ = std::thread::Builder::new()
-                .stack_size(256 << 20)
-                .spawn_scoped(s, work);
+    for (dir, outcome) in each(&programs, |dir| (dir.clone(), export.program(dir))) {
+        match outcome {
+            Ok(outcome) => outcomes.extend(outcome),
+            Err(why) => broken.push(format!("{}: {why}", dir.display())),
         }
-    });
-    let (mut outcomes, broken) = done.into_inner().map_err(|e| e.to_string())?;
+    }
     if !broken.is_empty() {
         return Err(broken.join("\n"));
     }
@@ -540,10 +484,7 @@ fn functions_match_go() -> Result<(), String> {
         sum(|o| o.idle),
     );
     let rows = sum(|o| o.rows);
-    println!(
-        "rows made: {} of {rows}",
-        rows - sum(|o| o.rowless.len())
-    );
+    println!("rows made: {} of {rows}", rows - sum(|o| o.rowless.len()));
     if std::env::var_os("NOMI_BUILD_ONLY").is_some() {
         return Ok(());
     }
@@ -558,7 +499,7 @@ fn functions_match_go() -> Result<(), String> {
             let _ = writeln!(now, "{} rows {made}/{}", o.id, o.rows);
         }
     }
-    let list = here.join("tests/not_yet.txt");
+    let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/not_yet.txt");
     if std::env::var_os("NOMI_BUILD_UPDATE").is_some() {
         return std::fs::write(&list, now).map_err(|e| e.to_string());
     }

@@ -11,6 +11,7 @@ use nomi_build::input::*;
 use super::json::Json;
 use super::source::{split_file, Source, Std};
 use super::tree::{self, SiteOf};
+use super::Program;
 
 /// A node, and the module it is in.
 #[derive(Clone, Copy)]
@@ -56,6 +57,8 @@ pub struct World<'a> {
     pub user: &'a Source<'a>,
     std: &'static Std,
     entry: String,
+    /// What the names of the program's files start with in an image.
+    prefix: &'static str,
     tests: Vec<TestCase<'a>>,
     startups: Vec<TestCase<'a>>,
     sites: Vec<SiteOf<'a>>,
@@ -63,7 +66,8 @@ pub struct World<'a> {
 }
 
 impl<'a> World<'a> {
-    pub fn new(user: &'a Source<'a>, std: &'static Std, entry: &str) -> Result<World<'a>> {
+    pub fn new(program: &Program<'a>, std: &'static Std) -> Result<World<'a>> {
+        let (user, entry) = (program.source, &*program.entry);
         let (tests, startups) = cases(user, entry);
         let entry = user.files.get(entry).map_or("", |f| &f.origin).to_string();
         let mut world = World {
@@ -71,6 +75,7 @@ impl<'a> World<'a> {
             user,
             std,
             entry,
+            prefix: program.prefix,
             tests,
             startups,
             sites: Vec::new(),
@@ -112,7 +117,10 @@ impl<'a> World<'a> {
         let found = source.files.get(name);
         let (module, std) = found.map_or((name, false), |f| (&*f.origin, f.std));
         let id = self.tables.add_file(File {
-            name: name.into(),
+            name: match std {
+                true => name.into(),
+                false => format!("{}{name}", self.prefix).into(),
+            },
             module: module.into(),
             std,
         });

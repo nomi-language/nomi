@@ -32,6 +32,10 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
     let mut at = 0;
     while let Some(item) = work.get(at).cloned() {
         at += 1;
+        if at > 6000 {
+            for i in &work[at..] { eprintln!("ENDLESS {} {}", entry, b.name(i)); }
+            return crate::input::gap("a program with no end of functions");
+        }
         match b.has_body(&item).then(|| b.function(&item)) {
             Some(Ok(func)) => {
                 let module = modules.of(&b.home(&item));

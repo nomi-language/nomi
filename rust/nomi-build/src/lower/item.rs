@@ -240,7 +240,12 @@ impl Builder<'_> {
             through.into_iter().for_each(|t| self.held_as(t, interface));
             return;
         }
-        let further: Vec<Ty> = self.held.iter().filter(|x| x.0 == interface).map(|x| x.1).collect();
+        let further: Vec<Ty> = self
+            .held
+            .iter()
+            .filter(|x| x.0 == interface)
+            .map(|x| x.1)
+            .collect();
         further.into_iter().for_each(|to| self.held_as(ty, to));
         let (id, args) = match &*self.tables.kind(interface) {
             Type::Dyn(id, args) => (*id, args.clone()),
@@ -315,8 +320,7 @@ impl Builder<'_> {
             out.push(Item::Function(of));
         }
         for (of, file) in own.left_out {
-            self.sites
-                .insert(Item::Held(of.clone()), Site::Held(file));
+            self.sites.insert(Item::Held(of.clone()), Site::Held(file));
             out.push(Item::Held(of));
         }
         Ok(out)

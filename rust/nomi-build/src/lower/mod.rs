@@ -23,8 +23,8 @@ use crate::input::{gap, Checker, FileId, Point, Result, Str, Tables, Ty, Type};
 use crate::pool::Pool;
 use crate::valtype::shown_type;
 
-use item::Site;
 pub use item::Item;
+use item::Site;
 
 pub use crate::input::Instance;
 
