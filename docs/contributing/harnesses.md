@@ -446,7 +446,7 @@ The file needs neither `nomi` nor `nomi-engine` where it runs. The image, with
 the files the program embeds, is read into memory at the start.
 
 `nomi build` refuses `--web`, `--no-vm`, a `--target` other than the machine's
-own, and a program that uses `std::compiler` or `std::wasm`. `nomi build-vm` is
+own, and a program that uses `std::compiler`. `nomi build-vm` is
 refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
 
 On macOS the linker signs the engine's binary ad hoc, as Go's does `nomi-vm`.

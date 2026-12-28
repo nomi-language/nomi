@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"slices"
 	"strings"
 	"time"
 
@@ -114,11 +113,8 @@ func buildBeyondTheEngine(b buildArgs) string {
 // programBeyondTheEngine names what a program reaches that the Rust engine
 // has none of, or is "".
 func programBeyondTheEngine(kept keptBuild) string {
-	switch {
-	case kept.UsesCompiler:
+	if kept.UsesCompiler {
 		return "a program that uses std::compiler"
-	case slices.Contains(kept.Families, "wasm"):
-		return "a program that uses std::wasm"
 	}
 	return ""
 }
