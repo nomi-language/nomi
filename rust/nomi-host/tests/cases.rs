@@ -337,6 +337,14 @@ impl Context for Program {
         &self.phrases
     }
 
+    fn is_canceled(&self) -> bool {
+        false
+    }
+
+    fn away(&mut self, work: &mut dyn FnMut()) {
+        work()
+    }
+
     fn tasks(&self) -> (u64, u64) {
         (0, 0)
     }

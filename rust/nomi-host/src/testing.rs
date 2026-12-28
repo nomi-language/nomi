@@ -15,6 +15,7 @@ pub(crate) struct Caller {
     phrases: PhraseTables,
     /// How many calls were stopped.
     pub(crate) stopped: usize,
+    pub(crate) canceled: bool,
 }
 
 impl Context for Caller {
@@ -48,6 +49,14 @@ impl Context for Caller {
 
     fn phrases(&self) -> &PhraseTables {
         &self.phrases
+    }
+
+    fn is_canceled(&self) -> bool {
+        self.canceled
+    }
+
+    fn away(&mut self, work: &mut dyn FnMut()) {
+        work()
     }
 
     fn tasks(&self) -> (u64, u64) {

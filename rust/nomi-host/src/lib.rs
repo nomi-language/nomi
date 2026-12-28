@@ -65,13 +65,20 @@
 //!
 //! HTTP/2 is unsupported, and the call that needs it says so.
 //!
+//! # WebAssembly
+//!
+//! `wasm` has the functions of `wasm/host` over `nomi-wasm`, which compiles
+//! and runs a module. An engine that is itself a module in WebAssembly has
+//! none, and says so.
+//!
 //! # Handles
 //!
 //! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader`, a
 //! `Writer`, a `File`, a `FileSystem`, a `Child`, a `Fake`, a connection, a
 //! listener, a WebSocket, a router, a server and its requests, a client and
-//! its responses, a cookie jar, a form and its parts, and what reads the
-//! records or the tokens of a `Reader` are handles over a type of this crate
+//! its responses, a cookie jar, a form and its parts, a WebAssembly module, its
+//! instance and the memory of one, and what reads the records or the tokens of a
+//! `Reader` are handles over a type of this crate
 //! ([`nomi_rt::Opaque`]). The first two are values: they compare and hash by
 //! their key.
 //!
@@ -141,6 +148,8 @@ mod toml;
 mod trace;
 mod url;
 mod value;
+#[cfg_attr(target_family = "wasm", path = "wasm/none.rs")]
+mod wasm;
 mod websocket;
 mod width;
 mod wire;
@@ -229,6 +238,13 @@ pub trait Context {
 
     /// The program's own phrases and nouns.
     fn phrases(&self) -> &PhraseTables;
+
+    /// Whether the task that runs was canceled.
+    fn is_canceled(&self) -> bool;
+
+    /// Does this once. It may take without end, so the program's other tasks go
+    /// on, and the program's end does not wait for it.
+    fn away(&mut self, work: &mut dyn FnMut());
 
     /// How many tasks of the program go on, and how many it ever started.
     fn tasks(&self) -> (u64, u64);
@@ -322,6 +338,7 @@ fn acting(name: &str) -> Option<Acting> {
         wire::acting,
         crypto::acting,
         compress::acting,
+        wasm::acting,
     ];
     groups.into_iter().find_map(|acting| acting(name))
 }

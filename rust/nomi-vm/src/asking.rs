@@ -16,6 +16,7 @@ use crate::frame::Paused;
 use crate::function::ask;
 use crate::native::{Cx, Native, Next};
 use crate::pipeline::{Out, Pipeline};
+use crate::scope::Within;
 use crate::world::locked;
 
 /// The sequence behind `Reader.from_chunks`, as far as the reads of the
@@ -48,6 +49,8 @@ enum Came {
     Later(Next),
     /// The answer.
     Now(Value),
+    /// A failure, which the operation may go on after.
+    Failed(Halt),
 }
 
 impl Asking {
@@ -71,20 +74,30 @@ impl Asking {
                 };
                 Some(chunks.ok_or_else(|| Halt::malformed("a reader of no sequence"))?)
             }
-            Wants::Call(..) | Wants::Time(_) => None,
+            Wants::Call(..) | Wants::Time(_) | Wants::Whole(_) => None,
         })
     }
 
     /// Asks for what it waits for.
     fn want(&self, cx: &mut Cx<'_>) -> Result<Came, Halt> {
-        let out = match (self.wants()?, self.chunks()?) {
+        let (wants, whole) = match self.wants()? {
+            Wants::Whole(wants) => (&**wants, true),
+            wants => (wants, false),
+        };
+        let out = match (wants, self.chunks()?) {
             (Wants::Call(function, args), _) => {
-                return Ok(Came::Later(ask(function, args.clone())?));
+                let mut next = ask(function, args.clone())?;
+                if let (Step::Call(callee, _), true) = (&mut next, whole) {
+                    callee.within = Within::Shielded;
+                }
+                return Ok(Came::Later(next));
             }
-            (Wants::Time(time), _) => return Ok(Came::Later(rest(cx, self.at, *time))),
+            (Wants::Time(time), _) => return Ok(Came::Later(rest(cx, self.at, *time, whole))),
             (Wants::Chunk(_), Some(chunks)) => locked(&chunks.0).ask(cx)?,
             (Wants::End(_), Some(chunks)) => locked(&chunks.0).stop(cx)?,
-            (_, None) => return Err(Halt::malformed("a reader of no sequence")),
+            (Wants::Whole(_), _) | (_, None) => {
+                return Err(Halt::malformed("a reader of no sequence"));
+            }
         };
         Ok(Asking::came(cx, out))
     }
@@ -103,12 +116,15 @@ impl Asking {
     /// Goes on with what it waits for, until that must run.
     fn go(&mut self, cx: &mut Cx<'_>, mut came: Came) -> Result<Next, Halt> {
         loop {
-            let answer = match came {
-                Came::Later(next) => return Ok(next),
-                Came::Now(answer) => answer,
-            };
+            if let Came::Later(next) = came {
+                return Ok(next);
+            }
             cx.world.may_block();
-            let reply = self.ask.take().map(|ask| ask.answer(cx, &answer));
+            let reply = self.ask.take().map(|ask| match came {
+                Came::Failed(halt) => ask.fail(cx, halt),
+                Came::Now(answer) => ask.answer(cx, &answer),
+                Came::Later(_) => Err(Halt::malformed("an answer that is not there")),
+            });
             match reply.transpose()? {
                 Some(Reply::Value(value)) => return Ok(Step::Done(value)),
                 Some(Reply::Ask(ask)) => self.ask = Some(ask),
@@ -135,14 +151,14 @@ impl Native for Asking {
     /// A fault of the sequence ends it, and one of the function is the
     /// operation's.
     fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
-        match self.chunks()? {
+        let came = match self.chunks()? {
             Some(chunks) => {
                 let out = locked(&chunks.0).fail(cx, halt)?;
-                let came = Asking::came(cx, out);
-                self.go(cx, came)
+                Asking::came(cx, out)
             }
-            None => Err(halt),
-        }
+            None => Came::Failed(halt),
+        };
+        self.go(cx, came)
     }
 
     fn element(&mut self, cx: &mut Cx<'_>, walk: Paused, item: Value) -> Result<Next, Halt> {
