@@ -4,8 +4,8 @@ use nomi_image::{
 
 use nomi_rt::Halt;
 
-use crate::schedule::{MainLine, Stop};
-use crate::testing::{Body, Build};
+use crate::schedule::Stop;
+use crate::testing::{Body, Build, Calls};
 
 /// Functions that programs here pass to an operation.
 #[derive(Clone, Copy)]
@@ -889,7 +889,7 @@ fn walks_nest_in_the_machines_data() {
             f.ret(shown);
         });
         let program = b.program();
-        let came = match MainLine::new(&program, 1_000_000).call(start, Vec::new()) {
+        let came = match Calls::new(&program, 1_000_000).call(start, Vec::new()) {
             Ok(value) => value.as_str().map(|s| s.to_string()).unwrap(),
             Err(Stop::Halt(Halt::Fault(fault))) => fault.to_string(),
             Err(Stop::Halt(Halt::Unsupported(what))) => what,

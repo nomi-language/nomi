@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use nomi_host::FileSystem;
-use nomi_rt::Halt;
+use nomi_rt::{Halt, Shared};
 
 use crate::json::Json;
 use crate::output::Output;
@@ -66,16 +66,22 @@ impl Manifest {
 }
 
 impl Listed {
-    /// Loads it, to run over the disk.
-    pub(crate) fn load(&self) -> Result<Result<Unit, Halt>, String> {
+    /// Loads it, to run over the disk once `change` has seen the program.
+    pub(crate) fn load(
+        &self,
+        change: impl FnOnce(&mut Program),
+    ) -> Result<Result<Unit, Halt>, String> {
         let image = std::fs::read(&self.path);
         let image = image.map_err(|e| format!("{}: {e}", self.path.display()))?;
-        Ok(Program::load(&image).map(|program| Unit {
-            program,
-            main: self.main,
-            label: self.label.clone(),
-            files: FileSystem::disk(self.cwd.clone()),
-            display: None,
+        Ok(Program::load(&image).map(|mut program| {
+            change(&mut program);
+            Unit {
+                program: Shared::new(program),
+                main: self.main,
+                label: self.label.clone(),
+                files: FileSystem::disk(self.cwd.clone()),
+                display: None,
+            }
         }))
     }
 }
@@ -92,7 +98,7 @@ pub fn run_listed_tests(dir: &Path) -> Result<Ran, String> {
     let limit = limit.transpose()?.map(Duration::from_millis);
     let mut units = Vec::new();
     for listed in manifest.images()? {
-        match listed.load()? {
+        match listed.load(|_| {})? {
             Ok(unit) => units.push(unit),
             Err(halt) => return Ok(Ran::stopped(halt)),
         }

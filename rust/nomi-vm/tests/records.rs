@@ -3,11 +3,15 @@
 //!
 //! `NOMI_IMAGES` names the tree `TestIRImage_Export` wrote. `passing.txt`
 //! lists the records that pass, and `NOMI_PASSING_UPDATE=1` rewrites it.
+//!
+//! The records run by a virtual clock, one task at a time. With
+//! `NOMI_RECORDS_CLOCK=real` they run by the machine's, with a worker for each
+//! core. `NOMI_RECORDS_SHUFFLE=<seed>` has the next task picked at random.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use nomi_vm::{Clock, Outcome, Record};
+use nomi_vm::{Clock, Outcome, Pace, Record};
 
 /// More steps than any record takes.
 const STEPS: u64 = 500_000_000;
@@ -38,6 +42,8 @@ fn records() {
     let records = records_under(&root);
     assert!(!records.is_empty(), "no record under {}", root.display());
 
+    let pace = pace();
+    println!("{pace:?}");
     let mut counts: BTreeMap<(&str, &str), Counts> = BTreeMap::new();
     let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
     let mut passing = BTreeSet::new();
@@ -45,7 +51,7 @@ fn records() {
     for record in &records {
         let counts = counts.entry((&record.kind, &record.population));
         let counts = counts.or_default();
-        match judge(record) {
+        match judge(record, pace) {
             Verdict::Pass => {
                 counts.pass += 1;
                 passing.insert(record.id.clone());
@@ -115,8 +121,21 @@ fn records_under(root: &Path) -> Vec<Record> {
     records
 }
 
-fn judge(record: &Record) -> Verdict {
-    let run = record.run(STEPS, Clock::Virtual).unwrap();
+fn pace() -> Pace {
+    let clock = match std::env::var("NOMI_RECORDS_CLOCK").as_deref() {
+        Ok("real") => Clock::Real,
+        Ok(other) => panic!("NOMI_RECORDS_CLOCK is {other}, which is not real"),
+        Err(_) => Clock::Virtual,
+    };
+    let seed = std::env::var("NOMI_RECORDS_SHUFFLE").ok();
+    Pace {
+        shuffled: seed.map(|seed| seed.parse().unwrap()),
+        ..clock.into()
+    }
+}
+
+fn judge(record: &Record, pace: Pace) -> Verdict {
+    let run = record.run(STEPS, pace).unwrap();
     let status = match run.outcome {
         Outcome::Exited(status) => status,
         Outcome::Unsupported(what) => return Verdict::Unsupported(what),

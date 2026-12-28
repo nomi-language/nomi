@@ -1,23 +1,28 @@
 //! A program's start and its end (internal/vm/main.go, boot.go and exit.go).
 
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use nomi_host::Standard;
 use nomi_image::FuncId;
 use nomi_report::write_assertion_failure;
 use nomi_rt::{
-    hash_key, Find, Halt, Leaves, List, Map, RecordKind, Rendering, Step, Value, RESULT,
+    hash_key, Find, Halt, Leaves, List, Map, RecordKind, Rendering, Shared, Step, Value, RESULT,
 };
 
+use crate::drive::{Drive, Pumped};
 use crate::failure;
 use crate::output::Output;
 use crate::parts::whole_payload;
 use crate::program::{Failure, Program};
-use crate::schedule::{Clock, MainLine, Stop};
-use crate::world::Host;
+use crate::schedule::{Clock, MainLine, Pace, Stop};
+use crate::world::{locked, Host, World};
 
 /// One finished run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ran {
     pub outcome: Outcome,
-    /// What it printed until then.
+    /// What it printed until then, unless its [`Host`] took that.
     pub output: Output,
 }
 
@@ -36,24 +41,84 @@ pub enum Outcome {
 
 /// Runs a program for at most `steps` instructions: its boot, its `main`, the
 /// end of its tasks, and then what the boot deferred.
-pub fn run(program: &Program, steps: u64, clock: Clock) -> Ran {
-    run_on(program, steps, clock, Host::default())
+pub fn run(program: &Shared<Program>, steps: u64, pace: impl Into<Pace>) -> Ran {
+    run_on(program, steps, pace, Host::default())
 }
 
 /// Runs a program as [`run`] does, with this around it.
-pub fn run_on(program: &Program, steps: u64, clock: Clock, host: Host) -> Ran {
-    let mut line = MainLine::new(program, steps);
-    line.world.set_clock(clock);
-    line.world.surround(host);
-    let outcome = match run_main(program, &mut line) {
-        Ok(ending) => {
-            line.world.eprint(&ending.report);
-            Outcome::Exited(ending.status)
+pub fn run_on(program: &Shared<Program>, steps: u64, pace: impl Into<Pace>, host: Host) -> Ran {
+    let pace = pace.into();
+    let mut session = Session::paced(program.clone(), steps, pace, host);
+    session.drive.finish(pace.workers);
+    session.ran().unwrap_or_else(|| Ran {
+        outcome: ended(Stop::unended()),
+        output: Output::default(),
+    })
+}
+
+/// A program's run that whoever holds it drives, a pump at a time. It needs
+/// no thread and never waits for time to pass, so a page can hold one.
+pub struct Session {
+    drive: Shared<Drive<Outcome>>,
+    kept: Arc<Mutex<Output>>,
+}
+
+impl Session {
+    /// Starts the program of an image. Answers why when it is not one the
+    /// engine can run.
+    pub fn load(image: &[u8], steps: u64, clock: Clock, host: Host) -> Result<Session, Outcome> {
+        let program = Program::load(image).map_err(|halt| ended(Stop::Halt(halt)))?;
+        Ok(Session::start(Shared::new(program), steps, clock, host))
+    }
+
+    /// Starts a program that may take `steps` instructions. None of it runs
+    /// before the first pump.
+    pub fn start(program: Shared<Program>, steps: u64, clock: Clock, host: Host) -> Session {
+        Session::paced(program, steps, clock.into(), host)
+    }
+
+    fn paced(program: Shared<Program>, steps: u64, pace: Pace, mut host: Host) -> Session {
+        let (kept, sink) = Output::kept();
+        host.output.get_or_insert(sink);
+        let world = Shared::new(World::new(program, steps, pace, host));
+        let mut line = MainLine::new(world.clone());
+        let script = async move {
+            match run_main(&mut line).await {
+                Ok(ending) => {
+                    line.world.write(Standard::Error, &ending.report);
+                    Outcome::Exited(ending.status)
+                }
+                Err(stop) => ended(stop),
+            }
+        };
+        Session {
+            drive: Drive::start(world, script),
+            kept,
         }
-        Err(stop) => ended(stop),
-    };
-    let output = std::mem::take(&mut *line.world.output());
-    Ran { outcome, output }
+    }
+
+    /// Runs what can run, for at most `quota` instructions, and says why it
+    /// goes on no longer.
+    pub fn pump(&mut self, quota: u64) -> Pumped {
+        self.drive.pump(quota)
+    }
+
+    /// Lets time pass by a [`Clock::Moved`].
+    pub fn advance(&mut self, time: Duration) {
+        self.drive.advance(time);
+    }
+
+    /// Ends the program where it stands. Nothing that it deferred runs.
+    pub fn stop(&mut self) {
+        self.drive.stop();
+    }
+
+    /// How the run ended, once, when it is over and was not stopped.
+    pub fn ran(&mut self) -> Option<Ran> {
+        let outcome = self.drive.take()?;
+        let output = std::mem::take(&mut *locked(&self.kept));
+        Some(Ran { outcome, output })
+    }
 }
 
 /// The outcome of a run that did not get to its end.
@@ -100,10 +165,10 @@ impl Ending {
 /// Runs a program's boot and its `main`, shuts its scope down, and runs what
 /// the boot deferred (`entry` in internal/vm/main.go). A program
 /// that stopped where the engine cannot go on runs none of that.
-pub(crate) fn run_main(program: &Program, line: &mut MainLine<'_>) -> Result<Ending, Stop> {
-    let mut ending = main_run(program, line)?;
-    line.drain()?;
-    if let Some(failures) = clean_up(line)? {
+pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
+    let mut ending = main_run(line).await?;
+    line.drain().await?;
+    if let Some(failures) = clean_up(line).await? {
         match &mut ending {
             ending if ending.own => {}
             Ending { status: 0, .. } => ending = Ending::failed(failures),
@@ -119,23 +184,24 @@ pub(crate) fn run_main(program: &Program, line: &mut MainLine<'_>) -> Result<End
     Ok(ending)
 }
 
-fn main_run(program: &Program, line: &mut MainLine<'_>) -> Result<Ending, Stop> {
+async fn main_run(line: &mut MainLine) -> Result<Ending, Stop> {
+    let program = line.world.program.clone();
     let faulted = |place: &str, stop| match stop {
         Stop::Halt(Halt::Fault(fault)) => Ok(Ending::failed(format!("{place}{fault}"))),
         stop => Err(stop),
     };
     if let Some((func, failure)) = program.boot().map_err(Stop::Halt)? {
         let startup = startup(line).map_err(Stop::Halt)?;
-        match boot(line, func, startup) {
+        match boot(line, func, startup).await {
             Ok(Ok(())) => {}
             Ok(Err(result)) => {
-                return failed(program, line, error(&result)?, &failure);
+                return failed(line, error(&result)?, &failure).await;
             }
             Err(stop) => return faulted("boot() failed: ", stop),
         }
     }
     let main = program.main().map_err(Stop::Halt)?;
-    let result = match line.call(main, Vec::new()) {
+    let result = match line.call(main, Vec::new()).await {
         Ok(result) => result,
         Err(stop) => return faulted("", stop),
     };
@@ -159,17 +225,17 @@ fn main_run(program: &Program, line: &mut MainLine<'_>) -> Result<Ending, Stop> 
             own: true,
         });
     }
-    failed(program, line, payload, &program.main_failure())
+    failed(line, payload, &program.main_failure()).await
 }
 
 /// Runs the boot `func`, and publishes the app fields of the application
 /// struct its `Ok` holds. Answers the `Err` when it is one.
-pub(crate) fn boot(
-    line: &mut MainLine<'_>,
+pub(crate) async fn boot(
+    line: &mut MainLine,
     func: FuncId,
     startup: Value,
 ) -> Result<Result<(), Value>, Stop> {
-    let result = line.call(func, vec![startup])?;
+    let result = line.call(func, vec![startup]).await?;
     let malformed = || Stop::Halt(Halt::malformed(format!("a boot answered {result:?}")));
     let record = result.as_variant();
     let record = record.filter(|r| r.variant_of(RESULT).is_some());
@@ -188,7 +254,7 @@ pub(crate) fn boot(
 
 /// What the boot is given: the process's environment, the program's arguments,
 /// and the scope its tasks run on.
-fn startup(line: &MainLine<'_>) -> Result<Value, Halt> {
+fn startup(line: &MainLine) -> Result<Value, Halt> {
     let mut env = Map::default();
     for (name, value) in std::env::vars_os() {
         let [name, value] = [name, value].map(|text| Value::string(&*text.to_string_lossy()));
@@ -212,12 +278,7 @@ fn error(result: &Value) -> Result<Value, Stop> {
 }
 
 /// Reports what the `Err` holds that the boot or `main` returned.
-fn failed(
-    program: &Program,
-    line: &mut MainLine<'_>,
-    payload: Value,
-    failure: &Failure,
-) -> Result<Ending, Stop> {
+async fn failed(line: &mut MainLine, payload: Value, failure: &Failure) -> Result<Ending, Stop> {
     let malformed = |what: &str| Stop::Halt(Halt::malformed(what));
     if failure.exits {
         let fields = payload.as_record();
@@ -231,6 +292,7 @@ fn failed(
             _ => Err(malformed("an Exit without a code and a message")),
         };
     }
+    let program = &line.world.program;
     let render = failure.render.and_then(|sym| program.resolve(sym).ok());
     let Some(render) = render else {
         // Nothing renders the error's type, so it reads as a row does.
@@ -241,7 +303,7 @@ fn failed(
         };
         return Ok(Ending::failed(format!("error: {}", &*text)));
     };
-    match line.call(render, vec![payload]) {
+    match line.call(render, vec![payload]).await {
         Ok(Value::String(text)) => Ok(Ending::failed(format!("error: {}", &*text))),
         Ok(other) => Err(malformed(&format!("a failure rendered {other:?}"))),
         Err(Stop::Halt(Halt::Fault(fault))) => Ok(Ending::failed(fault.to_string())),
@@ -251,13 +313,13 @@ fn failed(
 
 /// Runs what the last boot deferred, the last first, and answers how it
 /// failed (`RunBootCleanup` in rt/startup.go).
-pub(crate) fn clean_up(line: &mut MainLine<'_>) -> Result<Option<String>, Stop> {
+pub(crate) async fn clean_up(line: &mut MainLine) -> Result<Option<String>, Stop> {
     let mut failures = Vec::new();
     loop {
         let Some(deferred) = line.world.boot_cleanup().pop() else {
             break;
         };
-        match line.finish(deferred.call) {
+        match line.finish(deferred.call).await {
             Ok(_) => {}
             Err(Stop::Halt(Halt::Fault(fault))) => {
                 failures.push(fault.of_cleanup(deferred.pos.line).to_string());
@@ -270,23 +332,19 @@ pub(crate) fn clean_up(line: &mut MainLine<'_>) -> Result<Option<String>, Stop> 
 
 #[cfg(test)]
 mod tests {
-    use std::io::Write;
-    use std::sync::{Arc, Mutex};
-
     use nomi_image::{Temp, ValShape};
 
     use super::*;
     use crate::testing::{Body, Build};
-    use crate::world::Streams;
 
-    fn outcome(program: &Program) -> (Outcome, String, String) {
+    fn outcome(program: &Shared<Program>) -> (Outcome, String, String) {
         let ran = run(program, 10_000, Clock::Virtual);
         (ran.outcome, ran.output.stdout, ran.output.stderr)
     }
 
     /// A boot that defers "first" and then "second", and answers an app
     /// whose name is "app", before a `main` that `body` writes.
-    fn booted(cleanup_fails: bool, body: impl FnOnce(&mut Body<'_>)) -> Program {
+    fn booted(cleanup_fails: bool, body: impl FnOnce(&mut Body<'_>)) -> Shared<Program> {
         let mut b = Build::new();
         let [app, boot, close, main] = ["m.App", "boot", "close", "main"].map(|n| b.symbol(n));
         b.func(close, 1, false, |f| {
@@ -510,44 +568,26 @@ mod tests {
         assert_eq!(ran.output.stdout, want);
     }
 
-    /// Takes what is written to it.
-    #[derive(Clone, Default)]
-    struct Taken(Arc<Mutex<Vec<u8>>>);
-
-    impl Write for Taken {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-            self.0.lock().unwrap().extend_from_slice(bytes);
-            Ok(bytes.len())
-        }
-
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-
     #[test]
-    fn a_program_writes_to_the_streams_it_is_given_and_nothing_is_held() {
+    fn a_program_writes_to_the_sink_it_is_given_and_nothing_is_held() {
         let program = booted(true, |f| {
             let text = f.text("main");
             f.intrinsic("io.print", &[text]);
             f.intrinsic("io.eprint", &[text]);
             f.unit();
         });
-        let [out, err] = [Taken::default(), Taken::default()];
-        let streams = Streams {
-            out: Box::new(out.clone()),
-            err: Box::new(err.clone()),
-        };
+        let (taken, sink) = Output::kept();
         let host = Host {
-            streams: Some(streams),
+            output: Some(sink),
             ..Host::default()
         };
         let ran = run_on(&program, 10_000, Clock::Virtual, host);
         assert_eq!(ran.outcome, Outcome::Exited(1));
         assert_eq!(ran.output, Output::default());
-        let text = |taken: &Taken| String::from_utf8(taken.0.lock().unwrap().clone()).unwrap();
-        assert_eq!(text(&out), "main\nsecond\nfirst\n");
-        assert!(text(&err).starts_with("main\nline 7: deferred cleanup failed"));
+        let taken = locked(&taken);
+        assert_eq!(taken.stdout, "main\nsecond\nfirst\n");
+        let report = "main\nline 7: deferred cleanup failed";
+        assert!(taken.stderr.starts_with(report));
     }
 
     #[test]

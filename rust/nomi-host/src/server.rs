@@ -133,6 +133,7 @@ struct Server {
     hooks: Hooks,
     /// Whether a connection may serve more than one request.
     keeps_alive: Shared<AtomicBool>,
+    /// Whoever locks a request's answer too locks this first.
     state: Mutex<State>,
 }
 
@@ -558,8 +559,9 @@ impl Server {
     }
 
     /// Goes on with a connection whose request is answered.
-    fn answered(&self, incoming: &Incoming, answering: &mut Answering) {
+    fn answered(&self, incoming: &Incoming) {
         let mut state = locked(&self.state);
+        let mut answering = locked(&incoming.answering);
         self.log(&mut state, std::mem::take(&mut answering.response.log));
         let is_it = |other: &Shared<Incoming>| std::ptr::eq(&**other, incoming);
         state.taken.retain(|other| !is_it(other));
@@ -987,8 +989,9 @@ fn finish(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         if !is_over && answering.response.finish().is_none() {
             return Ok(None);
         }
+        drop(answering);
         if let Some(server) = incoming.server.upgrade() {
-            server.answered(&incoming, &mut answering);
+            server.answered(&incoming);
         }
         Ok(Some(Value::Unit))
     })

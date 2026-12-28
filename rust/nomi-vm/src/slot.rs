@@ -47,7 +47,7 @@ enum Stands {
 impl Slot {
     /// Gives the caller its answer. False when nobody will read it and the
     /// actor keeps what the function did.
-    fn fill(&self, world: &World<'_>, value: Value, refused: bool) -> bool {
+    fn fill(&self, world: &World, value: Value, refused: bool) -> bool {
         let mut call = locked(&self.0);
         match call.stands {
             Stands::Waiting => {
@@ -66,7 +66,7 @@ impl Slot {
     }
 
     /// The caller leaves. True when it leaves an answer behind.
-    fn withdraw(&self, world: &World<'_>) -> bool {
+    fn withdraw(&self, world: &World) -> bool {
         let mut call = locked(&self.0);
         let before = std::mem::replace(&mut call.stands, Stands::Withdrawn);
         let running = call.running.clone().filter(|_| before == Stands::Waiting);
@@ -97,7 +97,7 @@ impl Slot {
 
 /// The caller's wait, which answers whether the call was not refused.
 impl Source for Slot {
-    fn list(&self, world: &World<'_>, id: WaitId) {
+    fn list(&self, world: &World, id: WaitId) {
         let mut call = locked(&self.0);
         if call.stands == Stands::Waiting {
             call.caller = Some(id);
@@ -106,8 +106,9 @@ impl Source for Slot {
         }
     }
 
-    fn unlist(&self, _: WaitId) {
-        locked(&self.0).caller = None;
+    fn unlist(&self, id: WaitId) {
+        // The caller may wait again already.
+        locked(&self.0).caller.take_if(|caller| *caller == id);
     }
 }
 
@@ -243,4 +244,20 @@ pub(crate) fn run(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, H
         body,
         actor: None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Whoever ends a wait takes it off the slot, and may do it late.
+    #[test]
+    fn a_wait_that_is_over_leaves_the_next_one_listed() {
+        let slot = Slot::default();
+        locked(&slot.0).caller = Some(2);
+        slot.unlist(1);
+        assert_eq!(locked(&slot.0).caller, Some(2));
+        slot.unlist(2);
+        assert_eq!(locked(&slot.0).caller, None);
+    }
 }

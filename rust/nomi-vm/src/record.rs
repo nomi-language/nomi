@@ -10,8 +10,9 @@ use nomi_rt::{Halt, Shared};
 
 use crate::json::Json;
 use crate::manifest::{Listed, Manifest};
+use crate::program::Program;
 use crate::run::{run_on, Ran};
-use crate::schedule::Clock;
+use crate::schedule::Pace;
 use crate::suite::run_tests;
 use crate::world::{since_1970, Host};
 
@@ -111,21 +112,23 @@ impl Record {
 
     /// Runs it from the start, each image for at most `steps` instructions.
     /// The process's environment becomes the one the record was made in.
-    pub fn run(&self, steps: u64, clock: Clock) -> Result<Ran, String> {
+    pub fn run(&self, steps: u64, pace: impl Into<Pace>) -> Result<Ran, String> {
         std::env::remove_var(ENV);
         for (name, value) in &self.env {
             std::env::set_var(name, value);
         }
         let mut units = Vec::new();
         for image in &self.images {
-            let mut unit = match image.load()? {
+            let locales = |program: &mut Program| {
+                program.read_locales_with(match self.lists_locales {
+                    true => |_| Err(Halt::unsupported("locales a record's image leaves out")),
+                    false => |_| every_locale(),
+                });
+            };
+            let mut unit = match image.load(locales)? {
                 Ok(unit) => unit,
                 Err(halt) => return Ok(Ran::stopped(halt)),
             };
-            unit.program.read_locales_with(match self.lists_locales {
-                true => |_| Err(Halt::unsupported("locales a record's image leaves out")),
-                false => |_| every_locale(),
-            });
             if let Some(files) = &self.files {
                 unit.files = files.file_system();
             }
@@ -139,9 +142,9 @@ impl Record {
                     display: unit.display.clone(),
                     ..Host::default()
                 };
-                Ok(run_on(&unit.program, steps, clock, host))
+                Ok(run_on(&unit.program, steps, pace, host))
             }
-            ("report", units) => Ok(run_tests(units, None, steps, clock)),
+            ("report", units) => Ok(run_tests(units, None, steps, pace)),
             (kind, units) => Err(format!("{}: a {kind} of {} images", self.id, units.len())),
         }
     }

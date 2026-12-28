@@ -107,6 +107,7 @@ impl Asking {
                 Came::Later(next) => return Ok(next),
                 Came::Now(answer) => answer,
             };
+            cx.world.may_block();
             let reply = self.ask.take().map(|ask| ask.answer(cx, &answer));
             match reply.transpose()? {
                 Some(Reply::Value(value)) => return Ok(Step::Done(value)),

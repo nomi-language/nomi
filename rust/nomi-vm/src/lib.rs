@@ -92,8 +92,11 @@
 //! shares is the `World` (`world.rs`). A `Task` is what a program's handle is
 //! of: its token, and how it ended.
 //!
-//! One worker (`schedule.rs`) takes the run at the head of a queue and goes on
-//! with it for a slice of steps. A native operation waits by asking for it
+//! A worker (`drive.rs`) takes the run at the head of a queue
+//! (`schedule.rs`) and goes on with it for a slice of steps. By the machine's
+//! clock there is a worker for each core, each a thread, and they share the
+//! queue. By a clock of the program's own there is one, so that the program
+//! takes the same turns each time. A native operation waits by asking for it
 //! (`Request` in `task.rs`), as it asks for a call. The run then leaves its
 //! worker and stands in the scheduler under a number. What it waits for (a
 //! `Source`: an event, a queue, a slot), the time and the token that can end
@@ -123,6 +126,21 @@
 //! which runs what they deferred. A deferred call that starts after the cancel
 //! is shielded from it and runs whole.
 //!
+//! Two tasks may be at one queue, slot, token or binding at the same moment.
+//! Each has a lock of its own, and whoever holds one may take the
+//! scheduler's, never the other way around. A step holds no lock when it
+//! ends, so a run that waits keeps nobody from anything.
+//!
+//! # Driving a program
+//!
+//! `run` and `run_tests` take a program to its end and sleep when nothing can
+//! run. A [`Session`] never waits: whoever owns it calls [`Session::pump`]
+//! with a number of steps, and hears whether the program is over, has more to
+//! do, or waits for a time. A page of a browser does that between frames. A
+//! session starts from the bytes of an image, gives its output to a function
+//! as it is written, and can be stopped. All of them run the same loop
+//! (`drive.rs`).
+//!
 //! # Tests
 //!
 //! `suite.rs` runs each test on a main line of its own: its group's boot, its
@@ -145,8 +163,8 @@
 //! test's, or one that `io.run_captured` or `io.replay` opened, which also
 //! holds the input the program reads. Outside a capture the program reads the
 //! input it was started with ([`Host`]), and it draws on the display that was
-//! given with it. What it prints there is written to the streams the host gave
-//! as it is printed, or held for the end of the run when it gave none.
+//! given with it. What it prints there goes to what the host gave to take it, as
+//! it is printed, or is held for the end of the run when it gave none.
 //!
 //! A call may have a sandbox in the place of the program's file system, or a
 //! fake in the place of the operating system's programs (`within.rs`), and so
@@ -177,6 +195,7 @@ mod collections;
 mod compare;
 mod concurrency;
 mod control;
+mod drive;
 mod failure;
 mod fold;
 mod frame;
@@ -214,15 +233,18 @@ mod task;
 mod terminal;
 #[cfg(test)]
 mod testing;
+mod threads;
 mod types;
 mod within;
 mod world;
 
+pub use drive::Pumped;
 pub use manifest::run_listed_tests;
-pub use output::Output;
+pub use nomi_host::Standard;
+pub use output::{Output, Sink};
 pub use program::Program;
 pub use record::Record;
-pub use run::{run, run_on, Outcome, Ran};
-pub use schedule::Clock;
+pub use run::{run, run_on, Outcome, Ran, Session};
+pub use schedule::{Clock, Pace};
 pub use suite::{run_tests, Unit};
-pub use world::{Host, Streams};
+pub use world::Host;

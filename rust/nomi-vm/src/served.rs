@@ -45,7 +45,7 @@ impl Tally {
         true
     }
 
-    fn leave(&self, world: &World<'_>) {
+    fn leave(&self, world: &World) {
         let mut running = locked(&self.0);
         running.count = running.count.saturating_sub(1);
         let idle = (running.count == 0).then(|| running.idle.clone());
@@ -121,7 +121,7 @@ pub(crate) struct Server {
 }
 
 impl Server {
-    fn close(&self, world: &World<'_>) {
+    fn close(&self, world: &World) {
         self.closed.store(true, Ordering::Release);
         match &self.reads {
             Some(queue) => queue.close(world),
@@ -169,12 +169,7 @@ impl TaskScope {
 
     /// Lists a task to close, unless the scope or the actor it is for closes
     /// already or `start` does not start it.
-    fn serve(
-        &self,
-        world: &World<'_>,
-        server: &Shared<Server>,
-        start: impl FnOnce() -> bool,
-    ) -> bool {
+    fn serve(&self, world: &World, server: &Shared<Server>, start: impl FnOnce() -> bool) -> bool {
         let mut served = locked(&self.served);
         let over = match &server.actor {
             Some(actor) => actor.is_closed() || actor.ended.load(Ordering::Acquire),
@@ -197,7 +192,7 @@ impl TaskScope {
 
     /// Forgets a task that has ended, and closes what was started on its
     /// scope.
-    fn unserve(&self, world: &World<'_>, server: &Shared<Server>) {
+    fn unserve(&self, world: &World, server: &Shared<Server>) {
         let mut served = locked(&self.served);
         served.list.retain(|other| !Shared::ptr_eq(other, server));
         server.ended.store(true, Ordering::Release);
@@ -211,7 +206,7 @@ impl TaskScope {
     }
 
     /// Closes the queues of the streams. Answers the tasks that fill them.
-    pub(crate) fn close_streams(&self, world: &World<'_>) -> Vec<Shared<Task>> {
+    pub(crate) fn close_streams(&self, world: &World) -> Vec<Shared<Task>> {
         let mut served = locked(&self.served);
         if std::mem::replace(&mut served.streams_closed, true) {
             return Vec::new();
@@ -227,7 +222,7 @@ impl TaskScope {
 
     /// Closes the next of the actors, or of what was started on one, and
     /// answers its task. From then on none starts.
-    pub(crate) fn close_next(&self, world: &World<'_>) -> Option<Shared<Task>> {
+    pub(crate) fn close_next(&self, world: &World) -> Option<Shared<Task>> {
         let mut served = locked(&self.served);
         served.closing = true;
         let mut next: Option<&Shared<Server>> = None;
@@ -254,7 +249,7 @@ impl TaskScope {
     }
 
     /// Closes what is left at once, and cancels it. Answers the tasks.
-    pub(crate) fn give_up(&self, world: &World<'_>) -> Vec<Shared<Task>> {
+    pub(crate) fn give_up(&self, world: &World) -> Vec<Shared<Task>> {
         let left = self.unended();
         for server in &left {
             server.close(world);
@@ -266,7 +261,7 @@ impl TaskScope {
     /// The next task the end of a block waits for (`ScopeFinish` in
     /// rt/concurrent.go): those whose handles are discarded, then what it
     /// closes in turn.
-    pub(crate) fn next_to_finish(&self, world: &World<'_>) -> Option<Shared<Task>> {
+    pub(crate) fn next_to_finish(&self, world: &World) -> Option<Shared<Task>> {
         let Kind::Block(block) = &self.kind else {
             return None;
         };
@@ -339,7 +334,7 @@ impl ConcurrentScope {
 
     /// The scope of the actor that reads `inbox` (`TaskScopeOfActor` in
     /// rt/taskscope.go). That of one that never ran has ended.
-    pub(crate) fn actor(world: &World<'_>, inbox: &Queue) -> ConcurrentScope {
+    pub(crate) fn actor(world: &World, inbox: &Queue) -> ConcurrentScope {
         let actor = inbox.server();
         let on = actor.as_ref().and_then(|actor| actor.on.upgrade());
         match on {
@@ -364,7 +359,7 @@ impl ConcurrentScope {
     /// is `discarded`, since nothing else can.
     pub(crate) fn admit(
         self: &Shared<ConcurrentScope>,
-        world: &World<'_>,
+        world: &World,
         who: Who,
         reads: Option<Shared<Queue>>,
         discarded: bool,
@@ -422,7 +417,7 @@ impl ConcurrentScope {
 
 impl Member {
     /// Ends a task of the scope.
-    pub(crate) fn end(&self, world: &World<'_>, task: &Shared<Task>, ended: Ended) {
+    pub(crate) fn end(&self, world: &World, task: &Shared<Task>, ended: Ended) {
         let on = &self.scope.on;
         if let Ended::Failed(text) = &ended {
             match &on.kind {

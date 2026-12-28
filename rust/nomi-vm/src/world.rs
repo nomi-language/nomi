@@ -1,40 +1,34 @@
 //! What every task of a program's run reaches and none owns.
 
-use std::io::{Read, Write};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::io::Read;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use nomi_host::{Buffer, Display, FileSystem};
-use nomi_rt::{Halt, Handle, Record, Shared, Str, Value};
+use nomi_host::{Buffer, Display, FileSystem, Standard};
+use nomi_rt::{Fault, Halt, Handle, Record, Shared, Str, Value};
 
 use crate::frame::{Deferred, WalkId};
 use crate::once::Cell;
-use crate::output::Output;
+use crate::output::Sink;
 use crate::program::Program;
 use crate::queue::Queue;
-use crate::schedule::{Clock, Scheduler};
+use crate::schedule::{Clock, Pace, Scheduler, Stop};
 use crate::served::ConcurrentScope;
-use crate::task::{Run, Source, Wait, WaitId};
+use crate::task::{Own, Run, Source, Token, Wait, WaitId};
 
 /// What a program finds around it.
 pub struct Host {
-    /// Its standard input. A read that waits for it holds up every task.
+    /// Its standard input. A read that waits for it holds up its worker.
     pub input: Box<dyn Read + Send>,
     pub files: Shared<FileSystem>,
     /// What it draws on.
     pub display: Option<Shared<Display>>,
     /// The arguments its boot is given.
     pub args: Vec<String>,
-    /// Takes what it prints as it prints it. Without it the text is held for
-    /// the end of the run.
-    pub streams: Option<Streams>,
-}
-
-/// A standard output and a standard error.
-pub struct Streams {
-    pub out: Box<dyn Write + Send>,
-    pub err: Box<dyn Write + Send>,
+    /// What takes the text it writes. Without one the run keeps it all and
+    /// answers it at its end ([`Ran::output`](crate::Ran::output)).
+    pub output: Option<Sink>,
 }
 
 /// No input, the disk, nothing to draw on and no arguments.
@@ -45,19 +39,20 @@ impl Default for Host {
             files: FileSystem::disk(None),
             display: None,
             args: Vec::new(),
-            streams: None,
+            output: None,
         }
     }
 }
 
-pub(crate) struct World<'p> {
-    pub(crate) program: &'p Program,
+pub(crate) struct World {
+    pub(crate) program: Shared<Program>,
     /// The module-level bindings, by their place among the program's.
     pub(crate) bindings: Vec<Cell>,
-    output: Mutex<Output>,
-    streams: Mutex<Option<Streams>>,
+    output: Mutex<Sink>,
     /// The arguments its boot is given.
     pub(crate) args: Vec<String>,
+    /// What the last call of the main line came to, until that takes it.
+    answer: Mutex<Slot>,
     /// The program's standard input, which no task reads in the middle of
     /// another's read.
     input: Mutex<Buffer>,
@@ -65,7 +60,7 @@ pub(crate) struct World<'p> {
     pub(crate) files: Shared<FileSystem>,
     /// What it draws on.
     pub(crate) display: Option<Shared<Display>>,
-    /// The date a virtual clock started at, or `None` for the machine's
+    /// The date a clock that is not the machine's started at, or `None` for the machine's
     /// clock.
     date: Mutex<Option<i64>>,
     /// The application struct the boot answered.
@@ -79,8 +74,22 @@ pub(crate) struct World<'p> {
     walks: AtomicU64,
     /// The scope the program's tasks run on, until it is over.
     scope: Mutex<Shared<ConcurrentScope>>,
-    pub(crate) scheduler: Mutex<Scheduler>,
+    scheduler: Mutex<Scheduler>,
+    /// Wakes an idle worker.
+    work: Condvar,
+    /// Wakes whoever waits for the end of the program.
+    over: Condvar,
+    /// Whether an idle worker is to be called before this one does anything
+    /// that takes long. It takes the next run itself when it can, since most
+    /// often the task that woke another waits soon after.
+    calls: AtomicBool,
 }
+
+/// The answer of a call of the main line, and what the next takes up.
+type Answered = (Result<Value, Stop>, Own);
+
+/// Of this era.
+type Slot = Option<(u64, Answered)>;
 
 /// One file of an `embed`, as the program was compiled with it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -103,10 +112,13 @@ pub(crate) fn since_1970() -> i64 {
     }
 }
 
-/// Writes text a reader sees at once. A program is not told when no one can
-/// read what it prints.
-fn write(to: &mut Box<dyn Write + Send>, text: &str) {
-    let _ = to.write_all(text.as_bytes()).and_then(|()| to.flush());
+/// The date a clock starts at, or `None` for the machine's.
+fn start_of(clock: Clock) -> Option<i64> {
+    match clock {
+        Clock::Real => None,
+        Clock::Virtual => Some(since_1970()),
+        Clock::Moved(start) => Some(start),
+    }
 }
 
 /// Locks state that no holder of the lock leaves half changed, so what a
@@ -115,54 +127,162 @@ pub(crate) fn locked<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
     state.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-impl<'p> World<'p> {
-    pub(crate) fn new(program: &'p Program) -> World<'p> {
+/// Takes a wait that is over off the lists of what could have ended it.
+fn unlist(id: WaitId, on: Option<&Shared<dyn Source>>, stop: Option<&Shared<Token>>) {
+    if let Some(on) = on {
+        on.unlist(id);
+    }
+    if let Some(token) = stop {
+        token.canceled.unlist(id);
+    }
+}
+
+impl World {
+    /// The world of a program that may take `steps` steps. What it writes is
+    /// dropped when `host` has no output.
+    pub(crate) fn new(program: Shared<Program>, steps: u64, pace: Pace, host: Host) -> World {
         World {
-            program,
             bindings: (0..program.bindings()).map(|_| Cell::default()).collect(),
-            output: Mutex::default(),
-            streams: Mutex::default(),
-            args: Vec::new(),
-            input: Mutex::new(Buffer::standard_text("")),
-            files: FileSystem::disk(None),
-            display: None,
-            date: Mutex::new(Some(since_1970())),
+            program,
+            output: Mutex::new(host.output.unwrap_or_else(|| Box::new(|_, _| {}))),
+            answer: Mutex::default(),
+            args: host.args,
+            input: Mutex::new(Buffer::standard_input(host.input)),
+            files: host.files,
+            display: host.display,
+            date: Mutex::new(start_of(pace.clock)),
             app: Mutex::default(),
             boot_cleanup: Mutex::default(),
             embedded: Mutex::default(),
             walks: AtomicU64::new(0),
             scope: Mutex::new(Shared::new(ConcurrentScope::program())),
-            scheduler: Mutex::default(),
+            scheduler: Mutex::new(Scheduler::new(pace, steps)),
+            work: Condvar::new(),
+            over: Condvar::new(),
+            calls: AtomicBool::new(false),
         }
     }
 
-    /// Sets what the program finds, before it runs.
-    pub(crate) fn surround(&mut self, host: Host) {
-        self.input = Mutex::new(Buffer::standard_input(host.input));
-        self.files = host.files;
-        self.display = host.display;
-        self.args = host.args;
-        self.streams = Mutex::new(host.streams);
-    }
-
-    pub(crate) fn output(&self) -> MutexGuard<'_, Output> {
-        locked(&self.output)
-    }
-
-    /// Writes to the program's standard output, past every capture.
-    pub(crate) fn print(&self, text: &str) {
-        match &mut *locked(&self.streams) {
-            Some(streams) => write(&mut streams.out, text),
-            None => self.output().stdout.push_str(text),
+    /// Writes a text to a standard stream, whole.
+    pub(crate) fn write(&self, to: Standard, text: &str) {
+        if !text.is_empty() {
+            (*locked(&self.output))(to, text);
         }
     }
 
-    /// Writes to its standard error, past every capture.
-    pub(crate) fn eprint(&self, text: &str) {
-        match &mut *locked(&self.streams) {
-            Some(streams) => write(&mut streams.err, text),
-            None => self.output().stderr.push_str(text),
+    /// Writes nothing more, whatever still runs.
+    pub(crate) fn hush(&self) {
+        *locked(&self.output) = Box::new(|_, _| {});
+    }
+
+    /// Changes who runs next.
+    pub(crate) fn schedule<T>(&self, change: impl FnOnce(&mut Scheduler) -> T) -> T {
+        let mut scheduler = locked(&self.scheduler);
+        let answer = change(&mut scheduler);
+        let calls = scheduler.wants_help();
+        self.calls.store(calls, Ordering::Relaxed);
+        answer
+    }
+
+    /// Calls an idle worker, when there is one and something for it to do.
+    pub(crate) fn call(&self, scheduler: &mut Scheduler) {
+        if scheduler.wants_help() {
+            scheduler.threads.call();
+            self.work.notify_one();
         }
+    }
+
+    /// Lets the other tasks go on while this one may take long.
+    #[inline]
+    pub(crate) fn may_block(&self) {
+        if self.calls.load(Ordering::Relaxed) {
+            self.schedule(|scheduler| self.call(scheduler));
+        }
+    }
+
+    /// Does what waits for the operating system without an end in sight.
+    pub(crate) fn away<T>(&self, work: impl FnOnce() -> T) -> T {
+        self.schedule(|scheduler| {
+            scheduler.threads.goes_away();
+            self.call(scheduler);
+        });
+        let done = work();
+        self.schedule(|scheduler| scheduler.threads.comes_back());
+        done
+    }
+
+    /// Waits until there is work, or the program is over.
+    pub(crate) fn rest(&self) {
+        let mut scheduler = locked(&self.scheduler);
+        while !scheduler.has_work() {
+            let time = scheduler.next_time();
+            let time = scheduler.threads.rests(time);
+            scheduler = match time {
+                Some(at) => {
+                    let most = at.saturating_duration_since(Instant::now());
+                    let waited = self.work.wait_timeout(scheduler, most);
+                    waited.unwrap_or_else(PoisonError::into_inner).0
+                }
+                None => {
+                    let waited = self.work.wait(scheduler);
+                    waited.unwrap_or_else(PoisonError::into_inner)
+                }
+            };
+            scheduler.threads.wakes(time);
+        }
+    }
+
+    /// Tells every worker that the program is over.
+    pub(crate) fn end(&self) {
+        self.schedule(Scheduler::end);
+        self.work.notify_all();
+        self.over.notify_all();
+    }
+
+    /// A thread that worked is gone.
+    pub(crate) fn leave(&self) {
+        self.schedule(|scheduler| scheduler.threads.ends());
+        self.over.notify_all();
+    }
+
+    /// Waits until the program is over and its threads are gone.
+    pub(crate) fn wait_for_end(&self) {
+        let goes_on =
+            |scheduler: &mut Scheduler| !(scheduler.is_over() && scheduler.threads.are_gone());
+        let over = self.over.wait_while(locked(&self.scheduler), goes_on);
+        drop(over.unwrap_or_else(PoisonError::into_inner));
+    }
+
+    pub(crate) fn era(&self) -> u64 {
+        locked(&self.scheduler).era()
+    }
+
+    /// Gives the main line what its call came to, or that the engine cannot
+    /// go on, which a task of this era found.
+    pub(crate) fn answer_main(&self, era: u64, answer: Result<Value, Stop>, own: Own) {
+        let mut slot = locked(&self.answer);
+        if slot.as_ref().is_none_or(|&(before, _)| before < era) {
+            *slot = Some((era, (answer, own)));
+        }
+    }
+
+    pub(crate) fn take_answer(&self) -> Option<Answered> {
+        let era = self.era();
+        let (of, answer) = locked(&self.answer).take()?;
+        (of == era).then_some(answer)
+    }
+
+    /// Fails the main line, since nothing can end its wait. False when it
+    /// does not wait.
+    pub(crate) fn report_deadlock(&self) -> bool {
+        let scheduler = locked(&self.scheduler);
+        let Some(main) = scheduler.main() else {
+            return false;
+        };
+        let report = scheduler.deadlock(&self.program);
+        drop(scheduler);
+        self.wake(main, Err(Halt::Fault(Fault::new(report))));
+        true
     }
 
     pub(crate) fn input(&self) -> MutexGuard<'_, Buffer> {
@@ -193,7 +313,7 @@ impl<'p> World<'p> {
     /// Gives up every task there is, for the next program or test to start
     /// with none.
     pub(crate) fn abandon_tasks(&self) {
-        let tasks = locked(&self.scheduler).clear();
+        let tasks = self.schedule(|scheduler| scheduler.clear());
         drop(tasks);
         for binding in &self.bindings {
             binding.abandon();
@@ -206,7 +326,7 @@ impl<'p> World<'p> {
     pub(crate) fn report(&self, what: &str, panicked: bool, message: &str) {
         let how = if panicked { "panicked" } else { "trapped" };
         let text = format!("nomi: {what} {how}: {message}\n");
-        self.eprint(&text);
+        self.write(Standard::Error, &text);
     }
 
     /// Starts a virtual clock at the date Go's starts at (testing/synctest),
@@ -216,11 +336,8 @@ impl<'p> World<'p> {
     }
 
     pub(crate) fn set_clock(&self, clock: Clock) {
-        *locked(&self.date) = match clock {
-            Clock::Real => None,
-            Clock::Virtual => Some(since_1970()),
-        };
-        locked(&self.scheduler).set_clock(clock);
+        *locked(&self.date) = start_of(clock);
+        self.schedule(|scheduler| scheduler.set_clock(clock));
     }
 
     /// The program's time, in nanoseconds.
@@ -242,19 +359,28 @@ impl<'p> World<'p> {
 
     /// Queues a run behind those that can go on.
     pub(crate) fn queue(&self, run: Box<Run>) {
-        locked(&self.scheduler).queue(run);
+        let late = self.schedule(|scheduler| scheduler.queue(run));
+        drop(late);
     }
 
     /// Puts a run into what it waits for.
     pub(crate) fn park(&self, run: Box<Run>, wait: Wait) {
         let on = wait.on.clone();
         let stop = wait.stop.clone();
-        let id = locked(&self.scheduler).park(run, wait);
+        let Ok(id) = self.schedule(|scheduler| scheduler.park(run, wait)) else {
+            return;
+        };
         // What has happened meanwhile wakes nothing by itself.
-        if stop.is_some_and(|token| !token.canceled.enlist(id)) {
-            self.wake(id, Err(Halt::Canceled));
-        } else if let Some(on) = on {
+        if stop.as_ref().is_some_and(|t| !t.canceled.enlist(id)) {
+            return self.wake(id, Err(Halt::Canceled));
+        }
+        if let Some(on) = &on {
             on.list(self, id);
+        }
+        // Another worker may have ended the wait before it was listed, and
+        // then nothing takes it off a list.
+        if !locked(&self.scheduler).waits(id) {
+            unlist(id, on.as_ref(), stop.as_ref());
         }
     }
 
@@ -262,34 +388,23 @@ impl<'p> World<'p> {
     /// off its list and may hold a lock of its own. False when something else
     /// has ended the wait.
     pub(crate) fn answer(&self, id: WaitId, value: Value) -> bool {
-        let ended = locked(&self.scheduler).unpark(id, Ok(value));
-        let Some((run, wait)) = ended else {
-            return false;
-        };
-        if let Some(token) = &wait.stop {
-            token.canceled.unlist(id);
-        }
-        self.queue(run);
-        true
+        let wait = self.schedule(|scheduler| scheduler.unpark(id, Ok(value)));
+        let ended = wait.is_some();
+        unlist(id, None, wait.and_then(|wait| wait.stop).as_ref());
+        ended
     }
 
     /// Ends a wait for another reason, unless something else has.
     pub(crate) fn wake(&self, id: WaitId, with: Result<Value, Halt>) {
-        let Some((run, wait)) = locked(&self.scheduler).unpark(id, with) else {
-            return;
-        };
-        if let Some(on) = &wait.on {
-            on.unlist(id);
+        let wait = self.schedule(|scheduler| scheduler.unpark(id, with));
+        if let Some(wait) = wait {
+            unlist(id, wait.on.as_ref(), wait.stop.as_ref());
         }
-        if let Some(token) = &wait.stop {
-            token.canceled.unlist(id);
-        }
-        self.queue(run);
     }
 
     /// Puts a value on a queue when a time has passed.
     pub(crate) fn put_after(&self, delay: u64, queue: Shared<Queue>, value: Value) {
-        locked(&self.scheduler).put_after(delay, queue, value);
+        self.schedule(|scheduler| scheduler.put_after(delay, queue, value));
     }
 
     /// A name no other walk of the run has.
