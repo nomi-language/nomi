@@ -85,7 +85,7 @@ pub use prelude::{
 };
 pub use render::{Leaves, Part, RenderHooks, Rendering, BYTES};
 pub use seq::{Seq, SeqKind};
-pub use value::{Body, Bytes, Function, Record, Signal, Str, Value};
+pub use value::{Body, Bytes, Function, Record, Str, Value};
 pub use vector::Vector;
 
 /// How values share what they hold. Tasks on different threads share them,

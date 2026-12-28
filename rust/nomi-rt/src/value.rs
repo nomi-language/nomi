@@ -14,8 +14,9 @@ use crate::seq::Seq;
 use crate::vector::Vector;
 use crate::Shared;
 
-/// A Nomi value, which takes three words. Every step of a program moves some,
-/// so a kind that needs more than two keeps the rest behind a pointer.
+/// A Nomi value, which takes two words: which kind it is, and a number or a
+/// pointer. Every step of a program moves some, and two words move in
+/// registers, so a kind that needs more keeps it behind its pointer.
 #[derive(Clone, Default)]
 pub enum Value {
     #[default]
@@ -35,32 +36,35 @@ pub enum Value {
     Function(Shared<Function>),
     /// An `Iter<T>` whose elements are made when something asks for them.
     Seq(Shared<Seq>),
-    /// What a callback that ended early answered. Only the iteration that
-    /// calls one reads it.
-    Signal(Signal),
+    /// What a callback answered that has no answer for its element
+    /// (`continue`). Only the iteration that calls one reads this and `Stop`.
+    Skip,
+    /// What a callback answered that wants no element after this one: a
+    /// `break v`, or a `break` with no answer.
+    Stop(Option<Shared<Value>>),
     /// A thing of the host's, which a program holds and cannot look into.
     Handle(Handle),
 }
 
 /// Text, which is UTF-8.
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct Str(Shared<str>);
+pub struct Str(Shared<String>);
 
 impl Default for Str {
     fn default() -> Str {
-        "".into()
+        String::new().into()
     }
 }
 
 impl From<&str> for Str {
     fn from(text: &str) -> Str {
-        Str(text.into())
+        text.to_owned().into()
     }
 }
 
 impl From<String> for Str {
     fn from(text: String) -> Str {
-        Str(text.into())
+        Str(Shared::new(text))
     }
 }
 
@@ -86,11 +90,11 @@ impl fmt::Debug for Str {
 
 /// Octets.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Bytes(Shared<[u8]>);
+pub struct Bytes(Shared<Box<[u8]>>);
 
 impl From<&[u8]> for Bytes {
     fn from(octets: &[u8]) -> Bytes {
-        Bytes(octets.into())
+        Bytes(Shared::new(octets.into()))
     }
 }
 
@@ -100,17 +104,6 @@ impl Deref for Bytes {
     fn deref(&self) -> &[u8] {
         &self.0
     }
-}
-
-/// How a callback of an iteration ended early.
-#[derive(Clone)]
-pub enum Signal {
-    /// `continue`: it has no answer for this element.
-    Skip,
-    /// `break`: no answer, and no element after this one.
-    Stop,
-    /// `break v`: this answer, and no element after this one.
-    StopWith(Shared<Value>),
 }
 
 /// What a function value runs, by the engine's own names.
@@ -340,7 +333,7 @@ impl Value {
             Value::Map(_) => "Map",
             Value::Function(_) => "function",
             Value::Seq(_) => "sequence",
-            Value::Signal(_) => "control signal",
+            Value::Skip | Value::Stop(_) => "control signal",
             Value::Handle(_) => "handle",
             Value::Record(r) => match r.desc.kind {
                 RecordKind::Struct => "struct",
@@ -353,7 +346,7 @@ impl Value {
         }
     }
 
-    /// Whether it is all in its three words: there is nothing to free, and
+    /// Whether it is all in its two words: there is nothing to free, and
     /// no count to change, with it.
     #[inline(always)]
     pub fn is_plain(&self) -> bool {
@@ -478,8 +471,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_value_takes_three_words() {
-        assert_eq!(size_of::<Value>(), 3 * size_of::<usize>());
+    fn a_value_takes_two_words() {
+        assert_eq!(size_of::<Value>(), 16);
         assert_eq!(size_of::<Option<Value>>(), size_of::<Value>());
     }
 
