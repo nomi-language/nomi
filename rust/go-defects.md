@@ -91,6 +91,23 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
   only the assertion. (In the Go runner; check the Rust runner when fixing.)
 
+## Syntax (`nomi-syntax`)
+
+- **A character that is not ASCII, outside a string and a comment,** is one
+  illegal token per byte, each shown as the Latin-1 character of that byte:
+  `é` is `Ã` and `©`. It should be one token showing the character.
+- **The end of a multi-line string inside `${...}`** is recorded at the last
+  byte of its closing delimiter, where every other token's end is one past
+  it.
+- **Two parse errors have no position:** `expected ')' after arguments` and
+  `expected type annotation`, where the text ends too soon. `nomi check`
+  prints them without a file or a line.
+- **A literal as a parameter,** `fn f(1)`, gets its line as its column, so the
+  error about it points at the wrong place.
+- **A string where a name goes** is refused as a keyword when its value is
+  one: the field `"fn": Int` answers that `fn` is a keyword. It should say
+  that a field's name is not a string.
+
 ## The checker
 
 - Two calls of `Startup.new`, or of an entry's boot, outside test code are
