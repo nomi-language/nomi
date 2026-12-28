@@ -233,10 +233,7 @@ impl<'a> Fields<'a> {
         if at == self.bytes.len() {
             return Err(structure("explicit tag has no child"));
         }
-        if outer.class != CONTEXT
-            || outer.tag != tag
-            || !(outer.length == 0 || outer.constructed)
-        {
+        if outer.class != CONTEXT || outer.tag != tag || !(outer.length == 0 || outer.constructed) {
             return Ok(None);
         }
         if outer.length == 0 {
@@ -444,7 +441,7 @@ pub(crate) mod strict {
     /// An INTEGER that is not negative, without its leading zero.
     pub(crate) fn natural<'a>(bytes: &mut &'a [u8]) -> Option<&'a [u8]> {
         match integer(bytes)? {
-            [0x80.., ..] => None,
+            [first, ..] if first & 0x80 != 0 => None,
             [0, rest @ ..] if !rest.is_empty() => Some(rest),
             content => Some(content),
         }
@@ -495,10 +492,7 @@ pub(crate) fn write_int(value: i64) -> Vec<u8> {
 }
 
 pub(crate) fn write_natural(value: &BigUint) -> Vec<u8> {
-    write(
-        INTEGER,
-        &BigInt::from(value.clone()).to_signed_bytes_be(),
-    )
+    write(INTEGER, &BigInt::from(value.clone()).to_signed_bytes_be())
 }
 
 /// A BIT STRING of whole bytes.

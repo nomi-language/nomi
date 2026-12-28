@@ -48,7 +48,7 @@ var hostPrefixes = []string{
 // though one could, with the reason.
 var hostLeftOut = map[string]string{
 	"dynamic.Dynamic.hash":      "its number is the engine's own",
-	"http/host.parse_multipart": "it is Go's mime/multipart reader, which the Rust engine has no port of",
+	"http/host.parse_multipart": "TestCryptoExport writes its cases",
 }
 
 // TestHostExport writes what the host functions of hostPrefixes answer, for

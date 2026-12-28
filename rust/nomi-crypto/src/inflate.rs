@@ -273,7 +273,11 @@ impl Window {
     }
 
     fn history(&self) -> usize {
-        if self.full { WINDOW } else { self.write }
+        if self.full {
+            WINDOW
+        } else {
+            self.write
+        }
     }
 
     fn room(&self) -> usize {

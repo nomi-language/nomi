@@ -19,7 +19,10 @@ pub(crate) struct Block {
 fn line(data: &[u8]) -> (&[u8], &[u8], usize) {
     let (mut line, taken) = match data.iter().position(|&byte| byte == b'\n') {
         None => (data, data.len()),
-        Some(at) => (data[..at].strip_suffix(b"\r").unwrap_or(&data[..at]), at + 1),
+        Some(at) => (
+            data[..at].strip_suffix(b"\r").unwrap_or(&data[..at]),
+            at + 1,
+        ),
     };
     while let [rest @ .., b' ' | b'\t'] = line {
         line = rest;
@@ -80,9 +83,7 @@ pub(crate) fn decode(data: &[u8]) -> Option<(Block, &[u8])> {
         if headers > 0 && end < 0 {
             continue;
         }
-        let Some(trailer) = usize::try_from(skip).ok().and_then(|at| rest.get(at..)) else {
-            return None;
-        };
+        let trailer = usize::try_from(skip).ok().and_then(|at| rest.get(at..))?;
         let Some(after) = trailer
             .strip_prefix(kind)
             .and_then(|trailer| trailer.strip_prefix(DASHES))

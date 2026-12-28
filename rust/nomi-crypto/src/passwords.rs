@@ -43,12 +43,10 @@ pub fn scrypt(
     if r * p >= 1 << 30 || 1 << log_cost > most / 128 / r {
         return Err(too_large());
     }
+    let params =
+        scrypt::Params::new(log_cost as u8, block_size, parallelism).map_err(|_| too_large())?;
     let mut out = vec![0; length as usize];
-    if !out.is_empty() {
-        let params = scrypt::Params::new(log_cost as u8, block_size, parallelism)
-            .map_err(|_| too_large())?;
-        scrypt::scrypt(password, salt, &params, &mut out).map_err(|e| e.to_string())?;
-    }
+    scrypt::scrypt(password, salt, &params, &mut out).map_err(|e| e.to_string())?;
     Ok(out)
 }
 

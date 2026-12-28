@@ -4,9 +4,10 @@
 //! `generate` is random and held by round trip. The rest are exact.
 
 use p256::elliptic_curve::{
-    AffinePoint, CurveArithmetic, FieldBytesSize, Generate, PublicKey, SecretKey,
-    group::Curve as _, point::AffineCoordinates,
+    group::Curve as _,
+    point::AffineCoordinates,
     sec1::{FromSec1Point, ModulusSize, ToSec1Point},
+    AffinePoint, CurveArithmetic, FieldBytesSize, Generate, PublicKey, SecretKey,
 };
 use rand_core::CryptoRng;
 

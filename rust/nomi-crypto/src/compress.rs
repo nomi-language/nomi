@@ -12,8 +12,8 @@
 
 use crate::inflate::{Fault, Inflate, Input, Piece, Stop};
 use miniz_oxide::deflate::core::{
-    CompressionStrategy, CompressorOxide, TDEFLFlush, compress_to_output,
-    create_comp_flags_from_zip_params,
+    compress_to_output, create_comp_flags_from_zip_params, CompressionStrategy, CompressorOxide,
+    TDEFLFlush,
 };
 
 /// A format as `std::compress` numbers it. Any other number is gzip.
@@ -134,12 +134,10 @@ fn failure(fault: Fault, format: Format, start: &[u8]) -> Failure {
         Fault::Truncated | Fault::Source => Failure::Truncated,
         Fault::Header => corrupt("the header is not valid"),
         Fault::Checksum => corrupt("the checksum does not match the data"),
-        Fault::Dictionary => {
-            corrupt("the stream needs the preset dictionary it was written with")
+        Fault::Dictionary => corrupt("the stream needs the preset dictionary it was written with"),
+        Fault::Corrupt(at) => {
+            Failure::Corrupt(format!("the compressed data is not valid at byte {at}"))
         }
-        Fault::Corrupt(at) => Failure::Corrupt(format!(
-            "the compressed data is not valid at byte {at}"
-        )),
         Fault::NoProgress => corrupt("multiple Read calls return no data or error"),
     }
 }
@@ -154,11 +152,11 @@ pub struct Header {
     pub os: i64,
 }
 
-/// What [`Decoder::next`] comes to.
+/// What [`Decoder::step`] comes to.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Step {
     /// More of the source is needed: [`Decoder::feed`], [`Decoder::end`] or
-    /// [`Decoder::source_failed`], and then `next` again.
+    /// [`Decoder::source_failed`], and then `step` again.
     Need,
     /// A piece of the output, at most 32 KiB.
     Piece(Vec<u8>),
@@ -253,7 +251,7 @@ impl Decoder {
     }
 
     /// The next step of decoding.
-    pub fn next(&mut self) -> Step {
+    pub fn step(&mut self) -> Step {
         loop {
             match self.outcome {
                 Some(_) if !self.held.is_empty() => {
@@ -371,7 +369,7 @@ impl Decoder {
             });
         }
         loop {
-            match self.next() {
+            match self.step() {
                 Step::Piece(piece) => {
                     out.extend_from_slice(&piece);
                     let length = out.len() as i128;

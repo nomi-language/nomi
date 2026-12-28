@@ -5,9 +5,9 @@
 //! wrong one is a broken invariant, and its `Err` is the text Go panics with.
 
 use aes::{Aes128, Aes192, Aes256};
-use aes_gcm::AesGcm;
 use aes_gcm::aead::consts::U12;
 use aes_gcm::aead::{Aead, KeyInit, Nonce, Payload};
+use aes_gcm::AesGcm;
 use cbc::cipher::block_padding::Pkcs7;
 use cbc::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit, StreamCipher};
 use chacha20poly1305::{ChaCha20Poly1305, XChaCha20Poly1305};
@@ -60,8 +60,7 @@ fn ctr_with<C: KeyIvInit + StreamCipher>(
     counter: &[u8],
     data: &[u8],
 ) -> Result<Vec<u8>, String> {
-    let mut stream = C::new_from_slices(key, counter)
-        .map_err(|_| "cipher.NewCTR: IV length must equal block size".to_string())?;
+    let mut stream = C::new_from_slices(key, counter).map_err(|_| "bad IV length".to_string())?;
     let mut out = data.to_vec();
     stream
         .try_apply_keystream(&mut out)

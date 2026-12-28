@@ -611,6 +611,34 @@ NOMI_FORMAT_EXPORT=<empty dir> go test ./internal/format -run '^TestFormatExport
 NOMI_FORMAT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-format --test differential -- --nocapture
 ```
 
+### Cryptography and compression
+
+The crate `nomi-crypto` holds the host functions of `std::signatures`,
+`std::cipher`, `std::key_exchange`, `std::passwords` and `std::compress`, and
+`std::http`'s `parse_multipart`. `TestCryptoExport`
+(`internal/stdlibadapters/cryptoexport_test.go`) writes what each answers for
+every scheme, curve, key form and format: well-formed operands, the refusals,
+and keys, PEM texts, signatures, sealed data, streams and forms with one change
+made at random from a fixed seed. `rust/nomi-crypto/tests/cases.rs` requires
+every answer and every error's text to agree, and prints how many cases of each
+function it checked. Compressed bytes are the compressor's own, so for `encode`
+it requires Go's header and checksum, and that both engines' streams decode to
+the data.
+
+A key, a signature, a ciphertext or a stored hash that is made at random has no
+answer to compare. The export makes them with Go, and the Rust functions must
+read them. The other way, the Rust test writes its own to the file
+`NOMI_CRYPTO_ANSWERS` names, with streams written and flushed in pieces, and
+`TestCryptoAnswers` requires Go's functions to read each. The crate's docs list
+which functions are exact and which are held only so. Without its variable each
+of these tests checks nothing and says so. Every path is absolute:
+
+```sh
+NOMI_CRYPTO_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestCryptoExport$' -count=1 -v
+NOMI_CRYPTO_CASES=<that file> NOMI_CRYPTO_ANSWERS=<another file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-crypto -- --nocapture
+NOMI_CRYPTO_ANSWERS=<that other file> go test ./internal/stdlibadapters -run '^TestCryptoAnswers$' -count=1 -v
+```
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the

@@ -212,7 +212,7 @@ impl Fill {
             area -= 1;
         }
         let low = pick & 0xffff_ffff;
-        let back = ((low * low) >> 32) * area as u64 >> 32;
+        let back = (((low * low) >> 32) * area as u64) >> 32;
         from * self.lane + (start + area - 1 - back as usize) % self.lane
     }
 }
