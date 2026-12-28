@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use nomi_phrase::Catalog;
 use nomi_syntax::ast::{Head, Node, NodeKind};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::lex;
@@ -62,12 +63,47 @@ impl Source {
     }
 }
 
-/// What a package's manifest says of it.
+/// The files of a package, which an `embed` names. A path is from the
+/// package's root, with `/` between its names, and the root is `.`.
+pub trait Folder: Send + Sync {
+    /// What the directory `path` holds, by name. None when `path` is none, or
+    /// cannot be read.
+    fn entries(&self, path: &str) -> Option<Vec<Entry>>;
+    /// What the contents of the file `path` are, or why they cannot be read.
+    fn stamp(&self, path: &str) -> Result<Stamp, String>;
+    /// Where a program that runs reads the file `path` from.
+    fn source(&self, path: &str) -> String;
+}
+
+pub struct Entry {
+    pub name: Box<str>,
+    pub kind: EntryKind,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EntryKind {
+    File,
+    Directory,
+    /// A symbolic link, whatever it leads to.
+    Link,
+    Other,
+}
+
+pub struct Stamp {
+    pub size: u64,
+    /// The SHA-256 of the contents, in hex.
+    pub sum: Box<str>,
+}
+
+/// What the caller knows of a package.
 #[derive(Clone, Default)]
 pub struct Package {
     /// The name a message gives the package.
     pub name: Box<str>,
+    /// What its manifest says.
     pub locales: Locales,
+    /// Absent when it has none, as a text that is on no disk.
+    pub files: Option<Arc<dyn Folder>>,
 }
 
 /// The locales a package's phrases and nouns are read in.
@@ -112,8 +148,8 @@ pub struct Sources {
     files: Arena<FileId, Arc<Source>>,
     modules: HashMap<Box<str>, FileId>,
     packages: HashMap<Box<str>, Package>,
-    /// The names in each catalog: the translations of a file for a locale.
-    catalogs: HashMap<(FileId, Box<str>), Vec<Box<str>>>,
+    /// The translations of a file for a locale.
+    catalogs: HashMap<(FileId, Box<str>), Arc<Catalog>>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
 }
@@ -132,16 +168,15 @@ impl Sources {
         Ok(id)
     }
 
-    /// Says what the manifest of the package that [`Sources::add`] was given
-    /// as `package` holds.
-    pub fn describe(&mut self, package: &str, manifest: Package) {
-        self.packages.insert(package.into(), manifest);
+    /// Says what the package that [`Sources::add`] was given as `package` is.
+    pub fn describe(&mut self, package: &str, of: Package) {
+        self.packages.insert(package.into(), of);
     }
 
-    /// Adds the catalog of `file` for `locale`, with an entry for each of
-    /// `names`.
-    pub fn add_catalog(&mut self, file: FileId, locale: &str, names: Vec<Box<str>>) {
-        self.catalogs.insert((file, locale.into()), names);
+    /// Adds `text`, the catalog of `file` for `locale`.
+    pub fn add_catalog(&mut self, file: FileId, locale: &str, text: &str) {
+        let catalog = Arc::new(Catalog::read(text));
+        self.catalogs.insert((file, locale.into()), catalog);
     }
 
     /// What is known of the package `file` is in.
@@ -149,9 +184,8 @@ impl Sources {
         self.packages.get(&self[file].package)
     }
 
-    pub(crate) fn catalog(&self, file: FileId, locale: &str) -> Option<&[Box<str>]> {
-        let names = self.catalogs.get(&(file, locale.into()));
-        names.map(|x| &x[..])
+    pub(crate) fn catalog(&self, file: FileId, locale: &str) -> Option<&Catalog> {
+        self.catalogs.get(&(file, locale.into())).map(|x| &**x)
     }
 
     pub fn ids(&self) -> impl Iterator<Item = FileId> {

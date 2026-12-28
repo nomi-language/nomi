@@ -14,7 +14,6 @@ no impl of * for * by parameter * of *
 overlapping impls: * for * is generic in its type arguments, so it covers * and *, which * also implements
 set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
-the * pattern * matches no file
 this value is a *, and * does not require * of its implementors
 vector element type mismatch: expected *, got *
 {a: * has no field *

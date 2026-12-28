@@ -10,7 +10,7 @@ use crate::arena::{Arena, DeclId, FileId, Id, ImplId, LocalId, ParamId, ScopeId,
 use crate::diagnostic::Diagnostic;
 use crate::elaborate::Elaboration;
 use crate::known::{Item, Known};
-use crate::made::{Made, Tried};
+use crate::made::{Given, Made, Tried};
 use crate::names::{Name, Names};
 use crate::rules::resources::Closing;
 use crate::source::Sources;
@@ -49,6 +49,9 @@ pub struct Program {
 
     /// What the functions do that no text writes, by their impl.
     pub made: HashMap<ImplId, Made>,
+    /// What each `phrase`, `noun`, `embed` and `host fn` of a program stands
+    /// for.
+    pub given: HashMap<DeclId, Given>,
     /// The type arguments that the rule of each generic type is tried at
     /// where it is declared, so that what lowers it can find an effect in
     /// a rule that nothing uses. The interfaces of the parameters' bounds

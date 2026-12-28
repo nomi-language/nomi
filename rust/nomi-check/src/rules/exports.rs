@@ -2,15 +2,18 @@
 //! and which answers in JSON.
 //!
 //! So its name is exported once in a program, and each of its types is one
-//! known type that crosses as JSON.
+//! known type that crosses as JSON. A `host fn` of a program goes the other
+//! way: some hosts answer one in JSON, and [`host`] notes what keeps them
+//! from it.
 
-use nomi_syntax::ast::{FuncDef, NodeKind, TypeParam};
+use nomi_syntax::ast::{ExternFunc, FuncDef, NodeKind, Param, TypeParam};
 
 use crate::arena::{DeclId, FileId, TypeId};
 use crate::declare::Declaring;
 use crate::diagnostic::Problem;
 use crate::infer::Infer;
 use crate::known::Item;
+use crate::made::Given;
 use crate::names::Name;
 use crate::program::{Meaning, Program};
 use crate::source::{Extent, Sources};
@@ -44,7 +47,7 @@ pub enum Uncallable {
 }
 
 impl Uncallable {
-    pub(crate) fn message(&self, program: &Program) -> String {
+    pub fn message(&self, program: &Program) -> String {
         match self {
             Uncallable::Generic { function } => format!(
                 "exported function `{function}` cannot be generic: a host calls it with JSON \
@@ -117,58 +120,86 @@ pub(crate) fn export(declared: &mut Declaring<'_>, file: FileId, decl: DeclId, x
     let Some(ty) = declared.program.types.as_func(of.ty).cloned() else {
         return;
     };
+    let place = declared.program.decls[decl].pos;
+    let mut wrong = Vec::new();
     for (i, (param, &ty)) in x.params.iter().zip(&*ty.params).enumerate() {
-        let named = param.destructure.is_none() && !param.name.is_empty() && !param.type_only;
-        let part = match named {
-            true => format!(
-                "parameter `{}` of exported function `{function}`",
-                param.name
-            ),
-            false => format!("parameter {} of exported function `{function}`", i + 1),
-        };
         let written = param
             .type_annotation
             .as_ref()
             .map(|x| Extent::from(&x.head));
         let at = written.unwrap_or(param.pos.into());
-        crosses(declared, (file, at), ty, Item::FromJson, &part);
+        let part = part_of(i, param, "exported", &function);
+        wrong.extend(crosses(declared, ty, Item::FromJson, part).map(|x| (at, x)));
     }
     if !declared.program.is_item(ty.ret, Item::Unit) {
-        let part = format!("the result of exported function `{function}`");
         let written = x.return_type_expr.as_ref().map(|x| Extent::from(&x.head));
-        let at = written.unwrap_or(declared.program.decls[decl].pos.into());
-        crosses(declared, (file, at), ty.ret, Item::ToJson, &part);
+        let at = written.unwrap_or(place.into());
+        let part = format!("the result of exported function `{function}`");
+        wrong.extend(crosses(declared, ty.ret, Item::ToJson, part).map(|x| (at, x)));
+    }
+    for (at, what) in wrong {
+        declared.report_to(file, at.start, at.end, Problem::Uncallable(what));
     }
 }
 
+/// Notes whether a host that answers in JSON can answer `decl`, a `host fn`
+/// of a program: its arguments go out and the answer comes in.
+pub(crate) fn host(declared: &mut Declaring<'_>, decl: DeclId, x: &ExternFunc) {
+    let of = &declared.program.decls[decl];
+    if &*declared.sources[of.file].package == "std" || of.holder.is_some() {
+        return;
+    }
+    let Meaning::Function(of) = declared.program.meaning(decl) else {
+        return;
+    };
+    let Some(ty) = declared.program.types.as_func(of.ty).cloned() else {
+        return;
+    };
+    let params = x.params.iter().zip(&*ty.params).enumerate();
+    let mut wrong = None;
+    for (i, (param, &ty)) in params {
+        let part = part_of(i, param, "host", &x.name);
+        wrong = wrong.or_else(|| crosses(declared, ty, Item::ToJson, part));
+    }
+    if wrong.is_none() && !declared.program.is_item(ty.ret, Item::Unit) {
+        let part = format!("the result of host function `{}`", x.name);
+        wrong = crosses(declared, ty.ret, Item::FromJson, part);
+    }
+    let given = Given::Host { crosses: wrong };
+    declared.program.given.insert(decl, given);
+}
+
+fn part_of(i: usize, param: &Param, kind: &str, function: &str) -> String {
+    let named = param.destructure.is_none() && !param.name.is_empty() && !param.type_only;
+    match named {
+        true => format!("parameter `{}` of {kind} function `{function}`", param.name),
+        false => format!("parameter {} of {kind} function `{function}`", i + 1),
+    }
+}
+
+/// What keeps `part`, a value of `ty`, from crossing as JSON by `how`.
 fn crosses(
     declared: &mut Declaring<'_>,
-    (file, at): (FileId, Extent),
     ty: TypeId,
     how: Item,
-    part: &str,
-) {
-    let Some(interface) = declared.program.known.get(how) else {
-        return;
-    };
+    part: String,
+) -> Option<Uncallable> {
+    let interface = declared.program.known.get(how)?;
     let part = part.into();
     let program = &mut *declared.program;
-    let what = if !is_one_type(program, ty) {
-        Uncallable::Open { part, ty }
-    } else if let Some(inner) = stays(program, ty, interface) {
-        let of = program.types.as_named(inner).map(|x| x.0);
-        let of = of.map(|x| program.decls[x].file);
-        Uncallable::Crosses {
-            part,
-            ty,
-            inner,
-            interface: program.decls[interface].name,
-            derives: of.is_some_and(|x| *declared.sources[x].package != *"std"),
-        }
-    } else {
-        return;
-    };
-    declared.report_to(file, at.start, at.end, Problem::Uncallable(what));
+    if !is_one_type(program, ty) {
+        return Some(Uncallable::Open { part, ty });
+    }
+    let inner = stays(program, ty, interface)?;
+    let of = program.types.as_named(inner).map(|x| x.0);
+    let of = of.map(|x| program.decls[x].file);
+    Some(Uncallable::Crosses {
+        part,
+        ty,
+        inner,
+        interface: program.decls[interface].name,
+        derives: of.is_some_and(|x| *declared.sources[x].package != *"std"),
+    })
 }
 
 /// Whether `ty` has no type parameter and no interface in it.

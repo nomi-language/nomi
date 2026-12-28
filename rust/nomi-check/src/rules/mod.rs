@@ -29,6 +29,7 @@
 pub mod apps;
 pub mod decls;
 pub mod derives;
+pub mod embeds;
 pub mod endless;
 pub mod entry;
 pub mod exits;

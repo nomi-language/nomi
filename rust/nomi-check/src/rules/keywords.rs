@@ -1,17 +1,22 @@
-//! What the declarations that start with a keyword lack: a `phrase` and a
-//! `noun` a text and its translations, and an `embed` patterns that can name
-//! files.
+//! A `phrase` and a `noun`: what one lacks, its text or a translation, and
+//! what one that lacks nothing stands for ([`Given`]).
 //!
 //! What a text says is not checked here, nor what a catalog's entries hold:
 //! only that there is one for each locale the package lists.
 
-use nomi_syntax::ast::{EmbedDecl, KeywordDecl, Node, NodeKind};
+use nomi_phrase::{Declared, Kind, Param as Written, Use};
+use nomi_syntax::ast::{KeywordDecl, Node, Param, VariantKind};
 use nomi_syntax::token::Pos;
 
-use crate::arena::FileId;
+use crate::arena::{DeclId, FileId, TypeId};
 use crate::declare::Declaring;
 use crate::diagnostic::Problem;
+use crate::infer::Infer;
+use crate::known::Item;
+use crate::made::{Given, Takes};
 use crate::print::spelled;
+use crate::program::{Meaning, Program, Shape};
+use crate::scope::head_name;
 use crate::source::{Locale, Locales};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,26 +50,6 @@ pub enum Unworded {
     NounWithParams {
         name: Box<str>,
     },
-    Pattern {
-        text: Box<str>,
-        bad: BadPattern,
-    },
-}
-
-/// Why a pattern of an `embed` names no files.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum BadPattern {
-    Empty,
-    FromTheSystemRoot,
-    EndsWithSlash,
-    Backslash,
-    EmptyName,
-    Here,
-    Above,
-    StarStar,
-    EmptyClass(Box<str>),
-    OpenClass,
-    BadRange,
 }
 
 impl Unworded {
@@ -101,7 +86,6 @@ impl Unworded {
                 format!("a `{keyword}` declaration {is}, so it is written with no `-> {ty}`")
             }
             Unworded::NounWithParams { name } => format!("`noun {name}` takes no parameters"),
-            Unworded::Pattern { text, bad } => bad.message(text),
         }
     }
 
@@ -156,118 +140,21 @@ impl Unworded {
                                                      many things the text names, which a phrase \
                                                      gives with `:nomi:noun count=...`"
                 .to_string()],
-            Unworded::Pattern { bad, .. } => bad.hint().map(str::to_string).into_iter().collect(),
             Unworded::Returns { .. } => Vec::new(),
         }
     }
 }
 
-impl BadPattern {
-    fn message(&self, text: &str) -> String {
-        let what: &str = match self {
-            BadPattern::Empty => return "an `embed` pattern after `all:` is empty".into(),
-            BadPattern::FromTheSystemRoot => "starts with `/`",
-            BadPattern::EndsWithSlash => "ends with `/`",
-            BadPattern::Backslash => "holds `\\`",
-            BadPattern::EmptyName => "has an empty name between two `/`",
-            BadPattern::Here => "names `.`",
-            BadPattern::Above => "names `..`",
-            BadPattern::StarStar => "holds `**`",
-            BadPattern::EmptyClass(class) => {
-                &format!("is not a valid pattern: the class `{class}` is empty")
-            }
-            BadPattern::OpenClass => "is not a valid pattern: a `[` has no `]` to close its class",
-            BadPattern::BadRange => {
-                "is not a valid pattern: a `-` in a class does not join two characters into a \
-                 range"
-            }
-        };
-        format!("the `embed` pattern `{text}` {what}")
-    }
-
-    fn hint(&self) -> Option<&'static str> {
-        Some(match self {
-            BadPattern::FromTheSystemRoot => {
-                "a pattern names files from the package root; remove the `/`"
-            }
-            BadPattern::EndsWithSlash => {
-                "a directory's name embeds every file under it; remove the `/`"
-            }
-            BadPattern::Backslash => "names in a pattern are separated by `/` on every system",
-            BadPattern::Here => "a pattern names files from the package root; leave out `./`",
-            BadPattern::Above => {
-                "an `embed` reads only files in its own package, named from the package root"
-            }
-            BadPattern::StarStar => {
-                "a directory's name embeds every file under it: write the directory"
-            }
-            _ => return None,
-        })
-    }
-
-    /// What is wrong with the pattern `text`, without its `all:`.
-    fn of(text: &str) -> Option<BadPattern> {
-        if text.is_empty() {
-            return Some(BadPattern::Empty);
-        }
-        if text.starts_with('/') {
-            return Some(BadPattern::FromTheSystemRoot);
-        }
-        if text.ends_with('/') {
-            return Some(BadPattern::EndsWithSlash);
-        }
-        if text.contains('\\') {
-            return Some(BadPattern::Backslash);
-        }
-        let bad = |name| match name {
-            "" => Some(BadPattern::EmptyName),
-            "." => Some(BadPattern::Here),
-            ".." => Some(BadPattern::Above),
-            _ => name.contains("**").then_some(BadPattern::StarStar),
-        };
-        text.split('/').find_map(bad).or_else(|| bad_class(text))
-    }
-}
-
-/// What is wrong with the first `[…]` of `text` that is no class.
-fn bad_class(text: &str) -> Option<BadPattern> {
-    let mut rest = text;
-    while let Some(at) = rest.find('[') {
-        let from = &rest[at..];
-        let inner = from[1..].strip_prefix('^').unwrap_or(&from[1..]);
-        if inner.starts_with(']') {
-            let class = &from[..from.len() - inner.len() + 1];
-            return Some(BadPattern::EmptyClass(class.into()));
-        }
-        let mut chars = inner.chars();
-        loop {
-            match chars.next() {
-                None => return Some(BadPattern::OpenClass),
-                Some(']') => break,
-                Some('-') => return Some(BadPattern::BadRange),
-                Some(_) if chars.as_str().starts_with('-') => {
-                    chars.next();
-                    match chars.next() {
-                        None => return Some(BadPattern::OpenClass),
-                        Some(']' | '-') => return Some(BadPattern::BadRange),
-                        Some(_) => {}
-                    }
-                }
-                Some(_) => {}
-            }
-        }
-        rest = chars.as_str();
-    }
-    None
-}
-
-/// Reports what the declaration `node` lacks, when it starts with a keyword.
-pub(crate) fn keywords(declared: &mut Declaring<'_>, file: FileId, node: &Node) {
+/// Reports what a declaration that starts with a keyword lacks, or notes what
+/// it stands for.
+pub(crate) fn worded(declared: &mut Declaring<'_>, file: FileId, node: &Node, x: &KeywordDecl) {
     let mut out = Vec::new();
-    match &node.kind {
-        NodeKind::KeywordDecl(x) => worded(declared, file, node.head.pos, x, &mut out),
-        NodeKind::EmbedDecl(x) => patterns(x, &mut out),
-        _ => {}
+    lacking(declared, file, node.head.pos, x, &mut out);
+    let decl = declared.by_node.get(&(file, node.head.id)).copied();
+    if let (true, Some(decl), Some(body)) = (out.is_empty(), decl, &x.body) {
+        if let Some(given) = given(declared, file, decl, x, &body.kind.value) {
+            declared.program.given.insert(decl, given);
+        }
     }
     for (pos, what) in out {
         let problem = Problem::Unworded(Box::new(what));
@@ -275,19 +162,129 @@ pub(crate) fn keywords(declared: &mut Declaring<'_>, file: FileId, node: &Node) 
     }
 }
 
-type Found = Vec<(Pos, Unworded)>;
-
-fn patterns(x: &EmbedDecl, out: &mut Found) {
-    for pattern in &x.patterns {
-        let text = pattern.text.strip_prefix("all:").unwrap_or(&pattern.text);
-        if let Some(bad) = BadPattern::of(text) {
-            let text = text.into();
-            out.push((pattern.pos, Unworded::Pattern { text, bad }));
+/// What a phrase or a noun with this text stands for. None for one of a
+/// type that is not worked out.
+fn given(
+    declared: &mut Declaring<'_>,
+    file: FileId,
+    decl: DeclId,
+    x: &KeywordDecl,
+    text: &str,
+) -> Option<Given> {
+    let sources = declared.sources;
+    let english = Locales::default();
+    let locales = sources.package(file).map_or(&english, |x| &x.locales);
+    let name = format!("{}.{}", sources[file].short_name(), x.name);
+    let catalogs = locales.listed.iter();
+    let catalogs = catalogs.filter_map(|x| Some((&*x.tag, sources.catalog(file, &x.tag)?)));
+    let of = Declared {
+        qualified: &name,
+        source: &locales.source,
+        text,
+        catalogs: catalogs.collect(),
+    };
+    let program = &mut *declared.program;
+    let types = match program.meaning(decl) {
+        Meaning::Function(of) => program.types.as_func(of.ty)?.params.to_vec(),
+        _ => {
+            let table = of.noun().into();
+            let name = name.into();
+            return Some(Given::Noun { name, table });
         }
+    };
+    let phrase = of.phrase();
+    let takes = x.params.iter().map(|x| takes(x, phrase.uses(&x.name)));
+    let takes = takes.collect();
+    let params = x.params.iter().zip(types);
+    let params = params.map(|(x, ty)| param(program, &x.name, ty)).collect();
+    let table = phrase.table(params).into();
+    let name = name.into();
+    Some(Given::Phrase { name, table, takes })
+}
+
+/// How a phrase takes the parameter `x`. The type as it is written says it,
+/// and for any other than std's own, how the texts use it.
+fn takes(x: &Param, by: Option<&Use>) -> Takes {
+    let with = |function: &str| by.is_some_and(|x| x.functions.contains(function));
+    let written = x.type_annotation.as_deref().and_then(head_name);
+    match written.as_ref().map_or("", |x| &x.1) {
+        "Int" => Takes::Integer,
+        "Float" => Takes::Float,
+        "Decimal" => Takes::Decimal,
+        "String" => Takes::Text,
+        "Phrase" => Takes::Nested,
+        "Noun" => Takes::Noun,
+        "List" if with("nomi:list") => Takes::List,
+        "Date" => Takes::Date,
+        "Time" => Takes::Time,
+        "NaiveDateTime" | "DateTime" => Takes::Moment,
+        "Money" => Takes::Money,
+        _ if !with("string") => Takes::Localized,
+        _ if by.is_some_and(|x| x.bare) => Takes::LocalizedVariant,
+        _ => Takes::Variant,
     }
 }
 
-fn worded(declared: &mut Declaring<'_>, file: FileId, pos: Pos, x: &KeywordDecl, out: &mut Found) {
+/// What a text that is read while the program runs is held to.
+fn param(program: &mut Program, name: &str, ty: TypeId) -> Written {
+    let mut out = Written {
+        name: name.into(),
+        kind: Kind::Other,
+        type_name: program.display(ty),
+        variants: Vec::new(),
+        localize: false,
+    };
+    let named = program.types.as_named(ty).map(|x| (x.0, x.1.to_vec()));
+    let item = named.as_ref().and_then(|x| program.known.item(x.0));
+    out.kind = match item {
+        Some(Item::Int) => Kind::Int,
+        Some(Item::Float) => Kind::Float,
+        Some(Item::Decimal) => Kind::Decimal,
+        Some(Item::String) => Kind::String,
+        Some(Item::Phrase) => Kind::Phrase,
+        Some(Item::Noun) => Kind::Noun,
+        Some(Item::Date) => Kind::Date,
+        Some(Item::Time) => Kind::Time,
+        Some(Item::NaiveDateTime | Item::DateTime) => Kind::DateTime,
+        Some(Item::Money) => Kind::Money,
+        _ => Kind::Other,
+    };
+    if let (Some(Item::List), Some((_, args))) = (item, &named) {
+        if args.iter().all(|&x| program.is_item(x, Item::String)) {
+            out.kind = Kind::List;
+        }
+    }
+    let of = named.filter(|x| x.1.is_empty());
+    let of = of.and_then(|x| program.type_decl(x.0));
+    if let Some(Shape::Enum { variants }) = of.map(|x| &x.shape) {
+        let of = |x: &DeclId| match program.meaning(*x) {
+            Meaning::Variant(of) => of.kind == VariantKind::Bare,
+            _ => false,
+        };
+        if variants.iter().all(of) {
+            out.kind = Kind::Enum;
+            let names = variants.iter();
+            let names = names.map(|&x| program.text(program.decls[x].name).to_string());
+            out.variants = names.collect();
+        }
+    }
+    let own = [
+        Kind::Int,
+        Kind::Float,
+        Kind::Decimal,
+        Kind::String,
+        Kind::Phrase,
+        Kind::Noun,
+    ];
+    let localize = program.known.get(Item::Localize);
+    out.localize = own.contains(&out.kind)
+        || localize.is_some_and(|x| Infer::default().implements(program, ty, x, &mut Vec::new()));
+    out
+}
+
+type Found = Vec<(Pos, Unworded)>;
+
+fn lacking(declared: &Declaring<'_>, file: FileId, pos: Pos, x: &KeywordDecl, out: &mut Found) {
     let name = || x.name.clone();
     let keyword = match &*x.keyword {
         "phrase" => "phrase",
@@ -328,7 +325,7 @@ fn worded(declared: &mut Declaring<'_>, file: FileId, pos: Pos, x: &KeywordDecl,
     let module = &sources[file].module;
     let holds = |tag: &str| {
         let catalog = sources.catalog(file, tag);
-        catalog.map(|x| x.iter().any(|x| **x == *name()))
+        catalog.map(|x| x.has(&name()))
     };
     let falls_back = |locale: &Locale| {
         let mut above = locale.above.iter();

@@ -9,7 +9,7 @@ args missing [missing-field] 27
 args missing [missing-impl-function] 11
 args missing [missing-question-mark] 16
 args missing [no-field] 9
-args missing [no-type-member] 32
+args missing [no-type-member] 33
 args missing [non-exhaustive-case] 16
 args missing [opaque-construction] 8
 args missing [partial-struct-pattern] 7
@@ -33,26 +33,19 @@ end differs [* is a subtype of *, not a struct, so a struct literal cannot build
 end differs [* is a variant with a payload, not a struct, so a struct literal cannot build it] 3
 end differs [* is an enum, not a struct, so a struct literal cannot build it] 1
 end differs [* is an interface, not a struct, so a struct literal cannot build it] 1
-end differs [* may be empty, and a * holds something: none of its spreads holds something, and it writes no element] 1
+end differs [* may be empty, and a * holds something: none of its spreads holds something, and it writes no element] 3
 end differs [a list spread with no elements is its base value; write *] 1
-end differs [an * pattern after * is empty] 1
+end differs [a map spread with no entries is its base value; write *] 1
 end differs [argument-count] 2
 end differs [binary + right operand mismatch: * expects *, got *] 2
 end differs [field * of *: expected *, got *] 1
+end differs [key * is given twice in this map literal; the later entry would replace the earlier] 1
 end differs [list spread * requires an * of the list's elements, got *] 1
 end differs [list spread element type mismatch: expected *, got *] 2
 end differs [missing-field] 1
 end differs [non-exhaustive-case] 1
 end differs [recursive-render] 2
 end differs [set spread * requires an * of the set's elements, got *] 1
-end differs [the * pattern * ends with *] 1
-end differs [the * pattern * has an empty name between two *] 1
-end differs [the * pattern * holds *] 2
-end differs [the * pattern * is not a valid pattern: a * has no * to close its class] 2
-end differs [the * pattern * is not a valid pattern: a * in a class does not join two characters into a range] 3
-end differs [the * pattern * is not a valid pattern: the class * is empty] 3
-end differs [the * pattern * names *] 2
-end differs [the * pattern * starts with *] 1
 end differs [the type argument * of * is not determined: annotate the value passed in, or give the call its type arguments, as in *] 1
 end differs [the type of the rows of * is not determined: *] 2
 end differs [this pattern always matches a value of type *, so the * has nothing to test; bind it on its own line with *] 2
@@ -197,7 +190,7 @@ hints missing [no impl of * for * via shift left operator *] 1
 hints missing [no impl of * for * via subtract operator *] 3
 hints missing [no parameter named *] 20
 hints missing [no-field] 6
-hints missing [no-type-member] 7
+hints missing [no-type-member] 8
 hints missing [non-exhaustive * on *: missing *] 2
 hints missing [non-exhaustive-case] 22
 hints missing [once-shadow] 10
@@ -210,7 +203,7 @@ hints missing [pattern * is a *, but the value is an *] 1
 hints missing [private-declaration] 4
 hints missing [recursive-protocol] 10
 hints missing [recursive-render] 7
-hints missing [return type mismatch: expected *, got *] 7
+hints missing [return type mismatch: expected *, got *] 8
 hints missing [stray-question-mark] 21
 hints missing [struct * is defined in terms of itself *] 13
 hints missing [struct spread * requires a struct, got *] 1
@@ -257,16 +250,17 @@ related missing [duplicate impl: * is implemented for * by modules *; a type imp
 related missing [duplicate impl: * is implemented for * by modules alpha, beta, *; a type implements an interface once at each set of type arguments] 1
 related missing [duplicate impl: * is implemented for * by modules report, shapes; a type implements an interface once at each set of type arguments] 1
 related missing [duplicate impl: * is implemented for * twice in this module; a type implements an interface once at each set of type arguments] 13
+related missing [element * is given twice in this set literal; a set holds it once] 1
 related missing [field * is declared twice in struct *] 3
 related missing [field * is declared twice in variant *] 3
 related missing [function * is declared twice in *] 2
 related missing [function * is declared twice in interface *] 1
 related missing [impl function *: parameter name * does not match interface declaration *] 3
 related missing [infinite-iterator] 8
-related missing [key * is given twice in this map literal; the later entry would replace the earlier] 1
+related missing [key * is given twice in this map literal; the later entry would replace the earlier] 3
 related missing [missing-impl-function] 8
 related missing [no impl of * for * via membership test *] 1
 related missing [parameter * is declared twice in *] 2
 related missing [parameter * is declared twice in this lambda] 1
-related missing [return type mismatch: expected *, got *] 91
+related missing [return type mismatch: expected *, got *] 92
 related missing [variant * is declared twice in enum *] 3

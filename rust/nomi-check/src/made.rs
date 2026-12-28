@@ -20,9 +20,8 @@
 //! derived `Equatable`, `Hashable`, `Display` or `Debug`, has no function
 //! declared. A use of one is [`Reach::Structure`](crate::elaborate::Reach).
 //!
-//! A `phrase`, a `noun` and an `embed` are declarations with a node. The node
-//! holds the text or the patterns, the declaration's type says the rest, and
-//! nothing is recorded beside them.
+//! A `phrase`, a `noun`, an `embed` and a `host fn` are declarations with a
+//! node and without a body. [`Given`] is what each stands for.
 
 use nomi_syntax::ast::NodeKind;
 
@@ -31,6 +30,7 @@ use crate::declare::Declaring;
 use crate::known::Item;
 use crate::program::ImplOrigin;
 use crate::rules::derives::case;
+use crate::rules::exports::Uncallable;
 
 /// What a function that no text writes does.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,6 +53,92 @@ pub enum Made {
         /// is the lambda of each.
         rules: Vec<TypeId>,
     },
+}
+
+/// What a declaration that has no body stands for. One with an error has
+/// none of these.
+#[derive(Clone, Debug)]
+pub enum Given {
+    /// A call makes a `Phrase` of this name and this table, and of its
+    /// arguments.
+    Phrase {
+        /// Its file's name and its own, `shop.cart_items`.
+        name: Box<str>,
+        table: Box<str>,
+        takes: Vec<Takes>,
+    },
+    /// A `Noun`.
+    Noun { name: Box<str>, table: Box<str> },
+    /// A tree of files, in the order of their paths.
+    Embed {
+        files: Vec<Embedded>,
+        /// The directories its patterns start in that do not exist, which
+        /// the tree has as empty ones.
+        missing: Vec<Box<str>>,
+    },
+    /// A host answers it.
+    Host {
+        /// Why one that answers in JSON cannot. None when it can.
+        crosses: Option<Uncallable>,
+    },
+}
+
+/// How a phrase takes an argument: the function of std/phrase that makes it
+/// a part of the phrase.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Takes {
+    Integer,
+    Float,
+    Decimal,
+    Text,
+    /// Another phrase.
+    Nested,
+    Noun,
+    List,
+    Date,
+    Time,
+    Moment,
+    Money,
+    /// By the name of its variant alone.
+    Variant,
+    /// By the name of its variant and by its `Localize`.
+    LocalizedVariant,
+    /// By its `Localize`.
+    Localized,
+}
+
+impl Takes {
+    /// The function's name.
+    pub fn function(self) -> &'static str {
+        match self {
+            Takes::Integer => "integer",
+            Takes::Float => "float",
+            Takes::Decimal => "decimal",
+            Takes::Text => "text",
+            Takes::Nested => "nested",
+            Takes::Noun => "noun",
+            Takes::List => "list",
+            Takes::Date => "date",
+            Takes::Time => "time",
+            Takes::Moment => "moment",
+            Takes::Money => "money",
+            Takes::Variant => "variant",
+            Takes::LocalizedVariant => "localized_variant",
+            Takes::Localized => "localized",
+        }
+    }
+}
+
+/// A file a program holds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Embedded {
+    /// From the package's root.
+    pub path: Box<str>,
+    /// Where a program that runs reads it from.
+    pub source: Box<str>,
+    pub size: u64,
+    /// The SHA-256 of its contents, in hex.
+    pub sum: Box<str>,
 }
 
 /// What the rule of a generic type is tried at where it is declared.

@@ -25,6 +25,7 @@ use crate::refusal::Refusal;
 use crate::rules::apps::Unbooted;
 use crate::rules::decls::Misdeclared;
 use crate::rules::derives::Underivable;
+use crate::rules::embeds::Unembedded;
 use crate::rules::entry::Misstart;
 use crate::rules::exits::Useless;
 use crate::rules::exports::Uncallable;
@@ -409,6 +410,7 @@ pub enum Problem {
     Misshapen(Misshapen),
     Unproven(Unproven),
     Unworded(Box<Unworded>),
+    Unembedded(Box<Unembedded>),
     /// A derive that nothing can write.
     Underivable(Box<Underivable>),
     Misdeclared(Box<Misdeclared>),
@@ -928,6 +930,7 @@ impl Problem {
             Problem::Misshapen(x) => x.hints(),
             Problem::Unproven(x) => x.hints(program),
             Problem::Unworded(x) => x.hints(),
+            Problem::Unembedded(x) => x.hints(),
             Problem::Astray(x) => x.hints(),
             Problem::Lack(x) => x.hints(),
             Problem::Uncallable(x) => x.hints(program),
@@ -1120,6 +1123,7 @@ impl Problem {
             Problem::Misshapen(x) => x.message(program),
             Problem::Unproven(x) => x.message(program),
             Problem::Unworded(x) => x.message(),
+            Problem::Unembedded(x) => x.message(),
             Problem::Underivable(x) => x.message(),
             Problem::Misdeclared(x) => x.message(program),
             Problem::DerivedOutOfScope { written, import } => {

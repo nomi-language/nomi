@@ -87,6 +87,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::ExternFunc(x) => {
                 if let Some(decl) = decl {
                     self.host_function(decl, &x.params);
+                    rules::exports::host(self.declared, decl, x);
                 }
                 self.attached(file, node, &x.attached_tests);
             }
@@ -163,8 +164,11 @@ impl<'a> Checker<'_, 'a> {
                     c.test(node.head.id, x, unit);
                 });
             }
-            NodeKind::KeywordDecl(_) | NodeKind::EmbedDecl(_) => {
-                rules::keywords::keywords(self.declared, file, node);
+            NodeKind::KeywordDecl(x) => {
+                rules::keywords::worded(self.declared, file, node, x);
+            }
+            NodeKind::EmbedDecl(x) => {
+                rules::embeds::embeds(self.declared, file, node, x);
             }
             _ => self.loose_statement(file, node),
         }

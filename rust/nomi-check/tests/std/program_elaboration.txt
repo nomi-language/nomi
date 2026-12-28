@@ -80,6 +80,6 @@ tour ExpectedTypes alone Binary 3
 tour ExpectedTypes alone Call 2
 tour ExpectedTypes differs Call 1
 tour ExpectedTypes differs Ident 1
-tour ExpectedTypes differs IntLit 6
+tour ExpectedTypes differs IntLit 16
 tour ExpectedTypes differs ListLit 1
 tour Sites differs name 5

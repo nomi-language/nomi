@@ -672,8 +672,95 @@ func (p *exProgram) records() {
 		if p.accepted {
 			p.add("tree", p.k.tree(f))
 			p.add("texts", p.k.texts(f))
+			p.add("given", p.given(f))
 		}
 	}
+}
+
+// exGiven is one row of given.jsonl.
+type exGiven struct {
+	File    string        `json:"file"`
+	Name    string        `json:"name"`
+	Kind    string        `json:"kind"`
+	Says    string        `json:"says,omitempty"`
+	Table   string        `json:"table,omitempty"`
+	Takes   []string      `json:"takes,omitempty"`
+	Files   []exGivenFile `json:"files,omitempty"`
+	Missing []string      `json:"missing,omitempty"`
+	NoJSON  string        `json:"no_json,omitempty"`
+}
+
+type exGivenFile struct {
+	Path string `json:"path"`
+	Size int64  `json:"size"`
+}
+
+// given is f's rows of given.jsonl: what each `phrase`, `noun` and `embed`
+// expands into, and why each `host fn` cannot be answered in JSON.
+func (p *exProgram) given(f *exFile) []string {
+	// `phrase$.compiled("a.b", "<table>", [...])` and the others are calls of
+	// one form.
+	call := func(n ast.Node) *ast.Call {
+		if x, ok := n.(*ast.ExprStmt); ok {
+			n = x.Expr
+		}
+		c, _ := n.(*ast.Call)
+		return c
+	}
+	text := func(n ast.Node) string {
+		if s, ok := n.(*ast.StringLit); ok {
+			return s.Value
+		}
+		return ""
+	}
+	var out []string
+	for _, n := range f.nodes {
+		row := exGiven{File: f.name}
+		switch n := n.(type) {
+		case *ast.ExternFunc:
+			why, recorded := f.fa.HostJSONForms[n]
+			if !recorded {
+				continue
+			}
+			row.Name, row.Kind, row.NoJSON = n.Name, "host", p.k.clean(why)
+		case *ast.FuncDef:
+			if n.Expansion == nil || n.Expansion.Keyword != "phrase" {
+				continue
+			}
+			c := call(n.Body.Stmts[0])
+			row.Name, row.Kind, row.Says = n.Name, "phrase", text(c.Args[0])
+			row.Table, _ = analysis.PhraseTableText(f.fa, n, c.Args[1].(*ast.StringLit))
+			for _, arg := range c.Args[2].(*ast.ListLit).Items {
+				row.Takes = append(row.Takes, call(arg).Func.(*ast.FieldAccess).Field.Name)
+			}
+		case *ast.OnceBinding:
+			if n.Expansion == nil {
+				continue
+			}
+			c := call(n.Value)
+			row.Name, row.Kind = n.Name, n.Expansion.Keyword
+			if files, ok := c.Args[0].(*ast.EmbeddedFiles); ok {
+				for _, x := range files.Files {
+					row.Files = append(row.Files, exGivenFile{x.Path, x.Size})
+				}
+				for _, x := range c.Args[1].(*ast.ListLit).Items {
+					row.Missing = append(row.Missing, text(x))
+				}
+			} else {
+				row.Says, row.Table = text(c.Args[0]), text(c.Args[1])
+			}
+		default:
+			continue
+		}
+		var line bytes.Buffer
+		enc := json.NewEncoder(&line)
+		enc.SetEscapeHTML(false)
+		if err := enc.Encode(row); err != nil {
+			panic(err)
+		}
+		out = append(out, strings.TrimSuffix(line.String(), "\n"))
+	}
+	return out
 }
 
 func (p *exProgram) add(part string, rows []string) {
