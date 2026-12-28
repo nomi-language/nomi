@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use nomi_host::{Buffer, FileSystem};
+use nomi_host::{Buffer, Display, FileSystem};
 use nomi_rt::{Halt, Handle, Record, Shared, Str, Value};
 
 use crate::frame::{Deferred, WalkId};
@@ -22,14 +22,17 @@ pub struct Host {
     /// Its standard input. A read that waits for it holds up every task.
     pub input: Box<dyn Read + Send>,
     pub files: Shared<FileSystem>,
+    /// What it draws on.
+    pub display: Option<Shared<Display>>,
 }
 
-/// No input, and the disk.
+/// No input, the disk, and nothing to draw on.
 impl Default for Host {
     fn default() -> Host {
         Host {
             input: Box::new(std::io::empty()),
             files: FileSystem::disk(None),
+            display: None,
         }
     }
 }
@@ -44,6 +47,8 @@ pub(crate) struct World<'p> {
     input: Mutex<Buffer>,
     /// The file system it reaches.
     pub(crate) files: Shared<FileSystem>,
+    /// What it draws on.
+    pub(crate) display: Option<Shared<Display>>,
     /// The date a virtual clock started at, or `None` for the machine's
     /// clock.
     date: Mutex<Option<i64>>,
@@ -96,6 +101,7 @@ impl<'p> World<'p> {
             output: Mutex::default(),
             input: Mutex::new(Buffer::standard_text("")),
             files: FileSystem::disk(None),
+            display: None,
             date: Mutex::new(Some(since_1970())),
             app: Mutex::default(),
             boot_cleanup: Mutex::default(),
@@ -110,6 +116,7 @@ impl<'p> World<'p> {
     pub(crate) fn surround(&mut self, host: Host) {
         self.input = Mutex::new(Buffer::standard_input(host.input));
         self.files = host.files;
+        self.display = host.display;
     }
 
     pub(crate) fn output(&self) -> MutexGuard<'_, Output> {

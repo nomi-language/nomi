@@ -21,7 +21,7 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 
 use nomi_host::{
-    find, Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
+    find, Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
     Standard, Wants,
 };
 use nomi_num::{Decimal, Int};
@@ -320,6 +320,10 @@ impl Context for Program {
     }
 
     fn processes(&self) -> Option<Shared<FakeProcesses>> {
+        None
+    }
+
+    fn display(&self) -> Option<Shared<Display>> {
         None
     }
 

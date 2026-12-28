@@ -4,13 +4,14 @@ use nomi_rt::{Halt, Shared, Value};
 
 use crate::io_error::answered;
 use crate::{
-    find, Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
+    find, Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
     Standard, Wants,
 };
 
 #[derive(Default)]
 pub(crate) struct Caller {
     pub(crate) printed: String,
+    pub(crate) display: Option<Shared<Display>>,
     phrases: PhraseTables,
 }
 
@@ -29,6 +30,10 @@ impl Context for Caller {
 
     fn processes(&self) -> Option<Shared<FakeProcesses>> {
         None
+    }
+
+    fn display(&self) -> Option<Shared<Display>> {
+        self.display.clone()
     }
 
     fn embedded(&self, _: usize) -> Option<Embedded> {

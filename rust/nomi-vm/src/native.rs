@@ -11,7 +11,7 @@
 //! element with its own frames ([`Native::element`]).
 
 use nomi_host::{
-    Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
+    Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
 };
 use nomi_rt::{Halt, Shared, Step, Value};
 
@@ -74,6 +74,10 @@ impl Context for Cx<'_> {
 
     fn processes(&self) -> Option<Shared<FakeProcesses>> {
         self.own.replaced.processes.clone()
+    }
+
+    fn display(&self) -> Option<Shared<Display>> {
+        self.world.display.clone()
     }
 
     fn embedded(&self, handle: usize) -> Option<Embedded> {

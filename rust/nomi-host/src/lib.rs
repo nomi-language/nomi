@@ -6,7 +6,7 @@
 //! locale data, or the [`Context`], which is what an engine lets a host
 //! function reach of the run that calls it. That is the clock, the standard
 //! streams, the file system, what stands in for the programs it starts, its
-//! embedded files, its phrases and the locale data. None runs Nomi code. One
+//! display, its embedded files, its phrases and the locale data. None runs Nomi code. One
 //! that needs a chunk of a stream the program makes, a call of the program's
 //! or some time to pass answers [`Reply::Ask`], and goes on when the engine
 //! has what it asked for (`ask`).
@@ -48,6 +48,7 @@ mod ask;
 mod builder;
 mod bytes;
 mod calendar;
+mod canvas;
 mod casing;
 mod cookie;
 mod csv;
@@ -96,6 +97,7 @@ use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
 pub use ask::{Ask, Wants};
+pub use canvas::Display;
 pub use files::FileSystem;
 pub use nomi_locale::Data as Locales;
 pub use nomi_phrase::Tables as PhraseTables;
@@ -153,6 +155,9 @@ pub trait Context {
     /// What answers the running call's starts of programs in the place of the
     /// operating system.
     fn processes(&self) -> Option<Shared<FakeProcesses>>;
+
+    /// What the program draws on.
+    fn display(&self) -> Option<Shared<Display>>;
 
     /// The embedded file a handle names.
     fn embedded(&self, handle: usize) -> Option<Embedded>;
@@ -223,6 +228,7 @@ fn acting(name: &str) -> Option<Acting> {
         system::acting,
         csv::acting,
         xml::acting,
+        canvas::acting,
     ];
     groups.into_iter().find_map(|acting| acting(name))
 }
