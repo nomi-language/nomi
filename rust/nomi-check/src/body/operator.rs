@@ -368,14 +368,29 @@ impl<'a> Checker<'_, 'a> {
                 found.push((operand, out));
             }
         }
-        let only = found.len() == 1;
-        let mut fit: Vec<(TypeId, TypeId)> = found
-            .iter()
-            .copied()
-            .filter(|x| {
-                only || self.checks_operand(x.0, right) || self.would(Mode::Assign, x.0, right)
-            })
-            .collect();
+        let mut fit = found.clone();
+        fit.retain(|x| self.checks_operand(x.0, right) || self.would(Mode::Assign, x.0, right));
+        if fit.is_empty() {
+            let op = self.written_op(of.interface);
+            if of.call.is_none() && self.unlike(op, left, right, found.is_empty()) {
+                if !self.unify(Mode::Same, left, right) {
+                    self.problem(of.pos, Problem::UnlikeOperands { op, left, right });
+                }
+                return Some(left);
+            }
+            if found.len() > 1 {
+                let interface = self.name_of(interface);
+                let problem = Problem::NoOperatorFits {
+                    interface,
+                    op,
+                    left,
+                    right,
+                };
+                self.problem(of.pos, problem);
+                return Some(left);
+            }
+            fit = found;
+        }
         if fit.len() > 1 {
             let right = self.resolved(right);
             let same = fit.iter().filter(|x| self.resolved(x.0) == right).count();
@@ -412,6 +427,25 @@ impl<'a> Checker<'_, 'a> {
                 Some(left)
             }
         }
+    }
+
+    /// Whether the two operands, for which there is no impl, are held to be of
+    /// one type: when the left one, or the right one where the left has no
+    /// impl at all, is of a type the language gives the operator to.
+    fn unlike(&mut self, op: &str, left: TypeId, right: TypeId, none: bool) -> bool {
+        let numbers = [Item::Int, Item::Float, Item::Decimal];
+        let joined = [Item::String, Item::List, Item::Vector];
+        let bits = !matches!(op, "+" | "-" | "*" | "/");
+        let takes = |c: &mut Self, ty: TypeId| {
+            let ty = c.resolved(ty);
+            let is = |x: &Item| c.is(Some(ty), *x);
+            match bits {
+                _ if matches!(c.kind(ty), TypeKind::Var(_)) => true,
+                true => is(&Item::Int),
+                false => numbers.iter().any(is) || op == "+" && joined.iter().any(is),
+            }
+        };
+        takes(self, left) || none && !bits && takes(self, right)
     }
 
     /// Whether an operand of `right` is checked for the rule of `want`, a
@@ -602,7 +636,7 @@ impl<'a> Checker<'_, 'a> {
             checked: None,
             piped: false,
         });
-        self.apply(pos, &[], callee, &args, None);
+        self.apply(pos, &[], callee.ok_or(None), &args, None);
         self.std(Item::Bool, &[])
     }
 
@@ -708,11 +742,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn pipe_call(&mut self, stage: &'a Node, x: &'a Call, left: &'a Node, want: Ty) -> Ty {
-        let mut callee = self.callee(&x.func, x.args.len() + 1);
-        if let Some(callee) = &mut callee {
-            callee.site = Some(site_of(&x.func));
-            callee.func = Some(&x.func);
-        }
+        let callee = self.callee(&x.func, x.args.len() + 1);
         let mut args = vec![Arg {
             node: left,
             checked: None,

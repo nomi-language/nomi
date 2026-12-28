@@ -20,6 +20,7 @@
 mod answers;
 mod block;
 mod call;
+mod construct;
 mod decl;
 mod elements;
 mod expr;

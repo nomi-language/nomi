@@ -75,6 +75,7 @@ impl<'a> Checker<'_, 'a> {
         }
         self.head_used(head, None);
         let Some(decl) = self.head_decl(head) else {
+            self.unresolved(head);
             self.values_of(&x.fields);
             return None;
         };
@@ -124,8 +125,8 @@ impl<'a> Checker<'_, 'a> {
         };
         let Some(fields) = self.open_fields(decl) else {
             self.values_of(&x.fields);
-            let ty = self.resolved(whole);
-            self.problem(node.head.pos, Problem::NotAStruct { ty });
+            let (ty, base) = (self.resolved(whole), self.resolved(base));
+            self.problem(node.head.pos, Problem::NotAStruct { ty, base });
             return Some(whole);
         };
         let params = self.program().type_decl(decl).map(|x| x.params.clone());
@@ -232,13 +233,8 @@ impl<'a> Checker<'_, 'a> {
                 self.used_field(written.pos, FieldType { ty, ..field });
             }
         }
-        for field in fields {
-            let given = x.fields.iter().any(|x| self.text(field.name) == &*x.name);
-            if !given && !field.has_default {
-                let (name, owner) = (field.name, shown.clone());
-                self.problem(node.head.pos, Problem::MissingField { name, owner });
-            }
-        }
+        let given = self.written_fields(x);
+        self.missing_fields(node.head.pos, fields, &given, &shown);
     }
 
     /// `Shape.Circle{…}`

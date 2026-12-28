@@ -243,6 +243,6 @@ impl<'a> Checker<'_, 'a> {
             checked,
             piped: false,
         };
-        self.apply(at, &[], Some(callee), &[arg], None);
+        self.apply(at, &[], Ok(callee), &[arg], None);
     }
 }

@@ -46,6 +46,8 @@ pub(super) struct Provided {
 
 const ORDINALS: &[&str] = &[
     "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+    "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth",
+    "eighteenth", "nineteenth", "twentieth",
 ];
 
 impl<'a> Checker<'_, 'a> {
@@ -296,26 +298,37 @@ impl<'a> Checker<'_, 'a> {
 
     // What follows a `.`.
 
-    /// The type `A.B` names, where `A` is a type, after `A` and where `B` is.
-    fn dotted_type(&mut self, node: &'a Node) -> Option<(&'a Node, DeclId, Pos, DeclId)> {
+    /// The type `A.B` names, where `B` is, with `A` when that is a type here.
+    /// An import may bring `A.B` alone.
+    fn dotted_type(&mut self, node: &'a Node) -> Option<(Option<(&'a Node, DeclId)>, Pos, DeclId)> {
         let NodeKind::FieldAccess(x) = &node.kind else {
             return None;
         };
         let NodeKind::TypeIdent(base) = &x.object.kind else {
             return None;
         };
-        let Some(Found::Decl(base)) = self.find(&base.name) else {
-            return None;
+        let member = &*x.field.kind.name;
+        let whole = match self.find(&base.name) {
+            Some(Found::Decl(base)) => Some((&*x.object, base)),
+            _ => None,
         };
-        let name = self.program().names.find(&x.field.kind.name)?;
-        let found = self.program().members.get(&(base, name)).copied()?;
-        let is = self.is_type(found);
-        is.then_some((&*x.object, base, x.field.head.pos, found))
+        let found = match self.find(&format!("{}.{member}", base.name)) {
+            Some(Found::Decl(found)) => Some(found),
+            _ => {
+                let name = self.program().names.find(member)?;
+                let members = &self.program().members;
+                members.get(&(whole?.1, name)).copied()
+            }
+        };
+        let found = found.filter(|&x| self.is_type(x))?;
+        Some((whole, x.field.head.pos, found))
     }
 
     fn owner(&mut self, node: &'a Node) -> Owner {
-        if let Some((object, base, member, decl)) = self.dotted_type(node) {
-            self.type_owner(object, object.head.pos, base);
+        if let Some((whole, member, decl)) = self.dotted_type(node) {
+            if let Some((object, base)) = whole {
+                self.type_owner(object, object.head.pos, base);
+            }
             return self.type_owner(node, member, decl);
         }
         let pos = node.head.pos;
@@ -381,7 +394,10 @@ impl<'a> Checker<'_, 'a> {
     /// The file a path written in an expression names.
     fn path_file(&self, x: &FilePath) -> Option<FileId> {
         let path: Vec<&str> = x.segments.iter().map(|x| &*x.name).collect();
-        self.declared.sources.import(self.file(), &path)
+        match self.find(&path.join("::")) {
+            Some(Found::Module(file)) => Some(file),
+            _ => self.declared.sources.import(self.file(), &path),
+        }
     }
 
     fn type_owner(&mut self, node: &'a Node, pos: Pos, decl: DeclId) -> Owner {
@@ -450,9 +466,18 @@ impl<'a> Checker<'_, 'a> {
     ) -> Reference {
         let name = self.intern(text);
         let member = self.program().members.get(&(decl, name)).copied();
-        let member = member.or_else(|| self.type_function(decl, name));
+        // A type `Day.Hours` stands behind a function of `Day` called so.
+        let member = match member.filter(|&x| !self.is_type(x)) {
+            Some(member) => Some(member),
+            None => self.type_function(decl, name).or(member),
+        };
+        let member = member.or_else(|| self.debug_member(name));
         if let Some(member) = member {
-            return self.declaration(pos, member, callee);
+            let mut found = self.declaration(pos, member, callee);
+            if !callee {
+                found.ty = self.for_receiver(member, decl).or(found.ty);
+            }
+            return found;
         }
         // `App.logger` reads a field of the running app.
         let whole = self.program().types.named(decl, &[]);
@@ -486,6 +511,28 @@ impl<'a> Checker<'_, 'a> {
             self.problem(pos, Problem::NoTypeMember { owner, name });
         }
         Reference::default()
+    }
+
+    /// The function `name` of `Debug`, which every type has.
+    fn debug_member(&mut self, name: Name) -> Option<DeclId> {
+        let debug = self.known(Item::Debug)?;
+        self.program().members.get(&(debug, name)).copied()
+    }
+
+    /// The type of `member`, an interface's function, as the type `decl` has
+    /// it.
+    fn for_receiver(&mut self, member: DeclId, decl: DeclId) -> Ty {
+        let Meaning::Member(of) = self.program().meaning(member).clone() else {
+            return None;
+        };
+        let interface = self.program().decls[member].parent.filter(|&x| x != decl)?;
+        let count = |c: &mut Self, x| c.program().type_decl(x).map(|x| x.params.len());
+        if count(self, interface)? > 0 {
+            return None;
+        }
+        let args: Vec<TypeId> = (0..count(self, decl)?).map(|_| self.hole()).collect();
+        let receiver = self.program().types.named(decl, &args);
+        self.declared.member_type(interface, &of, receiver, &[])
     }
 
     /// `T.parse`, by the interfaces `T` implements.
@@ -540,7 +587,10 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let field = match self.shape_of(shape) {
-            Some(Shape::Enum { variants }) => self.shared_field(shape, &variants, name),
+            Some(Shape::Enum { variants }) => match self.shared_field(pos, shape, &variants, name) {
+                Ok(field) => field,
+                Err(()) => return None,
+            },
             _ => {
                 let fields = self.fields_of(shape).unwrap_or_default();
                 fields.into_iter().find(|x| x.name == name)
@@ -561,27 +611,66 @@ impl<'a> Checker<'_, 'a> {
         None
     }
 
-    /// The field every variant of an enum has.
+    /// The field `name` of the variants of an enum, when each has it and of
+    /// one type. None when no variant has one, and `Err` when the field was
+    /// refused.
     fn shared_field(
         &mut self,
+        pos: Pos,
         whole: TypeId,
         variants: &[DeclId],
         name: Name,
-    ) -> Option<FieldType> {
-        let mut found: Option<FieldType> = None;
+    ) -> Result<Option<FieldType>, ()> {
+        let mut found: Option<(DeclId, FieldType)> = None;
+        let mut lacking = Vec::new();
         for &variant in variants {
-            let of = self.variant(variant)?;
-            let fields = match of.embedded {
-                Some(embedded) => {
-                    let embedded = self.for_type(embedded, whole);
-                    self.fields_of(embedded)?
-                }
-                None => self.declared_fields(variant, &of.fields, whole),
+            let field = self.variant_field(variant, whole, name);
+            let Some(field) = field else {
+                lacking.push(self.name_of(variant));
+                continue;
             };
-            let field = fields.into_iter().find(|x| x.name == name)?;
-            found = found.or(Some(field));
+            let Some((first, of)) = found else {
+                found = Some((variant, field));
+                continue;
+            };
+            let (left, right) = (self.resolved(of.ty), self.resolved(field.ty));
+            if left != right {
+                let owner = self.named(whole).ok_or(())?.0;
+                let problem = Problem::UnlikeFields {
+                    name,
+                    owner: self.name_of(owner),
+                    left: (left, self.name_of(first)),
+                    right: (right, self.name_of(variant)),
+                };
+                self.problem(pos, problem);
+                return Err(());
+            }
         }
-        found
+        if let (Some(_), false) = (found, lacking.is_empty()) {
+            let owner = self.named(whole).ok_or(())?.0;
+            let owner = self.name_of(owner);
+            let problem = Problem::NotEveryVariant {
+                name,
+                owner,
+                lacking,
+            };
+            self.problem(pos, problem);
+            return Err(());
+        }
+        Ok(found.map(|x| x.1))
+    }
+
+    /// The field `name` of what `variant` holds.
+    fn variant_field(&mut self, variant: DeclId, whole: TypeId, name: Name) -> Option<FieldType> {
+        let of = self.variant(variant)?;
+        let fields = match of.embedded.or(of.data) {
+            Some(held) => {
+                let held = self.for_type(held, whole);
+                self.fields_of(held)?
+            }
+            None => self.declared_fields(variant, &of.fields, whole),
+        };
+        fields.into_iter().find(|x| x.name == name)
     }
 
     // `.Variant`.
@@ -613,6 +702,9 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         self.used(pos.right(1), Means::Decl(variant), None);
+        if self.refuse_opaque_variant(pos, variant) {
+            return None;
+        }
         match self.payload_of(variant, whole) {
             Some(payload) => Some(self.program().types.func(&[payload], whole)),
             None => Some(whole),

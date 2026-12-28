@@ -491,6 +491,11 @@ impl<'a> Checker<'_, 'a> {
         self.declared.resolve(&env, written, Bare::Allowed)
     }
 
+    /// Reports the head of a literal, which names no type.
+    pub(super) fn unresolved(&mut self, head: &nomi_syntax::ast::TypeExpr) {
+        self.annotated_bare(head);
+    }
+
     /// The declaration a literal's head names.
     pub(super) fn head_decl(
         &mut self,

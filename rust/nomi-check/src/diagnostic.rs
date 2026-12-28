@@ -11,6 +11,7 @@ use crate::known::Item;
 use crate::misfit::{article, with_article, Misfit};
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
+use crate::refusal::Refusal;
 use crate::types::TypeKind;
 
 #[derive(Clone, Debug)]
@@ -244,6 +245,38 @@ pub enum Problem {
         variant: Name,
         name: Name,
     },
+    /// An argument's name that no parameter has.
+    NoParameter {
+        name: Name,
+    },
+    /// A call that cannot build what it names.
+    Refused(Refusal),
+    /// A field that some variants of an enum have.
+    NotEveryVariant {
+        name: Name,
+        owner: Name,
+        lacking: Vec<Name>,
+    },
+    /// A field that two variants have of two types.
+    UnlikeFields {
+        name: Name,
+        owner: Name,
+        left: (TypeId, Name),
+        right: (TypeId, Name),
+    },
+    /// `count(1)`, where `count` is an `Int`.
+    NotCallable {
+        ty: TypeId,
+    },
+    /// `Shape(1)`, where `Shape` has no constructor.
+    TypeNotCallable {
+        name: Box<str>,
+        interface: bool,
+    },
+    /// The head of a literal in brackets.
+    UndefinedType {
+        name: Box<str>,
+    },
     MissingField {
         name: Name,
         owner: Box<str>,
@@ -285,9 +318,25 @@ pub enum Problem {
     },
     NotAStruct {
         ty: TypeId,
+        /// What a subtype is one of in the end.
+        base: TypeId,
     },
     NotNumeric {
         ty: TypeId,
+    },
+    /// `1 + "x"`
+    UnlikeOperands {
+        op: &'static str,
+        left: TypeId,
+        right: TypeId,
+    },
+    /// An operator of a type that has impls of its interface, for no such
+    /// right operand.
+    NoOperatorFits {
+        interface: Name,
+        op: &'static str,
+        left: TypeId,
+        right: TypeId,
     },
     NoOperator {
         interface: Name,
@@ -394,6 +443,15 @@ pub enum Missing {
     Program,
 }
 
+/// `a, b and c`
+fn joined(names: &[String]) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
 impl Problem {
     /// The code a tool recognizes the error by. Most errors have none.
     pub fn code(&self) -> &'static str {
@@ -406,6 +464,7 @@ impl Problem {
             Problem::UndefinedName { upper: true, .. } => "undefined-type-or-variant",
             Problem::UndefinedName { .. } => "undefined-variable",
             Problem::NoTypeMember { .. } => "no-type-member",
+            Problem::Refused(refusal) => refusal.code(),
             Problem::MissingField { .. } => "missing-field",
             Problem::ArgumentCount { .. } => "argument-count",
             Problem::NotAStage { .. } => "bare-pipe-stage",
@@ -537,6 +596,50 @@ impl Problem {
             Problem::NoLiteralField { owner, name } => {
                 format!("{owner} has no field '{}'", text(name))
             }
+            Problem::NoParameter { name } => format!("no parameter named '{}'", text(name)),
+            Problem::Refused(refusal) => refusal.message(program),
+            Problem::NotEveryVariant {
+                name,
+                owner,
+                lacking,
+            } => {
+                let mut names: Vec<String> = lacking.iter().take(3).map(text).collect();
+                if lacking.len() > 3 {
+                    names.push(format!("{} more", lacking.len() - 3));
+                }
+                let have = if names.len() == 1 { "has" } else { "have" };
+                format!(
+                    "field '{}' is not in every variant of {}: {} {have} none",
+                    text(name),
+                    text(owner),
+                    joined(&names)
+                )
+            }
+            Problem::UnlikeFields {
+                name,
+                owner,
+                left,
+                right,
+            } => {
+                let owner = text(owner);
+                format!(
+                    "field '{}' is {} in {owner}.{} and {} in {owner}.{}, so reading it off a \
+                     {owner} has no one type",
+                    text(name),
+                    program.display(left.0),
+                    text(&left.1),
+                    program.display(right.0),
+                    text(&right.1)
+                )
+            }
+            Problem::NotCallable { ty } => {
+                format!("`{}` is not a function", program.display(*ty))
+            }
+            Problem::TypeNotCallable { name, interface } => {
+                let what = if *interface { "an interface" } else { "a type" };
+                format!("`{name}` is {what}, not a function")
+            }
+            Problem::UndefinedType { name } => format!("undefined type {name}"),
             Problem::NoVariantField {
                 owner,
                 variant,
@@ -621,9 +724,66 @@ impl Problem {
                     ),
                 }
             }
-            Problem::NotAStruct { ty } => format!("{} is not a struct", program.display(*ty)),
+            Problem::NotAStruct { ty, base } => {
+                let shape = match program.types.kind(*ty) {
+                    TypeKind::Named(decl, _) => program.type_decl(*decl).map(|x| &x.shape),
+                    _ => None,
+                };
+                let what = match shape {
+                    Some(Shape::Enum { .. }) => "an enum".to_string(),
+                    Some(Shape::Distinct { .. }) => "a distinct type".to_string(),
+                    Some(Shape::Interface { .. }) => "an interface".to_string(),
+                    Some(Shape::Subtype { .. }) => {
+                        format!("a subtype of {}", program.display(*base))
+                    }
+                    _ => "a host type".to_string(),
+                };
+                format!(
+                    "`{}` is {what}, not a struct, so a struct literal cannot build it",
+                    program.display(*ty)
+                )
+            }
             Problem::NotNumeric { ty } => format!(
                 "unary - operand must be numeric, got {}",
+                program.display(*ty)
+            ),
+            Problem::UnlikeOperands { op, left, right } => format!(
+                "`{op}` needs two values of one type, and these are {} and {}",
+                program.display(*left),
+                program.display(*right)
+            ),
+            Problem::NoOperatorFits {
+                interface,
+                op,
+                left,
+                right,
+            } => format!(
+                "no matching {} impl for {} {op} {}",
+                text(interface),
+                program.display(*left),
+                program.display(*right)
+            ),
+            Problem::NoOperator {
+                interface,
+                ty,
+                op,
+                ..
+            } if matches!(program.types.kind(*ty), TypeKind::Param(_)) => {
+                let interface = text(interface);
+                format!(
+                    "type parameter {} cannot use `{op}` without {} {interface} bound",
+                    program.display(*ty),
+                    article(&interface)
+                )
+            }
+            Problem::NoOperator {
+                interface,
+                ty,
+                op,
+                ..
+            } if matches!(program.types.kind(*ty), TypeKind::Func(_)) => format!(
+                "binary {op} operands must use a left-hand type that implements {}, got {}",
+                text(interface),
                 program.display(*ty)
             ),
             Problem::NoOperator {

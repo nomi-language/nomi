@@ -15,7 +15,7 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::names::Name;
-use crate::program::{Meaning, Shape};
+use crate::program::{Meaning, Means, Shape};
 use crate::types::{FuncType, TypeKind};
 
 use super::block::ungrouped;
@@ -66,13 +66,13 @@ impl<'a> Arg<'a> {
     }
 }
 
+/// What a call calls, or else what it names that cannot be called and has yet
+/// to be reported.
+pub(super) type Called<'a> = Result<Callee<'a>, Option<&'a Node>>;
+
 impl<'a> Checker<'_, 'a> {
     pub(super) fn call(&mut self, node: &'a Node, x: &'a Call, want: Ty) -> Ty {
-        let mut callee = self.callee(&x.func, x.args.len());
-        if let Some(callee) = &mut callee {
-            callee.site = Some(site_of(&x.func));
-            callee.func = Some(&x.func);
-        }
+        let callee = self.callee(&x.func, x.args.len());
         let args = x.args.iter();
         let args: Vec<Arg<'a>> = args
             .map(|node| Arg {
@@ -84,8 +84,40 @@ impl<'a> Checker<'_, 'a> {
         self.apply(node.head.pos, &x.type_args, callee, &args, want)
     }
 
+    /// What `func` calls with `count` arguments.
+    pub(super) fn callee(&mut self, func: &'a Node, count: usize) -> Called<'a> {
+        let before = self.program().diagnostics.len();
+        if let Some(mut callee) = self.callee_at(func, count) {
+            callee.site = Some(site_of(func));
+            callee.func = Some(func);
+            return Ok(callee);
+        }
+        let reported = self.program().diagnostics.len() > before;
+        Err((!reported).then_some(func))
+    }
+
+    /// Reports a call of `func`, which is known and is no function.
+    fn not_callable(&mut self, func: &'a Node) {
+        let Some(ty) = self.type_at(func).map(|x| self.resolved(x)) else {
+            return;
+        };
+        let at = starts_at(func);
+        let names_type = match self.meaning_at(site_of(func)) {
+            Some(Means::Decl(decl)) => self.is_type(decl),
+            _ => false,
+        };
+        if names_type {
+            let name = self.written(func);
+            let interface = self.program().as_interface(ty).is_some();
+            return self.problem(at, Problem::TypeNotCallable { name, interface });
+        }
+        if !matches!(self.kind(ty), TypeKind::Unknown | TypeKind::Var(_)) {
+            self.problem(at, Problem::NotCallable { ty });
+        }
+    }
+
     /// What `func` calls, and the type of the name that says so.
-    pub(super) fn callee(&mut self, func: &'a Node, count: usize) -> Option<Callee<'a>> {
+    fn callee_at(&mut self, func: &'a Node, count: usize) -> Option<Callee<'a>> {
         if let NodeKind::DotVariant(x) = &func.kind {
             let ty = self.dot_variant(func.head.pos, &x.name);
             self.record(func, ty);
@@ -291,26 +323,25 @@ impl<'a> Checker<'_, 'a> {
         &mut self,
         pos: Pos,
         type_args: &'a [TypeExpr],
-        callee: Option<Callee<'a>>,
+        callee: Called<'a>,
         args: &[Arg<'a>],
         want: Ty,
     ) -> Ty {
-        let Some(mut callee) = callee else {
-            for arg in args.iter().filter(|x| x.checked.is_none()) {
-                self.expr(arg.node);
-            }
-            return None;
-        };
-        // `Point(1, 2)` for a variant over a tuple.
-        if let (true, [only]) = (callee.builds, &callee.ty.params[..]) {
-            let only = self.base(*only);
-            if let TypeKind::Tuple(items) = self.kind(only).clone() {
-                let named = args.iter().any(|x| x.name().is_some());
-                if items.len() >= 2 && args.len() == items.len() && !named {
-                    callee.names = vec![None; items.len()];
-                    callee.ty.params = items;
+        let mut callee = match callee {
+            Ok(callee) => callee,
+            Err(func) => {
+                self.arguments(args);
+                if let Some(func) = func {
+                    self.not_callable(func);
                 }
+                return None;
             }
+        };
+        if callee.builds && self.refused(&mut callee, args) {
+            let opening = self.opening(&callee.params);
+            let ret = self.open_type(&opening, callee.ty.ret);
+            self.whole(&opening, &callee, ret);
+            return Some(self.close(&opening, ret));
         }
         let mut own = args.to_vec();
         if let [head, rest @ ..] = &mut own[..] {
@@ -319,11 +350,10 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let args = &own[..];
+        self.prefer_operator(&mut callee, args.len());
         let selected = self.select(pos, &mut callee, args, want);
         if !selected {
-            for arg in args.iter().filter(|x| x.checked.is_none()) {
-                self.expr(arg.node);
-            }
+            self.arguments(args);
             return None;
         }
         if let (Some(item), [left, right]) = (self.operator_of(&callee), args) {
@@ -367,8 +397,12 @@ impl<'a> Checker<'_, 'a> {
         for i in order {
             let arg = args[i];
             let Some(&param) = slots[i].and_then(|x| params.get(x)) else {
+                if let Some(name) = arg.name() {
+                    let name = self.intern(name);
+                    self.problem(arg.node.head.pos, Problem::NoParameter { name });
+                }
                 if arg.checked.is_none() {
-                    self.expr(arg.node);
+                    self.expr(argument(arg.node));
                 }
                 continue;
             };
@@ -400,20 +434,21 @@ impl<'a> Checker<'_, 'a> {
                 have = self.proven_by_seed(&opening, arg.node, param, have, &seed.given);
             }
             if !self.meet(&mut opening, param, have, arg.node) {
-                self.refuse(&opening, &callee, i, &arg, param, have);
+                self.refuse(&mut opening, &callee, i, &arg, param, have);
             }
             self.learn(&opening, &callee);
         }
         self.body.patch = patch;
         self.settle(&mut opening, &callee, ret, want);
-        Some(self.close(&opening, ret))
+        let ret = self.close(&opening, ret);
+        self.if_known(ret)
     }
 
     /// Reports the argument `i`, which is a `have` where the call takes a
     /// `param`.
     fn refuse(
         &mut self,
-        opening: &Opening,
+        opening: &mut Opening,
         callee: &Callee<'a>,
         i: usize,
         arg: &Arg<'a>,
@@ -424,6 +459,11 @@ impl<'a> Checker<'_, 'a> {
         let node = argument(arg.node);
         let at = node.head.pos;
         if let Some(what) = self.builds(callee, i) {
+            if let Misfit::Record { constructor } = &what {
+                if self.take_record(opening, callee, node, param, have, constructor) {
+                    return;
+                }
+            }
             return self.mismatch(what, at, want, have);
         }
         if let Some(problem) = self.lost_result(want, have) {

@@ -15,6 +15,7 @@ use crate::program::{Meaning, Shape};
 use crate::types::{FuncType, TypeKind};
 
 use super::call::{Arg, Callee};
+use super::member::Owner;
 use super::names::Found;
 use super::operator::is_operator;
 use super::syntax::argument;
@@ -214,6 +215,40 @@ impl<'a> Checker<'_, 'a> {
         self.body.infer.rollback(before);
         let ty = if self.open(solved) { ty } else { solved };
         self.used(pos, means, Some(ty));
+    }
+
+    /// `Decimal.divide(a, b)` is `a / b`, where `Decimal` has a `divide` of
+    /// its own that does not take two operands.
+    pub(super) fn prefer_operator(&mut self, callee: &mut Callee<'a>, count: usize) {
+        let (Some(decl), None, 2) = (callee.decl, callee.interface, count) else {
+            return;
+        };
+        let (most, defaults) = (callee.ty.params.len(), callee.ty.defaults as usize);
+        let Some(holder) = self.program().decls[decl].holder else {
+            return;
+        };
+        let holder = &self.program().impls[holder];
+        let (Some(receiver), None) = (holder.receiver, holder.interface) else {
+            return;
+        };
+        if most >= 2 && most - defaults.min(most) <= 2 {
+            return;
+        }
+        let name = self.name_of(decl);
+        let provided = self.provided.get(&(receiver, name)).cloned();
+        let interfaces = provided.unwrap_or_default().into_iter();
+        for interface in interfaces.filter_map(|x| x.interface) {
+            let item = self.program().known.item(interface);
+            let member = self.program().members.get(&(interface, name)).copied();
+            if let (true, Some(member)) = (item.is_some_and(is_operator), member) {
+                let of = self.callee_of(member, Some(Owner::Type(receiver)));
+                if let Some(of) = of {
+                    let (site, func) = (callee.site, callee.func);
+                    *callee = Callee { site, func, ..of };
+                    return;
+                }
+            }
+        }
     }
 
     /// The interface of the operator that a call of `callee` is.

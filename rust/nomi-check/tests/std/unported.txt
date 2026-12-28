@@ -38,11 +38,7 @@
 * is a *, and * does not require * of *
 * is a built-in marker and cannot be implemented; every distinct type satisfies * for the type it wraps — remove this *
 * is a distinct type, not a struct, so a struct literal cannot build it
-* is a host type, not a struct, so a struct literal cannot build it
 * is a interface, not a typed-literal tag — a tag must be a type with an * block
-* is a struct-shaped variant and has no positional form; construct it with * or *
-* is a subtype of *, not a struct, so a struct literal cannot build it
-* is a type, not a function
 * is a typealias for *; call *
 * is a typealias for *; write *
 * is a typealias for *; write these functions in the body of *
@@ -52,15 +48,12 @@
 * is ambiguous: bounds * all declare * — qualify by the interface instead *
 * is an *, and * does not require * of its implementors: values of different types have no order
 * is an enum, and an enum cannot be embedded in another enum
-* is an enum, not a struct, so a struct literal cannot build it
 * is an interface type placeholder, not an expression qualifier; use a bare same-owner call or qualify with the concrete type
-* is an interface, not a struct, so a struct literal cannot build it
 * is bound by * but not by *; every alternative of an * pattern must bind the same names
 * is bound twice in one pattern; give each binding its own name
 * is generated for *; name this function otherwise
 * is not a *: a * holds every whole number up to * and only some past it, and not this one
 * is not a *: an exponent is not allowed in a *
-* is not a function
 * is not imported
 * is not in scope — import *
 * is the parameter of the * stage on line *, whose body ends at the next *
@@ -75,7 +68,6 @@
 * needs * by *, and nothing names the type its * stands for
 * needs * on this function
 * needs field * to have a written type
-* needs two values of one type, and these are * and *
 * on an * cannot propagate out of a lambda whose result is *: the lambda must produce an *
 * only appears in an interface's default function
 * passes its input on unchanged, so its lambda must return *; got *
@@ -190,7 +182,6 @@ expected * type *, got *
 exported function * cannot be generic: a host calls it with * values of one known type
 exported function * is already exported by *: a host calls exported functions by name, so each name is exported once
 exposes-type
-field * is * in * and * in *, so reading it off a * has no one type
 field * is declared twice in struct *
 field * is declared twice in variant *
 field * is given twice in this struct literal
@@ -249,11 +240,7 @@ no impl of * for * via membership test *
 no impl of * for * via ordering operator *
 no impl of * for * via ordering operator *; anonymous struct types cannot implement *
 no impl of * for *; function types cannot implement *
-no matching * impl for *
-no matching * impl for * + *
-no matching * impl for * - *
 no matching * impl for * and *
-no parameter named *
 no value is both * and * is an *, and * does not implement *
 nomi: no host table answers * declaration: - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
 nomi: no host table answers * declaration: - answer * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
@@ -282,7 +269,6 @@ once * has no type annotation and its value depends on its own type * a * — an
 once * has no type annotation and its value depends on its own type * b * — annotate it *
 once binding name * must be *
 once-shadow
-opaque-construction
 orphan impl: * in file * names *, which another file declares — * gives an interface its own functions in the file that declares it, and a type's functions are written in its declaration
 orphan impl: * in package * for * in package * cannot be implemented in package * is declared in this package but does not head the type argument *; only a type argument the package's own type heads admits the impl
 orphan impl: * in package * for * in package * cannot be implemented in package * stands in *
@@ -359,7 +345,6 @@ tuple pattern has * elements but expected *
 tuple pattern requires a tuple type, got *
 type * has no typed-literal handler — write * with *
 type * implements both * and *; a typed literal has one handler
-type parameter * cannot use * without an * bound
 type parameter * is not used in the signature of *, so no call can determine it
 type parameter * must be *
 uncommitted-resource
@@ -380,7 +365,6 @@ variant * must be qualified through its enum; * is a variant of * and *, so use 
 variant * must be qualified through its enum; * is a variant of both * and *, so use * or *
 variant * must be qualified through its enum; use *
 variant * not found in enum *
-variant-carries-no-data
 variant-pattern-needs-payload
 vector element type mismatch: expected *, got *
 vector pattern * requires a type over a vector, got *
