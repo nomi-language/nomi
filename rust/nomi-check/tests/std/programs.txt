@@ -59,8 +59,6 @@ go/internal__analysis__expected_type_seed_test.go_292 - main.nomi:2:34: argument
 go/internal__analysis__expected_type_seed_test.go_292 + main.nomi:2:34: argument 1: expected (Int) -> Int, got (_) -> String
 go/internal__analysis__field_default_test.go_360 - main.nomi:2:20: field 'items' of Box: expected List<T>, got List<Int>
 go/internal__analysis__field_default_test.go_360 + main.nomi:2:21: list element type mismatch: expected T, got Int
-go/internal__analysis__function_equality_test.go_37 - main.nomi:2:5: no impl of `Equatable` for `Iter<Int>` (required via `derive Equatable for W`, field `xs`)
-go/internal__analysis__function_equality_test.go_37 + main.nomi:2:5: `derive Equatable for W`: field `xs` holds values of `Iter<Int>`, and Iter<Int> does not require Equatable of its implementors
 go/internal__analysis__generic_distinct_test.go_27 + main.nomi:4:10: Tagged wraps (String, String), so Tagged(...) takes a (String, String); got (String, Int)
 go/internal__analysis__generic_func_ref_test.go_117 - main.nomi:5:24: type mismatch: expected (Int) -> String, got (Int) -> Int
 go/internal__analysis__generic_func_ref_test.go_117 + main.nomi:5:24: type mismatch: expected (Int) -> String, got (_) -> _
@@ -72,8 +70,6 @@ go/internal__analysis__impl_receiver_instance_test.go_31 + main.nomi:19:19: argu
 go/internal__analysis__impl_selection_test.go_158 + main.nomi:40:20: no impl of holds? for Box takes these arguments
 go/internal__analysis__import_suggest_test.go_90 - main.nomi:3:3: return type mismatch: expected Unit, got Map<Int, _>
 go/internal__analysis__in_test.go_112 + main.nomi:2:7: no impl of contains? for String takes these arguments
-go/internal__analysis__in_test.go_280 - main.nomi:2:10: no impl of `Equatable` for `Iter<Int>` (required via membership test `in`)
-go/internal__analysis__in_test.go_280 + main.nomi:2:5: `x` is an `Iter<Int>`, and Iter<Int> does not require Equatable of its implementors
 go/internal__analysis__incremental_test.go_667 + main.nomi:3:25: no impl of contains? for String takes these arguments
 go/internal__analysis__incremental_test.go_676 - main.nomi:2:1: overlapping impls: `Add<Rhs, Decimal>` for `Decimal` is generic in its type arguments, so it covers `Add<Decimal, Decimal>`, which `Decimal` also implements
 go/internal__analysis__inherent_identity_e2e_test.go_134 - shapes.nomi:4:10: duplicate type-owned function: `Date.new` is defined 2 times — a type may define each function at most once
@@ -83,8 +79,6 @@ go/internal__analysis__instantiation_cycle_test.go_342 order
 go/internal__analysis__interface_demand_identity_test.go_467 - main.nomi:27:19: type 'User' impl 'main.ToJson' and 'json.ToJson', which each declare 'to_json' — type-qualified 'User.to_json(...)' is ambiguous; qualify by interface, e.g. 'main.ToJson.to_json(...)'
 go/internal__analysis__interface_demand_identity_test.go_467 + main.nomi:27:19: type 'User' has no member 'to_json'
 go/internal__analysis__interface_fuzz_test.go_553 + solve.nomi:8:13: argument 1: expected Box<String>, got Box<Int>
-go/internal__analysis__interface_value_bound_test.go_37 - main.nomi:2:14: `Comparable` does not meet the bound `Comparable`, since `Comparable.compare` cannot be called on a `Comparable` value: its 2 `self` arguments must be one implementing type, and `Comparable` values may hold different ones
-go/internal__analysis__interface_value_bound_test.go_37 + main.nomi:2:5: `Comparable` does not meet the bound `Comparable`, since `Comparable.compare` cannot be called on a `Comparable` value: its 2 `self` arguments must be one implementing type, and `Comparable` values may hold different ones
 go/internal__analysis__is_test.go_59 - main.nomi:2:21: 'or' operands must be Bool, got Option<?1>
 go/internal__analysis__is_test.go_59 + main.nomi:2:21: 'or' operands must be Bool, got Option<_>
 go/internal__analysis__json_derive_gaps_test.go_13 - main.nomi:1:8: (Int, String) does not implement FromJson (required by `where T: FromJson`)
@@ -116,8 +110,6 @@ go/internal__analysis__opaque_project_test.go_429 - main.nomi:4:14: constructor 
 go/internal__analysis__opaque_project_test.go_453 - main.nomi:4:14: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
 go/internal__analysis__optionfrom_test.go_76 - main.nomi:2:8: impl function 'option_from': return type Unit does not match interface 'OptionFrom' return type Option<self>
 go/internal__analysis__owner_type_params_test.go_20 + main.nomi:17:7: type parameter 'T' has no interface bound, so 'T.to_string' has nothing to dispatch through; add a `where T: SomeInterface` bound whose interface declares 'to_string'
-go/internal__analysis__param_name_message_test.go_12 - main.nomi:16:6: `x` is a `T`, and `show` does not require Display of `T`
-go/internal__analysis__param_name_message_test.go_12 + main.nomi:16:6: this value is a `T`, and `show` does not require Display of `T`
 go/internal__analysis__program_order_test.go_28 - report.nomi:7:41: argument 1: String does not implement Iter
 go/internal__analysis__program_order_test.go_28 - shapes.nomi:16:43: argument 1: String does not implement Iter
 go/internal__analysis__program_order_test.go_28 + report.nomi:7:28: argument 1: String does not implement Iter
@@ -172,8 +164,6 @@ go/vmhost__distinct_self_test.go_393 - main.nomi:4:13: pattern "x" is a String, 
 go/vmhost__distinct_self_test.go_471 - main.nomi:2:0: refutable pattern in parameter; bind the parameter and use a `case` in the body
 go/vmhost__embeds_distinct_test.go_43 - main.nomi:42:64: cannot infer type parameter self of generic function 'Debug.inspect' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = Debug.inspect`) or pass it where a function type is expected
 go/vmhost__embeds_distinct_test.go_43 + main.nomi:42:59: the type argument T of `Iter.map` is not determined: annotate the value passed in, or give the call its type arguments, as in `Iter.map<T, U>(…)`
-go/vmhost__interface_value_bound_test.go_15 - main.nomi:8:8: `Comparable` does not meet the bound `Comparable`, since `Comparable.compare` cannot be called on a `Comparable` value: its 2 `self` arguments must be one implementing type, and `Comparable` values may hold different ones
-go/vmhost__interface_value_bound_test.go_15 + main.nomi:8:5: `Comparable` does not meet the bound `Comparable`, since `Comparable.compare` cannot be called on a `Comparable` value: its 2 `self` arguments must be one implementing type, and `Comparable` values may hold different ones
 go/vmhost__internal_std_test.go_52 - main.nomi:4:18: type 'Currency' has no member 'iso'
 go/vmhost__open_literal_test.go_46 - main.nomi:20:24: type mismatch: expected Some1<String>, got List<String>
 go/vmhost__programstd_test.go_82 - main.nomi:4:58: tag 'Sql' is not in scope — a typed literal `Sql"..."` requires `Sql` to be a type with an `impl Literal for Sql` block

@@ -850,12 +850,13 @@ impl Problem {
     }
 
     /// What it names, for code that acts on one kind of problem.
-    pub fn args(&self) -> Vec<String> {
+    pub fn args(&self, program: &Program) -> Vec<String> {
         match self {
             Problem::UnknownType { name } | Problem::TypeArgCount { name, .. } => {
                 vec![name.to_string()]
             }
             Problem::Astray(x) => x.args(),
+            Problem::Lack(Lack::Unknowable(x)) => x.args(program),
             Problem::Mistested(x) => x.args(),
             Problem::Unworded(x) => x.args(),
             _ => Vec::new(),

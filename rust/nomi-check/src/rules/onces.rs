@@ -7,6 +7,7 @@
 //! that picks its function as the program runs is followed. A read on a
 //! branch that is not taken counts.
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
@@ -142,8 +143,8 @@ impl<'a> Rules<'_, 'a> {
                     let links = chain.iter().rev().map(|&(from, arc)| self.link(from, arc));
                     return Some(links.collect());
                 }
-                if !before.contains_key(&arc.to) {
-                    before.insert(arc.to, (at, arc));
+                if let Entry::Vacant(first) = before.entry(arc.to) {
+                    first.insert((at, arc));
                     queue.push_back(arc.to);
                 }
             }

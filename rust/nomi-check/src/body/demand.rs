@@ -25,6 +25,7 @@ use crate::program::{ImplOrigin, Meaning, Shape};
 use crate::types::TypeKind;
 use crate::unguaranteed::Subject;
 
+use super::guarantee::Use;
 use super::syntax::starts_at;
 use super::Checker;
 
@@ -150,7 +151,9 @@ impl<'a> Checker<'_, 'a> {
             return;
         };
         let orders = item == Some(Item::Comparable);
-        let found = self.unsaid(found, (Some(at), site.pos, site.end), None, orders);
+        let shows = matches!(asks(site.by.clone()), Asks::Interpolation);
+        let of = Use { node: at, shows };
+        let found = self.unsaid(found, (Some(of), site.pos, site.end), None, orders);
         let asks = match site.tests {
             true => Asks::Membership,
             false => asks(site.by),
@@ -182,7 +185,7 @@ impl<'a> Checker<'_, 'a> {
     fn unsaid(
         &mut self,
         found: Vec<Lacking>,
-        (at, pos, end): (Option<NodeId>, Pos, Pos),
+        (at, pos, end): (Option<Use>, Pos, Pos),
         field: Option<&Subject>,
         orders: bool,
     ) -> Vec<Lacking> {
@@ -190,7 +193,10 @@ impl<'a> Checker<'_, 'a> {
         for of in found {
             let program = self.program();
             let is_param = matches!(program.types.kind(of.ty), TypeKind::Param(_));
-            if !is_param && program.interfaces_of(of.ty).is_none() {
+            // An iterator is a function, which has no equality.
+            let item = program.known.item(of.interface);
+            let equal = matches!(item, Some(Item::Equatable | Item::Hashable));
+            if !is_param && (equal || program.interfaces_of(of.ty).is_none()) {
                 out.push(of);
                 continue;
             }
@@ -336,7 +342,11 @@ impl<'a> Checker<'_, 'a> {
             return false;
         };
         let is_empty = found.is_empty();
-        let found = self.unsaid(found, (Some(at), site.start, site.end), None, false);
+        let of = Use {
+            node: at,
+            shows: false,
+        };
+        let found = self.unsaid(found, (Some(of), site.pos, site.end), None, false);
         if found.is_empty() && !is_empty {
             return false;
         }
@@ -601,6 +611,11 @@ impl<'a> Checker<'_, 'a> {
             found.is_none()
         });
         found
+    }
+
+    /// Where the node `at` of this file starts.
+    pub(super) fn starts_of(&mut self, at: NodeId) -> Option<Pos> {
+        self.site(at).map(|x| x.start)
     }
 
     /// The use of an interface that the node `at` of this file is.

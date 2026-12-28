@@ -34,6 +34,14 @@ struct Asked {
     is_name: bool,
 }
 
+/// A use of an interface.
+#[derive(Clone, Copy)]
+pub(super) struct Use {
+    pub node: NodeId,
+    /// Whether it shows the value that the node is.
+    pub shows: bool,
+}
+
 /// What writes the bounds of a type parameter.
 struct Bounder {
     name: String,
@@ -73,12 +81,29 @@ impl<'a> Checker<'_, 'a> {
         Some(every || held && !(bounds && program.unknowable(interface).is_some()))
     }
 
-    /// The values that the use at `at` is about, in order.
-    fn asked_at(&mut self, at: NodeId) -> Vec<Asked> {
+    /// The values that the use at `at` is about, in order: the operands or
+    /// the arguments, or the value itself when the use is to show it.
+    fn asked_at(&mut self, Use { node: at, shows }: Use) -> Vec<Asked> {
         let file = self.file();
+        if shows {
+            let ty = self.program().values.get(&(file, at)).copied();
+            let found = self.syntax_of(at).zip(self.starts_of(at)).zip(ty);
+            return found.map_or(Vec::new(), |(((_, shape), start), ty)| {
+                let name = cast::<ast::Ident>(shape).map(|x| x.name.to_string());
+                let field = cast::<ast::FieldAccess>(shape).and_then(|x| {
+                    let of = path_text(&x.object)?;
+                    Some(format!("{of}.{}", x.field.kind.name))
+                });
+                vec![Asked {
+                    ty,
+                    start,
+                    is_name: name.is_some(),
+                    path: name.or(field),
+                }]
+            });
+        }
         let sources = self.declared.sources;
         let mut nodes = Vec::new();
-        let mut this = None;
         walk(sources[file].tree.view(), &mut |head, shape| {
             let binary = cast::<ast::Binary>(shape);
             let is = head.is_some_and(|x| x.id == at);
@@ -89,10 +114,8 @@ impl<'a> Checker<'_, 'a> {
                 nodes.extend(x.args.iter().map(argument));
             } else if let (Some(x), true) = (binary, is) {
                 nodes.extend([&*x.left, &*x.right]);
-            } else if is {
-                this = head.map(|x| (x.pos, cast::<ast::Ident>(shape)));
             }
-            this.is_none()
+            true
         });
         let mut out = Vec::new();
         for node in nodes {
@@ -132,7 +155,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn unguaranteed(
         &mut self,
         (ty, interface): (TypeId, DeclId),
-        (at, pos): (Option<NodeId>, Pos),
+        (at, pos): (Option<Use>, Pos),
         field: Option<Subject>,
         orders: bool,
     ) -> (Pos, Lack) {
@@ -250,10 +273,11 @@ impl<'a> Checker<'_, 'a> {
             return false;
         };
         let function = program.decls[member].name;
-        let asked = self.asked_at(at);
-        let types = &self.declared.program.types;
+        let asked = self.asked_at(Use {
+            node: at,
+            shows: false,
+        });
         let first = asked.iter().find(|x| x.ty == ty);
-        let _ = types;
         let subject = match first.and_then(|x| x.path.as_deref()) {
             Some(path) => Subject::Named(path.into()),
             None => Subject::Value,
