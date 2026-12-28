@@ -8,8 +8,14 @@
 //! that), so nothing can change the other between the two. A temporary of a
 //! type with one value is that value, since the compiler does not write it.
 //!
+//! A tuple that only its own slots are read of, as `case (x, y)` makes one, is
+//! never made. The read of a slot gives a name to what the slot was made from,
+//! and that name is as good as any other.
+//!
 //! The cells are numbered anew, the parameters' first, so a frame has none
 //! that nothing uses and a call's arguments stand where they were given.
+
+use std::collections::HashMap;
 
 use nomi_image::{BlockId, Temp};
 use nomi_rt::Value;
@@ -33,6 +39,13 @@ struct Named {
     /// How many instructions write it. A call writes a parameter.
     writers: usize,
     cell: Option<usize>,
+}
+
+impl Named {
+    /// Whether what its one writer gives it can be read in its place.
+    fn is_named_once(&self) -> bool {
+        self.writers == 1 && matches!(self.means, Means::Itself)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -83,9 +96,7 @@ impl Folding {
             }
         }
         for step in blocks.iter().flat_map(|b| &b.steps) {
-            let once =
-                |named: &mut Named| named.writers == 1 && matches!(named.means, Means::Itself);
-            if !folding.named(step.dst).is_some_and(once) {
+            if !folding.named(step.dst).is_some_and(|n| n.is_named_once()) {
                 continue;
             }
             let means = match &step.link {
@@ -98,7 +109,75 @@ impl Folding {
             }
         }
         folding.blocks = blocks;
+        while folding.unpack() {}
         folding
+    }
+
+    /// Takes out each tuple that only its own slots are read of. Answers
+    /// whether there was one: another may be read through its slots.
+    fn unpack(&mut self) -> bool {
+        let mut blocks = std::mem::take(&mut self.blocks);
+        let steps = || blocks.iter().flat_map(|b| &b.steps);
+        let lasts = |temp: Temp| match self.temps.get(temp.0 as usize) {
+            Some(named) => named.writers == 1 || matches!(named.means, Means::Constant(_)),
+            None => false,
+        };
+        let mut tuples = HashMap::new();
+        for step in steps() {
+            // Nothing changes the parts between the tuple and a read of it.
+            let slots = step.link.slots().filter(|_| lasts(step.dst));
+            if let Some(slots) = slots.filter(|slots| slots.iter().all(|&slot| lasts(slot))) {
+                tuples.insert(step.dst.0 as usize, slots.to_vec());
+            }
+        }
+        if !tuples.is_empty() {
+            let whole = |tuples: &mut HashMap<usize, Vec<Temp>>, temp: Temp| {
+                if let Some(at) = self.stands_for(temp) {
+                    tuples.remove(&at);
+                }
+            };
+            for block in &mut blocks {
+                for step in &mut block.steps {
+                    let slot = step.link.slot_of().and_then(|(of, at)| {
+                        let slots = tuples.get(&self.stands_for(of)?)?;
+                        slots.get(at)
+                    });
+                    if slot.is_none() && !self.is_done(step) {
+                        step.link.operands(&mut |temp| whole(&mut tuples, *temp));
+                    }
+                }
+                block.exit.operands(&mut |temp| whole(&mut tuples, *temp));
+            }
+        }
+        for block in &mut blocks {
+            block.steps.retain_mut(|step| {
+                if step.link.slots().is_some() {
+                    return !tuples.contains_key(&(step.dst.0 as usize));
+                }
+                let slot = step.link.slot_of().and_then(|(of, at)| {
+                    let slots = tuples.get(&self.stands_for(of)?)?;
+                    slots.get(at)
+                });
+                if let Some(&slot) = slot {
+                    step.link = Link::Move(slot);
+                    if let Some(named) = self.named(step.dst).filter(|n| n.is_named_once()) {
+                        named.means = Means::Other(slot.0 as usize);
+                    }
+                }
+                true
+            });
+        }
+        self.blocks = blocks;
+        !tuples.is_empty()
+    }
+
+    /// The temporary whose cell the operand reads.
+    fn stands_for(&self, temp: Temp) -> Option<usize> {
+        self.temps.get(temp.0 as usize)?;
+        match self.meaning(temp.0 as usize) {
+            Means::Other(at) => Some(at),
+            _ => None,
+        }
     }
 
     fn constant(&mut self, value: Value) -> Means {
@@ -222,7 +301,7 @@ fn skip_empty(blocks: &mut [Steps]) {
 
 #[cfg(test)]
 mod tests {
-    use nomi_image::ArithOp;
+    use nomi_image::{ArithOp, MakeKind, ProjKind};
 
     use crate::testing::{operands, Build};
 
@@ -257,6 +336,31 @@ mod tests {
         });
         let want = ["1! 2 2! 3 c 2 3! 2! 4 4!"];
         assert_eq!(operands(&b.program(), named), want);
+    }
+
+    #[test]
+    fn a_tuple_is_made_only_when_it_is_read_whole() {
+        let mut b = Build::new();
+        let [apart, whole] = ["apart", "whole"].map(|n| b.symbol(n));
+        let apart = b.func(apart, 2, false, |f| {
+            let (x, y) = (nomi_image::Temp(1), nomi_image::Temp(2));
+            let (pair, name) = (f.collection(MakeKind::Tuple, &[x, y]), f.temp());
+            f.set(name, pair);
+            let nested = f.collection(MakeKind::Tuple, &[name, x]);
+            let pair = f.proj(ProjKind::Slot, nested, "", 0);
+            let [second, first] = [1, 0].map(|at| f.proj(ProjKind::Slot, pair, "", at));
+            let sum = f.arith(ArithOp::Sub, second, first);
+            f.ret(sum);
+        });
+        let whole = b.func(whole, 2, false, |f| {
+            let (x, y) = (nomi_image::Temp(1), nomi_image::Temp(2));
+            let pair = f.collection(MakeKind::Tuple, &[x, y]);
+            f.proj(ProjKind::Slot, pair, "", 1);
+            f.ret(pair);
+        });
+        let program = b.program();
+        assert_eq!(operands(&program, apart), ["2! 1! 3 3!"]);
+        assert_eq!(operands(&program, whole), ["1! 2! 3 3 4 3!"]);
     }
 
     #[test]

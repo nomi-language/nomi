@@ -15,7 +15,8 @@
 //! the cell or the constant each operand reads (`fold.rs`). For a field or a
 //! variant it settles the place that the static type keeps it (`parts.rs`): a
 //! record with the same name there is read at once, and any other by its
-//! names. An operand that
+//! names. A tuple that is only taken apart where it was made, as
+//! `case (x, y)` does, is not made at all. An operand that
 //! nothing reads after is marked (`live.rs`), and the step takes its value out
 //! of the cell. That is what lets a collection change in place: a `Map.put` of
 //! a map that no one else holds copies nothing. A field that an update

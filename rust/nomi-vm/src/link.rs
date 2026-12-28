@@ -19,11 +19,11 @@
 use nomi_image::{
     Arith, Assert, AssertBinding, AssertStage, Block, BlockId, Call, CalleeForm, Compare, Concat,
     Const, ConstKind, Ctl, CtlPart, CtlRead, Func, FuncId, FuncValue, Instr, Iter, Match, Pos,
-    Proj, Ref, RefKind, Render, RenderKind, StoreKind, Subtests, SymbolId, Temp, Term, Todo, Try,
-    ValKind,
+    Proj, ProjKind, Ref, RefKind, Render, RenderKind, StoreKind, Subtests, SymbolId, Temp, Term,
+    Todo, Try, ValKind,
 };
 use nomi_num::{Decimal, Int};
-use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value, Values};
+use nomi_rt::{Halt, List, Record, RecordKind, Shared, Str, TypeDesc, Value, Values};
 
 use crate::again::{self, Move};
 use crate::arith::Quick;
@@ -398,6 +398,27 @@ impl Link {
             self,
             Link::NoMatch | Link::Todo(_) | Link::Unreachable(_) | Link::Stop(_)
         )
+    }
+
+    /// What it makes a tuple of.
+    pub(crate) fn slots(&self) -> Option<&[Temp]> {
+        match self {
+            Link::Make(plan) => match &**plan {
+                Plan::Record { desc, fields, .. } if desc.kind == RecordKind::Tuple => Some(fields),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// The tuple it reads a slot of, and which slot.
+    pub(crate) fn slot_of(&self) -> Option<(Temp, usize)> {
+        match self {
+            Link::Proj(reading, _) if reading.proj.kind == ProjKind::Slot => {
+                Some((reading.proj.subj, reading.proj.idx.try_into().ok()?))
+            }
+            _ => None,
+        }
     }
 
     /// Gives `see` each operand the instruction reads, in the order that
