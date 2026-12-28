@@ -46,6 +46,7 @@ known_items! {
     Display "std/display" "Display",
     ToJson "std/json" "ToJson",
     FromJson "std/json" "FromJson",
+    JsonCase "std/json" "Json.Case",
     Parse "std/parse" "Parse",
     ParseFields "std/parse" "ParseFields",
     Variants "std/variants" "Variants",

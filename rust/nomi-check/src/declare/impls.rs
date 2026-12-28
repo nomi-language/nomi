@@ -273,7 +273,7 @@ impl<'a> Declaring<'a> {
     }
 
     /// The `derive` that asks for this impl.
-    fn derive_of(&self, of: &Impl) -> Option<&'a ImplConformance> {
+    pub(crate) fn derive_of(&self, of: &Impl) -> Option<&'a ImplConformance> {
         let sources = self.sources;
         let tree: &'a [Node] = &sources[of.file].tree;
         let node = tree.iter().find(|x| x.head.id == of.node);
@@ -380,7 +380,7 @@ impl<'a> Declaring<'a> {
 
     /// What a value of a type with a rule is made of: a subtype's base, what
     /// a `type` is over, or a struct's fields.
-    fn made_of(&mut self, decl: DeclId, ty: TypeId) -> Option<TypeId> {
+    pub(crate) fn made_of(&mut self, decl: DeclId, ty: TypeId) -> Option<TypeId> {
         match self.program.type_decl(decl).map(|x| x.shape.clone())? {
             Shape::Subtype { .. } => Some(self.program.subtype_base(ty)),
             Shape::Distinct { inner, .. } => inner.map(|x| self.program.subtype_base(x)),

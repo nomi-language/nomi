@@ -23,6 +23,7 @@ use nomi_check::elaborate::{
     Walks, Within,
 };
 use nomi_check::known::Item;
+use nomi_check::made::Made;
 use nomi_check::program::{DeclKind, Program, Shape};
 use nomi_check::source::Sources;
 use nomi_syntax::ast::{self, Node, NodeId, NodeKind};
@@ -80,6 +81,7 @@ pub fn all_keys(writer: &Writer<'_>) -> Keys {
 const TABLES: &[&str] = &[
     "AppReads",
     "BindingFallbacks",
+    "BlockDebug",
     "Calls",
     "CallDefaults",
     "Coercions",
@@ -89,6 +91,7 @@ const TABLES: &[&str] = &[
     "GroupRowTypes",
     "HoleDisplays",
     "ImplFuncTypeParams",
+    "InferredTypeParamBounds",
     "IrrefutablePatterns",
     "IterViews",
     "Operators",
@@ -99,6 +102,7 @@ const TABLES: &[&str] = &[
     "SubtestsRowTypes",
     "SubtypeLiterals",
     "SubtypePatterns",
+    "SubtypeRuleChecks",
     "TargetStructs",
     "TupleItems",
     "TypeExprTypes",
@@ -225,6 +229,19 @@ fn go_line(table: &str, x: &Json) -> String {
             of.join("; ")
         }
         "SubtypePatterns" => format!("{} {}", x.text("Subtype"), x.text("Tests") == "true"),
+        "SubtypeRuleChecks" => {
+            let of = x.items("Tries").iter().map(|x| x.text("Arg"));
+            of.collect::<Vec<_>>().join(", ")
+        }
+        "InferredTypeParamBounds" => {
+            let Json::Object(of) = x else {
+                return String::new();
+            };
+            let mut of: Vec<&str> = of.iter().map(|x| &*x.0).collect();
+            of.sort_unstable();
+            of.join(", ")
+        }
+        "BlockDebug" => "made".to_string(),
         _ => x.own_text().to_string(),
     }
 }
@@ -273,7 +290,10 @@ fn expected(path: &Path) -> Lines {
             continue;
         };
         let row = Json::read(row);
-        if row.text("at").contains(".SubtypeLiterals") {
+        // The calls that Go writes to check a rule. `SubtypeLiterals` and
+        // `SubtypeRuleChecks` say what each is for.
+        let at = row.text("at");
+        if at.contains(".SubtypeLiterals") || at.contains(".SubtypeRuleChecks") {
             continue;
         }
         let value = row.get("value").expect("a value");
@@ -331,7 +351,8 @@ struct Syntax {
     built: HashMap<(FileId, NodeId), (NodeId, &'static str)>,
     /// What each `try` is over.
     tries: HashSet<(FileId, NodeId)>,
-    /// What a literal of a collection has before its parts.
+    /// What a literal of a collection has before its parts, and what the
+    /// `where` of a `derive` asks.
     lists: HashSet<(FileId, NodeId)>,
     /// The function that each `tap f` names.
     taps: HashMap<(FileId, NodeId), NodeId>,
@@ -412,7 +433,13 @@ fn syntax(writer: &Writer<'_>) -> Syntax {
                         out.lists.insert((file, x.member.head.id));
                     }
                 }
+                if let Some(x) = cast::<ast::ImplConformance>(shape) {
+                    let asked = x.where_clauses.iter().flat_map(|x| &x.bounds);
+                    out.lists.extend(asked.map(|x| (file, x.head.id)));
+                }
                 let built = cast::<ast::StructLit>(shape).and_then(|x| x.type_name.as_deref());
+                // `Kvs{}` of a type over a map.
+                out.lists.extend(built.map(|x| (file, x.head.id)));
                 if let (Some(head), Some(ast::TypeKind::QualifiedType(x))) =
                     (head, built.map(|x| &x.kind))
                 {
@@ -1027,10 +1054,40 @@ impl Records<'_, '_> {
         self.table(&mut out, "Operators", file, &of.operators, |x| {
             self.operator(x)
         });
+        self.of_decls(&mut out, file);
         self.table(&mut out, "UnwrapFailures", file, &of.failures, |x| {
             Some(self.display(x))
         });
         out
+    }
+
+    /// What is noted of declarations: the `Debug` of a type in a body, what a
+    /// generic rule is tried at, and what a function shows by `Debug`.
+    fn of_decls(&self, out: &mut Lines, file: FileId) {
+        let program = self.writer.program;
+        let mut put = |table, decl: DeclId, line: String| {
+            let of = &program.decls[decl];
+            let key = of.node.filter(|_| of.file == file);
+            if let Some(key) = key.and_then(|x| self.key(file, x)) {
+                out.insert((table, key.to_string()), line);
+            }
+        };
+        for (id, made) in &program.made {
+            let ty = program.impls[*id].receiver.filter(|_| *made == Made::Name);
+            let within = |x: &DeclId| program.decls[*x].scope != program.files[file].scope;
+            if let Some(ty) = ty.filter(within) {
+                put("BlockDebug", ty, "made".to_string());
+            }
+        }
+        for (&decl, tries) in &program.tried {
+            let lines: Vec<String> = tries.iter().map(|x| self.ty(x.base)).collect();
+            put("SubtypeRuleChecks", decl, lines.join(", "));
+        }
+        for (&decl, params) in &program.inspected {
+            let mut names: Vec<String> = params.iter().map(|&x| self.param(x)).collect();
+            names.sort_unstable();
+            put("InferredTypeParamBounds", decl, names.join(", "));
+        }
     }
 
     fn table<T>(
@@ -1282,7 +1339,7 @@ impl Recorded {
     fn is_made(&self, (table, at): &(&str, String)) -> bool {
         match *table {
             "Sites" => self.starts.contains(at) || at.contains('~'),
-            _ => !self.written.contains(at) && !at.contains(".SubtypeRuleChecks"),
+            _ => !self.written.contains(at),
         }
     }
 }
@@ -1313,9 +1370,6 @@ fn is_named(ty: &str, name: &str) -> bool {
 /// one.
 fn form_of(at: &str) -> &str {
     let node = at.split_once(".nomi:").map_or(at, |x| x.1);
-    if node.contains(".SubtypeRuleChecks") {
-        return "tries of a rule";
-    }
     let form = node.rsplit(':').next().unwrap_or_default();
     match form.starts_with(|x: char| x.is_ascii_digit()) {
         true => "name",

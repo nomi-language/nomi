@@ -10,6 +10,7 @@ use crate::arena::{Arena, DeclId, FileId, Id, ImplId, LocalId, ParamId, ScopeId,
 use crate::diagnostic::Diagnostic;
 use crate::elaborate::Elaboration;
 use crate::known::{Item, Known};
+use crate::made::{Made, Tried};
 use crate::names::{Name, Names};
 use crate::rules::resources::Closing;
 use crate::source::Sources;
@@ -45,6 +46,17 @@ pub struct Program {
     pub rules: HashMap<DeclId, Box<str>>,
     /// What each impl answers for, by its [`ImplId`].
     pub heads: Vec<Option<ImplHead>>,
+
+    /// What the functions do that no text writes, by their impl.
+    pub made: HashMap<ImplId, Made>,
+    /// The type arguments that the rule of each generic type is tried at
+    /// where it is declared, so that what lowers it can find an effect in
+    /// a rule that nothing uses. The interfaces of the parameters' bounds
+    /// come first, and then a type of std that has them.
+    pub tried: HashMap<DeclId, Vec<Tried>>,
+    /// The type parameters of each function whose values its body shows by
+    /// `Debug`, which every type has and no bound asks.
+    pub inspected: HashMap<DeclId, Vec<ParamId>>,
 
     /// How each generic type's parameters vary.
     pub variances: HashMap<DeclId, Vec<Variance>>,

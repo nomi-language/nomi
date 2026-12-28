@@ -20,6 +20,7 @@
 //!   owns it.
 //! - [`resources`]: what a body acquires and does not give back.
 //! - [`decls`]: what a declaration or an impl may not be.
+//! - [`derives`]: the derives that nothing can write.
 //! - [`tests`]: how tests are named, and their tables.
 //! - [`keywords`]: a `phrase`, a `noun` or an `embed` that lacks its text.
 //! - [`exports`]: what a host calls.
@@ -27,6 +28,7 @@
 
 pub mod apps;
 pub mod decls;
+pub mod derives;
 pub mod endless;
 pub mod entry;
 pub mod exits;

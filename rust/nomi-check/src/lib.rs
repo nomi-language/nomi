@@ -160,6 +160,7 @@ pub mod exit;
 pub mod infer;
 pub mod known;
 pub mod lack;
+pub mod made;
 pub mod misfit;
 pub mod mispattern;
 pub mod misshapen;
@@ -202,6 +203,8 @@ pub fn check_bodies_of(
     let mut declared = declare::run(sources, &mut program);
     variance::run(sources, declared.program);
     coherence::run(&mut declared);
+    made::run(&mut declared);
+    rules::derives::derives(&mut declared);
     let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
     let bodies = declared.program.diagnostics.len();
     rules::apps::apps(&mut declared);
@@ -241,11 +244,15 @@ pub fn check_bodies_of(
             .extend(twice.iter().filter(|x| x.file == of.file).cloned());
     }
     program.diagnostics = found.in_order(sources.entry);
-    // A name of the language's that means another type makes what follows
-    // wrong wherever it is used.
+    // A derive that nothing can write leaves out what others use, and a name
+    // of the language's that means another type makes what follows wrong
+    // wherever it is used.
+    let derive = |x: &Diagnostic| matches!(x.problem, Problem::Underivable(_));
     let reserved = |x: &Diagnostic| matches!(x.problem, Problem::ReservedName { .. });
-    if program.diagnostics.iter().any(reserved) {
-        program.diagnostics.retain(reserved);
+    for alone in [derive, reserved] {
+        if program.diagnostics.iter().any(alone) {
+            program.diagnostics.retain(alone);
+        }
     }
     program
 }

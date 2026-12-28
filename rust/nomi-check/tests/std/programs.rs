@@ -189,6 +189,18 @@ enum Checked {
     Errors(Vec<Error>, Vec<Error>, Compared),
 }
 
+/// Adds the only file in `dir`, when there is one and it parses.
+fn alone(sources: &mut Sources, dir: &Path) -> Option<FileId> {
+    let mut entries = fs::read_dir(dir).ok()?;
+    let (path, None) = (entries.next()?.ok()?.path(), entries.next()) else {
+        return None;
+    };
+    let text = fs::read_to_string(&path).ok()?;
+    let id = sources.add("", path.file_stem()?.to_str()?, &text).ok()?;
+    sources.entry = Some(id);
+    Some(id)
+}
+
 fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap_or_default();
@@ -211,7 +223,12 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         };
     }
     if files.is_empty() {
-        return Checked::Skipped;
+        // Go names no files when a file does not parse or has a derive that
+        // nothing can write.
+        let Some(id) = alone(&mut sources, &dir.join("src")) else {
+            return Checked::Skipped;
+        };
+        files.insert(id, sources[id].module.to_string() + ".nomi");
     }
     let own = std::iter::once(dir.join("src"));
     let beside = Path::new(files.values().next().map_or("", String::as_str)).parent();

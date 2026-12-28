@@ -1,7 +1,6 @@
 embedded Sites differs name 1
 files Calls differs Binary 1
 files Calls differs Call 2
-files Calls missing tries of a rule 11
 files Coercions alone Call 1
 files Coercions alone ListLit 1
 files Coercions alone StructLit 6
@@ -17,7 +16,6 @@ files ExpectedTypes differs Call 5
 files ExpectedTypes differs Ident 4
 files ExpectedTypes differs IntLit 14
 files ExpectedTypes differs ListLit 5
-files ExpectedTypes missing tries of a rule 11
 files Operators differs Binary 1
 files PatternTypes differs TuplePattern 1
 files Sites alone name 14
@@ -26,10 +24,8 @@ files Sites missing name 13
 files SubtypeLiterals alone IntLit 1
 files TargetStructs alone StructLit 2
 files TargetStructs missing StructLit 2
-files TypeExprTypes alone SimpleType 11
 go Calls alone Call 3
 go Calls differs Call 9
-go Calls missing tries of a rule 200
 go Coercions alone Call 1
 go Coercions alone Ident 3
 go Coercions alone TaggedString 3
@@ -63,8 +59,8 @@ go ExpectedTypes missing Ident 11
 go ExpectedTypes missing ListLit 16
 go ExpectedTypes missing MapLit 2
 go ExpectedTypes missing NamedArg 3
-go ExpectedTypes missing tries of a rule 200
 go HoleDisplays differs ListLit 2
+go InferredTypeParamBounds alone FuncDef 2
 go IrrefutablePatterns alone StructPattern 1
 go IrrefutablePatterns differs ListPattern 1
 go Operators alone Binary 1
@@ -78,14 +74,12 @@ go SubtypeLiterals differs ListLit 1
 go SubtypeLiterals missing Call 1
 go TargetStructs alone StructLit 5
 go TargetStructs missing StructLit 4
-go TypeExprTypes alone SimpleType 21
+go TypeExprTypes alone SimpleType 2
 go TypeExprTypes missing QualifiedType 1
 go TypeExprTypes missing SimpleType 1
-spec Calls missing tries of a rule 5
 spec Coercions alone StructLit 1
 spec Conversions missing Call 1
 spec Conversions missing Lambda 1
-spec ExpectedTypes missing tries of a rule 5
 spec Sites differs name 1
 spec Sites missing name 2
 tour ExpectedTypes alone Binary 3

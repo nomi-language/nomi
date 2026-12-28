@@ -24,6 +24,7 @@ use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
 use crate::rules::apps::Unbooted;
 use crate::rules::decls::Misdeclared;
+use crate::rules::derives::Underivable;
 use crate::rules::entry::Misstart;
 use crate::rules::exits::Useless;
 use crate::rules::exports::Uncallable;
@@ -408,6 +409,8 @@ pub enum Problem {
     Misshapen(Misshapen),
     Unproven(Unproven),
     Unworded(Box<Unworded>),
+    /// A derive that nothing can write.
+    Underivable(Box<Underivable>),
     Misdeclared(Box<Misdeclared>),
     /// `derive` of an interface that the file does not name.
     DerivedOutOfScope {
@@ -878,6 +881,7 @@ impl Problem {
             Problem::Misshapen(x) => x.code(),
             Problem::Unproven(x) => x.code(),
             Problem::Unworded(x) => x.code(),
+            Problem::Underivable(x) => x.code(),
             Problem::Misstart(x) => x.code(),
             Problem::Incoherent(x) => x.code(),
             Problem::Grows(_) => "polymorphic-recursion",
@@ -911,6 +915,7 @@ impl Problem {
             Problem::Lack(Lack::Unknowable(x)) => x.args(program),
             Problem::Mistested(x) => x.args(),
             Problem::Unworded(x) => x.args(),
+            Problem::Underivable(x) => x.args(),
             _ => Vec::new(),
         }
     }
@@ -1115,6 +1120,7 @@ impl Problem {
             Problem::Misshapen(x) => x.message(program),
             Problem::Unproven(x) => x.message(program),
             Problem::Unworded(x) => x.message(),
+            Problem::Underivable(x) => x.message(),
             Problem::Misdeclared(x) => x.message(program),
             Problem::DerivedOutOfScope { written, import } => {
                 format!("`{written}` is not in scope — import `{import}`")

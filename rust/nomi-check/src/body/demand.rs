@@ -21,6 +21,7 @@ use crate::elaborate::{Call, Step};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack};
+use crate::made::Tried;
 use crate::program::{ImplOrigin, Meaning, Shape, Untyped};
 use crate::rules::decls::Misdeclared;
 use crate::types::TypeKind;
@@ -591,6 +592,65 @@ impl<'a> Checker<'_, 'a> {
                     self.lack(pos, Pos::default(), lack);
                 }
             }
+        }
+    }
+
+    /// Notes what the rule of each generic type in `files` is tried at.
+    pub(super) fn tried_rules(&mut self, files: &[FileId]) {
+        const TRIED: [Item; 5] = [Item::Int, Item::String, Item::Float, Item::Bool, Item::Unit];
+        let int = self.std(Item::Int, &[]);
+        for decl in self.program().decls.ids().collect::<Vec<_>>() {
+            let file = self.program().decls[decl].file;
+            let of = self.program().type_decl(decl).cloned();
+            let of = of.filter(|x| !x.params.is_empty() && x.shape.rule().is_some());
+            let of = of.filter(|x| !matches!(x.shape, Shape::Struct { .. }));
+            let std = self.program().files[file].module.starts_with("std/");
+            let Some(params) = of.map(|x| x.params).filter(|_| !std) else {
+                continue;
+            };
+            if !files.contains(&file) {
+                continue;
+            }
+            let bounds = params.iter();
+            let bounds: Vec<Box<[TypeId]>> = bounds
+                .map(|&x| self.program().types.params[x].bounds.clone().into())
+                .collect();
+            let first = bounds.iter().map(|x| match &x[..] {
+                [] => int,
+                [only] => Some(*only),
+                more => Some(self.program().conjunction(more)),
+            });
+            let Some(first) = first.collect::<Option<Vec<TypeId>>>() else {
+                continue;
+            };
+            // A bound may name another parameter, `T: Into<U>`.
+            let types = &mut self.program().types;
+            let own = first.iter().map(|&x| types.substitute(x, &params, &first));
+            let mut tries = vec![own.collect::<Vec<_>>()];
+            if bounds.iter().any(|x| !x.is_empty()) {
+                let one = TRIED.into_iter().find_map(|x| {
+                    let ty = self.std(x, &[])?;
+                    let asked = bounds.iter().flat_map(|x| x.iter());
+                    let asked: Vec<TypeId> = asked.copied().collect();
+                    let all = asked.into_iter().all(|x| {
+                        let of = self.program().as_interface(x).map(|x| x.0);
+                        of.is_some_and(|x| self.lacking(ty, x, true).is_empty())
+                    });
+                    all.then_some(ty)
+                });
+                tries.extend(one.map(|x| vec![x; params.len()]));
+            }
+            let open = self.program().types.params_of(&params);
+            let whole = self.program().types.named(decl, &open);
+            let Some(over) = self.declared.made_of(decl, whole) else {
+                continue;
+            };
+            let tries = tries.into_iter().map(|args| {
+                let base = self.program().types.substitute(over, &params, &args);
+                Tried { args, base }
+            });
+            let tries = tries.collect();
+            self.program().tried.insert(decl, tries);
         }
     }
 

@@ -118,6 +118,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> 
     checker.closings();
     let ends = checker.files(files);
     checker.derived_parts(files);
+    checker.tried_rules(files);
     checker.missing();
     ends
 }

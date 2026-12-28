@@ -6,11 +6,11 @@
 
 use nomi_syntax::ast::NodeId;
 
-use crate::arena::{ImplId, TypeId};
+use crate::arena::{ImplId, ParamId, TypeId};
 use crate::elaborate::{self, Display, Fill, Form, Reach, Step, Through};
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::program::{DeclKind, ImplOrigin, Shape};
+use crate::program::{DeclKind, ImplOrigin, Meaning, Shape};
 use crate::types::TypeKind;
 
 use super::{Checker, Ty};
@@ -94,9 +94,35 @@ impl Checker<'_, '_> {
         }
     }
 
+    /// Notes that the function around this body shows a value of `param`.
+    fn inspects(&mut self, param: ParamId) {
+        let Some(function) = self.body.function else {
+            return;
+        };
+        let program = self.program();
+        let block = program.decls[function].holder;
+        let of_impl = block.and_then(|x| program.head(x));
+        let of_impl = of_impl.is_some_and(|x| x.params.contains(&param));
+        let own = match program.meaning(function) {
+            Meaning::Function(x) => x.params.contains(&param) && !of_impl,
+            _ => false,
+        };
+        let shown = program.inspected.entry(function);
+        if own {
+            let shown = shown.or_default();
+            if !shown.contains(&param) {
+                shown.push(param);
+            }
+        }
+    }
+
     /// What answers `of`, where `of.reach` is an impl that the use chose.
     pub(super) fn reached(&mut self, of: &Through) -> Option<Reach> {
         let receiver = self.base(of.receiver);
+        let shows = self.program().known.is(of.interface, Item::Debug);
+        if let (&TypeKind::Param(param), true) = (self.kind(receiver), shows) {
+            self.inspects(param);
+        }
         let named = match self.kind(receiver) {
             TypeKind::Named(decl, _) => Some(*decl),
             _ => None,
