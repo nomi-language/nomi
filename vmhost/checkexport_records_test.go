@@ -1127,7 +1127,9 @@ func (k *exKeys) tree(f *exFile) []string {
 // function: the operand of a `dbg`, a `try`, a `must`, the stages of a pipe,
 // what an assertion shows of its subject, a binding's value (which an
 // assertion on the name shows), a table of subtests and a typed literal. What a
-// `must` shows of its operand is a row of its own, under `must`.
+// `must` shows of its operand is a row of its own, under `must`, and so are
+// the text around a literal an assertion's report leaves out, under `before`
+// and `after`, and the table a phrase's literal is lowered to, under `phrase`.
 func (k *exKeys) texts(f *exFile) []string {
 	var out []string
 	type field struct {
@@ -1237,6 +1239,15 @@ func (k *exKeys) texts(f *exFile) []string {
 	}
 	visit := func(n ast.Node) bool {
 		switch n := n.(type) {
+		case *ast.FuncDef:
+			ast.Inspect(n, func(in ast.Node) bool {
+				if lit, ok := in.(*ast.StringLit); ok {
+					if table, ok := analysis.PhraseTableText(f.fa, n, lit); ok {
+						put(lit, "phrase", func() string { return table })
+					}
+				}
+				return true
+			})
 		case *ast.Dbg:
 			write(n.Expr)
 		case *ast.TryOp:

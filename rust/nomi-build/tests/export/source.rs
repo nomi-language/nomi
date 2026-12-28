@@ -29,6 +29,7 @@ const TABLES: &[&str] = &[
     "CheckedLiterals",
     "BindingFallbacks",
     "CallDefaults",
+    "TodoPlaceholders",
     "Calls",
     "Coercions",
     "Conversions",
@@ -113,6 +114,8 @@ pub struct Source<'a> {
     pub texts: Rows<'a>,
     /// What a failed `must` shows of the value it is before.
     pub musts: Rows<'a>,
+    /// The table the literal of a phrase is.
+    pub phrases: Rows<'a>,
     /// The text of an assertion around an operand too long to show in it.
     pub arounds: Rows<'a>,
     /// The impls, as the checker keeps them.
@@ -168,6 +171,9 @@ impl<'a> Source<'a> {
                     ("tree", _) => out.tree.push(row),
                     ("texts", _) if row.has("must") => {
                         out.musts.insert(key(&row), taken(row, "must"));
+                    }
+                    ("texts", _) if row.has("phrase") => {
+                        out.phrases.insert(key(&row), taken(row, "phrase"));
                     }
                     ("texts", _) if row.has("before") => {
                         let at = key(&row);

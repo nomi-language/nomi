@@ -295,6 +295,16 @@ impl Builder<'_> {
         // the same one written with its type's name, `Range.contains?`, is
         // the host's.
         let route = match (c.of_type, &decl.home, &*decl.name) {
+            // Of a value the machine compares by itself.
+            (true, Home::Impl(_), "equal?")
+                if names::shared(&self.tables.file(decl.file).module)
+                    && matches!(
+                        self.tables.kind(types[0]).as_ref(),
+                        Type::Int | Type::Float | Type::Decimal | Type::String | Type::Bool | Type::Byte
+                    ) =>
+            {
+                Some(Route::Equal)
+            }
             (true, Home::Impl(_), "contains?") => route.or_else(|| self.within(&decl)),
             (false, Home::Impl(_), "compare" | "to_string") => {
                 route.filter(|r| !matches!(r, Route::Order(_) | Route::Debug))
@@ -473,7 +483,11 @@ impl Builder<'_> {
             let (Some(Arg::Value(value)), Some(&ty)) = (c.args.get(i), types.get(i)) else {
                 return gap("an argument with no parameter");
             };
-            out[i] = Some(self.want(value, ty)?);
+            let v = self.want(value, ty)?;
+            out[i] = Some(match c.member {
+                true => self.settled(value.pos, v),
+                false => v,
+            });
         }
         Ok(out)
     }

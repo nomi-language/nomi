@@ -246,7 +246,9 @@ impl Builder<'_> {
             };
             let mut v = self.lower(value)?;
             let last = i == super::call::last_given(c);
-            if last && self.watching() && holds {
+            if c.member {
+                v = self.settled(value.pos, v);
+            } else if last && self.watching() && holds {
                 v = self.held(value.pos, v);
             } else if !last && !c.by_name {
                 v = self.settled(value.pos, v);

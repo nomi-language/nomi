@@ -242,8 +242,12 @@ wrote, such as the body of ''fn n -> n + 1'', has a key that counts children, so
 A row for each node whose text the builder writes into a function, by the node's
 key, as ''nomi fmt'' lays it out: the operand of a ''dbg'', a ''try'', each stage of a
 pipe, a pipe that ends in a ''try'', the parts of an assertion, the value of a
-binding, a table of subtests, a typed literal. The row of a ''must'' has ''must'' in
-place of ''text'': what a failure shows of its operand.
+binding, a table of subtests, a typed literal, what a test's blocks end in and
+its setup. The row of a ''must'' has ''must'' in place of ''text'': what a failure
+shows of its operand. A literal in triple quotes that an assertion compares has
+''before'' and ''after'': the assertion's text around it, since the report leaves the
+literal out. The literal a phrase expands to has ''phrase'': the table it is lowered
+to, with the types of the phrase's parameters.
 
 ## effects.jsonl
 

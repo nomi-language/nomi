@@ -429,6 +429,8 @@ pub struct Call {
     pub by_name: bool,
     /// The function is written with its module, `io.capture`.
     pub of_module: bool,
+    /// It is `x in xs`.
+    pub member: bool,
     /// The function is written with its type's name, `List.map`.
     pub of_type: bool,
     /// Nothing reads the task it starts.

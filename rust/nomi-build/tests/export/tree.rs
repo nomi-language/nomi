@@ -675,6 +675,13 @@ impl<'w, 'a> Reader<'w, 'a> {
         if node.node() == "NamedArg" {
             return self.expr(node.get("Value"));
         }
+        // `todo` with no reason is a name.
+        if let Some(todo) = self.record("TodoPlaceholders", node) {
+            return match self.source.node(todo.str()) {
+                Some(todo) => self.expr(todo),
+                None => gap("a `todo` with no tree"),
+            };
+        }
         let place = self.source.place(node);
         let ty = self.ty(node)?;
         Ok(Expr {
@@ -822,7 +829,10 @@ impl<'w, 'a> Reader<'w, 'a> {
                         None => gap("a string literal of another type with no tree"),
                     };
                 }
-                ExprKind::Text(node.text("Value").into())
+                ExprKind::Text(match self.source.phrases.get(node.text("at")) {
+                    Some(table) => table.str().into(),
+                    None => node.text("Value").into(),
+                })
             }
             "StringInterp" => {
                 let mut parts = Vec::new();
@@ -1147,6 +1157,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 never: false,
                 by_name: false,
                 of_module: false,
+                member: false,
                 of_type: false,
                 unread: false,
             })))
@@ -1570,6 +1581,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     if let ExprKind::Call(call) = &mut made {
                         // The value is written before what it is looked for in.
                         call.order.reverse();
+                        call.member = true;
                     }
                     Ok(made)
                 }
@@ -1803,6 +1815,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             never,
             by_name: false,
             of_module: false,
+            member: false,
             of_type: false,
             unread: false,
         })))
@@ -1931,6 +1944,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 never: record.flag("NeverReturns"),
                 by_name: false,
                 of_module: false,
+                member: false,
                 of_type: false,
                 unread: record.flag("Unawaited"),
             })));
@@ -2007,6 +2021,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             tail: node.flag("IsTailCall"),
             never: record.flag("NeverReturns"),
             by_name: node.list("Args").iter().any(|a| a.node() == "NamedArg"),
+            member: false,
             of_type: record.get("Callee").get("Qualifier").text("Kind") == "QualType",
             of_module: func.node() == "FieldAccess" && func.get("Object").node() == "Ident",
             unread: record.flag("Unawaited"),

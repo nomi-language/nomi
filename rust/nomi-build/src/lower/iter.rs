@@ -105,7 +105,7 @@ impl Builder<'_> {
             // A function that takes or gives another type than the machine is
             // to call goes in one that does.
             let piped = matches!(c.args.first(), Some(Arg::Value(a)) if matches!(a.kind, ExprKind::Piped(..)));
-            if let (true, Some(&want), Type::Func(..)) = (i > 0 && !piped && !self.std_file(self.file), types.get(i), &*self.tables.kind(v.ty)) {
+            if let (true, Some(&want), Type::Func(..)) = (i > 0 && !(piped && matches!(value.kind, ExprKind::Lambda(_))) && !self.std_file(self.file), types.get(i), &*self.tables.kind(v.ty)) {
                 if !matches!(&value.kind, ExprKind::Lambda(l) if self.is(l.result, &Type::Never)) {
                     v = self.convert(value, v, want)?;
                 }
@@ -156,7 +156,16 @@ impl Builder<'_> {
                 let over = over.unwrap_or(IterDomain::Seq);
                 return Ok(self.iter(at, op, over, vec![src.t], result));
             }
-            (IterOp::KnownCount, Some(IterDomain::IntRange)) => {}
+            (IterOp::KnownCount, Some(IterDomain::IntRange)) if c.args.len() == 1 => {
+                let own = self.element(src.ty)?;
+                let at = first.pos;
+                let order = self.comparator(at, own)?;
+                let steps = self.wanted("Discrete", &[], "steps_between", own)?;
+                let answer = self.plain(self.tables.func(steps.func).result);
+                let steps_ty = self.tables.ty(Type::Func([own, own].into(), answer));
+                let steps = self.reference(at, steps, steps_ty)?;
+                return Ok(self.host(at, "Range.known_count", vec![src.t, order, steps], result));
+            }
             (IterOp::KnownCount, _) if matches!(&*self.tables.kind(src.ty), Type::Range(_)) => {
                 return gap("the count of a range of a type of its own");
             }
