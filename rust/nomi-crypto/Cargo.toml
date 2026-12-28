@@ -9,7 +9,7 @@ publish.workspace = true
 adler2 = "2.0"
 aes = "0.9"
 aes-gcm = "0.11"
-blake2 = "0.10"
+blake2 = "0.11"
 blowfish = { version = "0.10", features = ["bcrypt"] }
 cbc = { version = "0.2", features = ["alloc"] }
 chacha20poly1305 = "0.11"
