@@ -26,6 +26,7 @@ use crate::native::{Answer, Cx, Native, Next};
 use crate::parts::whole_payload;
 use crate::queue;
 use crate::range::{Count, Holds, Range};
+use crate::signals;
 use crate::slot;
 use crate::task::Request;
 use crate::within::{answer_on, held, recorded_on, request_on, run_on, FakeNetwork};
@@ -148,6 +149,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         "streams/host.Queue.closer" | "actors/host.Inbox.closer" => queue::closer,
         "streams/host.Queue.closed?" => queue::closed,
         "actors/host.Inbox.put_now" => queue::put_now,
+        "signals/host.subscribe" => signals::subscribe,
         "actors/host.Inbox.put_after" => queue::put_after,
         "actors/host.Inbox.hand_back" => queue::hand_back,
         "actors/host.Slot.new" => slot::new,

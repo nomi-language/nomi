@@ -141,7 +141,8 @@
 //! # Driving a program
 //!
 //! `run` and `run_tests` take a program to its end and sleep when nothing can
-//! run. A [`Session`] never waits: whoever owns it calls [`Session::pump`]
+//! run. SIGINT and SIGTERM stop a program that its [`Host`] says they do, and
+//! `std::signals` has the others from the same thread (`signals.rs`). A [`Session`] never waits: whoever owns it calls [`Session::pump`]
 //! with a number of steps, and hears whether the program is over, has more to
 //! do, or waits for a time. A page of a browser does that between frames. A
 //! session starts from the bytes of an image, gives its output to a function
@@ -233,6 +234,7 @@ mod run;
 mod schedule;
 mod scope;
 mod served;
+mod signals;
 mod slot;
 mod sort;
 mod subtests;

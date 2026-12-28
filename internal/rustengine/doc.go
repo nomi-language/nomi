@@ -3,9 +3,12 @@
 // under NOMI_ENGINE=rust.
 //
 // The compiler writes a program's image (vmhost.Program.EngineImage) to a
-// temporary directory and the engine runs it as a child process with this
-// one's standard streams, environment and working directory. Its exit status
-// is the command's. For tests the directory holds an image for each file
+// file, and the engine runs it with this process's standard streams,
+// environment and working directory. Its exit status is the command's. For a
+// program the engine takes this process's place where the system can do that,
+// so that Ctrl-C, which a terminal sends to every process of a command, is one
+// signal to the program and not two. Tests run in a child process, and a
+// temporary directory holds an image for each file
 // (vmhost.Program.TestImage), or what the report says of one that did not load,
 // and a manifest that says what the images do not (Image). internal/vm's TestIRImage_Export writes a record's manifest with
 // the same parts, and the engine reads both with one reader

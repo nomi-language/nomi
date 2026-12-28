@@ -38,10 +38,11 @@ func Chosen() (*Engine, error) {
 // executable, else the one on PATH.
 func find() (*Engine, error) {
 	if named := os.Getenv(BinaryEnv); named != "" {
-		if _, err := exec.LookPath(named); err != nil {
+		at, err := exec.LookPath(named)
+		if err != nil {
 			return nil, fmt.Errorf("%s=%s: %w", BinaryEnv, named, errors.Unwrap(err))
 		}
-		return &Engine{named}, nil
+		return &Engine{at}, nil
 	}
 	name := "nomi-engine"
 	if runtime.GOOS == "windows" {
@@ -58,23 +59,16 @@ func find() (*Engine, error) {
 	return nil, fmt.Errorf("%s=rust: no %s beside nomi or on PATH; %s can name it", ChosenEnv, name, BinaryEnv)
 }
 
-// Run runs the program of image with args, and answers its exit status.
-func (e *Engine) Run(image []byte, args []string) (int, error) {
-	dir, err := os.MkdirTemp("", "nomi-engine-*")
-	if err != nil {
-		return 0, err
-	}
-	defer os.RemoveAll(dir)
-	file := filepath.Join(dir, "image.bin")
-	if err := os.WriteFile(file, image, 0o600); err != nil {
-		return 0, err
-	}
-	return e.start(append([]string{"run", file}, args...)...)
-}
+// Run runs the program of image with args, and answers its exit status. On a
+// Unix system the engine takes this process's place, and Run returns only when
+// that fails.
+func (e *Engine) Run(image []byte, args []string) (int, error) { return e.run(image, args) }
 
 // start runs the engine over this process's standard streams and answers its
 // exit status, 128 and the signal's number when a signal ended it. SIGINT and
-// SIGTERM go to the engine, so that this process outlives it.
+// SIGTERM go to the engine, so that this process outlives it. A terminal sends
+// them to the engine too, which so may have one twice: it is to run what a
+// signal ends at once, as it ends a run of tests.
 func (e *Engine) start(args ...string) (int, error) {
 	cmd := exec.Command(e.bin, args...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr

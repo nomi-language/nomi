@@ -331,14 +331,26 @@ core or as many as `--workers <n>` says. It prints the transcript and exits
 with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
+The crates have no `unsafe` code. What the standard library has no call for
+comes from three others: `signal-hook` hears signals, `rustix` reads the
+machine's name and a file system's size and sizes a socket's buffers, and
+`getrandom` has the system's random bytes. The first two are built on Unix
+systems alone. After a change to any of them, build the engine for a WASI host
+too:
+
+```sh
+cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
+```
+
 ### From the command
 
 `NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine. Without the
 variable nothing changes. `nomi run` checks and lowers the program as it does
-without it, writes the image to a temporary directory and starts
-`nomi-engine run <image> [args]` with its own standard streams, environment and
-working directory (`internal/rustengine`). It exits with the engine's status.
-The engine writes what the program prints as it prints it. Where it meets
+without it, writes the image to a file and runs `nomi-engine run <image>
+[args]` with its own standard streams, environment and working directory
+(`internal/rustengine`). On a Unix system the engine takes the place of the
+`nomi` process, so a Ctrl-C is one signal to the program. Elsewhere it is a
+child process, and `nomi` exits with its status. The engine writes what the program prints as it prints it. Where it meets
 something it does not implement, it stops with `nomi-engine: unsupported: ...`
 on stderr and status 3.
 
@@ -353,7 +365,20 @@ NOMI_ENGINE=rust NOMI_ENGINE_BIN=rust/target/release/nomi-engine nomi run <file>
 `nomi run` refuses what the engine has no part in, in one line that names it:
 `--watch`, `--web` and the flags of a page, `--profile`, and a compiled
 program (`.nomic`). A program that draws is refused too. The engine prints no
-colors, and a signal ends it without what the program deferred.
+colors.
+
+On a Unix system SIGINT and SIGTERM stop a program as they do on the VM: its
+scope shuts down, what its boot deferred runs, and it exits with 130 or 143. A
+second one ends it at once. `std::signals` has the other signals
+(`rust/nomi-vm/src/signals.rs`). `signals::tests` in `nomi-vm` sends signals to
+child processes, and the VM's own tests run on the engine too:
+
+```sh
+NOMI_ENGINE=rust NOMI_ENGINE_BIN=<checkout>/rust/target/release/nomi-engine go test ./cmd/nomi -run '^TestSignals_' -count=1
+```
+
+One of them runs a built executable, which has the VM in it whatever the
+variable says. On Windows a Ctrl-C ends the engine without a cleanup.
 
 `nomi test` writes one image for each test file, with a manifest that names
 the file and its working directory, and starts `nomi-engine test <directory>`,
