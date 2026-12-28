@@ -26,7 +26,12 @@ impl Builder<'_> {
     /// The symbol of a declared type.
     pub fn type_sym(&mut self, decl: crate::input::TypeId) -> SymbolId {
         let decl = self.tables.decl(decl);
-        let name = format!("{}.{}", short(&decl.module), decl.path);
+        // The marker a time limit answers with is of the module that names it.
+        let module = match (&*decl.module, &*decl.path) {
+            ("std/tasks", "TimedOut") => self.tables.file(self.file).module.clone(),
+            _ => decl.module.clone(),
+        };
+        let name = format!("{}.{}", short(&module), decl.path);
         self.pool.plain(&decl.module, &name)
     }
 

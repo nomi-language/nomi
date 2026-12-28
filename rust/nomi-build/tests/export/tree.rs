@@ -62,6 +62,9 @@ pub fn default<'a>(world: &World<'a>, at: At<'a>, decl: &FnDecl, slot: usize) ->
 /// What a `once` works out.
 pub fn once<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
+    if let Some(first) = r.scopes.first_mut() {
+        first.alone = at.node.get("Value").node() == "Block";
+    }
     let block = match at.node.get("Body") {
         Json::Null => match at.node.get("Value") {
             block if block.node() == "Block" => r.block(block)?,
@@ -358,7 +361,11 @@ impl<'w, 'a> Reader<'w, 'a> {
         let source = self.source;
         let place = || source.place(node);
         let see = |r: &mut Self, span: Option<Span>, name| {
-            r.scopes.extend(span.map(|span| Seen { span, name }));
+            r.scopes.extend(span.map(|span| Seen {
+                span,
+                name,
+                alone: false,
+            }));
         };
         match node.node() {
             "Block" => {
@@ -964,7 +971,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 false => format!("%record{}.{}", pos.line, pos.col).into(),
             },
             ty: value.ty,
-            pos: MADE_POINT,
+            pos,
         });
         let read = |(name, ty): &(Str, Ty)| {
             let whole = Box::new(bare(value.ty, ExprKind::Local(id)));

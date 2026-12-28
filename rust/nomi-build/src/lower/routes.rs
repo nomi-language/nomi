@@ -222,6 +222,12 @@ impl Builder<'_> {
             .then(|| Route::Host(format!("{owner}.{name}")))
     }
 
+    /// How `Range.contains?` is lowered, if `decl` is it.
+    pub(super) fn within(&self, decl: &FnDecl) -> Option<Route> {
+        let shared = names::shared(&self.tables.file(decl.file).module);
+        (shared && self.owner(decl) == "Range").then_some(Route::Within)
+    }
+
     /// The written arguments of `c`, by parameter, each settled when one is
     /// evaluated after it.
     pub(super) fn raw_arguments(&mut self, c: &body::Call) -> Result<Vec<Option<Val>>> {
@@ -296,9 +302,15 @@ impl Builder<'_> {
             (Route::Equal, Some((_, l))) if vals.len() == 2 => {
                 self.compared(at, body::CompareOp::Eq, l, vals[1].1)
             }
-            (Route::Hash, Some((_, v))) => Ok(self.host(at, "vm.hash_value", vec![v.t], result)),
+            (Route::Hash, Some((_, v))) => Ok(self.host_call(at, "vm.hash_value", vec![v.t], result, c.tail)),
             (Route::Display, Some((pos, v))) => self.display(pos, v),
-            (Route::Debug, Some((_, v))) => self.debug(at, v),
+            (Route::Debug, Some((_, v))) => {
+                let v = self.debug(at, v)?;
+                if let Some(Instr::Call(call)) = self.here().instrs.last_mut() {
+                    call.tail = c.tail;
+                }
+                Ok(v)
+            }
             (Route::Graphemes, Some((_, v))) => Ok(self.iter(
                 at,
                 IterOp::Graphemes,
@@ -324,7 +336,7 @@ impl Builder<'_> {
                 let pos = self.pos(at);
                 let shape = self.text_const(pos, &shape).t;
                 let args = vec![vals[1].1.t, shape, re.t];
-                Ok(self.host(at, "strings.capture_shape", args, result))
+                Ok(self.host_call(at, "strings.capture_shape", args, result, c.tail))
             }
             (Route::Step, _) => {
                 let mut args = convert(self)?;
@@ -393,7 +405,7 @@ impl Builder<'_> {
         let fn_ty = self.tables.ty(Type::Func([ty, ty].into(), ordering));
         if decl.host {
             let name = self.host_name(&decl);
-            return self.forward(at, (&name, &name), &[ty, ty], ordering, fn_ty);
+            return self.forward(at, (&name, &name, true), &[ty, ty], ordering, fn_ty);
         }
         let sym = self.callee(of);
         Ok(self.reference_to(at, sym, fn_ty))
@@ -504,7 +516,8 @@ impl Builder<'_> {
         };
         let decl = self.tables.func(*func);
         let shared = crate::names::shared(&self.tables.file(decl.file).module);
-        if !decl.host || !shared || !f.bare || !given.is_empty() && decl.home != Home::Module || c.order.len() != c.args.len() {
+        let shows = decl.home == Home::Module && matches!(&*decl.name, "print" | "eprint" | "write" | "ewrite" | "inspect");
+        if shows || !decl.host || !shared || !f.bare || !given.is_empty() && decl.home != Home::Module || c.order.len() != c.args.len() {
             return Ok(None);
         }
         let mut params = Vec::new();
@@ -520,7 +533,8 @@ impl Builder<'_> {
             Home::Module => &f.name,
             _ => &*name,
         };
-        let t = self.forward(e.pos, (&name, label), &params, result, ty)?;
+        let of_type = decl.home != Home::Module;
+        let t = self.forward(e.pos, (&name, label, of_type), &params, result, ty)?;
         let steady = true;
         Ok(Some(Val { t, ty, steady }))
     }
@@ -529,13 +543,12 @@ impl Builder<'_> {
     fn forward(
         &mut self,
         at: Point,
-        (name, label): (&str, &str),
+        (name, label, of_type): (&str, &str, bool),
         params: &[Ty],
         result: Ty,
         ty: Ty,
     ) -> Result<Temp> {
         self.open(at, "entry", result);
-        let of_type = name == label;
         let label = self.pool.str(label);
         let mut args = Vec::new();
         for (i, &ty) in params.iter().enumerate() {

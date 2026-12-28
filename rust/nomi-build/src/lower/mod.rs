@@ -167,7 +167,7 @@ pub struct Builder<'c> {
     /// What the function being built stands for.
     args: Vec<(Str, Ty)>,
     body: Option<Rc<Body>>,
-    file: FileId,
+    pub(crate) file: FileId,
     /// The functions being built, the one a lambda is in before it.
     frames: Vec<Frame>,
     rebuilding: Vec<Rebuild>,
@@ -527,7 +527,8 @@ impl<'c> Builder<'c> {
         };
         let body = self.body.iter().flat_map(|b| &b.scopes);
         let best = body.filter(|s| holds(s)).max_by_key(|s| s.span.start);
-        match best {
+        let inside = self.frames.len() > 1;
+        match best.filter(|s| inside || !s.alone) {
             Some(s) if s.name.is_none_or(|name| name == at) => s.span.end.max(at),
             _ => Point {
                 line: i32::MAX,

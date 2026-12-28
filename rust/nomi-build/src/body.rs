@@ -31,6 +31,9 @@ pub struct Seen {
     /// Of a function in a body, where its own name is. The text does not say
     /// where another name bound right in it, a parameter, ends.
     pub name: Option<Point>,
+    /// It is the whole of a value no function is around: it ends only the
+    /// names of the functions in it.
+    pub alone: bool,
 }
 
 #[derive(Clone, Debug)]

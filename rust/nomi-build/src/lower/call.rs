@@ -290,7 +290,18 @@ impl Builder<'_> {
             .map(|p| self.instance_type(p.ty, &target))
             .collect();
         let result = self.instance_type(decl.result, &target);
-        if let Some(route) = self.route(&decl).filter(|_| by.is_none()) {
+        let route = self.route(&decl);
+        // What an interface's function reaches is called as any other is, and
+        // the same one written with its type's name, `Range.contains?`, is
+        // the host's.
+        let route = match (&c.callee, &decl.home, &*decl.name) {
+            (Callee::Fn(..), Home::Impl(_), "contains?") => route.or_else(|| self.within(&decl)),
+            (Callee::Method { .. }, Home::Impl(_), "compare" | "to_string") => {
+                route.filter(|r| !matches!(r, Route::Order(_) | Route::Debug))
+            }
+            _ => route,
+        };
+        if let Some(route) = route.filter(|_| by.is_none()) {
             return self.routed(e, c, route, &decl, &types, result);
         }
         let mut vals = match by.is_some() || self.settles(c, &decl, &target) {
@@ -317,7 +328,7 @@ impl Builder<'_> {
                 let mut vals = self.arguments(c, &types)?;
                 if let Some(Arg::Value(last)) = c.args.get(last_given(c)) {
                     let v = &mut vals[last_given(c)];
-                    let piped = matches!(last.kind, ExprKind::Piped(..))
+                    let piped = c.args.iter().any(|a| matches!(a, Arg::Value(e) if matches!(e.kind, ExprKind::Piped(..))))
                         && !names::shared(&self.tables.file(decl.file).module);
                     let held = self.watching() && !early && !c.by_name && !piped;
                     if let Some(own) = v.filter(|_| held) {
@@ -414,7 +425,7 @@ impl Builder<'_> {
             ("equal?", &[Some(l), Some(r)]) => self.compared(e.pos, body::CompareOp::Eq, l, r),
             ("hash", &[Some(v)]) => {
                 let int = self.tables.ty(Type::Int);
-                Ok(self.host(e.pos, "vm.hash_value", vec![v.t], int))
+                Ok(self.host_call(e.pos, "vm.hash_value", vec![v.t], int, c.tail))
             }
             _ => gap(format!("a structural call of {name}")),
         }
@@ -591,6 +602,9 @@ impl Builder<'_> {
             return Ok(None);
         }
         let route = self.route(decl);
+        if using == OperatorUse::Value && matches!(&route, Some(Route::Host(name)) if &**name == "List.concat") {
+            return self.join(e.pos, l, r).map(Some);
+        }
         let op = match using {
             OperatorUse::Equal(op) | OperatorUse::Rank(op) => Some(op),
             OperatorUse::Value if matches!(route, Some(Route::Arith(..))) => None,

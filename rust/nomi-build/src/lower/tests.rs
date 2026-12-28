@@ -21,7 +21,7 @@ use crate::body::{
 use crate::input::{gap, Point, Result, Str, Ty, Type};
 
 /// The values of the operands of the assertion being lowered.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Watch {
     pub on: bool,
     /// By the operand's address in the body.
@@ -78,7 +78,11 @@ impl Builder<'_> {
         let Some(shown) = e.shown.as_ref().filter(|_| self.watching()) else {
             return;
         };
-        let pos = self.pos(e.pos);
+        let pos = match (&e.kind, e.span) {
+            (body::ExprKind::Interp(_), Some(s)) => self.span(s.start, s.end),
+            (body::ExprKind::Text(_), Some(s)) if s.end.line > s.start.line => self.span(s.start, s.end),
+            _ => self.pos(e.pos),
+        };
         let text = self.pool.str(&shown.text);
         let (before, after) = match &shown.around {
             Some((before, after)) => (self.pool.str(before), self.pool.str(after)),

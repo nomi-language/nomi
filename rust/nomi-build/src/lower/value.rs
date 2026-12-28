@@ -859,7 +859,7 @@ impl Builder<'_> {
         }
     }
 
-    fn join(&mut self, at: Point, l: &Expr, r: &Expr) -> Result<Val> {
+    pub(super) fn join(&mut self, at: Point, l: &Expr, r: &Expr) -> Result<Val> {
         let lhs = self.lower(l)?;
         let lhs = self.settled(l.pos, lhs);
         let rhs = self.lower(r)?;
@@ -1498,6 +1498,7 @@ impl Builder<'_> {
             Type::Dyn(decl, _) if &*self.tables.decl(*decl).module == "std/display" => {
                 Ok(self.render(at, v, RenderKind::Display, true))
             }
+            _ if self.simple(v.ty) => Ok(self.render(at, v, RenderKind::Display, false)),
             Type::Tuple(parts) => {
                 let held = self.held(at, v);
                 let mut ops = Vec::new();
@@ -1625,6 +1626,18 @@ impl Builder<'_> {
     }
 
     /// Whether the machine shows a value of `ty` with no impl to call.
+    /// Whether the machine shows a `ty` as `Display` does by its shape alone.
+    fn simple(&self, ty: Ty) -> bool {
+        match &*self.tables.kind(ty) {
+            Type::Bool | Type::Int | Type::Float | Type::String => true,
+            Type::List(t) | Type::Vector(t) => self.simple(*t),
+            Type::Map(k, v) => self.simple(*k) && self.simple(*v),
+            Type::Tuple(parts) => parts.iter().all(|&t| self.simple(t)),
+            Type::Record(fields) => fields.iter().all(|&(_, t)| self.simple(t)),
+            _ => false,
+        }
+    }
+
     pub(super) fn scalar_inside(&self, ty: Ty) -> bool {
         match &*self.tables.kind(ty) {
             Type::Unit | Type::Bool | Type::Int | Type::Float | Type::String | Type::Decimal => {

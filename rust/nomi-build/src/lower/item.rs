@@ -180,6 +180,7 @@ impl Builder<'_> {
     pub fn function(&mut self, item: &Item) -> Result<FuncId> {
         self.frames.clear();
         self.rebuilding.clear();
+        self.vals.clear();
         self.args.clear();
         self.body = None;
         self.testing = matches!(item, Item::Test(_));
@@ -320,6 +321,12 @@ impl Builder<'_> {
         let at = decl.pos;
         self.open(decl.pos, "fn", ty);
         self.params(decl, body)?;
+        // Its value reads what it is given, as one in a call's place does.
+        let given: Vec<_> = self.frame_ref().params.iter().map(|p| p.temp).collect();
+        for ((own, param), t) in body.params.iter().zip(&decl.params).zip(given) {
+            let ty = self.plain(param.ty);
+            self.frame().places.insert(own.local, Place::Temp(t, ty));
+        }
         let result = self.slot(at, ty);
         self.frame().scopes.push(Scope {
             root: true,
@@ -444,13 +451,18 @@ impl Builder<'_> {
             let shared = names::shared(module);
             let bare = target.args.is_empty();
             let early = shared && !bare || gap && !(shared && bare);
+            // What a report shows of an operand is its value before this.
+            let moved = self.frame().watch.clone();
             for v in vals.iter_mut().flatten() {
-                if own && c.by_name && !gap {
+                if own && c.by_name && !gap && !shared {
                     continue;
                 }
                 if own && early || !v.steady {
                     *v = self.held(at, *v);
                 }
+            }
+            if shared {
+                self.frame().watch = moved;
             }
         }
         for (slot, arg) in c.args.iter().enumerate() {
@@ -496,7 +508,23 @@ impl Builder<'_> {
             let v = self.emit_call(at, super::call::Out::direct(sym, false), Vec::new(), ty);
             return Ok(self.copy(at, v));
         }
+        let empty = match exits::split(&body.block).1 {
+            Node::Expr(e) if shared => match &e.kind {
+                body::ExprKind::Make(_) | body::ExprKind::Text(_) | body::ExprKind::List(_) | body::ExprKind::Map(..) => true,
+                _ => false,
+            },
+            _ => false,
+        };
         let v = self.value_of(&code, args, &[], ty)?;
+        if empty {
+            let pos = self.pos(at);
+            // The literal's own place stands for std's.
+            match self.here().instrs.last_mut() {
+                Some(Instr::Make(m)) => m.pos = pos,
+                Some(Instr::Const(c)) => c.pos = pos,
+                _ => {}
+            }
+        }
         Ok(self.settled(body.block.pos, v))
     }
 
@@ -554,7 +582,7 @@ impl Builder<'_> {
         let result = self.slot(at, returns);
         let string = self.string();
         let list = self.tables.ty(Type::List(string));
-        let mut texts = |b: &mut Self, of: Vec<Str>| {
+        let texts = |b: &mut Self, of: Vec<Str>| {
             let pos = b.pos(at);
             let items = of.iter().map(|t| b.text_const(pos, t).t).collect();
             b.make(at, list, false, MakeKind::List, items, |_, _| {}).t
@@ -764,6 +792,16 @@ impl Builder<'_> {
         let returns = self.plain(f.result);
         self.open(e.pos, "fn", returns);
         let locals = self.body.clone();
+        let host = match &f.value.kind {
+            body::ExprKind::Call(c) => match &c.callee {
+                body::Callee::Fn(func, _) => {
+                    let decl = self.tables.func(*func);
+                    decl.host && decl.home == Home::Module
+                }
+                _ => false,
+            },
+            _ => false,
+        };
         let mut types = Vec::new();
         for &id in &f.params {
             let local = locals.as_ref().and_then(|b| b.locals.get(id.0 as usize));
@@ -771,7 +809,11 @@ impl Builder<'_> {
                 return gap("a parameter the body does not list");
             };
             let ty = self.plain(local.ty);
-            let (_, t) = self.param(&local.name, ty);
+            let name = match host && f.params.len() == 1 {
+                true => "value".into(),
+                false => local.name.clone(),
+            };
+            let (_, t) = self.param(&name, ty);
             self.frame().places.insert(id, Place::Temp(t, ty));
             types.push(ty);
         }
