@@ -2,6 +2,7 @@
 1 Conversions std/storage/testing.nomi:7497-7524:Lambda
 1 Conversions std/storage/testing.nomi:7497:Block/0/0:Call
 1 ExpectedTypes std/actors.nomi:32178:Block/0/0:IntLit
+1 ExpectedTypes std/comparable.nomi:4926-4945:Call
 1 ExpectedTypes std/csv.nomi:6182-6210:Call
 1 ExpectedTypes std/embed.nomi:11926-11980:Call
 1 ExpectedTypes std/http/testing.nomi:12481-12540:Unreachable
@@ -12,7 +13,6 @@
 1 ExpectedTypes std/iter.nomi:60703-60867:Case
 1 ExpectedTypes std/iter.nomi:60751-60796:If
 1 ExpectedTypes std/iter.nomi:60767:Block/0/0:Call
-1 ExpectedTypes std/mail.nomi:21488-21511:Call
 1 ExpectedTypes std/mail.nomi:33796-33944:If
 1 ExpectedTypes std/mail.nomi:33884-33887:ListLit
 1 ExpectedTypes std/mail.nomi:33913-33932:Call

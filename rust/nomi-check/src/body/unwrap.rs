@@ -48,6 +48,14 @@ impl<'a> Checker<'_, 'a> {
         let hole = self.hole();
         let asked = self.std(Item::Result, &[want, hole])?;
         let ty = self.expr_as(value, asked);
+        // Nothing asks for the error, and an `Option` has none.
+        if let Some((from, args)) = ty.and_then(|x| self.held(x)) {
+            let place = match args.get(1) {
+                Some(&error) => self.std(from, &[want, error]),
+                None => self.std(from, &[want]),
+            };
+            place.into_iter().for_each(|x| self.asks(value, x));
+        }
         self.tried(node, ty)
     }
 

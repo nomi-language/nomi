@@ -211,9 +211,6 @@ impl<'a> Checker<'_, 'a> {
             }
             Some(Found::Decl(decl)) => {
                 if let Some(interface) = self.interface_of(decl).filter(|_| callee) {
-                    if self.is_beside(decl) {
-                        return self.declaration(pos, decl, callee);
-                    }
                     if let Some(own) = self.sibling(name) {
                         return self.declaration(pos, own, callee);
                     }
@@ -330,7 +327,8 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The function `name` that the type or the interface around this body
-    /// has, which a body beside it calls without its type's name.
+    /// has, which a body beside it calls without its type's name: one that
+    /// the file writes for the type before one that the type has elsewhere.
     fn sibling(&mut self, name: &str) -> Option<DeclId> {
         let name = self.program().names.find(name)?;
         if let Some((interface, _)) = self.body.interface {
@@ -339,7 +337,22 @@ impl<'a> Checker<'_, 'a> {
         let function = self.body.function?;
         let holder = self.program().decls[function].holder?;
         let receiver = self.program().impls[holder].receiver?;
-        self.type_function(receiver, name)
+        if self.providers(receiver, name).len() > 1 {
+            return None;
+        }
+        let file = self.file();
+        let program = self.program();
+        let mut beside = program.impls.iter().map(|x| x.1);
+        let written = beside.find_map(|x| {
+            let here = x.file == file && x.receiver == Some(receiver);
+            let mut items = x.items.iter().copied().filter(|_| here);
+            items.find(|&x| program.decls[x].name == name)
+        });
+        drop(beside);
+        match written {
+            Some(own) => Some(own),
+            None => self.type_function(receiver, name),
+        }
     }
 
     /// Reports a call of `name` in an impl whose type has it from two
@@ -367,14 +380,6 @@ impl<'a> Checker<'_, 'a> {
         };
         self.problem(pos, problem);
         true
-    }
-
-    /// Whether `decl` is written for the type that this body's function is.
-    fn is_beside(&self, decl: DeclId) -> bool {
-        let program = &*self.declared.program;
-        let receiver = |x: DeclId| program.impls[program.decls[x].holder?].receiver;
-        let own = self.body.function.and_then(receiver);
-        own.is_some() && own == receiver(decl)
     }
 
     /// The interface that the function `decl` is written for in this file, or

@@ -56,6 +56,9 @@ struct Recorded {
     /// declaration starts, for `Sites`.
     written: HashSet<String>,
     starts: HashSet<String>,
+    /// What each `try` is over. Go asks for a `Result<T, Int>` there, whatever
+    /// the error is and of an `Option` too, so only the `T` is compared.
+    tries: HashSet<String>,
     /// The type before the parts of a pattern, which is the pattern's.
     heads: BTreeMap<String, String>,
 }
@@ -320,6 +323,8 @@ struct Syntax {
     /// The literal that each name with an owner or a module is the head of,
     /// and the names' keys inside the literal's.
     built: HashMap<(FileId, NodeId), (NodeId, &'static str)>,
+    /// What each `try` is over.
+    tries: HashSet<(FileId, NodeId)>,
     /// What a literal of a collection has before its parts.
     lists: HashSet<(FileId, NodeId)>,
     /// The function that each `tap f` names.
@@ -389,6 +394,9 @@ fn syntax(writer: &Writer<'_>) -> Syntax {
                     .or_else(|| cast::<ast::MapPattern>(shape)?.type_name.as_deref());
                 if let (Some(head), Some(named)) = (head, named) {
                     out.heads.insert((file, head.id), named.head.id);
+                }
+                if let Some(x) = cast::<ast::TryOp>(shape).and_then(|x| x.expr.as_ref()) {
+                    out.tries.insert((file, x.head.id));
                 }
                 let list = cast::<ast::ListLit>(shape).and_then(|x| x.type_name.as_deref());
                 if let Some(x) = list {
@@ -925,6 +933,9 @@ impl Records<'_, '_> {
                 out.implied.extend(key(at).map(|x| ("ExpectedTypes", x)));
             }
         }
+        for at in self.syntax.tries.iter().filter(|x| x.0 == file) {
+            out.tries.extend(key(at));
+        }
         for (at, _) in of.spreads.iter().filter(|x| x.0 .0 == file) {
             out.implied.extend(key(at).map(|x| ("IterViews", x)));
         }
@@ -1140,9 +1151,14 @@ impl Compared {
             counts.1 += 1;
             let have = have.get(key);
             let head = of.heads.get(&key.1);
+            let tried = of.tries.contains(&key.1);
+            if tried && key.0 == "Conversions" && want.is_empty() {
+                continue;
+            }
             let agrees = match key.0 {
                 "TypeExprTypes" if have.is_none() => head.is_some_and(|x| is_named(want, x)),
                 "Sites" => have.is_some_and(|x| same_site(want, x)),
+                "ExpectedTypes" if tried => have.is_some_and(|x| agrees(held(want), held(x))),
                 "ExpectedTypes" | "Calls" => have.is_some_and(|x| agrees(want, x)),
                 "Coercions" | "Conversions" => have.is_some_and(|x| is_held(want, x)),
                 _ => have.is_some_and(|x| x == want || x.contains("'self") && agrees(want, x)),
@@ -1222,6 +1238,21 @@ impl Recorded {
             _ => !self.written.contains(at) && !at.contains(".SubtypeRuleChecks"),
         }
     }
+}
+
+/// The first type argument of `ty`.
+fn held(ty: &str) -> &str {
+    let args = ty.split_once('<').map_or("", |x| x.1);
+    let mut depth = 0;
+    let end = args.find(|x| {
+        match x {
+            '<' | '(' | '{' => depth += 1,
+            '>' | ')' | '}' => depth -= 1,
+            _ => {}
+        }
+        depth < 0 || depth == 0 && x == ','
+    });
+    &args[..end.unwrap_or(args.len())]
 }
 
 /// Whether `ty` is the type `name`, of any type arguments.

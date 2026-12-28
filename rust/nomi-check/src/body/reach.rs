@@ -13,7 +13,7 @@ use crate::known::Item;
 use crate::program::{DeclKind, ImplOrigin, Shape};
 use crate::types::TypeKind;
 
-use super::Checker;
+use super::{Checker, Ty};
 
 /// Which of two impls of one interface for one type stands: a written one
 /// before a derived one, and either before the `Debug` every opaque type has.
@@ -162,6 +162,13 @@ impl Checker<'_, '_> {
             self.body.infer.rollback(before);
             same
         });
+        if let [only] = &found[..] {
+            return Some(only.by);
+        }
+        // An enum and what it embeds are told apart here.
+        let mut arg = |x: Ty| x.map(|x| self.resolved(x));
+        let args: Vec<Ty> = of.args.iter().map(|&x| arg(Some(x))).collect();
+        found.retain(|x| x.args.iter().map(|&x| arg(x)).eq(args.iter().copied()));
         match &found[..] {
             [only] => Some(only.by),
             _ => None,

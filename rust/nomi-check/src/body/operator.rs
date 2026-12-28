@@ -688,9 +688,17 @@ impl<'a> Checker<'_, 'a> {
             c.program().as_interface(ty).is_some() || matches!(c.kind(ty), TypeKind::Conjunction(_))
         };
         let (from, into) = (self.base(left), self.base(right));
-        let wider = held(self, into) && !held(self, from) || self.program().embeds(into, from);
+        let wider = held(self, into) && !held(self, from)
+            || self.is_wider(into, from) && !self.is_wider(from, into);
         let receiver = if wider { right } else { left };
         self.uses_operator(node, interface, receiver, &[], None);
+    }
+
+    /// Whether a `narrow` goes where a `wide` is asked for, and not because it
+    /// is a subtype, whose values are the same.
+    fn is_wider(&mut self, wide: TypeId, narrow: TypeId) -> bool {
+        let (wide, narrow) = (self.without_subtypes(wide), self.without_subtypes(narrow));
+        self.would(Mode::Assign, wide, narrow)
     }
 
     fn compared(&mut self, pos: Pos, x: &'a Binary) -> (Ty, Ty) {

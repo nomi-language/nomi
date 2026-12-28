@@ -55,6 +55,12 @@ impl<'a> Checker<'_, 'a> {
         ty
     }
 
+    /// Notes that a `want` is what the place of `node` asks for, once a call
+    /// has solved it.
+    pub(super) fn asks(&mut self, node: &Node, want: TypeId) {
+        self.note(node.head.id, Step::Place(Place::of(want)));
+    }
+
     fn expr_kind(&mut self, node: &'a Node) -> Ty {
         let pos = node.head.pos;
         match &node.kind {

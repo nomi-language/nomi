@@ -689,6 +689,9 @@ impl<'a> Checker<'_, 'a> {
                     self.expr_as(node, asked)
                 }
             };
+            if arg.piped || !callee.params.is_empty() {
+                self.asks(argument(arg.node), param);
+            }
             let Some(mut have) = have else {
                 continue;
             };
