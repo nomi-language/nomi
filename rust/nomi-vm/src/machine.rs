@@ -796,7 +796,7 @@ impl<'a> Machine<'a> {
                 Link::Arith(a) => arith::run(a, &temps)?,
                 Link::Compare(c) => now!(compare::run(cx, c, &temps)),
                 Link::Not(src) => Value::Bool(!temps.bool(*src)?),
-                Link::Proj(proj) => parts::project(program, proj, &temps)?,
+                Link::Proj(proj) => parts::project(program, proj, &mut temps)?,
                 Link::Match(m) => Value::Bool(parts::matches(program, &m.0, m.1, &temps)?),
                 Link::Make(plan) => now!(plan.run(cx, &mut temps)),
                 Link::Call(calling) => match &calling.target {

@@ -67,7 +67,7 @@ impl Scope {
         let Some((app, index)) = self.app.as_ref().and_then(at) else {
             return Err(Halt::malformed(format!("no app field {name} to replace")));
         };
-        self.app = Some(Shared::new(app.with([(index, value)])));
+        self.app = Some(app.with([(index, value)]));
         Ok(())
     }
 

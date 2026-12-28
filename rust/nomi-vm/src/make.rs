@@ -179,22 +179,22 @@ impl Plan {
             Plan::Update(base, changes) => {
                 let given = changes.iter().map(|(_, change)| temps.take(*change));
                 let given = given.collect::<Result<Vec<_>, Halt>>()?;
-                let base = temps.take(*base)?;
-                let record = match &base {
+                let record = match temps.take(*base)? {
                     Value::Record(r)
                         if matches!(r.desc().kind, RecordKind::Struct | RecordKind::Anon) =>
                     {
                         r
                     }
-                    _ => return Err(Halt::malformed(format!("an update of {base:?}"))),
+                    other => return Err(Halt::malformed(format!("an update of {other:?}"))),
                 };
                 let change = |((name, _), value): (&(Str, Temp), Value)| {
                     let index = record.layout().index_of(name);
-                    Ok((index.ok_or_else(|| no_field(name, &base))?, value))
+                    let missing = || no_field(name, &Value::Record(record.clone()));
+                    Ok((index.ok_or_else(missing)?, value))
                 };
                 let changes = changes.iter().zip(given).map(change);
                 let changes = changes.collect::<Result<Vec<_>, Halt>>()?;
-                record.with(changes).into()
+                Value::Record(record.with(changes))
             }
         };
         Ok(Answer::Value(value))

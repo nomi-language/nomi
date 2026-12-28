@@ -621,8 +621,8 @@ impl Pipeline {
                     _ => code + 1,
                 };
                 let record = next.as_record().ok_or_else(|| wrong("of no Codepoint"))?;
-                let after = record.with([(0, Value::Int(after.into()))]).into();
-                Some(std::mem::replace(next, after))
+                let after = record.clone().with([(0, Value::Int(after.into()))]);
+                Some(std::mem::replace(next, Value::Record(after)))
             }
             Stage::Range(walk) => {
                 let along = walk.step(None)?;

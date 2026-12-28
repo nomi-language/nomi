@@ -204,3 +204,56 @@ fn skip_empty(blocks: &mut [Steps]) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use nomi_image::ArithOp;
+
+    use crate::testing::{operands, Build};
+
+    #[test]
+    fn a_name_for_a_constant_or_a_cell_is_not_stepped() {
+        let mut b = Build::new();
+        let named = b.symbol("named");
+        let named = b.func(named, 1, false, |f| {
+            let n = nomi_image::Temp(1);
+            let (two, other) = (f.int(2), f.temp());
+            f.set(other, n);
+            let sum = f.arith(ArithOp::Add, other, two);
+            f.ret(sum);
+        });
+        assert_eq!(operands(&b.program(), named), ["1! c 2 2!"]);
+    }
+
+    #[test]
+    fn a_name_that_is_written_again_has_a_cell() {
+        let mut b = Build::new();
+        let named = b.symbol("named");
+        let named = b.func(named, 1, false, |f| {
+            let n = nomi_image::Temp(1);
+            // The first name keeps what the second had before.
+            let (first, second) = (f.temp(), f.temp());
+            f.set(second, n);
+            f.set(first, second);
+            let two = f.int(2);
+            f.set(second, two);
+            let sum = f.arith(ArithOp::Add, first, second);
+            f.ret(sum);
+        });
+        let want = ["1! 2 2! 3 c 2 3! 2! 4 4!"];
+        assert_eq!(operands(&b.program(), named), want);
+    }
+
+    #[test]
+    fn a_value_of_a_type_with_one_is_a_constant() {
+        let mut b = Build::new();
+        let nothing = b.symbol("nothing");
+        let mut unwritten = nomi_image::Temp::NONE;
+        let nothing = b.func(nothing, 0, false, |f| {
+            unwritten = f.temp();
+            f.ret(unwritten);
+        });
+        b.unit_typed(nothing, unwritten);
+        assert_eq!(operands(&b.program(), nothing), ["c"]);
+    }
+}

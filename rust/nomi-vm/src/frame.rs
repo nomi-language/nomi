@@ -431,6 +431,22 @@ impl Temps<'_> {
         }
     }
 
+    /// A field of the record the operand is, moved out of the record at the
+    /// record's last use when nothing else holds it.
+    pub(crate) fn field(&mut self, operand: Temp, at: usize) -> Result<Value, Halt> {
+        let field = match Operand::of(operand) {
+            Operand::Last(_) => match self.take(operand)? {
+                Value::Record(record) => record.into_field(at),
+                _ => None,
+            },
+            _ => {
+                let record = self.get(operand)?.as_record();
+                record.and_then(|record| record.fields().get(at).cloned())
+            }
+        };
+        field.ok_or_else(|| Halt::malformed("a field that a record does not have"))
+    }
+
     pub(crate) fn all(&mut self, operands: &[Temp]) -> Result<Vec<Value>, Halt> {
         operands.iter().map(|&t| self.take(t)).collect()
     }

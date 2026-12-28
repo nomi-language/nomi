@@ -56,16 +56,42 @@ pub(crate) enum Terminal {
     },
     Reduce {
         function: Value,
-        state: Value,
+        state: State,
     },
     MapReduce {
         function: Value,
-        state: Value,
+        state: State,
         outs: Vec<Value>,
     },
     Keyed(Keyed),
     /// A `subtests` statement's rows.
     Table(Box<Table>),
+}
+
+/// What a function gets back with the next element.
+pub(crate) struct State {
+    value: Value,
+    /// The function can say that it has no answer for an element. The state
+    /// is then still what it was, so the function gets a reference to it.
+    /// Without that the function gets the state itself, and what changes
+    /// the state can do it in place.
+    signals: bool,
+}
+
+impl State {
+    fn give(&mut self) -> Value {
+        match self.signals {
+            true => self.value.clone(),
+            false => std::mem::take(&mut self.value),
+        }
+    }
+
+    fn unchanged(&self) -> Result<(), Halt> {
+        match self.signals {
+            true => Ok(()),
+            false => Err(Halt::malformed("a signal where none can come")),
+        }
+    }
 }
 
 /// What [`Terminal::Collect`] makes of the elements.
@@ -123,7 +149,7 @@ fn descending(direction: Option<&Value>) -> Result<bool, Halt> {
 
 impl Terminal {
     /// A terminal, from its operands after the sequence.
-    pub(crate) fn new(op: IterOp, signals: bool, operands: &[Value]) -> Result<Terminal, Halt> {
+    pub(crate) fn new(op: IterOp, signals: bool, operands: &mut [Value]) -> Result<Terminal, Halt> {
         let keyed = |makes| {
             Terminal::Keyed(Keyed {
                 into: Map::default(),
@@ -133,6 +159,11 @@ impl Terminal {
         };
         let collect = |into| Terminal::Collect(Vec::new(), into);
         let unit = Value::default;
+        let given = operands.len();
+        let kept = |state: &mut Value| State {
+            value: std::mem::take(state),
+            signals,
+        };
         Ok(match (op, operands) {
             (IterOp::ToList, []) => collect(Into::List),
             (IterOp::ToVector, []) => collect(Into::Vector),
@@ -175,11 +206,11 @@ impl Terminal {
             },
             (IterOp::Reduce, [state, function]) => Terminal::Reduce {
                 function: function.clone(),
-                state: state.clone(),
+                state: kept(state),
             },
             (IterOp::MapReduce, [state, function]) => Terminal::MapReduce {
                 function: function.clone(),
-                state: state.clone(),
+                state: kept(state),
                 outs: Vec::new(),
             },
             (IterOp::ToSet, []) => keyed(Makes::Set),
@@ -190,7 +221,7 @@ impl Terminal {
                 groups: Vec::new(),
             }),
             _ => {
-                let what = format!("iter {op:?} with {} operands", operands.len());
+                let what = format!("iter {op:?} with {given} operands");
                 return Err(Halt::malformed(what));
             }
         })
@@ -227,7 +258,7 @@ impl Terminal {
             Terminal::Reduce { function, state }
             | Terminal::MapReduce {
                 function, state, ..
-            } => return call(function, vec![state.clone(), item]),
+            } => return call(function, vec![state.give(), item]),
             Terminal::Keyed(keyed) => return keyed.item(cx, item),
             Terminal::Table(table) => return table.item(cx, item),
         }
@@ -266,18 +297,18 @@ impl Terminal {
                     _ => no.push(std::mem::take(held)),
                 }
             }
-            Terminal::Reduce { state, .. } => {
-                if let Some(next) = outcome.value {
-                    *state = next;
-                }
-            }
-            Terminal::MapReduce { state, outs, .. } => {
-                if let Some(both) = outcome.value {
+            Terminal::Reduce { state, .. } => match outcome.value {
+                Some(next) => state.value = next,
+                None => state.unchanged()?,
+            },
+            Terminal::MapReduce { state, outs, .. } => match outcome.value {
+                Some(both) => {
                     let [next, out] = pair(&both)?;
-                    *state = next;
+                    state.value = next;
                     outs.push(out);
                 }
-            }
+                None => state.unchanged()?,
+            },
             _ => return Err(Halt::malformed("a terminal that asked for nothing")),
         }
         Ok(match enough {
@@ -329,8 +360,10 @@ impl Terminal {
             Terminal::Partition { parts, .. } => {
                 nomi_rt::tuple(parts.into_iter().map(list).collect())
             }
-            Terminal::Reduce { state, .. } => state,
-            Terminal::MapReduce { state, outs, .. } => nomi_rt::tuple(vec![state, list(outs)]),
+            Terminal::Reduce { state, .. } => state.value,
+            Terminal::MapReduce { state, outs, .. } => {
+                nomi_rt::tuple(vec![state.value, list(outs)])
+            }
             Terminal::Table(table) => {
                 table.over(cx);
                 Value::Unit

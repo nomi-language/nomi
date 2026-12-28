@@ -7,7 +7,8 @@
 //! the function's, a cell of its frame, or a cell that nothing reads after.
 //!
 //! An instruction that only gives a value another name is not stepped. What
-//! reads the name reads the constant or the cell it names (`fold.rs`).
+//! reads the name reads the constant or the cell it names (`fold.rs`). Then
+//! each operand that is the last read of its cell is marked (`live.rs`).
 //!
 //! A function links when it first runs. An instruction the engine does not
 //! run links to the reason, and the run stops when it reaches it, so a
@@ -25,6 +26,7 @@ use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value};
 use crate::fold::Folding;
 use crate::function;
 use crate::intrinsics::{self, Intrinsic, BLOCK_END};
+use crate::live;
 use crate::make::Plan;
 use crate::program::Program;
 use crate::render::Parts;
@@ -96,6 +98,11 @@ impl Operand {
 
     pub(crate) fn constant(at: usize) -> Temp {
         Temp(at as u32 | CONSTANT)
+    }
+
+    /// The last read of the cell that `temp` names.
+    pub(crate) fn last(temp: Temp) -> Temp {
+        Temp(temp.0 | LAST)
     }
 }
 
@@ -205,6 +212,9 @@ impl Code {
         let params: Vec<Temp> = func.params.iter().map(|p| p.temp).collect();
         let mut code = Folding::new(only.collect(), &params, blocks).fold();
         code.boot = program.is_boot(id);
+        if func.blocks.iter().all(|block| block.fault.is_none()) {
+            live::mark(&mut code.blocks, code.cells);
+        }
         Ok(code)
     }
 

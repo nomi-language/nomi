@@ -126,7 +126,7 @@ pub(crate) fn run(
     temps: &mut Temps<'_>,
     caller: FuncId,
 ) -> Result<Answer, Halt> {
-    let operands = temps.all(&n.args)?;
+    let mut operands = temps.all(&n.args)?;
     let (_, does) = operation(n.op);
     let malformed = || Halt::malformed(format!("iter {:?} over {:?}", n.op, n.over));
     match does {
@@ -137,7 +137,7 @@ pub(crate) fn run(
         Does::Makes(kind) => return Ok(Answer::Value(sequence(kind, n.sig, operands))),
         _ => {}
     }
-    let (seq, operands) = operands.split_first().ok_or_else(malformed)?;
+    let (seq, operands) = operands.split_first_mut().ok_or_else(malformed)?;
     if n.over != IterDomain::Seq {
         // `count` and `known_count` read the length of a collection.
         let count = length(seq).ok_or_else(malformed)?;

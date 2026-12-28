@@ -12,7 +12,10 @@
 //! image's graph, blocks of instructions with an end each, and settles for an
 //! instruction what does not change between runs of it: the function a call
 //! reaches, a constant's value, the descriptor of the record it builds, and
-//! the cell or the constant each operand reads (`fold.rs`).
+//! the cell or the constant each operand reads (`fold.rs`). An operand that
+//! nothing reads after is marked (`live.rs`), and the step takes its value out
+//! of the cell. That is what lets a collection change in place: a `Map.put`
+//! of a map that no one else holds copies nothing.
 //!
 //! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps
 //! the function on top of it, one instruction after another, until one needs
@@ -163,6 +166,7 @@ mod iter;
 mod json;
 mod known;
 mod link;
+mod live;
 mod machine;
 mod make;
 mod native;
