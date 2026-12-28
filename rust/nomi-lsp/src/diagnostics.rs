@@ -1,6 +1,6 @@
 //! What is wrong with a file, as the protocol writes it.
 
-use std::collections::HashMap;
+use std::cell::OnceCell;
 
 use nomi_check::diagnostic::Diagnostic;
 use nomi_check::program::Program;
@@ -20,53 +20,77 @@ const INFORMATION: u8 = 3;
 const NOMI: &str = "nomi";
 const CHECKER: &str = "nomi-type";
 
+/// A text, and what an error at a point of it is shown over.
+pub struct Extents<'t> {
+    text: &'t str,
+    lines: Lines<'t>,
+    /// Where each token that is no blank starts and ends, once one is asked
+    /// for.
+    tokens: OnceCell<Vec<(Pos, Pos)>>,
+}
+
+impl<'t> Extents<'t> {
+    pub fn new(text: &'t str) -> Extents<'t> {
+        Extents {
+            text,
+            lines: Lines::new(text),
+            tokens: OnceCell::new(),
+        }
+    }
+
+    fn tokens(&self) -> &[(Pos, Pos)] {
+        self.tokens.get_or_init(|| {
+            let blank = [TokenKind::Newline, TokenKind::Eof, TokenKind::BlankLine];
+            let tokens = lex(self.text.as_bytes()).into_iter();
+            let tokens = tokens.filter(|x| !blank.contains(&x.kind));
+            let ends = tokens.map(|x| (x.pos, x.finish()));
+            ends.filter(|(start, end)| start < end).collect()
+        })
+    }
+
+    /// The range of the token at `pos`. Where a line ends it is the line's
+    /// break, and where the text ends the token before.
+    fn at(&self, pos: Pos) -> Range {
+        let tokens = self.tokens();
+        let before = &tokens[..tokens.partition_point(|x| x.0 <= pos)];
+        // The end of a string is one character after the parts in it.
+        let next = self.lines.after(pos);
+        match (before.last(), next) {
+            (Some(&(start, end)), _) if start == pos || pos < end => self.lines.range(pos, end),
+            (_, Some(end)) => self.lines.range(pos, end),
+            (Some(&(start, end)), None) => self.lines.range(start, end),
+            (None, None) => self.lines.range(pos, pos),
+        }
+    }
+}
+
 /// The parser's errors, each over the token it is at.
 pub fn of_parser(text: &str, errors: &[ParseError]) -> Vec<Value> {
-    if errors.is_empty() {
-        return Vec::new();
-    }
-    let lines = Lines::new(text);
-    let ends = ends(text);
+    let extents = Extents::new(text);
     let one = |error: &ParseError| {
-        let end = ends.get(&error.pos).copied().unwrap_or(error.pos);
-        let range = lines.range(error.pos, end);
         let message = helped(&error.message, &error.hints);
-        diagnostic(range, ERROR, NOMI, error.code, &message)
+        diagnostic(extents.at(error.pos), ERROR, NOMI, error.code, &message)
     };
     errors.iter().map(one).collect()
 }
 
-/// Where the token that starts at each place ends.
-fn ends(text: &str) -> HashMap<Pos, Pos> {
-    let tokens = lex(text.as_bytes()).into_iter();
-    let shown = tokens.filter(|x| {
-        let is_blank = matches!(
-            x.kind,
-            TokenKind::Newline
-                | TokenKind::Eof
-                | TokenKind::BlankLine
-                | TokenKind::Comment
-                | TokenKind::DocComment
-        );
-        !is_blank && !x.text.is_empty()
-    });
-    shown.map(|x| (x.pos, x.finish())).collect()
-}
-
-/// An error of the checker, in the file that `lines` are of.
-pub fn of_checker(error: &Diagnostic, program: &Program, lines: &Lines) -> Value {
-    let end = match error.end.is_known() {
-        true => error.end,
-        false => error.pos,
+/// An error of the checker, in the file that `extents` are of.
+pub fn of_checker(error: &Diagnostic, program: &Program, extents: &Extents) -> Value {
+    let range = match error.end.is_known() {
+        true => extents.lines.range(error.pos, error.end),
+        false => extents.at(error.pos),
     };
     let message = helped(&error.problem.message(program), &error.hints(program));
-    let range = lines.range(error.pos, end);
     diagnostic(range, ERROR, CHECKER, error.problem.code(), &message)
 }
 
-/// That the project does not load, so nothing in it is checked.
-pub fn of_project(why: &str) -> Value {
-    diagnostic(Range::default(), ERROR, NOMI, "", why)
+/// That the project does not load, so nothing in it is checked. It is over the
+/// first token of the file.
+pub fn of_project(text: &str, why: &str) -> Value {
+    let extents = Extents::new(text);
+    let first = extents.tokens().first();
+    let range = first.map_or(Range::default(), |x| extents.lines.range(x.0, x.1));
+    diagnostic(range, ERROR, CHECKER, "manifest", why)
 }
 
 pub fn of_panic(why: &Panic) -> Value {

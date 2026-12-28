@@ -269,7 +269,33 @@ Add an entry whenever a port copies behavior that looks like a defect.
 
 ## The language server
 
-No crate copies these yet. `TestLSPExport` writes them as the Go server answers.
+`TestLSPExport` writes what the Go server answers. `nomi-lsp` copies these two:
+
+- **An outline shows names no source has.** The detail of a function that takes
+  a parameter apart, `fn sum((a, b): (Int, Int))`, is `(__destr_1_8: (Int, Int))`,
+  and a phrase's result is `phrase$.Phrase`. It should show the pattern and
+  `Phrase`.
+- **The link of `std::http::testing` opens `std/testing.nomi`,** as does that of
+  each `testing` module of std. `importLinkTarget`
+  (`internal/lsp/document_link.go`) looks a module up by one segment of the
+  path. It should look up the whole path, `http/testing`.
+
+It answers these three rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
+rows of the export that differ for it:
+
+- **An outline and a file's links hold what the compiler makes.** The `impl` of
+  a derive, and the imports that a `phrase`, a `noun` or an `embed` stands for,
+  are listed at lines past two billion. An editor has nowhere to go for them.
+- **Some errors have an empty range:** a parse error where the text ends, or
+  at a string, a comment or a line break, and a typed literal whose tag is not in
+  scope. An editor underlines nothing, or one character of its own choice. The
+  range should be the token's.
+- **A `workspace/symbol` in a file that is not open has byte columns** where the
+  protocol counts UTF-16 units, so a name after a character outside ASCII is
+  placed too far right. The export's projects have every file open and do not
+  show it.
+
+No crate has a place for the rest yet:
 
 - **Renaming a local also edits another file** of the project that has the same
   name at the same line and column. `matchesIdentity`
@@ -286,17 +312,9 @@ No crate copies these yet. `TestLSPExport` writes them as the Go server answers.
   looks back through the text for a `(` and the word before it. In the doc
   comment `The hour (0 to 23)` of `std/calendar.nomi` it shows the signature of
   `hour`. It should read the tokens, and answer in an example's code only.
-- **Some errors have an empty range:** a parse error where the text ends, or
-  at a string, a comment or a line break, and a typed literal whose tag is not in
-  scope. An editor underlines nothing, or one character of its own choice. The
-  range should be the token's.
 - **"Pattern match" on a call that answers a `Bool` writes `.False(value)` and
   `.True(value)`.** Those variants hold nothing. The checker accepts them, as
   "The checker" below says.
-- **A `workspace/symbol` in a file that is not open has byte columns** where the
-  protocol counts UTF-16 units, so a name after a character outside ASCII is
-  placed too far right. The export's projects have every file open and do not
-  show it.
 - **A hover's cost grows with the square of the file.** `hoverdoc.SyntaxAt` walks
   the whole file, and for each lambda a call is given `TokenAt` looks at every
   token. A hover in `std/calendar.nomi`, of 112 KB, takes about 40 ms.

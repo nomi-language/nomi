@@ -108,10 +108,7 @@ impl Index {
             }
         }
         out.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
-        match out.is_empty() {
-            true => Value::Null,
-            false => out.into_iter().map(|x| x.2).collect(),
-        }
+        out.into_iter().map(|x| x.2).collect()
     }
 }
 

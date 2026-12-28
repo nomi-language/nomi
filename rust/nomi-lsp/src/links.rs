@@ -22,7 +22,7 @@ pub fn links(
 ) -> Value {
     let imports: Vec<&ImportStmt> = nodes.iter().flat_map(imports).collect();
     if imports.is_empty() {
-        return Value::Null;
+        return json!([]);
     }
     let root = files::root_of(path, folder);
     let manifest = Manifest::load(&root, settings).ok().flatten();
@@ -40,10 +40,7 @@ pub fn links(
             "target": uri::of(&file),
         }))
     });
-    match links.collect::<Vec<_>>() {
-        links if links.is_empty() => Value::Null,
-        links => Value::Array(links),
-    }
+    links.collect()
 }
 
 fn imports(node: &Node) -> Vec<&ImportStmt> {
@@ -63,7 +60,8 @@ fn name(node: &Node) -> &str {
 }
 
 /// The file of std's module that the last name to name one does, and how many
-/// names lead to it.
+/// names lead to it. The name is looked up alone, as Go's server does
+/// (`go-defects.md`).
 fn module(library: &Library, names: &[&str]) -> Option<(PathBuf, usize)> {
     let counts = (2..=names.len()).rev();
     { counts }.find_map(|n| Some((library.file(names[n - 1])?, n)))

@@ -80,7 +80,7 @@ struct Symbol {
 /// The outline of a file, as `textDocument/documentSymbol` answers it.
 pub fn outline(nodes: &[Node], lines: &Lines) -> Value {
     let symbols = nodes.iter().filter_map(symbol);
-    Value::Array(symbols.map(|x| x.json(lines)).collect())
+    symbols.map(|x| x.json(lines)).collect()
 }
 
 impl Symbol {
@@ -162,7 +162,7 @@ fn symbol(node: &Node) -> Option<Symbol> {
     Some(match &node.kind {
         NodeKind::FuncDef(_) | NodeKind::ExternFunc(_) => out.detailed(signature(node)?),
         NodeKind::KeywordDecl(x) if kind == Kind::Function => {
-            // The type as Go's server writes it.
+            // The type as Go's server writes it (`go-defects.md`).
             out.detailed(format!("({}) -> phrase$.Phrase", parameters(&x.params)))
         }
         NodeKind::TypeAlias(x) => {
@@ -239,9 +239,14 @@ fn signature(node: &Node) -> Option<String> {
 }
 
 fn parameters(params: &[Param]) -> String {
-    let one = |x: &Param| match x.type_annotation.as_deref() {
-        Some(ty) => format!("{}: {}", x.name, spelled(ty)),
-        None => x.name.to_string(),
+    let one = |x: &Param| {
+        let name = match x.destructure {
+            // The name Go's server gives it (`go-defects.md`).
+            Some(_) => format!("__destr_{}_{}", x.pos.line, x.pos.col),
+            None => x.name.to_string(),
+        };
+        let ty = x.type_annotation.as_deref();
+        ty.map_or(name.clone(), |ty| format!("{name}: {}", spelled(ty)))
     };
     params.iter().map(one).collect::<Vec<_>>().join(", ")
 }

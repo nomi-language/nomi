@@ -36,11 +36,10 @@ use nomi_compile::load::{self, Reading, Unread};
 use nomi_project::{files, Manifest, Settings};
 use serde_json::{json, Value};
 
-use crate::diagnostics;
+use crate::diagnostics::{self, Extents};
 use crate::document::{parse, Document};
 use crate::index::covers;
 use crate::library::{module_of, Library};
-use crate::position::Lines;
 use crate::recover::{caught, Panic};
 use crate::rpc;
 use crate::uri;
@@ -272,17 +271,15 @@ impl Checker {
             return Some(Vec::new());
         }
         let entry = self.program_of(path)?;
-        Some(match &self.programs[&entry] {
-            Checked::Whole(files) => match files.get(path).and_then(Option::as_ref) {
-                Some(found) => found.clone(),
-                None => unparsed(path),
-            },
-            Checked::Unread(why) if document.is_some() => vec![diagnostics::of_project(why)],
-            Checked::Panicked(why) => vec![diagnostics::of_panic(why)],
-            Checked::Blocked | Checked::Unread(_) => match document {
-                Some(_) => Vec::new(),
-                None => unparsed(path),
-            },
+        Some(match (&self.programs[&entry], document) {
+            (Checked::Panicked(why), _) => vec![diagnostics::of_panic(why)],
+            (Checked::Unread(why), Some(x)) => vec![diagnostics::of_project(&x.text, why)],
+            (Checked::Whole(files), _) if files.get(path).is_some_and(Option::is_some) => {
+                files[path].clone().unwrap_or_default()
+            }
+            // Nothing is known of it but how it parses.
+            (_, Some(_)) => Vec::new(),
+            (_, None) => unparsed(path),
         })
     }
 
@@ -369,9 +366,9 @@ impl Checker {
                 .peekable();
             let of_file = match errors.peek() {
                 Some(_) => {
-                    let lines = Lines::new(text);
+                    let extents = Extents::new(text);
                     errors
-                        .map(|x| diagnostics::of_checker(x, &program, &lines))
+                        .map(|x| diagnostics::of_checker(x, &program, &extents))
                         .collect()
                 }
                 None => Vec::new(),

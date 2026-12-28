@@ -62,6 +62,16 @@ impl<'t> Lines<'t> {
         }
     }
 
+    /// Where the character at `pos` ends, or None when the text ends there.
+    pub fn after(&self, pos: Pos) -> Option<Pos> {
+        let line = self.line(pos.line.saturating_sub(1))?;
+        let rest = line.get(pos.col.saturating_sub(1) as usize..)?;
+        match rest.chars().next() {
+            Some(c) => Some(pos.right(c.len_utf8())),
+            None => (self.starts.len() > pos.line as usize).then(|| Pos::new(pos.line + 1, 1)),
+        }
+    }
+
     pub fn range(&self, start: Pos, end: Pos) -> Range {
         Range {
             start: self.position(start),
@@ -125,5 +135,8 @@ mod tests {
         assert_eq!(lines.position(Pos::new(9, 4)), at(8, 0));
         assert_eq!(lines.pos(at(0, 99)), Pos::new(1, 6));
         assert_eq!(lines.whole().end, at(2, 0));
+        assert_eq!(lines.after(Pos::new(2, 1)), Some(Pos::new(2, 5)));
+        assert_eq!(lines.after(Pos::new(2, 7)), Some(Pos::new(3, 1)));
+        assert_eq!(lines.after(Pos::new(3, 1)), None);
     }
 }
