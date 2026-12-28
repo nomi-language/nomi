@@ -320,6 +320,7 @@ fn roots(world: &World) -> Vec<Item> {
     let _ = world.link_std();
     let mut out: Vec<Item> = world.onces().into_iter().map(Item::Once).collect();
     out.extend((0..world.tests()).map(Item::Test));
+    out.extend((0..world.startups()).map(Item::Startup));
     out.extend((0..world.sites()).map(Item::Site));
     for func in world.functions() {
         if world.read_function(func).is_err() {

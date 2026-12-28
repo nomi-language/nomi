@@ -32,6 +32,8 @@ pub enum Item {
     /// The text of the error the program's `main` or `boot` answers.
     Ended(FnId),
     Test(u32),
+    /// What a group of tests gives its `boot`.
+    Startup(u32),
     /// What a load checks a subtype with.
     Site(u32),
 }
@@ -98,6 +100,7 @@ impl Builder<'_> {
             }
             Item::Test(n) => (format!("test/{}", n + 1), String::new(), None),
             Item::Site(n) => (format!("site/{}", n + 1), String::new(), None),
+            Item::Startup(_) => ("boot startup".into(), String::new(), None),
             Item::Check(_, name) => (format!("check {name}"), String::new(), None),
             Item::Failure(of, _) => (of.to_string(), String::new(), None),
             Item::Ended(func) => {
@@ -255,6 +258,15 @@ impl Builder<'_> {
                 let body = self.enter_code(&Code::Test(*n), &[])?;
                 self.test(&body)?
             }
+            Item::Startup(n) => {
+                let body = self.enter_code(&Code::Startup(*n), &[])?;
+                let Node::Expr(value) = exits::split(&body.block).1 else {
+                    return gap("a startup of no value");
+                };
+                let ty = self.plain(value.ty);
+                let decl = self.made_decl(body.file, body.block.pos, ty);
+                self.answer(&decl, &body, ty, false)?
+            }
             Item::Site(n) => {
                 let site = self.checker.site(*n)?;
                 let mut func = self.site(&site)?;
@@ -288,7 +300,7 @@ impl Builder<'_> {
         func.name = self.pool.image[sym].name;
         func.sym = match item {
             Item::Once(_) | Item::Literal(..) | Item::Check(..) | Item::Test(_) => None,
-            Item::Failure(..) | Item::Ended(_) | Item::Site(_) => None,
+            Item::Failure(..) | Item::Ended(_) | Item::Site(_) | Item::Startup(_) => None,
             _ => Some(sym),
         };
         Ok(self.pool.func(func))
@@ -341,6 +353,7 @@ impl Builder<'_> {
             root: true,
             ..Scope::default()
         });
+        self.row(body)?;
         let mut v = self.node(exits::split(&body.block).1, ty)?;
         if held {
             v = self.settled(at, v);

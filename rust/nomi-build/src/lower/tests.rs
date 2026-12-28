@@ -387,16 +387,10 @@ impl Builder<'_> {
             ..Scope::default()
         });
         let mut context = None;
+        self.row(body)?;
         for step in &body.before {
             match step {
-                Before::Row(pattern, value, ty) => {
-                    let ty = ty.map(|t| self.plain(t));
-                    let v = match ty {
-                        Some(ty) => self.want(value, ty)?,
-                        None => self.lower(value)?,
-                    };
-                    self.pattern(pattern, v, None)?;
-                }
+                Before::Row(..) => {}
                 Before::Setup(setup) => context = Some(self.setup(setup)?),
                 Before::Context(pattern) => match context {
                     Some(v) => self.pattern(pattern, v, None)?,
@@ -406,6 +400,18 @@ impl Builder<'_> {
         }
         self.test_body(&body.block, true)?;
         Ok(self.close())
+    }
+
+    /// Binds the names of the row of a table `body` is for, if it is for one.
+    pub(super) fn row(&mut self, body: &Body) -> Result<()> {
+        let Some(Before::Row(pattern, value, ty)) = body.before.first() else {
+            return Ok(());
+        };
+        let v = match ty.map(|t| self.plain(t)) {
+            Some(ty) => self.want(value, ty)?,
+            None => self.lower(value)?,
+        };
+        self.pattern(pattern, v, None)
     }
 
     /// The statements of a function that answers nothing, to its end.

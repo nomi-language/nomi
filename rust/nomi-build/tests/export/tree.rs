@@ -97,15 +97,7 @@ pub fn test<'a>(world: &World<'a>, case: &TestCase<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
     r.testing = true;
     let mut before = Vec::new();
-    if let Some((rows, value)) = case.row {
-        r.scopes_in(rows, false);
-        let ty = match r.record("GroupRowTypes", rows) {
-            Some(text) => Some(world.ty(case.source, text.str())?),
-            None => None,
-        };
-        let value = r.expr(value)?;
-        before.push(Before::Row(r.pattern(rows.get("Pattern"))?, value, ty));
-    }
+    before.extend(r.row(case)?);
     for &setup in &case.setups {
         // Its own names are seen where the tests are.
         match setup.node() {
@@ -273,6 +265,22 @@ pub fn site<'a>(world: &World<'a>, of: &SiteOf<'a>) -> Result<Site> {
     })
 }
 
+/// What a group gives its `boot`.
+pub fn startup<'a>(world: &World<'a>, case: &TestCase<'a>) -> Result<Body> {
+    let at = At {
+        source: case.source,
+        node: case.body,
+    };
+    let mut r = Reader::new(world, at);
+    let before = r.row(case)?.into_iter().collect();
+    let block = r.alone(case.body)?;
+    for seen in &mut r.scopes {
+        seen.alone = true;
+    }
+    let body = r.done(at, Vec::new(), block);
+    Ok(Body { before, ..body })
+}
+
 /// Whether a `return` in `node` is for it.
 fn returns(node: &Json) -> bool {
     match node.node() {
@@ -395,10 +403,25 @@ impl<'w, 'a> Reader<'w, 'a> {
         }
     }
 
+    /// The row of its group's table a test is for.
+    fn row(&mut self, case: &TestCase<'a>) -> Result<Option<Before>> {
+        let Some((rows, value)) = case.row else {
+            return Ok(None);
+        };
+        self.scopes_in(rows, false);
+        let ty = match self.record("GroupRowTypes", rows) {
+            Some(text) => Some(self.world.ty(case.source, text.str())?),
+            None => None,
+        };
+        let value = self.expr(value)?;
+        let pattern = self.pattern(rows.get("Pattern"))?;
+        Ok(Some(Before::Row(pattern, value, ty)))
+    }
+
     /// The literal of a site as its check reads it: the fields' record for the
     /// struct's own rule, and the arguments' tuple for a rule of the tuple a
     /// call wraps.
-    fn site_value(&mut self, of: &SiteOf<'a>, reads: Ty) -> Result<Expr> {
+    fn site_value(&mut self, of: &SiteOf<'a>, mut reads: Ty) -> Result<Expr> {
         let node = of.node;
         let base = self.kind(reads);
         let place = self.source.place(node);
@@ -410,6 +433,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             for f in lit.list("Fields") {
                 fields.push((f.text("Name").into(), self.expr(f.get("Value"))?));
             }
+            reads = self.record_of(reads);
             ExprKind::Record(fields)
         } else if node.node() == "Call" && node.list("Args").len() > 1 && matches!(&*base, Type::Tuple(_)) {
             ExprKind::Tuple(self.exprs(node.list("Args"))?)
@@ -429,6 +453,24 @@ impl<'w, 'a> Reader<'w, 'a> {
             shown: None,
             kind,
         })
+    }
+
+    /// The record of the fields of the struct `ty`.
+    fn record_of(&self, ty: Ty) -> Ty {
+        let t = self.tables();
+        let kind = self.kind(ty);
+        let Type::Named(id, args) = &*kind else {
+            return ty;
+        };
+        let decl = t.decl(*id);
+        let Shape::Struct(fields) = &decl.shape else {
+            return ty;
+        };
+        let args: Vec<_> = decl.params.iter().cloned().zip(args.iter().copied()).collect();
+        let field = |f: &Field| (f.name.clone(), t.plain(t.substitute(f.ty, &args)));
+        let mut fields: Vec<_> = fields.iter().map(field).collect();
+        fields.sort_by(|a, b| a.0.cmp(&b.0));
+        t.ty(Type::Record(fields.into()))
     }
 
     /// A block of one value.
@@ -1165,8 +1207,11 @@ impl<'w, 'a> Reader<'w, 'a> {
         match &shape {
             Shape::Wrapper(_) => Ok(ExprKind::Make(Box::new(Make::Wrapper(*decl, values)))),
             // It is a value of the base.
-            Shape::Subtype(_) => match values.len() {
-                1 => Ok(ExprKind::Group(Box::new(values.remove(0)))),
+            Shape::Subtype(_) => match (values.len(), &*self.kind(ty)) {
+                (1, _) => Ok(ExprKind::Group(Box::new(values.remove(0)))),
+                (_, Type::Named(base, _)) => {
+                    Ok(ExprKind::Make(Box::new(Make::Wrapper(*base, values))))
+                }
                 _ => Ok(ExprKind::Tuple(values)),
             },
             Shape::Struct(all) if values.len() == 1 => {

@@ -389,6 +389,8 @@ pub enum Code {
     Once(OnceId),
     /// A test, by its place among the program's.
     Test(u32),
+    /// What a group of tests gives its `boot`, for one row of its table.
+    Startup(u32),
 }
 
 /// One function to lower: a declaration, and the types its parameters and

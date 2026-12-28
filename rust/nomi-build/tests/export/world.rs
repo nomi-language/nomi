@@ -53,6 +53,7 @@ pub struct World<'a> {
     std: &'static Std,
     entry: String,
     tests: Vec<TestCase<'a>>,
+    startups: Vec<TestCase<'a>>,
     sites: Vec<SiteOf<'a>>,
     state: RefCell<State<'a>>,
 }
@@ -63,7 +64,7 @@ impl<'a> World<'a> {
         std: &'static Std,
         entry: &str,
     ) -> Result<World<'a>> {
-        let tests = cases(user, entry);
+        let (tests, startups) = cases(user, entry);
         let entry = user.files.get(entry).map_or("", |f| &f.origin).to_string();
         let mut world = World {
             tables: Tables::default(),
@@ -71,6 +72,7 @@ impl<'a> World<'a> {
             std,
             entry,
             tests,
+            startups,
             sites: Vec::new(),
             state: RefCell::default(),
         };
@@ -89,6 +91,11 @@ impl<'a> World<'a> {
     /// How many tests the program has.
     pub fn tests(&self) -> u32 {
         self.tests.len() as u32
+    }
+
+    /// How many values its groups give a `boot`.
+    pub fn startups(&self) -> u32 {
+        self.startups.len() as u32
     }
 
     /// The source `key` is in.
@@ -1009,6 +1016,10 @@ impl Checker for World<'_> {
                 Some(case) => tree::test(self, case),
                 None => gap("a test the program has none of"),
             },
+            Code::Startup(n) => match self.startups.get(*n as usize) {
+                Some(case) => tree::startup(self, case),
+                None => gap("a startup the program has none of"),
+            },
             Code::Once(id) => {
                 let at = self.read_once(*id)?;
                 tree::once(self, at)
@@ -1180,9 +1191,11 @@ enum Found {
     None,
 }
 
-/// The tests of the file the program starts in, in the order it has them.
-fn cases<'a>(source: &'a Source<'a>, entry: &str) -> Vec<TestCase<'a>> {
+/// The tests of the file the program starts in, in the order it has them, and
+/// what its groups give their `boot`.
+fn cases<'a>(source: &'a Source<'a>, entry: &str) -> (Vec<TestCase<'a>>, Vec<TestCase<'a>>) {
     let mut out = Vec::new();
+    let mut startups = Vec::new();
     let attached = |node: &'a Json<'a>, out: &mut Vec<TestCase<'a>>| {
         for test in node.list("AttachedTests") {
             out.push(TestCase {
@@ -1209,16 +1222,21 @@ fn cases<'a>(source: &'a Source<'a>, entry: &str) -> Vec<TestCase<'a>> {
                     row: None,
                     context: None,
                 };
-                in_group(node, &group, &mut out);
+                in_group(node, &group, &mut out, &mut startups);
             }
             _ => {}
         }
     }
     out.retain(|c| !c.body.list("Stmts").is_empty());
-    out
+    (out, startups)
 }
 
-fn in_group<'a>(node: &'a Json<'a>, group: &TestCase<'a>, out: &mut Vec<TestCase<'a>>) {
+fn in_group<'a>(
+    node: &'a Json<'a>,
+    group: &TestCase<'a>,
+    out: &mut Vec<TestCase<'a>>,
+    startups: &mut Vec<TestCase<'a>>,
+) {
     let some = |n: &'a Json<'a>| (!n.is_null()).then_some(n);
     if !node.flag("Group") {
         out.push(TestCase {
@@ -1245,8 +1263,14 @@ fn in_group<'a>(node: &'a Json<'a>, group: &TestCase<'a>, out: &mut Vec<TestCase
             row,
             ..inner.clone()
         };
+        if let Some(given) = node.get("Boot").list("Args").first() {
+            startups.push(TestCase {
+                body: given,
+                ..inner.clone()
+            });
+        }
         for test in tests.iter().filter(|t| t.node() == "TestDecl") {
-            in_group(test, &inner, out);
+            in_group(test, &inner, out, startups);
         }
     }
 }
