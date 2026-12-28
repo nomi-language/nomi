@@ -156,6 +156,10 @@ fn erased_body(program: &Program, value: &Value) -> Result<Option<FuncId>, Halt>
                 _ => impl_of(displays, r),
             },
             Value::Bytes(_) => Some(*displays.get(BYTES).ok_or_else(missing)?),
+            Value::Handle(handle) => {
+                let display = displays.get(handle.type_name());
+                Some(*display.ok_or_else(missing)?)
+            }
             Value::Unit | Value::Function(_) => return Err(missing()),
             _ => None,
         },
@@ -230,9 +234,7 @@ impl RenderHooks for Hooks<'_> {
         let (name, instance) = match (record, value) {
             (Some(r), _) => (&*r.desc().name, &*r.desc().inst),
             (None, Value::Bytes(_)) => (BYTES, ""),
-            (None, Value::Handle(handle)) if self.parts.leaves == Leaves::Row => {
-                (handle.type_name(), "")
-            }
+            (None, Value::Handle(handle)) => (handle.type_name(), ""),
             _ => return Ok(None),
         };
         // The position's declared type comes first: a value of an `embeds`

@@ -283,12 +283,17 @@ pub(crate) fn xor_repeating(data: &[u8], key: &[u8]) -> Bytes {
     Bytes::from(&mixed[..])
 }
 
-/// `Bytes.fill`: `count` copies of `b`.
-pub(crate) fn fill(count: &Int, b: u8) -> Result<Bytes, Halt> {
+/// How many bytes a `name` of `count` of them makes, when memory holds them.
+pub(crate) fn byte_count(name: &str, count: &Int) -> Result<usize, Halt> {
     let Some(n) = count.as_i64().filter(|&n| n <= MAX_BYTES) else {
         return Err(fault(format!(
-            "Bytes.fill: {count} bytes are more than memory holds"
+            "{name}: {count} bytes are more than memory holds"
         )));
     };
-    Ok(Bytes::from(&vec![b; length(n)?][..]))
+    length(n)
+}
+
+/// `Bytes.fill`: `count` copies of `b`.
+pub(crate) fn fill(count: &Int, b: u8) -> Result<Bytes, Halt> {
+    Ok(Bytes::from(&vec![b; byte_count("Bytes.fill", count)?][..]))
 }

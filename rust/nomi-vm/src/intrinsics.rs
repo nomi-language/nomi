@@ -432,12 +432,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             }
             _ => Err(refused(&args)),
         },
-        "strings.capture_shape" => |_, _, args| match &args[..] {
-            [Value::List(groups), Value::String(shape), _] => {
-                captures(groups, shape).map(Answer::Value)
-            }
-            _ => Err(refused(&args)),
-        },
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => {
             return match nomi_host::find(name) {
@@ -489,30 +483,6 @@ impl Native for Apply {
             (Halt::Fault(_), Some(answer)) => Ok(Step::Done(answer)),
             (halt, _) => Err(halt),
         }
-    }
-}
-
-/// The groups of a match as the type of its regex's captures, which `shape`
-/// says (internal/vm/captureshape.go).
-fn captures(groups: &List, shape: &str) -> Result<Value, Halt> {
-    let wrong = || Halt::malformed(format!("capture shape {shape} of {} groups", groups.len()));
-    let part = |(i, part): (usize, u8)| {
-        let group = groups.skip(i).and_then(List::first).ok_or_else(wrong)?;
-        if part == b'M' {
-            return Ok(group.clone());
-        }
-        let text = group.as_variant().and_then(|r| r.payload());
-        text.cloned().ok_or_else(wrong)
-    };
-    let parts = shape.bytes().skip(1).enumerate();
-    match shape.as_bytes() {
-        b"L" => Ok(Value::List(groups.clone())),
-        b"U" => Ok(Value::Unit),
-        [one @ (b'S' | b'M')] => part((0, *one)),
-        [b'T', ..] => Ok(tuple(parts.map(part).collect::<Result<_, _>>()?)),
-        // The regex says which group each name is.
-        [b'R', ..] => Err(Halt::unsupported("captures by name")),
-        _ => Err(wrong()),
     }
 }
 
@@ -759,21 +729,6 @@ mod tests {
             }
         });
         assert_eq!(out, "True\nFalse\nOk(bad)\nErr(bad!)\n");
-    }
-
-    #[test]
-    fn a_matchs_groups_take_the_shape_of_the_captures() {
-        let prelude = Prelude::default();
-        let groups = [Some(Value::string("a")), None].map(|g| prelude.option(g));
-        let groups = List::onto(groups, List::EMPTY);
-        let shaped = |shape| captures(&groups, shape).map(|v| format!("{v:?}"));
-        assert_eq!(shaped("U"), Ok(format!("{:?}", Value::Unit)));
-        assert_eq!(shaped("S"), Ok(format!("{:?}", Value::string("a"))));
-        let parts = captures(&groups, "TSM").unwrap();
-        assert_eq!(parts.as_record().map(|r| r.fields().len()), Some(2));
-        assert!(matches!(shaped("TSS"), Err(Halt::Malformed(_))));
-        assert!(matches!(shaped("TSMM"), Err(Halt::Malformed(_))));
-        assert!(matches!(shaped("Ra:S,b:M"), Err(Halt::Unsupported(_))));
     }
 
     #[test]

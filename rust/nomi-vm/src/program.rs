@@ -350,6 +350,7 @@ pub(crate) fn run_time_name(value: &Value) -> &str {
             RecordKind::Struct | RecordKind::Distinct => &r.desc().name,
             _ => "",
         },
+        Value::Handle(handle) => handle.type_name(),
         _ => "",
     }
 }

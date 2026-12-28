@@ -180,11 +180,15 @@ impl Hashing {
                 self.pending.push(Pending::Entries(m.clone(), 0));
                 0
             }
-            Value::Record(_)
-            | Value::Function(_)
-            | Value::Seq(_)
-            | Value::Signal(_)
-            | Value::Handle(_) => 0,
+            Value::Handle(handle) => match handle.key() {
+                Some(key) => {
+                    self.pending.push(Pending::Mix);
+                    self.pending.push(Pending::Value(key));
+                    self.text(short_type_name(handle.type_name()))
+                }
+                None => 0,
+            },
+            Value::Record(_) | Value::Function(_) | Value::Seq(_) | Value::Signal(_) => 0,
         };
         self.done.push(h);
     }

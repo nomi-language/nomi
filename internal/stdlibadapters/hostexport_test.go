@@ -41,19 +41,14 @@ var hostPrefixes = []string{
 	"locale", "plural", "collation", "money/format",
 	"calendar", "Date", "Time", "NaiveDateTime", "OffsetDateTime", "DateTime", "url/host",
 	"iter", "averageable", "testing", "String", "base64", "hex", "path/host", "html/host", "http/host", "csv/host", "xml/host", "toml/host", "hash", "checksum",
+	"Regex", "dynamic",
 }
 
 // hostLeftOut is the functions of hostPrefixes that the Rust engine does not
 // have yet though the cases could hold them, with what each waits for.
 var hostLeftOut = map[string]string{
-	"hash.shake128":              "no crate the Rust engine uses has SHA-3",
-	"hash.shake256":              "no crate the Rust engine uses has SHA-3",
-	"checksum.crc32c_update":     "no crate the Rust engine uses has CRC-32C",
-	"checksum.crc64_iso_update":  "no crate the Rust engine uses has CRC-64",
-	"checksum.crc64_ecma_update": "no crate the Rust engine uses has CRC-64",
-	"checksum.fnv1a_32_update":   "no crate the Rust engine uses has FNV-1a",
-	"checksum.fnv1a_64_update":   "no crate the Rust engine uses has FNV-1a",
-	"http/host.parse_multipart":  "it is Go's mime/multipart reader, which the Rust engine has no port of",
+	"dynamic.Dynamic.hash":      "its number is the engine's own",
+	"http/host.parse_multipart": "it is Go's mime/multipart reader, which the Rust engine has no port of",
 }
 
 // TestHostExport writes what the host functions of hostPrefixes answer, for
@@ -74,7 +69,7 @@ var hostLeftOut = map[string]string{
 //	{"name":"int.Int.gcd","args":["i12","i8"],"want":"i4"}
 //	{"name":"int.Int.sqrt","args":["i-1"],"fault":"Int.sqrt: negative number -1"}
 //
-// hostText says how a value is written. The functions come from the binding
+// textOf says how a value is written. The functions come from the binding
 // table, by the types they take and answer, so a new one is exported without
 // a change here unless it needs arguments of its own (hostArgs). The cases
 // come from a fixed seed, so two runs of one toolchain on one machine write
@@ -111,6 +106,7 @@ func TestHostExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	maps.Copy(x.fixed, x.localeCases())
+	maps.Copy(x.fixed, x.handleCases())
 
 	counts := map[string]int{}
 	functions := map[string]int{}
@@ -119,9 +115,13 @@ func TestHostExport(t *testing.T) {
 		if !slices.Contains(hostPrefixes, prefix) {
 			continue
 		}
-		kinds, reason := hostKinds(reflect.TypeOf(b.Fn))
-		if !b.Pure && x.fixed[b.Name] == nil {
-			reason = "it has an effect"
+		var kinds []reflect.Type
+		reason := ""
+		if x.fixed[b.Name] == nil {
+			kinds, reason = hostKinds(reflect.TypeOf(b.Fn))
+			if !b.Pure {
+				reason = "it has an effect"
+			}
 		}
 		if waits := hostLeftOut[b.Name]; waits != "" {
 			reason = waits
@@ -302,10 +302,10 @@ type hostLine struct {
 func (x *hostExport) write(name string, args []any) {
 	line := hostLine{Name: name, Args: []string{}}
 	for _, a := range args {
-		line.Args = append(line.Args, hostText(x.t, a))
+		line.Args = append(line.Args, x.textOf(a))
 	}
 	got := classify(func() (rt.Value, error) {
-		return x.table[name](rt.NewFrame(x.ctx), args)
+		return x.table[name](rt.NewFrame(x.ctx), hostValues(args))
 	})
 	switch {
 	case got.err != nil || got.panic != "":
@@ -313,20 +313,23 @@ func (x *hostExport) write(name string, args []any) {
 	case got.fault != "":
 		line.Fault = got.fault
 	default:
-		line.Want = hostText(x.t, got.val)
+		line.Want = x.textOf(got.val)
 	}
 	if err := x.enc.Encode(line); err != nil {
 		x.t.Fatal(err)
 	}
 }
 
-// hostText is a value's text: a letter for its type, then an Int in base 10,
+// textOf is a value's text: a letter for its type, then an Int in base 10,
 // a Float as the hexadecimal digits of its bits, a Decimal as mantissa@scale,
 // a Byte in base 10, and a String or a Bytes as its octets in hexadecimal. A
 // record is its type's name, its variant's after a "#", and what it holds, a
 // struct's fields with their names. A list is in brackets and a Map in braces. A
-// String that is not UTF-8, which the Rust engine has none of, is "s?".
-func hostText(t *testing.T, v rt.Value) string {
+// String that is not UTF-8, which the Rust engine has none of, is "s?". An
+// argument that is a handle is the call that makes it (hostMade), and an
+// answer that is one is its type's name and what its function in
+// hostObservers answers.
+func (x *hostExport) textOf(v any) string {
 	joined := func(items []string) string { return strings.Join(items, ",") }
 	switch v := v.(type) {
 	case bool:
@@ -349,13 +352,13 @@ func hostText(t *testing.T, v rt.Value) string {
 	case *rt.List[any]:
 		var items []string
 		for cell := v; cell != nil; cell = cell.Tail {
-			items = append(items, hostText(t, cell.Head))
+			items = append(items, x.textOf(cell.Head))
 		}
 		return "[" + joined(items) + "]"
 	case rt.Map[any, any]:
 		var items []string
 		for _, e := range rt.MapEntries(v) {
-			items = append(items, hostText(t, e.Key)+":"+hostText(t, e.Val))
+			items = append(items, x.textOf(e.Key)+":"+x.textOf(e.Val))
 		}
 		return "{" + joined(items) + "}"
 	case *rt.Record:
@@ -365,7 +368,7 @@ func hostText(t *testing.T, v rt.Value) string {
 		}
 		var items []string
 		for i, f := range v.Layout().Fields {
-			item := hostText(t, v.Field(i))
+			item := x.textOf(v.Field(i))
 			if v.Desc.Kind == rt.KindStruct {
 				item = f.Name + "=" + item
 			}
@@ -373,7 +376,17 @@ func hostText(t *testing.T, v rt.Value) string {
 		}
 		return "r" + name + "(" + joined(items) + ")"
 	}
-	t.Fatalf("no text for a %T", v)
+	if m, ok := v.(hostMade); ok {
+		var args []string
+		for _, a := range m.args {
+			args = append(args, x.textOf(a))
+		}
+		return "c" + m.name + "(" + joined(args) + ")"
+	}
+	if name := handleType(v); hostObservers[name] != "" {
+		return "h" + name + "(" + x.textOf(x.told(hostObservers[name], v)) + ")"
+	}
+	x.t.Fatalf("no text for a %T", v)
 	return ""
 }
 
@@ -593,8 +606,15 @@ func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any
 		"hash.pbkdf2_sha256": func() []any {
 			return []any{x.longBlob(), x.blob(), int64(1 + x.rnd.Intn(8)), int64(1 + x.rnd.Intn(100))}
 		},
-		"checksum.crc32_update":   func() []any { return []any{x.int(), x.longBlob()} },
-		"checksum.adler32_update": func() []any { return []any{x.int(), x.longBlob()} },
+		"checksum.crc32_update":      func() []any { return []any{x.int(), x.longBlob()} },
+		"checksum.adler32_update":    func() []any { return []any{x.int(), x.longBlob()} },
+		"checksum.crc32c_update":     func() []any { return []any{x.int(), x.longBlob()} },
+		"checksum.crc64_iso_update":  func() []any { return []any{x.int(), x.longBlob()} },
+		"checksum.crc64_ecma_update": func() []any { return []any{x.int(), x.longBlob()} },
+		"checksum.fnv1a_32_update":   func() []any { return []any{x.int(), x.longBlob()} },
+		"checksum.fnv1a_64_update":   func() []any { return []any{x.int(), x.longBlob()} },
+		"hash.shake128":              func() []any { return []any{x.longBlob(), x.pick(hostShakeLengths)} },
+		"hash.shake256":              func() []any { return []any{x.longBlob(), x.pick(hostShakeLengths)} },
 	}
 	// What a function with its own algorithm here and there needs beyond a
 	// sample: every code point, and more Floats.
@@ -611,16 +631,16 @@ func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any
 		n = 3000
 	}
 	return func(yield func([]any) bool) {
-		if len(kinds) == 0 {
-			yield(nil)
-			return
-		}
 		if cases := x.fixed[name]; cases != nil {
 			for _, args := range cases {
 				if !yield(args) {
 					return
 				}
 			}
+			return
+		}
+		if len(kinds) == 0 {
+			yield(nil)
 			return
 		}
 		for _, args := range hostCases[name] {
@@ -1009,7 +1029,7 @@ func (x *hostExport) number() any {
 	var b strings.Builder
 	switch x.rnd.Intn(4) {
 	case 0:
-		return hostText(x.t, x.int())[1:]
+		return x.textOf(x.int())[1:]
 	case 1:
 		return rt.FormatFloat(x.float().(float64))
 	case 2:
@@ -1482,7 +1502,7 @@ func (x *hostExport) parts() any {
 	if x.rnd.Intn(5) > 0 {
 		for {
 			got := x.told("url/host.parse_parts", x.url(), false).(*rt.Record)
-			if got.Variant().Name == "Ok" && !strings.Contains(hostText(x.t, got), "s?") {
+			if got.Variant().Name == "Ok" && !strings.Contains(x.textOf(got), "s?") {
 				return rb.Restyle(got.Field(0))
 			}
 		}
@@ -2096,9 +2116,8 @@ func hostTOMLEdges(name string) [][]any {
 
 // Digests.
 
-// algorithm is the number of a hash algorithm the Rust engine has: SHA-2,
-// SHA-1 and MD5. It refuses the rest, SHA-3 and BLAKE2.
-func (x *hostExport) algorithm() any { return int64(x.rnd.Intn(7)) }
+// algorithm is the number of a hash algorithm.
+func (x *hostExport) algorithm() any { return int64(x.rnd.Intn(13)) }
 
 // longBlob is octets, as often as not of a length beside a block's end.
 func (x *hostExport) longBlob() any {
@@ -2114,6 +2133,9 @@ func (x *hostExport) longBlob() any {
 	x.rnd.Read(b)
 	return rt.Bytes(b)
 }
+
+// hostShakeLengths are lengths beside a block's end, and two past memory.
+var hostShakeLengths = []any{int64(0), int64(1), int64(32), int64(135), int64(136), int64(137), int64(168), int64(169), int64(500), int64(math.MaxInt64), hBig("18446744073709551616")}
 
 var hostKeyLengths = []any{int64(1), int64(16), int64(20), int64(32), int64(33), int64(64), int64(65), int64(100), int64(255*16 + 1), int64(255 * 20), int64(255*64 + 1), int64(1 << 40), hBig("18446744073709551616")}
 

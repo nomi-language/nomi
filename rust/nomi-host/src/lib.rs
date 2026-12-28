@@ -26,6 +26,7 @@
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
 
+mod builder;
 mod bytes;
 mod calendar;
 mod casing;
@@ -33,6 +34,7 @@ mod cookie;
 mod csv;
 mod digest;
 mod duration;
+mod dynamic;
 mod encoding;
 mod gotime;
 mod hash;
@@ -44,6 +46,7 @@ mod normalize;
 mod path;
 mod pattern;
 mod random;
+mod regex;
 mod segment;
 mod sniff;
 #[rustfmt::skip]
@@ -58,14 +61,18 @@ mod width;
 mod xml;
 
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
-use nomi_rt::{Bytes, Halt, Value};
+use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 use nomi_text::{codepoint, grapheme, literal};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
 pub use nomi_locale::Data as Locales;
 
+use builder::Builder;
 use calendar::{zoned_move, zoned_part};
+use digest::Hasher;
+use dynamic::Dynamic;
+use regex::Pattern;
 use value::{Arg, Outcome};
 
 /// A host function, by what it is given.
@@ -548,6 +555,113 @@ fn pure(name: &str) -> Option<Pure> {
         "hash.equal_in_constant_time?" => |a| two(a, digest::equal_in_constant_time),
         "checksum.crc32_update" => |a| two(a, digest::crc32),
         "checksum.adler32_update" => |a| two(a, digest::adler32),
+        "checksum.crc32c_update" => |a| two(a, digest::crc32c),
+        "checksum.crc64_iso_update" => |a| two(a, digest::crc64::<{ digest::ISO }>),
+        "checksum.crc64_ecma_update" => |a| two(a, digest::crc64::<{ digest::ECMA }>),
+        "checksum.fnv1a_32_update" => |a| two(a, digest::fnv1a_32),
+        "checksum.fnv1a_64_update" => |a| two(a, digest::fnv1a_64),
+        "hash.shake128" => |a| {
+            two(a, |data: &[u8], n: &Int| {
+                digest::shake::<sha3::Shake128>("hash.shake128", data, n)
+            })
+        },
+        "hash.shake256" => |a| {
+            two(a, |data: &[u8], n: &Int| {
+                digest::shake::<sha3::Shake256>("hash.shake256", data, n)
+            })
+        },
+        "hash.hasher_new" => |a| one(a, digest::hasher),
+        "hash.hasher_new_hmac" => |a| two(a, digest::hmac_hasher),
+        "hash.Hasher.update" => |a| two(a, |h: Shared<Hasher>, chunk: &[u8]| h.update(chunk)),
+        "hash.Hasher.finish" => |a| one(a, |h: Shared<Hasher>| h.finish()),
+
+        "bytes.builder_new" => |a| one(a, builder::new),
+        "bytes.Builder.length" => |a| one(a, |b: Shared<Builder>| b.len()),
+        "bytes.Builder.to_bytes" => |a| one(a, |b: Shared<Builder>| b.to_bytes()),
+        "bytes.Builder.push" => |a| two(a, |b: Shared<Builder>, x: u8| b.push(&[x])),
+        "bytes.Builder.push_bytes" => |a| two(a, |b: Shared<Builder>, data: &[u8]| b.push(data)),
+        "bytes.Builder.push_string" => {
+            |a| two(a, |b: Shared<Builder>, text: &str| b.push(text.as_bytes()))
+        }
+        "bytes.Builder.push_int8" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_big(n.low64(), 1))
+        }
+        "bytes.Builder.push_int16_be" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_big(n.low64(), 2))
+        }
+        "bytes.Builder.push_int16_le" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_little(n.low64(), 2))
+        }
+        "bytes.Builder.push_int32_be" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_big(n.low64(), 4))
+        }
+        "bytes.Builder.push_int32_le" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_little(n.low64(), 4))
+        }
+        "bytes.Builder.push_int64_be" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_big(n.low64(), 8))
+        }
+        "bytes.Builder.push_int64_le" => {
+            |a| two(a, |b: Shared<Builder>, n: &Int| b.push_little(n.low64(), 8))
+        }
+        "bytes.Builder.push_float32_be" => |a| {
+            two(a, |b: Shared<Builder>, x: f64| {
+                b.push_big(float::to_bits_32(x) as u64, 4)
+            })
+        },
+        "bytes.Builder.push_float32_le" => |a| {
+            two(a, |b: Shared<Builder>, x: f64| {
+                b.push_little(float::to_bits_32(x) as u64, 4)
+            })
+        },
+        "bytes.Builder.push_float64_be" => {
+            |a| two(a, |b: Shared<Builder>, x: f64| b.push_big(x.to_bits(), 8))
+        }
+        "bytes.Builder.push_float64_le" => |a| {
+            two(a, |b: Shared<Builder>, x: f64| {
+                b.push_little(x.to_bits(), 8)
+            })
+        },
+        "bytes.Builder.push_uvarint" => |a| two(a, |b: Shared<Builder>, n: &Int| b.push_uvarint(n)),
+        "bytes.Builder.push_varint" => |a| two(a, |b: Shared<Builder>, n: &Int| b.push_varint(n)),
+
+        "Regex.compile" => |a| one(a, regex::compile),
+        "Regex.pattern" => |a| one(a, |re: Shared<Pattern>| re.0.pattern().to_owned()),
+        "Regex.contained_in?" => |a| two(a, |re: Shared<Pattern>, s: &str| re.0.contained_in(s)),
+        "Regex.prefix_of?" => |a| two(a, |re: Shared<Pattern>, s: &str| re.0.prefix_of(s)),
+        "Regex.suffix_of?" => |a| {
+            two(a, |re: Shared<Pattern>, s: &str| {
+                re.0.suffix_of(s).map_err(fault)
+            })
+        },
+        "Regex.find_in" => |a| two(a, |re: Shared<Pattern>, s| re.0.find_in(s)),
+        "Regex.find_all_in" => |a| two(a, |re: Shared<Pattern>, s| re.0.find_all_in(s)),
+        "Regex.split_in" => |a| two(a, |re: Shared<Pattern>, s| re.0.split_in(s)),
+        "Regex.replace_in" => |a| {
+            three(a, |re: Shared<Pattern>, s: &str, new: &str| {
+                re.0.replace_in(s, new)
+            })
+        },
+        "strings.capture_groups" => |a| two(a, |s, re: Shared<Pattern>| re.0.capture_groups(s)),
+        "strings.capture_groups_all" => {
+            |a| two(a, |s, re: Shared<Pattern>| re.0.capture_groups_all(s))
+        }
+        "strings.capture_shape" => |a| three(a, regex::shaped),
+
+        "json.Json.to_dynamic" => |a| one(a, dynamic::of),
+        "dynamic.Dynamic.field" => |a| two(a, |d: Shared<Dynamic>, name: &str| d.field(name)),
+        "dynamic.Dynamic.index" => |a| two(a, |d: Shared<Dynamic>, at: &Int| d.index(at)),
+        "dynamic.Dynamic.path" => |a| two(a, |d: Shared<Dynamic>, dotted: &str| d.path(dotted)),
+        "dynamic.Dynamic.as_string" => |a| one(a, |d: Shared<Dynamic>| d.as_string()),
+        "dynamic.Dynamic.as_int" => |a| one(a, |d: Shared<Dynamic>| d.as_int()),
+        "dynamic.Dynamic.as_float" => |a| one(a, |d: Shared<Dynamic>| d.as_float()),
+        "dynamic.Dynamic.as_bool" => |a| one(a, |d: Shared<Dynamic>| d.as_bool()),
+        "dynamic.Dynamic.as_list" => |a| one(a, |d: Shared<Dynamic>| d.as_list()),
+        "dynamic.Dynamic.as_dict" => |a| one(a, |d: Shared<Dynamic>| d.as_dict()),
+        "dynamic.Dynamic.null?" => |a| one(a, |d: Shared<Dynamic>| d.is_null()),
+        "dynamic.Dynamic.has?" => |a| two(a, |d: Shared<Dynamic>, name: &str| d.has(name)),
+        "dynamic.Dynamic.hash" => |a| one(a, dynamic::hash),
+        "dynamic.Dynamic.inspect" => |a| one(a, |d: Shared<Dynamic>| d.text().to_owned()),
         _ => return None,
     };
     Some(host)

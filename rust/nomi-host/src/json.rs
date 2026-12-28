@@ -18,7 +18,7 @@ use nomi_num::{float, Int};
 use nomi_rt::{
     hash_key, Find, Halt, List, Map, Record, Shared, Step, Str, TypeDesc, Value, VariantDesc,
 };
-use nomi_text::quote::quote_char;
+use nomi_text::quote::{quote, quote_char};
 
 use crate::value::{structure, Answer, Tried};
 
@@ -194,7 +194,7 @@ impl Open {
                 let mut map = Map::default();
                 for (key, value) in entries {
                     match value {
-                        Ok(value) => map = put(map, key, value)?,
+                        Ok(value) => map = put(map, Value::string(key), value)?,
                         Err(number) => return Ok(Err(number)),
                     }
                 }
@@ -206,8 +206,8 @@ impl Open {
 }
 
 /// `map` with an entry. No impl takes part in a String key.
-fn put(map: Map, key: String, value: Value) -> Result<Map, Halt> {
-    let mut find = Find::new(*hash_key(), map, Value::string(key));
+pub(crate) fn put(map: Map, key: Value, value: Value) -> Result<Map, Halt> {
+    let mut find = Find::new(*hash_key(), map, key);
     match find.step(&(), None)? {
         Step::Done(found) => Ok(find.put(found, value)),
         Step::Call(never, _) => match never {},
@@ -453,18 +453,56 @@ fn code_unit_at(source: &str, at: usize) -> Option<u16> {
     u16::from_str_radix(digits, 16).ok().filter(|_| hex)
 }
 
+/// How a `Json` is written.
+pub(crate) struct Style {
+    comma: &'static str,
+    colon: &'static str,
+    string: fn(&mut String, &str),
+    int: fn(&Int) -> String,
+    /// Whether an object's entries are in the order of their keys, and not
+    /// the Map's.
+    sorted: bool,
+}
+
+/// `Json.encode`: no whitespace.
+const ENCODE: Style = Style {
+    comma: ",",
+    colon: ":",
+    string: write_string,
+    int: Int::to_string,
+    sorted: false,
+};
+
+/// `Dynamic.inspect`.
+pub(crate) const INSPECT: Style = Style {
+    comma: ", ",
+    colon: ": ",
+    string: |out, s| out.push_str(&quote(s.as_bytes())),
+    int: |n| match n.as_i64() {
+        Some(n) => n.to_string(),
+        None => BIG_INT.to_owned(),
+    },
+    sorted: true,
+};
+
+/// What Go calls an Int past 64 bits in a Dynamic: the type that holds it.
+pub(crate) const BIG_INT: &str = "<*big.Int>";
+
 /// What is still to be written, the next of it last.
 enum Rest<'a> {
     Value(&'a Value),
     Text(&'static str),
     /// The items of an array, and whether one has been written.
     Items(&'a List, bool),
-    /// An object's entries from this position on.
-    Entries(&'a Map, usize),
+    /// An object's entries, and whether one has been written.
+    Entries(std::vec::IntoIter<(&'a Value, &'a Value)>, bool),
 }
 
-/// `Json.encode`: no whitespace, and an object's entries in the Map's order.
 pub(crate) fn encode(value: &Value) -> Result<String, Halt> {
+    write(value, &ENCODE)
+}
+
+pub(crate) fn write(value: &Value, style: &Style) -> Result<String, Halt> {
     let mut out = String::new();
     let mut rest = vec![Rest::Value(value)];
     while let Some(next) = rest.pop() {
@@ -472,18 +510,18 @@ pub(crate) fn encode(value: &Value) -> Result<String, Halt> {
             Rest::Text(text) => out.push_str(text),
             Rest::Items(items, more) => {
                 if let (Some(first), Some(tail)) = (items.first(), items.rest()) {
-                    out.push_str(if more { "," } else { "" });
+                    out.push_str(if more { style.comma } else { "" });
                     rest.push(Rest::Items(tail, true));
                     rest.push(Rest::Value(first));
                 }
             }
-            Rest::Entries(entries, at) => {
-                if let Some((key, value)) = entries.entry(at) {
+            Rest::Entries(mut entries, more) => {
+                if let Some((key, value)) = entries.next() {
                     let key = key.as_str().ok_or_else(|| no_json(key))?;
-                    out.push_str(if at > 0 { "," } else { "" });
-                    write_string(&mut out, key);
-                    out.push(':');
-                    rest.push(Rest::Entries(entries, at + 1));
+                    out.push_str(if more { style.comma } else { "" });
+                    (style.string)(&mut out, key);
+                    out.push_str(style.colon);
+                    rest.push(Rest::Entries(entries, true));
                     rest.push(Rest::Value(value));
                 }
             }
@@ -491,8 +529,8 @@ pub(crate) fn encode(value: &Value) -> Result<String, Halt> {
                 let variant = value.as_variant().filter(|r| *r.desc().name == *JSON);
                 match variant.ok_or_else(|| no_json(value))?.payload() {
                     None => out.push_str("null"),
-                    Some(Value::String(s)) => write_string(&mut out, s),
-                    Some(Value::Int(n)) => out.push_str(&n.to_string()),
+                    Some(Value::String(s)) => (style.string)(&mut out, s),
+                    Some(Value::Int(n)) => out.push_str(&(style.int)(n)),
                     Some(Value::Float(x)) => out.push_str(&float::format_general(*x)),
                     Some(Value::Bool(b)) => out.push_str(if *b { "true" } else { "false" }),
                     Some(Value::List(items)) => {
@@ -503,7 +541,11 @@ pub(crate) fn encode(value: &Value) -> Result<String, Halt> {
                     Some(Value::Map(entries)) => {
                         out.push('{');
                         rest.push(Rest::Text("}"));
-                        rest.push(Rest::Entries(entries, 0));
+                        let entries = match style.sorted {
+                            true => sorted(entries),
+                            false => entries.iter().collect(),
+                        };
+                        rest.push(Rest::Entries(entries.into_iter(), false));
                     }
                     Some(other) => return Err(no_json(other)),
                 }
@@ -513,8 +555,15 @@ pub(crate) fn encode(value: &Value) -> Result<String, Halt> {
     Ok(out)
 }
 
+/// An object's entries in the order of their keys.
+pub(crate) fn sorted(entries: &Map) -> Vec<(&Value, &Value)> {
+    let mut entries: Vec<_> = entries.iter().collect();
+    entries.sort_by_key(|(key, _)| key.as_str().map(|key| &**key));
+    entries
+}
+
 fn no_json(value: &Value) -> Halt {
-    Halt::malformed(format!("Json.encode of a {}", value.kind()))
+    Halt::malformed(format!("a Json that holds a {}", value.kind()))
 }
 
 /// Writes a string with Go's escapes: those JSON needs, and those that keep

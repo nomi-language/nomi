@@ -7,7 +7,8 @@ use std::sync::{LazyLock, Mutex, PoisonError};
 
 use nomi_num::{Decimal, Int, RoundingMode};
 use nomi_rt::{
-    Bytes, Halt, Layout, List, Prelude, Record, Shared, Str, TypeDesc, Value, VariantDesc, OPTION,
+    Bytes, Halt, Handle, Layout, List, Opaque, Prelude, Record, Shared, Str, TypeDesc, Value,
+    VariantDesc, OPTION,
 };
 
 use crate::normalize::Form;
@@ -46,6 +47,16 @@ arg!(&'a [u8], Value::Bytes(b) => b);
 impl<'a> Arg<'a> for &'a Value {
     fn read(value: &'a Value) -> Option<&'a Value> {
         Some(value)
+    }
+}
+
+/// What a handle is of.
+impl<'a, T: Opaque> Arg<'a> for Shared<T> {
+    fn read(value: &'a Value) -> Option<Shared<T>> {
+        match value {
+            Value::Handle(handle) => handle.get(),
+            _ => None,
+        }
     }
 }
 
@@ -187,6 +198,13 @@ tuple!(A 0, B 1);
 tuple!(A 0, B 1, C 2);
 tuple!(A 0, B 1, C 2, D 3);
 tuple!(A 0, B 1, C 2, D 3, E 4);
+
+/// A handle of this.
+impl<T: Opaque> Answer for Shared<T> {
+    fn answer(self) -> Value {
+        Value::Handle(Handle::new(self))
+    }
+}
 
 /// A value made already.
 impl Answer for Value {
