@@ -184,9 +184,33 @@ impl World {
         }
     }
 
-    /// Writes to a standard stream, whole.
+    /// A world for the same program to run in again from its start, with what
+    /// is left of this one's input, and its output, files, display and date.
+    /// This one keeps none of the first two.
+    pub(crate) fn again(&self, steps: u64, pace: Pace) -> World {
+        let nothing = Buffer::standard_input(Box::new(std::io::empty()));
+        let output = std::mem::replace(&mut *locked(&self.output), Box::new(|_, _| {}));
+        let host = Host {
+            input: Box::new(std::io::empty()),
+            files: self.files.clone(),
+            display: self.display.clone(),
+            args: self.args.clone(),
+            output: Some(output),
+            stops_on_signals: self.stops_on_signals,
+        };
+        World {
+            input: Mutex::new(std::mem::replace(&mut *self.input(), nothing)),
+            date: Mutex::new(*locked(&self.date)),
+            debug: self.debug.clone(),
+            ..World::new(self.program.clone(), steps, pace, host)
+        }
+    }
+
+    /// Writes to a standard stream, whole. The run of a debugged program that
+    /// only repeats what one before it did writes nothing.
     pub(crate) fn write(&self, to: Standard, octets: &[u8]) {
-        if !octets.is_empty() {
+        let repeats = self.debug.as_ref().is_some_and(|debug| debug.replays());
+        if !octets.is_empty() && !repeats {
             (*locked(&self.output))(to, octets);
         }
     }
@@ -383,6 +407,9 @@ impl World {
 
     pub(crate) fn set_clock(&self, clock: Clock) {
         *locked(&self.date) = start_of(clock);
+        if let Some(debug) = &self.debug {
+            debug.clock_starts();
+        }
         self.schedule(|scheduler| scheduler.set_clock(clock));
     }
 

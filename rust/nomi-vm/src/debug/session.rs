@@ -11,6 +11,7 @@ use super::frames::{
 use super::inspect::Inspected;
 use super::restart;
 use super::targets::{Entering, Looking, StepTarget, Target, TargetId};
+use super::travel::{At, Due, Seeks};
 use super::{Debug, Debugger, Ends, Halted, Reason, Stepping, Stop};
 use crate::capture::CaptureView;
 use crate::drive::{Drive, Pumped};
@@ -83,6 +84,9 @@ pub struct DebugThread {
 /// at a time, and none while the program is stopped.
 pub struct DebugSession {
     debugger: Debugger,
+    debuggee: Debuggee,
+    steps: u64,
+    clock: Clock,
     drive: Arc<Drive<Outcome>>,
     kept: Arc<Mutex<Output>>,
 }
@@ -101,25 +105,16 @@ impl DebugSession {
         let (kept, sink) = Output::kept();
         host.output.get_or_insert(sink);
         let debug = &debugger.0;
-        debug.change(|state| {
-            state.halted = None;
-            state.step = None;
-            state.threads = 0;
-            state.resumed += 1;
-        });
+        debug.travel.forget();
+        starts(debug);
         let mut world = World::new(debug.program.clone(), steps, clock.into(), host);
         world.debug = Some(debug.clone());
-        let world = Arc::new(world);
-        let line = MainLine::new(world.clone());
-        let drive = match debuggee {
-            Debuggee::Main => Drive::start(world, run_whole_program(line)),
-            Debuggee::Tests { main, only } => {
-                Drive::start(world, run_to_report(line, clock, main, only))
-            }
-        };
         DebugSession {
             debugger: debugger.clone(),
-            drive,
+            drive: driven(world, debuggee.clone(), clock),
+            debuggee,
+            steps,
+            clock,
             kept,
         }
     }
@@ -134,7 +129,17 @@ impl DebugSession {
         if let Some(stop) = self.stopped() {
             return Debugged::Stopped(stop);
         }
-        let pumped = self.drive.pump(quota);
+        let pumped = loop {
+            let pumped = self.drive.pump(quota);
+            match self.debug().travel.due() {
+                None => break pumped,
+                Some(Due::Go) => {
+                    self.debug().travel.go_on();
+                    self.run_again();
+                }
+                Some(Due::Restart(depth)) => self.restart_again(depth),
+            }
+        };
         if let Pumped::Idle(_) = pumped {
             self.pause_what_waits();
         }
@@ -199,7 +204,103 @@ impl DebugSession {
                 Some((thread, Ends::Entered(Entering::new(target, depth))))
             }
         };
+        let (thread, before) = match self.debug().state().halted.as_ref() {
+            Some(halted) => (halted.stop.thread, halted.before),
+            None => return false,
+        };
+        // It started again here before.
+        if self.debug().travel.restarts_at(before.is_none()) {
+            if let Some(Due::Restart(depth)) = self.debug().travel.due() {
+                self.restart_thread(thread, depth);
+            }
+        }
         self.resume(step)
+    }
+
+    /// Goes back to the statement before the one that a stopped thread is at,
+    /// past the calls that it made, or to the start of the one that it failed
+    /// in. The pumps after this run the program again from its start up to
+    /// there, and what it does outside happens once. Answers why the program
+    /// cannot go back.
+    pub fn step_back(&mut self, thread: u32) -> Result<(), String> {
+        let depth = self.with(thread, |run, _| run.stack.depth());
+        self.go_back(thread, Seeks::Within(depth.unwrap_or(0)))
+    }
+
+    /// Goes back to the last stop of a breakpoint before this one, or to the
+    /// first statement of the program.
+    pub fn reverse_continue(&mut self, thread: u32) -> Result<(), String> {
+        self.go_back(thread, Seeks::Breakpoint)
+    }
+
+    /// Why the program cannot go back, once it did something that a second run
+    /// would not repeat.
+    pub fn no_way_back(&self) -> Option<String> {
+        self.debug().travel.off()
+    }
+
+    fn go_back(&mut self, thread: u32, seeks: Seeks) -> Result<(), String> {
+        let debug = self.debug();
+        if let Some(why) = debug.travel.off() {
+            return Err(format!("Step back is off: {why}."));
+        }
+        let before = {
+            let state = debug.state();
+            let halted = state.halted.as_ref().filter(|h| h.stop.thread == thread);
+            let Some(halted) = halted else {
+                return Err(format!("thread {thread} is not stopped"));
+            };
+            if halted.point.is_none() {
+                let what = "this thread is inside a call into the runtime (waiting for input), \
+                            which cannot be unwound; step back once it stops at a statement";
+                return Err(what.to_owned());
+            }
+            halted.before
+        };
+        let to = At {
+            step: debug.travel.step(),
+            inside: before.is_none(),
+        };
+        if to.step <= 1 && !to.inside {
+            let what = "there is no history before this statement: it is the first the program ran";
+            return Err(what.to_owned());
+        }
+        let clock = self.drive.world().now();
+        debug.travel.go_back(to, before, seeks, clock);
+        self.run_again();
+        Ok(())
+    }
+
+    /// Starts the program again, with what the run before leaves of its input.
+    fn run_again(&mut self) {
+        starts(self.debug());
+        let world = self.drive.world().again(self.steps, self.clock.into());
+        self.drive.stop();
+        self.drive = driven(world, self.debuggee.clone(), self.clock);
+    }
+
+    /// Has the call that the replay says start again, where nothing stopped
+    /// the program.
+    fn restart_again(&self, depth: usize) {
+        let halted = self.drive.world().schedule(|scheduler| {
+            let mut runs = scheduler.runs();
+            runs.find_map(|(run, _)| Some(run.own.thread.as_ref()?.id))
+        });
+        if let Some(thread) = halted {
+            self.restart_thread(thread, depth);
+        }
+    }
+
+    /// Starts the call again that so many are in progress in.
+    fn restart_thread(&self, thread: u32, depth: usize) -> bool {
+        let program = &self.debug().program;
+        self.drive.world().schedule(|scheduler| {
+            let run = scheduler.run_mut(|run| is_thread(run, thread));
+            run.is_some_and(|run| {
+                let above = run.stack.depth().saturating_sub(depth);
+                restart::again(program, run, above)
+            })
+        })
     }
 
     fn resume(&self, step: Option<(u32, Ends)>) -> bool {
@@ -221,14 +322,19 @@ impl DebugSession {
     pub fn restart(&mut self, frame: FrameId) -> Result<String, String> {
         let debug = self.debug();
         let program = &debug.program;
-        let is_over = {
+        let (is_over, at) = {
             let state = debug.state();
             let halted = state.halted.as_ref();
             let halted = halted.filter(|_| state.resumed == frame.stops);
-            let Some(Halted { stop, .. }) = halted else {
+            let Some(Halted { stop, before, .. }) = halted else {
                 return Err("no such frame; the program resumed".to_owned());
             };
-            stop.reason == Reason::MainError && stop.thread == frame.thread
+            let at = At {
+                step: debug.travel.step(),
+                inside: before.is_none(),
+            };
+            let is_over = stop.reason == Reason::MainError && stop.thread == frame.thread;
+            (is_over, at)
         };
         let waits = "this thread is inside a call into the runtime (waiting for input, an actor \
                      or a task), which cannot be unwound; restart it once it stops at a statement";
@@ -243,13 +349,12 @@ impl DebugSession {
             Ok((above, shown[frame.at].frame(program, frame).name))
         });
         let (above, name) = found.unwrap_or_else(|| Err(waits.to_owned()))?;
-        let is_again = self.drive.world().schedule(|scheduler| {
-            let run = scheduler.run_mut(|run| is_thread(run, frame.thread));
-            run.is_some_and(|run| restart::again(program, run, above))
-        });
-        if !is_again {
+        let depth = self.with(frame.thread, |run, _| run.stack.depth());
+        let depth = depth.unwrap_or(0).saturating_sub(above);
+        if !self.restart_thread(frame.thread, depth) {
             return Err(waits.to_owned());
         }
+        debug.travel.records_restart(at, depth);
         self.resume(Some((frame.thread, Ends::Restarted)));
         Ok(name)
     }
@@ -325,7 +430,7 @@ impl DebugSession {
         let debug = self.debug();
         let (point, stops) = {
             let state = debug.state();
-            let Halted { stop, point } = state.halted.as_ref()?;
+            let Halted { stop, point, .. } = state.halted.as_ref()?;
             (point.filter(|_| stop.thread == thread), state.resumed)
         };
         self.with(thread, |run, wait| {
@@ -472,6 +577,28 @@ impl DebugSession {
         let outcome = self.drive.take()?;
         let output = std::mem::take(&mut *locked(&self.kept));
         Some(Ran { outcome, output })
+    }
+}
+
+/// Forgets the stop of a run before the next one starts.
+fn starts(debug: &Debug) {
+    debug.change(|state| {
+        state.halted = None;
+        state.step = None;
+        state.pause = false;
+        state.threads = 0;
+        state.resumed += 1;
+    });
+}
+
+fn driven(world: World, debuggee: Debuggee, clock: Clock) -> Arc<Drive<Outcome>> {
+    let world = Arc::new(world);
+    let line = MainLine::new(world.clone());
+    match debuggee {
+        Debuggee::Main => Drive::start(world, run_whole_program(line)),
+        Debuggee::Tests { main, only } => {
+            Drive::start(world, run_to_report(line, clock, main, only))
+        }
     }
 }
 

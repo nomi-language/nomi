@@ -67,6 +67,8 @@ enum Entered {
     Waits(Wait),
     /// The others have their turn, and then the top is given Unit.
     Rests,
+    /// The debugger stops the run, and then the top is given Unit.
+    Halts,
 }
 
 /// How far a run has come.
@@ -206,6 +208,7 @@ impl<'a> Machine<'a> {
                 self.safe_point()?;
                 return Ok(Entered::Rests);
             }
+            Request::Halt => return Ok(Entered::Halts),
             Request::Wait(mut wait, with_task) => {
                 if with_task && !self.shielded() {
                     wait.stop = Some(self.cx.own.token.clone());
@@ -481,7 +484,7 @@ impl<'a> Machine<'a> {
         if let (Some((debug, thread)), Verdict::Assertion(failure)) =
             (debugged(&mut self.cx), &verdict)
         {
-            if debug.asserts(thread, self.stack, failure) {
+            if debug.failing(|| debug.asserts(thread, self.stack, failure)) {
                 self.cx.own.verdict = Some(verdict);
                 self.then = Due::Woken(Ok(Value::Unit));
                 return Ok(Came::Halted);
@@ -508,7 +511,9 @@ impl<'a> Machine<'a> {
     #[cold]
     fn stops_for(&mut self, halt: &Halt) -> bool {
         match (debugged(&mut self.cx), halt) {
-            (Some((debug, thread)), Halt::Fault(fault)) => debug.faults(thread, self.stack, fault),
+            (Some((debug, thread)), Halt::Fault(fault)) => {
+                debug.failing(|| debug.faults(thread, self.stack, fault))
+            }
             _ => false,
         }
     }
@@ -516,8 +521,9 @@ impl<'a> Machine<'a> {
     /// Whether it does for what the innermost call is about to return.
     #[cold]
     fn stops_before(&mut self, returns: &Value, cleaned: bool) -> bool {
-        debugged(&mut self.cx)
-            .is_some_and(|(debug, thread)| debug.returns(thread, self.stack, returns, cleaned))
+        debugged(&mut self.cx).is_some_and(|(debug, thread)| {
+            debug.failing(|| debug.returns(thread, self.stack, returns, cleaned))
+        })
     }
 
     /// Goes on with what an operation came to, until a function runs.
@@ -567,6 +573,10 @@ impl<'a> Machine<'a> {
                 Entered::Runs => return Ok(Came::On),
                 Entered::Waits(wait) => return Ok(Came::Waits(wait)),
                 Entered::Rests => return Ok(Came::Rests),
+                Entered::Halts => {
+                    self.then = Due::Woken(Ok(Value::Unit));
+                    return Ok(Came::Halted);
+                }
             };
             let next = match (self.stack.top(), given) {
                 (Some(Frame::Native(op)), Given::Answer(value)) => {
@@ -1029,7 +1039,7 @@ impl<'a> Machine<'a> {
                     &Link::Mark(statement) => {
                         let entered = !std::mem::replace(&mut at.begun, true);
                         let debug = cx.world.debug.as_ref();
-                        if debug.is_some_and(|debug| debug.watches(statement)) {
+                        if debug.is_some_and(|debug| debug.comes_to(statement)) {
                             at.index += 1;
                             if self.stops_at(statement, entered) {
                                 return Ok(Came::Halted);

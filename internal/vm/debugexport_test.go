@@ -17,6 +17,7 @@ package vm_test
 // tasks stops only where the order they ran in does not show.
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -32,6 +33,9 @@ import (
 	"github.com/nomi-language/nomi/std"
 	"github.com/nomi-language/nomi/vmhost"
 )
+
+// exportedInput is every script's standard input.
+const exportedInput = "alpha\nbeta\n"
 
 type exportedDebug struct {
 	name, source, script string
@@ -400,6 +404,70 @@ fn main()
 end
 `
 
+// Going back over effects that a second run would not repeat, and over what
+// the program holds itself.
+const backSrc = `import
+    std::fs
+    std::instant.Instant
+    std::io
+end
+
+fn twice(n: Int) -> Int
+    m = n * 2
+    m
+end
+
+fn main()
+    started = Instant.as_nanos(Instant.now()) > 0
+    line = Result.with_default(io.read_line(), None) |> Option.with_default("none")
+    x = twice(3)
+    io.print("${line} ${x}")
+    io.Writer.write_text(io.stdout, "written\n") |> Result.with_default(Unit)
+    held = io.Reader.from_text("one\ntwo\n")
+    first = io.Reader.read_line(held)
+    second = io.Reader.read_line(held)
+    found = fs.exists("no-such-file")
+    captured = io.capture("in", fn ->
+        got = io.read_line()
+        io.print("got ${got}")
+        got
+    end)
+    next = Result.with_default(io.read_line(), None) |> Option.with_default("none")
+    same = started
+    io.print("${next} ${first} ${second} ${found} ${captured.output}")
+    io.print("last ${same}")
+end
+`
+
+const sumSrc = `import std::io
+
+fn add(acc: Int, n: Int) -> Int
+    s = acc + n
+    s
+end
+
+fn main()
+    a = add(0, 1)
+    b = add(a, 2)
+    c = add(b, 3)
+    io.print("${c}")
+end
+`
+
+const backFaultSrc = `import std::io
+
+fn half(n: Int) -> Int
+    if n == 0 then todo "no half" else n / 2
+end
+
+fn main()
+    io.print("one")
+    a = half(8)
+    b = half(a - 4)
+    io.print("${b}")
+end
+`
+
 var exportedDebugs = []exportedDebug{
 	{"step", stepSrc, "run\nbreak 9\ngo\nover\nin\nover\nout\ncontinue"},
 	{"landing", stepSrc, "run\nbreak 7 2 5 99\ngo\ncontinue\ncontinue\ncontinue"},
@@ -444,11 +512,20 @@ var exportedDebugs = []exportedDebug{
 	{"pipeline-of-a-user", stagesSrc, "run\nbreak 25 32 35\ngo\nfinish"},
 	{"targets", intoSrc, "run\nskip\nbreak 14 15 16 17 18\ngo\ntargets\ninto 1\ntargets\ncontinue\ntargets\ninto 1\ncontinue\ntargets\ninto 2\ncontinue\ncontinue\ntargets\ninto 0\ncontinue\ntargets\ninto 0\ntargets\nfinish"},
 	{"targets-in-the-library", intoSrc, "run\nbreak 14\ngo\ntargets\ninto 1\nfinish"},
+	{"back", backSrc, "run\nskip\nbreak 30\ngo\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nbreak 23 8\ncontinue\nreverse\nback\nback\nover\ncontinue\nin\ncontinue\nback\nout\nbreak 23 30\ncontinue\nreverse\nback\nbreak 30\ncontinue\ncontinue"},
+	{"back-in-a-call", sumSrc, "run\nbreak 5\ngo\nback\nback\nin\nin\ncontinue\nback\nback\nback\nback\nback\nfinish"},
+	{"reverse", sumSrc, "run\nbreak 5 12\ngo\ncontinue\ncontinue\ncontinue\nreverse\nreverse\nreverse\nreverse\nreverse\ncontinue\nbreak 4\ncontinue\nreverse\nbreak 12\ncontinue\nbreak 10\nfunctions add\nreverse\nreverse\nreverse\nfinish"},
+	{"back-from-a-fault", backFaultSrc, "run\ngo\nback\nback\nback\nback\ncontinue\nreverse\ncontinue\ncontinue"},
+	{"back-from-main-error", mainErrSrc, "run\ngo\nback\ncontinue\ncontinue"},
+	{"back-over-a-pipeline", lambdaSrc, "run\nbreak 8\ngo\nback\nback\nbreak 8\ncontinue\ncontinue\nreverse\nfinish"},
+	{"back-and-restart", sumSrc, "run\nbreak 5\ngo\nrestart 0\nover\nback\nback\nback\nin\ncontinue\ncontinue\nrestart 0\nback\nfinish"},
+	{"back-in-a-test", testFileSrc, "test\nbreak 15 20\ngo\nback\nback\ncontinue\ncontinue\nback\ncontinue\nreverse\nfinish"},
+	{"back-with-tasks", taskSrc, "run\nbreak 5\ngo\nback\nreverse\nfinish"},
 }
 
 // debugScript runs one script and writes what it sees.
 type debugScript struct {
-	*debugSession
+	*travelSession
 	tests bool
 	seen  strings.Builder
 	// thread is the one that stopped last, or 0 when the program is over.
@@ -476,7 +553,7 @@ func TestDebug_Export(t *testing.T) {
 	for _, x := range exportedDebugs {
 		t.Run(x.name, func(t *testing.T) {
 			kind, actions, _ := strings.Cut(x.script, "\n")
-			s := &debugScript{debugSession: debugProgram(t, x.source), tests: kind == "test"}
+			s := &debugScript{travelSession: travelProgram(t, x.source, exportedInput), tests: kind == "test"}
 			for _, action := range strings.Split(actions, "\n") {
 				s.do(action)
 			}
@@ -526,7 +603,7 @@ func debugImage(t *testing.T, source string, tests bool) []byte {
 //	stops <kind>...        stop for these failures: faults, assertions, main, tasks
 //	skip                   steps do not end in the standard library
 //	go                     start the program, up to its first stop
-//	continue, in, over, out
+//	continue, in, over, out, back, reverse
 //	finish                 nothing stops the program any more
 //	threads                the threads that are live
 //	restart <n>            frame n of the stack starts again
@@ -540,7 +617,7 @@ func (s *debugScript) do(line string) {
 	args := strings.Fields(rest)
 	fmt.Fprintf(&s.seen, "> %s\n", line)
 	switch action {
-	case "continue", "in", "over", "out", "finish", "restart", "targets", "into", "pipeline", "captured":
+	case "continue", "in", "over", "out", "finish", "back", "reverse", "restart", "targets", "into", "pipeline", "captured":
 		if s.thread == 0 {
 			s.t.Fatalf("the program is over:\n%s", s.seen.String())
 		}
@@ -585,9 +662,19 @@ func (s *debugScript) do(line string) {
 		s.d.SetSkipFiles(std.IsSourcePath)
 	case "go":
 		if s.tests {
-			s.runTests()
+			s.testPasses()
 		} else {
-			s.run()
+			s.runPasses()
+		}
+		s.next()
+	case "back", "reverse":
+		back := s.d.StepBack
+		if action == "reverse" {
+			back = s.d.ReverseContinue
+		}
+		if err := back(s.thread); err != nil {
+			fmt.Fprintf(&s.seen, "refused: %v\n", err)
+			return
 		}
 		s.next()
 	case "continue":
@@ -656,6 +743,28 @@ func (s *debugScript) do(line string) {
 	}
 }
 
+// testPasses is runPasses for the program's test cases.
+func (s *debugScript) testPasses() {
+	go func() {
+		for {
+			pass := s.d.StartPass()
+			failed := false
+			for _, c := range s.p.Cases(pass.Gate(s.shown), vmhost.TestOptions{}) {
+				failed = failed || c.Err != nil || c.Blocked != nil
+			}
+			if pass.Abandoned() && s.d.Planned() {
+				continue
+			}
+			if failed {
+				s.done <- errors.New("a test failed")
+			} else {
+				s.done <- nil
+			}
+			return
+		}
+	}()
+}
+
 func (s *debugScript) number(text string) int {
 	s.t.Helper()
 	n, err := strconv.Atoi(text)
@@ -700,7 +809,7 @@ func (s *debugScript) next() {
 			fmt.Fprintf(&s.seen, "ended: failed %t\n", err != nil)
 			return
 		}
-		fmt.Fprintf(&s.seen, "ended: failed %t\n%s", err != nil, s.out.String())
+		fmt.Fprintf(&s.seen, "ended: failed %t\n%s", err != nil, s.shown.String())
 	case <-time.After(10 * time.Second):
 		s.t.Fatalf("no stop within 10s:\n%s", s.seen.String())
 	}

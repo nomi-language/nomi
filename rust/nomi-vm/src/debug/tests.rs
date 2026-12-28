@@ -173,8 +173,8 @@ fn breakpoints_change_and_decide_while_the_program_runs() {
     assert!(matches!(session.pump(100), Debugged::Ran(Pumped::Quota)));
     let at = |n: &'static str| Breakpoint {
         line: 2,
-        decides: Some(Shared::new(move |names: &[Variable]| Hit {
-            stops: names[0].value.text() == n,
+        decides: Some(Shared::new(move |at: &Arrival<'_>| Hit {
+            stops: at.names[0].value.text() == n,
             text: format!("n is {n}"),
         })),
     };
@@ -378,4 +378,123 @@ fn a_name_is_read_without_the_compiler() {
     for path in ["z", "y.x", "y + 1", "", "y."] {
         assert_eq!(read(path), None, "{path}");
     }
+}
+
+/// ```nomi
+/// fn main()
+///   line = io.read_line() // 11
+///   timer.sleep(5)        // 12
+///   io.print("a")         // 13
+///   io.print("b")         // 14
+/// end
+/// ```
+fn reaching_outside() -> Shared<Program> {
+    let mut b = Build::new();
+    let main = b.symbol("main");
+    b.func(main, 0, false, |f| {
+        f.line = 10;
+        f.statement();
+        let line = f.intrinsic("io.read_line", &[]);
+        f.name("line", line);
+        f.statement();
+        sleep(f, 5);
+        for text in ["a", "b"] {
+            f.statement();
+            say(f, text);
+        }
+        f.unit();
+    });
+    b.program()
+}
+
+/// A session that is stopped at line 14, five milliseconds after its start.
+fn at_line_14(debugger: &Debugger) -> (DebugSession, Stop) {
+    debugger.set_breakpoints("", vec![14.into()]);
+    let host = Host {
+        input: Box::new(&b"one\ntwo\n"[..]),
+        ..Host::default()
+    };
+    let clock = Clock::Moved(0);
+    let mut session = DebugSession::start(debugger, Debuggee::Main, 1_000_000, clock, host);
+    let slept = session.pump(10_000);
+    assert!(matches!(slept, Debugged::Ran(Pumped::Idle(Some(_)))));
+    session.advance(Duration::from_millis(5));
+    let last = stop(&mut session);
+    (session, last)
+}
+
+#[test]
+fn what_a_program_does_outside_happens_once() {
+    let debugger = debugger(reaching_outside());
+    let (mut session, last) = at_line_14(&debugger);
+    let names = seen(&session, &last).1;
+    assert_eq!(names, r#"line = Ok(Some("one"))"#);
+    let crossings = || debugger.0.travel.names();
+    let made = ["io.read_line", "timer.sleep", "io.print"];
+    assert_eq!(crossings(), made);
+    for line in [13, 12, 11] {
+        session.step_back(last.thread).unwrap();
+        // The sleep is over at once.
+        assert_eq!(stop(&mut session).pos.line, line);
+    }
+    let why = session.step_back(last.thread).unwrap_err();
+    assert!(why.starts_with("there is no history"), "{why}");
+    session.go_on(Resume::Continue);
+    let again = stop(&mut session);
+    assert_eq!((again.pos.line, seen(&session, &again).1), (14, names));
+    assert_eq!(crossings(), made);
+    session.go_on(Resume::Continue);
+    assert_eq!(end(&mut session).1, "a\nb\n");
+}
+
+#[test]
+fn a_replay_that_differs_stops_and_the_program_goes_on_live() {
+    let debugger = debugger(reaching_outside());
+    let (mut session, last) = at_line_14(&debugger);
+    debugger.0.travel.rename(1, "fs/host.read_text");
+    session.step_back(last.thread).unwrap();
+    let diverged = stop(&mut session);
+    assert_eq!((diverged.reason, diverged.pos.line), (Reason::Diverged, 12));
+    let what = "Internal error: the replay called timer.sleep at statement 2 (:12), where the \
+                recording has fs/host.read_text at statement 2.";
+    assert!(diverged.text.starts_with(what), "{}", diverged.text);
+    assert!(session.no_way_back().unwrap().contains("diverged"));
+    assert!(session.step_back(last.thread).is_err());
+    session.go_on(Resume::Continue);
+    let slept = session.pump(10_000);
+    assert!(matches!(slept, Debugged::Ran(Pumped::Idle(Some(_)))));
+}
+
+#[test]
+fn a_breakpoint_counts_anew_in_each_run_and_logs_once() {
+    let debugger = debugger(counting());
+    let arrivals: Shared<Mutex<Vec<(u64, bool)>>> = Shared::default();
+    let told = arrivals.clone();
+    let third = Breakpoint {
+        line: 2,
+        decides: Some(Shared::new(move |at: &Arrival<'_>| {
+            let mut told = locked(&told);
+            told.push((at.run, at.replays));
+            let before = told.iter().filter(|(run, _)| *run == at.run).count();
+            Hit {
+                stops: before % 3 == 0,
+                text: String::new(),
+            }
+        })),
+    };
+    debugger.set_breakpoints("", vec![third]);
+    let mut session = start(&debugger);
+    for n in ["n = 998", "n = 995"] {
+        let stop = stop(&mut session);
+        assert_eq!(seen(&session, &stop).1, n);
+        session.go_on(Resume::Continue);
+    }
+    let last = stop(&mut session);
+    assert_eq!(seen(&session, &last).1, "n = 992");
+    session.reverse_continue(last.thread).unwrap();
+    let back = stop(&mut session);
+    assert_eq!(back.reason, Reason::Breakpoint);
+    assert_eq!(seen(&session, &back).1, "n = 995");
+    let live = locked(&arrivals).iter().filter(|(_, r)| !r).count();
+    assert_eq!(live, 9);
 }

@@ -51,6 +51,7 @@ mod session;
 mod targets;
 #[cfg(test)]
 mod tests;
+mod travel;
 
 pub use frames::{FrameId, Position, StackFrame, Variable};
 pub use inspect::{Child, Inspected};
@@ -58,11 +59,13 @@ pub(crate) use marks::{Mark, Marks};
 pub(crate) use pipes::Tap;
 pub use session::{Captured, DebugSession, DebugThread, Debugged, Debuggee, Resume};
 pub use targets::{StepTarget, TargetId};
+pub(crate) use travel::recorded;
 
 use frames::{variables, Defined, Point};
 use marks::{base, shown_name};
 use pipes::Taps;
 use targets::Entering;
+use travel::{Passes, Travel};
 
 /// Why a program stopped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,6 +84,10 @@ pub enum Reason {
     TaskFailure,
     /// A call starts again, as [`DebugSession::restart`] has it do.
     Restart,
+    /// Going back came to the program's first statement.
+    Start,
+    /// Going back went wrong: the program did not do again what it did.
+    Diverged,
 }
 
 impl fmt::Display for Reason {
@@ -94,6 +101,8 @@ impl fmt::Display for Reason {
             Reason::MainError => "error",
             Reason::TaskFailure => "task failure",
             Reason::Restart => "restart",
+            Reason::Start => "start",
+            Reason::Diverged => "replay diverged",
         })
     }
 }
@@ -143,9 +152,22 @@ pub struct Hit {
     pub text: String,
 }
 
-/// Decides whether a breakpoint stops, from the names that can be read there:
-/// a condition, a count, or a line to log. It must not call the debugger.
-pub type Decides = Shared<dyn Fn(&[Variable]) -> Hit + Send + Sync>;
+/// What a breakpoint decides from.
+#[derive(Clone, Copy, Debug)]
+pub struct Arrival<'a> {
+    /// The names that can be read there.
+    pub names: &'a [Variable],
+    /// Which run of the program this is. Going back runs it again, and a
+    /// count of arrivals starts again with it.
+    pub run: u64,
+    /// The program came here before, in a run before this one, so there is
+    /// nothing new to log.
+    pub replays: bool,
+}
+
+/// Decides whether a breakpoint stops: a condition, a count, or a line to
+/// log. It must not call the debugger.
+pub type Decides = Shared<dyn Fn(&Arrival<'_>) -> Hit + Send + Sync>;
 
 /// A breakpoint of a line.
 #[derive(Clone)]
@@ -206,6 +228,7 @@ pub(crate) struct Debug {
     state: Mutex<State>,
     defined: Mutex<HashMap<FuncId, Shared<Defined>>>,
     taps: Mutex<Taps>,
+    travel: Travel,
 }
 
 #[derive(Default)]
@@ -252,6 +275,8 @@ struct Halted {
     stop: Stop,
     /// `None` in a task that waits.
     point: Option<Point>,
+    /// The statement that it is before, by its number.
+    before: Option<u32>,
 }
 
 /// What a debugger keeps of a line of calls beside its frames. The main line
@@ -466,6 +491,7 @@ impl Debugger {
             state: Mutex::default(),
             defined: Mutex::default(),
             taps: Mutex::default(),
+            travel: Travel::default(),
         }))
     }
 
@@ -580,11 +606,36 @@ impl Debug {
         self.all.store(all, Ordering::Relaxed);
     }
 
-    /// Whether the program may stop at a statement.
+    /// Counts a statement that the program has come to. Answers whether it may
+    /// stop there.
     #[inline(always)]
-    pub(crate) fn watches(&self, number: u32) -> bool {
+    pub(crate) fn comes_to(&self, number: u32) -> bool {
         let watched = self.watched.get(number as usize);
-        self.all.load(Ordering::Relaxed) || watched.is_some_and(|w| w.load(Ordering::Relaxed))
+        self.travel.counts()
+            || self.all.load(Ordering::Relaxed)
+            || watched.is_some_and(|w| w.load(Ordering::Relaxed))
+    }
+
+    /// Whether the program only repeats what it did before.
+    pub(crate) fn replays(&self) -> bool {
+        self.travel.replays()
+    }
+
+    pub(crate) fn clock_starts(&self) {
+        self.travel.clock_starts();
+    }
+
+    /// Whether the run halts where it fails, for `stops` or for what a replay
+    /// does there.
+    pub(crate) fn failing(&self, stops: impl FnOnce() -> bool) -> bool {
+        (!self.travel.is_going() && stops()) || self.travel.restarts_at(true)
+    }
+
+    /// Stops the program at a call that a replay does not know.
+    fn diverged(&self, text: String, thread: u32, pos: nomi_image::Pos) {
+        let mut stop = Stop::new(Reason::Diverged, text);
+        stop.pos = Position::of(&self.program, pos);
+        self.halt(&mut self.state(), stop, thread, None);
     }
 
     fn defined(&self, func: FuncId) -> Shared<Defined> {
@@ -604,29 +655,79 @@ impl Debug {
             block: mark.block.0,
             index: mark.index,
         };
-        let mut state = self.state();
-        let mut hit = None;
-        if !state.pause {
-            let lines = state.at.get(&number).cloned().unwrap_or_default();
-            let entries = state.entries.get(&mark.func).filter(|_| entered);
-            let entries = entries.cloned().unwrap_or_default();
-            if !lines.is_empty() || !entries.is_empty() {
-                // What decides may take its time.
-                drop(state);
-                hit = self.decided(&lines, &entries, mark, point, stack);
-                state = self.state();
+        let hits = || self.hits(number, entered, mark, point, stack);
+        if self.travel.replays() {
+            let asks = self.travel.is_going() && self.travel.asks_breakpoints();
+            let hit = asks.then(hits).flatten();
+            let skipped = self.state().skips_library && mark.pos.stdlib;
+            let within = |depth| stack.is_within(depth);
+            let program = &self.program;
+            let hit_here = hit.is_some();
+            let passes = self
+                .travel
+                .passes(program, mark, number, skipped, hit_here, within);
+            let stop = match passes {
+                Passes::No => None,
+                Passes::By => return false,
+                Passes::Halts => return true,
+                Passes::Stops(reason) => {
+                    let hit = hit.filter(|_| reason == Reason::Breakpoint);
+                    Some(hit.unwrap_or_else(|| Stop::new(reason, String::new())))
+                }
+                Passes::Diverged(text) => Some(Stop::new(Reason::Diverged, text)),
+            };
+            if let Some(stop) = stop {
+                let mut state = self.state();
+                state.pause = false;
+                self.halt_before(&mut state, stop, thread, point, number);
+                return true;
             }
         }
+        let is_paused = self.state().pause;
+        // What decides may take its time.
+        let hit = (!is_paused).then(hits).flatten();
+        let mut state = self.state();
         let stop = if std::mem::take(&mut state.pause) {
             Some(Stop::new(Reason::Pause, String::new()))
         } else {
             hit.or_else(|| state.step_ends(mark, entered, thread, stack))
         };
-        let stops = stop.is_some();
-        if let Some(stop) = stop {
-            self.halt(&mut state, stop, thread, Some(point));
+        match stop {
+            Some(stop) => self.halt_before(&mut state, stop, thread, point, number),
+            None => {
+                drop(state);
+                return self.travel.restarts_at(false);
+            }
         }
-        stops
+        true
+    }
+
+    /// What the breakpoints of a statement stop the program with.
+    fn hits(
+        &self,
+        number: u32,
+        entered: bool,
+        mark: &Mark,
+        point: Point,
+        stack: &Stack,
+    ) -> Option<Stop> {
+        let (lines, entries) = {
+            let state = self.state();
+            let lines = state.at.get(&number).cloned().unwrap_or_default();
+            let entries = state.entries.get(&mark.func).filter(|_| entered);
+            (lines, entries.cloned().unwrap_or_default())
+        };
+        match lines.is_empty() && entries.is_empty() {
+            true => None,
+            false => self.decided(&lines, &entries, mark, point, stack),
+        }
+    }
+
+    fn halt_before(&self, state: &mut State, stop: Stop, thread: u32, point: Point, number: u32) {
+        self.halt(state, stop, thread, Some(point));
+        if let Some(halted) = &mut state.halted {
+            halted.before = Some(number);
+        }
     }
 
     /// Asks the breakpoints of a statement whether they stop.
@@ -651,7 +752,11 @@ impl Debug {
                 }
                 _ => Vec::new(),
             });
-            let hit = decides(names);
+            let hit = decides(&Arrival {
+                names,
+                run: self.travel.run(),
+                replays: self.travel.replays(),
+            });
             if hit.stops && stop.text.is_empty() {
                 stop.text = hit.text;
             }
@@ -671,7 +776,11 @@ impl Debug {
             stop.pos = Position::of(&self.program, point.pos);
         }
         state.step = None;
-        state.halted = Some(Halted { stop, point });
+        state.halted = Some(Halted {
+            stop,
+            point,
+            before: None,
+        });
         self.watch(state);
     }
 

@@ -757,7 +757,12 @@ fn target(program: &Program, call: &Call) -> Result<Target, Halt> {
         (_, Some(sym)) => sym,
     };
     if call.crosses {
-        return intrinsics::find(program.symbol(sym)).map(Target::Native);
+        let name = program.symbol(sym);
+        let native = intrinsics::find(name)?;
+        return Ok(Target::Native(match program.all_marks() {
+            Some(_) => debug::recorded(name, native),
+            None => native,
+        }));
     }
     match call.form {
         CalleeForm::Direct => program.resolve(sym).map(Target::Direct),

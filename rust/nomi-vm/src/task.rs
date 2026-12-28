@@ -292,6 +292,8 @@ pub(crate) enum Request {
     /// Lets the task stop here, after so many turns of work that were not
     /// counted as steps.
     Rest(u64),
+    /// Lets the debugger stop the run here, and answers when it goes on.
+    Halt,
     /// Waits, and answers what the source it waits for does, or False when a
     /// time ended the wait. The task can be stopped there when the flag is
     /// set.

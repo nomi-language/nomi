@@ -206,6 +206,17 @@ impl Scheduler {
         }
     }
 
+    /// Has the clock say at least this.
+    pub(crate) fn go_to(&mut self, time: u64) {
+        match &mut self.time {
+            Time::Real(start) => {
+                let began = Instant::now().checked_sub(Duration::from_nanos(time));
+                *start = began.map_or(*start, |began| began.min(*start));
+            }
+            Time::Virtual(now) | Time::Moved(now) => *now = time.max(*now),
+        }
+    }
+
     /// The number of the next task to start.
     pub(crate) fn number(&mut self) -> u64 {
         self.tasks += 1;

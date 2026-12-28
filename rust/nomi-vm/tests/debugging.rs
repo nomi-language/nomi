@@ -18,6 +18,9 @@ use nomi_vm::{
 /// More steps than any script's program takes.
 const STEPS: u64 = 50_000_000;
 
+/// Every script's standard input (`exportedInput` in internal/vm).
+const INPUT: &str = "alpha\nbeta\n";
+
 /// The lines the two engines write differently, the Go engine's first. Each
 /// must be met.
 fn listed() -> Vec<(String, String)> {
@@ -34,6 +37,10 @@ fn listed() -> Vec<(String, String)> {
             "Task",
         ),
         ("    inbox = (@) Inbox, 0 parts", "Inbox"),
+        (
+            "  held: Reader = (@) Reader, bound at dbg.nomi:18:5",
+            "Reader",
+        ),
         ("    slot = (@) Slot, 0 parts", "Slot"),
         (
             "  caller: Slot = (@) Slot, bound at actors.nomi:833:26",
@@ -224,8 +231,11 @@ impl Script {
                     },
                 };
                 let clock = Clock::Virtual;
-                let session =
-                    DebugSession::start(&self.debugger, debuggee, STEPS, clock, Host::default());
+                let host = Host {
+                    input: Box::new(INPUT.as_bytes()),
+                    ..Host::default()
+                };
+                let session = DebugSession::start(&self.debugger, debuggee, STEPS, clock, host);
                 self.session = Some(session);
                 self.next();
             }
@@ -243,6 +253,17 @@ impl Script {
                     task_failures: false,
                 });
                 self.go_on(Resume::Continue);
+            }
+            "back" | "reverse" => {
+                let thread = self.thread;
+                let went = match action {
+                    "back" => self.session().step_back(thread),
+                    _ => self.session().reverse_continue(thread),
+                };
+                match went {
+                    Ok(()) => self.next(),
+                    Err(why) => writeln!(self.seen, "refused: {why}").unwrap(),
+                }
             }
             "restart" => {
                 let frame = self.frame(rest);
