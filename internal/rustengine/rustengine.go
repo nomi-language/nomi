@@ -59,6 +59,10 @@ func find() (*Engine, error) {
 	return nil, fmt.Errorf("%s=rust: no %s beside nomi or on PATH; %s can name it", ChosenEnv, name, BinaryEnv)
 }
 
+// Binary is the path of the engine's binary, which runs the program of an
+// image that vmrunner.Trailer closes after it.
+func (e *Engine) Binary() string { return e.bin }
+
 // Run runs the program of image with args, and answers its exit status. On a
 // Unix system the engine takes this process's place, and Run returns only when
 // that fails.

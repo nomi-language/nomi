@@ -12,6 +12,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/buildversion"
 	"github.com/nomi-language/nomi/internal/runners"
+	"github.com/nomi-language/nomi/internal/rustengine"
 	"github.com/nomi-language/nomi/vmhost"
 	"github.com/nomi-language/nomi/vmrunner"
 )
@@ -36,6 +37,9 @@ import (
 // with nomi-wasi.js and nomi-wasi.d.ts written beside it. A js/wasm module
 // gets wasm_exec.js and nomi-node.mjs beside it, which run it under Node
 // (writeNodeLoader).
+//
+// Under NOMI_ENGINE=rust the runner is nomi-engine (engine.go), and all else
+// about an executable for this platform is the same, down to its trailer.
 //
 // A program the front end rejects, or one the VM would block, is refused with
 // the text `nomi run` prints, and nothing is written.
@@ -64,6 +68,9 @@ type buildArgs struct {
 	// allowUnsupported are the effect classes (`files`) the build may
 	// reach although its target lacks them (vmhost.CheckTarget).
 	allowUnsupported []string
+	// engine is what the executable runs its program on (NOMI_ENGINE), or
+	// nil for the Go VM.
+	engine *rustengine.Engine
 }
 
 // effectClasses are the classes --allow-unsupported names.
@@ -210,6 +217,11 @@ func runBuild(args []string) error {
 	if err != nil {
 		return err
 	}
+	if b.engine = chosenEngine("build"); b.engine != nil {
+		if what := buildBeyondTheEngine(b); what != "" {
+			return notOnTheEngine("build", what)
+		}
+	}
 	return build(b, os.Stderr)
 }
 
@@ -254,18 +266,9 @@ func build(b buildArgs, stderr io.Writer) error {
 	if b.noVM {
 		return writeImageFile(b.out, image, sources, kept.UsesCompiler)
 	}
-	// A program that reaches no optional family's crossing is appended to
-	// the lean runner, a third smaller (runners.Variant), unless it imports
-	// std/compiler, whose runner has no lean variant; one that reaches a
-	// family its target's runners never have has no runner.
-	if err := runners.FamiliesOnTarget(kept.Families, b.target); err != nil {
-		return fmt.Errorf("nomi build: %w", err)
-	}
-	variant := runners.Variant{Compiler: kept.UsesCompiler, Reactor: reactor,
-		NoNetwork: !kept.UsesCompiler && len(kept.Families) == 0}
-	runner, err := runners.Runner(b.target, variant, stderr)
+	runner, err := runnerFor(b, kept, stderr)
 	if err != nil {
-		return fmt.Errorf("nomi build: %w", err)
+		return err
 	}
 	if b.web {
 		return writeWebFolder(b, runner, image, sources, decls, localeFiles, kept.Draws, static, stderr)
@@ -284,6 +287,31 @@ func build(b buildArgs, stderr io.Writer) error {
 		}
 	}
 	return nil
+}
+
+// runnerFor is the path of the binary that kept's image is added to: the Rust
+// engine, or a runner with the Go VM.
+func runnerFor(b buildArgs, kept keptBuild, stderr io.Writer) (string, error) {
+	if b.engine != nil {
+		if what := programBeyondTheEngine(kept); what != "" {
+			return "", notOnTheEngine("build", what)
+		}
+		return b.engine.Binary(), nil
+	}
+	// A program that reaches no optional family's crossing is appended to
+	// the lean runner, a third smaller (runners.Variant), unless it imports
+	// std/compiler, whose runner has no lean variant; one that reaches a
+	// family its target's runners never have has no runner.
+	if err := runners.FamiliesOnTarget(kept.Families, b.target); err != nil {
+		return "", fmt.Errorf("nomi build: %w", err)
+	}
+	variant := runners.Variant{Compiler: kept.UsesCompiler, Reactor: kept.Reactor,
+		NoNetwork: !kept.UsesCompiler && len(kept.Families) == 0}
+	runner, err := runners.Runner(b.target, variant, stderr)
+	if err != nil {
+		return "", fmt.Errorf("nomi build: %w", err)
+	}
+	return runner, nil
 }
 
 // parseTarget reads --target's value, <os>/<arch>, for the command cmd.
