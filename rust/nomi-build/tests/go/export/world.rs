@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use nomi_build::body::{Body, Callee, Site};
+use nomi_build::body::{Body, Embedded, Site};
 use nomi_build::input::*;
 
 use super::json::Json;
@@ -29,6 +29,8 @@ pub struct TestCase<'a> {
     /// The table of the group, and the row this one is of.
     pub row: Option<(&'a Json<'a>, &'a Json<'a>)>,
     pub context: Option<&'a Json<'a>>,
+    /// It is in the comment of a declaration.
+    pub in_comment: bool,
     /// Its place among the cases of its body, and that of what its group
     /// gives the `boot` among the startups.
     pub nth: usize,
@@ -179,7 +181,7 @@ impl<'a> World<'a> {
                 }
                 "OnceBinding" => {
                     let path = name(format!("once {}", node.text("Name")));
-                    self.add_once(at, file, path);
+                    self.add_once(at, file, path)?;
                 }
                 "ImplBlock" => {
                     let owner = owner(node);
@@ -191,6 +193,7 @@ impl<'a> World<'a> {
                         receiver: self.tables.ty(Type::Open),
                         args: Vec::new(),
                         apart: false,
+                        written: last_name(at.node.get("Interface")).into(),
                         type_params: Vec::new(),
                     });
                     self.state.borrow_mut().impl_nodes.push((id, at));
@@ -200,7 +203,7 @@ impl<'a> World<'a> {
                         match item.node() {
                             "OnceBinding" => {
                                 let path = name(format!("once {path}"));
-                                self.add_once(at, file, path);
+                                self.add_once(at, file, path)?;
                             }
                             _ => found.push((at, name(path), Home::Impl(id))),
                         }
@@ -210,6 +213,11 @@ impl<'a> World<'a> {
             }
         }
         for (at, path, home) in found {
+            let made = match home {
+                Home::Impl(id) => self.impl_node(id).and_then(|i| made_for(i)),
+                _ => expanded(at)?,
+            };
+            let own = made.is_some();
             let id = self.tables.add_fn(FnDecl {
                 name: at.node.text("Name").into(),
                 path,
@@ -220,13 +228,14 @@ impl<'a> World<'a> {
                 type_params: Vec::new(),
                 reads: Vec::new(),
                 home: home.clone(),
-                host: at.node.node() == "ExternFunc" || at.node.flag("Extern"),
+                host: !own && (at.node.node() == "ExternFunc" || at.node.flag("Extern")),
                 boot: home == Home::Module && at.node.text("Name") == "boot",
                 export: at.node.flag("Export"),
                 answers: match at.node.get("ReturnTypeExpr") {
                     Json::Null => at.source.place(at.node).pos,
                     written => at.source.place(written).pos,
                 },
+                made,
             });
             let keys = self.keys(at);
             let mut state = self.state.borrow_mut();
@@ -246,7 +255,7 @@ impl<'a> World<'a> {
             .or_insert(path);
     }
 
-    fn add_once(&self, at: At<'a>, file: FileId, path: Str) {
+    fn add_once(&self, at: At<'a>, file: FileId, path: Str) -> Result<()> {
         let name = at.node.text("Name").into();
         let ty = self.tables.ty(Type::Open);
         let id = self.tables.add_once(Once {
@@ -255,11 +264,13 @@ impl<'a> World<'a> {
             file,
             pos: at.source.place(at.node).pos,
             ty,
+            made: expanded(at)?,
         });
         let keys = self.keys(at).into_iter().map(|key| (key, id));
         let mut state = self.state.borrow_mut();
         state.onces.extend(keys);
         state.once_nodes.insert(id, at);
+        Ok(())
     }
 
     /// The key of a declaration, and that of its name.
@@ -313,35 +324,50 @@ impl<'a> World<'a> {
         }
     }
 
-    /// The function that tests the rule of `ty`, `option_from`, with what
-    /// the type's parameters stand for.
-    pub fn rule(&self, ty: Ty) -> Result<Callee> {
+    /// The function of `FromJson` that `id` is an impl's.
+    pub fn of_reader(&self, id: FnId) -> Result<Option<FnId>> {
+        let func = self.tables.func(id);
+        let Home::Impl(imp) = func.home else {
+            return Ok(None);
+        };
+        match self.read_impl(imp)?.interface.as_deref() {
+            Some("FromJson") => self.method_of("std/json", "FromJson", &func.name).map(Some),
+            _ => Ok(None),
+        }
+    }
+
+    /// The type a check of the rules of `ty` reads.
+    pub fn checked(&self, ty: Ty) -> Result<Ty> {
         let kind = self.tables.kind(ty);
-        let Type::Named(decl, args) = &*kind else {
+        let Type::Named(id, args) = &*kind else {
             return gap("a rule of a type of the language");
         };
-        let of = self.tables.decl(*decl);
-        let nodes = self.state.borrow().impl_nodes.clone();
-        let own = |key: &str| {
-            let Some(name) = key.split_once(":~impl ").map(|x| x.1) else {
-                return false;
-            };
-            let name = name.strip_prefix("OptionFrom<base(").unwrap_or(name);
-            name.strip_prefix(&*of.name)
-                .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
-        };
-        for (_, at) in &nodes {
-            let key = at.node.text("at");
-            let file = at.source.files.get(split_file(key).0);
-            if own(key) && file.is_some_and(|f| *f.origin == *of.module) {
-                let items = at.node.list("Items");
-                if let Some(item) = items.iter().find(|i| i.text("Name") == "option_from") {
-                    let func = self.function(item.text("at"))?;
-                    return Ok(Callee::Fn(func, self.tables.args_of(*decl, args)));
-                }
-            }
+        let func = self.tables.func(self.option_from(*id)?);
+        let args = self.tables.args_of(*id, args);
+        match func.params.first() {
+            Some(value) => Ok(self.tables.substitute(value.ty, &args)),
+            None => gap("a rule of no value"),
         }
-        gap("a type's rule nothing tests")
+    }
+
+    /// The type declared at `at` at the arguments its rules read an `arg` at.
+    pub fn type_over(&self, at: At<'a>, arg: Ty) -> Result<Ty> {
+        let file = at.source.files.get(split_file(at.node.text("at")).0);
+        let origin = file.map_or("", |f| &f.origin);
+        let id = self.type_id(&format!("{origin}::{}", at.node.text("Name")))?;
+        let func = self.tables.func(self.option_from(id)?);
+        let mut found = Vec::new();
+        let fits = func.params.first().is_some_and(|value| {
+            let (own, arg) = (self.tables.plain(value.ty), self.tables.plain(arg));
+            self.unify(own, arg, &mut found)
+        });
+        let of = |p: &Str| found.iter().find(|(n, _)| n == p).map(|x| x.1);
+        let params = self.tables.decl(id).params.clone();
+        let args: Option<Vec<Ty>> = params.iter().map(of).collect();
+        match args.filter(|_| fits) {
+            Some(args) => Ok(self.tables.ty(Type::Named(id, args.into()))),
+            None => gap("a rule tried on a value of another type"),
+        }
     }
 
     /// The type a written one is.
@@ -452,14 +478,8 @@ impl<'a> World<'a> {
         let receiver = self.written(source, node.get("Receiver"))?;
         let mut type_params = Vec::new();
         self.open_params(receiver, &mut type_params);
-        let interface = match node.get("Interface") {
-            Json::Null => None,
-            written => Some(last_name(written).into()),
-        };
-        let row = source
-            .impls
-            .iter()
-            .find(|i| i.text("Block") == node.text("at"));
+        let interface = interface_of(At { source, node }).map(|(_, name)| name.into());
+        let row = source.impls.get(node.text("at"));
         let mut args = Vec::new();
         let written = !node.get("Interface").list("Params").is_empty();
         let own = |i: &Json| written || !i.text("Origin").starts_with("std");
@@ -481,26 +501,13 @@ impl<'a> World<'a> {
 
     /// The type parameters `ty` names, in the order it names them.
     pub fn open_params(&self, ty: Ty, out: &mut Vec<Str>) {
-        let mut all = |items: &[Ty]| items.iter().for_each(|&t| self.open_params(t, out));
-        match &*self.tables.kind(ty) {
-            Type::List(t) | Type::Set(t) | Type::Vector(t) | Type::Range(t) | Type::Seq(t) => {
-                all(&[*t]);
-            }
-            Type::Map(k, v) => all(&[*k, *v]),
-            Type::Named(_, items) | Type::Dyn(_, items) => all(items),
-            Type::Both(items) | Type::Tuple(items) => all(items),
-            Type::Func(params, result) => {
-                all(params);
-                all(&[*result]);
-            }
-            Type::Record(fields) => fields.iter().for_each(|&(_, t)| all(&[t])),
-            Type::Param(name) => {
-                if !out.contains(name) {
-                    out.push(name.clone());
-                }
-            }
+        let kind = self.tables.kind(ty);
+        match &*kind {
+            Type::Param(name) if !out.contains(name) => out.push(name.clone()),
             _ => {}
         }
+        let parts = kind.parts();
+        parts.into_iter().for_each(|t| self.open_params(t, out));
     }
 
     pub fn is_never(&self, ty: Ty) -> bool {
@@ -531,7 +538,9 @@ impl<'a> World<'a> {
                 // The checker leaves out arguments nothing says.
                 a == b && (y.is_empty() || all(x, y))
             }
-            (Type::Tuple(a), Type::Tuple(b)) | (Type::Both(a), Type::Both(b)) => all(a, b),
+            (Type::Tuple(a), Type::Tuple(b))
+            | (Type::Both(a), Type::Both(b))
+            | (Type::Meet(a), Type::Meet(b)) => all(a, b),
             (Type::Func(a, x), Type::Func(b, y)) => all(a, b) && all(&[*x], &[*y]),
             (Type::Record(a), Type::Record(b)) => {
                 let same = |((n, a), (m, b)): (&(Str, Ty), &(Str, Ty))| n == m && all(&[*a], &[*b]);
@@ -633,6 +642,8 @@ impl<'a> World<'a> {
                 .map(|p| p.str().into())
                 .collect(),
             shape: Shape::Host,
+            parents: Vec::new(),
+            rule: false,
         };
         // Its id comes first: its parts can name it.
         let id = self.tables.add_decl(decl.clone());
@@ -640,8 +651,14 @@ impl<'a> World<'a> {
             .borrow_mut()
             .type_ids
             .insert(name.to_string(), id);
-        match self.shape(source, row, def) {
-            Ok(shape) => decl.shape = shape,
+        let node = self.type_node(id).ok().map(|at| at.node);
+        let read = self.shape(source, row, def, node.unwrap_or(&Json::Null));
+        match read.and_then(|shape| Ok((shape, self.parents(source, node)?))) {
+            Ok((shape, parents)) => {
+                decl.shape = shape;
+                decl.parents = parents;
+                decl.rule = node.is_some_and(|n| n.has("Rule"));
+            }
             Err(why) => {
                 self.state.borrow_mut().type_ids.remove(name);
                 return Err(why);
@@ -675,18 +692,50 @@ impl<'a> World<'a> {
             module: origin.into(),
             params: params.map(|p| p.text("Name").into()).collect(),
             shape: Shape::Host,
+            parents: Vec::new(),
+            rule: false,
         });
         let mut state = self.state.borrow_mut();
         state.type_ids.insert(name.to_string(), id);
         Ok(id)
     }
 
-    fn shape(&self, source: &'a Source<'a>, row: &Json<'a>, def: &Json<'a>) -> Result<Shape> {
-        let fields = |of: &Json<'a>| -> Result<Vec<Field>> {
+    /// The types a type's declaration names before its rule.
+    fn parents(&self, source: &'a Source<'a>, node: Option<&'a Json<'a>>) -> Result<Vec<Ty>> {
+        let Some(node) = node.filter(|n| n.has("InnerTypeExpr")) else {
+            return Ok(Vec::new());
+        };
+        let inner = node.get("InnerTypeExpr");
+        let all: Vec<&Json> = match inner.node() == "ConjunctionType" && !node.flag("Subtype") {
+            true => inner.list("Members").iter().collect(),
+            false => std::iter::once(inner)
+                .chain(node.list("MoreParents"))
+                .collect(),
+        };
+        all.into_iter().map(|n| self.written(source, n)).collect()
+    }
+
+    /// The shape of the type `row` declares, by its `definition`. `node` is
+    /// its declaration, which has the types as they are written.
+    fn shape(
+        &self,
+        source: &'a Source<'a>,
+        row: &Json<'a>,
+        def: &Json<'a>,
+        node: &'a Json<'a>,
+    ) -> Result<Shape> {
+        let named = |all: &'a [Json<'a>], name: &str| all.iter().find(|n| n.text("Name") == name);
+        let fields = |of: &Json<'a>, node: Option<&'a Json<'a>>| -> Result<Vec<Field>> {
             let field = |f: &Json<'a>| {
+                let node = node.and_then(|n| named(n.list("Fields"), f.text("Name")));
+                let written = node.map(|n| n.get("TypeAnnotation"));
                 Ok(Field {
                     name: f.text("Name").into(),
                     ty: self.ty(source, f.text("Type"))?,
+                    written: written
+                        .filter(|w| !w.is_null())
+                        .map(|w| type_text(w).into()),
+                    default: node.is_some_and(|n| n.has("Default")),
                 })
             };
             of.list("Fields").iter().map(field).collect()
@@ -698,13 +747,17 @@ impl<'a> World<'a> {
             let mut variants = Vec::new();
             for v in def.list("Variants") {
                 let ty = || self.ty(source, v.text("DataType"));
+                let node = named(node.list("Variants"), v.text("Name"));
                 let payload = match v.text("Kind") {
                     "" => Payload::None,
                     "VariantPositional" => Payload::Value {
                         ty: ty()?,
                         spread: v.flag("WrittenAsParts"),
+                        written: node
+                            .map_or(String::new(), |n| type_text(n.get("DataTypeExpr")))
+                            .into(),
                     },
-                    "VariantStruct" => Payload::Fields(fields(v)?),
+                    "VariantStruct" => Payload::Fields(fields(v, node)?),
                     "VariantEmbedded" => Payload::Embedded(self.ty(source, v.text("Embedded"))?),
                     other => return gap(format!("a variant of kind {other}")),
                 };
@@ -726,7 +779,7 @@ impl<'a> World<'a> {
             });
         }
         if def.has("Fields") {
-            return Ok(Shape::Struct(fields(def)?));
+            return Ok(Shape::Struct(fields(def, Some(node))?));
         }
         // What holds nothing is told apart by how it is declared.
         let (file, _) = split_file(row.text("at"));
@@ -768,8 +821,19 @@ impl<'a> World<'a> {
         Some(module.into())
     }
 
-    /// The function `method` of the impl of `interface<of>` for `ty`.
-    fn method(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Found> {
+    /// The function `method` of the impl of `interface<of>` for `ty`. The
+    /// interface is one of `module`, or of std's when that is none.
+    fn method(
+        &self,
+        (module, interface): (Option<&str>, &str),
+        of: &[Ty],
+        method: &str,
+        ty: Ty,
+    ) -> Result<Found> {
+        let wanted = |origin: &str| match module {
+            Some(module) => origin == module,
+            None => origin.starts_with("std/"),
+        };
         let Some(home) = self.home(ty) else {
             return Ok(Found::None);
         };
@@ -778,8 +842,9 @@ impl<'a> World<'a> {
         }
         let nodes = self.state.borrow().impl_nodes.clone();
         for (id, at) in nodes {
-            if last_name(at.node.get("Interface")) != interface {
-                continue;
+            match interface_of(at) {
+                Some((origin, name)) if name == interface && origin.is_none_or(wanted) => {}
+                _ => continue,
             }
             let mut args = Vec::new();
             let imp = self.read_impl(id)?;
@@ -830,8 +895,7 @@ impl<'a> World<'a> {
         let mut out = Vec::new();
         let nodes = self.state.borrow().impl_nodes.clone();
         for (id, at) in nodes {
-            let block = at.node.text("at");
-            let row = at.source.impls.iter().find(|i| i.text("Block") == block);
+            let row = at.source.impls.get(at.node.text("at"));
             let of_std = row.is_none_or(|r| r.text("Origin").starts_with("std"));
             let imp = self.read_impl(id)?;
             if of_std || !imp.type_params.is_empty() || at.source.is_std() {
@@ -848,8 +912,7 @@ impl<'a> World<'a> {
     /// it.
     fn unwritten(&self, at: At<'a>) -> Result<Vec<(FnId, bool)>> {
         let mut out = Vec::new();
-        let block = at.node.text("at");
-        let Some(row) = at.source.impls.iter().find(|i| i.text("Block") == block) else {
+        let Some(row) = at.source.impls.get(at.node.text("at")) else {
             return Ok(out);
         };
         let own = |name: &str| at.node.list("Items").iter().any(|i| i.text("Name") == name);
@@ -899,8 +962,7 @@ impl<'a> World<'a> {
     }
 
     fn interface_function(&self, imp: At<'a>, method: &str) -> Result<FnId> {
-        let block = imp.node.text("at");
-        let row = imp.source.impls.iter().find(|i| i.text("Block") == block);
+        let row = imp.source.impls.get(imp.node.text("at"));
         let Some((origin, name)) = row.map(|r| (r.text("Origin"), r.text("Interface"))) else {
             return gap("an impl whose interface the export does not name");
         };
@@ -1023,9 +1085,17 @@ impl Checker for World<'_> {
         &self.entry
     }
 
+    fn root(&self) -> &str {
+        "<root>"
+    }
+
     fn declared(&self) -> Result<Declared> {
         let _ = self.link_std();
         let onces = self.onces();
+        for &once in &onces {
+            // One whose type is not known is a gap where it is lowered.
+            let _ = self.read_once(once);
+        }
         let mut functions = Vec::new();
         for func in self.functions() {
             if self.read_function(func).is_err() {
@@ -1053,7 +1123,8 @@ impl Checker for World<'_> {
     fn std_function(&self, module: &str, name: &str) -> Result<FnId> {
         let source = self.source_of_file(&format!("{module}.nomi"))?;
         let mut all = source.tree.iter();
-        match all.find(|n| n.node() == "FuncDef" && n.text("Name") == name) {
+        let is = |n: &&Json| matches!(n.node(), "FuncDef" | "ExternFunc") && n.text("Name") == name;
+        match all.find(is) {
             Some(node) => self.function(node.text("at")),
             None => gap(format!("no function {module}.{name}")),
         }
@@ -1088,6 +1159,14 @@ impl Checker for World<'_> {
     }
 
     fn body(&self, code: &Code) -> Result<Rc<Body>> {
+        let made = match code {
+            Code::Function(func) => self.tables.func(*func).made.is_some(),
+            Code::Once(once) => self.tables.once(*once).made.is_some(),
+            _ => false,
+        };
+        if made {
+            return gap("the tree of what no text holds");
+        }
         match code {
             Code::Function(func) => {
                 self.read_function(*func)?;
@@ -1107,6 +1186,13 @@ impl Checker for World<'_> {
                 Some(case) => tree::startup(self, case),
                 None => gap("a startup the program has none of"),
             },
+            Code::Rule(id) => {
+                let at = self.type_node(*id)?;
+                match at.node.get("Rule") {
+                    Json::Null => gap("a type with no rule"),
+                    node => tree::rule(self, At { node, ..at }),
+                }
+            }
             Code::Once(id) => {
                 let at = self.read_once(*id)?;
                 tree::once(self, at)
@@ -1169,7 +1255,12 @@ impl Checker for World<'_> {
         let find = |p: &Str| args.iter().find(|(n, _)| n == p).map(|x| x.1);
         let of: Vec<Ty> = interface.params.iter().filter_map(find).collect();
         for ty in [ty, self.tables.plain(ty)] {
-            let found = self.method(&interface.name, &of, &decl.name, ty)?;
+            let found = self.method(
+                (Some(&interface.module), &interface.name),
+                &of,
+                &decl.name,
+                ty,
+            )?;
             if let Found::ByParts = found {
                 return Ok(Reached::Structural);
             }
@@ -1215,6 +1306,34 @@ impl Checker for World<'_> {
         self.interface_function(at, name).map(Some)
     }
 
+    fn std_type(&self, module: &str, name: &str) -> Result<TypeId> {
+        self.type_id(&format!("{module}::{name}"))
+    }
+
+    fn option_from(&self, ty: TypeId) -> Result<FnId> {
+        let of = self.tables.decl(ty);
+        let nodes = self.state.borrow().impl_nodes.clone();
+        let own = |key: &str| {
+            let Some(name) = key.split_once(":~impl ").map(|x| x.1) else {
+                return false;
+            };
+            let name = name.strip_prefix("OptionFrom<base(").unwrap_or(name);
+            name.strip_prefix(&*of.name)
+                .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+        };
+        for (_, at) in &nodes {
+            let key = at.node.text("at");
+            let file = at.source.files.get(split_file(key).0);
+            if own(key) && file.is_some_and(|f| *f.origin == *of.module) {
+                let items = at.node.list("Items");
+                if let Some(item) = items.iter().find(|i| i.text("Name") == "option_from") {
+                    return self.function(item.text("at"));
+                }
+            }
+        }
+        gap("a type's rule nothing tests")
+    }
+
     fn methods(&self, interface: TypeId) -> Result<Vec<FnId>> {
         let decl = self.tables.decl(interface);
         let names = self.method_names(&decl.module, &decl.name);
@@ -1224,7 +1343,7 @@ impl Checker for World<'_> {
 
     fn shown(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Option<Instance>> {
         for ty in [ty, self.tables.plain(ty)] {
-            match self.method(interface, of, method, ty)? {
+            match self.method((None, interface), of, method, ty)? {
                 Found::Fn(found) => return Ok(Some(found)),
                 Found::ByParts => return Ok(None),
                 Found::None => {}
@@ -1255,6 +1374,7 @@ fn cases<'a>(source: &'a Source<'a>, entry: &str) -> (Vec<TestCase<'a>>, Vec<Tes
             out.push(TestCase {
                 source,
                 body: test.get("Body"),
+                in_comment: true,
                 setups: Vec::new(),
                 row: None,
                 context: None,
@@ -1277,6 +1397,7 @@ fn cases<'a>(source: &'a Source<'a>, entry: &str) -> (Vec<TestCase<'a>>, Vec<Tes
                 let group = TestCase {
                     source,
                     body: node,
+                    in_comment: false,
                     setups: Vec::new(),
                     row: None,
                     context: None,
@@ -1346,6 +1467,87 @@ fn in_group<'a>(
     }
 }
 
+/// What a function of the impl `at` does, where the checker made the impl.
+fn made_for(at: At) -> Option<Made> {
+    if !at.node.has("SynthOriginLine") {
+        return None;
+    }
+    let interface = last_name(at.node.get("Interface"));
+    Some(match interface {
+        "Comparable" => Made::Compare,
+        "ToJson" => Made::ToJson(rename(at, interface)),
+        "FromJson" => Made::FromJson(rename(at, interface)),
+        "Variants" => Made::Variants,
+        "Debug" => Made::NameOnly,
+        _ => Made::OptionFrom,
+    })
+}
+
+/// How the derive of `interface` for the type of the impl `at` spells names,
+/// as the type's declaration says.
+fn rename(at: At, interface: &str) -> Rename {
+    let whole = type_text(at.node.get("Receiver"));
+    let name = whole.split('<').next().unwrap_or("");
+    let file = split_file(at.node.text("at")).0;
+    let declares = |n: &&Json| {
+        matches!(n.node(), "StructDef" | "EnumDef" | "TypeDef" | "ExternType")
+            && n.text("Name") == name
+            && split_file(n.text("at")).0 == file
+    };
+    let decl = at.source.tree.iter().find(declares);
+    let derives = decl.map_or(&[][..], |d| d.list("Decorators")).iter();
+    let mut derives = derives
+        .filter(|d| d.has("Options") && d.list("Args").iter().any(|a| last_name(a) == interface));
+    let options = derives.next().map(|d| d.get("Options").list("Fields"));
+    let option = options.and_then(|all| all.iter().find(|f| f.text("Name") == "rename_all"));
+    let value = option.map(|f| f.get("Value"));
+    let name = value.map_or("", |v| match v.node() {
+        "FieldAccess" => v.get("Field").text("Name"),
+        _ => v.text("Name").rsplit('.').next().unwrap_or(""),
+    });
+    match name {
+        "Camel" => Rename::Camel,
+        "Pascal" => Rename::Pascal,
+        "Kebab" => Rename::Kebab,
+        "ScreamingSnake" => Rename::ScreamingSnake,
+        _ => Rename::Snake,
+    }
+}
+
+/// What a `phrase`, a `noun` or an `embed` declares.
+fn expanded(at: At) -> Result<Option<Made>> {
+    let key = at.node.text("at");
+    if let Some(why) = at.source.hosts.get(key) {
+        let no_json = why.str().into();
+        return Ok(Some(Made::Host { no_json }));
+    }
+    let Some(row) = at.source.made.get(key) else {
+        return Ok(None);
+    };
+    let texts = |name: &str| row.list(name).iter().map(|t| t.str().into()).collect();
+    let (name, table) = (row.text("name").into(), row.text("table").into());
+    let file = |f: &Json| Embedded {
+        path: f.text("Path").into(),
+        source: f.text("Source").into(),
+        size: f.int("Size"),
+        sum: f.text("Sum").into(),
+    };
+    Ok(Some(match row.text("made") {
+        "phrase" => Made::Phrase {
+            span: at.source.place(at.node).span,
+            name,
+            table,
+            arguments: texts("arguments"),
+        },
+        "noun" => Made::Noun { name, table },
+        "embed" => Made::Embed {
+            files: row.list("files").iter().map(file).collect(),
+            missing: texts("missing"),
+        },
+        other => return gap(format!("an expansion of `{other}`")),
+    }))
+}
+
 /// The name of an impl by what it is written for.
 fn owner(node: &Json) -> String {
     let receiver = type_text(node.get("Receiver"));
@@ -1356,6 +1558,18 @@ fn owner(node: &Json) -> String {
 }
 
 /// The name a written type ends in: `ToJson` for `json.ToJson`.
+pub fn interface_of<'a>(imp: At<'a>) -> Option<(Option<&'a str>, &'a str)> {
+    match (
+        imp.source.impls.get(imp.node.text("at")),
+        imp.node.get("Interface"),
+    ) {
+        (_, Json::Null) => None,
+        (Some(row), _) => Some((Some(row.text("Origin")), row.text("Interface"))),
+        (None, written) => Some((None, last_name(written))),
+    }
+}
+
+/// The last part of a name written with a module's.
 pub fn last_name<'b>(node: &'b Json) -> &'b str {
     match node.node() {
         "QualifiedType" => last_name(node.get("Member")),
@@ -1496,19 +1710,40 @@ impl<'t> TypeText<'_, '_, 't> {
         // The name of a type of two subtypes has spaces in it.
         let joined = self.text[self.at..].starts_with('\0');
         let name = match joined {
-            true => self.word(&['<']),
+            true => self.both_names(),
             false => self.word(&['<', '>', ',', ')', '}', ' ', '+']),
         };
         let args = match self.eat("<") {
             true => self.list(">")?,
             false => Vec::new(),
         };
-        match (name.is_empty(), joined, args.first()) {
-            (true, ..) | (_, true, None) => self.fail(),
-            // It has the values of either one's base.
-            (_, true, Some(&first)) => Ok(first),
+        match (name.is_empty(), joined, args.is_empty()) {
+            (true, ..) | (_, true, true) => self.fail(),
+            (_, true, false) => Ok(self.world.tables.ty(Type::Meet(args.into()))),
             _ => self.named(name, args, of_interface),
         }
+    }
+
+    /// The name of an intersection, which has its types after it again:
+    /// `Few<Int> and Short<main::Few<Int>, main::Short>`.
+    fn both_names(&mut self) -> &'t str {
+        let rest = &self.text[self.at..];
+        let (mut deep, mut last, mut before) = (0, 0, ' ');
+        for (i, c) in rest.char_indices() {
+            match c {
+                '<' | '(' | '{' => {
+                    last = if deep == 0 { i } else { last };
+                    deep += 1;
+                }
+                '>' if before == '-' => {}
+                '>' | ')' | '}' | ',' if deep == 0 => break,
+                '>' | ')' | '}' => deep -= 1,
+                _ => {}
+            }
+            before = c;
+        }
+        self.at += last;
+        &rest[..last]
     }
 
     fn func(&mut self) -> Result<Ty> {

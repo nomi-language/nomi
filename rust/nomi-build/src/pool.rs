@@ -58,6 +58,15 @@ impl Default for Pool {
 }
 
 impl Pool {
+    /// Whether the program calls std/compiler, whose functions read files.
+    pub fn compiles(&self) -> bool {
+        let text = |id: &StrId| &*self.image.strings[id.0 as usize];
+        self.symbols.keys().any(|k| match k {
+            SymKey::Plain(of, name) => text(of) == b"host" && text(name).starts_with(b"compiler."),
+            SymKey::Link(_) => false,
+        })
+    }
+
     pub fn str(&mut self, s: &str) -> StrId {
         if let Some(&id) = self.strings.get(s.as_bytes()) {
             return id;

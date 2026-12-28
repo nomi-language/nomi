@@ -74,6 +74,10 @@ impl Builder<'_> {
         if self.same_value(v.ty, ty)? {
             return Ok(self.relabel(at, v, ty));
         }
+        // The checker says which type the value it holds is of.
+        if matches!(&*have, Type::Dyn(..)) && self.boxed(ty, v.ty)?.is_none() {
+            return Ok(self.relabel(at, v, ty));
+        }
         // One of a variant alone, where what else it may be is ruled out.
         if let Some(of) = self.embedding(ty, v.ty)? {
             return Ok(self.payload_value(at, v, &of, None, ty));
@@ -205,7 +209,7 @@ impl Builder<'_> {
 
     /// Whether every value of `have` is, as the machine holds it, one of
     /// `want`.
-    fn same_value(&mut self, have: Ty, want: Ty) -> Result<bool> {
+    pub(super) fn same_value(&mut self, have: Ty, want: Ty) -> Result<bool> {
         if self.held_alike(have, want) {
             return Ok(true);
         }
@@ -236,7 +240,8 @@ impl Builder<'_> {
             (Type::Func(a, x), Type::Func(b, y)) => {
                 let pairs = b.iter().copied().zip(a.iter().copied());
                 let params = a.len() == b.len() && self.all_same(pairs, false)?;
-                Ok(params && self.same_value(*x, *y)?)
+                // One that never answers answers no value of another type.
+                Ok(params && (self.is(*x, &Type::Never) || self.same_value(*x, *y)?))
             }
             (Type::Named(a, x), Type::Named(b, y)) => {
                 let pairs = x.iter().copied().zip(y.iter().copied());
@@ -277,13 +282,10 @@ impl Builder<'_> {
     pub(super) fn adapter(&mut self, at: Point, have: Ty, want: Ty) -> Result<Temp> {
         let key = (have, want);
         let depth = self.frames.len();
-        if let Some(&(_, at, own)) = self.rebuilding.iter().find(|r| r.0 == key) {
-            return match at == depth {
-                true => Ok(own),
-                false => gap("a value whose type holds itself, made again"),
-            };
-        }
         let ty = self.tables.ty(Type::Func([have].into(), want));
+        if let Some(&(_, at, t)) = self.rebuilding.iter().find(|r| r.0 == key) {
+            return Ok(self.carry(at - 1, Val { t, ty }, "_").t);
+        }
         self.open(at, "widen", want);
         let x = Val {
             t: self.param("_", have).1,
@@ -305,8 +307,9 @@ impl Builder<'_> {
             let v = self.converted(at, x, want)?;
             self.give_back(at, Some(v.t), Ctl::None);
         }
+        let captures = std::mem::take(&mut self.frame().captures);
         let body = self.made_function("widen");
-        Ok(self.func_of(at, body, ty, Vec::new(), recursive).t)
+        Ok(self.func_of(at, body, ty, captures, recursive).t)
     }
 
     /// Ends a function the builder writes, called `name`.

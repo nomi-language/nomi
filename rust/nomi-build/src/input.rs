@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::body::{Body, Site};
+use crate::body::{Body, Embedded, Site};
 
 pub type Str = Rc<str>;
 
@@ -71,6 +71,9 @@ pub enum Type {
     Dyn(TypeId, Box<[Ty]>),
     /// A value of each interface named.
     Both(Box<[Ty]>),
+    /// A value that has the rules of each of these subtypes, which narrow one
+    /// type.
+    Meet(Box<[Ty]>),
     Func(Box<[Ty]>, Ty),
     Tuple(Box<[Ty]>),
     /// Its fields sorted by name.
@@ -79,6 +82,26 @@ pub enum Type {
     Param(Str),
     /// Left open: nothing in the program settles it, so no value has it.
     Open,
+}
+
+impl Type {
+    /// The types it is written with, in order.
+    pub fn parts(&self) -> Vec<Ty> {
+        match self {
+            Type::List(t) | Type::Set(t) | Type::Vector(t) | Type::Range(t) | Type::Seq(t) => {
+                vec![*t]
+            }
+            Type::Map(k, v) => vec![*k, *v],
+            Type::Named(_, items)
+            | Type::Dyn(_, items)
+            | Type::Both(items)
+            | Type::Meet(items)
+            | Type::Tuple(items) => items.to_vec(),
+            Type::Func(params, result) => params.iter().chain([result]).copied().collect(),
+            Type::Record(fields) => fields.iter().map(|&(_, t)| t).collect(),
+            _ => Vec::new(),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -90,6 +113,11 @@ pub struct TypeDecl {
     pub module: Str,
     pub params: Vec<Str>,
     pub shape: Shape,
+    /// The types it narrows, in the order written: a subtype's parents, and
+    /// what a `type` wraps, or each member of the intersection it wraps.
+    pub parents: Vec<Ty>,
+    /// It is declared with a rule of its own ([`Code::Rule`]).
+    pub rule: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -114,6 +142,9 @@ pub enum Shape {
 pub struct Field {
     pub name: Str,
     pub ty: Ty,
+    /// Its type as written. Absent when its default says the type.
+    pub written: Option<Str>,
+    pub default: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -129,10 +160,61 @@ pub enum Payload {
     Value {
         ty: Ty,
         spread: bool,
+        /// The type as written.
+        written: Str,
     },
     Fields(Vec<Field>),
     /// `embeds Circle`: a value of the type itself.
     Embedded(Ty),
+}
+
+/// What a function or a `once` does that the checker made, where no text
+/// says it. With the type it is for, this is all the builder is told.
+#[derive(Clone, Debug)]
+pub enum Made {
+    /// `Comparable.compare` of a type that derives it.
+    Compare,
+    /// `ToJson.to_json` of a type that derives it.
+    ToJson(Rename),
+    /// `FromJson.from_json` of a type that derives it.
+    FromJson(Rename),
+    /// `Variants.variants` of an enum that derives it.
+    Variants,
+    /// `Debug.inspect` of a type that shows no more than its name.
+    NameOnly,
+    /// `option_from` of a type with a rule in its chain.
+    OptionFrom,
+    /// What a `phrase` declares. Each argument is the function of std/phrase
+    /// that takes the parameter in its place. Its parameters can be seen in
+    /// the whole declaration, which is at `span`.
+    Phrase {
+        span: Option<Span>,
+        name: Str,
+        table: Str,
+        arguments: Vec<Str>,
+    },
+    /// What a `noun` names.
+    Noun { name: Str, table: Str },
+    /// What an `embed` names: the files, and the directories its patterns
+    /// start in that do not exist.
+    Embed {
+        files: Vec<Embedded>,
+        missing: Vec<Str>,
+    },
+    /// What a `host fn` of the program does: the host answers it. `no_json`
+    /// says why one that answers in JSON cannot, and is empty when it can.
+    Host { no_json: Str },
+}
+
+/// How a derive spells the names of fields: its `rename_all`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Rename {
+    #[default]
+    Snake,
+    Camel,
+    Pascal,
+    Kebab,
+    ScreamingSnake,
 }
 
 #[derive(Clone, Debug)]
@@ -150,7 +232,7 @@ pub struct FnDecl {
     /// given for one is read with its rule.
     pub reads: Vec<Str>,
     pub home: Home,
-    /// The host answers it; the program has no body to lower.
+    /// One of std's that the machine's host answers: a call of it goes there.
     pub host: bool,
     /// The one that runs first. What it defers waits for the program's end.
     pub boot: bool,
@@ -158,6 +240,8 @@ pub struct FnDecl {
     pub export: bool,
     /// Where the type it answers is written, or its name.
     pub answers: Point,
+    /// No text holds it: this says what it does, and it has no tree.
+    pub made: Option<Made>,
 }
 
 #[derive(Clone, Debug)]
@@ -186,6 +270,8 @@ pub struct Impl {
     pub pos: Point,
     /// Absent for the functions in a type's own body.
     pub interface: Option<Str>,
+    /// The interface as the block writes it, which can be an alias.
+    pub written: Str,
     /// What it is written for, with its type parameters open.
     pub receiver: Ty,
     /// The interface's arguments.
@@ -203,6 +289,8 @@ pub struct Once {
     pub file: FileId,
     pub pos: Point,
     pub ty: Ty,
+    /// As [`FnDecl::made`].
+    pub made: Option<Made>,
 }
 
 #[derive(Clone, Debug)]
@@ -221,6 +309,15 @@ pub struct Point {
     pub col: i32,
     /// No text holds it: the checker made the code.
     pub made: bool,
+}
+
+impl Point {
+    /// Where the code is that no text holds.
+    pub const MADE: Point = Point {
+        line: 1,
+        col: 1,
+        made: true,
+    };
 }
 
 /// What the text of a node covers.
@@ -318,6 +415,7 @@ impl Tables {
             Type::Named(decl, args) => Type::Named(*decl, all(args)),
             Type::Dyn(decl, args) => Type::Dyn(*decl, all(args)),
             Type::Both(items) => Type::Both(all(items)),
+            Type::Meet(items) => Type::Meet(all(items)),
             Type::Func(params, result) => {
                 let params = all(params);
                 Type::Func(params, one(*result, &mut all))
@@ -364,23 +462,42 @@ impl Tables {
         if let Some(&plain) = self.types.borrow().plain.get(&ty) {
             return plain;
         }
-        let plain = self.rebuild(ty, &mut |made| {
-            if let Type::Named(decl, args) = &made {
-                let decl = self.decl(*decl);
-                if let Shape::Subtype(base) = decl.shape {
-                    let args: Vec<_> = decl
-                        .params
-                        .iter()
-                        .cloned()
-                        .zip(args.iter().copied())
-                        .collect();
-                    return self.plain(self.substitute(base, &args));
-                }
-            }
-            self.ty(made)
+        let plain = self.rebuild(ty, &mut |made| match self.narrowed(&made) {
+            Some(base) => self.plain(base),
+            None => self.ty(made),
         });
         self.types.borrow_mut().plain.insert(ty, plain);
         plain
+    }
+
+    /// The type a subtype narrows.
+    fn narrowed(&self, ty: &Type) -> Option<Ty> {
+        match ty {
+            Type::Meet(items) => items.first().copied(),
+            Type::Named(id, args) => match self.decl(*id).shape {
+                Shape::Subtype(base) => Some(self.substitute(base, &self.args_of(*id, args))),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// `ty`, or the type its values are of when it is a subtype. The types in
+    /// it stay as they are.
+    pub fn base(&self, mut ty: Ty) -> Ty {
+        while let Some(base) = self.narrowed(&self.kind(ty)) {
+            ty = base;
+        }
+        ty
+    }
+
+    /// The subtypes whose rules a value of `ty` has: itself, or each it is
+    /// an intersection of. None for another type.
+    pub fn rules(&self, ty: Ty) -> Vec<Ty> {
+        match &*self.kind(ty) {
+            Type::Meet(items) => items.iter().flat_map(|&t| self.rules(t)).collect(),
+            kind => self.narrowed(kind).map(|_| ty).into_iter().collect(),
+        }
     }
 
     /// The fields of a struct type with its arguments in place.
@@ -400,6 +517,9 @@ pub enum Code {
     /// The default of a field of a struct, or of the variant named.
     FieldDefault(TypeId, Option<Str>, Str),
     Once(OnceId),
+    /// The rule a type is declared with: a function of its first parent's
+    /// value, or of its own for a struct.
+    Rule(TypeId),
     /// A test, by its place among the program's.
     Test(u32),
     /// What a group of tests gives its `boot`, for one row of its table.
@@ -465,6 +585,10 @@ pub trait Checker {
     /// The module of the file the program starts in.
     fn entry(&self) -> &str;
 
+    /// The directory the program's imports are found from. An image names it
+    /// when the program reaches std/compiler.
+    fn root(&self) -> &str;
+
     fn declared(&self) -> Result<Declared>;
 
     /// The tests of the file the program starts in.
@@ -476,7 +600,7 @@ pub trait Checker {
     /// The checked tree of `code`, with every step the text leaves out
     /// written in it. Its types may name the type parameters around it. The
     /// parameters of a default's body are its function's, and its block is
-    /// the default alone.
+    /// the default alone. It is never asked for what [`Made`] describes.
     fn body(&self, code: &Code) -> Result<Rc<Body>>;
 
     /// How many functions check the literals and the rules of subtypes, which
@@ -495,6 +619,13 @@ pub trait Checker {
     /// The function `name` of `module`, one of std's that no code calls: the
     /// language itself does.
     fn std_function(&self, module: &str, name: &str) -> Result<FnId>;
+
+    /// The type or the interface `name` of `module`, one of std's that the
+    /// language itself uses.
+    fn std_type(&self, module: &str, name: &str) -> Result<TypeId>;
+
+    /// The `option_from` that checks the rules of `ty`.
+    fn option_from(&self, ty: TypeId) -> Result<FnId>;
 
     /// The functions of `interface`.
     fn methods(&self, interface: TypeId) -> Result<Vec<FnId>>;

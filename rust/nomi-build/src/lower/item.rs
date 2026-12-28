@@ -1,6 +1,7 @@
 //! What a program is made of: its functions, and those the builder adds for
 //! a default, a `once`, a literal and a failure's text.
 
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use nomi_image::*;
@@ -8,10 +9,12 @@ use nomi_image::*;
 use super::call::Out;
 use super::exits::{self, Node};
 use super::{Builder, Instance, Place, Scope, Val};
-use crate::body::{self, Arg, Expr, Part};
+use crate::body::{self, Arg, Callee, Check, Expr, ExprKind, Part};
 use crate::input::{
-    gap, Code, FileId, FnDecl, FnId, Home, OnceId, Point, Reached, Result, Str, Ty, Type, TypeId,
+    gap, Code, FileId, FnDecl, FnId, Home, Made, OnceId, Point, Reached, Result, Str, Ty, Type,
+    TypeId,
 };
+use crate::made;
 use crate::names::{self, keys};
 use crate::text::val_type;
 use crate::valtype::{short, spelled};
@@ -366,6 +369,8 @@ impl Builder<'_> {
         let own = self.checker.declared()?;
         let tests = self.checker.tests()?.len() as u32;
         let startups = self.checker.startups();
+        let decls = own.functions.iter().map(|of| self.tables.func(of.func));
+        let exports = decls.into_iter().any(|decl| decl.export);
         let mut out: Vec<Item> = own.onces.into_iter().map(Item::Once).collect();
         out.extend((0..tests).map(Item::Test));
         out.extend((0..startups).map(Item::Startup));
@@ -375,10 +380,13 @@ impl Builder<'_> {
             let entry = &*self.tables.file(decl.file).module == self.checker.entry();
             let boots = decl.boot && (entry || startups > 0);
             let main = entry && &*decl.name == "main" && decl.params.is_empty();
-            if (boots || main) && decl.home == Home::Module {
+            let ends = self.ends_with(of.func).is_some();
+            if (boots || main) && ends && decl.home == Home::Module {
                 out.push(Item::Ended(of.func));
             }
-            if decl.export {
+            // A host that calls the program answers its `host fn`s in JSON.
+            let answers = matches!(&decl.made, Some(Made::Host { no_json }) if no_json.is_empty());
+            if decl.export || exports && answers {
                 let all = self.crossings(of.func)?;
                 out.extend(all.into_iter().flatten());
             }
@@ -390,25 +398,38 @@ impl Builder<'_> {
     }
 
     /// What turns each argument of the exported `func` from JSON, and then what
-    /// turns its answer to JSON, when it has one.
+    /// turns its answer to JSON, when it has one. For a `host fn` it is the
+    /// other way about.
     pub(crate) fn crossings(&self, func: FnId) -> Result<Vec<Option<Item>>> {
         let of = |name: &str, ty: Ty| {
             let func = self.checker.std_function("std/json", name)?;
-            let args = vec![("T".into(), self.plain(ty))];
             Ok(Some(Item::Function(Instance {
                 func,
-                args,
+                args: self.standing(func, &[("T".into(), ty)]),
                 via: None,
             })))
         };
         let decl = self.tables.func(func);
-        let given = decl.params.iter().map(|p| of("export_argument", p.ty));
+        let (argument, result) = match decl.made {
+            Some(Made::Host { .. }) => ("export_result", "export_argument"),
+            _ => ("export_argument", "export_result"),
+        };
+        let given = decl.params.iter().map(|p| of(argument, p.ty));
         let mut out = given.collect::<Result<Vec<_>>>()?;
         out.push(match self.plain(decl.result) == self.unit() {
             true => None,
-            false => of("export_result", decl.result)?,
+            false => of(result, decl.result)?,
         });
         Ok(out)
+    }
+
+    /// The key a host answers the program's `host fn` `decl` under.
+    pub(crate) fn project_key(&self, decl: &FnDecl) -> String {
+        let module = &self.tables.file(decl.file).module;
+        match **module == *self.checker.entry() {
+            true => decl.name.to_string(),
+            false => format!("{module}.{}", decl.name),
+        }
     }
 
     /// Whether there is code to lower for `item`: the host has a `host fn`'s.
@@ -507,6 +528,12 @@ impl Builder<'_> {
                 let imp = of.via.map(|id| self.tables.implementation(id));
                 let imp = imp.filter(|_| !self.std_file(decl.file));
                 match imp {
+                    None if matches!(decl.made, Some(Made::Host { .. })) => {
+                        let key = format!("project:{}", self.project_key(&decl));
+                        self.only_calls(decl.pos, &decl, &body, returns, |b| {
+                            b.host_out(&key, false)
+                        })?
+                    }
                     None => self.declared(&decl, &body, returns)?,
                     Some(imp) if imp.file == decl.file => {
                         let mut own = (*decl).clone();
@@ -618,11 +645,42 @@ impl Builder<'_> {
         Ok(self.built(func))
     }
 
+    /// The body of `code`: the checker's, or the one that is made here.
+    pub(super) fn code(&self, code: &Code) -> Result<Rc<body::Body>> {
+        match code {
+            Code::Function(id) => {
+                let decl = self.tables.func(*id);
+                if let Some(of) = &decl.made {
+                    return made::function(self.checker, &decl, of).map(Rc::new);
+                }
+            }
+            Code::Once(id) => {
+                let once = self.tables.once(*id);
+                if let Some(of) = &once.made {
+                    return made::once(self.checker, &once, of).map(Rc::new);
+                }
+            }
+            _ => {}
+        }
+        self.checker.body(code)
+    }
+
     /// Reads `code` and goes on in it.
     fn enter_code(&mut self, code: &Code, args: &[(Str, Ty)]) -> Result<Rc<body::Body>> {
-        let body = self.checker.body(code)?;
+        let body = self.code(code)?;
         self.args = args.to_vec();
         self.file = body.file;
+        self.last = match code {
+            // Go does not look in an interface's default, in a test of a
+            // comment, or in the value of a parameter or a field.
+            Code::Function(id) => match self.tables.func(*id).home {
+                Home::Interface(_) => HashSet::new(),
+                _ => exits::last_calls(&body, true),
+            },
+            Code::Test(_) if body.in_comment => HashSet::new(),
+            Code::Once(_) | Code::Test(_) | Code::Startup(_) => exits::last_calls(&body, false),
+            _ => HashSet::new(),
+        };
         self.body = Some(Rc::clone(&body));
         Ok(body)
     }
@@ -642,6 +700,7 @@ impl Builder<'_> {
             boot: false,
             export: false,
             answers: pos,
+            made: None,
         }
     }
 
@@ -712,7 +771,16 @@ impl Builder<'_> {
         self.args.clear();
         self.file = site.body.file;
         self.body = Some(Rc::clone(&site.body));
-        let reads = self.plain(site.reads);
+        let (reads, rules) = match site.check {
+            Check::Reads(ty) => (self.plain(ty), None),
+            Check::Rules(ty) => {
+                let rules = self.option_from(ty)?;
+                let Some(value) = self.tables.func(rules.func).params.first().cloned() else {
+                    return gap("a type's rules, tried on no value");
+                };
+                (self.instance_type(value.ty, &rules), Some(rules))
+            }
+        };
         self.open(site.pos, "fn", reads);
         let mut v = match &site.value {
             Some(value) => self.lower(value)?,
@@ -724,9 +792,8 @@ impl Builder<'_> {
         while let Some((_, inner)) = self.inner_type(v.ty).filter(|_| v.ty != reads) {
             v = self.inner(site.pos, v, inner);
         }
-        if let Some(check) = &site.check {
-            self.frame().looked = Some(v);
-            v = self.lower(check)?;
+        if let Some(rules) = rules {
+            v = self.call_instance(Point::MADE, rules, &[v]);
         }
         self.give_back(site.pos, Some(v.t), Ctl::None);
         Ok(self.close())
@@ -742,6 +809,7 @@ impl Builder<'_> {
         ty: Ty,
     ) -> Result<Val> {
         let outer = (self.args.clone(), self.file, self.body.clone());
+        let last = std::mem::take(&mut self.last);
         let body = self.enter_code(code, args)?;
         let mut places = std::mem::take(&mut self.frame().places);
         // What it declares is its own body's.
@@ -760,6 +828,7 @@ impl Builder<'_> {
         };
         std::mem::swap(&mut self.frame().places, &mut places);
         (self.args, self.file, self.body) = outer;
+        self.last = last;
         (self.generics, self.instancing) = (generics, instancing);
         made
     }
@@ -806,14 +875,28 @@ impl Builder<'_> {
         returns: Ty,
     ) -> Result<Func> {
         self.file = imp.file;
-        let at = imp.pos;
+        self.only_calls(imp.pos, decl, body, returns, |b| {
+            let via = None;
+            Out::direct(b.callee(Instance { via, ..of.clone() }), true)
+        })
+    }
+
+    /// A function that gives what it takes to what `out` calls, and answers
+    /// what that does.
+    fn only_calls(
+        &mut self,
+        at: Point,
+        decl: &FnDecl,
+        body: &body::Body,
+        returns: Ty,
+        out: impl FnOnce(&mut Self) -> Out,
+    ) -> Result<Func> {
         self.open(at, "fn", returns);
         self.params(decl, body)?;
         let result = self.slot(at, returns);
         let args = self.frame().params.iter().map(|p| p.temp).collect();
-        let via = None;
-        let sym = self.callee(Instance { via, ..of.clone() });
-        let v = self.emit_call(at, super::call::Out::direct(sym, true), args, returns);
+        let out = out(self);
+        let v = self.emit_call(at, out, args, returns);
         self.copy_to(at, result, v.t);
         self.give_back(at, Some(result), Ctl::None);
         Ok(self.close())
@@ -890,7 +973,7 @@ impl Builder<'_> {
     ) -> Result<Val> {
         let variant: Option<Str> = variant.map(Into::into);
         let code = Code::FieldDefault(id, variant.clone(), field.clone());
-        let body = self.checker.body(&code)?;
+        let body = self.code(&code)?;
         let shared = names::shared(&self.tables.decl(id).module);
         if body.file != self.file && !shared {
             let sym = self.symbol(Item::FieldDefault(
@@ -1157,7 +1240,7 @@ impl Builder<'_> {
         };
         let decl = self.tables.func(of.func);
         let shared = names::shared(&self.tables.file(decl.file).module);
-        if !shared || !of.args.is_empty() || decl.host {
+        if !shared || !of.args.is_empty() || decl.host || decl.file == self.file {
             return Ok(None);
         }
         let params = decl.params.iter().map(|p| self.plain(p.ty)).collect();
@@ -1177,15 +1260,27 @@ impl Builder<'_> {
         let returns = self.plain(f.result);
         self.open(e.pos, "fn", returns);
         let locals = self.body.clone();
-        let host = match &f.value.kind {
-            body::ExprKind::Call(c) => match &c.callee {
-                body::Callee::Fn(func, _) => {
+        // One of the language's or the host's is shown by its own name,
+        // whatever the file calls it.
+        let (host, name) = match &f.value.kind {
+            ExprKind::Assert(_) => (false, "testing.check".into()),
+            ExprKind::Call(c) => match &c.callee {
+                Callee::Fn(func, _) => {
                     let decl = self.tables.func(*func);
-                    decl.host && decl.home == Home::Module
+                    match decl.host && decl.home == Home::Module {
+                        true => (true, self.host_name(&decl).into()),
+                        false => (false, f.name.clone()),
+                    }
                 }
-                _ => false,
+                _ => (false, f.name.clone()),
             },
-            _ => false,
+            // `self`, for a type an interface's default does not name.
+            _ => match &*self.tables.kind(returns) {
+                Type::Named(id, _) if f.name.is_empty() => {
+                    (false, self.tables.decl(*id).name.clone())
+                }
+                _ => (false, f.name.clone()),
+            },
         };
         let mut types = Vec::new();
         for &id in &f.params {
@@ -1194,18 +1289,18 @@ impl Builder<'_> {
                 return gap("a parameter the body does not list");
             };
             let ty = self.plain(local.ty);
-            let name = match host && f.params.len() == 1 {
+            let param = match host && f.params.len() == 1 {
                 true => "value".into(),
                 false => local.name.clone(),
             };
-            let (_, t) = self.param(&name, ty);
+            let (_, t) = self.param(&param, ty);
             self.frame().places.insert(id, Place::Temp(t, ty));
             types.push(ty);
         }
         let v = self.want(&f.value, returns)?;
         self.give_back(e.pos, Some(v.t), Ctl::None);
         let func = self.close();
-        let name = self.pool.str(&f.name);
+        let name = self.pool.str(&name);
         let body = self.built(Func { name, ..func });
         let ty = self.tables.ty(Type::Func(types.into(), returns));
         Ok(self.closure(e.pos, body, ty, Vec::new(), false))

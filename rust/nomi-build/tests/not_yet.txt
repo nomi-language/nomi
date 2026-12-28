@@ -1,52 +1,38 @@
 cmd/nomi/build_embed_test.go:13 3/6
 cmd/nomi/main_test.go:1017 2/4
-cmd/nomi/terminal_pty_test.go:118 41/42
 cmd/nomi/testdata/types/shop/api/orders.nomi 47/51
-cmd/nomi/testdata/types/shop/requests.nomi 50/56
-cmd/nomi/testdata/wasm/modules_test.nomi 183/185
-cmd/nomi/testdata/wasm/trap.nomi 12/15
+cmd/nomi/testdata/wasm/modules_test.nomi 184/185
+cmd/nomi/testdata/wasm/trap.nomi 13/15
 internal/analysis/branch_join_test.go:105 6/7
 internal/analysis/call_defaults_test.go:10 6/7
 internal/analysis/checked_type_messages_test.go:67 1/2
 internal/analysis/checker_boundary_return_test.go:40 1/3
 internal/analysis/checker_loop_state_test.go:279 1/2
-internal/analysis/checker_stdlib_test.go:808 2/3
 internal/analysis/dbg_record_test.go:19 5/6
-internal/analysis/derive_identity_test.go:83 8/10
 internal/analysis/failure_display_test.go:16 11/12
 internal/analysis/func_value_defaults_test.go:166 14/19
-internal/analysis/impl_alias_test.go:105 2/5
 internal/analysis/impl_block_args_at_test.go:14 0/1
-internal/analysis/incremental_test.go:626 1/3
 internal/analysis/iter_narrow_test.go:163 6/7
-internal/analysis/lambda_no_params_test.go:107 18/19
-internal/analysis/lambda_open_result_test.go:14 43/45
 internal/analysis/named_arg_constructor_test.go:241 1/2
-internal/analysis/opaque_variant_test.go:126 13/14
 internal/analysis/operator_one_rule_test.go:473 4/5
-internal/analysis/orphan_type_args_test.go:75 2/3
-internal/analysis/pipe_tap_stage_test.go:12 2/3
-internal/analysis/public_type_expr_test.go:50 0/1
-internal/analysis/qualified_interface_test.go:129 5/6
-internal/analysis/qualified_interface_test.go:21 7/8
 internal/analysis/solved_records_test.go:94 0/1
 internal/analysis/structural_bounds_test.go:192 3/4
 internal/analysis/structural_bounds_test.go:192 rows 0/1
 internal/analysis/structural_json_test.go:67 22/23
 internal/analysis/subtests_test.go:355 2/4
-internal/analysis/subtype_generic_test.go:161 11/15
+internal/analysis/subtype_generic_test.go:161 14/15
 internal/analysis/testdata/qualified_alias_app/listing.nomi 0/5
 internal/analysis/testdata/qualified_alias_app/main.nomi 0/6
 internal/analysis/testing_check_identity_test.go:99 0/2
 internal/analysis/todo_test.go:135 1/3
-internal/analysis/todo_test.go:18 4/7
+internal/analysis/todo_test.go:18 5/7
+internal/analysis/type_cycle_test.go:97 1/2
 internal/analysis/type_qualified_debug_test.go:19 1/3
-internal/analysis/unreachable_expr_test.go:11 8/12
+internal/analysis/unreachable_expr_test.go:11 10/12
 internal/analysis/unread_batch_test.go:36 61/65
 internal/analysis/unresolved_exprs_test.go:117 0/1
 internal/analysis/unused_parameters_test.go:48 2/3
 internal/analysis/unused_parameters_test.go:52 2/3
-internal/dap/testdata/chance.nomi 9/11
 internal/irbuild/barecalldefault_test.go:103 5/7
 internal/irbuild/barecalldefault_test.go:103 rows 1/3
 internal/irbuild/barecalldefault_test.go:133 4/5
@@ -56,20 +42,15 @@ internal/irbuild/blockdeclaredtypes_test.go:144 0/1
 internal/irbuild/blocklocalannotation_test.go:13 2/4
 internal/irbuild/branchjoin_test.go:55 10/11
 internal/irbuild/bytes_display_name_test.go:21 0/1
-internal/irbuild/capturedlambdaplan_test.go:14 1/16
+internal/irbuild/capturedlambdaplan_test.go:14 13/16
 internal/irbuild/concurrentnamedarg_test.go:13 28/29
 internal/irbuild/concurrentoperands_test.go:14 37/38
 internal/irbuild/defaultedfuncref_test.go:121 18/19
 internal/irbuild/destructuredparamcall_test.go:16 2/5
 internal/irbuild/distinctnominal_test.go:139 1/2
-internal/irbuild/drillthroughgenericvariant_test.go:23 2/4
 internal/irbuild/embedcompare_test.go:18 0/2
-internal/irbuild/functypearg_test.go:64 42/43
-internal/irbuild/functypearg_test.go:73 42/43
-internal/irbuild/functypearg_test.go:86 43/44
 internal/irbuild/handledebug_test.go:13 2/4
-internal/irbuild/heldprimitive_test.go:22 5/11
-internal/irbuild/ifaceconcreteeq_test.go:21 2/3
+internal/irbuild/heldprimitive_test.go:22 7/11
 internal/irbuild/ifacedefaultdispatch_test.go:190 15/19
 internal/irbuild/ifacedefaultdispatch_test.go:190 rows 5/9
 internal/irbuild/ifacedefaultdispatch_test.go:211 7/8
@@ -85,7 +66,7 @@ internal/irbuild/ifacedefaultparam_test.go:169 rows 1/2
 internal/irbuild/implprecedence_test.go:19 2/4
 internal/irbuild/irappboot_test.go:426 5/6
 internal/irbuild/irascription_test.go:112 9/10
-internal/irbuild/irascription_test.go:130 12/14
+internal/irbuild/irascription_test.go:130 13/14
 internal/irbuild/irascription_test.go:94 9/10
 internal/irbuild/irassertsubject_test.go:106 8/10
 internal/irbuild/irbacklogcalls_test.go:66 6/8
@@ -94,8 +75,6 @@ internal/irbuild/irbacklogcorpus_test.go:14 rows 2/3
 internal/irbuild/irbacklogtypes_test.go:21 17/18
 internal/irbuild/irboxed_test.go:376 3/5
 internal/irbuild/irboxed_test.go:528 5/6
-internal/irbuild/irconcurrency_test.go:31 41/42
-internal/irbuild/irconcurrency_test.go:369 40/41
 internal/irbuild/irdefer_test.go:331 1/2
 internal/irbuild/irderivedwins_test.go:114 11/13
 internal/irbuild/irdisplaydebug_test.go:15 3/5
@@ -104,20 +83,15 @@ internal/irbuild/irdivergedarms_test.go:20 11/17
 internal/irbuild/irdivergedarms_test.go:207 10/12
 internal/irbuild/irdivergedarms_test.go:293 6/8
 internal/irbuild/irdivergedarms_test.go:378 22/23
-internal/irbuild/irdivergedarms_test.go:570 29/31
+internal/irbuild/irdivergedarms_test.go:570 30/31
 internal/irbuild/irdivergedarms_test.go:892 10/11
 internal/irbuild/irdynamic_test.go:12 6/7
 internal/irbuild/irelsebinding_test.go:179 6/7
-internal/irbuild/irembedctor_test.go:16 1/2
-internal/irbuild/irembedctor_test.go:48 1/2
 internal/irbuild/irembedsiter_test.go:14 4/5
 internal/irbuild/irerasedscalar_test.go:15 12/13
 internal/irbuild/irexistentialbinding_test.go:32 24/25
 internal/irbuild/irfunc_test.go:89 2/3
-internal/irbuild/irfuncwiden_test.go:17 23/50
-internal/irbuild/iriterstage_test.go:88 6/9
-internal/irbuild/irjson_test.go:178 29/37
-internal/irbuild/irjson_test.go:258 19/21
+internal/irbuild/irfuncwiden_test.go:17 24/50
 internal/irbuild/irlambdadefault_test.go:147 7/12
 internal/irbuild/irlambdadefault_test.go:187 7/15
 internal/irbuild/irloop_test.go:222 3/5
@@ -131,7 +105,7 @@ internal/irbuild/irnestedexistential_test.go:13 6/9
 internal/irbuild/irnestedfndestructure_test.go:13 9/10
 internal/irbuild/irnestedfndestructure_test.go:61 4/11
 internal/irbuild/irnestedpattern_test.go:363 7/8
-internal/irbuild/irnestedstruct_test.go:90 2/6
+internal/irbuild/irnestedstruct_test.go:90 5/6
 internal/irbuild/irprogramstddebug_test.go:14 6/11
 internal/irbuild/irprogramstddebug_test.go:14 rows 0/3
 internal/irbuild/irreturnchain_test.go:33 1/2
@@ -147,17 +121,15 @@ internal/irbuild/irtestgroup_test.go:375 3/7
 internal/irbuild/irtestwalkedvalues_test.go:84 2/4
 internal/irbuild/irvectoriters_test.go:12 5/6
 internal/irbuild/iterfrequencies_test.go:12 11/20
-internal/irbuild/iterviewerased_test.go:171 2/6
+internal/irbuild/iterviewerased_test.go:171 3/6
 internal/irbuild/iterviewerased_test.go:81 9/12
 internal/irbuild/lambdaresultslot_test.go:14 2/4
 internal/irbuild/lambdaseqresult_test.go:15 5/11
 internal/irbuild/loopshapes_test.go:13 5/6
 internal/irbuild/modulequaliface_test.go:23 7/8
-internal/irbuild/namedarg_test.go:152 0/1
 internal/irbuild/namedarg_test.go:177 3/4
 internal/irbuild/namedarg_test.go:40 9/11
 internal/irbuild/namedarg_test.go:40 rows 3/4
-internal/irbuild/namedcallback_test.go:203 6/9
 internal/irbuild/namedcallback_test.go:392 13/22
 internal/irbuild/namedcallback_test.go:445 3/6
 internal/irbuild/nestedfreeparam_test.go:15 2/3
@@ -169,8 +141,6 @@ internal/irbuild/rangemembers_test.go:36 5/6
 internal/irbuild/receivertemplate_test.go:12 2/5
 internal/irbuild/recursivefuncsig_test.go:144 1/3
 internal/irbuild/siblingiter_test.go:18 6/7
-internal/irbuild/stdifaceshadow_test.go:112 20/22
-internal/irbuild/stdifaceshadow_test.go:63 6/9
 internal/irbuild/stdprogiface_test.go:134 8/10
 internal/irbuild/stdprogiface_test.go:263 11/17
 internal/irbuild/stdprogiface_test.go:318 15/16
@@ -178,17 +148,13 @@ internal/irbuild/stdprogiface_test.go:346 7/8
 internal/irbuild/stdprogiface_test.go:412 14/17
 internal/irbuild/stdprogiface_test.go:73 3/6
 internal/irbuild/stdskippeddefault_test.go:69 17/19
-internal/irbuild/structupdatevalue_test.go:13 2/3
 internal/irbuild/substtyped_test.go:194 4/8
 internal/irbuild/substtyped_test.go:216 9/10
 internal/irbuild/substtyped_test.go:27 1/4
-internal/irbuild/subtyperead_test.go:23 5/76
 internal/irbuild/testdata/block_local_debug_tests.nomi 0/2
 internal/irbuild/testdata/debug_erased.nomi 12/13
 internal/irbuild/testdata/debug_iter_sources.nomi 6/12
-internal/irbuild/testdata/decimal.nomi 14/25
 internal/irbuild/testdata/decimal_keys.nomi 7/12
-internal/irbuild/testdata/decimal_render.nomi 1/2
 internal/irbuild/testdata/dotted_distinct_shadow.nomi 4/5
 internal/irbuild/testdata/infinite_iter_traps.nomi 125/127
 internal/irbuild/testdata/inst_impl_defaults/main.nomi 10/14
@@ -200,7 +166,7 @@ internal/irbuild/testdata/pipe_stage_keyword_report.nomi 3/6
 internal/irbuild/testdata/pipe_stages.nomi 6/7
 internal/irbuild/testdata/prelude_fn.nomi 22/24
 internal/irbuild/testdata/prelude_hash.nomi 1/2
-internal/irbuild/testdata/prelude_hof.nomi 41/46
+internal/irbuild/testdata/prelude_hof.nomi 45/46
 internal/irbuild/testdata/sibiface_default/main.nomi 2/4
 internal/irbuild/testdata/sibling_callback_defaults/main.nomi 11/15
 internal/irbuild/testdata/sibling_generic_member_default/main.nomi 4/7
@@ -208,13 +174,13 @@ internal/irbuild/testdata/sibling_owner_fn/main.nomi 15/17
 internal/irbuild/testdata/std_type_impls/main.nomi rows 5/7
 internal/irbuild/testdata/untyped_equality.nomi 2/3
 internal/irbuild/testdata/untyped_list_calls.nomi 0/1
-internal/irbuild/testingcheckrecord_test.go:25 5/7
+internal/irbuild/testingcheckrecord_test.go:25 6/7
 internal/irbuild/testingcheckref_test.go:13 2/5
 internal/irbuild/testlocalnames_test.go:18 0/6
 internal/irbuild/turbofishcall_test.go:11 12/16
 internal/irbuild/typecycle_test.go:127 25/27
 internal/irbuild/undeterminedtypearg_test.go:56 2/3
-internal/irbuild/userdiscreterange_test.go:14 8/10
+internal/irbuild/userdiscreterange_test.go:14 9/10
 internal/irbuild/userknowncount_test.go:15 6/7
 internal/lsp/code_action_infinite_test.go:53 0/1
 internal/lsp/code_action_infinite_test.go:58 3/4
@@ -230,55 +196,51 @@ internal/stdhttp/timeout_test.go:66 61/62
 internal/stdhttp/useragent_test.go:77 74/76
 internal/vm/hostslots_test.go:88 1/4
 internal/vm/inplace_fields_test.go:116 5/8
-internal/vm/loop_test.go:276 41/42
 lib/image/image_test.nomi 99/100
-lib/jobs/examples/notify/app.nomi 1110/1112
+lib/jobs/examples/notify/app.nomi 1111/1112
 lib/jobs/examples/notify/app.nomi rows 6/8
-lib/jobs/examples/notify/app_test.nomi 1121/1123
+lib/jobs/examples/notify/app_test.nomi 1122/1123
 lib/jobs/examples/notify/app_test.nomi rows 6/8
 lib/markdown/internal/text.nomi 9/13
-lib/sql/examples/shop/main.nomi 1049/1054
+lib/sql/examples/shop/main.nomi 1050/1054
 lib/sql/examples/shop/main.nomi rows 14/18
-lib/sql/examples/shop/queries.nomi 392/397
+lib/sql/examples/shop/queries.nomi 393/397
 lib/sql/examples/shop/queries.nomi rows 6/10
 lib/sql/examples/shop/schema.nomi 197/199
 lib/sql/examples/shop/schema.nomi rows 3/6
 lib/sql/examples/shop/schema_test.nomi 188/190
 lib/sql/examples/shop/schema_test.nomi rows 1/4
-lib/sql/examples/shop/shop.nomi 392/397
+lib/sql/examples/shop/shop.nomi 393/397
 lib/sql/examples/shop/shop.nomi rows 6/10
-lib/sql/examples/shop/shop_test.nomi 1099/1105
+lib/sql/examples/shop/shop_test.nomi 1101/1105
 lib/sql/examples/shop/shop_test.nomi rows 14/18
 lib/sql/migrate/migrate.nomi 167/169
 lib/sql/migrate/migrate.nomi rows 1/4
-lib/sql/migrate/migrate_test.nomi 1716/1722
+lib/sql/migrate/migrate_test.nomi 1717/1722
 lib/sql/migrate/migrate_test.nomi rows 14/17
-lib/sql/migrate/tools/adopt.nomi 1640/1647
+lib/sql/migrate/tools/adopt.nomi 1641/1647
 lib/sql/migrate/tools/adopt.nomi rows 14/17
-lib/sql/migrate/tools/internal/cli.nomi 1360/1368
-lib/sql/migrate/tools/status.nomi 1640/1647
+lib/sql/migrate/tools/internal/cli.nomi 1361/1368
+lib/sql/migrate/tools/status.nomi 1641/1647
 lib/sql/migrate/tools/status.nomi rows 14/17
-lib/sql/migrate/tools/up.nomi 1640/1647
+lib/sql/migrate/tools/up.nomi 1641/1647
 lib/sql/migrate/tools/up.nomi rows 14/17
-lib/sql/postgres/describe_test.nomi 998/999
-lib/sql/postgres/jobs.nomi 975/977
+lib/sql/postgres/jobs.nomi 976/977
 lib/sql/postgres/jobs.nomi rows 4/5
-lib/sql/postgres/jobs_test.nomi 1129/1135
+lib/sql/postgres/jobs_test.nomi 1132/1137
 lib/sql/postgres/jobs_test.nomi rows 8/11
-lib/sql/postgres/pooled_test.nomi 964/967
+lib/sql/postgres/pooled_test.nomi 965/967
 lib/sql/postgres/pooled_test.nomi rows 10/15
-lib/sql/postgres/postgres.nomi 865/866
-lib/sql/postgres/postgres_test.nomi 1063/1065
+lib/sql/postgres/postgres_test.nomi 1064/1065
 lib/sql/postgres/postgres_test.nomi rows 7/9
-lib/sql/postgres/session_test.nomi 925/926
-lib/sql/postgres/wire_test.nomi 1076/1079
+lib/sql/postgres/wire_test.nomi 1077/1079
 lib/sql/postgres/wire_test.nomi rows 4/5
 lib/sql/sqlite/internal/engine.nomi 126/127
 lib/sql/sqlite/internal/engine_test.nomi 182/196
 lib/sql/sqlite/internal/values.nomi 198/199
 lib/sql/sqlite/jobs.nomi 88/89
 lib/sql/sqlite/jobs.nomi rows 0/1
-lib/sql/sqlite/jobs_test.nomi 775/778
+lib/sql/sqlite/jobs_test.nomi 777/780
 lib/sql/sqlite/jobs_test.nomi rows 7/8
 lib/sql/sqlite/sqlite_test.nomi 978/981
 lib/sql/sqlite/sqlite_test.nomi rows 10/15
@@ -289,119 +251,91 @@ lib/sql/sqlkit/runtime.nomi 196/198
 lib/sql/sqlkit/runtime.nomi rows 1/4
 lib/sql/sqlkit/sqlkit.nomi 122/171
 lib/sql/sqlkit/sqlkit.nomi rows 1/4
-lib/sql/sqlkit/sqlkit_test.nomi 1444/1449
+lib/sql/sqlkit/sqlkit_test.nomi 1445/1449
 lib/sql/sqlkit/sqltext.nomi 107/110
-lib/sql/sqlkit/tools/generate.nomi 2165/2175
+lib/sql/sqlkit/tools/generate.nomi 2166/2175
 lib/sql/sqlkit/tools/generate.nomi rows 16/19
 lib/storage/s3/s3_test.nomi 306/311
-spec:L11212 42/43
-spec:L11811 3/7
 spec:L1595 0/1
-spec:L1862 0/1
-spec:L2748 7/13
 spec:L4097 0/2
 spec:L5528 2/4
 spec:L5897 1/2
 spec:L8746 5/6
 spec:L8746 rows 3/4
 spec:L9635 2/4
-std/angle 280/289
-std/averageable 14/15
-std/bits 39/40
-std/bytes 118/124
-std/bytes/cursor 65/71
-std/calendar 756/758
-std/cipher 42/47
-std/currency 42/46
-std/decimal 110/125
-std/duration 111/116
-std/dynamic 15/21
-std/embed 542/546
-std/float 120/126
-std/fs 792/804
-std/fs/testing 492/495
+std/bytes 123/124
+std/cipher 43/47
+std/decimal 113/125
+std/embed 543/546
+std/float 125/126
+std/fs 793/804
+std/fs/testing 493/495
 std/html 124/141
 std/html rows 22/27
-std/http 1990/2066
+std/http 1998/2066
 std/http rows 47/49
-std/http/testing 1659/1701
+std/http/testing 1664/1701
 std/http/testing rows 43/45
-std/int 141/147
+std/int 146/147
 std/io 134/135
 std/iter 302/303
-std/jobs 1115/1118
+std/jobs 1117/1118
 std/jobs rows 52/55
-std/jobs/testing 1069/1073
+std/jobs/testing 1071/1073
 std/jobs/testing rows 52/55
-std/json 123/125
 std/jwt 63/65
 std/lists 133/134
 std/literals/testing 78/86
 std/literals/testing rows 4/7
-std/mail 1124/1135
+std/mail 1125/1135
 std/mail rows 30/35
-std/mail/testing 1122/1133
+std/mail/testing 1123/1133
 std/mail/testing rows 30/35
 std/money 389/390
-std/net 682/685
+std/net 683/685
 std/option 46/47
-std/passwords/host 7/14
 std/phrase 99/101
 std/phrase/format 3/4
 std/picture 131/134
-std/plural 72/77
+std/plural 76/77
 std/prelude 97/99
 std/presence 46/47
-std/random 68/78
+std/random 77/78
 std/regex 20/23
-std/sessions 1675/1715
+std/sessions 1681/1715
 std/sessions rows 49/51
-std/signals 57/59
-std/sql 568/577
+std/sql 570/577
 std/sql rows 31/34
-std/sql/testing 542/544
 std/sql/testing rows 31/34
-std/storage 1881/1926
+std/storage 1886/1926
 std/storage rows 64/69
-std/storage/testing 1838/1882
+std/storage/testing 1843/1882
 std/storage/testing rows 64/69
-std/streams 65/67
-std/strings 197/211
-std/tasks 93/97
-std/tls 666/669
+std/strings 210/211
+std/tasks 95/97
+std/tls 667/669
 std/type 0/2
-std/udp 739/743
+std/udp 740/743
 std/unit 3/4
 std/url 153/155
-std/uuid 74/76
 std/vectors 104/105
-std/websocket 1680/1720
+std/websocket 1685/1720
 std/websocket rows 43/45
 testdata/tools/csvdata/tools/generate.nomi 31/32
 testdata/tools/csvdata/tools/rows.nomi 2/3
 tests/01-foundations/block_scoping/block_scoping_test.nomi 13/14
 tests/02-testing/assertion_pipe_test.nomi 4/5
 tests/02-testing/assertion_rendering_test.nomi 11/12
-tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi#3 3/4
-tests/04-scalars-and-text/decimals/decimals_test.nomi 39/51
 tests/04-scalars-and-text/interpolate_composite_test.nomi 16/22
 tests/04-scalars-and-text/not_test.nomi 12/13
-tests/04-scalars-and-text/random_test.nomi 89/100
-tests/04-scalars-and-text/random_traps_test.nomi#1 18/21
-tests/04-scalars-and-text/strings_test.nomi 99/101
-tests/06-collections/any_value_in_a_container_test.nomi 76/78
 tests/06-collections/empty_literal_ordering_test.nomi 7/11
-tests/06-collections/literal_evaluation_order_test.nomi 124/142
-tests/06-collections/spreads_test.nomi 15/16
-tests/07-structs-and-enums/nested_update/nested_update_test.nomi 22/35
+tests/07-structs-and-enums/nested_update/nested_update_test.nomi 32/35
 tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi 24/28
-tests/08-pattern-matching/option_from/option_from_test.nomi 12/14
 tests/08-pattern-matching/option_result_test.nomi 3/6
 tests/08-pattern-matching/variant_payloads_test.nomi 7/8
 tests/09-functions-and-control-flow/call_semantics_test.nomi 45/47
 tests/09-functions-and-control-flow/nested_statements_test.nomi 24/31
 tests/10-generics-and-type-wrappers/covariant_conversion_test.nomi 43/44
-tests/10-generics-and-type-wrappers/expansive_impl_member_test.nomi 23/24
 tests/10-generics-and-type-wrappers/type_witnesses/domain.nomi 0/1
 tests/10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi 1/7
 tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi 63/64
@@ -412,85 +346,53 @@ tests/11-interfaces-and-impls/cross_file_impls/things.nomi 3/5
 tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi 85/87
 tests/11-interfaces-and-impls/dispatched_generic_functions_test.nomi rows 41/47
 tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi 24/26
-tests/11-interfaces-and-impls/interface_conjunctions_test.nomi 11/24
+tests/11-interfaces-and-impls/interface_conjunctions_test.nomi 17/24
 tests/11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi 32/34
 tests/11-interfaces-and-impls/interface_results_in_tuples_test.nomi 25/26
-tests/11-interfaces-and-impls/remainder_test.nomi 15/16
-tests/11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi 16/19
 tests/11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi 15/16
 tests/12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi 67/71
 tests/12-derives-and-standard-interfaces/display_debug_test.nomi 4/5
 tests/12-derives-and-standard-interfaces/host_values_as_display_test.nomi 6/7
 tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi 15/16
-tests/12-derives-and-standard-interfaces/summable_test.nomi 53/54
 tests/12-derives-and-standard-interfaces/unit_hashable_test.nomi 5/7
 tests/13-iterators-and-pipes/iter_inspect_test.nomi 2/7
 tests/13-iterators-and-pipes/iter_values_test.nomi 47/51
 tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi 9/10
-tests/13-iterators-and-pipes/mean_test.nomi 29/30
 tests/13-iterators-and-pipes/option_iter_test.nomi 22/23
 tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi 30/32
 tests/13-iterators-and-pipes/sort_keys_test.nomi 21/24
 tests/14-modules-and-packaging/block_import_alias_test.nomi 2/7
-tests/14-modules-and-packaging/block_imports_test.nomi 4/5
 tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi 21/22
 tests/16-concurrency/actor/block_test.nomi 182/184
 tests/16-concurrency/actor/counter_test.nomi 143/145
-tests/16-concurrency/actor/scope_test.nomi 112/119
-tests/16-concurrency/concurrent_runtime_test.nomi 62/63
 tests/16-concurrency/jobs/app.nomi 110/112
 tests/16-concurrency/jobs/jobs_test.nomi 129/140
 tests/16-concurrency/jobs/schedules_test.nomi 236/242
 tests/16-concurrency/jobs/shutdown_test.nomi#1 85/87
 tests/16-concurrency/jobs/trapped_claim_test.nomi 118/123
-tests/16-concurrency/streams/app.nomi 41/42
-tests/16-concurrency/streams/streams_test.nomi 228/230
-tests/16-concurrency/task_helpers_test.nomi 324/339
+tests/16-concurrency/task_helpers_test.nomi 336/339
 tests/16-concurrency/task_map_default_test.nomi 124/126
-tests/16-concurrency/task_map_test.nomi 225/237
-tests/16-concurrency/task_map_unordered_test.nomi 167/173
-tests/16-concurrency/task_scope/task_scope_test.nomi 150/151
+tests/16-concurrency/task_map_test.nomi 226/237
+tests/16-concurrency/task_map_unordered_test.nomi 172/173
 tests/17-typed-literals/html_templates_test.nomi 28/41
 tests/18-json-and-dynamic/json_anon_struct_test.nomi 82/83
 tests/18-json-and-dynamic/json_container_decode_test.nomi 24/27
 tests/18-json-and-dynamic/json_derive_defaults_test.nomi 49/52
 tests/19-locales/money_test.nomi 183/184
-tests/19-locales/plural_test.nomi 75/79
+tests/19-locales/number_format_test.nomi 199/200
 tests/19-locales/shop/loaded_catalog_test.nomi 39/43
-tests/19-locales/shop/order_test.nomi 91/92
 tests/20-data-access/http_middleware_test.nomi 129/140
-tests/20-data-access/sessions_test.nomi 82/83
 tests/20-data-access/storage_test.nomi 110/116
-tests/exercism/baffling-birthdays/baffling_birthdays.nomi 37/39
-tests/exercism/baffling-birthdays/baffling_birthdays_test.nomi 100/102
 tests/exercism/bank-account/bank_account_test.nomi 115/116
-tests/exercism/dnd-character/dnd_character.nomi 23/25
-tests/exercism/dnd-character/dnd_character_test.nomi 37/39
 tests/exercism/parallel-letter-frequency/parallel_letter_frequency.nomi 31/32
 tests/exercism/parallel-letter-frequency/parallel_letter_frequency_test.nomi 36/37
-tests/exercism/phone-number/phone_number.nomi 10/11
-tests/exercism/phone-number/phone_number_test.nomi 13/14
 tests/exercism/rest-api/rest_api_test.nomi 72/73
 tests/exercism/reverse-string/reverse_string_test.nomi 3/4
-tests/exercism/robot-name/robot_name.nomi 21/23
-tests/exercism/robot-name/robot_name_test.nomi 33/35
-tests/exercism/simple-cipher/simple_cipher.nomi 28/30
-tests/exercism/simple-cipher/simple_cipher_test.nomi 41/43
-tests/exercism/tournament/tournament.nomi 33/34
-tests/exercism/tournament/tournament_test.nomi 46/47
-tour/background-work.md:L191 23/24
-tour/book/a-different-game-each-time.md:L17069 16/18
-tour/book/a-different-game-each-time.md:L40 9/11
 tour/book/text-is-data-too.md:L6165 1/2
-tour/book/the-finished-game.md:L33 458/462
-tour/book/the-finished-game.md:L33/fight.nomi 221/223
-tour/book/the-finished-game.md:L33/sounds.nomi 355/357
-tour/book/the-finished-game.md:L33/waves.nomi 165/167
+tour/book/the-finished-game.md:L33 460/462
 tour/cheat-sheet.md:L226 6/7
 tour/cheat-sheet.md:L343 12/13
-tour/collections.md:L333 0/1
-tour/concurrency.md:L298 21/22
-tour/concurrency.md:L511 42/43
+tour/concurrency.md:L27 23/24
 tour/databases.md:L219 rows 3/4
 tour/databases.md:L493 892/894
 tour/databases.md:L493 rows 11/14
@@ -498,31 +400,16 @@ tour/databases.md:L493/schema_test.nomi 188/190
 tour/databases.md:L493/schema_test.nomi rows 1/4
 tour/databases.md:L493/shop_test.nomi 894/896
 tour/databases.md:L493/shop_test.nomi rows 11/14
-tour/examples/baffling-birthdays.md:L12 100/102
 tour/examples/bank-account.md:L12 115/116
-tour/examples/dnd-character.md:L12 37/39
 tour/examples/parallel-letter-frequency.md:L12 36/37
-tour/examples/phone-number.md:L12 13/14
 tour/examples/rest-api.md:L12 72/73
 tour/examples/reverse-string.md:L12 3/4
-tour/examples/robot-name.md:L12 33/35
-tour/examples/simple-cipher.md:L12 41/43
-tour/examples/tournament.md:L12 46/47
-tour/frontends.md:L37 16/17
-tour/http.md:L199 50/51
-tour/http.md:L410 32/35
-tour/http.md:L495 21/22
-tour/http.md:L547 44/45
+tour/http.md:L410 33/35
 tour/http.md:L660 24/30
-tour/http.md:L71 44/45
-tour/jobs.md:L128 8/9
+tour/jobs.md:L128 10/11
 tour/jobs.md:L20 712/713
 tour/jobs.md:L20 rows 5/7
-tour/money.md:L73 9/10
-tour/play-demo.md:L75 25/27
 tour/shared-state.md:L191 80/81
-tour/shared-state.md:L293 123/131
-tree-sitter-nomi/test/highlight/current_value.nomi 2/3
 tree-sitter-nomi/test/highlight/discards.nomi 42/45
 tree-sitter-nomi/test/highlight/unwrap.nomi 5/6
 vmhost/accepted_shapes_test.go:67 3/5
@@ -530,26 +417,19 @@ vmhost/attached_test_types_test.go:11 2/4
 vmhost/bare_std_default_test.go:120 2/3
 vmhost/block_import_rebind_test.go:19 25/28
 vmhost/bool_marker_equality_test.go:9 1/2
-vmhost/checked_literals_target_test.go:13 6/19
 vmhost/constructor_type_args_test.go:18 2/3
-vmhost/default_self_lambda_test.go:184 3/9
+vmhost/default_self_lambda_test.go:184 5/9
 vmhost/default_self_result_test.go:112 9/10
 vmhost/derived_display_test.go:15 12/14
 vmhost/derived_equatable_test.go:20 7/8
 vmhost/derived_hashable_test.go:44 11/15
 vmhost/derived_hashable_test.go:44 rows 4/7
-vmhost/distinct_collection_spread_test.go:11 4/7
-vmhost/distinct_self_test.go:17 14/16
-vmhost/distinct_self_test.go:70 17/19
-vmhost/distinct_struct_literal_test.go:10 1/2
 vmhost/dotvariant_positions_test.go:21 4/11
-vmhost/dropped_result_test.go:127 40/41
-vmhost/effects_test.go:254 13/15
+vmhost/effects_test.go:231 60/61
 vmhost/embeds_cycle_test.go:186 4/5
 vmhost/embeds_cycle_test.go:186 rows 0/1
 vmhost/embeds_display_test.go:70 10/17
 vmhost/embeds_display_test.go:70 rows 4/6
-vmhost/embeds_distinct_test.go:119 2/3
 vmhost/embeds_generic_value_test.go:202 5/10
 vmhost/embeds_generic_value_test.go:22 6/41
 vmhost/embeds_generic_value_test.go:276 0/9
@@ -561,18 +441,13 @@ vmhost/generic_instance_dispatch_test.go:148 rows 0/2
 vmhost/generic_instance_dispatch_test.go:18 7/9
 vmhost/generic_instance_dispatch_test.go:18 rows 0/8
 vmhost/generic_instance_dispatch_test.go:89 rows 0/2
-vmhost/generic_self_instance_test.go:625 0/10
-vmhost/impl_alias_test.go:11 5/8
-vmhost/impl_alias_test.go:11 rows 1/4
 vmhost/impl_collision_identity_test.go:191 11/12
 vmhost/infallible_test.go:156 4/5
 vmhost/infallible_test.go:216 1/2
 vmhost/infallible_test.go:282 2/6
 vmhost/infallible_test.go:324 0/3
 vmhost/infallible_test.go:350 1/4
-vmhost/iter_loop_wider_state_test.go:10 0/4
 vmhost/lambda_else_return_test.go:17 23/24
-vmhost/local_type_argument_test.go:17 6/8
 vmhost/loop_with_test.go:10 3/4
 vmhost/lowering_reproducers_test.go:1045 3/4
 vmhost/lowering_reproducers_test.go:1082 22/23
@@ -580,7 +455,7 @@ vmhost/lowering_reproducers_test.go:1129 2/3
 vmhost/lowering_reproducers_test.go:1193 1/2
 vmhost/lowering_reproducers_test.go:1237 1/2
 vmhost/lowering_reproducers_test.go:326 3/4
-vmhost/lowering_reproducers_test.go:353 0/4
+vmhost/lowering_reproducers_test.go:353 3/4
 vmhost/lowering_reproducers_test.go:633 1/2
 vmhost/lowering_reproducers_test.go:657 1/2
 vmhost/lowering_reproducers_test.go:770 1/2
@@ -589,47 +464,34 @@ vmhost/map_spread_test.go:15 3/6
 vmhost/named_arg_coercion_test.go:15 27/29
 vmhost/named_arg_constructor_test.go:11 4/5
 vmhost/named_call_embedded_test.go:15 7/8
-vmhost/opaque_variant_test.go:19 15/16
 vmhost/optionfrom_resolved_test.go:176 3/4
 vmhost/or_pattern_test.go:15 20/21
 vmhost/owner_functions_test.go:88 14/17
-vmhost/pattern_narrowing_test.go:174 15/18
 vmhost/piped_call_form_test.go:193 1/2
 vmhost/pure_decoders_test.go:23 48/49
 vmhost/replay_test.go:342 11/12
-vmhost/route_typed_test.go:14 95/96
-vmhost/route_typed_test.go:258 52/54
 vmhost/route_typed_test.go:306 57/63
-vmhost/route_typed_test.go:563 38/39
 vmhost/secret_debug_test.go:115 7/11
 vmhost/secret_debug_test.go:115 rows 0/1
 vmhost/secret_debug_test.go:144 18/25
 vmhost/secret_debug_test.go:144 rows 1/6
 vmhost/secret_debug_test.go:245 10/11
 vmhost/secret_debug_test.go:69 0/2
-vmhost/selective_std_import_test.go:18 0/7
-vmhost/selective_std_import_test.go:63 7/16
+vmhost/selective_std_import_test.go:63 12/16
 vmhost/setup_value_test.go:18 10/11
 vmhost/std_call_widened_param_test.go:19 17/20
 vmhost/std_own_functions_test.go:35 1/2
 vmhost/stdlib_backlog_test.go:148 39/40
 vmhost/stdreach_test.go:22 4/5
-vmhost/stdsubtype_args_test.go:44 8/10
-vmhost/stdsubtype_args_test.go:65 35/37
-vmhost/struct_update_old_test.go:10 2/6
+vmhost/struct_update_old_test.go:10 5/6
 vmhost/structural_existential_test.go:11 11/12
 vmhost/structural_existential_test.go:11 rows 5/6
-vmhost/subtype_checks_test.go:175 8/10
-vmhost/subtype_checks_test.go:177 8/10
-vmhost/subtype_checks_test.go:196 31/33
 vmhost/subtype_checks_test.go:249 22/23
 vmhost/subtype_intersection_proof_test.go:68 9/12
-vmhost/synctest_test.go:143 40/41
 vmhost/task_map_widen_test.go:10 44/45
 vmhost/test_loop_else_region_test.go:16 1/3
 vmhost/testreturn_test.go:15 3/6
 vmhost/todo_test.go:169 1/2
-vmhost/todo_test.go:246 0/1
 vmhost/todo_test.go:258 0/1
 vmhost/todo_test.go:74 8/10
 vmhost/type_narrowing_test.go:14 9/12

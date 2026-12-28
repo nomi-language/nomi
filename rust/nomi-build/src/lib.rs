@@ -29,10 +29,20 @@
 //! another type, the defaults a call leaves out, and the pattern types. It
 //! says nothing about the IR.
 //!
+//! No text holds the functions a declaration implies: those of a derive, the
+//! `option_from` of a type with a rule, what a `phrase`, a `noun` or an
+//! `embed` declares, and the call a `host fn` of the program is. A checker gives no tree for one. Its declaration says
+//! what it is ([`input::Made`]), and `made.rs` makes the tree from the type's
+//! fields, variants, parents and rule. The rule itself is text, so its tree
+//! is the checker's ([`input::Code::Rule`]).
+//!
 //! A type in a body may name the type parameters around it. [`Instance`] says
 //! what they stand for, and the builder puts those types in as it reads. A
 //! subtype is a rule of the checker's, so [`input::Tables::plain`] takes each
-//! one to its base before anything is lowered.
+//! one to its base before anything is lowered. One place keeps it: a function
+//! that reads a value of its type parameter from JSON or from texts is made
+//! for the subtype ([`input::FnDecl::reads`]), and what the base's impl reads
+//! is then held to the rules.
 //!
 //! The Go checker's export supplies this now (`tests/go/export`). `nomi-check`
 //! can supply it by implementing the trait.
@@ -95,13 +105,8 @@
 //!
 //! What the builder cannot lower is an [`input::Gap`] with its reason, for
 //! the whole function. An image is still made, and a run that calls the
-//! function stops there. These are gaps on purpose:
-//!
-//! - A read of a subtype through a type parameter, `Json.decode_as<Port>`.
-//!   [`input::Tables::plain`] takes the subtype away, so the value would be
-//!   read with no check of its rule.
-//! - What only a program with a `host fn` has: the image's `host_keys`,
-//!   `host_fns` and `root`.
+//! function stops there. The locales a program lists are for the driver to
+//! add, as are the contents of the files it embeds ([`program::Made::files`]).
 //!
 //! # What holds it
 //!
@@ -115,6 +120,7 @@
 pub mod body;
 pub mod input;
 pub mod lower;
+mod made;
 pub mod names;
 pub mod pool;
 pub mod program;
