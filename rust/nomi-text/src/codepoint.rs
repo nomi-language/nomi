@@ -62,7 +62,7 @@ classifiers! {
 }
 
 /// General category So, which most emoji have (Go's `unicode.So`).
-pub(crate) fn is_other_symbol(c: char) -> bool {
+pub fn is_other_symbol(c: char) -> bool {
     within(tables::SYMBOL_OTHER, c)
 }
 

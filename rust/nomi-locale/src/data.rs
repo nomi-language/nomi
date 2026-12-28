@@ -282,8 +282,8 @@ impl<'a> Records<'a> {
     }
 }
 
-/// The tags of a record, which are none when it is empty.
-fn tag_list(tags: &str) -> Vec<String> {
+/// The tags or the names of a record, which are none when it is empty.
+pub(crate) fn tag_list(tags: &str) -> Vec<String> {
     tags.split(',')
         .filter(|_| !tags.is_empty())
         .map(str::to_string)
