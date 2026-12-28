@@ -27,6 +27,26 @@
 //! * `evaluate` reads an expression.
 //! * `terminal` has the program's input and output.
 //!
+//! # Expressions
+//!
+//! A name and a path of fields from one are read of the stopped program, for a
+//! watch, a hover, the console, a condition and a log message. Any other
+//! expression is refused. Go compiles one as a function added to the frame's
+//! file, whose parameters are the frame's variables at the types the debugger
+//! gives, and runs it on a view of the stopped machine. `nomi-compile` checks
+//! and lowers such a function as it is. These are missing:
+//!
+//! * An image that has the program's own functions, symbols and types under
+//!   the numbers they have, and the new function after them. A closure of the
+//!   stopped program holds a function's number, and `nomi_build::image` numbers
+//!   each program from nothing.
+//! * A way for the engine to run a function of that image with the stopped
+//!   program's bindings and the frame's app fields, for so many steps, without
+//!   a statement of it stopping or being recorded.
+//! * The walk that finds which effects a function can reach
+//!   (`internal/vm/effects.go`), which `nomi effects` needs as well. Without it
+//!   a hover could write a file.
+//!
 //! # Names
 //!
 //! A frame, a value and a step-in target are numbered from 1 as they are
