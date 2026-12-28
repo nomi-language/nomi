@@ -15,7 +15,7 @@ use crate::failure;
 use crate::output::Output;
 use crate::parts::whole_payload;
 use crate::program::{Failure, Program};
-use crate::schedule::{Clock, MainLine, Stop};
+use crate::schedule::{Clock, MainLine, Pace, Stop};
 use crate::world::{locked, Host, World};
 
 /// One finished run.
@@ -41,20 +41,25 @@ pub enum Outcome {
 
 /// Runs a program for at most `steps` instructions: its boot, its `main`, the
 /// end of its tasks, and then what the boot deferred.
-pub fn run(program: &Shared<Program>, steps: u64, clock: Clock) -> Ran {
-    run_on(program, steps, clock, Host::default())
+pub fn run(program: &Shared<Program>, steps: u64, pace: impl Into<Pace>) -> Ran {
+    run_on(program, steps, pace, Host::default())
 }
 
 /// Runs a program as [`run`] does, with this around it.
-pub fn run_on(program: &Shared<Program>, steps: u64, clock: Clock, host: Host) -> Ran {
-    let session = Session::start(program.clone(), steps, clock, host);
-    session.finish()
+pub fn run_on(program: &Shared<Program>, steps: u64, pace: impl Into<Pace>, host: Host) -> Ran {
+    let pace = pace.into();
+    let mut session = Session::paced(program.clone(), steps, pace, host);
+    session.drive.finish(pace.workers);
+    session.ran().unwrap_or_else(|| Ran {
+        outcome: ended(Stop::unended()),
+        output: Output::default(),
+    })
 }
 
 /// A program's run that whoever holds it drives, a pump at a time. It needs
 /// no thread and never waits for time to pass, so a page can hold one.
 pub struct Session {
-    drive: Drive<Outcome>,
+    drive: Shared<Drive<Outcome>>,
     kept: Arc<Mutex<Output>>,
 }
 
@@ -68,10 +73,14 @@ impl Session {
 
     /// Starts a program that may take `steps` instructions. None of it runs
     /// before the first pump.
-    pub fn start(program: Shared<Program>, steps: u64, clock: Clock, mut host: Host) -> Session {
+    pub fn start(program: Shared<Program>, steps: u64, clock: Clock, host: Host) -> Session {
+        Session::paced(program, steps, clock.into(), host)
+    }
+
+    fn paced(program: Shared<Program>, steps: u64, pace: Pace, mut host: Host) -> Session {
         let (kept, sink) = Output::kept();
         host.output.get_or_insert(sink);
-        let world = Shared::new(World::new(program, steps, clock, host));
+        let world = Shared::new(World::new(program, steps, pace, host));
         let mut line = MainLine::new(world.clone());
         let script = async move {
             match run_main(&mut line).await {
@@ -109,14 +118,6 @@ impl Session {
         let outcome = self.drive.take()?;
         let output = std::mem::take(&mut *locked(&self.kept));
         Some(Ran { outcome, output })
-    }
-
-    fn finish(mut self) -> Ran {
-        self.drive.finish();
-        self.ran().unwrap_or_else(|| Ran {
-            outcome: Outcome::MachineError("a run that nothing ended".to_owned()),
-            output: Output::default(),
-        })
     }
 }
 

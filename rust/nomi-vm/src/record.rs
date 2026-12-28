@@ -12,7 +12,7 @@ use crate::json::Json;
 use crate::output::Output;
 use crate::program::Program;
 use crate::run::{ended, run_on, Ran};
-use crate::schedule::{Clock, Stop};
+use crate::schedule::{Pace, Stop};
 use crate::suite::{run_tests, Unit};
 use crate::world::{since_1970, Host};
 
@@ -134,7 +134,7 @@ impl Record {
 
     /// Runs it from the start, each image for at most `steps` instructions.
     /// The process's environment becomes the one the record was made in.
-    pub fn run(&self, steps: u64, clock: Clock) -> Result<Ran, String> {
+    pub fn run(&self, steps: u64, pace: impl Into<Pace>) -> Result<Ran, String> {
         std::env::remove_var(ENV);
         for (name, value) in &self.env {
             std::env::set_var(name, value);
@@ -173,9 +173,9 @@ impl Record {
                     display: unit.display.clone(),
                     ..Host::default()
                 };
-                Ok(run_on(&unit.program, steps, clock, host))
+                Ok(run_on(&unit.program, steps, pace, host))
             }
-            ("report", units) => Ok(run_tests(units, &self.label, steps, clock)),
+            ("report", units) => Ok(run_tests(units, &self.label, steps, pace)),
             (kind, units) => Err(format!("{}: a {kind} of {} images", self.id, units.len())),
         }
     }

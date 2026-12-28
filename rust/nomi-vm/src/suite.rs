@@ -19,7 +19,7 @@ use crate::output::Output;
 use crate::program::Program;
 use crate::render;
 use crate::run::{boot, clean_up, ended, run_main, Outcome, Ran};
-use crate::schedule::{Clock, MainLine, Stop};
+use crate::schedule::{Clock, MainLine, Pace, Stop};
 use crate::scope::Runs;
 use crate::world::{locked, Host, World};
 
@@ -36,9 +36,10 @@ pub struct Unit {
 
 /// Runs the tests of `units` in order, each unit for at most `steps`
 /// instructions, and prints one report of them all. `label` is the file a
-/// report names before each test, or "". `clock` is for `main` and for each
-/// test whose group names none.
-pub fn run_tests(units: &[Unit], label: &str, steps: u64, clock: Clock) -> Ran {
+/// report names before each test, or "". The clock of `pace` is for `main`
+/// and for each test whose group names none.
+pub fn run_tests(units: &[Unit], label: &str, steps: u64, pace: impl Into<Pace>) -> Ran {
+    let pace = pace.into();
     let (kept, _) = Output::kept();
     let output = || std::mem::take(&mut *locked(&kept));
     let mut cases = Vec::new();
@@ -50,14 +51,11 @@ pub fn run_tests(units: &[Unit], label: &str, steps: u64, clock: Clock) -> Ran {
             output: Some(Box::new(move |on, text| locked(&to).write(on, text))),
             ..Host::default()
         };
-        let world = World::new(unit.program.clone(), steps, clock, host);
+        let world = World::new(unit.program.clone(), steps, pace, host);
         let line = MainLine::new(Shared::new(world));
-        let drive = Drive::start(line.world.clone(), run_unit(line, clock, unit.main));
-        drive.finish();
-        match drive
-            .take()
-            .unwrap_or_else(|| Err(Stop::Halt(Halt::malformed("a run that nothing ended"))))
-        {
+        let drive = Drive::start(line.world.clone(), run_unit(line, pace.clock, unit.main));
+        drive.finish(pace.workers);
+        match drive.take().unwrap_or_else(|| Err(Stop::unended())) {
             Ok(ran) => cases.extend(ran),
             Err(stop) => {
                 return Ran {

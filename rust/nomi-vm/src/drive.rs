@@ -13,11 +13,11 @@ use std::sync::Mutex;
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
-use nomi_rt::{Halt, Shared};
+use nomi_rt::{Halt, Shared, Value};
 
 use crate::machine::Stopped;
-use crate::schedule::{Alarm, Pick, Stop};
-use crate::task::Ended;
+use crate::schedule::{Alarm, Held, Pick, Scheduler, Stop};
+use crate::task::{Ended, Own, Run};
 use crate::world::{locked, World};
 
 /// What a pump came to.
@@ -43,37 +43,48 @@ pub(crate) struct Drive<T> {
     came_to: Mutex<Option<T>>,
 }
 
-impl<T> Drive<T> {
+/// What a worker's own calls have, as much as the first thread of a process
+/// has on macOS and Linux.
+const STACK: usize = 8 << 20;
+
+impl<T: Send + 'static> Drive<T> {
     /// Starts a script, whose main line runs in `world`.
     pub(crate) fn start(
         world: Shared<World>,
         script: impl Future<Output = T> + Send + 'static,
-    ) -> Drive<T> {
-        let drive = Drive {
+    ) -> Shared<Drive<T>> {
+        let drive = Shared::new(Drive {
             world,
             script: Mutex::new(Some(Box::pin(script))),
             came_to: Mutex::default(),
-        };
-        drive.go_on();
+        });
+        let mut held = None;
+        drive.world.schedule(Scheduler::begin);
+        drive.go_on(&mut held);
+        drive
+            .world
+            .schedule(|scheduler| scheduler.release(&mut held));
         drive
     }
 
-    /// Has the script take what its call answered, and make the next.
-    fn go_on(&self) {
+    /// Has the script take what its call answered, and make the next. The
+    /// worker that does it is busy.
+    fn go_on(&self, held: &mut Held) {
         let mut script = locked(&self.script);
         let Some(waits) = script.as_mut() else {
             return;
         };
+        self.world.schedule(|scheduler| scheduler.hold(held));
         // It waits for nothing but an answer, after which this is called.
         let mut nobody = Context::from_waker(Waker::noop());
         if let Poll::Ready(came_to) = waits.as_mut().poll(&mut nobody) {
             *locked(&self.came_to) = Some(came_to);
             *script = None;
+            self.world.end();
         }
-    }
-
-    fn is_over(&self) -> bool {
-        locked(&self.script).is_none()
+        // The script may have given up every run, and then this is the one
+        // worker that is busy.
+        *held = Some(self.world.era());
     }
 
     /// What the script came to, once.
@@ -85,97 +96,162 @@ impl<T> Drive<T> {
     pub(crate) fn stop(&self) {
         *locked(&self.script) = None;
         self.world.abandon_tasks();
+        self.world.end();
     }
 
     /// Moves a clock that only this moves.
     pub(crate) fn advance(&self, time: Duration) {
-        locked(&self.world.scheduler).advance(time);
+        self.world.schedule(|scheduler| scheduler.advance(time));
     }
 
     /// Runs what can run, for at most `quota` steps.
-    pub(crate) fn pump(&self, quota: u64) -> Pumped {
+    pub(crate) fn pump(self: &Shared<Self>, quota: u64) -> Pumped {
         let world = &*self.world;
+        let mut held = None;
         let mut left = quota;
-        while !self.is_over() {
-            if left == 0 {
-                return Pumped::Quota;
-            }
-            let picked = locked(&world.scheduler).pick(left);
-            match picked {
-                Pick::Run(mut run, quota) => {
-                    let (stopped, taken) = run.slice(world, quota);
-                    locked(&world.scheduler).took(&mut run, quota, taken);
-                    // A wait that is over at once takes no step.
-                    left = left.saturating_sub(taken.max(1));
-                    match stopped {
-                        Stopped::Quota(due) => {
-                            run.due = due;
-                            locked(&world.scheduler).requeue(run);
-                        }
-                        Stopped::Parked(wait) => world.park(run, wait),
-                        Stopped::Ended(ended) => {
-                            #[cfg(test)]
-                            assert_eq!(run.stack.len(), 0, "frames are left");
-                            self.end(run, ended);
-                        }
+        let came = loop {
+            let (picked, starts) = world.schedule(|scheduler| {
+                let picked = scheduler.pick(&mut held, left);
+                let mut starts = false;
+                if let Pick::Run(..) = picked {
+                    world.call(scheduler);
+                    starts = scheduler.wants_thread();
+                    if starts {
+                        scheduler.threads.starts();
                     }
                 }
-                Pick::Alarm(id, Alarm::Wake) => world.wake(id, Ok(nomi_rt::Value::Bool(false))),
-                Pick::Alarm(_, Alarm::Put(queue, value)) => queue.push(world, value, false),
-                Pick::OverBudget => {
-                    world.answer_main(Err(Stop::OverBudget), Default::default());
-                    self.go_on();
+                (picked, starts)
+            });
+            if starts {
+                self.work_on_a_thread();
+            }
+            match picked {
+                Pick::Run(run, quota) => {
+                    // A wait that is over at once takes no step.
+                    left = left.saturating_sub(self.turn(run, quota, &mut held).max(1));
                 }
-                Pick::Later(time) => return Pumped::Idle(Some(time)),
-                Pick::Never => {
-                    let waits = locked(&world.scheduler).may_end_from_outside();
+                Pick::Alarm(id, Alarm::Wake) => world.wake(id, Ok(Value::Bool(false))),
+                Pick::Alarm(_, Alarm::Put(queue, value)) => queue.push(world, value, false),
+                Pick::OverBudget => self.fail(Stop::OverBudget, &mut held),
+                Pick::Quota => break Pumped::Quota,
+                Pick::Later(time) => break Pumped::Idle(time),
+                Pick::Over => break Pumped::Over,
+                Pick::Stuck => {
+                    let waits = world.schedule(|scheduler| scheduler.may_end_from_outside());
                     if waits.iter().any(|wait| wait.ends_from_outside()) {
-                        return Pumped::Idle(None);
+                        break Pumped::Idle(None);
                     }
                     if !world.report_deadlock() {
                         let what = "the main line is neither queued nor waits";
-                        let halt = Halt::malformed(what);
-                        world.answer_main(Err(Stop::Halt(halt)), Default::default());
-                        self.go_on();
+                        self.fail(Stop::Halt(Halt::malformed(what)), &mut held);
                     }
                 }
             }
-        }
-        Pumped::Over
-    }
-
-    fn end(&self, run: Box<crate::task::Run>, ended: Result<nomi_rt::Value, Halt>) {
-        let world = &*self.world;
-        let ended = match (ended, &run.member_of) {
-            // The engine cannot go on, whichever task it met this in.
-            (Err(halt @ (Halt::Unsupported(_) | Halt::Malformed(_))), _) => {
-                world.answer_main(Err(Stop::Halt(halt)), Default::default());
-                return self.go_on();
-            }
-            (ended, None) => {
-                world.answer_main(ended.map_err(Stop::of_main), run.own);
-                return self.go_on();
-            }
-            (Ok(value), _) => Ended::Completed(value),
-            (Err(Halt::Fault(fault)), _) => Ended::Failed(fault.to_string()),
-            (Err(_), _) => Ended::Canceled,
         };
-        if let Some(member) = &run.member_of {
-            member.end(world, &run.task, ended);
+        world.schedule(|scheduler| scheduler.release(&mut held));
+        came
+    }
+
+    /// Goes on with a run until it waits, ends or has had this many steps.
+    /// Answers how many it took.
+    fn turn(&self, mut run: Box<Run>, quota: u64, held: &mut Held) -> u64 {
+        let world = &*self.world;
+        let (stopped, taken) = run.slice(world, quota);
+        world.schedule(|scheduler| scheduler.took(&mut run, quota, taken));
+        match stopped {
+            Stopped::Quota(due) => {
+                run.due = due;
+                let late = world.schedule(|scheduler| scheduler.requeue(run));
+                drop(late);
+            }
+            Stopped::Parked(wait) => world.park(run, wait),
+            Stopped::Ended(ended) => {
+                #[cfg(test)]
+                assert_eq!(run.stack.len(), 0, "frames are left");
+                self.end(*run, ended, held);
+            }
+        }
+        taken
+    }
+
+    fn end(&self, run: Run, ended: Result<Value, Halt>, held: &mut Held) {
+        let world = &*self.world;
+        if run.era != world.era() {
+            return;
+        }
+        if let Err(halt @ (Halt::Unsupported(_) | Halt::Malformed(_))) = ended {
+            // The engine cannot go on, whichever task it met this in.
+            return self.fail(Stop::Halt(halt), held);
+        }
+        let Some(member) = run.member_of else {
+            world.answer_main(run.era, ended.map_err(Stop::of_main), run.own);
+            return self.go_on(held);
+        };
+        let ended = match ended {
+            Ok(value) => Ended::Completed(value),
+            Err(Halt::Fault(fault)) => Ended::Failed(fault.to_string()),
+            Err(_) => Ended::Canceled,
+        };
+        member.end(world, &run.task, ended);
+    }
+
+    /// Ends the main line, since the program cannot go on.
+    fn fail(&self, stop: Stop, held: &mut Held) {
+        let world = &*self.world;
+        world.answer_main(world.era(), Err(stop), Own::default());
+        self.go_on(held);
+    }
+
+    /// Runs the program to its end, on this thread, or by the machine's clock
+    /// on as many as `workers` of its own. This one then only waits, so a task
+    /// that reads the program's input does not hold up the end.
+    pub(crate) fn finish(self: &Shared<Self>, workers: usize) {
+        if workers > 1 {
+            self.world
+                .schedule(|scheduler| scheduler.threads.starts_first(workers));
+            if self.work_on_a_thread() {
+                self.world.wait_for_end();
+                return self.world.hush();
+            }
+        }
+        self.work();
+    }
+
+    fn work(self: &Shared<Self>) {
+        while self.pump(u64::MAX) != Pumped::Over {
+            self.world.rest();
         }
     }
 
-    /// Runs the program to its end.
-    pub(crate) fn finish(&self) {
-        loop {
-            match self.pump(u64::MAX) {
-                Pumped::Over => return,
-                Pumped::Quota => {}
-                Pumped::Idle(Some(time)) => std::thread::sleep(time),
-                // The program goes on until its process is stopped.
-                Pumped::Idle(None) => std::thread::park(),
+    /// Starts a worker, which is counted already. A system that has no thread
+    /// for it goes on with those there are.
+    fn work_on_a_thread(self: &Shared<Self>) -> bool {
+        /// Says that the thread is gone, and ends the program when it broke
+        /// down, which nothing else would.
+        struct Leaves<'a>(&'a World);
+        impl Drop for Leaves<'_> {
+            fn drop(&mut self) {
+                if std::thread::panicking() {
+                    self.0.end();
+                }
+                self.0.leave();
             }
         }
+        let drive = self.clone();
+        let thread = std::thread::Builder::new().stack_size(STACK);
+        let started = thread.spawn(move || {
+            let _leaves = Leaves(&drive.world);
+            drive
+                .world
+                .schedule(|scheduler| scheduler.threads.has_started());
+            drive.world.rest();
+            drive.work();
+        });
+        if started.is_err() {
+            self.world
+                .schedule(|scheduler| scheduler.threads.has_not_started());
+        }
+        started.is_ok()
     }
 }
 

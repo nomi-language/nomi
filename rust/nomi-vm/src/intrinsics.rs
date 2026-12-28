@@ -481,6 +481,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         _ => {
             return match nomi_host::find(name) {
                 Some(host) => Ok(Arc::new(move |cx, pos, args| {
+                    cx.world.may_block();
                     match host.call(cx, &args)? {
                         Reply::Value(value) => Ok(Answer::Value(value)),
                         Reply::Ask(ask) => cx.start(Asking::new(ask, pos)),

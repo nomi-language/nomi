@@ -29,10 +29,18 @@ use crate::program::Program;
 use crate::queue::Queue;
 use crate::served::ConcurrentScope;
 use crate::task::{Due, Own, Run, Task, Wait, WaitId, What, Who};
+use crate::threads::{Rest, Threads};
 use crate::world::World;
 
 /// How many steps a run takes before the next one has its turn.
 const SLICE: u64 = 1_000;
+
+/// The same by the machine's clock, where the other workers go on meanwhile
+/// and a turn that ends is a lock they all take.
+const LONG_SLICE: u64 = 10_000;
+
+/// The longest turn when the runs are shuffled.
+const SHORT_SLICE: u64 = 50;
 
 /// How long a program that is over lets its tasks go on, and how long the
 /// canceled ones then have to end (rt/programscope.go).
@@ -52,6 +60,34 @@ pub enum Clock {
     Moved(i64),
 }
 
+/// How a program's tasks have their turns.
+#[derive(Clone, Copy, Debug)]
+pub struct Pace {
+    pub clock: Clock,
+    /// How many threads run tasks at one time by the machine's clock, when
+    /// the program runs to its end by itself. By another clock, and in a
+    /// [`Session`](crate::Session), one task runs at a time.
+    pub workers: usize,
+    /// Has the next run picked at random from this seed and its turn cut
+    /// short, for a test to find what relies on an order.
+    pub shuffled: Option<u64>,
+}
+
+/// A worker for each core by the machine's clock.
+impl From<Clock> for Pace {
+    fn from(clock: Clock) -> Pace {
+        let cores = std::thread::available_parallelism();
+        Pace {
+            clock,
+            workers: match clock {
+                Clock::Real => cores.map_or(1, usize::from),
+                Clock::Virtual | Clock::Moved(_) => 1,
+            },
+            shuffled: None,
+        }
+    }
+}
+
 pub(crate) struct Scheduler {
     ready: VecDeque<Box<Run>>,
     parked: BTreeMap<WaitId, (Box<Run>, Wait)>,
@@ -64,7 +100,20 @@ pub(crate) struct Scheduler {
     time: Time,
     /// How many steps the program's tasks may still take together.
     steps_left: u64,
+    /// Goes up when every run is given up. A worker that still goes on with
+    /// one from before finds no place to put it.
+    era: u64,
+    /// How many workers hold a run of this era, or wake one. While there is
+    /// one, nothing is certain to wait for good.
+    busy: usize,
+    /// No program runs, or it is over.
+    over: bool,
+    shuffled: Option<u64>,
+    pub(crate) threads: Threads,
 }
+
+/// The era a worker counts as busy in, when it does.
+pub(crate) type Held = Option<u64>;
 
 pub(crate) enum Alarm {
     /// The wait of the same number is over.
@@ -79,10 +128,15 @@ pub(crate) enum Pick {
     Alarm(WaitId, Alarm),
     /// The program took more steps than it was allowed.
     OverBudget,
-    /// Nothing can run before so much time has passed.
-    Later(Duration),
-    /// Nothing can run, and time does not change that.
-    Never,
+    /// Nothing else can run before so much time has passed, or with `None`
+    /// before a worker is done with what it holds.
+    Later(Option<Duration>),
+    /// Every task waits, and time does not change that.
+    Stuck,
+    /// The worker has used its steps.
+    Quota,
+    /// The program is over.
+    Over,
 }
 
 enum Time {
@@ -103,15 +157,21 @@ impl Time {
 }
 
 impl Scheduler {
-    pub(crate) fn new(clock: Clock, steps: u64) -> Scheduler {
+    pub(crate) fn new(pace: Pace, steps: u64) -> Scheduler {
         Scheduler {
             ready: VecDeque::new(),
             parked: BTreeMap::new(),
             timers: BTreeMap::new(),
             waits: 0,
             tasks: 0,
-            time: Time::start(clock),
+            time: Time::start(pace.clock),
             steps_left: steps,
+            era: 0,
+            busy: 0,
+            over: true,
+            // Xorshift stays at 0.
+            shuffled: pace.shuffled.map(|seed| seed.max(1)),
+            threads: Threads::default(),
         }
     }
 
@@ -139,39 +199,107 @@ impl Scheduler {
         self.tasks
     }
 
-    pub(crate) fn queue(&mut self, mut run: Box<Run>) {
-        run.turn = SLICE;
+    /// Queues a run that starts, or that its worker gives back. One of an
+    /// era that is over comes back, for the caller to free.
+    pub(crate) fn queue(&mut self, mut run: Box<Run>) -> Option<Box<Run>> {
+        if run.era != self.era {
+            return Some(run);
+        }
+        run.turn = match (self.shuffled.is_some(), &self.time) {
+            (true, _) => 1 + self.random(SHORT_SLICE),
+            (_, Time::Real(_)) => LONG_SLICE,
+            _ => SLICE,
+        };
         self.ready.push_back(run);
+        None
     }
 
     /// Queues a run again that could go on. One whose turn a worker cut short
     /// has the rest of it next, so the turns do not depend on how often that
     /// happens.
-    pub(crate) fn requeue(&mut self, run: Box<Run>) {
+    pub(crate) fn requeue(&mut self, run: Box<Run>) -> Option<Box<Run>> {
         match (&run.due, run.turn) {
-            (Due::GoOn, 1..) => self.ready.push_front(run),
+            (Due::GoOn, 1..) if run.era == self.era => {
+                self.ready.push_front(run);
+                None
+            }
             _ => self.queue(run),
         }
     }
 
-    /// What a worker does next that has `quota` steps left.
-    pub(crate) fn pick(&mut self, quota: u64) -> Pick {
-        if let Some((id, alarm)) = self.over() {
+    /// The era that is now, in which what is queued must be.
+    pub(crate) fn era(&self) -> u64 {
+        self.era
+    }
+
+    /// A random number below `below`, or 0 when nothing is shuffled.
+    fn random(&mut self, below: u64) -> u64 {
+        let Some(state) = &mut self.shuffled else {
+            return 0;
+        };
+        *state ^= *state << 13;
+        *state ^= *state >> 7;
+        *state ^= *state << 17;
+        *state % below.max(1)
+    }
+
+    /// Whether what is queued must wait for a worker that is busy. One task
+    /// runs at a time by a clock that is not the machine's, so that a program
+    /// takes the same turns each time.
+    fn one_at_a_time(&self) -> bool {
+        self.busy > 0 && !matches!(self.time, Time::Real(_))
+    }
+
+    /// What a worker does next that has `quota` steps left. It is done with
+    /// what it held, and holds what this answers.
+    pub(crate) fn pick(&mut self, held: &mut Held, quota: u64) -> Pick {
+        self.release(held);
+        if self.over {
+            return Pick::Over;
+        }
+        if quota == 0 {
+            return Pick::Quota;
+        }
+        if self.one_at_a_time() {
+            return Pick::Later(None);
+        }
+        let picked = self.next(quota);
+        if !matches!(picked, Pick::Later(_)) {
+            self.hold(held);
+        }
+        picked
+    }
+
+    fn next(&mut self, quota: u64) -> Pick {
+        if let Some((id, alarm)) = self.due() {
             return Pick::Alarm(id, alarm);
         }
-        if self.ready.is_empty() {
-            return self.until_next().map_or(Pick::Never, Pick::Later);
-        }
-        if self.steps_left == 0 {
+        if self.steps_left == 0 && !self.ready.is_empty() {
             return Pick::OverBudget;
         }
-        match self.ready.pop_front() {
+        let place = self.random(self.ready.len() as u64);
+        match self.ready.remove(place as usize) {
             Some(run) => {
                 let quota = quota.min(run.turn).min(self.steps_left);
                 self.steps_left -= quota;
                 Pick::Run(run, quota)
             }
-            None => Pick::Never,
+            None if self.busy > 0 || !self.timers.is_empty() => Pick::Later(self.until_next()),
+            None => Pick::Stuck,
+        }
+    }
+
+    /// Counts a worker busy in the era that is now, whatever it held.
+    pub(crate) fn hold(&mut self, held: &mut Held) {
+        if *held != Some(self.era) {
+            *held = Some(self.era);
+            self.busy += 1;
+        }
+    }
+
+    pub(crate) fn release(&mut self, held: &mut Held) {
+        if held.take() == Some(self.era) {
+            self.busy = self.busy.saturating_sub(1);
         }
     }
 
@@ -181,13 +309,21 @@ impl Scheduler {
         self.steps_left += given.saturating_sub(taken);
     }
 
-    pub(crate) fn park(&mut self, run: Box<Run>, wait: Wait) -> WaitId {
+    /// Holds a run under a number while it waits.
+    pub(crate) fn park(&mut self, run: Box<Run>, wait: Wait) -> Result<WaitId, Box<Run>> {
+        if run.era != self.era {
+            return Err(run);
+        }
         self.waits += 1;
         if let Some(until) = wait.until {
             self.timers.insert((until, self.waits), Alarm::Wake);
         }
         self.parked.insert(self.waits, (run, wait));
-        self.waits
+        Ok(self.waits)
+    }
+
+    pub(crate) fn waits(&self, id: WaitId) -> bool {
+        self.parked.contains_key(&id)
     }
 
     pub(crate) fn put_after(&mut self, delay: u64, queue: Shared<Queue>, value: Value) {
@@ -197,21 +333,23 @@ impl Scheduler {
             .insert((time, self.waits), Alarm::Put(queue, value));
     }
 
-    pub(crate) fn unpark(
-        &mut self,
-        id: WaitId,
-        with: Result<Value, Halt>,
-    ) -> Option<(Box<Run>, Wait)> {
+    /// Ends a wait and queues its run, unless something else has.
+    pub(crate) fn unpark(&mut self, id: WaitId, with: Result<Value, Halt>) -> Option<Wait> {
         let (mut run, wait) = self.parked.remove(&id)?;
         if let Some(until) = wait.until {
             self.timers.remove(&(until, id));
         }
         run.due = Due::Woken(with);
-        Some((run, wait))
+        // What is parked is of this era.
+        self.queue(run);
+        Some(wait)
     }
 
-    /// Forgets every run, and answers them for the caller to free.
+    /// Forgets every run, and answers them for the caller to free. It is the
+    /// one worker that is busy then.
     pub(crate) fn clear(&mut self) -> impl Sized {
+        self.era += 1;
+        self.busy = 1;
         (
             std::mem::take(&mut self.timers),
             std::mem::take(&mut self.ready),
@@ -219,9 +357,22 @@ impl Scheduler {
         )
     }
 
+    pub(crate) fn begin(&mut self) {
+        self.over = false;
+    }
+
+    /// The program is over, and no worker finds anything more to do.
+    pub(crate) fn end(&mut self) {
+        self.over = true;
+    }
+
+    pub(crate) fn is_over(&self) -> bool {
+        self.over
+    }
+
     /// The next timer whose time has come. Virtual time passes when nothing
     /// is queued.
-    fn over(&mut self) -> Option<(WaitId, Alarm)> {
+    fn due(&mut self) -> Option<(WaitId, Alarm)> {
         let (&(until, _), _) = self.timers.first_key_value()?;
         if let (Time::Virtual(now), true) = (&mut self.time, self.ready.is_empty()) {
             *now = until.max(*now);
@@ -237,6 +388,39 @@ impl Scheduler {
     fn until_next(&self) -> Option<Duration> {
         let (&(until, _), _) = self.timers.first_key_value()?;
         Some(Duration::from_nanos(until.saturating_sub(self.now())))
+    }
+
+    /// Whether the other workers can do anything. By a clock that is not the
+    /// machine's one of them does it all.
+    fn is_shared(&self) -> bool {
+        matches!(self.time, Time::Real(_)) && !self.over
+    }
+
+    /// Whether an idle worker is to be called: for a run that is queued, or
+    /// to come when the next timer does.
+    pub(crate) fn wants_help(&self) -> bool {
+        let timer = self.timers.first_key_value().map(|(&(at, _), _)| at);
+        self.is_shared() && self.threads.wants_help(self.ready.len(), timer)
+    }
+
+    /// Whether another thread is to start.
+    pub(crate) fn wants_thread(&self) -> bool {
+        self.is_shared() && self.threads.wants_another()
+    }
+
+    /// Whether a worker is to go on, since the program is over or something
+    /// can run.
+    pub(crate) fn has_work(&self) -> bool {
+        let is_due = self.until_next() == Some(Duration::ZERO);
+        let can_run = is_due || !self.ready.is_empty();
+        self.over || can_run && !self.one_at_a_time() && self.threads.may_run()
+    }
+
+    /// The first timer that a worker can wait for.
+    pub(crate) fn next_timer(&self) -> Rest {
+        let (&(at, _), _) = self.timers.first_key_value()?;
+        let shared = matches!(self.time, Time::Real(_));
+        shared.then(|| Some((at, self.until_next()?))).flatten()
     }
 
     /// What the program's tasks wait for, when its end could still come from
@@ -310,6 +494,11 @@ pub(crate) enum Stop {
 }
 
 impl Stop {
+    /// A worker broke down, and left the program as it was.
+    pub(crate) fn unended() -> Stop {
+        Stop::Halt(Halt::malformed("a run that nothing ended"))
+    }
+
     /// Why a call of the main line did not answer. Nothing cancels one
     /// (`raiseCanceled` in rt/concurrent.go).
     pub(crate) fn of_main(halt: Halt) -> Stop {
@@ -359,6 +548,7 @@ impl MainLine {
     /// Runs a call to its answer.
     pub(crate) async fn finish(&mut self, call: Ready) -> Result<Value, Stop> {
         self.world.queue(Box::new(Run {
+            era: self.world.era(),
             task: self.task.clone(),
             member_of: None,
             stack: Default::default(),

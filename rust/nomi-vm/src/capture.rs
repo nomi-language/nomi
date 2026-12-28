@@ -220,7 +220,7 @@ impl Cx<'_> {
         let captures = &self.own.captures;
         match captures.innermost(|input| !matches!(input, Input::Case(_))) {
             Some(mut capture) => then(Ok(&mut capture)),
-            None => then(Err(&mut self.world.input())),
+            None => self.world.away(|| then(Err(&mut self.world.input()))),
         }
     }
 

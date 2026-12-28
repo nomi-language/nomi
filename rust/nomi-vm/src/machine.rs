@@ -35,6 +35,8 @@ struct Machine<'a> {
     cx: Cx<'a>,
     stack: &'a mut Stack,
     steps_left: u64,
+    /// The run's, which the tasks it starts are of too.
+    era: u64,
 }
 
 /// What the frame on top of the stack is given.
@@ -85,6 +87,7 @@ impl Run {
             },
             stack: &mut self.stack,
             steps_left: quota,
+            era: self.era,
         };
         let stopped = machine.go(std::mem::replace(&mut self.due, Due::GoOn));
         (stopped, quota - machine.steps_left)
@@ -230,6 +233,7 @@ impl<'a> Machine<'a> {
             }
         };
         world.queue(Box::new(Run {
+            era: self.era,
             own: self.cx.own.inherit(task.token.clone()),
             task,
             member_of: Some(member),
@@ -717,6 +721,7 @@ impl<'a> Machine<'a> {
                 cx,
                 stack,
                 steps_left,
+                ..
             } = self;
             let program = cx.program;
             let (at, cells) = stack.running().ok_or_else(nothing)?;
@@ -1088,8 +1093,9 @@ mod tests {
     /// Runs `func` a step at a time. Answers its value, and how many frames
     /// the stack held at most.
     fn stepped(program: &Shared<Program>, func: FuncId) -> (String, usize) {
-        let world = World::new(program.clone(), 0, Clock::Virtual, Host::default());
+        let world = World::new(program.clone(), 0, Clock::Virtual.into(), Host::default());
         let mut run = Run {
+            era: 0,
             task: Shared::new(Task::new(0, Who::Main, Shared::default())),
             member_of: None,
             stack: Stack::default(),

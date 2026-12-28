@@ -186,12 +186,11 @@ impl Source for Putting {
         let mut line = locked(&self.queue.line);
         if line.closed {
             world.answer(id, Value::Bool(false));
-        } else if line.takes.is_empty() && line.values.len() >= self.queue.size {
+        } else if self.queue.place(world, &mut line, &self.value) {
+            // A cancel that comes just now comes after the put.
+            world.answer(id, Value::Bool(true));
+        } else {
             line.puts.push_back((id, self.value.clone()));
-        } else if world.answer(id, Value::Bool(true))
-            && !self.queue.place(world, &mut line, &self.value)
-        {
-            line.values.push_back(self.value.clone());
         }
     }
 

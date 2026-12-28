@@ -58,6 +58,10 @@ impl Native for Read {
         }
         let done = Shared::<Event>::default();
         let mut forced = locked(&cell.forced);
+        // The task that computed it may just have ended.
+        if let Some(value) = cell.value.get() {
+            return Ok(Step::Done(value.clone()));
+        }
         if let Some(done) = &*forced {
             // Another task computes it. No cancel ends this wait, as in the
             // Go engine.
@@ -89,7 +93,12 @@ impl Read {
     fn end(&mut self, cx: &mut Cx<'_>) {
         if let Some(done) = self.forces.take() {
             cx.own.forcing.pop();
-            cx.world.bindings[self.binding].abandon();
+            let mut forced = locked(&cx.world.bindings[self.binding].forced);
+            // A test that is over may still run while the next computes it.
+            if forced.as_ref().is_some_and(|of| Shared::ptr_eq(of, &done)) {
+                *forced = None;
+            }
+            drop(forced);
             done.happen(cx.world);
         }
     }

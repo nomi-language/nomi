@@ -28,6 +28,8 @@ pub(crate) struct Run {
     pub(crate) stack: Stack,
     pub(crate) own: Own,
     pub(crate) due: Due,
+    /// The scheduler's when it started, after which it is given up.
+    pub(crate) era: u64,
     /// How many steps are left of its turn.
     pub(crate) turn: u64,
 }
@@ -417,7 +419,7 @@ mod tests {
     #[test]
     fn a_token_cancels_those_under_it_and_forgets_those_that_went() {
         let image = crate::testing::Build::new().program();
-        let world = World::new(image, 0, Clock::Virtual, Host::default());
+        let world = World::new(image, 0, Clock::Virtual.into(), Host::default());
         let root = Shared::<Token>::default();
         let [first, other] = [(); 2].map(|()| Token::under(&root));
         let below = Token::under(&first);

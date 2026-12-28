@@ -210,6 +210,7 @@ mod task;
 mod terminal;
 #[cfg(test)]
 mod testing;
+mod threads;
 mod types;
 mod within;
 mod world;
@@ -220,6 +221,6 @@ pub use output::{Output, Sink};
 pub use program::Program;
 pub use record::Record;
 pub use run::{run, run_on, Outcome, Ran, Session};
-pub use schedule::Clock;
+pub use schedule::{Clock, Pace};
 pub use suite::{run_tests, Unit};
 pub use world::Host;

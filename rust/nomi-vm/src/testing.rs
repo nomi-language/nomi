@@ -277,7 +277,7 @@ impl Calls {
             output: Some(sink),
             ..Host::default()
         };
-        let world = World::new(program.clone(), steps, Clock::Virtual, host);
+        let world = World::new(program.clone(), steps, Clock::Virtual.into(), host);
         Calls {
             world: Shared::new(world),
             kept,
@@ -292,7 +292,7 @@ impl Calls {
         let call = Ready::Nomi(func.into(), args);
         let script = async move { (line.finish(call).await, line.own) };
         let drive = Drive::start(self.world.clone(), script);
-        drive.finish();
+        drive.finish(1);
         let (answer, own) = drive.take().unwrap();
         self.own = own;
         answer
