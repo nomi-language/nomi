@@ -6,36 +6,36 @@ use crate::schedule::Clock;
 use crate::testing::{Body, Build};
 
 /// What a program prints, and what it exits with and reports.
-fn outcome(program: &Program) -> (String, Outcome, String) {
+pub(crate) fn outcome(program: &Program) -> (String, Outcome, String) {
     let ran = run(program, 1_000_000, Clock::Virtual);
     (ran.output.stdout, ran.outcome, ran.output.stderr)
 }
 
 /// A program that ends well after it printed this.
-fn printed(program: &Program) -> String {
+pub(crate) fn printed(program: &Program) -> String {
     let (stdout, outcome, stderr) = outcome(program);
     assert_eq!((outcome, &*stderr), (Outcome::Exited(0), ""), "{stdout}");
     stdout
 }
 
 /// A program that fails with this report after it printed something.
-fn failed(program: &Program) -> [String; 2] {
+pub(crate) fn failed(program: &Program) -> [String; 2] {
     let (stdout, outcome, stderr) = outcome(program);
     assert_eq!(outcome, Outcome::Exited(1), "{stdout}{stderr}");
     [stdout, stderr]
 }
 
-fn say(f: &mut Body<'_>, text: &str) {
+pub(crate) fn say(f: &mut Body<'_>, text: &str) {
     let text = f.text(text);
     f.intrinsic("io.print", &[text]);
 }
 
-fn milliseconds(f: &mut Body<'_>, n: i64) -> Temp {
+pub(crate) fn milliseconds(f: &mut Body<'_>, n: i64) -> Temp {
     let n = f.int(n * 1_000_000);
     f.duration(n)
 }
 
-fn sleep(f: &mut Body<'_>, ms: i64) {
+pub(crate) fn sleep(f: &mut Body<'_>, ms: i64) {
     let time = milliseconds(f, ms);
     f.intrinsic("timer.sleep", &[time]);
 }

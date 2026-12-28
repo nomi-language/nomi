@@ -124,3 +124,8 @@ Add an entry whenever a port copies behavior that looks like a defect.
   A task canceled there goes on when the value is there.
 - **Awaiting a canceled task in a test** fails with a text that says `main`
   awaited it.
+- **A call to an actor can go unanswered.** When the function that the actor
+  runs for the call awaits a canceled task, `Slot.run` answers `Canceled`, and
+  std's `kept_on_trap` takes that for a caller that left. The actor goes on, and
+  the caller waits for good. It should be refused. The mistake is in
+  `std/actors.nomi`, so both engines have it.

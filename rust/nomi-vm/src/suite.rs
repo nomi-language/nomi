@@ -88,7 +88,7 @@ fn run_case(line: &mut MainLine<'_>, clock: Clock, test: &TestCase) -> Result<Ca
         true => Clock::Virtual,
         false => clock,
     };
-    line.start_test("the test", clock);
+    line.start_test(clock);
     line.world.publish(None);
     let capture = line.own.captures.open_case();
     let failure = match run_body(line, test) {
