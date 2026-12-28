@@ -4,7 +4,7 @@
 use nomi_image::*;
 
 use super::exits;
-use super::{Builder, Def, Instance, Signal, Val};
+use super::{Builder, Instance, Signal, Val};
 use crate::body::{self, Arg, Expr, ExprKind};
 use crate::input::{gap, Code, Home, Point, Result, Ty, Type};
 
@@ -130,11 +130,6 @@ impl Builder<'_> {
                     v = self.convert(value, v, want)?;
                 }
             }
-            if i != super::call::last_given(c) {
-                v = self.settled(value.pos, v);
-            } else if self.watching() {
-                v = self.held(value.pos, v);
-            }
             args[i] = Some((value, v));
         }
         // Only the direction of a sort can be left out.
@@ -212,16 +207,11 @@ impl Builder<'_> {
                 return Ok(self.iter(at, op, IterDomain::Seq, args, result));
             }
             IterOp::SortBy => {
-                let (value, key) = vals[1];
+                let key = vals[1].1;
                 let key_ty = match &*self.tables.kind(key.ty) {
                     Type::Func(_, key) => *key,
                     _ => return gap("a key that is no function"),
                 };
-                let at_key = match c.order.get(1).and_then(|&i| c.args.get(i)) {
-                    Some(Arg::Value(second)) => second.pos,
-                    _ => value.pos,
-                };
-                let key = self.copy(at_key, key);
                 let order = self.comparator(at, key_ty)?;
                 let mut args = vec![seq.t, key.t, order];
                 args.extend(direction);
@@ -290,10 +280,6 @@ impl Builder<'_> {
                 };
                 (self.want(from, ty)?, f)
             }
-        };
-        let f = match self.watching() {
-            true => self.held(callback.pos, f),
-            false => f,
         };
         let elem = self.element(src.ty)?;
         let seq = self.view(source.pos, src, elem)?;
@@ -409,7 +395,7 @@ impl Builder<'_> {
 
     /// An impl's function the machine is given to call.
     pub(super) fn reference_to(&mut self, at: Point, sym: SymbolId, ty: Ty) -> Temp {
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let pos = self.pos(at);
         self.emit(Instr::Ref(Ref {
             pos,
@@ -486,7 +472,7 @@ impl Builder<'_> {
         args: Vec<Temp>,
         ty: Ty,
     ) -> Val {
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let pos = self.pos(at);
         self.emit(Instr::Iter(Iter {
             pos,
@@ -496,11 +482,7 @@ impl Builder<'_> {
             sig,
             args: List::from(args),
         }));
-        Val {
-            t: dst,
-            ty,
-            steady: false,
-        }
+        Val { t: dst, ty }
     }
 }
 

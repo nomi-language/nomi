@@ -46,14 +46,19 @@
 //! - A block has a position, a label, its instructions and its marks. Code is
 //!   added to the frame's current block. Ending a block and entering the next
 //!   are separate steps, so an arm that leaves needs no block after it.
-//! - A temporary has a value type and a `Def`: what wrote it. The
-//!   rule for copies reads that alone. An operand is copied when code after
-//!   it could change what it holds, and a literal, or a value made of
-//!   literals, never needs it.
-//! - An expression lowers to a `Val`: the temporary, its Nomi type, and
-//!   whether it is steady in that sense.
+//! - An expression lowers to a `Val`: a temporary and its Nomi type. The code
+//!   of an expression writes no temporary but those it makes, so an operand
+//!   holds its value until what it is an operand of reads it.
+//! - Two kinds of temporary are written in more than one place. The result of
+//!   an `if` or a `case` is written by each arm, before the block that reads
+//!   it. The state of a loop is written last in a pass, when nothing of the
+//!   pass is still to read it. So the rule for copies is that an operand is
+//!   never one: a copy puts a value where ways meet, or gives it another
+//!   type.
 //! - An `if` or a `case` is a region. Each arm writes the frame's `result`
 //!   and goes to the same exit block.
+//! - A tuple written as what a pattern is matched against is not made when the
+//!   patterns read its parts alone.
 //! - `return`, `break`, `continue` and a call that never answers may stand
 //!   inside an operand. A block is cut there ([`lower::exits`]).
 //!

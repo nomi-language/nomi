@@ -26,8 +26,6 @@ pub(super) struct Watch {
     pub on: bool,
     /// By the operand's address in the body.
     values: HashMap<usize, Temp>,
-    /// Where a value was copied to.
-    moved: HashMap<Temp, Temp>,
 }
 
 /// A pipe whose every stage's value is kept.
@@ -59,13 +57,6 @@ impl Builder<'_> {
         let watch = &mut self.frame().watch;
         if watch.on && e.shown.is_some() {
             watch.values.insert(address(e), v.t);
-        }
-    }
-
-    pub(super) fn moved(&mut self, from: Temp, to: Temp) {
-        let watch = &mut self.frame().watch;
-        if watch.on {
-            watch.moved.insert(from, to);
         }
     }
 
@@ -101,8 +92,9 @@ impl Builder<'_> {
         }));
     }
 
-    /// Records the arguments of `c`, a call that answers a `result`.
-    pub(super) fn record_arguments(&mut self, c: &body::Call, result: Ty) {
+    /// Records the arguments of `c`, a call that answers a `result` and was
+    /// made when `done`.
+    pub(super) fn record_arguments(&mut self, c: &body::Call, result: Ty, done: bool) {
         let literals = self.is(result, &Type::Bool);
         let mut order = c.order.clone();
         if c.member {
@@ -121,12 +113,20 @@ impl Builder<'_> {
                 Form::Silent => false,
             };
             let watch = &self.frame_ref().watch;
-            let Some(&(mut t)) = watch.values.get(&address(e)).filter(|_| kept) else {
+            let Some(&t) = watch.values.get(&address(e)).filter(|_| kept) else {
                 continue;
             };
-            while let Some(&to) = watch.moved.get(&t) {
-                t = to;
-            }
+            // The machine leaves out a constant its text says, as it takes
+            // `25%` to be. The last one of a call that was made is shown.
+            let last = done && i == super::call::last_given(c) && shown.form == Form::Value;
+            let constant = |i: &Instr| matches!(i, Instr::Const(c) if c.dst == t);
+            let t = match last && self.here().instrs.iter().any(constant) {
+                true => {
+                    let ty = self.plain(e.ty);
+                    self.relabel(e.pos, Val { t, ty }, ty).t
+                }
+                false => t,
+            };
             self.record_operand(e, t, !literals);
         }
     }
@@ -159,7 +159,6 @@ impl Builder<'_> {
                 after: StrId::default(),
             }));
         }
-        let v = self.settled(a.value.pos, v);
         let kind = self.tables.kind(v.ty);
         let own = match &*kind {
             Type::Bool => true,
@@ -169,7 +168,7 @@ impl Builder<'_> {
             _ => false,
         };
         let dst = match a.keyword {
-            Keyword::Check => self.temp(ty, super::Def::Other),
+            Keyword::Check => self.temp(ty),
             _ => Temp::NONE,
         };
         let answer = match own {
@@ -200,11 +199,7 @@ impl Builder<'_> {
         };
         self.emit(Instr::Assert(assert));
         Ok(match a.keyword {
-            Keyword::Check => Val {
-                t: dst,
-                ty,
-                steady: false,
-            },
+            Keyword::Check => Val { t: dst, ty },
             _ => v,
         })
     }
@@ -250,7 +245,7 @@ impl Builder<'_> {
         let outer = std::mem::replace(&mut self.frame().spine, spine);
         let v = self.lower(e);
         let spine = std::mem::replace(&mut self.frame().spine, outer);
-        let v = self.settled(e.pos, v?);
+        let v = v?;
         let mut values = spine.values;
         values.push(v.t);
         Ok((v, values))
@@ -261,7 +256,6 @@ impl Builder<'_> {
         if !self.frame().spine.parts.contains(&address(e)) {
             return v;
         }
-        let v = self.settled(e.pos, v);
         self.frame().spine.values.push(v.t);
         v
     }
@@ -360,11 +354,7 @@ impl Builder<'_> {
         self.frame().inside = at;
         self.frame().within = Some(at);
         let (_, t) = self.param("|row", ty);
-        let v = Val {
-            t,
-            ty,
-            steady: true,
-        };
+        let v = Val { t, ty };
         self.pattern(&s.pattern, v, None)?;
         self.frame().scopes.push(Scope {
             root: true,
@@ -474,11 +464,7 @@ impl Builder<'_> {
         self.enter(exit);
         Ok(match slot {
             None => self.unit_const(at),
-            Some(t) => Val {
-                t,
-                ty,
-                steady: true,
-            },
+            Some(t) => Val { t, ty },
         })
     }
 
@@ -490,9 +476,8 @@ impl Builder<'_> {
                 Some(_) => self.want(e, to.ty)?,
             };
             self.verdict(e, v);
-            match to.slot {
-                None => self.drop_value(e.pos, v),
-                Some(slot) => self.copy_to(e.pos, slot, v.t),
+            if let Some(slot) = to.slot {
+                self.copy_to(e.pos, slot, v.t);
             }
         }
         let open: Vec<Scope> = self.frame().scopes[to.depth..].to_vec();
@@ -510,19 +495,19 @@ impl Builder<'_> {
 
     /// Reports the failure a `check` answered, when it is what the test ends
     /// in.
-    fn verdict(&mut self, e: &Expr, v: Val) -> bool {
+    fn verdict(&mut self, e: &Expr, v: Val) {
         let kind = self.tables.kind(v.ty);
         let Type::Named(id, args) = &*kind else {
-            return false;
+            return;
         };
         let decl = self.tables.decl(*id);
         let failure = args.get(1).map(|&t| self.tables.kind(t));
         let failure = match failure.as_deref() {
             Some(Type::Named(id, _)) => self.tables.decl(*id).name.clone(),
-            _ => return false,
+            _ => return,
         };
         if &*decl.module != "std/results" || &*failure != "AssertionFailure" {
-            return false;
+            return;
         }
         let text = e.shown.as_ref().map(|s| s.text.clone());
         let attempt = Try {
@@ -531,7 +516,6 @@ impl Builder<'_> {
             text: self.pool.str(&text.unwrap_or_else(|| "".into())),
         };
         self.emit(Instr::Try(attempt));
-        true
     }
 
     /// Lowers statements for what they do. `tail`: the last is what the test
@@ -564,8 +548,7 @@ impl Builder<'_> {
             return Ok(false);
         }
         for e in before {
-            let v = self.lower(e)?;
-            self.drop_value(e.pos, v);
+            self.lower(e)?;
         }
         if endless {
             self.endless(region)?;
@@ -591,9 +574,7 @@ impl Builder<'_> {
         }
         if let Some(value) = value {
             let v = self.lower(value)?;
-            if !self.verdict(value, v) {
-                self.drop_value(value.pos, v);
-            }
+            self.verdict(value, v);
         }
         self.give_back(at, None, Ctl::None);
         Ok(())
@@ -634,12 +615,10 @@ impl Builder<'_> {
                     return self.setup_value(at, Some(e), to);
                 }
                 let v = self.lower(e)?;
-                if matches!(&e.kind, ExprKind::Assert(a) if a.keyword != Keyword::Check)
-                    || tail && self.verdict(e, v)
-                {
-                    return Ok(());
+                let asserts = matches!(&e.kind, ExprKind::Assert(a) if a.keyword != Keyword::Check);
+                if tail && !asserts {
+                    self.verdict(e, v);
                 }
-                self.drop_value(e.pos, v);
                 Ok(())
             }
         }

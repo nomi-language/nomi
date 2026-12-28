@@ -33,23 +33,6 @@ pub use crate::input::Instance;
 pub struct Val {
     pub t: Temp,
     pub ty: Ty,
-    /// Nothing that runs later can change what it is, so an operand after it
-    /// needs no copy of it first.
-    pub steady: bool,
-}
-
-/// What wrote a temporary, as far as a later step asks.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Def {
-    /// A parameter, or nothing yet.
-    #[default]
-    None,
-    /// It is a value of its own already: a name, a copy, a slot, a Bool.
-    Held,
-    Call,
-    /// Made of values that are steady.
-    Pure,
-    Other,
 }
 
 struct BlockBuilder {
@@ -96,9 +79,8 @@ struct Frame {
     /// The block instructions go to.
     at: BlockId,
     params: Vec<Param>,
-    /// What each temporary holds and what wrote it, by its number.
+    /// What each temporary holds, by its number.
     types: Vec<Option<ValTypeId>>,
-    defs: Vec<Def>,
     vars: Vec<Var>,
     pipes: Vec<Pipe>,
     /// The values of the pipes being lowered, for a debugger.
@@ -142,6 +124,9 @@ struct Frame {
     /// The functions that make what a call of a lambda leaves out, by the
     /// temporary that holds the lambda.
     supplied: HashMap<Temp, Vec<Option<Temp>>>,
+    /// The parts of a tuple that is matched and never made, by the temporary
+    /// that would hold it.
+    apart: HashMap<Temp, Vec<Val>>,
     /// The value of the `in` that is being lowered.
     looked: Option<Val>,
     /// Where the setup being lowered answers.
@@ -227,12 +212,6 @@ impl<'c> Builder<'c> {
 
     fn unit(&self) -> Ty {
         self.tables.ty(Type::Unit)
-    }
-
-    fn redefine(&mut self, t: Temp, def: Def) {
-        if let Some(had) = self.frame().defs.get_mut(t.0 as usize) {
-            *had = def;
-        }
     }
 
     fn bool(&self) -> Ty {
@@ -340,59 +319,20 @@ impl<'c> Builder<'c> {
         self.here().instrs.push(instr);
     }
 
-    fn temp(&mut self, ty: Ty, def: Def) -> Temp {
+    fn temp(&mut self, ty: Ty) -> Temp {
         let val = self.val(ty);
         let f = self.frame();
         f.types.push(Some(val));
-        f.defs.push(def);
         Temp(f.types.len() as u32 - 1)
-    }
-
-    fn def(&self, t: Temp) -> Def {
-        self.frame_ref()
-            .defs
-            .get(t.0 as usize)
-            .copied()
-            .unwrap_or_default()
     }
 
     fn copy_to(&mut self, at: Point, dst: Temp, src: Temp) {
         let pos = self.pos(at);
         self.emit(Instr::Copy(Copy { pos, dst, src }));
-        let f = self.frame();
-        if let Some(def @ Def::None) = f.defs.get_mut(dst.0 as usize) {
-            *def = Def::Held;
-        }
-    }
-
-    fn copy(&mut self, at: Point, src: Val) -> Val {
-        let t = self.temp(src.ty, Def::Held);
-        self.copy_to(at, t, src.t);
-        self.moved(src.t, t);
-        Val { t, ..src }
-    }
-
-    /// `v`, safe from whatever the operands after it do.
-    fn settled(&mut self, at: Point, v: Val) -> Val {
-        match v.steady {
-            true => v,
-            false => Val {
-                steady: true,
-                ..self.copy(at, v)
-            },
-        }
-    }
-
-    /// `v` in a temporary several tests can read.
-    fn held(&mut self, at: Point, v: Val) -> Val {
-        match self.def(v.t) {
-            Def::None | Def::Held => v,
-            _ => self.copy(at, v),
-        }
     }
 
     fn slot(&mut self, at: Point, ty: Ty) -> Temp {
-        let slot = self.temp(ty, Def::Held);
+        let slot = self.temp(ty);
         let ty = self.slot_type(ty);
         let pos = self.pos(at);
         self.emit(Instr::Slot(Slot { pos, slot, ty }));
@@ -442,7 +382,6 @@ impl<'c> Builder<'c> {
             at: BlockId(0),
             params: Vec::new(),
             types: vec![None],
-            defs: vec![Def::None],
             vars: Vec::new(),
             pipes: Vec::new(),
             stages: Vec::new(),
@@ -468,6 +407,7 @@ impl<'c> Builder<'c> {
             spine: tests::Spine::default(),
             staged: HashMap::new(),
             supplied: HashMap::new(),
+            apart: HashMap::new(),
             looked: None,
             answer: None,
         });
@@ -492,6 +432,7 @@ impl<'c> Builder<'c> {
             });
         }
         let label = self.pool.str(f.label);
+        let temps = f.types.len();
         Func {
             pos: f.pos,
             label,
@@ -500,7 +441,7 @@ impl<'c> Builder<'c> {
             next: Temp(f.types.len() as u32 - 1),
             params: List::from(f.params),
             types: List::from(f.types),
-            defs: defs(&blocks, f.defs.len()),
+            defs: defs(&blocks, temps),
             blocks: List::from(blocks),
             vars: list(f.vars),
             pipes: match f.pipes.is_empty() {
@@ -512,7 +453,7 @@ impl<'c> Builder<'c> {
 
     fn param(&mut self, name: &str, ty: Ty) -> (SymbolId, Temp) {
         let sym = self.pool.local(name);
-        let temp = self.temp(ty, Def::None);
+        let temp = self.temp(ty);
         let shape = self.shape(ty);
         self.frame().params.push(Param { sym, temp, shape });
         (sym, temp)
@@ -598,7 +539,7 @@ impl<'c> Builder<'c> {
             let t = match found {
                 Some(t) => t,
                 None => {
-                    let t = self.temp(v.ty, Def::None);
+                    let t = self.temp(v.ty);
                     if let Some(joins) = &mut self.frame().joins {
                         joins.push((id, t, v.ty));
                     }
@@ -609,7 +550,7 @@ impl<'c> Builder<'c> {
             return Ok(());
         }
         let sym = self.pool.local(&local.name);
-        let dst = self.temp(v.ty, Def::Held);
+        let dst = self.temp(v.ty);
         let pos = self.pos(at);
         self.emit(Instr::Bind(Bind {
             pos,

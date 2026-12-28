@@ -3,7 +3,7 @@
 use nomi_image::{Make, StmtKind, *};
 
 use super::flow::Sig;
-use super::{Builder, Def, Val};
+use super::{Builder, Val};
 use crate::body::{self, *};
 use crate::input::{gap, Payload, Point, Result, Shape, Str, Ty, Type, TypeId};
 
@@ -34,14 +34,7 @@ impl Builder<'_> {
     // --- constants ---------------------------------------------------------
 
     fn constant(&mut self, at: Pos, ty: Ty, kind: ConstKind) -> (Temp, Const) {
-        let dst = self.temp(
-            ty,
-            if kind == ConstKind::Bool {
-                Def::Held
-            } else {
-                Def::Pure
-            },
-        );
+        let dst = self.temp(ty);
         let none = StrId(0);
         let c = Const {
             pos: at,
@@ -61,11 +54,7 @@ impl Builder<'_> {
         let (pos, ty) = (self.pos(at), self.unit());
         let (t, c) = self.constant(pos, ty, ConstKind::Unit);
         self.emit(Instr::Const(c));
-        Val {
-            t,
-            ty,
-            steady: true,
-        }
+        Val { t, ty }
     }
 
     pub(super) fn bool_const(&mut self, at: Point, value: bool) -> Val {
@@ -75,22 +64,14 @@ impl Builder<'_> {
             num: value.into(),
             ..c
         }));
-        Val {
-            t,
-            ty,
-            steady: true,
-        }
+        Val { t, ty }
     }
 
     pub(super) fn int_const(&mut self, at: Point, value: i64) -> Val {
         let (pos, ty) = (self.pos(at), self.tables.ty(Type::Int));
         let (t, c) = self.constant(pos, ty, ConstKind::Int);
         self.emit(Instr::Const(Const { num: value, ..c }));
-        Val {
-            t,
-            ty,
-            steady: true,
-        }
+        Val { t, ty }
     }
 
     /// A list of the path, the handle and the size of each file.
@@ -114,11 +95,11 @@ impl Builder<'_> {
             }));
             let size = self.int_const(at, f.size);
             let ops = vec![path.t, handle, size.t];
-            let made = self.make(at, item, false, MakeKind::Tuple, ops, |_, _| {});
+            let made = self.make(at, item, MakeKind::Tuple, ops, |_, _| {});
             items.push(made.t);
         }
         let ty = self.tables.ty(Type::List(item));
-        self.make(at, ty, false, MakeKind::List, items, |_, _| {})
+        self.make(at, ty, MakeKind::List, items, |_, _| {})
     }
 
     pub(super) fn text_const(&mut self, at: Pos, value: &str) -> Val {
@@ -126,11 +107,7 @@ impl Builder<'_> {
         let (t, c) = self.constant(at, ty, ConstKind::String);
         let text = self.pool.str(value);
         self.emit(Instr::Const(Const { text, ..c }));
-        Val {
-            t,
-            ty,
-            steady: true,
-        }
+        Val { t, ty }
     }
 
     pub(super) fn marker(&mut self, at: Point, ty: Ty, decl: TypeId) -> Val {
@@ -138,11 +115,7 @@ impl Builder<'_> {
         let (t, c) = self.constant(pos, ty, ConstKind::Marker);
         let typ = Some(self.type_sym(decl));
         self.emit(Instr::Const(Const { typ, ..c }));
-        Val {
-            t,
-            ty,
-            steady: true,
-        }
+        Val { t, ty }
     }
 
     // --- values made -------------------------------------------------------
@@ -151,27 +124,21 @@ impl Builder<'_> {
         &mut self,
         at: Point,
         ty: Ty,
-        steady: bool,
         kind: MakeKind,
         ops: Vec<Temp>,
         with: impl FnOnce(&mut Self, &mut Make),
     ) -> Val {
-        let dst = self.temp(ty, if steady { Def::Pure } else { Def::Other });
+        let dst = self.temp(ty);
         let mut m = make(self.pos(at), dst, kind, ops);
         with(self, &mut m);
         self.emit(Instr::Make(m));
-        Val { t: dst, ty, steady }
+        Val { t: dst, ty }
     }
 
     pub(super) fn wrap(&mut self, at: Point, ty: Ty, decl: TypeId, inner: Val) -> Val {
-        self.make(
-            at,
-            ty,
-            inner.steady,
-            MakeKind::Distinct,
-            vec![inner.t],
-            |b, m| m.typ = Some(b.type_sym(decl)),
-        )
+        self.make(at, ty, MakeKind::Distinct, vec![inner.t], |b, m| {
+            m.typ = Some(b.type_sym(decl))
+        })
     }
 
     pub(super) fn variant_make(
@@ -182,9 +149,8 @@ impl Builder<'_> {
         name: &str,
         args: Vec<Val>,
     ) -> Val {
-        let steady = args.iter().all(|a| a.steady);
         let ops = args.iter().map(|a| a.t).collect();
-        self.make(at, ty, steady, MakeKind::Variant, ops, |b, m| {
+        self.make(at, ty, MakeKind::Variant, ops, |b, m| {
             m.typ = Some(b.type_sym(decl));
             m.text = b.pool.str(name);
         })
@@ -240,7 +206,6 @@ impl Builder<'_> {
                         let nothing = Val {
                             t: Temp::NONE,
                             ty: own,
-                            steady: true,
                         };
                         Ok(self.embed_make(e.pos, ty, &of, nothing))
                     }
@@ -312,7 +277,30 @@ impl Builder<'_> {
         for (item, &part) in items.iter().zip(parts.iter()) {
             ops.push(self.want(item, part)?.t);
         }
-        Ok(self.make(at, ty, false, MakeKind::Tuple, ops, |_, _| {}))
+        Ok(self.make(at, ty, MakeKind::Tuple, ops, |_, _| {}))
+    }
+
+    /// A value to match `patterns` against. A tuple written there is not made
+    /// when they read its parts alone.
+    pub(super) fn subject<'p>(
+        &mut self,
+        e: &Expr,
+        mut patterns: impl Iterator<Item = &'p Pattern>,
+    ) -> Result<Val> {
+        let ty = self.plain(e.ty);
+        let kind = self.tables.kind(ty);
+        let (ExprKind::Tuple(items), Type::Tuple(types)) = (&e.kind, &*kind) else {
+            return self.lower(e);
+        };
+        if self.watching() || !patterns.all(takes_apart) {
+            return self.lower(e);
+        }
+        let parts = items.iter().zip(types.iter());
+        let parts = parts.map(|(item, &ty)| self.want(item, ty));
+        let parts = parts.collect::<Result<Vec<_>>>()?;
+        let t = self.temp(ty);
+        self.frame().apart.insert(t, parts);
+        Ok(Val { t, ty })
     }
 
     /// The values of a literal's fields: each settled as it is written.
@@ -327,7 +315,6 @@ impl Builder<'_> {
                 return gap("a field its type does not declare");
             };
             let v = self.want(value, want)?;
-            let v = self.settled(value.pos, v);
             out.push((name.clone(), v));
         }
         Ok(out)
@@ -355,7 +342,7 @@ impl Builder<'_> {
             return gap("a struct literal of no struct");
         };
         let (names, ops) = self.in_order(declared, &vals)?;
-        Ok(self.make(at, ty, true, MakeKind::Struct, ops, |b, m| {
+        Ok(self.make(at, ty, MakeKind::Struct, ops, |b, m| {
             m.typ = Some(b.type_sym(id));
             m.names = ids(names);
         }))
@@ -439,7 +426,7 @@ impl Builder<'_> {
             vals.push((field.clone(), v));
         }
         let (names, ops) = self.in_order(declared, &vals)?;
-        Ok(self.make(at, ty, true, MakeKind::Variant, ops, |b, m| {
+        Ok(self.make(at, ty, MakeKind::Variant, ops, |b, m| {
             m.typ = Some(b.type_sym(id));
             m.text = b.pool.str(name);
             m.names = ids(names);
@@ -447,31 +434,24 @@ impl Builder<'_> {
     }
 
     fn record(&mut self, at: Point, ty: Ty, fields: &[(Str, Expr)]) -> Result<Val> {
-        let mut steady = true;
         let mut vals = Vec::new();
-        for (i, (name, value)) in fields.iter().enumerate() {
+        for (name, value) in fields {
             let Some(want) = self.field_type(ty, name) else {
                 return gap("a field its record type does not have");
             };
             let v = self.want(value, want)?;
-            steady &= v.steady || i + 1 != fields.len();
             vals.push((name, v.t));
         }
         vals.sort_by(|a, b| a.0.cmp(b.0));
         let names = vals.iter().map(|(name, _)| self.pool.str(name)).collect();
         let ops = vals.iter().map(|&(_, t)| t).collect();
-        Ok(self.make(at, ty, steady, MakeKind::Record, ops, |_, m| {
-            m.names = ids(names)
-        }))
+        Ok(self.make(at, ty, MakeKind::Record, ops, |_, m| m.names = ids(names)))
     }
 
     fn update(&mut self, at: Point, u: &Update) -> Result<Val> {
         let base = self.lower(&u.base)?;
         if u.fields.is_empty() {
-            return Ok(Val {
-                steady: false,
-                ..base
-            });
+            return Ok(base);
         }
         let Some((decl, inner)) = self.inner_type(base.ty) else {
             return self.merge(at, base, &u.fields);
@@ -479,15 +459,7 @@ impl Builder<'_> {
         let held = self.inner(at, base, inner);
         let made = self.merge(at, held, &u.fields)?;
         let ty = base.ty;
-        Ok(self.wrap(
-            at,
-            ty,
-            decl,
-            Val {
-                steady: false,
-                ..made
-            },
-        ))
+        Ok(self.wrap(at, ty, decl, made))
     }
 
     /// `base` with the fields replaced. `old` in a field's value reads what
@@ -501,7 +473,7 @@ impl Builder<'_> {
             let old = reads_old(value);
             if old {
                 let v = self.field(value.pos, base, name, want);
-                self.frame().old.push(Val { steady: false, ..v });
+                self.frame().old.push(v);
             }
             let v = self.want(value, want)?;
             if old {
@@ -510,16 +482,14 @@ impl Builder<'_> {
             names.push(self.pool.str(name));
             ops.push(v.t);
         }
-        Ok(
-            self.make(at, base.ty, false, MakeKind::Update, ops, |_, m| {
-                m.names = ids(names)
-            }),
-        )
+        Ok(self.make(at, base.ty, MakeKind::Update, ops, |_, m| {
+            m.names = ids(names)
+        }))
     }
 
     // --- parts read --------------------------------------------------------
 
-    /// Reads a part. Like its whole, it is steady when that is.
+    /// Reads a part.
     pub(super) fn proj(
         &mut self,
         at: Point,
@@ -528,7 +498,7 @@ impl Builder<'_> {
         kind: ProjKind,
         with: impl FnOnce(&mut Self, &mut Proj),
     ) -> Val {
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let mut p = Proj {
             pos: self.pos(at),
             dst,
@@ -544,11 +514,7 @@ impl Builder<'_> {
         };
         with(self, &mut p);
         self.emit(Instr::Proj(p));
-        Val {
-            t: dst,
-            ty,
-            steady: subj.steady,
-        }
+        Val { t: dst, ty }
     }
 
     pub(super) fn field(&mut self, at: Point, subj: Val, name: &str, ty: Ty) -> Val {
@@ -567,6 +533,10 @@ impl Builder<'_> {
     }
 
     pub(super) fn item(&mut self, at: Point, subj: Val, index: usize, ty: Ty) -> Val {
+        let apart = self.frame().apart.get(&subj.t);
+        if let Some(&part) = apart.and_then(|parts| parts.get(index)) {
+            return part;
+        }
         self.proj(at, subj, ty, ProjKind::Slot, |_, p| p.idx = index as i64)
     }
 
@@ -634,18 +604,14 @@ impl Builder<'_> {
                 let pos = self.pos(at);
                 let (t, c) = self.constant(pos, ty, ConstKind::EmptyList);
                 self.emit(Instr::Const(c));
-                return Ok(Val {
-                    t,
-                    ty,
-                    steady: true,
-                });
+                return Ok(Val { t, ty });
             }
             Type::Map(..) => MakeKind::Map,
             Type::Set(_) => MakeKind::Set,
             Type::Vector(_) => MakeKind::Vector,
             _ => return gap("an empty literal of no collection"),
         };
-        Ok(self.make(at, ty, true, kind, Vec::new(), |_, _| {}))
+        Ok(self.make(at, ty, kind, Vec::new(), |_, _| {}))
     }
 
     fn sequence(&mut self, at: Point, ty: Ty, s: &Seqs) -> Result<Val> {
@@ -659,7 +625,7 @@ impl Builder<'_> {
                 };
                 let v = self.sequence(at, inner, s)?;
                 let v = self.wrap(at, ty, *decl, v);
-                return Ok(Val { steady: false, ..v });
+                return Ok(v);
             }
             _ => return gap("a literal of no collection"),
         };
@@ -668,12 +634,12 @@ impl Builder<'_> {
             [] if s.items.is_empty() => return self.empty(at, ty),
             [] => {
                 let items = self.items(&s.items, elem)?;
-                return Ok(self.make(at, ty, false, kind, items, |_, _| {}));
+                return Ok(self.make(at, ty, kind, items, |_, _| {}));
             }
             [(index, tail)] if list && *index == s.items.len() => {
                 let items = self.items(&s.items, elem)?;
                 let tail = self.spread(tail, ty, name)?.t;
-                return Ok(self.make(at, ty, false, kind, items, |_, m| m.tail = tail));
+                return Ok(self.make(at, ty, kind, items, |_, m| m.tail = tail));
             }
             _ => {}
         }
@@ -683,7 +649,7 @@ impl Builder<'_> {
         for (index, value) in &s.spreads {
             if *index > next {
                 let items = self.items(&s.items[next..*index], elem)?;
-                parts.push(self.make(at, ty, false, kind, items, |_, _| {}));
+                parts.push(self.make(at, ty, kind, items, |_, _| {}));
                 next = *index;
             }
             let v = self.spread(value, ty, name)?;
@@ -693,12 +659,12 @@ impl Builder<'_> {
                 true => v,
                 false if list => v,
                 false if self.same_kind(ty, value.ty) => v,
-                false => self.settled(value.pos, v),
+                false => v,
             });
         }
         if next < s.items.len() {
             let items = self.items(&s.items[next..], elem)?;
-            parts.push(self.make(at, ty, false, kind, items, |_, _| {}));
+            parts.push(self.make(at, ty, kind, items, |_, _| {}));
         }
         let join = match kind {
             MakeKind::List => "List.concat",
@@ -723,7 +689,7 @@ impl Builder<'_> {
             }
         }
         match parts.pop_front() {
-            Some(v) => Ok(Val { steady: false, ..v }),
+            Some(v) => Ok(v),
             None => self.empty(at, ty),
         }
     }
@@ -772,7 +738,7 @@ impl Builder<'_> {
                 };
                 let v = self.map(at, inner, entries, spreads)?;
                 let v = self.wrap(at, ty, *decl, v);
-                return Ok(Val { steady: false, ..v });
+                return Ok(v);
             }
             _ => return gap("a map literal of no Map"),
         };
@@ -793,7 +759,7 @@ impl Builder<'_> {
                     ops.push(self.want(key, *k)?.t);
                     ops.push(self.want(value, *v)?.t);
                 }
-                let made = self.make(at, ty, false, MakeKind::Map, ops, |_, _| {});
+                let made = self.make(at, ty, MakeKind::Map, ops, |_, _| {});
                 had = Some(self.merged(at, ty, had, made));
                 next = end;
             }
@@ -803,7 +769,7 @@ impl Builder<'_> {
             }
         }
         match had {
-            Some(v) => Ok(Val { steady: false, ..v }),
+            Some(v) => Ok(v),
             None => self.empty(at, ty),
         }
     }
@@ -820,7 +786,6 @@ impl Builder<'_> {
     fn arith(&mut self, at: Point, op: body::ArithOp, l: &Expr, r: &Expr) -> Result<Val> {
         use nomi_image::ArithOp as Op;
         let lhs = self.lower(l)?;
-        let lhs = self.settled(l.pos, lhs);
         let rhs = self.lower(r)?;
         let dom = match &*self.tables.kind(lhs.ty) {
             Type::Int => Domain::Int,
@@ -861,7 +826,7 @@ impl Builder<'_> {
             (Domain::Int, true) => Some(Overflow::Wraps),
             _ => None,
         };
-        let dst = self.temp(lhs.ty, Def::Other);
+        let dst = self.temp(lhs.ty);
         let pos = self.pos(at);
         self.emit(Instr::Arith(Arith {
             pos,
@@ -872,11 +837,7 @@ impl Builder<'_> {
             dom,
             over,
         }));
-        Val {
-            t: dst,
-            ty: lhs.ty,
-            steady: false,
-        }
+        Val { t: dst, ty: lhs.ty }
     }
 
     fn unary(&mut self, at: Point, op: nomi_image::ArithOp, e: &Expr) -> Result<Val> {
@@ -891,34 +852,25 @@ impl Builder<'_> {
     }
 
     pub(super) fn not(&mut self, at: Point, v: Val) -> Val {
-        let dst = self.temp(v.ty, Def::Other);
+        let dst = self.temp(v.ty);
         let pos = self.pos(at);
         self.emit(Instr::Not(Not { pos, dst, val: v.t }));
-        Val {
-            t: dst,
-            steady: false,
-            ..v
-        }
+        Val { t: dst, ..v }
     }
 
     pub(super) fn concat(&mut self, pos: Pos, parts: Vec<Temp>) -> Val {
         let ty = self.string();
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         self.emit(Instr::Concat(Concat {
             pos,
             dst,
             parts: List::from(parts),
         }));
-        Val {
-            t: dst,
-            ty,
-            steady: false,
-        }
+        Val { t: dst, ty }
     }
 
     pub(super) fn join(&mut self, at: Point, l: &Expr, r: &Expr) -> Result<Val> {
         let lhs = self.lower(l)?;
-        let lhs = self.settled(l.pos, lhs);
         let rhs = self.lower(r)?;
         if let Type::List(_) = &*self.tables.kind(lhs.ty) {
             let ty = lhs.ty;
@@ -944,7 +896,7 @@ impl Builder<'_> {
             }
         }
         let ty = self.bool();
-        let dst = self.temp(ty, Def::Held);
+        let dst = self.temp(ty);
         let (rhs, join) = self.begin(at, and, l.pos, r.pos, dst, lhs.t);
         if super::exits::leaving_operand(r).is_some() {
             self.with_result(dst, |b| b.arm(rhs, join, r, Sig::of(ty)))?;
@@ -956,11 +908,7 @@ impl Builder<'_> {
             self.jump(r.pos, join);
         }
         self.enter(join);
-        Ok(Val {
-            t: dst,
-            ty,
-            steady: true,
-        })
+        Ok(Val { t: dst, ty })
     }
 
     /// The branch of an `and` or an `or`: its right side's block, and the one
@@ -995,17 +943,13 @@ impl Builder<'_> {
         rhs: impl FnOnce(&mut Self) -> Result<Val>,
     ) -> Result<Val> {
         let rhs = rhs(self)?;
-        let dst = self.temp(lhs.ty, Def::Held);
+        let dst = self.temp(lhs.ty);
         let (block, join) = self.begin(at, true, at, at, dst, lhs.t);
         self.enter(block);
         self.copy_to(at, dst, rhs.t);
         self.jump(at, join);
         self.enter(join);
-        Ok(Val {
-            t: dst,
-            ty: lhs.ty,
-            steady: true,
-        })
+        Ok(Val { t: dst, ty: lhs.ty })
     }
 
     pub(super) fn compare(
@@ -1018,7 +962,7 @@ impl Builder<'_> {
         rank: bool,
     ) -> Val {
         let ty = self.bool();
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let op = match op {
             body::CompareOp::Eq => nomi_image::CompareOp::Eq,
             body::CompareOp::Ne => nomi_image::CompareOp::Ne,
@@ -1037,11 +981,7 @@ impl Builder<'_> {
             rhs,
             rank,
         }));
-        Val {
-            t: dst,
-            ty,
-            steady: false,
-        }
+        Val { t: dst, ty }
     }
 
     fn by_value(&mut self, at: Point, op: body::CompareOp, l: &Expr, r: &Expr) -> Result<Val> {
@@ -1062,10 +1002,8 @@ impl Builder<'_> {
             Some((ty, _)) => self.want(l, ty)?,
             None => self.lower(l)?,
         };
-        let lhs = self.settled(l.pos, lhs);
-        let mut rhs = self.want(r, of.map_or(lhs.ty, |(_, ty)| ty))?;
+        let rhs = self.want(r, of.map_or(lhs.ty, |(_, ty)| ty))?;
         if compared && self.watching() {
-            rhs = self.settled(r.pos, rhs);
             self.record_operand(l, lhs.t, true);
             self.record_operand(r, rhs.t, true);
         }
@@ -1100,10 +1038,7 @@ impl Builder<'_> {
             let eq = self.equal(at, body::CompareOp::Eq, lhs, rhs)?;
             return Ok(match op {
                 body::CompareOp::Ne => self.not(at, eq),
-                _ => Val {
-                    steady: false,
-                    ..eq
-                },
+                _ => eq,
             });
         }
         self.equal(at, op, lhs, rhs)
@@ -1114,7 +1049,7 @@ impl Builder<'_> {
         let shape = match &*kind {
             Type::Unit => {
                 let v = self.bool_const(at, op == body::CompareOp::Eq);
-                return Ok(Val { steady: false, ..v });
+                return Ok(v);
             }
             Type::Dyn(..) | Type::Both(_) => ValShape::Iface,
             Type::Tuple(parts) => {
@@ -1189,11 +1124,7 @@ impl Builder<'_> {
                 let (t, c) = self.constant(pos, ty, ConstKind::Int);
                 let big = self.pool.str(text);
                 self.emit(Instr::Const(Const { big, ..c }));
-                Ok(Val {
-                    t,
-                    ty,
-                    steady: true,
-                })
+                Ok(Val { t, ty })
             }
             ExprKind::Byte(n) => {
                 let (pos, ty) = (self.pos(at), self.plain(e.ty));
@@ -1202,32 +1133,20 @@ impl Builder<'_> {
                     num: (*n).into(),
                     ..c
                 }));
-                Ok(Val {
-                    t,
-                    ty,
-                    steady: true,
-                })
+                Ok(Val { t, ty })
             }
             ExprKind::Float(f) => {
                 let (pos, ty) = (self.pos(at), self.plain(e.ty));
                 let (t, c) = self.constant(pos, ty, ConstKind::Float);
                 self.emit(Instr::Const(Const { flt: *f, ..c }));
-                Ok(Val {
-                    t,
-                    ty,
-                    steady: true,
-                })
+                Ok(Val { t, ty })
             }
             ExprKind::Decimal(text) => {
                 let (pos, ty) = (self.pos(at), self.plain(e.ty));
                 let (t, c) = self.constant(pos, ty, ConstKind::Decimal);
                 let text = self.pool.str(text);
                 self.emit(Instr::Const(Const { text, ..c }));
-                Ok(Val {
-                    t,
-                    ty,
-                    steady: true,
-                })
+                Ok(Val { t, ty })
             }
             ExprKind::Text(text) => {
                 let pos = self.pos(at);
@@ -1247,7 +1166,7 @@ impl Builder<'_> {
             ExprKind::App(name) => {
                 let ty = self.plain(e.ty);
                 let sym = self.pool.plain("app", &format!("${name}"));
-                let dst = self.temp(ty, Def::Other);
+                let dst = self.temp(ty);
                 let pos = self.pos(at);
                 self.emit(Instr::Ref(Ref {
                     pos,
@@ -1256,11 +1175,7 @@ impl Builder<'_> {
                     sym,
                     keeps: false,
                 }));
-                Ok(Val {
-                    t: dst,
-                    ty,
-                    steady: false,
-                })
+                Ok(Val { t: dst, ty })
             }
             ExprKind::Func(callee) => self.func_ref(e, callee),
             ExprKind::Forward(f) => self.forwarder(e, f),
@@ -1313,20 +1228,16 @@ impl Builder<'_> {
                 let ty = self.plain(e.ty);
                 let from = self.lower(from)?;
                 let to = self.lower(to)?;
-                Ok(self.make(
-                    at,
-                    ty,
-                    to.steady,
-                    MakeKind::Range,
-                    vec![from.t, to.t],
-                    |_, m| m.incl = *inclusive,
-                ))
+                Ok(
+                    self.make(at, ty, MakeKind::Range, vec![from.t, to.t], |_, m| {
+                        m.incl = *inclusive
+                    }),
+                )
             }
             ExprKind::Range(..) => gap("a range with an open end"),
             ExprKind::In(value, call) => {
                 let v = self.lower(value)?;
-                let v = self.settled(value.pos, v);
-                let outer = self.frame().looked.replace(Val { steady: false, ..v });
+                let outer = self.frame().looked.replace(v);
                 let found = self.lower(call);
                 self.frame().looked = outer;
                 found
@@ -1365,12 +1276,10 @@ impl Builder<'_> {
             }
             ExprKind::Tap(value, local, call) => {
                 let v = self.lower(value)?;
-                let v = self.settled(value.pos, v);
                 self.frame()
                     .places
                     .insert(*local, super::Place::Temp(v.t, v.ty));
-                let answer = self.lower(call)?;
-                self.drop_value(at, answer);
+                self.lower(call)?;
                 Ok(v)
             }
             ExprKind::Try(value, whole, text, from) => {
@@ -1379,7 +1288,7 @@ impl Builder<'_> {
             ExprKind::Must(value, text) => self.must(at, value, text),
             ExprKind::Dbg(value, text) => {
                 let v = self.lower(value)?;
-                self.dbg(at, value.pos, v, text)
+                self.dbg(at, v, text)
             }
             ExprKind::Ascribe(value) => {
                 let ty = self.plain(e.ty);
@@ -1395,7 +1304,7 @@ impl Builder<'_> {
                     Some(own) if own != want => self.relabel(e.pos, v, ty),
                     _ => v,
                 };
-                Ok(Val { steady: false, ..v })
+                Ok(v)
             }
             ExprKind::Concurrent(name, block) => self.concurrent(e, *name, block),
             ExprKind::Held(name, value, inner) => {
@@ -1419,17 +1328,13 @@ impl Builder<'_> {
     }
 
     fn trap(&mut self, at: Point, ty: Ty, todo: bool, reason: &str) -> Val {
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let (pos, reason) = (self.pos(at), self.pool.str(reason));
         self.emit(match todo {
             true => Instr::Todo(Todo { pos, dst, reason }),
             false => Instr::Unreachable(Unreachable { pos, dst, reason }),
         });
-        Val {
-            t: dst,
-            ty,
-            steady: false,
-        }
+        Val { t: dst, ty }
     }
 
     fn stage(&mut self, value: &Expr, text: &str, start: Point) -> Result<Val> {
@@ -1489,7 +1394,7 @@ impl Builder<'_> {
             ExprKind::Unreachable(reason) => Ok(self.trap(e.pos, ty, false, reason)),
             ExprKind::Dbg(value, text) => {
                 let v = self.typed(value, ty)?;
-                self.dbg(e.pos, value.pos, v, text)
+                self.dbg(e.pos, v, text)
             }
             ExprKind::If(_) | ExprKind::Case(_) => self.region_value(e, ty),
             ExprKind::Tuple(items) if self.alike(e.ty, ty) => self.tuple(e.pos, items, ty),
@@ -1529,7 +1434,7 @@ impl Builder<'_> {
             None => self.pos(e.pos),
         };
         let mut out = Vec::new();
-        for (i, part) in parts.iter().enumerate() {
+        for part in parts {
             let hole = match part {
                 Part::Text(text) => {
                     out.push(self.text_const(whole, text).t);
@@ -1539,28 +1444,21 @@ impl Builder<'_> {
             };
             let mut v = self.lower(hole)?;
             if self.is(v.ty, &Type::Never) {
-                v = self.never_as(hole.pos, v, self.string());
-            }
-            if i + 1 != parts.len() {
-                v = self.settled(hole.pos, v);
+                v = self.relabel(hole.pos, v, self.string());
             }
             out.push(self.display(hole.pos, v)?.t);
         }
         let ty = self.string();
         match out.as_slice() {
             [] => Ok(self.text_const(whole, "")),
-            [one] => Ok(Val {
-                t: *one,
-                ty,
-                steady: false,
-            }),
+            [one] => Ok(Val { t: *one, ty }),
             _ => Ok(self.concat(whole, out)),
         }
     }
 
     pub(super) fn render(&mut self, at: Point, v: Val, kind: RenderKind, erased: bool) -> Val {
         let ty = self.string();
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let pos = self.pos(at);
         self.emit(Instr::Render(Render {
             pos,
@@ -1570,11 +1468,7 @@ impl Builder<'_> {
             erased,
             impls: List::NIL,
         }));
-        Val {
-            t: dst,
-            ty,
-            steady: false,
-        }
+        Val { t: dst, ty }
     }
 
     /// `v` as `Display` shows it.
@@ -1590,7 +1484,7 @@ impl Builder<'_> {
             }
             _ if self.simple(v.ty) => Ok(self.render(at, v, RenderKind::Display, false)),
             Type::Tuple(parts) => {
-                let held = self.held(at, v);
+                let held = v;
                 let mut ops = Vec::new();
                 for (i, &part) in parts.iter().enumerate() {
                     let item = self.item(at, held, i, part);
@@ -1598,11 +1492,11 @@ impl Builder<'_> {
                 }
                 let text = self.string();
                 let ty = self.tables.ty(Type::Tuple(vec![text; ops.len()].into()));
-                let made = self.make(at, ty, false, MakeKind::Tuple, ops, |_, _| {});
+                let made = self.make(at, ty, MakeKind::Tuple, ops, |_, _| {});
                 Ok(self.render(at, made, RenderKind::Display, false))
             }
             Type::Record(fields) => {
-                let held = self.held(at, v);
+                let held = v;
                 let (mut ops, mut names, mut types) = (Vec::new(), Vec::new(), Vec::new());
                 let text = self.string();
                 for (name, part) in fields.iter() {
@@ -1612,9 +1506,7 @@ impl Builder<'_> {
                     types.push((name.clone(), text));
                 }
                 let ty = self.tables.ty(Type::Record(types.into()));
-                let made = self.make(at, ty, false, MakeKind::Record, ops, |_, m| {
-                    m.names = ids(names)
-                });
+                let made = self.make(at, ty, MakeKind::Record, ops, |_, m| m.names = ids(names));
                 Ok(self.render(at, made, RenderKind::Display, false))
             }
             Type::List(_) | Type::Map(..) | Type::Vector(_) if self.scalar_inside(v.ty) => {
@@ -1772,14 +1664,22 @@ impl Builder<'_> {
         }
     }
 
-    fn dbg(&mut self, at: Point, operand: Point, v: Val, text: &str) -> Result<Val> {
-        let v = self.settled(operand, v);
+    fn dbg(&mut self, at: Point, v: Val, text: &str) -> Result<Val> {
         let pos = self.pos(at);
         let text = self.text_const(pos, text);
         let shown = self.debug(at, v)?;
         let unit = self.unit();
         self.host(at, "dbg", vec![text.t, shown.t], unit);
         Ok(v)
+    }
+}
+
+/// Whether matching `p` reads the parts of a tuple and never the tuple.
+fn takes_apart(p: &Pattern) -> bool {
+    match &p.kind {
+        PatternKind::Any | PatternKind::Name(None) | PatternKind::Tuple(_) => true,
+        PatternKind::Or(choices) => choices.iter().all(takes_apart),
+        _ => false,
     }
 }
 

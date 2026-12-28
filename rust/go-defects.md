@@ -298,4 +298,10 @@ Add an entry whenever a port copies behavior that looks like a defect.
   is printed twice. `qualCallLowered` lowers the arguments, and
   `stdGenericFileCall` lowers them again and uses the second values. A call of
   the imported name, `capture(input(), run)`, evaluates them once, as any call
-  should. (`nomi-build` copies it.)
+  should. (`nomi-build` evaluates them once.)
+- **A report shows an argument written as a percent, or with a minus sign,
+  only when it is the last.** `assert eased(25%, at)` leaves out `25% = 0.25`,
+  and `assert Drift.eased(at, 25%)` has it. The machine takes one for a literal
+  by the instruction that made it, and the Go builder copies the last argument
+  of some calls. Both should be shown, or neither. (`nomi-build` copies it, in
+  `record_arguments`.)

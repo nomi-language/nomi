@@ -2,5 +2,6 @@
 //! function by function (`compare`), and run (`runs`).
 
 mod compare;
+mod copies;
 mod export;
 mod runs;

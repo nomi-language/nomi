@@ -20,6 +20,7 @@ use nomi_build::input::Gap;
 use nomi_build::lower::{Builder, Item};
 use nomi_build::text;
 
+use super::copies::group;
 use super::export::source::read;
 use super::export::world::World;
 use super::export::{each, Export, Program};
@@ -382,14 +383,27 @@ fn lost(wanted: HashMap<String, Vec<Expected>>, why: &str, out: &mut Outcome) {
     }
 }
 
-/// Whether `made` is `want`, but for the functions inside it.
+/// Whether `made` is `want`, but for the functions inside it and what either
+/// copies.
 fn agrees(want: &Expected, made: &[(String, String)]) -> bool {
-    made.iter().any(|(n, t)| *n == want.name && *t == want.text)
+    let alone = |text: &str| group(&want.name, vec![(want.name.clone(), text.into())]);
+    let same = |text: &str| text == want.text || alone(text) == alone(&want.text);
+    made.iter().any(|(n, t)| *n == want.name && same(t))
 }
 
 fn check(want: Expected, made: Vec<(String, String)>, out: &mut Outcome) {
-    let mut made: HashMap<String, String> = made.into_iter().collect();
-    let all = std::iter::once((want.name, want.text)).chain(want.nested);
+    let all: Vec<_> = std::iter::once((want.name.clone(), want.text))
+        .chain(want.nested)
+        .collect();
+    if all == made {
+        out.agree += all.len();
+        return;
+    }
+    let mut made = group(&want.name, made);
+    let count = all.len();
+    let all = group(&want.name, all);
+    // The rest are only in what Go evaluates and does not use.
+    out.agree += count - all.len();
     for (name, want) in all {
         match made.remove(&name) {
             Some(text) if text == want => out.agree += 1,

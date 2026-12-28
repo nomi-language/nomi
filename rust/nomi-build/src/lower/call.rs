@@ -3,7 +3,7 @@
 use nomi_image::*;
 
 use super::routes::Route;
-use super::{Builder, Def, Instance, Item, Val};
+use super::{Builder, Instance, Item, Val};
 use crate::body::{self, *};
 use crate::input::{gap, FnDecl, FnId, Home, Point, Reached, Result, Str, Ty, Type, TypeDecl};
 use crate::names;
@@ -96,7 +96,7 @@ impl Out {
 
 impl Builder<'_> {
     pub(super) fn emit_call(&mut self, at: Point, out: Out, args: Vec<Temp>, ty: Ty) -> Val {
-        let dst = self.temp(ty, Def::Call);
+        let dst = self.temp(ty);
         let pos = self.pos(at);
         self.emit(Instr::Call(nomi_image::Call {
             pos,
@@ -112,11 +112,7 @@ impl Builder<'_> {
             tail: out.tail,
             crosses: out.crosses,
         }));
-        Val {
-            t: dst,
-            ty,
-            steady: false,
-        }
+        Val { t: dst, ty }
     }
 
     /// Calls `callee` with values that are worked out already.
@@ -243,7 +239,7 @@ impl Builder<'_> {
         self.frame().early = shows && before;
         let v = self.call_of(e, c)?;
         if shows && !before {
-            self.record_arguments(c, v.ty);
+            self.record_arguments(c, v.ty, true);
         }
         Ok(v)
     }
@@ -252,7 +248,7 @@ impl Builder<'_> {
     /// are to be before it.
     fn record_early(&mut self, c: &body::Call, early: bool, result: Ty) {
         if early {
-            self.record_arguments(c, result);
+            self.record_arguments(c, result, false);
         }
     }
 
@@ -337,59 +333,7 @@ impl Builder<'_> {
         if let Some(route) = route.filter(|_| by.is_none()) {
             return self.routed(e, c, route, &decl, &types, result);
         }
-        let mut vals = match by.is_some() || self.settles(c, &decl, &target) {
-            true => {
-                let mut vals = self.raw_arguments(c)?;
-                let module = &self.tables.file(decl.file).module;
-                if by.is_none() && names::shared(module) && !target.args.is_empty() {
-                    self.fill(e.pos, c, &target, None, &types, &mut vals)?;
-                }
-                let interface = match decl.home {
-                    Home::Impl(id) => self.tables.implementation(id).interface.clone(),
-                    _ => None,
-                };
-                let last = match c.args.get(last_given(c)) {
-                    Some(Arg::Value(last)) => last,
-                    _ => e,
-                };
-                for ((arg, v), &ty) in c.args.iter().zip(&mut vals).zip(&types) {
-                    if let (Arg::Value(value), Some(own)) = (arg, *v) {
-                        let made = self.convert(value, own, ty)?;
-                        *v = Some(
-                            match by.is_none()
-                                && interface.is_none()
-                                && made.t != own.t
-                                && std::ptr::eq(value, last)
-                            {
-                                true if self.watching() => self.held(value.pos, made),
-                                _ => made,
-                            },
-                        );
-                    }
-                }
-                vals
-            }
-            false => {
-                // The Go builder evaluates these once more than it uses them.
-                let shared = names::shared(&self.tables.file(decl.file).module);
-                let generic = !decl.type_params.is_empty() && shared && !decl.host;
-                if generic && c.of_module && !c.by_name && decl.home == Home::Module {
-                    self.raw_arguments(c)?;
-                }
-                let mut vals = self.arguments(c, &types)?;
-                if let Some(Arg::Value(last)) = c.args.get(last_given(c)) {
-                    let v = &mut vals[last_given(c)];
-                    let piped = c.args.iter().any(
-                        |a| matches!(a, Arg::Value(e) if matches!(e.kind, ExprKind::Piped(..))),
-                    ) && !names::shared(&self.tables.file(decl.file).module);
-                    let held = self.watching() && !early && !c.by_name && !piped;
-                    if let Some(own) = v.filter(|_| held) {
-                        *v = Some(self.held(last.pos, own));
-                    }
-                }
-                vals
-            }
-        };
+        let mut vals = self.arguments(c, &types)?;
         let out = match by {
             Some(by) => {
                 self.fill(e.pos, c, &target, Some(by), &types, &mut vals)?;
@@ -620,21 +564,10 @@ impl Builder<'_> {
             let base = self.lower(base)?;
             return self.merge(e.pos, base, fields);
         }
-        let raw = self.raw_held(c, &*name != "equal?")?;
+        let raw = self.raw_arguments(c)?;
         match (&*name, raw.as_slice()) {
             ("to_string", &[Some(v)]) => match c.args.first() {
-                Some(Arg::Value(value)) => {
-                    let shown = self.display(value.pos, v)?;
-                    // A String is its own text, which the call answers.
-                    if shown.t == v.t {
-                        self.redefine(shown.t, Def::Other);
-                        return Ok(Val {
-                            steady: false,
-                            ..shown
-                        });
-                    }
-                    Ok(shown)
-                }
+                Some(Arg::Value(value)) => self.display(value.pos, v),
                 _ => gap("a text of no value"),
             },
             ("inspect", &[Some(v)]) => self.debug(e.pos, v),
@@ -644,36 +577,6 @@ impl Builder<'_> {
                 Ok(self.host_call(e.pos, "vm.hash_value", vec![v.t], int, c.tail))
             }
             _ => gap(format!("a structural call of {name}")),
-        }
-    }
-
-    /// Whether every argument is evaluated, and what a later one could change
-    /// copied, before any is converted. Only the functions of a module,
-    /// std's generic ones and a call that names an argument take each as it
-    /// comes.
-    fn settles(&self, c: &body::Call, decl: &FnDecl, target: &Instance) -> bool {
-        let module = &self.tables.file(decl.file).module;
-        let shared = names::shared(module);
-        let left = c.args.iter().any(|a| matches!(a, Arg::Default(_)));
-        if c.by_name {
-            return shared && !target.args.is_empty() && !decl.host;
-        }
-        match decl.home {
-            Home::Module => (shared || decl.host) && decl.type_params.is_empty() && !left,
-            Home::Interface(_) => true,
-            Home::Impl(_) if names::unsolved(self.tables, &target.args) => false,
-            Home::Impl(_)
-                if shared
-                    && target.args.is_empty()
-                    && (left || names::anew(module, &decl.path)) =>
-            {
-                false
-            }
-            Home::Impl(_) => {
-                let collection = matches!(self.owner(decl), "List" | "Map" | "Set" | "Vector");
-                !shared || target.args.is_empty() || collection || decl.host
-            }
-            Home::Body | Home::Test => false,
         }
     }
 
@@ -797,7 +700,7 @@ impl Builder<'_> {
 
     /// A declared function as a value.
     pub(super) fn func_value(&mut self, at: Point, sym: SymbolId, ty: Ty) -> Val {
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let pos = self.pos(at);
         self.emit(Instr::Ref(Ref {
             pos,
@@ -806,11 +709,7 @@ impl Builder<'_> {
             sym,
             keeps: true,
         }));
-        Val {
-            t: dst,
-            ty,
-            steady: true,
-        }
+        Val { t: dst, ty }
     }
 
     /// An operator whose impl for this instance's type is the machine's own.

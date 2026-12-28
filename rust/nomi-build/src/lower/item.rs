@@ -7,7 +7,7 @@ use nomi_image::*;
 
 use super::call::Out;
 use super::exits::{self, Node};
-use super::{Builder, Def, Instance, Place, Scope, Val};
+use super::{Builder, Instance, Place, Scope, Val};
 use crate::body::{self, Arg, Expr, Part};
 use crate::input::{
     gap, Code, FileId, FnDecl, FnId, Home, OnceId, Point, Reached, Result, Str, Ty, Type, TypeId,
@@ -477,7 +477,7 @@ impl Builder<'_> {
                     return gap("a default of no parameter");
                 };
                 decl.params.truncate(*slot);
-                self.answer(&decl, &body, ty, false)?
+                self.answer(&decl, &body, ty)?
             }
             Item::FieldDefault(id, args, variant, field) => {
                 let code = Code::FieldDefault(*id, variant.clone(), field.clone());
@@ -492,7 +492,7 @@ impl Builder<'_> {
                     return gap("a default of no field");
                 };
                 let decl = self.made_decl(body.file, body.block.pos, ty);
-                self.answer(&decl, &body, ty, true)?
+                self.answer(&decl, &body, ty)?
             }
             Item::Once(id) => {
                 let body = self.enter_code(&Code::Once(*id), &[])?;
@@ -524,7 +524,7 @@ impl Builder<'_> {
                 };
                 let ty = self.plain(value.ty);
                 let decl = self.made_decl(body.file, body.block.pos, ty);
-                self.answer(&decl, &body, ty, false)?
+                self.answer(&decl, &body, ty)?
             }
             Item::Site(n) => {
                 let site = self.checker.site(*n)?;
@@ -597,7 +597,7 @@ impl Builder<'_> {
     }
 
     /// A function that answers one value and has no statement.
-    fn answer(&mut self, decl: &FnDecl, body: &body::Body, ty: Ty, held: bool) -> Result<Func> {
+    fn answer(&mut self, decl: &FnDecl, body: &body::Body, ty: Ty) -> Result<Func> {
         let at = decl.pos;
         self.open(decl.pos, "fn", ty);
         self.params(decl, body)?;
@@ -613,10 +613,7 @@ impl Builder<'_> {
             ..Scope::default()
         });
         self.row(body)?;
-        let mut v = self.node(exits::split(&body.block).1, ty)?;
-        if held {
-            v = self.settled(at, v);
-        }
+        let v = self.node(exits::split(&body.block).1, ty)?;
         self.copy_to(at, result, v.t);
         self.give_back(at, Some(result), Ctl::None);
         Ok(self.close())
@@ -646,11 +643,7 @@ impl Builder<'_> {
             let t = self.param(&name, ty).1;
             let span = self.span(at, end);
             self.show(&name, t, ty, at, span);
-            given.push(Val {
-                t,
-                ty,
-                steady: true,
-            });
+            given.push(Val { t, ty });
         }
         let result = self.slot(at, returns);
         let args = given.iter().map(|v| v.t).collect();
@@ -693,7 +686,6 @@ impl Builder<'_> {
             None => Val {
                 t: self.param("value", reads).1,
                 ty: reads,
-                steady: false,
             },
         };
         while let Some((_, inner)) = self.inner_type(v.ty).filter(|_| v.ty != reads) {
@@ -820,30 +812,6 @@ impl Builder<'_> {
             file == b.file && !b.outside(file) || generic && program(b, file) && program(b, b.file)
         };
         let inline = |b: &Self, from| by.is_none() && (from != target.func || here(b, from));
-        let first = c.args.iter().position(left).unwrap_or(0);
-        if matches!(&c.args[first], Arg::Default(from) if !inline(self, *from)) {
-            // One after a value the call leaves out is held as well: a
-            // default before it runs before it is used.
-            let own = self.tables.func(target.func).home != Home::Module;
-            let gap = c.by_name && first < super::call::last_given(c);
-            let module = &self.tables.file(self.tables.func(target.func).file).module;
-            let shared = names::shared(module);
-            let bare = target.args.is_empty();
-            let early = !bare && shared || gap && !shared;
-            // What a report shows of an operand is its value before this.
-            let moved = self.frame().watch.clone();
-            for v in vals.iter_mut().flatten() {
-                if own && c.by_name && !gap && !shared {
-                    continue;
-                }
-                if own && early || !v.steady {
-                    *v = self.held(at, *v);
-                }
-            }
-            if shared {
-                self.frame().watch = moved;
-            }
-        }
         for (slot, arg) in c.args.iter().enumerate() {
             let Arg::Default(from) = arg else {
                 continue;
@@ -865,8 +833,7 @@ impl Builder<'_> {
                         }
                     };
                     let before = vals[..slot].iter().flatten().map(|v| v.t).collect();
-                    let v = self.emit_call(at, out, before, ty);
-                    self.copy(at, v)
+                    self.emit_call(at, out, before, ty)
                 }
             };
             vals[slot] = Some(v);
@@ -895,8 +862,8 @@ impl Builder<'_> {
                 variant,
                 field.clone(),
             ));
-            let v = self.emit_call(at, super::call::Out::direct(sym, false), Vec::new(), ty);
-            return Ok(self.copy(at, v));
+            let out = super::call::Out::direct(sym, false);
+            return Ok(self.emit_call(at, out, Vec::new(), ty));
         }
         let empty = match exits::split(&body.block).1 {
             Node::Expr(e) if shared => matches!(
@@ -918,13 +885,13 @@ impl Builder<'_> {
                 _ => {}
             }
         }
-        Ok(self.settled(body.block.pos, v))
+        Ok(v)
     }
 
     /// The value a cell holds, which is worked out once.
     fn cell(&mut self, at: Point, item: Item, ty: Ty) -> Val {
         let sym = self.symbol(item);
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let pos = self.pos(at);
         self.emit(Instr::Ref(Ref {
             pos,
@@ -933,11 +900,7 @@ impl Builder<'_> {
             sym,
             keeps: false,
         }));
-        Val {
-            t: dst,
-            ty,
-            steady: false,
-        }
+        Val { t: dst, ty }
     }
 
     pub(super) fn once(&mut self, at: Point, id: OnceId) -> Val {
@@ -978,7 +941,7 @@ impl Builder<'_> {
         let texts = |b: &mut Self, of: Vec<Str>| {
             let pos = b.pos(at);
             let items = of.iter().map(|t| b.text_const(pos, t).t).collect();
-            b.make(at, list, false, MakeKind::List, items, |_, _| {}).t
+            b.make(at, list, MakeKind::List, items, |_, _| {}).t
         };
         let text = |p: &Part| match p {
             Part::Text(text) => Some(text.clone()),
@@ -1053,11 +1016,7 @@ impl Builder<'_> {
         self.emit(Instr::NoMatch(NoMatch { pos }));
         self.jump(at, go_on);
         self.enter(go_on);
-        Ok(Val {
-            t: slot,
-            ty: inner,
-            steady: false,
-        })
+        Ok(Val { t: slot, ty: inner })
     }
 
     /// The call of `from_fragments` with the literal's parts.
@@ -1086,7 +1045,7 @@ impl Builder<'_> {
             };
             items.push(self.embed_make(at, fragment, of, v).t);
         }
-        let all = self.make(at, list, false, MakeKind::List, items, |_, _| {});
+        let all = self.make(at, list, MakeKind::List, items, |_, _| {});
         let sym = self.callee(target);
         Ok(self.emit_call(
             at,
@@ -1107,11 +1066,7 @@ impl Builder<'_> {
         let site = self.name_pos("error", at);
         self.show("error", t, ty, at, site);
         let result = self.slot(at, text);
-        let v = Val {
-            t,
-            ty,
-            steady: true,
-        };
+        let v = Val { t, ty };
         let v = match &*self.tables.kind(ty) {
             Type::String => v,
             _ => match self.checker.shown("Display", &[], "to_string", ty) {
