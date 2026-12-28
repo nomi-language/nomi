@@ -153,6 +153,8 @@ impl<'a> Reader<'_, 'a> {
             }
             _ => match (&*self.kind(ty), self.witness(ty)) {
                 (Type::Unit, _) => Ok(ExprKind::Unit),
+                // `True` and `False` are types too.
+                (Type::Bool, _) => self.variant(self.decl_text(decl), ty),
                 (Type::Func(_, result), _) => {
                     let result = *result;
                     self.forward(whole, name, ty, |r, values| r.made(result, values))

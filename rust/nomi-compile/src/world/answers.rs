@@ -50,7 +50,12 @@ impl<'a> World<'a> {
         let args = args.iter().map(|&x| self.back(p, x));
         let args = args.collect::<Result<Vec<_>>>()?;
         let ty = self.back(p, ty)?;
-        let (by, decl, instance) = match p.answer(member, &args, ty) {
+        let found = p.answer(member, &args, ty);
+        let found = found.or_else(|| {
+            let args = self.unerased(p, member, &args, ty)?;
+            p.answer(member, &args, ty)
+        });
+        let (by, decl, instance) = match found {
             None => return Ok(Found::None),
             Some(Runs::Held) => return Ok(Found::Held),
             Some(Runs::Structure) => return Ok(Found::ByParts),
@@ -71,6 +76,27 @@ impl<'a> World<'a> {
                 false => None,
             },
         }))
+    }
+
+    /// The arguments of the interface of `member` that an impl for `ty` has
+    /// where the builder asks for `args`: it has a subtype's base for the
+    /// subtype, and the checker tells the two apart.
+    fn unerased(
+        &self,
+        p: &Program,
+        member: DeclId,
+        args: &[arena::TypeId],
+        ty: arena::TypeId,
+    ) -> Option<Vec<arena::TypeId>> {
+        let plain = |x| self.tables.plain(self.ty(p, x));
+        let interface = p.decls[member].parent;
+        let of = p.impls.iter().filter(|x| x.1.interface == interface);
+        let mut heads = of.filter_map(|(id, _)| p.head(id));
+        heads.find_map(|head| {
+            let has: Vec<_> = head.args.iter().copied().collect::<Option<_>>()?;
+            let same = has.iter().zip(args).all(|(&a, &b)| plain(a) == plain(b));
+            (plain(head.receiver) == plain(ty) && same).then_some(has)
+        })
     }
 
     /// The impl's function's own type parameters, each with what the

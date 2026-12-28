@@ -2,9 +2,9 @@
 //! called, and what its groups do before it. The text says all of it.
 
 use nomi_build::input::*;
+use nomi_check::scope::head_name;
 use nomi_syntax::ast::{self, AttachedTest, Block, GroupSubtests, Node, NodeKind, Syntax, TestDecl};
 
-use crate::syntax::last_name;
 use crate::texts::ungrouped;
 use crate::world::World;
 
@@ -77,7 +77,7 @@ pub fn of<'a>(tree: &'a [Node]) -> (Vec<Case<'a>>, Vec<Case<'a>>) {
         };
         for item in items {
             let (own, _, tests) = attached(item);
-            add(tests, own, name, &mut out);
+            add(tests, own, &name, &mut out);
         }
         if let NodeKind::TestDecl(test) = &node.kind {
             let around = Case {
@@ -103,8 +103,8 @@ pub fn of<'a>(tree: &'a [Node]) -> (Vec<Case<'a>>, Vec<Case<'a>>) {
 
 /// What a declaration's tests are named by, the type its functions' are, and
 /// the tests in its comment.
-fn attached(node: &Node) -> (&str, &str, &[Syntax<AttachedTest>]) {
-    match &node.kind {
+fn attached(node: &Node) -> (&str, String, &[Syntax<AttachedTest>]) {
+    let (own, of, tests): (&str, &str, &[_]) = match &node.kind {
         NodeKind::FuncDef(x) => (&x.name, "", &x.attached_tests),
         NodeKind::ExternFunc(x) => (&x.name, "", &x.attached_tests),
         NodeKind::StructDef(x) => (&x.name, &x.name, &x.attached_tests),
@@ -116,11 +116,13 @@ fn attached(node: &Node) -> (&str, &str, &[Syntax<AttachedTest>]) {
         NodeKind::OnceBinding(x) => (&x.name, "", &x.attached_tests),
         NodeKind::ImplConformance(x) => ("impl", "", &x.attached_tests),
         NodeKind::ImplBlock(x) => {
-            let receiver = x.receiver.as_deref().map_or("", last_name);
-            ("impl", receiver, &x.attached_tests)
+            let receiver = x.receiver.as_deref().and_then(head_name);
+            let receiver = receiver.map_or_else(String::new, |x| x.1);
+            return ("impl", receiver, &x.attached_tests);
         }
-        _ => ("declaration", "", &[]),
-    }
+        _ => ("declaration", "", &[][..]),
+    };
+    (own, of.to_string(), tests)
 }
 
 fn add<'a>(tests: &'a [Syntax<AttachedTest>], own: &str, of: &str, out: &mut Vec<Case<'a>>) {

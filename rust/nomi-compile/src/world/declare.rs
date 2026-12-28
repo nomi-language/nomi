@@ -370,14 +370,30 @@ impl<'a> World<'a> {
         FnDecl {
             params: types.iter().enumerate().map(param).collect(),
             result: ret.map_or_else(|| self.tables.ty(Type::Unit), |x| self.ty(p, x)),
-            type_params: own.iter().map(|&x| self.param(p, x)).collect(),
+            type_params: self.in_order(p, decl, own),
             reads: p.reads(decl).iter().map(|&x| self.param(p, x)).collect(),
             host: host && made.is_none(),
             export: export.is_some_and(|x| x.export),
             answers: answers.map_or(had.pos, |x| place(&x.head).pos),
+            // No text holds one that the checker made for a type.
+            pos: match p.decls[decl].node {
+                Some(_) => had.pos,
+                None => Point::MADE,
+            },
             made,
             ..had
         }
+    }
+
+    /// `own`, the type parameters of `decl` itself. Those of an impl's
+    /// function are in the order of the interface's, which a row of it has.
+    fn in_order(&self, p: &Program, decl: DeclId, mut own: Vec<ParamId>) -> Vec<Str> {
+        let of = &p.decls[decl];
+        let table = of.node.and_then(|x| p.elaboration.implements.get(&(of.file, x)));
+        if let Some(table) = table {
+            own.sort_by_key(|x| table.params.iter().position(|y| y.1 == *x));
+        }
+        own.iter().map(|&x| self.param(p, x)).collect()
     }
 
     /// The names an interface gives the parameters of a function that no text
@@ -472,7 +488,10 @@ impl<'a> World<'a> {
 pub fn own_params(p: &Program, decl: DeclId) -> Vec<ParamId> {
     match p.meaning(decl) {
         Meaning::Function(of) => {
-            let around = p.decls[decl].holder.and_then(|x| p.head(x));
+            // A function in a type's body has the type's parameters as its own.
+            let block = p.decls[decl].holder;
+            let block = block.filter(|&x| p.impls[x].interface.is_some());
+            let around = block.and_then(|x| p.head(x));
             let around = around.map_or(&[][..], |x| &x.params);
             let own = of.params.iter().filter(|x| !around.contains(x));
             own.copied().collect()
