@@ -40,6 +40,7 @@ arg!(f64, Value::Float(x) => *x);
 arg!(u8, Value::Byte(b) => *b);
 arg!(&'a Decimal, Value::Decimal(d) => d);
 arg!(&'a str, Value::String(s) => s);
+arg!(&'a Str, Value::String(s) => s);
 arg!(&'a [u8], Value::Bytes(b) => b);
 
 /// Any value, for a function that reads it itself.

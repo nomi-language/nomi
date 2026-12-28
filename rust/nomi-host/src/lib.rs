@@ -136,7 +136,7 @@ mod xml;
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
 use nomi_rt::{Bytes, Halt, Handle, Opaque, Shared, Value};
 use nomi_text::ranges::{class, find_range};
-use nomi_text::{codepoint, grapheme, literal, normalize};
+use nomi_text::{codepoint, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
@@ -338,7 +338,7 @@ fn pure(name: &str) -> Option<Pure> {
         "strings.String.sentences" => |a| one(a, segment::sentences),
         "strings.String.display_width" => |a| one(a, width::width),
         "strings.String.wrap" => |a| two(a, segment::wrap),
-        "strings.String.length" => |a| one(a, |s: &str| grapheme::length(s.as_bytes())),
+        "strings.String.length" => |a| one(a, text::length_of),
         "strings.String.slice" => |a| three(a, text::slice),
         "strings.String.reverse" => |a| one(a, text::reverse),
         "strings.String.to_bytes" => |a| one(a, |s: &str| Bytes::from(s.as_bytes())),
