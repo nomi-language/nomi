@@ -141,6 +141,22 @@ impl Inspected {
         format!("{} ({size} {items})", self.type_name())
     }
 
+    /// The whole value on one line, however many parts it has.
+    pub fn whole(&self) -> String {
+        match &self.what {
+            What::Entry(key, value) => format!("{}: {}", self.row_text(key), self.row_text(value)),
+            What::Value(value) => self.row_text(value),
+        }
+    }
+
+    /// What a String holds.
+    pub fn characters(&self) -> Option<String> {
+        match &self.what {
+            What::Value(value) => value.as_str().map(|text| text.to_string()),
+            What::Entry(..) => None,
+        }
+    }
+
     /// Whether the value and all its parts are no more than `left`, which
     /// this takes them off.
     fn is_named_within(&self, left: &mut usize) -> bool {

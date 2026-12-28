@@ -10,8 +10,7 @@ import (
 
 	godap "github.com/google/go-dap"
 
-	"github.com/nomi-language/nomi/internal/vm"
-	"github.com/nomi-language/nomi/vmhost"
+	"github.com/nomi-language/nomi/internal/rustengine"
 )
 
 // Server is one debug session over a client's connection.
@@ -29,6 +28,9 @@ type Server struct {
 	// and `env` apply to it, as they do to the `nomi dap` command. A server
 	// embedded in a test leaves the process alone.
 	OwnsProcess bool
+	// Engine is the Rust engine that runs a launched program, or nil for this
+	// process's VM.
+	Engine *rustengine.Engine
 
 	// pending are the reverse requests waiting for the client's response,
 	// by seq.
@@ -57,7 +59,7 @@ func NewServer(r io.Reader, w io.Writer) *Server {
 }
 
 // Serve answers requests until the client disconnects or its input ends. A
-// program still running is killed (vm.Debugger.Kill) on the way out.
+// program still running is killed on the way out.
 func (s *Server) Serve() error {
 	readErr := make(chan error, 1)
 	go func() { readErr <- s.readLoop() }()
@@ -293,9 +295,3 @@ func (s *Server) executable() string {
 	}
 	return exe
 }
-
-// The session's program types, named here so session.go reads plainly.
-type (
-	program  = vmhost.Program
-	debugger = vm.Debugger
-)

@@ -34,6 +34,11 @@ func Chosen() (*Engine, error) {
 	}
 }
 
+// Unsupported is the refusal of what, which the engine does not do.
+func Unsupported(what string) error {
+	return fmt.Errorf("the Rust engine does not support %s; unset %s to use it", what, ChosenEnv)
+}
+
 // find is the binary NOMI_ENGINE_BIN names, else the nomi-engine beside this
 // executable, else the one on PATH.
 func find() (*Engine, error) {

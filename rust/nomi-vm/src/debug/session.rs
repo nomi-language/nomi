@@ -18,7 +18,7 @@ use crate::drive::{Drive, Pumped};
 use crate::frame::{Activation, Seen};
 use crate::output::Output;
 use crate::run::{run_whole_program, Outcome, Ran};
-use crate::schedule::{Clock, MainLine};
+use crate::schedule::{Clock, MainLine, Scheduler};
 use crate::suite::run_to_report;
 use crate::task::{Run, Wait};
 use crate::world::{locked, Host, World};
@@ -28,10 +28,13 @@ use crate::world::{locked, Host, World};
 pub enum Debuggee {
     Main,
     /// Its tests, after its `main` when that is set, and then their report.
-    /// `only` names the ones to run.
+    /// `only` names the ones to run, and `label` the file that the report
+    /// names before each, or "". What a test prints is in the output as it is
+    /// printed, and not in the report.
     Tests {
         main: bool,
         only: Option<Vec<String>>,
+        label: String,
     },
 }
 
@@ -94,7 +97,8 @@ pub struct DebugSession {
 impl DebugSession {
     /// Starts the debugger's program, which may take `steps` steps. A
     /// statement is one more step than in a run without a debugger. None of it
-    /// runs before the first pump.
+    /// runs before the first pump. A program that was paused before stops at its
+    /// first statement.
     pub fn start(
         debugger: &Debugger,
         debuggee: Debuggee,
@@ -140,7 +144,7 @@ impl DebugSession {
                 Some(Due::Restart(depth)) => self.restart_again(depth),
             }
         };
-        if let Pumped::Idle(_) = pumped {
+        if pumped != Pumped::Over {
             self.pause_what_waits();
         }
         self.stopped()
@@ -154,10 +158,15 @@ impl DebugSession {
     }
 
     /// A pause that no statement ends, since every task waits, stops the
-    /// first of them where it does.
+    /// first of them where it does. A task that looks again and again whether
+    /// what it waits for is there waits between two pumps, as any other does.
     fn pause_what_waits(&self) {
         let debug = self.debug();
         if !debug.state().pause {
+            return;
+        }
+        let runs_on = |s: &mut Scheduler| s.runs().any(|(_, wait)| wait.is_none());
+        if self.drive.world().schedule(runs_on) {
             return;
         }
         let first = self.threads().into_iter().next();
@@ -274,6 +283,7 @@ impl DebugSession {
     /// Starts the program again, with what the run before leaves of its input.
     fn run_again(&mut self) {
         starts(self.debug());
+        self.debug().change(|state| state.pause = false);
         let world = self.drive.world().again(self.steps, self.clock.into());
         self.drive.stop();
         self.drive = driven(world, self.debuggee.clone(), self.clock);
@@ -488,19 +498,7 @@ impl DebugSession {
     /// The value of a name, or of a field in it: `account.owner.name`. `None`
     /// for any other expression, which needs the compiler.
     pub fn read(&self, frame: FrameId, path: &str) -> Option<Inspected> {
-        let mut parts = path.trim().split('.');
-        if !parts.clone().all(is_name) {
-            return None;
-        }
-        let first = parts.next()?;
-        let names = self.variables(frame).into_iter();
-        let mut named = names.filter(|name| name.name == first && name.text.is_none());
-        parts.try_fold(named.next()?.value, |value, part| {
-            // The parts of a Map are named by its keys.
-            let parts = (value.type_name() != "Map").then(|| value.children(0, value.len()))?;
-            let part = parts.into_iter().find(|child| child.name == part)?;
-            Some(part.value)
-        })
+        read_path(&self.variables(frame), path).map(|(_, value)| value)
     }
 
     /// The calls of `io.capture` and `io.replay` that a frame is inside, the
@@ -585,7 +583,6 @@ fn starts(debug: &Debug) {
     debug.change(|state| {
         state.halted = None;
         state.step = None;
-        state.pause = false;
         state.threads = 0;
         state.resumed += 1;
     });
@@ -596,14 +593,36 @@ fn driven(world: World, debuggee: Debuggee, clock: Clock) -> Arc<Drive<Outcome>>
     let line = MainLine::new(world.clone());
     match debuggee {
         Debuggee::Main => Drive::start(world, run_whole_program(line)),
-        Debuggee::Tests { main, only } => {
-            Drive::start(world, run_to_report(line, clock, main, only))
+        Debuggee::Tests { main, only, label } => {
+            Drive::start(world, run_to_report(line, clock, main, only, label))
         }
     }
 }
 
 fn is_thread(run: &Run, thread: u32) -> bool {
     run.own.thread.as_ref().is_some_and(|t| t.id == thread)
+}
+
+/// What a name, or a path of fields from one, reads among `names`: that name,
+/// and the value.
+pub(super) fn read_path<'a>(
+    names: &'a [Variable],
+    path: &str,
+) -> Option<(&'a Variable, Inspected)> {
+    let mut parts = path.trim().split('.');
+    if !parts.clone().all(is_name) {
+        return None;
+    }
+    let first = parts.next()?;
+    let mut named = names.iter().filter(|name| name.name == first);
+    let name = named.find(|name| name.text.is_none())?;
+    let value = parts.try_fold(name.value.clone(), |value, part| {
+        // The parts of a Map are named by its keys.
+        let parts = (value.type_name() != "Map").then(|| value.children(0, value.len()))?;
+        let part = parts.into_iter().find(|child| child.name == part)?;
+        Some(part.value)
+    })?;
+    Some((name, value))
 }
 
 fn is_name(text: &str) -> bool {

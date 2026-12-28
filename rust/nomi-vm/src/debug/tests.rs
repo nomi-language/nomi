@@ -25,7 +25,7 @@ use crate::world::Host;
 ///   io.print("end") // 13
 /// end
 /// ```
-fn doubling() -> Shared<Program> {
+pub(super) fn doubling() -> Shared<Program> {
     let mut b = Build::new();
     let [double, main] = ["double", "main"].map(|n| b.symbol(n));
     b.func(double, 1, false, |f| {

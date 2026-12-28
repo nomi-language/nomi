@@ -18,6 +18,7 @@ func runDAP(args []string) int {
 	}
 	s := dap.NewServer(os.Stdin, os.Stdout)
 	s.OwnsProcess = true
+	s.Engine = chosenEngine("dap")
 	if err := s.Serve(); err != nil {
 		fmt.Fprintf(os.Stderr, "nomi dap: %v\n", err)
 		return 1

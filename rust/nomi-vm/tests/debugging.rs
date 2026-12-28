@@ -1,22 +1,18 @@
 //! Runs the scripts that `TestDebug_Export` (internal/vm) ran on the Go
 //! engine's debugger, over the same images, and compares what a client sees:
 //! where the program stops and why, the stack, and the names of each frame
-//! with their values.
+//! with their values. The client is another process than the program's, and
+//! speaks the debugger's protocol to `nomi-engine debug`.
 //!
 //! `NOMI_DEBUG_SCRIPTS` names the directory that test wrote.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
+use std::io::{BufRead, BufReader, Write as _};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
-use nomi_vm::{
-    Clock, DebugSession, Debugged, Debuggee, Debugger, Exceptions, FrameId, Host, Inspected,
-    Outcome, Position, Program, Pumped, Resume, Stop, Variable,
-};
-
-/// More steps than any script's program takes.
-const STEPS: u64 = 50_000_000;
+use nomi_vm::Json;
 
 /// Every script's standard input (`exportedInput` in internal/vm).
 const INPUT: &str = "alpha\nbeta\n";
@@ -92,10 +88,6 @@ fn scripts() {
         println!("skipped: NOMI_DEBUG_SCRIPTS names no directory of debugger scripts");
         return;
     };
-    // The scripts come from a Go test binary, which fixes this seed.
-    if std::env::var_os("NOMI_HASH_SEED").is_none() {
-        std::env::set_var("NOMI_HASH_SEED", "nomi-test");
-    }
     let mut names: Vec<String> = std::fs::read_dir(&root)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
@@ -109,7 +101,7 @@ fn scripts() {
     for name in &names {
         let dir = root.join(name);
         let want = std::fs::read_to_string(dir.join("seen")).unwrap();
-        let seen = run(&dir);
+        let seen = run(&dir, name);
         stops += want.lines().filter(|l| l.starts_with("stopped: ")).count();
         different.extend(first_difference(name, &want, &seen, &listed, &mut met));
         if let Some(out) = std::env::var_os("NOMI_DEBUG_SEEN") {
@@ -162,27 +154,60 @@ fn first_difference(
 }
 
 struct Script {
-    debugger: Debugger,
+    engine: Child,
+    requests: Option<ChildStdin>,
+    events: BufReader<ChildStdout>,
+    /// Where the program's standard output goes.
+    output: PathBuf,
+    /// How many bytes of it were announced.
+    wrote: usize,
+    asked: i32,
     tests: bool,
-    session: Option<DebugSession>,
     seen: String,
-    thread: u32,
+    thread: i32,
 }
 
-fn run(dir: &Path) -> String {
-    let image = std::fs::read(dir.join("image")).unwrap();
+fn run(dir: &Path, name: &str) -> String {
     let script = std::fs::read_to_string(dir.join("script")).unwrap();
     let mut actions = script.lines();
+    let tests = actions.next() == Some("test");
+    let own = std::env::temp_dir().join(format!("nomi-debugging-{}", std::process::id()));
+    std::fs::create_dir_all(&own).unwrap();
+    let [input, output] = ["input", "output"].map(|kind| own.join(format!("{name}.{kind}")));
+    std::fs::write(&input, INPUT).unwrap();
+    // A shell gives the engine the two descriptors that a debugger is on.
+    let mut engine = Command::new("sh")
+        .args(["-c", r#"exec "$0" debug "$1" 3<&0 4>&1 <"$2" >"$3""#])
+        .arg(env!("CARGO_BIN_EXE_nomi-engine"))
+        .arg(dir.join("image"))
+        .args([&input, &output])
+        // The scripts come from a Go test binary, which fixes this seed.
+        .env("NOMI_HASH_SEED", "nomi-test")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
     let mut script = Script {
-        debugger: Debugger::new(Program::load(&image).unwrap()),
-        tests: actions.next() == Some("test"),
-        session: None,
+        requests: engine.stdin.take(),
+        events: BufReader::new(engine.stdout.take().unwrap()),
+        engine,
+        output,
+        wrote: 0,
+        asked: 0,
+        tests,
         seen: String::new(),
         thread: 0,
     };
     actions.for_each(|line| script.take(line));
+    // The engine ends once nothing can ask it for more.
+    script.requests = None;
+    script.engine.wait().unwrap();
+    std::fs::remove_dir_all(&own).unwrap();
     script.seen
 }
+
+/// A request's members beside its name.
+type With<'a> = Vec<(&'a str, Json)>;
 
 impl Script {
     /// Does one action (`debugScript.do` in internal/vm).
@@ -192,19 +217,16 @@ impl Script {
         match action {
             "break" => {
                 let lines = rest.split(' ').flat_map(str::parse::<i32>);
-                let asked = lines.map(Into::into).collect();
-                let landed = self.debugger.set_breakpoints("dbg.nomi", asked);
-                for line in landed {
-                    let at = line.unwrap_or(0);
-                    writeln!(self.seen, "breakpoint: {} {at}", line.is_some()).unwrap();
+                for line in self.breakpoints(lines.collect()) {
+                    let at = line.int().unwrap_or(0);
+                    writeln!(self.seen, "breakpoint: {} {at}", line != Json::Null).unwrap();
                 }
             }
             "functions" => {
-                let asked = rest.split('|').map(Into::into).collect();
-                for named in self.debugger.set_function_breakpoints(asked) {
-                    let functions = list(&named.functions);
-                    let pos = named.pos.as_ref().map_or("none".into(), shown);
-                    let similar = list(&named.similar);
+                for named in self.functions(rest.split('|').collect()) {
+                    let functions = names(&named, "functions");
+                    let pos = shown(&named, "pos");
+                    let similar = names(&named, "similar");
                     writeln!(
                         self.seen,
                         "function: {functions} at {pos}, similar {similar}"
@@ -212,226 +234,285 @@ impl Script {
                     .unwrap();
                 }
             }
-            "stops" => {
-                let on = |what| rest.split(' ').any(|kind| kind == what);
-                self.debugger.set_exceptions(Exceptions {
-                    faults: on("faults"),
-                    assertions: on("assertions"),
-                    main_errors: on("main"),
-                    task_failures: on("tasks"),
-                });
+            "stops" => self.exceptions(|what| rest.split(' ').any(|kind| kind == what)),
+            "skip" => {
+                self.ask("skip", vec![("library", true.into())]).unwrap();
             }
-            "skip" => self.debugger.skip_library(true),
             "go" => {
-                let debuggee = match self.tests {
-                    false => Debuggee::Main,
-                    true => Debuggee::Tests {
-                        main: false,
-                        only: None,
-                    },
-                };
-                let clock = Clock::Virtual;
-                let host = Host {
-                    input: Box::new(INPUT.as_bytes()),
-                    ..Host::default()
-                };
-                let session = DebugSession::start(&self.debugger, debuggee, STEPS, clock, host);
-                self.session = Some(session);
+                let tests = Json::object([("label", "".into())]);
+                let with = self.tests.then_some(("tests", tests));
+                self.ask("start", with.into_iter().collect()).unwrap();
                 self.next();
             }
-            "continue" => self.go_on(Resume::Continue),
-            "in" => self.go_on(Resume::In(self.thread)),
-            "over" => self.go_on(Resume::Over(self.thread)),
-            "out" => self.go_on(Resume::Out(self.thread)),
+            "continue" => self.go_on(vec![("how", "continue".into())]),
+            "in" | "over" | "out" => {
+                let thread = self.thread.into();
+                self.go_on(vec![("how", action.into()), ("thread", thread)]);
+            }
             "finish" => {
-                self.debugger.set_breakpoints("dbg.nomi", Vec::new());
-                self.debugger.set_function_breakpoints(Vec::new());
-                self.debugger.set_exceptions(Exceptions {
-                    faults: false,
-                    assertions: false,
-                    main_errors: false,
-                    task_failures: false,
-                });
-                self.go_on(Resume::Continue);
+                self.breakpoints(Vec::new());
+                self.functions(Vec::new());
+                self.exceptions(|_| false);
+                self.go_on(vec![("how", "continue".into())]);
             }
             "back" | "reverse" => {
-                let thread = self.thread;
-                let went = match action {
-                    "back" => self.session().step_back(thread),
-                    _ => self.session().reverse_continue(thread),
-                };
-                match went {
-                    Ok(()) => self.next(),
+                let thread = self.thread.into();
+                match self.ask(action, vec![("thread", thread)]) {
+                    Ok(_) => self.next(),
                     Err(why) => writeln!(self.seen, "refused: {why}").unwrap(),
                 }
             }
             "restart" => {
                 let frame = self.frame(rest);
-                match self.session().restart(frame) {
-                    Ok(name) => {
-                        writeln!(self.seen, "restarted: {name}").unwrap();
+                match self.ask("restart", vec![("frame", frame)]) {
+                    Ok(restarted) => {
+                        writeln!(self.seen, "restarted: {}", text(&restarted, "name")).unwrap();
                         self.next();
                     }
                     Err(why) => writeln!(self.seen, "refused: {why}").unwrap(),
                 }
             }
             "targets" => {
-                let frame = self.frame("0");
-                for target in self.session().targets(frame) {
-                    let at = shown(&target.pos);
-                    writeln!(self.seen, "target: {} at {at}", target.label).unwrap();
+                for target in self.of_frame("targets", "0", "targets") {
+                    let (label, at) = (text(&target, "label"), shown(&target, "pos"));
+                    writeln!(self.seen, "target: {label} at {at}").unwrap();
                 }
             }
             "into" => {
-                let frame = self.frame("0");
-                let targets = self.session().targets(frame);
-                self.go_on(Resume::Into(targets[rest.parse::<usize>().unwrap()].id));
+                let targets = self.of_frame("targets", "0", "targets");
+                let target = targets[rest.parse::<usize>().unwrap()].get("id").cloned();
+                self.go_on(vec![("how", "into".into()), ("target", target.unwrap())]);
             }
             "pipeline" => {
-                let frame = self.frame(rest);
-                for stage in self.session().pipeline(frame) {
+                for stage in self.of_frame("pipeline", rest, "variables") {
                     self.variable(&stage);
                 }
             }
             "captured" => {
-                let frame = self.frame(rest);
-                for captured in self.session().captured(frame) {
-                    let site = captured.site.as_ref().map_or("none".into(), shown);
-                    let view = captured.view;
+                for captured in self.of_frame("captured", rest, "captured") {
+                    let [label, output, errors, transcript] =
+                        ["label", "output", "errors", "transcript"].map(|n| text(&captured, n));
                     writeln!(
                         self.seen,
-                        "captured: {} at {site}: {:?} {:?} {:?}",
-                        captured.label, view.output, view.errors, view.transcript
+                        "captured: {label} at {}: {output:?} {errors:?} {transcript:?}",
+                        shown(&captured, "site"),
                     )
                     .unwrap();
-                    if let Some(replay) = view.replay {
-                        let [read, unread] = [replay.read, replay.unread].map(|l| list(&l));
-                        let diverged = replay.diverged.unwrap_or_default();
+                    let replay = captured.get("replay").unwrap();
+                    if *replay != Json::Null {
+                        let [read, unread] = ["read", "unread"].map(|name| names(replay, name));
+                        let diverged = replay.get("diverged").and_then(Json::str);
+                        let diverged = diverged.unwrap_or_default();
                         writeln!(self.seen, "  read {read}, to come {unread}, {diverged}").unwrap();
                     }
                 }
             }
             "threads" => {
-                for thread in self.session().threads() {
-                    writeln!(self.seen, "thread: {}", thread.name).unwrap();
+                let threads = self.ask("threads", Vec::new()).unwrap();
+                for thread in list(&threads, "threads") {
+                    writeln!(self.seen, "thread: {}", text(&thread, "name")).unwrap();
                 }
             }
             _ => panic!("no action {line:?}"),
         }
     }
 
+    fn message(&mut self) -> Json {
+        let mut line = String::new();
+        self.events.read_line(&mut line).unwrap();
+        Json::parse(&line).unwrap_or_else(|why| panic!("{why}: {line:?}\n{}", self.seen))
+    }
+
+    /// Asks, and answers with what the engine did. Nothing that is asked while
+    /// the program is stopped has an event before its answer.
+    fn ask(&mut self, what: &str, with: With<'_>) -> Result<Json, String> {
+        self.asked += 1;
+        let request = [("id", self.asked.into()), ("do", what.into())];
+        let members = request.into_iter().chain(with);
+        let members = members.map(|(name, value)| (name.to_owned(), value));
+        let request = Json::Object(members.collect());
+        writeln!(self.requests.as_ref().unwrap(), "{request}").unwrap();
+        let answer = self.message();
+        assert_eq!(answer.get("id").and_then(Json::int), Some(self.asked));
+        match answer.get("error") {
+            Some(why) => Err(why.str().unwrap().to_owned()),
+            None => Ok(answer.get("ok").unwrap().clone()),
+        }
+    }
+
+    fn breakpoints(&mut self, lines: Vec<i32>) -> Vec<Json> {
+        let lines = lines.into_iter();
+        let at = lines.map(|line| Json::object([("line", line.into())]));
+        let with = vec![("file", "dbg.nomi".into()), ("at", at.collect())];
+        list(&self.ask("breakpoints", with).unwrap(), "lines")
+    }
+
+    fn functions(&mut self, names: Vec<&str>) -> Vec<Json> {
+        let names = names.into_iter();
+        let at = names.map(|name| Json::object([("name", name.into())]));
+        let named = self.ask("functions", vec![("at", at.collect())]);
+        list(&named.unwrap(), "functions")
+    }
+
+    fn exceptions(&mut self, on: impl Fn(&str) -> bool) {
+        let with = vec![
+            ("faults", on("faults").into()),
+            ("assertions", on("assertions").into()),
+            ("main_errors", on("main").into()),
+            ("task_failures", on("tasks").into()),
+        ];
+        self.ask("exceptions", with).unwrap();
+    }
+
+    fn stack(&mut self) -> Vec<Json> {
+        let thread = self.thread.into();
+        let stack = self.ask("stack", vec![("thread", thread)]);
+        list(&stack.unwrap(), "frames")
+    }
+
     /// A frame of the thread that stopped last.
-    fn frame(&mut self, at: &str) -> FrameId {
-        let thread = self.thread;
-        self.session().stack(thread)[at.parse::<usize>().unwrap()].id
+    fn frame(&mut self, at: &str) -> Json {
+        let frame = &self.stack()[at.parse::<usize>().unwrap()];
+        frame.get("id").unwrap().clone()
     }
 
-    fn session(&mut self) -> &mut DebugSession {
-        self.session.as_mut().unwrap()
+    fn of_frame(&mut self, what: &str, frame: &str, answers: &str) -> Vec<Json> {
+        let frame = self.frame(frame);
+        let answer = self.ask(what, vec![("frame", frame)]);
+        list(&answer.unwrap(), answers)
     }
 
-    fn go_on(&mut self, how: Resume) {
-        assert!(self.session().go_on(how));
+    fn go_on(&mut self, with: With<'_>) {
+        self.ask("resume", with).unwrap();
         self.next();
     }
 
-    /// Runs to the next stop, or the end, and writes it.
+    /// Takes the events to the next stop, or the end, and writes it.
     fn next(&mut self) {
-        loop {
-            match self.session().pump(10_000) {
-                Debugged::Stopped(stop) => {
-                    self.thread = stop.thread;
-                    self.show(&stop);
-                    return;
+        let ended = loop {
+            let event = self.message();
+            match text(&event, "event") {
+                "stopped" => return self.show(&event),
+                "ended" => break event,
+                "wrote" if text(&event, "to") == "stdout" => {
+                    let bytes = event.get("bytes").and_then(Json::int).unwrap();
+                    self.wrote += usize::try_from(bytes).unwrap();
                 }
-                Debugged::Ran(Pumped::Over) => break,
-                Debugged::Ran(Pumped::Quota) => {}
-                Debugged::Ran(Pumped::Idle(rest)) => {
-                    std::thread::sleep(rest.unwrap_or(Duration::from_millis(1)));
-                }
+                "wrote" | "reads" => {}
+                _ => panic!("{event}"),
             }
-        }
-        let ran = self.session().ran().unwrap();
-        let failed = ran.outcome != Outcome::Exited(0);
+        };
+        let failed = ended.get("status").and_then(Json::int) != Some(0);
+        assert_eq!(ended.get("error"), Some(&Json::Null));
         writeln!(self.seen, "ended: failed {failed}").unwrap();
+        self.engine.wait().unwrap();
+        let output = std::fs::read_to_string(&self.output).unwrap();
+        assert_eq!(output.len(), self.wrote, "bytes that no event announced");
         if !self.tests {
-            self.seen
-                .push_str(std::str::from_utf8(&ran.output.stdout).unwrap());
+            self.seen.push_str(&output);
         }
     }
 
-    fn show(&mut self, stop: &Stop) {
-        let functions: Vec<String> = stop.functions.iter().map(usize::to_string).collect();
+    fn show(&mut self, stop: &Json) {
+        self.thread = stop.get("thread").and_then(Json::int).unwrap();
+        let functions = list(stop, "functions").into_iter();
+        let functions: Vec<String> = functions.map(|at| at.to_string()).collect();
         writeln!(
             self.seen,
             "stopped: {} at {}, line {}, functions [{}]",
-            stop.reason,
-            shown(&stop.pos),
-            stop.at_line,
+            text(stop, "reason"),
+            shown(stop, "pos"),
+            stop.get("at_line").unwrap(),
             functions.join(" ")
         )
         .unwrap();
-        if !stop.text.is_empty() {
-            writeln!(self.seen, "text: {}", stop.text).unwrap();
+        let why = text(stop, "text");
+        if !why.is_empty() {
+            writeln!(self.seen, "text: {why}").unwrap();
         }
-        for frame in self.session().stack(stop.thread) {
-            let kind = match (frame.native, frame.replaced) {
+        for frame in self.stack() {
+            let is = |what| frame.get(what).and_then(Json::bool).unwrap();
+            let kind = match (is("native"), is("replaced")) {
                 (true, _) => " native",
                 (_, true) => " tail",
                 _ => "",
             };
-            writeln!(
-                self.seen,
-                "frame: {} {}{kind}",
-                frame.name,
-                shown(&frame.pos)
-            )
-            .unwrap();
-            for v in self.session().variables(frame.id) {
+            let (name, at) = (text(&frame, "name"), shown(&frame, "pos"));
+            writeln!(self.seen, "frame: {name} {at}{kind}").unwrap();
+            let id = frame.get("id").unwrap().clone();
+            let variables = self.ask("variables", vec![("frame", id)]).unwrap();
+            for v in list(&variables, "variables") {
                 self.variable(&v);
             }
         }
     }
 
-    fn variable(&mut self, v: &Variable) {
-        let bound = v.bound.as_ref().map_or("none".into(), shown);
-        let value = v.value.type_name();
-        let text = v.text.clone().unwrap_or_else(|| v.value.text());
+    fn variable(&mut self, v: &Json) {
+        let value = v.get("value").unwrap();
+        let own = v.get("text").and_then(Json::str);
         writeln!(
             self.seen,
-            "  {}: {} = ({value}) {text}, bound at {bound}",
-            v.name, v.ty
+            "  {}: {} = ({}) {}, bound at {}",
+            text(v, "name"),
+            text(v, "type"),
+            text(value, "type"),
+            own.unwrap_or_else(|| text(value, "text")),
+            shown(v, "bound")
         )
         .unwrap();
-        parts(&mut self.seen, &v.value, 2);
+        self.parts(value, 2);
     }
-}
 
-/// Writes the first parts of a value, and theirs.
-fn parts(seen: &mut String, value: &Inspected, depth: usize) {
-    for part in value.children(0, 4) {
-        writeln!(
-            seen,
-            "{}{} = ({}) {}, {} parts",
-            "  ".repeat(depth),
-            part.name,
-            part.value.type_name(),
-            part.value.text(),
-            part.value.len()
-        )
-        .unwrap();
-        if depth < 5 {
-            parts(seen, &part.value, depth + 1);
+    /// Writes the first parts of a value, and theirs.
+    fn parts(&mut self, value: &Json, depth: usize) {
+        let named = value.get("ref").unwrap().clone();
+        if named == Json::Null {
+            return;
+        }
+        let with = vec![("ref", named), ("from", 0.into()), ("count", 4.into())];
+        let parts = self.ask("children", with).unwrap();
+        for part in list(&parts, "children") {
+            let value = part.get("value").unwrap();
+            writeln!(
+                self.seen,
+                "{}{} = ({}) {}, {} parts",
+                "  ".repeat(depth),
+                text(&part, "name"),
+                text(value, "type"),
+                text(value, "text"),
+                value.get("parts").unwrap()
+            )
+            .unwrap();
+            if depth < 5 {
+                self.parts(value, depth + 1);
+            }
         }
     }
 }
 
+fn text<'a>(of: &'a Json, name: &str) -> &'a str {
+    of.get(name).and_then(Json::str).unwrap()
+}
+
+fn list(of: &Json, name: &str) -> Vec<Json> {
+    of.get(name).and_then(Json::items).unwrap().to_vec()
+}
+
 /// Names as Go's `%q` writes a slice of them.
-fn list(names: &[String]) -> String {
-    let quoted: Vec<String> = names.iter().map(|name| format!("{name:?}")).collect();
+fn names(of: &Json, name: &str) -> String {
+    let names = list(of, name).into_iter();
+    let quoted: Vec<String> = names
+        .map(|name| format!("{:?}", name.str().unwrap()))
+        .collect();
     format!("[{}]", quoted.join(" "))
 }
 
-fn shown(pos: &Position) -> String {
-    format!("{}:{}:{}", pos.file_name(), pos.line, pos.col)
+fn shown(of: &Json, name: &str) -> String {
+    let pos = of.get(name).unwrap();
+    if *pos == Json::Null {
+        return "none".to_owned();
+    }
+    let file = text(pos, "file").rsplit('/').next().unwrap();
+    let [line, col] = ["line", "col"].map(|n| pos.get(n).and_then(Json::int).unwrap());
+    format!("{file}:{line}:{col}")
 }
