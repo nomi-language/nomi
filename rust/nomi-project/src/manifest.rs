@@ -117,7 +117,11 @@ impl Manifest {
         // know, so its release is looked at first.
         let running = settings.release.as_deref();
         if version::is_too_old(running, &nomi) {
-            let name = if name.is_empty() { "with no name" } else { &name };
+            let name = if name.is_empty() {
+                "with no name"
+            } else {
+                &name
+            };
             return Err(Problem::TooOld {
                 package: format!("package {name}"),
                 needs: nomi,
@@ -212,12 +216,7 @@ fn files_below(dir: &Path, path: &str, out: &mut Vec<String>) {
     }
 }
 
-fn check_name(
-    doc: &Document,
-    name: &str,
-    path: &Path,
-    settings: &Settings,
-) -> Result<(), Problem> {
+fn check_name(doc: &Document, name: &str, path: &Path, settings: &Settings) -> Result<(), Problem> {
     let why = if name.trim().is_empty() {
         "[package] name is required (non-empty, non-whitespace)"
     } else if name == "std" && !is_std(path, settings) {
@@ -399,7 +398,9 @@ impl Languages<'_> {
             } else if let Some(other) = seen.get(&value) {
                 format!("{key} lists {value} twice ({other} and {quoted})")
             } else if value == "und" {
-                format!("{key}: und is CLDR's root, which every program carries, not a locale to list")
+                format!(
+                    "{key}: und is CLDR's root, which every program carries, not a locale to list"
+                )
             } else if !known() {
                 let release = data.release();
                 format!("{key}: CLDR {release} has no data for {value} or a parent of it")
@@ -466,10 +467,7 @@ impl Languages<'_> {
     }
 }
 
-fn custom_currencies(
-    doc: &Document,
-    data: fn() -> &'static Data,
-) -> Result<Vec<String>, Problem> {
+fn custom_currencies(doc: &Document, data: fn() -> &'static Data) -> Result<Vec<String>, Problem> {
     let path = ["money", "custom_currencies"];
     let all = doc.texts(&path).unwrap_or_default();
     for (i, text) in all.iter().enumerate() {

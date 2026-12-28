@@ -102,7 +102,11 @@ impl fmt::Display for Reached {
                 if !id.subdir.is_empty() {
                     write!(f, "the package in {} of ", id.subdir)?;
                 }
-                let at = if is_commit(version) { "at commit" } else { "at" };
+                let at = if is_commit(version) {
+                    "at commit"
+                } else {
+                    "at"
+                };
                 write!(
                     f,
                     "{} {at} {version}, which [dependencies] {entry} of {by} names",

@@ -54,7 +54,7 @@ pub use calendar::{civil_format_fields, civil_format_style, Civil};
 pub use collator::{
     collator_compare_raw, collator_inspect_raw, collator_new_raw, collator_sort_key_raw,
 };
-pub use currency::{currency_check, currency_digits_of};
+pub use currency::{currency_check, currency_digits_of, custom_currency_problem};
 pub use data::Data;
 pub use dateparse::{date_parse_style, time_parse_style};
 pub use list::{duration_format_raw, join_list_raw, relative_format_raw};

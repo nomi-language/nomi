@@ -137,7 +137,10 @@ fn escape(name: &str) -> String {
 fn mark_used(path: &Path) {
     let now = SystemTime::now();
     let changed = fs::metadata(path).and_then(|x| x.modified());
-    let is_old = |x| now.duration_since(x).is_ok_and(|x| x > Duration::from_secs(3600));
+    let is_old = |x| {
+        now.duration_since(x)
+            .is_ok_and(|x| x > Duration::from_secs(3600))
+    };
     if changed.is_ok_and(is_old) {
         // A cache that cannot be marked is still read.
         let _ = File::open(path).and_then(|x| x.set_modified(now));

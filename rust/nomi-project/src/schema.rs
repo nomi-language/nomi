@@ -285,10 +285,18 @@ impl<'t> Document<'t> {
         let listed = brackets(&tables).join(", ");
         if !unknown.is_table && !unknown.is_implicit {
             return match closest(key, keys.iter().copied()) {
-                _ if keys.is_empty() => format!("{file} has no top-level key `{key}`; every key is in a table ({listed})"),
+                _ if keys.is_empty() => format!(
+                    "{file} has no top-level key `{key}`; every key is in a table ({listed})"
+                ),
                 Some(near) => format!("{file} has no key `{key}`; did you mean `{near}`?"),
-                None if tables.is_empty() => format!("{file} has no key `{key}`; its keys are {}", in_ticks(&keys)),
-                None => format!("{file} has no key `{key}`; its keys are {}, and its tables {listed}", in_ticks(&keys)),
+                None if tables.is_empty() => format!(
+                    "{file} has no key `{key}`; its keys are {}",
+                    in_ticks(&keys)
+                ),
+                None => format!(
+                    "{file} has no key `{key}`; its keys are {}, and its tables {listed}",
+                    in_ticks(&keys)
+                ),
             };
         }
         if let Some(near) = closest(key, tables.iter().copied()) {
@@ -306,7 +314,9 @@ impl<'t> Document<'t> {
             [one] => format!(" {one}"),
             [more @ .., last] => format!(" {} and {last}", more.join(", ")),
         };
-        format!("{file} has no [{key}] table; its tables are {listed}, and its tools' tables{tools}")
+        format!(
+            "{file} has no [{key}] table; its tables are {listed}, and its tools' tables{tools}"
+        )
     }
 }
 
@@ -317,7 +327,10 @@ impl Unknown {
         let near = closest(key, keys.iter().copied()).filter(|_| !self.is_implicit);
         match (self.table.about, near) {
             ("", Some(near)) => format!("[{path}] has no key `{key}`; did you mean `{near}`?"),
-            ("", None) => format!("[{path}] has no key `{key}`; its keys are {}", in_ticks(&keys)),
+            ("", None) => format!(
+                "[{path}] has no key `{key}`; its keys are {}",
+                in_ticks(&keys)
+            ),
             (about, _) => format!("[{path}] has no key `{key}`; {about}"),
         }
     }
@@ -397,7 +410,9 @@ impl Walk<'_> {
 
     fn mismatch(&self, at: &Spanned<DeValue>, found: &DeValue, expected: &str) -> String {
         let (at, found) = (self.place(at), go_type(found));
-        format!("{at}incompatible types: TOML value has type {found}; destination has type {expected}")
+        format!(
+            "{at}incompatible types: TOML value has type {found}; destination has type {expected}"
+        )
     }
 
     fn place(&self, value: &Spanned<DeValue>) -> String {

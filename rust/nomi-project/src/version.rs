@@ -128,10 +128,7 @@ pub fn is_commit(text: &str) -> bool {
 }
 
 pub(crate) fn is_hex(text: &str, count: usize) -> bool {
-    text.len() == count
-        && text
-            .bytes()
-            .all(|x| matches!(x, b'0'..=b'9' | b'a'..=b'f'))
+    text.len() == count && text.bytes().all(|x| matches!(x, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// What is wrong with `text` as a commit.

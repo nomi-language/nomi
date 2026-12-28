@@ -72,9 +72,15 @@ pub(crate) fn load(
             asked: BTreeMap::new(),
             conflict: None,
         };
-        let made = walk.run()?;
+        let Walk {
+            graph,
+            wanted,
+            asked,
+            conflict,
+            ..
+        } = walk.run()?;
         let mut raised = false;
-        for (repo, version) in made.wanted {
+        for (repo, version) in wanted {
             let now = selected.entry(repo).or_default();
             if compare(&version, now).is_gt() {
                 *now = version;
@@ -84,7 +90,7 @@ pub(crate) fn load(
         if raised {
             continue;
         }
-        for (repo, asked) in &made.asked {
+        for (repo, asked) in &asked {
             let Some(version) = held.get(repo) else {
                 continue;
             };
@@ -94,9 +100,9 @@ pub(crate) fn load(
                 return Err(clash);
             }
         }
-        return match made.conflict {
+        return match conflict {
             Some(clash) => Err(clash),
-            None => Ok(made.graph),
+            None => Ok(graph),
         };
     }
 }
@@ -177,10 +183,21 @@ impl Locals {
     fn of(root: &Path, manifest: &Manifest, settings: &Settings) -> Result<Locals, Problem> {
         let mut out = Locals::default();
         let own = &manifest.dependencies;
-        let named: HashSet<&Id> = own.iter().map(|x| &x.id).filter(|x| !x.is_empty()).collect();
+        let named: HashSet<&Id> = own
+            .iter()
+            .map(|x| &x.id)
+            .filter(|x| !x.is_empty())
+            .collect();
         for entry in own.iter().filter(|x| !x.dir.is_empty()) {
             let owner = root;
-            let at = out.read(root, Written { owner, entry, top: "" }, settings)?;
+            let at = out.read(
+                Written {
+                    owner,
+                    entry,
+                    top: "",
+                },
+                settings,
+            )?;
             if !entry.id.is_empty() {
                 out.by_id.insert(entry.id.clone(), at);
             }
@@ -196,7 +213,7 @@ impl Locals {
                     continue;
                 }
                 let (owner, top) = (&*dir, &*top);
-                let mut at = out.read(root, Written { owner, entry, top }, settings)?;
+                let mut at = out.read(Written { owner, entry, top }, settings)?;
                 if !entry.id.is_empty() {
                     at = *out.by_id.entry(entry.id.clone()).or_insert(at);
                 }
@@ -208,7 +225,7 @@ impl Locals {
     }
 
     /// The package in the directory that an entry names.
-    fn read(&mut self, root: &Path, at: Written, settings: &Settings) -> Result<usize, Problem> {
+    fn read(&mut self, at: Written, settings: &Settings) -> Result<usize, Problem> {
         let dir = at.entry.directory(at.owner);
         let key = std::fs::canonicalize(&dir).unwrap_or_else(|_| dir.clone());
         if let Some(&found) = self.by_dir.get(&key) {
@@ -221,12 +238,18 @@ impl Locals {
                 true => format!("{written} is not a directory"),
                 false => format!("directory {written} does not exist"),
             };
-            return Err(Problem::Other(format!("{file}: [dependencies] {name}: {why}")));
+            return Err(Problem::Other(format!(
+                "{file}: [dependencies] {name}: {why}"
+            )));
         }
         let read = Manifest::load(&dir, settings);
         let name = format!("the package in {}", at.entry.dir);
-        let manifest = read.map_err(|why| at.reached(why, &name, root, None))?;
-        let top = if at.top.is_empty() { &at.entry.name } else { at.top };
+        let manifest = read.map_err(|why| at.reached(why, &name, None))?;
+        let top = if at.top.is_empty() {
+            &at.entry.name
+        } else {
+            at.top
+        };
         self.all.push(Local {
             dir,
             manifest: manifest.map(Arc::new),
@@ -245,18 +268,12 @@ impl Locals {
 impl Written<'_> {
     /// `problem` of the manifest of the package that the entry names, which a
     /// message calls `name`.
-    fn reached(
-        &self,
-        mut problem: Problem,
-        name: &str,
-        root: &Path,
-        fetched: Option<Release>,
-    ) -> Problem {
+    fn reached(&self, mut problem: Problem, name: &str, fetched: Option<Release>) -> Problem {
         if let Problem::TooOld { package, .. } = &mut problem {
             *package = name.to_string();
             return problem;
         }
-        let through = Some(self.top).filter(|x| !x.is_empty() && self.owner != root);
+        let through = Some(self.top).filter(|x| !x.is_empty());
         Problem::Reached(Box::new(Reached {
             problem,
             fetched,
@@ -332,16 +349,21 @@ impl<'a> Walk<'a> {
                 Some(_) => String::new(),
                 None => self.version(&step),
             };
-            let place = (local, id.clone());
-            let place = if local.is_some() { (local, Id::default()) } else { place };
+            let place = match local {
+                Some(_) => (local, Id::default()),
+                None => (None, id.clone()),
+            };
             if let Some(&at) = seen.get(&place) {
                 self.name(&step, at);
                 continue;
             }
-            let found = match local {
+            let mut found = match local {
                 Some(at) => self.local(&step, &locals.all[at]),
                 None => self.fetched(&step, version)?,
             };
+            if let Some(manifest) = &found.manifest {
+                found.names.insert(manifest.name.clone(), found.key.clone());
+            }
             let at = self.graph.dependencies.len();
             seen.insert(place, at);
             let more = follow(&step, &found, local.map(|x| &locals.all[x]), at)?;
@@ -452,7 +474,7 @@ impl<'a> Walk<'a> {
             entry: &step.entry,
             top: &step.top,
         };
-        let manifest = read.map_err(|why| at.reached(why, &name, self.root, Some(release)))?;
+        let manifest = read.map_err(|why| at.reached(why, &name, Some(release)))?;
         out.manifest = manifest.map(Arc::new);
         out.root = Some(dir);
         Ok(out)
@@ -479,7 +501,7 @@ impl<'a> Walk<'a> {
         let Some(locked) = self.lock.iter().find(is_it) else {
             let running = self.settings.release.as_deref();
             let why = match version::taken(running, &package.id.repo, "") {
-                "" => String::new(),
+                running if running != package.version => String::new(),
                 running => format!(": this nomi is release {running}, and takes the first-party libraries at that version"),
             };
             return Err(format!(
@@ -492,7 +514,9 @@ impl<'a> Walk<'a> {
             Held::NoDirectory => {
                 let Id { repo, subdir } = &package.id;
                 let version = &package.version;
-                return Err(format!("repository {repo} has no directory {subdir} at {version}"));
+                return Err(format!(
+                    "repository {repo} has no directory {subdir} at {version}"
+                ));
             }
         };
         const CHANGED: &str =
@@ -562,7 +586,10 @@ fn neighbor(of: &Release, entry: &Requirement) -> Result<Option<Requirement>, St
     let dir = &entry.dir;
     let refused = |why: &str| {
         let (name, dir) = (&entry.name, quote(dir.as_bytes()));
-        Err(format!("{of}: {}: [dependencies] {name}: dir {dir}{why}", manifest::FILE))
+        Err(format!(
+            "{of}: {}: [dependencies] {name}: dir {dir}{why}",
+            manifest::FILE
+        ))
     };
     let subdir = paths::clean(&format!("{}/{dir}", of.id.subdir));
     let subdir = match &*of.id.subdir {

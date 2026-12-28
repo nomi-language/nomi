@@ -9,7 +9,7 @@ use nomi_rt::{Bytes, Halt};
 use nomi_text::quote::quote;
 use nomi_zones::civil::Naive;
 
-use crate::digest::{sha1, sha256};
+use crate::digest::sha1;
 use crate::encoding::{base64_encode, base64_padded, hex_encode};
 use crate::router::{bad_target, Answered};
 use crate::url::Url;
@@ -364,7 +364,7 @@ pub(crate) fn encode_multipart(items: Vec<&[u8]>) -> Result<Vec<Bytes>, Halt> {
         said.extend(item.len().to_string().bytes());
         said.extend_from_slice(item);
     }
-    let boundary = &hex_encode(&sha256(&said))[..30];
+    let boundary = &hex_encode(&nomi_crypto::sha256(&said))[..30];
     let out = multipart_writes(boundary, &items)?.concat();
     let kind = format!("multipart/form-data; boundary={boundary}");
     Ok(vec![Bytes::from(kind.as_bytes()), Bytes::from(&out[..])])

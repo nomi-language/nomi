@@ -18,6 +18,8 @@ const ROOT: &str = "und";
 /// internal/cldrdata writes and whose package doc gives the format.
 #[derive(Debug, Default)]
 pub struct Data {
+    /// The release of CLDR.
+    release: String,
     pub(crate) parents: BTreeMap<String, String>,
     pub(crate) plural_parents: BTreeMap<String, String>,
     pub(crate) collation_parents: BTreeMap<String, String>,
@@ -141,7 +143,8 @@ impl Data {
     /// Reads a record that is of no locale.
     fn record(&mut self, fields: &[&str], table: &[u8]) -> Result<(), String> {
         match *fields {
-            ["cldr" | "build", _] => {}
+            ["cldr", release] => self.release = release.to_string(),
+            ["build", _] => {}
             ["parent", tag, parent] => {
                 self.parents.insert(tag.to_string(), parent.to_string());
             }
@@ -210,6 +213,16 @@ impl Data {
             _ => return Err(format!("unknown record {:?}", fields[0])),
         }
         Ok(())
+    }
+
+    /// The release of CLDR that the data is of.
+    pub fn release(&self) -> &str {
+        &self.release
+    }
+
+    /// Whether the bundle has a section for the locale.
+    pub fn has(&self, tag: &str) -> bool {
+        self.sections.contains_key(tag)
     }
 
     /// The locales the bundle has a section for, in order.
