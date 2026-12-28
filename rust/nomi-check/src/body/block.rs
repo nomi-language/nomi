@@ -79,7 +79,11 @@ impl<'a> Checker<'_, 'a> {
         };
         self.leading(rest);
         let ty = match (&last.kind, want) {
-            (NodeKind::ExprStmt(x), Some(want)) => self.expr_as(&x.expr, want),
+            (NodeKind::ExprStmt(x), Some(want)) => {
+                let ty = self.expr_as(&x.expr, want);
+                self.record(last, ty);
+                ty
+            }
             (_, Some(_)) => self.statement(last),
             _ => self.expr(last),
         };

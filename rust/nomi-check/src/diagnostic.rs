@@ -227,6 +227,10 @@ pub enum Problem {
     },
     NotAStage,
     NoImplFits { name: Name, receiver: TypeId },
+    /// What is wrong with the markup of an `Html` literal.
+    BadTemplate { message: Box<str> },
+    /// An `Option` of an `Option` where a page shows its value.
+    NestedOptionSlot { ty: TypeId },
 }
 
 /// Which files a module was looked for among.
@@ -308,6 +312,10 @@ impl Problem {
                 text(name),
                 program.display(*receiver)
             ),
+            Problem::BadTemplate { message } => message.to_string(),
+            Problem::NestedOptionSlot { ty } => {
+                format!("this slot does not show an `{}`", program.display(*ty))
+            }
             Problem::NotAStage => "right side of `|>` must be a call".to_string(),
             Problem::AlreadyDefined { name, prior } => format!(
                 "'{}' is already defined in this scope as a {}",

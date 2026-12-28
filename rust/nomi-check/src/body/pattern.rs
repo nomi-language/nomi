@@ -14,7 +14,7 @@ use crate::types::TypeKind;
 use super::{Checker, Ty};
 
 /// The name after any module or type.
-fn last_name(head: &TypeExpr) -> &str {
+pub(super) fn last_name(head: &TypeExpr) -> &str {
     match &head.kind {
         Written::SimpleType(x) => &x.name,
         Written::GenericType(x) => &x.name,

@@ -71,6 +71,7 @@ known_items! {
     CheckedLiteral "std/literals" "CheckedLiteral",
     Fragment "std/literals" "Fragment",
     Html "std/html" "Html",
+    ToHtml "std/html" "ToHtml",
     Regex "std/regex" "Regex",
     Type "std/type" "Type",
     Route "std/http" "Route",

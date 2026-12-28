@@ -127,6 +127,7 @@ pub mod rational;
 pub mod scope;
 pub mod source;
 pub mod subtype;
+mod template;
 pub mod types;
 pub mod variance;
 

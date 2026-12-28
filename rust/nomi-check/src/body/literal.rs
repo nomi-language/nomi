@@ -59,6 +59,13 @@ fn statics(parts: &[StringPart]) -> String {
     texts.collect()
 }
 
+/// Where a tagged literal's tag is.
+fn tag_at(node: &Node, x: &TaggedString) -> Pos {
+    let pos = node.head.pos;
+    let start = pos.col.saturating_sub(x.tag.len() as u32);
+    Pos::new(pos.line, start.max(1))
+}
+
 const SEQUENCES: [Item; 3] = [Item::List, Item::Vector, Item::Set];
 
 /// What a literal builds: the type under its head, and the type of the whole.
@@ -232,8 +239,13 @@ impl<'a> Checker<'_, 'a> {
         if !super::syntax::is_collection_name(head) {
             return None;
         }
-        let decl = self.head_decl(head)?;
         let all = [Item::List, Item::Vector, Item::Set, Item::Map];
+        let Some(decl) = self.head_decl(head) else {
+            // They are the language's where nothing imports them, as in std.
+            let name = super::pattern::last_name(head);
+            let is = |x: &Item| self.known(*x).is_some_and(|x| self.text(self.name_of(x)) == name);
+            return all.into_iter().find(is);
+        };
         let found = all.into_iter().find(|&x| self.known(x) == Some(decl));
         if found.is_some() {
             self.pattern_head(head, None);
@@ -785,13 +797,16 @@ impl<'a> Checker<'_, 'a> {
 
     /// `Tag"…"`
     pub(super) fn tagged(&mut self, node: &'a Node, x: &'a TaggedString, want: Ty) -> Ty {
+        let html = self.known(Item::Html);
+        if let Some(Found::Decl(tag)) = self.find(&x.tag).filter(|_| html.is_some()) {
+            if Some(tag) == html {
+                self.used(tag_at(node, x), Means::Decl(tag), None);
+                let whole = self.program().types.named(tag, &[]);
+                return self.html(node, x, whole);
+            }
+        }
         self.slots(&x.parts);
-        let start = node
-            .head
-            .pos
-            .col
-            .saturating_sub(x.tag.chars().count() as u32);
-        let at = Pos::new(node.head.pos.line, start.max(1));
+        let at = tag_at(node, x);
         let Some(Found::Decl(tag)) = self.find(&x.tag) else {
             if !matches!(self.find(&x.tag), Some(Found::Module(_))) {
                 let name = self.intern(&x.tag);

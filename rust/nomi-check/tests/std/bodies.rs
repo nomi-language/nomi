@@ -16,6 +16,10 @@
 //!   import's own. That says nothing of the module, and the kind and the name
 //!   are compared. Any other module is compared by its file, since Go names it
 //!   as the path to it is written.
+//! - Go types the `self` of an interface's default body as the interface,
+//!   and Rust as the type parameter that it is.
+//! - A block's last statement has the type of its expression. Go has a row
+//!   for it only where it once checked the block with no type asked for.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
@@ -218,6 +222,29 @@ impl Writer<'_> {
         }
     }
 
+    /// The type of each of a file's interfaces, of its own parameters.
+    fn interfaces(&self, file: FileId) -> Vec<String> {
+        let mut out = Vec::new();
+        for (id, _) in self.program.decls.iter().filter(|x| x.1.file == file) {
+            let of = self.program.type_decl(id);
+            let Some(of) = of.filter(|x| matches!(x.shape, Shape::Interface { .. })) else {
+                continue;
+            };
+            let mut ty = format!("dyn {}::", self.sources[file].module);
+            ty.push_str(self.program.text(self.program.decls[id].name));
+            let args = of.params.iter().map(|&x| {
+                let name = self.program.types.params[x].name;
+                format!("'{}", self.program.text(name))
+            });
+            let args: Vec<String> = args.collect();
+            if !args.is_empty() {
+                ty.push_str(&format!("<{}>", args.join(", ")));
+            }
+            out.push(ty);
+        }
+        out
+    }
+
     /// What a name stands for.
     fn means(&self, means: Means, ty: Option<TypeId>) -> Row {
         let program = self.program;
@@ -404,8 +431,15 @@ fn local_kind(kind: LocalKind) -> &'static str {
 
 /// Whether `have` says what Go's `want` does. `at` is the row's own place,
 /// `own` is that place as a line and a column, and `aliases` are the names
-/// the file's imports give modules.
-fn agrees(file: &str, aliases: &[String], own: Option<&str>, want: &Row, have: &Row) -> bool {
+/// the file's imports give modules. `selves` are the file's interfaces.
+fn agrees(
+    file: &str,
+    aliases: &[String],
+    selves: &[String],
+    own: Option<&str>,
+    want: &Row,
+    have: &Row,
+) -> bool {
     let named = |x: &Row| {
         let mut parts = x.means.splitn(3, ' ');
         (
@@ -430,7 +464,15 @@ fn agrees(file: &str, aliases: &[String], own: Option<&str>, want: &Row, have: &
     } else {
         want.means == have.means
     };
-    place && (want.ty.is_none() || want.ty == have.ty)
+    let same = |want: &str, have: &str| {
+        let mut selves = selves.iter();
+        want == have || selves.any(|x| want == have.replace("'self", x))
+    };
+    let ty = match (&want.ty, &have.ty) {
+        (Some(want), Some(have)) => same(want, have),
+        (want, _) => want.is_none(),
+    };
+    place && ty
 }
 
 /// The first line of what the Go checker makes up.
@@ -513,13 +555,14 @@ fn std_bodies_agree_with_go() {
         let name = writer.file_name(file);
         let aliases = program.files[file].modules.iter();
         let aliases: Vec<String> = aliases.map(|x| program.text(x.bound).to_string()).collect();
+        let selves = writer.interfaces(file);
         for (at, row) in &want {
             let own = writer.line_of(file, at);
             let kind = at.split(' ').next().unwrap_or_default();
             let count = agree.entry(kind.to_string()).or_default();
             count.1 += 1;
             match got.get(at) {
-                Some(have) if agrees(&name, &aliases, own.as_deref(), row, have) => count.0 += 1,
+                Some(have) if agrees(&name, &aliases, &selves, own.as_deref(), row, have) => count.0 += 1,
                 have => {
                     *differ.entry(listed(at)).or_default() += 1;
                     let (want_ty, have_ty) = (&row.ty, have.map(|x| &x.ty));
@@ -532,6 +575,9 @@ fn std_bodies_agree_with_go() {
             }
         }
         for (at, row) in got.iter().filter(|x| !want.contains_key(x.0)) {
+            if at.ends_with(":ExprStmt") {
+                continue;
+            }
             if go_omits(&writer, file, at, row) {
                 omitted += 1;
                 continue;

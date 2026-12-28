@@ -24,6 +24,7 @@ mod decl;
 mod elements;
 mod expr;
 mod flow;
+mod html;
 mod lambda;
 mod literal;
 mod member;

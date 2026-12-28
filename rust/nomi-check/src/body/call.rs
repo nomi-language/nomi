@@ -22,7 +22,7 @@ use super::member::Owner;
 use super::select::site_of;
 use super::solve::Opening;
 use super::syntax::{
-    argument, holds_number, holds_unnamed, is_collection_name, is_lambda, is_literal, needs_type,
+    argument, holds_number, holds_unnamed, is_collection_name, is_lambda, needs_type,
     tail_needs_type, takes_params, Unnamed,
 };
 use super::{Checker, Ty};
@@ -649,14 +649,22 @@ impl<'a> Checker<'_, 'a> {
         let need = nodes.iter().any(|x| needs_type(x));
         let only_lambdas = unit && nodes.iter().all(|x| !needs_type(x) || is_lambda(x));
         let need = need && !only_lambdas;
-        if self.concrete(Some(want)) {
+        // `{reply: n, new_state: n}` is read as the struct that is asked for
+        // even where the call around has yet to solve what is in it.
+        let mut asked = want;
+        if !self.open(want) && self.foreign(want) && self.holds_struct_type(want) {
+            if nodes.iter().any(|x| holds_unnamed(argument(x), Unnamed::Struct)) {
+                asked = self.opened(want, &mut Vec::new());
+            }
+        }
+        if asked != want || self.concrete(Some(want)) {
             let takes = callee.builds
                 || need
                 || nodes.iter().any(|x| self.literal_takes(x, want))
                 || !unit && nodes.iter().any(|x| self.takes_type(x))
                 || self.holds_interface(want);
             if takes {
-                if let Some(given) = self.trial(opening, want, ret) {
+                if let Some(given) = self.trial(opening, asked, ret) {
                     seed.given = given;
                 }
             }
@@ -677,6 +685,16 @@ impl<'a> Checker<'_, 'a> {
             return true;
         }
         self.holds_subtype(want) && self.holds_literal(node)
+    }
+
+    fn holds_struct_type(&mut self, ty: TypeId) -> bool {
+        self.any_part(ty, |program, kind| match kind {
+            TypeKind::Record(_) => true,
+            TypeKind::Named(decl, _) => program
+                .type_decl(*decl)
+                .is_some_and(|x| matches!(x.shape, Shape::Struct { .. })),
+            _ => false,
+        })
     }
 
     fn holds_subtype(&mut self, ty: TypeId) -> bool {

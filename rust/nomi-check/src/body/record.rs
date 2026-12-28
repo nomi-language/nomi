@@ -36,7 +36,15 @@ impl<'a> Checker<'_, 'a> {
                 Some(super::names::Found::Decl(decl)) => {
                     Some(self.program().types.named(decl, &[]))
                 }
-                _ => None,
+                _ => {
+                    // `sql.Error.Database{…}`
+                    let of = of.module.rsplit_once('.');
+                    of.and_then(|(module, name)| {
+                        let env = &self.body.env;
+                        let decl = self.declared.type_named(env, Some(module), name)?;
+                        Some(self.program().types.named(decl, &[]))
+                    })
+                }
             },
             _ => None,
         };
@@ -111,6 +119,12 @@ impl<'a> Checker<'_, 'a> {
             let want = self.base(want);
             self.named(want).filter(|x| x.0 == decl).map(|x| x.1)
         });
+        let known = hints.iter().flatten().copied();
+        for (hint, &arg) in known.zip(&args) {
+            if self.open(arg) && !self.unsolved(Some(hint)) {
+                self.unify(Mode::Same, arg, hint);
+            }
+        }
         self.fields_lit(node, x, &fields, &mut opening, hints.as_deref());
         for (&var, &arg) in opening.vars.clone().iter().zip(&args) {
             if self.open(arg) {
