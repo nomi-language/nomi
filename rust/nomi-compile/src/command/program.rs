@@ -10,7 +10,7 @@ use nomi_check::source::Sources;
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::token::Pos;
 
-use super::files::{error_lines, shown};
+use super::files::shown;
 use crate::load::{self, Loaded, Unread};
 use crate::{check, lower, Compiled, Errors, Refused};
 
@@ -36,15 +36,10 @@ impl Unmade {
         }
     }
 
-    /// It as a command prints it. `NOMI_DIAGNOSTICS=short` asks for the lines
-    /// alone.
+    /// It as a command prints it.
     pub fn text(&self) -> &str {
-        let form = std::env::var("NOMI_DIAGNOSTICS").unwrap_or_default();
-        let is_short = ["short", "json"]
-            .iter()
-            .any(|x| form.eq_ignore_ascii_case(x));
         match self {
-            Unmade::Errors(x) if !is_short => x.shown.trim_end_matches('\n'),
+            Unmade::Errors(x) => x.text(),
             _ => self.lines(),
         }
     }
@@ -75,9 +70,8 @@ fn std_sources() -> Result<&'static Sources, Unmade> {
 /// Reads the program that starts in the file at `entry`.
 pub fn read(entry: &Path) -> Result<Loaded, Unmade> {
     load::program(std_sources()?, entry).map_err(|why| match why {
-        Unread::Refused(path, why) => {
-            let why = why.at(Pos::default());
-            let lines = error_lines(&shown(&path), &why);
+        Unread::Refused(..) => {
+            let lines = why.lines();
             // Nothing renders a syntax error with its source line yet.
             let shown = lines.clone();
             Unmade::Errors(Errors { lines, shown })

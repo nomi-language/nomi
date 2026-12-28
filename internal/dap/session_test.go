@@ -3,7 +3,6 @@ package dap
 import (
 	"strings"
 	"testing"
-	"time"
 )
 
 // Breakpoints in main and in an Iter callback; step over, in and out; the
@@ -221,11 +220,7 @@ func TestSession_AnInteractiveProgramReadsFromTheTerminal(t *testing.T) {
 	h.do("continue", thread)
 	h.termIn.Close()
 	h.wait("terminated")
-	select {
-	case <-h.termDone:
-	case <-time.After(10 * time.Second):
-		t.Fatal("the terminal stub did not end with the program")
-	}
+	h.terminalEnds()
 	h.note("terminal: %q", h.termOut.String())
 	h.disconnect()
 	h.check("interactive")

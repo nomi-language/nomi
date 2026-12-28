@@ -16,6 +16,7 @@ use nomi_project::{files, Manifest, Project, Settings, Target};
 use nomi_syntax::ast::{ImportStmt, NodeKind};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::shape::{cast, walk, Field};
+use nomi_syntax::token::Pos;
 
 use crate::std::locale_data;
 
@@ -25,6 +26,19 @@ pub enum Unread {
     Refused(PathBuf, Failure),
     /// The project is not one that loads, or a file is not read.
     Disk(String),
+}
+
+impl Unread {
+    /// Why, on lines that say where it is.
+    pub fn lines(&self) -> String {
+        match self {
+            Unread::Refused(path, why) => {
+                let why = why.clone().at(Pos::default());
+                crate::in_lines(&shown(path), why.pos, &why.message, &why.hints)
+            }
+            Unread::Disk(why) => why.clone(),
+        }
+    }
 }
 
 /// A program's files, with std's.
@@ -45,6 +59,39 @@ pub struct Reading<'r> {
     pub bound: Option<&'r Path>,
     /// The text of a source file, which an editor can hold and not the disk.
     pub text: &'r dyn Fn(&Path) -> io::Result<String>,
+}
+
+/// `path` as a message spells it: from the working directory when it is below
+/// that, and else as it is.
+pub fn shown(path: &Path) -> String {
+    let here = std::env::current_dir().unwrap_or_default();
+    let path = match path.strip_prefix(here) {
+        Ok(below) if below.as_os_str().is_empty() => Path::new("."),
+        Ok(below) => below,
+        Err(_) => path,
+    };
+    path.display().to_string()
+}
+
+/// The module of std that the file at `path` is, when it is in the sources
+/// that this binary was built from or in the directory `NOMI_STD_PATH` names.
+/// Its text is the one in the binary.
+pub fn module_at(path: &Path) -> Option<String> {
+    let path = path.canonicalize().ok()?;
+    let named = std::env::var_os("NOMI_STD_PATH").map(PathBuf::from);
+    let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");
+    let std = named.filter(|x| x.is_dir()).unwrap_or(own);
+    let below = path.strip_prefix(std.canonicalize().ok()?).ok()?;
+    let below = below.to_str()?.strip_suffix(".nomi")?;
+    Some(format!("std/{below}"))
+}
+
+/// The directory that a relative path is under in the tests of `file`: its
+/// package's root, or its own directory.
+pub fn test_directory(file: &Path) -> PathBuf {
+    let is_root = |x: &&Path| x.join(nomi_project::manifest::FILE).is_file();
+    let own = file.parent().unwrap_or(Path::new(""));
+    own.ancestors().find(is_root).unwrap_or(own).to_path_buf()
 }
 
 /// The program that is the module `module` of std, whose tests are run.

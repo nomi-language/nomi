@@ -11,6 +11,7 @@
 //! syntax, and puts in each expression what the checker recorded of it.
 //! `cases` finds the program's tests, `sites` the values that are worked out
 //! before a run, and `texts` what a failed `check` prints of its operands.
+//! `records` words what a run of tests came to, for a tool that reads it.
 //!
 //! [`command`] is the `nomi` command over these: it finds a program, compiles
 //! it, and runs it, tests it or writes it as an executable. [`compiler`] is
@@ -25,6 +26,7 @@ pub mod command;
 pub mod compiler;
 pub mod load;
 mod reader;
+pub mod records;
 mod sites;
 pub mod std;
 mod syntax;
@@ -60,6 +62,19 @@ pub struct Errors {
     pub lines: String,
     /// Each with its source line, and an empty line between two.
     pub shown: String,
+}
+
+impl Errors {
+    /// Them as a command prints them. `NOMI_DIAGNOSTICS=short` asks for the
+    /// lines alone.
+    pub fn text(&self) -> &str {
+        let form = ::std::env::var("NOMI_DIAGNOSTICS").unwrap_or_default();
+        let is_short = |x: &&str| form.eq_ignore_ascii_case(x);
+        match ["short", "json"].iter().any(is_short) {
+            true => &self.lines,
+            false => self.shown.trim_end_matches('\n'),
+        }
+    }
 }
 
 /// Why there is no image.

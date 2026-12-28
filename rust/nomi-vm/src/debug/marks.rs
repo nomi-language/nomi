@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
-use nomi_image::{BlockId, Func, FuncId, Instr, Pos, StmtKind, StrId};
+use nomi_image::{BlockId, FuncId, Instr, Pos, StmtKind, StrId};
 
 use crate::program::Program;
 
@@ -43,9 +43,19 @@ pub(crate) struct Named {
     pub(crate) first: u32,
 }
 
+/// A function's name, which is its title for a test: a compiler may number the
+/// functions of tests.
+fn given_name(program: &Program, func: FuncId) -> &str {
+    let test = program.tests().iter().find(|test| test.func == func);
+    match test {
+        Some(test) => program.str(test.name),
+        None => program.func_name(func),
+    }
+}
+
 /// How a stack names a function.
 pub(crate) fn shown_name(program: &Program, func: FuncId) -> String {
-    match &**program.func_name(func) {
+    match given_name(program, func) {
         "lambda" => "<lambda>".to_owned(),
         name => name.to_owned(),
     }
@@ -53,7 +63,7 @@ pub(crate) fn shown_name(program: &Program, func: FuncId) -> String {
 
 /// How source code names a function: `Option.map`.
 pub(crate) fn source_name(program: &Program, func: FuncId) -> String {
-    spellings(program, &program.image[func]).0
+    spellings(program, func).0
 }
 
 /// The last part of a file's path.
@@ -160,12 +170,12 @@ impl Marks {
             return;
         }
         let body = &program.image[func];
-        let name = &**program.func_name(func);
+        let name = given_name(program, func);
         let is_written = body.pos.line > 0 && !body.pos.synth;
         if matches!(name, "lambda" | "") || !is_written || self.of_function(func).is_empty() {
             return;
         }
-        let (plain, stem, args) = spellings(program, body);
+        let (plain, stem, args) = spellings(program, func);
         let mut names = vec![plain.clone(), format!("{stem}.{plain}")];
         if !args.is_empty() {
             names.extend([format!("{plain}{args}"), format!("{stem}.{plain}{args}")]);
@@ -241,7 +251,8 @@ impl Marks {
 
 /// A function's name as source code calls it, its file's name, and its type
 /// arguments: `Option.map`, `option` and `<Int, Int>`.
-fn spellings(program: &Program, body: &Func) -> (String, String, String) {
+fn spellings(program: &Program, func: FuncId) -> (String, String, String) {
+    let body = &program.image[func];
     let file = base(program.str(body.pos.file));
     let stem = file.strip_suffix(".nomi").unwrap_or(file).to_owned();
     let cut = |name: &str| match name.split_once('<') {
@@ -253,7 +264,7 @@ fn spellings(program: &Program, body: &Func) -> (String, String, String) {
         let (ty, args) = cut(program.str(imp.ty));
         return (format!("{ty}.{}", &**program.str(imp.func)), stem, args);
     }
-    let (name, args) = cut(program.str(body.name));
+    let (name, args) = cut(given_name(program, func));
     let own = name.strip_prefix(&format!("{stem}.")).map(str::to_owned);
     (own.unwrap_or(name), stem, args)
 }

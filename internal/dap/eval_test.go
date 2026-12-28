@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-	"time"
 )
 
 // setBreakpoints with each breakpoint's own fields (condition, hitCondition,
@@ -237,12 +236,7 @@ func TestSession_PauseWhileBlockedOnInput(t *testing.T) {
 	if h.termIn == nil {
 		t.Fatalf("no terminal was opened; transcript:\n%s", h.log.String())
 	}
-	deadline := time.Now().Add(10 * time.Second)
-	for !strings.Contains(h.termOut.String(), "type lines") && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
-	// The read starts right after the prompt is printed.
-	time.Sleep(300 * time.Millisecond)
+	h.showsInTerminal("type lines")
 	h.request("pause", map[string]any{"threadId": 1})
 	thread := h.stopped()
 	h.request("threads", nil)
@@ -264,11 +258,7 @@ func TestSession_PauseWhileEveryThreadIsBlocked(t *testing.T) {
 	if h.termIn == nil {
 		t.Fatalf("no terminal was opened; transcript:\n%s", h.log.String())
 	}
-	deadline := time.Now().Add(10 * time.Second)
-	for !strings.Contains(h.termOut.String(), "waiting") && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
-	time.Sleep(300 * time.Millisecond)
+	h.showsInTerminal("waiting")
 	h.request("pause", map[string]any{"threadId": 1})
 	thread := h.stopped()
 	h.request("threads", nil)
@@ -280,11 +270,7 @@ func TestSession_PauseWhileEveryThreadIsBlocked(t *testing.T) {
 	h.wait("terminated")
 	// The program's last line reaches the terminal stub after the session
 	// ends; the stub ends once it has written everything.
-	select {
-	case <-h.termDone:
-	case <-time.After(10 * time.Second):
-		t.Fatal("the terminal stub did not end with the program")
-	}
+	h.terminalEnds()
 	h.disconnect()
 	h.note("terminal: %q", h.termOut.String())
 	h.check("pause_blocked_task")

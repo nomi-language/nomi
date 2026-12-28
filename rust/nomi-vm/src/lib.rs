@@ -349,9 +349,9 @@ mod world;
 pub use attached::{attached_image, attached_trailer};
 pub use capture::{CaptureView, ReplayView};
 pub use debug::{
-    debug_over, Arrival, Breakpoint, Captured, Child, DebugSession, DebugThread, Debugged,
-    Debuggee, Debugger, Decides, Exceptions, FrameId, FunctionBreakpoint, Hit, Inspected, Named,
-    Position, Reason, Resume, StackFrame, StepTarget, Stop, TargetId, Variable, Wires,
+    debug_over, read_path, Arrival, Breakpoint, Captured, Child, DebugSession, DebugThread,
+    Debugged, Debuggee, Debugger, Decides, Exceptions, FrameId, FunctionBreakpoint, Hit, Inspected,
+    Named, Position, Reason, Resume, StackFrame, StepTarget, Stop, TargetId, Variable, Wires,
 };
 pub use drive::Pumped;
 pub use engine::engine;
@@ -363,5 +363,5 @@ pub use program::Program;
 pub use record::Record;
 pub use run::{run, run_for_another, run_on, Outcome, Ran, Session};
 pub use schedule::{Clock, Pace};
-pub use suite::{run_tests, run_unit, Cases, TestFile, Tested, Unit};
+pub use suite::{run_tests, run_unit, text_report, Cases, Reports, TestFile, Tested, Unit};
 pub use world::Host;

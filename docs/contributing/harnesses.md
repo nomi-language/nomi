@@ -995,6 +995,26 @@ NOMI_GENPROJECT_DIR=<empty dir> NOMI_GENPROJECT_LINES=50000 go test ./internal/p
 NOMI_LSP_PROJECT=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test session what_an_edit_costs -- --nocapture
 ```
 
+### The Rust debug adapter
+
+The crate `nomi-dap` is the debug adapter with no Go. Its design is in its crate
+doc. The tests of `internal/dap` write each conversation that they have with the
+Go adapter to `NOMI_EXPORT_DAP`, with what is typed in the program's terminal
+(`internal/dap/export_test.go` has the form).
+`rust/nomi-dap/tests/conversations.rs` holds each one with the `nomi-dap` binary
+and requires the same answers and events. `rust/nomi-dap/tests/differs.txt`
+lists each step that comes out otherwise, and why, and the test fails when
+another step does or a listed one does not. `NOMI_DAP_BOTH=1` prints what both
+adapters say at a step that differs.
+
+The conversations hold this checkout's paths. A Go test whose conversation
+changes is exported again. All paths are absolute:
+
+```sh
+NOMI_EXPORT_DAP=<empty dir> go test ./internal/dap -run '^Test(Session|Travel|FunctionBreakpoints|StepInTargets|Locations)_' -count=1
+NOMI_DAP_CONVERSATIONS=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-dap -- --nocapture
+```
+
 ### Cryptography and compression
 
 The crate `nomi-crypto` holds the host functions of `std::signatures`,
