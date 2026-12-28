@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -37,6 +38,15 @@ pub struct Loaded {
     pub manifest: Option<Arc<Manifest>>,
 }
 
+/// How a program is read.
+pub struct Reading<'r> {
+    pub settings: Settings,
+    /// The directory above which no package's root is looked for.
+    pub bound: Option<&'r Path>,
+    /// The text of a source file, which an editor can hold and not the disk.
+    pub text: &'r dyn Fn(&Path) -> io::Result<String>,
+}
+
 /// The program that is the module `module` of std, whose tests are run.
 pub fn std_module(std: &Sources, module: &str) -> Loaded {
     let mut sources = std.clone();
@@ -51,11 +61,20 @@ pub fn std_module(std: &Sources, module: &str) -> Loaded {
 
 /// Reads the program that starts in the file at `entry`, and adds it to `std`.
 pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
-    let settings = Settings::of_command(locale_data);
+    let reading = Reading {
+        settings: Settings::of_command(locale_data),
+        bound: None,
+        text: &|path| fs::read_to_string(path),
+    };
+    starting_in(std, &files::whole(entry), &reading)
+}
+
+/// Reads the program that starts in the file `entry`, a path from the root of
+/// its file system, and adds it to `std`.
+pub fn starting_in(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loaded, Unread> {
     let of_project = |x: nomi_project::Problem| Unread::Disk(x.to_string());
-    let entry = files::whole(entry);
-    let root = files::root_of(&entry, None);
-    let project = Project::load(&root, &settings).map_err(of_project)?;
+    let root = files::root_of(entry, reading.bound);
+    let project = Project::load(&root, &reading.settings).map_err(of_project)?;
     let mut sources = std.clone();
     let mut paths = BTreeMap::new();
     let mut read = vec![Vec::new(); project.packages.len()];
@@ -68,13 +87,13 @@ pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
         path: module.collect(),
         is_named: false,
     };
-    let mut work = vec![(start, entry)];
+    let mut work = vec![(start, entry.to_path_buf())];
     while let Some((target, path)) = work.pop() {
         let module = project.key(&target);
         if !seen.insert(module.clone()) {
             continue;
         }
-        let text = fs::read_to_string(&path).map_err(|e| disk(&path, e))?;
+        let text = (reading.text)(&path).map_err(|e| disk(&path, e))?;
         let key = &project.packages[target.package].key;
         let added = sources.add(key, &module, &text);
         let file = added.map_err(|why| Unread::Refused(path.clone(), why))?;
@@ -93,7 +112,7 @@ pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
     })
 }
 
-fn disk(path: &Path, why: std::io::Error) -> Unread {
+fn disk(path: &Path, why: io::Error) -> Unread {
     Unread::Disk(format!("{}: {why}", path.display()))
 }
 
