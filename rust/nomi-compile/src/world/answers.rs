@@ -91,12 +91,14 @@ impl<'a> World<'a> {
         let plain = |x| self.tables.plain(self.ty(p, x));
         let interface = p.decls[member].parent;
         let of = p.impls.iter().filter(|x| x.1.interface == interface);
-        let mut heads = of.filter_map(|(id, _)| p.head(id));
-        heads.find_map(|head| {
+        let heads = of.filter_map(|(id, _)| p.head(id));
+        let mut found = heads.filter_map(|head| {
             let has: Vec<_> = head.args.iter().copied().collect::<Option<_>>()?;
             let same = has.iter().zip(args).all(|(&a, &b)| plain(a) == plain(b));
             (plain(head.receiver) == plain(ty) && same).then_some(has)
-        })
+        });
+        // Of two, the base does not say which.
+        found.next().filter(|_| found.next().is_none())
     }
 
     /// The impl's function's own type parameters, each with what the

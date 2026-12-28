@@ -2,8 +2,9 @@
 //! at `path` and runs it, with no Go. It is for checking the Rust compiler,
 //! and is not a user's command.
 //!
-//! `nomi-rs build <path> <image>` writes the image instead, and prints each
-//! function that is not in it, with the reason.
+//! `nomi-rs build <path> <image>` writes the image instead. Both print each
+//! function and test that is not in the image, with the reason, to the
+//! error stream.
 //!
 //! It exits with the run's status, with 3 when the engine cannot run the
 //! program, and with 2 when there is no image.
@@ -31,14 +32,16 @@ fn main() -> ExitCode {
         .skip(1)
         .map(|x| x.to_string_lossy().into_owned())
         .collect();
-    let made = std::thread::Builder::new().stack_size(STACK).spawn(move || {
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        match args[..] {
-            ["run", path, ref args @ ..] => run(path, args),
-            ["build", path, image] => build(path, image),
-            _ => Err(USAGE.to_string()),
-        }
-    });
+    let made = std::thread::Builder::new()
+        .stack_size(STACK)
+        .spawn(move || {
+            let args: Vec<&str> = args.iter().map(String::as_str).collect();
+            match args[..] {
+                ["run", path, ref args @ ..] => run(path, args),
+                ["build", path, image] => build(path, image),
+                _ => Err(USAGE.to_string()),
+            }
+        });
     let ran = match made.map(|thread| thread.join()) {
         Ok(Ok(ran)) => ran,
         Ok(Err(_)) => Err("the compiler panicked".to_string()),
@@ -77,9 +80,6 @@ fn run(path: &str, args: &[&str]) -> Result<Outcome, String> {
 
 fn build(path: &str, image: &str) -> Result<Outcome, String> {
     let made = made(path)?;
-    for (of, Gap(why)) in &made.gaps {
-        println!("{of}: {why}");
-    }
     std::fs::write(image, made.bytes()?).map_err(|e| format!("{image}: {e}"))?;
     Ok(Outcome::Exited(0))
 }
@@ -96,8 +96,9 @@ fn made(path: &str) -> Result<Compiled, String> {
         Unread::Disk(why) => why,
     })?;
     let paths = loaded.paths.iter();
-    let names: BTreeMap<FileId, String> =
-        paths.map(|(&file, at)| (file, at.display().to_string())).collect();
+    let names: BTreeMap<FileId, String> = paths
+        .map(|(&file, at)| (file, at.display().to_string()))
+        .collect();
     let root = loaded.root.display().to_string();
     compile(&loaded.sources, &names, &root).map_err(|why| match why {
         Refused::Checker(lines) => lines.join("\n"),

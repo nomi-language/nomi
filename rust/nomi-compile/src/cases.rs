@@ -3,7 +3,9 @@
 
 use nomi_build::input::*;
 use nomi_check::scope::head_name;
-use nomi_syntax::ast::{self, AttachedTest, Block, GroupSubtests, Node, NodeKind, Syntax, TestDecl};
+use nomi_syntax::ast::{
+    self, AttachedTest, Block, GroupSubtests, Node, NodeKind, Syntax, TestDecl,
+};
 
 use crate::texts::ungrouped;
 use crate::world::World;

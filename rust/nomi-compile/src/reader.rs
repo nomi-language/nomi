@@ -16,6 +16,7 @@ use nomi_build::input::{
     gap, Checker, Code, FnId, Payload, Point, Result, Shape, Span, Str, Tables, Ty, Type, TypeId,
 };
 use nomi_check::arena::{self, DeclId};
+use nomi_check::made::Given;
 use nomi_check::program::Program;
 use nomi_syntax::ast::{self, Head, Node, NodeId, NodeKind, Syntax};
 use nomi_syntax::shape::{cast, walk, Field, View};
@@ -112,7 +113,14 @@ pub fn body<'a>(world: &World<'a>, code: &Code) -> Result<Body> {
             Ok(r.done(Vec::new(), block))
         }
         Code::Once(id) => {
-            let (mut r, at) = of_decl(world, world.once_decl(*id))?;
+            let decl = world.once_decl(*id);
+            if matches!(
+                world.program.borrow().given.get(&decl),
+                Some(Given::Embed { .. })
+            ) {
+                return gap("the SHA-256 of a file that an `embed` holds");
+            }
+            let (mut r, at) = of_decl(world, decl)?;
             for seen in &mut r.scopes {
                 seen.alone = seen.name.is_none();
                 seen.name = seen.name.map(|_| Point::MADE);

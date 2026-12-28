@@ -72,9 +72,7 @@ impl<'a> World<'a> {
                     index.types.insert(id, ty);
                     index.type_decls.push(id);
                 }
-                DeclKind::Function | DeclKind::HostFunction
-                    if of.holder.is_none() && !inside =>
-                {
+                DeclKind::Function | DeclKind::HostFunction if of.holder.is_none() && !inside => {
                     let path = path(&mut taken, of.file, name.to_string());
                     functions.push((id, path, Home::Module));
                 }
@@ -389,7 +387,9 @@ impl<'a> World<'a> {
     /// function are in the order of the interface's, which a row of it has.
     fn in_order(&self, p: &Program, decl: DeclId, mut own: Vec<ParamId>) -> Vec<Str> {
         let of = &p.decls[decl];
-        let table = of.node.and_then(|x| p.elaboration.implements.get(&(of.file, x)));
+        let table = of
+            .node
+            .and_then(|x| p.elaboration.implements.get(&(of.file, x)));
         if let Some(table) = table {
             own.sort_by_key(|x| table.params.iter().position(|y| y.1 == *x));
         }
@@ -469,6 +469,8 @@ impl<'a> World<'a> {
                 name: (&**name).into(),
                 table: (&**table).into(),
             },
+            // The loader has no SHA-256, so the reader has no body for it.
+            Given::Embed { files, .. } if files.iter().any(|x| x.sum.is_empty()) => return None,
             Given::Embed { files, missing } => Made::Embed {
                 files: files.iter().map(embedded).collect(),
                 missing: missing.iter().map(|x| (&**x).into()).collect(),
@@ -501,7 +503,6 @@ pub fn own_params(p: &Program, decl: DeclId) -> Vec<ParamId> {
     }
 }
 
-/// A file whose sum is empty is one of a caller that has no SHA-256.
 fn embedded(x: &made::Embedded) -> Embedded {
     Embedded {
         path: (&*x.path).into(),
@@ -552,7 +553,10 @@ fn owner(p: &Program, nodes: &Nodes<'_>, of: &checked::Impl) -> String {
     match of.origin {
         ImplOrigin::TypeBody | ImplOrigin::OwnOptionFrom => receiver,
         ImplOrigin::OptionFrom => {
-            format!("impl OptionFrom<base({})> for {receiver}", name(of.receiver))
+            format!(
+                "impl OptionFrom<base({})> for {receiver}",
+                name(of.receiver)
+            )
         }
         _ => format!("impl {} for {receiver}", name(of.interface)),
     }

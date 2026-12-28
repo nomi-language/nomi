@@ -71,7 +71,9 @@ pub fn compile(
             let what = x.problem.message(&program);
             format!("{}:{}:{}: {what}", name(x.file), x.pos.line, x.pos.col)
         };
-        return Err(Refused::Checker(program.diagnostics.iter().map(line).collect()));
+        return Err(Refused::Checker(
+            program.diagnostics.iter().map(line).collect(),
+        ));
     }
     let world = World::new(sources, program, &name, root).map_err(Refused::Builder)?;
     let made = nomi_build::program::image(&world).map_err(Refused::Builder)?;

@@ -161,16 +161,15 @@ impl<'a> Reader<'_, 'a> {
                     return gap("a lambda with no type");
                 };
                 let head = (&node.head, true);
-                ExprKind::Lambda(Rc::new(self.closure(
-                    head, &x.params, &x.body, types, *result,
-                )?))
+                ExprKind::Lambda(Rc::new(
+                    self.closure(head, &x.params, &x.body, types, *result)?,
+                ))
             }
             NodeKind::Unary(x) => return self.unary(node, x, ty),
             NodeKind::Binary(x) => return self.binary(node, x, ty),
-            NodeKind::Is(x) => ExprKind::Is(
-                self.boxed(&x.value)?,
-                Box::new(self.pattern(&x.pattern)?),
-            ),
+            NodeKind::Is(x) => {
+                ExprKind::Is(self.boxed(&x.value)?, Box::new(self.pattern(&x.pattern)?))
+            }
             NodeKind::Call(x) => {
                 let written = Written {
                     func: Some(&x.func),
@@ -346,7 +345,15 @@ impl<'a> Reader<'_, 'a> {
         let mut at = place(&node.head).pos;
         let last = extent(node).end;
         at.col += tag.len() as i32;
-        self.read_literal(node, &tag, (raw, triple), (at, last), read, text(&shown), ty)
+        self.read_literal(
+            node,
+            &tag,
+            (raw, triple),
+            (at, last),
+            read,
+            text(&shown),
+            ty,
+        )
     }
 
     fn literal(&mut self, node: &'a Node, x: &'a ast::TaggedString, ty: Ty) -> Result<ExprKind> {
@@ -420,7 +427,9 @@ impl<'a> Reader<'_, 'a> {
     fn html(&mut self, node: &'a Node, x: &'a ast::TaggedString, ty: Ty) -> Result<ExprKind> {
         let t = self.tables();
         let at = place(&node.head).pos;
-        let assemble = self.world.function(self.world.std_decl("std/html", "assemble")?)?;
+        let assemble = self
+            .world
+            .function(self.world.std_decl("std/html", "assemble")?)?;
         let string = t.ty(Type::String);
         let (mut items, mut pending) = (Vec::new(), String::new());
         for part in &x.parts {
@@ -556,10 +565,7 @@ impl<'a> Reader<'_, 'a> {
         };
         let left = |all: &[nomi_build::input::Field]| -> Vec<Str> {
             let written = |x: &&nomi_build::input::Field| fields.iter().all(|(n, _)| *n != x.name);
-            all.iter()
-                .filter(written)
-                .map(|x| x.name.clone())
-                .collect()
+            all.iter().filter(written).map(|x| x.name.clone()).collect()
         };
         Ok(ExprKind::Make(Box::new(match shape {
             Shape::Struct(all) => {
@@ -666,7 +672,9 @@ impl<'a> Reader<'_, 'a> {
         let t = self.tables();
         match &*self.kind(ty) {
             Type::Map(_, had) => {
-                let option = self.world.type_id(self.world.std_decl("std/option", "Option")?)?;
+                let option = self
+                    .world
+                    .type_id(self.world.std_decl("std/option", "Option")?)?;
                 Ok(t.ty(Type::Named(option, [*had].into())))
             }
             Type::Named(decl, _) => match t.decl(*decl).shape {

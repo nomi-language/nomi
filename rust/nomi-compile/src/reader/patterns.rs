@@ -38,9 +38,7 @@ impl<'a> Reader<'_, 'a> {
             }
         };
         Ok(match subtype {
-            Some((subtype, true)) => {
-                of(PatternKind::Rule(self.typed(subtype), Box::new(inside)))
-            }
+            Some((subtype, true)) => of(PatternKind::Rule(self.typed(subtype), Box::new(inside))),
             _ => Pattern { always, ..inside },
         })
     }

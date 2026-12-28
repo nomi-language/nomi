@@ -51,7 +51,7 @@ pub fn of(world: &World<'_>) -> Vec<SiteOf> {
         let rules = ruled.of.iter().map(|&x| world.ty(&p, x));
         let rules: Vec<(Ty, bool)> = rules.map(|x| (x, apart(world, x, own))).collect();
         let node = world.node((file, at));
-        let plain = node.is_some_and(|x| plain_literal(world, x));
+        let plain = node.is_some_and(|x| plain_literal(x));
         let read = rules.iter().find(|x| !x.1).or(rules.first());
         let mut add = |of| out.push(SiteOf { file, at, of });
         if let Some(&(ty, _)) = read.filter(|_| !plain) {
@@ -73,7 +73,11 @@ pub fn of(world: &World<'_>) -> Vec<SiteOf> {
         }
     }
     tried.sort_by_key(|x| x.0);
-    out.extend(tried.into_iter().map(|(_, file, at, of)| SiteOf { file, at, of }));
+    out.extend(
+        tried
+            .into_iter()
+            .map(|(_, file, at, of)| SiteOf { file, at, of }),
+    );
     out
 }
 
@@ -93,14 +97,14 @@ fn apart(world: &World<'_>, ty: Ty, own: Option<Ty>) -> bool {
 
 /// Whether a load reads the value of a literal from the tree: a number of
 /// its own type, a String or a Bool.
-fn plain_literal(world: &World<'_>, at: At<'_>) -> bool {
+fn plain_literal(at: At<'_>) -> bool {
     let inner = |x: &Node| {
         let shape = match x.view() {
             nomi_syntax::shape::View::Node(_, shape) => shape,
             _ => return false,
         };
         let head = &x.head;
-        plain_literal(world, At { head, shape })
+        plain_literal(At { head, shape })
     };
     if let Some(x) = at.is::<GroupedExpr>() {
         return inner(&x.expr);

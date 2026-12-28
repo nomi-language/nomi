@@ -65,14 +65,23 @@ fn reason(came: &Came) -> Option<String> {
     let how = came.ran.as_ref().err()?;
     let left_out = || came.left_out.iter().filter_map(|x| x.split_once(": "));
     let missing = match how.split_once("no module holds ") {
-        Some((_, name)) => left_out().find(|x| x.0 == name),
-        None if how == "no image" => left_out().last(),
+        Some((_, name)) => left_out().find(|x| x.0.trim_matches('"') == name),
+        None if how == "no image" => left_out().next_back(),
         None if how.ends_with("the program has no main") => left_out().find(|x| x.0 == "main"),
         None if how.ends_with("the image holds no test") => left_out().next(),
+        // A test that is left out has no line in the transcript.
+        None if how.starts_with("line ") => left_out().find(|x| x.0.starts_with("test/")),
         None => None,
     };
     let why = missing.map_or(&**how, |x| x.1);
-    Some(why.lines().next().unwrap_or_default().chars().take(160).collect())
+    Some(
+        why.lines()
+            .next()
+            .unwrap_or_default()
+            .chars()
+            .take(160)
+            .collect(),
+    )
 }
 
 /// Compiles the exported program in `dir`.
