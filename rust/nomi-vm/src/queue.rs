@@ -26,6 +26,8 @@ pub(crate) struct Queue {
     /// What a take of an actor's inbox answers when it is closed and empty. A
     /// stream's queue has none, and answers a List of one value or of none.
     closing: Option<Value>,
+    /// The process's signals put its values, which no task waits to do.
+    fed: bool,
     line: Mutex<Line>,
     /// The task that a scope has read it.
     server: OnceLock<Weak<Server>>,
@@ -44,8 +46,19 @@ impl Queue {
         Queue {
             size,
             closing,
+            fed: false,
             line: Mutex::default(),
             server: OnceLock::new(),
+        }
+    }
+
+    /// One for the process's signals, with no room for a value but the last of
+    /// each signal.
+    pub(crate) fn fed() -> Queue {
+        let fed = true;
+        Queue {
+            fed,
+            ..Queue::new(0, None)
         }
     }
 
@@ -95,6 +108,22 @@ impl Queue {
     pub(crate) fn push(&self, world: &World, value: Value, when_closed: bool) {
         let mut line = locked(&self.line);
         if (when_closed || !line.closed) && !self.place(world, &mut line, &value) {
+            line.values.push_back(value);
+        }
+    }
+
+    /// Puts a value of a feed's at once, unless that very value has not been
+    /// taken since it was put before, or the queue is closed.
+    pub(crate) fn feed(&self, world: &World, value: Value) {
+        let is_it = |waiting: &Value| match (waiting, &value) {
+            (Value::Record(waiting), Value::Record(value)) => Shared::ptr_eq(waiting, value),
+            _ => false,
+        };
+        let mut line = locked(&self.line);
+        if line.closed || line.values.iter().any(is_it) {
+            return;
+        }
+        if !self.place(world, &mut line, &value) {
             line.values.push_back(value);
         }
     }
@@ -171,7 +200,7 @@ impl Source for Queue {
     }
 
     fn ends_from_outside(&self) -> bool {
-        self.closes_with_the_program()
+        self.fed && !self.is_closed() || self.closes_with_the_program()
     }
 }
 
