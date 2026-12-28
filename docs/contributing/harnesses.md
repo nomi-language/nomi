@@ -920,9 +920,8 @@ NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml
 
 ### The language server
 
-No crate answers an editor yet. `TestLSPExport` (`internal/lsp/lspexport_test.go`)
-writes what the Go language server answers, so that one can be compared with it
-answer by answer. The `README.md` it writes describes every file and field, and
+`TestLSPExport` (`internal/lsp/lspexport_test.go`) writes what the Go language
+server answers, so that the Rust one can be compared with it answer by answer. The `README.md` it writes describes every file and field, and
 `index.json` counts each program's rows.
 
 The programs are every tracked `.nomi` file and the project each is in, the
@@ -950,6 +949,38 @@ path is absolute:
 ```sh
 NOMI_LSP_EXPORT=<empty dir> go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v -timeout 60m
 NOMI_LSP_EXPORT=<empty dir> NOMI_LSP_EXPORT_ONLY=quick go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v
+```
+
+### The Rust language server
+
+The crate `nomi-lsp` holds the language server. Its design is in its crate doc.
+It publishes diagnostics and answers for outlines, workspace symbols, lenses,
+links and formatting. It says what it answers when it starts, and an editor
+asks for nothing else.
+
+`rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
+`rust/nomi-lsp/tests/export.rs` opens each program of a `TestLSPExport` tree in
+a server and asks every question the server takes. It fails when a row differs
+that `rust/nomi-lsp/tests/differs.txt` does not list, or when a listed one
+agrees. `NOMI_LSP_UPDATE=1` writes the list, and `NOMI_LSP_SHOW=1` prints both
+answers of a row whose reason is not known. An export of fewer programs is held
+to the lines of its own.
+
+The parser's errors are held this way too. What the checker reports is only
+counted: "The checker" above holds it. The export must be of the same source
+tree, and the test says when it is not. Without its variable it checks nothing.
+The path is absolute:
+
+```sh
+NOMI_LSP_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test export -- --nocapture
+```
+
+`what_an_edit_costs` measures the time from an edit to its diagnostics in a
+generated project. It prints the times and holds them to nothing:
+
+```sh
+NOMI_GENPROJECT_DIR=<empty dir> NOMI_GENPROJECT_LINES=50000 go test ./internal/projectgen -run '^TestWriteGeneratedProject$' -count=1 -v
+NOMI_LSP_PROJECT=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test session what_an_edit_costs -- --nocapture
 ```
 
 ### Cryptography and compression
