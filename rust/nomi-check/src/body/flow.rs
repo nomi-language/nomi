@@ -199,8 +199,8 @@ impl<'a> Checker<'_, 'a> {
         let (Some(have), Some(next)) = (then, other) else {
             return then;
         };
-        if self.unify(Mode::Same, have, next) {
-            return Some(self.branch_join(have, next));
+        if let Some(joined) = self.one_type(have, next) {
+            return Some(joined);
         }
         if let Some(joined) = self.branches_join(want, have, next) {
             let literals = Leaves::of_block(&x.then.kind, x.then.head.id);
@@ -229,6 +229,22 @@ impl<'a> Checker<'_, 'a> {
             Some(want) => self.expr_as(node, want),
             None => self.expr(node),
         }
+    }
+
+    /// The type of two branches, when they are of one type.
+    fn one_type(&mut self, have: TypeId, next: TypeId) -> Ty {
+        if self.unify(Mode::Same, have, next) {
+            return Some(self.branch_join(have, next));
+        }
+        // `.Wait` is a `Turn<R>` of what the call around has yet to solve,
+        // which another branch says.
+        if !self.foreign(have) && !self.foreign(next) {
+            return None;
+        }
+        let mut open = Vec::new();
+        let (have, next) = (self.opened(have, &mut open), self.opened(next, &mut open));
+        let same = self.attempt(Mode::Same, have, next);
+        same.then(|| self.resolved(have))
     }
 
     fn branch_join(&mut self, have: TypeId, next: TypeId) -> TypeId {
@@ -361,8 +377,8 @@ impl<'a> Checker<'_, 'a> {
             if param(self, next) {
                 continue;
             }
-            if self.unify(Mode::Same, have, next) {
-                result = Some(self.branch_join(have, next));
+            if let Some(joined) = self.one_type(have, next) {
+                result = Some(joined);
             } else if let Some(joined) = self.branches_join(want, have, next) {
                 result = Some(joined);
                 widened = true;

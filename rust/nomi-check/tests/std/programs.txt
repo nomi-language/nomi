@@ -4,7 +4,6 @@ embedded/tests__08-pattern-matching__variant_resolution__variant_resolution_test
 embedded/tests__11-interfaces-and-impls__multiple_instantiations_test.nomi_1 + main.nomi:30:18: no impl of holds? for Box takes these arguments
 embedded/tests__11-interfaces-and-impls__multiple_instantiations_test.nomi_1 + main.nomi:30:30: .Red requires a determinable enum type at this position; annotate the binding or qualify the variant
 embedded/tests__11-interfaces-and-impls__same_owner_calls__same_owner_calls_test.nomi_2 + main.nomi:33:5: undefined variable 'greet'
-files/tests__10-generics-and-type-wrappers__lambda_struct_result_test.nomi + tests/10-generics-and-type-wrappers/lambda_struct_result_test.nomi:77:44: case branch type mismatch: expected Turn<Reply<R, List<Int>>>, got Turn<Reply<Int, List<Int>>>
 go/cmd__nomi__repl_vm_test.go_137 + main.nomi:3:7: undefined variable 'x'
 go/cmd__nomi__repl_vm_test.go_137 + main.nomi:10:7: undefined variable 'x'
 go/cmd__nomi__repl_vm_test.go_155 + main.nomi:3:3: undefined variable 'inc'
@@ -61,11 +60,6 @@ go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:5:13: case branc
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:3:5: argument 1: expected (Int) -> Int, got (?) -> Unit
 go/internal__analysis__discard_value_test.go_43 - main.nomi:2:5: return type mismatch: expected (Int) -> Map<String, Int>, got Map<String, _>
 go/internal__analysis__discard_value_test.go_78 + main.nomi:2:18: `_` is a discard name, not a value
-go/internal__analysis__dot_variant_earlier_element_test.go_193 + main.nomi:14:11: .Large requires a determinable enum type at this position; annotate the binding or qualify the variant
-go/internal__analysis__dot_variant_earlier_element_test.go_193 + main.nomi:14:20: .Blue requires a determinable enum type at this position; annotate the binding or qualify the variant
-go/internal__analysis__dot_variant_earlier_element_test.go_193 + main.nomi:15:11: .Small requires a determinable enum type at this position; annotate the binding or qualify the variant
-go/internal__analysis__dot_variant_earlier_element_test.go_193 + main.nomi:15:20: .Red requires a determinable enum type at this position; annotate the binding or qualify the variant
-go/internal__analysis__dot_variant_earlier_element_test.go_193 + main.nomi:15:26: .Blue requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__dot_variant_generic_result_test.go_28 + main.nomi:2:7: .A requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__dot_variant_generic_result_test.go_29 + main.nomi:3:16: .B requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__dot_variant_generic_result_test.go_30 + main.nomi:3:14: .A requires a determinable enum type at this position; annotate the binding or qualify the variant
@@ -158,10 +152,8 @@ go/internal__frontend__reserved_name_test.go_18 + units.nomi:9:13: enum pattern 
 go/internal__frontend__reserved_name_test.go_18 + units.nomi:10:13: enum pattern requires an enum type, got Unit
 go/internal__irbuild__defaulttypeargs_test.go_87 - main.nomi:33:19: .Empty requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__irbuild__defaulttypeargs_test.go_87 + main.nomi:33:19: .Empty resolves only to enum variants, but the expected type at this position is _
-go/internal__irbuild__dotvariant_generic_test.go_83 + main.nomi:40:40: field 'value' type mismatch: expected T, got Int
 go/internal__irbuild__fieldaccess_test.go_38 - main.nomi:8:5: 'W' has no field 'r'
 go/internal__irbuild__inheriteddefaultsource_test.go_56 + main.nomi:7:9: undefined type or variant 'App'
-go/internal__irbuild__literaloperand_test.go_14 + main.nomi:41:43: `+` needs two values of one type, and these are Vector<(String, (Int) -> Page)> and Vector<(String, (Int) -> Reply)>
 go/internal__irbuild__operimpl_test.go_247 - main.nomi:1:17: unknown type "Score"
 go/internal__irbuild__operimpl_test.go_251 - main.nomi:1:17: unknown type "Score"
 go/internal__irbuild__operimpl_test.go_255 - main.nomi:1:17: unknown type "Score"

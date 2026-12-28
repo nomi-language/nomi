@@ -203,8 +203,16 @@ impl<'a> Checker<'_, 'a> {
                     .iter()
                     .filter_map(|x| self.twins.get(x).copied())
                     .collect();
+                // What the place's own call has yet to solve says nothing.
+                let (mut from, mut to) = (Vec::new(), Vec::new());
+                for (&twin, &hint) in twins.iter().zip(hints) {
+                    if !self.foreign(hint) {
+                        from.push(twin);
+                        to.push(hint);
+                    }
+                }
                 if twins.len() == hints.len() {
-                    asked = self.program().types.substitute(asked, &twins, hints);
+                    asked = self.program().types.substitute(asked, &from, &to);
                 }
             }
             if let Some(have) = self.expr_as(&written.value, asked) {
@@ -250,7 +258,7 @@ impl<'a> Checker<'_, 'a> {
             if let Some((decl, args)) = self.named(want) {
                 if decl == owner {
                     for (&var, &arg) in opening.vars.clone().iter().zip(&args) {
-                        if !self.unsolved(Some(arg)) {
+                        if !self.unsolved(Some(arg)) && !self.foreign(arg) {
                             self.unify(Mode::Same, var, arg);
                         }
                     }

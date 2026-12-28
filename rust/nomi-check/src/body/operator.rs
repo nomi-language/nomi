@@ -19,7 +19,7 @@ use super::call::Arg;
 use super::literal::{literal_form, literals_take};
 use super::member::Owner;
 use super::ranges::literal_range;
-use super::syntax::{holds_number, is_number, is_number_literal, needs_type, starts_at};
+use super::syntax::{holds_number, is_collection_name, is_number, is_number_literal, needs_type, starts_at};
 use super::{Checker, Ty};
 
 /// Each operator with the interface it is a function of and what it does.
@@ -56,10 +56,10 @@ struct Operation<'a> {
     right: &'a Node,
 }
 
-/// Whether `node` is a list or a map literal that does not name its type.
-fn is_unnamed_collection(node: &Node) -> bool {
+/// Whether `node` is a literal of a list, a vector, a set or a map.
+fn is_collection(node: &Node) -> bool {
     match &ungrouped(node).kind {
-        NodeKind::ListLit(x) => x.type_name.is_none(),
+        NodeKind::ListLit(x) => x.type_name.as_deref().is_none_or(is_collection_name),
         NodeKind::MapLit(x) => x.type_name.is_none(),
         _ => false,
     }
@@ -243,8 +243,8 @@ impl<'a> Checker<'_, 'a> {
         }
         if matches!(x.op.0, "+" | "-") {
             match (
-                is_unnamed_collection(&x.left),
-                is_unnamed_collection(&x.right),
+                is_collection(&x.left),
+                is_collection(&x.right),
             ) {
                 (false, true) => {
                     let left = self.expr(&x.left);
@@ -311,6 +311,10 @@ impl<'a> Checker<'_, 'a> {
             .any(|x| self.is(Some(other), x));
         let fits = match &ungrouped(node).kind {
             NodeKind::MapLit(_) => is_map,
+            NodeKind::ListLit(x) => match x.type_name.as_deref() {
+                Some(head) => is_seq && self.std_head(head) == self.sequence_of(other),
+                None => is_seq,
+            },
             _ => is_seq,
         };
         if !fits || !self.concrete(Some(other)) {

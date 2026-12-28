@@ -6,7 +6,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::TypeId;
 use crate::infer::Mode;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::names::Name;
@@ -488,8 +488,17 @@ impl<'a> Checker<'_, 'a> {
         let mut joined: Ty = None;
         let mut found = Vec::new();
         let mut peers = self.peers(items.iter());
+        let mut unresolved = false;
         for node in items {
+            let before = self.program().diagnostics.len();
             let ty = self.next_item(node, joined);
+            // Its first `.Variant` says it for all of them.
+            let bare = |x: &Diagnostic| matches!(x.problem, Problem::VariantWithoutEnum { .. });
+            let found_now = self.program().diagnostics.split_off(before);
+            let now = found_now.iter().any(bare);
+            let kept = found_now.into_iter().filter(|x| !unresolved || !bare(x));
+            self.program().diagnostics.extend(kept);
+            unresolved |= now;
             if let Some(ty) = ty {
                 found.push((Leaves::of(node), ty));
                 let item = self.join_item(joined, ty, node, what);
