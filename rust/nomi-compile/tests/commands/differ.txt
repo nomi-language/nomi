@@ -7,11 +7,11 @@ run malformed.nomi :: a syntax error has no source line
 test malformed.nomi :: a syntax error has no source line
 
 # What the Rust engine and compiler lack.
-repository: test tests/01-foundations/if_else :: no std::compiler, which 4 tests call
-repository: test tests/02-testing :: no std::compiler, which 4 tests call
-repository: test tests/16-concurrency :: no std::compiler, which 4 tests call
 test --timeout 200ms slow_test.nomi :: a test past its time limit is blocked, and Go fails it and says where it was
 run effects :: the lists of effects in nomi.toml are not read, so the program runs
+
+# The Go command attaches a program to nomi-engine, which has no compiler.
+build compiles.nomi && $ compiles :: Go refuses a program that uses std::compiler
 
 # Flags that are refused.
 run --profile hello.nomi :: --profile is refused

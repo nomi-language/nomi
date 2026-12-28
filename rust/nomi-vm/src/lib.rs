@@ -281,6 +281,14 @@
 //! process's own streams, as `nomi run` has it do, or the tests of the images
 //! a manifest lists (`manifest.rs`), as `nomi test` does. An executable that
 //! `nomi build` made of it finds its program in itself (`attached.rs`).
+//!
+//! # A program that runs a program
+//!
+//! `std::compiler` needs the compiler, which depends on this crate. The binary
+//! that has one registers it ([`nomi_host::compile_with`]), and it runs what it
+//! made with [`run_for_another`]. `nomi-engine` registers none, and
+//! `nomi-engine-compiler`, a binary of `nomi-compile`, is the same command
+//! ([`engine`]) with one.
 
 mod again;
 mod arith;
