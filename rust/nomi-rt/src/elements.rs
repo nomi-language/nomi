@@ -2,12 +2,12 @@
 
 use crate::{List, Value, Vector};
 
-/// What is left of a List or a Vector that is being walked. A resumable walk
-/// holds one between two steps.
+/// What is left of a List or a Vector that is being walked, a Vector from a
+/// position on. A resumable walk holds one between two steps.
 #[derive(Clone)]
 pub enum Elements {
     List(List),
-    Vector(Vector),
+    Vector(Vector, usize),
 }
 
 impl Elements {
@@ -15,7 +15,7 @@ impl Elements {
     pub fn of(value: &Value) -> Option<Elements> {
         match value {
             Value::List(xs) => Some(Elements::List(xs.clone())),
-            Value::Vector(xs) => Some(Elements::Vector(xs.clone())),
+            Value::Vector(xs) => Some(Elements::Vector(xs.clone(), 0)),
             _ => None,
         }
     }
@@ -23,7 +23,7 @@ impl Elements {
     pub fn len(&self) -> usize {
         match self {
             Elements::List(xs) => xs.len(),
-            Elements::Vector(xs) => xs.len(),
+            Elements::Vector(xs, at) => xs.len() - at,
         }
     }
 
@@ -42,9 +42,9 @@ impl Iterator for Elements {
                 *xs = rest;
                 Some(first)
             }
-            Elements::Vector(xs) => {
-                let first = xs.get(0)?.clone();
-                *xs = xs.slice(1, xs.len());
+            Elements::Vector(xs, at) => {
+                let first = xs.get(*at)?.clone();
+                *at += 1;
                 Some(first)
             }
         }

@@ -30,7 +30,7 @@ impl Types {
             let instance = source.instance(ty)?;
             let desc = source.desc(ty, &instance);
             types.instances.push(instance);
-            types.descs.push(desc.map(Shared::new));
+            types.descs.push(desc);
         }
         Ok(types)
     }
@@ -58,12 +58,12 @@ impl Source<'_> {
         ty.sym.map(|sym| self.str(self.image[sym].name))
     }
 
-    fn desc(&self, ty: &ValType, instance: &Str) -> Option<TypeDesc> {
+    fn desc(&self, ty: &ValType, instance: &Str) -> Option<Shared<TypeDesc>> {
         let inst = instance.clone();
         let layout = |fields: &[nomi_image::Field]| Layout {
             fields: fields.iter().map(|f| self.str(f.name)).collect(),
         };
-        Some(match ty.kind {
+        let desc = match ty.kind {
             ValKind::Struct => {
                 let declared = ty.layout.as_ref()?;
                 TypeDesc::structure(self.name(ty)?, inst, layout(&declared.fields))
@@ -83,12 +83,13 @@ impl Source<'_> {
             }
             ValKind::Distinct if ty.elems.is_empty() => TypeDesc::marker(self.name(ty)?),
             ValKind::Distinct => TypeDesc::distinct(self.name(ty)?, inst, ty.spread),
-            ValKind::Tuple => TypeDesc::tuple(ty.elems.len()),
+            ValKind::Tuple => return Some(TypeDesc::tuple(ty.elems.len())),
             ValKind::Record => {
                 TypeDesc::anonymous(ty.names.iter().map(|&name| self.str(name)).collect())
             }
             _ => return None,
-        })
+        };
+        Some(Shared::new(desc))
     }
 
     /// `ValType.InstanceKey` in internal/ir: what a generic type's values

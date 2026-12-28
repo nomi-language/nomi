@@ -2,17 +2,19 @@
 //! `signals/host`, and the zone it is set to (internal/stdsystem,
 //! internal/stdterminal, internal/stdcalendar).
 //!
-//! The standard library has no name of the machine, no user of the process,
-//! and no size or mode of a terminal, so what needs one is not here or is
-//! unsupported.
+//! The machine's name is that of a Unix system. Nothing here reads the user of
+//! the process, or the size or the mode of a terminal, so what needs one is
+//! not here or is unsupported.
 
 use std::io::ErrorKind;
 
 use nomi_num::Int;
 use nomi_rt::{Halt, Value};
 use nomi_text::quote::quote;
+use nomi_zones::civil::Offset;
 use nomi_zones::Zone;
 
+use crate::connection::wall_clock;
 use crate::io_error::{reply, Did, IoError};
 use crate::path;
 use crate::value::{Answer, Tried};
@@ -108,6 +110,22 @@ fn fact(operation: &str, found: Place) -> Result<Value, Halt> {
     Ok(Tried(found.map_err(unavailable)).answer())
 }
 
+/// The name the kernel has for the machine.
+#[cfg(unix)]
+fn hostname() -> Place {
+    let machine = rustix::system::uname();
+    let name = machine.nodename().to_str().map(str::to_owned);
+    name.map(Ok)
+        .map_err(|_| Halt::unsupported("a machine's name that is not UTF-8"))
+}
+
+#[cfg(not(unix))]
+fn hostname() -> Place {
+    Err(Halt::unsupported(
+        "system.hostname on this operating system",
+    ))
+}
+
 fn executable() -> Place {
     let path = match std::env::current_exe() {
         Ok(path) => path,
@@ -125,6 +143,18 @@ fn said(error: &std::io::Error) -> String {
     let mut chars = text.chars();
     let first = chars.next().map(|c| c.to_ascii_lowercase());
     first.into_iter().chain(chars).collect()
+}
+
+/// The time on this machine's clocks, which is that of UTC when its zone is not
+/// known.
+pub(crate) fn local_time() -> Offset {
+    let nanos = wall_clock();
+    let name = local_zone().ok().and_then(Result::ok);
+    let zone = name.and_then(|name| Zone::load(&name));
+    Offset {
+        instant: nanos.into(),
+        seconds: zone.map_or(0, |zone| zone.at(nanos.div_euclid(1_000_000_000)).offset),
+    }
 }
 
 /// `calendar.local_zone_raw`: the database's name of the zone the machine is
@@ -252,6 +282,18 @@ fn read_byte(cx: &mut dyn Context) -> Result<Did<i64>, Halt> {
     })
 }
 
+/// Why the operating system sends a program none of the signals of
+/// `std::signals`, unless it does (rt/signals_other.go).
+fn no_signals() -> Option<String> {
+    let why = match std::env::consts::OS {
+        _ if cfg!(unix) => return None,
+        "wasi" => "WASI sends a program no signals",
+        "windows" => "Windows has no SIGHUP, SIGUSR1, SIGUSR2 or SIGWINCH",
+        _ => "a browser sends a program no signals",
+    };
+    Some(why.to_owned())
+}
+
 /// The number of this process. A WebAssembly program is given none, and asking
 /// the standard library for it traps. Go has 3 there (`os.Getpid`).
 pub(crate) fn process_id() -> u32 {
@@ -266,6 +308,7 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
         "system/host.os" => |_| Ok(os().answer()),
         "system/host.arch" => |_| Ok(arch().answer()),
         "system/host.cpu_count" | "tasks.cpu_count" => |_| Ok(cpu_count().answer()),
+        "system/host.hostname" => |_| fact("system.hostname", hostname()),
         "system/host.executable" => |_| fact("system.executable", executable()),
         "system/host.home_dir" => |_| fact("system.home_dir", home(&variable)),
         "system/host.cache_dir" => |_| fact("system.cache_dir", place(&CACHE, os(), &variable)),
@@ -277,7 +320,7 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
         // This engine is in no release.
         "system/host.nomi_release" => |_| Ok(None::<String>.answer()),
         "calendar.local_zone_raw" => |_| Ok(Tried(local_zone()?).answer()),
-        "signals/host.unsupported" if cfg!(unix) => |_| Ok(None::<String>.answer()),
+        "signals/host.unsupported" => |_| Ok(no_signals().answer()),
         // Nothing here puts a terminal in a mode to leave.
         "terminal/host.leave_raw" => |_| Ok(Value::Unit),
         _ => return None,
@@ -317,11 +360,22 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    use crate::value::Arg;
 
     #[test]
     fn a_process_has_a_number_on_every_machine() {
         let id = crate::testing::Caller::default().call("process/host.id", &[]);
         assert!(matches!(id, Value::Int(n) if n > Int::ZERO));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_machine_has_the_name_that_uname_prints() {
+        let name = crate::testing::Caller::default().must("system/host.hostname", &[]);
+        let uname = std::process::Command::new("uname").arg("-n").output();
+        let uname = String::from_utf8(uname.unwrap().stdout).unwrap();
+        assert_eq!(<&str>::read(&name), Some(uname.trim_end()));
     }
 
     fn links(at: &str) -> ReadLink {

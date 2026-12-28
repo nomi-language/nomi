@@ -11,11 +11,14 @@ use crate::handle::Handle;
 use crate::list::List;
 use crate::map::Map;
 use crate::seq::Seq;
+use crate::stack::Stack;
+use crate::values::Values;
 use crate::vector::Vector;
 use crate::Shared;
 
-/// A Nomi value, which takes three words. Every step of a program moves some,
-/// so a kind that needs more than two keeps the rest behind a pointer.
+/// A Nomi value, which takes two words: which kind it is, and a number or a
+/// pointer. Every step of a program moves some, and two words move in
+/// registers, so a kind that needs more keeps it behind its pointer.
 #[derive(Clone, Default)]
 pub enum Value {
     #[default]
@@ -35,32 +38,49 @@ pub enum Value {
     Function(Shared<Function>),
     /// An `Iter<T>` whose elements are made when something asks for them.
     Seq(Shared<Seq>),
-    /// What a callback that ended early answered. Only the iteration that
-    /// calls one reads it.
-    Signal(Signal),
+    /// What a callback answered that has no answer for its element
+    /// (`continue`). Only the iteration that calls one reads this and `Stop`.
+    Skip,
+    /// What a callback answered that wants no element after this one: a
+    /// `break v`, or a `break` with no answer.
+    Stop(Option<Shared<Value>>),
     /// A thing of the host's, which a program holds and cannot look into.
     Handle(Handle),
 }
 
 /// Text, which is UTF-8.
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct Str(Shared<str>);
+pub struct Str(Shared<String>);
+
+impl Str {
+    /// Whether both are references to one string.
+    #[inline(always)]
+    pub(crate) fn same(&self, other: &Str) -> bool {
+        Shared::ptr_eq(&self.0, &other.0)
+    }
+
+    /// `==`, which takes one look when both are references to one string.
+    #[inline(always)]
+    fn is(&self, other: &Str) -> bool {
+        self.same(other) || **self == **other
+    }
+}
 
 impl Default for Str {
     fn default() -> Str {
-        "".into()
+        String::new().into()
     }
 }
 
 impl From<&str> for Str {
     fn from(text: &str) -> Str {
-        Str(text.into())
+        text.to_owned().into()
     }
 }
 
 impl From<String> for Str {
     fn from(text: String) -> Str {
-        Str(text.into())
+        Str(Shared::new(text))
     }
 }
 
@@ -86,11 +106,11 @@ impl fmt::Debug for Str {
 
 /// Octets.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Bytes(Shared<[u8]>);
+pub struct Bytes(Shared<Box<[u8]>>);
 
 impl From<&[u8]> for Bytes {
     fn from(octets: &[u8]) -> Bytes {
-        Bytes(octets.into())
+        Bytes(Shared::new(octets.into()))
     }
 }
 
@@ -100,17 +120,6 @@ impl Deref for Bytes {
     fn deref(&self) -> &[u8] {
         &self.0
     }
-}
-
-/// How a callback of an iteration ended early.
-#[derive(Clone)]
-pub enum Signal {
-    /// `continue`: it has no answer for this element.
-    Skip,
-    /// `break`: no answer, and no element after this one.
-    Stop,
-    /// `break v`: this answer, and no element after this one.
-    StopWith(Shared<Value>),
 }
 
 /// What a function value runs, by the engine's own names.
@@ -138,7 +147,7 @@ pub struct Function {
     /// value cannot hold itself, so the call gives it.
     pub recursive: bool,
     /// What the body takes last.
-    pub captures: Vec<Value>,
+    pub captures: Values,
     /// The app fields its body reads, when it keeps the ones in force where
     /// it was made.
     pub app: Option<Shared<Record>>,
@@ -152,13 +161,14 @@ pub struct Function {
 pub struct Record {
     desc: Shared<TypeDesc>,
     tag: usize,
-    fields: Vec<Value>,
+    fields: Values,
 }
 
 impl Record {
     /// A record that is no enum's, from one value for each field, or `None`
     /// when they do not fit `desc`.
-    pub fn new(desc: Shared<TypeDesc>, fields: Vec<Value>) -> Option<Record> {
+    pub fn new(desc: Shared<TypeDesc>, fields: impl Into<Values>) -> Option<Record> {
+        let fields = fields.into();
         let fits = desc.kind != RecordKind::Enum && desc.layout.fields.len() == fields.len();
         fits.then_some(Record {
             desc,
@@ -169,7 +179,12 @@ impl Record {
 
     /// The variant `tag` of an enum, or `None` when `desc` has no such
     /// variant or it carries another number of fields.
-    pub fn variant(desc: Shared<TypeDesc>, tag: usize, fields: Vec<Value>) -> Option<Record> {
+    pub fn variant(
+        desc: Shared<TypeDesc>,
+        tag: usize,
+        fields: impl Into<Values>,
+    ) -> Option<Record> {
+        let fields = fields.into();
         let fits = desc
             .variants
             .get(tag)
@@ -195,6 +210,19 @@ impl Record {
     pub fn variant_of(&self, name: &str) -> Option<&str> {
         let variant = self.variant_desc()?;
         (*self.desc.name == *name).then_some(&variant.name)
+    }
+
+    /// Whether this is the variant `variant` of the enum `of`, a qualified
+    /// name. `near` is the tag the caller expects that variant to have, and
+    /// where it does, its name says what this one is not.
+    #[inline(always)]
+    pub fn is_variant(&self, of: &Str, variant: &Str, near: usize) -> bool {
+        let variants = &self.desc.variants;
+        self.desc.name.is(of)
+            && match variants.get(near) {
+                Some(v) if v.name.is(variant) => self.tag == near,
+                _ => variants.get(self.tag).is_some_and(|v| v.name.is(variant)),
+            }
     }
 
     /// The names of the fields this value holds.
@@ -234,6 +262,13 @@ impl Record {
             }
         }
         self
+    }
+
+    /// The field at `at` of a record that nothing else holds, which has Unit
+    /// in its place from here on. `None` when something else does.
+    pub fn take(this: &mut Shared<Record>, at: usize) -> Option<Value> {
+        let record = Shared::get_mut(this)?;
+        record.fields.get_mut(at).map(std::mem::take)
     }
 
     /// The field at `at`, moved out of a record that nothing else holds.
@@ -333,7 +368,7 @@ impl Value {
             Value::Map(_) => "Map",
             Value::Function(_) => "function",
             Value::Seq(_) => "sequence",
-            Value::Signal(_) => "control signal",
+            Value::Skip | Value::Stop(_) => "control signal",
             Value::Handle(_) => "handle",
             Value::Record(r) => match r.desc.kind {
                 RecordKind::Struct => "struct",
@@ -343,6 +378,32 @@ impl Value {
                 RecordKind::Distinct => "distinct",
                 RecordKind::Boxed => "box",
             },
+        }
+    }
+
+    /// Whether it is all in its two words: there is nothing to free, and
+    /// no count to change, with it.
+    #[inline(always)]
+    pub fn is_plain(&self) -> bool {
+        match self {
+            Value::Unit | Value::Bool(_) | Value::Float(_) | Value::Byte(_) => true,
+            Value::Int(n) => n.is_small(),
+            _ => false,
+        }
+    }
+
+    /// `clone`, with the values that are plain copied where it is called.
+    #[inline(always)]
+    pub fn another(&self) -> Value {
+        match self {
+            Value::Unit => Value::Unit,
+            Value::Bool(b) => Value::Bool(*b),
+            Value::Float(x) => Value::Float(*x),
+            Value::Int(n) => match n.as_i64() {
+                Some(n) => Value::Int(n.into()),
+                None => self.clone(),
+            },
+            _ => self.clone(),
         }
     }
 
@@ -380,34 +441,45 @@ impl fmt::Debug for Value {
 /// Frees values one at a time. Left to itself Rust frees a nested value
 /// inside the call that frees its holder, and a list of a million elements
 /// would take a million nested calls.
-pub(crate) fn release(mut pending: Vec<Value>) {
-    while let Some(value) = pending.pop() {
+pub(crate) fn release(values: impl IntoIterator<Item = Value>) {
+    let mut left = Stack::default();
+    add(&mut left, values);
+    while let Some(value) = left.pop() {
         match value {
             Value::List(xs) => {
                 if let Some((head, tail)) = xs.into_last_cell() {
-                    pending.push(head);
-                    pending.push(Value::List(tail));
+                    add(&mut left, [head, Value::List(tail)]);
                 }
             }
-            Value::Vector(xs) => pending.extend(xs.into_last_items().unwrap_or_default()),
-            Value::Map(m) => pending.extend(m.into_last_parts().unwrap_or_default()),
+            Value::Vector(xs) => add(&mut left, xs.into_last_items().unwrap_or_default()),
+            Value::Map(m) => add(&mut left, m.into_last_parts().unwrap_or_default()),
             Value::Record(r) => {
                 if let Some(mut r) = Shared::into_inner(r) {
-                    pending.append(&mut r.fields);
+                    add(&mut left, std::mem::take(&mut r.fields));
                 }
             }
             Value::Function(f) => {
                 if let Some(mut f) = Shared::into_inner(f) {
-                    pending.append(&mut f.take_values());
+                    add(&mut left, f.take_values());
                 }
             }
             Value::Seq(s) => {
                 if let Some(mut s) = Shared::into_inner(s) {
-                    pending.append(&mut s.operands);
+                    add(&mut left, std::mem::take(&mut s.operands));
                 }
             }
-            Value::Handle(h) => pending.append(&mut h.into_last_values()),
+            Value::Handle(h) => add(&mut left, h.into_last_values()),
             _ => {}
+        }
+    }
+
+    /// Frees those that hold nothing more, and leaves the others for later.
+    #[inline]
+    fn add(left: &mut Stack<Value>, values: impl IntoIterator<Item = Value>) {
+        for value in values {
+            if value.owns_more() {
+                left.push(value);
+            }
         }
     }
 }
@@ -417,10 +489,9 @@ impl Function {
         self.app.is_some() || !self.captures.is_empty()
     }
 
-    fn take_values(&mut self) -> Vec<Value> {
-        let mut values = std::mem::take(&mut self.captures);
-        values.extend(self.app.take().map(Value::Record));
-        values
+    fn take_values(&mut self) -> impl Iterator<Item = Value> {
+        let app = self.app.take().map(Value::Record);
+        std::mem::take(&mut self.captures).into_iter().chain(app)
     }
 }
 
@@ -445,8 +516,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_value_takes_three_words() {
-        assert_eq!(size_of::<Value>(), 3 * size_of::<usize>());
+    fn a_value_takes_two_words() {
+        assert_eq!(size_of::<Value>(), 16);
         assert_eq!(size_of::<Option<Value>>(), size_of::<Value>());
     }
 
@@ -481,6 +552,24 @@ mod tests {
     }
 
     #[test]
+    fn a_field_is_taken_only_from_a_record_with_one_holder() {
+        let mut p = Shared::new(
+            Record::new(
+                TypeDesc::tuple(2),
+                [1i64, 2].map(|n| Value::Int(n.into())).to_vec(),
+            )
+            .unwrap(),
+        );
+        let other = p.clone();
+        assert!(Record::take(&mut p, 0).is_none());
+        assert_eq!(format!("{:?}", other.fields()), "[1, 2]");
+        drop(other);
+        assert_eq!(format!("{:?}", Record::take(&mut p, 0)), "Some(1)");
+        assert_eq!(format!("{:?}", p.fields()), "[<Unit>, 2]");
+        assert!(Record::take(&mut p, 2).is_none());
+    }
+
+    #[test]
     fn a_deep_value_is_freed_without_deep_calls() {
         let desc = Shared::new(TypeDesc::distinct("m.Wrap".into(), Str::default(), false));
         let mut value = Value::Unit;
@@ -493,7 +582,7 @@ mod tests {
         let mut value = Value::Unit;
         for _ in 0..1_000_000 {
             let mut wrap = Function::default();
-            wrap.captures.push(value);
+            wrap.captures = [value].into();
             value = Value::Function(Shared::new(wrap));
         }
         drop(value);

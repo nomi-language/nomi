@@ -4,9 +4,10 @@ use nomi_syntax::ast::{TypeExpr, TypeKind as Written};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, ScopeId, TypeId};
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Case, Problem};
+use crate::elaborate::Step;
 use crate::known::Item;
-use crate::names::Name;
+use crate::names::{is_snake_case, Name};
 use crate::program::{DeclKind, Means, Shape, Target};
 use crate::types::{FuncType, TypeKind};
 
@@ -78,6 +79,26 @@ impl Head<'_> {
 impl Declaring<'_> {
     /// The type `ty` names. Absent after an error, which is reported.
     pub(crate) fn resolve(&mut self, env: &Env, ty: &TypeExpr, bare: Bare) -> Option<TypeId> {
+        let found = self.type_of(env, ty, bare);
+        if let Some(found) = found {
+            self.names_type(env.file, ty, found);
+        }
+        found
+    }
+
+    /// Notes the type that `written` names, and the name after a module.
+    pub(super) fn names_type(&mut self, file: FileId, written: &TypeExpr, ty: TypeId) {
+        let mut note = |x: &TypeExpr| {
+            let step = Step::Written(ty);
+            self.program.elaboration.note((file, x.head.id), step);
+        };
+        note(written);
+        if let Written::QualifiedType(x) = &written.kind {
+            note(&x.member);
+        }
+    }
+
+    fn type_of(&mut self, env: &Env, ty: &TypeExpr, bare: Bare) -> Option<TypeId> {
         let pos = ty.head.pos;
         match &ty.kind {
             Written::SimpleType(x) => self.resolve_named(
@@ -160,7 +181,12 @@ impl Declaring<'_> {
                     let name = self.program.names.intern(&field.kind.name);
                     let at = field.head.pos;
                     if !is_snake_case(&field.kind.name) {
-                        self.report(env.file, at, 0, Problem::RecordFieldCase { name });
+                        let problem = Problem::NameCase {
+                            what: "anon struct field name",
+                            name: field.kind.name.clone(),
+                            case: Case::Snake,
+                        };
+                        self.report(env.file, at, 0, problem);
                         return None;
                     }
                     if fields.iter().any(|x| x.0 == name) {
@@ -168,6 +194,15 @@ impl Declaring<'_> {
                         return None;
                     }
                     let ty = self.resolve(env, field.kind.type_annotation.as_deref()?, bare)?;
+                    if field.kind.name.ends_with('?') && !self.program.may_answer(ty) {
+                        let problem = Problem::StrayQuestionMark {
+                            name: field.kind.name.clone(),
+                            what: "anon struct field name",
+                            ty: Some(ty),
+                        };
+                        self.report(env.file, at, 0, problem);
+                        return None;
+                    }
                     fields.push((name, ty));
                 }
                 Some(self.program.types.intern(TypeKind::Record(fields.into())))
@@ -407,13 +442,4 @@ impl Declaring<'_> {
     pub(crate) fn function_type(&mut self, f: FuncType) -> TypeId {
         self.program.types.intern(TypeKind::Func(f))
     }
-}
-
-fn is_snake_case(name: &str) -> bool {
-    if name == "_" {
-        return true;
-    }
-    let name = name.strip_suffix('?').unwrap_or(name);
-    let allowed = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_';
-    name.bytes().all(allowed) && name.bytes().any(|b| b.is_ascii_lowercase())
 }

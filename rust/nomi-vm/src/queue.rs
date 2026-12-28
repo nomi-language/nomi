@@ -11,7 +11,7 @@ use std::collections::VecDeque;
 use std::sync::{Mutex, OnceLock, Weak};
 
 use nomi_image::Pos;
-use nomi_rt::{Fault, Halt, Handle, List, Opaque, Shared, Value};
+use nomi_rt::{Fault, Halt, Handle, List, Opaque, Shared, Value, Values};
 
 use crate::concurrency::{duration, refused};
 use crate::native::{Answer, Cx};
@@ -26,6 +26,8 @@ pub(crate) struct Queue {
     /// What a take of an actor's inbox answers when it is closed and empty. A
     /// stream's queue has none, and answers a List of one value or of none.
     closing: Option<Value>,
+    /// The process's signals put its values, which no task waits to do.
+    fed: bool,
     line: Mutex<Line>,
     /// The task that a scope has read it.
     server: OnceLock<Weak<Server>>,
@@ -44,8 +46,19 @@ impl Queue {
         Queue {
             size,
             closing,
+            fed: false,
             line: Mutex::default(),
             server: OnceLock::new(),
+        }
+    }
+
+    /// One for the process's signals, with no room for a value but the last of
+    /// each signal.
+    pub(crate) fn fed() -> Queue {
+        let fed = true;
+        Queue {
+            fed,
+            ..Queue::new(0, None)
         }
     }
 
@@ -95,6 +108,22 @@ impl Queue {
     pub(crate) fn push(&self, world: &World, value: Value, when_closed: bool) {
         let mut line = locked(&self.line);
         if (when_closed || !line.closed) && !self.place(world, &mut line, &value) {
+            line.values.push_back(value);
+        }
+    }
+
+    /// Puts a value of a feed's at once, unless that very value has not been
+    /// taken since it was put before, or the queue is closed.
+    pub(crate) fn feed(&self, world: &World, value: Value) {
+        let is_it = |waiting: &Value| match (waiting, &value) {
+            (Value::Record(waiting), Value::Record(value)) => Shared::ptr_eq(waiting, value),
+            _ => false,
+        };
+        let mut line = locked(&self.line);
+        if line.closed || line.values.iter().any(is_it) {
+            return;
+        }
+        if !self.place(world, &mut line, &value) {
             line.values.push_back(value);
         }
     }
@@ -171,7 +200,7 @@ impl Source for Queue {
     }
 
     fn ends_from_outside(&self) -> bool {
-        self.closes_with_the_program()
+        self.fed && !self.is_closed() || self.closes_with_the_program()
     }
 }
 
@@ -228,8 +257,8 @@ pub(crate) fn queue(value: &Value) -> Result<Shared<Queue>, Halt> {
     queue.ok_or_else(|| refused(value, "Queue"))
 }
 
-fn operands<const N: usize>(args: Vec<Value>) -> Result<[Value; N], Halt> {
-    let wrong = |args: Vec<Value>| Halt::malformed(format!("a queue called with {args:?}"));
+fn operands<const N: usize>(args: Values) -> Result<[Value; N], Halt> {
+    let wrong = |args: Values| Halt::malformed(format!("a queue called with {args:?}"));
     args.try_into().map_err(wrong)
 }
 
@@ -240,7 +269,7 @@ fn made(queue: Queue) -> Result<Answer, Halt> {
 }
 
 /// `Queue.new(capacity)`.
-pub(crate) fn new_queue(_: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn new_queue(_: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let [capacity] = operands(args)?;
     let Value::Int(capacity) = &capacity else {
         return Err(refused(&capacity, "capacity"));
@@ -254,7 +283,7 @@ pub(crate) fn new_queue(_: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answ
 }
 
 /// `Inbox.new(size, closed)`.
-pub(crate) fn new_inbox(_: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn new_inbox(_: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     match operands(args)? {
         [Value::Int(size), closing] => {
             let size = usize::try_from(size.saturated()).unwrap_or(0);
@@ -265,7 +294,7 @@ pub(crate) fn new_inbox(_: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answ
 }
 
 /// `put?`, which waits for room.
-pub(crate) fn put(cx: &mut Cx<'_>, at: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn put(cx: &mut Cx<'_>, at: Pos, args: Values) -> Result<Answer, Halt> {
     let [on, value] = operands(args)?;
     let queue = queue(&on)?;
     if let Some(open) = queue.try_put(cx.world, &value) {
@@ -280,7 +309,7 @@ pub(crate) fn put(cx: &mut Cx<'_>, at: Pos, args: Vec<Value>) -> Result<Answer, 
 }
 
 /// `Inbox.put_now`, which does not wait.
-pub(crate) fn put_now(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn put_now(cx: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let [on, value] = operands(args)?;
     let queued = match queue(&on)?.try_put(cx.world, &value) {
         Some(false) => None,
@@ -290,7 +319,7 @@ pub(crate) fn put_now(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answe
 }
 
 /// `Inbox.put_after(inbox, delay, message)`, which no task waits for.
-pub(crate) fn put_after(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn put_after(cx: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let [on, delay, value] = operands(args)?;
     let queue = queue(&on)?;
     match duration(&delay)? {
@@ -302,14 +331,14 @@ pub(crate) fn put_after(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Ans
 }
 
 /// `Inbox.hand_back`.
-pub(crate) fn hand_back(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn hand_back(cx: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let [on, value] = operands(args)?;
     queue(&on)?.push(cx.world, value, true);
     Ok(Answer::Value(Value::Unit))
 }
 
 /// `take`, which waits for a value.
-pub(crate) fn take(cx: &mut Cx<'_>, at: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn take(cx: &mut Cx<'_>, at: Pos, args: Values) -> Result<Answer, Halt> {
     let [on] = operands(args)?;
     let queue = queue(&on)?;
     let next = queue.next(cx.world, &mut locked(&queue.line));
@@ -323,20 +352,20 @@ pub(crate) fn take(cx: &mut Cx<'_>, at: Pos, args: Vec<Value>) -> Result<Answer,
     Ok(Answer::Ask(Request::Wait(Wait::of(queue, what, at), true)))
 }
 
-pub(crate) fn close(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn close(cx: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let [on] = operands(args)?;
     queue(&on)?.close(cx.world);
     Ok(Answer::Value(Value::Unit))
 }
 
 /// `Queue.closed?`.
-pub(crate) fn closed(_: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn closed(_: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let [on] = operands(args)?;
     Ok(Answer::Value(Value::Bool(queue(&on)?.is_closed())))
 }
 
 /// `closer`. The closing end of a queue is the queue.
-pub(crate) fn closer(_: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn closer(_: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let [on] = operands(args)?;
     Ok(Answer::Value(on))
 }

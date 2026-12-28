@@ -233,6 +233,7 @@ impl Equality {
 
 /// Whether two values with no parts are equal, or `None` when one of them has
 /// some, or a Decimal's digits.
+#[inline(always)]
 pub fn equal_scalars(a: &Value, b: &Value) -> Option<bool> {
     Some(match (a, b) {
         (Value::Unit, Value::Unit) => true,
@@ -308,7 +309,7 @@ mod tests {
             fields: fields.iter().map(|f| f.0.into()).collect(),
         };
         let desc = TypeDesc::structure(name.into(), Str::default(), layout);
-        let values = fields.iter().map(|f| f.1.clone()).collect();
+        let values: Vec<_> = fields.iter().map(|f| f.1.clone()).collect();
         Record::new(Shared::new(desc), values).unwrap().into()
     }
 

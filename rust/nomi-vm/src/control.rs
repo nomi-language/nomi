@@ -2,33 +2,33 @@
 //! (internal/vm/ctl.go).
 
 use nomi_image::{Ctl, CtlPart};
-use nomi_rt::{Halt, Shared, Signal, Value};
+use nomi_rt::{Halt, Shared, Value};
 
 /// What a function that returns so answers.
 pub(crate) fn answer(ctl: Ctl, value: Value) -> Result<Value, Halt> {
-    Ok(Value::Signal(match ctl {
-        Ctl::None => return Ok(value),
-        Ctl::Skip => Signal::Skip,
-        Ctl::Stop => Signal::Stop,
-        Ctl::EmitStop if matches!(value, Value::Signal(_)) => {
+    Ok(match ctl {
+        Ctl::None => value,
+        Ctl::Skip => Value::Skip,
+        Ctl::Stop => Value::Stop(None),
+        Ctl::EmitStop if matches!(value, Value::Skip | Value::Stop(_)) => {
             return Err(Halt::malformed("a break with a control signal"));
         }
-        Ctl::EmitStop => Signal::StopWith(Shared::new(value)),
-    }))
+        Ctl::EmitStop => Value::Stop(Some(Shared::new(value))),
+    })
 }
 
 /// One part of a callback's answer, for a function that passes it on.
 pub(crate) fn read(answer: &Value, part: CtlPart) -> Result<Value, Halt> {
     let ctl = match answer {
-        Value::Signal(Signal::Skip) => Ctl::Skip,
-        Value::Signal(Signal::Stop) => Ctl::Stop,
-        Value::Signal(Signal::StopWith(_)) => Ctl::EmitStop,
+        Value::Skip => Ctl::Skip,
+        Value::Stop(None) => Ctl::Stop,
+        Value::Stop(Some(_)) => Ctl::EmitStop,
         _ => Ctl::None,
     };
     match (part, answer) {
         (CtlPart::Code, _) => Ok(Value::Int((ctl as i64).into())),
-        (CtlPart::Value, Value::Signal(Signal::StopWith(value))) => Ok(Value::clone(value)),
-        (CtlPart::Value, Value::Signal(_)) => {
+        (CtlPart::Value, Value::Stop(Some(value))) => Ok(Value::clone(value)),
+        (CtlPart::Value, Value::Skip | Value::Stop(None)) => {
             Err(Halt::malformed(format!("the value of a {ctl:?} answer")))
         }
         (CtlPart::Value, value) => Ok(value.clone()),
@@ -46,9 +46,8 @@ pub(crate) struct Outcome {
 impl Outcome {
     pub(crate) fn of(answer: Value) -> Outcome {
         let (value, stop) = match answer {
-            Value::Signal(Signal::Skip) => (None, false),
-            Value::Signal(Signal::Stop) => (None, true),
-            Value::Signal(Signal::StopWith(value)) => (Some(Value::clone(&value)), true),
+            Value::Skip => (None, false),
+            Value::Stop(value) => (value.map(|v| Value::clone(&v)), true),
             value => (Some(value), false),
         };
         Outcome { value, stop }

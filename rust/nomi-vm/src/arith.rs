@@ -9,6 +9,68 @@ use nomi_rt::{Halt, Shared, Value};
 
 use crate::frame::Temps;
 
+/// The operation, when it is one that two operands in their cells answer.
+#[derive(Clone, Copy)]
+pub(crate) enum Quick {
+    IntAdd,
+    IntSub,
+    IntMul,
+    IntDiv,
+    IntRem,
+    FloatAdd,
+    FloatSub,
+    FloatMul,
+    FloatDiv,
+    /// It is another, which [`run`] does.
+    None,
+}
+
+impl Quick {
+    pub(crate) fn of(arith: &Arith) -> Quick {
+        match (arith.dom, arith.op) {
+            (Domain::Int, ArithOp::Add) => Quick::IntAdd,
+            (Domain::Int, ArithOp::Sub) => Quick::IntSub,
+            (Domain::Int, ArithOp::Mul) => Quick::IntMul,
+            (Domain::Int, ArithOp::Div) => Quick::IntDiv,
+            (Domain::Int, ArithOp::Rem) => Quick::IntRem,
+            (Domain::Float, ArithOp::Add) => Quick::FloatAdd,
+            (Domain::Float, ArithOp::Sub) => Quick::FloatSub,
+            (Domain::Float, ArithOp::Mul) => Quick::FloatMul,
+            (Domain::Float, ArithOp::Div) => Quick::FloatDiv,
+            _ => Quick::None,
+        }
+    }
+
+    /// The answer of two Floats, or of two Ints that fit a word when the
+    /// answer does too. `None` leaves it to [`run`].
+    #[inline(always)]
+    pub(crate) fn run(self, arith: &Arith, temps: &Temps<'_>) -> Option<Value> {
+        let (a, b) = (temps.peek(arith.lhs)?, temps.peek(arith.rhs)?);
+        if let (Value::Int(a), Value::Int(b)) = (a, b) {
+            let (a, b) = (a.as_i64()?, b.as_i64()?);
+            let answer = match self {
+                Quick::IntAdd => a.checked_add(b),
+                Quick::IntSub => a.checked_sub(b),
+                Quick::IntMul => a.checked_mul(b),
+                Quick::IntDiv => a.checked_div(b),
+                Quick::IntRem => a.checked_rem(b),
+                _ => None,
+            };
+            return Some(Value::Int(answer?.into()));
+        }
+        let (Value::Float(a), Value::Float(b)) = (a, b) else {
+            return None;
+        };
+        Some(Value::Float(match self {
+            Quick::FloatAdd => a + b,
+            Quick::FloatSub => a - b,
+            Quick::FloatMul => a * b,
+            Quick::FloatDiv => a / b,
+            _ => return None,
+        }))
+    }
+}
+
 pub(crate) fn run(arith: &Arith, temps: &Temps<'_>) -> Result<Value, Halt> {
     let a = temps.get(arith.lhs)?;
     let b = match arith.rhs {

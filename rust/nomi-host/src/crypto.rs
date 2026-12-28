@@ -168,7 +168,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
     }
     Some(match name {
         "key_exchange/host.generate" => |_, a| {
-            let made = key_exchange::generate(curve(argument(a, 0)?)?, &mut machine()?);
+            let made = key_exchange::generate(curve(argument(a, 0)?)?, &mut machine());
             answer(bytes(made))
         },
         "passwords/host.bcrypt_hash" => |_, a| {
@@ -176,42 +176,37 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             answer(Tried(passwords::bcrypt_hash(
                 password,
                 cost,
-                &mut machine()?,
+                &mut machine(),
             )))
         },
         "signatures/host.generate_ed25519" => {
-            |_, _| answer(must(signatures::generate_ed25519(&mut machine()?)))
+            |_, _| answer(must(signatures::generate_ed25519(&mut machine())))
         }
         "signatures/host.generate_ecdsa" => |_, a| {
             let code = argument(a, 0)?;
             let unknown = || fault(format!("signatures: kind {code} is not ECDSA"));
             let kind = KeyKind::from_code(code).ok_or_else(unknown)?;
-            answer(must(signatures::generate_ecdsa(kind, &mut machine()?)))
+            answer(must(signatures::generate_ecdsa(kind, &mut machine())))
         },
         "signatures/host.generate_rsa" => |_, a| {
             let bits: &Int = argument(a, 0)?;
-            answer(may(signatures::generate_rsa(bits, &mut machine()?)))
+            answer(may(signatures::generate_rsa(bits, &mut machine())))
         },
         "signatures/host.sign" => |_, a| {
             let (der, scheme) = (argument(a, 0)?, scheme(argument(a, 1)?)?);
             let message = argument(a, 2)?;
-            answer(must(signatures::sign(
-                der,
-                scheme,
-                message,
-                &mut machine()?,
-            )))
+            answer(must(signatures::sign(der, scheme, message, &mut machine())))
         },
         "signatures/host.encrypt" => |_, a| {
             let (der, encryption) = (argument(a, 0)?, encryption(argument(a, 1)?)?);
             let (plain, label) = (argument(a, 2)?, argument(a, 3)?);
-            let made = signatures::encrypt(der, encryption, plain, label, &mut machine()?);
+            let made = signatures::encrypt(der, encryption, plain, label, &mut machine());
             answer(made.map(may).map_err(fault))
         },
         "signatures/host.decrypt" => |_, a| {
             let (der, encryption) = (argument(a, 0)?, encryption(argument(a, 1)?)?);
             let (sealed, label) = (argument(a, 2)?, argument(a, 3)?);
-            let opened = signatures::decrypt(der, encryption, sealed, label, &mut machine()?);
+            let opened = signatures::decrypt(der, encryption, sealed, label, &mut machine());
             answer(maybe(opened))
         },
         _ => return None,

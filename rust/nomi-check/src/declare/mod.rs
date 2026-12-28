@@ -14,6 +14,7 @@ pub(crate) mod annotation;
 mod impls;
 mod signature;
 mod types;
+pub mod values;
 
 use std::collections::{HashMap, HashSet};
 
@@ -57,6 +58,7 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
     for &decl in &types {
         stage.type_body(decl);
     }
+    stage.value_cycles(&types);
     stage.impls();
     stage.functions();
     stage.impl_args();

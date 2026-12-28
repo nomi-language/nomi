@@ -97,6 +97,74 @@ impl Program {
         (shown(a), shown(b))
     }
 
+    /// The declarations that share `decl`'s name and that one of `ids` is
+    /// for, or of.
+    fn namesakes(&self, decl: DeclId, others: impl Iterator<Item = DeclId>) -> bool {
+        let same = |x: DeclId| {
+            let (x, decl) = (&self.decls[x], &self.decls[decl]);
+            x.file != decl.file && x.name == decl.name
+        };
+        let mut others = others;
+        others.any(same)
+    }
+
+    /// `ty` and `interface` as a message says that one lacks the other. The
+    /// module of one is before its name when another of its name is what has
+    /// the impl.
+    pub(crate) fn display_lacking(&self, ty: TypeId, interface: DeclId) -> (String, String) {
+        let mut qualified = Vec::new();
+        if let Some((decl, _)) = self.types.as_named(ty) {
+            let of_type = self.answers.keys().filter(|x| x.0 == decl).map(|x| x.1);
+            let of_interface = self.answers.keys().filter(|x| x.1 == interface);
+            if self.namesakes(interface, of_type) {
+                qualified.push(interface);
+            } else if self.namesakes(decl, of_interface.map(|x| x.0)) {
+                qualified.push(decl);
+            }
+        }
+        let mut shown = String::new();
+        // A declared type without any impl lacks one whatever its arguments.
+        match self.types.as_named(ty) {
+            Some((decl, _))
+                if self.decls[decl].kind != DeclKind::Interface
+                    && !self.answers.contains_key(&(decl, interface)) =>
+            {
+                self.write_module(decl, &qualified, &mut shown);
+                shown.push_str(self.text(self.decls[decl].name));
+            }
+            _ => self.write_display(ty, &qualified, &mut shown),
+        }
+        let mut name = String::new();
+        self.write_module(interface, &qualified, &mut name);
+        name.push_str(self.text(self.decls[interface].name));
+        let file = |x: String| match x.strip_prefix("std/") {
+            Some(x) => x.to_string(),
+            None => x,
+        };
+        (file(shown), file(name))
+    }
+
+    /// `ty` and the interface `bound`, as a message says that one is not the
+    /// other.
+    pub(crate) fn display_bound(&self, ty: TypeId, bound: TypeId) -> (String, String) {
+        let Some((interface, args)) = self.types.as_named(bound) else {
+            return self.display_both(ty, bound);
+        };
+        let (shown, mut name) = self.display_lacking(ty, interface);
+        if !args.is_empty() {
+            let args: Vec<String> = args.iter().map(|&x| self.display(x)).collect();
+            name.push_str(&format!("<{}>", args.join(", ")));
+        }
+        (shown, name)
+    }
+
+    fn write_module(&self, decl: DeclId, qualified: &[DeclId], out: &mut String) {
+        if qualified.contains(&decl) {
+            out.push_str(&self.files[self.decls[decl].file].module);
+            out.push('.');
+        }
+    }
+
     /// Writes `ty`, with the module of each of `qualified` before its name.
     fn write_display(&self, ty: TypeId, qualified: &[DeclId], out: &mut String) {
         let list = |items: &[TypeId], separator: &str, out: &mut String| {
@@ -110,10 +178,7 @@ impl Program {
         match self.types.kind(ty) {
             TypeKind::Unknown => out.push('_'),
             TypeKind::Named(decl, args) => {
-                if qualified.contains(decl) {
-                    out.push_str(&self.files[self.decls[*decl].file].module);
-                    out.push('.');
-                }
+                self.write_module(*decl, qualified, out);
                 out.push_str(self.text(self.decls[*decl].name));
                 let shown = self.shown_args(*decl, args);
                 if !shown.is_empty() {

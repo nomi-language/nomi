@@ -9,6 +9,8 @@ publish.workspace = true
 adler2 = "2.0"
 blake2 = "0.11"
 crc32fast = "1.5"
+# The operating system's random bytes, `random_get` on a WASI host.
+getrandom = { version = "0.4", features = ["std", "sys_rng"] }
 hmac = "0.13"
 md-5 = "0.11"
 nomi-crypto = { path = "../nomi-crypto" }
@@ -23,3 +25,19 @@ pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 sha1 = "0.11"
 sha2 = "0.11"
 sha3 = "0.11"
+
+# What a Unix system answers that the standard library has no call for.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1", default-features = false, features = ["std", "fs", "net", "system"] }
+
+# TLS, whose cipher is `ring`: a module in a browser has none.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+# What this machine trusts. macOS answers whether it trusts a certificate, which
+# Go asks it too. Elsewhere it is a list of roots.
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = { version = "3.7", default-features = false, features = ["macos-12"] }
+
+[target.'cfg(not(any(target_family = "wasm", target_os = "macos")))'.dependencies]
+rustls-native-certs = "0.8"

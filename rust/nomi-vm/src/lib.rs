@@ -12,18 +12,32 @@
 //! image's graph, blocks of instructions with an end each, and settles for an
 //! instruction what does not change between runs of it: the function a call
 //! reaches, a constant's value, the descriptor of the record it builds, and
-//! the cell or the constant each operand reads (`fold.rs`). An operand that
+//! the cell or the constant each operand reads (`fold.rs`). For a field or a
+//! variant it settles the place that the static type keeps it (`parts.rs`): a
+//! record with the same name there is read at once, and any other by its
+//! names. A tuple that is only taken apart where it was made, as
+//! `case (x, y)` does, is not made at all. An operand that
 //! nothing reads after is marked (`live.rs`), and the step takes its value out
-//! of the cell. That is what lets a collection change in place: a `Map.put`
-//! of a map that no one else holds copies nothing.
+//! of the cell. That is what lets a collection change in place: a `Map.put` of
+//! a map that no one else holds copies nothing. A field that an update
+//! replaces is taken out of its record the same way, so `{..p, m: Map.put(p.m,
+//! k, v)}` copies nothing either. A comparison or a match that only a branch
+//! reads is the branch's own question, and no step.
 //!
 //! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps
 //! the function on top of it, one instruction after another. A Nomi call is a
 //! frame, never a Rust call: the same loop goes on with whichever function a
-//! call or a return leaves on top, and ends when the run waits, is over or
-//! has had its turn. A call's arguments go straight onto the stack's cells,
-//! where they are its parameters. A call that nothing follows replaces its
-//! frame (`tail.rs`).
+//! call or a return leaves on top, and ends when the run waits, is over or has
+//! had its turn. The loop resolves a function's code and cells when it comes
+//! to it, and puts there the answer that the function waited for. A call's
+//! arguments go straight onto the stack's cells, where they are its
+//! parameters. A frame's other cells hold whatever the calls before it left
+//! there that needs no freeing, and `live.rs` says which functions could read
+//! one before writing it. A frame that ends looks only at the cells whose type
+//! has something to free. A call that nothing follows turns its caller's frame
+//! into its own (`tail.rs`). When it is the function's own call of itself,
+//! which is how Nomi loops, the frame stays and its parameters move
+//! (`again.rs`).
 //!
 //! # Functions as values, and app fields
 //!
@@ -134,7 +148,8 @@
 //! # Driving a program
 //!
 //! `run` and `run_tests` take a program to its end and sleep when nothing can
-//! run. A [`Session`] never waits: whoever owns it calls [`Session::pump`]
+//! run. SIGINT and SIGTERM stop a program that its [`Host`] says they do, and
+//! `std::signals` has the others from the same thread (`signals.rs`). A [`Session`] never waits: whoever owns it calls [`Session::pump`]
 //! with a number of steps, and hears whether the program is over, has more to
 //! do, or waits for a time. A page of a browser does that between frames. A
 //! session starts from the bytes of an image, gives its output to a function
@@ -187,11 +202,14 @@
 //! what they print (docs/contributing/harnesses.md, "The interpreter").
 //! `nomi-engine` runs one of them, or the program of an image over the
 //! process's own streams, as `nomi run` has it do, or the tests of the images
-//! a manifest lists (`manifest.rs`), as `nomi test` does.
+//! a manifest lists (`manifest.rs`), as `nomi test` does. An executable that
+//! `nomi build` made of it finds its program in itself (`attached.rs`).
 
+mod again;
 mod arith;
 mod asking;
 mod assertion;
+mod attached;
 mod capture;
 mod collections;
 mod compare;
@@ -226,6 +244,7 @@ mod run;
 mod schedule;
 mod scope;
 mod served;
+mod signals;
 mod slot;
 mod sort;
 mod subtests;
@@ -240,6 +259,7 @@ mod types;
 mod within;
 mod world;
 
+pub use attached::attached_image;
 pub use drive::Pumped;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;

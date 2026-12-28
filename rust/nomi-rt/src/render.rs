@@ -193,7 +193,7 @@ impl<At: Clone> Rendering<At> {
             Value::Byte(b) => write!(self.out, "{b}"),
             Value::Bytes(octets) => write!(self.out, "{}", bytes_text(octets)),
             Value::Function(f) => write!(self.out, "{}", hooks.function(f)),
-            Value::Signal(_) => write!(self.out, "<control>"),
+            Value::Skip | Value::Stop(_) => write!(self.out, "<control>"),
             Value::Seq(seq) => match seq.source() {
                 Some(source) => {
                     let at = hooks.part(at, Part::Source);
@@ -220,7 +220,7 @@ impl<At: Clone> Rendering<At> {
             }
             Value::Vector(xs) => {
                 self.out.push_str("Vector[");
-                self.elements(Elements::Vector(xs.clone()), hooks.part(at, Part::Elem));
+                self.elements(Elements::Vector(xs.clone(), 0), hooks.part(at, Part::Elem));
                 Ok(())
             }
             Value::Map(m) => {
@@ -382,8 +382,8 @@ mod tests {
         }
     }
 
-    fn record(desc: TypeDesc, fields: Vec<Value>) -> Value {
-        Record::new(Shared::new(desc), fields).unwrap().into()
+    fn record(desc: impl Into<Shared<TypeDesc>>, fields: Vec<Value>) -> Value {
+        Record::new(desc.into(), fields).unwrap().into()
     }
 
     fn list(items: impl IntoIterator<Item = Value, IntoIter: DoubleEndedIterator>) -> Value {

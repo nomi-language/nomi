@@ -7,8 +7,9 @@
 use nomi_syntax::ast::{Node, NodeKind};
 use nomi_syntax::token::Pos;
 
-use crate::arena::{DeclId, ParamId, TypeId};
+use crate::arena::{DeclId, ImplId, ParamId, TypeId};
 use crate::diagnostic::Problem;
+use crate::elaborate::{Reach, Through};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::program::{Meaning, Shape};
@@ -78,7 +79,8 @@ impl<'a> Checker<'_, 'a> {
             return true;
         }
         let want = want.filter(|&x| !self.foreign(x));
-        let Some(chosen) = self.choose(&candidates, &types, want) else {
+        let all: Vec<FuncType> = candidates.iter().map(|x| x.1.clone()).collect();
+        let Some(chosen) = self.choose(&all, &types, want) else {
             let name = self.name_of(member);
             self.problem(pos, Problem::NoImplFits { name, receiver });
             return false;
@@ -87,7 +89,14 @@ impl<'a> Checker<'_, 'a> {
             Meaning::Member(x) => x.type_params,
             _ => Vec::new(),
         };
-        callee.ty = candidates[chosen].clone();
+        let (by, ty, args) = candidates[chosen].clone();
+        callee.ty = ty;
+        callee.through = Some(Through {
+            interface,
+            receiver,
+            args,
+            reach: Some(Reach::Impl(by)),
+        });
         callee.interface = None;
         self.note_selected(callee, &types);
         true
@@ -114,7 +123,8 @@ impl<'a> Checker<'_, 'a> {
         types
     }
 
-    /// The function's type in each impl for `receiver`.
+    /// The function's type in each impl for `receiver`, with the interface's
+    /// arguments there.
     fn candidates(
         &mut self,
         member: DeclId,
@@ -122,7 +132,7 @@ impl<'a> Checker<'_, 'a> {
         params: &[ParamId],
         self_param: ParamId,
         receiver: TypeId,
-    ) -> Vec<FuncType> {
+    ) -> Vec<(ImplId, FuncType, Vec<TypeId>)> {
         let Meaning::Member(of) = self.program().meaning(member).clone() else {
             return Vec::new();
         };
@@ -141,12 +151,12 @@ impl<'a> Checker<'_, 'a> {
             };
             let mut from = params.to_vec();
             from.push(self_param);
-            args.push(receiver);
-            let ty = self.program().types.substitute(ty, &from, &args);
+            let to: Vec<TypeId> = args.iter().copied().chain([receiver]).collect();
+            let ty = self.program().types.substitute(ty, &from, &to);
             let TypeKind::Func(ty) = self.kind(ty).clone() else {
                 continue;
             };
-            out.push(ty);
+            out.push((answer.by, ty, args));
         }
         out
     }

@@ -56,14 +56,14 @@ pub(crate) fn shaped(groups: &Value, shape: &str, regex: Shared<Pattern>) -> Res
         [one @ (b'S' | b'M')] => part(0, *one),
         [b'T', parts @ ..] => {
             let parts = parts.iter().enumerate().map(|(i, &letter)| part(i, letter));
-            Ok(tuple(parts.collect::<Result<_, _>>()?))
+            Ok(tuple(parts.collect::<Result<Vec<_>, _>>()?))
         }
         [b'R', ..] => {
             let fields = shape[1..].split(',').map(field);
             let mut fields: Vec<(String, Value)> = fields.collect::<Result<_, _>>()?;
             // An anonymous struct's fields are in the order of their names.
             fields.sort_by(|(a, _), (b, _)| a.cmp(b));
-            let (names, values): (Vec<_>, _) = fields.into_iter().unzip();
+            let (names, values): (Vec<_>, Vec<_>) = fields.into_iter().unzip();
             let desc = TypeDesc::anonymous(names.into_iter().map(Str::from).collect());
             let made = Record::new(Shared::new(desc), values);
             made.map(Value::from).ok_or_else(wrong)

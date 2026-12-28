@@ -11,6 +11,7 @@ pub(crate) struct Block {
     pub(crate) kind: Vec<u8>,
     /// Whether it has a `DEK-Info` header, which says how it is encrypted.
     pub(crate) encrypted: bool,
+    pub(crate) has_headers: bool,
     pub(crate) bytes: Vec<u8>,
 }
 
@@ -104,6 +105,7 @@ pub(crate) fn decode(data: &[u8]) -> Option<(Block, &[u8])> {
         let block = Block {
             kind: kind.to_vec(),
             encrypted,
+            has_headers: headers > 0,
             bytes,
         };
         let (_, after, _) = line(&rest[(end + END.len() as isize - 1) as usize..]);

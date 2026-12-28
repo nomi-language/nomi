@@ -8,7 +8,9 @@
 //!
 //! An instruction that only gives a value another name is not stepped. What
 //! reads the name reads the constant or the cell it names (`fold.rs`). Then
-//! each operand that is the last read of its cell is marked (`live.rs`).
+//! each operand that is the last read of its cell is marked (`live.rs`). A
+//! comparison or a match that only the block's branch reads is not stepped
+//! either: the branch asks it ([`Test`]).
 //!
 //! A function links when it first runs. An instruction the engine does not
 //! run links to the reason, and the run stops when it reaches it, so a
@@ -17,17 +19,21 @@
 use nomi_image::{
     Arith, Assert, AssertBinding, AssertStage, Block, BlockId, Call, CalleeForm, Compare, Concat,
     Const, ConstKind, Ctl, CtlPart, CtlRead, Func, FuncId, FuncValue, Instr, Iter, Match, Pos,
-    Proj, Ref, RefKind, Render, RenderKind, StoreKind, Subtests, SymbolId, Temp, Term, Todo, Try,
-    ValKind, ValTypeId,
+    Proj, ProjKind, Ref, RefKind, Render, RenderKind, StoreKind, Subtests, SymbolId, Temp, Term,
+    Todo, Try, ValKind,
 };
 use nomi_num::{Decimal, Int};
-use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value};
+use nomi_rt::{Halt, List, Record, RecordKind, Shared, Str, TypeDesc, Value, Values};
 
+use crate::again::{self, Move};
+use crate::arith::Quick;
+use crate::compare;
 use crate::fold::Folding;
 use crate::function;
 use crate::intrinsics::{self, Intrinsic, BLOCK_END};
 use crate::live;
 use crate::make::Plan;
+use crate::parts::{Pattern, Projection};
 use crate::program::Program;
 use crate::render::Parts;
 use crate::tail::Transfers;
@@ -39,10 +45,24 @@ pub(crate) struct Code {
     /// parameter, then the others.
     pub(crate) cells: usize,
     pub(crate) params: usize,
+    pub(crate) frees: Frees,
     pub(crate) constants: Vec<Value>,
     pub(crate) blocks: Vec<Steps>,
     /// It is a boot, whose deferred calls run when the program is over.
     pub(crate) boot: bool,
+    /// It is the standard library's.
+    pub(crate) stdlib: bool,
+    /// Some path reads a cell that nothing on it wrote. The compiler makes no
+    /// such function, and the cells of others hold anything when they start.
+    pub(crate) reads_unwritten: bool,
+}
+
+/// The cells that a frame looks at when it ends, to free what they hold. A
+/// cell of an Int, a Float, a Bool or a Byte is not among them: the next frame
+/// to use it writes over what is there, and a big Int's digits are freed then.
+pub(crate) struct Frees {
+    pub(crate) params: Vec<u32>,
+    pub(crate) others: Vec<u32>,
 }
 
 /// One block.
@@ -65,10 +85,19 @@ pub(crate) struct Step {
 pub(crate) enum Exit {
     Jump(BlockId),
     /// Goes to the first on True and to the second on False.
-    Branch(Temp, BlockId, BlockId),
+    Branch(Test, BlockId, BlockId),
     /// Returns the value, or Unit without one.
     Return(Option<Temp>, Ctl),
     Missing,
+}
+
+/// What a branch asks.
+pub(crate) enum Test {
+    /// Whether the operand is True.
+    Is(Temp),
+    /// Whether the comparison holds, which calls no function to tell.
+    Compare(Compare),
+    Match(Box<Pattern>),
 }
 
 /// Where an operand stands.
@@ -122,6 +151,9 @@ pub(crate) struct Calling {
     pub(crate) target: Target,
     pub(crate) call: Call,
     pub(crate) tail: bool,
+    /// What it moves when it is a function's own call of itself, and replaces
+    /// the frame.
+    pub(crate) again: Option<Box<[Move]>>,
 }
 
 /// A `defer`.
@@ -139,13 +171,14 @@ pub(crate) enum Link {
     Value(Value),
     /// The operand itself.
     Move(Temp),
-    Arith(Arith),
+    Arith(Quick, Arith),
     Compare(Compare),
     Not(Temp),
     Concat(Box<[Temp]>),
     /// With its subject's static type.
-    Match(Box<(Match, Option<ValTypeId>)>),
-    Proj(Box<Proj>),
+    Match(Box<Pattern>),
+    /// With whether it is the last read of a field that an update replaces.
+    Proj(Box<Projection>, bool),
     Make(Box<Plan>),
     Function(Box<FuncValue>),
     /// A function as a value that keeps the app fields in force.
@@ -198,7 +231,7 @@ impl Code {
                 steps: block.instrs.iter().enumerate().filter_map(step).collect(),
                 exit: match block.term.as_ref() {
                     Some(Term::Jump(jump)) => Exit::Jump(jump.target),
-                    Some(Term::Branch(b)) => Exit::Branch(b.cond, b.if_true, b.if_false),
+                    Some(Term::Branch(b)) => Exit::Branch(Test::Is(b.cond), b.if_true, b.if_false),
                     Some(Term::Return(ret)) => {
                         Exit::Return(ret.has_val.then_some(ret.val), ret.ctl)
                     }
@@ -208,14 +241,34 @@ impl Code {
             }
         };
         let blocks = func.blocks.iter().enumerate().map(block).collect();
-        let only = func.types.iter().map(|&ty| only_value(program, ty));
+        let types = func.types.iter();
+        let types = types.map(|&ty| (only_value(program, ty), is_scalar(program, ty)));
         let params: Vec<Temp> = func.params.iter().map(|p| p.temp).collect();
-        let mut code = Folding::new(only.collect(), &params, blocks).fold();
+        let mut code = Folding::new(types.collect(), &params, blocks).fold();
         code.boot = program.is_boot(id);
+        code.stdlib = func.pos.stdlib;
         if func.blocks.iter().all(|block| block.fault.is_none()) {
-            live::mark(&mut code.blocks, code.cells);
+            let needed = live::mark(program, &mut code.blocks, code.cells);
+            code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
+            code.blocks.iter_mut().for_each(Steps::ask_at_the_end);
+            code.settle_loops(id);
         }
         Ok(code)
+    }
+
+    /// Settles what each call moves by which the function `id`, this one,
+    /// starts again.
+    fn settle_loops(&mut self, id: FuncId) {
+        for step in self.blocks.iter_mut().flat_map(|block| &mut block.steps) {
+            let Link::Call(calling) = &mut step.link else {
+                continue;
+            };
+            let itself = matches!(calling.target, Target::Direct(func) if func == id);
+            let fits = calling.call.args.len() == self.params;
+            if itself && calling.tail && fits && !self.reads_unwritten {
+                calling.again = Some(again::moves(&calling.call.args));
+            }
+        }
     }
 
     /// The place in the image's block of a step, or of the block's end.
@@ -228,11 +281,43 @@ impl Code {
     }
 }
 
+impl Steps {
+    /// Has the branch ask what the last step asks, when nothing else reads
+    /// that step's answer.
+    fn ask_at_the_end(&mut self) {
+        let Exit::Branch(test, ..) = &mut self.exit else {
+            return;
+        };
+        let answer = match test {
+            Test::Is(cond) => match Operand::of(*cond) {
+                Operand::Last(at) => Temp(at as u32),
+                _ => return,
+            },
+            _ => return,
+        };
+        let asks = self.steps.pop_if(|step| {
+            step.dst == answer
+                && match &step.link {
+                    Link::Compare(c) => compare::is_settled(c),
+                    Link::Match(_) => true,
+                    _ => false,
+                }
+        });
+        match asks.map(|step| step.link) {
+            Some(Link::Compare(c)) => *test = Test::Compare(c),
+            Some(Link::Match(m)) => *test = Test::Match(m),
+            _ => {}
+        }
+    }
+}
+
 impl Exit {
     /// Gives `see` the operands that the end of the block reads.
     pub(crate) fn operands(&mut self, see: &mut impl FnMut(&mut Temp)) {
         match self {
-            Exit::Branch(cond, _, _) => see(cond),
+            Exit::Branch(Test::Is(cond), _, _) => see(cond),
+            Exit::Branch(Test::Compare(c), _, _) => compared(c, see),
+            Exit::Branch(Test::Match(m), _, _) => matched(&mut m.question, see),
             Exit::Return(Some(value), _) => see(value),
             Exit::Return(None, _) | Exit::Jump(_) | Exit::Missing => {}
         }
@@ -275,7 +360,67 @@ fn each(operands: &mut nomi_image::List<Temp>, see: &mut impl FnMut(&mut Temp)) 
     *operands = seen.into();
 }
 
+fn compared(compare: &mut Compare, see: &mut impl FnMut(&mut Temp)) {
+    let Compare {
+        pos: _,
+        dst: _,
+        op: _,
+        shape: _,
+        lhs,
+        rhs,
+        rank,
+    } = compare;
+    see(lhs);
+    if !*rank {
+        see(rhs);
+    }
+}
+
+fn matched(question: &mut Match, see: &mut impl FnMut(&mut Temp)) {
+    let Match {
+        pos: _,
+        dst: _,
+        subj,
+        arg,
+        kind: _,
+        sym: _,
+        text: _,
+        idx: _,
+        embeds: _,
+    } = question;
+    [subj, arg].into_iter().for_each(see);
+}
+
 impl Link {
+    /// Whether nothing of the function runs after it.
+    pub(crate) fn ends_the_run(&self) -> bool {
+        matches!(
+            self,
+            Link::NoMatch | Link::Todo(_) | Link::Unreachable(_) | Link::Stop(_)
+        )
+    }
+
+    /// What it makes a tuple of.
+    pub(crate) fn slots(&self) -> Option<&[Temp]> {
+        match self {
+            Link::Make(plan) => match &**plan {
+                Plan::Record { desc, fields, .. } if desc.kind == RecordKind::Tuple => Some(fields),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// The tuple it reads a slot of, and which slot.
+    pub(crate) fn slot_of(&self) -> Option<(Temp, usize)> {
+        match self {
+            Link::Proj(reading, _) if reading.proj.kind == ProjKind::Slot => {
+                Some((reading.proj.subj, reading.proj.idx.try_into().ok()?))
+            }
+            _ => None,
+        }
+    }
+
     /// Gives `see` each operand the instruction reads, in the order that
     /// running it reads them. The patterns name every field, so that one more
     /// in the image does not go unread here.
@@ -288,45 +433,22 @@ impl Link {
             | Link::Replace(_, src)
             | Link::Restore(src)
             | Link::Record(src) => see(src),
-            Link::Arith(Arith {
-                pos: _,
-                dst: _,
-                lhs,
-                rhs,
-                op: _,
-                dom: _,
-                over: _,
-            }) => [lhs, rhs].into_iter().for_each(see),
-            Link::Compare(Compare {
-                pos: _,
-                dst: _,
-                op: _,
-                shape: _,
-                lhs,
-                rhs,
-                rank,
-            }) => {
-                see(lhs);
-                if !*rank {
-                    see(rhs);
-                }
-            }
-            Link::Concat(parts) => parts.iter_mut().for_each(see),
-            Link::Match(m) => {
-                let Match {
+            Link::Arith(
+                _,
+                Arith {
                     pos: _,
                     dst: _,
-                    subj,
-                    arg,
-                    kind: _,
-                    sym: _,
-                    text: _,
-                    idx: _,
-                    embeds: _,
-                } = &mut m.0;
-                [subj, arg].into_iter().for_each(see);
-            }
-            Link::Proj(proj) => {
+                    lhs,
+                    rhs,
+                    op: _,
+                    dom: _,
+                    over: _,
+                },
+            ) => [lhs, rhs].into_iter().for_each(see),
+            Link::Compare(c) => compared(c, see),
+            Link::Concat(parts) => parts.iter_mut().for_each(see),
+            Link::Match(m) => matched(&mut m.question, see),
+            Link::Proj(reading, _) => {
                 let Proj {
                     pos: _,
                     dst: _,
@@ -339,7 +461,7 @@ impl Link {
                     field: _,
                     embeds: _,
                     drop: _,
-                } = &mut **proj;
+                } = &mut reading.proj;
                 see(subj);
             }
             Link::Make(plan) => plan.operands(see),
@@ -436,6 +558,16 @@ fn only_value(program: &Program, ty: Option<nomi_image::ValTypeId>) -> Option<Va
     }
 }
 
+/// Whether a value of the type is all in the cell it is in, or is an Int.
+fn is_scalar(program: &Program, ty: Option<nomi_image::ValTypeId>) -> bool {
+    ty.is_some_and(|ty| {
+        matches!(
+            program.image[ty].kind,
+            ValKind::Unit | ValKind::Bool | ValKind::Int | ValKind::Float | ValKind::Byte
+        )
+    })
+}
+
 /// Links one instruction, or answers `None` for one that does nothing.
 fn link(
     program: &Program,
@@ -449,12 +581,12 @@ fn link(
         Instr::Copy(copy) => Link::Move(copy.src),
         Instr::Bind(bind) => Link::Move(bind.src),
         Instr::Ref(r) => reference(program, func, r)?,
-        Instr::Arith(a) => Link::Arith(a.clone()),
+        Instr::Arith(a) => Link::Arith(Quick::of(a), a.clone()),
         Instr::Compare(c) => Link::Compare(c.clone()),
         Instr::Not(not) => Link::Not(not.val),
         Instr::Concat(Concat { parts, .. }) => Link::Concat(parts.to_vec().into()),
-        Instr::Match(m) => Link::Match(Box::new((m.clone(), program.temp_type(func, m.subj)))),
-        Instr::Proj(proj) => Link::Proj(Box::new(proj.clone())),
+        Instr::Match(m) => Link::Match(Box::new(Pattern::new(program, func, m))),
+        Instr::Proj(proj) => Link::Proj(Box::new(Projection::new(program, func, proj)), false),
         Instr::Make(make) => match Plan::new(program, func, make)? {
             Plan::Value(value) => Link::Value(value),
             Plan::Itself(operand) => Link::Move(operand),
@@ -465,6 +597,7 @@ fn link(
             target: target(program, call)?,
             call: call.clone(),
             tail: tail(call),
+            again: None,
         })),
         Instr::Defer(defer) => Link::Defer(Box::new(Deferring {
             id: defer.id,
@@ -477,6 +610,7 @@ fn link(
                 target: target(program, &defer.call)?,
                 call: defer.call.clone(),
                 tail: false,
+                again: None,
             },
         })),
         Instr::RunDefer(run) => Link::RunDefer(run.id),
@@ -601,7 +735,7 @@ fn reference(program: &Program, func: &Func, r: &Ref) -> Result<Link, Halt> {
             if r.keeps {
                 return Ok(Link::Keeping(body));
             }
-            function::value(program, body, false, Vec::new(), None).map(Link::Value)
+            function::value(program, body, false, Values::None, None).map(Link::Value)
         }
         RefKind::Once => program
             .binding(r.sym)

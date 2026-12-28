@@ -13,7 +13,8 @@
 // A native executable is the runner's bytes, then the image (its code, then
 // its embedded files' region; files.go), then a fixed 24-byte trailer: the
 // image's offset and length as little-endian uint64s and the magic
-// "NOMIEXE\x01". The runner reads the code and maps the region. A
+// "NOMIEXE\x01". The runner reads the code and maps the region. The Rust
+// engine reads the same trailer (rust/nomi-vm/src/attached.rs). A
 // WebAssembly runner carries the image inside the module instead (wasm.go).
 //
 // A runner nothing was appended to (nomi-vm) runs a .nomic file `nomi build

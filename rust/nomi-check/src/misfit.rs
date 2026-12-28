@@ -39,6 +39,8 @@ pub enum Misfit {
     Default(Box<str>),
     /// What a `with` replaces.
     Replacement(Box<str>),
+    /// What an `else` gives in place of what a variant's pattern matches.
+    Fallback(Name),
     /// Two values that are compared.
     Compared(&'static str),
     Branches,
@@ -136,6 +138,10 @@ impl Misfit {
             Misfit::Field { name, owner } => {
                 expected(&format!("field '{}' of {owner}", text(name)))
             }
+            Misfit::Fallback(name) => format!(
+                "the fallback stands in for {}'s payload of type {want}, got {have}",
+                text(name)
+            ),
             Misfit::VariantField(name) => {
                 expected(&format!("field '{}' type mismatch", text(name)))
             }

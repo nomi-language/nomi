@@ -16,8 +16,8 @@ use std::collections::VecDeque;
 
 use nomi_num::Int;
 use nomi_rt::{
-    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Seq, SeqKind, Step, Str,
-    Value,
+    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Seq, SeqKind, Stack,
+    Step, Str, Value,
 };
 
 use crate::control::{decided, Outcome};
@@ -60,6 +60,9 @@ pub(crate) struct Pipeline {
 /// How many turns a run has before its task may stop, and another go on.
 const REST: u64 = 4_096;
 
+/// How many nodes the list may have room for that the next run takes over.
+const KEPT: usize = 16;
+
 struct Closing {
     walk: Paused,
     /// It is on the right of a zip, so a fault stops it as the end of the
@@ -70,7 +73,7 @@ struct Closing {
 /// The node that takes a node's elements, and which of its inputs that is.
 type Place = (usize, usize);
 
-struct Node {
+pub(crate) struct Node {
     /// `None` when its elements are the run's.
     to: Option<Place>,
     inputs: [Input; 2],
@@ -106,7 +109,7 @@ enum Stage {
         range: Range,
     },
     Range(Walk),
-    StepBy(Steps),
+    StepBy(Box<Steps>),
     User {
         source: Value,
         each_while: Value,
@@ -159,7 +162,7 @@ enum Stage {
         run: Vec<Value>,
         key: Value,
         /// The key of `held`, being compared with the run's.
-        comparing: Option<(Value, Equality)>,
+        comparing: Option<Box<(Value, Equality)>>,
     },
     FlatMap {
         function: Value,
@@ -205,16 +208,15 @@ impl Node {
     /// `flat_map`'s function answered.
     fn new(value: &Value, to: Option<Place>) -> Result<Node, Halt> {
         let (stage, inputs) = match value {
-            Value::List(xs) => (Stage::Elements(Elements::List(xs.clone())), Vec::new()),
+            Value::List(xs) => (
+                Stage::Elements(Elements::List(xs.clone())),
+                Default::default(),
+            ),
             _ => opened(pipeline(value)?)?,
         };
-        let mut inputs = inputs.into_iter().map(Input::Later);
         Ok(Node {
             to,
-            inputs: [
-                inputs.next().unwrap_or_default(),
-                inputs.next().unwrap_or_default(),
-            ],
+            inputs,
             finished: matches!(stage, Stage::Take(n) if n <= 0),
             stage,
         })
@@ -222,27 +224,27 @@ impl Node {
 }
 
 /// What a stage starts from, and the sequences it is over.
-fn opened(seq: &Seq) -> Result<(Stage, Vec<Value>), Halt> {
+fn opened(seq: &Seq) -> Result<(Stage, [Input; 2]), Halt> {
     let malformed = || Halt::malformed(format!("{:?} of {:?}", seq.kind, seq.operands));
     let unit = Value::default;
+    let over = |source: &Value| [Input::Later(source.clone()), Input::None];
+    let none = <[Input; 2]>::default;
     Ok(match (seq.kind, &seq.operands[..]) {
         (SeqKind::Elements, [items]) => {
             let items = Elements::of(items).ok_or_else(malformed)?;
-            (Stage::Elements(items), Vec::new())
+            (Stage::Elements(items), none())
         }
-        (SeqKind::Entries, [Value::Map(map)]) => (Stage::Entries(map.clone(), 0), Vec::new()),
+        (SeqKind::Entries, [Value::Map(map)]) => (Stage::Entries(map.clone(), 0), none()),
         (SeqKind::Members, [Value::Record(set)]) => {
             let items = members(set).ok_or_else(malformed)?;
-            (Stage::Members(items.clone(), 0), Vec::new())
+            (Stage::Members(items.clone(), 0), none())
         }
-        (SeqKind::Octets, [Value::Bytes(octets)]) => (Stage::Octets(octets.clone(), 0), Vec::new()),
-        (SeqKind::Graphemes, [Value::String(text)]) => {
-            (Stage::Graphemes(text.clone(), 0), Vec::new())
-        }
+        (SeqKind::Octets, [Value::Bytes(octets)]) => (Stage::Octets(octets.clone(), 0), none()),
+        (SeqKind::Graphemes, [Value::String(text)]) => (Stage::Graphemes(text.clone(), 0), none()),
         (SeqKind::From, [start @ Value::Int(next)]) => {
             let range = Range::from(start.clone());
             let (next, stop) = (next.clone(), None);
-            (Stage::Ints { next, stop, range }, Vec::new())
+            (Stage::Ints { next, stop, range }, none())
         }
         (SeqKind::IntRange, [range]) => {
             let range = Range::of(range)?;
@@ -254,21 +256,21 @@ fn opened(seq: &Seq) -> Result<(Stage, Vec<Value>), Halt> {
             let Value::Int(next) = range.start.clone() else {
                 return Err(malformed());
             };
-            (Stage::Ints { next, stop, range }, Vec::new())
+            (Stage::Ints { next, stop, range }, none())
         }
         (SeqKind::CodepointRange, [range]) => {
             let range = Range::of(range)?;
             let next = range.start.clone();
-            (Stage::Codepoints { next, range }, Vec::new())
+            (Stage::Codepoints { next, range }, none())
         }
         (SeqKind::Range, [range, compare, next, ..]) => {
             let walk = Walk::new(Range::of(range)?, compare.clone(), next.clone());
-            (Stage::Range(walk), Vec::new())
+            (Stage::Range(walk), none())
         }
         (SeqKind::StepBy, [range, by, compare, step]) => {
             let [by, compare, step] = [by, compare, step].map(Value::clone);
             let steps = Steps::new(Range::of(range)?, by, compare, step);
-            (Stage::StepBy(steps), Vec::new())
+            (Stage::StepBy(Box::new(steps)), none())
         }
         (SeqKind::User, [source, each_while, ..]) => {
             let stage = Stage::User {
@@ -276,44 +278,40 @@ fn opened(seq: &Seq) -> Result<(Stage, Vec<Value>), Halt> {
                 each_while: each_while.clone(),
                 walk: None,
             };
-            (stage, Vec::new())
+            (stage, none())
         }
-        (SeqKind::Repeat, [value]) => (Stage::Repeat(value.clone()), Vec::new()),
+        (SeqKind::Repeat, [value]) => (Stage::Repeat(value.clone()), none()),
         (SeqKind::Iterate, [state, step]) => {
             let [state, step] = [state, step].map(Value::clone);
-            (Stage::Iterate { state, step }, Vec::new())
+            (Stage::Iterate { state, step }, none())
         }
-        (SeqKind::WithIndex, [source]) => (Stage::WithIndex(0), vec![source.clone()]),
+        (SeqKind::WithIndex, [source]) => (Stage::WithIndex(0), over(source)),
         (SeqKind::Cycle, [source]) => {
             let source = source.clone();
-            let inputs = vec![source.clone()];
+            let inputs = over(&source);
             (Stage::Cycle { source, any: false }, inputs)
         }
         (SeqKind::Concat, [first, second]) => {
-            let inputs = vec![first.clone(), second.clone()];
+            let inputs = [first, second].map(|s| Input::Later(s.clone()));
             (Stage::Concat { second: false }, inputs)
         }
         (SeqKind::Zip, [left, right]) => {
-            let inputs = vec![left.clone(), right.clone()];
+            let inputs = [left, right].map(|s| Input::Later(s.clone()));
             (Stage::Zip { left: unit() }, inputs)
         }
-        (SeqKind::Take, [source, Value::Int(n)]) => {
-            (Stage::Take(n.saturated()), vec![source.clone()])
-        }
-        (SeqKind::Drop, [source, Value::Int(n)]) => {
-            (Stage::Drop(n.saturated()), vec![source.clone()])
-        }
+        (SeqKind::Take, [source, Value::Int(n)]) => (Stage::Take(n.saturated()), over(source)),
+        (SeqKind::Drop, [source, Value::Int(n)]) => (Stage::Drop(n.saturated()), over(source)),
         (SeqKind::Chunks, [source, Value::Int(n)]) => {
             let (size, items) = (n.saturated().max(1) as usize, Vec::new());
-            (Stage::Chunks { size, items }, vec![source.clone()])
+            (Stage::Chunks { size, items }, over(source))
         }
         (SeqKind::Windows, [source, Value::Int(n)]) => {
             let (size, items) = (n.saturated().max(1) as usize, VecDeque::new());
-            (Stage::Windows { size, items }, vec![source.clone()])
+            (Stage::Windows { size, items }, over(source))
         }
         (SeqKind::Scan, [source, state, function]) => {
             let [state, function] = [state, function].map(Value::clone);
-            (Stage::Scan { function, state }, vec![source.clone()])
+            (Stage::Scan { function, state }, over(source))
         }
         (kind, [source, function]) => {
             let (function, held) = (function.clone(), unit());
@@ -339,7 +337,7 @@ fn opened(seq: &Seq) -> Result<(Stage, Vec<Value>), Halt> {
                 },
                 _ => return Err(malformed()),
             };
-            (stage, vec![source.clone()])
+            (stage, over(source))
         }
         _ => return Err(malformed()),
     })
@@ -364,7 +362,10 @@ impl Pipeline {
     pub(crate) fn ask(&mut self, cx: &mut Cx<'_>) -> Result<Out, Halt> {
         let at = match std::mem::take(&mut self.root) {
             Input::Open(at) => at,
-            Input::Later(seq) => self.open(&seq, None)?,
+            Input::Later(seq) => {
+                self.nodes = std::mem::take(&mut cx.nodes);
+                self.open(&seq, None)?
+            }
             Input::None => return Ok(Out::End(true)),
         };
         self.root = Input::Open(at);
@@ -382,7 +383,7 @@ impl Pipeline {
                 self.go(cx, turn)
             }
             // A walk that was told to stop has ended.
-            None => match self.settle()? {
+            None => match self.settle(cx)? {
                 Settled::Out(out) => Ok(out),
                 Settled::Turn(turn) => self.go(cx, turn),
             },
@@ -409,7 +410,7 @@ impl Pipeline {
     pub(crate) fn stop(&mut self, cx: &mut Cx<'_>) -> Result<Out, Halt> {
         self.close_all();
         self.ended = Some((None, false));
-        match self.settle()? {
+        match self.settle(cx)? {
             Settled::Out(out) => Ok(out),
             Settled::Turn(turn) => self.go(cx, turn),
         }
@@ -417,13 +418,13 @@ impl Pipeline {
 
     /// Ends the run with a fault or a cancel, which leaves through every walk
     /// that waits.
-    pub(crate) fn fail(&mut self, halt: Halt) -> Result<Out, Halt> {
+    pub(crate) fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Out, Halt> {
         self.waiting = None;
         self.resting = None;
         self.ended = None;
         self.failing = Some(halt);
         self.close_all();
-        match self.settle()? {
+        match self.settle(cx)? {
             Settled::Out(out) => Ok(out),
             Settled::Turn(_) => Err(wrong("that goes on after a fault")),
         }
@@ -464,15 +465,15 @@ impl Pipeline {
     /// went. The walks that wait in it are to end: the inner one of a
     /// `flat_map` before the outer, and the left of a zip before the right.
     fn close(&mut self, at: usize) -> Option<Place> {
-        let mut to = None;
-        let mut pending = vec![(at, false)];
+        let to = self.nodes.get(at)?.as_ref()?.to;
+        let mut pending = Stack::of((at, false));
         while let Some((node_at, pulled)) = pending.pop() {
             let Some(node) = self.nodes.get_mut(node_at).and_then(Option::take) else {
                 continue;
             };
-            self.free.push(node_at);
-            if node_at == at {
-                to = node.to;
+            // A run whose root is over opens no other node.
+            if to.is_some() {
+                self.free.push(node_at);
             }
             let zip = matches!(node.stage, Stage::Zip { .. });
             let flat = matches!(node.stage, Stage::FlatMap { .. });
@@ -493,7 +494,9 @@ impl Pipeline {
             } else {
                 [second, first]
             };
-            pending.extend(inputs.into_iter().flatten());
+            for input in inputs.into_iter().flatten() {
+                pending.push(input);
+            }
         }
         if let Some((parent, which)) = to {
             if let Some(Some(node)) = self.nodes.get_mut(parent) {
@@ -504,7 +507,7 @@ impl Pipeline {
     }
 
     /// Ends the next walk that is to end, or goes on when all have.
-    fn settle(&mut self) -> Result<Settled, Halt> {
+    fn settle(&mut self, cx: &mut Cx<'_>) -> Result<Settled, Halt> {
         if let Some(Closing { walk, pulled }) = self.closing.pop_front() {
             let (runs, args) = match &self.failing {
                 Some(halt) if !pulled => (Runs::Failed(Box::new((walk, halt.clone()))), Vec::new()),
@@ -517,7 +520,14 @@ impl Pipeline {
         }
         match self.ended.take() {
             Some((Some(place), done)) => self.input_ended(place, done).map(Settled::Turn),
-            Some((None, done)) => Ok(Settled::Out(Out::End(done))),
+            Some((None, done)) => {
+                let mut nodes = std::mem::take(&mut self.nodes);
+                if nodes.capacity() <= KEPT {
+                    nodes.clear();
+                    cx.nodes = nodes;
+                }
+                Ok(Settled::Out(Out::End(done)))
+            }
             None => Err(wrong("with nothing to end")),
         }
     }
@@ -547,7 +557,7 @@ impl Pipeline {
                         self.root = Input::None;
                     }
                     self.ended = Some((to, done));
-                    match self.settle()? {
+                    match self.settle(cx)? {
                         Settled::Out(out) => return Ok(out),
                         Settled::Turn(turn) => turn,
                     }
@@ -577,7 +587,7 @@ impl Pipeline {
             Stage::Entries(map, next) => {
                 let entry = map.entry(*next);
                 *next += 1;
-                entry.map(|(key, value)| tuple(vec![key.clone(), value.clone()]))
+                entry.map(|(key, value)| tuple([key.clone(), value.clone()]))
             }
             Stage::Members(items, next) => {
                 let member = items.entry(*next);
@@ -718,7 +728,7 @@ impl Pipeline {
             Stage::WithIndex(next) => {
                 let index = Value::Int((*next).into());
                 *next += 1;
-                Turn::Item(at, tuple(vec![index, item]))
+                Turn::Item(at, tuple([index, item]))
             }
             Stage::Cycle { any, .. } => {
                 *any = true;
@@ -745,7 +755,7 @@ impl Pipeline {
                 *left = item;
                 self.input(at, 1)?
             }
-            Stage::Zip { left } => Turn::Item(at, tuple(vec![std::mem::take(left), item])),
+            Stage::Zip { left } => Turn::Item(at, tuple([std::mem::take(left), item])),
             _ => return Err(wrong("source over another")),
         })
     }
@@ -797,7 +807,7 @@ impl Pipeline {
                 ..
             } => {
                 let (new, mut walk, answer) = match comparing.take() {
-                    Some((new, walk)) => (new, walk, Some(answer)),
+                    Some(half) => (half.0, half.1, Some(answer)),
                     None if run.is_empty() => {
                         run.push(std::mem::take(held));
                         *key = answer;
@@ -812,7 +822,7 @@ impl Pipeline {
                 return Ok(match walk.step(cx.program, answer)? {
                     Step::Call(func, args) => {
                         *held = item;
-                        *comparing = Some((new, walk));
+                        *comparing = Some(Box::new((new, walk)));
                         Turn::Call(at, func.into(), args)
                     }
                     Step::Done(true) => {

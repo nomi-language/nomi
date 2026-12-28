@@ -8,7 +8,7 @@
 use std::sync::Mutex;
 
 use nomi_image::Pos;
-use nomi_rt::{Fault, Halt, Handle, Opaque, Shared, Step, Value};
+use nomi_rt::{Fault, Halt, Handle, Opaque, Shared, Step, Value, Values};
 
 use crate::concurrency::{outcome, refused};
 use crate::function::ask;
@@ -178,7 +178,7 @@ fn slot(value: &Value) -> Result<Shared<Slot>, Halt> {
     slot.ok_or_else(|| refused(value, "Slot"))
 }
 
-fn operands<const N: usize>(args: Vec<Value>) -> Result<(Shared<Slot>, [Value; N]), Halt> {
+fn operands<const N: usize>(args: Values) -> Result<(Shared<Slot>, [Value; N]), Halt> {
     let wrong = |args: &[Value]| Halt::malformed(format!("a slot called with {args:?}"));
     let mut args = args.into_iter();
     let on = args.next().ok_or_else(|| wrong(&[]))?;
@@ -186,26 +186,26 @@ fn operands<const N: usize>(args: Vec<Value>) -> Result<(Shared<Slot>, [Value; N
     Ok((slot(&on)?, rest.try_into().map_err(|r: Vec<_>| wrong(&r))?))
 }
 
-pub(crate) fn new(_: &mut Cx<'_>, _: Pos, _: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn new(_: &mut Cx<'_>, _: Pos, _: Values) -> Result<Answer, Halt> {
     let slot = Handle::new(Shared::new(Slot::default()));
     Ok(Answer::Value(Value::Handle(slot)))
 }
 
 /// `Slot.answer?`.
-pub(crate) fn answer(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn answer(cx: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let (slot, [value]) = operands(args)?;
     let kept = slot.fill(cx.world, value, false);
     Ok(Answer::Value(Value::Bool(kept)))
 }
 
-pub(crate) fn refuse(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn refuse(cx: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let (slot, [error]) = operands(args)?;
     slot.fill(cx.world, error, true);
     Ok(Answer::Value(Value::Unit))
 }
 
 /// `Slot.wait?`.
-pub(crate) fn wait(_: &mut Cx<'_>, at: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn wait(_: &mut Cx<'_>, at: Pos, args: Values) -> Result<Answer, Halt> {
     let (slot, []) = operands(args)?;
     let mut call = locked(&slot.0);
     match call.stands {
@@ -225,19 +225,19 @@ pub(crate) fn wait(_: &mut Cx<'_>, at: Pos, args: Vec<Value>) -> Result<Answer, 
     }
 }
 
-pub(crate) fn value(_: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn value(_: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let (slot, []) = operands(args)?;
     let value = locked(&slot.0).value.clone();
     Ok(Answer::Value(value))
 }
 
 /// `Slot.withdraw?`.
-pub(crate) fn withdraw(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn withdraw(cx: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let (slot, []) = operands(args)?;
     Ok(Answer::Value(Value::Bool(slot.withdraw(cx.world))))
 }
 
-pub(crate) fn run(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn run(cx: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let (slot, [body]) = operands(args)?;
     cx.start(Running {
         slot,

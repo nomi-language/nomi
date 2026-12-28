@@ -44,6 +44,7 @@ corpus/05-calendar-and-time/durations_test.nomi
 corpus/05-calendar-and-time/instant_test.nomi
 corpus/05-calendar-and-time/naive_datetime_test.nomi
 corpus/05-calendar-and-time/offset_datetime_test.nomi
+corpus/05-calendar-and-time/past_an_instant_test.nomi
 corpus/05-calendar-and-time/times_test.nomi
 corpus/06-collections/any_value_in_a_container_test.nomi
 corpus/06-collections/contains_test.nomi
@@ -755,6 +756,7 @@ stdlib/fs
 stdlib/hash
 stdlib/hex
 stdlib/html
+stdlib/http/testing
 stdlib/instant
 stdlib/int
 stdlib/io
@@ -770,6 +772,7 @@ stdlib/locale
 stdlib/localize
 stdlib/log
 stdlib/log/testing
+stdlib/mail/testing
 stdlib/maps
 stdlib/matcher
 stdlib/money
@@ -792,6 +795,7 @@ stdlib/reverse
 stdlib/secret
 stdlib/sessions
 stdlib/sets
+stdlib/signals
 stdlib/signatures
 stdlib/sound
 stdlib/sql

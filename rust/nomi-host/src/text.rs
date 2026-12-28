@@ -1,10 +1,12 @@
 //! `String`'s functions that are neither the clusters of `nomi-text` nor
 //! Unicode's segments (rt/stdlib.go).
 
+use std::cell::RefCell;
+
 use nomi_num::{Int, MAX_SHIFT};
-use nomi_rt::Halt;
+use nomi_rt::{Halt, Str};
 use nomi_text::codepoint::{self, is_lower, is_title, is_upper};
-use nomi_text::grapheme::{graphemes, Index};
+use nomi_text::grapheme::{self, graphemes, Index};
 
 use crate::fault;
 use crate::tables;
@@ -83,9 +85,62 @@ pub(crate) fn repeat(s: &str, count: &Int) -> Result<String, Halt> {
     Ok(s.repeat(length(n)?))
 }
 
+/// The cluster indexes of the long Strings that were asked about last, the
+/// latest first.
+///
+/// `String.length`, `slice`, `take` and `drop` name clusters by number, and
+/// where a cluster is follows only from a walk of the String from its start,
+/// or from a look at every byte that finds it all ASCII. A program that reads
+/// a String a cluster at a time asks about the same one each time, so the
+/// walk is done once and its index kept. An entry holds its String, so no
+/// other String has that address while the entry is there.
+struct Indexes(Vec<(Str, Index)>);
+
+/// Answers for a String of fewer bytes than this are worked out each time.
+/// That costs no more than a call does, and the entries are left to the
+/// Strings that need them.
+const KEPT_FROM: usize = 256;
+
+/// How many Strings of a thread's are kept from being freed at most.
+const KEPT_MOST: usize = 8;
+
+thread_local! {
+    static INDEXES: RefCell<Indexes> = const { RefCell::new(Indexes(Vec::new())) };
+}
+
+impl Indexes {
+    fn of(&mut self, s: &Str) -> &Index {
+        let Indexes(kept) = self;
+        let same = |(of, _): &(Str, Index)| std::ptr::eq::<str>(&**of, &**s);
+        match kept.iter().position(same) {
+            Some(0) => {}
+            Some(at) => kept[..=at].rotate_right(1),
+            None => {
+                kept.truncate(KEPT_MOST - 1);
+                kept.insert(0, (s.clone(), Index::new(s.as_bytes())));
+            }
+        }
+        &kept[0].1
+    }
+}
+
+/// `String.length`: how many clusters there are.
+pub(crate) fn length_of(s: &Str) -> usize {
+    if s.len() < KEPT_FROM {
+        return grapheme::length(s.as_bytes());
+    }
+    INDEXES.with_borrow_mut(|indexes| indexes.of(s).count())
+}
+
 /// `String.slice`: the clusters from `start` up to `end`.
-pub(crate) fn slice<'a>(s: &'a str, start: &Int, end: &Int) -> &'a str {
-    let cut = Index::new(s.as_bytes()).range(s.as_bytes(), start.saturated(), end.saturated());
+pub(crate) fn slice<'a>(s: &'a Str, start: &Int, end: &Int) -> &'a str {
+    let octets = s.as_bytes();
+    let (start, end) = (start.saturated(), end.saturated());
+    let cut = if s.len() < KEPT_FROM {
+        Index::new(octets).range(octets, start, end)
+    } else {
+        INDEXES.with_borrow_mut(|indexes| indexes.of(s).range(octets, start, end))
+    };
     &s[cut]
 }
 
@@ -126,4 +181,63 @@ pub(crate) fn column(text: &[u8], line: usize, octet: usize) -> usize {
 /// A count that is a `NonNegativeInt`, which the type checker holds it to.
 pub(crate) fn length(n: i64) -> Result<usize, Halt> {
     usize::try_from(n).map_err(|_| Halt::malformed(format!("a count of {n}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_string_is_indexed_once() {
+        let mut indexes = Indexes(Vec::new());
+        let text = "e\u{301}".repeat(200);
+        let (one, twin) = (Str::from(&*text), Str::from(&*text));
+        for _ in 0..3 {
+            assert_eq!(indexes.of(&one).count(), 200);
+        }
+        assert_eq!(indexes.0.len(), 1);
+        // The same text elsewhere is another String.
+        assert_eq!(indexes.of(&twin).count(), 200);
+        assert_eq!(indexes.of(&one).count(), 200);
+        assert_eq!(indexes.0.len(), 2);
+    }
+
+    #[test]
+    fn the_strings_asked_about_last_are_kept() {
+        let mut indexes = Indexes(Vec::new());
+        let text = |n: usize| Str::from("a".repeat(KEPT_FROM + n));
+        let first = text(0);
+        for n in 1..100 {
+            assert_eq!(indexes.of(&text(n)).count(), KEPT_FROM + n);
+            assert_eq!(indexes.of(&first).count(), KEPT_FROM);
+        }
+        let kept: Vec<usize> = indexes.0.iter().map(|(s, _)| s.len() - KEPT_FROM).collect();
+        assert_eq!(kept, [0, 99, 98, 97, 96, 95, 94, 93]);
+    }
+
+    #[test]
+    fn a_kept_index_answers_as_a_new_one() {
+        let units = [
+            "a",
+            "\r\n",
+            "e\u{301}",
+            "\u{1F1EB}",
+            "\u{1F468}\u{200D}\u{1F469}",
+        ];
+        for unit in units {
+            let s = Str::from(unit.repeat(KEPT_FROM));
+            let clusters = clusters(&s);
+            let n = clusters.len();
+            for _ in 0..2 {
+                assert_eq!(length_of(&s), n);
+                for i in [0, 1, 31, 32, 33, n - 1, n] {
+                    for j in [0, i, i + 1, i + 40, n, n + 1] {
+                        let want = clusters[i.min(j).min(n)..j.min(n)].concat();
+                        let cut = slice(&s, &(i as i64).into(), &(j as i64).into());
+                        assert_eq!(cut, want, "{unit:?} {i} {j}");
+                    }
+                }
+            }
+        }
+    }
 }

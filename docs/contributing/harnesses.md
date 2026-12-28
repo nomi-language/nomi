@@ -331,14 +331,29 @@ core or as many as `--workers <n>` says. It prints the transcript and exits
 with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
+The crates have no `unsafe` code. What the standard library has no call for
+comes from others: `signal-hook` hears signals, `rustix` reads the
+machine's name and a file system's size and sizes a socket's buffers, and
+`getrandom` has the system's random bytes. The first two are built on Unix
+systems alone. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
+trusts comes from `security-framework` on macOS and `rustls-native-certs`
+elsewhere. Only `getrandom` is built for WebAssembly. After a change to any of
+them, build the engine for a WASI host too:
+
+```sh
+cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
+```
+
 ### From the command
 
-`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine. Without the
-variable nothing changes. `nomi run` checks and lowers the program as it does
-without it, writes the image to a temporary directory and starts
-`nomi-engine run <image> [args]` with its own standard streams, environment and
-working directory (`internal/rustengine`). It exits with the engine's status.
-The engine writes what the program prints as it prints it. Where it meets
+`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine, and `nomi
+build` write an executable with the engine in it. Without the variable nothing
+changes. `nomi run` checks and lowers the program as it does
+without it, writes the image to a file and runs `nomi-engine run <image>
+[args]` with its own standard streams, environment and working directory
+(`internal/rustengine`). On a Unix system the engine takes the place of the
+`nomi` process, so a Ctrl-C is one signal to the program. Elsewhere it is a
+child process, and `nomi` exits with its status. The engine writes what the program prints as it prints it. Where it meets
 something it does not implement, it stops with `nomi-engine: unsupported: ...`
 on stderr and status 3.
 
@@ -353,7 +368,20 @@ NOMI_ENGINE=rust NOMI_ENGINE_BIN=rust/target/release/nomi-engine nomi run <file>
 `nomi run` refuses what the engine has no part in, in one line that names it:
 `--watch`, `--web` and the flags of a page, `--profile`, and a compiled
 program (`.nomic`). A program that draws is refused too. The engine prints no
-colors, and a signal ends it without what the program deferred.
+colors.
+
+On a Unix system SIGINT and SIGTERM stop a program as they do on the VM: its
+scope shuts down, what its boot deferred runs, and it exits with 130 or 143. A
+second one ends it at once. `std::signals` has the other signals
+(`rust/nomi-vm/src/signals.rs`). `signals::tests` in `nomi-vm` sends signals to
+child processes, and the VM's own tests run on the engine too:
+
+```sh
+NOMI_ENGINE=rust NOMI_ENGINE_BIN=<checkout>/rust/target/release/nomi-engine go test ./cmd/nomi -run '^TestSignals_' -count=1
+```
+
+One of them runs a built executable, which then has the engine in it. On
+Windows a Ctrl-C ends the engine without a cleanup.
 
 `nomi test` writes one image for each test file, with a manifest that names
 the file and its working directory, and starts `nomi-engine test <directory>`,
@@ -369,9 +397,26 @@ The other cases run, and the command exits with 1.
 `--format json`, and a run with a case the compiler could not lower, which an
 image cannot hold.
 
+`nomi build` copies the engine's binary and appends the image and the trailer
+that it appends to `nomi-vm`. At its start the engine looks for that trailer at
+the end of its own file (`rust/nomi-vm/src/attached.rs`). When there is one, it
+runs the program as `nomi-engine run` does and every argument is the program's.
+The file needs neither `nomi` nor `nomi-engine` where it runs. The image, with
+the files the program embeds, is read into memory at the start.
+
+`nomi build` refuses `--web`, `--no-vm`, a `--target` other than the machine's
+own, and a program that uses `std::compiler` or `std::wasm`. `nomi build-vm` is
+refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
+
+On macOS the linker signs the engine's binary ad hoc, as Go's does `nomi-vm`.
+The appended bytes are not under the signature. The system runs the file all the
+same, and `codesign --verify` rejects it, with either engine.
+
 `TestRustEngine_` (`cmd/nomi/engine_test.go`) holds what the command hands the
 engine to what the program does in process, with the test binary standing in
-for the engine.
+for the engine. For `nomi build` a `nomi-vm` stands in, which reads the same
+trailer, and the executable must be the one `nomi build` writes without the
+variable.
 
 ### Numbers
 
@@ -477,6 +522,41 @@ differs from run to run.
 Write the cases on an arm64 machine. Go's `math` package rounds some results
 differently on amd64, and `math.rs` and `trig.rs` in `rust/nomi-num/src` give
 the arm64 results on every machine.
+
+### TLS
+
+`rust/nomi-crypto/tests/certificates.rs` holds the reading and checking of
+certificates to Go's `crypto/x509`, whose answers
+`tests/certificates/generate.go` writes. The unit tests of
+`rust/nomi-host/src/tls` run both ends of a handshake over a pipe, and the
+recorded programs of std::http and std::tls run on the engine like the others.
+
+These differ from Go, whose engine uses `crypto/tls`:
+
+- HTTP/2 is not offered, so a request or a server that would use it over TLS
+  with Go uses HTTP/1.1. One that allows HTTP/2 alone is unsupported.
+- TLS 1.0 and 1.1 are unsupported when nothing newer is allowed, and are left
+  out otherwise. So are the cipher suites with CBC, 3DES, RC4 or the key
+  exchange of RSA, and the curves but X25519, P-256 and P-384. The key
+  exchanges with ML-KEM are not offered, so the curve two sides agree on is
+  `X25519` where Go's is `X25519MlKem768`.
+- A certificate's own key of P-521 is unsupported, and so is one of RSA that
+  `ring` finds too short. The peer's certificate has to be one of version 3
+  whose key and signature `ring` checks.
+- A server chooses among the suites in one order. Go puts ChaCha20 first for a
+  client that does. A client of TLS 1.2 also sends the number `0xff`, which
+  its server's `ClientHello.cipher_suites` shows.
+- Renegotiation never happens. Go allows it to a client that asks for it.
+- When a `verify` of either side refuses a connection of TLS 1.3, the peer
+  finds it closed. With Go it reads the alert `bad certificate`.
+- A server over a pipe does not wait for the client to read its session
+  tickets. With Go it does, and a client that writes first waits for ever.
+- What a program reads comes in other pieces. Go's first records are short.
+- A few texts of a failed handshake are rustls's: a message out of order, and
+  a field that breaks a rule of the protocol. They follow `tls: `, as Go's do.
+- A name constraint or a policy of a certificate authority is unsupported, and
+  so is a client's certificate checked against the roots of macOS. On Windows
+  the roots are read from the system's list, where Go asks Windows itself.
 
 ### Test reports
 
@@ -684,8 +764,9 @@ NOMI_FORMAT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.tom
 
 ### The checker
 
-The crate `nomi-check` holds the checker's stages for names, imports,
-declarations and bodies. Its design is in its crate doc.
+The crate `nomi-check` holds the checker: names, imports, declarations, bodies,
+the records a builder reads, and most of the errors. Its design is in its crate
+doc.
 `rust/nomi-check/tests/std` compares it with the tree `TestCheckExport` writes
 (`vmhost/checkexport_test.go`), whose `README.md` describes each file.
 
@@ -701,7 +782,17 @@ expression. The rows that differ are listed in
 checker writes as syntax and the crate does not. `NOMI_CHECK_SHOW_BODIES=<file>`
 writes the differing rows.
 
-`programs_have_gos_errors` checks every other program of the export and
+`std_elaboration_agrees_with_go` compares the records for the builder, one table
+at a time, with the Go checker's: each call's callee, instance and arguments,
+each operator's impl, each conversion, and so on. A row is keyed by its table
+and its node. `rust/nomi-check/tests/std/elaboration.txt` says of each table how
+many rows disagree in each file, and `program_elaboration.txt` beside it the
+same for the other programs both sides accept. Each row gives the reason, which
+is most often an impl that Go writes as syntax. The tables compared are those
+in the test's `TABLES`, which the Go builder reads. `NOMI_CHECK_SHOW_ELABORATION=<file>`
+writes the differing rows.
+
+`programs_agree_with_go` checks every other program of the export and
 requires Go's errors with the same text and position, in the same order. The
 kinds of error the crate never reports are listed in
 `rust/nomi-check/tests/std/unported.txt`, and are left out. Each other error
@@ -710,12 +801,13 @@ The test skips a program that Go's parser refuses, and one whose files find
 each other through a package. `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every
 difference, those of the unported kinds too.
 
-The three lists are held exactly: a test fails when a listed row starts to
+The five lists are held exactly: a test fails when a listed row starts to
 agree and when another stops. Both fixes are a run with `NOMI_CHECK_WRITE=1`,
 which writes the lists again.
 
 A change to scopes, imports, derives, impls, or the types of declarations and
-expressions is made in the crate too. Without the variable these tests check nothing and
+expressions, what the checker records for a builder, or an error's text or place
+is made in the crate too. Without the variable these tests check nothing and
 say so. Both paths are absolute:
 
 ```sh

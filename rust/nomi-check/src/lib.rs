@@ -2,8 +2,7 @@
 //! program does wrong.
 //!
 //! The Go checker (`internal/analysis`) is the specification. This crate
-//! gives its answers and its messages, and holds them its own way. It has the
-//! stages for names, for declarations, and for what is inside a body.
+//! gives its answers and its messages, and holds them its own way.
 //!
 //! # A program
 //!
@@ -28,13 +27,19 @@
 //!    for each impl.
 //! 3. [`variance`] works out how each generic type varies with its
 //!    parameters, which needs every type's parts.
-//! 4. [`body`] checks what is inside functions, tests, defaults, rules and
+//! 4. [`coherence`] holds the impls of the whole program to each other: which
+//!    ones a package may write, and that no two answer for the same type.
+//! 5. [`body`] checks what is inside functions, tests, defaults, rules and
 //!    `once` values: what each name stands for and the type of each
 //!    expression. Its answers are `Program::uses`, `Program::locals` and
 //!    `Program::values`, by place and by node. It also types the parameters,
 //!    fields and `once`s that `Program::untyped` lists, whose type is that of
 //!    their value. A body that reads one has it typed first. Until then its
-//!    type is `TypeKind::Unknown`, which unifies with anything.
+//!    type is `TypeKind::Unknown`, which unifies with anything. What it
+//!    decides on the way it notes as a [`elaborate::Step`]. An impl's
+//!    functions are held to its interface's here ([`conformance`]).
+//! 6. [`rules`] holds each file whose bodies are typed to the rules about
+//!    whole bodies. It reads the tables and decides no type or callee.
 //!
 //! [`check`] runs them. A stage covers every file before the next begins, so
 //! files may import each other.
@@ -80,7 +85,9 @@
 //! type's body, a `derive`, or a conversion the language gives a type with a
 //! rule. [`program::ImplOrigin`] says which, so a message can name the text
 //! that caused it. A declaration the checker makes has no node, and its place
-//! is that text's. No syntax is written for it.
+//! is that text's. No syntax is written for it: what such a function does
+//! follows from its `ImplOrigin` and the type's meaning, and where Go writes
+//! out a body, this crate has no records of one.
 //!
 //! `Program::answers` finds the impls of an interface for a type by both ids.
 //! Go keeps the same facts in twelve maps keyed by names. The test writes
@@ -93,26 +100,40 @@
 //! stage formats a message and nothing recognizes an error by its text. The
 //! texts are Go's. Most have no code there, and none here.
 //!
-//! Four families of message have an enum of their own in it: a value whose
-//! type its place does not take ([`misfit`]), a call or a literal that cannot
-//! build what it names ([`refusal`]), a pattern no value fits
-//! ([`mispattern`]), and a `return`, a `try` or an assertion with nothing to
-//! leave ([`exit`]).
+//! A family of messages has an enum of its own in it: a value whose type its
+//! place does not take ([`misfit`]), a call or a literal that cannot build
+//! what it names ([`refusal`]), a pattern no value fits ([`mispattern`]), a
+//! `return`, a `try` or an assertion with nothing to leave ([`exit`]), a type
+//! that lacks an impl ([`lack`]), patterns that leave out a value
+//! ([`coverage`]), an impl that is not what its interface asks for
+//! ([`conformance`]), impls that cannot stand together ([`coherence`]), and
+//! one for each module of [`rules`].
 //!
 //! Errors are in the order they are found, and that is Go's order: a body is
 //! walked as Go walks it. A name a pattern binds whose type nothing decides is
 //! reported at the end of its file, as it is there.
 //!
-//! # What later stages add
+//! # Elaboration
 //!
-//! - *Elaboration.* A checked body is a tree of its own with every implicit
-//!   step written out: the impl a call reaches, a conversion, a filled-in
-//!   default. It refers to declarations, impls and types by id, so what
-//!   lowers it needs the tables and not this crate's rules. The body stage
-//!   makes each of these choices and keeps only the types and the names.
-//! - *Patterns and whole-body rules* read that tree: whether a `case` covers
-//!   every value, what is never used or never reached, which effects a body
-//!   has. Rules over the whole program read a summary from each body.
+//! `Program::elaboration` holds every step of a body that the text leaves out:
+//! what a call reaches, with its type arguments, what fills each parameter
+//! and which defaults are filled in, the impl that answers for an operator,
+//! how a value is shown, a conversion, and what a subtype's rule is checked
+//! for. [`elaborate`] has a table for each kind. A decision is noted in the
+//! one place that makes it, by the node it is about, and rolled back with the
+//! trial that made it. Whether a type has an impl that a step needs is asked
+//! once, when the body ends and the step's types are closed, so an error of a
+//! missing impl comes from the record that needs it.
+//!
+//! What lowers a body reads these tables, the declarations and the types, and
+//! none of this crate's rules.
+//!
+//! # What is left out
+//!
+//! The kinds of error the crate never reports are listed in
+//! `tests/std/unported.txt`. The large ones are names that nothing uses, the
+//! catalogs of phrases, resources and tasks that are never released, and the
+//! app fields a program reads without a `boot`.
 //!
 //! # A language server
 //!
@@ -127,25 +148,34 @@
 
 pub mod arena;
 pub mod body;
+pub mod coherence;
+pub mod conformance;
+pub mod coverage;
 pub mod declare;
 pub mod diagnostic;
+pub mod elaborate;
 pub mod exit;
 pub mod infer;
 pub mod known;
+pub mod lack;
 pub mod misfit;
 pub mod mispattern;
 pub mod names;
+mod parts;
 pub mod print;
 pub mod program;
 pub mod range;
 pub mod rational;
 pub mod refusal;
+pub mod rules;
 pub mod scope;
 pub mod source;
 pub mod subtype;
 mod template;
 pub mod types;
 pub mod variance;
+
+use diagnostic::{Diagnostic, Problem};
 
 /// Runs every stage over `sources`.
 pub fn check(sources: &source::Sources) -> program::Program {
@@ -162,7 +192,14 @@ pub fn check_bodies_of(
     scope::run(sources, &mut program);
     let mut declared = declare::run(sources, &mut program);
     variance::run(sources, declared.program);
+    coherence::run(&mut declared);
     let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
     body::run(&mut declared, &files);
+    // A name of the language's that means another type makes what follows
+    // wrong wherever it is used.
+    let reserved = |x: &Diagnostic| matches!(x.problem, Problem::ReservedName { .. });
+    if program.diagnostics.iter().any(reserved) {
+        program.diagnostics.retain(reserved);
+    }
     program
 }

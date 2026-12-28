@@ -274,6 +274,14 @@ Add an entry whenever a port copies behavior that looks like a defect.
   (`nomi-check` leads to the field.)
 - **A type with the name of one of the file's variants** leads the editor to the
   variant: `Bool` in `std/log.nomi` does. (`nomi-check` leads to the type.)
+- **Coherence knows a host type by its name alone,** so a program's own
+  `host type Handle` is a duplicate impl of `Debug` with `Handle` of
+  `std/http/host`. A host type should be known by its file too, as every other
+  type is. (`nomi-check` copies it.)
+- **An impl for a name that nothing declares is an orphan of std's** when some
+  module of std declares a type of that name: `impl Debug for Money` without
+  the import. The error that `Money` is unknown should stand alone.
+  (`nomi-check` copies it.)
 
 ## Tasks (`nomi-vm`)
 
@@ -290,6 +298,11 @@ Add an entry whenever a port copies behavior that looks like a defect.
   std's `kept_on_trap` takes that for a caller that left. The actor goes on, and
   the caller waits for good. It should be refused. The mistake is in
   `std/actors.nomi`, so both engines have it.
+- **What `main` fails with after a SIGINT or SIGTERM is lost.** `main` goes on
+  while the signal's drain waits for tasks. `entry` in `internal/vm/main.go`
+  keeps a failure of its as the exit's message, but the goroutine of
+  `InstallShutdownSignals` exits before that is printed. The message should be
+  printed, with the signal's status.
 
 ## Lowering
 

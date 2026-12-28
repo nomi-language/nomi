@@ -39,7 +39,7 @@
 //!
 //! `connection` is a connection, which a pipe in memory, a socket or a Unix
 //! socket carries, and `sockets` dials and listens, over the standard
-//! library's own sockets. A read or a write that cannot go on rests the
+//! library's own sockets, whose buffers `rustix` sizes. A read or a write that cannot go on rests the
 //! engine's worker for a fifth of a millisecond at most and is tried again, so
 //! other tasks run between. What only waits by blocking (a name to look up, a
 //! connection to open) runs on a thread of its own.
@@ -55,8 +55,12 @@
 //! are, `router` for Go's `ServeMux`, `content` for a file with its ranges,
 //! `multipart` for a form in parts and `bodies` for a limit on one.
 //!
-//! TLS, HTTP/2 and a proxy are unsupported, and the call that needs one says
-//! so.
+//! `tls` is TLS over any of these connections, which makes a connection that
+//! the rest uses like the others. rustls speaks it, `nomi_crypto::x509` reads
+//! and checks the certificates, and the program's own functions run between
+//! two records of a handshake. A module in WebAssembly has none.
+//!
+//! HTTP/2 and a proxy are unsupported, and the call that needs one says so.
 //!
 //! # Handles
 //!
@@ -124,6 +128,7 @@ mod testing;
 mod text;
 #[rustfmt::skip]
 mod text_tables;
+mod tls;
 mod toml;
 mod url;
 mod value;
@@ -136,7 +141,7 @@ mod xml;
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
 use nomi_rt::{Bytes, Halt, Handle, Opaque, Shared, Value};
 use nomi_text::ranges::{class, find_range};
-use nomi_text::{codepoint, grapheme, literal, normalize};
+use nomi_text::{codepoint, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
@@ -285,6 +290,7 @@ fn acting(name: &str) -> Option<Acting> {
         canvas::acting,
         bodies::acting,
         connection::acting,
+        tls::acting,
         sockets::acting,
         websocket::acting,
         server::acting,
@@ -338,7 +344,7 @@ fn pure(name: &str) -> Option<Pure> {
         "strings.String.sentences" => |a| one(a, segment::sentences),
         "strings.String.display_width" => |a| one(a, width::width),
         "strings.String.wrap" => |a| two(a, segment::wrap),
-        "strings.String.length" => |a| one(a, |s: &str| grapheme::length(s.as_bytes())),
+        "strings.String.length" => |a| one(a, text::length_of),
         "strings.String.slice" => |a| three(a, text::slice),
         "strings.String.reverse" => |a| one(a, text::reverse),
         "strings.String.to_bytes" => |a| one(a, |s: &str| Bytes::from(s.as_bytes())),
