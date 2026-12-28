@@ -41,6 +41,16 @@
 //! with the fault when it can. Everything a run holds between two steps is in
 //! the machine's data.
 //!
+//! # Host functions
+//!
+//! An intrinsic the engine does not answer itself (`intrinsics.rs`) is one of
+//! `nomi-host`, by name. A host function that needs more than its arguments
+//! reaches the run through `nomi_host::Context`, which `Cx` implements
+//! (`native.rs`): the program's locale data, decoded once from its image
+//! (`program.rs`), the clock (`world.rs`) and the standard streams
+//! (`capture.rs`). A read of a stream whose bytes the program makes is a
+//! native operation around the host's read (`pulling.rs`).
+//!
 //! # Iteration
 //!
 //! A source or a stage of `instr Iter` answers a sequence
@@ -106,7 +116,8 @@
 //!
 //! What a program prints goes to the innermost capture (`capture.rs`): a
 //! test's, or one that `io.run_captured` or `io.replay` opened, which also
-//! holds the input the program reads.
+//! holds the input the program reads. Outside a capture the program reads the
+//! input it was started with ([`run_with_input`]).
 //!
 //! # How a run ends early
 //!
@@ -145,6 +156,7 @@ mod output;
 mod parts;
 mod pipeline;
 mod program;
+mod pulling;
 mod range;
 mod record;
 mod render;
@@ -165,6 +177,6 @@ mod world;
 pub use output::Output;
 pub use program::Program;
 pub use record::Record;
-pub use run::{run, Outcome, Ran};
+pub use run::{run, run_with_input, Outcome, Ran};
 pub use schedule::Clock;
 pub use suite::{run_tests, Unit};

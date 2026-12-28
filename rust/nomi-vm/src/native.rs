@@ -10,7 +10,7 @@
 //! walk answers when it is over, and until then gives the operation each
 //! element with its own frames ([`Native::element`]).
 
-use nomi_host::{Context, Locales};
+use nomi_host::{Context, Got, Locales, Standard};
 use nomi_rt::{Halt, Shared, Step, Value};
 
 use crate::frame::Paused;
@@ -59,6 +59,25 @@ pub(crate) struct Cx<'a> {
 impl Context for Cx<'_> {
     fn locales(&self) -> Result<&Locales, Halt> {
         self.program.locales()
+    }
+
+    fn now(&self) -> i64 {
+        self.world.wall_clock()
+    }
+
+    fn write(&mut self, to: Standard, text: &str) {
+        match to {
+            Standard::Output => self.print(text),
+            Standard::Error => self.eprint(text),
+        }
+    }
+
+    fn read_line(&mut self) -> Result<Got, Halt> {
+        self.input_line()
+    }
+
+    fn read_chunk(&mut self, max: usize) -> Result<Got, Halt> {
+        self.input_chunk(max)
     }
 }
 

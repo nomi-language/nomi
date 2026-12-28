@@ -1,27 +1,34 @@
-//! The pure host functions of std: those a Nomi signature names and the
-//! engine answers, without the engine. They are of `strings`, the numbers,
-//! `bytes`, `base64`, `hex`, `hash`, `checksum`, `calendar`, `json` and the
-//! other modules `hostPrefixes` names
-//! (internal/stdlibadapters/hostexport_test.go).
+//! The host functions of std: those a Nomi signature names and an engine
+//! answers, without the engine.
 //!
 //! [`find`] is the one lookup, by a function's printed name. A [`HostFn`] is
-//! given its arguments and answers a value or a fault. It reaches no machine,
-//! runs no Nomi code and does no input or output. What each answers is what
-//! the Go function its name is bound to answers
-//! (internal/stdlibbindings/bindings.go), which `tests/cases.rs` checks
-//! against answers the Go functions wrote. A function `find` does not have is
-//! one the engine does not run yet: those that read locale data, those on a
-//! value only a host holds, those with an effect, and those `hostLeftOut`
-//! names there.
+//! given its arguments, and its kind says what else: nothing, the program's
+//! locale data, or the [`Context`], which is what an engine lets a host
+//! function reach of the run that calls it. That is the clock, the standard
+//! streams and the locale data. None runs Nomi code. A read of a stream whose
+//! bytes the program makes answers [`Reply::Pull`] instead, and goes on when
+//! the engine has the next chunk.
 //!
-//! Many of them are in `nomi-num`, `nomi-text` and `nomi-zones`. The rest are
-//! here, in a file for each module or kind of text: `http` has `cookie` and
-//! `sniff`, which says what kind of file octets are, beside it, `calendar`
-//! has its `pattern`s, and `gotime` reads a moment for `http` and `toml` as
-//! Go's `time.Parse` does. The digests of `digest` are RustCrypto's. The
-//! Unicode algorithms are `casing`, `segment`, `width` and `normalize`, and
-//! `tables` and `text_tables` are generated. `value` reads arguments and
-//! makes answers.
+//! What each answers is what the Go function its name is bound to answers
+//! (internal/stdlibbindings/bindings.go). `tests/cases.rs` checks that
+//! against answers the Go functions wrote (`hostPrefixes` in
+//! internal/stdlibadapters/hostexport_test.go names the modules), and the
+//! recorded programs of `nomi-vm` hold those with an effect. A function
+//! `find` does not have is one the engine does not run yet.
+//!
+//! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`
+//! and `nomi-regex`. The rest are here, in a file for each module or kind of
+//! text: `http` has `cookie` and `sniff`, which says what kind of file octets
+//! are, beside it, `calendar` has its `pattern`s, and `gotime` reads a moment
+//! for `http` and `toml` as Go's `time.Parse` does. The digests of `digest`
+//! are RustCrypto's. The Unicode algorithms are `casing`, `segment`, `width`
+//! and `normalize`, and `tables` and `text_tables` are generated. `value`
+//! reads arguments and makes answers.
+//!
+//! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader` and a
+//! `Writer` are handles over a type of this crate
+//! ([`nomi_rt::Opaque`]). The first two are values: they compare and hash by
+//! their key.
 //!
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
@@ -49,6 +56,7 @@ mod random;
 mod regex;
 mod segment;
 mod sniff;
+mod streams;
 #[rustfmt::skip]
 mod tables;
 mod text;
@@ -67,12 +75,14 @@ use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
 pub use nomi_locale::Data as Locales;
+pub use streams::{Buffer, Got, Pull, Reader, Standard};
 
 use builder::Builder;
 use calendar::{zoned_move, zoned_part};
 use digest::Hasher;
 use dynamic::Dynamic;
 use regex::Pattern;
+use streams::Writer;
 use value::{Arg, Outcome};
 
 /// A host function, by what it is given.
@@ -82,19 +92,42 @@ pub enum HostFn {
     Pure(fn(&[Value]) -> Result<Value, Halt>),
     /// The program's locale data too.
     Localized(fn(&Locales, &[Value]) -> Result<Value, Halt>),
+    /// Everything the program that calls it reaches.
+    Acting(Acting),
+}
+
+pub(crate) type Acting = fn(&mut dyn Context, &[Value]) -> Result<Reply, Halt>;
+
+/// What a host function comes to.
+pub enum Reply {
+    Value(Value),
+    /// It goes on when the program has made the next chunk of a stream.
+    Pull(Pull),
 }
 
 /// What a host function reaches of the program that calls it.
 pub trait Context {
     /// The locale data the program carries.
     fn locales(&self) -> Result<&Locales, Halt>;
+
+    /// The time, in nanoseconds since the start of 1970 in UTC.
+    fn now(&self) -> i64;
+
+    fn write(&mut self, to: Standard, text: &str);
+
+    /// The next line of standard input, without what ends it.
+    fn read_line(&mut self) -> Result<Got, Halt>;
+
+    /// Up to `max` bytes of standard input.
+    fn read_chunk(&mut self, max: usize) -> Result<Got, Halt>;
 }
 
 impl HostFn {
-    pub fn call(self, cx: &mut dyn Context, args: &[Value]) -> Result<Value, Halt> {
+    pub fn call(self, cx: &mut dyn Context, args: &[Value]) -> Result<Reply, Halt> {
         match self {
-            HostFn::Pure(f) => f(args),
-            HostFn::Localized(f) => f(cx.locales()?, args),
+            HostFn::Pure(f) => f(args).map(Reply::Value),
+            HostFn::Localized(f) => f(cx.locales()?, args).map(Reply::Value),
+            HostFn::Acting(f) => f(cx, args),
         }
     }
 }
@@ -103,7 +136,18 @@ impl HostFn {
 pub fn find(name: &str) -> Option<HostFn> {
     let pure = pure(name).or_else(|| locale::pure(name));
     let localized = || locale::localized(name).map(HostFn::Localized);
-    pure.map(HostFn::Pure).or_else(localized)
+    let acting = || acting(name).map(HostFn::Acting);
+    pure.map(HostFn::Pure).or_else(localized).or_else(acting)
+}
+
+fn acting(name: &str) -> Option<Acting> {
+    if name == "instant.Instant.now" {
+        return Some(|cx, _| {
+            let now = value::distinct("instant.Instant", Value::Int(cx.now().into()));
+            Ok(Reply::Value(now))
+        });
+    }
+    streams::acting(name).or_else(|| random::acting(name))
 }
 
 type Pure = fn(&[Value]) -> Result<Value, Halt>;
@@ -439,6 +483,18 @@ fn pure(name: &str) -> Option<Pure> {
         "json.Json.decode" => |a| one(a, json::decode),
         "json.Json.encode" => |a| one(a, json::encode),
 
+        "io.standard_input" => |a| none(a, Reader::standard()),
+        "io.standard_output" => |a| none(a, Writer::standard(Standard::Output)),
+        "io.standard_error" => |a| none(a, Writer::standard(Standard::Error)),
+        "io.memory_writer" => |a| none(a, Writer::memory()),
+        "io.collected" => |a| one(a, |w: Shared<Writer>| w.collected()),
+        "io.Reader.from_bytes" => |a| one(a, |octets: &[u8]| Reader::held("<bytes>", octets)),
+        "io.Reader.from_text" => |a| one(a, |text: &str| Reader::held("<text>", text.as_bytes())),
+        "io.Reader.from_fn" => |a| one(a, |next: &Value| Reader::pulled("<fn>", next.clone())),
+        "io.Writer.flush" => |a| one(a, |w: Shared<Writer>| w.flush()),
+        "io.Writer.close" => |a| one(a, |w: Shared<Writer>| w.close()),
+        "io.Writer.discard" => |a| one(a, |w: Shared<Writer>| w.discard()),
+
         "random.between_state" => |a| three(a, random::between),
         "random.unit_float_state" => |a| one(a, random::unit_float),
 
@@ -717,6 +773,13 @@ where
     let read: Option<Vec<A>> = args.iter().map(A::read).collect();
     let read = read.and_then(|args| args.try_into().ok());
     f(read.ok_or_else(|| refused(args))?).outcome()
+}
+
+/// The argument at `at`, for a function whose arguments are not all one
+/// closure's.
+fn argument<'a, A: Arg<'a>>(args: &'a [Value], at: usize) -> Result<A, Halt> {
+    let read = args.get(at).and_then(A::read);
+    read.ok_or_else(|| refused(args))
 }
 
 /// The checker lets no program call a host function with other arguments.

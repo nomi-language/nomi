@@ -53,6 +53,9 @@ impl<D: Digest + BlockSizeUser + Clone + Send + Sync + 'static> State for Keyed<
     }
 }
 
+/// A state to read into, or why there is none.
+type Started = Result<Box<dyn State>, Halt>;
+
 /// One of std's `Algorithm`s.
 struct Algorithm {
     name: &'static str,
@@ -60,7 +63,7 @@ struct Algorithm {
     size: usize,
     digest: fn() -> Box<dyn State>,
     /// The HMAC under a key.
-    hmac: fn(&[u8]) -> Result<Box<dyn State>, Halt>,
+    hmac: fn(&[u8]) -> Started,
 }
 
 type Blake2b256 = blake2::Blake2b<hmac::digest::consts::U32>;

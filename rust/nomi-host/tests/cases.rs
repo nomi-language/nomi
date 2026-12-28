@@ -2,9 +2,10 @@
 //!
 //! `TestHostExport` (internal/stdlibadapters/hostexport_test.go) writes one
 //! JSON object a line: a function's name, its arguments, and what it answers
-//! or the text of its fault. The first line is the locale data they read. This test reads the file NOMI_HOST_CASES names
-//! and requires every case to agree. Without the variable it checks nothing
-//! and says so. `textOf` in the Go test says how a value is written.
+//! or the text of its fault. The first line is the locale data they read.
+//! This test reads the file NOMI_HOST_CASES names and requires every case to
+//! agree. Without the variable it checks nothing and says so. `textOf` in the
+//! Go test says how a value is written.
 //!
 //! A Go String may hold what is not UTF-8 and one here may not, so where the
 //! Go function answers such a String the one here has to answer that it does
@@ -14,7 +15,7 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 
-use nomi_host::{find, Context, Locales};
+use nomi_host::{find, Context, Got, Locales, Reply, Standard};
 use nomi_num::{Decimal, Int};
 use nomi_rt::{
     hash_key, Bytes, Find, Halt, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
@@ -56,7 +57,8 @@ fn every_exported_case_agrees() {
                 refused += 1;
                 case.want.clone()
             }
-            Ok(value) => Ok(text(&value)),
+            Ok(Reply::Value(value)) => Ok(text(&value)),
+            Ok(Reply::Pull(_)) => Err("a read that waits".to_owned()),
             Err(Halt::Fault(fault)) => Err(fault.to_string()),
             Err(other) => Err(format!("{other:?}")),
         };
@@ -96,8 +98,8 @@ fn every_exported_case_agrees() {
     assert_eq!(failures, 0, "of {total} cases, this many differ");
 }
 
-/// What the functions reach of a program: here its locale data alone, the
-/// data the Go functions read.
+/// What the functions reach of a program: its locale data, which is what the
+/// Go functions read, and no input.
 #[derive(Default)]
 struct Program {
     locales: Locales,
@@ -106,6 +108,20 @@ struct Program {
 impl Context for Program {
     fn locales(&self) -> Result<&Locales, Halt> {
         Ok(&self.locales)
+    }
+
+    fn now(&self) -> i64 {
+        0
+    }
+
+    fn write(&mut self, _: Standard, _: &str) {}
+
+    fn read_line(&mut self) -> Result<Got, Halt> {
+        Ok(Got::End)
+    }
+
+    fn read_chunk(&mut self, _: usize) -> Result<Got, Halt> {
+        Ok(Got::End)
     }
 }
 
@@ -257,7 +273,9 @@ impl<'a> Reader<'a> {
 
 /// What a function answers, out of its `Ok`, for an argument no text can hold.
 fn made(name: &str, args: &[Value]) -> Option<Value> {
-    let answer = find(name)?.call(&mut Program::default(), args).ok()?;
+    let Reply::Value(answer) = find(name)?.call(&mut Program::default(), args).ok()? else {
+        return None;
+    };
     let ok = answer
         .as_variant()
         .filter(|r| r.variant_of(RESULT) == Some("Ok"));

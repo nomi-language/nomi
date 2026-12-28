@@ -295,6 +295,10 @@ so a recorded sleep takes no time. Tasks take turns in the order they started
 and were woken. The Go engine gives them no order, so a record must not depend
 on one.
 
+An image holds no locale data when its program is in every locale. The test
+then reads the full data in `internal/cldrfull`. `TestIRImage_Export` puts
+into an image the data of the locales its program's manifest lists.
+
 The records come from a Go test binary, whose hash seed is fixed, so the test
 sets `NOMI_HASH_SEED` to the same seed when it is unset.
 
@@ -350,13 +354,19 @@ NOMI_TEXT_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-t
 
 ### Host functions
 
-The crate `nomi-host` answers std's pure host functions. `TestHostExport`
-(`internal/stdlibadapters/hostexport_test.go`) calls each through the adapter
-the Go engine calls, over edge cases and arguments from a fixed seed, and
+The crate `nomi-host` answers std's host functions. `TestHostExport`
+(`internal/stdlibadapters/hostexport_test.go`) calls each pure one through the
+adapter the Go engine calls, over edge cases and arguments from a fixed seed, and
 writes one case a line. It takes the functions from the binding table by the
 names in `hostPrefixes`, which is the list of modules the crate covers, and
-logs each one it leaves out with the reason: a type no case can hold, a read
-of locale data, an effect, or what `hostLeftOut` says the crate waits for.
+logs each one it leaves out with the reason: a type no case can hold, an
+effect, or what `hostLeftOut` says. The recorded programs of "The interpreter"
+hold those with an effect. An argument no text can hold, such as a Regex, is
+written as the call that makes it, and an answer that is one as what a
+function of its type says of it (`hosthandle_test.go`). The file's first line
+is the locale data the functions read. The cases of the functions over a
+locale are a sample (`hostlocale_test.go`), since "Locales" below holds what
+they do.
 `rust/nomi-host/tests/cases.rs` requires every answer and every fault's text
 to agree, and prints how many cases it checked. It fails on a function the
 crate does not have. A Go String can hold bytes that are not UTF-8, as the

@@ -368,5 +368,5 @@ pub(crate) fn zoned_move<'a>(
     n: &Int,
     by: fn(&DateTime<'a>, &Int) -> Result<DateTime<'a>, String>,
 ) -> Result<DateTime<'a>, Halt> {
-    by(&moment, n).map_err(|why| fault(why))
+    by(&moment, n).map_err(fault)
 }

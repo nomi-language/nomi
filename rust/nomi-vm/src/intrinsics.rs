@@ -3,12 +3,13 @@
 
 use std::sync::Arc;
 
+use nomi_host::Reply;
 use nomi_image::Pos;
 use nomi_num::Int;
 use nomi_report::format_assertion_failure;
 use nomi_rt::{
-    hash_key, members, tuple, Body, Elements, Fault, Halt, Hashing, List, Map, Prelude, Record,
-    SeqKind, Step, Value, Vector, OPTION, RESULT,
+    hash_key, members, tuple, Body, Elements, Fault, Halt, Handle, Hashing, List, Map, Prelude,
+    Record, SeqKind, Step, Value, Vector, OPTION, RESULT,
 };
 
 use crate::capture::{run_captured, run_replayed};
@@ -19,8 +20,10 @@ use crate::concurrency;
 use crate::failure;
 use crate::function::ask;
 use crate::iter::sequence;
+use crate::known::pipeline;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::parts::whole_payload;
+use crate::pulling::{Chunks, Pulling};
 use crate::range::{Count, Holds, Range};
 use crate::task::Request;
 
@@ -57,11 +60,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 unit()
             }
             _ => Err(refused(&args)),
-        },
-        "io.read_line" => |cx, _, _| {
-            let line = cx.read_line()?.map(Value::string);
-            let prelude = &cx.program.prelude;
-            Ok(Answer::Value(prelude.ok(prelude.option(line))))
         },
         "io.run_captured" => |cx, _, args| match <[Value; 3]>::try_from(args) {
             Ok([Value::String(input), run, finish]) => run_captured(cx, &input, run, finish),
@@ -411,6 +409,12 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 None => Err(refused(&[result])),
             }
         },
+        "io.Reader.from_chunks" | "io.Reader.from_text_chunks" => |_, _, args| {
+            let [chunks] = <[Value; 1]>::try_from(args).map_err(|args| refused(&args))?;
+            pipeline(&chunks)?;
+            let reader = nomi_host::Reader::pulled("<chunks>", Chunks::of(chunks));
+            Ok(Answer::Value(Value::Handle(Handle::new(reader))))
+        },
         // A subtype's rule that fails says the value does not hold it.
         "vm.when_rule" => |cx, _, args| {
             let [function, argument] = two(args)?;
@@ -435,8 +439,9 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => {
             return match nomi_host::find(name) {
-                Some(host) => Ok(Arc::new(move |cx, _, args| {
-                    host.call(cx, &args).map(Answer::Value)
+                Some(host) => Ok(Arc::new(move |cx, _, args| match host.call(cx, &args)? {
+                    Reply::Value(value) => Ok(Answer::Value(value)),
+                    Reply::Pull(read) => cx.start(Pulling::new(read)),
                 })),
                 None => Err(Halt::unsupported(format!("host {name}"))),
             }
@@ -454,8 +459,6 @@ const LATER: &[&str] = &[
     "http/host.recorded_on",
     "http/host.request_on",
     "http/host.run_on",
-    "io.Reader.from_chunks",
-    "io.Reader.from_text_chunks",
     "process/host.run_on",
 ];
 
