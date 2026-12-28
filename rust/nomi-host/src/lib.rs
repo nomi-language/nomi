@@ -55,8 +55,8 @@
 //! are, `router` for Go's `ServeMux`, `content` for a file with its ranges,
 //! `multipart` for a form in parts and `bodies` for a limit on one.
 //!
-//! TLS, HTTP/2, a proxy and compression are unsupported, and the call that
-//! needs one says so.
+//! TLS, HTTP/2 and a proxy are unsupported, and the call that needs one says
+//! so.
 //!
 //! # Handles
 //!
