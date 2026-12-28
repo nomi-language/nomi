@@ -328,7 +328,19 @@ impl Builder<'_> {
         fields: &[(Str, Expr)],
         defaults: &[Str],
     ) -> Result<Val> {
-        let mut vals = self.written(|b, name| b.field_type(ty, name), fields)?;
+        let vals = self.written(|b, name| b.field_type(ty, name), fields)?;
+        self.struct_of(at, ty, id, vals, defaults)
+    }
+
+    /// A struct of the values of its fields, and the defaults of the others.
+    fn struct_of(
+        &mut self,
+        at: Point,
+        ty: Ty,
+        id: TypeId,
+        mut vals: Vec<(Str, Val)>,
+        defaults: &[Str],
+    ) -> Result<Val> {
         let decl = self.tables.decl(id);
         for name in defaults {
             let Some(want) = self.field_type(ty, name) else {
@@ -439,16 +451,22 @@ impl Builder<'_> {
             let Some(want) = self.field_type(ty, name) else {
                 return gap("a field its record type does not have");
             };
-            let v = self.want(value, want)?;
-            vals.push((name, v.t));
+            vals.push((name.clone(), self.want(value, want)?));
         }
-        vals.sort_by(|a, b| a.0.cmp(b.0));
+        Ok(self.record_make(at, ty, vals))
+    }
+
+    fn record_make(&mut self, at: Point, ty: Ty, mut vals: Vec<(Str, Val)>) -> Val {
+        vals.sort_by(|a, b| a.0.cmp(&b.0));
         let names = vals.iter().map(|(name, _)| self.pool.str(name)).collect();
-        let ops = vals.iter().map(|&(_, t)| t).collect();
-        Ok(self.make(at, ty, MakeKind::Record, ops, |_, m| m.names = ids(names)))
+        let ops = vals.iter().map(|(_, v)| v.t).collect();
+        self.make(at, ty, MakeKind::Record, ops, |_, m| m.names = ids(names))
     }
 
     fn update(&mut self, at: Point, u: &Update) -> Result<Val> {
+        if let (ExprKind::Old, Some(&Old::None(ty))) = (&u.base.kind, self.frame().old.last()) {
+            return self.built_of(at, ty, &u.fields);
+        }
         let base = self.lower(&u.base)?;
         if u.fields.is_empty() {
             return Ok(base);
@@ -462,6 +480,51 @@ impl Builder<'_> {
         Ok(self.wrap(at, ty, decl, made))
     }
 
+    /// The struct or the record an update makes where there was none: of the
+    /// fields written, and the defaults of the others. A field that is an
+    /// update itself has nothing to update either.
+    fn built_of(&mut self, at: Point, ty: Ty, fields: &[(Str, Expr)]) -> Result<Val> {
+        if let Some((decl, inner)) = self.inner_type(ty) {
+            let made = self.built_of(at, inner, fields)?;
+            return Ok(self.wrap(at, ty, decl, made));
+        }
+        let mut vals = Vec::new();
+        for (name, value) in fields {
+            let Some(want) = self.field_type(ty, name) else {
+                return gap("an updated field its type does not declare");
+            };
+            self.frame().old.push(Old::None(want));
+            let v = self.want(value, want);
+            self.frame().old.pop();
+            vals.push((name.clone(), v?));
+        }
+        let decl = match &*self.tables.kind(ty) {
+            Type::Named(decl, _) => *decl,
+            _ => return Ok(self.record_make(at, ty, vals)),
+        };
+        let Shape::Struct(all) = self.tables.decl(decl).shape.clone() else {
+            return gap("an update of no struct");
+        };
+        let left = all.iter().map(|f| f.name.clone());
+        let left: Vec<Str> = left.filter(|n| vals.iter().all(|(v, _)| v != n)).collect();
+        self.struct_of(at, ty, decl, vals, &left)
+    }
+
+    /// What the field or the key being updated held. A function written in
+    /// its new value captures it.
+    fn old(&mut self, at: Point) -> Result<Val> {
+        let held = |f: &super::Frame| f.old.last().copied();
+        let found = (0..self.frames.len()).rev();
+        let mut found = found.filter_map(|i| Some((i, held(&self.frames[i])?)));
+        match found.next() {
+            Some((_, Old::None(ty))) => self.empty(at, ty),
+            Some((depth, Old::Is(v))) => {
+                Ok(self.carry(depth, v, &format!("..{}:{}", at.line, at.col)))
+            }
+            None => gap("`old` outside an update"),
+        }
+    }
+
     /// `base` with the fields replaced. `old` in a field's value reads what
     /// `base` holds there.
     pub(super) fn merge(&mut self, at: Point, base: Val, fields: &[(Str, Expr)]) -> Result<Val> {
@@ -473,7 +536,7 @@ impl Builder<'_> {
             let old = reads_old(value);
             if old {
                 let v = self.field(value.pos, base, name, want);
-                self.frame().old.push(v);
+                self.frame().old.push(Old::Is(v));
             }
             let v = self.want(value, want)?;
             if old {
@@ -709,8 +772,10 @@ impl Builder<'_> {
                 false => self.convert(e, v, ty),
             };
         }
-        if self.inner_type(v.ty).is_some() {
-            return gap("a spread of a value of its literal's own type");
+        // One of a type that wraps a collection spreads the collection.
+        if let Some((_, inner)) = self.inner_type(v.ty) {
+            let v = self.inner(e.pos, v, inner);
+            return self.converted(e.pos, v, ty);
         }
         let own = self.element(v.ty)?;
         let own = self.tables.ty(match &*self.tables.kind(ty) {
@@ -794,8 +859,8 @@ impl Builder<'_> {
         for (block, is) in [(present, true), (missing, false)] {
             self.enter(block);
             let old = match is {
-                true => self.payload_value(at, got, &some, None, ty),
-                false => self.empty(at, ty)?,
+                true => Old::Is(self.payload_value(at, got, &some, None, ty)),
+                false => Old::None(ty),
             };
             self.frame().old.push(old);
             let made = self.want(value, ty);
@@ -1034,7 +1099,13 @@ impl Builder<'_> {
     ) -> Result<(Val, Val)> {
         let lhs = match of {
             Some((ty, _)) => self.want(l, ty)?,
-            None => self.lower(l)?,
+            None => match self.plain(r.ty) {
+                // One beside a value of an interface is held as one.
+                ty if matches!(&*self.tables.kind(ty), Type::Dyn(..) | Type::Both(_)) => {
+                    self.want(l, ty)?
+                }
+                _ => self.lower(l)?,
+            },
         };
         let rhs = self.want(r, of.map_or(lhs.ty, |(_, ty)| ty))?;
         if compared && self.watching() {
@@ -1207,10 +1278,7 @@ impl Builder<'_> {
             ExprKind::Interp(parts) => self.interp(e, parts),
             ExprKind::Local(id) => self.read(at, *id),
             ExprKind::Instance(id, args) => self.instance(at, *id, args),
-            ExprKind::Old => match self.frame().old.last() {
-                Some(&v) => Ok(v),
-                None => gap("`old` in a function inside an update"),
-            },
+            ExprKind::Old => self.old(at),
             ExprKind::Once(id) => Ok(self.once(at, *id)),
             ExprKind::App(name) => {
                 let ty = self.plain(e.ty);
@@ -1369,6 +1437,10 @@ impl Builder<'_> {
             ExprKind::Unreachable(reason) => {
                 let ty = self.plain(e.ty);
                 Ok(self.trap(at, ty, false, reason))
+            }
+            ExprKind::After(first, e) => {
+                self.lower(first)?;
+                self.lower(e)
             }
             ExprKind::Return(_) | ExprKind::Break(_) | ExprKind::Continue => {
                 gap("a jump where a value is wanted")
@@ -1748,6 +1820,14 @@ fn takes_apart(p: &Pattern) -> bool {
         PatternKind::Or(choices) => choices.iter().all(takes_apart),
         _ => false,
     }
+}
+
+/// What the field or the key that an update writes held.
+#[derive(Clone, Copy)]
+pub(super) enum Old {
+    Is(Val),
+    /// The map has no such key, or what the field is of was not there.
+    None(Ty),
 }
 
 /// Whether `old` is read in `e`, outside any update inside it.

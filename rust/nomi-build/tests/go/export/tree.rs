@@ -1151,15 +1151,14 @@ impl<'w, 'a> Reader<'w, 'a> {
                 };
                 ExprKind::Make(Box::new(Make::Wrapper(vec![value])))
             }
-            "StringLit" => {
-                if let Some(twin) = self.record("TargetLiterals", node) {
-                    return match self.source.node(twin.str()) {
-                        Some(twin) => self.literal(twin, ty),
-                        None => gap("a string literal of another type with no tree"),
-                    };
-                }
-                ExprKind::Text(node.text("Value").into())
+            "StringLit" | "StringInterp" if self.record("TargetLiterals", node).is_some() => {
+                let twin = self.record("TargetLiterals", node).map(|r| r.str());
+                return match twin.and_then(|at| self.source.node(at)) {
+                    Some(twin) => self.literal(twin, ty),
+                    None => gap("a string literal of another type with no tree"),
+                };
             }
+            "StringLit" => ExprKind::Text(node.text("Value").into()),
             "StringInterp" => {
                 let mut parts = Vec::new();
                 for part in node.list("Parts") {
@@ -1818,9 +1817,24 @@ impl<'w, 'a> Reader<'w, 'a> {
         }
     }
 
+    /// The variant the literal `node` names, by the name it is declared with.
+    fn variant_of<'b>(&self, node: &'b Json<'a>) -> &'b str
+    where
+        'a: 'b,
+    {
+        let mut name = node.get("TypeName");
+        while name.node() == "QualifiedType" {
+            name = name.get("Member");
+        }
+        match self.meaning(name) {
+            Some(means) if means.text("kind") == "SymbolEnumVariant" => means.text("name"),
+            _ => name.text("Name"),
+        }
+    }
+
     /// A literal of these fields. One of a type that wraps a struct makes the
     /// struct, and so does one of a variant that embeds it.
-    fn struct_of(&self, node: &Json, ty: Ty, fields: Vec<(Str, Expr)>) -> Result<ExprKind> {
+    fn struct_of(&self, node: &Json<'a>, ty: Ty, fields: Vec<(Str, Expr)>) -> Result<ExprKind> {
         let (decl, shape) = match &*self.kind(ty) {
             Type::Record(_) => return Ok(ExprKind::Record(fields)),
             Type::Map(..) => {
@@ -1850,11 +1864,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 Make::Struct(decl, fields, left)
             }
             Shape::Enum(variants) => {
-                let mut name = node.get("TypeName");
-                while name.node() == "QualifiedType" {
-                    name = name.get("Member");
-                }
-                let name = name.text("Name");
+                let name = self.variant_of(node);
                 match variants
                     .iter()
                     .find(|v| &*v.name == name)
@@ -1890,8 +1900,28 @@ impl<'w, 'a> Reader<'w, 'a> {
             Type::List(_) => Ok(ExprKind::List(seqs)),
             Type::Set(_) => Ok(ExprKind::Set(seqs)),
             Type::Vector(_) => Ok(ExprKind::Vector(seqs)),
-            // One of a type that wraps a collection makes the collection.
-            Type::Named(..) => Ok(ExprKind::List(seqs)),
+            Type::Named(decl, _) => match &self.tables().decl(*decl).shape {
+                Shape::Enum(all) => {
+                    let name = self.variant_of(node);
+                    let of = all.iter().find(|v| &*v.name == name).map(|v| &v.payload);
+                    let Some(&(Payload::Embedded(own) | Payload::Value { ty: own, .. })) = of
+                    else {
+                        return gap("a literal of a variant with no value");
+                    };
+                    let value = Expr {
+                        pos: self.source.place(node).pos,
+                        span: None,
+                        ty: self.held(ty, own),
+                        steps: Vec::new(),
+                        shown: None,
+                        kind: ExprKind::List(seqs),
+                    };
+                    let made = Make::Variant(*decl, name.into(), vec![value]);
+                    Ok(ExprKind::Make(Box::new(made)))
+                }
+                // One of a type that wraps a collection makes the collection.
+                _ => Ok(ExprKind::List(seqs)),
+            },
             _ => gap("a sequence literal of another type"),
         }
     }
@@ -2238,6 +2268,10 @@ impl<'w, 'a> Reader<'w, 'a> {
                 }))
             }
             "If" => self.condition(right, Some(piped))?,
+            "Ident" | "Todo" | "Unreachable" => {
+                let next = self.expr(right)?;
+                ExprKind::After(Box::new(piped), Box::new(Expr { ty, ..next }))
+            }
             other => return gap(format!("a pipe stage: {other}")),
         };
         Ok(Expr {
@@ -2308,13 +2342,32 @@ impl<'w, 'a> Reader<'w, 'a> {
             kind => kind,
         };
         let written = node.list("Args");
-        if kind == "CalleeKeyword" && callee.text("Method") == "check" {
-            let [value] = written else {
-                return gap("a `check` of no one value");
+        // `testing.check`, by whatever name.
+        if kind == "CalleeKeyword" && callee.get("Ref").text("kind") == "SymbolAssertion" {
+            let name = match node.get("Func").node() {
+                "FieldAccess" => self.source.place(node.get("Func").get("Field")).pos,
+                _ => self.source.place(node).pos,
             };
-            let name = self.source.place(node.get("Func").get("Field")).pos;
-            let stages = self.pipe_texts(value);
-            return self.assertion(Keyword::Check, name, value, stages);
+            return match (written, piped.take()) {
+                ([value], None) => {
+                    let stages = self.pipe_texts(value);
+                    self.assertion(Keyword::Check, name, value, stages)
+                }
+                ([], Some(value)) => {
+                    let ExprKind::Piped(_, text, _) = &value.kind else {
+                        return gap("a `check` of a stage with no text");
+                    };
+                    Ok(ExprKind::Assert(Box::new(Assertion {
+                        keyword: Keyword::Check,
+                        pos: name,
+                        text: text.clone(),
+                        value,
+                        defined: None,
+                        stages: Vec::new(),
+                    })))
+                }
+                _ => gap("a `check` of no one value"),
+            };
         }
         // A function in a body is a value, which has its own defaults.
         let inner = self.names.contains_key(callee.get("Ref").text("at"));

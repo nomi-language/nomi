@@ -110,8 +110,8 @@ struct Frame {
     /// Where a region that a statement drops puts its slot, by the block it
     /// starts in.
     prefix: HashMap<BlockId, usize>,
-    /// The value `old` reads.
-    old: Vec<Val>,
+    /// What `old` reads, in the innermost update last.
+    old: Vec<value::Old>,
     /// It is a test's, whose `if`s and `case`s are statements.
     test: bool,
     watch: tests::Watch,
@@ -124,7 +124,7 @@ struct Frame {
     staged: HashMap<LocalId, Vec<(Str, Temp)>>,
     /// The functions that make what a call of a lambda leaves out, by the
     /// temporary that holds the lambda.
-    supplied: HashMap<Temp, Vec<Option<Temp>>>,
+    supplied: HashMap<Temp, Vec<Option<Val>>>,
     shows: Vec<(Temp, Ty)>,
     /// The parts of a tuple that is matched and never made, by the temporary
     /// that would hold it.

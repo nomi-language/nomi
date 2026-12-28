@@ -299,6 +299,8 @@ pub enum ExprKind {
     Assert(Box<Assertion>),
     Todo(Str),
     Unreachable(Str),
+    /// The second, once the first is worked out: a value piped into a `todo`.
+    After(Box<Expr>, Box<Expr>),
     Return(Option<Box<Expr>>),
     Break(Option<Box<Expr>>),
     Continue,

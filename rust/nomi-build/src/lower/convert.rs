@@ -74,6 +74,10 @@ impl Builder<'_> {
         if self.same_value(v.ty, ty)? {
             return Ok(self.relabel(at, v, ty));
         }
+        // The checker says which type the value it holds is of.
+        if matches!(&*have, Type::Dyn(..)) && self.boxed(ty, v.ty)?.is_none() {
+            return Ok(self.relabel(at, v, ty));
+        }
         // One of a variant alone, where what else it may be is ruled out.
         if let Some(of) = self.embedding(ty, v.ty)? {
             return Ok(self.payload_value(at, v, &of, None, ty));
@@ -277,13 +281,10 @@ impl Builder<'_> {
     pub(super) fn adapter(&mut self, at: Point, have: Ty, want: Ty) -> Result<Temp> {
         let key = (have, want);
         let depth = self.frames.len();
-        if let Some(&(_, at, own)) = self.rebuilding.iter().find(|r| r.0 == key) {
-            return match at == depth {
-                true => Ok(own),
-                false => gap("a value whose type holds itself, made again"),
-            };
-        }
         let ty = self.tables.ty(Type::Func([have].into(), want));
+        if let Some(&(_, at, t)) = self.rebuilding.iter().find(|r| r.0 == key) {
+            return Ok(self.carry(at - 1, Val { t, ty }, "_").t);
+        }
         self.open(at, "widen", want);
         let x = Val {
             t: self.param("_", have).1,
@@ -305,8 +306,9 @@ impl Builder<'_> {
             let v = self.converted(at, x, want)?;
             self.give_back(at, Some(v.t), Ctl::None);
         }
+        let captures = std::mem::take(&mut self.frame().captures);
         let body = self.made_function("widen");
-        Ok(self.func_of(at, body, ty, Vec::new(), recursive).t)
+        Ok(self.func_of(at, body, ty, captures, recursive).t)
     }
 
     /// Ends a function the builder writes, called `name`.

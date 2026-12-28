@@ -119,8 +119,8 @@ pub struct Source<'a> {
     pub arounds: Rows<'a>,
     /// The cases of a test's body, in the order a run reports them.
     pub cases: Rows<'a>,
-    /// The impls, as the checker keeps them.
-    pub impls: Vec<Json<'a>>,
+    /// The impls, as the checker keeps them, by the block of each.
+    pub impls: HashMap<String, Json<'a>>,
     /// The rows of the declared types, by `origin::Name`.
     pub types_declared: HashMap<String, usize>,
     imports: std::sync::OnceLock<Vec<String>>,
@@ -215,8 +215,12 @@ impl<'a> Source<'a> {
     fn add_impls(&mut self, by_interface: Json<'a>) {
         if let Json::Map(lists) = by_interface {
             for (_, list) in lists {
-                if let Json::List(items) = list {
-                    self.impls.extend(items);
+                let Json::List(items) = list else {
+                    continue;
+                };
+                for item in items {
+                    let block = item.text("Block").to_string();
+                    self.impls.entry(block).or_insert(item);
                 }
             }
         }

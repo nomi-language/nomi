@@ -62,6 +62,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
         | ExprKind::Held(_, e, _)
         | ExprKind::Ascribe(e) => vec![e],
         ExprKind::Assert(a) => vec![&a.value],
+        ExprKind::After(first, e) => vec![first, e],
         ExprKind::Pipe(e, ..) => match e.kind {
             // A pipe into a call evaluates the call's arguments, and any
             // other stage is one of the value alone.
@@ -339,6 +340,11 @@ fn stmt_leaves(s: &Stmt) -> bool {
 /// The operand of `e` that leaves, `e` itself when it does, and what is
 /// evaluated before it for an effect it may have.
 pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
+    if let ExprKind::Return(Some(v)) | ExprKind::Break(Some(v)) = &e.kind {
+        if !exits(v) && leaves(v) {
+            return leaving_operand(v);
+        }
+    }
     if exits(e) {
         return Some((Vec::new(), e));
     }

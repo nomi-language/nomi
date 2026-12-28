@@ -267,6 +267,8 @@ pub struct Impl {
     pub pos: Point,
     /// Absent for the functions in a type's own body.
     pub interface: Option<Str>,
+    /// The interface as the block writes it, which can be an alias.
+    pub written: Str,
     /// What it is written for, with its type parameters open.
     pub receiver: Ty,
     /// The interface's arguments.

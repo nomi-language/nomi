@@ -395,6 +395,16 @@ impl Builder<'_> {
                 _ => false,
             }
         };
+        // No value of the type is ever there to call the function of.
+        if let Callee::Method { ty, .. } = &c.callee {
+            if self.is(self.plain(*ty), &Type::Never) {
+                let given = self.raw_arguments(c)?.into_iter().flatten();
+                let never: Vec<Val> = given.filter(|v| self.is(v.ty, &Type::Never)).collect();
+                if let Some(&v) = never.first() {
+                    return Ok(self.relabel(e.pos, v, self.plain(e.ty)));
+                }
+            }
+        }
         let (target, by) = match self.target(&c.callee)? {
             Target::Structural(method, ty) if of_sequence(self, method) => {
                 let decl = self.tables.func(method);
@@ -464,7 +474,15 @@ impl Builder<'_> {
         if let Some(route) = route.filter(|_| by.is_none()) {
             return self.routed(e, c, route, &decl, &types, result);
         }
-        let mut vals = self.arguments(c, &types)?;
+        // A collection given to a function called by its type's name is viewed
+        // as a sequence after the others are there.
+        let late = c.through == Through::Type;
+        let mut vals = self.arguments(c, &types, late)?;
+        for ((val, arg), &ty) in vals.iter_mut().zip(&c.args).zip(&types) {
+            if let (true, Some(v), Arg::Value(value)) = (late, &mut *val, arg) {
+                *v = self.convert(value, *v, ty)?;
+            }
+        }
         let out = match by {
             Some(by) => {
                 self.fill(e.pos, c, &target, Some(by), &types, &mut vals)?;
@@ -710,8 +728,10 @@ impl Builder<'_> {
     fn structural(&mut self, e: &Expr, c: &body::Call, method: FnId, ty: Ty) -> Result<Val> {
         let name = self.tables.func(method).name.clone();
         if let ("update", [Arg::Value(base), Arg::Value(with)]) = (&*name, c.args.as_slice()) {
+            // One of the struct's own type has all of its fields.
             let ExprKind::Record(fields) = &with.kind else {
-                return gap("a struct updated with a record made elsewhere");
+                self.lower(base)?;
+                return self.want(with, ty);
             };
             let base = self.lower(base)?;
             return self.merge(e.pos, base, fields);
@@ -750,13 +770,23 @@ impl Builder<'_> {
         self.tables.plain(self.tables.substitute(ty, &of.args))
     }
 
-    fn arguments(&mut self, c: &body::Call, types: &[Ty]) -> Result<Vec<Option<Val>>> {
+    /// The written arguments of `c`, each as what its parameter takes. `late`:
+    /// a collection for a sequence is left as it is.
+    fn arguments(
+        &mut self,
+        c: &body::Call,
+        types: &[Ty],
+        late: bool,
+    ) -> Result<Vec<Option<Val>>> {
         let mut out = vec![None; c.args.len()];
         for &i in &c.order {
             let (Some(Arg::Value(value)), Some(&ty)) = (c.args.get(i), types.get(i)) else {
                 return gap("an argument with no parameter");
             };
-            out[i] = Some(self.want(value, ty)?);
+            out[i] = Some(match late && matches!(&*self.tables.kind(ty), Type::Seq(_)) {
+                true => self.typed(value, ty)?,
+                false => self.want(value, ty)?,
+            });
         }
         Ok(out)
     }
@@ -778,7 +808,7 @@ impl Builder<'_> {
             tail,
             crosses: false,
         };
-        let mut args = self.arguments(c, params)?;
+        let mut args = self.arguments(c, params, false)?;
         for (i, arg) in c.args.iter().enumerate() {
             let (Arg::Own, Some(&ty)) = (arg, params.get(i)) else {
                 continue;
@@ -788,7 +818,7 @@ impl Builder<'_> {
                 return gap("a default of a lambda made elsewhere");
             };
             let before = args.iter().take(i).flatten().map(|v| v.t).collect();
-            args[i] = Some(self.emit_call(e.pos, out(made, false), before, ty));
+            args[i] = Some(self.emit_call(e.pos, out(made.t, false), before, ty));
         }
         self.record_early(c, early, *result);
         let args = args.iter().flatten().map(|v| v.t).collect();

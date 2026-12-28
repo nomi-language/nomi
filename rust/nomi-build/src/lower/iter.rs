@@ -181,9 +181,6 @@ impl Builder<'_> {
                 let steps = self.reference(at, steps, steps_ty)?;
                 return Ok(self.host(at, "Range.known_count", vec![src.t, order, steps], result));
             }
-            (IterOp::KnownCount, _) if matches!(&*self.tables.kind(src.ty), Type::Range(_)) => {
-                return gap("the count of a range of a type of its own");
-            }
             _ => {}
         }
         let own = self.element(src.ty)?;

@@ -212,7 +212,7 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
                 _ => named_in(t, plain, &t.file(imp.file).module),
             };
             let (name, interface) = match &imp.interface {
-                Some(i) => (format!("{i}.{} for {shown}", func.name), i.to_string()),
+                Some(_) => (format!("{}.{} for {shown}", imp.written, func.name), imp.written.to_string()),
                 None => (format!("{shown}.{}", func.name), String::new()),
             };
             Names {

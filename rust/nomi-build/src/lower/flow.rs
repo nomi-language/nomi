@@ -1015,7 +1015,7 @@ impl Builder<'_> {
         let mut supplied = Vec::new();
         for made in &lambda.defaults {
             supplied.push(match made {
-                Some(made) => Some(self.lambda(made)?.t),
+                Some(made) => Some(self.lambda(made)?),
                 None => None,
             });
         }
@@ -1199,6 +1199,25 @@ impl Builder<'_> {
         self.read_in(self.frames.len() - 1, at, id)
     }
 
+    /// `v` of the function at `depth`, captured by each one inside it and
+    /// then by the one being written, where it is a parameter called `name`.
+    pub(super) fn carry(&mut self, depth: usize, v: Val, name: &str) -> Val {
+        let inner: Vec<Frame> = self.frames.drain(depth + 1..).collect();
+        let mut t = v.t;
+        for frame in inner {
+            self.frames.push(frame);
+            t = self.carried(t, name, v.ty);
+        }
+        Val { t, ty: v.ty }
+    }
+
+    /// A parameter that is `t` of the function around.
+    fn carried(&mut self, t: Temp, name: &str, ty: Ty) -> Temp {
+        let own = self.param(name, ty).1;
+        self.frame().captures.push(t);
+        own
+    }
+
     /// The value of a name in the function at `depth`, which captures it from
     /// the one around when it is not its own.
     fn read_in(&mut self, depth: usize, at: Point, id: LocalId) -> Result<Val> {
@@ -1243,6 +1262,18 @@ impl Builder<'_> {
         let (_, t) = self.param(&name, src.ty);
         self.frame().captures.push(src.t);
         self.frame().places.insert(id, Place::Temp(t, src.ty));
+        // The functions that make what a call of it leaves out come with it.
+        if let Some(all) = self.frames[outer].supplied.get(&src.t).cloned() {
+            let mut supplied = Vec::new();
+            for (i, made) in all.into_iter().enumerate() {
+                supplied.push(made.map(|made| {
+                    let name = format!("{name}\0default{i}");
+                    let t = self.carried(made.t, &name, made.ty);
+                    Val { t, ..made }
+                }));
+            }
+            self.frame().supplied.insert(t, supplied);
+        }
         let text = self.pool.str(&name);
         let decl = self.frames[outer]
             .vars

@@ -193,6 +193,7 @@ impl<'a> World<'a> {
                         receiver: self.tables.ty(Type::Open),
                         args: Vec::new(),
                         apart: false,
+                        written: last_name(at.node.get("Interface")).into(),
                         type_params: Vec::new(),
                     });
                     self.state.borrow_mut().impl_nodes.push((id, at));
@@ -476,14 +477,8 @@ impl<'a> World<'a> {
         let receiver = self.written(source, node.get("Receiver"))?;
         let mut type_params = Vec::new();
         self.open_params(receiver, &mut type_params);
-        let interface = match node.get("Interface") {
-            Json::Null => None,
-            written => Some(last_name(written).into()),
-        };
-        let row = source
-            .impls
-            .iter()
-            .find(|i| i.text("Block") == node.text("at"));
+        let interface = interface_of(At { source, node }).map(|(_, name)| name.into());
+        let row = source.impls.get(node.text("at"));
         let mut args = Vec::new();
         let written = !node.get("Interface").list("Params").is_empty();
         let own = |i: &Json| written || !i.text("Origin").starts_with("std");
@@ -825,8 +820,19 @@ impl<'a> World<'a> {
         Some(module.into())
     }
 
-    /// The function `method` of the impl of `interface<of>` for `ty`.
-    fn method(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Found> {
+    /// The function `method` of the impl of `interface<of>` for `ty`. The
+    /// interface is one of `module`, or of std's when that is none.
+    fn method(
+        &self,
+        (module, interface): (Option<&str>, &str),
+        of: &[Ty],
+        method: &str,
+        ty: Ty,
+    ) -> Result<Found> {
+        let wanted = |origin: &str| match module {
+            Some(module) => origin == module,
+            None => origin.starts_with("std/"),
+        };
         let Some(home) = self.home(ty) else {
             return Ok(Found::None);
         };
@@ -835,8 +841,9 @@ impl<'a> World<'a> {
         }
         let nodes = self.state.borrow().impl_nodes.clone();
         for (id, at) in nodes {
-            if last_name(at.node.get("Interface")) != interface {
-                continue;
+            match interface_of(at) {
+                Some((origin, name)) if name == interface && origin.is_none_or(wanted) => {}
+                _ => continue,
             }
             let mut args = Vec::new();
             let imp = self.read_impl(id)?;
@@ -887,8 +894,7 @@ impl<'a> World<'a> {
         let mut out = Vec::new();
         let nodes = self.state.borrow().impl_nodes.clone();
         for (id, at) in nodes {
-            let block = at.node.text("at");
-            let row = at.source.impls.iter().find(|i| i.text("Block") == block);
+            let row = at.source.impls.get(at.node.text("at"));
             let of_std = row.is_none_or(|r| r.text("Origin").starts_with("std"));
             let imp = self.read_impl(id)?;
             if of_std || !imp.type_params.is_empty() || at.source.is_std() {
@@ -905,8 +911,7 @@ impl<'a> World<'a> {
     /// it.
     fn unwritten(&self, at: At<'a>) -> Result<Vec<(FnId, bool)>> {
         let mut out = Vec::new();
-        let block = at.node.text("at");
-        let Some(row) = at.source.impls.iter().find(|i| i.text("Block") == block) else {
+        let Some(row) = at.source.impls.get(at.node.text("at")) else {
             return Ok(out);
         };
         let own = |name: &str| at.node.list("Items").iter().any(|i| i.text("Name") == name);
@@ -956,8 +961,7 @@ impl<'a> World<'a> {
     }
 
     fn interface_function(&self, imp: At<'a>, method: &str) -> Result<FnId> {
-        let block = imp.node.text("at");
-        let row = imp.source.impls.iter().find(|i| i.text("Block") == block);
+        let row = imp.source.impls.get(imp.node.text("at"));
         let Some((origin, name)) = row.map(|r| (r.text("Origin"), r.text("Interface"))) else {
             return gap("an impl whose interface the export does not name");
         };
@@ -1246,7 +1250,7 @@ impl Checker for World<'_> {
         let find = |p: &Str| args.iter().find(|(n, _)| n == p).map(|x| x.1);
         let of: Vec<Ty> = interface.params.iter().filter_map(find).collect();
         for ty in [ty, self.tables.plain(ty)] {
-            let found = self.method(&interface.name, &of, &decl.name, ty)?;
+            let found = self.method((Some(&interface.module), &interface.name), &of, &decl.name, ty)?;
             if let Found::ByParts = found {
                 return Ok(Reached::Structural);
             }
@@ -1329,7 +1333,7 @@ impl Checker for World<'_> {
 
     fn shown(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Option<Instance>> {
         for ty in [ty, self.tables.plain(ty)] {
-            match self.method(interface, of, method, ty)? {
+            match self.method((None, interface), of, method, ty)? {
                 Found::Fn(found) => return Ok(Some(found)),
                 Found::ByParts => return Ok(None),
                 Found::None => {}
@@ -1539,6 +1543,15 @@ fn owner(node: &Json) -> String {
 }
 
 /// The name a written type ends in: `ToJson` for `json.ToJson`.
+pub fn interface_of<'a>(imp: At<'a>) -> Option<(Option<&'a str>, &'a str)> {
+    match (imp.source.impls.get(imp.node.text("at")), imp.node.get("Interface")) {
+        (_, Json::Null) => None,
+        (Some(row), _) => Some((Some(row.text("Origin")), row.text("Interface"))),
+        (None, written) => Some((None, last_name(written))),
+    }
+}
+
+/// The last part of a name written with a module's.
 pub fn last_name<'b>(node: &'b Json) -> &'b str {
     match node.node() {
         "QualifiedType" => last_name(node.get("Member")),
