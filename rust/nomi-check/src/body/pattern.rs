@@ -8,8 +8,8 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::declare::annotation::Bare;
-use crate::known::Item;
 use crate::diagnostic::Problem;
+use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::mispattern::Mispattern;
 use crate::names::Name;
@@ -473,8 +473,8 @@ impl<'a> Checker<'_, 'a> {
         }
         match (self.shape_of(whole), self.named(whole)) {
             (Some(Shape::Distinct { .. }), Some((decl, _))) => {
-                let refused = self.names_other(pos, &x.variant, decl, whole)
-                    || self.refuse_taking(pos, decl);
+                let refused =
+                    self.names_other(pos, &x.variant, decl, whole) || self.refuse_taking(pos, decl);
                 let inner = self.inner_of(whole);
                 bind(self, inner.filter(|_| !refused));
             }
@@ -512,7 +512,10 @@ impl<'a> Checker<'_, 'a> {
             return;
         };
         let pos = node.head.pos;
-        let discards = matches!(x.payload.as_deref().map(|x| &x.kind), Some(NodeKind::WildcardPattern(_)));
+        let discards = matches!(
+            x.payload.as_deref().map(|x| &x.kind),
+            Some(NodeKind::WildcardPattern(_))
+        );
         let binds = !x.binding.is_empty() && *x.binding != *"_";
         let takes = !discards && (x.payload.is_some() || binds);
         let embedded = of.embedded.and_then(|x| self.named(x)).map(|x| x.0);
@@ -822,7 +825,9 @@ impl<'a> Checker<'_, 'a> {
                     return Some((shown, self.declared_fields(variant, &of.fields, whole)));
                 }
                 let payload = self.payload_of(variant, whole);
-                let fields = payload.and_then(|ty| self.fields_of(ty)).unwrap_or_default();
+                let fields = payload
+                    .and_then(|ty| self.fields_of(ty))
+                    .unwrap_or_default();
                 Some((shown, fields))
             }
             Some(Shape::Struct { .. }) => {

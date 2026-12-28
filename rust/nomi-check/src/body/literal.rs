@@ -5,21 +5,19 @@ use nomi_syntax::ast::{TypeExpr, TypeKind as Written};
 use nomi_syntax::token::Pos;
 
 use crate::arena::TypeId;
-use crate::infer::Mode;
 use crate::diagnostic::{Diagnostic, Problem};
+use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::names::Name;
 use crate::print::spelled;
-use crate::rational::Rational;
 use crate::program::{DeclKind, Means, Shape};
+use crate::rational::Rational;
 use crate::types::TypeKind;
 
 use super::names::Found;
 use super::ranges::Leaves;
-use super::syntax::{
-    holds_number, holds_unnamed, is_arithmetic, is_number, starts_at, Unnamed,
-};
+use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, starts_at, Unnamed};
 use super::{Checker, Ty};
 
 /// What is said of a part of a literal, and of what is spread in it, that is

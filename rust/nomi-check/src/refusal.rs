@@ -53,7 +53,11 @@ impl Over {
     fn shown(&self, program: &Program) -> (String, String) {
         let types = self.types.iter().map(|&x| program.display(x));
         let types: Vec<String> = types.collect();
-        let is = if self.subtype { "is a subtype of" } else { "wraps" };
+        let is = if self.subtype {
+            "is a subtype of"
+        } else {
+            "wraps"
+        };
         let first = types.first().cloned().unwrap_or_default();
         (first, format!("{is} {}", types.join(" and ")))
     }

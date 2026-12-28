@@ -8,24 +8,59 @@ use crate::program::Program;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mispattern {
     /// `what` takes a value of another shape than `ty`.
-    Needs { what: Box<str>, ty: TypeId },
-    TupleCount { have: usize, want: usize },
-    NoVariant { name: Name, owner: Name },
+    Needs {
+        what: Box<str>,
+        ty: TypeId,
+    },
+    TupleCount {
+        have: usize,
+        want: usize,
+    },
+    NoVariant {
+        name: Name,
+        owner: Name,
+    },
     /// `Dot(x)`, for a variant that holds nothing.
-    NoData { name: Name },
+    NoData {
+        name: Name,
+    },
     /// A variant that holds something, matched by its name alone.
-    NeedsPayload { name: Name, fields: Vec<Name> },
+    NeedsPayload {
+        name: Name,
+        fields: Vec<Name>,
+    },
     /// A variant written without its enum, which nothing imports.
-    BareVariant { name: Name, owner: Name },
+    BareVariant {
+        name: Name,
+        owner: Name,
+    },
     /// It names another type than the value's.
-    NamesOther { named: Box<str>, ty: TypeId },
-    NamesOtherStruct { named: Box<str>, ty: TypeId },
-    NamesRecord { named: Box<str>, ty: TypeId },
-    NoField { name: Name, owner: Box<str> },
+    NamesOther {
+        named: Box<str>,
+        ty: TypeId,
+    },
+    NamesOtherStruct {
+        named: Box<str>,
+        ty: TypeId,
+    },
+    NamesRecord {
+        named: Box<str>,
+        ty: TypeId,
+    },
+    NoField {
+        name: Name,
+        owner: Box<str>,
+    },
     /// Fields it leaves out without a `..`.
-    LeavesOut { head: Box<str>, fields: Vec<Name> },
+    LeavesOut {
+        head: Box<str>,
+        fields: Vec<Name>,
+    },
     /// A type taken apart where its declaration does not let it be.
-    Opaque { whole: Name, home: Box<str> },
+    Opaque {
+        whole: Name,
+        home: Box<str>,
+    },
 }
 
 /// How many fields a message names.
@@ -73,10 +108,16 @@ impl Mispattern {
                 format!("bare variant '{name}' in pattern position; use '.{name}' (or '{owner}.{name}')")
             }
             Mispattern::NamesOther { named, ty } => {
-                format!("pattern names {named}, but the value is {}", with_article(&shown(ty)))
+                format!(
+                    "pattern names {named}, but the value is {}",
+                    with_article(&shown(ty))
+                )
             }
             Mispattern::NamesOtherStruct { named, ty } => {
-                format!("struct pattern names {named}, but the value is a {}", shown(ty))
+                format!(
+                    "struct pattern names {named}, but the value is a {}",
+                    shown(ty)
+                )
             }
             Mispattern::NamesRecord { named, ty } => format!(
                 "struct pattern names {named}, but the value is the anonymous struct {}",

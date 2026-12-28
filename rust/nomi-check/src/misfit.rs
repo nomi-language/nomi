@@ -128,10 +128,17 @@ impl Misfit {
             | Misfit::Membership(_) => expected(&self.label(program)),
             Misfit::Lacks(what) => {
                 let interface = want.split('<').next().unwrap_or_default();
-                format!("{}: {have} does not implement {interface}", what.label(program))
+                format!(
+                    "{}: {have} does not implement {interface}",
+                    what.label(program)
+                )
             }
-            Misfit::Field { name, owner } => expected(&format!("field '{}' of {owner}", text(name))),
-            Misfit::VariantField(name) => expected(&format!("field '{}' type mismatch", text(name))),
+            Misfit::Field { name, owner } => {
+                expected(&format!("field '{}' of {owner}", text(name)))
+            }
+            Misfit::VariantField(name) => {
+                expected(&format!("field '{}' type mismatch", text(name)))
+            }
             Misfit::Element { at, owner } => expected(&format!("element {at} of {}", text(owner))),
             Misfit::Entry { owner, part } => expected(&format!("{} {part} type", text(owner))),
             Misfit::Default(of) => format!("default value for {of} is {have}, expected {want}"),
@@ -145,9 +152,9 @@ impl Misfit {
             Misfit::Leaves => {
                 format!("return type mismatch: boundary returns {want}, got {have}")
             }
-            Misfit::Breaks => format!(
-                "break value type mismatch: the callback's result is {want}, got {have}"
-            ),
+            Misfit::Breaks => {
+                format!("break value type mismatch: the callback's result is {want}, got {have}")
+            }
             Misfit::Operands(op) => format!("'{op}' operands must be Bool, got {have}"),
             Misfit::Not => format!("`not` takes a Bool, got {have}"),
             Misfit::Operand { op, interface } => format!(
@@ -165,7 +172,10 @@ impl Misfit {
                     false => "convert the error before the `try`, for example with Result.map_err"
                         .to_string(),
                 };
-                format!("{} (the enclosing function returns {returned}); {help}", expected(what))
+                format!(
+                    "{} (the enclosing function returns {returned}); {help}",
+                    expected(what)
+                )
             }
             Misfit::Pattern { literal } => format!(
                 "pattern {literal} is {} {have}, but the value is {} {want}",

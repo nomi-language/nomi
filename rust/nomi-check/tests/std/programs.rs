@@ -182,11 +182,12 @@ struct Found {
 impl Found {
     /// The kinds of Go's errors that the crate reports none of.
     fn unported(&self) -> BTreeSet<&str> {
-        let errors = |pick: fn(&(Vec<Error>, Vec<Error>)) -> &Vec<Error>| {
-            let all = self.programs.values().flat_map(pick);
-            all.map(|x| x.kind.as_str()).collect::<BTreeSet<_>>()
-        };
-        let (want, got) = (errors(|x| &x.0), errors(|x| &x.1));
+        let mut want: BTreeSet<&str> = BTreeSet::new();
+        let mut got: BTreeSet<&str> = BTreeSet::new();
+        for (theirs, ours) in self.programs.values() {
+            want.extend(theirs.iter().map(|x| x.kind.as_str()));
+            got.extend(ours.iter().map(|x| x.kind.as_str()));
+        }
         want.difference(&got).copied().collect()
     }
 
@@ -275,7 +276,10 @@ fn report(found: &Found, unported: &BTreeSet<&str>, differences: &[String], star
         }
     }
     let left_out = out.values().sum::<usize>();
-    let count = |sign: &str| differences.iter().filter(|x| x.contains(sign)).count();
+    let count = |sign: &str| {
+        let signs = differences.iter().map(|x| x.split(' ').nth(1));
+        signs.filter(|x| *x == Some(sign)).count()
+    };
     println!(
         "{} programs checked in {:?}, {} skipped",
         found.programs.len(),
@@ -286,9 +290,9 @@ fn report(found: &Found, unported: &BTreeSet<&str>, differences: &[String], star
         "{all} errors in Go, {left_out} of the {} unported kinds, {} missed, {} of the crate's \
          own, {} programs in another order",
         unported.len(),
-        count(" - "),
-        count(" + "),
-        differences.iter().filter(|x| x.ends_with(" order")).count()
+        count("-"),
+        count("+"),
+        count("order")
     );
     let Some(path) = std::env::var_os("NOMI_CHECK_SHOW_PROGRAMS") else {
         return;

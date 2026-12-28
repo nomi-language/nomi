@@ -11,11 +11,11 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, LocalId, ParamId, TypeId};
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{MissingArgument, Problem};
-use crate::print::spelled;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::names::Name;
+use crate::print::spelled;
 use crate::program::{Meaning, Means, Shape};
 use crate::types::{FuncType, TypeKind};
 
@@ -25,8 +25,8 @@ use super::member::Owner;
 use super::select::site_of;
 use super::solve::Opening;
 use super::syntax::{
-    argument, takes_nothing, holds_number, holds_unnamed, is_collection_name, is_lambda, needs_type,
-    starts_at, tail_needs_type, takes_params, Unnamed,
+    argument, holds_number, holds_unnamed, is_collection_name, is_lambda, needs_type, starts_at,
+    tail_needs_type, takes_nothing, takes_params, Unnamed,
 };
 use super::{Checker, Ty};
 
@@ -404,7 +404,13 @@ impl<'a> Checker<'_, 'a> {
             _ => {
                 let piped = args.first().is_some_and(|x| x.piped);
                 let at = args.get(1).map_or(pos, |x| starts_at(x.node));
-                self.problem(at, Problem::CheckCount { got: args.len(), piped });
+                self.problem(
+                    at,
+                    Problem::CheckCount {
+                        got: args.len(),
+                        piped,
+                    },
+                );
             }
         }
         self.std(Item::Result, &[passes, failure])
@@ -599,7 +605,11 @@ impl<'a> Checker<'_, 'a> {
             };
             return self.problem(starts_at(func), problem);
         }
-        let what = if lacks { Misfit::Lacks(label.into()) } else { label };
+        let what = if lacks {
+            Misfit::Lacks(label.into())
+        } else {
+            label
+        };
         self.mismatch(what, at, want, have);
     }
 

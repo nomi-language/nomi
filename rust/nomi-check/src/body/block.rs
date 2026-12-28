@@ -230,11 +230,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// What an assertion written at `pos` about a value of `ty` gives.
     pub(super) fn asserted(&mut self, pos: Pos, x: &Assertion, ty: Ty) -> Ty {
-        let what = if x.refute {
-            "`refute`"
-        } else {
-            "`assert`"
-        };
+        let what = if x.refute { "`refute`" } else { "`assert`" };
         self.assertable(pos, what, ty)
     }
 
@@ -378,7 +374,9 @@ impl<'a> Checker<'_, 'a> {
             match &x.subtests {
                 Some(rows) => {
                     let (rows, of) = (c.expr(&rows.kind.rows), &rows.kind);
-                    c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), |c| c.group(x));
+                    c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), |c| {
+                        c.group(x)
+                    });
                 }
                 None => c.group(x),
             }

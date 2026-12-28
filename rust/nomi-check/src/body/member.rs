@@ -45,10 +45,36 @@ pub(super) struct Provided {
 }
 
 const ORDINALS: &[&str] = &[
-    "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
-    "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth",
-    "eighteenth", "nineteenth", "twentieth",
+    "first",
+    "second",
+    "third",
+    "fourth",
+    "fifth",
+    "sixth",
+    "seventh",
+    "eighth",
+    "ninth",
+    "tenth",
+    "eleventh",
+    "twelfth",
+    "thirteenth",
+    "fourteenth",
+    "fifteenth",
+    "sixteenth",
+    "seventeenth",
+    "eighteenth",
+    "nineteenth",
+    "twentieth",
 ];
+
+/// The type that `A.B` names.
+struct Dotted<'a> {
+    /// `A`, when that is a type here too.
+    whole: Option<(&'a Node, DeclId)>,
+    /// Where `B` is.
+    pos: Pos,
+    decl: DeclId,
+}
 
 impl<'a> Checker<'_, 'a> {
     /// Notes the functions each type has.
@@ -361,9 +387,8 @@ impl<'a> Checker<'_, 'a> {
 
     // What follows a `.`.
 
-    /// The type `A.B` names, where `B` is, with `A` when that is a type here.
-    /// An import may bring `A.B` alone.
-    fn dotted_type(&mut self, node: &'a Node) -> Option<(Option<(&'a Node, DeclId)>, Pos, DeclId)> {
+    /// The type `A.B` names. An import may bring `A.B` alone.
+    fn dotted_type(&mut self, node: &'a Node) -> Option<Dotted<'a>> {
         let NodeKind::FieldAccess(x) = &node.kind else {
             return None;
         };
@@ -384,15 +409,19 @@ impl<'a> Checker<'_, 'a> {
             }
         };
         let found = found.filter(|&x| self.is_type(x))?;
-        Some((whole, x.field.head.pos, found))
+        Some(Dotted {
+            whole,
+            pos: x.field.head.pos,
+            decl: found,
+        })
     }
 
     fn owner(&mut self, node: &'a Node) -> Owner {
-        if let Some((whole, member, decl)) = self.dotted_type(node) {
-            if let Some((object, base)) = whole {
+        if let Some(found) = self.dotted_type(node) {
+            if let Some((object, base)) = found.whole {
                 self.type_owner(object, object.head.pos, base);
             }
-            return self.type_owner(node, member, decl);
+            return self.type_owner(node, found.pos, found.decl);
         }
         let pos = node.head.pos;
         match &node.kind {
@@ -666,10 +695,12 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let field = match self.shape_of(shape) {
-            Some(Shape::Enum { variants }) => match self.shared_field(pos, shape, &variants, name) {
-                Ok(field) => field,
-                Err(()) => return None,
-            },
+            Some(Shape::Enum { variants }) => {
+                match self.shared_field(pos, shape, &variants, name) {
+                    Ok(field) => field,
+                    Err(()) => return None,
+                }
+            }
             _ => {
                 let fields = self.fields_of(shape).unwrap_or_default();
                 fields.into_iter().find(|x| x.name == name)

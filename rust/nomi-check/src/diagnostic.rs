@@ -560,7 +560,9 @@ impl Problem {
             Problem::Refused(refusal) => refusal.code(),
             Problem::Pattern(x) => x.code(),
             Problem::MissingField { .. } => "missing-field",
-            Problem::ArgumentCount { code: true, .. } | Problem::CheckCount { .. } => "argument-count",
+            Problem::ArgumentCount { code: true, .. } | Problem::CheckCount { .. } => {
+                "argument-count"
+            }
             Problem::NotEveryVariant { .. } => "enum-field-not-in-every-variant",
             Problem::NotAStage { .. } => "bare-pipe-stage",
             Problem::UncheckedOperand {

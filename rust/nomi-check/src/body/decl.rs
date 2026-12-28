@@ -200,7 +200,7 @@ impl<'a> Checker<'_, 'a> {
         body.interface = self.body.interface;
         body.take(&mut self.body);
         let mut outer = std::mem::replace(&mut self.body, body);
-        check(self);
+        self.in_scope(None, check);
         outer.take(&mut self.body);
         self.body = outer;
     }

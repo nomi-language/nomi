@@ -420,8 +420,16 @@ impl<'a> Checker<'_, 'a> {
             if at > end.line {
                 break;
             }
-            let from = if at == start.line { start.col as usize - 1 } else { 0 };
-            let to = if at == end.line { end.col as usize - 1 } else { line.len() };
+            let from = if at == start.line {
+                start.col as usize - 1
+            } else {
+                0
+            };
+            let to = if at == end.line {
+                end.col as usize - 1
+            } else {
+                line.len()
+            };
             out.push_str(line.get(from..to).unwrap_or_default());
         }
         let words: Vec<&str> = out.split_whitespace().collect();

@@ -64,7 +64,11 @@ pub(super) fn operands(node: &Node) -> Vec<&Node> {
         NodeKind::NamedArg(x) => vec![&x.value],
         NodeKind::PatternBinding(x) => vec![&x.value],
         NodeKind::PatternDestructure(x) => vec![&x.value],
-        NodeKind::RangeLit(x) => [&x.start, &x.end].into_iter().flatten().map(|x| &**x).collect(),
+        NodeKind::RangeLit(x) => [&x.start, &x.end]
+            .into_iter()
+            .flatten()
+            .map(|x| &**x)
+            .collect(),
         NodeKind::Return(x) => x.value.as_deref().into_iter().collect(),
         NodeKind::StringInterp(x) => slots_of(&x.parts),
         NodeKind::StructLit(x) => {

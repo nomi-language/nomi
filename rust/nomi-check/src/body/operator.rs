@@ -19,7 +19,9 @@ use super::call::Arg;
 use super::literal::{literal_form, literals_take};
 use super::member::Owner;
 use super::ranges::literal_range;
-use super::syntax::{holds_number, is_collection_name, is_number, is_number_literal, needs_type, starts_at};
+use super::syntax::{
+    holds_number, is_collection_name, is_number, is_number_literal, needs_type, starts_at,
+};
 use super::{Checker, Ty};
 
 /// Each operator with the interface it is a function of and what it does.
@@ -242,10 +244,7 @@ impl<'a> Checker<'_, 'a> {
             (false, false) => {}
         }
         if matches!(x.op.0, "+" | "-") {
-            match (
-                is_collection(&x.left),
-                is_collection(&x.right),
-            ) {
+            match (is_collection(&x.left), is_collection(&x.right)) {
                 (false, true) => {
                     let left = self.expr(&x.left);
                     let right = self.collection_operand(&x.right, left);

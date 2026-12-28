@@ -408,7 +408,14 @@ impl<'a> Checker<'_, 'a> {
             if self.is(Some(ty), Item::Map) {
                 return Some(ty);
             }
-            self.problem(x.spread_pos, Problem::NotSpreadable { into: "struct", ty, bare: false });
+            self.problem(
+                x.spread_pos,
+                Problem::NotSpreadable {
+                    into: "struct",
+                    ty,
+                    bare: false,
+                },
+            );
             return None;
         };
         let shown = whole.map_or_else(|| "".into(), |x| self.shown(x));
