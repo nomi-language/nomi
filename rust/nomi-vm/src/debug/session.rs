@@ -19,22 +19,21 @@ use crate::frame::{Activation, Seen};
 use crate::output::Output;
 use crate::run::{run_whole_program, Outcome, Ran};
 use crate::schedule::{Clock, MainLine, Scheduler};
-use crate::suite::run_to_report;
+use crate::suite::{run_to_report, Reports};
 use crate::task::{Run, Wait};
 use crate::world::{locked, Host, World};
 
 /// What of a program a session runs.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub enum Debuggee {
     Main,
     /// Its tests, after its `main` when that is set, and then their report.
-    /// `only` names the ones to run, and `label` the file that the report
-    /// names before each, or "". What a test prints is in the output as it is
-    /// printed, and not in the report.
+    /// `only` names the ones to run, and `reports` is what the report says.
+    /// What a test prints is in the output as it is printed.
     Tests {
         main: bool,
         only: Option<Vec<String>>,
-        label: String,
+        reports: Reports,
     },
 }
 
@@ -593,8 +592,13 @@ fn driven(world: World, debuggee: Debuggee, clock: Clock) -> Arc<Drive<Outcome>>
     let line = MainLine::new(world.clone());
     match debuggee {
         Debuggee::Main => Drive::start(world, run_whole_program(line)),
-        Debuggee::Tests { main, only, label } => {
-            Drive::start(world, run_to_report(line, clock, main, only, label))
+        Debuggee::Tests {
+            main,
+            only,
+            reports,
+        } => {
+            let ran = run_to_report(line, clock, main, only, reports);
+            Drive::start(world, ran)
         }
     }
 }
@@ -604,11 +608,8 @@ fn is_thread(run: &Run, thread: u32) -> bool {
 }
 
 /// What a name, or a path of fields from one, reads among `names`: that name,
-/// and the value.
-pub(super) fn read_path<'a>(
-    names: &'a [Variable],
-    path: &str,
-) -> Option<(&'a Variable, Inspected)> {
+/// and the value. `None` for any other expression, which needs the compiler.
+pub fn read_path<'a>(names: &'a [Variable], path: &str) -> Option<(&'a Variable, Inspected)> {
     let mut parts = path.trim().split('.');
     if !parts.clone().all(is_name) {
         return None;
