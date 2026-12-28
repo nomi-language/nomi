@@ -114,7 +114,7 @@ pub(super) type Called<'a> = Result<Callee<'a>, Option<&'a Node>>;
 impl<'a> Checker<'_, 'a> {
     pub(super) fn call(&mut self, node: &'a Node, x: &'a ast::Call, want: Ty) -> Ty {
         if let NodeKind::SelfExpr(_) = &x.func.kind {
-            return self.self_call(x);
+            return self.self_call(node, x);
         }
         let callee = self.callee(&x.func, x.args.len());
         let args = x.args.iter();
@@ -147,6 +147,9 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn callee(&mut self, func: &'a Node, count: usize) -> Called<'a> {
         let before = self.program().diagnostics.len();
         if let Some(mut callee) = self.callee_at(func, count) {
+            if let NodeKind::SelfExpr(_) = &func.kind {
+                callee.through = self.self_through();
+            }
             if callee.decl.is_none() {
                 callee.written = self.written_value(func);
                 if let Written::As(params) = callee.written {

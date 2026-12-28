@@ -257,7 +257,7 @@ impl Types for Pattern {
 #[derive(Clone, Debug)]
 pub struct Call {
     /// What is called: a function, an interface's, a variant or a type. None
-    /// for a value.
+    /// for a value, and for `self(x)`, which is through `Distinct`.
     pub decl: Option<DeclId>,
     /// The function that the value called is another name of.
     pub copies: Option<DeclId>,

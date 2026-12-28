@@ -6,6 +6,7 @@ use nomi_syntax::ast::{Node, NodeKind, StructLit};
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
+use crate::elaborate::{Ruled, Step};
 use crate::misfit::Misfit;
 use crate::program::{Meaning, Shape};
 use crate::unproven::Unproven;
@@ -252,6 +253,12 @@ impl<'a> Checker<'_, 'a> {
         let bad = self.computed_part(node);
         let Some(bad) = bad else {
             if fits {
+                // A variant takes the literal as a value of what it embeds.
+                if callee.decl.is_some_and(|x| self.variant(x).is_some()) {
+                    self.asks(node, whole);
+                    let of = Vec::new();
+                    self.note(node.head.id, Step::Ruled(Ruled { ty: whole, of }));
+                }
                 return true;
             }
             if is_literal(node) || of_parts(node) {

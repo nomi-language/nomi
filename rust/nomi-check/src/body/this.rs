@@ -4,11 +4,12 @@
 //! Only a default bounded by `where self: Distinct<T>` has the form: each of
 //! its implementors is a `type` over the `T`.
 
-use nomi_syntax::ast;
+use nomi_syntax::ast::{self, Node};
 use nomi_syntax::token::Pos;
 
 use crate::arena::TypeId;
 use crate::diagnostic::Problem;
+use crate::elaborate::{Call, Fill, Step, Through};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misshapen::Misshapen;
@@ -80,8 +81,19 @@ impl<'a> Checker<'_, 'a> {
         Some(self.program().types.func(&[inner], whole))
     }
 
+    /// What a call of `self` is through: the `Distinct` that each implementor
+    /// has, which builds one.
+    pub(super) fn self_through(&mut self) -> Option<Through> {
+        Some(Through {
+            interface: self.known(Item::DistinctInterface)?,
+            receiver: self.self_type()?,
+            args: vec![self.self_inner()?],
+            reach: None,
+        })
+    }
+
     /// `self(x)`.
-    pub(super) fn self_call(&mut self, x: &'a ast::Call) -> Ty {
+    pub(super) fn self_call(&mut self, node: &'a Node, x: &'a ast::Call) -> Ty {
         let pos = x.func.head.pos;
         let args = |c: &mut Self| {
             for arg in &x.args {
@@ -111,6 +123,16 @@ impl<'a> Checker<'_, 'a> {
                 self.misshapen(starts_at(arg), Misshapen::SelfTakes { inner, have });
             }
         }
+        let call = Call {
+            decl: None,
+            copies: None,
+            instance: Vec::new(),
+            through: self.self_through(),
+            slots: vec![Fill::Argument(0)],
+            never_returns: false,
+            unawaited: false,
+        };
+        self.note(node.head.id, Step::Call(call));
         whole
     }
 

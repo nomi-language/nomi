@@ -38,8 +38,7 @@ files TypeExprTypes alone QualifiedType 1
 files TypeExprTypes alone SimpleType 25
 files TypeExprTypes missing SimpleType 4
 go Calls alone Call 3
-go Calls differs Call 11
-go Calls missing Call 10
+go Calls differs Call 9
 go Calls missing tries of a rule 200
 go Coercions alone Call 1
 go Coercions alone Ident 3
@@ -58,14 +57,13 @@ go ExpectedTypes alone CurrentValue 2
 go ExpectedTypes alone Ident 10
 go ExpectedTypes alone StructLit 2
 go ExpectedTypes alone Unary 2
-go ExpectedTypes differs Call 6
+go ExpectedTypes differs Call 5
 go ExpectedTypes differs FieldAccess 13
 go ExpectedTypes differs Ident 11
-go ExpectedTypes differs IntLit 29
+go ExpectedTypes differs IntLit 24
 go ExpectedTypes differs Lambda 1
-go ExpectedTypes differs ListLit 4
+go ExpectedTypes differs ListLit 3
 go ExpectedTypes differs PercentLit 1
-go ExpectedTypes differs TupleLit 1
 go ExpectedTypes differs Unary 1
 go ExpectedTypes missing Binary 1
 go ExpectedTypes missing Block 13
@@ -100,12 +98,8 @@ go SubtypeLiterals alone IntLit 1
 go SubtypeLiterals alone ListLit 12
 go SubtypeLiterals alone MapLit 2
 go SubtypeLiterals alone StructLit 2
-go SubtypeLiterals differs IntLit 1
 go SubtypeLiterals differs ListLit 1
-go SubtypeLiterals missing Call 2
-go SubtypeLiterals missing IntLit 4
-go SubtypeLiterals missing ListLit 1
-go SubtypeLiterals missing TupleLit 1
+go SubtypeLiterals missing Call 1
 go TargetStructs alone StructLit 5
 go TargetStructs missing StructLit 4
 go TypeExprTypes alone QualifiedType 2
@@ -113,7 +107,6 @@ go TypeExprTypes alone SelfType 14
 go TypeExprTypes alone SimpleType 45
 go TypeExprTypes missing QualifiedType 1
 go TypeExprTypes missing SimpleType 32
-spec Calls missing Call 1
 spec Calls missing tries of a rule 5
 spec Coercions alone StructLit 1
 spec Conversions missing Call 1

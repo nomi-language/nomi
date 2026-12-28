@@ -493,7 +493,10 @@ impl Records<'_, '_> {
     fn kind(&self, x: &Call) -> &'static str {
         let program = self.writer.program;
         let Some(decl) = x.decl else {
-            return "Value";
+            return match x.through {
+                Some(_) => "Constructor",
+                None => "Value",
+            };
         };
         let of = &program.decls[decl];
         let module = &self.writer.sources[of.file].module;
@@ -523,7 +526,9 @@ impl Records<'_, '_> {
     fn call(&self, x: &Call) -> String {
         let kind = self.kind(x);
         let program = self.writer.program;
-        let reach = x.through.as_ref().and_then(|x| x.reach);
+        // Go says of `self(x)` only that it builds.
+        let through = x.through.as_ref().filter(|_| x.decl.is_some());
+        let reach = through.and_then(|x| x.reach);
         let decl = match (x.decl, reach) {
             _ if kind == "Keyword" => None,
             (Some(decl), Some(Reach::Impl(block))) => Some(program.runs(block, decl)),
@@ -537,10 +542,7 @@ impl Records<'_, '_> {
             Some(Reach::Instance) => ("PerInstance", String::new()),
             None => ("", String::new()),
         };
-        let receiver = x
-            .through
-            .as_ref()
-            .map_or(String::new(), |x| self.ty(x.receiver));
+        let receiver = through.map_or(String::new(), |x| self.ty(x.receiver));
         let slots = x.slots.iter().map(|x| match x {
             Fill::Argument(at) => at.to_string(),
             Fill::Piped => "|".to_string(),
