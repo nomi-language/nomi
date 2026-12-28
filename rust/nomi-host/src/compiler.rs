@@ -194,7 +194,9 @@ mod tests {
     }
 
     fn texts(all: &[(&str, &str)]) -> Value {
-        let entries = all.iter().map(|(name, text)| (Value::string(*name), Value::string(*text)));
+        let entries = all
+            .iter()
+            .map(|(name, text)| (Value::string(*name), Value::string(*text)));
         let map = entries.fold(nomi_rt::Map::default(), |map, (name, text)| {
             crate::json::put(map, name, text).unwrap()
         });

@@ -122,6 +122,10 @@ fmt < fn main(\n
 in many: fmt -l
 in many: fmt -w
 
+# std::compiler.
+run compiles.nomi
+build compiles.nomi && $ compiles
+
 # build.
 build hello.nomi && $ hello a b
 build one && $ one

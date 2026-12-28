@@ -1008,6 +1008,7 @@ dependencies = [
  "nomi-project",
  "nomi-regex",
  "nomi-report",
+ "nomi-rt",
  "nomi-syntax",
  "nomi-text",
  "nomi-vm",

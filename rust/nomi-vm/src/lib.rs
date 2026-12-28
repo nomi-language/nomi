@@ -294,6 +294,7 @@ mod concurrency;
 mod control;
 mod debug;
 mod drive;
+mod engine;
 mod failure;
 mod fold;
 mod frame;
@@ -345,6 +346,7 @@ pub use debug::{
     Position, Reason, Resume, StackFrame, StepTarget, Stop, TargetId, Variable, Wires,
 };
 pub use drive::Pumped;
+pub use engine::engine;
 pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;

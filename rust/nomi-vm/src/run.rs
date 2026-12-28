@@ -509,6 +509,42 @@ mod tests {
     }
 
     #[test]
+    fn a_program_that_another_ran_answers_its_output_or_its_error() {
+        let another = |program| run_for_another(&program, Vec::new());
+        let ends = booted(false, |f| f.unit());
+        assert_eq!(another(ends), Ok(Ok(b"second\nfirst\n".to_vec())));
+        let cleanup = "cleanup error: line 7: deferred cleanup failed: line 3: \
+                       unreachable: closed; cleanup error: line 6: deferred cleanup \
+                       failed: line 3: unreachable: closed";
+        // Unlike the report of one, the error is a line, with the cleanup's.
+        let asserts = booted(true, |f| {
+            f.line = 9;
+            let no = f.bool(false);
+            f.assert(nomi_image::AssertKeyword::Assert, no, "no");
+        });
+        let error = format!("line 9: assertion failed; {cleanup}");
+        assert_eq!(another(asserts), Ok(Err(error)));
+        // Another may ask for its own environment.
+        let mut b = Build::new();
+        let [app, boot, main] = ["m.App", "boot", "main"].map(|n| b.symbol(n));
+        b.func(boot, 1, false, |f| {
+            let env = f.field(Temp(1), "env");
+            let app = f.structure(app, &["env"], &[env]);
+            let ok = f.ok(app);
+            f.ret(ok);
+        });
+        b.boot(boot);
+        b.func(main, 0, false, |f| {
+            let env = f.app_field("$env");
+            f.show(env);
+            f.unit();
+        });
+        let env = vec![("NOMI_ANOTHER".to_owned(), "given".to_owned())];
+        let out = run_for_another(&b.program(), env).unwrap().unwrap();
+        assert!(utf8(out).contains("NOMI_ANOTHER => given"));
+    }
+
+    #[test]
     fn a_failed_assertion_in_main_is_reported_without_the_cleanup() {
         let program = booted(true, |f| {
             f.line = 9;

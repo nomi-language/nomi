@@ -26,7 +26,7 @@ use nomi_syntax::parser::parse_all;
 use nomi_syntax::token::Pos;
 use nomi_text::quote::quote;
 
-use crate::command::{in_go, shown, on_its_own_stack};
+use crate::command::{in_go, on_its_own_stack, shown};
 use crate::load::{held, Held, Loaded, Unread};
 use crate::{lower, Refused};
 
@@ -302,4 +302,206 @@ fn file(root: &str, entry: &str) -> Result<String, String> {
     let read = std::fs::read(&path);
     let read = read.map_err(|why| format!("open {}: {}", path.display(), in_go(&why)))?;
     Ok(String::from_utf8_lossy(&read).into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A project of its own on the disk, with a module `helper`.
+    struct Disk(PathBuf);
+
+    impl Disk {
+        fn new(name: &str) -> Disk {
+            let dir = format!("nomi-toolchain-{name}-{}", std::process::id());
+            let dir = std::env::temp_dir().join(dir);
+            let disk = Disk(dir);
+            std::fs::create_dir_all(&disk.0).unwrap();
+            disk.write("nomi.toml", "[package]\nname = \"p\"\nentry_points = []\n");
+            disk.write("helper.nomi", "pub fn one() -> Int\n  1\nend\n");
+            disk
+        }
+
+        fn write(&self, name: &str, text: &str) {
+            std::fs::write(self.0.join(name), text).unwrap();
+        }
+
+        fn root(&self) -> &str {
+            self.0.to_str().unwrap()
+        }
+
+        fn run(&self, source: &str) -> Result<String, String> {
+            let ran = Toolchain.run(self.root(), Runs::Source(source), &Texts::new());
+            ran.unwrap_or_else(|halt| panic!("{halt:?}"))
+        }
+    }
+
+    impl Drop for Disk {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn shown(found: Result<Vec<Diagnostic>, Halt>) -> Vec<String> {
+        let found = found.unwrap_or_else(|halt| panic!("{halt:?}"));
+        let found = found.iter();
+        let found = found.map(|x| format!("{}:{}: {}", x.line, x.col, x.message));
+        found.collect()
+    }
+
+    fn project(entry: &str, files: &[(&str, &str)], manifest: Option<&str>) -> Project {
+        let files = files.iter().map(|(x, y)| (x.to_string(), y.to_string()));
+        Project {
+            entry_point: entry.into(),
+            files: files.collect(),
+            manifest: manifest.map(String::from),
+        }
+    }
+
+    #[test]
+    fn a_source_is_checked_beside_the_files_of_the_project() {
+        let disk = Disk::new("check");
+        let check = |source: &str| shown(Toolchain.check(disk.root(), source));
+        let own = "import helper\n\nfn main()\n  _ = dbg helper.one()\nend\n";
+        assert_eq!(check(own), [""; 0]);
+        assert_eq!(
+            check("import helper\n\nfn main()\n  _ = helper.on()\n  _ = missing\nend\n"),
+            [
+                "4:14: file 'helper' has no member 'on'\nhelp: did you mean 'one'?",
+                "5:7: undefined variable 'missing'",
+            ]
+        );
+        // Every syntax error, and nothing else.
+        assert_eq!(
+            check("fn main()\n  x = \nend\nfn (\n"),
+            [
+                "3:1: unexpected `end`",
+                "5:1: unexpected the end of the file in pattern"
+            ]
+        );
+        // What is wrong with a file that it imports is not its own.
+        disk.write("helper.nomi", "pub fn one() -> Int\n  \"a\"\nend\n");
+        assert_eq!(check(own), [""; 0]);
+        disk.write("helper.nomi", "pub fn one(\n");
+        match Toolchain.check(disk.root(), own) {
+            Err(Halt::Unsupported(why)) => assert!(why.ends_with("which has a syntax error")),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_projects_own_files_stand_before_the_disks() {
+        let disk = Disk::new("project");
+        let check = |of: Project| shown(Toolchain.check_project(disk.root(), &of));
+        let main = "import helper\n\nfn run() -> Int\n  helper.two()\nend\n\nfn _use()\n  _ = run()\nend\n";
+        let two = "pub fn two() -> Int\n  missing\nend\n";
+        let files = [("./main.nomi", main), ("helper", two)];
+        // The error is in the file that the entry imports.
+        assert_eq!(
+            check(project("main.nomi", &files, None)),
+            ["2:3: undefined variable 'missing'"]
+        );
+        let alone = [("main", "fn a(\n"), ("b", "fn (\n")];
+        assert_eq!(
+            check(project("main", &alone, None)),
+            [
+                "2:1: expected parameter",
+                "2:1: unexpected the end of the file in pattern"
+            ]
+        );
+        assert_eq!(
+            check(project("other", &files, None)),
+            ["0:0: compiler.check_project entry \"other\" is not present in files"]
+        );
+        let manifest = "[package]\nname = \"a\"\nwhat = 1\n";
+        assert_eq!(
+            check(project("main", &files, Some(manifest))),
+            ["0:0: <compiler.Project manifest>:3: [package] has no key `what`; its keys are `name`, `nomi`, `entry_points`"]
+        );
+    }
+
+    #[test]
+    fn a_source_is_formatted_or_refused() {
+        assert_eq!(
+            Toolchain.format("fn  double(n:Int)->Int\nn*2\nend\n"),
+            Ok("fn double(n: Int) -> Int\n    n * 2\nend\n".into())
+        );
+        assert_eq!(
+            Toolchain.format("fn ("),
+            Err("line 1, col 5: unexpected the end of the file in pattern".into())
+        );
+    }
+
+    #[test]
+    fn a_program_answers_what_it_prints_or_how_it_failed() {
+        let disk = Disk::new("run");
+        let ok = |source: &str, want: &str| assert_eq!(disk.run(source), Ok(want.into()));
+        let err = |source: &str, want: &str| assert_eq!(disk.run(source), Err(want.into()));
+        ok(
+            "import\n  helper\n  std::io\nend\n\nfn main()\n  _ = dbg helper.one()\n  _ = dbg io.read_line()\nend\n",
+            "dbg line 7: helper.one() = 1\ndbg line 8: io.read_line() = Ok(None)\n",
+        );
+        err(
+            "fn main()\n  x = \nend\nfn (\n",
+            "line 3, col 1: unexpected `end`\nline 5, col 1: unexpected the end of the file in pattern",
+        );
+        err(
+            "fn main()\n  _ = missing\n  _ = other\nend\n",
+            "analysis errors:\n  line 2, col 7: undefined variable 'missing'\nline 3, col 7: undefined variable 'other'",
+        );
+        // What it printed before it failed is not answered.
+        err(
+            "import std::io\n\nfn main()\n  io.print(\"before\")\n  unreachable \"n\"\nend\n",
+            "line 5: unreachable: n",
+        );
+        // An Exit is a failure whatever its status is.
+        err(
+            "import std::process.Exit\n\nfn main() -> Result<Unit, Exit>\n  Err(Exit{code: 0, message: \"m\"})\nend\n",
+            "m",
+        );
+        disk.write("helper.nomi", "pub fn one() -> Int\n  \"a\"\nend\n");
+        let source = Runs::Source("import helper\n\nfn main()\n  _ = dbg helper.one()\nend\n");
+        match Toolchain.run(disk.root(), source, &Texts::new()) {
+            Err(Halt::Unsupported(why)) => assert_eq!(
+                why,
+                "compiler.run: the VM's front end refused a source the shared front end accepted: line 2, col 3: return type mismatch: expected Int, got String"
+            ),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_file_of_the_project_runs_with_the_environment_it_is_given() {
+        let disk = Disk::new("file");
+        disk.write(
+            "tool.nomi",
+            "struct App\n  at: Option<String>\nend\n\nfn boot(startup: Startup) -> Result<App, String>\n  Ok(App{at: Map.get(Startup.env(startup), \"NOMI_TOOL_AT\")})\nend\n\nfn main()\n  _ = dbg App.at\nend\n",
+        );
+        let run = |root: &str, entry: &str| {
+            let env = Texts::from([("NOMI_TOOL_AT".into(), "here".into())]);
+            let ran = Toolchain.run(root, Runs::File(entry), &env);
+            ran.unwrap_or_else(|halt| panic!("{halt:?}"))
+        };
+        assert_eq!(
+            run(disk.root(), "./a/../tool"),
+            Ok("dbg line 10: App.at = Some(\"here\")\n".into())
+        );
+        let absent = format!("open {}/no.nomi: no such file or directory", disk.root());
+        assert_eq!(run(disk.root(), "no"), Err(absent));
+        let outside = "entry point must stay under the current project root";
+        for (entry, want) in [
+            ("", "entry point must not be empty"),
+            ("a.nomi", "entry point must omit .nomi"),
+            ("a/../../b", outside),
+            (".", outside),
+            ("/b", outside),
+        ] {
+            let want = format!("compiler.run_file {want}");
+            assert_eq!(run(disk.root(), entry), Err(want), "{entry}");
+        }
+        assert_eq!(
+            run("", "a"),
+            Err("compiler.run_file requires a project root".into())
+        );
+    }
 }

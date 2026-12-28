@@ -171,15 +171,13 @@ pub fn build(args: &[String]) -> Ended {
         Ok(image) => image,
         Err(why) => return failed(why),
     };
-    let of_compiler = |x: &[u8]| x.starts_with(b"compiler/host.");
-    if !is_image && image.image.strings.iter().any(|x| of_compiler(x)) {
-        return Err(refused("nomi build", "a program that uses std::compiler"));
-    }
+    // Only the image of a program that uses std::compiler names a root.
+    let compiles = !image.image[image.image.root].is_empty();
     let image = image.bytes().map_err(|why| format!("nomi build: {why}"))?;
     let engine = match is_image {
         true => Vec::new(),
         false => {
-            let engine = engine().map_err(|why| format!("nomi build: {why}"))?;
+            let engine = engine(compiles).map_err(|why| format!("nomi build: {why}"))?;
             let read = std::fs::read(&engine);
             read.map_err(|e| format!("nomi build: {}", files::refusal("open", &engine, &e)))?
         }
@@ -227,9 +225,26 @@ fn write_whole(out: &Path, parts: &[&[u8]], runs: bool) -> std::io::Result<()> {
     })
 }
 
+/// The engine's binary, or the one with the compiler, which is beside it.
+fn engine(compiles: bool) -> Result<PathBuf, String> {
+    let engine = plain_engine()?;
+    if !compiles {
+        return Ok(engine);
+    }
+    let suffix = std::env::consts::EXE_SUFFIX;
+    let with = engine.with_file_name(format!("nomi-engine-compiler{suffix}"));
+    let absent = || {
+        let (name, dir) = (with.file_name(), with.parent());
+        let name = name.unwrap_or_default().display();
+        let dir = dir.unwrap_or(Path::new("")).display();
+        format!("no {name} in {dir}, which a program that uses std::compiler needs")
+    };
+    Some(&with).filter(|x| runs(x)).cloned().ok_or_else(absent)
+}
+
 /// The engine's binary: the one that [`ENGINE`] names, else the one beside
 /// this executable, else the one on PATH (internal/rustengine).
-fn engine() -> Result<PathBuf, String> {
+fn plain_engine() -> Result<PathBuf, String> {
     let name = format!("nomi-engine{}", std::env::consts::EXE_SUFFIX);
     if let Some(named) = std::env::var_os(ENGINE).filter(|x| !x.is_empty()) {
         let named = PathBuf::from(named);
