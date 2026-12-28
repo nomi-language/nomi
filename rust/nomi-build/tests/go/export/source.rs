@@ -47,7 +47,6 @@ const TABLES: &[&str] = &[
     "PatternVariants",
     "Sites",
     "SubtypeLiterals",
-    "SubtypeParents",
     "SubtypePatterns",
     "TargetLiterals",
     "TargetStructs",

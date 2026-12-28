@@ -29,6 +29,13 @@
 //! another type, the defaults a call leaves out, and the pattern types. It
 //! says nothing about the IR.
 //!
+//! No text holds the functions a declaration implies: those of a derive, the
+//! `option_from` of a type with a rule, and what a `phrase`, a `noun` or an
+//! `embed` declares. A checker gives no tree for one. Its declaration says
+//! what it is ([`input::Made`]), and `made.rs` makes the tree from the type's
+//! fields, variants, parents and rule. The rule itself is text, so its tree
+//! is the checker's ([`input::Code::Rule`]).
+//!
 //! A type in a body may name the type parameters around it. [`Instance`] says
 //! what they stand for, and the builder puts those types in as it reads. A
 //! subtype is a rule of the checker's, so [`input::Tables::plain`] takes each

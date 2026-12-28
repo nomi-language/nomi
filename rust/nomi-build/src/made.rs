@@ -54,7 +54,7 @@ pub fn function(checker: &dyn Checker, decl: &FnDecl, made: &Made) -> Result<Bod
         params.push(local);
     }
     let answers = decl.result;
-    let stmts = match (made, &*params, result) {
+    let mut stmts = match (made, &*params, result) {
         (Made::Compare, &[a, b], _) => m.compare(a, b)?,
         (Made::ToJson(rename), &[value], _) => m.to_json(value, *rename)?,
         (Made::FromJson(rename), &[json], Some(ty)) => {
@@ -72,12 +72,20 @@ pub fn function(checker: &dyn Checker, decl: &FnDecl, made: &Made) -> Result<Bod
         (Made::OptionFrom, &[value], Some(ty)) => m.option_from(value, ty, answers, rule)?,
         (
             Made::Phrase {
+                span,
                 name,
                 table,
                 arguments,
             },
             ..,
-        ) => vec![stmt(m.phrase(name, table, arguments, &params)?)],
+        ) => {
+            scopes.extend(span.map(|span| Seen {
+                span,
+                name: None,
+                alone: false,
+            }));
+            vec![stmt(m.phrase(name, table, arguments, &params)?)]
+        }
         _ => return gap("a made function of another form"),
     };
     let params = params
@@ -87,6 +95,7 @@ pub fn function(checker: &dyn Checker, decl: &FnDecl, made: &Made) -> Result<Bod
             pattern: None,
         })
         .collect();
+    end(&mut stmts);
     let made = !matches!(made, Made::OptionFrom);
     Ok(m.done(decl.file, params, stmts, scopes, made))
 }
@@ -262,11 +271,10 @@ impl<'c> Maker<'c> {
         self,
         file: FileId,
         params: Vec<BodyParam>,
-        mut stmts: Vec<Stmt>,
+        stmts: Vec<Stmt>,
         scopes: Vec<Seen>,
         made: bool,
     ) -> Body {
-        end(&mut stmts);
         Body {
             file,
             locals: self.locals,
@@ -302,9 +310,12 @@ impl<'c> Maker<'c> {
     }
 
     fn of(&self, ty: Ty) -> Result<Of> {
+        let std = |module, name| Ok((self.checker.std_type(module, name)?, Vec::new()));
         let (id, args) = match &*self.t.kind(ty) {
             Type::Named(id, args) => (*id, self.t.args_of(*id, args)),
-            Type::Bool => (self.checker.std_type("std/bool", "Bool")?, Vec::new()),
+            Type::Bool => std("std/bool", "Bool")?,
+            Type::Never => std("std/results", "Infallible")?,
+            Type::Unit => std("std/unit", "Unit")?,
             _ => return gap("a made function of a type no file declares"),
         };
         let decl = self.t.decl(id);
@@ -842,6 +853,11 @@ impl Maker<'_> {
                     // The errors of parts name the variant already.
                     let read = match v.payload {
                         Payload::Value { spread: true, .. } => read,
+                        Payload::Embedded(_) => {
+                            self.then(answers, read, "__variant", &[&v.name], |m, held| {
+                                m.variant_of(answers, of, v, m.read(held))
+                            })?
+                        }
                         _ => self.then(answers, read, "__variant", &[&v.name], |m, made| {
                             m.holding(answers, "Ok", m.read(made))
                         })?,
@@ -905,7 +921,13 @@ impl Maker<'_> {
         pattern(self.string(), false, kind)
     }
 
-    /// The variant `v` of what is under its name.
+    /// `Ok` of the variant `v` around `value`.
+    fn variant_of(&self, answers: Ty, of: &Of, v: &Variant, value: Expr) -> Result<Expr> {
+        let variant = Make::Variant(of.id, v.name.clone(), vec![value]);
+        self.holding(answers, "Ok", make(of.ty, variant))
+    }
+
+    /// The variant `v` of what is under its name, or the value it embeds.
     fn read_variant(
         &mut self,
         payload: LocalId,
@@ -915,10 +937,7 @@ impl Maker<'_> {
         answers: Ty,
         rename: Rename,
     ) -> Result<Expr> {
-        let made = |m: &Self, value: Expr| {
-            let variant = Make::Variant(of.id, v.name.clone(), vec![value]);
-            m.holding(answers, "Ok", make(of.ty, variant))
-        };
+        let made = |m: &Self, value: Expr| m.variant_of(answers, of, v, value);
         match &v.payload {
             Payload::None => gap("a variant with nothing under its name"),
             Payload::Fields(fields) => {
@@ -933,7 +952,10 @@ impl Maker<'_> {
             }
             Payload::Embedded(ty) => {
                 let read = self.from_json_as(self.t.substitute(*ty, &of.args), payload)?;
-                self.then(answers, read, "__a0", &[], |m, a| made(m, m.read(a)))
+                let held = read.ty;
+                self.then(held, read, "__a0", &[], |m, a| {
+                    m.holding(held, "Ok", m.read(a))
+                })
             }
             Payload::Value {
                 ty, spread: false, ..

@@ -162,8 +162,10 @@ pub enum Made {
     /// `option_from` of a type with a rule in its chain.
     OptionFrom,
     /// What a `phrase` declares. Each argument is the function of std/phrase
-    /// that takes the parameter in its place.
+    /// that takes the parameter in its place. Its parameters can be seen in
+    /// the whole declaration, which is at `span`.
     Phrase {
+        span: Option<Span>,
         name: Str,
         table: Str,
         arguments: Vec<Str>,

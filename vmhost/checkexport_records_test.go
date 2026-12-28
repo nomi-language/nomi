@@ -1362,20 +1362,7 @@ func (k *exKeys) made(f *exFile, decl ast.Node, keyword string, call *ast.Call, 
 	literal := func(n ast.Node) string { return n.(*ast.StringLit).Value }
 	if files, ok := call.Args[0].(*ast.EmbeddedFiles); ok {
 		r.name("files")
-		r.WriteByte('[')
-		for i, file := range files.Files {
-			if i > 0 {
-				r.WriteByte(',')
-			}
-			r.WriteByte('{')
-			r.put("Path", file.Path)
-			r.put("Source", file.Source)
-			r.name("Size")
-			r.WriteString(strconv.FormatInt(file.Size, 10))
-			r.put("Sum", file.Sum)
-			r.WriteByte('}')
-		}
-		r.WriteByte(']')
+		r.value(reflect.ValueOf(files.Files))
 		texts("missing", call.Args[1].(*ast.ListLit).Items, literal)
 	} else {
 		table := call.Args[1].(*ast.StringLit)

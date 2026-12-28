@@ -1057,6 +1057,10 @@ impl Checker for World<'_> {
     fn declared(&self) -> Result<Declared> {
         let _ = self.link_std();
         let onces = self.onces();
+        for &once in &onces {
+            // One whose type is not known is a gap where it is lowered.
+            let _ = self.read_once(once);
+        }
         let mut functions = Vec::new();
         for func in self.functions() {
             if self.read_function(func).is_err() {
@@ -1483,6 +1487,7 @@ fn expanded(at: At) -> Result<Option<Made>> {
     };
     Ok(Some(match row.text("made") {
         "phrase" => Made::Phrase {
+            span: at.source.place(at.node).span,
             name,
             table,
             arguments: texts("arguments"),

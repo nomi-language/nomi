@@ -263,7 +263,7 @@ lib/sql/migrate/tools/up.nomi rows 14/17
 lib/sql/postgres/describe_test.nomi 998/999
 lib/sql/postgres/jobs.nomi 975/977
 lib/sql/postgres/jobs.nomi rows 4/5
-lib/sql/postgres/jobs_test.nomi 1129/1135
+lib/sql/postgres/jobs_test.nomi 1131/1137
 lib/sql/postgres/jobs_test.nomi rows 8/11
 lib/sql/postgres/pooled_test.nomi 964/967
 lib/sql/postgres/pooled_test.nomi rows 10/15
@@ -278,7 +278,7 @@ lib/sql/sqlite/internal/engine_test.nomi 182/196
 lib/sql/sqlite/internal/values.nomi 198/199
 lib/sql/sqlite/jobs.nomi 88/89
 lib/sql/sqlite/jobs.nomi rows 0/1
-lib/sql/sqlite/jobs_test.nomi 775/778
+lib/sql/sqlite/jobs_test.nomi 777/780
 lib/sql/sqlite/jobs_test.nomi rows 7/8
 lib/sql/sqlite/sqlite_test.nomi 978/981
 lib/sql/sqlite/sqlite_test.nomi rows 10/15
@@ -515,7 +515,7 @@ tour/http.md:L495 21/22
 tour/http.md:L547 44/45
 tour/http.md:L660 24/30
 tour/http.md:L71 44/45
-tour/jobs.md:L128 8/9
+tour/jobs.md:L128 10/11
 tour/jobs.md:L20 712/713
 tour/jobs.md:L20 rows 5/7
 tour/money.md:L73 9/10
