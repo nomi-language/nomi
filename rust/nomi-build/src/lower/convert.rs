@@ -109,7 +109,8 @@ impl Builder<'_> {
 
     /// The name a value of `have` is held with as one of the interface
     /// `want`, when it does not say itself whose functions it answers by.
-    fn boxed(&mut self, have: Ty, want: Ty) -> Result<Option<String>> {
+    pub(super) fn boxed(&mut self, have: Ty, want: Ty) -> Result<Option<String>> {
+        self.held_as(have, want);
         if let Type::Both(all) = &*self.tables.kind(want) {
             for &one in all.iter() {
                 if let Some(name) = self.boxed(have, one)? {

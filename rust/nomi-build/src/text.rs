@@ -166,7 +166,25 @@ pub fn functions(image: &Image, func: FuncId, name: &str) -> Vec<(String, String
 
 /// `sym`'s linkage name, or its own when it has none.
 /// `dispatch method=@"main.Named.name" type="main.P" func=@"…"`
-pub fn row(image: &Image, row: &Impl) -> String {
+/// The rows of a type an interface's function is found by: the one a call
+/// asks, and the one of the machine's own table `answers` it is in as well.
+pub fn rows(image: &Image, row: &Impl, answers: Option<usize>) -> Vec<String> {
+    let mut out = vec![dispatch(image, row)];
+    if let Some(table) = answers.and_then(|n| TABLES.get(n)) {
+        out.push(format!(
+            "{table} type={} func={}",
+            quote(&sym_text(image, Some(row.ty))),
+            symbol(image, Some(row.func)),
+        ));
+    }
+    out
+}
+
+/// The machine's own tables, in the order [`crate::Builder::rendered`]
+/// numbers them.
+const TABLES: [&str; 4] = ["display", "row_debug", "equates", "hashes"];
+
+fn dispatch(image: &Image, row: &Impl) -> String {
     format!(
         "dispatch method={} type={} func={}",
         symbol(image, Some(row.method)),

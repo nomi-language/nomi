@@ -249,6 +249,11 @@ macro_rules! table {
             $id(list.len() as u32 - 1)
         }
 
+        /// Every entry there is now.
+        pub fn $list(&self) -> Vec<Rc<$entry>> {
+            self.$list.borrow().clone()
+        }
+
         pub fn $get(&self, id: $id) -> Rc<$entry> {
             Rc::clone(&self.$list.borrow()[id.0 as usize])
         }
@@ -413,12 +418,53 @@ pub enum Reached {
     Structural,
 }
 
+/// What a program holds whether or not anything calls it.
+#[derive(Debug, Default)]
+pub struct Declared {
+    pub onces: Vec<OnceId>,
+    /// The functions with no type parameter around them, and what the
+    /// program's impls have of their own interfaces' functions.
+    pub functions: Vec<Instance>,
+    /// The functions of std's interfaces that an impl has none of written:
+    /// the interface's function, with the impl's type for `self`, and the
+    /// file of the impl.
+    pub left_out: Vec<(Instance, FileId)>,
+}
+
+/// One case a run of the tests reports.
+#[derive(Clone, Debug)]
+pub struct TestHead {
+    /// With its groups' names.
+    pub name: Str,
+    pub virtual_clock: bool,
+    pub boot: Option<TestBoot>,
+}
+
+/// The `boot` a group starts for each of its tests.
+#[derive(Clone, Debug)]
+pub struct TestBoot {
+    pub func: FnId,
+    /// What it is given, by its place among the program's startups.
+    pub startup: u32,
+    pub line: u32,
+    /// As the group writes it.
+    pub text: Str,
+}
+
 /// What answers for a program. The builder asks nothing else about it.
 pub trait Checker {
     fn tables(&self) -> &Tables;
 
     /// The module of the file the program starts in.
     fn entry(&self) -> &str;
+
+    fn declared(&self) -> Result<Declared>;
+
+    /// The tests of the file the program starts in.
+    fn tests(&self) -> Result<Vec<TestHead>>;
+
+    /// How many values the groups of the tests give a `boot`.
+    fn startups(&self) -> u32;
 
     /// The checked tree of `code`, with every step the text leaves out
     /// written in it. Its types may name the type parameters around it. The
@@ -446,6 +492,9 @@ pub trait Checker {
 
     /// The interface's function that one of this name in the impl is for.
     fn implements(&self, id: ImplId, name: &str) -> Result<Option<FnId>>;
+
+    /// The functions of `interface`.
+    fn methods(&self, interface: TypeId) -> Result<Vec<FnId>>;
 
     /// The types of the program with an impl of `interface`, but for an impl
     /// with parameters of its own.

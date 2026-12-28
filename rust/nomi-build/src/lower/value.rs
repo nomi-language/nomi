@@ -101,6 +101,7 @@ impl Builder<'_> {
             .ty(Type::Tuple([self.string(), int, int].into()));
         let mut items = Vec::new();
         for f in files {
+            self.pool.file(f);
             let path = self.text_const(pos, &f.path);
             let (handle, c) = self.constant(pos, int, ConstKind::Embedded);
             let (text, sum) = (self.pool.str(&f.source), Some(self.pool.str(&f.sum)));

@@ -20,8 +20,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-use nomi_build::input::{Checker, Gap, Home};
-use nomi_build::lower::{Builder, Instance, Item};
+use nomi_build::input::Gap;
+use nomi_build::lower::{Builder, Item};
 use nomi_build::text;
 
 use export::json::parse;
@@ -39,7 +39,7 @@ struct Outcome {
     /// The functions nothing in the image reaches: neither another function
     /// nor a row of its tables names them.
     idle: usize,
-    /// The dispatch rows of the image, and those of them not made.
+    /// The rows of the image a function is found by, and those of them not made.
     rows: usize,
     rowless: Vec<String>,
     /// Why a function was not built, and how many it stands for.
@@ -241,15 +241,17 @@ impl Export {
             Err(Gap(why)) => return lost(wanted, &why, out),
         };
         let mut builder = Builder::new(&world);
-        let mut work: Vec<Item> = roots(&world);
-        let _ = world.link();
-        let left = world.left_to_std().unwrap_or_default().into_iter();
-        work.extend(left.map(|(id, func)| Item::Inherited(id, func)));
+        let mut work = match builder.roots() {
+            Ok(roots) => roots,
+            Err(Gap(why)) => return lost(wanted, &why, out),
+        };
         let mut seen: HashSet<Item> = work.iter().cloned().collect();
         // What the export leaves out, std's own, may reach what it holds. It
         // is lowered when the rest has reached no more.
         let mut aside = VecDeque::new();
-        let rows = image.lines().filter_map(|l| l.strip_prefix("  dispatch "));
+        let kinds = ["dispatch ", "display ", "row_debug ", "equates ", "hashes "];
+        let rows = image.lines().filter_map(|l| l.strip_prefix("  "));
+        let rows = rows.filter(|l| kinds.iter().any(|k| l.starts_with(k)));
         let mut rows: HashSet<String> = rows.map(placed).collect();
         out.rows = rows.len();
         let (mut at, mut followed) = (0, 0);
@@ -266,14 +268,12 @@ impl Export {
             followed += usize::from(again);
             let name = builder.name(&item);
             if let Ok(Some(row)) = builder.dispatch_row(&item) {
-                let text = text::row(&builder.pool.image, &row);
-                rows.remove(text.strip_prefix("dispatch ").unwrap_or_default());
+                let answers = builder.rendered(&item);
+                for text in text::rows(&builder.pool.image, &row, answers) {
+                    rows.remove(&text);
+                }
             }
-            let host = match &item {
-                Item::Function(of) => world.tables().func(of.func).host,
-                _ => false,
-            };
-            if host {
+            if !builder.has_body(&item) {
                 continue;
             }
             let kept = wanted.contains_key(&name);
@@ -329,50 +329,6 @@ impl Export {
 
 /// The most functions the export leaves out that are lowered for one program.
 const MOST_FOLLOWED: usize = 1000;
-
-/// What the program holds whether or not anything calls it: each function
-/// with no type parameters around it, its defaults, and each `once`.
-fn roots(world: &World) -> Vec<Item> {
-    let _ = world.link_std();
-    let mut out: Vec<Item> = world.onces().into_iter().map(Item::Once).collect();
-    out.extend((0..world.tests()).map(Item::Test));
-    out.extend((0..world.startups()).map(Item::Startup));
-    out.extend((0..world.sites()).map(Item::Site));
-    for func in world.functions() {
-        if world.read_function(func).is_err() {
-            continue;
-        }
-        let decl = world.tables().func(func);
-        let holder = match decl.home {
-            Home::Impl(id) => world.read_impl(id).map_or(1, |i| i.type_params.len()),
-            Home::Interface(_) => 1,
-            _ => 0,
-        };
-        if holder + decl.type_params.len() > 0 {
-            continue;
-        }
-        let of = Instance {
-            func,
-            args: Vec::new(),
-            via: None,
-        };
-        let entry = &*world.tables().file(decl.file).module == world.entry();
-        let boots = decl.boot && (entry || world.startups() > 0);
-        let main = entry && &*decl.name == "main" && decl.params.is_empty();
-        if (boots || main) && decl.home == Home::Module {
-            out.push(Item::Ended(func));
-        }
-        let defaults = world.defaults(func).into_iter();
-        out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
-        out.push(Item::Function(of));
-    }
-    for of in world.passed_down().unwrap_or_default() {
-        let defaults = world.defaults(of.func).into_iter();
-        out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
-        out.push(Item::Function(of));
-    }
-    out
-}
 
 /// Those of `lost` that nothing in the image reaches. An instance the Go
 /// builder made for a function it left out after is one.
@@ -585,7 +541,7 @@ fn functions_match_go() -> Result<(), String> {
     );
     let rows = sum(|o| o.rows);
     println!(
-        "dispatch rows made: {} of {rows}",
+        "rows made: {} of {rows}",
         rows - sum(|o| o.rowless.len())
     );
     if std::env::var_os("NOMI_BUILD_ONLY").is_some() {

@@ -13,7 +13,7 @@ mod tests;
 mod value;
 
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use nomi_image::*;
@@ -23,8 +23,8 @@ use crate::input::{gap, Checker, FileId, Point, Result, Str, Tables, Ty, Type};
 use crate::pool::Pool;
 use crate::valtype::shown_type;
 
-pub use item::Item;
 use item::Site;
+pub use item::Item;
 
 pub use crate::input::Instance;
 
@@ -162,6 +162,12 @@ pub struct Builder<'c> {
     known: HashMap<Item, SymbolId>,
     /// Declared types met whose functions are still to reach.
     pub(crate) instances: Vec<Ty>,
+    /// Each type of which a value stands where one of an interface does, and
+    /// that interface: all of them, the ones still to follow, and the file
+    /// that was first seen in.
+    held: HashSet<(Ty, Ty)>,
+    holds: Vec<(Ty, Ty)>,
+    held_in: HashMap<(Ty, Ty), FileId>,
     sites: HashMap<Item, Site>,
     /// The module of the program that first asked for each function, and the
     /// one of what is being lowered: a function of std's is made for it.
@@ -188,6 +194,9 @@ impl<'c> Builder<'c> {
             reached: Vec::new(),
             known: HashMap::new(),
             instances: Vec::new(),
+            held: HashSet::new(),
+            holds: Vec::new(),
+            held_in: HashMap::new(),
             sites: HashMap::new(),
             askers: HashMap::new(),
             asker: "".into(),

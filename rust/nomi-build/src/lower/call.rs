@@ -469,16 +469,8 @@ impl Builder<'_> {
     /// The dispatch row of a function an impl has for its interface's: a
     /// call of the interface's on a value of the impl's type reaches it.
     pub fn dispatch_row(&mut self, item: &Item) -> Result<Option<Impl>> {
-        let inherited;
         let (of, slot) = match item {
-            Item::Inherited(id, func) => {
-                inherited = Instance {
-                    func: *func,
-                    args: vec![("self".into(), self.tables.implementation(*id).receiver)],
-                    via: Some(*id),
-                };
-                (&inherited, None)
-            }
+            Item::Held(of) => return self.held_row(of).map(Some),
             Item::Function(of) => (of, None),
             Item::Default(of, slot) => (of, Some(*slot)),
             _ => return Ok(None),
@@ -504,15 +496,36 @@ impl Builder<'_> {
             .collect();
         let find = |p: &Str| of.args.iter().find(|(n, _)| n == p).map(|x| x.1);
         let own: Vec<Ty> = decl.type_params.iter().filter_map(find).collect();
-        // The machine asks for these three by their short names.
-        let method = match &*interface.name {
+        let method = self.row_method(&interface, &declared, &args, &own, slot);
+        let ty = self.row_type(self.tables.substitute(imp.receiver, &of.args));
+        let func = match decl.host {
+            true => self.pool.plain("host", &self.host_name(&decl)),
+            false => self.symbol(item.clone()),
+        };
+        Ok(Some(Impl { method, ty, func }))
+    }
+
+    /// The method a row is of. The machine asks for those of three interfaces
+    /// by their short names.
+    fn row_method(
+        &mut self,
+        interface: &TypeDecl,
+        declared: &FnDecl,
+        args: &[Ty],
+        own: &[Ty],
+        slot: Option<usize>,
+    ) -> SymbolId {
+        match &*interface.name {
             "Debug" | "Display" | "Comparable" if names::shared(&interface.module) => {
                 let name = format!("{}.{}", interface.name, declared.name);
                 self.pool.plain("dispatch", &name)
             }
-            _ => self.method(&interface, &declared, &args, &own, slot),
-        };
-        let ty = self.tables.substitute(imp.receiver, &of.args);
+            _ => self.method(interface, declared, args, own, slot),
+        }
+    }
+
+    /// The type a row is for.
+    fn row_type(&mut self, ty: Ty) -> SymbolId {
         let ty = match &*self.tables.kind(ty) {
             Type::Named(_, args) if args.is_empty() => self.instance_key(ty).0,
             _ => {
@@ -520,12 +533,38 @@ impl Builder<'_> {
                 crate::text::val_type(&self.pool.image, Some(ty))
             }
         };
-        let ty = self.pool.plain("dispatch", &ty);
-        let func = match decl.host {
-            true => self.pool.plain("host", &self.host_name(&decl)),
-            false => self.symbol(item.clone()),
+        self.pool.plain("dispatch", &ty)
+    }
+
+    fn held_row(&mut self, of: &Instance) -> Result<Impl> {
+        let declared = self.tables.func(of.func);
+        let Home::Interface(id) = declared.home else {
+            return gap("a function held of no interface");
         };
-        Ok(Some(Impl { method, ty, func }))
+        let interface = self.tables.decl(id);
+        let find = |p: &Str| of.args.iter().find(|(n, _)| n == p).map(|x| x.1);
+        let args: Vec<Ty> = interface.params.iter().filter_map(find).collect();
+        Ok(Impl {
+            method: self.row_method(&interface, &declared, &args, &[], None),
+            ty: self.row_type(of.holder()),
+            func: self.symbol(Item::Held(of.clone())),
+        })
+    }
+
+    /// The table of the machine's own a row belongs in as well, for a value
+    /// inside another.
+    pub fn rendered(&self, item: &Item) -> Option<usize> {
+        let func = match item {
+            Item::Function(of) | Item::Held(of) => self.tables.func(of.func),
+            _ => return None,
+        };
+        let interface = match func.home {
+            Home::Impl(id) => self.tables.implementation(id).interface.clone()?,
+            Home::Interface(id) => self.tables.decl(id).name.clone(),
+            _ => return None,
+        };
+        let is = |(of, name): &(&str, &str)| **of == *interface && **name == *func.name;
+        super::item::ANSWERED.iter().position(is)
     }
 
     /// Reaches what each impl of an interface has for its function, whose own

@@ -104,6 +104,7 @@ pub mod input;
 pub mod lower;
 pub mod names;
 pub mod pool;
+pub mod program;
 pub mod text;
 mod valtype;
 

@@ -28,6 +28,10 @@ pub struct TestCase<'a> {
     /// The table of the group, and the row this one is of.
     pub row: Option<(&'a Json<'a>, &'a Json<'a>)>,
     pub context: Option<&'a Json<'a>>,
+    /// Its place among the cases of its body, and that of what its group
+    /// gives the `boot` among the startups.
+    pub nth: usize,
+    pub startup: Option<u32>,
 }
 
 #[derive(Default)]
@@ -78,20 +82,10 @@ impl<'a> World<'a> {
     }
 
     /// The program's own functions, in the order they are written.
-    pub fn functions(&self) -> Vec<FnId> {
+    fn functions(&self) -> Vec<FnId> {
         let mut out: Vec<FnId> = self.state.borrow().fn_nodes.keys().copied().collect();
         out.sort();
         out
-    }
-
-    /// How many tests the program has.
-    pub fn tests(&self) -> u32 {
-        self.tests.len() as u32
-    }
-
-    /// How many values its groups give a `boot`.
-    pub fn startups(&self) -> u32 {
-        self.startups.len() as u32
     }
 
     /// The source `key` is in.
@@ -776,7 +770,7 @@ impl<'a> World<'a> {
 
     /// What the program's impls have of their interfaces' own functions,
     /// where no type parameter is open.
-    pub fn passed_down(&self) -> Result<Vec<Instance>> {
+    fn passed_down(&self) -> Result<Vec<Instance>> {
         let mut out = Vec::new();
         let nodes = self.state.borrow().impl_nodes.clone();
         for (id, at) in nodes {
@@ -790,19 +784,23 @@ impl<'a> World<'a> {
 
     /// The functions of std's interfaces that an impl has none of
     /// written, where no type parameter is open.
-    pub fn left_to_std(&self) -> Result<Vec<(ImplId, FnId)>> {
+    fn left_to_std(&self) -> Result<Vec<(Instance, FileId)>> {
         let mut out = Vec::new();
         let nodes = self.state.borrow().impl_nodes.clone();
         for (id, at) in nodes {
             let block = at.node.text("at");
             let row = at.source.impls.iter().find(|i| i.text("Block") == block);
             let of_std = row.is_some_and(|r| r.text("Origin").starts_with("std"));
-            if !of_std || !self.read_impl(id)?.type_params.is_empty() {
+            let imp = self.read_impl(id)?;
+            if !of_std || !imp.type_params.is_empty() {
                 continue;
             }
             let left = self.unwritten(at)?.into_iter();
             let left = left.filter(|(f, has)| *has || &*self.tables.func(*f).name == "hash");
-            out.extend(left.map(|(func, _)| (id, func)));
+            out.extend(left.map(|(func, _)| {
+                let of = self.inherited(func, id, imp.receiver, &[]);
+                (Instance { via: None, ..of }, imp.file)
+            }));
         }
         Ok(out)
     }
@@ -876,7 +874,7 @@ impl<'a> World<'a> {
 
     /// Loads the modules a program of std's holds whole: those it imports
     /// that are lowered with a program.
-    pub fn link_std(&self) -> Result<()> {
+    fn link_std(&self) -> Result<()> {
         match self.entry.starts_with("std/") {
             true => self.load(|name| !nomi_build::names::shared(name)),
             false => Ok(()),
@@ -885,7 +883,7 @@ impl<'a> World<'a> {
 
     /// Loads every module of std's the program imports, whose impls a call
     /// through an interface reaches.
-    pub fn link(&self) -> Result<()> {
+    fn link(&self) -> Result<()> {
         self.load(|_| true)
     }
 
@@ -1004,14 +1002,7 @@ impl<'a> World<'a> {
         }
     }
 
-    /// The parameters of `func` with a default.
-    pub fn defaults(&self, func: FnId) -> Vec<usize> {
-        let params = &self.tables.func(func).params;
-        let all = params.iter().enumerate();
-        all.filter(|(_, p)| p.default).map(|(i, _)| i).collect()
-    }
-
-    pub fn onces(&self) -> Vec<OnceId> {
+    fn onces(&self) -> Vec<OnceId> {
         let mut out: Vec<OnceId> = self.state.borrow().once_nodes.keys().copied().collect();
         out.sort();
         out
@@ -1025,6 +1016,65 @@ impl Checker for World<'_> {
 
     fn entry(&self) -> &str {
         &self.entry
+    }
+
+    fn declared(&self) -> Result<Declared> {
+        let _ = self.link_std();
+        let onces = self.onces();
+        let mut functions = Vec::new();
+        for func in self.functions() {
+            if self.read_function(func).is_err() {
+                continue;
+            }
+            let decl = self.tables.func(func);
+            let holder = match decl.home {
+                Home::Impl(id) => self.read_impl(id).map_or(1, |i| i.type_params.len()),
+                Home::Interface(_) => 1,
+                _ => 0,
+            };
+            if holder + decl.type_params.len() == 0 {
+                functions.push(Instance {
+                    func,
+                    args: Vec::new(),
+                    via: None,
+                });
+            }
+        }
+        functions.extend(self.passed_down().unwrap_or_default());
+        let _ = self.link();
+        Ok(Declared {
+            onces,
+            functions,
+            left_out: self.left_to_std().unwrap_or_default(),
+        })
+    }
+
+    fn tests(&self) -> Result<Vec<TestHead>> {
+        let head = |case: &TestCase| {
+            let found = case.source.cases.get(case.body.text("at"));
+            let Some(row) = found.and_then(|all| all.items().get(case.nth)) else {
+                return gap("a test the export does not name");
+            };
+            let boot = match (row.text("boot"), case.startup) {
+                ("", _) | (_, None) => None,
+                (key, Some(startup)) => Some(TestBoot {
+                    func: self.function(key)?,
+                    startup,
+                    line: u32::try_from(row.int("boot_line")).unwrap_or(0),
+                    text: row.text("boot_text").into(),
+                }),
+            };
+            Ok(TestHead {
+                name: row.text("name").into(),
+                virtual_clock: row.text("clock") == "Virtual",
+                boot,
+            })
+        };
+        self.tests.iter().map(head).collect()
+    }
+
+    fn startups(&self) -> u32 {
+        self.startups.len() as u32
     }
 
     fn body(&self, code: &Code) -> Result<Rc<Body>> {
@@ -1179,6 +1229,13 @@ impl Checker for World<'_> {
         self.interface_function(at, name).map(Some)
     }
 
+    fn methods(&self, interface: TypeId) -> Result<Vec<FnId>> {
+        let decl = self.tables.decl(interface);
+        let names = self.method_names(&decl.module, &decl.name);
+        let one = |name| self.method_of(&decl.module, &decl.name, name);
+        names.into_iter().map(one).collect()
+    }
+
     fn implementors(&self, interface: TypeId) -> Result<Vec<Ty>> {
         let wanted = self.tables.decl(interface);
         let nodes = self.state.borrow().impl_nodes.clone();
@@ -1235,6 +1292,8 @@ fn cases<'a>(source: &'a Source<'a>, entry: &str) -> (Vec<TestCase<'a>>, Vec<Tes
                 setups: Vec::new(),
                 row: None,
                 context: None,
+                nth: 0,
+                startup: None,
             });
         }
     };
@@ -1255,11 +1314,18 @@ fn cases<'a>(source: &'a Source<'a>, entry: &str) -> (Vec<TestCase<'a>>, Vec<Tes
                     setups: Vec::new(),
                     row: None,
                     context: None,
+                    nth: 0,
+                    startup: None,
                 };
                 in_group(node, &group, &mut out, &mut startups);
             }
             _ => {}
         }
+    }
+    let mut had: HashMap<&str, usize> = HashMap::new();
+    for case in &mut out {
+        let nth = had.entry(case.body.text("at")).or_default();
+        case.nth = std::mem::replace(nth, *nth + 1);
     }
     out.retain(|c| !c.body.list("Stmts").is_empty());
     (out, startups)
@@ -1297,11 +1363,12 @@ fn in_group<'a>(
             .collect(),
     };
     for row in values {
-        let inner = TestCase {
+        let mut inner = TestCase {
             row,
             ..inner.clone()
         };
         if let Some(given) = node.get("Boot").list("Args").first() {
+            inner.startup = Some(startups.len() as u32);
             startups.push(TestCase {
                 body: given,
                 ..inner.clone()
