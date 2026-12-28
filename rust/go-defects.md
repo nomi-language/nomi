@@ -518,3 +518,18 @@ No crate has a place for the rest yet:
   `[effects.self]` holds no module to anything, both without an error. The Go
   TOML decoder answers no error for a map that is given another type. Each
   should be refused at its line, as `package = "x"` is. (`Walk::value`)
+
+## The command (`nomi-compile`)
+
+- **A `fn main` in a file that is no entry point is reported in the wrong
+  file.** When `other.nomi` has one and `main.nomi` imports it, the error is
+  shown at the line and column of that function, but in `main.nomi`.
+  `CheckEntryPlacement` gives the error no file, so it is the entry's. It
+  should be in `other.nomi`. (`nomi-compile` copies it, in `entries.rs`.)
+- **A file of which nothing parses is checked twice in a directory.** Its
+  importer reports its errors, and then it is checked by itself and
+  `its errors are printed above` is said of it. A file with an error that still
+  has one declaration that parses is checked through its importer, as any
+  should be. The walk of the imports passes over a file with no declarations
+  (`discoverProject`), so `ProgramRoots` takes the file for one that nothing
+  imports. (`nomi-compile` copies it, in `load::beside`.)

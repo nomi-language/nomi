@@ -4,6 +4,7 @@
 help run
 help test
 help build
+help check
 help fmt
 run --help
 test -h
@@ -43,6 +44,9 @@ test --run ( some_test.nomi
 test --timeout 1x some_test.nomi
 test --timeout 1m --all some_test.nomi
 test --timeout 200ms slow_test.nomi
+test --timeout 1.05s slow_test.nomi
+test --timeout 300ms dist/late_test.nomi
+test --timeout 300ms --format json dist/late_test.nomi
 test --format xml some_test.nomi
 test --format
 test --nothing
@@ -53,6 +57,9 @@ test --reaching some_test.nomi:3 some_test.nomi
 test refused_test.nomi
 NOMI_DIAGNOSTICS=short test refused_test.nomi
 test malformed.nomi
+test torn.nomi
+test carrying
+test --format json torn.nomi
 test hello.nomi
 test notes.txt
 test missing.nomi
@@ -90,13 +97,105 @@ in one/lib: run
 run two
 run none
 run wrong
-run effects
+run dist/effects
 run many
 run empty
 run unfinished.nomi
 run --profile hello.nomi
 run --nothing hello.nomi
 repository: run std/int.nomi
+
+run torn.nomi
+run torn_files
+run warned.nomi
+NOMI_DIAGNOSTICS=short run warned.nomi
+run carrying
+run holding
+run astray
+run mainless
+run phrases
+run leading/main.nomi
+run dist/dated.nomi
+
+# check: one file.
+check hello.nomi
+check script
+check --offline hello.nomi
+check refused.nomi
+check --format short refused.nomi
+check --format=full refused.nomi
+NOMI_DIAGNOSTICS=short check refused.nomi
+NOMI_DIAGNOSTICS=json check refused.nomi
+check --format json refused.nomi
+check --format json hello.nomi
+check malformed.nomi
+check torn.nomi
+check --format short torn.nomi
+check --format json torn.nomi
+check torn_files/main.nomi
+check warned.nomi
+check --hints warned.nomi
+check --format json --hints warned.nomi
+check --format short warned.nomi
+check unfinished.nomi
+check no_main.nomi
+check some_test.nomi
+check refused_test.nomi
+check slow_test.nomi
+check notes.txt
+check --format json notes.txt
+check missing.nomi
+check --format json missing.nomi
+check dist/dated.nomi
+check wrong/main.nomi
+check --format json wrong/main.nomi
+check later/main.nomi
+check --format json later/main.nomi
+check leading/main.nomi
+check --format json leading/main.nomi
+check mainless/main.nomi
+check mainless/tools/count.nomi
+repository: check std/int.nomi
+repository: check std/bitwise.nomi
+
+# check: a directory.
+check
+in one: check
+in one: check --format json
+check one
+check empty
+check empty --format json
+check wrong
+check wrong --format json
+check none
+check two
+check many
+check many --format json
+check carrying
+check carrying --format json
+check holding
+check holding --format json
+check astray
+check astray --format json
+check mainless
+check torn_files
+check torn_files --format json
+check phrases
+check phrases --format json
+check dist/effects
+check ring
+check shared
+check shared --format json
+check --format short shared
+repository: check tests/01-foundations
+repository: check tests/19-locales
+repository: check lib
+
+# check: what it refuses.
+check --format
+check --format xml
+check --nothing
+check a b
 
 # fmt.
 repository: fmt -l std/int.nomi std/io.nomi tests/02-testing tour/src
@@ -133,6 +232,9 @@ build hello.nomi -o empty
 build refused.nomi
 build no_main.nomi
 build unfinished.nomi
+build carrying
+build warned.nomi && $ warned
+build torn.nomi
 build two
 build --web hello.nomi
 build --no-vm hello.nomi

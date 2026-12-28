@@ -11,11 +11,12 @@ use super::exits::{self, Node};
 use super::{Builder, Instance, Place, Scope, Val};
 use crate::body::{self, Arg, Callee, Check, Expr, ExprKind, Part};
 use crate::input::{
-    gap, Code, FileId, FnDecl, FnId, Home, Made, OnceId, Point, Reached, Result, Str, Ty, Type,
-    TypeId,
+    gap, Code, FileId, FnDecl, FnId, Gap, Home, Made, OnceId, Point, Reached, Result, Str, Ty,
+    Type, TypeId,
 };
 use crate::made;
 use crate::names::{self, keys};
+use crate::program::Missing;
 use crate::text::val_type;
 use crate::valtype::{short, spelled};
 
@@ -504,6 +505,38 @@ impl Builder<'_> {
             (Item::Test(_) | Item::Site(_), _) => name,
             (Item::Once(_) | Item::Literal(..), _) | (_, true) => crate::text::quote(&name),
             _ => format!("@{}", crate::text::quote(&link)),
+        }
+    }
+
+    /// What says that `item` is not in the image.
+    pub(crate) fn missing(&mut self, item: &Item, why: Gap) -> Missing {
+        let (what, pos) = match item {
+            Item::Function(of) | Item::Default(of, _) | Item::Held(of) => {
+                let decl = self.tables.func(of.func);
+                (format!("`fn {}`", decl.path), decl.pos)
+            }
+            Item::Ended(func) => {
+                let decl = self.tables.func(*func);
+                (format!("`fn {}`", decl.path), decl.pos)
+            }
+            Item::Once(id) => {
+                let once = self.tables.once(*id);
+                (format!("`once {}`", once.path), once.pos)
+            }
+            Item::Test(n) => {
+                let tests = self.checker.tests().unwrap_or_default();
+                let name = tests.get(*n as usize).map(|x| x.name.to_string());
+                let name = crate::text::quote(&name.unwrap_or_default());
+                (format!("test {name}"), Point::default())
+            }
+            _ => (format!("`{}`", self.named(item).0), Point::default()),
+        };
+        Missing {
+            name: self.name(item),
+            what,
+            module: self.home(item),
+            pos,
+            why,
         }
     }
 

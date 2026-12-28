@@ -95,7 +95,11 @@ fn reason(came: &Came) -> Option<String> {
 fn made(dir: &Path, own: &[u8]) -> Result<Made, String> {
     let (sources, names, manifest) = program(dir)?;
     let mut made = compile(&sources, &names, ROOT).map_err(|why| match why {
-        Refused::Checker(errors) => format!("the checker refuses it: {}", errors.lines),
+        Refused::Checker(all) => {
+            let all = all.iter().map(|x| x.short(&|x| x.to_string()));
+            let all: Vec<String> = all.collect();
+            format!("the checker refuses it: {}", all.join("\n"))
+        }
         Refused::Builder(Gap(why)) => why,
     })?;
     if manifest.as_ref().is_some_and(|x| x.locales.is_some()) {

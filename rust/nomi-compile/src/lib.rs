@@ -21,6 +21,7 @@
 
 pub mod cases;
 pub mod command;
+mod entries;
 pub mod load;
 mod reader;
 mod sites;
@@ -34,12 +35,13 @@ use ::std::path::Path;
 
 use nomi_build::body::Embedded;
 use nomi_build::input::Gap;
+use nomi_build::program::Missing;
 use nomi_check::arena::FileId;
+use nomi_check::diagnostic::Diagnostic;
 use nomi_check::program::Program;
-use nomi_check::render::rendered;
+use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_image::{Image, StrId};
-use nomi_syntax::token::Pos;
 
 use world::World;
 
@@ -48,21 +50,14 @@ pub struct Compiled {
     pub image: Image,
     /// The files whose contents follow the image's code.
     pub files: Vec<Embedded>,
-    /// Each function that is left out, and why.
-    pub gaps: Vec<(String, Gap)>,
-}
-
-/// What is wrong with a program's text, in the two forms that `nomi` prints.
-pub struct Errors {
-    /// `file:line:column: message`, and the same for each help and note.
-    pub lines: String,
-    /// Each with its source line, and an empty line between two.
-    pub shown: String,
+    /// Each function that is left out.
+    pub gaps: Vec<Missing>,
 }
 
 /// Why there is no image.
 pub enum Refused {
-    Checker(Errors),
+    /// What is wrong with its text.
+    Checker(Vec<Report>),
     /// What no part of the program can do without.
     Builder(Gap),
 }
@@ -85,31 +80,21 @@ pub fn check(sources: &Sources, names: &BTreeMap<FileId, String>) -> Result<Prog
     if program.diagnostics.is_empty() {
         return Ok(program);
     }
+    let all = reports(sources, &program, &program.diagnostics, names);
+    Err(Refused::Checker(all))
+}
+
+/// What is printed of `all`, which the checker says of `program`.
+pub fn reports<'d>(
+    sources: &Sources,
+    program: &Program,
+    all: impl IntoIterator<Item = &'d Diagnostic>,
+    names: &BTreeMap<FileId, String>,
+) -> Vec<Report> {
     let name = |file: FileId| name_of(sources, names, file);
-    let (mut lines, mut shown) = (Vec::new(), Vec::new());
-    for x in &program.diagnostics {
-        shown.push(rendered(sources, &program, x, &name));
-        // The path that the rendering gives is a catalog's for an error in one.
-        let at = match &x.catalog {
-            None => name(x.file),
-            Some(locale) => {
-                let file = name(x.file);
-                let inside = format!("{}.nomi", sources[x.file].module);
-                let root = file.strip_suffix(&*inside).unwrap_or_default();
-                root.to_string() + &sources.catalog_path(x.file, locale)
-            }
-        };
-        let what = x.problem.message(&program);
-        lines.push(in_lines(&at, x.pos, &what, &x.hints(&program)));
-        for x in &x.related {
-            let (at, what) = (name(x.file), x.what.message(&program));
-            lines.push(format!("{at}:{}:{}: note: {what}", x.pos.line, x.pos.col));
-        }
-    }
-    Err(Refused::Checker(Errors {
-        lines: lines.join("\n"),
-        shown: shown.join("\n"),
-    }))
+    let all = all.into_iter();
+    all.map(|x| Report::of(sources, program, x, &name))
+        .collect()
 }
 
 /// The image of the program that `program` has the checker's tables of.
@@ -127,28 +112,6 @@ pub fn lower(
         files: made.files,
         gaps: made.gaps,
     })
-}
-
-/// `what`, at `pos` of the file called `name`, and each of its hints, on lines
-/// that say where it is.
-fn in_lines(name: &str, pos: Pos, what: &str, hints: &[String]) -> String {
-    let at = format!("{name}:{}:{}", pos.line, pos.col);
-    let hints = hints.iter();
-    let hints = hints.map(|x| format!("\n{at}: help: {}", one_line(x)));
-    format!("{at}: {what}{}", hints.collect::<String>())
-}
-
-/// `hint` with its lines joined (`OneLineHint` in internal/frontend).
-fn one_line(hint: &str) -> String {
-    let mut out = String::new();
-    for line in hint.lines().map(str::trim).filter(|x| !x.is_empty()) {
-        if !out.is_empty() {
-            let opens = out.ends_with([':', '{']) || line == "}";
-            out.push_str(if opens { " " } else { "; " });
-        }
-        out.push_str(line);
-    }
-    out
 }
 
 fn name_of(sources: &Sources, names: &BTreeMap<FileId, String>, file: FileId) -> String {

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
+use nomi_check::diagnostic::Diagnostic;
 use nomi_host::FileSystem;
 use nomi_regex::Regex;
 use nomi_report::{case_label, Case, Counts, LoadFailure, Reporter};
@@ -12,7 +13,7 @@ use nomi_text::quote::quote;
 use nomi_vm::{run_unit, write_standard, Cases, Clock, Json, Program, Standard, Unit};
 
 use super::files::{self, shown};
-use super::program::{checked, read, read_std, Unmade};
+use super::program::{checked, read, read_std, warn, Unmade};
 use super::{is_flag, refused, unknown_flag, Ended, Words};
 use crate::cases::{listed, Place};
 
@@ -242,7 +243,8 @@ pub fn test(args: &[String]) -> Ended {
     if std::env::var_os("NOMI_ENV").is_none() {
         std::env::set_var("NOMI_ENV", "test");
     }
-    let mut files = files::tests(Path::new(&path)).map_err(|why| format!("nomi test: {why}"))?;
+    let mut files =
+        files::tests(Path::new(&path)).map_err(|why| format!("nomi test: {}", why.lines()))?;
     let mut report = Report {
         is_json,
         counts: Counts::default(),
@@ -315,7 +317,8 @@ fn run_file(
         Some(module) => (read_std(module)?, None),
         None => (read(file)?, Some(directory_of(file).display().to_string())),
     };
-    let checked = checked(loaded, &|x| shown(x))?;
+    let checked = checked(loaded)?;
+    warn(&checked.warnings(Diagnostic::is_of_a_run));
     let sources = &checked.loaded.sources;
     let tree = sources.entry.map(|x| &sources[x].tree[..]);
     let places = of.of(listed(tree.unwrap_or_default()));
@@ -323,7 +326,10 @@ fn run_file(
         return Ok((places, Cases::default()));
     }
     let only = (!of.is_all()).then(|| places.iter().map(|x| x.0.clone()).collect());
-    let image = checked.image()?.bytes().map_err(Unmade::Other)?;
+    let image = checked
+        .image(&|x| shown(x))?
+        .bytes()
+        .map_err(Unmade::Other)?;
     let stopped = |outcome: nomi_vm::Outcome| {
         let why = outcome.end().1;
         Unmade::Gap(why.unwrap_or_else(|| "the engine ended before the tests did".into()))
@@ -409,9 +415,10 @@ impl Report {
     /// A file whose tests did not run.
     fn failed(&mut self, file: &Path, why: &Unmade) {
         let label = shown(file);
+        let shown = why.text();
         let failure = match why {
-            Unmade::Errors(_) => LoadFailure::Lines(why.text()),
-            other => LoadFailure::Text(other.text()),
+            Unmade::Errors(_) => LoadFailure::Lines(&shown),
+            _ => LoadFailure::Text(&shown),
         };
         let (text, _) = self.text(|x| x.fail(&label, failure));
         if !self.is_json {
@@ -461,7 +468,7 @@ fn some_text(text: String) -> Json {
 }
 
 /// Writes a record of the members that are not null, on a line of its own.
-fn record(members: Vec<(&str, Json)>) {
+pub(super) fn record(members: Vec<(&str, Json)>) {
     let members = members.into_iter().filter(|x| x.1 != Json::Null);
     let record = Json::Object(members.map(|(name, x)| (name.to_string(), x)).collect());
     write_standard(Standard::Output, format!("{record}\n").as_bytes());

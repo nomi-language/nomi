@@ -1,10 +1,11 @@
 //! The files that a command's path names (cmd/nomi/main.go,
 //! internal/frontend/programfiles.go).
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
+use nomi_check::render::Report;
 pub use nomi_project::files::{starts_with, whole};
 use nomi_project::{files, Manifest, Settings, Workspace};
 use nomi_syntax::ast::Node;
@@ -13,10 +14,11 @@ use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_file;
 use nomi_syntax::token::Pos;
 
+use super::program::Unmade;
 use crate::cases;
 use crate::std::locale_data;
 
-/// The directories that no test is looked for in.
+/// The directories that no test, and no program to check, is looked for in.
 const NO_TESTS: &[&str] = &[".git", "node_modules", "dist", ".astro"];
 
 /// `path` as a message spells it: from the working directory when it is below
@@ -52,7 +54,7 @@ pub fn in_go(why: &io::Error) -> String {
 
 /// A syntax error in the file called `name`, on lines that say where it is.
 pub fn error_lines(name: &str, why: &ParseError) -> String {
-    crate::in_lines(name, why.pos, &why.message, &why.hints)
+    Report::of_syntax(name, "", why).short(&|x| x.to_string())
 }
 
 /// Whether `dir` is the root of a workspace.
@@ -175,15 +177,15 @@ pub fn std_module(path: &Path) -> Option<String> {
 
 /// The files that `nomi test <path>` runs: the file itself, or each test file
 /// below the directory and each other file that has a test.
-pub fn tests(path: &Path) -> Result<Vec<PathBuf>, String> {
+pub fn tests(path: &Path) -> Result<Vec<PathBuf>, Unmade> {
     let kind = path.metadata().map_err(|e| refusal("stat", path, &e))?;
     if !kind.is_dir() {
         return match is_nomi(path) {
             true => Ok(vec![whole(path)]),
-            false => Err(no_nomi(&path.display().to_string())),
+            false => Err(no_nomi(&path.display().to_string()).into()),
         };
     }
-    if let Some(found) = in_workspace(path, &tests)? {
+    if let Some(found) = in_workspace(path, &mut tests)? {
         return Ok(found);
     }
     let mut out = Vec::new();
@@ -197,9 +199,12 @@ pub fn tests(path: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(out)
 }
 
-fn declares_tests(file: &Path) -> Result<bool, String> {
+fn declares_tests(file: &Path) -> Result<bool, Unmade> {
     let text = std::fs::read(file).map_err(|e| refusal("open", file, &e))?;
-    let tree = parse(&text).map_err(|why| error_lines(&shown(&whole(file)), &why))?;
+    let tree = parse(&text).map_err(|why| {
+        let (file, text) = (shown(&whole(file)), String::from_utf8_lossy(&text));
+        Unmade::Errors(vec![Report::of_syntax(&file, &text, &why)])
+    })?;
     Ok(cases::declares(&tree))
 }
 
@@ -209,13 +214,112 @@ pub fn parse(text: &[u8]) -> Result<Vec<Node>, ParseError> {
     Ok(parsed.nodes)
 }
 
+/// What `nomi check <path>` checks.
+#[derive(Default)]
+pub struct Checks {
+    /// Each file that is checked as a program, in the order they are.
+    pub programs: Vec<PathBuf>,
+    /// Each file that is checked only through programs that load it, which
+    /// are there in their order.
+    pub through: BTreeMap<PathBuf, Vec<PathBuf>>,
+    /// The path names a file.
+    pub is_file: bool,
+}
+
+pub fn checks(path: &Path) -> Result<Checks, Unmade> {
+    let kind = path.metadata().map_err(|e| refusal("stat", path, &e))?;
+    if !kind.is_dir() {
+        return match is_nomi(path) {
+            true => Ok(Checks {
+                programs: vec![whole(path)],
+                is_file: true,
+                ..Checks::default()
+            }),
+            false => Err(no_nomi(&path.display().to_string()).into()),
+        };
+    }
+    let mut through = BTreeMap::<PathBuf, Vec<PathBuf>>::new();
+    let of_members = in_workspace(path, &mut |member| -> Result<_, Unmade> {
+        let of_one = checks(member)?;
+        for (helper, by) in of_one.through {
+            through.entry(helper).or_default().extend(by);
+        }
+        Ok(of_one.programs)
+    })?;
+    if let Some(programs) = of_members {
+        return Ok(Checks {
+            programs,
+            through,
+            is_file: false,
+        });
+    }
+    let settings = Settings::of_command(locale_data);
+    let manifest = Manifest::load(path, &settings).map_err(|x| x.to_string())?;
+    let entries = manifest.map(|x| x.entries(path)).unwrap_or_default();
+    if entries.is_empty() {
+        let all = nomi_files(path, NO_TESTS)?;
+        let all: BTreeSet<PathBuf> = all.iter().map(|x| whole(x)).collect();
+        return Ok(programs_of(all));
+    }
+    // A package's tests are checked as they are loaded for a run of them.
+    let entries = entries.iter().map(|x| files::entry_file(path, x));
+    let mut programs: Vec<PathBuf> = entries.collect();
+    for test in tests(path)? {
+        if !programs.contains(&test) {
+            programs.push(test);
+        }
+    }
+    programs.sort_by(|a, b| a.as_os_str().cmp(b.as_os_str()));
+    Ok(Checks {
+        programs,
+        ..Checks::default()
+    })
+}
+
+/// The programs among `all`. A file that another one loads is checked through
+/// that, as a run has it: what it reads of an application is there only under
+/// the entry that boots one. Where files load each other and no other does,
+/// the first is a program.
+fn programs_of(all: BTreeSet<PathBuf>) -> Checks {
+    let mut loads = HashMap::new();
+    let mut loaded = HashSet::new();
+    for file in all.iter().filter(|x| std_module(x).is_none()) {
+        let mut beside = crate::load::beside(file);
+        beside.retain(|x| all.contains(x) && x != file);
+        loaded.extend(beside.iter().cloned());
+        loads.insert(file.clone(), beside);
+    }
+    let of = |file: &PathBuf| loads.get(file).into_iter().flatten();
+    let (mut programs, mut reached) = (BTreeSet::new(), HashSet::new());
+    let alone = all.iter().filter(|x| !loaded.contains(*x));
+    for file in alone.chain(&all) {
+        if !reached.contains(file) {
+            programs.insert(file.clone());
+            reached.insert(file);
+            reached.extend(of(file));
+        }
+    }
+    let mut through = BTreeMap::<PathBuf, Vec<PathBuf>>::new();
+    for program in &programs {
+        for helper in of(program).filter(|x| !programs.contains(*x)) {
+            let by = through.entry(helper.clone()).or_default();
+            by.push(program.clone());
+        }
+    }
+    Checks {
+        programs: programs.into_iter().collect(),
+        through,
+        is_file: false,
+    }
+}
+
 /// The files that `nomi fmt <path>` formats.
 pub fn formatted(path: &Path) -> Result<Vec<PathBuf>, String> {
     let kind = path.metadata().map_err(|e| refusal("stat", path, &e))?;
     if !kind.is_dir() {
         return Ok(vec![path.to_path_buf()]);
     }
-    match in_workspace(path, &formatted)? {
+    match in_workspace(path, &mut formatted)? {
         Some(found) => Ok(found),
         None => nomi_files(path, &[]),
     }
@@ -226,11 +330,11 @@ fn nomi_files(dir: &Path, skipped: &[&str]) -> Result<Vec<PathBuf>, String> {
 }
 
 /// What a command's files in a directory are.
-type Find<'a> = &'a dyn Fn(&Path) -> Result<Vec<PathBuf>, String>;
+type Find<'a, E> = &'a mut dyn FnMut(&Path) -> Result<Vec<PathBuf>, E>;
 
 /// The files that `find` answers for each member of the workspace whose root
 /// is `dir`, each once and none of a package that is on its own.
-fn in_workspace(dir: &Path, find: Find) -> Result<Option<Vec<PathBuf>>, String> {
+fn in_workspace<E: From<String>>(dir: &Path, find: Find<E>) -> Result<Option<Vec<PathBuf>>, E> {
     let settings = Settings::of_command(locale_data);
     let workspace = Workspace::at(dir, &settings).map_err(|x| x.to_string())?;
     let Some(workspace) = workspace else {
