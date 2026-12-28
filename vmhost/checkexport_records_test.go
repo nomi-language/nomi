@@ -1224,6 +1224,9 @@ func (r *exRow) treeNode(n ast.Node) {
 	}
 	r.put0("node", n.NodeType())
 	r.put("at", key)
+	if span, ok := writtenSpan(r.f, n); ok && !strings.HasPrefix(key, r.f.name+":"+span+":") {
+		r.put("text", span)
+	}
 	r.k.schema.noteNode(reflect.TypeOf(n).Elem())
 	v := reflect.ValueOf(n).Elem()
 	// placed says the key gives n's Line and Col, or no text holds them.

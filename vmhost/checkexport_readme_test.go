@@ -233,7 +233,9 @@ its declaration wrote), which is then written under both, the same. A part that
 is no node is an object of its fields, with ''part''
 when it can be one of several. A node that is held elsewhere is its key alone.
 Comments and doc text are left out. ''Line'' and ''Col'' are left out where the key
-gives them, and for a node no text wrote.
+gives them, and for a node no text wrote. A written node under one no text
+wrote, such as the body of ''fn n -> n + 1'', has a key that counts children, so
+''text'' says where it is in the file, as a key would: ''start-end'', or ''start''.
 
 ## texts.jsonl
 
