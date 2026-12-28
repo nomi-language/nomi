@@ -238,7 +238,7 @@ impl Builder<'_> {
     }
 
     /// `holds`: an assertion reads the last one once the call is made.
-    fn raw_held(&mut self, c: &body::Call, holds: bool) -> Result<Vec<Option<Val>>> {
+    pub(super) fn raw_held(&mut self, c: &body::Call, holds: bool) -> Result<Vec<Option<Val>>> {
         let mut out = vec![None; c.args.len()];
         for &i in &c.order {
             let Some(Arg::Value(value)) = c.args.get(i) else {
@@ -269,7 +269,7 @@ impl Builder<'_> {
             return self.iterate(e, c, &decl.name, types, result);
         }
         let at = e.pos;
-        let raw = self.raw_held(c, route != Route::Equal)?;
+        let raw = self.raw_arguments(c)?;
         if route == Route::Join {
             return self.join_texts(e, c, &raw, result);
         }

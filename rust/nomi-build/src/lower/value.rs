@@ -686,6 +686,7 @@ impl Builder<'_> {
             parts.push(match last {
                 true => v,
                 false if list => v,
+                false if self.same_kind(ty, value.ty) => v,
                 false => self.settled(value.pos, v),
             });
         }
@@ -721,13 +722,16 @@ impl Builder<'_> {
         }
     }
 
+    fn same_kind(&self, a: Ty, b: Ty) -> bool {
+        let of = |ty| std::mem::discriminant(&*self.tables.kind(self.tables.plain(ty)));
+        of(a) == of(b)
+    }
+
     /// The value spread in a literal of a `ty`, as one: `name` is the
     /// function of `Iter` that collects it.
     fn spread(&mut self, e: &Expr, ty: Ty, name: &str) -> Result<Val> {
         let v = self.lower(e)?;
-        let same = std::mem::discriminant(&*self.tables.kind(ty))
-            == std::mem::discriminant(&*self.tables.kind(v.ty));
-        if same {
+        if self.same_kind(ty, v.ty) {
             return match v.ty == ty {
                 true => Ok(v),
                 false => self.convert(e, v, ty),
@@ -736,7 +740,14 @@ impl Builder<'_> {
         if self.inner_type(v.ty).is_some() {
             return gap("a spread of a value of its literal's own type");
         }
-        self.collected(e.pos, v, name, ty)
+        let own = self.element(v.ty)?;
+        let own = self.tables.ty(match &*self.tables.kind(ty) {
+            Type::List(_) => Type::List(own),
+            Type::Set(_) => Type::Set(own),
+            _ => Type::Vector(own),
+        });
+        let made = self.collected(e.pos, v, name, own)?;
+        self.convert(e, made, ty)
     }
 
     fn map(

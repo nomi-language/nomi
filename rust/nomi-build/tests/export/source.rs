@@ -32,6 +32,7 @@ const TABLES: &[&str] = &[
     "Calls",
     "Coercions",
     "Conversions",
+    "CallDefaults",
     "DefaultedRefs",
     "HoleDisplays",
     "ImplBlocks",
@@ -305,6 +306,18 @@ impl Source<'_> {
     /// The tree only a record holds, by its key.
     pub fn node(&self, key: &str) -> Option<&Json<'_>> {
         self.tree.iter().find(|n| n.text("at") == key)
+    }
+
+    /// The node at `key`, however deep it is.
+    pub fn inner_node(&self, key: &str) -> Option<&Json<'_>> {
+        fn find<'j, 'a>(node: &'j Json<'a>, key: &str) -> Option<&'j Json<'a>> {
+            if node.text("at") == key {
+                return Some(node);
+            }
+            let fields = node.fields().iter().map(|(_, part)| part);
+            fields.chain(node.items()).find_map(|part| find(part, key))
+        }
+        self.tree.iter().find_map(|n| find(n, key))
     }
 
     /// The key of the name at `at` in the file of `near`.

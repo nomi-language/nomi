@@ -59,6 +59,11 @@ pub fn default<'a>(world: &World<'a>, at: At<'a>, decl: &FnDecl, slot: usize) ->
         return gap("a default with no tree");
     };
     let block = r.alone(value)?;
+    // No function is around what it holds.
+    let start = r.source.place(value).pos;
+    for seen in &mut r.scopes {
+        seen.alone |= seen.span.start >= start;
+    }
     Ok(r.done(at, params, block))
 }
 
@@ -1018,6 +1023,11 @@ impl<'w, 'a> Reader<'w, 'a> {
             return gap("a typed literal the checker did not record");
         };
         let tag = self.typed(record.text("Tag"))?;
+        // A tag written without its type's arguments takes the literal's.
+        let tag = match (&*self.kind(tag), &*self.kind(ty)) {
+            (Type::Named(a, none), Type::Named(b, _)) if a == b && none.is_empty() => ty,
+            _ => tag,
+        };
         let slot = self.typed(record.text("Slot"))?;
         // Texts and holes take turns, with a text first and last.
         let mut parts = vec![Part::Text("".into())];
@@ -1895,7 +1905,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             _ => func,
         };
         let copied = self.record("CallDefaults", at).filter(|r| !r.text("Ref").is_empty());
-        if let (Some(filled), Some(from)) = (copied, copied.and_then(|r| self.source.node(r.text("Ref")))) {
+        if let (Some(filled), Some(from)) = (copied, copied.and_then(|r| self.source.inner_node(r.text("Ref")))) {
             // The function the name stands for, of what the call gives it.
             args.retain(|a| matches!(a, Arg::Value(_)));
             let ty = self.ty(func)?;

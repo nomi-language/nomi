@@ -414,8 +414,8 @@ impl Builder<'_> {
 
     /// A call the language answers by the parts of the type.
     fn structural(&mut self, e: &Expr, c: &body::Call, method: FnId) -> Result<Val> {
-        let raw = self.raw_arguments(c)?;
         let name = self.tables.func(method).name.clone();
+        let raw = self.raw_held(c, &*name != "equal?")?;
         match (&*name, raw.as_slice()) {
             ("to_string", &[Some(v)]) => match c.args.first() {
                 Some(Arg::Value(value)) => {

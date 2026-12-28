@@ -292,12 +292,12 @@ impl Builder<'_> {
                 let bound = self.bind(at, *local, v);
                 self.frame().joins = joins;
                 bound?;
-                let v = match self.frame_ref().places.get(local) {
+                let read = match self.frame_ref().places.get(local) {
                     Some(&super::Place::Temp(t, ty)) => Val { t, ty, ..v },
                     _ => v,
                 };
                 let line = Point { col: 0, ..at };
-                let answer = self.call_with(line, option_from, vec![v])?;
+                let answer = self.call_with(line, option_from, vec![read])?;
                 let (some, _) = self.outcomes(answer.ty)?;
                 let ok = self.variant_test(at, answer, &some)?;
                 self.pass(at, ok, next);
