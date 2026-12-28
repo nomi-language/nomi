@@ -14,7 +14,8 @@ use crate::seq::Seq;
 use crate::vector::Vector;
 use crate::Shared;
 
-/// A Nomi value.
+/// A Nomi value, which takes three words. Every step of a program moves some,
+/// so a kind that needs more than two keeps the rest behind a pointer.
 #[derive(Clone, Default)]
 pub enum Value {
     #[default]
@@ -442,6 +443,12 @@ impl Drop for Record {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_value_takes_three_words() {
+        assert_eq!(size_of::<Value>(), 3 * size_of::<usize>());
+        assert_eq!(size_of::<Option<Value>>(), size_of::<Value>());
+    }
 
     #[test]
     fn a_record_fits_its_descriptor() {
