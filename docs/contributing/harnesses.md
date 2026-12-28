@@ -850,36 +850,49 @@ it asks of a checker, are in its crate doc. The tree `TestCheckExport` writes
 answers for the checker, and also holds each function the Go builder made, as
 text.
 
-`rust/nomi-build/tests/compare.rs` builds each program of the export from its
-entry, and every function and dispatch row that reaches in turn. It compares
-each function with Go's by linkage name, instruction by instruction, with the
-positions, statement marks and variables a debugger reads. It prints how many
-functions and programs agree, and how many dispatch rows. A function the crate
-makes and the image does not hold is not counted. Functions of the image that
-no other function or row names are counted apart: most come with std, which Go
-builds once for every program.
+`records_run_the_same` (`rust/nomi-build/tests/go/runs.rs`) is the check that a
+program is right. It takes each record of `TestIRImage_Export`
+(`internal/vm`), makes the images of the record's program from the checker's
+export, runs them on the Rust engine, and requires the record's transcript and
+exit status. `rust/nomi-build/tests/runs.txt` lists the records that pass, and
+the test fails when another does or one of them does not.
+
+`functions_match_go` (`rust/nomi-build/tests/go/compare.rs`) says where a
+difference is. It builds each program of the export from its entry, and every
+function and dispatch row that reaches in turn. It compares each function with
+Go's by linkage name, instruction by instruction, with the positions, statement
+marks and variables a debugger reads. The two builders copy values in different
+places, so `copies.rs` first reads each use of a copy as a use of what was
+copied, in both texts. A copy to another type, or to a temporary that is
+written in more than one place, stays. The test prints how many functions and
+programs agree, and how many dispatch rows. A function the crate makes and the
+image does not hold is not counted. Functions of the image that no other
+function or row names are counted apart: most come with std, which Go builds
+once for every program.
 
 `rust/nomi-build/tests/not_yet.txt` lists each program that does not agree
 whole, with the number of its functions that do, and each program with a
 missing row. The test fails when a program's count is another, for better or
-worse. The fix is a run with `NOMI_BUILD_UPDATE=1`, which writes the list
-again. These help to find a difference:
+worse. The fix for either list is a run with `NOMI_BUILD_UPDATE=1`, which
+writes both again. These help to find a difference:
 
 - `NOMI_BUILD_SHOW=<dir>` writes both texts of each function that differs
   (`differ.txt`), why the others were not built (`gaps.txt`), and what no call
-  reached (`lost.txt`).
-- `NOMI_BUILD_ONLY=<text>` builds the programs whose directory in the export
-  has that text in its name, and does not read the list.
+  reached (`lost.txt`). `runs.txt` there has what each record did that did not
+  pass.
+- `NOMI_BUILD_ONLY=<text>` takes the programs and records whose directory in the
+  export has that text in its name, and does not read the lists.
 
-The parts of an image that are not functions or their dispatch rows are not
-compared: display rows, layouts, cells and the tables a load checks.
+The parts of an image that are not functions or their dispatch rows are held by
+the runs alone: display rows, layouts, cells and the tables a load checks.
 
-A change to `internal/irbuild` is made in the crate too. Without its variable
-the test checks nothing. Both paths are absolute:
+A change to `internal/irbuild` is made in the crate too. Without its variables
+a test checks nothing. All paths are absolute:
 
 ```sh
 NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
-NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test compare -- --nocapture
+NOMI_EXPORT_IMAGES=<another empty dir> go test ./internal/vm -run '^TestIRImage_Export$' -count=1 -timeout 30m
+NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test go -- --nocapture
 ```
 
 ## Golden files

@@ -557,7 +557,7 @@ func TestFormatKeepsMeaning(t *testing.T) {
 			// The front end runs on the first variant of a third of the
 			// generated programs: they mostly check, and they are small.
 			frontEnd := v == 0 && strings.HasPrefix(s.name, "gen/") && seedHash(s.name)%3 == 0
-			inputs = append(inputs, input{loweringSeed{name, layoutVariant(s.src, seedHash(name))}, frontEnd, seed})
+			inputs = append(inputs, input{loweringSeed{name: name, src: layoutVariant(s.src, seedHash(name))}, frontEnd, seed})
 		}
 	}
 	for _, s := range formatSeeds(t) {

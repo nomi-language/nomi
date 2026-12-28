@@ -10,7 +10,7 @@ use std::rc::Rc;
 use nomi_image::{StmtKind, *};
 
 use super::exits::{self, Node};
-use super::{Builder, Def, Frame, Place, Scope, Signal, Val};
+use super::{Builder, Frame, Place, Scope, Signal, Val};
 use crate::body::{Bind, Block, *};
 use crate::input::{gap, FnDecl, Home, Point, Result, Str, Ty, Type};
 
@@ -110,11 +110,7 @@ impl Builder<'_> {
         let Some(ty) = decl.params.first().map(|p| self.plain(p.ty)) else {
             return gap("an `each_while?` of nothing");
         };
-        let source = Val {
-            t: source,
-            ty,
-            steady: true,
-        };
+        let source = Val { t: source, ty };
         let elem = self.element(ty)?;
         let seq = self.user_view(at, source, elem, false)?;
         let args = vec![seq.t, yields];
@@ -138,14 +134,7 @@ impl Builder<'_> {
             let (sym, temp) = self.param(&param.name, ty);
             self.frame().places.insert(own.local, Place::Param(sym, ty));
             match &own.pattern {
-                Some(p) => patterns.push((
-                    p,
-                    Val {
-                        t: temp,
-                        ty,
-                        steady: true,
-                    },
-                )),
+                Some(p) => patterns.push((p, Val { t: temp, ty })),
                 None => {
                     let site = self.name_pos(&param.name, param.pos);
                     self.show(&param.name, temp, ty, param.pos, site);
@@ -391,8 +380,7 @@ impl Builder<'_> {
                 (then, els, exit)
             }
             Cond::Matches(pattern, value) => {
-                let v = self.lower(value)?;
-                let v = self.held(value.pos, v);
+                let v = self.subject(value, std::iter::once(pattern))?;
                 self.note_prefix();
                 let els = self.block(els_at, "pattern else");
                 let exit = self.block(e.pos, "exit");
@@ -431,7 +419,11 @@ impl Builder<'_> {
         let subject = match &c.subject {
             None => None,
             Some(s) => {
-                let v = self.lower(s)?;
+                let patterns = c.arms.iter().filter_map(|arm| match &arm.test {
+                    Test::Pattern(p) => Some(p),
+                    _ => None,
+                });
+                let v = self.subject(s, patterns)?;
                 if c.arms.is_empty() {
                     let exit = self.block(e.pos, "exit");
                     let pos = self.pos(e.pos);
@@ -440,7 +432,6 @@ impl Builder<'_> {
                     self.enter(exit);
                     return Ok(());
                 }
-                let v = self.held(s.pos, v);
                 if !matches!(s.kind, ExprKind::Piped(..)) {
                     self.record_operand(s, v.t, true);
                 }
@@ -648,11 +639,7 @@ impl Builder<'_> {
     fn still(&mut self, t: Temp, ty: Ty) -> Result<Val> {
         let here = self.frame().at;
         match self.reachable(here) {
-            true => Ok(Val {
-                t,
-                ty,
-                steady: true,
-            }),
+            true => Ok(Val { t, ty }),
             false => gap("an `if` or `case` whose every arm leaves, used for its value"),
         }
     }
@@ -664,7 +651,7 @@ impl Builder<'_> {
         let from = self.frame().at;
         let mut index = self.here().instrs.len();
         let ty = self.plain(e.ty);
-        let result = self.temp(ty, Def::Held);
+        let result = self.temp(ty);
         self.with_result(result, |b| b.region(e, Sig::of(ty)))?;
         let v = self.still(result, ty)?;
         if statement {
@@ -732,29 +719,17 @@ impl Builder<'_> {
                 _ => return gap("a block that ends in a statement"),
             };
             b.close_scope(tail.pos());
-            Ok(Val { steady: false, ..v })
+            Ok(v)
         })
     }
 
     // --- statements --------------------------------------------------------
 
-    /// Drops the value a statement leaves.
-    pub(super) fn drop_value(&mut self, at: Point, v: Val) {
-        if self.def(v.t) != Def::Call {
-            self.copy(at, v);
-        }
-    }
-
-    pub(super) fn drop_unit(&mut self, at: Point) {
-        let v = self.unit_const(at);
-        self.copy(at, v);
-    }
-
     pub(super) fn leading(&mut self, nodes: &[Node<'_>]) -> Result<()> {
         for &node in nodes {
             self.mark(node.mark(), StmtKind::Statement);
             match node {
-                Node::Unit(at) => self.drop_unit(at),
+                Node::Unit(at) => drop(self.unit_const(at)),
                 Node::Guard(e, i) => self.guard(e, i)?,
                 Node::Expr(e) => self.statement(e)?,
                 Node::Stmt(s) => self.stmt(s)?,
@@ -764,29 +739,24 @@ impl Builder<'_> {
     }
 
     fn statement(&mut self, e: &Expr) -> Result<()> {
-        let v = match &e.kind {
+        match &e.kind {
             ExprKind::If(i)
                 if self.frame().loops.is_some() && i.otherwise.is_none() && self.is_guard_of(i) =>
             {
-                return self.loop_guard(e, i)
+                self.loop_guard(e, i)
             }
-            ExprKind::If(i) if self.is_guard(i) => return self.guard(e, i),
-            ExprKind::If(_) | ExprKind::Case(_) => self.found_region(e, true)?,
-            ExprKind::Block(block) => {
-                return self.scoped(|b| {
-                    let (mut lead, tail) = exits::split(block);
-                    lead.push(tail);
-                    b.open_scope();
-                    b.leading(&lead)?;
-                    b.close_scope(e.pos);
-                    Ok(())
-                });
-            }
-            ExprKind::Assert(_) => return self.lower(e).map(drop),
-            _ => self.lower(e)?,
-        };
-        self.drop_value(e.pos, v);
-        Ok(())
+            ExprKind::If(i) if self.is_guard(i) => self.guard(e, i),
+            ExprKind::If(_) | ExprKind::Case(_) => self.found_region(e, true).map(drop),
+            ExprKind::Block(block) => self.scoped(|b| {
+                let (mut lead, tail) = exits::split(block);
+                lead.push(tail);
+                b.open_scope();
+                b.leading(&lead)?;
+                b.close_scope(e.pos);
+                Ok(())
+            }),
+            _ => self.lower(e).map(drop),
+        }
     }
 
     /// `if test … return value end`, whose code after it is what runs when
@@ -832,7 +802,7 @@ impl Builder<'_> {
             }
         })?;
         self.enter(next);
-        self.drop_unit(e.pos);
+        self.unit_const(e.pos);
         Ok(())
     }
 
@@ -844,6 +814,10 @@ impl Builder<'_> {
             crate::body::StmtKind::Match(m) => self.match_binding(s.pos, m),
             crate::body::StmtKind::AssertMatch(m) => self.assert_match(s.pos, m),
             crate::body::StmtKind::Subtests(rows) => self.subtests(s.pos, rows),
+            crate::body::StmtKind::Func(local, l) if !l.type_params.is_empty() => {
+                self.generics.insert(*local, Rc::clone(l));
+                Ok(())
+            }
             crate::body::StmtKind::Func(local, lambda) => {
                 let v = self.lambda(lambda)?;
                 self.bind(s.pos, *local, v)
@@ -875,16 +849,14 @@ impl Builder<'_> {
         match b.local {
             Some(local) => self.bind(at, local, v),
             None => {
-                self.drop_value(at, v);
-                self.drop_unit(at);
+                self.unit_const(at);
                 Ok(())
             }
         }
     }
 
     fn match_binding(&mut self, at: Point, m: &MatchBind) -> Result<()> {
-        let v = self.lower(&m.value)?;
-        let v = self.held(m.value.pos, v);
+        let v = self.subject(&m.value, std::iter::once(&m.pattern))?;
         let Some((els, otherwise)) = &m.otherwise else {
             return self.pattern(&m.pattern, v, None);
         };
@@ -927,7 +899,6 @@ impl Builder<'_> {
         let v = Val {
             t: slot,
             ty: read.ty,
-            steady: true,
         };
         match binds {
             Bound::Nothing => Ok(()),
@@ -969,7 +940,7 @@ impl Builder<'_> {
     fn defer(&mut self, at: Point, call: &Expr, on_error: bool) -> Result<()> {
         self.lower(call)?;
         self.register_defer(at, on_error)?;
-        self.drop_unit(at);
+        self.unit_const(at);
         Ok(())
     }
 
@@ -1018,7 +989,7 @@ impl Builder<'_> {
             sym,
             src: v.t,
         }));
-        self.drop_unit(at);
+        self.unit_const(at);
         Ok(())
     }
 
@@ -1039,6 +1010,28 @@ impl Builder<'_> {
         Ok(v)
     }
 
+    /// The generic function `id` of the body, made here at `args`.
+    pub(super) fn instance(&mut self, at: Point, id: LocalId, args: &[(Str, Ty)]) -> Result<Val> {
+        let plain = |(n, t): &(Str, Ty)| (n.clone(), self.plain(*t));
+        let args: Vec<_> = args.iter().map(plain).collect();
+        if let Some((_, own)) = self.instancing.iter().find(|(of, _)| *of == id) {
+            return match *own == args {
+                true => self.read(at, id),
+                false => gap("a function in a body that calls itself at another type"),
+            };
+        }
+        let Some(lambda) = self.generics.get(&id).cloned() else {
+            return gap("a generic function read before it is declared");
+        };
+        let outer = self.args.clone();
+        self.args.splice(0..0, args.iter().cloned());
+        self.instancing.push((id, args));
+        let made = self.lambda(&lambda);
+        self.instancing.pop();
+        self.args = outer;
+        made
+    }
+
     /// `signal`: how a `break` or a `continue` in it tells what calls it.
     pub(super) fn lambda_with(&mut self, l: &Rc<Lambda>, signal: Signal) -> Result<Val> {
         let returns = self.plain(l.result);
@@ -1056,11 +1049,7 @@ impl Builder<'_> {
                 return gap("a parameter the body does not list");
             };
             let (_, temp) = self.param(&local.name, ty);
-            let v = Val {
-                t: temp,
-                ty,
-                steady: true,
-            };
+            let v = Val { t: temp, ty };
             match &own.pattern {
                 Some(p) => {
                     self.pattern(p, v, None)?;
@@ -1104,7 +1093,7 @@ impl Builder<'_> {
             ..
         }) = tail
         {
-            let result = self.temp(returns, Def::None);
+            let result = self.temp(returns);
             self.frame().result = result;
         }
         if let Some(v) = self.tail(tail, returns)? {
@@ -1113,7 +1102,7 @@ impl Builder<'_> {
         }
         let captures = std::mem::take(&mut self.frame().captures);
         let func = self.close();
-        let body = self.pool.func(func);
+        let body = self.built(func);
         let ty = self.tables.ty(Type::Func(types.into(), returns));
         Ok(self.closure(l.pos, body, ty, captures, itself.is_some()))
     }
@@ -1152,7 +1141,7 @@ impl Builder<'_> {
         self_capture: bool,
         keeps: bool,
     ) -> Val {
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let pos = self.pos(at);
         self.emit(Instr::FuncValue(FuncValue {
             pos,
@@ -1165,11 +1154,7 @@ impl Builder<'_> {
                 false => List::from(captures),
             },
         }));
-        Val {
-            t: dst,
-            ty,
-            steady: true,
-        }
+        Val { t: dst, ty }
     }
 
     /// The function `value` names, which the function at `depth` captures.
@@ -1211,15 +1196,9 @@ impl Builder<'_> {
 
     fn read_here(&mut self, depth: usize, at: Point, id: LocalId) -> Result<Val> {
         match self.frame().places.get(&id).copied() {
-            Some(Place::Temp(t, ty)) => {
-                return Ok(Val {
-                    t,
-                    ty,
-                    steady: true,
-                })
-            }
+            Some(Place::Temp(t, ty)) => return Ok(Val { t, ty }),
             Some(Place::Param(sym, ty)) => {
-                let t = self.temp(ty, Def::Held);
+                let t = self.temp(ty);
                 let pos = self.pos(at);
                 self.emit(Instr::Ref(Ref {
                     pos,
@@ -1228,11 +1207,7 @@ impl Builder<'_> {
                     sym,
                     keeps: false,
                 }));
-                return Ok(Val {
-                    t,
-                    ty,
-                    steady: true,
-                });
+                return Ok(Val { t, ty });
             }
             None => {}
         }
@@ -1261,11 +1236,7 @@ impl Builder<'_> {
             .map(|v| v.decl);
         let inside = self.frame().inside;
         self.show(&name, t, src.ty, inside, decl.unwrap_or_default());
-        Ok(Val {
-            t,
-            ty: src.ty,
-            steady: true,
-        })
+        Ok(Val { t, ty: src.ty })
     }
 }
 

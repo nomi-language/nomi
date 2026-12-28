@@ -20,8 +20,8 @@
 //!   default, a `once`, a test. `reached` gives the function an interface's
 //!   method is for one type. `shown` gives the same where the language makes
 //!   the call: a hole of a string, a sort. `site` gives the checks of subtype
-//!   literals. `made_with`, `beside`, `implements` and `implementors` say
-//!   which functions come with an impl.
+//!   literals. `implements` and `methods` say which functions an impl and an
+//!   interface have.
 //!
 //! The tree ([`body`]) keeps the shape of the text, since a debugger and a
 //! failed assertion show it. What the text leaves out is written in it: the
@@ -34,7 +34,7 @@
 //! subtype is a rule of the checker's, so [`input::Tables::plain`] takes each
 //! one to its base before anything is lowered.
 //!
-//! The Go checker's export supplies this now (`tests/export`). `nomi-check`
+//! The Go checker's export supplies this now (`tests/go/export`). `nomi-check`
 //! can supply it by implementing the trait.
 //!
 //! # A function, a block, a temporary
@@ -46,14 +46,19 @@
 //! - A block has a position, a label, its instructions and its marks. Code is
 //!   added to the frame's current block. Ending a block and entering the next
 //!   are separate steps, so an arm that leaves needs no block after it.
-//! - A temporary has a value type and a `Def`: what wrote it. The
-//!   rule for copies reads that alone. An operand is copied when code after
-//!   it could change what it holds, and a literal, or a value made of
-//!   literals, never needs it.
-//! - An expression lowers to a `Val`: the temporary, its Nomi type, and
-//!   whether it is steady in that sense.
+//! - An expression lowers to a `Val`: a temporary and its Nomi type. The code
+//!   of an expression writes no temporary but those it makes, so an operand
+//!   holds its value until what it is an operand of reads it.
+//! - Two kinds of temporary are written in more than one place. The result of
+//!   an `if` or a `case` is written by each arm, before the block that reads
+//!   it. The state of a loop is written last in a pass, when nothing of the
+//!   pass is still to read it. So the rule for copies is that an operand is
+//!   never one: a copy puts a value where ways meet, or gives it another
+//!   type.
 //! - An `if` or a `case` is a region. Each arm writes the frame's `result`
 //!   and goes to the same exit block.
+//! - A tuple written as what a pattern is matched against is not made when the
+//!   patterns read its parts alone.
 //! - `return`, `break`, `continue` and a call that never answers may stand
 //!   inside an operand. A block is cut there ([`lower::exits`]).
 //!
@@ -89,21 +94,30 @@
 //! # What is not built
 //!
 //! What the builder cannot lower is an [`input::Gap`] with its reason, for
-//! the whole function. The parts of an image that are not functions are not
-//! made: display rows, layouts, cells and the tables a load checks. Nor are
-//! the functions around the exports of a reactor.
+//! the whole function. An image is still made, and a run that calls the
+//! function stops there. These are gaps on purpose:
+//!
+//! - A read of a subtype through a type parameter, `Json.decode_as<Port>`.
+//!   [`input::Tables::plain`] takes the subtype away, so the value would be
+//!   read with no check of its rule.
+//! - What only a program with a `host fn` has: the image's `host_keys`,
+//!   `host_fns` and `root`.
 //!
 //! # What holds it
 //!
-//! `tests/compare.rs` compares each function with the one the Go builder
-//! makes, as text ([`text`]). `tests/not_yet.txt` lists the programs that do
-//! not agree whole.
+//! `tests/go` makes each program the Go checker's export has. `runs.rs` runs
+//! the images of the recorded programs on the machine and compares what they
+//! print with the record. This is what says a program is right.
+//! `compare.rs` compares each function with the one the Go builder makes, as
+//! text ([`text`]) with the copies taken out (`copies.rs`), and says where to
+//! look. `tests/runs.txt` and `tests/not_yet.txt` hold what agrees.
 
 pub mod body;
 pub mod input;
 pub mod lower;
 pub mod names;
 pub mod pool;
+pub mod program;
 pub mod text;
 mod valtype;
 
