@@ -3,7 +3,7 @@
 use std::fmt::{self, Write as _};
 
 /// A JSON value. An object keeps its members in order. It writes itself on
-/// one line.
+/// one line, with the escapes of Go's `encoding/json`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Json {
     Null,
@@ -154,7 +154,12 @@ fn quoted(f: &mut fmt::Formatter<'_>, text: &str) -> fmt::Result {
     for c in text.chars() {
         match c {
             '"' | '\\' => write!(f, "\\{c}")?,
-            '\0'..='\x1f' => write!(f, "\\u{:04x}", c as u32)?,
+            '\u{8}' => f.write_str("\\b")?,
+            '\u{c}' => f.write_str("\\f")?,
+            '\n' => f.write_str("\\n")?,
+            '\r' => f.write_str("\\r")?,
+            '\t' => f.write_str("\\t")?,
+            '\0'..='\x1f' | '\u{2028}' | '\u{2029}' => write!(f, "\\u{:04x}", c as u32)?,
             c => f.write_char(c)?,
         }
     }
@@ -328,7 +333,7 @@ mod tests {
             ("none", Json::object([])),
         ]);
         let text = json.to_string();
-        let want = r#"{"text":"a\"\\\u000a\u0001é😀","all":[null,true,5,-1.5],"none":{}}"#;
+        let want = r#"{"text":"a\"\\\n\u0001é😀","all":[null,true,5,-1.5],"none":{}}"#;
         assert_eq!(text, want);
         assert_eq!(Json::parse(&text), Ok(json));
     }

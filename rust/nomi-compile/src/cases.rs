@@ -24,9 +24,41 @@ pub enum Runs<'a> {
     Value(&'a Node),
 }
 
+/// Where a test is, by the lines of its file.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Place {
+    pub line: u32,
+    /// The last line that a selection finds the test by: its first, but for a
+    /// test in a comment.
+    pub through: u32,
+    pub last: u32,
+    /// The line of each group around it, and of the group's table.
+    pub groups: Vec<u32>,
+}
+
+/// The tests in `tree` in the order it has them, by name.
+pub fn listed(tree: &[Node]) -> Vec<(String, Place)> {
+    let (tests, _) = of(tree);
+    tests.into_iter().map(|x| (x.name, x.at)).collect()
+}
+
+/// Whether `tree` declares a test.
+pub fn declares(tree: &[Node]) -> bool {
+    use nomi_syntax::shape::{cast, walk, Field};
+    let mut found = false;
+    for node in tree {
+        walk(node.view(), &mut |_, shape| {
+            found |= cast::<TestDecl>(shape).is_some() || cast::<AttachedTest>(shape).is_some();
+            !found
+        });
+    }
+    found
+}
+
 #[derive(Clone)]
 pub struct Case<'a> {
     pub name: String,
+    pub at: Place,
     pub runs: Runs<'a>,
     /// The `setup` of each group around it, the outermost first.
     pub setups: Vec<&'a Node>,
@@ -84,6 +116,7 @@ pub fn of<'a>(tree: &'a [Node]) -> (Vec<Case<'a>>, Vec<Case<'a>>) {
         if let NodeKind::TestDecl(test) = &node.kind {
             let around = Case {
                 name: String::new(),
+                at: Place::default(),
                 runs: Runs::Value(node),
                 setups: Vec::new(),
                 row: None,
@@ -92,7 +125,7 @@ pub fn of<'a>(tree: &'a [Node]) -> (Vec<Case<'a>>, Vec<Case<'a>>) {
                 virtual_clock: false,
                 boot: None,
             };
-            in_group(test, &around, &mut out, &mut startups);
+            in_group(test, node.head.pos.line, &around, &mut out, &mut startups);
         }
     }
     let holds = |x: &Case<'_>| match x.runs {
@@ -140,6 +173,12 @@ fn add<'a>(tests: &'a [Syntax<AttachedTest>], own: &str, of: &str, out: &mut Vec
         };
         out.push(Case {
             name: format!("{owner} //! test {lines}"),
+            at: Place {
+                line: first,
+                through: last.max(first),
+                last: last.max(first),
+                groups: Vec::new(),
+            },
             runs: Runs::Block(&test.kind.body),
             setups: Vec::new(),
             row: None,
@@ -151,8 +190,10 @@ fn add<'a>(tests: &'a [Syntax<AttachedTest>], own: &str, of: &str, out: &mut Vec
     }
 }
 
+/// The tests of `test`, which is on `line`: itself, or a group's.
 fn in_group<'a>(
     test: &'a TestDecl,
+    line: u32,
     around: &Case<'a>,
     out: &mut Vec<Case<'a>>,
     startups: &mut Vec<Case<'a>>,
@@ -167,6 +208,12 @@ fn in_group<'a>(
     if !test.group {
         out.push(Case {
             name: named(&test.name),
+            at: Place {
+                line,
+                through: line,
+                last: body.kind.end.line.max(line),
+                groups: around.at.groups.clone(),
+            },
             runs: Runs::Block(body),
             context: test.context_pattern.as_deref(),
             ..around.clone()
@@ -174,6 +221,9 @@ fn in_group<'a>(
         return;
     }
     let mut inner = around.clone();
+    inner.at.groups.push(line);
+    let table = test.subtests.as_deref();
+    inner.at.groups.extend(table.map(|x| x.head.pos.line));
     inner.setups.extend(test.setup.as_deref());
     if let Some(clock) = test.clock.as_deref() {
         inner.virtual_clock = match &clock.kind {
@@ -182,7 +232,7 @@ fn in_group<'a>(
             _ => false,
         };
     }
-    let rows: Vec<(String, Option<Row<'a>>)> = match test.subtests.as_deref() {
+    let rows: Vec<(String, Option<Row<'a>>)> = match table {
         None => vec![(named(&test.name), inner.row)],
         Some(table) => labels(&table.kind)
             .into_iter()
@@ -211,7 +261,7 @@ fn in_group<'a>(
         }
         for stmt in &body.kind.stmts {
             if let NodeKind::TestDecl(test) = &stmt.kind {
-                in_group(test, &inner, out, startups);
+                in_group(test, stmt.head.pos.line, &inner, out, startups);
             }
         }
     }

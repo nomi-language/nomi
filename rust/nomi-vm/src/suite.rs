@@ -61,10 +61,55 @@ impl From<Ran> for Tested {
     }
 }
 
-/// Runs the tests of `files` in order, each image for at most `steps`
-/// instructions and each test for at most `limit` of the machine's time, and
-/// prints one report of them all. The clock of `pace` is for `main` and for
-/// each test whose group names none.
+/// The tests of one image that ran, in its order.
+#[derive(Default)]
+pub struct Cases {
+    pub cases: Vec<Case>,
+    /// What the first test that is blocked met, when one is.
+    pub blocked: Option<String>,
+    /// What was printed outside every test.
+    pub output: Output,
+}
+
+/// Runs the tests of `unit` that `only` names, or all, for at most `steps`
+/// instructions and each for at most `limit` of the machine's time. The clock
+/// of `pace` is for `main` and for each test whose group names none. An error
+/// is the run of an engine that could not go on, which has no report.
+pub fn run_unit(
+    unit: &Unit,
+    only: Option<Vec<String>>,
+    limit: Option<Duration>,
+    steps: u64,
+    pace: impl Into<Pace>,
+) -> Result<Cases, Ran> {
+    let pace = pace.into();
+    let (kept, sink) = Output::kept();
+    let host = Host {
+        files: unit.files.clone(),
+        display: unit.display.clone(),
+        output: Some(sink),
+        ..Host::default()
+    };
+    let world = World::new(unit.program.clone(), steps, pace, host);
+    let line = MainLine::new(Shared::new(world));
+    let drive = Drive::start(
+        line.world.clone(),
+        run_cases(line, pace.clock, limit, unit.main, only, false),
+    );
+    drive.finish(pace.workers);
+    let ran = drive.take().unwrap_or_else(|| Err(Stop::unended()));
+    let output = std::mem::take(&mut *locked(&kept));
+    match ran {
+        Ok(ran) => Ok(Cases { output, ..ran }),
+        Err(stop) => {
+            let outcome = ended(stop);
+            Err(Ran { outcome, output })
+        }
+    }
+}
+
+/// Runs the tests of `files` in order, each as [`run_unit`] does, and prints
+/// one report of them all.
 pub fn run_tests(
     files: &[TestFile],
     limit: Option<Duration>,
@@ -72,8 +117,7 @@ pub fn run_tests(
     pace: impl Into<Pace>,
 ) -> Tested {
     let pace = pace.into();
-    let (kept, _) = Output::kept();
-    let output = || std::mem::take(&mut *locked(&kept));
+    let mut output = Output::default();
     let mut blocked = None;
     let mut ran = Vec::new();
     for file in files {
@@ -81,32 +125,20 @@ pub fn run_tests(
             ran.push(Vec::new());
             continue;
         };
-        let to = kept.clone();
-        let host = Host {
-            files: unit.files.clone(),
-            display: unit.display.clone(),
-            output: Some(Box::new(move |on, octets| locked(&to).write(on, octets))),
-            ..Host::default()
-        };
-        let world = World::new(unit.program.clone(), steps, pace, host);
-        let line = MainLine::new(Shared::new(world));
-        let drive = Drive::start(
-            line.world.clone(),
-            run_unit(line, pace.clock, limit, unit.main, None, false),
-        );
-        drive.finish(pace.workers);
-        match drive.take().unwrap_or_else(|| Err(Stop::unended())) {
+        let (more, stopped) = match run_unit(unit, None, limit, steps, pace) {
             Ok(image) => {
                 blocked = blocked.or(image.blocked);
                 ran.push(image.cases);
+                (image.output, None)
             }
-            Err(stop) => {
-                let (outcome, output) = (ended(stop), output());
-                return Ran { outcome, output }.into();
-            }
+            Err(ran) => (ran.output, Some(ran.outcome)),
+        };
+        output.stdout.extend(more.stdout);
+        output.stderr.extend(more.stderr);
+        if let Some(outcome) = stopped {
+            return Ran { outcome, output }.into();
         }
     }
-    let mut output = output();
     let mut all = files.iter().zip(&ran);
     if all.all(|(file, cases)| matches!(file, TestFile::Image(_)) && cases.is_empty()) {
         let outcome = Outcome::MachineError("the image holds no test".to_owned());
@@ -124,13 +156,7 @@ pub fn run_tests(
     Tested { ran, blocked }
 }
 
-/// The tests of one image, each with how it ended.
-struct Cases {
-    cases: Vec<Case>,
-    blocked: Option<String>,
-}
-
-async fn run_unit(
+async fn run_cases(
     mut line: MainLine,
     clock: Clock,
     limit: Option<Duration>,
@@ -147,10 +173,7 @@ async fn run_unit(
         }
     }
     let program = line.world.program.clone();
-    let mut ran = Cases {
-        cases: Vec::new(),
-        blocked: None,
-    };
+    let mut ran = Cases::default();
     for test in program.tests() {
         let name = &**program.str(test.name);
         if only
@@ -178,7 +201,7 @@ pub(crate) async fn run_to_report(
     label: String,
 ) -> Outcome {
     let world = line.world.clone();
-    let ran = match run_unit(line, clock, None, main, only, true).await {
+    let ran = match run_cases(line, clock, None, main, only, true).await {
         Ok(ran) => ran,
         Err(stop) => return ended(stop),
     };
