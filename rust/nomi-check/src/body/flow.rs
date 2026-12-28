@@ -9,8 +9,10 @@ use crate::program::{DeclKind, Means, Shape};
 use crate::types::TypeKind;
 
 use super::block::{ends_in_dbg, tail, ungrouped, value_of};
+use super::narrow::Fact;
+use super::ranges::Leaves;
 use super::syntax::{holds_number, holds_unnamed, Unnamed};
-use super::{Checker, Ty};
+use super::{Checker, Narrowed, Ty};
 
 /// Whether an `if` and the `else if`s after it end without an `else`.
 fn lacks_else(x: &If) -> bool {
@@ -117,13 +119,13 @@ impl<'a> Checker<'_, 'a> {
     ) -> Ty {
         let ty = self.in_scope(None, |c| {
             if let Some(pattern) = &x.cond_pattern {
-                if let Some(cond) = cond {
-                    c.narrow_by_pattern(cond, subject, pattern, true);
-                }
                 c.pattern(pattern, subject);
-            } else if let Some(cond) = cond {
-                c.narrow_by(cond, true);
+                if let Some(cond) = cond {
+                    c.narrow_embedded(cond, subject, pattern);
+                }
             }
+            let facts = c.if_facts(x, cond, true);
+            c.narrow(&facts);
             c.block(&x.then, want)
         });
         if self.body.elseless.contains(&node.head.id)
@@ -152,12 +154,8 @@ impl<'a> Checker<'_, 'a> {
             self.after_arms(want, then, otherwise)
         };
         let other = self.in_scope(None, |c| {
-            if let Some(cond) = cond {
-                match &x.cond_pattern {
-                    Some(pattern) => c.narrow_by_pattern(cond, subject, pattern, false),
-                    None => c.narrow_by(cond, false),
-                }
-            }
+            let facts = c.if_facts(x, cond, false);
+            c.narrow(&facts);
             match &otherwise.kind {
                 NodeKind::Block(_) => c.block_node(otherwise, asked),
                 NodeKind::If(next) => c.if_else(otherwise, next, asked),
@@ -173,13 +171,17 @@ impl<'a> Checker<'_, 'a> {
         let (Some(have), Some(next)) = (then, other) else {
             return then;
         };
-        self.join(
-            want,
-            have,
-            next,
-            value_of(otherwise),
-            "if/else branch type mismatch",
-        )
+        if self.unify(Mode::Same, have, next) {
+            return Some(self.branch_join(have, next));
+        }
+        if let Some(joined) = self.branches_join(want, have, next) {
+            let literals = Leaves::of_block(&x.then.kind, x.then.head.id);
+            let arms = [(literals, have), (Leaves::of(otherwise), next)];
+            return Some(self.narrow_literals(joined, &arms));
+        }
+        let at = value_of(otherwise).head.pos;
+        self.mismatch("if/else branch type mismatch", at, have, next);
+        Some(have)
     }
 
     /// A block reached without a node of its own being typed.
@@ -195,25 +197,6 @@ impl<'a> Checker<'_, 'a> {
             Some(want) => self.expr_as(node, want),
             None => self.expr(node),
         }
-    }
-
-    /// The one type of two branches.
-    fn join(
-        &mut self,
-        want: Ty,
-        have: TypeId,
-        next: TypeId,
-        at: &'a Node,
-        what: &'static str,
-    ) -> Ty {
-        if self.unify(Mode::Same, have, next) {
-            return Some(self.branch_join(have, next));
-        }
-        if let Some(joined) = self.branches_join(want, have, next) {
-            return Some(joined);
-        }
-        self.mismatch(what, at.head.pos, have, next);
-        Some(have)
     }
 
     fn branch_join(&mut self, have: TypeId, next: TypeId) -> TypeId {
@@ -312,30 +295,14 @@ impl<'a> Checker<'_, 'a> {
         let mut result: Ty = None;
         let mut widened = false;
         let mut arms = Vec::new();
-        let narrowed = self.body.narrowed.len();
+        let mut above = Vec::new();
         for branch in &x.branches {
             let asked = self.after_arms(want, result, &branch.kind.body);
-            let ty = self.in_scope(None, |c| {
-                if let Some(value) = value {
-                    c.narrow_by_pattern(value, subject, &branch.kind.pattern, true);
-                } else {
-                    c.condition(&branch.kind.pattern);
-                    c.narrow_by(&branch.kind.pattern, true);
-                }
-                c.arm_body(&branch.kind, subject, value.is_some(), asked)
-            });
-            if branch.kind.guard.is_none() {
-                match value {
-                    Some(value) => {
-                        self.narrow_by_pattern(value, subject, &branch.kind.pattern, false)
-                    }
-                    None => self.narrow_by(&branch.kind.pattern, false),
-                }
-            }
+            let ty = self.arm(&branch.kind, value, subject, asked, &mut above);
             let Some(next) = ty else {
                 continue;
             };
-            arms.push((&*branch.kind.body, next));
+            arms.push((Leaves::of(&branch.kind.body), next));
             let Some(have) = result.filter(|&x| !self.is_never(x)) else {
                 result = Some(next);
                 continue;
@@ -364,7 +331,6 @@ impl<'a> Checker<'_, 'a> {
                 self.mismatch("case branch type mismatch", at, have, next);
             }
         }
-        self.body.narrowed.truncate(narrowed);
         if let (true, Some(joined)) = (widened, result) {
             result = Some(self.narrow_literals(joined, &arms));
         }
@@ -374,20 +340,48 @@ impl<'a> Checker<'_, 'a> {
         result
     }
 
-    /// An arm of a binding's `else`.
-    pub(super) fn arm(&mut self, arm: &'a CaseBranch, subject: Ty, want: Ty) -> Ty {
-        self.in_scope(None, |c| c.arm_body(arm, subject, true, want))
-    }
-
-    fn arm_body(&mut self, arm: &'a CaseBranch, subject: Ty, matches: bool, want: Ty) -> Ty {
-        if matches {
-            self.pattern(&arm.pattern, subject);
-        }
-        if let Some(guard) = &arm.guard {
-            self.condition(guard);
-            self.narrow_by(guard, true);
-        }
-        self.expr_wanting(&arm.body, want)
+    /// An arm over `value`, or one whose pattern is a condition. `above` is
+    /// what the arms before it prove by not being taken.
+    pub(super) fn arm(
+        &mut self,
+        arm: &'a CaseBranch,
+        value: Option<&'a Node>,
+        subject: Ty,
+        want: Ty,
+        above: &mut Vec<Fact>,
+    ) -> Ty {
+        let proves = |c: &mut Self, truth| match value {
+            Some(value) => c.pattern_facts(value, &arm.pattern, truth),
+            None => c.condition_facts(&arm.pattern, truth),
+        };
+        self.in_scope(None, |c| {
+            match value {
+                Some(_) => c.pattern(&arm.pattern, subject),
+                None => c.in_scope(None, |c| {
+                    c.narrow(above);
+                    c.condition(&arm.pattern);
+                }),
+            }
+            let facts = c.facts_where(above.clone(), |c| proves(c, true));
+            if let (NodeKind::AsPattern(x), Some(_)) = (&arm.pattern.kind, value) {
+                if let Some(&local) = c.locals.get(&(c.file(), x.name_pos)) {
+                    c.bind_facts(local, &facts);
+                }
+            }
+            if arm.guard.is_none() {
+                *above = c.facts_where(std::mem::take(above), |c| proves(c, false));
+            }
+            if let Some(value) = value {
+                c.narrow_embedded(value, subject, &arm.pattern);
+            }
+            c.narrow(&facts);
+            if let Some(guard) = &arm.guard {
+                c.condition(guard);
+                let facts = c.condition_facts(guard, true);
+                c.narrow(&facts);
+            }
+            c.expr_wanting(&arm.body, want)
+        })
     }
 
     fn condition(&mut self, node: &'a Node) {
@@ -414,20 +408,20 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// Notes what matching `pattern` proves of the value matched: the
-    /// embedded type of an enum's variant.
-    fn narrow_by_pattern(&mut self, value: &'a Node, subject: Ty, pattern: &'a Node, holds: bool) {
+    /// Makes the local a pattern matches the struct that a variant embeds.
+    fn narrow_embedded(&mut self, value: &'a Node, subject: Ty, pattern: &'a Node) {
         let (Some(local), Some(subject)) = (self.local_read(value), subject) else {
             return;
         };
-        if holds {
-            let base = self.base(subject);
-            if let Some(ty) = self.narrowed_to(pattern, base) {
-                self.body.narrowed.push((local, ty));
-                return;
-            }
+        let base = self.base(subject);
+        let ty = self.narrowed_to(pattern, base);
+        if ty.is_some() {
+            self.body.narrowed.push(Narrowed {
+                local,
+                ty,
+                proof: None,
+            });
         }
-        self.narrow_subtype(local, subject, pattern, holds);
     }
 
     fn narrowed_to(&mut self, pattern: &'a Node, subject: TypeId) -> Ty {

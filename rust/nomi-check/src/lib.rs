@@ -122,6 +122,8 @@ pub mod known;
 pub mod names;
 pub mod print;
 pub mod program;
+pub mod range;
+pub mod rational;
 pub mod scope;
 pub mod source;
 pub mod subtype;

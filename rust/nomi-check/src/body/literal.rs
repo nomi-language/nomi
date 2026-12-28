@@ -11,6 +11,7 @@ use crate::program::{DeclKind, Means, Shape};
 use crate::types::TypeKind;
 
 use super::names::Found;
+use super::ranges::Leaves;
 use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, Unnamed};
 use super::{Checker, Ty};
 
@@ -297,13 +298,13 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn peek(&mut self, node: &'a Node) -> Ty {
         let problems = self.program().diagnostics.len();
         let before = self.body.infer.snapshot();
-        let values = self.body.values.len();
-        let uses = self.body.uses.len();
+        let values = self.body.values.mark();
+        let uses = self.body.uses.mark();
         let ty = self.expr(node);
         let ty = ty.map(|ty| self.resolved(ty));
         self.body.infer.rollback(before);
-        self.body.values.truncate(values);
-        self.body.uses.truncate(uses);
+        self.body.values.back_to(values);
+        self.body.uses.back_to(uses);
         self.program().diagnostics.truncate(problems);
         ty
     }
@@ -384,16 +385,18 @@ impl<'a> Checker<'_, 'a> {
     /// The one type of `items`, or a hole when there is none.
     fn joined_items(&mut self, items: &'a [Node], what: &'static str) -> Ty {
         let mut joined: Ty = None;
+        let mut found = Vec::new();
         for node in items {
             let ty = self.next_item(node, joined);
             if let Some(ty) = ty {
+                found.push((Leaves::of(node), ty));
                 joined = Some(self.join_item(joined, ty, node, what));
             }
         }
         if items.is_empty() {
             return Some(self.hole());
         }
-        joined
+        joined.map(|x| self.narrow_literals(x, &found))
     }
 
     /// An item after others of type `have`, which reads a literal that says
@@ -530,15 +533,25 @@ impl<'a> Checker<'_, 'a> {
                 },
             };
         }
-        let mut item = joined?;
+        let mut item = self.resolved(joined?);
+        let mut found = vec![(None, item)];
         for node in &x.items {
-            item = self.entry(item, node, "list element type mismatch");
+            item = self.entry(item, node, "list element type mismatch", &mut found);
+        }
+        if found.len() > 1 {
+            item = self.narrow_literals(item, &found);
         }
         Some(self.resolved(item))
     }
 
     /// A value beside others of `have`, which it may widen.
-    fn entry(&mut self, have: TypeId, node: &'a Node, what: &'static str) -> TypeId {
+    fn entry(
+        &mut self,
+        have: TypeId,
+        node: &'a Node,
+        what: &'static str,
+        found: &mut Vec<(Option<Leaves<'a>>, TypeId)>,
+    ) -> TypeId {
         let want = self.without_subtypes(have);
         let ty = match self.kind(want) {
             TypeKind::Var(_) => self.expr(node),
@@ -547,6 +560,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(ty) = ty else {
             return have;
         };
+        found.push((Leaves::of(node), ty));
         if self.open(have) && self.attempt(Mode::Same, have, ty) || self.fits(have, ty) {
             return have;
         }
@@ -613,6 +627,7 @@ impl<'a> Checker<'_, 'a> {
         });
         let mut keys: Ty = None;
         let mut values: Ty = None;
+        let mut found = (Vec::new(), Vec::new());
         for entry in &x.entries {
             let key = match asked {
                 Some((key, _)) => self.expr_as(&entry.key, key),
@@ -623,11 +638,17 @@ impl<'a> Checker<'_, 'a> {
                 None => self.next_item(&entry.value, values),
             };
             if let Some(ty) = key {
+                found.0.push((Leaves::of(&entry.key), ty));
                 keys = Some(self.join_item(keys, ty, &entry.key, "map key type mismatch"));
             }
             if let Some(ty) = value {
+                found.1.push((Leaves::of(&entry.value), ty));
                 values = Some(self.join_item(values, ty, &entry.value, "map value type mismatch"));
             }
+        }
+        if asked.is_none() {
+            keys = keys.map(|x| self.narrow_literals(x, &found.0));
+            values = values.map(|x| self.narrow_literals(x, &found.1));
         }
         if x.entries.is_empty() {
             (keys, values) = (Some(self.hole()), Some(self.hole()));
@@ -678,17 +699,26 @@ impl<'a> Checker<'_, 'a> {
             };
         }
         let (mut key, mut value) = have?;
+        let mut keys = vec![(None, self.resolved(key))];
+        let mut values = vec![(None, self.resolved(value))];
         for entry in &x.entries {
             key = match asked {
                 Some((key, _)) => self.entry_as(key, &entry.key),
-                None => self.entry(key, &entry.key, "map spread key type mismatch"),
+                None => self.entry(key, &entry.key, "map spread key type mismatch", &mut keys),
             };
             let old = self.body.old.replace(value);
             value = match asked {
                 Some((_, value)) => self.entry_as(value, &entry.value),
-                None => self.entry(value, &entry.value, "map spread value type mismatch"),
+                None => {
+                    let what = "map spread value type mismatch";
+                    self.entry(value, &entry.value, what, &mut values)
+                }
             };
             self.body.old = old;
+        }
+        if keys.len() > 1 || values.len() > 1 {
+            key = self.narrow_literals(key, &keys);
+            value = self.narrow_literals(value, &values);
         }
         let (key, value) = (self.resolved(key), self.resolved(value));
         self.std(Item::Map, &[key, value])

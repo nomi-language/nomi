@@ -17,9 +17,11 @@
 //! A type of `None` is an expression with an error, or one that has no value.
 //! Nothing more is reported about it.
 
+mod answers;
 mod block;
 mod call;
 mod decl;
+mod elements;
 mod expr;
 mod flow;
 mod lambda;
@@ -29,6 +31,7 @@ mod names;
 mod narrow;
 mod operator;
 mod pattern;
+mod ranges;
 mod record;
 mod regex;
 mod select;
@@ -48,7 +51,10 @@ use crate::infer::{Infer, Mode};
 use crate::known::Item;
 use crate::names::Name;
 use crate::program::{Means, Program, Use};
+use crate::range::{Family, Range};
 use crate::types::TypeKind;
+
+use self::answers::Answers;
 
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
@@ -74,15 +80,18 @@ pub(crate) fn run(declared: &mut Declaring<'_>) {
         working: Vec::new(),
         typed: HashSet::new(),
         provided: HashMap::new(),
+        rules: HashMap::new(),
+        ruled: HashMap::new(),
     };
     checker.index_provided();
+    checker.index_ruled();
     checker.untyped();
     checker.files();
 }
 
 struct Checker<'c, 'a> {
     declared: &'c mut Declaring<'a>,
-    body: Body,
+    body: Body<'a>,
     /// For each type parameter one that stands for it in the types a call
     /// passes down before it has solved it. It belongs to no function, so no
     /// body takes it for its own.
@@ -96,6 +105,11 @@ struct Checker<'c, 'a> {
     typed: HashSet<DeclId>,
     /// Where each type has each of its functions from.
     provided: HashMap<(DeclId, Name), Vec<member::Provided>>,
+    /// The range the rule of each subtype of `Int` says, and whether that
+    /// is all it says.
+    rules: HashMap<DeclId, (Range, bool)>,
+    /// The subtypes that each function is the rule of.
+    ruled: HashMap<DeclId, Vec<DeclId>>,
 }
 
 /// One entry of what a body has in scope.
@@ -123,15 +137,28 @@ enum Boundary {
     Value,
 }
 
+/// What a test, a pattern or a value proves of a local, for the rest of the
+/// scope around it.
+struct Narrowed {
+    local: LocalId,
+    ty: Ty,
+    proof: Option<ranges::Proof>,
+}
+
 /// What is known while one body is checked.
-struct Body {
+struct Body<'a> {
     infer: Infer,
     env: Env,
     frames: Vec<Frame>,
-    /// The type of each expression, in the order found. A later one for the
-    /// same node takes the place of an earlier one.
-    values: Vec<(NodeId, TypeId)>,
-    uses: Vec<(Pos, Use)>,
+    /// The type of each expression.
+    values: Answers<NodeId, TypeId>,
+    uses: Answers<Pos, Use>,
+    /// What each number was found to be.
+    ranges: HashMap<NodeId, (Family, Range)>,
+    /// The callbacks of `Iter`'s functions.
+    callbacks: HashMap<NodeId, elements::Callback<'a>>,
+    /// The patterns whose head is a subtype's name.
+    tested: HashMap<NodeId, pattern::Tested>,
     defined: Vec<LocalId>,
     /// What the function returns, when that is known.
     ret: Ty,
@@ -147,10 +174,10 @@ struct Body {
     expected: Ty,
     /// The value `old` stands for.
     old: Ty,
-    /// Values checked before the call or the pipe that holds them was.
-    checked: HashMap<NodeId, Ty>,
-    /// The type a local has where a pattern or a rule proves more of it.
-    narrowed: Vec<(LocalId, TypeId)>,
+    narrowed: Vec<Narrowed>,
+    /// Whether the pattern being checked is one of an `or`'s, whose names
+    /// are the same as the others'.
+    in_or: bool,
     /// The interface whose default body this is, with its `self`.
     interface: Option<(DeclId, ParamId)>,
     /// The function whose body this is.
@@ -161,14 +188,17 @@ struct Body {
     statement_if: Option<NodeId>,
 }
 
-impl Body {
+impl Body<'_> {
     fn new(env: Env) -> Self {
         Body {
             infer: Infer::default(),
             env,
             frames: Vec::new(),
-            values: Vec::new(),
-            uses: Vec::new(),
+            values: Answers::default(),
+            uses: Answers::default(),
+            ranges: HashMap::new(),
+            callbacks: HashMap::new(),
+            tested: HashMap::new(),
             defined: Vec::new(),
             ret: None,
             boundary: Boundary::Value,
@@ -177,8 +207,8 @@ impl Body {
             break_ty: None,
             expected: None,
             old: None,
-            checked: HashMap::new(),
             narrowed: Vec::new(),
+            in_or: false,
             interface: None,
             function: None,
             elseless: Vec::new(),
@@ -215,11 +245,11 @@ impl<'a> Checker<'_, 'a> {
 
     fn finish(&mut self) {
         let file = self.file();
-        for (node, ty) in std::mem::take(&mut self.body.values) {
+        for (node, ty) in std::mem::take(&mut self.body.values).into_found() {
             let ty = self.closed(ty);
             self.program().values.insert((file, node), ty);
         }
-        for (pos, mut used) in std::mem::take(&mut self.body.uses) {
+        for (pos, mut used) in std::mem::take(&mut self.body.uses).into_found() {
             used.ty = used.ty.map(|ty| self.closed(ty));
             self.program().uses.insert((file, pos), used);
         }
@@ -232,21 +262,29 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn record(&mut self, node: &Node, ty: Ty) {
+        self.found(node.head.id, ty);
+    }
+
+    fn found(&mut self, node: NodeId, ty: Ty) {
         if let Some(ty) = ty {
-            self.body.values.push((node.head.id, ty));
+            self.body.values.set(node, ty);
         }
     }
 
     fn used(&mut self, pos: Pos, means: Means, ty: Ty) {
         if pos.is_known() {
-            self.body.uses.push((pos, Use { means, ty }));
+            self.body.uses.set(pos, Use { means, ty });
         }
+    }
+
+    /// The type `node` was found to have.
+    fn type_at(&self, node: &Node) -> Ty {
+        self.body.values.get(node.head.id).copied()
     }
 
     /// What the name at `pos` was found to stand for in this body.
     fn meaning_at(&self, pos: Pos) -> Option<Means> {
-        let mut found = self.body.uses.iter().rev();
-        found.find(|x| x.0 == pos).map(|x| x.1.means)
+        self.body.uses.get(pos).map(|x| x.means)
     }
 
     // Types.

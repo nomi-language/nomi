@@ -1,6 +1,6 @@
 //! Operators, and the pipe.
 
-use nomi_syntax::ast::{Binary, Call, If, Node, NodeKind, Tap, Unary};
+use nomi_syntax::ast::{Binary, Call, If, Lambda, Node, NodeId, NodeKind, Tap, Unary};
 use nomi_syntax::token::Pos;
 
 use crate::arena::TypeId;
@@ -121,7 +121,8 @@ impl<'a> Checker<'_, 'a> {
             "and" | "or" => {
                 let left = self.expr(&x.left);
                 let right = self.in_scope(None, |c| {
-                    c.narrow_by(&x.left, x.op.0 == "and");
+                    let facts = c.condition_facts(&x.left, x.op.0 == "and");
+                    c.narrow(&facts);
                     c.expr(&x.right)
                 });
                 for (side, ty) in [(&x.left, left), (&x.right, right)] {
@@ -151,7 +152,7 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         }
-        self.operator(node.head.pos, x.op.0, left, right, want)
+        self.operator(node.head.pos, x, left, right, want)
     }
 
     fn operands(&mut self, node: &'a Node, x: &'a Binary, want: Ty) -> (Ty, Ty) {
@@ -282,20 +283,18 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// What `left op right` is.
-    fn operator(&mut self, pos: Pos, op: &str, left: TypeId, right: TypeId, want: Ty) -> Ty {
+    fn operator(&mut self, pos: Pos, x: &'a Binary, left: TypeId, right: TypeId, want: Ty) -> Ty {
         let left = self.resolved(left);
         if let TypeKind::Var(_) = self.kind(left) {
             self.attempt(Mode::Same, left, right);
             return Some(left);
         }
-        let interface = interface_of(op).and_then(|x| self.known(x))?;
+        let interface = interface_of(x.op.0).and_then(|x| self.known(x))?;
         if let Some(args) = self.arguments_of(interface, left) {
             let &[operand, out] = &args[..] else {
                 return Some(left);
             };
-            if !self.unify(Mode::Assign, operand, right) {
-                self.mismatch("operand type mismatch", pos, operand, right);
-            }
+            self.right_operand(x, operand, right);
             return Some(out);
         }
         let mut found: Vec<(TypeId, TypeId)> = Vec::new();
@@ -308,7 +307,9 @@ impl<'a> Checker<'_, 'a> {
         let mut fit: Vec<(TypeId, TypeId)> = found
             .iter()
             .copied()
-            .filter(|x| only || self.would(Mode::Assign, x.0, right))
+            .filter(|x| {
+                only || self.checks_operand(x.0, right) || self.would(Mode::Assign, x.0, right)
+            })
             .collect();
         if fit.len() > 1 {
             let right = self.resolved(right);
@@ -329,9 +330,7 @@ impl<'a> Checker<'_, 'a> {
         }
         match fit.first() {
             Some(&(operand, out)) => {
-                if !self.unify(Mode::Assign, operand, right) {
-                    self.mismatch("operand type mismatch", pos, operand, right);
-                }
+                self.right_operand(x, operand, right);
                 Some(self.resolved(out))
             }
             None => {
@@ -345,6 +344,38 @@ impl<'a> Checker<'_, 'a> {
                 );
                 Some(left)
             }
+        }
+    }
+
+    /// Whether an operand of `right` is checked for the rule of `want`, a
+    /// subtype of what it is: `/` divides by a `NonZeroInt`.
+    fn checks_operand(&mut self, want: TypeId, right: TypeId) -> bool {
+        let want = self.resolved(want);
+        self.program().is_subtype(want) && self.base(want) == self.base(right)
+    }
+
+    /// Holds the right operand of `x`, whose base is `right`, to what the
+    /// operator takes.
+    fn right_operand(&mut self, x: &'a Binary, want: TypeId, right: TypeId) {
+        if !self.checks_operand(want, right) {
+            if !self.unify(Mode::Assign, want, right) {
+                self.mismatch("operand type mismatch", x.right.head.pos, want, right);
+            }
+            return;
+        }
+        let have = self.type_at(&x.right);
+        let Some(have) = have.or_else(|| self.type_at(ungrouped(&x.right))) else {
+            return;
+        };
+        let (have, want) = (self.resolved(have), self.resolved(want));
+        let fits = have == want
+            || self.is_never(have)
+            || matches!(self.kind(have), TypeKind::Var(_))
+            || self.program().subtype_widens(have, want)
+            || self.proven(&x.right, Some(have), want).is_some()
+            || matches!(ungrouped(&x.right).kind, NodeKind::TaggedString(_));
+        if !fits {
+            self.mismatch("unchecked operand", x.right.head.pos, want, have);
         }
     }
 
@@ -468,14 +499,12 @@ impl<'a> Checker<'_, 'a> {
                 ty
             }
             NodeKind::Then(x) => {
-                let result = self.stage_lambda(&x.lambda.kind, ty, want);
-                self.body
-                    .values
-                    .extend(result.map(|ty| (x.lambda.head.id, ty)));
+                let result = self.stage_lambda(x.lambda.head.id, &x.lambda.kind, ty, want);
+                self.found(x.lambda.head.id, result);
                 self.returned_by(result)
             }
             NodeKind::Lambda(x) => {
-                let result = self.stage_lambda(x, ty, want);
+                let result = self.stage_lambda(inner.head.id, x, ty, want);
                 self.record(inner, result);
                 self.returned_by(result)
             }
@@ -509,9 +538,9 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn stage_lambda(&mut self, x: &'a nomi_syntax::ast::Lambda, given: Ty, want: Ty) -> Ty {
+    fn stage_lambda(&mut self, id: NodeId, x: &'a Lambda, given: Ty, want: Ty) -> Ty {
         let of = self.stage_type(given, want);
-        self.lambda_as(x, &of)
+        self.lambda_as(id, x, &of)
     }
 
     /// `|> tap f`, which passes its value on.
@@ -522,8 +551,8 @@ impl<'a> Checker<'_, 'a> {
             let of = self.program().types.intern(TypeKind::Func(of));
             self.expr_as(name, of);
         } else if let Some(lambda) = &x.lambda {
-            let ty = self.lambda_as(&lambda.kind, &of);
-            self.body.values.extend(ty.map(|ty| (lambda.head.id, ty)));
+            let ty = self.lambda_as(lambda.head.id, &lambda.kind, &of);
+            self.found(lambda.head.id, ty);
         }
     }
 

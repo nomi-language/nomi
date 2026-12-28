@@ -24,6 +24,14 @@ fn last_name(head: &TypeExpr) -> &str {
     }
 }
 
+/// A pattern whose head is a subtype's name.
+#[derive(Clone, Copy)]
+pub(super) struct Tested {
+    pub subtype: TypeId,
+    /// Whether a value may not be one, so that the pattern tests it.
+    pub tests: bool,
+}
+
 /// A field of a struct, a variant or a record, with its type for one value.
 #[derive(Clone, Copy)]
 pub(super) struct FieldType {
@@ -182,7 +190,11 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::AsPattern(x) => {
                 self.pattern(&x.pattern, value);
-                self.define(&x.name, x.name_pos, LocalKind::Binding, value);
+                let local = self.define(&x.name, x.name_pos, LocalKind::Binding, value);
+                if !self.body.in_or {
+                    let facts = self.match_facts(local, &x.pattern, true);
+                    self.bind_facts(local, &facts);
+                }
             }
             NodeKind::OrPattern(x) => self.either(&x.alternatives, value),
             NodeKind::IntLit(_)
@@ -218,12 +230,12 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             NodeKind::EnumPattern(x) => self.enum_pattern(pattern, x, value, whole),
-            NodeKind::StructPattern(x) => self.struct_pattern(x, value, whole),
-            NodeKind::ListPattern(x) => self.list_pattern(x, value, whole),
+            NodeKind::StructPattern(x) => self.struct_pattern(pattern, x, value, whole),
+            NodeKind::ListPattern(x) => self.list_pattern(pattern, x, value, whole),
             NodeKind::MapPattern(x) => {
                 let mut shape = whole;
                 if let Some(head) = x.type_name.as_deref() {
-                    shape = self.under_head(head, value, whole);
+                    shape = self.under_head(pattern, head, value, whole);
                 }
                 let args = shape.and_then(|ty| self.args_of(ty, Item::Map).map(<[TypeId]>::to_vec));
                 let value = args.and_then(|x| x.get(1).copied());
@@ -260,6 +272,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The alternatives of an `or`, which bind the same names.
     fn either(&mut self, alternatives: &'a [Node], ty: Ty) {
+        let in_or = std::mem::replace(&mut self.body.in_or, true);
         let depth = self.body.frames.len();
         for (i, alternative) in alternatives.iter().enumerate() {
             let before = self.body.frames.len();
@@ -283,6 +296,7 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         }
+        self.body.in_or = in_or;
     }
 
     fn enum_pattern(&mut self, node: &'a Node, x: &'a EnumPattern, value: Ty, whole: Ty) {
@@ -308,20 +322,29 @@ impl<'a> Checker<'_, 'a> {
             let payload = self.payload_of(variant, whole);
             return bind(self, payload);
         }
-        let named = self.head_type(&x.variant);
-        if let Some(decl) = named {
-            if let Some(ty) = self.subtype_for(decl, whole) {
-                let value = value.unwrap_or(whole);
-                let ty = if value == ty || self.program().subtype_widens(value, ty) {
-                    value
-                } else {
-                    ty
-                };
-                return bind(self, Some(ty));
-            }
+        let value = value.unwrap_or(whole);
+        if let Some(tested) = self.subtype_head(node, &x.variant, value) {
+            let both = self.program().intersection(&[value, tested.subtype]);
+            return bind(self, Some(both));
         }
         let inner = self.inner_of(whole);
         bind(self, inner);
+    }
+
+    /// The subtype that the head of the pattern `node` names, for a value of
+    /// `ty`. One whose rule is a `type`'s, not a test, is none.
+    fn subtype_head(&mut self, node: &Node, head: &'a TypeExpr, ty: TypeId) -> Option<Tested> {
+        let decl = self.head_type(head)?;
+        let base = self.base(ty);
+        let subtype = self.subtype_for(decl, base)?;
+        let tests = ty != subtype && !self.program().subtype_widens(ty, subtype);
+        if tests {
+            let check = self.intern("option_from");
+            self.type_function(decl, check)?;
+        }
+        let tested = Tested { subtype, tests };
+        self.body.tested.insert(node.head.id, tested);
+        Some(tested)
     }
 
     /// The subtype `decl` of `base`, with the arguments that make it one.
@@ -348,10 +371,14 @@ impl<'a> Checker<'_, 'a> {
 
     /// The type under a list, map or struct pattern's head: a variant's
     /// payload, or what a `type` is over.
-    fn under_head(&mut self, head: &'a TypeExpr, _value: Ty, whole: Ty) -> Ty {
+    fn under_head(&mut self, node: &Node, head: &'a TypeExpr, value: Ty, whole: Ty) -> Ty {
         let variant = self.pattern_variant(head, whole);
         self.pattern_head(head, variant);
         let whole = whole?;
+        let value = value.unwrap_or(whole);
+        if variant.is_none() && self.subtype_head(node, head, value).is_some() {
+            return Some(whole);
+        }
         let under = match variant {
             Some(variant) => self.payload_of(variant, whole),
             None => self.inner_of(whole).or(Some(whole)),
@@ -359,10 +386,10 @@ impl<'a> Checker<'_, 'a> {
         under.map(|ty| self.base(ty))
     }
 
-    fn list_pattern(&mut self, x: &'a ListPattern, value: Ty, whole: Ty) {
+    fn list_pattern(&mut self, node: &Node, x: &'a ListPattern, value: Ty, whole: Ty) {
         let mut shape = whole;
         if let Some(head) = x.type_name.as_deref() {
-            shape = self.under_head(head, value, whole);
+            shape = self.under_head(node, head, value, whole);
         } else if let Some(ty) = whole {
             if let Some(inner) = self.inner_of(ty) {
                 shape = Some(self.base(inner));
@@ -446,12 +473,14 @@ impl<'a> Checker<'_, 'a> {
         fields.collect()
     }
 
-    fn struct_pattern(&mut self, x: &'a StructPattern, value: Ty, whole: Ty) {
+    fn struct_pattern(&mut self, node: &Node, x: &'a StructPattern, value: Ty, whole: Ty) {
         let mut fields = None;
-        let mut own_type = None;
         if let Some(head) = x.type_name.as_deref() {
             let variant = self.pattern_variant(head, whole);
             self.pattern_head(head, variant);
+            if let (None, Some(value)) = (variant, value) {
+                self.subtype_head(node, head, value);
+            }
             if let (Some(variant), Some(whole)) = (variant, whole) {
                 let of = self.variant(variant);
                 if let Some(of) = of {
@@ -467,11 +496,10 @@ impl<'a> Checker<'_, 'a> {
         if let (None, Some(whole)) = (&fields, whole) {
             fields = self.fields_of(whole);
             if fields.is_none() {
-                own_type = self.inner_of(whole);
-                fields = own_type.and_then(|ty| self.fields_of(ty));
+                let inner = self.inner_of(whole);
+                fields = inner.and_then(|ty| self.fields_of(ty));
             }
         }
-        let _ = (value, own_type);
         let fields = fields.unwrap_or_default();
         for part in &x.fields {
             let name = self.intern(&part.name);

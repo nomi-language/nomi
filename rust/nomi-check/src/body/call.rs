@@ -358,6 +358,11 @@ impl<'a> Checker<'_, 'a> {
             }
             return None;
         }
+        let called = callee.decl.and_then(|x| self.std_function(x));
+        if let Some((Item::Iter, name)) = called {
+            let nodes: Vec<&'a Node> = args.iter().map(|x| argument(x.node)).collect();
+            self.note_callbacks(name.to_string().as_str(), &nodes);
+        }
         let slots = self.place(&callee, args);
         self.count(pos, &callee, args.len());
         let mut opening = self.opening(&callee.params);
@@ -383,7 +388,10 @@ impl<'a> Checker<'_, 'a> {
                 continue;
             };
             let have = match arg.checked {
-                Some(ty) => ty,
+                Some(ty) => {
+                    let asked = self.asked(&opening, param);
+                    self.placed(argument(arg.node), ty, asked)
+                }
                 None => {
                     if seed.any() {
                         for part in self.seeded(arg.node, param, want) {
@@ -399,9 +407,12 @@ impl<'a> Checker<'_, 'a> {
                     self.expr_as(node, asked)
                 }
             };
-            let Some(have) = have else {
+            let Some(mut have) = have else {
                 continue;
             };
+            if seed.any() {
+                have = self.proven_by_seed(&opening, arg.node, param, have, &seed.given);
+            }
             if !self.meet(&mut opening, param, have) {
                 let want = self.asked(&opening, param);
                 let at = argument(arg.node).head.pos;
@@ -411,6 +422,30 @@ impl<'a> Checker<'_, 'a> {
         }
         self.settle(&mut opening, &callee, &params, ret, want);
         Some(self.close(&opening, ret))
+    }
+
+    /// The type of an argument that is always what its place in the call and
+    /// the call's own place ask for together.
+    fn proven_by_seed(
+        &mut self,
+        opening: &Opening,
+        node: &'a Node,
+        param: TypeId,
+        have: TypeId,
+        given: &[Ty],
+    ) -> TypeId {
+        let before = self.body.infer.snapshot();
+        let open = self.resolved(param);
+        self.fill_in(opening, param, given);
+        let asked = self.resolved(param);
+        self.body.infer.rollback(before);
+        if asked == open || self.open(asked) {
+            return have;
+        }
+        let node = argument(node);
+        let proven = self.proven(node, Some(have), asked);
+        self.record(node, proven);
+        proven.unwrap_or(have)
     }
 
     /// `f<Int>(x)`

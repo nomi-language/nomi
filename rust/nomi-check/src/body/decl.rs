@@ -345,6 +345,7 @@ impl<'a> Checker<'_, 'a> {
         let env = self.once_env(decl);
         let ty = self.in_body(env, |c| {
             let ty = c.expr(&x.value);
+            let ty = ty.map(|ty| c.once_range_type(&x.value, ty));
             ty.map(|ty| c.closed(ty))
         });
         self.working.pop();

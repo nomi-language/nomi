@@ -63,9 +63,7 @@ impl<'a> Checker<'_, 'a> {
         if no_value && tail(&block.kind).is_some_and(ends_in_dbg) {
             return self.in_scope(Some(block.head.id), |c| {
                 let last = block.kind.stmts.len() - 1;
-                for stmt in &block.kind.stmts[..last] {
-                    c.statement(stmt);
-                }
+                c.leading(&block.kind.stmts[..last]);
                 if let Some(tail) = tail(&block.kind) {
                     c.expr(tail);
                 }
@@ -79,11 +77,7 @@ impl<'a> Checker<'_, 'a> {
         let Some((last, rest)) = block.stmts.split_last() else {
             return Some(self.unit());
         };
-        for stmt in rest {
-            let ty = self.statement(stmt);
-            self.not_ignored(stmt, ty);
-            self.narrow_after(stmt);
-        }
+        self.leading(rest);
         let ty = match (&last.kind, want) {
             (NodeKind::ExprStmt(x), Some(want)) => self.expr_as(&x.expr, want),
             (_, Some(_)) => self.statement(last),
@@ -93,6 +87,15 @@ impl<'a> Checker<'_, 'a> {
             return self.never();
         }
         ty
+    }
+
+    /// The statements before a block's last.
+    fn leading(&mut self, stmts: &'a [Node]) {
+        for stmt in stmts {
+            let ty = self.statement(stmt);
+            self.not_ignored(stmt, ty);
+            self.narrow_after(stmt);
+        }
     }
 
     /// A statement whose value nothing takes.
@@ -136,7 +139,10 @@ impl<'a> Checker<'_, 'a> {
             }
             None => self.expr(&x.value),
         };
-        self.define(&x.name, node.head.pos, LocalKind::Binding, ty);
+        let local = self.define(&x.name, node.head.pos, LocalKind::Binding, ty);
+        if declared.is_none() {
+            self.bind_range(local, ty, &x.value);
+        }
         Some(self.unit())
     }
 
@@ -144,11 +150,19 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.expr(&x.value);
         if let Some(otherwise) = &x.otherwise {
             let payload = ty.and_then(|ty| self.fallback(&x.pattern, ty));
+            let mut above = Vec::new();
+            self.in_scope(None, |c| {
+                c.pattern(&x.pattern, ty);
+                above = c.pattern_facts(&x.value, &x.pattern, false);
+            });
             if let Some(block) = &otherwise.kind.block {
-                self.block(block, payload);
+                self.in_scope(None, |c| {
+                    c.narrow(&above);
+                    c.block(block, payload);
+                });
             }
             for arm in &otherwise.kind.arms {
-                self.arm(&arm.kind, ty, payload);
+                self.arm(&arm.kind, Some(&x.value), ty, payload, &mut above);
             }
         }
         self.pattern(&x.pattern, ty);
@@ -171,7 +185,7 @@ impl<'a> Checker<'_, 'a> {
                 let ty = c.std(Item::ConcurrentScope, &[]);
                 c.define(&name.kind.name, name.head.pos, LocalKind::Binding, ty);
                 if let Some(ty) = ty {
-                    c.body.values.push((name.head.id, ty));
+                    c.body.values.set(name.head.id, ty);
                 }
             }
             let ty = c.block(body, None);

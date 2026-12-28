@@ -103,7 +103,7 @@ impl Checker<'_, '_> {
     /// more of it than its definition says.
     pub(super) fn local_type(&self, id: LocalId) -> Ty {
         let mut narrowed = self.body.narrowed.iter().rev();
-        let narrowed = narrowed.find(|x| x.0 == id).map(|x| x.1);
+        let narrowed = narrowed.find_map(|x| x.ty.filter(|_| x.local == id));
         narrowed.or(self.declared.program.locals[id].ty)
     }
 

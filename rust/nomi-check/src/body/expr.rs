@@ -16,10 +16,8 @@ use super::{Checker, Ty};
 impl<'a> Checker<'_, 'a> {
     /// Checks `node` where nothing says what type it is to have.
     pub(super) fn expr(&mut self, node: &'a Node) -> Ty {
-        if let Some(ty) = self.body.checked.remove(&node.head.id) {
-            return ty;
-        }
         let ty = self.expr_kind(node);
+        let ty = self.ranged(node, ty);
         self.record(node, ty);
         ty
     }
@@ -27,13 +25,21 @@ impl<'a> Checker<'_, 'a> {
     /// Checks `node` where a `want` is asked for. The answer is what it is,
     /// which may not be that.
     pub(super) fn expr_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
-        if let Some(ty) = self.body.checked.remove(&node.head.id) {
-            return ty;
-        }
         let want = self.resolved(want);
         let outer = self.body.expected.replace(want);
         let ty = self.expr_kind_as(node, want);
         self.body.expected = outer;
+        self.placed(node, ty, want)
+    }
+
+    /// The type of a `node` of `ty` where a `want` is asked for: what is
+    /// known of its value may prove more than its type says.
+    pub(super) fn placed(&mut self, node: &'a Node, ty: Ty, want: TypeId) -> Ty {
+        let mut ty = self.ranged(node, ty);
+        let proven = self.proven(node, ty, want);
+        ty = proven
+            .or_else(|| self.callback_passed(node, ty, want))
+            .or(ty);
         self.record(node, ty);
         ty
     }
@@ -191,7 +197,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::If(x) => self.if_else(node, x, Some(want)),
             NodeKind::Dbg(x) => self.expr_as(x.expr.as_deref()?, want),
             NodeKind::Lambda(x) => match self.kind(want).clone() {
-                TypeKind::Func(f) => self.lambda_as(x, &f),
+                TypeKind::Func(f) => self.lambda_as(node.head.id, x, &f),
                 _ => self.lambda(x),
             },
             NodeKind::ListLit(x) => self.list(node, x, Some(want)),

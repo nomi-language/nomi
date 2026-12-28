@@ -14,6 +14,7 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::types::TypeKind;
 
+use super::answers::Mark;
 use super::{Checker, Ty};
 
 pub(super) struct Opening {
@@ -21,8 +22,8 @@ pub(super) struct Opening {
     pub vars: Vec<TypeId>,
     /// The declared types met so far, with the type of the value for each.
     pub met: Vec<(TypeId, TypeId)>,
-    /// How many values the body had recorded before this.
-    mark: usize,
+    /// What the body had found before this.
+    mark: Mark,
 }
 
 impl Checker<'_, '_> {
@@ -32,7 +33,7 @@ impl Checker<'_, '_> {
             params: params.to_vec(),
             vars,
             met: Vec::new(),
-            mark: self.body.values.len(),
+            mark: self.body.values.mark(),
         }
     }
 
@@ -188,11 +189,13 @@ impl Checker<'_, '_> {
             }
         }
         if !pairs.is_empty() {
-            for i in of.mark..self.body.values.len() {
-                let (node, ty) = self.body.values[i];
+            for node in self.body.values.since(of.mark) {
+                let Some(&ty) = self.body.values.get(node) else {
+                    continue;
+                };
                 if self.program().types.has_params(ty) {
                     let ty = self.swap(ty, &pairs);
-                    self.body.values[i] = (node, ty);
+                    self.body.values.set(node, ty);
                 }
             }
         }

@@ -1,6 +1,6 @@
 //! Lambdas, and what leaves a body: `return`, `break` and `try`.
 
-use nomi_syntax::ast::{Block, Lambda, Node, NodeKind, Param, Syntax};
+use nomi_syntax::ast::{Block, Lambda, Node, NodeId, NodeKind, Param, Syntax};
 
 use crate::arena::{ParamId, TypeId};
 use crate::declare::annotation::Bare;
@@ -232,7 +232,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// A lambda where a function of type `want` is asked for.
-    pub(super) fn lambda_as(&mut self, x: &'a Lambda, want: &FuncType) -> Ty {
+    pub(super) fn lambda_as(&mut self, id: NodeId, x: &'a Lambda, want: &FuncType) -> Ty {
         self.in_scope(None, |c| {
             let mut open = Vec::new();
             let mut params = Vec::new();
@@ -268,6 +268,7 @@ impl<'a> Checker<'_, 'a> {
                     }
                 }
             }
+            c.bind_elements(id, x, &mut params, want);
             let (from, to): (Vec<ParamId>, Vec<TypeId>) = open.iter().copied().unzip();
             let ret = c.program().types.substitute(want.ret, &from, &to);
             let break_ty = c.body.break_ty.replace(ret);
