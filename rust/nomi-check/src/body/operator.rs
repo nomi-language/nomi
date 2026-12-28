@@ -217,7 +217,10 @@ impl<'a> Checker<'_, 'a> {
         let (ty, through) = self.operator(&of, left, right, want);
         if let Some(through) = through {
             let receiver = have;
-            let through = Through { receiver, ..through };
+            let through = Through {
+                receiver,
+                ..through
+            };
             self.note(node.head.id, Step::Operator(through));
         }
         ty
@@ -813,7 +816,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::TryOp(x) if x.expr.is_none() => self.tried(inner, ty),
             NodeKind::If(x) if x.cond.is_none() => self.pipe_if(inner, x, left, ty, want),
             NodeKind::Case(x) if x.value.is_none() => {
-                let result = self.arms(x, Some(left), ty, want);
+                let result = self.arms(inner, x, Some(left), ty, want);
                 self.record(inner, result);
                 result
             }

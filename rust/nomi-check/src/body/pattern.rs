@@ -14,11 +14,12 @@ use crate::misfit::Misfit;
 use crate::mispattern::Mispattern;
 use crate::names::Name;
 use crate::print::spelled;
-use crate::program::{LocalKind, Meaning, Means, Shape, Target, Variant};
+use crate::program::{DeclKind, LocalKind, Meaning, Means, Shape, Target, Variant};
 use crate::types::TypeKind;
 
 use super::literal::kind_name;
 use super::names::Found;
+use super::syntax::{names_among, names_in, pattern_text, starts_at, Bound};
 use super::{Checker, Ty};
 
 /// The name after any module or type.
@@ -30,6 +31,19 @@ pub(super) fn last_name(head: &TypeExpr) -> &str {
         Written::DotVariantType(x) => &x.name,
         _ => "",
     }
+}
+
+/// What binds the names of a pattern.
+#[derive(Clone, Copy)]
+pub(super) enum Binds {
+    /// An `if` or an arm, where it may fail to match.
+    Tests,
+    /// A statement, for what follows.
+    Destructures,
+    /// A statement with an `else`.
+    Either,
+    /// An `is`, which has no use for a name.
+    Always,
 }
 
 /// A pattern whose head is a subtype's name.
@@ -50,9 +64,12 @@ pub(super) struct FieldType {
 }
 
 /// Whether it is `Unit`, the value.
-fn is_unit_pattern(x: &EnumPattern) -> bool {
-    let unit = matches!(&x.variant.kind, Written::SimpleType(x) if *x.name == *"Unit");
-    unit && x.payload.is_none() && x.binding.is_empty()
+pub(super) fn is_unit_pattern(x: &EnumPattern) -> bool {
+    names_unit(x) && x.payload.is_none() && x.binding.is_empty()
+}
+
+fn names_unit(x: &EnumPattern) -> bool {
+    matches!(&x.variant.kind, Written::SimpleType(x) if *x.name == *"Unit")
 }
 
 impl<'a> Checker<'_, 'a> {
@@ -176,7 +193,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The type a pattern's head names, when it names one.
-    fn head_type(&mut self, head: &'a TypeExpr) -> Option<DeclId> {
+    pub(super) fn head_type(&mut self, head: &'a TypeExpr) -> Option<DeclId> {
         let env = self.body.env.clone();
         let decl = match &head.kind {
             Written::SimpleType(x) => self.declared.type_named(&env, None, &x.name),
@@ -250,7 +267,7 @@ impl<'a> Checker<'_, 'a> {
                     self.bind_facts(local, &facts);
                 }
             }
-            NodeKind::OrPattern(x) => self.either(&x.alternatives, value),
+            NodeKind::OrPattern(x) => self.either(pattern, &x.alternatives, value),
             NodeKind::IntLit(_)
             | NodeKind::FloatLit(_)
             | NodeKind::DecimalLit(_)
@@ -298,10 +315,38 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// Reports the names that `pattern` binds twice.
+    pub(super) fn bound_once(&mut self, pattern: &'a Node) {
+        let names = names_in(pattern);
+        for (i, of) in names.iter().enumerate() {
+            if names[..i].iter().any(|x| x.name == of.name) {
+                let name = self.intern(of.name);
+                let what = Mispattern::BoundTwice { name };
+                self.problem(of.pos, Problem::Pattern(what));
+            }
+        }
+    }
+
+    /// Reports the names in `pattern`, which may fail to match, that read as
+    /// a comparison with a `once`.
+    pub(super) fn shadows_once(&mut self, pattern: &'a Node) {
+        for of in names_among(pattern, true).into_iter().filter(|x| x.alone) {
+            let Some(Found::Decl(decl)) = self.find(of.name) else {
+                continue;
+            };
+            if self.program().decls[decl].kind == DeclKind::Once {
+                let name = self.intern(of.name);
+                let what = Mispattern::ShadowsOnce { name };
+                self.problem(of.pos, Problem::Pattern(what));
+            }
+        }
+    }
+
     /// [`Checker::pattern`] where every value must match. That some does not
     /// is reported before what else is wrong with the pattern.
     pub(super) fn must_match(&mut self, pattern: &'a Node, ty: Ty, place: Matched) {
         let before = self.program().diagnostics.len();
+        self.bound_once(pattern);
         self.pattern(pattern, ty);
         let others = self.program().diagnostics.split_off(before);
         let mut found = Vec::new();
@@ -313,12 +358,17 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Finds the parts of `pattern`, checked before, that a value of `ty` may
-    /// not match. It says nothing of the alternatives of an `or`: whether
-    /// they cover every value is the question a `case` asks too.
+    /// not match.
     pub(super) fn refutable(&mut self, pattern: &'a Node, ty: Ty, found: &mut Vec<Pos>) {
         let pos = pattern.head.pos;
         match &pattern.kind {
-            NodeKind::WildcardPattern(_) | NodeKind::IdentPattern(_) | NodeKind::OrPattern(_) => {}
+            NodeKind::WildcardPattern(_) | NodeKind::IdentPattern(_) => {}
+            // The alternatives may cover together what each alone does not.
+            NodeKind::OrPattern(_) => {
+                if ty.is_some() && !self.always(pattern, ty) {
+                    found.push(pos);
+                }
+            }
             NodeKind::AsPattern(x) => self.refutable(&x.pattern, ty, found),
             NodeKind::EnumPattern(x) => {
                 let payload = x.payload.as_deref();
@@ -488,14 +538,20 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The alternatives of an `or`, which bind the same names.
-    fn either(&mut self, alternatives: &'a [Node], ty: Ty) {
+    fn either(&mut self, node: &'a Node, alternatives: &'a [Node], ty: Ty) {
+        let problems = self.program().diagnostics.len();
         let in_or = std::mem::replace(&mut self.body.in_or, true);
         let depth = self.body.frames.len();
+        let mut wrong = Vec::new();
         for (i, alternative) in alternatives.iter().enumerate() {
             let before = self.body.frames.len();
             self.pattern(alternative, ty);
             if i == 0 {
                 continue;
+            }
+            self.bound_once(alternative);
+            if ty.is_some_and(|x| !self.is_refused(x)) {
+                self.binds_as_first(&alternatives[0], alternative, &mut wrong);
             }
             let later: Vec<super::Frame> = self.body.frames.drain(before..).collect();
             for frame in later {
@@ -509,8 +565,14 @@ impl<'a> Checker<'_, 'a> {
                 let locals = &self.declared.program.locals;
                 let types = first.map(|x| (locals[x].ty, locals[id].ty));
                 match types {
-                    Some((Some(first), Some(next))) => {
-                        self.unify(crate::infer::Mode::Same, first, next);
+                    Some((Some(one), Some(other))) => {
+                        if !self.unify(crate::infer::Mode::Same, one, other) {
+                            let pos = self.declared.program.locals[id].pos;
+                            let first = pattern_text(&alternatives[0]).into();
+                            let first = (first, self.resolved(one));
+                            let next = (pattern_text(alternative).into(), self.resolved(other));
+                            wrong.push((pos, Mispattern::OfTwoTypes { name, first, next }));
+                        }
                     }
                     Some(_) => {}
                     // What the body around then finds is what is meant.
@@ -519,6 +581,36 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         self.body.in_or = in_or;
+        for (pos, what) in wrong {
+            self.problem(pos, Problem::Pattern(what));
+        }
+        if ty.is_some() && self.program().diagnostics.len() == problems {
+            let cover = self.cover(node, ty);
+            self.reached_by(node, &cover, ty, &Vec::new());
+        }
+    }
+
+    /// Finds the names that only one of two alternatives binds.
+    fn binds_as_first(
+        &mut self,
+        first: &'a Node,
+        next: &'a Node,
+        wrong: &mut Vec<(Pos, Mispattern)>,
+    ) {
+        let (ones, others) = (names_in(first), names_in(next));
+        let has = |all: &[Bound], of: &Bound| all.iter().any(|x| x.name == of.name);
+        let missing = ones.iter().filter(|x| !has(&others, x));
+        let missing = missing.map(|x| (x, starts_at(next), first, next));
+        let more = others.iter().filter(|x| !has(&ones, x));
+        let more = more.map(|x| (x, x.pos, next, first));
+        for (of, pos, binds, lacks) in missing.chain(more) {
+            let what = Mispattern::NotInEach {
+                name: self.intern(of.name),
+                binds: pattern_text(binds).into(),
+                lacks: pattern_text(lacks).into(),
+            };
+            wrong.push((pos, what));
+        }
     }
 
     fn enum_pattern(&mut self, node: &'a Node, x: &'a EnumPattern, value: Ty, whole: Ty) {
@@ -541,8 +633,12 @@ impl<'a> Checker<'_, 'a> {
             return bind(self, None);
         };
         let pos = node.head.pos;
-        if is_unit_pattern(x) {
-            return self.literal_pattern(node, Some(whole));
+        if names_unit(x) {
+            if is_unit_pattern(x) {
+                return self.literal_pattern(node, Some(whole));
+            }
+            self.problem(pos, Problem::Pattern(Mispattern::UnitPayload));
+            return bind(self, None);
         }
         let value = value.unwrap_or(whole);
         if variant.is_none() {
@@ -628,7 +724,12 @@ impl<'a> Checker<'_, 'a> {
 
     /// The subtype that the head of the pattern `node` names, for a value of
     /// `ty`. One whose rule is a `type`'s, not a test, is none.
-    fn subtype_head(&mut self, node: &Node, head: &'a TypeExpr, ty: TypeId) -> Option<Tested> {
+    pub(super) fn subtype_head(
+        &mut self,
+        node: &Node,
+        head: &'a TypeExpr,
+        ty: TypeId,
+    ) -> Option<Tested> {
         let decl = self.head_type(head)?;
         let base = self.base(ty);
         let subtype = self.subtype_for(decl, base)?;
@@ -953,7 +1054,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Whether `decl` is a subtype of the type `of` declares.
-    fn over_subtype(&mut self, decl: DeclId, of: DeclId) -> bool {
+    pub(super) fn over_subtype(&mut self, decl: DeclId, of: DeclId) -> bool {
         let ty = self.program().types.named(decl, &[]);
         let base = self.base(ty);
         self.named(base).is_some_and(|x| x.0 == of)

@@ -4,6 +4,7 @@ use nomi_syntax::ast::{Node, NodeKind, StringPart};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
+use crate::coverage::Coverage;
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{Matched, Problem};
 use crate::elaborate::{Display, Step};
@@ -14,7 +15,8 @@ use crate::misfit::Misfit;
 use crate::program::{LocalKind, Shape};
 use crate::types::TypeKind;
 
-use super::syntax::{argument, is_literal, starts_at};
+use super::pattern::Binds;
+use super::syntax::{argument, is_literal, names_in, pattern_text, starts_at};
 use super::{Boundary, Checker, Ty};
 
 impl<'a> Checker<'_, 'a> {
@@ -82,7 +84,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::GroupedExpr(x) => self.expr(&x.expr),
             NodeKind::Is(x) => {
                 let ty = self.expr(&x.value);
-                self.in_scope(None, |c| c.pattern(&x.pattern, ty));
+                self.in_scope(None, |c| c.is_match(pos, &x.pattern, ty));
                 self.std(Item::Bool, &[])
             }
             NodeKind::Ascription(x) => {
@@ -94,7 +96,7 @@ impl<'a> Checker<'_, 'a> {
                 Some(ty)
             }
             NodeKind::If(x) => self.if_else(node, x, None),
-            NodeKind::Case(x) => self.case(x, None),
+            NodeKind::Case(x) => self.case(node, x, None),
             NodeKind::Block(x) => self.in_scope(Some(node.head.id), |c| c.statements(x, None)),
             NodeKind::With(x) => {
                 self.with(node, x);
@@ -133,9 +135,10 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::NamedArg(x) => self.expr(&x.value),
 
             NodeKind::Binding(x) => self.binding(node, x),
-            NodeKind::PatternBinding(x) => self.pattern_binding(x),
+            NodeKind::PatternBinding(x) => self.pattern_binding(pos, x),
             NodeKind::PatternDestructure(x) => {
                 let ty = self.expr(&x.value);
+                self.shadows_once(&x.pattern);
                 self.binding_pattern(&x.pattern, ty, true);
                 self.asserts(pos, "assert");
                 Some(self.unit())
@@ -175,6 +178,20 @@ impl<'a> Checker<'_, 'a> {
                 self.nested(node);
                 Some(self.unit())
             }
+        }
+    }
+
+    /// Checks the pattern of `value is pattern`, a value of `ty`.
+    fn is_match(&mut self, pos: Pos, pattern: &'a Node, ty: Ty) {
+        let names = names_in(pattern);
+        for of in &names {
+            let name = self.intern(of.name);
+            self.problem(of.pos, Problem::Coverage(Coverage::IsBinds { name }));
+        }
+        let always = self.verdict(pattern, ty, Binds::Always);
+        if let (Some(true), true, Some(ty)) = (always, names.is_empty(), ty) {
+            let (pattern, ty) = (pattern_text(pattern).into(), self.resolved(ty));
+            self.problem(pos, Problem::Coverage(Coverage::AlwaysIs { pattern, ty }));
         }
     }
 
@@ -253,7 +270,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Call(x) => self.call(node, x, Some(want)),
             NodeKind::Binary(x) => self.binary(node, x, Some(want)),
             NodeKind::Unary(x) => self.unary(node, x, Some(want)),
-            NodeKind::Case(x) => self.case(x, Some(want)),
+            NodeKind::Case(x) => self.case(node, x, Some(want)),
             NodeKind::TryOp(x) => self.try_as(node, x.expr.as_deref()?, want),
             NodeKind::Block(x) => {
                 self.in_scope(Some(node.head.id), |c| c.statements(x, Some(want)))

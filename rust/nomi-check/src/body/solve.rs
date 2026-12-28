@@ -17,9 +17,9 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::types::{Param, TypeKind};
 
-use super::Marks;
 use super::block::ungrouped;
 use super::syntax::{argument, is_lambda};
+use super::Marks;
 use super::{Checker, Ty};
 
 pub(super) struct Opening {

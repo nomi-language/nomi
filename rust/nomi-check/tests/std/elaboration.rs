@@ -57,7 +57,12 @@ fn go_slots(slots: &[Json]) -> String {
 fn go_display(x: &Json) -> String {
     let form = x.text("Form").trim_start_matches("Display");
     let parts: Vec<String> = x.items("Parts").iter().map(go_display).collect();
-    format!("{form} {} {} [{}]", x.text("Type"), x.text("Method"), parts.join(", "))
+    format!(
+        "{form} {} {} [{}]",
+        x.text("Type"),
+        x.text("Method"),
+        parts.join(", ")
+    )
 }
 
 /// What a row of Go's says.
@@ -106,7 +111,9 @@ fn expected(path: &Path) -> Lines {
     let mut out = Lines::new();
     let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     for row in text.lines() {
-        let table = row.strip_prefix("{\"table\":\"").and_then(|x| x.split('"').next());
+        let table = row
+            .strip_prefix("{\"table\":\"")
+            .and_then(|x| x.split('"').next());
         let Some(table) = TABLES.iter().find(|x| Some(**x) == table) else {
             continue;
         };
@@ -187,7 +194,13 @@ impl Records<'_, '_> {
         if program.text(of.name) == "check" && **module == *"std/testing" {
             return "Keyword";
         }
-        if matches!(x.through, Some(Through { reach: Some(Reach::Impl(_)), .. })) {
+        if matches!(
+            x.through,
+            Some(Through {
+                reach: Some(Reach::Impl(_)),
+                ..
+            })
+        ) {
             return "Impl";
         }
         let nested = of.holder.is_none() && of.scope != program.files[of.file].scope;
@@ -218,7 +231,10 @@ impl Records<'_, '_> {
             Some(Reach::Instance) => ("PerInstance", String::new()),
             None => ("", String::new()),
         };
-        let receiver = x.through.as_ref().map_or(String::new(), |x| self.ty(x.receiver));
+        let receiver = x
+            .through
+            .as_ref()
+            .map_or(String::new(), |x| self.ty(x.receiver));
         let slots = x.slots.iter().map(|x| match x {
             Fill::Argument(at) => at.to_string(),
             Fill::Piped => "|".to_string(),
@@ -290,10 +306,18 @@ impl Records<'_, '_> {
         let of = &self.writer.program.elaboration;
         let mut out = Lines::new();
         self.table(&mut out, "Calls", file, &of.calls, |x| Some(self.call(x)));
-        self.table(&mut out, "CallDefaults", file, &of.calls, |x| self.defaults(x));
-        self.table(&mut out, "ExpectedTypes", file, &of.places, |x| Some(self.ty(*x)));
-        self.table(&mut out, "HoleDisplays", file, &of.shown, |x| Some(self.display(x)));
-        self.table(&mut out, "Operators", file, &of.operators, |x| self.operator(x));
+        self.table(&mut out, "CallDefaults", file, &of.calls, |x| {
+            self.defaults(x)
+        });
+        self.table(&mut out, "ExpectedTypes", file, &of.places, |x| {
+            Some(self.ty(*x))
+        });
+        self.table(&mut out, "HoleDisplays", file, &of.shown, |x| {
+            Some(self.display(x))
+        });
+        self.table(&mut out, "Operators", file, &of.operators, |x| {
+            self.operator(x)
+        });
         self.table(&mut out, "UnwrapFailures", file, &of.failures, |x| {
             Some(self.display(x))
         });
@@ -369,7 +393,10 @@ impl Compared {
                 counts.0 += 1;
                 continue;
             }
-            self.differs(key, format!("  Go   {want}\n  Rust {}", have.map_or("", |x| x)));
+            self.differs(
+                key,
+                format!("  Go   {want}\n  Rust {}", have.map_or("", |x| x)),
+            );
         }
         for (key, have) in have.iter().filter(|x| !want.contains_key(x.0)) {
             self.agree.entry(key.0).or_default().2 += 1;
@@ -378,7 +405,10 @@ impl Compared {
     }
 
     fn differs(&mut self, (table, at): &(&'static str, String), how: String) {
-        *self.differ.entry(format!("{table} {}", listed(at))).or_default() += 1;
+        *self
+            .differ
+            .entry(format!("{table} {}", listed(at)))
+            .or_default() += 1;
         self.shown.push(format!("{table} {at}\n{how}"));
     }
 
@@ -416,6 +446,10 @@ fn std_elaboration_agrees_with_go() {
         found.add(&want, &records.lines(file));
     }
     found.report();
-    let now: Vec<String> = found.differ.iter().map(|(at, n)| format!("{n} {at}")).collect();
+    let now: Vec<String> = found
+        .differ
+        .iter()
+        .map(|(at, n)| format!("{n} {at}"))
+        .collect();
     super::programs::held("tests/std/elaboration.txt", now.iter().map(String::as_str));
 }

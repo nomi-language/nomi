@@ -127,6 +127,7 @@
 
 pub mod arena;
 pub mod body;
+pub mod coverage;
 pub mod declare;
 pub mod diagnostic;
 pub mod elaborate;

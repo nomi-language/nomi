@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
+use crate::coverage::Coverage;
 use crate::exit::BadExit;
 use crate::known::Item;
 use crate::misfit::{article, with_article, Misfit};
@@ -275,6 +276,7 @@ pub enum Problem {
     /// A call that cannot build what it names.
     Refused(Refusal),
     Pattern(Mispattern),
+    Coverage(Coverage),
     /// A field that some variants of an enum have.
     NotEveryVariant {
         name: Name,
@@ -616,6 +618,7 @@ impl Problem {
             Problem::Uninstantiated { .. } => "uninstantiated-function-value",
             Problem::Refused(refusal) => refusal.code(),
             Problem::Pattern(x) => x.code(),
+            Problem::Coverage(x) => x.code(),
             Problem::MissingField { .. } => "missing-field",
             Problem::ArgumentCount { code: true, .. } | Problem::CheckCount { .. } => {
                 "argument-count"
@@ -753,6 +756,7 @@ impl Problem {
             Problem::NoParameter { name } => format!("no parameter named '{}'", text(name)),
             Problem::Refused(refusal) => refusal.message(program),
             Problem::Pattern(x) => x.message(program),
+            Problem::Coverage(x) => x.message(program),
             Problem::NotEveryVariant {
                 name,
                 owner,

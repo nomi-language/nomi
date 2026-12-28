@@ -45,7 +45,8 @@ impl Checker<'_, '_> {
             TypeKind::Named(decl, _) => Some(*decl),
             _ => None,
         };
-        let is_interface = |c: &Self, decl| c.declared.program.decls[decl].kind == DeclKind::Interface;
+        let is_interface =
+            |c: &Self, decl| c.declared.program.decls[decl].kind == DeclKind::Interface;
         let declared = named.filter(|&x| !is_interface(self, x));
         if declared.is_some() && self.program().types.has_params(receiver) {
             return Some(Reach::Instance);
@@ -75,7 +76,10 @@ impl Checker<'_, '_> {
             TypeKind::Tuple(_) | TypeKind::Record(_) | TypeKind::Func(_) => return by_shape,
             _ => return None,
         }
-        if [Item::List, Item::Map].into_iter().any(|x| self.is(Some(receiver), x)) {
+        if [Item::List, Item::Map]
+            .into_iter()
+            .any(|x| self.is(Some(receiver), x))
+        {
             return by_shape;
         }
         let answers = &self.declared.program.answers;

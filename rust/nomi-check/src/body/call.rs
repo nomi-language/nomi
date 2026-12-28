@@ -398,7 +398,8 @@ impl<'a> Checker<'_, 'a> {
             receiver = param;
             let bounds = self.program().types.params[param].bounds.clone();
             let mut bounds = bounds.into_iter();
-            let bound = bounds.find_map(|x| self.program().as_interface(x).filter(|x| x.0 == interface));
+            let bound =
+                bounds.find_map(|x| self.program().as_interface(x).filter(|x| x.0 == interface));
             args = bound.map(|x| x.1).unwrap_or_default();
         }
         Some(Through {

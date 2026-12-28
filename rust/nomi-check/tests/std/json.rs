@@ -107,7 +107,10 @@ impl Json {
 type Chars<'t> = std::iter::Peekable<std::str::Chars<'t>>;
 
 fn skip(at: &mut Chars<'_>) {
-    while at.next_if(|x| x.is_whitespace() || matches!(x, ',' | ':')).is_some() {}
+    while at
+        .next_if(|x| x.is_whitespace() || matches!(x, ',' | ':'))
+        .is_some()
+    {}
 }
 
 fn value(at: &mut Chars<'_>) -> Json {

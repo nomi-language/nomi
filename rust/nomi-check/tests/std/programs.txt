@@ -29,7 +29,6 @@ go/internal__analysis__checker_param_default_test.go_13 - main.nomi:2:10: defaul
 go/internal__analysis__checker_param_default_test.go_16 - main.nomi:2:27: default value for parameter 'c' is String, expected Int
 go/internal__analysis__checker_stdlib_test.go_968 + main.nomi:3:21: argument 1: Range<String> does not implement Iter
 go/internal__analysis__checker_test.go_178 + main.nomi:10:15: `assert` can return AssertionFailure, but the enclosing function returns Result<_, AssertionFailure>
-go/internal__analysis__checker_test.go_2321 + main.nomi:2:3: map pattern requires a map type, got Int
 go/internal__analysis__checker_test.go_2450 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got Int
 go/internal__analysis__checker_test.go_2472 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got (Int, Int)
 go/internal__analysis__checker_test.go_348 + main.nomi:6:10: `True` is a type, not a value
@@ -92,8 +91,6 @@ go/internal__analysis__interface_demand_identity_test.go_467 + main.nomi:27:19: 
 go/internal__analysis__interface_fuzz_test.go_553 + solve.nomi:8:13: argument 1: expected Box<String>, got Box<Int>
 go/internal__analysis__is_test.go_59 - main.nomi:2:21: 'or' operands must be Bool, got Option<?1>
 go/internal__analysis__is_test.go_59 + main.nomi:2:21: 'or' operands must be Bool, got Option<_>
-go/internal__analysis__literal_pattern_check_test.go_98 + main.nomi:2:8: pattern "q" is a String, but the value is an Int
-go/internal__analysis__map_pattern_key_test.go_67 + main.nomi:2:21: expected 1 argument, got 3
 go/internal__analysis__membership_hint_test.go_45 + main.nomi:5:12: type 'Map' has no member 'has_key'
 go/internal__analysis__mismatch_position_test.go_54 + main.nomi:3:29: unknown type "Both"
 go/internal__analysis__missing_import_test.go_174 + main.nomi:4:5: undefined variable 'nosuchname'
@@ -134,7 +131,6 @@ go/internal__analysis__type_cycle_test.go_58 - main.nomi:5:6: type 'B' is define
 go/internal__analysis__type_name_value_test.go_251 - main.nomi:4:31: constructor of opaque type 'Secret' is private to `secret.nomi` — use an exported constructor function
 go/internal__analysis__type_prefixed_list_lit_test.go_40 - main.nomi:2:19: .Arr resolves only to enum variants, but the expected type at this position is List<Int>
 go/internal__analysis__type_qualified_debug_test.go_135 - main.nomi:16:7: type 'P' impl 'Debug' and 'Show', which each declare 'inspect' — type-qualified 'P.inspect(...)' is ambiguous; qualify by interface, e.g. 'Debug.inspect(...)'
-go/internal__analysis__unit_pattern_test.go_60 + main.nomi:3:8: enum pattern requires an enum type, got Unit
 go/internal__analysis__unknown_type_cascade_test.go_165 + main.nomi:6:10: the type of 'v' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
 go/internal__analysis__unsolved_render_test.go_16 - main.nomi:10:21: field 'name' of Contact: expected String, got Option<_>
 go/internal__analysis__unsolved_render_test.go_16 + main.nomi:10:25: field 'name' of Contact: expected String, got Option<_>

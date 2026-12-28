@@ -21,6 +21,7 @@ mod answers;
 mod block;
 mod call;
 mod construct;
+mod cover;
 mod decl;
 mod elements;
 mod expr;
@@ -407,6 +408,7 @@ impl<'a> Checker<'_, 'a> {
     /// without a type for them.
     fn binding_pattern(&mut self, pattern: &'a Node, ty: Ty, destructures: bool) {
         let before = self.body.defined.len();
+        self.bound_once(pattern);
         self.pattern(pattern, ty);
         let mut locals: Vec<LocalId> = Vec::new();
         for &local in &self.body.defined[before..] {

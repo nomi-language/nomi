@@ -32,14 +32,11 @@
 * is an *, and * does not require * of its implementors: values of different types have no order
 * is an enum, and an enum cannot be embedded in another enum
 * is an interface type placeholder, not an expression qualifier; use a bare same-owner call or qualify with the concrete type
-* is bound by * but not by *; every alternative of an * pattern must bind the same names
-* is bound twice in one pattern; give each binding its own name
 * is generated for *; name this function otherwise
 * is not a *: a * holds every whole number up to * and only some past it, and not this one
 * is not a *: an exponent is not allowed in a *
 * is not imported
 * is not in scope — import *
-* matches every value of type *, so this test is always *
 * matches every value, as * does; write *
 * may be empty, and a * holds something: none of its spreads holds something, and it writes no element
 * must appear at file level, in a type's body or in an interface's * block — function bodies use ordinary * bindings
@@ -89,7 +86,6 @@ a type over a subtype is declared at the top of a file: move * out of the body, 
 a validated struct takes no type parameters: *
 an * block must appear at module top-level, not inside a body
 an * pattern after * is empty
-an * test binds nothing, so its pattern cannot name *
 an element of a set pattern is a constant the set contains, not a place to bind: * names no value; * matches the other elements
 an element of a set pattern is a constant the set contains, not a place to bind: * would bind a name; * binds the other elements, and a guard tests a value in scope *
 an expression cannot be written at file level: a file holds declarations, and code runs inside a function
@@ -205,12 +201,9 @@ nomi: no host table answers * declarations: - add * - apply * - lookup * - mirro
 nomi: no host table answers * declarations: - add * - lookup * - mirror * - note * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
 nomi: no host table answers * declarations: - apply * - give * - id * - * - pair * - * - step * - wrap * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
 nomi: no host table answers * declarations: - repeat * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-non-exhaustive * on *: missing *
-non-exhaustive-case
 once * has no type annotation and its value depends on its own type * a * — annotate it *
 once * has no type annotation and its value depends on its own type * b * — annotate it *
 once binding name * must be *
-once-shadow
 orphan impl: * in file * names *, which another file declares — * gives an interface its own functions in the file that declares it, and a type's functions are written in its declaration
 orphan impl: * in package * for * in package * cannot be implemented in package * is declared in this package but does not head the type argument *; only a type argument the package's own type heads admits the impl
 orphan impl: * in package * for * in package * cannot be implemented in package * stands in *
@@ -255,16 +248,11 @@ the * pattern * names *
 the * pattern * starts with *
 the collection * looks in: * does not implement *
 the element type of * is not determined: annotate it, as in * with * and * filled in, or pass a typed value
-the fallback stands in for * payload of type *, got *
 the name of a * row must be a *, got *
-the pattern * takes no payload; write * or *
 the rest of a vector pattern is a name or nothing: * or *
 the type argument * of * is not determined: annotate the value passed in, or give the call its type arguments, as in *
 the type argument self of * is not determined: annotate the value passed in, or give the call its type arguments, as in *
 this * does nothing: every branch returns and nothing follows it
-this pattern always matches a value of type *, so the * has nothing to test; bind it on its own line with *
-this pattern always matches; remove the else
-this pattern can fail to match a value of type *; add * to handle a value it does not match, or match it with * or *
 this program has no boot, but code it runs reads *
 this statement cannot be written at file level: a file holds declarations, and code runs inside a function
 this test has no boot, but code it runs reads *

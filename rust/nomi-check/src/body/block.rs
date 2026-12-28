@@ -5,15 +5,18 @@ use nomi_syntax::ast::{
 };
 use nomi_syntax::token::Pos;
 
+use crate::coverage::Coverage;
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{Matched, Problem, Undecided};
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misfit::Misfit;
 use crate::program::{LocalKind, Shape};
 use crate::types::TypeKind;
 
-use super::flow::is_statement;
+use super::flow::{is_statement, Above};
 use super::names::is_discard;
+use super::pattern::{last_name, Binds};
 use super::syntax::starts_at;
 use super::{Boundary, Checker, Exit, Ty};
 
@@ -200,18 +203,34 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    pub(super) fn pattern_binding(&mut self, x: &'a PatternBinding) -> Ty {
+    pub(super) fn pattern_binding(&mut self, pos: Pos, x: &'a PatternBinding) -> Ty {
         let ty = self.expr(&x.value);
         if let Some(otherwise) = &x.otherwise {
-            let mut above = Vec::new();
+            let mut above = Above::default();
+            let mut always = None;
             self.in_scope(None, |c| {
-                c.pattern(&x.pattern, ty);
-                above = c.pattern_facts(&x.value, &x.pattern, false);
+                always = c.verdict(&x.pattern, ty, Binds::Either);
+                above.facts = c.pattern_facts(&x.value, &x.pattern, false);
             });
+            let at = otherwise.head.pos;
+            if always == Some(true) {
+                self.problem(at, Problem::Coverage(Coverage::NothingToElse));
+            }
+            let cover = self.cover(&x.pattern, ty);
+            if otherwise.kind.block.is_none() {
+                let arms = otherwise.kind.arms.iter();
+                let arms = arms.filter(|x| x.kind.guard.is_none());
+                let arms = arms.map(|x| self.cover(&x.kind.pattern, ty));
+                let covers = [cover.clone()].into_iter().chain(arms).collect();
+                self.covered(at, "`else`", &covers, ty);
+            }
+            if always == Some(false) {
+                above.covers.push(cover);
+            }
             let payload = ty.and_then(|ty| self.fallback(&x.pattern, ty));
             if let Some(block) = &otherwise.kind.block {
                 let given = self.in_scope(None, |c| {
-                    c.narrow(&above);
+                    c.narrow(&above.facts);
                     c.block(block, payload)
                 });
                 let at = match block.kind.stmts.last() {
@@ -221,22 +240,44 @@ impl<'a> Checker<'_, 'a> {
                         _ => last.head.pos,
                     },
                 };
-                self.stands_in(at, payload, given);
+                self.stands_in(at, &x.pattern, payload, given);
             }
             for arm in &otherwise.kind.arms {
                 let given = self.arm(&arm.kind, Some(&x.value), ty, payload, &mut above);
-                self.stands_in(starts_at(&arm.kind.body), payload, given);
+                self.stands_in(starts_at(&arm.kind.body), &x.pattern, payload, given);
             }
         }
-        self.binding_pattern(&x.pattern, ty, true);
+        let before = self.program().diagnostics.len();
+        let always = self.verdict(&x.pattern, ty, Binds::Destructures);
+        if x.otherwise.is_some() {
+            // What is wrong with it was said above.
+            self.program().diagnostics.truncate(before);
+        } else if let (Some(false), Some(ty)) = (always, ty) {
+            let ty = self.resolved(ty);
+            self.problem(pos, Problem::Coverage(Coverage::MayFail { ty }));
+        }
         Some(self.unit())
     }
 
-    /// Reports what a path through the `else` of a pattern binding gives when
-    /// there is no `payload` for it to stand in for.
-    fn stands_in(&mut self, pos: Pos, payload: Ty, given: Ty) {
-        if payload.is_none() && given.is_some_and(|x| !self.is_never(x)) {
-            self.problem(pos, Problem::NoFallback);
+    /// Checks what a path through the `else` of a binding of `pattern` gives,
+    /// which stands in for its `payload`.
+    fn stands_in(&mut self, pos: Pos, pattern: &'a Node, payload: Ty, given: Ty) {
+        let Some(given) = given.filter(|&x| !self.is_never(x)) else {
+            return;
+        };
+        let head = match &pattern.kind {
+            NodeKind::EnumPattern(x) => Some(&*x.variant),
+            NodeKind::StructPattern(x) => x.type_name.as_deref(),
+            _ => None,
+        };
+        match (payload, head) {
+            (Some(want), Some(head)) => {
+                if !self.unify(Mode::Assign, want, given) {
+                    let variant = self.intern(last_name(head));
+                    self.mismatch(Misfit::Fallback(variant), pos, want, given);
+                }
+            }
+            _ => self.problem(pos, Problem::NoFallback),
         }
     }
 
@@ -403,11 +444,8 @@ impl<'a> Checker<'_, 'a> {
             _ => return None,
         };
         let held = self.payload_of(variant, ty)?;
-        let mut found = Vec::new();
-        if let Some(payload) = payload {
-            self.refutable(payload, Some(held), &mut found);
-        }
-        found.is_empty().then_some(held)
+        let always = payload.is_none_or(|x| self.always(x, Some(held)));
+        always.then_some(held)
     }
 
     // Tests.
