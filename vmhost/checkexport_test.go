@@ -193,6 +193,19 @@ func (x *checkExporter) inputs() []exInput {
 	}
 	for _, s := range tourSeeds(x.t) {
 		out = append(out, exInput{id: s.name, population: "tour", src: s.src})
+		// The tests of its other files run each from its own file, as
+		// `nomi test` runs them.
+		names, files, ok := splitFiles(s.src)
+		for i := 1; ok && i < len(names); i++ {
+			if tests, err := frontend.SourceDeclaresTests(files[names[i]]); err != nil || !tests || !strings.HasSuffix(names[i], ".nomi") {
+				continue
+			}
+			var src strings.Builder
+			for _, name := range append([]string{names[i]}, slices.Delete(slices.Clone(names), i, i+1)...) {
+				src.WriteString("// FILE: " + name + "\n" + files[name] + "\n")
+			}
+			out = append(out, exInput{id: s.name + "/" + names[i], population: "tour", src: src.String()})
+		}
 	}
 	for _, s := range specSeeds(x.t) {
 		out = append(out, exInput{id: s.name, population: "spec", src: s.src})

@@ -247,7 +247,10 @@ its setup. The row of a ''must'' has ''must'' in place of ''text'': what a failu
 shows of its operand. A literal in triple quotes that an assertion compares has
 ''before'' and ''after'': the assertion's text around it, since the report leaves the
 literal out. The literal a phrase expands to has ''phrase'': the table it is lowered
-to, with the types of the phrase's parameters.
+to, with the types of the phrase's parameters. The body of a test has ''cases'':
+the name a report gives it, its group's clock when that is ''Virtual'', and the
+key, the line and the text of the ''boot'' its group calls. There is one for each row
+of the group's table.
 
 ## effects.jsonl
 

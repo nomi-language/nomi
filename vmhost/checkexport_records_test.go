@@ -27,6 +27,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/frontend"
 )
 
 // exFile is one source file the rows name.
@@ -1130,8 +1131,9 @@ func (k *exKeys) tree(f *exFile) []string {
 // `must` shows of its operand is a row of its own, under `must`, and so are
 // the text around a literal an assertion's report leaves out, under `before`
 // and `after`, and the table a phrase's literal is lowered to, under `phrase`.
+// The body of a test has what a runner is told of it, under `cases`.
 func (k *exKeys) texts(f *exFile) []string {
-	var out []string
+	out := k.cases(f)
 	type field struct {
 		n    ast.Node
 		name string
@@ -1320,6 +1322,62 @@ func (k *exKeys) texts(f *exFile) []string {
 	}
 	for _, n := range f.extras {
 		ast.Inspect(n, visit)
+	}
+	return out
+}
+
+// cases is a row for each body a test of f runs, by the body's key: the name a
+// report gives it and the clock and the boot of its group, once for each row
+// of the group's table.
+func (k *exKeys) cases(f *exFile) []string {
+	groups := map[ast.Node]*ast.TestDecl{}
+	for _, n := range f.nodes {
+		ast.Inspect(n, func(n ast.Node) bool {
+			if t, ok := n.(*ast.TestDecl); ok && !ast.IsNilNode(t.Boot) {
+				groups[t.Boot] = t
+			}
+			return true
+		})
+	}
+	rows := map[string]*exRow{}
+	var keys []string
+	for _, c := range frontend.CollectTestCases(f.nodes) {
+		key, ok := k.node(c.Body)
+		if !ok {
+			continue
+		}
+		r := rows[key]
+		if r == nil {
+			r = k.row(f, "texts")
+			r.Reset()
+			r.put0("at", key)
+			r.name("cases")
+			r.WriteByte('[')
+			rows[key] = r
+			keys = append(keys, key)
+		} else {
+			r.WriteByte(',')
+		}
+		r.WriteByte('{')
+		r.put("name", c.FullName())
+		if c.Clock == "Virtual" {
+			r.put("clock", c.Clock)
+		}
+		for _, frame := range c.Setup {
+			group := groups[frame.Boot]
+			boot := analysis.TestGroupBoot(f.fa, group)
+			if at, ok := k.node(boot); ok && boot != nil {
+				r.put("boot", at)
+				r.put("boot_text", "boot "+format.RenderNode(frame.Boot))
+				r.name("boot_line")
+				r.WriteString(strconv.Itoa(group.BootLine))
+			}
+		}
+		r.WriteByte('}')
+	}
+	var out []string
+	for _, key := range keys {
+		out = append(out, rows[key].String()+"]}")
 	}
 	return out
 }

@@ -636,7 +636,11 @@ func tourSeeds(tb testing.TB) []loweringSeed {
 				}
 				src = sb.String()
 			}
-			seeds = append(seeds, loweringSeed{name: fmt.Sprintf("tour/%s:L%d", filepath.Base(chapter), b.Line), src: src})
+			page, err := filepath.Rel(root, chapter)
+			if err != nil {
+				tb.Fatal(err)
+			}
+			seeds = append(seeds, loweringSeed{name: fmt.Sprintf("tour/%s:L%d", filepath.ToSlash(page), b.Line), src: src})
 		}
 	}
 	return seeds
