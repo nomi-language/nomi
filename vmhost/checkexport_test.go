@@ -182,7 +182,7 @@ func (x *checkExporter) inputs() []exInput {
 		switch {
 		case strings.HasSuffix(name, ".nomi") && !strings.HasPrefix(name, "std/"):
 			out = append(out, exInput{id: name, population: "files", path: filepath.Join(x.root, name)})
-		case strings.HasSuffix(name, "_test.go") && !exNoPrograms[filepath.Dir(name)]:
+		case strings.HasSuffix(name, "_test.go") && !exNoPrograms[filepath.Dir(name)] && !strings.HasPrefix(name, "vmhost/checkexport_"):
 			goFiles = append(goFiles, filepath.Join(x.root, name))
 		}
 	}

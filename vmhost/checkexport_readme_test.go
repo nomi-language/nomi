@@ -82,7 +82,9 @@ The populations:
 - ''tour'', ''spec'': the site's and the spec's code blocks.
 - ''go'': the programs Go tests hold as strings. A string is one when it has no
   ''fmt'' hole, declares something, and parses or has a second line. The tests
-  of the parser, the lexer and the formatter are left out.
+  of the parser, the lexer and the formatter are left out. About 1,650 are not
+  whole programs but text half typed, or what a command prints: the parser
+  refuses them, and their ''manifest.json'' lists no files.
 
 A program's files are its own and those it imports from outside std. Std's are
 only under ''std''; its rows are named from everywhere else. ''elaboration'',
