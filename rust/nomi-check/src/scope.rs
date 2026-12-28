@@ -79,8 +79,8 @@ pub fn run(sources: &Sources, program: &mut Program) {
 /// An import, alone or in a block of them.
 #[derive(Clone, Copy)]
 pub struct Import<'s> {
-    head: &'s Head,
-    stmt: &'s ImportStmt,
+    pub(crate) head: &'s Head,
+    pub(crate) stmt: &'s ImportStmt,
 }
 
 /// The imports among `nodes`, in order.
@@ -133,7 +133,7 @@ fn declares_in_block(stmt: &Node) -> bool {
 }
 
 /// The text of a name in an import.
-fn name_of(node: &Node) -> &str {
+pub(crate) fn name_of(node: &Node) -> &str {
     match &node.kind {
         NodeKind::Ident(x) => &x.name,
         NodeKind::TypeIdent(x) => &x.name,

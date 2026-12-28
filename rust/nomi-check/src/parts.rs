@@ -29,6 +29,17 @@ enum Own {
 }
 
 impl Program {
+    /// Whether a value of `ty` may have a name that ends in `?`: a `Bool`, a
+    /// function that returns one, or one whose type is not known.
+    pub(crate) fn may_answer(&self, ty: TypeId) -> bool {
+        let held = self.types.as_func(ty).map_or(ty, |x| x.ret);
+        match self.types.kind(held) {
+            TypeKind::Var(_) | TypeKind::Unknown => true,
+            TypeKind::Named(decl, _) => self.known.is(*decl, Item::Bool),
+            _ => false,
+        }
+    }
+
     /// Every part of the declared type `ty`, with its arguments in them, in
     /// the order of the text.
     pub(crate) fn parts_of(&mut self, ty: TypeId) -> Vec<Part> {

@@ -319,10 +319,13 @@ impl<'a> Checker<'_, 'a> {
         for field in &x.fields {
             let name = self.intern(&field.name);
             let want = asked.iter().find(|x| x.0 == name).map(|x| x.1);
+            let (file, what) = (self.file(), "anon struct field name");
+            self.snake(file, field.pos, &field.name, what);
             let Some(ty) = self.expr_wanting(&field.value, want) else {
                 known = false;
                 continue;
             };
+            self.value_name(file, field.pos, field.name.clone(), what, ty);
             if fields.iter().any(|x: &(_, _)| x.0 == name) {
                 continue;
             }

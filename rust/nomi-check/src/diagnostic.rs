@@ -29,6 +29,15 @@ pub struct Diagnostic {
     pub problem: Problem,
 }
 
+/// How a name must be written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Case {
+    Snake,
+    Pascal,
+    /// Of each part between dots.
+    PascalParts,
+}
+
 /// How a name's type was left open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Undecided {
@@ -122,9 +131,6 @@ pub enum Problem {
     },
     SelfOutsideInterface,
     DuplicateRecordField {
-        name: Name,
-    },
-    RecordFieldCase {
         name: Name,
     },
     NotJoinable {
@@ -433,6 +439,43 @@ pub enum Problem {
     UndecidedPayload {
         op: &'static str,
     },
+    NameCase {
+        /// `parameter name`
+        what: &'static str,
+        name: Box<str>,
+        case: Case,
+    },
+    /// A function that returns `Bool` without a `?`.
+    MissingQuestionMark {
+        name: Box<str>,
+    },
+    /// A function that returns something else with one.
+    StrayFunctionMark {
+        name: Box<str>,
+        ret: TypeId,
+    },
+    StrayQuestionMark {
+        name: Box<str>,
+        /// `parameter name`
+        what: &'static str,
+        /// The value's type. None for a name of no value.
+        ty: Option<TypeId>,
+    },
+    /// A type parameter that a function's signature does not name.
+    UnusedTypeParam {
+        name: Name,
+        function: Name,
+    },
+    LateImport {
+        path: Box<str>,
+        /// Whether it is a file's, and not a block's.
+        of_file: bool,
+    },
+    /// A statement outside any function.
+    LooseStatement {
+        what: &'static str,
+    },
+    LooseWith,
     /// `x = todo`
     NamesNothing {
         name: Name,
@@ -629,6 +672,10 @@ impl Problem {
     pub fn code(&self) -> &'static str {
         match self {
             Problem::ReservedName { .. } => "reserved-name",
+            Problem::MissingQuestionMark { .. } => "missing-question-mark",
+            Problem::StrayFunctionMark { .. } | Problem::StrayQuestionMark { .. } => {
+                "stray-question-mark"
+            }
             Problem::UnknownType { .. } => "unknown-type",
             Problem::TypeArgCount { .. } => "type-argument-count",
             Problem::Mismatch { what, .. } => what.code(),
@@ -1056,6 +1103,61 @@ impl Problem {
                 "the type this `{op}` unwraps to is not determined: annotate the value it \
                  unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)"
             ),
+            Problem::NameCase { what, name, case } => {
+                let case = match case {
+                    Case::Snake => "must be snake_case",
+                    Case::Pascal => "must be PascalCase",
+                    Case::PascalParts => "must use PascalCase segments",
+                };
+                format!("{what} \"{name}\" {case}")
+            }
+            Problem::MissingQuestionMark { name } => {
+                format!("a function that returns Bool is named with a `?`: `{name}` is `{name}?`")
+            }
+            Problem::StrayFunctionMark { name, ret } => format!(
+                "only a function that returns Bool is named with a `?`, and `{name}` is a function \
+                 that returns `{}`",
+                program.display(*ret)
+            ),
+            Problem::StrayQuestionMark { name, what, ty } => {
+                let what = what.strip_suffix(" name").unwrap_or(what);
+                let article = match what.starts_with(['a', 'e', 'i', 'u']) {
+                    true => "an",
+                    false => "a",
+                };
+                let of = ty.map(|x| format!(" of type `{}`", program.display(x)));
+                format!(
+                    "a name ends in `?` only when it holds a Bool or a function that returns \
+                     Bool, and `{name}` is {article} {what}{}",
+                    of.unwrap_or_default()
+                )
+            }
+            Problem::UnusedTypeParam { name, function } => format!(
+                "type parameter `{}` is not used in the signature of `{}`, so no call can \
+                 determine it",
+                text(name),
+                text(function)
+            ),
+            Problem::LateImport { path, of_file } => {
+                let place = match of_file {
+                    true => "the file",
+                    false => "this block",
+                };
+                format!(
+                    "imports must appear at the top of {place} — '{path}' came after another \
+                     statement"
+                )
+            }
+            Problem::LooseStatement { what } => {
+                let rule = match what.ends_with("binding") {
+                    true => "a file binds a value only with `once`",
+                    false => "a file holds declarations, and code runs inside a function",
+                };
+                format!("{what} cannot be written at file level: {rule}")
+            }
+            Problem::LooseWith => "a `with` statement belongs in a block, such as a function \
+                                   body: it replaces the field until that block ends"
+                .into(),
             Problem::NamesNothing { name, what } => {
                 let name = text(name);
                 let value = match *what {
@@ -1330,10 +1432,6 @@ impl Problem {
             Problem::DuplicateRecordField { name } => {
                 format!("duplicate field '{}' in anon struct type", text(name))
             }
-            Problem::RecordFieldCase { name } => format!(
-                "anon struct field name \"{}\" must be snake_case",
-                text(name)
-            ),
             Problem::NotJoinable { ty } => format!(
                 "`and` joins interfaces or subtypes, and {} is neither",
                 program.display(*ty)

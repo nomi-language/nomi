@@ -5,14 +5,15 @@ use nomi_syntax::ast::{
     WhereConstraint,
 };
 
-use crate::arena::{DeclId, ParamId, TypeId};
-use crate::diagnostic::Problem;
+use crate::arena::{DeclId, FileId, ParamId, TypeId};
+use crate::diagnostic::{Case, Problem};
 use crate::known::Item;
+use crate::names::is_pascal_case;
 use crate::program::{Function, Meaning, Untyped};
-use crate::types::FuncType;
+use crate::types::{FuncType, TypeKind};
 
 use super::annotation::{Bare, Env};
-use super::{Declaring, Part};
+use super::{Declaring, Part, Wheres};
 
 /// A function as written, host or not.
 struct WrittenFunction<'a> {
@@ -122,8 +123,19 @@ impl Declaring<'_> {
             Returned::Written(None) => Some(self.unit()),
             Returned::Made(item) => self.made(item),
         };
-        let ret = ret.unwrap_or_else(|| self.unknown());
         let wheres = self.where_bounds(&env, x.wheres, &x.context);
+        let holder = self.program.decls[decl].holder;
+        self.signature_names(
+            env.file,
+            decl,
+            (x.type_params, &own),
+            (&params, ret, &wheres),
+        );
+        // An interface names the functions of its impls.
+        if holder.is_none_or(|x| self.program.impls[x].interface.is_none()) {
+            self.names_answer(decl, ret);
+        }
+        let ret = ret.unwrap_or_else(|| self.unknown());
         let ty = self.function_type(FuncType {
             params: params.into(),
             ret,
@@ -141,6 +153,84 @@ impl Declaring<'_> {
         };
         let meaning = Meaning::Function(of);
         self.program.set_meaning(decl, meaning);
+    }
+
+    /// Reports each type parameter a function writes that is named as no type
+    /// is, or that its signature does not name, so that no call says what it
+    /// is.
+    pub(super) fn signature_names(
+        &mut self,
+        file: FileId,
+        decl: DeclId,
+        (written, own): (&[TypeParam], &[ParamId]),
+        (params, ret, wheres): (&[TypeId], Option<TypeId>, &Wheres),
+    ) {
+        for x in written.iter().filter(|x| !is_pascal_case(&x.name)) {
+            let problem = Problem::NameCase {
+                what: "type parameter",
+                name: x.name.clone(),
+                case: Case::Pascal,
+            };
+            self.report(file, x.pos, 0, problem);
+        }
+        let Some(ret) = ret else {
+            return;
+        };
+        let types = &self.program.types;
+        let mut whole = params.iter().chain([&ret]);
+        if own.is_empty() || whole.any(|x| *types.kind(*x) == TypeKind::Unknown) {
+            return;
+        }
+        let mut used: Vec<ParamId> = Vec::new();
+        let mut next: Vec<TypeId> = params.iter().copied().chain([ret]).collect();
+        // What a bound of a parameter that is known names is known too.
+        while let Some(ty) = next.pop() {
+            types.walk(ty, &mut |kind| {
+                let TypeKind::Param(param) = kind else {
+                    return;
+                };
+                if used.contains(param) {
+                    return;
+                }
+                used.push(*param);
+                let more = wheres.iter().filter(|x| x.0 == *param);
+                let bounds = more.flat_map(|x| x.1.iter());
+                for bound in types.params[*param].bounds.iter().chain(bounds) {
+                    let args = types.as_named(*bound).map(|x| x.1);
+                    next.extend(args.unwrap_or_default());
+                }
+            });
+        }
+        for (x, param) in written.iter().zip(own) {
+            if is_pascal_case(&x.name) && !used.contains(param) {
+                let problem = Problem::UnusedTypeParam {
+                    name: self.program.types.params[*param].name,
+                    function: self.program.decls[decl].name,
+                };
+                self.report(file, x.pos, 0, problem);
+            }
+        }
+    }
+
+    /// Holds a function to a name with a `?` exactly when it returns `Bool`.
+    pub(super) fn names_answer(&mut self, decl: DeclId, ret: Option<TypeId>) {
+        let Some(ret) = ret else {
+            return;
+        };
+        let of = &self.program.decls[decl];
+        let (file, pos) = (of.file, of.pos);
+        let name = self.program.text(of.name);
+        let named = self.program.types.as_named(ret);
+        let answers = named.is_some_and(|x| self.program.known.is(x.0, Item::Bool));
+        if name.ends_with('?') == answers {
+            return;
+        }
+        let name = name.into();
+        let problem = match answers {
+            true => Problem::MissingQuestionMark { name },
+            false => Problem::StrayFunctionMark { name, ret },
+        };
+        self.report(file, pos, 0, problem);
     }
 
     /// The type of std that a declaration's keyword makes a value of.

@@ -38,6 +38,7 @@ impl<'a> Checker<'_, 'a> {
             for node in &sources[file].tree {
                 self.item(file, node);
             }
+            self.conventions(file);
             let late = std::mem::take(&mut self.late);
             let mut loose = std::mem::take(&mut self.loose);
             let found = &mut self.program().diagnostics;
@@ -45,6 +46,7 @@ impl<'a> Checker<'_, 'a> {
                 found.append(&mut loose);
             }
             found.extend(late);
+            self.value_names(file);
         }
     }
 
@@ -125,7 +127,7 @@ impl<'a> Checker<'_, 'a> {
                     c.test(node.head.id, x, unit);
                 });
             }
-            _ => {}
+            _ => self.loose_statement(file, node),
         }
     }
 

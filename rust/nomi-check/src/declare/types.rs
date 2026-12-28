@@ -368,6 +368,13 @@ impl<'a> Declaring<'a> {
             }
             None => {}
         }
+        let answer = match x.return_type_expr {
+            Some(_) => ret,
+            None => Some(self.unit()),
+        };
+        let of_params = (&x.type_params[..], &type_params[..]);
+        self.signature_names(env.file, decl, of_params, (&params, answer, &wheres));
+        self.names_answer(decl, answer);
         let member = Member {
             type_params,
             params,
