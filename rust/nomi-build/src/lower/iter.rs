@@ -98,7 +98,7 @@ impl Builder<'_> {
                 }
                 _ => self.lower(value)?,
             };
-            if i + 1 != c.args.len() {
+            if i != super::call::last_given(c) {
                 v = self.settled(value.pos, v);
             }
             args[i] = Some((value, v));
@@ -310,7 +310,7 @@ impl Builder<'_> {
             Some(over) => (over, vec![v.t]),
             None => {
                 let order = self.comparator(at, elem)?;
-                let option = self.checker.shown("Discrete", "next", elem)?;
+                let option = self.wanted("Discrete", "next", elem)?;
                 let decl = self.tables.func(option.0);
                 let next = self.plain(decl.result);
                 let ty = self.tables.ty(Type::Func([elem].into(), next));
@@ -364,7 +364,7 @@ impl Builder<'_> {
 
     /// `v` as the sequence its type's own `Iter` impl walks.
     fn user_view(&mut self, at: Point, v: Val) -> Result<(Val, Ty)> {
-        let each = self.checker.shown("Iter", "each_while?", v.ty)?;
+        let each = self.wanted("Iter", "each_while?", v.ty)?;
         let Home::Impl(id) = self.tables.func(each.0).home else {
             return gap("an `Iter` impl with no walk");
         };
@@ -378,7 +378,7 @@ impl Builder<'_> {
         let each_ty = t.ty(Type::Func([v.ty, yields].into(), bool));
         let mut args = vec![v.t, self.reference(at, each, each_ty)?];
         let own = |b: &Self, name: &str| -> Option<_> {
-            let found = b.checker.shown("Iter", name, v.ty).ok()?;
+            let found = b.checker.shown("Iter", name, v.ty).ok()??;
             matches!(b.tables.func(found.0).home, Home::Impl(_)).then_some(found)
         };
         if let Some(count) = own(self, "known_count") {

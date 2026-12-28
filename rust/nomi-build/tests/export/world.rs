@@ -19,8 +19,6 @@ pub struct At<'a> {
     pub node: &'a Json<'a>,
 }
 
-type Fits = (FnId, Vec<(Str, Ty)>);
-
 #[derive(Default)]
 struct State<'a> {
     types: HashMap<String, Ty>,
@@ -183,8 +181,9 @@ impl<'a> World<'a> {
                 params: Vec::new(),
                 result: self.tables.ty(Type::Open),
                 type_params: Vec::new(),
-                home,
+                home: home.clone(),
                 host: at.node.node() == "ExternFunc" || at.node.flag("Extern"),
+                boot: home == Home::Module && at.node.text("Name") == "boot",
             });
             let keys = self.keys(at);
             let mut state = self.state.borrow_mut();
@@ -280,8 +279,14 @@ impl<'a> World<'a> {
                 true => {
                     let key = source.name_key(node.text("at"), pos, p.text("Name"));
                     let def = key.and_then(|k| source.defs.get(&*k));
+                    let taken = p.get("Destructure");
+                    let taken = match taken.is_null() {
+                        true => None,
+                        false => source.table("PatternTypes", taken.text("at")),
+                    };
                     match def.map(|d| d.text("type")) {
                         Some(text) if !text.is_empty() => self.ty(source, text)?,
+                        _ if taken.is_some() => self.ty(source, taken.map_or("", |t| t.str()))?,
                         _ => match source.types.get(p.get("Default").text("at")) {
                             Some(text) => self.ty(source, text)?,
                             None => return gap("a parameter whose type is its default's"),
@@ -359,7 +364,9 @@ impl<'a> World<'a> {
             .iter()
             .find(|i| i.text("Block") == node.text("at"));
         let mut args = Vec::new();
-        for arg in row.map_or(&[][..], |i| i.list("Args")) {
+        let named = !node.get("Interface").list("TypeArgs").is_empty();
+        let own = |i: &&Json| named || !i.text("Origin").starts_with("std");
+        for arg in row.filter(|i| own(&i)).map_or(&[][..], |i| i.list("Args")) {
             args.push(self.ty(source, arg.str())?);
         }
         let made = Impl {
@@ -625,9 +632,9 @@ impl<'a> World<'a> {
     }
 
     /// The function `method` of the impl of `interface<of>` for `ty`.
-    fn method(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Option<Fits>> {
+    fn method(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Found> {
         let Some(home) = self.home(ty) else {
-            return Ok(None);
+            return Ok(Found::None);
         };
         if home.starts_with("std/") {
             self.source_of_file(&format!("{home}.nomi"))?;
@@ -647,7 +654,7 @@ impl<'a> World<'a> {
             }
             let mut items = at.node.list("Items").iter();
             if let Some(item) = items.find(|i| i.text("Name") == method) {
-                return Ok(Some((self.function(item.text("at"))?, args)));
+                return Ok(Found::Fn((self.function(item.text("at"))?, args)));
             }
             // The interface's own, for this type.
             let of: Vec<Ty> = imp
@@ -656,13 +663,16 @@ impl<'a> World<'a> {
                 .map(|&a| self.tables.substitute(a, &args))
                 .collect();
             let func = self.interface_function(at, method)?;
+            if self.fn_node(func)?.node.get("Body").is_null() {
+                return Ok(Found::ByParts);
+            }
             let mut args = vec![("self".into(), ty)];
             if let Home::Interface(id) = self.tables.func(func).home {
                 args.extend(self.tables.args_of(id, &of));
             }
-            return Ok(Some((func, args)));
+            return Ok(Found::Fn((func, args)));
         }
-        Ok(None)
+        Ok(Found::None)
     }
 
     fn interface_function(&self, imp: At<'a>, method: &str) -> Result<FnId> {
@@ -827,7 +837,11 @@ impl Checker for World<'_> {
         let find = |p: &Str| args.iter().find(|(n, _)| n == p).map(|x| x.1);
         let of: Vec<Ty> = interface.params.iter().filter_map(find).collect();
         for ty in [ty, self.tables.plain(ty)] {
-            if let Some((func, mut around)) = self.method(&interface.name, &of, &decl.name, ty)? {
+            let found = self.method(&interface.name, &of, &decl.name, ty)?;
+            if let Found::ByParts = found {
+                return Ok(Reached::Structural);
+            }
+            if let Found::Fn((func, mut around)) = found {
                 let own = args.iter().filter(|(n, _)| decl.type_params.contains(n));
                 // The impl may call the function's own parameters otherwise.
                 let names = self.tables.func(func).type_params.clone();
@@ -843,23 +857,36 @@ impl Checker for World<'_> {
         }
     }
 
-    fn shown(&self, interface: &str, method: &str, ty: Ty) -> Result<Fits> {
+    fn shown(&self, interface: &str, method: &str, ty: Ty) -> Result<Option<Fits>> {
         for ty in [ty, self.tables.plain(ty)] {
-            if let Some(found) = self.method(interface, &[], method, ty)? {
-                return Ok(found);
+            match self.method(interface, &[], method, ty)? {
+                Found::Fn(found) => return Ok(Some(found)),
+                Found::ByParts => return Ok(None),
+                Found::None => {}
             }
+        }
+        if interface == "Debug" {
+            return Ok(None);
         }
         gap(format!("no impl of {interface} found"))
     }
 
     fn literal(&self, ty: Ty, slot: Ty) -> Result<Fits> {
         for ty in [ty, self.tables.plain(ty)] {
-            if let Some(found) = self.method("Literal", &[slot], "from_fragments", ty)? {
+            if let Found::Fn(found) = self.method("Literal", &[slot], "from_fragments", ty)? {
                 return Ok(found);
             }
         }
         gap("a literal of a type with no `from_fragments`")
     }
+}
+
+/// What an impl has for an interface's function.
+enum Found {
+    Fn(Fits),
+    /// The impl has none, and nor does the interface: the language does it.
+    ByParts,
+    None,
 }
 
 /// The name of an impl by what it is written for.

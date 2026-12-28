@@ -217,7 +217,8 @@ impl<'w, 'a> Reader<'w, 'a> {
         let place = || self.source.place(node);
         match node.node() {
             "Block" => {
-                let span = point(node, "").zip(point(node, "End"));
+                let start = point(node, "").or(place().start);
+                let span = start.zip(point(node, "End"));
                 self.scopes
                     .extend(span.map(|(start, end)| Span { start, end }));
             }
@@ -258,8 +259,13 @@ impl<'w, 'a> Reader<'w, 'a> {
 
     fn block(&mut self, node: &'a Json<'a>) -> Result<Block> {
         let mut stmts = Vec::new();
+        // A lambda of one expression has a block no text has, and a
+        // debugger stops for no statement of it.
+        let written = point(node, "End").is_some();
         for s in node.list("Stmts") {
-            stmts.push(self.stmt(s)?);
+            let mut s = self.stmt(s)?;
+            s.mark = s.mark.filter(|_| written);
+            stmts.push(s);
         }
         Ok(Block {
             pos: self.source.place(node).pos,
@@ -572,7 +578,6 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let value = self.boxed(node.get("Expr"))?;
                 let text = match node.node() {
                     "TryOp" => self.text(node),
-                    "Unwrap" => self.text(node).trim_start_matches("must ").into(),
                     _ => self.text(node.get("Expr")),
                 };
                 self.keyword(node, value, text, at)
@@ -628,6 +633,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 1 => Ok(ExprKind::Group(Box::new(values.remove(0)))),
                 _ => Ok(ExprKind::Tuple(values)),
             },
+            _ if values.len() == 1 => Ok(ExprKind::Group(Box::new(values.remove(0)))),
             _ => gap("a struct made by its name"),
         }
     }
@@ -742,6 +748,8 @@ impl<'w, 'a> Reader<'w, 'a> {
                 order,
                 tail: false,
                 never: false,
+                by_name: false,
+                unread: false,
             })))
         })
     }
@@ -826,6 +834,15 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let args = self.type_args(name, func)?;
                 self.function_value(whole, name, ty, func, Callee::Fn(func, args))
             }
+            "SymbolInterfaceMethod" => {
+                let func = self.world.function(at)?;
+                let Some(me) = self.settled_self(name) else {
+                    return gap("an interface's function as a value for no type");
+                };
+                let me = self.world.ty(self.source, me)?;
+                let callee = self.method(name, func, me)?;
+                self.function_value(whole, name, ty, func, callee)
+            }
             "SymbolOnce" => Ok(ExprKind::Once(self.world.once(at)?)),
             "SymbolEnumVariant" => {
                 let variant: Str = means.text("name").into();
@@ -843,6 +860,12 @@ impl<'w, 'a> Reader<'w, 'a> {
                 }
             }
             "SymbolCurrentValue" => Ok(ExprKind::Old),
+            "SymbolType" if matches!(&*self.kind(ty), Type::Unit | Type::Bool) => {
+                Ok(match name.text("Name") {
+                    "Unit" => ExprKind::Unit,
+                    text => ExprKind::Bool(text == "True"),
+                })
+            }
             "SymbolType" if matches!(&*self.tables().kind(ty), Type::Func(..)) => {
                 self.forward(whole, name, ty, |r, values| {
                     let Type::Func(_, result) = &*r.tables().kind(ty) else {
@@ -882,15 +905,32 @@ impl<'w, 'a> Reader<'w, 'a> {
             _ => Vec::new(),
         };
         let settled = self.site(name).map(|s| s.get("CallTypeArgs"));
-        let mut out = Vec::new();
+        let (mut out, mut left) = (Vec::new(), Vec::new());
         for param in around.iter().chain(&decl.type_params) {
             match settled.map(|s| s.text(param)) {
                 Some(text) if !text.is_empty() => {
                     out.push((param.clone(), self.world.ty(self.source, text)?));
                 }
-                _ => return gap("a type argument the checker did not record"),
+                _ => left.push(param.clone()),
             }
         }
+        // The type the function has at this call says the others.
+        if left.is_empty() {
+            return Ok(out);
+        }
+        let called = self.site(name).map_or("", |s| s.text("CallType"));
+        if called.is_empty() {
+            return gap("a type argument the checker did not record");
+        }
+        let t = self.tables();
+        let called = self.world.ty(self.source, called)?;
+        let open = t.ty(Type::Func(
+            decl.params.iter().map(|p| p.ty).collect(),
+            decl.result,
+        ));
+        let mut found = Vec::new();
+        self.world.unify(open, called, &mut found);
+        out.extend(found.into_iter().filter(|(p, _)| left.contains(p)));
         Ok(out)
     }
 
@@ -978,6 +1018,8 @@ impl<'w, 'a> Reader<'w, 'a> {
             Type::List(_) => Ok(ExprKind::List(seqs)),
             Type::Set(_) => Ok(ExprKind::Set(seqs)),
             Type::Vector(_) => Ok(ExprKind::Vector(seqs)),
+            // One of a type that wraps a collection makes the collection.
+            Type::Named(..) => Ok(ExprKind::List(seqs)),
             _ => gap("a sequence literal of another type"),
         }
     }
@@ -1292,15 +1334,25 @@ impl<'w, 'a> Reader<'w, 'a> {
                     Callee::Value(Rc::new(ExprBox(self.expr(func)?)))
                 } else {
                     let id = self.world.function(callee.text("Decl"))?;
-                    let mut args = match callee.has("For") {
-                        true => {
-                            let ty = self.world.ty(self.source, callee.text("For"))?;
-                            self.world.holder_args(id, ty)?
-                        }
-                        false => Vec::new(),
+                    let of = match callee.text("For") {
+                        "" => None,
+                        text => Some(self.world.ty(self.source, text)?),
                     };
-                    args.extend(self.type_args(name, id)?);
-                    Callee::Fn(id, args)
+                    if let Home::Interface(_) = self.tables().func(id).home {
+                        let me = match (of, self.settled_self(name)) {
+                            (Some(ty), _) => ty,
+                            (None, Some(text)) => self.world.ty(self.source, text)?,
+                            _ => return gap("an interface's function for no type"),
+                        };
+                        self.method(name, id, me)?
+                    } else {
+                        let mut args = match of {
+                            Some(ty) => self.world.holder_args(id, ty)?,
+                            None => Vec::new(),
+                        };
+                        args.extend(self.type_args(name, id)?);
+                        Callee::Fn(id, args)
+                    }
                 }
             }
             "CalleeInterface" => {
@@ -1317,7 +1369,15 @@ impl<'w, 'a> Reader<'w, 'a> {
             order,
             tail: node.flag("IsTailCall"),
             never: record.flag("NeverReturns"),
+            by_name: node.list("Args").iter().any(|a| a.node() == "NamedArg"),
+            unread: record.flag("Unawaited"),
         })))
+    }
+
+    /// What `self` stands for in the interface's function named at `name`.
+    fn settled_self(&self, name: &Json<'a>) -> Option<&'a str> {
+        let me = self.site(name)?.get("CallTypeArgs").text("self");
+        Some(me).filter(|m| !m.is_empty())
     }
 
     /// The interface's function `func`, called at `name` for a `ty`.

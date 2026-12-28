@@ -1166,7 +1166,7 @@ func (k *exKeys) texts(f *exFile) []string {
 		case *ast.TryOp:
 			write(n)
 		case *ast.Unwrap:
-			write(n)
+			write(n.Expr)
 		case *ast.TaggedString:
 			write(n)
 		case *ast.Binding:
@@ -1194,6 +1194,9 @@ func (k *exKeys) texts(f *exFile) []string {
 					right = grouped.Expr
 				}
 				write(right)
+				if _, ok := right.(*ast.TryOp); ok {
+					write(n)
+				}
 			}
 		}
 		return true

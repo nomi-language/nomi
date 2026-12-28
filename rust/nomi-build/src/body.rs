@@ -367,6 +367,10 @@ pub struct Call {
     pub tail: bool,
     /// It never answers.
     pub never: bool,
+    /// An argument names its parameter.
+    pub by_name: bool,
+    /// Nothing reads the task it starts.
+    pub unread: bool,
 }
 
 #[derive(Clone, Debug)]

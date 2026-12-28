@@ -9,6 +9,19 @@ use crate::input::{gap, FnDecl, FnId, Home, Point, Reached, Result, Str, Ty, Typ
 use crate::names;
 
 /// The types whose host functions are known by the type alone.
+/// The functions of String the host knows without their module.
+const CASES: &[&str] = &[
+    "camel_case",
+    "capitalize",
+    "capitalize_in",
+    "fold_case",
+    "kebab_case",
+    "lowercase_in",
+    "pascal_case",
+    "snake_case",
+    "uppercase_in",
+];
+
 const BARE: &[&str] = &[
     "Option",
     "Result",
@@ -25,6 +38,11 @@ const BARE: &[&str] = &[
     "NaiveDateTime",
     "OffsetDateTime",
 ];
+
+/// The last parameter a call gives a value.
+pub(super) fn last_given(c: &body::Call) -> usize {
+    c.order.iter().copied().max().unwrap_or(0)
+}
 
 /// What a callee is for one instance.
 enum Target {
@@ -119,7 +137,10 @@ impl Builder<'_> {
             },
             _ => return format!("{module}.{}", decl.name),
         };
-        match BARE.contains(&owner.as_str()) {
+        let bare = BARE.contains(&owner.as_str())
+            || owner == "String" && CASES.contains(&&*decl.name)
+            || owner == "Slot" && &*decl.name == "run";
+        match bare {
             true => format!("{owner}.{}", decl.name),
             false => format!("{module}.{owner}.{}", decl.name),
         }
@@ -174,6 +195,13 @@ impl Builder<'_> {
             Target::Structural(method, _) => return self.structural(e, c, method),
         };
         let decl = self.tables.func(target.func);
+        if by.is_some() && &*decl.name == "to_string" && decl.params.len() == 1 {
+            if let Home::Interface(id) = decl.home {
+                if &*self.tables.decl(id).module == "std/display" {
+                    return self.structural(e, c, target.func);
+                }
+            }
+        }
         if let Some(v) = self.output(e, c, &decl)? {
             return Ok(v);
         }
@@ -186,7 +214,7 @@ impl Builder<'_> {
         if let Some(route) = self.route(&decl).filter(|_| by.is_none()) {
             return self.routed(e, c, route, &decl, &types, result);
         }
-        let mut vals = match by.is_some() || self.settles(&decl, &target) {
+        let mut vals = match by.is_some() || self.settles(c, &decl, &target) {
             true => {
                 let mut vals = self.raw_arguments(c)?;
                 for ((arg, v), &ty) in c.args.iter().zip(&mut vals).zip(&types) {
@@ -257,6 +285,10 @@ impl Builder<'_> {
         let raw = self.raw_arguments(c)?;
         let name = self.tables.func(method).name.clone();
         match (&*name, raw.as_slice()) {
+            ("to_string", &[Some(v)]) => match c.args.first() {
+                Some(Arg::Value(value)) => self.display(value.pos, v),
+                _ => gap("a text of no value"),
+            },
             ("inspect", &[Some(v)]) => self.debug(e.pos, v),
             ("equal?", &[Some(l), Some(r)]) => self.compared(e.pos, body::CompareOp::Eq, l, r),
             ("hash", &[Some(v)]) => {
@@ -268,10 +300,15 @@ impl Builder<'_> {
     }
 
     /// Whether every argument is evaluated, and what a later one could change
-    /// copied, before any is converted. Only the functions of a module and
-    /// std's generic ones take each as it comes.
-    fn settles(&self, decl: &FnDecl, target: &Instance) -> bool {
-        let shared = names::shared(&self.tables.file(decl.file).module);
+    /// copied, before any is converted. Only the functions of a module,
+    /// std's generic ones and a call that names an argument take each as it
+    /// comes.
+    fn settles(&self, c: &body::Call, decl: &FnDecl, target: &Instance) -> bool {
+        let module = &self.tables.file(decl.file).module;
+        let shared = names::shared(module);
+        if c.by_name {
+            return false;
+        }
         match decl.home {
             Home::Module => shared && decl.type_params.is_empty(),
             Home::Impl(_) | Home::Interface(_) => {
@@ -348,23 +385,27 @@ impl Builder<'_> {
         Ok(Some(self.emit_call(e.pos, out, vec![text.t], unit)))
     }
 
-    /// The text the impl of a rendering interface makes of `v`.
+    /// The text the impl of a rendering interface makes of `v`, when it has
+    /// one of its own.
     pub(super) fn shown_by(
         &mut self,
         at: Point,
         v: Val,
         interface: &str,
         method: &str,
-    ) -> Result<Val> {
-        let (func, args) = self.checker.shown(interface, method, v.ty)?;
+    ) -> Result<Option<Val>> {
+        let Some((func, args)) = self.checker.shown(interface, method, v.ty)? else {
+            return Ok(None);
+        };
         let decl = self.tables.func(func);
         let text = self.string();
         if decl.host {
             let name = self.host_name(&decl);
-            return Ok(self.host(at, &name, vec![v.t], text));
+            return Ok(Some(self.host(at, &name, vec![v.t], text)));
         }
         let sym = self.callee(Instance { func, args });
-        Ok(self.emit_call(at, Out::direct(sym, false), vec![v.t], text))
+        let text = self.emit_call(at, Out::direct(sym, false), vec![v.t], text);
+        Ok(Some(text))
     }
 
     pub(super) fn func_ref(&mut self, e: &Expr, callee: &Callee) -> Result<Val> {

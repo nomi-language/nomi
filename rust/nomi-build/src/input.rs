@@ -146,6 +146,8 @@ pub struct FnDecl {
     pub home: Home,
     /// The host answers it; the program has no body to lower.
     pub host: bool,
+    /// The one that runs first. What it defers waits for the program's end.
+    pub boot: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -174,7 +176,9 @@ pub struct Impl {
     pub interface: Option<Str>,
     /// What it is written for, with its type parameters open.
     pub receiver: Ty,
-    /// The interface's arguments.
+    /// The interface's arguments, by which two impls of it for one type are
+    /// told apart: a program interface's, or the ones a std one is written
+    /// with.
     pub args: Vec<Ty>,
     pub type_params: Vec<Str>,
 }
@@ -370,6 +374,9 @@ pub enum Code {
     Once(OnceId),
 }
 
+/// A function, and the types the parameters around it stand for.
+pub type Fits = (FnId, Vec<(Str, Ty)>);
+
 /// The function an interface's reaches for a type.
 #[derive(Clone, Debug)]
 pub enum Reached {
@@ -397,9 +404,11 @@ pub trait Checker {
 
     /// The same for an interface the language itself calls, where no call is
     /// written: `Display` where a value is shown, `Comparable` in a sort.
-    fn shown(&self, interface: &str, method: &str, ty: Ty) -> Result<(FnId, Vec<(Str, Ty)>)>;
+    /// `None` when the language does it by the type's parts, and an error
+    /// when the type has no impl.
+    fn shown(&self, interface: &str, method: &str, ty: Ty) -> Result<Option<Fits>>;
 
     /// The `from_fragments` that makes a literal of `ty` with values of
     /// `slot` in it.
-    fn literal(&self, ty: Ty, slot: Ty) -> Result<(FnId, Vec<(Str, Ty)>)>;
+    fn literal(&self, ty: Ty, slot: Ty) -> Result<Fits>;
 }

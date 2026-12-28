@@ -7,8 +7,8 @@
 use nomi_image::*;
 
 use super::{Builder, Val};
-use crate::body::{self, Arg, Expr};
-use crate::input::{gap, FnDecl, Home, Payload, Point, Result, Shape, Ty, Type};
+use crate::body::{self, Arg, Callee, Expr, ExprKind};
+use crate::input::{gap, Fits, FnDecl, Home, Payload, Point, Result, Shape, Ty, Type};
 use crate::names;
 
 /// The functions of collections the host has, by the type and the name.
@@ -107,6 +107,8 @@ pub(super) enum Route {
     From,
     /// A range's `contains?`, given the order of its elements.
     Within,
+    /// A range's `step_by`, given their order and what adds a step.
+    Step,
 }
 
 impl Builder<'_> {
@@ -184,6 +186,7 @@ impl Builder<'_> {
             ("String", "", "join") => return Some(Route::Join),
             ("Range", _, "from" | "naturals") => return Some(Route::From),
             ("Range", "", "contains?") => return Some(Route::Within),
+            ("Range", "", "step_by") => return Some(Route::Step),
             ("Range", _, "known_count" | "infinite?" | "each_while?") => return Some(Route::Iter),
             ("Range", _, "to_string") => return Some(Route::Debug),
             _ => {}
@@ -218,7 +221,7 @@ impl Builder<'_> {
                 return gap("an argument with no parameter");
             };
             let mut v = self.lower(value)?;
-            if i + 1 != c.args.len() {
+            if i != super::call::last_given(c) && !c.by_name {
                 v = self.settled(value.pos, v);
             }
             out[i] = Some(v);
@@ -298,6 +301,19 @@ impl Builder<'_> {
                     |_, _| {},
                 ))
             }
+            (Route::Step, _) => {
+                let mut args = convert(self)?;
+                let Some(elem) = types.first().and_then(|&t| self.elem(t)) else {
+                    return gap("a range of nothing");
+                };
+                args.push(self.comparator(at, elem)?);
+                let (func, fits) = self.wanted("Steppable", "step_by", elem)?;
+                let step = types.get(1).copied().unwrap_or(elem);
+                let ty = self.tables.ty(Type::Func([elem, step].into(), elem));
+                let sym = self.callee(super::Instance { func, args: fits });
+                args.push(self.reference_to(at, sym, ty));
+                Ok(self.host_call(at, "Range.step_by", args, result, c.tail))
+            }
             (Route::Within, _) => {
                 let mut args = convert(self)?;
                 let Some(elem) = types.first().and_then(|&t| self.elem(t)) else {
@@ -345,7 +361,7 @@ impl Builder<'_> {
         if let Type::Tuple(_) = &*self.tables.kind(ty) {
             return gap("the order of a tuple");
         }
-        let (func, args) = self.checker.shown("Comparable", "compare", ty)?;
+        let (func, args) = self.wanted("Comparable", "compare", ty)?;
         let decl = self.tables.func(func);
         let ordering = self.plain(decl.result);
         let fn_ty = self.tables.ty(Type::Func([ty, ty].into(), ordering));
@@ -355,6 +371,40 @@ impl Builder<'_> {
         }
         let sym = self.callee(super::Instance { func, args });
         Ok(self.reference_to(at, sym, fn_ty))
+    }
+
+    /// The function of an impl the machine is given to call.
+    pub(super) fn wanted(&self, interface: &str, method: &str, ty: Ty) -> Result<Fits> {
+        match self.checker.shown(interface, method, ty)? {
+            Some(found) => Ok(found),
+            None => gap(format!("{interface} by the parts of a type, as a function")),
+        }
+    }
+
+    /// A function's name as a value, when the host has the function.
+    pub(super) fn host_forwarder(&mut self, e: &Expr, f: &body::Forward) -> Result<Option<Val>> {
+        let ExprKind::Call(c) = &f.value.kind else {
+            return Ok(None);
+        };
+        let Callee::Fn(func, _) = &c.callee else {
+            return Ok(None);
+        };
+        let decl = self.tables.func(*func);
+        if !decl.host || c.order.len() != c.args.len() || self.route(&decl).is_some() {
+            return Ok(None);
+        }
+        let mut params = Vec::new();
+        for a in &c.args {
+            if let Arg::Value(v) = a {
+                params.push(self.plain(v.ty));
+            }
+        }
+        let result = self.plain(f.result);
+        let ty = self.tables.ty(Type::Func(params.clone().into(), result));
+        let name = self.host_name(&decl);
+        let t = self.forward(e.pos, &name, &params, result, ty)?;
+        let steady = true;
+        Ok(Some(Val { t, ty, steady }))
     }
 
     /// A function that only calls the host's `name`.

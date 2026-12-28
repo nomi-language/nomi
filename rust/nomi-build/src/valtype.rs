@@ -9,6 +9,7 @@ use nomi_image::{Field as LayoutField, *};
 
 use crate::input::{Payload, Shape, Str, Tables, Ty, Type, TypeDecl};
 use crate::lower::Builder;
+use crate::names;
 
 /// The last part of a module's origin, which its types are named under.
 pub fn short(module: &str) -> &str {
@@ -27,6 +28,22 @@ impl Builder<'_> {
         let decl = self.tables.decl(decl);
         let name = format!("{}.{}", short(&decl.module), decl.path);
         self.pool.plain(&decl.module, &name)
+    }
+
+    /// What the machine finds an impl for a value of `ty` by: its type's
+    /// name, and the instance of a generic one the program declares.
+    pub fn instance_key(&mut self, ty: Ty) -> (String, String) {
+        let kind = self.tables.kind(ty);
+        let Type::Named(decl, args) = &*kind else {
+            return ("ranges.Range".into(), String::new());
+        };
+        let decl = self.tables.decl(*decl);
+        let name = format!("{}.{}", short(&decl.module), decl.path);
+        if args.is_empty() || names::shared(&decl.module) {
+            return (name, String::new());
+        }
+        let val = self.val(ty);
+        (name, crate::text::val_type(&self.pool.image, Some(val)))
     }
 
     pub fn field_sym(&mut self, decl: crate::input::TypeId, field: &str) -> SymbolId {
@@ -193,7 +210,7 @@ impl Builder<'_> {
             Type::Named(decl, args) => {
                 let decl = self.tables.decl(*decl);
                 match decl.shape {
-                    Shape::Struct(_) if !args.is_empty() && decl.module.starts_with("std/") => {
+                    Shape::Struct(_) if !args.is_empty() && names::shared(&decl.module) => {
                         ValShape::Unknown
                     }
                     Shape::Struct(_) => ValShape::Struct,
@@ -241,7 +258,7 @@ fn spell(t: &Tables, ty: Ty, args: &dyn Fn(&TypeDecl) -> bool) -> String {
         Type::List(i) => format!("List<{}>", list(&[*i])),
         Type::Map(k, v) => format!("Map<{}>", list(&[*k, *v])),
         Type::Set(i) => format!("Set<{}>", list(&[*i])),
-        Type::Vector(i) => format!("Vector<{}>", list(&[*i])),
+        Type::Vector(i) => format!("Vector<{}>", spelled(t, *i, false)),
         Type::Range(i) => format!("Range<{}>", list(&[*i])),
         Type::Seq(i) => format!("Iter<{}>", list(&[*i])),
         Type::Tuple(parts) => format!("({})", list(parts)),

@@ -8,7 +8,7 @@ use nomi_image::*;
 use super::exits::{self, Node};
 use super::{Builder, Def, Instance, Place, Scope, Val};
 use crate::body::{self, Arg, Expr, Part};
-use crate::input::{gap, Code, FileId, FnDecl, Home, OnceId, Point, Result, Str, Ty, Type, TypeId};
+use crate::input::{FnId, gap, Code, FileId, FnDecl, Home, OnceId, Point, Result, Str, Ty, Type, TypeId};
 use crate::names::{self, keys};
 use crate::valtype::spelled;
 
@@ -45,13 +45,9 @@ impl Builder<'_> {
             Item::Default(of, slot) => {
                 let decl = self.tables.func(of.func);
                 let n = names::names(self.tables, &decl, &of.args);
-                let own = match decl.home {
-                    Home::Impl(_) => decl.path.to_string(),
-                    _ => decl.name.to_string(),
-                };
                 let slot = slot + 1;
                 (
-                    format!("{own} default {slot}"),
+                    format!("{} default {slot}", n.name),
                     format!("{} default {slot}", n.link),
                     None,
                 )
@@ -144,7 +140,7 @@ impl Builder<'_> {
                     return gap("a default of no parameter");
                 };
                 decl.params.truncate(*slot);
-                self.answer(&decl, &body, ty, decl.pos)?
+                self.answer(&decl, &body, ty, false)?
             }
             Item::FieldDefault(id, variant, field) => {
                 let code = Code::FieldDefault(*id, variant.clone(), field.clone());
@@ -158,7 +154,7 @@ impl Builder<'_> {
                     return gap("a default of no field");
                 };
                 let decl = self.made_decl(body.file, body.block.pos, ty);
-                self.answer(&decl, &body, ty, decl.pos)?
+                self.answer(&decl, &body, ty, true)?
             }
             Item::Once(id) => {
                 let body = self.enter_code(&Code::Once(*id), &[])?;
@@ -215,11 +211,19 @@ impl Builder<'_> {
             type_params: Vec::new(),
             home: Home::Module,
             host: false,
+            boot: false,
         }
     }
 
     /// A function that answers one value and has no statement.
-    fn answer(&mut self, decl: &FnDecl, body: &body::Body, ty: Ty, at: Point) -> Result<Func> {
+    fn answer(
+        &mut self,
+        decl: &FnDecl,
+        body: &body::Body,
+        ty: Ty,
+        held: bool,
+    ) -> Result<Func> {
+        let at = decl.pos;
         self.open(decl.pos, "fn", ty);
         self.params(decl, body)?;
         let result = self.slot(at, ty);
@@ -227,7 +231,10 @@ impl Builder<'_> {
             root: true,
             ..Scope::default()
         });
-        let v = self.node(exits::split(&body.block).1, ty)?;
+        let mut v = self.node(exits::split(&body.block).1, ty)?;
+        if held {
+            v = self.settled(at, v);
+        }
         self.copy_to(at, result, v.t);
         self.give_back(at, Some(result), Ctl::None);
         Ok(self.close())
@@ -261,6 +268,23 @@ impl Builder<'_> {
         made
     }
 
+    /// What the parameters of `from` stand for, which `target` is or which
+    /// is the function of an interface `target` answers for.
+    fn args_for(&self, from: FnId, target: &Instance) -> Vec<(Str, Ty)> {
+        let (t, own) = (self.tables, self.tables.func(target.func));
+        let (Home::Interface(id), Home::Impl(imp)) = (t.func(from).home.clone(), own.home.clone()) else {
+            return target.args.clone();
+        };
+        let imp = t.implementation(imp);
+        let fits = |ty| t.plain(t.substitute(ty, &target.args));
+        let mut out = vec![("self".into(), fits(imp.receiver))];
+        let of = &t.decl(id).params;
+        out.extend(of.iter().cloned().zip(imp.args.iter().map(|&a| fits(a))));
+        let given = own.type_params.iter().map(|p| fits(t.ty(Type::Param(p.clone()))));
+        out.extend(t.func(from).type_params.iter().cloned().zip(given));
+        out
+    }
+
     /// Fills the parameters of a call that are left out. The ones that are
     /// written are worked out already.
     pub(super) fn fill(
@@ -275,28 +299,35 @@ impl Builder<'_> {
         if !c.args.iter().any(left) {
             return Ok(());
         }
-        let here = |b: &Self, f| b.tables.func(f).file == b.file;
-        let inline = c.args.iter().all(|a| match a {
-            Arg::Default(from) => here(self, *from),
-            Arg::Value(_) => true,
-        });
-        if !inline {
+        let program = |b: &Self, file| !b.tables.file(file).module.starts_with("std/");
+        let here = |b: &Self, f| {
+            let file = b.tables.func(f).file;
+            file == b.file || program(b, file) && program(b, b.file)
+        };
+        let inline = |b: &Self, from| from != target.func || here(b, from);
+        let first = c.args.iter().position(left).unwrap_or(0);
+        if matches!(&c.args[first], Arg::Default(from) if !inline(self, *from)) {
+            // One after a value the call leaves out is held as well: a
+            // default before it runs before it is used.
+            let gap = first < super::call::last_given(c);
             for v in vals.iter_mut().flatten() {
-                *v = self.held(at, *v);
+                if gap || !v.steady {
+                    *v = self.held(at, *v);
+                }
             }
         }
         for (slot, arg) in c.args.iter().enumerate() {
             let Arg::Default(from) = arg else {
                 continue;
             };
-            if *from != target.func {
-                return gap("a default an impl takes from its interface");
-            }
             let Some(&ty) = types.get(slot) else {
                 return gap("a default of no parameter");
             };
-            let v = match inline {
-                true => self.value_of(&Code::Default(*from, slot), &target.args, vals, ty)?,
+            let v = match inline(self, *from) {
+                true => {
+                    let args = self.args_for(*from, target);
+                    self.value_of(&Code::Default(*from, slot), &args, vals, ty)?
+                }
                 false => {
                     let sym = self.symbol(Item::Default(target.clone(), slot));
                     let before = vals[..slot].iter().flatten().map(|v| v.t).collect();
@@ -486,6 +517,9 @@ impl Builder<'_> {
 
     /// A function made of a name.
     pub(super) fn forwarder(&mut self, e: &Expr, f: &body::Forward) -> Result<Val> {
+        if let Some(v) = self.host_forwarder(e, f)? {
+            return Ok(v);
+        }
         let returns = self.plain(f.result);
         self.open(e.pos, "fn", returns);
         let locals = self.body.clone();

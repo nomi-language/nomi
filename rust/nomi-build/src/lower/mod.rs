@@ -110,6 +110,9 @@ struct Frame {
     /// Where the value of the region being lowered goes.
     result: Temp,
     returns: Ty,
+    /// The machine runs what the body itself defers: a lambda's as it is
+    /// left, and that of `boot` at the program's end.
+    unrun: bool,
     /// The parent's temporaries a closure is made with.
     captures: Vec<Temp>,
     inside: Point,
@@ -386,6 +389,7 @@ impl<'c> Builder<'c> {
             places: HashMap::new(),
             result: Temp::NONE,
             returns,
+            unrun: false,
             captures: Vec::new(),
             inside: at,
             defers: 0,

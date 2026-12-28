@@ -41,6 +41,7 @@ impl Builder<'_> {
         let patterns = self.params(decl, body)?;
         let result = self.slot(decl.pos, returns);
         self.frame().result = result;
+        self.frame().unrun = decl.boot;
         let (mut lead, mut tail) = exits::split(&body.block);
         let unit = self.is(returns, &Type::Unit);
         if let Node::Expr(e) = tail {
@@ -118,15 +119,22 @@ impl Builder<'_> {
         self.frame().scopes.push(Scope::default());
     }
 
+    fn run_defers(&mut self, at: Point, ids: &[i64]) {
+        let pos = self.pos(at);
+        for &id in ids.iter().rev() {
+            self.emit(Instr::RunDefer(RunDefer { pos, id }));
+        }
+    }
+
     /// Runs what the block deferred and gives back its app fields.
     fn close_scope(&mut self, at: Point) {
         let Some(scope) = self.frame().scopes.pop() else {
             return;
         };
-        let pos = self.pos(at);
-        for &id in scope.defers.iter().rev() {
-            self.emit(Instr::RunDefer(RunDefer { pos, id }));
+        if !(scope.root && self.frame().unrun) {
+            self.run_defers(at, &scope.defers);
         }
+        let pos = self.pos(at);
         if let Some(src) = scope.saved {
             let sym = self.pool.plain("scope", "$scope");
             self.emit(Instr::Store(Store {
@@ -966,6 +974,7 @@ impl Builder<'_> {
         let returns = self.plain(l.result);
         let types: Vec<Ty> = l.param_types.iter().map(|&t| self.plain(t)).collect();
         self.open(l.pos, "lambda", returns);
+        self.frame().unrun = true;
         self.frame().inside = l.inside;
         let locals = self.body.clone();
         let mut patterns = Vec::new();

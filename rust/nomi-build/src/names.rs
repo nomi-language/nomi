@@ -150,6 +150,7 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)]) -> Names {
     match func.home {
         Home::Impl(id) => {
             let imp = t.implementation(id);
+            let again = |p: &&Str| imp.type_params.contains(*p);
             let receiver = t.substitute(imp.receiver, args);
             let plain = t.plain(receiver);
             let subtype = match &*t.kind(receiver) {
@@ -161,6 +162,18 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)]) -> Names {
                     Type::Named(decl, args) => args.is_empty() || runtime(&t.decl(*decl)),
                     _ => true,
                 };
+            // A function in a type's body that declares the type's parameter
+            // again hides it: nothing says what the receiver's stands for.
+            // One a `derive` made has the impl's among its own.
+            let hidden =
+                !shared && imp.interface.is_none() && func.type_params.iter().any(|p| again(&p));
+            let own = match imp.interface {
+                Some(_) => {
+                    let rest = func.type_params.iter().filter(|p| !again(p));
+                    of(&rest.cloned().collect::<Vec<_>>(), args)
+                }
+                None => own,
+            };
             let link = match flat {
                 true => {
                     let mut all = around(t, &imp, func, args);
@@ -170,6 +183,7 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)]) -> Names {
                 false => {
                     let mut at = match subtype {
                         Some(_) => "0".to_string(),
+                        None if hidden => "0".to_string(),
                         None => keys(t, &[plain]),
                     };
                     let of = imp.interface.as_deref();
@@ -183,6 +197,10 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)]) -> Names {
             };
             let shown = match subtype {
                 Some(decl) if !shared => decl.path.to_string(),
+                _ if hidden => {
+                    let whole = spelled(t, plain, true);
+                    whole.split('<').next().unwrap_or("").to_string()
+                }
                 _ => spelled(t, plain, true),
             };
             let (name, interface) = match &imp.interface {

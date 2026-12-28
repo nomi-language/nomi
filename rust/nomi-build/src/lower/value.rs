@@ -3,7 +3,7 @@
 use nomi_image::{Make, StmtKind, *};
 
 use super::flow::Sig;
-use super::{Builder, Def, Val};
+use super::{Builder, Def, Instance, Val};
 use crate::body::{self, *};
 use crate::input::{gap, Payload, Point, Result, Shape, Str, Ty, Type, TypeId};
 
@@ -589,6 +589,14 @@ impl Builder<'_> {
             Type::List(t) => (MakeKind::List, *t, "to_list"),
             Type::Set(t) => (MakeKind::Set, *t, "to_set"),
             Type::Vector(t) => (MakeKind::Vector, *t, "to_vector"),
+            Type::Named(decl, _) => {
+                let Some((_, inner)) = self.inner_type(ty) else {
+                    return gap("a literal of no collection");
+                };
+                let v = self.sequence(at, inner, s)?;
+                let v = self.wrap(at, ty, *decl, v);
+                return Ok(self.copy(at, v));
+            }
             _ => return gap("a literal of no collection"),
         };
         let list = kind == MakeKind::List;
@@ -601,13 +609,6 @@ impl Builder<'_> {
             [(index, tail)] if list && *index == s.items.len() => {
                 let items = self.items(&s.items, elem)?;
                 let tail = self.spread(tail, ty, name)?.t;
-                if s.items.is_empty() {
-                    return Ok(Val {
-                        t: tail,
-                        ty,
-                        steady: false,
-                    });
-                }
                 return Ok(self.make(at, ty, false, kind, items, |_, m| m.tail = tail));
             }
             _ => {}
@@ -1402,14 +1403,102 @@ impl Builder<'_> {
                 });
                 Ok(self.render(at, made, RenderKind::Display, false))
             }
-            Type::List(_) | Type::Map(..) | Type::Set(_) | Type::Vector(_)
-                if self.scalar_inside(v.ty) =>
-            {
+            Type::List(_) | Type::Map(..) | Type::Vector(_) if self.scalar_inside(v.ty) => {
                 Ok(self.render(at, v, RenderKind::Display, false))
             }
-            Type::Named(..) => self.shown_by(at, v, "Display", "to_string"),
-            _ => gap("how a value of a composite type is shown"),
+            Type::Never => Ok(v),
+            _ => match self.shown_by(at, v, "Display", "to_string")? {
+                Some(text) => Ok(text),
+                None => self.by_parts(at, v, RenderKind::Display),
+            },
         }
+    }
+
+    /// `v` as the machine shows it by its parts, with the impls of those
+    /// that have one.
+    fn by_parts(&mut self, at: Point, v: Val, kind: RenderKind) -> Result<Val> {
+        let mut impls = Vec::new();
+        self.part_impls(v.ty, kind, true, &mut Vec::new(), &mut impls)?;
+        let text = self.render(at, v, kind, false);
+        if let Some(Instr::Render(r)) = self.here().instrs.last_mut() {
+            r.impls = ids(impls);
+        }
+        Ok(text)
+    }
+
+    /// Adds the impls that show the parts of a `ty`, itself one unless it is
+    /// `whole`.
+    fn part_impls(
+        &mut self,
+        ty: Ty,
+        kind: RenderKind,
+        whole: bool,
+        seen: &mut Vec<Ty>,
+        out: &mut Vec<PartImpl>,
+    ) -> Result<()> {
+        if seen.contains(&ty) {
+            return Ok(());
+        }
+        let t = self.tables;
+        let (interface, method) = match kind {
+            RenderKind::Debug => ("Debug", "inspect"),
+            _ => ("Display", "to_string"),
+        };
+        let parts: Vec<Ty> = match &*t.kind(ty) {
+            Type::List(t) | Type::Set(t) | Type::Vector(t) => vec![*t],
+            Type::Map(k, v) => vec![*k, *v],
+            Type::Tuple(parts) => parts.to_vec(),
+            Type::Record(fields) => fields.iter().map(|f| f.1).collect(),
+            Type::Dyn(..) | Type::Both(_) if kind == RenderKind::Debug => {
+                return gap("the parts of a value held as an interface");
+            }
+            Type::Seq(_) => return gap("the parts of a sequence"),
+            Type::Named(..) | Type::Range(_) => {
+                let own = match whole {
+                    true => None,
+                    false => self.checker.shown(interface, method, ty)?,
+                };
+                if let Some((func, args)) = own {
+                    seen.push(ty);
+                    let decl = t.func(func);
+                    if decl.host {
+                        return gap("a part the host shows");
+                    }
+                    let func = self.callee(Instance { func, args });
+                    let (name, inst) = self.instance_key(ty);
+                    let (ty, inst) = (self.pool.str(&name), self.pool.str(&inst));
+                    out.push(PartImpl { ty, inst, func });
+                    return Ok(());
+                }
+                let Type::Named(decl, args) = &*t.kind(ty) else {
+                    return gap("the parts of a range");
+                };
+                seen.push(ty);
+                let inside = t.args_of(*decl, args);
+                let of: Vec<Ty> = match &t.decl(*decl).shape {
+                    Shape::Struct(fields) => fields.iter().map(|f| f.ty).collect(),
+                    Shape::Enum(all) => {
+                        let mut of = Vec::new();
+                        for v in all {
+                            match &v.payload {
+                                Payload::None => {}
+                                Payload::Value { ty, .. } | Payload::Embedded(ty) => of.push(*ty),
+                                Payload::Fields(fields) => of.extend(fields.iter().map(|f| f.ty)),
+                            }
+                        }
+                        of
+                    }
+                    Shape::Wrapper(inner) => inner.iter().copied().collect(),
+                    _ => Vec::new(),
+                };
+                of.into_iter().map(|p| t.plain(t.substitute(p, &inside))).collect()
+            }
+            _ => Vec::new(),
+        };
+        for part in parts {
+            self.part_impls(part, kind, false, seen, out)?;
+        }
+        Ok(())
     }
 
     /// Whether the machine shows a value of `ty` with no impl to call.
@@ -1442,10 +1531,18 @@ impl Builder<'_> {
         }
         match self.scalar_inside(v.ty) {
             true => Ok(self.render(at, v, RenderKind::Debug, false)),
-            false => match &*self.tables.kind(v.ty) {
-                Type::Named(..) => self.shown_by(at, v, "Debug", "inspect"),
-                _ => gap("how `Debug` shows a composite of a declared type"),
-            },
+            false => {
+                let own = match &*self.tables.kind(v.ty) {
+                    Type::Named(..) | Type::Range(_) => {
+                        self.shown_by(at, v, "Debug", "inspect")?
+                    }
+                    _ => None,
+                };
+                match own {
+                    Some(text) => Ok(text),
+                    None => self.by_parts(at, v, RenderKind::Debug),
+                }
+            }
         }
     }
 
