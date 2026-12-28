@@ -346,7 +346,7 @@ impl Builder<'_> {
                 let next = self.plain(self.tables.func(of.func).result);
                 let ty = self.tables.ty(Type::Func([elem, step].into(), next));
                 let sym = self.callee(of);
-                args.push(self.reference_to(at, sym, ty));
+                args.push(self.reference_to(at, RefKind::Func, sym, ty));
                 Ok(self.host_call(at, "Range.step_by", args, result, c.tail))
             }
             (Route::Within, _) => {
@@ -405,7 +405,7 @@ impl Builder<'_> {
             return Ok(made);
         }
         let sym = self.callee(of);
-        Ok(self.reference_to(at, sym, fn_ty))
+        Ok(self.reference_to(at, RefKind::Func, sym, fn_ty))
     }
 
     /// A function that orders two tuples.

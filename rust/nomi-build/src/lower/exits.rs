@@ -116,7 +116,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
             }
             out
         }
-        ExprKind::Map(entries, spreads) => {
+        ExprKind::Map(entries, spreads, _) => {
             let mut out = Vec::new();
             for i in 0..=entries.len() {
                 out.extend(spreads.iter().filter(|(at, _)| *at == i).map(|(_, e)| e));
@@ -272,6 +272,7 @@ pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
                 | ExprKind::Bool(_)
                 | ExprKind::Unit
                 | ExprKind::Marker(_)
+                | ExprKind::Witness(_)
         );
         if !silent {
             before.push(operand);

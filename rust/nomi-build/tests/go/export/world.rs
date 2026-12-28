@@ -777,7 +777,9 @@ impl<'a> World<'a> {
             }
             let mut args = Vec::new();
             let imp = self.read_impl(id)?;
-            let same = |(&a, &b): (&Ty, &Ty), args: &mut Vec<(Str, Ty)>| self.unify(a, b, args);
+            let same = |(&a, &b): (&Ty, &Ty), args: &mut Vec<(Str, Ty)>| {
+                self.unify(self.tables.plain(a), self.tables.plain(b), args)
+            };
             if !self.unify(imp.receiver, ty, &mut args)
                 || !imp.args.iter().zip(of).all(|x| same(x, &mut args))
             {
@@ -1161,6 +1163,17 @@ impl Checker for World<'_> {
             }
         }
         match &*interface.name {
+            // One the interface has for every type.
+            "Comparable" if self.fn_node(method)?.node.has("Body") => {
+                let mut args = args.to_vec();
+                args.retain(|(n, _)| &**n != "self");
+                args.push(("self".into(), ty));
+                Ok(Reached::Fn(Instance {
+                    func: method,
+                    args,
+                    via: None,
+                }))
+            }
             "Debug" | "Equatable" | "Hashable" | "Comparable" | "Display" => {
                 Ok(Reached::Structural)
             }

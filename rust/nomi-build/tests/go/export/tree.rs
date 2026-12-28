@@ -1146,7 +1146,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 };
                 ExprKind::Lambda(Rc::new(self.closure(node, types, *result)?))
             }
-            "Unary" => return self.unary(node),
+            "Unary" => return self.unary(node, ty),
             "Binary" => return self.binary(node, ty),
             "Is" => ExprKind::Is(
                 self.boxed(node.get("Value"))?,
@@ -1169,7 +1169,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 for s in node.list("Spreads") {
                     spreads.push((s.int("At") as usize, self.expr(s.get("Head"))?));
                 }
-                ExprKind::Map(entries, spreads)
+                ExprKind::Map(entries, spreads, self.lookup(ty)?)
             }
             "RangeLit" => {
                 let mut end = |name: &str| match node.get(name) {
@@ -1538,7 +1538,11 @@ impl<'w, 'a> Reader<'w, 'a> {
     /// A name used as a value, found at `name` and typed at `whole`.
     fn name(&mut self, whole: &'a Json<'a>, name: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let Some(means) = self.meaning(name) else {
-            return gap("a name the checker did not record");
+            // The name of a type of the machine's own is recorded nowhere.
+            return match self.witness(ty) {
+                Some(of) => Ok(ExprKind::Witness(of)),
+                None => gap("a name the checker did not record"),
+            };
         };
         let at = means.text("at");
         match means.text("kind") {
@@ -1618,12 +1622,44 @@ impl<'w, 'a> Reader<'w, 'a> {
                     r.made(*result, values)
                 })
             }
-            "SymbolType" => match &*self.kind(ty) {
-                Type::Unit => Ok(ExprKind::Unit),
-                Type::Named(decl, _) => Ok(ExprKind::Marker(*decl)),
+            "SymbolType" => match (&*self.kind(ty), self.witness(ty)) {
+                (Type::Unit, _) => Ok(ExprKind::Unit),
+                (_, Some(of)) => Ok(ExprKind::Witness(of)),
+                (Type::Named(decl, _), _) => Ok(ExprKind::Marker(*decl)),
                 _ => gap("a type's name as a value"),
             },
             other => gap(format!("a name that is a {other}")),
+        }
+    }
+
+    /// The `Option` a lookup in the map `ty`, or the one it wraps, answers.
+    fn lookup(&self, ty: Ty) -> Result<Ty> {
+        let option = self.typed("std/option::Option<Int>")?;
+        match (&*self.kind(option), &*self.kind(ty)) {
+            (Type::Named(decl, _), Type::Map(_, had)) => {
+                let found = Type::Named(*decl, vec![*had].into());
+                Ok(self.tables().ty(found))
+            }
+            (_, Type::Named(decl, args)) => match self.tables().decl(*decl).shape {
+                Shape::Wrapper {
+                    inner: Some(inner), ..
+                } => {
+                    let args = self.tables().args_of(*decl, args);
+                    self.lookup(self.tables().substitute(inner, &args))
+                }
+                _ => gap("a map that is none"),
+            },
+            _ => gap("a map that is none"),
+        }
+    }
+
+    /// The type a `ty` is the name of, where it is a `Type<T>`.
+    fn witness(&self, ty: Ty) -> Option<Ty> {
+        match &*self.kind(ty) {
+            Type::Named(decl, of) if &*self.tables().decl(*decl).module == "std/type" => {
+                of.first().copied()
+            }
+            _ => None,
         }
     }
 
@@ -1760,7 +1796,9 @@ impl<'w, 'a> Reader<'w, 'a> {
     fn struct_of(&self, node: &Json, ty: Ty, fields: Vec<(Str, Expr)>) -> Result<ExprKind> {
         let (decl, shape) = match &*self.kind(ty) {
             Type::Record(_) => return Ok(ExprKind::Record(fields)),
-            Type::Map(..) => return Ok(ExprKind::Map(Vec::new(), Vec::new())),
+            Type::Map(..) => {
+                return Ok(ExprKind::Map(Vec::new(), Vec::new(), self.lookup(ty)?));
+            }
             Type::Named(decl, _) => (*decl, self.tables().decl(*decl).shape.clone()),
             _ => return gap("a struct literal of no struct"),
         };
@@ -1875,12 +1913,29 @@ impl<'w, 'a> Reader<'w, 'a> {
 
     // --- operators ---------------------------------------------------------
 
-    fn unary(&mut self, node: &'a Json<'a>) -> Result<ExprKind> {
+    fn unary(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let value = self.boxed(node.get("Right"))?;
+        let record = self.record("Operators", node);
+        let form = record.map_or("", |r| r.text("Form"));
         match node.text("Op") {
             "not" => Ok(ExprKind::Not(value)),
             "-" => Ok(ExprKind::Negate(value)),
-            "~~~" if self.machine(value.ty) => Ok(ExprKind::BitNot(value)),
+            "~~~" if matches!(&*self.kind(value.ty), Type::Int) => Ok(ExprKind::BitNot(value)),
+            "~~~" => {
+                let callee = self.operator(record, form, &[value.ty, ty], "~~~")?;
+                Ok(ExprKind::Call(Box::new(Call {
+                    callee,
+                    args: vec![Arg::Value(*value)],
+                    order: vec![0],
+                    tail: false,
+                    never: false,
+                    by_name: false,
+                    of_module: false,
+                    member: false,
+                    through: Through::Name,
+                    unread: false,
+                })))
+            }
             other => gap(format!("the operator {other}")),
         }
     }
@@ -1958,7 +2013,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 CompareOp::Eq | CompareOp::Ne => OperatorUse::Equal(compare),
                 _ => OperatorUse::Rank(compare),
             };
-            let callee = self.operator(record, form, left.ty, op)?;
+            let callee = self.operator(record, form, &[left.ty], op)?;
             return Ok(ExprKind::Operator(using, callee, left, right));
         }
         let arith = match op {
@@ -1973,7 +2028,8 @@ impl<'w, 'a> Reader<'w, 'a> {
             ">>>" => ArithOp::Shr,
             other => return gap(format!("the operator {other}")),
         };
-        if form == "OperatorByImpl" {
+        let method = record.map_or("", |r| r.get("Impl").text("Method"));
+        if form == "OperatorByImpl" && method.starts_with("std/") {
             match (&*self.kind(left.ty), arith) {
                 (Type::String | Type::List(_), ArithOp::Add) => {
                     return Ok(ExprKind::Join(left, right));
@@ -1984,16 +2040,18 @@ impl<'w, 'a> Reader<'w, 'a> {
                 _ => {}
             }
         }
-        let callee = self.operator(record, form, left.ty, op)?;
+        let of = [left.ty, right.ty, ty];
+        let callee = self.operator(record, form, &of, op)?;
         Ok(ExprKind::Operator(OperatorUse::Value, callee, left, right))
     }
 
-    /// The function an operator's impl answers with.
+    /// The function an operator's impl answers with. `of` is the type of its
+    /// first operand, then what the arguments of its interface stand for.
     fn operator(
         &self,
         record: Option<&'a Json<'a>>,
         form: &str,
-        ty: Ty,
+        of: &[Ty],
         op: &str,
     ) -> Result<Callee> {
         let Some(found) = record.map(|r| r.get("Impl")) else {
@@ -2007,12 +2065,23 @@ impl<'w, 'a> Reader<'w, 'a> {
                 "-" => ("subtract", "Subtract", "subtract"),
                 "*" => ("multiply", "Multiply", "multiply"),
                 "/" => ("divide", "Divide", "divide"),
+                "&&&" => ("bitwise", "BitwiseAnd", "bitwise_and"),
+                "|||" => ("bitwise", "BitwiseOr", "bitwise_or"),
+                "^^^" => ("bitwise", "BitwiseXor", "bitwise_xor"),
+                "~~~" => ("bitwise", "BitwiseNot", "bitwise_not"),
                 other => return gap(format!("the operator {other} of a type parameter")),
             };
             let method = self.world.std_method(module, interface, method)?;
+            let Some((&ty, of)) = of.split_first() else {
+                return gap("an operator of nothing");
+            };
+            let args = match self.tables().func(method).home {
+                Home::Interface(id) => self.tables().args_of(id, of),
+                _ => Vec::new(),
+            };
             return Ok(Callee::Method {
                 method,
-                args: Vec::new(),
+                args,
                 ty,
                 by: Some(0),
             });
@@ -2576,12 +2645,8 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let key = self.expr(e.get("Key"))?;
                 entries.push((key, self.pattern(e.get("Pattern"))?));
             }
-            let option = self.typed("std/option::Option<Int>")?;
-            let found = match (&*self.kind(option), &*self.kind(ty)) {
-                (Type::Named(decl, _), Type::Map(_, had)) => Type::Named(*decl, vec![*had].into()),
-                _ => return gap("a map's pattern over no Map"),
-            };
-            return Ok(PatternKind::Map(self.tables().ty(found), entries));
+            let found = self.lookup(ty)?;
+            return Ok(PatternKind::Map(found, entries));
         }
         let set = matches!(&*self.kind(ty), Type::Set(_));
         let (heads, elements) = match set {

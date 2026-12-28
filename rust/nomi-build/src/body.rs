@@ -202,6 +202,8 @@ pub enum ExprKind {
     Embedded(Vec<Embedded>),
     /// The value of a `type` with no inner type.
     Marker(TypeId),
+    /// The name of this type, as a `Type<T>`.
+    Witness(Ty),
     Interp(Vec<Part>),
     Local(LocalId),
     /// A generic function of the body's, at these types.
@@ -257,7 +259,9 @@ pub enum ExprKind {
     Set(Seqs),
     /// The entries, and the maps spread in it, each before the entry of the
     /// index with it.
-    Map(Vec<(Expr, Expr)>, Vec<(usize, Expr)>),
+    /// The entries, the maps spread in it, each before the entry of the index
+    /// with it, and the `Option` a lookup in it answers.
+    Map(Vec<(Expr, Expr)>, Vec<(usize, Expr)>, Ty),
     Range(Option<Box<Expr>>, Option<Box<Expr>>, bool),
     /// `x in xs`: the value, and the call, which reads it as
     /// [`ExprKind::Looked`].

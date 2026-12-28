@@ -415,17 +415,17 @@ impl Builder<'_> {
             return gap("a host function used as a value");
         }
         let sym = self.callee(of);
-        Ok(self.reference_to(at, sym, ty))
+        Ok(self.reference_to(at, RefKind::Func, sym, ty))
     }
 
-    /// An impl's function the machine is given to call.
-    pub(super) fn reference_to(&mut self, at: Point, sym: SymbolId, ty: Ty) -> Temp {
+    /// What `sym` names, a function the machine is given to call or a type.
+    pub(super) fn reference_to(&mut self, at: Point, kind: RefKind, sym: SymbolId, ty: Ty) -> Temp {
         let dst = self.temp(ty);
         let pos = self.pos(at);
         self.emit(Instr::Ref(Ref {
             pos,
             dst,
-            kind: RefKind::Func,
+            kind,
             sym,
             keeps: false,
         }));

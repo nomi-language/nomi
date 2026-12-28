@@ -631,7 +631,7 @@ impl Builder<'_> {
 
     // --- try and must ------------------------------------------------------
 
-    fn outcomes(&self, ty: Ty) -> Result<(VariantOf, VariantOf)> {
+    pub(super) fn outcomes(&self, ty: Ty) -> Result<(VariantOf, VariantOf)> {
         let Type::Named(decl, _) = &*self.tables.kind(ty) else {
             return gap("a `try` or `must` of no Option or Result");
         };

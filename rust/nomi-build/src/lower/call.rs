@@ -5,7 +5,9 @@ use nomi_image::*;
 use super::routes::Route;
 use super::{Builder, Instance, Item, Val};
 use crate::body::{self, *};
-use crate::input::{gap, FnDecl, FnId, Home, Point, Reached, Result, Str, Ty, Type, TypeDecl};
+use crate::input::{
+    gap, FnDecl, FnId, Home, Point, Reached, Result, Shape, Str, Ty, Type, TypeDecl,
+};
 use crate::names;
 
 /// The functions of the other types the host knows without their module.
@@ -458,7 +460,7 @@ impl Builder<'_> {
         };
         let own: Vec<Ty> = decl.type_params.iter().filter_map(find).collect();
         let method = self.row_method(&interface, &declared, &args, &own, slot);
-        let ty = self.row_type(ty);
+        let ty = self.row_type(&interface, ty);
         let func = match decl.host {
             true => self.pool.plain("host", &self.host_name(&decl)),
             false => self.symbol(item.clone()),
@@ -485,10 +487,20 @@ impl Builder<'_> {
         }
     }
 
-    /// The type a row is for.
-    fn row_type(&mut self, ty: Ty) -> SymbolId {
+    /// The type a row is for: a value of a `type` of std's is held by the
+    /// name of what it wraps too, but where the machine asks by itself.
+    fn row_type(&mut self, interface: &TypeDecl, ty: Ty) -> SymbolId {
+        let asks = matches!(&*interface.name, "Debug" | "Display" | "Comparable")
+            && names::shared(&interface.module);
+        let wraps = |decl: &TypeDecl| {
+            matches!(decl.shape, Shape::Wrapper { .. }) && names::shared(&decl.module)
+        };
         let ty = match &*self.tables.kind(ty) {
-            Type::Named(_, args) if args.is_empty() => self.instance_key(ty).0,
+            Type::Named(decl, args)
+                if args.is_empty() && (asks || !wraps(&self.tables.decl(*decl))) =>
+            {
+                self.instance_key(ty).0
+            }
             _ => {
                 let ty = self.val(ty);
                 crate::text::val_type(&self.pool.image, Some(ty))
@@ -510,7 +522,7 @@ impl Builder<'_> {
         let own: Vec<Ty> = declared.type_params.iter().filter_map(find).collect();
         Ok(Impl {
             method: self.row_method(&interface, &declared, &args, &own, slot),
-            ty: self.row_type(of.holder()),
+            ty: self.row_type(&interface, of.holder()),
             func: self.symbol(item.clone()),
         })
     }
@@ -591,6 +603,7 @@ impl Builder<'_> {
             ("to_string", &[v]) => self.display(at, v),
             ("inspect", &[v]) => self.debug(at, v),
             ("equal?", &[l, r]) => self.compared(at, body::CompareOp::Eq, l, r),
+            ("compare", &[l, r]) => self.order(at, l, r),
             ("hash", &[v]) => Ok(self.host_call(at, "vm.hash_value", vec![v.t], returns, tail)),
             _ => self.of_record(at, method, ty, args, self.plain(returns)),
         }

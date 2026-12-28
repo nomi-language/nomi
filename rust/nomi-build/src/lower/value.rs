@@ -728,6 +728,7 @@ impl Builder<'_> {
         ty: Ty,
         entries: &[(Expr, Expr)],
         spreads: &[(usize, Expr)],
+        found: Ty,
     ) -> Result<Val> {
         let kind = self.tables.kind(ty);
         let (k, v) = match &*kind {
@@ -736,7 +737,7 @@ impl Builder<'_> {
                 let Some((_, inner)) = self.inner_type(ty) else {
                     return gap("a map literal of no Map");
                 };
-                let v = self.map(at, inner, entries, spreads)?;
+                let v = self.map(at, inner, entries, spreads, found)?;
                 let v = self.wrap(at, ty, *decl, v);
                 return Ok(v);
             }
@@ -751,13 +752,17 @@ impl Builder<'_> {
         for (end, spread) in ends.chain([(entries.len(), None)]) {
             if end > next {
                 let run = &entries[next..end];
-                if had.is_some() && run.iter().any(|(_, v)| reads_old(v)) {
-                    return gap("a map literal that reads `old`");
-                }
                 let mut ops = Vec::new();
                 for (key, value) in run {
-                    ops.push(self.want(key, *k)?.t);
-                    ops.push(self.want(value, *v)?.t);
+                    let key = self.want(key, *k)?;
+                    ops.push(key.t);
+                    ops.push(match had {
+                        Some(had) if reads_old(value) => {
+                            let found = self.plain(found);
+                            self.renewed(value, had, key, found, *v)?
+                        }
+                        _ => self.want(value, *v)?.t,
+                    });
                 }
                 let made = self.make(at, ty, MakeKind::Map, ops, |_, _| {});
                 had = Some(self.merged(at, ty, had, made));
@@ -772,6 +777,35 @@ impl Builder<'_> {
             Some(v) => Ok(v),
             None => self.empty(at, ty),
         }
+    }
+
+    /// The `value` of an entry, a `ty`, in which `old` is what `had` has at
+    /// `key`: nothing, of a collection's type, when it has no such key.
+    fn renewed(&mut self, value: &Expr, had: Val, key: Val, found: Ty, ty: Ty) -> Result<Temp> {
+        let at = value.pos;
+        let got = self.host(at, "Map.get", vec![had.t, key.t], found);
+        let (some, _) = self.outcomes(found)?;
+        let test = self.variant_test(at, got, &some)?;
+        let slot = self.slot(at, ty);
+        let present = self.block(at, "update key present");
+        let missing = self.block(at, "update key missing");
+        let join = self.block(at, "update join");
+        self.branch(at, test, present, missing);
+        for (block, is) in [(present, true), (missing, false)] {
+            self.enter(block);
+            let old = match is {
+                true => self.payload_value(at, got, &some, None, ty),
+                false => self.empty(at, ty)?,
+            };
+            self.frame().old.push(old);
+            let made = self.want(value, ty);
+            self.frame().old.pop();
+            let made = made?;
+            self.copy_to(at, slot, made.t);
+            self.jump(at, join);
+        }
+        self.enter(join);
+        Ok(slot)
     }
 
     fn merged(&mut self, at: Point, ty: Ty, had: Option<Val>, v: Val) -> Val {
@@ -1156,6 +1190,20 @@ impl Builder<'_> {
                 let ty = self.plain(e.ty);
                 Ok(self.marker(at, ty, *decl))
             }
+            ExprKind::Witness(of) => {
+                let sym = match &*self.tables.kind(*of) {
+                    Type::Named(decl, _) => self.type_sym(*decl),
+                    _ => {
+                        let (name, _) = self.instance_key(*of);
+                        self.pool.plain("", &name)
+                    }
+                };
+                let ty = self.plain(e.ty);
+                Ok(Val {
+                    t: self.reference_to(at, RefKind::TypeWitness, sym, ty),
+                    ty,
+                })
+            }
             ExprKind::Interp(parts) => self.interp(e, parts),
             ExprKind::Local(id) => self.read(at, *id),
             ExprKind::Instance(id, args) => self.instance(at, *id, args),
@@ -1221,9 +1269,9 @@ impl Builder<'_> {
                 let ty = self.plain(e.ty);
                 self.sequence(at, ty, s)
             }
-            ExprKind::Map(entries, spreads) => {
+            ExprKind::Map(entries, spreads, found) => {
                 let ty = self.plain(e.ty);
-                self.map(at, ty, entries, spreads)
+                self.map(at, ty, entries, spreads, *found)
             }
             ExprKind::Range(Some(from), Some(to), inclusive) => {
                 let ty = self.plain(e.ty);
@@ -1626,7 +1674,6 @@ impl Builder<'_> {
         Ok(held)
     }
 
-    /// Whether the machine shows a value of `ty` with no impl to call.
     /// Whether the machine shows a `ty` as `Display` does by its shape alone.
     fn simple(&self, ty: Ty) -> bool {
         match &*self.tables.kind(ty) {
@@ -1639,6 +1686,7 @@ impl Builder<'_> {
         }
     }
 
+    /// Whether the machine shows a `ty` as `Debug` does with no impl to call.
     pub(super) fn scalar_inside(&self, ty: Ty) -> bool {
         match &*self.tables.kind(ty) {
             Type::Unit | Type::Bool | Type::Int | Type::Float | Type::String | Type::Decimal => {
@@ -1649,13 +1697,10 @@ impl Builder<'_> {
             Type::Map(k, v) => self.scalar_inside(*k) && self.scalar_inside(*v),
             Type::Tuple(parts) => parts.iter().all(|&t| self.scalar_inside(t)),
             Type::Record(fields) => fields.iter().all(|&(_, t)| self.scalar_inside(t)),
-            Type::Named(decl, args) => {
-                let prelude = matches!(
-                    &*self.tables.decl(*decl).module,
-                    "std/option" | "std/results"
-                );
-                prelude && args.iter().all(|&t| self.scalar_inside(t))
-            }
+            Type::Named(decl, args) => match &*self.tables.decl(*decl).module {
+                "std/option" | "std/results" => args.iter().all(|&t| self.scalar_inside(t)),
+                module => module == "std/type",
+            },
             _ => false,
         }
     }
