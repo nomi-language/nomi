@@ -551,7 +551,7 @@ the arm64 results on every machine.
 
 `rust/nomi-crypto/tests/certificates.rs` holds the reading and checking of
 certificates to Go's `crypto/x509`, whose answers
-`tests/certificates/generate.go` writes. The unit tests of
+`rust/nomi-crypto/tests/certificates/generate.go` writes. The unit tests of
 `rust/nomi-host/src/tls` run both ends of a handshake over a pipe, and the
 recorded programs of std::http and std::tls run on the engine like the others.
 
