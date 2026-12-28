@@ -175,7 +175,11 @@ impl<'a> Writer<'a> {
             }
             _ => 0,
         };
-        let before = 1 + usize::from(of.interface.is_some()) + params;
+        let wheres = match self.block_node(of).map(|x| &x.kind) {
+            Some(NodeKind::ImplConformance(x)) => x.where_clauses.len(),
+            _ => 0,
+        };
+        let before = 1 + usize::from(of.interface.is_some()) + params + wheres;
         let at = of.items.iter().position(|x| *x == function);
         let at = before + at.unwrap_or_default();
         format!("{}/{at}:FuncDef", self.made_key(id))

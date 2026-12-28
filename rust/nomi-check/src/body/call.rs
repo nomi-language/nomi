@@ -363,11 +363,10 @@ impl<'a> Checker<'_, 'a> {
         };
         let f = self.program().types.as_func(ty)?.clone();
         let written = self.written_params(decl);
-        // A function that no text writes names its parameters as the
-        // interface's does.
-        let named = written.or_else(|| self.written_params(self.answered_by(decl)?));
-        let names = named.map(|x| self.names_of(x));
-        let names = names.unwrap_or_else(|| vec![None; f.params.len()]);
+        let names = match written {
+            Some(written) => self.names_of(written),
+            None => vec![None; f.params.len()],
+        };
         Some(Callee {
             params,
             ty: f,

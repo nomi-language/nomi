@@ -25,7 +25,7 @@ files SubtypeLiterals alone IntLit 1
 files TargetStructs alone StructLit 2
 files TargetStructs missing StructLit 2
 go Calls alone Call 3
-go Calls differs Call 8
+go Calls differs Call 2
 go Coercions alone Call 1
 go Coercions alone Ident 3
 go Coercions alone TaggedString 3

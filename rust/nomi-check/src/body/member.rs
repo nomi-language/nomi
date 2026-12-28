@@ -1246,14 +1246,16 @@ impl<'a> Checker<'_, 'a> {
         params.is_some_and(|x| x[from.min(x.len())..].iter().all(|x| x.default.is_some()))
     }
 
-    /// The parameters of a function as written.
+    /// The parameters of a function as written. A function that no text
+    /// writes has the interface's.
     pub(super) fn written_params(&self, decl: DeclId) -> Option<&'a [nomi_syntax::ast::Param]> {
-        self.declared.written_params(decl)
+        let written = self.declared.written_params(decl);
+        written.or_else(|| self.declared.written_params(self.answered_by(decl)?))
     }
 
     /// The interface's function that `decl` answers, one that an impl has and
     /// no text writes. A type's own `option_from` is as `OptionFrom`'s.
-    pub(super) fn answered_by(&self, decl: DeclId) -> Option<DeclId> {
+    fn answered_by(&self, decl: DeclId) -> Option<DeclId> {
         let program = &*self.declared.program;
         let holder = program.decls[decl].holder?;
         program.made.get(&holder)?;

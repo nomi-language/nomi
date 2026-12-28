@@ -488,7 +488,7 @@ impl Records<'_, '_> {
             return key.replace(":KeywordDecl", made);
         }
         match of.holder {
-            Some(block) => self.writer.function_key(block, decl),
+            Some(block) => self.in_body(block, self.writer.function_key(block, decl)),
             None => self.member(decl).unwrap_or_default(),
         }
     }
@@ -509,7 +509,26 @@ impl Records<'_, '_> {
     }
 
     fn block(&self, id: ImplId) -> String {
-        self.writer.block_key(id, &self.writer.program.impls[id])
+        let key = self.writer.block_key(id, &self.writer.program.impls[id]);
+        self.in_body(id, key)
+    }
+
+    /// The `key` of an impl or of its function, which Go puts under the type
+    /// when it is the `Debug` of one that a body declares.
+    fn in_body(&self, id: ImplId, key: String) -> String {
+        let program = self.writer.program;
+        let ty = program.impls[id].receiver.map(|x| &program.decls[x]);
+        let within = ty.filter(|x| x.scope != program.files[x.file].scope);
+        let ty = within.and_then(|x| self.key(x.file, x.node?));
+        match ty.filter(|_| program.made.get(&id) == Some(&Made::Name)) {
+            Some(ty) => {
+                let at = key.rfind(['/', ':']).unwrap_or(key.len());
+                let at = key[..at].rfind('/').filter(|_| key.ends_with(":FuncDef"));
+                let at = at.or_else(|| key.rfind(['/', ':'])).unwrap_or(key.len());
+                format!("{ty}.BlockDebug{}", &key[at..])
+            }
+            None => key,
+        }
     }
 
     fn ty(&self, ty: TypeId) -> String {
