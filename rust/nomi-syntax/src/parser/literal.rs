@@ -670,9 +670,7 @@ impl<'t> Parser<'t> {
             return self.named_struct(name, pos);
         }
         self.pos += 1;
-        while matches!(self.kind(), T::Newline | T::Semicolon) {
-            self.pos += 1;
-        }
+        self.skip_separators();
         let items = self.map_entries(pos.line, Vec::new(), None)?;
         Ok(self.map_of(Some(name), items, pos))
     }
@@ -1185,9 +1183,7 @@ impl<'t> Parser<'t> {
     /// Reads the fields of a struct whose type is named.
     fn named_struct(&mut self, type_name: TypeExpr, pos: Pos) -> Parsed<Node> {
         self.pos += 1;
-        while matches!(self.kind(), T::Newline | T::Semicolon) {
-            self.pos += 1;
-        }
+        self.skip_separators();
         let head = types::spelling(&type_name);
         let mut fields: Vec<StructFieldVal> = Vec::new();
         let mut positional = Vec::new();

@@ -389,9 +389,7 @@ impl<'t> Parser<'t> {
         self.pos += 1;
         let mut list = ListComments::default();
         self.list_after(&mut list);
-        while matches!(self.kind(), T::Newline | T::Semicolon) {
-            self.pos += 1;
-        }
+        self.skip_separators();
         let mut keys: Vec<Node> = Vec::new();
         let mut values = Vec::new();
         while !self.at_end() && !self.at(T::RBrace) {
@@ -436,9 +434,7 @@ impl<'t> Parser<'t> {
         let mut comments: Vec<ItemComments> = Vec::new();
         let mut list = ListComments::default();
         self.list_after(&mut list);
-        while matches!(self.kind(), T::Newline | T::Semicolon) {
-            self.pos += 1;
-        }
+        self.skip_separators();
         let mut fields: Vec<StructPatternField> = Vec::new();
         let mut rest: Option<(usize, Pos)> = None;
         let (mut separated, mut after_rest, mut is_misplaced) = (true, false, false);

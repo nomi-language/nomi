@@ -234,9 +234,7 @@ impl Parser<'_> {
 
     fn anon_struct_type(&mut self) -> Parsed<TypeExpr> {
         let open = self.next();
-        while matches!(self.kind(), T::Newline | T::Semicolon) {
-            self.pos += 1;
-        }
+        self.skip_separators();
         let mut fields: Vec<Syntax<StructField>> = Vec::new();
         let mut end_trivia = Vec::new();
         while !self.at_end() && !self.at(T::RBrace) {

@@ -282,9 +282,7 @@ impl<'t> Parser<'t> {
         while self.at(T::TestPrompt) {
             let test = self.attached_test()?;
             tests.push(test);
-            while matches!(self.kind(), T::Newline | T::Semicolon) {
-                self.pos += 1;
-            }
+            self.skip_separators();
             if self.at(T::BlankLine) {
                 // A blank line between two tests separates them. Any other
                 // is what stands after the last test.

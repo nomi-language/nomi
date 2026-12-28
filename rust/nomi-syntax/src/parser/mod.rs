@@ -24,6 +24,7 @@ mod dangling;
 mod decl;
 mod expr;
 mod flow;
+mod import;
 mod literal;
 mod message;
 mod params;
@@ -33,6 +34,7 @@ mod pipe;
 mod recover;
 mod stmt;
 mod testing;
+mod type_decl;
 mod types;
 
 use std::collections::HashSet;

@@ -70,7 +70,7 @@ impl<'t> Parser<'t> {
         })
     }
 
-    fn at_host_decl(&self) -> bool {
+    pub(super) fn at_host_decl(&self) -> bool {
         self.peek().is_word("host") && matches!(self.peek_at(1).kind, T::Fn | T::Type)
     }
 

@@ -63,6 +63,13 @@ impl Parser<'_> {
         }
     }
 
+    /// Passes over line ends and semicolons.
+    pub(super) fn skip_separators(&mut self) {
+        while matches!(self.kind(), T::Newline | T::Semicolon) {
+            self.pos += 1;
+        }
+    }
+
     /// Reads the comment on `line`, when the next token is one.
     pub(super) fn comment_on_line(&mut self, line: u32) -> Option<Trivia> {
         let t = self.peek();
