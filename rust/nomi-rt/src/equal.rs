@@ -7,12 +7,13 @@
 use nomi_num::float;
 
 use crate::desc::{RecordKind, VariantShape};
+use crate::stack::Stack;
 use crate::{Elements, Halt, KeyHooks, Map, Record, Step, Value};
 
 /// One comparison in progress.
 pub struct Equality {
     /// What must still be equal, the next pair last.
-    pending: Vec<Pending>,
+    pending: Stack<Pending>,
 }
 
 enum Pending {
@@ -38,7 +39,7 @@ enum Pending {
 impl Equality {
     pub fn new(a: Value, b: Value) -> Equality {
         Equality {
-            pending: vec![Pending::Values(a, b)],
+            pending: Stack::of(Pending::Values(a, b)),
         }
     }
 

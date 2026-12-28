@@ -62,6 +62,7 @@ mod order;
 mod prelude;
 mod render;
 mod seq;
+mod stack;
 mod value;
 mod vector;
 
