@@ -137,6 +137,26 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - A `\` before a character that is not ASCII is reported with the character's
   first byte: `"\é"` gives `\Ã`.
 
+## Cryptography and compression (`nomi-crypto`)
+
+- **A short preset dictionary at levels 7 to 9** can corrupt what
+  `std::compress` writes as zlib or raw deflate. When the data does not
+  compress, Go's `compress/flate` (1.27) puts the dictionary's bytes into the
+  stream as well. Random data of 300 bytes after a dictionary of 10 decodes to
+  310 bytes; a dictionary of 3000 bytes did no harm. A zlib reader reports a bad
+  checksum, and a raw deflate reader answers the wrong data. The Rust crate does
+  not copy it.
+- **A stored bcrypt hash** is read loosely: what follows its 60th byte is
+  ignored, a version below 2 is taken (`$1a$`), and a line break inside the salt
+  is skipped. Each should be refused as not a bcrypt hash.
+- **An RSA key of three or more primes** is accepted without checking that they
+  multiply to its modulus. It should be refused where it is read. Go then signs
+  with it, and the Rust crate reports a decryption error.
+- **A form's part in quoted-printable** with a line of over 4096 bytes is
+  refused with `bufio: buffer full`. A part without a name should be skipped,
+  and when its quoted-printable is bad Go goes on reading from the middle of it.
+  The Rust crate does not copy the second.
+
 ## Test reports (`nomi-report`, `nomi-vm`)
 
 - `assert holds?(even?, 3)` prints a useless row, `even? = <func: even?>`.
