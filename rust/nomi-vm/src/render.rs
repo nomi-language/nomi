@@ -271,22 +271,53 @@ impl RenderHooks for Hooks<'_> {
         if self.parts.leaves != Leaves::Row {
             return "<function>".to_owned();
         }
-        let lambda = || function_row_text("<lambda>");
-        let Body::Func(func) = f.body else {
-            return lambda();
+        function_text(self.program, f)
+    }
+}
+
+/// How a row names a function.
+fn function_text(program: &Program, f: &Function) -> String {
+    let lambda = || function_row_text("<lambda>");
+    let Body::Func(func) = f.body else {
+        return lambda();
+    };
+    let func = FuncId(func);
+    if let Some(sym) = program.image[func].sym {
+        let name = match &program.image[sym].imp {
+            Some(imp) => program.str(imp.func),
+            None => program.symbol(sym),
         };
-        let (program, func) = (self.program, FuncId(func));
-        if let Some(sym) = program.image[func].sym {
-            let name = match &program.image[sym].imp {
-                Some(imp) => program.str(imp.func),
-                None => program.symbol(sym),
-            };
-            return function_row_text(name.rsplit('.').next().unwrap_or(name));
-        }
-        match &**program.func_name(func) {
-            "lambda" => lambda(),
-            name => format!("<builtin: {name}>"),
-        }
+        return function_row_text(name.rsplit('.').next().unwrap_or(name));
+    }
+    match &**program.func_name(func) {
+        "lambda" => lambda(),
+        name => format!("<builtin: {name}>"),
+    }
+}
+
+/// The text of a row of a failed test's report, with no impl of the program's
+/// run for it.
+pub(crate) fn row_text(program: &Program, value: Value) -> Result<Str, Halt> {
+    match Rendering::new(Leaves::Row, value, ()).step(&Shapes(program), None)? {
+        Step::Done(text) => Ok(text),
+        Step::Call(never, _) => match never {},
+    }
+}
+
+struct Shapes<'a>(&'a Program);
+
+impl RenderHooks for Shapes<'_> {
+    type At = ();
+    type Body = std::convert::Infallible;
+
+    fn part(&self, _: &(), _: Part<'_>) {}
+
+    fn body(&self, _: &Value, _: &()) -> Result<Option<Self::Body>, Halt> {
+        Ok(None)
+    }
+
+    fn function(&self, f: &Function) -> String {
+        function_text(self.0, f)
     }
 }
 

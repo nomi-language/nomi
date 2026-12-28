@@ -3,10 +3,12 @@
 //! somebody asks for them. It is made of the value alone and runs no code of
 //! the program.
 
-use nomi_rt::{
-    members, short_type_name, Leaves, Record, RecordKind, Rendering, Shared, Step, Value,
-    VariantShape,
-};
+use std::fmt;
+
+use nomi_rt::{members, short_type_name, Record, RecordKind, Shared, Value, VariantShape};
+
+use crate::program::Program;
+use crate::render::row_text;
 
 /// How many parts a value's text may name, those of its parts counted. A
 /// larger value reads as its type and its size.
@@ -37,14 +39,24 @@ const ORDINALS: [&str; 20] = [
 ];
 
 /// A value that a debugger shows.
-#[derive(Clone, Debug)]
-pub struct Inspected(What);
+#[derive(Clone)]
+pub struct Inspected {
+    /// It names the functions.
+    program: Shared<Program>,
+    what: What,
+}
 
 #[derive(Clone, Debug)]
 enum What {
     Value(Value),
     /// An entry of a Map whose key does not read well as a name.
     Entry(Value, Value),
+}
+
+impl fmt::Debug for Inspected {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.text())
+    }
 }
 
 /// One part of a value.
@@ -56,15 +68,30 @@ pub struct Child {
 }
 
 impl Inspected {
-    pub(crate) fn new(value: &Value) -> Inspected {
-        Inspected(What::Value(value.unboxed().clone()))
+    pub(crate) fn new(program: &Shared<Program>, value: &Value) -> Inspected {
+        Inspected {
+            program: program.clone(),
+            what: What::Value(value.unboxed().clone()),
+        }
+    }
+
+    fn of(&self, value: &Value) -> Inspected {
+        Inspected::new(&self.program, value)
+    }
+
+    fn row_text(&self, value: &Value) -> String {
+        match row_text(&self.program, value.clone()) {
+            Ok(text) => text.to_string(),
+            // A value that no program makes.
+            Err(_) => format!("<{}>", value.kind()),
+        }
     }
 
     /// The name of the value's type at run time, without its module: `Int`,
     /// `Point`, `Tuple`, `Record` for an anonymous one, and `Entry` for an
     /// entry of a Map.
     pub fn type_name(&self) -> String {
-        let value = match &self.0 {
+        let value = match &self.what {
             What::Entry(..) => return "Entry".to_owned(),
             What::Value(value) => value,
         };
@@ -82,7 +109,7 @@ impl Inspected {
             Value::Map(_) => "Map",
             Value::Function(_) => "Function",
             Value::Seq(seq) => match seq.source() {
-                Some(source) => return Inspected::new(source).type_name(),
+                Some(source) => return self.of(source).type_name(),
                 None => "Iter",
             },
             Value::Handle(handle) => short_type_name(handle.type_name()),
@@ -99,15 +126,15 @@ impl Inspected {
     /// The value on one line, as a row of a failed test's report writes it,
     /// or the type and the size of one with many parts.
     pub fn text(&self) -> String {
-        let value = match &self.0 {
+        let value = match &self.what {
             What::Entry(key, value) => {
-                return format!("{}: {}", row_text(key), Inspected::new(value).text());
+                return format!("{}: {}", self.row_text(key), self.of(value).text());
             }
             What::Value(value) => value,
         };
         let mut left = NAMED;
         if self.is_named_within(&mut left) {
-            return row_text(value);
+            return self.row_text(value);
         }
         let size = self.len();
         let items = if size == 1 { "item" } else { "items" };
@@ -122,7 +149,7 @@ impl Inspected {
         };
         *left = after;
         // An entry counts as one part, whatever it holds.
-        let size = match &self.0 {
+        let size = match &self.what {
             What::Entry(..) => 0,
             What::Value(_) => self.len(),
         };
@@ -133,7 +160,7 @@ impl Inspected {
     /// How many parts it has. A lazy sequence has none: a debugger never runs
     /// one.
     pub fn len(&self) -> usize {
-        let value = match &self.0 {
+        let value = match &self.what {
             What::Entry(..) => return 2,
             What::Value(value) => value,
         };
@@ -141,7 +168,7 @@ impl Inspected {
             Value::List(items) => items.len(),
             Value::Vector(items) => items.len(),
             Value::Map(map) => map.len(),
-            Value::Seq(seq) => seq.source().map_or(0, |s| Inspected::new(s).len()),
+            Value::Seq(seq) => seq.source().map_or(0, |s| self.of(s).len()),
             Value::Record(record) => match (members(record), named_tuple(record)) {
                 (Some(members), _) => members.len(),
                 (_, Some(items)) => items.fields().len(),
@@ -161,10 +188,10 @@ impl Inspected {
         let range = start..end;
         let child = |name: String, value: &Value| Child {
             name,
-            value: Inspected::new(value),
+            value: self.of(value),
         };
         let at = |i: usize| format!("[{i}]");
-        let value = match &self.0 {
+        let value = match &self.what {
             What::Entry(key, value) => {
                 let parts = [("key", key), ("value", value)].into_iter();
                 let parts = parts.map(|(name, value)| child(name.to_owned(), value));
@@ -185,17 +212,20 @@ impl Inspected {
                 let entry = |i| {
                     let (key, value) = map.entry(i)?;
                     Some(match reads_as_a_name(key) {
-                        true => child(row_text(key), value),
+                        true => child(self.row_text(key), value),
                         false => Child {
                             name: at(i),
-                            value: Inspected(What::Entry(key.clone(), value.clone())),
+                            value: Inspected {
+                                program: self.program.clone(),
+                                what: What::Entry(key.clone(), value.clone()),
+                            },
                         },
                     })
                 };
                 range.filter_map(entry).collect()
             }
             Value::Seq(seq) => match seq.source() {
-                Some(source) => Inspected::new(source).children(start, count),
+                Some(source) => self.of(source).children(start, count),
                 None => Vec::new(),
             },
             Value::Record(record) => {
@@ -256,24 +286,19 @@ fn reads_as_a_name(key: &Value) -> bool {
     )
 }
 
-/// The text of a row of a failed test's report.
-pub(crate) fn row_text(value: &Value) -> String {
-    match Rendering::new(Leaves::Row, value.clone(), ()).step(&(), None) {
-        Ok(Step::Done(text)) => text.to_string(),
-        Ok(Step::Call(never, _)) => match never {},
-        // A value that no program makes.
-        Err(_) => format!("<{}>", value.kind()),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use nomi_rt::{tuple, Layout, List, TypeDesc, VariantDesc, Vector};
 
     use super::*;
+    use crate::testing::Build;
+
+    fn inspected(value: &Value) -> Inspected {
+        Inspected::new(&Build::new().program(), value)
+    }
 
     fn list_of(items: Vec<Value>) -> Inspected {
-        Inspected::new(&Value::List(List::onto(items, List::EMPTY)))
+        inspected(&Value::List(List::onto(items, List::EMPTY)))
     }
 
     fn int(n: i64) -> Value {
@@ -324,20 +349,17 @@ mod tests {
             fields: names.iter().map(|&n| n.into()).collect(),
         };
         let point = TypeDesc::structure("m.Point".into(), "".into(), layout(&["y", "x"]));
-        let point = Inspected::new(&record(point, vec![int(1), int(2)]));
+        let point = inspected(&record(point, vec![int(1), int(2)]));
         assert_eq!(point.type_name(), "Point");
         assert_eq!(names(&point), ["y = 1", "x = 2"]);
 
         let pair = tuple(vec![int(1), Value::string("a")]);
-        assert_eq!(
-            names(&Inspected::new(&pair)),
-            ["first = 1", "second = \"a\""]
-        );
+        assert_eq!(names(&inspected(&pair)), ["first = 1", "second = \"a\""]);
         let at = TypeDesc::distinct("m.At".into(), "".into(), true);
-        let at = Inspected::new(&record(at, vec![pair]));
+        let at = inspected(&record(at, vec![pair]));
         assert_eq!((at.type_name().as_str(), names(&at).len()), ("At", 2));
         let id = TypeDesc::distinct("m.Id".into(), "".into(), false);
-        assert_eq!(names(&Inspected::new(&record(id, vec![int(7)]))), ["0 = 7"]);
+        assert_eq!(names(&inspected(&record(id, vec![int(7)]))), ["0 = 7"]);
     }
 
     #[test]
@@ -356,7 +378,7 @@ mod tests {
         let desc = Shared::new(desc);
         let shape = |tag, fields: Vec<Value>| {
             let record = Record::variant(desc.clone(), tag, fields).unwrap();
-            Inspected::new(&Value::from(record))
+            inspected(&Value::from(record))
         };
         assert!(shape(0, vec![]).is_empty());
         assert_eq!(names(&shape(1, vec![int(5)])), ["0 = 5"]);

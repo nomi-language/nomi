@@ -12,9 +12,10 @@
 //! comparison or a match that only the block's branch reads is not stepped
 //! either: the branch asks it ([`Test`]).
 //!
-//! In a program that is debugged (`debug.rs`) none of that is done: each
-//! temporary has a cell that keeps its value, and a step stands before each
-//! statement.
+//! In a program that is debugged (`debug.rs`) each instruction is stepped and
+//! each temporary has a cell. The last reads are marked, and a step before one
+//! keeps the value that it takes for the debugger to show. Another step stands
+//! before each statement.
 //!
 //! A function links when it first runs. An instruction the engine does not
 //! run links to the reason, and the run stops when it reaches it, so a
@@ -60,9 +61,15 @@ pub(crate) struct Code {
     /// Some path reads a cell that nothing on it wrote. The compiler makes no
     /// such function, and the cells of others hold anything when they start.
     pub(crate) reads_unwritten: bool,
-    /// The operand that reads each temporary, for a debugger. Without one it
-    /// is empty.
-    pub(crate) seen: Vec<Temp>,
+    /// Where a debugger reads each temporary. Without one it is empty.
+    pub(crate) seen: Vec<Seen>,
+}
+
+/// Where a debugger reads a temporary.
+pub(crate) struct Seen {
+    pub(crate) operand: Temp,
+    /// The cell that has its value from when a step takes it on.
+    pub(crate) kept: Option<usize>,
 }
 
 /// The cells that a frame looks at when it ends, to free what they hold. A
@@ -219,8 +226,11 @@ pub(crate) enum Link {
     /// The run stops here.
     Stop(Box<Halt>),
     /// A statement starts here, the one of this number in the program. Only a
-    /// program that is debugged has this step and the next.
+    /// program that is debugged has this step and the next two.
     Mark(u32),
+    /// The next step takes the value out of this cell, or a part out of the
+    /// value.
+    Keep(Temp),
     /// `main` is about to return this.
     Leaves(Temp),
 }
@@ -271,11 +281,12 @@ impl Code {
         code.boot = program.is_boot(id);
         code.stdlib = func.pos.stdlib;
         if marks.is_some() {
-            code.seen = seen;
+            live::mark(program, &mut code.blocks, code.cells, true);
+            debug::keep(program, func, &mut code, seen);
             return Ok(code);
         }
         if func.blocks.iter().all(|block| block.fault.is_none()) {
-            let needed = live::mark(program, &mut code.blocks, code.cells);
+            let needed = live::mark(program, &mut code.blocks, code.cells, false);
             code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
             code.blocks.iter_mut().for_each(Steps::ask_at_the_end);
             code.settle_loops(id);
@@ -427,6 +438,14 @@ impl Link {
         )
     }
 
+    /// The record that it takes a field out of.
+    pub(crate) fn takes_part_of(&self) -> Option<Temp> {
+        match self {
+            Link::Proj(reading, true) => Some(reading.proj.subj),
+            _ => None,
+        }
+    }
+
     /// What it makes a tuple of.
     pub(crate) fn slots(&self) -> Option<&[Temp]> {
         match self {
@@ -459,6 +478,7 @@ impl Link {
             | Link::Render(src, _)
             | Link::Replace(_, src)
             | Link::Restore(src)
+            | Link::Keep(src)
             | Link::Leaves(src)
             | Link::Record(src) => see(src),
             Link::Arith(
@@ -588,7 +608,7 @@ fn only_value(program: &Program, ty: Option<nomi_image::ValTypeId>) -> Option<Va
 }
 
 /// Whether a value of the type is all in the cell it is in, or is an Int.
-fn is_scalar(program: &Program, ty: Option<nomi_image::ValTypeId>) -> bool {
+pub(crate) fn is_scalar(program: &Program, ty: Option<nomi_image::ValTypeId>) -> bool {
     ty.is_some_and(|ty| {
         matches!(
             program.image[ty].kind,

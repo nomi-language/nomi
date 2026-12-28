@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use nomi_image::{Func, FuncId, Instr, Pos, Temp, Term};
-use nomi_rt::Value;
+use nomi_rt::{Shared, Value};
 
 use super::inspect::Inspected;
 use super::marks::{base, shown_name};
@@ -269,7 +269,11 @@ impl Defined {
     }
 }
 
-/// The value of a temporary in a call, when it has one.
+/// How a name reads whose value was too large to keep.
+const GIVEN_AWAY: &str = "not kept: it holds a large Map, which its last use changed or passed on";
+
+/// The value of a temporary in a call, when it has one. The value that stands
+/// for one that was given away is `Skip` (`kept` in `debug.rs`).
 pub(crate) fn read<'a>(
     program: &'a Program,
     func: FuncId,
@@ -277,17 +281,22 @@ pub(crate) fn read<'a>(
     temp: Temp,
 ) -> Option<&'a Value> {
     let code = program.code(func).ok()?;
-    let operand = code.seen.get(temp.0 as usize)?;
-    match Operand::of(*operand) {
-        Operand::Constant(at) => code.constants.get(at),
-        Operand::Cell(at) | Operand::Last(at) => cells.get(at)?.as_ref(),
-    }
+    let read = code.seen.get(temp.0 as usize)?;
+    let at = match Operand::of(read.operand) {
+        Operand::Constant(at) => return code.constants.get(at),
+        Operand::Cell(at) | Operand::Last(at) => at,
+    };
+    let cell = |at: usize| cells.get(at)?.as_ref();
+    let kept = read.kept.and_then(cell);
+    kept.filter(|value| matches!(value, Value::Skip))
+        .or(cell(at))
+        .or(kept)
 }
 
 /// The names that a call can read where it stands, in the order they were
 /// bound. Of two bindings of one name it reads the inner one.
 pub(crate) fn variables(
-    program: &Program,
+    program: &Shared<Program>,
     defined: &Defined,
     func: FuncId,
     cells: &[Option<Value>],
@@ -311,11 +320,16 @@ pub(crate) fn variables(
     let mut bound: Vec<_> = bound.into_values().collect();
     bound.sort_by_key(|var| (var.scope.line, var.scope.col, program.str(var.name)));
     let shown = bound.into_iter().filter_map(|var| {
+        let value = read(program, func, cells, var.temp)?;
+        let (value, text) = match value {
+            Value::Skip => (&Value::Unit, Some(GIVEN_AWAY.to_owned())),
+            value => (value, None),
+        };
         Some(Variable {
             name: program.str(var.name).to_string(),
             ty: program.str(var.ty).to_string(),
-            value: Inspected::new(read(program, func, cells, var.temp)?),
-            text: None,
+            value: Inspected::new(program, value),
+            text,
             bound: (var.decl.line > 0).then(|| Position::of(program, var.decl)),
         })
     });

@@ -6,15 +6,14 @@ use std::time::Duration;
 use nomi_host::Standard;
 use nomi_image::FuncId;
 use nomi_report::write_assertion_failure;
-use nomi_rt::{
-    hash_key, Find, Halt, Leaves, List, Map, RecordKind, Rendering, Shared, Step, Value, RESULT,
-};
+use nomi_rt::{hash_key, Find, Halt, List, Map, RecordKind, Shared, Step, Value, RESULT};
 
 use crate::drive::{Drive, Pumped};
 use crate::failure;
 use crate::output::Output;
 use crate::parts::whole_payload;
 use crate::program::{Failure, Program};
+use crate::render::row_text;
 use crate::schedule::{Clock, MainLine, Pace, Stop};
 use crate::signals;
 use crate::world::{locked, Host, World};
@@ -343,11 +342,7 @@ async fn failed(line: &mut MainLine, payload: Value, failure: &Failure) -> Resul
     let render = failure.render.and_then(|sym| program.resolve(sym).ok());
     let Some(render) = render else {
         // Nothing renders the error's type, so it reads as a row does.
-        let text = match Rendering::new(Leaves::Row, payload, ()).step(&(), None) {
-            Ok(Step::Done(text)) => text,
-            Ok(Step::Call(never, _)) => match never {},
-            Err(halt) => return Err(Stop::Halt(halt)),
-        };
+        let text = row_text(program, payload).map_err(Stop::Halt)?;
         return Ok(Ending::failed(format!("error: {}", &*text)));
     };
     match line.call(render, vec![payload]).await {

@@ -156,6 +156,18 @@
 //! as it is written, and can be stopped. All of them run the same loop
 //! (`drive.rs`).
 //!
+//! # Debugging
+//!
+//! A [`Debugger`] prepares a program to be stopped and looked at, and holds
+//! its breakpoints. A [`DebugSession`] runs it, a pump at a time as a
+//! `Session` does, and answers a pump that came to a stop with where and why.
+//! While the program is stopped the session shows its threads, their stacks
+//! and the names of each frame ([`Inspected`]), until it is told how to go on.
+//! `debug.rs` says how a program stops. Its functions are linked with a step
+//! before each statement and before each last read, and without the passes
+//! that leave a value out. A program with no debugger is linked as if there
+//! were none.
+//!
 //! # Tests
 //!
 //! `suite.rs` runs each test on a main line of its own: its group's boot, its

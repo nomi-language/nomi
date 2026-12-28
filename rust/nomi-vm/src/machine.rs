@@ -5,7 +5,7 @@ use nomi_image::{Assert, FuncId, Instr, Pos, Term, Todo};
 use nomi_rt::{Body, Fault, Halt, Handle, Shared, Step, Value, Values, OPTION, RESULT};
 
 use crate::assertion::{self, Verdict};
-use crate::debug::{Debug, Thread};
+use crate::debug::{self, Debug, Thread};
 use crate::frame::{
     Activation, Deferred, End, Entry, Frame, Function, Paused, Ready, Stack, Temps,
 };
@@ -1038,6 +1038,7 @@ impl<'a> Machine<'a> {
                         }
                         Value::Unit
                     }
+                    &Link::Keep(from) => debug::kept(temps.peek(step.dst), temps.peek(from)),
                     &Link::Leaves(value) => {
                         let value = temps.get(value)?.clone();
                         at.index += 1;

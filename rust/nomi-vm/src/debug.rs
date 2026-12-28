@@ -2,12 +2,16 @@
 //! what it looks like there.
 //!
 //! [`Debugger::new`] prepares a program. Its functions are then linked with a
-//! step before each statement the compiler marked, and with none of what
-//! would hide a name: each temporary keeps a cell of its own and the last
-//! value written there (`fold.rs`), no read takes a value out of its cell and
-//! no tuple is left out. So a program that is debugged copies a collection
-//! where the same program changes it in place. A program that is not debugged
-//! has none of these steps, and the machine asks nothing for it.
+//! step before each statement the compiler marked, and without what would
+//! leave a name out: each temporary has a cell of its own, and every tuple is
+//! made (`fold.rs`). A step still takes a value out of its cell at the last
+//! read (`live.rs`), and a step before that one keeps the value for the
+//! debugger. Something else then holds the value, so a collection that the
+//! program changes is copied. That costs little but for a large Map, which is
+//! copied whole. One of more than [`KEPT`] entries is not kept. It is changed
+//! in place, as without a debugger, and its name then reads as given away. A
+//! program that is not debugged has none of these steps, and the machine asks
+//! nothing for it.
 //!
 //! At a statement the machine asks whether the debugger watches it, which two
 //! loads answer. Only then does it ask whether to stop. A run that stops goes
@@ -19,19 +23,21 @@
 //! they arise, before anything unwinds. The run goes on by failing.
 
 use std::collections::{BTreeMap, HashMap};
+use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
-use nomi_image::{BlockId, FuncId, Instr, StmtKind};
+use nomi_image::{BlockId, Func, FuncId, Instr, StmtKind, Temp};
 use nomi_report::{format_assertion_failure, AssertionFailure};
 use nomi_rt::{Fault, Shared, Value, RESULT};
 
 use crate::failure;
 use crate::frame::{Ready, Seen, Stack};
-use crate::link::{Link, Step};
+use crate::link::{is_scalar, Code, Link, Operand, Seen as Read, Step};
 use crate::machine::placed;
 use crate::parts::whole_payload;
 use crate::program::Program;
+use crate::render::row_text;
 use crate::scope::Runs;
 use crate::task::{Due, Run, Who};
 use crate::world::locked;
@@ -49,7 +55,6 @@ pub(crate) use marks::{Mark, Marks};
 pub use session::{DebugSession, DebugThread, Debugged, Debuggee, Resume};
 
 use frames::{variables, Defined, Point};
-use inspect::row_text;
 use marks::{base, shown_name};
 
 /// Why a program stopped.
@@ -67,6 +72,20 @@ pub enum Reason {
     /// The code that waits for a task is given the task's fault, which
     /// stopped the task before.
     TaskFailure,
+}
+
+impl fmt::Display for Reason {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Reason::Breakpoint => "breakpoint",
+            Reason::Step => "step",
+            Reason::Pause => "pause",
+            Reason::Fault => "trap",
+            Reason::Assertion => "assertion",
+            Reason::MainError => "error",
+            Reason::TaskFailure => "task failure",
+        })
+    }
 }
 
 /// One stop of a program.
@@ -252,7 +271,7 @@ pub(crate) fn marked(
     let block = &blocks[block.0 as usize];
     let place = |link: Link, at: u32| Step {
         link,
-        dst: nomi_image::Temp::NONE,
+        dst: Temp::NONE,
         at,
     };
     let numbered = block.stmts.iter().enumerate();
@@ -276,6 +295,101 @@ pub(crate) fn marked(
         out.extend(ret.has_val.then(|| place(Link::Leaves(ret.val), end)));
     }
     out
+}
+
+/// How many entries a Map can have for a debugger to keep it after the step
+/// that uses it last.
+const KEPT: usize = 100;
+
+/// Has each step that takes a named value, or a part of one, come after one
+/// that keeps the value in a cell of its own. `seen` holds the operand that
+/// reads each temporary.
+pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Temp>) {
+    let unkept = seen.into_iter().map(|operand| Read {
+        operand,
+        kept: None,
+    });
+    code.seen = unkept.collect();
+    // By the cell of each name: where its value is kept, which a scalar's
+    // need not be, since it is not taken.
+    let mut kept: HashMap<usize, Option<usize>> = HashMap::new();
+    for var in func.vars.iter() {
+        let at = var.temp.0 as usize;
+        let Some(read) = code.seen.get_mut(at) else {
+            continue;
+        };
+        let Operand::Cell(cell) = Operand::of(read.operand) else {
+            continue;
+        };
+        let ty = func.types.get(at).copied().flatten();
+        read.kept = *kept.entry(cell).or_insert_with(|| {
+            (!is_scalar(program, ty)).then(|| {
+                code.cells += 1;
+                code.frees.others.push(code.cells as u32 - 1);
+                code.cells - 1
+            })
+        });
+    }
+    for block in &mut code.blocks {
+        let mut steps = Vec::new();
+        for mut step in std::mem::take(&mut block.steps) {
+            let mut taken = step.link.takes_part_of().and_then(cell);
+            let mut keep = |of: usize| {
+                if let Some(&Some(kept)) = kept.get(&of) {
+                    steps.push(Step {
+                        link: Link::Keep(Temp(of as u32)),
+                        dst: Temp(kept as u32),
+                        at: step.at,
+                    });
+                }
+            };
+            taken.take().into_iter().for_each(&mut keep);
+            step.link.operands(&mut |operand| {
+                let Operand::Last(of) = Operand::of(*operand) else {
+                    return;
+                };
+                match kept.get(&of) {
+                    Some(None) => *operand = Temp(of as u32),
+                    _ => keep(of),
+                }
+            });
+            steps.push(step);
+        }
+        block.steps = steps;
+    }
+}
+
+fn cell(operand: Temp) -> Option<usize> {
+    match Operand::of(operand) {
+        Operand::Cell(at) | Operand::Last(at) => Some(at),
+        Operand::Constant(_) => None,
+    }
+}
+
+/// What to keep of a value that the next step takes, and `before` is what was
+/// kept of it. `Skip`, which no program has a name for, stands for a value
+/// that is too large.
+pub(crate) fn kept(before: Option<&Value>, value: Option<&Value>) -> Value {
+    match (before, value) {
+        // A part of it is gone already.
+        (Some(Value::Skip), _) => Value::Skip,
+        (_, Some(value)) if !holds_a_large_map(value, 3) => value.clone(),
+        (_, Some(_)) => Value::Skip,
+        (_, None) => Value::Unit,
+    }
+}
+
+/// Whether a value is a large Map, or a record that holds one. A Set is a
+/// record of a Map.
+fn holds_a_large_map(value: &Value, depth: usize) -> bool {
+    match value {
+        Value::Map(map) => map.len() > KEPT,
+        Value::Record(record) if depth > 0 => {
+            let mut parts = record.fields().iter();
+            parts.any(|part| holds_a_large_map(part, depth - 1))
+        }
+        _ => false,
+    }
 }
 
 impl Stop {
@@ -619,7 +733,8 @@ impl Debug {
         if failure::is_failure(&payload) {
             return false;
         }
-        let stop = Stop::new(Reason::MainError, row_text(&payload));
+        let text = row_text(&self.program, payload).map(|text| text.to_string());
+        let stop = Stop::new(Reason::MainError, text.unwrap_or_default());
         let stops = self.fails(stop, thread.id, stack);
         thread.told = stops && cleaned;
         stops

@@ -1,1 +1,321 @@
 //! The debugger over programs built as the compiler marks them.
+//! `tests/debugging.rs` holds what a client sees to the Go engine's.
+
+use std::time::Duration;
+
+use nomi_image::{ArithOp, Temp, ValShape};
+use nomi_rt::Shared;
+
+use super::*;
+use crate::concurrency::tests::{say, sleep, Tasks};
+use crate::drive::Pumped;
+use crate::run::Outcome;
+use crate::schedule::Clock;
+use crate::testing::{utf8, Body, Build};
+use crate::world::Host;
+
+/// ```nomi
+/// fn double(n: Int) -> Int
+///   m = n * 2       // 2
+///   m               // 3
+/// end
+/// fn main()
+///   x = 1           // 11
+///   y = double(x)   // 12
+///   io.print("end") // 13
+/// end
+/// ```
+fn doubling() -> Shared<Program> {
+    let mut b = Build::new();
+    let [double, main] = ["double", "main"].map(|n| b.symbol(n));
+    b.func(double, 1, false, |f| {
+        f.name("n", Temp(1));
+        f.statement();
+        let two = f.int(2);
+        let m = f.arith(ArithOp::Mul, Temp(1), two);
+        f.name("m", m);
+        f.statement();
+        f.ret(m);
+    });
+    b.func(main, 0, false, |f| {
+        f.line = 10;
+        f.statement();
+        let x = f.int(1);
+        f.name("x", x);
+        f.statement();
+        let y = f.call(double, &[x]);
+        f.name("y", y);
+        f.statement();
+        say(f, "end");
+        f.unit();
+    });
+    b.program()
+}
+
+/// Counts down from 1,000 by calls of itself, with one statement.
+fn counting() -> Shared<Program> {
+    let mut b = Build::new();
+    let [count, main] = ["count", "main"].map(|n| b.symbol(n));
+    b.func(count, 1, false, |f| {
+        f.name("n", Temp(1));
+        f.statement();
+        let zero = f.int(0);
+        let done = f.equal(ValShape::Int, Temp(1), zero);
+        let more = f.branch(done);
+        f.unit();
+        f.otherwise(more);
+        let one = f.int(1);
+        let left = f.arith(ArithOp::Sub, Temp(1), one);
+        f.tail(count, &[left]);
+    });
+    b.func(main, 0, false, |f| {
+        f.line = 10;
+        let n = f.int(1_000);
+        f.call(count, &[n]);
+        f.unit();
+    });
+    b.program()
+}
+
+fn debugger(program: Shared<Program>) -> Debugger {
+    Debugger::new(Shared::into_inner(program).unwrap())
+}
+
+fn start(debugger: &Debugger) -> DebugSession {
+    let host = Host::default();
+    DebugSession::start(debugger, Debuggee::Main, 1_000_000, Clock::Moved(0), host)
+}
+
+fn stop(session: &mut DebugSession) -> Stop {
+    match session.pump(10_000) {
+        Debugged::Stopped(stop) => stop,
+        Debugged::Ran(ran) => panic!("{ran:?}"),
+    }
+}
+
+fn end(session: &mut DebugSession) -> (Outcome, String) {
+    match session.pump(100_000) {
+        Debugged::Ran(Pumped::Over) => {}
+        other => panic!("{other:?}"),
+    }
+    let ran = session.ran().unwrap();
+    (ran.outcome, utf8(ran.output.stdout))
+}
+
+/// The stack as `name:line`, and the names of the innermost frame.
+fn seen(session: &DebugSession, stop: &Stop) -> (String, String) {
+    let stack = session.stack(stop.thread);
+    let frames: Vec<String> = stack
+        .iter()
+        .map(|frame| format!("{}:{}", frame.name, frame.pos.line))
+        .collect();
+    let names = session.variables(stack[0].id).into_iter();
+    let names: Vec<String> = names
+        .map(|v| format!("{} = {}", v.name, v.value.text()))
+        .collect();
+    (frames.join(" "), names.join(", "))
+}
+
+#[test]
+fn steps_go_into_over_and_out_of_a_call_and_names_keep_their_values() {
+    let debugger = debugger(doubling());
+    assert_eq!(
+        debugger.set_breakpoints("", vec![5.into(), 99.into()]),
+        [Some(11), None]
+    );
+    let mut session = start(&debugger);
+    let mut lines = Vec::new();
+    let mut last = stop(&mut session);
+    assert_eq!((last.reason, last.at_line), (Reason::Breakpoint, true));
+    for how in [Resume::Over, Resume::In, Resume::Over, Resume::Out] {
+        session.go_on(how(last.thread));
+        last = stop(&mut session);
+        assert_eq!(last.reason, Reason::Step);
+        lines.push(seen(&session, &last));
+    }
+    let lines: Vec<(&str, &str)> = lines.iter().map(|(a, b)| (&**a, &**b)).collect();
+    assert_eq!(
+        lines,
+        [
+            ("main:12", "x = 1"),
+            ("double:2 main:12", "n = 1"),
+            // `n` was read for the last time.
+            ("double:3 main:12", "n = 1, m = 2"),
+            ("main:13", "x = 1, y = 2"),
+        ]
+    );
+    session.go_on(Resume::Over(last.thread));
+    assert_eq!(end(&mut session), (Outcome::Exited(0), "end\n".to_owned()));
+}
+
+#[test]
+fn a_stopped_program_stays_so_and_a_frame_is_of_one_stop() {
+    let debugger = debugger(doubling());
+    debugger.set_breakpoints("", vec![3.into()]);
+    let mut session = start(&debugger);
+    let first = stop(&mut session);
+    let frame = session.stack(first.thread)[0].id;
+    assert_eq!(stop(&mut session).pos, first.pos);
+    assert_eq!(session.variables(frame).len(), 2);
+    session.go_on(Resume::Out(first.thread));
+    stop(&mut session);
+    assert!(session.variables(frame).is_empty());
+    session.stop();
+    // The debugger runs the program again.
+    let mut again = start(&debugger);
+    assert_eq!(stop(&mut again).pos.line, 3);
+}
+
+#[test]
+fn breakpoints_change_and_decide_while_the_program_runs() {
+    let debugger = debugger(counting());
+    let mut session = start(&debugger);
+    assert!(matches!(session.pump(100), Debugged::Ran(Pumped::Quota)));
+    let at = |n: &'static str| Breakpoint {
+        line: 2,
+        decides: Some(Shared::new(move |names: &[Variable]| Hit {
+            stops: names[0].value.text() == n,
+            text: format!("n is {n}"),
+        })),
+    };
+    debugger.set_breakpoints("", vec![at("500"), at("400")]);
+    for n in ["500", "400"] {
+        let stop = stop(&mut session);
+        assert_eq!(stop.text, format!("n is {n}"));
+        assert_eq!(seen(&session, &stop).1, format!("n = {n}"));
+        session.go_on(Resume::Continue);
+    }
+    assert_eq!(end(&mut session).0, Outcome::Exited(0));
+}
+
+#[test]
+fn a_function_breakpoint_stops_at_each_call() {
+    let debugger = debugger(counting());
+    let named = debugger.set_function_breakpoints(vec!["count".into(), "cuont".into()]);
+    assert_eq!(named[0].functions, ["count"]);
+    assert_eq!(named[1].similar, ["count"]);
+    let mut session = start(&debugger);
+    for n in ["n = 1000", "n = 999"] {
+        let stop = stop(&mut session);
+        assert_eq!((stop.at_line, &*stop.functions), (false, &[0][..]));
+        assert_eq!(seen(&session, &stop).1, n);
+        session.go_on(Resume::Continue);
+    }
+    debugger.set_function_breakpoints(Vec::new());
+    end(&mut session);
+}
+
+#[test]
+fn a_pause_stops_at_the_next_statement() {
+    let debugger = debugger(counting());
+    let mut session = start(&debugger);
+    session.pump(100);
+    // From another thread, as a client's request comes.
+    let other = debugger.clone();
+    std::thread::spawn(move || other.pause()).join().unwrap();
+    let stop = stop(&mut session);
+    assert_eq!(stop.reason, Reason::Pause);
+    assert!(seen(&session, &stop).0.starts_with("count:2 main:10"));
+    session.go_on(Resume::Continue);
+    end(&mut session);
+}
+
+#[test]
+fn a_pause_stops_what_waits_and_shows_every_task() {
+    let program = Tasks::new()
+        .body(|f| {
+            sleep(f, 5);
+            f.unit();
+        })
+        .main(|f, _, tasks| {
+            f.intrinsic("Task.await", &[tasks[0]]);
+        });
+    let debugger = debugger(program);
+    let mut session = start(&debugger);
+    let rest = match session.pump(10_000) {
+        Debugged::Ran(Pumped::Idle(rest)) => rest,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(rest, Some(Duration::from_millis(5)));
+    debugger.pause();
+    let stop = stop(&mut session);
+    assert_eq!((stop.reason, stop.thread), (Reason::Pause, 1));
+    let threads = session.threads();
+    assert_eq!(threads.len(), 2);
+    assert!(threads[1].name.starts_with("task at "));
+    let stacks = threads.iter().map(|thread| {
+        let stack = session.stack(thread.id).into_iter();
+        stack.map(|f| f.name).collect::<Vec<_>>()
+    });
+    let stacks: Vec<_> = stacks.collect();
+    assert_eq!(stacks[0], ["Task.await", "main"]);
+    assert_eq!(stacks[1], ["timer.sleep", "task"]);
+    session.go_on(Resume::Continue);
+    session.advance(Duration::from_millis(5));
+    end(&mut session);
+}
+
+/// `main` awaits a task that fails in a function it calls.
+fn failing() -> Shared<Program> {
+    let mut b = Build::new();
+    let fails = b.symbol("fails");
+    b.func(fails, 0, false, |f| {
+        f.line = 30;
+        f.statement();
+        f.unreachable("no");
+    });
+    Tasks::with(b)
+        .body(move |f: &mut Body<'_>| {
+            f.call(fails, &[]);
+            f.unit();
+        })
+        .main(|f, _, tasks| {
+            f.intrinsic("Task.await", &[tasks[0]]);
+        })
+}
+
+#[test]
+fn a_fault_stops_once_where_it_starts_and_again_where_the_task_is_awaited() {
+    let debugger = debugger(failing());
+    debugger.set_exceptions(Exceptions {
+        task_failures: true,
+        ..Exceptions::default()
+    });
+    let mut session = start(&debugger);
+    let first = stop(&mut session);
+    assert_eq!(first.reason, Reason::Fault);
+    assert_eq!(seen(&session, &first).0, "fails:31 task:10");
+    session.go_on(Resume::Continue);
+    let second = stop(&mut session);
+    assert_eq!((second.reason, second.thread), (Reason::TaskFailure, 1));
+    assert_eq!(seen(&session, &second).0.split(':').next(), Some("main"));
+    session.go_on(Resume::Continue);
+    assert_eq!(end(&mut session).0, Outcome::Exited(1));
+}
+
+#[test]
+fn failures_do_not_stop_a_program_that_is_not_to() {
+    let debugger = debugger(failing());
+    debugger.set_exceptions(Exceptions {
+        faults: false,
+        ..Exceptions::default()
+    });
+    assert_eq!(end(&mut start(&debugger)).0, Outcome::Exited(1));
+}
+
+#[test]
+fn a_program_that_is_not_debugged_has_no_step_for_it() {
+    let steps = |program: &Program| {
+        let functions = 0..program.image.funcs.len() as u32;
+        let codes = functions.map(|f| crate::link::Code::link(program, FuncId(f)).unwrap());
+        let steps: Vec<Step> = codes
+            .flat_map(|code| code.blocks)
+            .flat_map(|block| block.steps)
+            .collect();
+        let of_the_debugger = |step: &&Step| matches!(step.link, Link::Mark(_) | Link::Leaves(_));
+        steps.iter().filter(of_the_debugger).count()
+    };
+    assert_eq!(steps(&doubling()), 0);
+    // `main` has three statements and `double` two.
+    assert_eq!(steps(&debugger(doubling()).0.program), 5);
+}

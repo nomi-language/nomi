@@ -119,8 +119,14 @@ impl Build {
             blocks: vec![(Vec::new(), None)],
             at: 0,
             defs: Vec::new(),
+            marks: Vec::new(),
+            vars: Vec::new(),
         };
         body(&mut writer);
+        let (marks, vars) = (
+            std::mem::take(&mut writer.marks),
+            std::mem::take(&mut writer.vars),
+        );
         let (pos, next) = (writer.pos(), Temp(writer.next));
         let mut defs = vec![None; next.0 as usize + 1];
         for (temp, block, index) in std::mem::take(&mut writer.defs) {
@@ -129,13 +135,19 @@ impl Build {
         }
         let blocks: Vec<Block> = std::mem::take(&mut writer.blocks)
             .into_iter()
-            .map(|(instrs, term)| Block {
+            .enumerate()
+            .map(|(at, (instrs, term))| Block {
                 pos,
                 label: StrId(0),
                 fault: None,
                 instrs: instrs.into(),
                 term,
-                stmts: List::NIL,
+                stmts: marks
+                    .iter()
+                    .filter(|(block, _)| *block == at)
+                    .map(|(_, mark)| mark.clone())
+                    .collect::<Vec<_>>()
+                    .into(),
             })
             .collect();
         let params: Vec<Param> = (1..=params)
@@ -156,7 +168,7 @@ impl Build {
             types: vec![None; next.0 as usize + 1].into(),
             blocks: blocks.into(),
             defs: defs.into(),
-            vars: List::NIL,
+            vars: vars.into(),
             pipes: List::NIL,
         });
         let id = FuncId(self.image.funcs.len() as u32 - 1);
@@ -372,6 +384,9 @@ pub(crate) struct Body<'a> {
     at: usize,
     /// Where each temporary is written: a block, and a place in it.
     defs: Vec<(Temp, usize, usize)>,
+    /// The statements, each with its block.
+    marks: Vec<(usize, StmtMark)>,
+    vars: Vec<Var>,
 }
 
 impl Body<'_> {
@@ -381,6 +396,33 @@ impl Body<'_> {
             stdlib: self.stdlib,
             ..Pos::default()
         }
+    }
+
+    /// Starts a statement on a line of its own.
+    pub(crate) fn statement(&mut self) {
+        self.line += 1;
+        let mark = StmtMark {
+            index: self.blocks[self.at].0.len() as u32,
+            pos: self.pos(),
+            kind: StmtKind::Statement,
+        };
+        self.marks.push((self.at, mark));
+    }
+
+    /// Names a temporary on the lines after this one.
+    pub(crate) fn name(&mut self, name: &str, temp: Temp) {
+        let scope = Pos {
+            line: self.line + 1,
+            end_line: i32::MAX,
+            ..Pos::default()
+        };
+        self.vars.push(Var {
+            name: self.build.str(name),
+            temp,
+            ty: StrId(0),
+            scope,
+            decl: Pos::default(),
+        });
     }
 
     /// A temporary that nothing writes.
