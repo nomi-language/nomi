@@ -374,35 +374,13 @@ impl<'w, 'a> Reader<'w, 'a> {
     }
 
     fn of(mut self, decl: &FnDecl) -> Self {
-        if let Home::Interface(id) = decl.home {
-            let interface = self.tables().decl(id);
-            let args = match interface.params.is_empty() {
-                true => String::new(),
-                false => format!("<'{}>", interface.params.join(", '")),
-            };
-            self.own = Some(format!(
-                "dyn {}::{}{args}",
-                interface.module, interface.name
-            ));
-        }
+        self.own = self.world.own(&decl.home);
         self
     }
 
     /// The type the export writes as `text`.
     fn typed(&self, text: &str) -> Result<Ty> {
-        match &self.own {
-            Some(own) if text.contains(own) => {
-                let ends = |rest: &str| !rest.starts_with(|c: char| c.is_alphanumeric());
-                let mut parts = text.split(own.as_str());
-                let mut out = parts.next().unwrap_or("").to_string();
-                for part in parts {
-                    out.push_str(if ends(part) { "'self" } else { own });
-                    out.push_str(part);
-                }
-                self.world.ty(self.source, &out)
-            }
-            _ => self.world.ty(self.source, text),
-        }
+        self.world.ty_in(self.source, text, self.own.as_deref())
     }
 
     fn done(self, at: At<'a>, params: Vec<BodyParam>, block: Block) -> Body {

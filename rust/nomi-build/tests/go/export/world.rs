@@ -358,6 +358,20 @@ impl<'a> World<'a> {
             return Ok(());
         }
         let At { source, node } = self.fn_node(id)?;
+        let mut home = decl.home.clone();
+        match &decl.home {
+            Home::Impl(owner) => {
+                self.read_impl(*owner)?;
+            }
+            Home::Interface(_) => {
+                let (file, _) = split_file(node.text("at"));
+                let owner = decl.path.split('.').next().unwrap_or("");
+                let origin = source.files.get(file).map_or("", |f| &f.origin);
+                home = Home::Interface(self.type_id(&format!("{origin}::{owner}"))?);
+            }
+            _ => {}
+        }
+        let own = self.own(&home);
         let mut params = Vec::new();
         for p in node.list("Params") {
             let written = p.get("TypeAnnotation");
@@ -374,7 +388,9 @@ impl<'a> World<'a> {
                     };
                     match def.map(|d| d.text("type")) {
                         Some(text) if !text.is_empty() => self.ty(source, text)?,
-                        _ if taken.is_some() => self.ty(source, taken.map_or("", |t| t.str()))?,
+                        _ if taken.is_some() => {
+                            self.ty_in(source, taken.map_or("", |t| t.str()), own.as_deref())?
+                        }
                         _ => match source.types.get(p.get("Default").text("at")) {
                             Some(text) => self.ty(source, text)?,
                             None => return gap("a parameter whose type is its default's"),
@@ -395,19 +411,6 @@ impl<'a> World<'a> {
         };
         let own = node.list("TypeParams").iter();
         let type_params: Vec<Str> = own.map(|p| p.text("Name").into()).collect();
-        let mut home = decl.home.clone();
-        match &decl.home {
-            Home::Impl(owner) => {
-                self.read_impl(*owner)?;
-            }
-            Home::Interface(_) => {
-                let (file, _) = split_file(node.text("at"));
-                let owner = decl.path.split('.').next().unwrap_or("");
-                let origin = source.files.get(file).map_or("", |f| &f.origin);
-                home = Home::Interface(self.type_id(&format!("{origin}::{owner}"))?);
-            }
-            _ => {}
-        }
         let made = FnDecl {
             params,
             result,
@@ -543,6 +546,36 @@ impl<'a> World<'a> {
     }
 
     // --- types -------------------------------------------------------------
+
+    /// How the export writes the interface a function of `home` is a default
+    /// of, and `self` there.
+    pub fn own(&self, home: &Home) -> Option<String> {
+        let Home::Interface(id) = home else {
+            return None;
+        };
+        let interface = self.tables.decl(*id);
+        let args = match interface.params.is_empty() {
+            true => String::new(),
+            false => format!("<'{}>", interface.params.join(", '")),
+        };
+        let (module, name) = (&interface.module, &interface.name);
+        Some(format!("dyn {module}::{name}{args}"))
+    }
+
+    /// The type of `text`, in which `own` stands for `self`.
+    pub fn ty_in(&self, source: &'a Source<'a>, text: &str, own: Option<&str>) -> Result<Ty> {
+        let Some(own) = own.filter(|own| text.contains(own)) else {
+            return self.ty(source, text);
+        };
+        let ends = |rest: &str| !rest.starts_with(|c: char| c.is_alphanumeric());
+        let mut parts = text.split(own);
+        let mut out = parts.next().unwrap_or("").to_string();
+        for part in parts {
+            out.push_str(if ends(part) { "'self" } else { own });
+            out.push_str(part);
+        }
+        self.ty(source, &out)
+    }
 
     /// The type of `text` as the export writes it.
     pub fn ty(&self, source: &'a Source<'a>, text: &str) -> Result<Ty> {
