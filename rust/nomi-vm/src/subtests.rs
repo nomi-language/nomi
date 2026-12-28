@@ -50,16 +50,16 @@ enum Doing {
 pub(crate) fn run(
     cx: &mut Cx<'_>,
     n: &Subtests,
-    temps: Temps<'_>,
+    temps: &mut Temps<'_>,
     caller: FuncId,
 ) -> Result<Answer, Halt> {
     let table = Table {
         statement: n.clone(),
         caller,
-        row: temps.get(n.row)?.clone(),
+        row: temps.take(n.row)?,
         name: match n.name {
             Temp::NONE => None,
-            name => Some(temps.get(name)?.clone()),
+            name => Some(temps.take(name)?),
         },
         doing: Doing::Row,
         label: Value::Unit,
@@ -81,9 +81,9 @@ impl Table {
         self.label = item.clone();
         match &self.name {
             Some(name) => {
-                let (callee, args) = function::call(name, vec![item.clone()])?;
-                self.doing = Doing::Naming(item);
-                Ok(Took::Call(callee, args))
+                let callee = function::runs(name)?.into();
+                self.doing = Doing::Naming(item.clone());
+                Ok(Took::Call(callee, vec![item]))
             }
             None => self.start(item),
         }
@@ -92,12 +92,10 @@ impl Table {
     /// Runs the row function on `item`.
     fn start(&mut self, item: Value) -> Result<Took, Halt> {
         self.doing = Doing::Row;
-        let (mut callee, args) = function::call(&self.row, vec![item])?;
-        callee.runs = match callee.runs {
-            Runs::Func(func) => Runs::Test(func),
-            _ => return Err(Halt::malformed("a row that runs no function")),
+        let Value::Function(row) = &self.row else {
+            return Err(Halt::malformed("a row that runs no function"));
         };
-        Ok(Took::Call(callee, args))
+        Ok(Took::Call(Runs::Row(row.clone()).into(), vec![item]))
     }
 
     pub(crate) fn answer(&mut self, cx: &mut Cx<'_>, answer: Value) -> Result<Took, Halt> {

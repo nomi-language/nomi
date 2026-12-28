@@ -14,7 +14,8 @@ use crate::seq::Seq;
 use crate::vector::Vector;
 use crate::Shared;
 
-/// A Nomi value.
+/// A Nomi value, which takes three words. Every step of a program moves some,
+/// so a kind that needs more than two keeps the rest behind a pointer.
 #[derive(Clone, Default)]
 pub enum Value {
     #[default]
@@ -147,6 +148,7 @@ pub struct Function {
 ///
 /// A record always fits its descriptor: [`Record::new`] and
 /// [`Record::variant`] make no other.
+#[derive(Clone)]
 pub struct Record {
     desc: Shared<TypeDesc>,
     tag: usize,
@@ -219,19 +221,26 @@ impl Record {
         Record::new(desc, self.fields.clone())
     }
 
-    /// A copy with some fields replaced. An index past the last field is
-    /// ignored.
-    pub fn with(&self, changes: impl IntoIterator<Item = (usize, Value)>) -> Record {
-        let mut fields = self.fields.clone();
+    /// The record with some fields replaced: a copy, unless nothing else
+    /// holds it. An index past the last field is ignored.
+    pub fn with(
+        mut self: Shared<Record>,
+        changes: impl IntoIterator<Item = (usize, Value)>,
+    ) -> Shared<Record> {
+        let record = Shared::make_mut(&mut self);
         for (i, value) in changes {
-            if let Some(field) = fields.get_mut(i) {
+            if let Some(field) = record.fields.get_mut(i) {
                 *field = value;
             }
         }
-        Record {
-            desc: self.desc.clone(),
-            tag: self.tag,
-            fields,
+        self
+    }
+
+    /// The field at `at`, moved out of a record that nothing else holds.
+    pub fn into_field(mut self: Shared<Record>, at: usize) -> Option<Value> {
+        match Shared::get_mut(&mut self) {
+            Some(record) => record.fields.get_mut(at).map(std::mem::take),
+            None => self.fields.get(at).cloned(),
         }
     }
 }
@@ -436,6 +445,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_value_takes_three_words() {
+        assert_eq!(size_of::<Value>(), 3 * size_of::<usize>());
+        assert_eq!(size_of::<Option<Value>>(), size_of::<Value>());
+    }
+
+    #[test]
     fn a_record_fits_its_descriptor() {
         let point = Shared::new(TypeDesc::structure(
             "m.Point".into(),
@@ -450,11 +465,19 @@ mod tests {
             point,
             vec![Value::Int(1i64.into()), Value::Int(2i64.into())],
         );
-        let p = p.expect("two fields fit");
-        let q = p.with([(1, Value::Int(5i64.into()))]);
+        let p = Shared::new(p.expect("two fields fit"));
+        let five = || [(1, Value::Int(5i64.into()))];
+        let q = p.clone().with(five());
         assert_eq!(format!("{:?}", q.field_named("y")), "Some(5)");
         assert_eq!(format!("{:?}", p.field_named("y")), "Some(2)");
         assert!(q.field_named("z").is_none());
+        assert_eq!(format!("{:?}", p.clone().into_field(1)), "Some(2)");
+        assert_eq!(format!("{:?}", p.field_named("y")), "Some(2)");
+        let at = Shared::as_ptr(&p);
+        let p = p.with(five());
+        assert_eq!(Shared::as_ptr(&p), at);
+        assert_eq!(format!("{:?}", p.clone().into_field(1)), "Some(5)");
+        assert!(p.into_field(2).is_none());
     }
 
     #[test]

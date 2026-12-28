@@ -1,11 +1,13 @@
-//! The machine: one loop over the innermost frame.
+//! The machine: one loop over the innermost frame, whichever that is after
+//! each call and return ([`Machine::run`]).
 
-use nomi_image::{Call, FuncId, Instr, Pos, Temp, Term, Todo};
-use nomi_rt::{Fault, Halt, Handle, Shared, Step, Value, OPTION, RESULT};
+use nomi_image::{Assert, FuncId, Instr, Pos, Record, Term, Todo};
+use nomi_rt::{Body, Fault, Function, Halt, Handle, Shared, Step, Value, OPTION, RESULT};
 
 use crate::assertion::{self, Verdict};
-use crate::frame::{Activation, Deferred, End, Frame, Paused, Ready, Stack, Temps};
-use crate::link::{Link, Target};
+use crate::frame::{Activation, Deferred, End, Entry, Frame, Paused, Ready, Stack, Temps};
+use crate::link::{Calling, Deferring, Exit, Link, Target};
+use crate::make::wrong_kind;
 use crate::native::{Answer, Cx, Next};
 use crate::once::Read;
 use crate::program::Program;
@@ -35,34 +37,12 @@ struct Machine<'a> {
     steps_left: u64,
 }
 
-/// What an instruction or a terminator comes to.
-enum Flow {
-    /// The instruction is over and wrote nothing.
-    Next,
-    Answer(Answer),
-    Goto(nomi_image::BlockId),
-    Call(Callee, Vec<Value>),
-    /// Runs what a `defer` registered.
-    Cleanup(Deferred),
-    /// The call is over.
-    End(End),
-}
-
 /// What the frame on top of the stack is given.
 enum Given {
     /// The answer of what it waits for.
     Answer(Value),
     /// An element of the walk it waits for.
     Element(Paused, Value),
-}
-
-/// Who took it.
-enum Taken {
-    /// An operation, which came to this.
-    Native(Next),
-    Nomi,
-    /// No frame waits. The outermost call has its answer.
-    Outside(Value),
 }
 
 /// What starting a call comes to.
@@ -101,6 +81,7 @@ impl Run {
                 world,
                 task: &self.task,
                 own: &mut self.own,
+                spare: Vec::new(),
             },
             stack: &mut self.stack,
             steps_left: quota,
@@ -124,10 +105,7 @@ impl<'a> Machine<'a> {
                 Ok(Came::Waits(wait)) => return Stopped::Parked(wait),
                 Ok(Came::On) if self.steps_left == 0 => return Stopped::Quota(Due::GoOn),
                 Ok(Came::Rests) => return Stopped::Quota(Due::Woken(Ok(Value::Unit))),
-                Ok(Came::On) => {
-                    self.steps_left -= 1;
-                    progress = self.step();
-                }
+                Ok(Came::On) => progress = self.run(),
                 Err(halt) => match self.fail(halt) {
                     Ok(next) => progress = next,
                     Err(halt) => return Stopped::Ended(Err(halt)),
@@ -167,8 +145,7 @@ impl<'a> Machine<'a> {
     /// Whether the innermost call is part of a cleanup that the cancel of the
     /// task does not stop.
     fn shielded(&mut self) -> bool {
-        let context = self.stack.context();
-        context.is_some_and(|c| c.shielded || c.scope.shielded)
+        self.stack.caller().is_some_and(|at| at.shielded())
     }
 
     /// Stops the task here if it was canceled (`SafePoint` in rt/frame.go).
@@ -193,9 +170,8 @@ impl<'a> Machine<'a> {
                 kind,
             } => self.start(&scope, body, at, kind)?,
             Request::Failing => {
-                let leaving = self.stack.activation().is_some_and(|at| at.leaving);
-                let end = self.stack.context().map(|c| &c.end);
-                Value::Bool(leaving && matches!(end, Some(End::Failed(_))))
+                let end = self.stack.caller().and_then(|at| at.end());
+                Value::Bool(matches!(end, Some(End::Failed(_))))
             }
             Request::Rest(turns) => {
                 self.steps_left = self.steps_left.saturating_sub(turns);
@@ -248,9 +224,9 @@ impl<'a> Machine<'a> {
         let call = match ended {
             Some(ended) => concurrency::serve(body, ended, within, program),
             None => {
-                let (mut callee, args) = function::call(&body, Vec::new())?;
-                callee.within = Within::Scope(within.of_call(callee.within));
-                Ready::Nomi(callee, args)
+                let within = Within::Scope(within);
+                let runs = function::runs(&body)?;
+                Ready::Nomi(Callee { runs, within }, Vec::new())
             }
         };
         world.queue(Box::new(Run {
@@ -263,313 +239,415 @@ impl<'a> Machine<'a> {
         Ok(answer)
     }
 
-    /// Starts a call from the innermost Nomi call in progress.
-    fn enter(&mut self, callee: Callee, mut args: Vec<Value>) -> Result<Entered, Halt> {
-        let test = matches!(callee.runs, Runs::Test(_));
-        let (func, walk) = match callee.runs {
-            Runs::Func(func) | Runs::Test(func) => (func, None),
-            Runs::Walk(func, walk) => (func, Some(walk)),
-            Runs::Yield(walk) => {
-                let item = args.pop().unwrap_or_default();
-                return Ok(Entered::Gives(match self.stack.pause(walk)? {
-                    Some(paused) => Given::Element(paused, item),
-                    None => Given::Answer(Value::Bool(false)),
-                }));
-            }
+    /// Starts a call from the innermost Nomi call in progress. Its arguments
+    /// stand on the cells, from `base` on.
+    fn enter(&mut self, callee: Callee, base: usize) -> Result<Entered, Halt> {
+        let Callee { runs, within } = callee;
+        let (function, walk, test) = match runs {
+            Runs::Func(func) => (Reached::of(func), None, false),
+            Runs::Test(func) => (Reached::of(func), None, true),
+            Runs::Value(f) => (self.reach(&f, base)?, None, false),
+            Runs::Row(f) => (self.reach(&f, base)?, None, true),
+            Runs::Walk(f, walk) => (self.reach(&f, base)?, Some(walk), false),
             Runs::Paused(paused) => {
-                let more = args.pop().unwrap_or_default();
+                let more = self.stack.argument(base);
                 self.stack.resume(match more {
                     Value::Bool(true) => paused,
                     _ => paused.stopped(),
                 });
                 return Ok(Entered::Gives(Given::Answer(more)));
             }
-            Runs::Failed(paused, halt) => {
+            Runs::Failed(failed) => {
+                self.stack.argument(base);
+                let (paused, halt) = *failed;
                 self.stack.resume(paused.crossed());
                 return Err(halt);
             }
-            Runs::Ask(request) => return self.ask(*request),
+            Runs::Ask(request) => {
+                self.stack.argument(base);
+                return self.ask(*request);
+            }
         };
-        if !callee.within.shielded() {
+        let func = match function.body {
+            Body::Func(func) => FuncId(func),
+            Body::Yield(_) if walk.is_some() || test => {
+                return Err(Halt::malformed("a walk or a row that runs no function"));
+            }
+            Body::Yield(walk) => {
+                let item = self.stack.argument(base);
+                return Ok(Entered::Gives(match self.stack.pause(walk)? {
+                    Some(paused) => Given::Element(paused, item),
+                    None => Given::Answer(Value::Bool(false)),
+                }));
+            }
+        };
+        if !within.shielded() {
             self.safe_point()?;
         }
-        let depth = self.stack.activation().map_or(0, |at| at.depth);
+        let (depth, caller) = match self.stack.caller() {
+            Some(at) => (at.depth, at.caller()),
+            None => (0, Scope::new(self.cx.world.app())),
+        };
         if depth >= MAX_DEPTH {
             let text = format!("stack overflow: more than {MAX_DEPTH} nested calls");
             return Err(Halt::Fault(Fault::new(text)));
         }
+        let mut entry = Entry {
+            func,
+            base,
+            depth: depth + 1,
+            entry_line: None,
+            test,
+        };
         if let Some(walk) = walk {
-            self.stack.walk(walk);
+            self.stack.walk(walk, base);
+            entry.base = 0;
         }
-        self.activate(func, callee.within, args, depth + 1, None)?;
-        if let Some(Frame::Nomi(at)) = self.stack.top() {
-            at.test = test;
-        }
+        self.activate(entry, caller.of_call(within, function.kept))?;
         Ok(Entered::Runs)
     }
 
-    fn activate(
-        &mut self,
-        func: FuncId,
-        within: Within,
-        args: Vec<Value>,
-        depth: u32,
-        entry_line: Option<i32>,
-    ) -> Result<(), Halt> {
-        let code = self.cx.program.code(func)?;
-        let mut scope = self.scope().of_call(within);
+    /// The body of a function value, whose captures are the last of its
+    /// arguments.
+    fn reach(&mut self, f: &Shared<Function>, base: usize) -> Result<Reached, Halt> {
+        let given = self.stack.arguments(base).len();
+        if given != f.arity {
+            let takes = f.arity;
+            let what = format!("{given} arguments for a function value of {takes}");
+            return Err(Halt::malformed(what));
+        }
+        let itself = f.recursive.then(|| Value::Function(f.clone()));
+        let captures = f.captures.iter().cloned();
+        self.stack.give(itself.into_iter().chain(captures));
+        Ok(Reached {
+            body: f.body,
+            kept: f.app.clone(),
+        })
+    }
+
+    fn activate(&mut self, entry: Entry, mut scope: Scope) -> Result<(), Halt> {
+        let code = self.cx.program.code(entry.func)?;
         if code.boot {
             scope = scope.unkept();
         }
-        self.stack.enter(func, code, args, depth, entry_line, scope)
+        self.stack.enter(entry, code, scope)
     }
 
     /// The scope a call made now is made from.
     fn scope(&mut self) -> Scope {
-        match self.stack.context() {
-            Some(context) => {
-                let mut scope = context.scope.clone();
-                scope.shielded |= context.shielded;
-                scope
-            }
+        match self.stack.caller() {
+            Some(at) => at.caller(),
             None => Scope::new(self.cx.world.app()),
         }
     }
 
-    /// Runs one instruction or terminator, or what is next of a call that is
-    /// leaving. Answers the call's value when the outermost frame returns.
-    fn step(&mut self) -> Progress {
-        let Some(&at) = self.stack.activation() else {
-            return Err(Halt::malformed("a step with no call in progress"));
+    /// Makes a call from the innermost function.
+    fn call(&mut self, calling: &Calling) -> Progress {
+        let (callee, base) = self.read(calling)?;
+        let test = self.stack.nomi().is_some_and(|at| at.test);
+        if calling.tail && !test && callee.runs.is_function() {
+            return self.end(End::Tail(callee, base));
+        }
+        let entered = self.enter(callee, base)?;
+        self.settle(entered)
+    }
+
+    /// Goes on with what native work of the innermost function's came to.
+    fn answered(&mut self, answer: Answer) -> Progress {
+        let came = self.accept(answer)?;
+        self.came(came)
+    }
+
+    /// Reads a call's operands onto the cells and settles what it reaches.
+    /// Answers where its cells start.
+    fn read(&mut self, calling: &Calling) -> Result<(Callee, usize), Halt> {
+        let program = self.cx.program;
+        let caller = self.stack.nomi().map(|at| at.func);
+        let caller = caller.ok_or_else(|| Halt::malformed("a call that nothing makes"))?;
+        let constants = &program.code(caller)?.constants;
+        let call = &calling.call;
+        let base = self.stack.pass(constants, &call.args)?;
+        let runs = match &calling.target {
+            Target::Direct(func) => Runs::Func(*func),
+            Target::Dispatched => {
+                Runs::Func(dispatch(program, calling, self.stack.arguments(base))?)
+            }
+            Target::Indirect => {
+                let (_, cells) = self.stack.running().ok_or_else(nothing)?;
+                match (Temps { cells, constants }).take(call.func)? {
+                    Value::Function(f) => Runs::Value(f),
+                    other => return Err(wrong_kind(&other, "function")),
+                }
+            }
+            Target::Native(_) => return Err(Halt::malformed("a call of the engine itself")),
         };
-        if at.leaving {
-            return self.leave(&at);
-        }
-        match self.run(&at)? {
-            Flow::Next => self.advance(&at, None)?,
-            Flow::Answer(answer) => {
-                return self.accept(answer).and_then(|came| self.came(&at, came));
+        Ok((runs.into(), base))
+    }
+
+    /// Registers a deferred call, whose operands are read here.
+    fn defer(&mut self, defer: &Deferring) -> Result<(), Halt> {
+        let call = &defer.calling.call;
+        let call = match &defer.calling.target {
+            Target::Native(native) => {
+                let (at, cells) = self.stack.running().ok_or_else(nothing)?;
+                let constants = &self.cx.program.code(at.func)?.constants;
+                let args = Temps { cells, constants }.all(&call.args)?;
+                Ready::Native(native.clone(), call.pos, args)
             }
-            Flow::Goto(block) => {
-                if block.0 as usize <= at.block {
-                    self.safe_point()?;
-                }
-                if let Some(Frame::Nomi(top)) = self.stack.top() {
-                    top.block = block.0 as usize;
-                    top.index = 0;
-                }
+            _ => {
+                let (callee, base) = self.read(&defer.calling)?;
+                let args = self.stack.take_arguments(base);
+                // It has the app fields in force here.
+                let scope = self.stack.nomi().map(|at| at.scope.clone());
+                let within = scope.map_or(Within::Caller, Within::Scope);
+                Ready::Nomi(Callee { within, ..callee }, args)
             }
-            Flow::Call(callee, args) => return self.go_on(Step::Call(callee, args)),
-            Flow::Cleanup(deferred) => {
-                return self.clean(deferred).and_then(|came| self.came(&at, came));
-            }
-            Flow::End(end) => return self.end(&at, end),
-        }
-        Ok(Came::On)
+        };
+        let deferred = Deferred {
+            id: defer.id,
+            pos: defer.calling.call.pos,
+            block: defer.block,
+            on_error: defer.on_error,
+            call,
+        };
+        let at = self.stack.nomi().ok_or_else(nothing)?;
+        at.rest().deferred.push(deferred);
+        Ok(())
     }
 
     /// Goes past a call that has its answer already.
     #[inline(always)]
-    fn came(&mut self, at: &Activation, came: Came) -> Progress {
+    fn came(&mut self, came: Came) -> Progress {
         if let Came::Answer(value) = came {
-            self.advance(at, Some(value))?;
+            self.advance(value)?;
             return Ok(Came::On);
         }
         Ok(came)
     }
 
-    /// Writes the current instruction's answer and goes to the next one, or
-    /// ends the call when the answer came with a verdict. A call that is
-    /// leaving stays where it is.
-    fn advance(&mut self, at: &Activation, answer: Option<Value>) -> Result<(), Halt> {
+    /// Takes the answer of the step the innermost call stands at and goes to
+    /// the next, or ends the call when the answer came with a verdict. A call
+    /// that is leaving stays where it is.
+    fn advance(&mut self, answer: Value) -> Result<(), Halt> {
+        let program = self.cx.program;
+        let verdict = self.cx.own.verdict.is_some();
+        let (at, cells) = self.stack.running().ok_or_else(nothing)?;
         if at.leaving {
             return Ok(());
         }
-        if let Some(verdict) = self.cx.own.verdict.take() {
-            return self.close(
-                at,
-                match at.test {
-                    true => End::Verdict(verdict),
-                    // A function's failed assertion is what it returns.
-                    false => End::Return(verdict.returned(&self.cx.program.prelude)),
-                },
-            );
+        if verdict {
+            let test = at.test;
+            let Some(verdict) = self.cx.own.verdict.take() else {
+                return Ok(());
+            };
+            return self.close(match test {
+                true => End::Verdict(verdict),
+                // A function's failed assertion is what it returns.
+                false => End::Return(verdict.returned(&program.prelude)),
+            });
         }
-        if let Some(value) = answer {
-            match (self.instr(at), self.stack.context()) {
-                (Some(Instr::Record(record)), Some(context)) => {
-                    let func = &self.cx.program.image[at.func];
-                    let trace = &mut context.trace;
-                    assertion::observe(self.cx.program, func, record, &value, trace)?;
-                }
-                (Some(Instr::RunDefer(_)), Some(context)) => context.shielded = false,
-                (instr, _) => {
-                    let dst = instr.map_or(Temp::NONE, destination);
-                    self.stack.write(at, dst, value)?;
-                }
+        let code = program.code(at.func)?;
+        let block = code.blocks.get(at.block as usize);
+        let step = block.and_then(|block| block.steps.get(at.index as usize));
+        let step = step.ok_or_else(|| Halt::malformed("an answer that no step waits for"))?;
+        match &step.link {
+            Link::Record(_) => {
+                let record: Option<&Record> = match program.instr(at.func, at.block, step.at) {
+                    Some(Instr::Record(record)) => Some(record),
+                    _ => None,
+                };
+                let record = record.ok_or_else(nothing)?;
+                let func = &program.image[at.func];
+                assertion::observe(program, func, record, &answer, &mut at.rest().trace)?;
+            }
+            Link::RunDefer(_) => at.rest().shielded = false,
+            _ => {
+                let constants = &code.constants;
+                Temps { cells, constants }.write(step.dst, answer)?;
             }
         }
-        if let Some(Frame::Nomi(top)) = self.stack.top() {
-            top.index += 1;
-        }
+        at.index += 1;
         Ok(())
     }
 
-    /// Ends the frame on top of the stack with its answer.
-    fn answered(&mut self, value: Value) -> Progress {
-        self.go_on(Step::Done(value))
-    }
-
-    /// Goes on with what the frame on top of the stack came to, until a
-    /// function runs.
-    fn go_on(&mut self, mut next: Next) -> Progress {
-        loop {
-            let given = match next {
-                Step::Call(callee, args) => match self.enter(callee, args)? {
-                    Entered::Gives(given) => given,
-                    Entered::Runs => return Ok(Came::On),
-                    Entered::Waits(wait) => return Ok(Came::Waits(wait)),
-                    Entered::Rests => return Ok(Came::Rests),
-                },
-                Step::Done(value) => {
-                    self.stack.pop();
-                    Given::Answer(value)
-                }
-            };
-            next = match self.give(given)? {
-                Taken::Native(next) => next,
-                Taken::Nomi => return Ok(Came::On),
-                Taken::Outside(value) => return Ok(Came::Answer(value)),
-            };
-        }
+    /// Goes on with what an operation came to, until a function runs.
+    fn go_on(&mut self, next: Next) -> Progress {
+        let entered = self.follow(next)?;
+        self.settle(entered)
     }
 
     /// Goes on with what the top of the stack waited for.
     fn given(&mut self, given: Given) -> Progress {
-        match self.give(given)? {
-            Taken::Native(next) => self.go_on(next),
-            Taken::Nomi => Ok(Came::On),
-            Taken::Outside(value) => Ok(Came::Answer(value)),
+        self.settle(Entered::Gives(given))
+    }
+
+    /// Does what the frame on top of the stack came to: starts the call it
+    /// asks for, or ends it with its answer.
+    fn follow(&mut self, next: Next) -> Result<Entered, Halt> {
+        match next {
+            Step::Call(callee, mut args) => {
+                let base = self.stack.open();
+                self.stack.give(args.drain(..));
+                self.cx.spare = args;
+                self.enter(callee, base)
+            }
+            Step::Done(value) => {
+                self.stack.pop();
+                Ok(Entered::Gives(Given::Answer(value)))
+            }
         }
     }
 
-    fn give(&mut self, given: Given) -> Result<Taken, Halt> {
-        Ok(match (self.stack.top(), given) {
-            (Some(Frame::Native(op)), Given::Answer(value)) => {
-                Taken::Native(op.resume(&mut self.cx, Some(value))?)
-            }
-            (Some(Frame::Native(op)), Given::Element(walk, item)) => {
-                Taken::Native(op.element(&mut self.cx, walk, item)?)
-            }
-            (Some(Frame::Nomi(at)), Given::Answer(value)) => {
-                let at = *at;
-                self.advance(&at, Some(value))?;
-                Taken::Nomi
-            }
-            (None, Given::Answer(value)) => Taken::Outside(value),
-            (_, Given::Element(..)) => return Err(Halt::malformed("a walk that nothing drives")),
-        })
+    /// Gives each frame what it waited for, until a function runs.
+    fn settle(&mut self, mut entered: Entered) -> Progress {
+        loop {
+            let given = match entered {
+                Entered::Gives(given) => given,
+                Entered::Runs => return Ok(Came::On),
+                Entered::Waits(wait) => return Ok(Came::Waits(wait)),
+                Entered::Rests => return Ok(Came::Rests),
+            };
+            let next = match (self.stack.top(), given) {
+                (Some(Frame::Native(op)), Given::Answer(value)) => {
+                    op.resume(&mut self.cx, Some(value))?
+                }
+                (Some(Frame::Native(op)), Given::Element(walk, item)) => {
+                    op.element(&mut self.cx, walk, item)?
+                }
+                (Some(Frame::Nomi(_)), Given::Answer(value)) => {
+                    self.advance(value)?;
+                    return Ok(Came::On);
+                }
+                (None, Given::Answer(value)) => return Ok(Came::Answer(value)),
+                (_, Given::Element(..)) => {
+                    return Err(Halt::malformed("a walk that nothing drives"));
+                }
+            };
+            entered = self.follow(next)?;
+        }
     }
 
     /// Ends the innermost call, after what it deferred (`finish` and
     /// `transfer` in internal/vm/exec.go).
-    fn end(&mut self, at: &Activation, end: End) -> Progress {
-        self.close(at, end)?;
-        self.leave(at)
+    fn end(&mut self, end: End) -> Progress {
+        if self.stack.nomi().is_some_and(|at| at.defers()) {
+            self.close(end)?;
+            return self.leave();
+        }
+        self.finish(end)
     }
 
     /// Settles how the innermost call ends. What it deferred is still to run.
-    fn close(&mut self, at: &Activation, end: End) -> Result<(), Halt> {
-        let Some(context) = self.stack.context() else {
-            return Err(Halt::malformed("the end of no call"));
+    fn close(&mut self, end: End) -> Result<(), Halt> {
+        let at = self.stack.nomi().ok_or_else(nothing)?;
+        at.leaving = true;
+        let boot = self.cx.program.code(at.func)?.boot;
+        let rest = at.rest();
+        let keeps_errors = match &end {
+            End::Return(value) => failed(value) == Some(true),
+            End::Failed(_) | End::Verdict(_) => true,
+            End::Tail(..) => false,
         };
-        if !context.deferred.is_empty() {
-            let keeps_errors = match &end {
-                End::Return(value) => failed(value) == Some(true),
-                End::Failed(_) | End::Verdict(_) => true,
-                End::Tail(..) => false,
-            };
-            context.deferred.retain(|d| keeps_errors || !d.on_error);
-            let boot = self.cx.program.code(at.func).is_ok_and(|code| code.boot);
-            if boot && !matches!(end, End::Failed(_)) {
-                let mut cleanup = self.cx.world.boot_cleanup();
-                cleanup.append(&mut context.deferred);
-            }
+        rest.deferred.retain(|d| keeps_errors || !d.on_error);
+        if boot && !matches!(end, End::Failed(_)) {
+            let mut cleanup = self.cx.world.boot_cleanup();
+            cleanup.append(&mut rest.deferred);
         }
-        context.end = end;
-        if let Some(Frame::Nomi(top)) = self.stack.top() {
-            top.leaving = true;
-        }
+        rest.end = Some(end);
         Ok(())
     }
 
     /// Runs the next call that a call that is leaving deferred, or ends it.
-    fn leave(&mut self, at: &Activation) -> Progress {
-        let Some(context) = self.stack.context() else {
-            return Err(Halt::malformed("the end of no call"));
-        };
-        context.shielded = false;
-        if let Some(deferred) = context.deferred.pop() {
-            return self.clean(deferred).and_then(|came| self.came(at, came));
+    fn leave(&mut self) -> Progress {
+        let at = self.stack.nomi().ok_or_else(nothing)?;
+        let rest = at.rest();
+        rest.shielded = false;
+        if let Some(deferred) = rest.deferred.pop() {
+            let came = self.clean(deferred)?;
+            return self.came(came);
         }
-        match std::mem::replace(&mut context.end, End::Return(Value::Unit)) {
-            End::Return(value) => self.answered(value),
+        let end = rest.end.take().unwrap_or(End::Return(Value::Unit));
+        self.finish(end)
+    }
+
+    /// Takes the innermost call off the stack.
+    fn finish(&mut self, end: End) -> Progress {
+        let value = match end {
+            End::Return(value) => value,
             End::Failed(halt) => {
                 self.stack.pop();
-                Err(halt)
+                return Err(halt);
             }
-            End::Tail(callee, args) => self.replace(at, callee, args).map(|()| Came::On),
+            End::Tail(callee, base) => return self.replace(callee, base).map(|()| Came::On),
             End::Verdict(verdict) => {
                 self.cx.own.verdict = Some(verdict);
-                self.answered(Value::Unit)
+                Value::Unit
             }
-        }
+        };
+        self.stack.pop();
+        self.given(Given::Answer(value))
     }
 
     /// Starts a deferred call. Once the task was canceled, that no longer
     /// stops it (`invokeDeferred` in internal/vm/defer.go).
     fn clean(&mut self, deferred: Deferred) -> Progress {
         let canceled = self.cx.own.token.is_canceled();
-        if let Some(context) = self.stack.context() {
-            context.cleaning = (deferred.pos, deferred.block);
-            context.shielded = canceled;
+        if let Some(at) = self.stack.nomi() {
+            let rest = at.rest();
+            rest.cleaning = (deferred.pos, deferred.block);
+            rest.shielded = canceled;
         }
         self.begin(deferred.call)
     }
 
     /// Runs a call in the place of the frame that makes it.
-    fn replace(&mut self, at: &Activation, callee: Callee, args: Vec<Value>) -> Result<(), Halt> {
-        let Runs::Func(func) = callee.runs else {
-            return Err(Halt::malformed("a tail call of no function"));
+    fn replace(&mut self, callee: Callee, base: usize) -> Result<(), Halt> {
+        let function = match callee.runs {
+            Runs::Func(func) => Reached::of(func),
+            Runs::Value(f) => self.reach(&f, base)?,
+            _ => return Err(Halt::malformed("a tail call of no function")),
         };
+        let Body::Func(func) = function.body else {
+            return Err(Halt::malformed("a tail call of a yield"));
+        };
+        let func = FuncId(func);
         self.safe_point()?;
-        let image = &self.cx.program.image;
-        let entry_line = if !image[func].pos.stdlib {
+        let program = self.cx.program;
+        let at = self.stack.nomi().ok_or_else(nothing)?;
+        let entry_line = if !program.image[func].pos.stdlib {
             None
-        } else if image[at.func].pos.stdlib {
+        } else if program.image[at.func].pos.stdlib {
             at.entry_line
         } else {
-            let site = self.site(at);
+            let site = site(program, at);
             match site.stdlib {
                 true => at.entry_line,
                 false => Some(site.line),
             }
         };
-        let within = Within::Scope(self.scope().of_call(callee.within));
-        self.stack.vacate();
-        self.activate(func, within, args, at.depth, entry_line)
+        let (depth, scope) = (at.depth, at.caller());
+        let entry = Entry {
+            func,
+            base: self.stack.vacate(base),
+            depth,
+            entry_line,
+            test: false,
+        };
+        self.activate(entry, scope.of_call(callee.within, function.kept))
     }
 
     /// Takes a halt out through the calls in progress, up to one that goes
     /// on after it: a native operation that answers for a failure, or a call
     /// that has deferred others. An `Err` has ended them all.
     fn fail(&mut self, halt: Halt) -> Result<Progress, Halt> {
+        let program = self.cx.program;
         let mut halt = match halt {
             Halt::Fault(_) | Halt::Canceled => halt,
             Halt::Malformed(what) => {
-                let place = self.stack.activation().map(|at| {
-                    let name = &**self.cx.program.func_name(at.func);
-                    format!("{name}, block {}, instruction {}: ", at.block, at.index)
+                let place = self.stack.caller().map(|at| {
+                    let name = &**program.func_name(at.func);
+                    let index = instruction(program, at);
+                    format!("{name}, block {}, instruction {index}: ", at.block)
                 });
                 *self.stack = Stack::default();
                 return Err(Halt::Malformed(place.unwrap_or_default() + &what));
@@ -580,9 +658,10 @@ impl<'a> Machine<'a> {
             }
         };
         loop {
+            let crossed = self.stack.crossed();
             let at = match self.stack.top() {
                 None => return Err(halt),
-                Some(Frame::Nomi(at)) => *at,
+                Some(Frame::Nomi(at)) => at,
                 Some(Frame::Native(op)) => match op.fail(&mut self.cx, halt) {
                     Ok(next) => return Ok(self.go_on(next)),
                     Err(passed @ (Halt::Fault(_) | Halt::Canceled)) => {
@@ -595,313 +674,344 @@ impl<'a> Machine<'a> {
                 },
             };
             if at.leaving {
-                self.cleanup_failed(halt);
+                if !crossed {
+                    cleanup_failed(at, halt);
+                }
                 return Ok(Ok(Came::On));
             }
             halt = match halt {
-                Halt::Fault(fault) if !self.stack.crossed() => Halt::Fault(self.pass(&at, fault)?),
+                Halt::Fault(fault) if !crossed => match pass(program, at, fault) {
+                    Ok(fault) => Halt::Fault(fault),
+                    Err(halt) => {
+                        *self.stack = Stack::default();
+                        return Err(halt);
+                    }
+                },
                 halt => halt,
             };
-            if self.stack.context().is_some_and(|c| !c.deferred.is_empty()) {
-                return Ok(self.end(&at, End::Failed(halt)));
+            if at.defers() {
+                return Ok(self.end(End::Failed(halt)));
             }
             self.stack.pop();
         }
     }
 
-    /// Adds how a deferred call failed to how its caller ends (`unwindDefers`
-    /// in internal/vm/defer.go). A fault that only crosses the caller keeps
-    /// its text.
-    fn cleanup_failed(&mut self, halt: Halt) {
-        if self.stack.crossed() {
-            return;
-        }
-        let Some(context) = self.stack.context() else {
-            return;
-        };
-        let (pos, block) = context.cleaning;
-        let end = std::mem::replace(&mut context.end, End::Return(Value::Unit));
-        context.end = match (end, halt) {
-            (End::Failed(Halt::Canceled), _) => End::Failed(Halt::Canceled),
-            // The end of a block fails with a task's fault, which is no
-            // cleanup's. One with no line yet gets its caller's.
-            (_, halt @ Halt::Fault(_)) if block => End::Failed(halt),
-            (End::Failed(Halt::Fault(first)), Halt::Fault(fault)) => {
-                let both = first.and_cleanup(&fault.of_cleanup(pos.line));
-                End::Failed(Halt::Fault(both))
-            }
-            (End::Return(_) | End::Tail(..), Halt::Fault(fault)) => {
-                End::Failed(Halt::Fault(fault.of_cleanup(pos.line)))
-            }
-            (End::Return(_) | End::Tail(..), halt) => End::Failed(halt),
-            // A failure keeps its text when a cleanup is canceled, and the
-            // report of a test's verdict is the test's own failure.
-            (end, _) => end,
-        };
-    }
-
-    /// Places a fault as it leaves a call (`place` and `leaving` in
-    /// internal/vm/stdlibfault.go).
-    fn pass(&mut self, at: &Activation, mut fault: Fault) -> Result<Fault, Halt> {
-        let blocks = &self.cx.program.image[at.func].blocks;
-        if blocks.get(at.block).is_some_and(|b| b.fault.is_some()) {
-            *self.stack = Stack::default();
-            return Err(Halt::unsupported("fault edge"));
-        }
-        let instr = self.instr(at);
-        if let (Some(Instr::RunDefer(_)), Some(context)) = (instr, self.stack.context()) {
-            let (pos, block) = context.cleaning;
-            if !block {
-                fault = fault.of_cleanup(pos.line);
-            }
-        }
-        let site = self.site(at);
-        fault.pass(
-            site.line,
-            site.stdlib,
-            matches!(instr, Some(Instr::Todo(_))),
-        );
-        if let Some(line) = at.entry_line {
-            fault.place(line);
-        }
-        Ok(fault)
-    }
-
-    fn instr(&self, at: &Activation) -> Option<&'a Instr> {
-        let block = self.cx.program.image[at.func].blocks.get(at.block)?;
-        block.instrs.get(at.index)
-    }
-
-    /// Where a call stands.
-    fn site(&self, at: &Activation) -> Pos {
-        let func = &self.cx.program.image[at.func];
-        let term = || {
-            let block = func.blocks.get(at.block)?;
-            Some(match block.term.as_ref()? {
-                Term::Jump(t) => t.pos,
-                Term::Branch(t) => t.pos,
-                Term::Return(t) => t.pos,
-            })
-        };
-        let pos = self.instr(at).map(position).or_else(term);
-        pos.unwrap_or(func.pos)
-    }
-
-    /// Runs the instruction `at` stands at, or its block's terminator.
-    fn run(&mut self, at: &Activation) -> Result<Flow, Halt> {
-        let program = self.cx.program;
-        let func = &program.image[at.func];
-        let code = program.code(at.func)?;
-        let (Some(block), Some(links)) = (func.blocks.get(at.block), code.blocks.get(at.block))
-        else {
-            return Err(Halt::malformed(format!("no block b{}", at.block)));
-        };
-        let (Some(instr), Some(link)) = (block.instrs.get(at.index), links.get(at.index)) else {
-            return self.terminate(at, block.term.as_ref());
-        };
-        let temps = self.stack.temps(at);
-        let value = match (instr, link) {
-            (_, Link::Stop(halt)) => return Err(halt.clone()),
-            (_, Link::Value(value)) => value.clone(),
-            (_, Link::Local(temp)) => temps.get(*temp)?.clone(),
-            (_, &Link::Binding(binding)) => {
-                let read = Read {
-                    binding,
-                    at: position(instr),
-                    forces: None,
-                };
-                return self.cx.start(read).map(Flow::Answer);
-            }
-            (Instr::Make(make), Link::Make(plan)) => {
-                return plan.run(&mut self.cx, make, temps).map(Flow::Answer);
-            }
-            (Instr::Call(call), Link::Call { target, tail }) => {
-                return match ready(program, call, target, temps)? {
-                    Ready::Nomi(callee, args)
-                        if *tail && !at.test && matches!(callee.runs, Runs::Func(_)) =>
-                    {
-                        Ok(Flow::End(End::Tail(callee, args)))
-                    }
-                    Ready::Nomi(callee, args) => Ok(Flow::Call(callee, args)),
-                    Ready::Native(native, pos, args) => {
-                        native(&mut self.cx, pos, args).map(Flow::Answer)
+    /// Steps the innermost function, and whichever is innermost after it,
+    /// until the run waits, is over or has had its turn.
+    ///
+    /// Everything a function's steps read is resolved once, when it becomes
+    /// the innermost: its code, its frame and its cells.
+    fn run(&mut self) -> Progress {
+        'innermost: loop {
+            /// Goes on in the function that this leaves innermost.
+            macro_rules! goes_on {
+                ($progress:expr) => {
+                    match $progress? {
+                        Came::On => continue 'innermost,
+                        came => return Ok(came),
                     }
                 };
             }
-            (Instr::Defer(defer), Link::Defer { target, block }) => {
-                let mut call = ready(program, &defer.call, target, temps)?;
-                let deferred = self.stack.context();
-                let context = deferred.ok_or_else(|| Halt::malformed("a defer in no call"))?;
-                if let Ready::Nomi(callee, _) = &mut call {
-                    // It has the app fields in force here.
-                    let within = std::mem::replace(&mut callee.within, Within::Caller);
-                    callee.within = Within::Scope(context.scope.of_call(within));
+            let Machine {
+                cx,
+                stack,
+                steps_left,
+            } = self;
+            let program = cx.program;
+            let (at, cells) = stack.running().ok_or_else(nothing)?;
+            if at.leaving {
+                if *steps_left == 0 {
+                    return Ok(Came::On);
                 }
-                context.deferred.push(Deferred {
-                    id: defer.id,
-                    pos: defer.call.pos,
-                    block: *block,
-                    on_error: defer.on_error,
-                    call,
-                });
-                return Ok(Flow::Next);
+                *steps_left -= 1;
+                goes_on!(self.leave());
             }
-            (Instr::RunDefer(run), _) => {
-                let last = self.stack.context().and_then(|c| c.deferred.pop());
-                return match last.filter(|d| d.id == run.id) {
-                    Some(d) if d.on_error => Ok(Flow::Next),
-                    Some(d) => Ok(Flow::Cleanup(d)),
-                    None => Err(Halt::malformed("the end of a defer that is not the last")),
-                };
-            }
-            (Instr::FuncValue(f), _) => {
-                let captures = temps.all(&f.captures)?;
-                let scope = f.keeps.then(|| self.scope());
-                let scope = scope.as_ref();
-                function::value(program, f.body, f.self_capture, captures, scope)?
-            }
-            (_, Link::Keeping(body)) => {
-                let scope = self.scope();
-                function::value(program, *body, false, Vec::new(), Some(&scope))?
-            }
-            (_, Link::AppField(name)) => self.scope().field(name)?,
-            (Instr::Store(store), Link::Replace(name)) => {
-                let value = temps.get(store.src)?.clone();
-                if let Some(context) = self.stack.context() {
-                    context.scope.replace(name, value)?;
-                }
-                return Ok(Flow::Next);
-            }
-            (Instr::Store(store), Link::Saved) => {
-                let saved = temps.get(store.src)?.clone();
-                if let Some(context) = self.stack.context() {
-                    context.scope.restore(&saved)?;
-                }
-                return Ok(Flow::Next);
-            }
-            (_, Link::Saved) => self.scope().save(),
-            (_, Link::Embedded(file)) => {
-                let handle = self.cx.world.embed(file.clone());
-                Value::Int((handle as i64).into())
-            }
-            (Instr::Render(render), Link::Render(parts)) => {
-                let value = temps.get(render.src)?;
-                return render::run(&mut self.cx, parts, value, at.func).map(Flow::Answer);
-            }
-            (Instr::Compare(c), _) => {
-                return compare::run(&mut self.cx, c, temps).map(Flow::Answer);
-            }
-            (Instr::Iter(n), _) => {
-                return iter::run(&mut self.cx, n, temps, at.func).map(Flow::Answer);
-            }
-            (Instr::CtlRead(read), _) => control::read(temps.get(read.src)?, read.part)?,
-            (Instr::Copy(copy), _) => temps.get(copy.src)?.clone(),
-            (Instr::Bind(bind), _) => temps.get(bind.src)?.clone(),
-            (Instr::Slot(_), _) => return Ok(Flow::Next),
-            (Instr::Arith(a), _) => arith::run(a, temps)?,
-            (Instr::Not(not), _) => Value::Bool(!temps.bool(not.val)?),
-            (Instr::Concat(concat), _) => {
-                let mut out = String::new();
-                for &part in concat.parts.iter() {
-                    let part = temps.get(part)?;
-                    let wrong = || Halt::malformed(format!("{part:?} where a String belongs"));
-                    out.push_str(part.as_str().ok_or_else(wrong)?);
-                }
-                Value::string(out)
-            }
-            (Instr::Match(m), _) => {
-                let subject = program.temp_type(func, m.subj);
-                Value::Bool(parts::matches(program, m, subject, temps)?)
-            }
-            (Instr::Proj(proj), _) => parts::project(program, proj, temps)?,
-            (Instr::Try(t), _) => {
-                let value = temps.get(t.src)?;
-                return match failed(value) {
-                    Some(true) if at.test => {
-                        let verdict = Verdict::of_try(program, t, value)?;
-                        Ok(Flow::End(End::Verdict(verdict)))
+            let func = at.func;
+            let code = program.code(func)?;
+            let constants = &code.constants;
+            let mut temps = Temps { cells, constants };
+            let block_of = |block: u32| {
+                let steps = code.blocks.get(block as usize);
+                steps.ok_or_else(|| Halt::malformed(format!("no block b{block}")))
+            };
+            let mut block = block_of(at.block)?;
+            /// An operation's answer, when it has it at once.
+            macro_rules! now {
+                ($answer:expr) => {
+                    match $answer? {
+                        Answer::Value(value) => value,
+                        waits => goes_on!(self.answered(waits)),
                     }
-                    Some(true) => Ok(Flow::End(End::Return(value.clone()))),
-                    Some(false) => Ok(Flow::Next),
-                    None => Err(Halt::malformed(format!("try of {value:?}"))),
                 };
             }
-            (Instr::Record(record), _) => {
-                let value = temps.get(record.val)?;
-                return render::row(&mut self.cx, value, at.func).map(Flow::Answer);
-            }
-            (Instr::Assert(assert), _) => {
-                let trace = self.stack.context().map(|c| std::mem::take(&mut c.trace));
-                let trace = trace.unwrap_or_default();
-                let temps = self.stack.temps(at);
-                let judging = assertion::Judging::new(assert, temps, at.func, trace)?;
-                return self.cx.start(judging).map(Flow::Answer);
-            }
-            (Instr::Subtests(n), _) => {
-                return subtests::run(&mut self.cx, n, temps, at.func).map(Flow::Answer);
-            }
-            (Instr::NoMatch(_), _) => {
-                return Err(Halt::Fault(Fault::new("no matching case branch")));
-            }
-            (Instr::Todo(todo), _) => return Err(Halt::Fault(reached(program, todo))),
-            (Instr::Unreachable(u), _) => {
-                let text = format!("unreachable: {}", &**program.str(u.reason));
-                return Err(Halt::Fault(Fault::new(text)));
-            }
-            (_, _) => {
-                return Err(Halt::malformed(format!("{} did not link", instr.kind())));
-            }
-        };
-        Ok(Flow::Answer(Answer::Value(value)))
-    }
-
-    /// Runs a block's terminator.
-    fn terminate(&self, at: &Activation, term: Option<&Term>) -> Result<Flow, Halt> {
-        let temps = self.stack.temps(at);
-        match term {
-            Some(Term::Jump(jump)) => Ok(Flow::Goto(jump.target)),
-            Some(Term::Branch(branch)) => Ok(Flow::Goto(match temps.bool(branch.cond)? {
-                true => branch.if_true,
-                false => branch.if_false,
-            })),
-            Some(Term::Return(ret)) => {
-                let value = match ret.has_val {
-                    true => temps.get(ret.val)?.clone(),
-                    false => Value::Unit,
+            loop {
+                if *steps_left == 0 {
+                    return Ok(Came::On);
+                }
+                *steps_left -= 1;
+                let Some(step) = block.steps.get(at.index as usize) else {
+                    let target = match &block.exit {
+                        Exit::Jump(target) => *target,
+                        Exit::Branch(cond, yes, no) => match temps.bool(*cond)? {
+                            true => *yes,
+                            false => *no,
+                        },
+                        Exit::Return(value, ctl) => {
+                            let value = match value {
+                                Some(value) => temps.take(*value)?,
+                                None => Value::Unit,
+                            };
+                            goes_on!(self.end(End::Return(control::answer(*ctl, value)?)));
+                        }
+                        Exit::Missing => return Err(Halt::malformed("a block with no end")),
+                    };
+                    if target.0 <= at.block && cx.own.token.is_canceled() && !at.shielded() {
+                        return Err(Halt::Canceled);
+                    }
+                    block = block_of(target.0)?;
+                    at.block = target.0;
+                    at.index = 0;
+                    continue;
                 };
-                Ok(Flow::End(End::Return(control::answer(ret.ctl, value)?)))
+                // A step with no answer to give gives Unit, which goes nowhere.
+                let value = match &step.link {
+                    Link::Value(value) => value.clone(),
+                    Link::Move(src) => temps.take(*src)?,
+                    Link::Arith(a) => arith::run(a, &temps)?,
+                    Link::Compare(c) => now!(compare::run(cx, c, &temps)),
+                    Link::Not(src) => Value::Bool(!temps.bool(*src)?),
+                    Link::Proj(proj) => parts::project(program, proj, &mut temps)?,
+                    Link::Match(m) => Value::Bool(parts::matches(program, &m.0, m.1, &temps)?),
+                    Link::Make(plan) => now!(plan.run(cx, &mut temps)),
+                    Link::Call(calling) => match &calling.target {
+                        Target::Native(native) => {
+                            let args = temps.all(&calling.call.args)?;
+                            now!(native(cx, calling.call.pos, args))
+                        }
+                        _ => goes_on!(self.call(calling)),
+                    },
+                    Link::Iter(n) => now!(iter::run(cx, n, &mut temps, func)),
+                    Link::Function(f) => {
+                        let captures = temps.all(&f.captures)?;
+                        let scope = f.keeps.then(|| at.caller());
+                        function::value(program, f.body, f.self_capture, captures, scope.as_ref())?
+                    }
+                    Link::Keeping(body) => {
+                        let scope = at.caller();
+                        function::value(program, *body, false, Vec::new(), Some(&scope))?
+                    }
+                    Link::Concat(parts) => {
+                        let mut out = String::new();
+                        for &part in parts {
+                            match temps.get(part)? {
+                                Value::String(text) => out.push_str(text),
+                                other => return Err(wrong_kind(other, "String")),
+                            }
+                        }
+                        Value::string(out)
+                    }
+                    Link::CtlRead(src, part) => control::read(temps.get(*src)?, *part)?,
+                    Link::Render(src, parts) => {
+                        now!(render::run(cx, parts, temps.get(*src)?, func))
+                    }
+                    &Link::Binding(binding, at) => now!(cx.start(Read {
+                        binding,
+                        at,
+                        forces: None,
+                    })),
+                    Link::AppField(name) => at.scope.field(name)?,
+                    Link::Replace(name, src) => {
+                        at.scope.replace(name, temps.take(*src)?)?;
+                        Value::Unit
+                    }
+                    Link::Save => at.scope.save(),
+                    Link::Restore(src) => {
+                        at.scope.restore(temps.get(*src)?)?;
+                        Value::Unit
+                    }
+                    Link::Embedded(file) => {
+                        let handle = cx.world.embed((**file).clone());
+                        Value::Int((handle as i64).into())
+                    }
+                    Link::Try(t) => {
+                        let value = temps.get(t.src)?;
+                        match failed(value) {
+                            Some(true) if at.test => {
+                                let verdict = Verdict::of_try(program, t, value)?;
+                                goes_on!(self.end(End::Verdict(verdict)));
+                            }
+                            Some(true) => {
+                                let value = value.clone();
+                                goes_on!(self.end(End::Return(value)))
+                            }
+                            Some(false) => Value::Unit,
+                            None => return Err(Halt::malformed(format!("try of {value:?}"))),
+                        }
+                    }
+                    Link::Defer(defer) => {
+                        self.defer(defer)?;
+                        self.advance(Value::Unit)?;
+                        continue 'innermost;
+                    }
+                    Link::RunDefer(id) => {
+                        let last = at.rest().deferred.pop();
+                        match last.filter(|d| d.id == *id) {
+                            Some(d) if d.on_error => Value::Unit,
+                            Some(d) => {
+                                let came = self.clean(d)?;
+                                goes_on!(self.came(came))
+                            }
+                            None => {
+                                let what = "the end of a defer that is not the last";
+                                return Err(Halt::malformed(what));
+                            }
+                        }
+                    }
+                    Link::Record(value) => {
+                        let value = temps.get(*value)?;
+                        let row = render::row(cx, value, func)?;
+                        goes_on!(self.answered(row))
+                    }
+                    Link::Assert(assert) => {
+                        let written: Option<&Assert> = match program.instr(func, at.block, step.at)
+                        {
+                            Some(Instr::Assert(written)) => Some(written),
+                            _ => None,
+                        };
+                        let written = written.ok_or_else(nothing)?;
+                        let trace = std::mem::take(&mut at.rest().trace);
+                        let judging =
+                            assertion::Judging::new(written, assert, &temps, func, trace)?;
+                        let judged = cx.start(judging)?;
+                        goes_on!(self.answered(judged))
+                    }
+                    Link::Subtests(n) => {
+                        let ran = subtests::run(cx, n, &mut temps, func)?;
+                        goes_on!(self.answered(ran))
+                    }
+                    Link::NoMatch => {
+                        return Err(Halt::Fault(Fault::new("no matching case branch")));
+                    }
+                    Link::Todo(todo) => return Err(Halt::Fault(reached(program, todo))),
+                    Link::Unreachable(reason) => {
+                        let text = format!("unreachable: {}", &**reason);
+                        return Err(Halt::Fault(Fault::new(text)));
+                    }
+                    Link::Stop(halt) => return Err((**halt).clone()),
+                };
+                temps.write(step.dst, value)?;
+                at.index += 1;
             }
-            None => Err(Halt::malformed("a block with no end")),
         }
     }
 }
 
-/// Reads a call's operands and settles what it reaches.
-fn ready(program: &Program, call: &Call, target: &Target, temps: Temps<'_>) -> Result<Ready, Halt> {
-    let args = temps.all(&call.args)?;
-    Ok(match target {
-        Target::Direct(func) => Ready::Nomi((*func).into(), args),
-        Target::Dispatched => {
-            let (func, args) = dispatch(program, call, args)?;
-            Ready::Nomi(func.into(), args)
+/// What a function value runs, and the app fields it kept.
+struct Reached {
+    body: Body,
+    kept: Option<Shared<nomi_rt::Record>>,
+}
+
+impl Reached {
+    fn of(func: FuncId) -> Reached {
+        Reached {
+            body: Body::Func(func.0),
+            kept: None,
         }
-        Target::Indirect => {
-            let (callee, args) = function::call(temps.get(call.func)?, args)?;
-            Ready::Nomi(callee, args)
+    }
+}
+
+/// The frame that something must stand on is not there.
+fn nothing() -> Halt {
+    Halt::malformed("a step with no call in progress")
+}
+
+/// Adds how a deferred call failed to how its caller ends (`unwindDefers` in
+/// internal/vm/defer.go). A fault that only crosses the caller keeps its
+/// text.
+fn cleanup_failed(at: &mut Activation, halt: Halt) {
+    let rest = at.rest();
+    let (pos, block) = rest.cleaning;
+    let end = rest.end.take().unwrap_or(End::Return(Value::Unit));
+    rest.end = Some(match (end, halt) {
+        (End::Failed(Halt::Canceled), _) => End::Failed(Halt::Canceled),
+        // The end of a block fails with a task's fault, which is no
+        // cleanup's. One with no line yet gets its caller's.
+        (_, halt @ Halt::Fault(_)) if block => End::Failed(halt),
+        (End::Failed(Halt::Fault(first)), Halt::Fault(fault)) => {
+            let both = first.and_cleanup(&fault.of_cleanup(pos.line));
+            End::Failed(Halt::Fault(both))
         }
-        Target::Native(native) => Ready::Native(native.clone(), call.pos, args),
-    })
+        (End::Return(_) | End::Tail(..), Halt::Fault(fault)) => {
+            End::Failed(Halt::Fault(fault.of_cleanup(pos.line)))
+        }
+        (End::Return(_) | End::Tail(..), halt) => End::Failed(halt),
+        // A failure keeps its text when a cleanup is canceled, and the
+        // report of a test's verdict is the test's own failure.
+        (end, _) => end,
+    });
+}
+
+/// Places a fault as it leaves a call (`place` and `leaving` in
+/// internal/vm/stdlibfault.go).
+fn pass(program: &Program, at: &mut Activation, mut fault: Fault) -> Result<Fault, Halt> {
+    let blocks = &program.image[at.func].blocks;
+    if blocks
+        .get(at.block as usize)
+        .is_some_and(|b| b.fault.is_some())
+    {
+        return Err(Halt::unsupported("fault edge"));
+    }
+    let instr = program.instr(at.func, at.block, instruction(program, at));
+    if let Some(Instr::RunDefer(_)) = instr {
+        let (pos, block) = at.rest().cleaning;
+        if !block {
+            fault = fault.of_cleanup(pos.line);
+        }
+    }
+    let site = site(program, at);
+    let todo = matches!(instr, Some(Instr::Todo(_)));
+    fault.pass(site.line, site.stdlib, todo);
+    if let Some(line) = at.entry_line {
+        fault.place(line);
+    }
+    Ok(fault)
+}
+
+/// The place in the image's block of the step a call stands at.
+fn instruction(program: &Program, at: &Activation) -> u32 {
+    let code = program.code(at.func);
+    code.map_or(at.index, |code| code.place(at.block, at.index))
+}
+
+/// Where a call stands.
+fn site(program: &Program, at: &Activation) -> Pos {
+    let func = &program.image[at.func];
+    let term = || {
+        let block = func.blocks.get(at.block as usize)?;
+        Some(match block.term.as_ref()? {
+            Term::Jump(t) => t.pos,
+            Term::Branch(t) => t.pos,
+            Term::Return(t) => t.pos,
+        })
+    };
+    let instr = program.instr(at.func, at.block, instruction(program, at));
+    let pos = instr.map(position).or_else(term);
+    pos.unwrap_or(func.pos)
 }
 
 /// Selects a dispatched call's function by its receiver. The function takes
 /// what a box holds wherever it takes a value of a declared type.
 fn dispatch(
     program: &Program,
-    call: &Call,
-    mut args: Vec<Value>,
-) -> Result<(FuncId, Vec<Value>), Halt> {
+    calling: &Calling,
+    args: &mut [Option<Value>],
+) -> Result<FuncId, Halt> {
+    let call = &calling.call;
     let method = call.callee.map(|sym| (sym, &**program.symbol(sym)));
-    let receiver = usize::try_from(call.key_at).ok().and_then(|i| args.get(i));
+    let receiver = usize::try_from(call.key_at)
+        .ok()
+        .and_then(|i| args.get(i)?.as_ref());
     let (Some((method, name)), Some(receiver)) = (method, receiver) else {
         return Err(Halt::malformed("a dispatched call with no receiver"));
     };
@@ -910,14 +1020,14 @@ fn dispatch(
     };
     if receiver.is_boxed() {
         let image = &program.image[func];
-        for (param, arg) in image.params.iter().zip(&mut args) {
+        for (param, arg) in image.params.iter().zip(args.iter_mut().flatten()) {
             let ty = program.temp_type(image, param.temp);
             if !ty.is_some_and(|ty| program.is_erased(ty)) {
                 *arg = arg.unboxed().clone();
             }
         }
     }
-    Ok((func, args))
+    Ok(func)
 }
 
 /// Whether a `try` of `value` returns it, or `None` for a value it does not
@@ -946,21 +1056,6 @@ fn reached(program: &Program, todo: &Todo) -> Fault {
     Fault::new(text)
 }
 
-/// Where an instruction writes its answer.
-fn destination(instr: &Instr) -> Temp {
-    macro_rules! dst {
-        ($($kind:ident)*; none: $($none:ident)*) => {
-            match instr {
-                $(Instr::$kind(i) => i.dst,)*
-                $(Instr::$none(_))|* => Temp::NONE,
-            }
-        };
-    }
-    dst!(Arith Call Concat FuncValue Assert Iter Compare Const Bind Match Not Proj Make Ref Copy
-         Render Todo CtlRead Unreachable;
-         none: Defer RunDefer Record NoMatch Slot Store Try Subtests)
-}
-
 fn position(instr: &Instr) -> Pos {
     macro_rules! pos {
         ($($kind:ident)*) => {
@@ -973,7 +1068,7 @@ fn position(instr: &Instr) -> Pos {
 
 #[cfg(test)]
 mod tests {
-    use nomi_image::{ArithOp, IterDomain, IterOp, ProjKind, ValShape};
+    use nomi_image::{ArithOp, IterDomain, IterOp, ProjKind, Temp, ValShape};
 
     use super::*;
 
@@ -1136,7 +1231,7 @@ mod tests {
             f.int(1);
             f.ret(Temp(9));
         });
-        let what = "start, block 0, instruction 1: t9 is read before it is written";
+        let what = "start, block 0, instruction 1: a temporary is read before it is written";
         assert_eq!(
             answer(&b.program(), start),
             Err(Stop::Halt(Halt::malformed(what)))

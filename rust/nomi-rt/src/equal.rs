@@ -7,12 +7,13 @@
 use nomi_num::float;
 
 use crate::desc::{RecordKind, VariantShape};
+use crate::stack::Stack;
 use crate::{Elements, Halt, KeyHooks, Map, Record, Step, Value};
 
 /// One comparison in progress.
 pub struct Equality {
     /// What must still be equal, the next pair last.
-    pending: Vec<Pending>,
+    pending: Stack<Pending>,
 }
 
 enum Pending {
@@ -38,7 +39,7 @@ enum Pending {
 impl Equality {
     pub fn new(a: Value, b: Value) -> Equality {
         Equality {
-            pending: vec![Pending::Values(a, b)],
+            pending: Stack::of(Pending::Values(a, b)),
         }
     }
 
@@ -136,15 +137,11 @@ impl Equality {
 
     /// Whether two values can be equal, leaving their parts pending.
     fn values(&mut self, a: &Value, b: &Value) -> Result<bool, Halt> {
+        if let Some(equal) = equal_scalars(a, b) {
+            return Ok(equal);
+        }
         Ok(match (a, b) {
-            (Value::Unit, Value::Unit) => true,
-            (Value::Bool(a), Value::Bool(b)) => a == b,
-            (Value::Int(a), Value::Int(b)) => a == b,
-            (Value::Float(a), Value::Float(b)) => float::eq(*a, *b),
-            (Value::Byte(a), Value::Byte(b)) => a == b,
             (Value::Decimal(a), Value::Decimal(b)) => a.equals(b)?,
-            (Value::String(a), Value::String(b)) => a == b,
-            (Value::Bytes(a), Value::Bytes(b)) => a == b,
             (Value::List(_), Value::List(_)) | (Value::Vector(_), Value::Vector(_)) => {
                 match (Elements::of(a), Elements::of(b)) {
                     (Some(a), Some(b)) => a.len() == b.len() && self.elements(a, b),
@@ -232,6 +229,21 @@ impl Equality {
         }
         true
     }
+}
+
+/// Whether two values with no parts are equal, or `None` when one of them has
+/// some, or a Decimal's digits.
+pub fn equal_scalars(a: &Value, b: &Value) -> Option<bool> {
+    Some(match (a, b) {
+        (Value::Unit, Value::Unit) => true,
+        (Value::Bool(a), Value::Bool(b)) => a == b,
+        (Value::Int(a), Value::Int(b)) => a == b,
+        (Value::Float(a), Value::Float(b)) => float::eq(*a, *b),
+        (Value::Byte(a), Value::Byte(b)) => a == b,
+        (Value::String(a), Value::String(b)) => a == b,
+        (Value::Bytes(a), Value::Bytes(b)) => a == b,
+        _ => return None,
+    })
 }
 
 /// The impl that decides a pair: the one for the first value's type, when

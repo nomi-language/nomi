@@ -4,13 +4,16 @@
 use std::cmp::Ordering;
 
 use nomi_image::{Compare, CompareOp, FuncId, ValShape};
-use nomi_rt::{order, rank, Equality, Halt, KeyHooks, Record, RecordKind, Step, Value, RANGE, SET};
+use nomi_rt::{
+    equal_scalars, order, rank, Equality, Halt, KeyHooks, Record, RecordKind, Step, Value, RANGE,
+    SET,
+};
 
 use crate::frame::Temps;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::program::{impl_of, Impls, Program};
 
-pub(crate) fn run(cx: &mut Cx<'_>, c: &Compare, temps: Temps<'_>) -> Result<Answer, Halt> {
+pub(crate) fn run(cx: &mut Cx<'_>, c: &Compare, temps: &Temps<'_>) -> Result<Answer, Halt> {
     let a = temps.get(c.lhs)?;
     if c.rank {
         let rank = rank(a).ok_or_else(|| Halt::malformed(format!("{a:?} is no Ordering")))?;
@@ -26,6 +29,9 @@ pub(crate) fn run(cx: &mut Cx<'_>, c: &Compare, temps: Temps<'_>) -> Result<Answ
     match (c.op, c.shape) {
         (CompareOp::Eq | CompareOp::Ne, _) => {
             let negated = c.op == CompareOp::Ne;
+            if let Some(equal) = equal_scalars(a, b) {
+                return Ok(Answer::Value(Value::Bool(equal != negated)));
+            }
             cx.start(Comparing::new(a.clone(), b.clone(), negated))
         }
         (_, ValShape::Int | ValShape::Float | ValShape::Bool) => {

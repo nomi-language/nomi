@@ -10,6 +10,7 @@ use nomi_text::hash::{self, HashKey};
 use crate::desc::{short_type_name, RecordKind, VariantShape};
 use crate::equal::embedded;
 use crate::hash::hash_decimal;
+use crate::stack::Stack;
 use crate::{Elements, Equality, Halt, Map, Record, Step, Value};
 
 /// The program's own `Equatable` and `Hashable` impls.
@@ -42,9 +43,9 @@ impl KeyHooks for () {
 pub struct Hashing {
     key: HashKey,
     /// What is still to do, the next piece last.
-    pending: Vec<Pending>,
+    pending: Stack<Pending>,
     /// The hashes no piece has folded yet.
-    done: Vec<u64>,
+    done: Stack<u64>,
 }
 
 enum Pending {
@@ -72,8 +73,8 @@ impl Hashing {
     pub fn new(key: HashKey, value: Value) -> Hashing {
         Hashing {
             key,
-            pending: vec![Pending::Value(value)],
-            done: Vec::new(),
+            pending: Stack::of(Pending::Value(value)),
+            done: Stack::default(),
         }
     }
 

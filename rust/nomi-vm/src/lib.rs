@@ -8,14 +8,22 @@
 //!
 //! # Running
 //!
-//! The machine (`machine.rs`) runs the graph as it is: blocks, instructions
-//! and terminators. It owns a stack of frames (`frame.rs`), and one loop runs
-//! the next instruction of the innermost. A Nomi call is a frame, never a
-//! Rust call, and a call that nothing follows replaces its frame (`tail.rs`).
+//! A function is linked when it first runs (`link.rs`). Linked code is the
+//! image's graph, blocks of instructions with an end each, and settles for an
+//! instruction what does not change between runs of it: the function a call
+//! reaches, a constant's value, the descriptor of the record it builds, and
+//! the cell or the constant each operand reads (`fold.rs`). An operand that
+//! nothing reads after is marked (`live.rs`), and the step takes its value out
+//! of the cell. That is what lets a collection change in place: a `Map.put`
+//! of a map that no one else holds copies nothing.
 //!
-//! A function is linked when it first runs (`link.rs`). Linking settles for
-//! each instruction what does not change between runs of it: the function a
-//! call reaches, a constant's value, the descriptor of the record it builds.
+//! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps
+//! the function on top of it, one instruction after another. A Nomi call is a
+//! frame, never a Rust call: the same loop goes on with whichever function a
+//! call or a return leaves on top, and ends when the run waits, is over or
+//! has had its turn. A call's arguments go straight onto the stack's cells,
+//! where they are its parameters. A call that nothing follows replaces its
+//! frame (`tail.rs`).
 //!
 //! # Functions as values, and app fields
 //!
@@ -39,7 +47,9 @@
 //! initializer. Such an operation is a frame too (`native.rs`): it asks for a
 //! call, the same loop runs it, and the operation goes on with the answer, or
 //! with the fault when it can. Everything a run holds between two steps is in
-//! the machine's data.
+//! the machine's data. An operation is a frame only once it asks for a call.
+//! A comparison of two values with no parts never starts one
+//! ([`nomi_rt::equal_scalars`]).
 //!
 //! # Host functions
 //!
@@ -163,6 +173,7 @@ mod compare;
 mod concurrency;
 mod control;
 mod failure;
+mod fold;
 mod frame;
 mod function;
 mod intrinsics;
@@ -170,6 +181,7 @@ mod iter;
 mod json;
 mod known;
 mod link;
+mod live;
 mod machine;
 mod make;
 mod native;

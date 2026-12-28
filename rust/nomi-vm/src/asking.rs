@@ -13,7 +13,7 @@ use nomi_rt::{Halt, Handle, Opaque, Shared, Step, Value};
 
 use crate::concurrency::rest;
 use crate::frame::Paused;
-use crate::function::call;
+use crate::function::ask;
 use crate::native::{Cx, Native, Next};
 use crate::pipeline::{Out, Pipeline};
 use crate::world::locked;
@@ -79,8 +79,7 @@ impl Asking {
     fn want(&self, cx: &mut Cx<'_>) -> Result<Came, Halt> {
         let out = match (self.wants()?, self.chunks()?) {
             (Wants::Call(function, args), _) => {
-                let (callee, args) = call(function, args.clone())?;
-                return Ok(Came::Later(Step::Call(callee, args)));
+                return Ok(Came::Later(ask(function, args.clone())?));
             }
             (Wants::Time(time), _) => return Ok(Came::Later(rest(cx, self.at, *time))),
             (Wants::Chunk(_), Some(chunks)) => locked(&chunks.0).ask(cx)?,
