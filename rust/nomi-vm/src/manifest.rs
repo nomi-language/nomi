@@ -103,7 +103,7 @@ pub fn run_listed_tests(dir: &Path) -> Result<Ran, String> {
             Err(halt) => return Ok(Ran::stopped(halt)),
         }
     }
-    Ok(run_tests(&units, limit, u64::MAX, Clock::Real))
+    Ok(run_tests(&units, limit, u64::MAX, Clock::Real).ran)
 }
 
 impl Ran {

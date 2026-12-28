@@ -16,6 +16,9 @@ pub struct Case {
     pub output: Vec<u8>,
     /// How many `subtests` rows it ran to their end, passed or failed.
     pub rows: usize,
+    /// Why the engine could not run it, when it could not. Then it neither
+    /// passed nor failed.
+    pub blocked: Option<String>,
 }
 
 /// How many cases a test counts as, and how many of them failed: each
@@ -88,22 +91,6 @@ pub fn case_label(file: &str, test: &str) -> String {
     }
 }
 
-/// Reports every case of a run and the summary, and answers whether the run
-/// failed, which is exit status 1.
-pub fn report_run(out: &mut Vec<u8>, color: bool, file: &str, cases: &[Case]) -> bool {
-    let mut reporter = Reporter::new(out, color);
-    for case in cases {
-        let failure = case.failure.as_ref();
-        reporter.result(
-            &case_label(file, &case.name),
-            failure,
-            &case.output,
-            CaseCount::new(case.rows, failure),
-        );
-    }
-    reporter.summary()
-}
-
 /// Why a file's tests did not run at all.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoadFailure<'a> {
@@ -144,6 +131,21 @@ impl<'a> Reporter<'a> {
     fn red(&self, text: &str) -> Vec<u8> {
         let bold_red = if self.color { "\x1b[1m\x1b[31m" } else { "" };
         paint(bold_red, text.as_bytes())
+    }
+
+    /// The tests of `file`, or of no file when that is "".
+    pub fn cases(&mut self, file: &str, cases: &[Case]) {
+        for case in cases {
+            let name = case_label(file, &case.name);
+            let failure = case.failure.as_ref();
+            match &case.blocked {
+                Some(why) => self.blocked(&name, std::slice::from_ref(why), &case.output),
+                None => {
+                    let count = CaseCount::new(case.rows, failure);
+                    self.result(&name, failure, &case.output, count);
+                }
+            }
+        }
     }
 
     /// One test that ran, under the name the report shows.
@@ -215,7 +217,7 @@ impl<'a> Reporter<'a> {
     }
 
     /// The `test result:` line. It answers whether anything failed or was
-    /// blocked.
+    /// blocked, which is exit status 1.
     pub fn summary(&mut self) -> bool {
         let passed = self.green(&self.passed.to_string());
         let failed = self.failed.to_string();

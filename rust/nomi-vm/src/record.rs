@@ -11,9 +11,9 @@ use nomi_rt::{Halt, Shared};
 use crate::json::Json;
 use crate::manifest::{Listed, Manifest};
 use crate::program::Program;
-use crate::run::{run_on, Ran};
+use crate::run::{run_on, Outcome, Ran};
 use crate::schedule::Pace;
-use crate::suite::run_tests;
+use crate::suite::{run_tests, Tested};
 use crate::world::{since_1970, Host};
 
 pub struct Record {
@@ -144,7 +144,14 @@ impl Record {
                 };
                 Ok(run_on(&unit.program, steps, pace, host))
             }
-            ("report", units) => Ok(run_tests(units, None, steps, pace)),
+            ("report", units) => {
+                let Tested { mut ran, blocked } = run_tests(units, None, steps, pace);
+                // Its report is not the one the Go engine wrote.
+                if let Some(what) = blocked {
+                    ran.outcome = Outcome::Unsupported(what);
+                }
+                Ok(ran)
+            }
             (kind, units) => Err(format!("{}: a {kind} of {} images", self.id, units.len())),
         }
     }

@@ -117,7 +117,7 @@ pub(crate) struct Scheduler {
     over: bool,
     shuffled: Option<u64>,
     /// When what still runs is stopped.
-    pub(crate) deadline: Option<Instant>,
+    deadline: Option<Instant>,
     pub(crate) threads: Threads,
 }
 
@@ -564,6 +564,15 @@ impl MainLine {
         self.world.abandon_tasks();
         self.world.set_clock(clock);
         self.task = main_task(Who::Test);
+    }
+
+    /// Has what runs from now on stopped after this long. The runs from before
+    /// are given up next, so a worker that finds one of those late stops
+    /// nothing else.
+    pub(crate) fn allow(&self, limit: Option<Duration>) {
+        let deadline = limit.map(|limit| Instant::now() + limit);
+        self.world
+            .schedule(|scheduler| scheduler.deadline = deadline);
     }
 
     /// Runs a function to its answer.

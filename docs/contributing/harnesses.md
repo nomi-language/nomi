@@ -360,9 +360,10 @@ the file and its working directory, and starts `nomi-engine test <directory>`,
 which prints the report. It runs every case, as `--all` does, and reads and
 writes no stored pass. It refuses `--line`, `--run`, `--reaching`,
 `--changed`, `--watch` and `--format json`, and a run with a file that does
-not load or a case that would be `BLOCKED`. A case that runs past `--timeout`
-stops the engine as something it does not implement does, and then there is no
-report.
+not load or a case that would be `BLOCKED`. A case that meets something the
+engine does not implement is reported `BLOCKED` with what it met, such as
+`unsupported: host compiler.check`, and so is one that runs past `--timeout`.
+The other cases run, and the command exits with 1.
 
 `TestRustEngine_` (`cmd/nomi/engine_test.go`) holds what the command hands the
 engine to what the program does in process, with the test binary standing in

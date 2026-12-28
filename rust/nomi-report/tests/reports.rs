@@ -31,6 +31,7 @@ fn case(name: &str, failure: Option<Failure>, output: &str, rows: usize) -> Case
         failure,
         output: output.as_bytes().to_vec(),
         rows,
+        blocked: None,
     }
 }
 
@@ -64,7 +65,9 @@ fn a_run_with_each_ending() {
         ),
     ];
     let mut out = Vec::new();
-    assert!(report_run(&mut out, false, "a_test.nomi", &cases));
+    let mut reporter = Reporter::new(&mut out, false);
+    reporter.cases("a_test.nomi", &cases);
+    assert!(reporter.summary());
     let want = "\
 ok a_test.nomi :: passes
   one
@@ -97,7 +100,7 @@ test result: FAILED. 6 passed, 3 failed
 #[test]
 fn a_run_with_no_tests_passes() {
     let mut out = Vec::new();
-    assert!(!report_run(&mut out, false, "", &[]));
+    assert!(!Reporter::new(&mut out, false).summary());
     assert_eq!(out, b"test result: ok. 0 passed, 0 failed\n");
 }
 

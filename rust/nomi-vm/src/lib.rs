@@ -146,9 +146,11 @@
 //! `suite.rs` runs each test on a main line of its own: its group's boot, its
 //! body with the app that the boot answered, the drain of its scope, then what
 //! the boot deferred. It gives what came of them to `nomi-report`, which owns
-//! the report's text. When one test meets something the engine does not
-//! implement, the whole run is unsupported and there is no report. So is one
-//! with a test that runs past the time limit it was given.
+//! the report's text. A test that meets something the engine does not
+//! implement, or runs past the time limit it was given, is blocked: its tasks
+//! are given up, what the boot deferred runs, and the next test starts. A
+//! record with a blocked test is unsupported (`record.rs`), since its report
+//! is not the recorded one.
 //!
 //! An assertion (`assertion.rs`) takes the rows that the instructions before
 //! it recorded, and reads the function's graph for what a String's diff
@@ -246,5 +248,5 @@ pub use program::Program;
 pub use record::Record;
 pub use run::{run, run_on, Outcome, Ran, Session};
 pub use schedule::{Clock, Pace};
-pub use suite::{run_tests, Unit};
+pub use suite::{run_tests, Tested, Unit};
 pub use world::Host;
