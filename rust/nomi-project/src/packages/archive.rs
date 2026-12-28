@@ -35,6 +35,9 @@ impl Archive {
     /// Writes what is in the one top directory of the archive into `into`,
     /// and answers the files and the links, in order.
     pub fn extract(&self, into: &Path) -> Result<Vec<Entry>, String> {
+        if self.is_gzip && self.data.is_empty() {
+            return Err("EOF".to_string());
+        }
         let mut tar = Tar {
             octets: Octets::of(self),
             left: 0,
@@ -144,6 +147,7 @@ impl<'a> Octets<'a> {
         }
         while self.at == self.ready.len() {
             self.at = 0;
+            self.ready.clear();
             self.ready = match self.packed.step() {
                 Step::Piece(piece) => piece,
                 Step::End => return Ok(&[]),

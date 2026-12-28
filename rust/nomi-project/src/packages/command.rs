@@ -8,11 +8,16 @@ use crate::paths::{absolute, below, from_to, names};
 use crate::version::{compare, is_version, line_rule};
 use crate::workspace::{self, Workspace};
 
-const ADD: &str = "usage: nomi add [--offline] [<name>=]<repository>[/<subdir>][@<version>|@<commit>] | [<name>=]<directory>";
-const FETCH: &str = "usage: nomi fetch [--offline] [--update] [dir]";
-const OUTDATED: &str = "usage: nomi outdated [dir]";
-const REMOVE: &str = "usage: nomi remove <name>";
-const UPDATE: &str = "usage: nomi update [name]";
+/// How `nomi add` is used.
+pub const ADD: &str = "usage: nomi add [--offline] [<name>=]<repository>[/<subdir>][@<version>|@<commit>] | [<name>=]<directory>";
+/// How `nomi fetch` is used.
+pub const FETCH: &str = "usage: nomi fetch [--offline] [--update] [dir]";
+/// How `nomi outdated` is used.
+pub const OUTDATED: &str = "usage: nomi outdated [dir]";
+/// How `nomi remove` is used.
+pub const REMOVE: &str = "usage: nomi remove <name>";
+/// How `nomi update` is used.
+pub const UPDATE: &str = "usage: nomi update [name]";
 
 /// What a command did.
 #[derive(Debug, Default, PartialEq)]
@@ -26,8 +31,7 @@ pub struct Done {
     pub entries: Vec<String>,
 }
 
-/// How a command is used, or None when `name` is none of these.
-pub fn usage(name: &str) -> Option<&'static str> {
+fn usage(name: &str) -> Option<&'static str> {
     Some(match name {
         "add" => ADD,
         "fetch" => FETCH,

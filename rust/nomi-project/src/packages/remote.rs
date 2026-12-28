@@ -210,20 +210,15 @@ impl GitFailure {
 struct Unread {
     repo: String,
     first: GitFailure,
-    second: Option<GitFailure>,
+    second: Option<Box<GitFailure>>,
 }
 
 impl Unread {
-    fn refuses_commit(&self) -> bool {
-        let last = self.second.as_ref();
-        self.first.refuses_commit() || last.is_some_and(GitFailure::refuses_commit)
-    }
-
     fn text(&self) -> String {
         let Some(second) = &self.second else {
             return self.first.text.clone();
         };
-        let [first, second] = [&self.first, second].map(|x| x.text.replace('\n', "\n\t    "));
+        let [first, second] = [&self.first, &**second].map(|x| x.text.replace('\n', "\n\t    "));
         format!("git could not read repository {} over HTTPS or over SSH:\n\t{first}\n\t{second}\ngit reads a private repository over SSH with a key the host accepts, or over HTTPS with a credential helper (`git help credentials`)", self.repo)
     }
 }
@@ -345,7 +340,7 @@ impl<'a> Remote<'a> {
         };
         self.git_read(repo, dir, &args).map_err(|why| {
             let text = why.text();
-            Failure::from(match is_commit(version) && why.refuses_commit() {
+            Failure::from(match is_commit(version) && why.first.refuses_commit() {
                 true => format!("the server of {repo} does not serve commit {version}: the commit is not in the repository, or the server serves a commit by its id only when a branch or tag names it, so it needs git's protocol version 2 or uploadpack.allowReachableSHA1InWant; push a branch or tag that reaches the commit, or take a tag instead ({text})"),
                 false => text,
             })
@@ -392,7 +387,7 @@ impl<'a> Remote<'a> {
                 }
                 match run(Route::Ssh) {
                     Ok(out) => (out, Route::Ssh),
-                    Err(second) => return Err(unread(why, Some(second))),
+                    Err(second) => return Err(unread(why, Some(Box::new(second)))),
                 }
             }
         };

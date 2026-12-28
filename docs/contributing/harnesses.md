@@ -1043,7 +1043,7 @@ NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release -
 
 The crate `nomi-project` finds the package a file is in, reads `nomi.toml`,
 `nomi-workspace.toml` and `nomi.lock`, and answers the packages a program needs
-and the file each import names. Its crate doc says how. It reads the package
+and the file each import names. Its crate doc says how. A load reads the package
 cache and fetches nothing.
 
 `TestProjectExport` (`internal/analysis/project_export_test.go`) writes what the
@@ -1058,6 +1058,36 @@ project in `madeProjects`. Without its variable each test checks nothing:
 NOMI_PROJECT_EXPORT=<empty dir> go test ./internal/analysis -run '^TestProjectExport$' -count=1
 NOMI_PROJECT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-project
 ```
+
+### Package commands
+
+`nomi-project`'s module `packages` is `nomi fetch`, `add`, `remove`, `update`
+and `outdated`. Its module doc says how a package is fetched and how `nomi.toml`
+is edited.
+
+`TestPackagesExport` (`cmd/nomi/packages_export_test.go`) runs those commands on
+projects it makes and writes what each printed, its exit status, every file of
+the project and of the package cache after it, and each request with its answer.
+`commands_do_the_same` (`rust/nomi-project/tests/packages.rs`) runs the same
+commands with the recorded answers and requires all of it to be equal, requests
+included. `DIFFERS` there lists what differs, each with its reason, and an entry
+that has come to be the same fails the test. What `add` and `update` say of a
+dependency's effects comes from the checker, so of that text only the names of
+the entries are compared.
+
+Nothing asks another machine: the export has a server of its own, and `git` is a
+script that both sides run, which allows no protocol but `file`. The script logs
+its arguments, and the logs are compared too. A new case is a step in the export,
+and a new way to write a manifest is a text in `layoutCases`. Without its
+variable each test checks nothing:
+
+```sh
+NOMI_PACKAGES_EXPORT=<empty dir> go test ./cmd/nomi -run '^TestPackagesExport$' -count=1 -timeout 30m
+NOMI_PACKAGES_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-project
+```
+
+The git repository of the export is read where it was made, so the directory
+stays until the Rust test has run.
 
 ### Source to image
 

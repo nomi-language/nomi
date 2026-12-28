@@ -254,7 +254,7 @@ pub fn add(
         .unwrap_or_else(|| theirs.unwrap_or_default().name);
     let to = BTreeMap::from([(id.repo.clone(), version.clone())]);
     let mut edits = Edits::default();
-    let mut act = || {
+    let act = || {
         let mut moved = Vec::new();
         edits.edit(root, session, |entries| {
             let entry = Requirement {

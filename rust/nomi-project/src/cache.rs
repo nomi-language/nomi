@@ -3,8 +3,8 @@
 //! [`crate::packages`] fills it.
 //!
 //! The list is written before the tree is renamed to its place, so a tree with
-//! a list is whole. A tree has no right to write to it, since a changed one is
-//! refused by its hash.
+//! a list is whole. The files are read-only. The hash that `nomi.lock` has is
+//! held to the list alone, so a file that is changed in its place is not found.
 
 use std::fs::{self, File};
 use std::io::ErrorKind;
