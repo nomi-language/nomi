@@ -1,0 +1,128 @@
+//! Why a project does not load, in the words of the `nomi` command.
+
+use std::fmt;
+use std::path::PathBuf;
+
+use nomi_text::quote::quote;
+
+use crate::version::{is_commit, Release};
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Problem {
+    /// What a `nomi.toml` or a `nomi-workspace.toml` says is wrong.
+    Manifest {
+        path: PathBuf,
+        /// The line that says it, from 1, when one does.
+        line: Option<u32>,
+        message: String,
+    },
+    /// The package is written for a later release of nomi.
+    TooOld {
+        /// What the message calls the package.
+        package: String,
+        needs: String,
+        running: String,
+        manifest: PathBuf,
+    },
+    /// The manifest of a package that this one reaches has a problem.
+    Reached(Box<Reached>),
+    /// The package is under a workspace that does not name it.
+    Unlisted {
+        manifest: PathBuf,
+        workspace: PathBuf,
+        /// The package's directory from the workspace's root.
+        entry: String,
+    },
+    Other(String),
+}
+
+/// A problem in the manifest of a package that another file names.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Reached {
+    pub problem: Problem,
+    /// The package's release, when it is a copy in the package cache.
+    pub fetched: Option<Release>,
+    /// The file that names the package.
+    pub by: PathBuf,
+    /// The key in that file's `[dependencies]`, or the entry of its
+    /// `members`.
+    pub entry: String,
+    pub is_member: bool,
+    /// The key in the project's own `[dependencies]` that leads to `by`, when
+    /// `by` is the manifest of another package.
+    pub through: Option<String>,
+}
+
+impl fmt::Display for Problem {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Problem::Manifest { path, line, message } => match line {
+                Some(line) => write!(f, "{}:{line}: {message}", path.display()),
+                None => write!(f, "{}: {message}", path.display()),
+            },
+            Problem::TooOld {
+                package,
+                needs,
+                running,
+                ..
+            } => write!(
+                f,
+                "{package} needs nomi {needs} or later, and this nomi is {running}; install a newer nomi"
+            ),
+            Problem::Reached(x) => write!(f, "{}{x}", x.problem),
+            Problem::Unlisted {
+                manifest,
+                workspace,
+                entry,
+            } => write!(
+                f,
+                "{}:1: this package is under the workspace {}, which does not list it; add {} to its members, or to its exclude if it keeps a nomi.lock of its own",
+                manifest.display(),
+                workspace.display(),
+                quote(entry.as_bytes())
+            ),
+            Problem::Other(why) => f.write_str(why),
+        }
+    }
+}
+
+/// What follows the problem: the entry that names the package, and that a
+/// fetched one is not the reader's to edit.
+impl fmt::Display for Reached {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let (entry, by) = (&self.entry, self.by.display());
+        if self.is_member {
+            let entry = quote(entry.as_bytes());
+            return write!(f, "; members entry {entry} of {by} names this package");
+        }
+        match &self.fetched {
+            None => write!(f, "; [dependencies] {entry} of {by} names this package")?,
+            Some(Release { id, version }) => {
+                f.write_str("; this is ")?;
+                if !id.subdir.is_empty() {
+                    write!(f, "the package in {} of ", id.subdir)?;
+                }
+                let at = if is_commit(version) {
+                    "at commit"
+                } else {
+                    "at"
+                };
+                write!(
+                    f,
+                    "{} {at} {version}, which [dependencies] {entry} of {by} names",
+                    id.repo
+                )?;
+            }
+        }
+        if let Some(through) = &self.through {
+            write!(
+                f,
+                ", which the project reaches through its [dependencies] {through}"
+            )?;
+        }
+        match self.fetched {
+            None => Ok(()),
+            Some(_) => f.write_str("; it was fetched into the package cache, so it is not yours to edit: take another version of it, or tell its authors"),
+        }
+    }
+}

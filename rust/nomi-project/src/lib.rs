@@ -1,0 +1,300 @@
+//! A Nomi project as it is on the disk: the package a file is in, what its
+//! `nomi.toml` says, the packages it needs, and the file that an import of
+//! any of them names.
+//!
+//! [`Project::load`] answers plain data. It parses no Nomi, checks nothing of
+//! a program, and prints nothing, so the compiler and an editor's server can
+//! both use it. A caller that loads a program follows its imports with
+//! [`Project::target`].
+//!
+//! # What is read
+//!
+//! [`files::root_of`] finds the root of a file's package. `manifest` holds a
+//! `nomi.toml` to the whole schema (`schema`), and `lines` finds the line that
+//! a message names. `workspace` finds the `nomi-workspace.toml` that governs a
+//! package. `graph` selects a version for each repository, starting from the
+//! `nomi.lock` that `lock` reads, and finds each package on the disk or in the
+//! package cache (`cache`).
+//!
+//! Every problem is a [`Problem`], in the words of the `nomi` command
+//! (internal/pkgcache, internal/analysis).
+//!
+//! # What is not done
+//!
+//! Nothing is fetched. A package that is not in the cache is in
+//! [`Project::missing`], or a problem when [`Settings::is_strict`] is set.
+//! `nomi fetch` puts it there.
+//!
+//! The `toml` crate parses, and not a port of the Go decoder, so a text that
+//! is no TOML is refused at the same line in other words.
+
+mod cache;
+pub mod files;
+mod graph;
+mod lines;
+pub mod lock;
+pub mod manifest;
+mod paths;
+mod problem;
+mod schema;
+pub mod version;
+pub mod workspace;
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use nomi_locale::Data;
+
+pub use files::Directory;
+pub use manifest::Manifest;
+pub use problem::{Problem, Reached};
+pub use version::{Id, Release};
+pub use workspace::Workspace;
+
+/// What a load depends on beside the project's files.
+#[derive(Clone)]
+pub struct Settings {
+    /// Every locale's data, which a manifest's locales and currencies are held
+    /// to. It is asked for only when a manifest lists some.
+    pub locales: fn() -> &'static Data,
+    /// The release of the running nomi, `v0.2.0`. None for one that is built
+    /// from its source, which refuses no package for its age.
+    pub release: Option<String>,
+    /// The package cache's directory.
+    pub cache: Option<PathBuf>,
+    /// The directory of the standard library, whose package alone may be named
+    /// `std`.
+    pub std: Option<PathBuf>,
+    /// The project that a dependency's tool runs in, whose packages the tool
+    /// is loaded with.
+    pub main_package: Option<PathBuf>,
+    /// Whether a fetched package is held to `nomi.lock`, and one that the
+    /// cache lacks is a problem, as for a command that runs the program. An
+    /// editor takes what there is.
+    pub is_strict: bool,
+}
+
+impl Settings {
+    /// The settings of a command, from the process's environment.
+    pub fn of_command(locales: fn() -> &'static Data) -> Settings {
+        let main = std::env::var_os("NOMI_MAIN_PACKAGE");
+        Settings {
+            locales,
+            release: None,
+            cache: cache::of_user(),
+            std: None,
+            main_package: main.filter(|x| !x.is_empty()).map(PathBuf::from),
+            is_strict: true,
+        }
+    }
+}
+
+/// A package and all it needs.
+pub struct Project {
+    /// The project's own package, then the ones it needs in the order that
+    /// they are found: its own dependencies by name, then theirs.
+    pub packages: Vec<Package>,
+    /// The packages that the cache does not hold.
+    pub missing: Vec<Release>,
+    pub workspace: Option<Workspace>,
+}
+
+/// A package on the disk.
+#[derive(Clone, Debug)]
+pub struct Package {
+    /// The first name of each of its modules' keys, which no other package of
+    /// the program has. The project's own is empty.
+    pub key: String,
+    pub root: PathBuf,
+    /// None for a program with no `nomi.toml`, and for a dependency whose
+    /// directory has none, which no import can name.
+    pub manifest: Option<Arc<Manifest>>,
+    /// Each name that its files import a package by, its own among them, with
+    /// the package's key.
+    pub names: BTreeMap<String, String>,
+    pub origin: Origin,
+    /// Whether the project's own manifest names it.
+    pub is_direct: bool,
+    /// The key of the package whose manifest first led here.
+    pub via: String,
+}
+
+/// Where a package comes from.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Origin {
+    Own,
+    /// A directory that an entry names, with the release that the entry names
+    /// too, which can be empty.
+    Directory(Release),
+    /// A copy in the package cache.
+    Fetched(Release),
+}
+
+/// What an import's path names.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Target {
+    /// The package's place in [`Project::packages`].
+    pub package: usize,
+    /// The path inside the package. It is empty for the package's root
+    /// directory.
+    pub path: Vec<String>,
+    /// Whether the import's first name is a package's.
+    pub is_named: bool,
+}
+
+impl Project {
+    /// Loads the project whose package is at `root`.
+    pub fn load(root: &Path, settings: &Settings) -> Result<Project, Problem> {
+        let root = paths::absolute(root);
+        let manifest = Manifest::load(&root, settings).map_err(of_this_project)?;
+        let main = graph::main_package(&root, settings);
+        let is_main = main == root;
+        let main_manifest = match is_main {
+            true => manifest.clone(),
+            false => Manifest::load(&main, settings).map_err(of_this_project)?,
+        };
+        let workspace = Workspace::of(&main, settings)?;
+        let graph = match &main_manifest {
+            Some(x) => graph::load(&main, x, workspace.as_ref(), settings)?,
+            None => graph::Graph::default(),
+        };
+        if settings.is_strict && !graph.missing.is_empty() {
+            return Err(Problem::Other(missing_hint(&graph.missing)));
+        }
+        let own = Package {
+            key: String::new(),
+            root,
+            manifest: manifest.map(Arc::new),
+            names: BTreeMap::new(),
+            origin: Origin::Own,
+            is_direct: false,
+            via: String::new(),
+        };
+        Ok(Project {
+            packages: packages(own, &graph, is_main),
+            missing: graph.missing,
+            workspace,
+        })
+    }
+
+    /// The project's own package.
+    pub fn own(&self) -> &Package {
+        &self.packages[0]
+    }
+
+    /// What `path`, an import in a file of the package at `from`, names. A
+    /// first name that is a package's leads into that package, and any other
+    /// is a path inside the importing one. None for a path of std, which is
+    /// no package on the disk, and for no path at all.
+    ///
+    /// A package's name alone is the file of that name at its root when there
+    /// is one, and else its root directory.
+    pub fn target(&self, from: usize, path: &[&str]) -> Option<Target> {
+        let (first, rest) = path.split_first()?;
+        if *first == "std" {
+            return None;
+        }
+        let owned = |x: &[&str]| x.iter().map(|x| x.to_string()).collect();
+        let key = self.packages.get(from)?.names.get(*first);
+        let named = key.and_then(|x| self.packages.iter().position(|y| y.key == *x));
+        let Some(package) = named else {
+            return Some(Target {
+                package: from,
+                path: owned(path),
+                is_named: false,
+            });
+        };
+        let at_root = || self.packages[package].root.join(format!("{first}.nomi"));
+        let is_whole = rest.is_empty() && (package == from || at_root().is_file());
+        Some(Target {
+            package,
+            path: owned(if is_whole { path } else { rest }),
+            is_named: true,
+        })
+    }
+
+    /// The key of the module that the target names, `sqlite/pool`.
+    pub fn key(&self, target: &Target) -> String {
+        let package = Some(&self.packages[target.package].key);
+        let names = package.filter(|x| !x.is_empty()).into_iter();
+        names
+            .chain(&target.path)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("/")
+    }
+
+    /// The file that the target names, when it exists.
+    pub fn file(&self, target: &Target) -> Option<PathBuf> {
+        let path = target.path.join("/");
+        let root = &self.packages[target.package].root;
+        let file = root.join(format!("{path}.nomi"));
+        (!path.is_empty() && file.is_file()).then_some(file)
+    }
+
+    /// What the directory that the target names holds, when it is one.
+    pub fn directory(&self, target: &Target) -> Option<Directory> {
+        files::directory(&self.packages[target.package].root, &target.path)
+    }
+}
+
+/// The program's packages. `own` is the graph's main package, or else one of
+/// its dependencies, whose tool runs. An entry can name the main package too.
+fn packages(mut own: Package, graph: &graph::Graph, is_main: bool) -> Vec<Package> {
+    let place = graph::position(graph, &own.root);
+    let own_key = place.map_or("", |x| &graph.dependencies[x].key);
+    let is_usable = |key: &str| {
+        let mut all = graph.dependencies.iter();
+        all.any(|x| x.key == *key && x.manifest.is_some())
+    };
+    let names = |of: &BTreeMap<String, String>| {
+        let mut out = of.clone();
+        out.retain(|_, key| key.is_empty() || is_usable(key));
+        for key in out.values_mut().filter(|x| **x == own_key) {
+            key.clear();
+        }
+        out
+    };
+    let written = place.filter(|_| !is_main);
+    own.names = names(written.map_or(&graph.names, |x| &graph.dependencies[x].names));
+    if let Some(manifest) = &own.manifest {
+        own.names.insert(manifest.name.clone(), String::new());
+    }
+    let mut out = vec![own];
+    for (i, x) in graph.dependencies.iter().enumerate() {
+        let Some(root) = x.root.clone().filter(|_| place != Some(i)) else {
+            continue;
+        };
+        let release = x.release.clone();
+        out.push(Package {
+            key: x.key.clone(),
+            root,
+            manifest: x.manifest.clone(),
+            names: names(&x.names),
+            origin: match x.is_local {
+                true => Origin::Directory(release),
+                false => Origin::Fetched(release),
+            },
+            is_direct: x.is_direct,
+            via: x.via.clone(),
+        });
+    }
+    out
+}
+
+fn of_this_project(mut problem: Problem) -> Problem {
+    if let Problem::TooOld { package, .. } = &mut problem {
+        package.push_str(" (this project)");
+    }
+    problem
+}
+
+/// What to do about the packages that the cache does not hold.
+pub fn missing_hint(missing: &[Release]) -> String {
+    let names: Vec<_> = missing.iter().map(Release::to_string).collect();
+    match &names[..] {
+        [one] => format!("the project needs package {one}, which is not in the package cache; run `nomi fetch` to download it"),
+        all => format!("the project needs packages {}, which are not in the package cache; run `nomi fetch` to download them", all.join(", ")),
+    }
+}
