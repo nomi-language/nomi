@@ -43,13 +43,7 @@ impl Node<'_> {
 pub fn operands(e: &Expr) -> Vec<&Expr> {
     let seqs = |s: &'_ Seqs| -> Vec<usize> { s.spreads.iter().map(|&(at, _)| at).collect() };
     match &e.kind {
-        ExprKind::Interp(parts) => parts
-            .iter()
-            .filter_map(|p| match p {
-                Part::Hole(e) => Some(e),
-                Part::Text(_) => None,
-            })
-            .collect(),
+        ExprKind::Interp(parts) => holes(parts),
         ExprKind::Group(e)
         | ExprKind::Not(e)
         | ExprKind::Negate(e)
@@ -120,17 +114,92 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
             out
         }
         ExprKind::Map(entries, spreads) => {
-            let mut out: Vec<&Expr> = spreads.iter().collect();
-            for (k, v) in entries {
-                out.extend([k, v]);
+            let mut out = Vec::new();
+            for i in 0..=entries.len() {
+                out.extend(spreads.iter().filter(|(at, _)| *at == i).map(|(_, e)| e));
+                out.extend(entries.get(i).into_iter().flat_map(|(k, v)| [k, v]));
             }
-            out.sort_by_key(|e| e.pos);
             out
         }
+        ExprKind::Rule(rule, value) => vec![rule, value],
+        ExprKind::Literal(l) => holes(&l.parts),
         ExprKind::Range(a, b, _) => a.iter().chain(b).map(|e| &**e).collect(),
         ExprKind::Return(v) | ExprKind::Break(v) => v.iter().map(|e| &**e).collect(),
         _ => Vec::new(),
     }
+}
+
+fn holes(parts: &[Part]) -> Vec<&Expr> {
+    let mut out = Vec::new();
+    for p in parts {
+        if let Part::Hole(e) = p {
+            out.push(e);
+        }
+    }
+    out
+}
+
+/// The values the statements of `block` work out.
+pub fn values(block: &Block) -> Vec<&Expr> {
+    let mut out = Vec::new();
+    for s in &block.stmts {
+        match &s.kind {
+            StmtKind::Expr(e)
+            | StmtKind::Defer { call: e, .. }
+            | StmtKind::With { value: e, .. } => {
+                out.push(e);
+            }
+            StmtKind::Bind(b) => out.push(&b.value),
+            StmtKind::Match(m) => {
+                out.push(&m.value);
+                match &m.otherwise {
+                    Some((_, Otherwise::Block(e))) => out.push(e),
+                    Some((_, Otherwise::Arms(arms))) => out.extend(arms_of(arms)),
+                    None => {}
+                }
+            }
+            StmtKind::Func(..) | StmtKind::Nothing => {}
+        }
+    }
+    out
+}
+
+fn arms_of(arms: &[Arm]) -> Vec<&Expr> {
+    let mut out = Vec::new();
+    for a in arms {
+        if let Test::Holds(e) = &a.test {
+            out.push(e);
+        }
+        out.extend(a.guard.iter().chain([&a.body]));
+    }
+    out
+}
+
+/// Every part of `e` but a function's body: what [`operands`] has, and what
+/// is evaluated only sometimes.
+pub fn parts(e: &Expr) -> Vec<&Expr> {
+    if let ExprKind::Pipe(stage, ..) = &e.kind {
+        return vec![stage];
+    }
+    let mut out = operands(e);
+    match &e.kind {
+        ExprKind::And(_, r) | ExprKind::Or(_, r) => out.push(r),
+        ExprKind::If(i) => out.extend(std::iter::once(&i.then).chain(&i.otherwise)),
+        ExprKind::Case(c) => out.extend(arms_of(&c.arms)),
+        ExprKind::Block(b) | ExprKind::Concurrent(_, b) => out.extend(values(b)),
+        ExprKind::Tap(_, _, call) => out.push(call),
+        _ => {}
+    }
+    out
+}
+
+/// Whether a `break` or a `continue` in `block` is for what calls it.
+pub fn block_signals(block: &Block) -> bool {
+    fn signals(e: &Expr) -> bool {
+        matches!(e.kind, ExprKind::Break(_) | ExprKind::Continue)
+            || parts(e).into_iter().any(signals)
+    }
+    values(block).into_iter().any(signals)
 }
 
 /// Whether `e` leaves every time: it is what leaves, or each of its arms
@@ -185,7 +254,7 @@ pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
             ExprKind::Local(_)
                 | ExprKind::Once(_)
                 | ExprKind::Func(_)
-                | ExprKind::Maker(_)
+                | ExprKind::Forward(_)
                 | ExprKind::Lambda(_)
                 | ExprKind::Int(_)
                 | ExprKind::BigInt(_)
@@ -205,7 +274,7 @@ pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
 /// block when the statement leaves.
 fn lead<'a>(lead: &mut Vec<Node<'a>>, s: &'a Stmt) -> Option<Node<'a>> {
     let node = match &s.kind {
-        StmtKind::Nothing => return None,
+        StmtKind::Nothing if s.mark.is_none() => return None,
         StmtKind::Expr(e) if matches!(e.kind, ExprKind::Block(_)) => Node::Expr(e),
         StmtKind::Expr(e) => {
             if let Some((prefix, region)) = leaving_operand(e) {

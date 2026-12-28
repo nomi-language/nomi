@@ -4,7 +4,10 @@ mod call;
 mod convert;
 pub mod exits;
 mod flow;
+mod item;
+mod iter;
 mod pattern;
+mod routes;
 mod value;
 
 use std::collections::HashMap;
@@ -14,9 +17,11 @@ use nomi_image::*;
 
 use crate::body::{Body, LocalId};
 use crate::input::{gap, Checker, FileId, FnId, Point, Result, Span, Str, Tables, Ty, Type};
-use crate::names;
 use crate::pool::Pool;
-use crate::valtype::spelled;
+use crate::valtype::shown_type;
+
+pub use item::Item;
+use item::Site;
 
 /// One function to lower: a declaration, and the types its parameters and
 /// those of what holds it stand for.
@@ -128,8 +133,9 @@ pub struct Builder<'c> {
     pub pool: Pool,
     pub(crate) vals: HashMap<Ty, ValTypeId>,
     /// The functions the ones lowered so far call, each once.
-    pub reached: Vec<Instance>,
-    known: HashMap<Instance, SymbolId>,
+    pub reached: Vec<Item>,
+    known: HashMap<Item, SymbolId>,
+    sites: HashMap<Item, Site>,
     /// What the function being built stands for.
     args: Vec<(Str, Ty)>,
     body: Option<Rc<Body>>,
@@ -147,41 +153,12 @@ impl<'c> Builder<'c> {
             vals: HashMap::new(),
             reached: Vec::new(),
             known: HashMap::new(),
+            sites: HashMap::new(),
             args: Vec::new(),
             body: None,
             file: FileId(0),
             frames: Vec::new(),
         }
-    }
-
-    /// The symbol of `instance`, which is noted as reached.
-    pub fn callee(&mut self, instance: Instance) -> SymbolId {
-        if let Some(&sym) = self.known.get(&instance) {
-            return sym;
-        }
-        let decl = self.tables.func(instance.func);
-        let names = names::names(self.tables, &decl, &instance.args);
-        let imp = names.imp.as_ref().map(|i| i.each_ref().map(|s| &**s));
-        let sym = self.pool.linked(&names.name, &names.link, imp);
-        self.known.insert(instance.clone(), sym);
-        self.reached.push(instance);
-        sym
-    }
-
-    /// Lowers one function.
-    pub fn function(&mut self, instance: &Instance) -> Result<FuncId> {
-        let decl = self.tables.func(instance.func);
-        let body = self.checker.body(instance.func)?;
-        self.args = instance.args.clone();
-        self.file = body.file;
-        self.body = Some(Rc::clone(&body));
-        self.frames.clear();
-        let sym = self.callee(instance.clone());
-        let returns = self.plain(decl.result);
-        let func = self.declared(&decl, &body, returns)?;
-        let name = self.pool.image[sym].name;
-        let sym = Some(sym);
-        Ok(self.pool.func(Func { name, sym, ..func }))
     }
 
     /// `ty` here: with this instance's types in it, and no subtype.
@@ -478,7 +455,7 @@ impl<'c> Builder<'c> {
         }
         let end = self.scope_end(at);
         let scope = self.span(at, end);
-        let ty = spelled(self.tables, ty, true);
+        let ty = shown_type(self.tables, ty, &self.tables.file(self.file).module);
         let var = Var {
             name: self.pool.str(name),
             temp: t,

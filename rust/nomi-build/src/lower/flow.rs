@@ -38,26 +38,7 @@ impl Builder<'_> {
     /// The function `body` is of, but for its symbol.
     pub(super) fn declared(&mut self, decl: &FnDecl, body: &Body, returns: Ty) -> Result<Func> {
         self.open(decl.pos, "fn", returns);
-        let mut patterns = Vec::new();
-        for (param, own) in decl.params.iter().zip(&body.params) {
-            let ty = self.plain(param.ty);
-            let (sym, temp) = self.param(&param.name, ty);
-            self.frame().places.insert(own.local, Place::Param(sym, ty));
-            match &own.pattern {
-                Some(p) => patterns.push((
-                    p,
-                    Val {
-                        t: temp,
-                        ty,
-                        steady: true,
-                    },
-                )),
-                None => {
-                    let site = self.name_pos(&param.name, param.pos);
-                    self.show(&param.name, temp, ty, param.pos, site);
-                }
-            }
-        }
+        let patterns = self.params(decl, body)?;
         let result = self.slot(decl.pos, returns);
         self.frame().result = result;
         let (mut lead, mut tail) = exits::split(&body.block);
@@ -99,6 +80,36 @@ impl Builder<'_> {
             self.give_back(at, Some(result), Ctl::None);
         }
         Ok(self.close())
+    }
+
+    /// The parameters of a declared function, and the patterns that take some
+    /// apart.
+    pub(super) fn params<'b>(
+        &mut self,
+        decl: &FnDecl,
+        body: &'b Body,
+    ) -> Result<Vec<(&'b Pattern, Val)>> {
+        let mut patterns = Vec::new();
+        for (param, own) in decl.params.iter().zip(&body.params) {
+            let ty = self.plain(param.ty);
+            let (sym, temp) = self.param(&param.name, ty);
+            self.frame().places.insert(own.local, Place::Param(sym, ty));
+            match &own.pattern {
+                Some(p) => patterns.push((
+                    p,
+                    Val {
+                        t: temp,
+                        ty,
+                        steady: true,
+                    },
+                )),
+                None => {
+                    let site = self.name_pos(&param.name, param.pos);
+                    self.show(&param.name, temp, ty, param.pos, site);
+                }
+            }
+        }
+        Ok(patterns)
     }
 
     // --- scopes ------------------------------------------------------------
@@ -947,12 +958,11 @@ impl Builder<'_> {
     // --- functions in a body -----------------------------------------------
 
     pub(super) fn lambda(&mut self, lambda: &Rc<Lambda>) -> Result<Val> {
-        self.lambda_with(lambda, false)
+        self.lambda_with(lambda, Signal::None)
     }
 
-    /// `signals`: the callback is one a `break` or a `continue` in it stops
-    /// or skips.
-    pub(super) fn lambda_with(&mut self, l: &Rc<Lambda>, signals: bool) -> Result<Val> {
+    /// `signal`: how a `break` or a `continue` in it tells what calls it.
+    pub(super) fn lambda_with(&mut self, l: &Rc<Lambda>, signal: Signal) -> Result<Val> {
         let returns = self.plain(l.result);
         let types: Vec<Ty> = l.param_types.iter().map(|&t| self.plain(t)).collect();
         self.open(l.pos, "lambda", returns);
@@ -984,13 +994,10 @@ impl Builder<'_> {
                 }
             }
         }
-        if signals {
-            let reduce = self.frame().params.first().map(|p| p.temp);
-            self.frame().signal = match (types.len() > 1, reduce) {
-                (true, Some(acc)) => Signal::Reduce(acc),
-                _ => Signal::Plain,
-            };
-        }
+        self.frame().signal = match (signal, self.frame().params.first()) {
+            (Signal::Reduce(_), Some(acc)) => Signal::Reduce(acc.temp),
+            _ => signal,
+        };
         let itself = l.itself.map(|id| {
             let name = locals
                 .as_ref()
@@ -1005,7 +1012,7 @@ impl Builder<'_> {
             lead.push(tail);
             tail = Node::Unit(tail.pos());
         }
-        if signals {
+        if signal != Signal::None {
             (lead, tail) = signal_guard(lead, tail);
         }
         self.frame().scopes.push(Scope {
@@ -1029,24 +1036,36 @@ impl Builder<'_> {
         let func = self.close();
         let body = self.pool.func(func);
         let ty = self.tables.ty(Type::Func(types.into(), returns));
+        Ok(self.closure(l.pos, body, ty, captures, itself.is_some()))
+    }
+
+    /// The value of a function made here.
+    pub(super) fn closure(
+        &mut self,
+        at: Point,
+        body: FuncId,
+        ty: Ty,
+        captures: Vec<Temp>,
+        self_capture: bool,
+    ) -> Val {
         let dst = self.temp(ty, Def::Other);
-        let pos = self.pos(l.pos);
+        let pos = self.pos(at);
         self.emit(Instr::FuncValue(FuncValue {
             pos,
             dst,
             body,
-            self_capture: itself.is_some(),
+            self_capture,
             keeps: true,
             captures: match captures.is_empty() {
                 true => List::NIL,
                 false => List::from(captures),
             },
         }));
-        Ok(Val {
+        Val {
             t: dst,
             ty,
             steady: true,
-        })
+        }
     }
 
     /// The value of a name.

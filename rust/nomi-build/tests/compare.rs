@@ -19,9 +19,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-use nomi_build::input::{Checker, FnId, Gap, Home, Str, Ty};
-use nomi_build::lower::{Builder, Instance};
-use nomi_build::{names, text};
+use nomi_build::input::{Checker, Gap, Home};
+use nomi_build::lower::{Builder, Instance, Item};
+use nomi_build::text;
 
 use export::json::parse;
 use export::source::{read, Source, Std, Text, Texts};
@@ -182,20 +182,21 @@ impl Export {
             Err(Gap(why)) => return lost(wanted, &why, out),
         };
         let mut builder = Builder::new(&world);
-        let roots = world.functions().into_iter();
-        let mut work: Vec<Instance> = roots.filter_map(|f| root(&world, f)).collect();
-        let mut seen: HashSet<Instance> = work.iter().cloned().collect();
+        let mut work: Vec<Item> = roots(&world);
+        let mut seen: HashSet<Item> = work.iter().cloned().collect();
         let mut at = 0;
-        while let Some(instance) = work.get(at).cloned() {
+        while let Some(item) = work.get(at).cloned() {
             at += 1;
-            let decl = world.tables().func(instance.func);
-            let link = names::names(world.tables(), &decl, &instance.args).link;
-            let name = format!("@{}", text::quote(&link));
-            if decl.host || !wanted.contains_key(&name) {
+            let name = builder.name(&item);
+            let host = match &item {
+                Item::Function(of) => world.tables().func(of.func).host,
+                _ => false,
+            };
+            if host || !wanted.contains_key(&name) {
                 continue;
             }
             let made = builder
-                .function(&instance)
+                .function(&item)
                 .map(|f| text::functions(&builder.pool.image, f));
             for next in std::mem::take(&mut builder.reached) {
                 if seen.insert(next.clone()) {
@@ -217,18 +218,32 @@ impl Export {
     }
 }
 
-/// The instance of a function the program lowers whether or not anything
-/// calls it: one with no type parameters around it.
-fn root(world: &World, func: FnId) -> Option<Instance> {
-    world.read_function(func).ok()?;
-    let decl = world.tables().func(func);
-    let holder = match decl.home {
-        Home::Impl(id) => world.read_impl(id).ok()?.type_params.len(),
-        Home::Interface(_) => 1,
-        _ => 0,
-    };
-    let args: Vec<(Str, Ty)> = Vec::new();
-    (holder + decl.type_params.len() == 0).then_some(Instance { func, args })
+/// What the program holds whether or not anything calls it: each function
+/// with no type parameters around it, its defaults, and each `once`.
+fn roots(world: &World) -> Vec<Item> {
+    let mut out: Vec<Item> = world.onces().into_iter().map(Item::Once).collect();
+    for func in world.functions() {
+        if world.read_function(func).is_err() {
+            continue;
+        }
+        let decl = world.tables().func(func);
+        let holder = match decl.home {
+            Home::Impl(id) => world.read_impl(id).map_or(1, |i| i.type_params.len()),
+            Home::Interface(_) => 1,
+            _ => 0,
+        };
+        if holder + decl.type_params.len() > 0 {
+            continue;
+        }
+        let of = Instance {
+            func,
+            args: Vec::new(),
+        };
+        let defaults = world.defaults(func).into_iter();
+        out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
+        out.push(Item::Function(of));
+    }
+    out
 }
 
 fn lost(wanted: HashMap<String, Vec<Expected>>, why: &str, out: &mut Outcome) {

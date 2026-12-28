@@ -1,0 +1,396 @@
+//! The functions of std that a call does not reach: an operation of the
+//! machine's or a function of the host's answers in their place.
+//!
+//! They are std functions like any other to the checker, and std gives most
+//! of them a body in Nomi. This is the one list of those the machine knows.
+
+use nomi_image::*;
+
+use super::{Builder, Val};
+use crate::body::{self, Arg, Expr};
+use crate::input::{gap, FnDecl, Home, Payload, Point, Result, Shape, Ty, Type};
+use crate::names;
+
+/// The functions of collections the host has, by the type and the name.
+const HOST: &[(&str, &[&str])] = &[
+    (
+        "List",
+        &["concat", "contains?", "first", "remove_at", "tail"],
+    ),
+    (
+        "Map",
+        &[
+            "contains?",
+            "get",
+            "keys",
+            "map_keys",
+            "map_next",
+            "map_values",
+            "merge",
+            "put",
+            "remove",
+            "size",
+            "values",
+        ],
+    ),
+    (
+        "Set",
+        &[
+            "contains?",
+            "difference",
+            "insert",
+            "intersection",
+            "remove",
+            "size",
+            "subset_of?",
+            "union",
+        ],
+    ),
+    (
+        "Vector",
+        &[
+            "concat",
+            "contains?",
+            "get",
+            "length",
+            "next_item",
+            "push",
+            "set",
+            "slice",
+        ],
+    ),
+    ("Option", &["to_result", "with_default"]),
+    ("Result", &["map_err", "with_default"]),
+    ("Range", &["bounded?", "inclusive?", "start", "stop"]),
+];
+
+/// The variant whose test each predicate is.
+const TESTS: &[(&str, &str, &str)] = &[
+    ("Option", "some?", "Some"),
+    ("Option", "none?", "None"),
+    ("Result", "ok?", "Ok"),
+    ("Result", "err?", "Err"),
+];
+
+const ARITH: &[(&str, ArithOp)] = &[
+    ("add", ArithOp::Add),
+    ("subtract", ArithOp::Sub),
+    ("multiply", ArithOp::Mul),
+    ("divide", ArithOp::Div),
+    ("remainder", ArithOp::Rem),
+    ("bitwise_and", ArithOp::And),
+    ("bitwise_or", ArithOp::Or),
+    ("bitwise_xor", ArithOp::Xor),
+    ("shift_left", ArithOp::Shl),
+    ("shift_right", ArithOp::Shr),
+];
+
+/// What answers a call of a std function in place of its body.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Route {
+    Arith(ArithOp, Domain),
+    /// A host function of this name, taking the same values.
+    Host(String),
+    /// The host's order of two lists, given the order of their elements.
+    Order(String),
+    /// Whether a value is this variant.
+    Test(&'static str),
+    Hash,
+    /// The text `Display` and `Debug` show.
+    Display,
+    Debug,
+    /// A sequence's own function.
+    Iter,
+    Graphemes,
+    Join,
+    /// An unbounded range.
+    From,
+    /// A range's `contains?`, given the order of its elements.
+    Within,
+}
+
+impl Builder<'_> {
+    /// The type `decl` is one of the functions of, `""` for a function of a
+    /// module.
+    pub(super) fn owner(&self, decl: &FnDecl) -> &'static str {
+        let ty = match decl.home {
+            Home::Impl(id) => self.tables.implementation(id).receiver,
+            Home::Interface(id) => match &*self.tables.decl(id).name {
+                "Iter" => return "Iter",
+                _ => return "",
+            },
+            _ => return "",
+        };
+        match &*self.tables.kind(ty) {
+            Type::Unit => "Unit",
+            Type::Bool => "Bool",
+            Type::Int => "Int",
+            Type::Float => "Float",
+            Type::Byte => "Byte",
+            Type::String => "String",
+            Type::Bytes => "Bytes",
+            Type::Decimal => "Decimal",
+            Type::List(_) => "List",
+            Type::Map(..) => "Map",
+            Type::Set(_) => "Set",
+            Type::Vector(_) => "Vector",
+            Type::Range(_) => "Range",
+            Type::Seq(_) => "Iter",
+            Type::Named(id, _) => {
+                match (&*self.tables.decl(*id).module, &*self.tables.decl(*id).name) {
+                    ("std/option", "Option") => "Option",
+                    ("std/results", "Result") => "Result",
+                    ("std/dynamic", "Dynamic") => "Dynamic",
+                    ("std/tasks", "Task") => "Task",
+                    ("std/type", "Type") => "Type",
+                    _ => "",
+                }
+            }
+            _ => "",
+        }
+    }
+
+    pub(super) fn route(&self, decl: &FnDecl) -> Option<Route> {
+        if !names::shared(&self.tables.file(decl.file).module) {
+            return None;
+        }
+        let owner = self.owner(decl);
+        let name = &*decl.name;
+        let interface = match decl.home {
+            Home::Impl(id) => self.tables.implementation(id).interface.clone(),
+            _ => None,
+        };
+        let interface = interface.as_deref().unwrap_or("");
+        let collection = matches!(owner, "List" | "Map" | "Set" | "Vector");
+        match (owner, interface, name) {
+            ("", ..) => return None,
+            ("Int" | "Float" | "Decimal", "", _) => {}
+            ("Int" | "Float" | "Decimal", _, _) => {
+                let dom = match owner {
+                    "Int" => Domain::Int,
+                    "Float" => Domain::Float,
+                    _ => Domain::Decimal,
+                };
+                if let Some(&(_, op)) = ARITH.iter().find(|(n, _)| *n == name) {
+                    return Some(Route::Arith(op, dom));
+                }
+            }
+            ("List", "Add", "add") => return Some(Route::Host("List.concat".into())),
+            ("Iter", _, _) => return super::iter::known(name).then_some(Route::Iter),
+            ("Set", "Iter", "each_while?" | "known_count") | ("Bytes", _, "each_while?") => {
+                return Some(Route::Iter)
+            }
+            ("String", "", "graphemes") => return Some(Route::Graphemes),
+            ("String", "", "join") => return Some(Route::Join),
+            ("Range", _, "from" | "naturals") => return Some(Route::From),
+            ("Range", "", "contains?") => return Some(Route::Within),
+            ("Range", _, "known_count" | "infinite?" | "each_while?") => return Some(Route::Iter),
+            ("Range", _, "to_string") => return Some(Route::Debug),
+            _ => {}
+        }
+        match (interface, name) {
+            ("Hashable", "hash") if collection => return Some(Route::Hash),
+            ("Comparable", "compare") if matches!(owner, "List" | "Vector") => {
+                return Some(Route::Order(format!("{owner}.compare")))
+            }
+            ("Debug", "inspect") if !matches!(owner, "Option" | "Result") => {
+                return Some(Route::Debug)
+            }
+            ("Display", "to_string") if matches!(owner, "Int" | "Float" | "String" | "Decimal") => {
+                return Some(Route::Display)
+            }
+            _ => {}
+        }
+        if let Some(test) = TESTS.iter().find(|t| (t.0, t.1) == (owner, name)) {
+            return Some(Route::Test(test.2));
+        }
+        let host = HOST.iter().find(|h| h.0 == owner)?.1;
+        host.contains(&name)
+            .then(|| Route::Host(format!("{owner}.{name}")))
+    }
+
+    /// The written arguments of `c`, by parameter, each settled when one is
+    /// evaluated after it.
+    pub(super) fn raw_arguments(&mut self, c: &body::Call) -> Result<Vec<Option<Val>>> {
+        let mut out = vec![None; c.args.len()];
+        for &i in &c.order {
+            let Some(Arg::Value(value)) = c.args.get(i) else {
+                return gap("an argument with no parameter");
+            };
+            let mut v = self.lower(value)?;
+            if i + 1 != c.args.len() {
+                v = self.settled(value.pos, v);
+            }
+            out[i] = Some(v);
+        }
+        Ok(out)
+    }
+
+    pub(super) fn routed(
+        &mut self,
+        e: &Expr,
+        c: &body::Call,
+        route: Route,
+        decl: &FnDecl,
+        types: &[Ty],
+        result: Ty,
+    ) -> Result<Val> {
+        if route == Route::Iter {
+            return self.iterate(e, c, &decl.name, types, result);
+        }
+        let at = e.pos;
+        let raw = self.raw_arguments(c)?;
+        if route == Route::Join {
+            return self.join_texts(e, c, &raw, result);
+        }
+        let mut vals = Vec::new();
+        for (i, v) in raw.into_iter().enumerate() {
+            let (Some(v), Some(Arg::Value(value))) = (v, c.args.get(i)) else {
+                return gap("a parameter's default value");
+            };
+            vals.push((value, v));
+        }
+        let one = vals.first().map(|&(value, v)| (value.pos, v));
+        let convert = |b: &mut Self| -> Result<Vec<Temp>> {
+            let all = vals.iter().zip(types);
+            all.map(|(&(value, v), &ty)| Ok(b.convert(value, v, ty)?.t))
+                .collect()
+        };
+        match (route, one) {
+            (Route::Arith(op, dom), Some((_, lhs))) => {
+                let rhs = vals.get(1).map_or(Temp::NONE, |(_, v)| v.t);
+                Ok(self.compute(at, op, dom, false, lhs, rhs))
+            }
+            (Route::Host(name), _) => {
+                if name.ends_with(".with_default") && self.is(result, &Type::Unit) {
+                    return Ok(self.unit_const(at));
+                }
+                let args = convert(self)?;
+                Ok(self.host_call(at, &name, args, result, c.tail))
+            }
+            (Route::Order(name), _) => {
+                let mut args = convert(self)?;
+                let Some(elem) = types.first().and_then(|&t| self.elem(t)) else {
+                    return gap("the order of a collection of nothing");
+                };
+                args.push(self.comparator(at, elem)?);
+                Ok(self.host_call(at, &name, args, result, c.tail))
+            }
+            (Route::Test(name), Some((_, v))) => self.is_variant(at, v, name),
+            (Route::Hash, Some((_, v))) => Ok(self.host(at, "vm.hash_value", vec![v.t], result)),
+            (Route::Display, Some((pos, v))) => self.display(pos, v),
+            (Route::Debug, Some((_, v))) => self.debug(at, v),
+            (Route::Graphemes, Some((_, v))) => Ok(self.iter(
+                at,
+                IterOp::Graphemes,
+                IterDomain::Nothing,
+                vec![v.t],
+                result,
+            )),
+            (Route::From, from) => {
+                let from = from.map_or(Temp::NONE, |(_, v)| v.t);
+                Ok(self.make(
+                    at,
+                    result,
+                    false,
+                    MakeKind::Range,
+                    vec![from, Temp::NONE],
+                    |_, _| {},
+                ))
+            }
+            (Route::Within, _) => {
+                let mut args = convert(self)?;
+                let Some(elem) = types.first().and_then(|&t| self.elem(t)) else {
+                    return gap("a range of nothing");
+                };
+                let name = match self.is(elem, &Type::Float) {
+                    true => "Range.containsFloat",
+                    false => {
+                        args.push(self.comparator(at, elem)?);
+                        "Range.contains?"
+                    }
+                };
+                Ok(self.host_call(at, name, args, result, c.tail))
+            }
+            _ => gap("a call of one of std's own with no value"),
+        }
+    }
+
+    fn is_variant(&mut self, at: Point, v: Val, name: &str) -> Result<Val> {
+        let decl = match &*self.tables.kind(v.ty) {
+            Type::Named(decl, _) => *decl,
+            _ => return gap("a test of a value of no enum"),
+        };
+        let of = self.variant_of(decl, name)?;
+        let t = self.variant_test(at, v, &of)?;
+        Ok(Val {
+            t,
+            ty: self.bool(),
+            steady: false,
+        })
+    }
+
+    /// What a collection holds.
+    pub(super) fn elem(&self, ty: Ty) -> Option<Ty> {
+        match &*self.tables.kind(ty) {
+            Type::List(t) | Type::Set(t) | Type::Vector(t) | Type::Range(t) | Type::Seq(t) => {
+                Some(*t)
+            }
+            _ => None,
+        }
+    }
+
+    /// The function that orders two values of `ty`.
+    pub(super) fn comparator(&mut self, at: Point, ty: Ty) -> Result<Temp> {
+        if let Type::Tuple(_) = &*self.tables.kind(ty) {
+            return gap("the order of a tuple");
+        }
+        let (func, args) = self.checker.shown("Comparable", "compare", ty)?;
+        let decl = self.tables.func(func);
+        let ordering = self.plain(decl.result);
+        let fn_ty = self.tables.ty(Type::Func([ty, ty].into(), ordering));
+        if decl.host {
+            let name = self.host_name(&decl);
+            return self.forward(at, &name, &[ty, ty], ordering, fn_ty);
+        }
+        let sym = self.callee(super::Instance { func, args });
+        Ok(self.reference_to(at, sym, fn_ty))
+    }
+
+    /// A function that only calls the host's `name`.
+    fn forward(
+        &mut self,
+        at: Point,
+        name: &str,
+        params: &[Ty],
+        result: Ty,
+        ty: Ty,
+    ) -> Result<Temp> {
+        self.open(at, "entry", result);
+        let label = self.pool.str(name);
+        let mut args = Vec::new();
+        for &ty in params {
+            args.push(self.param("arg", ty).1);
+        }
+        let v = self.host(at, name, args, result);
+        self.give_back(at, Some(v.t), Ctl::None);
+        let func = self.close();
+        let body = self.pool.func(Func {
+            label,
+            name: label,
+            ..func
+        });
+        Ok(self.closure(at, body, ty, Vec::new(), false).t)
+    }
+
+    /// Whether some variant of `ty` holds a value.
+    pub(super) fn holds_values(&self, ty: Ty) -> bool {
+        let Type::Named(decl, _) = &*self.tables.kind(ty) else {
+            return false;
+        };
+        match &self.tables.decl(*decl).shape {
+            Shape::Enum(all) => all.iter().any(|v| !matches!(v.payload, Payload::None)),
+            _ => false,
+        }
+    }
+}

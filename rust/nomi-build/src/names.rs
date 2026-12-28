@@ -24,12 +24,55 @@ use crate::valtype::{short, spelled};
 /// The std modules written in Nomi alone, which are a part of each program
 /// that reaches them.
 const IN_PROGRAM: &[&str] = &[
-    "actors", "canvas", "cipher", "compress", "csv", "embed", "fs", "fs/testing", "html", "http",
-    "http/testing", "jobs", "jobs/testing", "jwt", "key_exchange", "literals/testing", "log",
-    "log/testing", "mail", "mail/testing", "money", "net", "parse", "passwords", "phrase", "pitch",
-    "presence", "process", "process/testing", "reverse", "secret", "sessions", "signals", "sound",
-    "sql", "sql/testing", "storage", "storage/testing", "streams", "system", "terminal", "tls",
-    "toml", "udp", "url", "uuid", "wasm", "websocket", "xml",
+    "actors",
+    "canvas",
+    "cipher",
+    "compress",
+    "csv",
+    "embed",
+    "fs",
+    "fs/testing",
+    "html",
+    "http",
+    "http/testing",
+    "jobs",
+    "jobs/testing",
+    "jwt",
+    "key_exchange",
+    "literals/testing",
+    "log",
+    "log/testing",
+    "mail",
+    "mail/testing",
+    "money",
+    "net",
+    "parse",
+    "passwords",
+    "phrase",
+    "pitch",
+    "presence",
+    "process",
+    "process/testing",
+    "reverse",
+    "secret",
+    "sessions",
+    "signals",
+    "sound",
+    "sql",
+    "sql/testing",
+    "storage",
+    "storage/testing",
+    "streams",
+    "system",
+    "terminal",
+    "tls",
+    "toml",
+    "udp",
+    "url",
+    "uuid",
+    "wasm",
+    "websocket",
+    "xml",
 ];
 
 /// The types of shared modules the runtime has none of its own for.
@@ -52,8 +95,18 @@ const NOMI_ONLY: &[&str] = &[
 /// The interfaces an operator calls, whose impls are told apart by their
 /// receiver alone.
 const OPERATORS: &[&str] = &[
-    "Add", "BitwiseAnd", "BitwiseNot", "BitwiseOr", "BitwiseXor", "Divide", "Multiply",
-    "Remainder", "ShiftLeft", "ShiftRight", "Steppable", "Subtract",
+    "Add",
+    "BitwiseAnd",
+    "BitwiseNot",
+    "BitwiseOr",
+    "BitwiseXor",
+    "Divide",
+    "Multiply",
+    "Remainder",
+    "ShiftLeft",
+    "ShiftRight",
+    "Steppable",
+    "Subtract",
 ];
 
 /// Whether `module` is a std one that is the same for every program.
@@ -145,7 +198,9 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)]) -> Names {
         Home::Interface(id) => {
             let interface = &t.decl(id).name;
             let me: Vec<Ty> = of(&["self".into()], args);
-            let shown = me.first().map_or(String::new(), |&t_| spelled(t, t.plain(t_), true));
+            let shown = me
+                .first()
+                .map_or(String::new(), |&t_| spelled(t, t.plain(t_), true));
             let mut all = me;
             all.extend(&own);
             Names {
@@ -176,7 +231,10 @@ fn around(t: &Tables, imp: &Impl, func: &FnDecl, args: &[(Str, Ty)]) -> Vec<Ty> 
             return Vec::new();
         }
     }
-    let free = imp.type_params.iter().filter(|p| !func.type_params.contains(p));
+    let free = imp
+        .type_params
+        .iter()
+        .filter(|p| !func.type_params.contains(p));
     of(&free.cloned().collect::<Vec<_>>(), args)
 }
 

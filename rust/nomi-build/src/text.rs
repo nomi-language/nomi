@@ -133,7 +133,11 @@ fn write_type(image: &Image, ty: ValTypeId, out: &mut String) {
         | ValKind::Map
         | ValKind::Range
         | ValKind::Seq => {
-            let _ = write!(out, "{:?}", t.kind);
+            let name = match t.kind {
+                ValKind::Seq => "Iter".to_string(),
+                kind => format!("{kind:?}"),
+            };
+            out.push_str(&name);
             list(out, "<", &t.elems, ">");
         }
         ValKind::Func => {
@@ -141,6 +145,7 @@ fn write_type(image: &Image, ty: ValTypeId, out: &mut String) {
             out.push_str(" -> ");
             out.push_str(&val_type(image, t.result));
         }
+        ValKind::Never => out.push_str("Infallible"),
         _ => {
             let _ = write!(out, "{:?}", t.kind);
         }

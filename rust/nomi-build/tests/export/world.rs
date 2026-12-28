@@ -19,7 +19,7 @@ pub struct At<'a> {
     pub node: &'a Json<'a>,
 }
 
-type Reached = (FnId, Vec<(Str, Ty)>);
+type Fits = (FnId, Vec<(Str, Ty)>);
 
 #[derive(Default)]
 struct State<'a> {
@@ -32,6 +32,7 @@ struct State<'a> {
     fns: HashMap<String, FnId>,
     fn_nodes: HashMap<FnId, At<'a>>,
     onces: HashMap<String, OnceId>,
+    once_nodes: HashMap<OnceId, At<'a>>,
     impl_nodes: Vec<(ImplId, At<'a>)>,
     /// The paths of the types a file declares, by `file:Name`.
     type_paths: HashMap<String, Str>,
@@ -210,10 +211,13 @@ impl<'a> World<'a> {
             name,
             path,
             file,
+            pos: at.source.place(at.node).pos,
             ty,
         });
         let keys = self.keys(at).into_iter().map(|key| (key, id));
-        self.state.borrow_mut().onces.extend(keys);
+        let mut state = self.state.borrow_mut();
+        state.onces.extend(keys);
+        state.once_nodes.insert(id, at);
     }
 
     /// The key of a declaration, and that of its name.
@@ -278,7 +282,10 @@ impl<'a> World<'a> {
                     let def = key.and_then(|k| source.defs.get(&*k));
                     match def.map(|d| d.text("type")) {
                         Some(text) if !text.is_empty() => self.ty(source, text)?,
-                        _ => return gap("a parameter whose type is its default's"),
+                        _ => match source.types.get(p.get("Default").text("at")) {
+                            Some(text) => self.ty(source, text)?,
+                            None => return gap("a parameter whose type is its default's"),
+                        },
                     }
                 }
             };
@@ -428,10 +435,12 @@ impl<'a> World<'a> {
 
     pub fn once(&self, key: &str) -> Result<OnceId> {
         self.source(key)?;
-        match self.state.borrow().onces.get(key) {
-            Some(&id) => Ok(id),
-            None => gap("a `once` with no tree"),
-        }
+        let found = self.state.borrow().onces.get(key).copied();
+        let Some(id) = found else {
+            return gap("a `once` with no tree");
+        };
+        self.read_once(id)?;
+        Ok(id)
     }
 
     // --- types -------------------------------------------------------------
@@ -468,7 +477,7 @@ impl<'a> World<'a> {
             false => self.source_of_file(&format!("{origin}.nomi"))?,
         };
         let Some(&index) = source.types_declared.get(name) else {
-            return gap(format!("a type no file declares: {name}"));
+            return self.host_type(name, origin, short, source);
         };
         let row = &source.declared[index];
         let (file, _) = split_file(row.text("at"));
@@ -493,8 +502,44 @@ impl<'a> World<'a> {
             .borrow_mut()
             .type_ids
             .insert(name.to_string(), id);
-        decl.shape = self.shape(source, row, def)?;
+        match self.shape(source, row, def) {
+            Ok(shape) => decl.shape = shape,
+            Err(why) => {
+                self.state.borrow_mut().type_ids.remove(name);
+                return Err(why);
+            }
+        }
         self.tables.set_decl(id, decl);
+        Ok(id)
+    }
+
+    /// A type of the host's the export lists no row for.
+    fn host_type(
+        &self,
+        name: &str,
+        origin: &str,
+        short: &str,
+        source: &'a Source<'a>,
+    ) -> Result<TypeId> {
+        let node = source.tree.iter().find(|n| {
+            let (file, _) = split_file(n.text("at"));
+            n.node() == "ExternType"
+                && n.text("Name") == short
+                && source.files.get(file).is_some_and(|f| f.origin == origin)
+        });
+        let Some(node) = node else {
+            return gap(format!("a type no file declares: {name}"));
+        };
+        let params = node.list("TypeParams").iter();
+        let id = self.tables.add_decl(TypeDecl {
+            name: short.into(),
+            path: short.into(),
+            module: origin.into(),
+            params: params.map(|p| p.text("Name").into()).collect(),
+            shape: Shape::Host,
+        });
+        let mut state = self.state.borrow_mut();
+        state.type_ids.insert(name.to_string(), id);
         Ok(id)
     }
 
@@ -579,8 +624,8 @@ impl<'a> World<'a> {
         Some(module.into())
     }
 
-    /// The function `method` of the impl of `interface` for `ty`.
-    fn method(&self, interface: &str, method: &str, ty: Ty) -> Result<Option<Reached>> {
+    /// The function `method` of the impl of `interface<of>` for `ty`.
+    fn method(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Option<Fits>> {
         let Some(home) = self.home(ty) else {
             return Ok(None);
         };
@@ -593,16 +638,130 @@ impl<'a> World<'a> {
                 continue;
             }
             let mut args = Vec::new();
-            if !self.unify(self.read_impl(id)?.receiver, ty, &mut args) {
+            let imp = self.read_impl(id)?;
+            let same = |(&a, &b): (&Ty, &Ty), args: &mut Vec<(Str, Ty)>| self.unify(a, b, args);
+            if !self.unify(imp.receiver, ty, &mut args)
+                || !imp.args.iter().zip(of).all(|x| same(x, &mut args))
+            {
                 continue;
             }
             let mut items = at.node.list("Items").iter();
-            let Some(item) = items.find(|i| i.text("Name") == method) else {
-                return gap("an interface's own function reached for a type");
-            };
-            return Ok(Some((self.function(item.text("at"))?, args)));
+            if let Some(item) = items.find(|i| i.text("Name") == method) {
+                return Ok(Some((self.function(item.text("at"))?, args)));
+            }
+            // The interface's own, for this type.
+            let of: Vec<Ty> = imp
+                .args
+                .iter()
+                .map(|&a| self.tables.substitute(a, &args))
+                .collect();
+            let func = self.interface_function(at, method)?;
+            let mut args = vec![("self".into(), ty)];
+            if let Home::Interface(id) = self.tables.func(func).home {
+                args.extend(self.tables.args_of(id, &of));
+            }
+            return Ok(Some((func, args)));
         }
         Ok(None)
+    }
+
+    fn interface_function(&self, imp: At<'a>, method: &str) -> Result<FnId> {
+        let block = imp.node.text("at");
+        let row = imp.source.impls.iter().find(|i| i.text("Block") == block);
+        let Some((origin, name)) = row.map(|r| (r.text("Origin"), r.text("Interface"))) else {
+            return gap("an impl whose interface the export does not name");
+        };
+        self.method_of(origin, name, method)
+    }
+
+    /// The function of an interface of std's an operator calls.
+    pub fn std_method(&self, module: &str, interface: &str, method: &str) -> Result<FnId> {
+        self.method_of(&format!("std/{module}"), interface, method)
+    }
+
+    fn method_of(&self, origin: &str, name: &str, method: &str) -> Result<FnId> {
+        let source = match self.user.files.values().any(|f| f.origin == origin) {
+            true => self.user,
+            false => self.source_of_file(&format!("{origin}.nomi"))?,
+        };
+        let of_module = |n: &Json| {
+            let (file, _) = split_file(n.text("at"));
+            source.files.get(file).is_some_and(|f| f.origin == origin)
+        };
+        let decl = source
+            .tree
+            .iter()
+            .find(|n| n.node() == "InterfaceDef" && n.text("Name") == name && of_module(n));
+        let methods = decl.map_or(&[][..], |d| d.list("Methods"));
+        match methods.iter().find(|m| m.text("Name") == method) {
+            Some(m) => self.function(m.text("at")),
+            None => gap("an interface's function with no tree"),
+        }
+    }
+
+    /// The type of the `once` at `at`.
+    fn read_once(&self, id: OnceId) -> Result<At<'a>> {
+        let found = self.state.borrow().once_nodes.get(&id).copied();
+        let Some(at) = found else {
+            return gap("a `once` with no tree");
+        };
+        let once = self.tables.once(id);
+        if *self.tables.kind(once.ty) == Type::Open {
+            let of = self.keys(at);
+            let row = of.iter().filter_map(|k| at.source.defs.get(&**k)).next();
+            let written = at.node.get("TypeAnnotation");
+            let ty = match (written.is_null(), row.map(|r| r.text("type"))) {
+                (false, _) => self.written(at.source, written)?,
+                (_, Some(text)) if !text.is_empty() => self.ty(at.source, text)?,
+                _ => return gap("a `once` of no type"),
+            };
+            let made = Once {
+                ty,
+                ..(*once).clone()
+            };
+            self.tables.set_once(id, made);
+        }
+        Ok(at)
+    }
+
+    /// The declaration of a type, and the source it is in.
+    fn type_node(&self, id: TypeId) -> Result<At<'a>> {
+        let state = self.state.borrow();
+        let name = state
+            .type_ids
+            .iter()
+            .find(|(_, i)| **i == id)
+            .map(|x| x.0.clone());
+        drop(state);
+        let name = name.unwrap_or_default();
+        let Some((origin, short)) = name.rsplit_once("::") else {
+            return gap("a type with no module");
+        };
+        let source = match self.user.types_declared.contains_key(&*name) {
+            true => self.user,
+            false => self.source_of_file(&format!("{origin}.nomi"))?,
+        };
+        let node = source.tree.iter().find(|n| {
+            let (file, _) = split_file(n.text("at"));
+            n.text("Name") == short && source.files.get(file).is_some_and(|f| f.origin == origin)
+        });
+        match node {
+            Some(node) => Ok(At { source, node }),
+            None => gap("a type with no tree"),
+        }
+    }
+
+    /// The parameters of `func` with a default.
+    pub fn defaults(&self, func: FnId) -> Vec<usize> {
+        let params = &self.tables.func(func).params;
+        let all = params.iter().enumerate();
+        all.filter(|(_, p)| p.default).map(|(i, _)| i).collect()
+    }
+
+    pub fn onces(&self) -> Vec<OnceId> {
+        let mut out: Vec<OnceId> = self.state.borrow().once_nodes.keys().copied().collect();
+        out.sort();
+        out
     }
 }
 
@@ -611,29 +770,95 @@ impl Checker for World<'_> {
         &self.tables
     }
 
-    fn body(&self, func: FnId) -> Result<Rc<Body>> {
-        self.read_function(func)?;
-        let at = self.fn_node(func)?;
-        tree::function(self, at, &self.tables.func(func)).map(Rc::new)
-    }
-
-    fn once_body(&self, _once: OnceId) -> Result<Rc<Body>> {
-        gap("the value of a `once`")
-    }
-
-    fn reached(&self, interface: TypeId, _: &[Ty], method: &str, ty: Ty) -> Result<Reached> {
-        let name = self.tables.decl(interface).name.clone();
-        self.shown(&name, method, ty)
-    }
-
-    fn shown(&self, interface: &str, method: &str, ty: Ty) -> Result<Reached> {
-        if let Some(found) = self.method(interface, method, ty)? {
-            return Ok(found);
+    fn body(&self, code: &Code) -> Result<Rc<Body>> {
+        match code {
+            Code::Function(func) => {
+                self.read_function(*func)?;
+                let at = self.fn_node(*func)?;
+                tree::function(self, at, &self.tables.func(*func))
+            }
+            Code::Default(func, slot) => {
+                self.read_function(*func)?;
+                let at = self.fn_node(*func)?;
+                tree::default(self, at, &self.tables.func(*func), *slot)
+            }
+            Code::Once(id) => {
+                let at = self.read_once(*id)?;
+                tree::once(self, at)
+            }
+            Code::FieldDefault(id, variant, field) => {
+                let at = self.type_node(*id)?;
+                let mut of = at.node;
+                if let Some(name) = variant {
+                    let mut all = of.list("Variants").iter();
+                    let Some(found) = all.find(|v| v.text("Name") == &**name) else {
+                        return gap("a variant with no tree");
+                    };
+                    of = found;
+                }
+                let mut fields = of.list("Fields").iter();
+                match fields.find(|f| f.text("Name") == &**field) {
+                    Some(f) if f.has("Default") => {
+                        let node = f.get("Default");
+                        tree::value(
+                            self,
+                            At {
+                                source: at.source,
+                                node,
+                            },
+                        )
+                    }
+                    _ => gap("a field's default with no tree"),
+                }
+            }
         }
-        match self.method(interface, method, self.tables.plain(ty))? {
-            Some(found) => Ok(found),
-            None => gap(format!("no impl of {interface} found")),
+        .map(Rc::new)
+    }
+
+    fn reached(&self, method: FnId, args: &[(Str, Ty)], ty: Ty) -> Result<Reached> {
+        let decl = self.tables.func(method);
+        let Home::Interface(id) = decl.home else {
+            return gap("a function of no interface");
+        };
+        if matches!(&*self.tables.kind(ty), Type::Dyn(..) | Type::Both(_)) {
+            return Ok(Reached::Dispatched);
         }
+        let interface = self.tables.decl(id);
+        let find = |p: &Str| args.iter().find(|(n, _)| n == p).map(|x| x.1);
+        let of: Vec<Ty> = interface.params.iter().filter_map(find).collect();
+        for ty in [ty, self.tables.plain(ty)] {
+            if let Some((func, mut around)) = self.method(&interface.name, &of, &decl.name, ty)? {
+                let own = args.iter().filter(|(n, _)| decl.type_params.contains(n));
+                // The impl may call the function's own parameters otherwise.
+                let names = self.tables.func(func).type_params.clone();
+                around.extend(names.into_iter().zip(own.map(|x| x.1)));
+                return Ok(Reached::Fn(func, around));
+            }
+        }
+        match &*interface.name {
+            "Debug" | "Equatable" | "Hashable" | "Comparable" | "Display" => {
+                Ok(Reached::Structural)
+            }
+            name => gap(format!("no impl of {name} found")),
+        }
+    }
+
+    fn shown(&self, interface: &str, method: &str, ty: Ty) -> Result<Fits> {
+        for ty in [ty, self.tables.plain(ty)] {
+            if let Some(found) = self.method(interface, &[], method, ty)? {
+                return Ok(found);
+            }
+        }
+        gap(format!("no impl of {interface} found"))
+    }
+
+    fn literal(&self, ty: Ty, slot: Ty) -> Result<Fits> {
+        for ty in [ty, self.tables.plain(ty)] {
+            if let Some(found) = self.method("Literal", &[slot], "from_fragments", ty)? {
+                return Ok(found);
+            }
+        }
+        gap("a literal of a type with no `from_fragments`")
     }
 }
 

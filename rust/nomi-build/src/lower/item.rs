@@ -1,0 +1,511 @@
+//! What a program is made of: its functions, and those the builder adds for
+//! a default, a `once`, a literal and a failure's text.
+
+use std::rc::Rc;
+
+use nomi_image::*;
+
+use super::exits::{self, Node};
+use super::{Builder, Def, Instance, Place, Scope, Val};
+use crate::body::{self, Arg, Expr, Part};
+use crate::input::{gap, Code, FileId, FnDecl, Home, OnceId, Point, Result, Str, Ty, Type, TypeId};
+use crate::names::{self, keys};
+use crate::valtype::spelled;
+
+/// One function to lower.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Item {
+    Function(Instance),
+    /// It answers the default of a parameter, given those before it.
+    Default(Instance, usize),
+    FieldDefault(TypeId, Option<Str>, Str),
+    Once(OnceId),
+    /// A literal with nothing in its holes, by its name in its file.
+    Literal(FileId, Str),
+    /// The text of an error that `must` met.
+    Failure(Ty),
+}
+
+/// What an item is lowered from that its name does not say.
+#[derive(Clone)]
+pub(super) enum Site {
+    Literal(Rc<body::Literal>, Point, Ty),
+    Failure(FileId, Point),
+}
+
+impl Builder<'_> {
+    /// The name and the linkage name of `item`, and its impl's row.
+    fn named(&self, item: &Item) -> (String, String, Option<[String; 3]>) {
+        match item {
+            Item::Function(of) => {
+                let decl = self.tables.func(of.func);
+                let n = names::names(self.tables, &decl, &of.args);
+                (n.name, n.link, n.imp)
+            }
+            Item::Default(of, slot) => {
+                let decl = self.tables.func(of.func);
+                let n = names::names(self.tables, &decl, &of.args);
+                let own = match decl.home {
+                    Home::Impl(_) => decl.path.to_string(),
+                    _ => decl.name.to_string(),
+                };
+                let slot = slot + 1;
+                (
+                    format!("{own} default {slot}"),
+                    format!("{} default {slot}", n.link),
+                    None,
+                )
+            }
+            Item::FieldDefault(id, variant, field) => {
+                let ty = self.tables.ty(Type::Named(*id, [].into()));
+                let variant = variant.as_deref().unwrap_or("");
+                let dot = if variant.is_empty() { "" } else { "." };
+                let path = &self.tables.decl(*id).path;
+                (
+                    format!("{path}.{variant}{dot}{field} default"),
+                    format!(
+                        "type {}.{variant}.{field} default",
+                        keys(self.tables, &[ty])
+                    ),
+                    None,
+                )
+            }
+            Item::Once(id) => {
+                let once = self.tables.once(*id);
+                let module = &self.tables.file(once.file).module;
+                (
+                    once.path.to_string(),
+                    format!("{module}.{}", once.path),
+                    None,
+                )
+            }
+            Item::Literal(file, name) => {
+                let module = &self.tables.file(*file).module;
+                let name = format!("literal {name}");
+                let link = format!("{module}.{name}");
+                (name, link, None)
+            }
+            Item::Failure(ty) => {
+                let name = format!("`must` failure {}", spelled(self.tables, *ty, true));
+                (name, String::new(), None)
+            }
+        }
+    }
+
+    /// The symbol of `item`, which is noted as reached.
+    pub(super) fn symbol(&mut self, item: Item) -> SymbolId {
+        if let Some(&sym) = self.known.get(&item) {
+            return sym;
+        }
+        let (name, link, imp) = self.named(&item);
+        let imp = imp.as_ref().map(|i| i.each_ref().map(|s| &**s));
+        let sym = match link.is_empty() {
+            true => self.pool.plain("made", &name),
+            false => self.pool.linked(&name, &link, imp),
+        };
+        self.known.insert(item.clone(), sym);
+        self.reached.push(item);
+        sym
+    }
+
+    /// The symbol of a function's instance.
+    pub(super) fn callee(&mut self, instance: Instance) -> SymbolId {
+        self.symbol(Item::Function(instance))
+    }
+
+    /// The name the text form of an image gives `item`'s function.
+    pub fn name(&self, item: &Item) -> String {
+        let (name, link, _) = self.named(item);
+        match (item, link.is_empty()) {
+            // A cell has the symbol, and its function has none.
+            (Item::Once(_) | Item::Literal(..), _) | (_, true) => crate::text::quote(&name),
+            _ => format!("@{}", crate::text::quote(&link)),
+        }
+    }
+
+    /// Lowers one function.
+    pub fn function(&mut self, item: &Item) -> Result<FuncId> {
+        self.frames.clear();
+        self.args.clear();
+        self.body = None;
+        let sym = self.symbol(item.clone());
+        let mut func = match item {
+            Item::Function(of) => {
+                let body = self.enter_code(&Code::Function(of.func), &of.args)?;
+                let decl = self.tables.func(of.func);
+                let returns = self.plain(decl.result);
+                self.declared(&decl, &body, returns)?
+            }
+            Item::Default(of, slot) => {
+                let body = self.enter_code(&Code::Default(of.func, *slot), &of.args)?;
+                let mut decl = (*self.tables.func(of.func)).clone();
+                let ty = decl.params.get(*slot).map(|p| self.plain(p.ty));
+                let Some(ty) = ty else {
+                    return gap("a default of no parameter");
+                };
+                decl.params.truncate(*slot);
+                self.answer(&decl, &body, ty, decl.pos)?
+            }
+            Item::FieldDefault(id, variant, field) => {
+                let code = Code::FieldDefault(*id, variant.clone(), field.clone());
+                let body = self.enter_code(&code, &[])?;
+                let ty = self.tables.ty(Type::Named(*id, [].into()));
+                let ty = match variant {
+                    None => self.field_type(ty, field),
+                    Some(name) => self.variant_field_type(ty, name, field),
+                };
+                let Some(ty) = ty else {
+                    return gap("a default of no field");
+                };
+                let decl = self.made_decl(body.file, body.block.pos, ty);
+                self.answer(&decl, &body, ty, decl.pos)?
+            }
+            Item::Once(id) => {
+                let body = self.enter_code(&Code::Once(*id), &[])?;
+                let once = self.tables.once(*id);
+                let ty = self.plain(once.ty);
+                let decl = self.made_decl(once.file, once.pos, ty);
+                self.declared(&decl, &body, ty)?
+            }
+            Item::Literal(file, _) => {
+                let Some(Site::Literal(literal, at, ty)) = self.sites.get(item).cloned() else {
+                    return gap("a literal of no text");
+                };
+                self.file = *file;
+                self.open(at, "fn", ty);
+                let result = self.slot(at, ty);
+                let v = self.make_literal(at, &literal)?;
+                self.copy_to(at, result, v.t);
+                self.give_back(at, Some(result), Ctl::None);
+                self.close()
+            }
+            Item::Failure(ty) => {
+                let Some(&Site::Failure(file, at)) = self.sites.get(item) else {
+                    return gap("a failure of no `must`");
+                };
+                self.file = file;
+                self.failure(*ty, at, at)?
+            }
+        };
+        func.name = self.pool.image[sym].name;
+        func.sym = match item {
+            Item::Once(_) | Item::Literal(..) | Item::Failure(_) => None,
+            _ => Some(sym),
+        };
+        Ok(self.pool.func(func))
+    }
+
+    /// Reads `code` and goes on in it.
+    fn enter_code(&mut self, code: &Code, args: &[(Str, Ty)]) -> Result<Rc<body::Body>> {
+        let body = self.checker.body(code)?;
+        self.args = args.to_vec();
+        self.file = body.file;
+        self.body = Some(Rc::clone(&body));
+        Ok(body)
+    }
+
+    fn made_decl(&self, file: FileId, pos: Point, result: Ty) -> FnDecl {
+        FnDecl {
+            name: "".into(),
+            path: "".into(),
+            file,
+            pos,
+            params: Vec::new(),
+            result,
+            type_params: Vec::new(),
+            home: Home::Module,
+            host: false,
+        }
+    }
+
+    /// A function that answers one value and has no statement.
+    fn answer(&mut self, decl: &FnDecl, body: &body::Body, ty: Ty, at: Point) -> Result<Func> {
+        self.open(decl.pos, "fn", ty);
+        self.params(decl, body)?;
+        let result = self.slot(at, ty);
+        self.frame().scopes.push(Scope {
+            root: true,
+            ..Scope::default()
+        });
+        let v = self.node(exits::split(&body.block).1, ty)?;
+        self.copy_to(at, result, v.t);
+        self.give_back(at, Some(result), Ctl::None);
+        Ok(self.close())
+    }
+
+    /// The value of `code` here, in the function being built: `given` are the
+    /// parameters it can read.
+    pub(super) fn value_of(
+        &mut self,
+        code: &Code,
+        args: &[(Str, Ty)],
+        given: &[Option<Val>],
+        ty: Ty,
+    ) -> Result<Val> {
+        let outer = (self.args.clone(), self.file, self.body.clone());
+        let body = self.enter_code(code, args)?;
+        let mut places = std::mem::take(&mut self.frame().places);
+        for (param, v) in body.params.iter().zip(given) {
+            if let Some(v) = v {
+                self.frame()
+                    .places
+                    .insert(param.local, Place::Temp(v.t, v.ty));
+            }
+        }
+        let made = match exits::split(&body.block).1 {
+            Node::Expr(e) => self.want(e, ty),
+            _ => gap("a default that is no value"),
+        };
+        std::mem::swap(&mut self.frame().places, &mut places);
+        (self.args, self.file, self.body) = outer;
+        made
+    }
+
+    /// Fills the parameters of a call that are left out. The ones that are
+    /// written are worked out already.
+    pub(super) fn fill(
+        &mut self,
+        at: Point,
+        c: &body::Call,
+        target: &Instance,
+        types: &[Ty],
+        vals: &mut [Option<Val>],
+    ) -> Result<()> {
+        let left = |a: &Arg| matches!(a, Arg::Default(_));
+        if !c.args.iter().any(left) {
+            return Ok(());
+        }
+        let here = |b: &Self, f| b.tables.func(f).file == b.file;
+        let inline = c.args.iter().all(|a| match a {
+            Arg::Default(from) => here(self, *from),
+            Arg::Value(_) => true,
+        });
+        if !inline {
+            for v in vals.iter_mut().flatten() {
+                *v = self.held(at, *v);
+            }
+        }
+        for (slot, arg) in c.args.iter().enumerate() {
+            let Arg::Default(from) = arg else {
+                continue;
+            };
+            if *from != target.func {
+                return gap("a default an impl takes from its interface");
+            }
+            let Some(&ty) = types.get(slot) else {
+                return gap("a default of no parameter");
+            };
+            let v = match inline {
+                true => self.value_of(&Code::Default(*from, slot), &target.args, vals, ty)?,
+                false => {
+                    let sym = self.symbol(Item::Default(target.clone(), slot));
+                    let before = vals[..slot].iter().flatten().map(|v| v.t).collect();
+                    let v = self.emit_call(at, super::call::Out::direct(sym, false), before, ty);
+                    self.copy(at, v)
+                }
+            };
+            vals[slot] = Some(v);
+        }
+        Ok(())
+    }
+
+    /// The default of a field a literal leaves out.
+    pub(super) fn field_default(
+        &mut self,
+        at: Point,
+        id: TypeId,
+        variant: Option<&str>,
+        field: &Str,
+        ty: Ty,
+        args: &[(Str, Ty)],
+    ) -> Result<Val> {
+        let variant: Option<Str> = variant.map(Into::into);
+        let code = Code::FieldDefault(id, variant.clone(), field.clone());
+        let body = self.checker.body(&code)?;
+        if body.file != self.file {
+            let sym = self.symbol(Item::FieldDefault(id, variant, field.clone()));
+            let v = self.emit_call(at, super::call::Out::direct(sym, false), Vec::new(), ty);
+            return Ok(self.copy(at, v));
+        }
+        let v = self.value_of(&code, args, &[], ty)?;
+        Ok(self.settled(body.block.pos, v))
+    }
+
+    /// The value a cell holds, which is worked out once.
+    fn cell(&mut self, at: Point, item: Item, ty: Ty) -> Val {
+        let sym = self.symbol(item);
+        let dst = self.temp(ty, Def::Other);
+        let pos = self.pos(at);
+        self.emit(Instr::Ref(Ref {
+            pos,
+            dst,
+            kind: RefKind::Once,
+            sym,
+            keeps: false,
+        }));
+        Val {
+            t: dst,
+            ty,
+            steady: false,
+        }
+    }
+
+    pub(super) fn once(&mut self, at: Point, id: OnceId) -> Val {
+        let ty = self.tables.plain(self.tables.once(id).ty);
+        self.cell(at, Item::Once(id), ty)
+    }
+
+    // --- literals ----------------------------------------------------------
+
+    fn literal_target(&mut self, l: &body::Literal) -> Result<(Instance, Ty, Ty)> {
+        let tag = self.plain(l.tag);
+        let slot = self.plain(l.slot);
+        let (func, args) = self.checker.literal(tag, slot)?;
+        let decl = self.tables.func(func);
+        let of = |ty: Ty| self.tables.plain(self.tables.substitute(ty, &args));
+        let (Some(param), result) = (decl.params.first().map(|p| of(p.ty)), of(decl.result)) else {
+            return gap("a `from_fragments` of no parameters");
+        };
+        Ok((Instance { func, args }, param, result))
+    }
+
+    pub(super) fn typed_literal(&mut self, e: &Expr, l: &Rc<body::Literal>) -> Result<Val> {
+        let at = e.pos;
+        let fixed = !l.parts.iter().any(|p| matches!(p, Part::Hole(_)));
+        if !fixed || l.checked {
+            return self.make_literal(at, l);
+        }
+        let (_, _, ty) = self.literal_target(l)?;
+        let item = Item::Literal(self.file, l.name.clone());
+        self.sites
+            .insert(item.clone(), Site::Literal(Rc::clone(l), at, ty));
+        let v = self.cell(at, item, ty);
+        let Type::Named(decl, _) = &*self.tables.kind(ty) else {
+            return Ok(v);
+        };
+        let ok = match &*self.tables.decl(*decl).module == "std/results" {
+            true => self.variant_of(*decl, "Ok")?,
+            false => return Ok(v),
+        };
+        let inner = self.success_type(ty, &ok)?;
+        let slot = self.slot(at, inner);
+        let test = self.variant_test(at, v, &ok)?;
+        let checked = self.block(at, "literal checked");
+        let failed = self.block(at, "literal failed");
+        let go_on = self.block(at, "literal value");
+        self.branch(at, test, checked, failed);
+        self.enter(checked);
+        let held = self.success(at, v, &ok)?;
+        self.copy_to(at, slot, held.t);
+        self.jump(at, go_on);
+        self.enter(failed);
+        let pos = self.pos(at);
+        self.emit(Instr::NoMatch(NoMatch { pos }));
+        self.jump(at, go_on);
+        self.enter(go_on);
+        Ok(Val {
+            t: slot,
+            ty: inner,
+            steady: false,
+        })
+    }
+
+    /// The call of `from_fragments` with the literal's parts.
+    fn make_literal(&mut self, at: Point, l: &body::Literal) -> Result<Val> {
+        let (target, list, result) = self.literal_target(l)?;
+        let Some(fragment) = self.elem(list) else {
+            return gap("a `from_fragments` that takes no List");
+        };
+        let Type::Named(decl, _) = &*self.tables.kind(fragment) else {
+            return gap("a `from_fragments` that takes no fragments");
+        };
+        let fixed = self.variant_of(*decl, "Static")?;
+        let filled = self.variant_of(*decl, "Dynamic")?;
+        let want = self.success_type(fragment, &filled)?;
+        let mut items = Vec::new();
+        for part in &l.parts {
+            let (of, v) = match part {
+                Part::Text(text) => {
+                    let pos = self.pos(at);
+                    (&fixed, self.text_const(pos, text))
+                }
+                Part::Hole(value) => {
+                    let v = self.lower(value)?;
+                    (&filled, self.convert(value, v, want)?)
+                }
+            };
+            items.push(self.embed_make(at, fragment, of, v).t);
+        }
+        let all = self.make(at, list, false, MakeKind::List, items, |_, _| {});
+        let sym = self.callee(target);
+        Ok(self.emit_call(
+            at,
+            super::call::Out::direct(sym, false),
+            vec![all.t],
+            result,
+        ))
+    }
+
+    // --- failures ----------------------------------------------------------
+
+    /// The function that shows an error of type `ty`: named at `at`, shown at
+    /// `shown`.
+    fn failure(&mut self, ty: Ty, at: Point, shown: Point) -> Result<Func> {
+        let text = self.string();
+        self.open(at, "fn", text);
+        let (_, t) = self.param("error", ty);
+        let site = self.name_pos("error", at);
+        self.show("error", t, ty, at, site);
+        let result = self.slot(at, text);
+        let v = Val {
+            t,
+            ty,
+            steady: true,
+        };
+        let v = match &*self.tables.kind(ty) {
+            Type::String => v,
+            _ => match self.checker.shown("Display", "to_string", ty) {
+                Ok(_) => self.display(shown, v)?,
+                Err(_) => self.debug(shown, v)?,
+            },
+        };
+        self.copy_to(shown, result, v.t);
+        self.give_back(shown, Some(result), Ctl::None);
+        Ok(self.close())
+    }
+
+    /// The text of an error `must` met.
+    pub(super) fn failed_text(&mut self, at: Point, v: Val) -> Val {
+        let item = Item::Failure(v.ty);
+        let site = Site::Failure(self.file, at);
+        self.sites.entry(item.clone()).or_insert(site);
+        let sym = self.symbol(item);
+        let text = self.string();
+        self.emit_call(at, super::call::Out::direct(sym, false), vec![v.t], text)
+    }
+
+    /// A function made of a name.
+    pub(super) fn forwarder(&mut self, e: &Expr, f: &body::Forward) -> Result<Val> {
+        let returns = self.plain(f.result);
+        self.open(e.pos, "fn", returns);
+        let locals = self.body.clone();
+        let mut types = Vec::new();
+        for &id in &f.params {
+            let local = locals.as_ref().and_then(|b| b.locals.get(id.0 as usize));
+            let Some(local) = local else {
+                return gap("a parameter the body does not list");
+            };
+            let ty = self.plain(local.ty);
+            let (_, t) = self.param(&local.name, ty);
+            self.frame().places.insert(id, Place::Temp(t, ty));
+            types.push(ty);
+        }
+        let v = self.want(&f.value, returns)?;
+        self.give_back(e.pos, Some(v.t), Ctl::None);
+        let func = self.close();
+        let name = self.pool.str(&f.name);
+        let body = self.pool.func(Func { name, ..func });
+        let ty = self.tables.ty(Type::Func(types.into(), returns));
+        Ok(self.closure(e.pos, body, ty, Vec::new(), false))
+    }
+}

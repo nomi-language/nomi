@@ -556,7 +556,15 @@ impl Builder<'_> {
         })
     }
 
-    fn success(&mut self, at: Point, v: Val, good: &VariantOf) -> Result<Val> {
+    /// The type of the one value `of` holds in a `ty`.
+    pub(super) fn success_type(&self, ty: Ty, of: &VariantOf) -> Result<Ty> {
+        match of.payload {
+            Payload::Value { ty: part, .. } => Ok(self.part(ty, part)),
+            _ => gap("a variant that holds no value"),
+        }
+    }
+
+    pub(super) fn success(&mut self, at: Point, v: Val, good: &VariantOf) -> Result<Val> {
         match good.payload {
             Payload::Value { ty, .. } => {
                 let ty = self.part(v.ty, ty);
@@ -585,7 +593,7 @@ impl Builder<'_> {
                 let error = self.payload_part(at, v, &bad, None, ty);
                 let shown = match self.is(ty, &Type::String) {
                     true => error,
-                    false => self.shown_by(at, error, "Display", "to_string")?,
+                    false => self.failed_text(at, error),
                 };
                 self.host(at, "vm.bang_failed", vec![text.t, shown.t], unit)
             }

@@ -98,7 +98,11 @@ impl Builder<'_> {
         let inside = self.tables.args_of(id, args);
         // What a type that holds itself has at the place it holds itself.
         self.vals.insert(ty, ValTypeId::ANY);
-        let mut parts: Vec<ValTypeId> = args.iter().map(|&t| self.val(t)).collect();
+        let own: &[Ty] = match decl.shape {
+            Shape::Host => &[],
+            _ => args,
+        };
+        let mut parts: Vec<ValTypeId> = own.iter().map(|&t| self.val(t)).collect();
         let at = |b: &Self, t: Ty| b.tables.plain(b.tables.substitute(t, &inside));
         let kind = match &decl.shape {
             Shape::Struct(_) => ValKind::Struct,
@@ -214,12 +218,22 @@ impl Builder<'_> {
     }
 }
 
+/// The type of a variable, as a debugger shows it in a file of `module`.
+pub fn shown_type(t: &Tables, ty: Ty, module: &str) -> String {
+    spell(t, ty, &|decl| prelude(decl) || &*decl.module == module)
+}
+
 /// The type as Nomi writes it. A slot leaves out the arguments of a
 /// program's own generic type, which a debugger's variable shows
 /// (`args`).
 pub fn spelled(t: &Tables, ty: Ty, args: bool) -> String {
+    spell(t, ty, &|decl| args || prelude(decl))
+}
+
+/// `args`: whether a declared type's arguments are written.
+fn spell(t: &Tables, ty: Ty, args: &dyn Fn(&TypeDecl) -> bool) -> String {
     let list = |items: &[Ty]| -> String {
-        let items: Vec<_> = items.iter().map(|&i| spelled(t, i, args)).collect();
+        let items: Vec<_> = items.iter().map(|&i| spell(t, i, args)).collect();
         items.join(", ")
     };
     match &*t.kind(ty) {
@@ -232,22 +246,22 @@ pub fn spelled(t: &Tables, ty: Ty, args: bool) -> String {
         Type::Seq(i) => format!("Iter<{}>", list(&[*i])),
         Type::Tuple(parts) => format!("({})", list(parts)),
         Type::Record(fields) => {
-            let field = |(n, i): &(Str, Ty)| format!("{n}: {}", spelled(t, *i, args));
+            let field = |(n, i): &(Str, Ty)| format!("{n}: {}", spell(t, *i, args));
             format!(
                 "{{{}}}",
                 fields.iter().map(field).collect::<Vec<_>>().join(", ")
             )
         }
         Type::Func(params, result) => {
-            format!("({}) -> {}", list(params), spelled(t, *result, args))
+            format!("({}) -> {}", list(params), spell(t, *result, args))
         }
         Type::Both(items) => {
-            let items: Vec<_> = items.iter().map(|&i| spelled(t, i, args)).collect();
+            let items: Vec<_> = items.iter().map(|&i| spell(t, i, args)).collect();
             items.join(" + ")
         }
         Type::Named(decl, targs) => {
             let decl = t.decl(*decl);
-            match targs.is_empty() || !(args || prelude(&decl)) {
+            match targs.is_empty() || !args(&decl) {
                 true => decl.path.to_string(),
                 false => format!("{}<{}>", decl.path, list(targs)),
             }

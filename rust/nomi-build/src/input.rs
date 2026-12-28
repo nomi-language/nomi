@@ -184,6 +184,7 @@ pub struct Once {
     pub name: Str,
     pub path: Str,
     pub file: FileId,
+    pub pos: Point,
     pub ty: Ty,
 }
 
@@ -357,29 +358,48 @@ impl Tables {
     }
 }
 
+/// Code the checker holds a tree of.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Code {
+    Function(FnId),
+    /// The default of a function's parameter. It may read the ones before
+    /// it, and the types it names are the function's.
+    Default(FnId, usize),
+    /// The default of a field of a struct, or of the variant named.
+    FieldDefault(TypeId, Option<Str>, Str),
+    Once(OnceId),
+}
+
+/// The function an interface's reaches for a type.
+#[derive(Clone, Debug)]
+pub enum Reached {
+    /// It, and the types the parameters around it stand for.
+    Fn(FnId, Vec<(Str, Ty)>),
+    /// The value holds an interface, so its own type says which when it runs.
+    Dispatched,
+    /// The type has no impl: the language does it by the type's parts.
+    Structural,
+}
+
 /// What answers for a program. The builder asks nothing else about it.
 pub trait Checker {
     fn tables(&self) -> &Tables;
 
-    /// The checked body of `func`, with every step the text leaves out
-    /// written in it. Its types may name the type parameters of `func` and of
-    /// what holds it.
-    fn body(&self, func: FnId) -> Result<Rc<Body>>;
+    /// The checked tree of `code`, with every step the text leaves out
+    /// written in it. Its types may name the type parameters around it. The
+    /// parameters of a default's body are its function's, and its block is
+    /// the default alone.
+    fn body(&self, code: &Code) -> Result<Rc<Body>>;
 
-    /// The value of a `once`, as the body of a function of no parameters.
-    fn once_body(&self, once: OnceId) -> Result<Rc<Body>>;
+    /// The function an interface's `method` reaches for a value of `ty`,
+    /// where the interface's own parameters stand for `args`.
+    fn reached(&self, method: FnId, args: &[(Str, Ty)], ty: Ty) -> Result<Reached>;
 
-    /// The function an interface's `method` reaches for a value of `ty`, and
-    /// the types its impl's parameters stand for.
-    fn reached(
-        &self,
-        interface: TypeId,
-        args: &[Ty],
-        method: &str,
-        ty: Ty,
-    ) -> Result<(FnId, Vec<(Str, Ty)>)>;
-
-    /// The same for an interface the language itself calls: `Display` and
-    /// `Debug`, where a value is shown.
+    /// The same for an interface the language itself calls, where no call is
+    /// written: `Display` where a value is shown, `Comparable` in a sort.
     fn shown(&self, interface: &str, method: &str, ty: Ty) -> Result<(FnId, Vec<(Str, Ty)>)>;
+
+    /// The `from_fragments` that makes a literal of `ty` with values of
+    /// `slot` in it.
+    fn literal(&self, ty: Ty, slot: Ty) -> Result<(FnId, Vec<(Str, Ty)>)>;
 }

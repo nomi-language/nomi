@@ -151,10 +151,15 @@ pub enum ExprKind {
     Once(OnceId),
     /// An app field.
     App(Str),
-    /// A function used as a value.
+    /// A module's function used as a value.
     Func(Callee),
-    /// A type's or a variant's name used as a function.
-    Maker(Maker),
+    /// What else a name used as a function calls or makes: a type's
+    /// function, a variant, a function that has defaults to fill.
+    Forward(Rc<Forward>),
+    /// `Tag"text"`
+    Literal(Rc<Literal>),
+    /// Whether a value meets the rule of a subtype.
+    Rule(Box<Expr>, Box<Expr>),
     Group(Box<Expr>),
     Block(Block),
     If(Box<If>),
@@ -187,7 +192,9 @@ pub enum ExprKind {
     List(Seqs),
     Vector(Seqs),
     Set(Seqs),
-    Map(Vec<(Expr, Expr)>, Vec<Expr>),
+    /// The entries, and the maps spread in it, each before the entry of the
+    /// index with it.
+    Map(Vec<(Expr, Expr)>, Vec<(usize, Expr)>),
     Range(Option<Box<Expr>>, Option<Box<Expr>>, bool),
     /// The value a pipe passes to the stage that starts at the point, and
     /// its text.
@@ -366,18 +373,21 @@ pub struct Call {
 pub enum Arg {
     Value(Expr),
     /// The parameter's default.
-    Default,
+    /// The default of the function's parameter: the one called, or the
+    /// interface's where an impl takes it from there.
+    Default(FnId),
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Callee {
     /// A function, and the types its parameters and its holder's stand for.
     Fn(FnId, Vec<(Str, Ty)>),
-    /// An interface's function, reached by the type of `by`.
+    /// An interface's function, for a `ty`. `args` are what the interface's
+    /// parameters and the function's own stand for, and `by` is the first
+    /// parameter that takes a value of the type itself.
     Method {
-        interface: TypeId,
-        args: Vec<Ty>,
-        method: Str,
+        method: FnId,
+        args: Vec<(Str, Ty)>,
         ty: Ty,
         by: Option<usize>,
     },
@@ -396,10 +406,27 @@ impl PartialEq for ExprBox {
     }
 }
 
+/// A function made of a name: it takes the values and gives them on.
 #[derive(Clone, Debug)]
-pub enum Maker {
-    Variant(TypeId, Str),
-    Wrapper(TypeId),
+pub struct Forward {
+    /// As the text has it: `Value.kind`.
+    pub name: Str,
+    pub params: Vec<LocalId>,
+    pub result: Ty,
+    pub value: Expr,
+}
+
+/// A literal a type's own `from_fragments` makes.
+#[derive(Clone, Debug)]
+pub struct Literal {
+    /// `Regex`[0-9]+` at 8:14`: its text and where it starts.
+    pub name: Str,
+    /// The type of the tag, and of a value in a hole.
+    pub tag: Ty,
+    pub slot: Ty,
+    pub parts: Vec<Part>,
+    /// Its text was run by the checker, so it is made as any call is.
+    pub checked: bool,
 }
 
 #[derive(Clone, Debug)]

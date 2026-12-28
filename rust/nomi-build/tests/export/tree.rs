@@ -25,16 +25,7 @@ struct Reader<'w, 'a> {
 
 /// The body of the function `at` declares.
 pub fn function<'a>(world: &World<'a>, at: At<'a>, decl: &FnDecl) -> Result<Body> {
-    let mut r = Reader {
-        world,
-        source: at.source,
-        locals: Vec::new(),
-        names: HashMap::new(),
-        shared: None,
-        read: HashSet::new(),
-        scopes: Vec::new(),
-    };
-    r.scopes_in(at.node);
+    let mut r = Reader::new(world, at);
     let types: Vec<Ty> = decl.params.iter().map(|p| p.ty).collect();
     let params = r.params(at.node, &types)?;
     let body = at.node.get("Body");
@@ -42,17 +33,79 @@ pub fn function<'a>(world: &World<'a>, at: At<'a>, decl: &FnDecl) -> Result<Body
         return gap("a function with no body");
     }
     let block = r.block(body)?;
-    Ok(Body {
-        file: world.file_of(at),
-        locals: r.locals,
-        params,
-        block,
-        scopes: r.scopes,
-        made: at.node.flag("AutoSynth") || at.node.has("Expansion"),
-    })
+    Ok(r.done(at, params, block))
 }
 
-impl<'a> Reader<'_, 'a> {
+/// The default of the parameter `slot` of the function `at` declares.
+pub fn default<'a>(world: &World<'a>, at: At<'a>, decl: &FnDecl, slot: usize) -> Result<Body> {
+    let mut r = Reader::new(world, at);
+    let types: Vec<Ty> = decl.params.iter().map(|p| p.ty).collect();
+    let params = r.params(at.node, &types)?;
+    let value = at.node.list("Params").get(slot).map(|p| p.get("Default"));
+    let Some(value) = value.filter(|v| !v.is_null()) else {
+        return gap("a default with no tree");
+    };
+    let block = r.alone(value)?;
+    Ok(r.done(at, params, block))
+}
+
+/// What a `once` works out.
+pub fn once<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
+    let mut r = Reader::new(world, at);
+    let block = match at.node.get("Body") {
+        Json::Null => r.alone(at.node.get("Value"))?,
+        body => r.block(body)?,
+    };
+    Ok(r.done(at, Vec::new(), block))
+}
+
+/// The value written at `at`.
+pub fn value<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
+    let mut r = Reader::new(world, at);
+    let block = r.alone(at.node)?;
+    Ok(r.done(at, Vec::new(), block))
+}
+
+impl<'w, 'a> Reader<'w, 'a> {
+    fn new(world: &'w World<'a>, at: At<'a>) -> Self {
+        let mut r = Reader {
+            world,
+            source: at.source,
+            locals: Vec::new(),
+            names: HashMap::new(),
+            shared: None,
+            read: HashSet::new(),
+            scopes: Vec::new(),
+        };
+        r.scopes_in(at.node, false);
+        r
+    }
+
+    fn done(self, at: At<'a>, params: Vec<BodyParam>, block: Block) -> Body {
+        Body {
+            file: self.world.file_of(at),
+            locals: self.locals,
+            params,
+            block,
+            scopes: self.scopes,
+            made: at.node.flag("AutoSynth") || at.node.has("Expansion"),
+        }
+    }
+
+    /// A block of one value.
+    fn alone(&mut self, node: &'a Json<'a>) -> Result<Block> {
+        let value = self.expr(node)?;
+        let place = self.source.place(node);
+        Ok(Block {
+            pos: place.pos,
+            stmts: vec![Stmt {
+                pos: place.pos,
+                mark: place.start,
+                kind: StmtKind::Expr(value),
+            }],
+        })
+    }
+
     fn tables(&self) -> &Tables {
         self.world.tables()
     }
@@ -150,7 +203,7 @@ impl<'a> Reader<'_, 'a> {
             if let Some(&ty) = types.get(i) {
                 self.locals[local.0 as usize].ty = ty;
             }
-            let pattern = match p.get("Pattern") {
+            let pattern = match p.get("Destructure") {
                 Json::Null => None,
                 pattern => Some(self.pattern(pattern)?),
             };
@@ -160,7 +213,7 @@ impl<'a> Reader<'_, 'a> {
     }
 
     /// The parts of the text a name can be seen in.
-    fn scopes_in(&mut self, node: &Json) {
+    fn scopes_in(&mut self, node: &Json, inner: bool) {
         let place = || self.source.place(node);
         match node.node() {
             "Block" => {
@@ -168,6 +221,15 @@ impl<'a> Reader<'_, 'a> {
                 self.scopes
                     .extend(span.map(|(start, end)| Span { start, end }));
             }
+            // A name bound before the body's block is in no part of the
+            // function that says where it ends.
+            "FuncDef" if inner => self.scopes.extend(place().span.map(|s| Span {
+                end: Point {
+                    line: i32::MAX,
+                    ..Point::default()
+                },
+                ..s
+            })),
             "Lambda" | "FuncDef" => self.scopes.extend(place().span),
             "Case" => {
                 let end = place().span.map(|s| s.end);
@@ -185,10 +247,10 @@ impl<'a> Reader<'_, 'a> {
             _ => {}
         }
         for (_, part) in node.fields() {
-            self.scopes_in(part);
+            self.scopes_in(part, true);
         }
         for part in node.items() {
-            self.scopes_in(part);
+            self.scopes_in(part, true);
         }
     }
 
@@ -249,7 +311,10 @@ impl<'a> Reader<'_, 'a> {
         };
         Ok(Stmt {
             pos: place.pos,
-            mark: place.start,
+            mark: match &kind {
+                StmtKind::Nothing => place.start.filter(|_| node.node().starts_with("Import")),
+                _ => place.start,
+            },
             kind,
         })
     }
@@ -406,6 +471,18 @@ impl<'a> Reader<'_, 'a> {
         }
     }
 
+    /// The text of a stage of a pipe, as a debugger shows it: on one line,
+    /// and cut after 60 characters.
+    fn stage_text(&self, node: &Json) -> Str {
+        let text = self.text(node);
+        let text: Vec<&str> = text.split_whitespace().collect();
+        let text = text.join(" ");
+        match text.chars().count() > 60 {
+            true => format!("{}…", text.chars().take(59).collect::<String>()).into(),
+            false => text.into(),
+        }
+    }
+
     fn form(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let at = self.source.place(node).pos;
         Ok(match node.node() {
@@ -426,8 +503,11 @@ impl<'a> Reader<'_, 'a> {
                 ExprKind::Make(Box::new(Make::Wrapper(*decl, vec![value])))
             }
             "StringLit" => {
-                if self.record("TargetLiterals", node).is_some() {
-                    return gap("a string literal of another type");
+                if let Some(twin) = self.record("TargetLiterals", node) {
+                    return match self.source.node(twin.str()) {
+                        Some(twin) => self.literal(twin, ty),
+                        None => gap("a string literal of another type with no tree"),
+                    };
                 }
                 ExprKind::Text(node.text("Value").into())
             }
@@ -474,10 +554,11 @@ impl<'a> Reader<'_, 'a> {
                 for e in node.list("Entries") {
                     entries.push((self.expr(e.get("Key"))?, self.expr(e.get("Value"))?));
                 }
-                if node.has("Spreads") {
-                    return gap("a map literal with a spread");
+                let mut spreads = Vec::new();
+                for s in node.list("Spreads") {
+                    spreads.push((s.int("At") as usize, self.expr(s.get("Head"))?));
                 }
-                ExprKind::Map(entries, Vec::new())
+                ExprKind::Map(entries, spreads)
             }
             "RangeLit" => {
                 let mut end = |name: &str| match node.get(name) {
@@ -489,7 +570,11 @@ impl<'a> Reader<'_, 'a> {
             }
             "TryOp" | "Unwrap" | "Dbg" => {
                 let value = self.boxed(node.get("Expr"))?;
-                let text = self.text(node.get("Expr"));
+                let text = match node.node() {
+                    "TryOp" => self.text(node),
+                    "Unwrap" => self.text(node).trim_start_matches("must ").into(),
+                    _ => self.text(node.get("Expr")),
+                };
                 self.keyword(node, value, text, at)
             }
             "Ascription" => ExprKind::Ascribe(self.boxed(node.get("Value"))?),
@@ -512,8 +597,174 @@ impl<'a> Reader<'_, 'a> {
                     _ => ExprKind::Unreachable(reason),
                 }
             }
+            "TaggedString" => return self.literal(node, ty),
+            "SubtypeParentCheck" => {
+                let subtype = matches!(self.record("SubtypeParents", node), Some(Json::Bool(true)));
+                let name = if subtype { "Subtype" } else { "Plain" };
+                ExprKind::Group(self.boxed(node.get(name))?)
+            }
+            "SubtypeRule" => ExprKind::Rule(
+                self.boxed(node.get("Rule"))?,
+                self.boxed(node.get("Value"))?,
+            ),
+            "UncheckedSubtype" => {
+                let value = self.expr(node.get("Value"))?;
+                self.made(ty, vec![value])?
+            }
             other => return gap(format!("an expression: {other}")),
         })
+    }
+
+    /// The value of the declared type `ty` its name makes of `values`.
+    fn made(&self, ty: Ty, mut values: Vec<Expr>) -> Result<ExprKind> {
+        let t = self.tables();
+        let Type::Named(decl, _) = &*t.kind(ty) else {
+            return gap("a value made by the name of no type");
+        };
+        match &t.decl(*decl).shape {
+            Shape::Wrapper(_) => Ok(ExprKind::Make(Box::new(Make::Wrapper(*decl, values)))),
+            // It is a value of the base.
+            Shape::Subtype(_) => match values.len() {
+                1 => Ok(ExprKind::Group(Box::new(values.remove(0)))),
+                _ => Ok(ExprKind::Tuple(values)),
+            },
+            _ => gap("a struct made by its name"),
+        }
+    }
+
+    fn literal(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
+        let record = self.record("TypedLiterals", node);
+        let Some(record) = record else {
+            return gap("a typed literal the checker did not record");
+        };
+        let tag = self.world.ty(self.source, record.text("Tag"))?;
+        let slot = self.world.ty(self.source, record.text("Slot"))?;
+        let mut parts = Vec::new();
+        for part in node.list("Parts") {
+            parts.push(match part.get("Expr") {
+                Json::Null => Part::Text(part.text("Value").into()),
+                hole => Part::Hole(self.expr(hole)?),
+            });
+        }
+        let text = self.text(node);
+        let written = node.text("Tag");
+        let shown = match text.contains('\n') {
+            true if node.flag("Raw") => format!("{written}`…`"),
+            true if node.flag("Triple") => format!("{written}\"\"\"…\"\"\""),
+            true => format!("{written}\"…\""),
+            false => text.to_string(),
+        };
+        let at = self.source.place(node).pos;
+        let col = (at.col - written.len() as i32).max(1);
+        let _ = ty;
+        Ok(ExprKind::Literal(Rc::new(Literal {
+            name: format!("{shown} at {}:{col}", at.line).into(),
+            tag,
+            slot,
+            parts,
+            checked: matches!(self.record("CheckedLiterals", node), Some(Json::Bool(true))),
+        })))
+    }
+
+    /// The function the name at `name` makes of the values it takes: `make`
+    /// is what calls it with them.
+    fn forward(
+        &mut self,
+        whole: &'a Json<'a>,
+        name: &'a Json<'a>,
+        ty: Ty,
+        make: impl FnOnce(&mut Self, Vec<Expr>) -> Result<ExprKind>,
+    ) -> Result<ExprKind> {
+        let Type::Func(types, result) = &*self.tables().kind(ty) else {
+            return gap("a function value of no function type");
+        };
+        let pos = self.source.place(name).pos;
+        let bare = |ty: Ty, kind: ExprKind| Expr {
+            pos,
+            span: None,
+            ty,
+            steps: Vec::new(),
+            kind,
+        };
+        let mut params = Vec::new();
+        let mut args = Vec::new();
+        for (i, &ty) in types.iter().enumerate() {
+            let id = LocalId(self.locals.len() as u32);
+            self.locals.push(Local {
+                name: format!("arg{i}").into(),
+                ty,
+                pos: MADE_POINT,
+            });
+            params.push(id);
+            args.push(bare(ty, ExprKind::Local(id)));
+        }
+        let kind = make(self, args)?;
+        Ok(ExprKind::Forward(Rc::new(Forward {
+            name: spelled(whole).into(),
+            params,
+            result: *result,
+            value: bare(*result, kind),
+        })))
+    }
+
+    /// The function `func` as a value, called with `callee`'s types.
+    fn function_value(
+        &mut self,
+        whole: &'a Json<'a>,
+        name: &'a Json<'a>,
+        ty: Ty,
+        func: FnId,
+        callee: Callee,
+    ) -> Result<ExprKind> {
+        let decl = self.tables().func(func);
+        let filled = self.record("DefaultedRefs", whole);
+        let from: Vec<(usize, FnId)> = filled.map_or(Ok(Vec::new()), |f| self.filled(f))?;
+        if filled.is_none() && !decl.host && matches!(decl.home, Home::Module | Home::Body) {
+            return Ok(ExprKind::Func(callee));
+        }
+        self.forward(whole, name, ty, |_, given| {
+            let mut given = given.into_iter();
+            let mut args = Vec::new();
+            for i in 0..decl.params.len() {
+                args.push(match from.iter().find(|(slot, _)| *slot == i) {
+                    Some(&(_, from)) => Arg::Default(from),
+                    None => match given.next() {
+                        Some(value) => Arg::Value(value),
+                        None => return gap("a function value with too few values"),
+                    },
+                });
+            }
+            let written = |i: &usize| matches!(args[*i], Arg::Value(_));
+            let order = (0..args.len()).filter(written).collect();
+            Ok(ExprKind::Call(Box::new(Call {
+                callee,
+                args,
+                order,
+                tail: false,
+                never: false,
+            })))
+        })
+    }
+
+    /// The parameters a record says defaults fill, and whose they are.
+    fn filled(&self, record: &'a Json<'a>) -> Result<Vec<(usize, FnId)>> {
+        let mut out = Vec::new();
+        for (i, slot) in record.list("Slots").iter().enumerate() {
+            let Json::Num(slot) = slot else {
+                return gap("a default of no parameter");
+            };
+            let slot = slot
+                .parse()
+                .map_err(|_| Gap("a default of no parameter".into()))?;
+            let from = record.list("From").get(i).map_or("", |f| f.str());
+            let from = if from.is_empty() {
+                record.text("Decl")
+            } else {
+                from
+            };
+            out.push((slot, self.world.function(from)?));
+        }
+        Ok(out)
     }
 
     fn keyword(&self, node: &Json, value: Box<Expr>, text: Str, whole: Point) -> ExprKind {
@@ -551,7 +802,11 @@ impl<'a> Reader<'_, 'a> {
     /// A name used as a value, found at `name` and typed at `whole`.
     fn name(&mut self, whole: &'a Json<'a>, name: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let Some(means) = self.meaning(name) else {
-            return gap(format!("a name the checker did not record {} {}", name.text("Name"), name.node()));
+            return gap(format!(
+                "a name the checker did not record {} {}",
+                name.text("Name"),
+                name.node()
+            ));
         };
         let at = means.text("at");
         match means.text("kind") {
@@ -567,16 +822,35 @@ impl<'a> Reader<'_, 'a> {
                     self.read.insert(id);
                     return Ok(ExprKind::Local(id));
                 }
-                if self.record("DefaultedRefs", whole).is_some() {
-                    return gap("a function value that fills defaults");
-                }
                 let func = self.world.function(at)?;
                 let args = self.type_args(name, func)?;
-                Ok(ExprKind::Func(Callee::Fn(func, args)))
+                self.function_value(whole, name, ty, func, Callee::Fn(func, args))
             }
             "SymbolOnce" => Ok(ExprKind::Once(self.world.once(at)?)),
-            "SymbolEnumVariant" => self.variant(means.text("name"), ty),
+            "SymbolEnumVariant" => {
+                let variant: Str = means.text("name").into();
+                let result = match &*self.tables().kind(ty) {
+                    Type::Func(_, result) => self.kind(*result),
+                    _ => return self.variant(&variant, ty),
+                };
+                match &*result {
+                    Type::Named(decl, _) => self.forward(whole, name, ty, |_, values| {
+                        Ok(ExprKind::Make(Box::new(Make::Variant(
+                            *decl, variant, values,
+                        ))))
+                    }),
+                    _ => gap("a variant used as a function to no enum"),
+                }
+            }
             "SymbolCurrentValue" => Ok(ExprKind::Old),
+            "SymbolType" if matches!(&*self.tables().kind(ty), Type::Func(..)) => {
+                self.forward(whole, name, ty, |r, values| {
+                    let Type::Func(_, result) = &*r.tables().kind(ty) else {
+                        return gap("a type's name as a value");
+                    };
+                    r.made(*result, values)
+                })
+            }
             "SymbolType" => match &*self.kind(ty) {
                 Type::Unit => Ok(ExprKind::Unit),
                 Type::Named(decl, _) => Ok(ExprKind::Marker(*decl)),
@@ -590,10 +864,6 @@ impl<'a> Reader<'_, 'a> {
         match &*self.kind(ty) {
             Type::Bool => Ok(ExprKind::Bool(name == "True")),
             Type::Named(decl, _) => Ok(ExprKind::Make(Box::new(Make::Bare(*decl, name.into())))),
-            Type::Func(_, result) => match &*self.kind(*result) {
-                Type::Named(decl, _) => Ok(ExprKind::Maker(Maker::Variant(*decl, name.into()))),
-                _ => gap("a variant used as a function to no enum"),
-            },
             _ => gap("a variant of no enum"),
         }
     }
@@ -605,9 +875,10 @@ impl<'a> Reader<'_, 'a> {
                 let imp = self.tables().implementation(id);
                 let hidden = imp.interface.is_some();
                 let free = imp.type_params.iter();
-                free.filter(|p| !hidden && !decl.type_params.contains(p)).cloned().collect()
+                free.filter(|p| !hidden && !decl.type_params.contains(p))
+                    .cloned()
+                    .collect()
             }
-            Home::Interface(_) => vec!["self".into()],
             _ => Vec::new(),
         };
         let settled = self.site(name).map(|s| s.get("CallTypeArgs"));
@@ -783,7 +1054,14 @@ impl<'a> Reader<'_, 'a> {
                 return gap("an `in` the checker did not record");
             };
             return match self.source.node(call.str()) {
-                Some(call) => self.call(call, call, ty, None),
+                Some(call) => {
+                    let mut made = self.call(call, call, ty, None)?;
+                    if let ExprKind::Call(call) = &mut made {
+                        // The value is written before what it is looked for in.
+                        call.order.reverse();
+                    }
+                    Ok(made)
+                }
                 None => gap("an `in` whose call has no tree"),
             };
         }
@@ -814,7 +1092,7 @@ impl<'a> Reader<'_, 'a> {
                 CompareOp::Eq | CompareOp::Ne => OperatorUse::Equal(compare),
                 _ => OperatorUse::Rank(compare),
             };
-            let callee = self.operator(record, form)?;
+            let callee = self.operator(record, form, left.ty, op)?;
             return Ok(ExprKind::Operator(using, callee, left, right));
         }
         let arith = match op {
@@ -840,17 +1118,41 @@ impl<'a> Reader<'_, 'a> {
                 _ => {}
             }
         }
-        let callee = self.operator(record, form)?;
+        let callee = self.operator(record, form, left.ty, op)?;
         Ok(ExprKind::Operator(OperatorUse::Value, callee, left, right))
     }
 
     /// The function an operator's impl answers with.
-    fn operator(&self, record: Option<&'a Json<'a>>, form: &str) -> Result<Callee> {
+    fn operator(
+        &self,
+        record: Option<&'a Json<'a>>,
+        form: &str,
+        ty: Ty,
+        op: &str,
+    ) -> Result<Callee> {
         let Some(found) = record.map(|r| r.get("Impl")) else {
             return gap("an operator the checker did not record");
         };
+        if form == "OperatorPerInstance" || form == "OperatorDispatched" {
+            let (module, interface, method) = match op {
+                "==" | "!=" => ("equatable", "Equatable", "equal?"),
+                "<" | "<=" | ">" | ">=" => ("comparable", "Comparable", "compare"),
+                "+" => ("add", "Add", "add"),
+                "-" => ("subtract", "Subtract", "subtract"),
+                "*" => ("multiply", "Multiply", "multiply"),
+                "/" => ("divide", "Divide", "divide"),
+                other => return gap(format!("the operator {other} of a type parameter")),
+            };
+            let method = self.world.std_method(module, interface, method)?;
+            return Ok(Callee::Method {
+                method,
+                args: Vec::new(),
+                ty,
+                by: Some(0),
+            });
+        }
         if form != "OperatorByImpl" {
-            return gap(format!("an operator the instance decides: {form}"));
+            return gap(format!("an operator the checker did not settle: {form}"));
         }
         let func = self.world.function(found.text("Method"))?;
         let receiver = self.world.ty(self.source, found.text("Receiver"))?;
@@ -869,13 +1171,17 @@ impl<'a> Reader<'_, 'a> {
             pos: head.pos,
             span: head.span,
             ty: head.ty,
-            kind: ExprKind::Piped(Box::new(head), self.text(left), start),
+            kind: ExprKind::Piped(Box::new(head), self.stage_text(left), start),
         };
         let kind = match right.node() {
             "Call" => self.call(right, right, ty, Some(piped))?,
             "TryOp" | "Unwrap" | "Dbg" if right.get("Expr").is_null() => {
                 let whole = self.source.place(node).pos;
-                self.keyword(right, Box::new(piped), self.text(left), whole)
+                let text = match right.node() {
+                    "TryOp" => self.text(node),
+                    _ => self.text(left),
+                };
+                self.keyword(right, Box::new(piped), text, whole)
             }
             "Case" => {
                 let arms = self.arms(right.list("Branches"), true)?;
@@ -893,7 +1199,8 @@ impl<'a> Reader<'_, 'a> {
             steps: Vec::new(),
             kind,
         };
-        Ok(ExprKind::Pipe(Box::new(stage), self.text(right), start))
+        let text = format!("|> {}", self.stage_text(right)).into();
+        Ok(ExprKind::Pipe(Box::new(stage), text, start))
     }
 
     // --- calls -------------------------------------------------------------
@@ -912,6 +1219,10 @@ impl<'a> Reader<'_, 'a> {
         let callee = record.get("Callee");
         let kind = callee.text("Kind");
         let written = node.list("Args");
+        let defaults = match self.record("CallDefaults", at) {
+            Some(record) => self.filled(record)?,
+            None => Vec::new(),
+        };
         let mut args = Vec::new();
         let mut of = vec![usize::MAX; written.len()];
         for (i, slot) in record.list("Slots").iter().enumerate() {
@@ -928,7 +1239,10 @@ impl<'a> Reader<'_, 'a> {
                     Some(value) => Arg::Value(value),
                     None => return gap("a call with a piped value and no pipe"),
                 },
-                "SlotDefault" => Arg::Default,
+                "SlotDefault" => match defaults.iter().find(|(slot, _)| *slot == i) {
+                    Some(&(_, from)) => Arg::Default(from),
+                    None => return gap("a default the checker did not record"),
+                },
                 other => return gap(format!("a parameter filled by {other}")),
             });
         }
@@ -947,7 +1261,7 @@ impl<'a> Reader<'_, 'a> {
             let made = std::mem::take(&mut args).into_iter();
             made.map(|a| match a {
                 Arg::Value(e) => Ok(e),
-                Arg::Default => gap("a value made with a default"),
+                Arg::Default(_) => gap("a value made with a default"),
             })
             .collect()
         };
@@ -969,14 +1283,8 @@ impl<'a> Reader<'_, 'a> {
                 ))));
             }
             "CalleeConstructor" => {
-                return match &*self.tables().kind(ty) {
-                    Type::Named(decl, _)
-                        if matches!(self.tables().decl(*decl).shape, Shape::Wrapper(_)) =>
-                    {
-                        Ok(ExprKind::Make(Box::new(Make::Wrapper(*decl, values()?))))
-                    }
-                    _ => gap("a value made by a subtype's name"),
-                };
+                let values = values()?;
+                return self.made(ty, values);
             }
             "CalleeFunction" | "CalleeHost" | "CalleeImpl" => {
                 let local = callee.get("Ref").text("at");
@@ -995,6 +1303,11 @@ impl<'a> Reader<'_, 'a> {
                     Callee::Fn(id, args)
                 }
             }
+            "CalleeInterface" => {
+                let func = self.world.function(callee.text("Decl"))?;
+                let ty = self.world.ty(self.source, callee.text("For"))?;
+                self.method(name, func, ty)?
+            }
             "CalleeValue" => Callee::Value(Rc::new(ExprBox(self.expr(func)?))),
             other => return gap(format!("a call: {other} {}", callee.text("Form"))),
         };
@@ -1005,6 +1318,38 @@ impl<'a> Reader<'_, 'a> {
             tail: node.flag("IsTailCall"),
             never: record.flag("NeverReturns"),
         })))
+    }
+
+    /// The interface's function `func`, called at `name` for a `ty`.
+    fn method(&self, name: &Json, func: FnId, ty: Ty) -> Result<Callee> {
+        let t = self.tables();
+        let decl = t.func(func);
+        let Home::Interface(id) = decl.home else {
+            return gap("a call through an interface of none's function");
+        };
+        let mut args = self.type_args(name, func)?;
+        if !t.decl(id).params.is_empty() {
+            let site = self.site(name);
+            let of = match &*t.kind(ty) {
+                Type::Dyn(dyn_, of) if *dyn_ == id => of.to_vec(),
+                _ => match site.map_or("", |s| s.text("CallInterface")) {
+                    "" => return gap("a call through a generic interface with no types recorded"),
+                    text => match &*t.kind(self.world.ty(self.source, text)?) {
+                        Type::Dyn(_, of) => of.to_vec(),
+                        Type::Seq(of) => vec![*of],
+                        _ => return gap("a call through an interface that is none"),
+                    },
+                },
+            };
+            args.extend(t.args_of(id, &of));
+        }
+        let me = |p: &Param| matches!(&*t.kind(p.ty), Type::Param(name) if &**name == "self");
+        Ok(Callee::Method {
+            method: func,
+            args,
+            ty,
+            by: decl.params.iter().position(me),
+        })
     }
 
     // --- patterns ----------------------------------------------------------
@@ -1168,7 +1513,12 @@ impl<'a> Reader<'_, 'a> {
             let pattern = match f.get("Pattern") {
                 Json::Null => {
                     let part = format!(".Fields.{i}.Binding");
-                    self.name_pattern(node, &part, point(f, "Binding"), f.text("Binding"))?
+                    let at = point(f, "Binding");
+                    let named = self.name_pattern(node, &part, at, f.text("Binding"))?;
+                    Pattern {
+                        pos: self.source.place(node).pos,
+                        ..named
+                    }
                 }
                 pattern => self.pattern(pattern)?,
             };
@@ -1193,7 +1543,11 @@ impl<'a> Reader<'_, 'a> {
                         ..place.pos
                     }),
                 };
-                Some(self.name_pattern(node, ".Binding", at, name)?)
+                let named = self.name_pattern(node, ".Binding", at, name)?;
+                Some(Pattern {
+                    pos: place.pos,
+                    ..named
+                })
             }
         };
         let payload = match node.get("Payload") {
@@ -1221,6 +1575,17 @@ impl<'a> Reader<'_, 'a> {
             fields: None,
             whole: None,
         })
+    }
+}
+
+/// A name as the text has it, with what qualifies it.
+fn spelled(node: &Json) -> String {
+    match node.node() {
+        "FieldAccess" => {
+            let field = node.get("Field").text("Name");
+            format!("{}.{field}", spelled(node.get("Object")))
+        }
+        _ => node.text("Name").into(),
     }
 }
 

@@ -1,12 +1,10 @@
 //! Expressions: literals, operators, values made and parts read.
 
-use std::rc::Rc;
-
 use nomi_image::{Make, StmtKind, *};
 
 use super::flow::Sig;
 use super::{Builder, Def, Val};
-use crate::body::{self, Block, *};
+use crate::body::{self, *};
 use crate::input::{gap, Payload, Point, Result, Shape, Str, Ty, Type, TypeId};
 
 fn ids<T>(items: Vec<T>) -> List<T> {
@@ -283,11 +281,16 @@ impl Builder<'_> {
         fields: &[(Str, Expr)],
         defaults: &[Str],
     ) -> Result<Val> {
-        let vals = self.written(|b, name| b.field_type(ty, name), fields)?;
-        if !defaults.is_empty() {
-            return gap("a field's default value");
-        }
+        let mut vals = self.written(|b, name| b.field_type(ty, name), fields)?;
         let decl = self.tables.decl(id);
+        for name in defaults {
+            let Some(want) = self.field_type(ty, name) else {
+                return gap("a default of no field");
+            };
+            let args = self.type_args(ty);
+            let v = self.field_default(at, id, None, name, want, &args)?;
+            vals.push((name.clone(), v));
+        }
         let Shape::Struct(declared) = &decl.shape else {
             return gap("a struct literal of no struct");
         };
@@ -296,6 +299,32 @@ impl Builder<'_> {
             m.typ = Some(b.type_sym(id));
             m.names = ids(names);
         }))
+    }
+
+    /// The type of a field of the variant `name` of a `ty`.
+    pub(super) fn variant_field_type(&self, ty: Ty, name: &str, field: &str) -> Option<Ty> {
+        let Type::Named(decl, _) = &*self.tables.kind(ty) else {
+            return None;
+        };
+        let decl = self.tables.decl(*decl);
+        let Shape::Enum(variants) = &decl.shape else {
+            return None;
+        };
+        match &variants.iter().find(|v| &*v.name == name)?.payload {
+            Payload::Fields(all) => {
+                let found = all.iter().find(|f| &*f.name == field)?;
+                Some(self.part(ty, found.ty))
+            }
+            _ => None,
+        }
+    }
+
+    /// What the parameters of the declared type `ty` stand for.
+    fn type_args(&self, ty: Ty) -> Vec<(Str, Ty)> {
+        match &*self.tables.kind(ty) {
+            Type::Named(decl, args) => self.tables.args_of(*decl, args),
+            _ => Vec::new(),
+        }
     }
 
     fn in_order(
@@ -340,9 +369,14 @@ impl Builder<'_> {
                 .find(|f| &*f.name == field)
                 .map(|f| b.part(ty, f.ty))
         };
-        let vals = self.written(of, fields)?;
-        if !defaults.is_empty() {
-            return gap("a variant field's default value");
+        let mut vals = self.written(of, fields)?;
+        for field in defaults {
+            let Some(want) = self.variant_field_type(ty, name, field) else {
+                return gap("a default of no field");
+            };
+            let args = self.type_args(ty);
+            let v = self.field_default(at, id, Some(name), field, want, &args)?;
+            vals.push((field.clone(), v));
         }
         let (names, ops) = self.in_order(declared, &vals)?;
         Ok(self.make(at, ty, true, MakeKind::Variant, ops, |b, m| {
@@ -551,31 +585,92 @@ impl Builder<'_> {
     }
 
     fn sequence(&mut self, at: Point, ty: Ty, s: &Seqs) -> Result<Val> {
-        let (kind, elem) = match &*self.tables.kind(ty) {
-            Type::List(t) => (MakeKind::List, *t),
-            Type::Set(t) => (MakeKind::Set, *t),
-            Type::Vector(t) => (MakeKind::Vector, *t),
+        let (kind, elem, name) = match &*self.tables.kind(ty) {
+            Type::List(t) => (MakeKind::List, *t, "to_list"),
+            Type::Set(t) => (MakeKind::Set, *t, "to_set"),
+            Type::Vector(t) => (MakeKind::Vector, *t, "to_vector"),
             _ => return gap("a literal of no collection"),
         };
-        let tail = match s.spreads.as_slice() {
-            [] => None,
-            [(index, tail)] if kind == MakeKind::List && *index == s.items.len() => Some(tail),
-            _ => return gap("a literal with a spread before an item"),
-        };
-        if s.items.is_empty() && tail.is_none() {
-            return self.empty(at, ty);
+        let list = kind == MakeKind::List;
+        match s.spreads.as_slice() {
+            [] if s.items.is_empty() => return self.empty(at, ty),
+            [] => {
+                let items = self.items(&s.items, elem)?;
+                return Ok(self.make(at, ty, false, kind, items, |_, _| {}));
+            }
+            [(index, tail)] if list && *index == s.items.len() => {
+                let items = self.items(&s.items, elem)?;
+                let tail = self.spread(tail, ty, name)?.t;
+                if s.items.is_empty() {
+                    return Ok(Val {
+                        t: tail,
+                        ty,
+                        steady: false,
+                    });
+                }
+                return Ok(self.make(at, ty, false, kind, items, |_, m| m.tail = tail));
+            }
+            _ => {}
         }
-        let items = self.items(&s.items, elem)?;
-        let tail = match tail {
-            Some(tail) if self.is_list(tail) => self.want(tail, ty)?.t,
-            Some(_) => return gap("a spread of a collection that is no List"),
-            None => Temp::NONE,
+        // The items between two spreads are a collection of their own.
+        let mut parts = Vec::new();
+        let mut next = 0;
+        for (index, value) in &s.spreads {
+            if *index > next {
+                let items = self.items(&s.items[next..*index], elem)?;
+                parts.push(self.make(at, ty, false, kind, items, |_, _| {}));
+                next = *index;
+            }
+            parts.push(self.spread(value, ty, name)?);
+        }
+        if next < s.items.len() {
+            let items = self.items(&s.items[next..], elem)?;
+            parts.push(self.make(at, ty, false, kind, items, |_, _| {}));
+        }
+        let join = match kind {
+            MakeKind::List => "List.concat",
+            MakeKind::Set => "Set.union",
+            _ => "Vector.concat",
         };
-        Ok(self.make(at, ty, false, kind, items, |_, m| m.tail = tail))
+        // A List shares its end, so it is joined from there.
+        let mut parts: std::collections::VecDeque<Val> = parts.into();
+        while parts.len() > 1 {
+            let (a, b) = match list {
+                true => {
+                    let b = parts.pop_back();
+                    (parts.pop_back(), b)
+                }
+                false => (parts.pop_front(), parts.pop_front()),
+            };
+            let (Some(a), Some(b)) = (a, b) else { break };
+            let made = self.host(at, join, vec![a.t, b.t], ty);
+            match list {
+                true => parts.push_back(made),
+                false => parts.push_front(made),
+            }
+        }
+        match parts.pop_front() {
+            Some(v) => Ok(Val { steady: false, ..v }),
+            None => self.empty(at, ty),
+        }
     }
 
-    fn is_list(&self, e: &Expr) -> bool {
-        matches!(&*self.tables.kind(self.plain(e.ty)), Type::List(_))
+    /// The value spread in a literal of a `ty`, as one: `name` is the
+    /// function of `Iter` that collects it.
+    fn spread(&mut self, e: &Expr, ty: Ty, name: &str) -> Result<Val> {
+        let v = self.lower(e)?;
+        let same = std::mem::discriminant(&*self.tables.kind(ty))
+            == std::mem::discriminant(&*self.tables.kind(v.ty));
+        if same {
+            return match v.ty == ty {
+                true => Ok(v),
+                false => gap("a spread whose elements are converted"),
+            };
+        }
+        if self.inner_type(v.ty).is_some() {
+            return gap("a spread of a value of its literal's own type");
+        }
+        self.collected(e.pos, v, name, ty)
     }
 
     fn map(
@@ -583,33 +678,52 @@ impl Builder<'_> {
         at: Point,
         ty: Ty,
         entries: &[(Expr, Expr)],
-        spreads: &[Expr],
+        spreads: &[(usize, Expr)],
     ) -> Result<Val> {
         let kind = self.tables.kind(ty);
         let Type::Map(k, v) = &*kind else {
             return gap("a map literal of no Map");
         };
-        let base = match spreads {
-            [] => None,
-            [base] if !entries.iter().any(|(_, v)| reads_old(v)) => Some(self.want(base, ty)?),
-            _ => return gap("a map literal of several spreads, or one that reads `old`"),
-        };
-        if entries.is_empty() {
-            return match base {
-                None => self.empty(at, ty),
-                Some(_) => gap("a map literal of a spread alone"),
-            };
+        if entries.is_empty() && spreads.is_empty() {
+            return self.empty(at, ty);
         }
-        let mut ops = Vec::new();
-        for (key, value) in entries {
-            ops.push(self.want(key, *k)?.t);
-            ops.push(self.want(value, *v)?.t);
+        let mut had: Option<Val> = None;
+        let mut next = 0;
+        let ends = spreads.iter().map(|(i, e)| (*i, Some(e)));
+        for (end, spread) in ends.chain([(entries.len(), None)]) {
+            if end > next {
+                let run = &entries[next..end];
+                if had.is_some() && run.iter().any(|(_, v)| reads_old(v)) {
+                    return gap("a map literal that reads `old`");
+                }
+                let mut ops = Vec::new();
+                for (key, value) in run {
+                    ops.push(self.want(key, *k)?.t);
+                    ops.push(self.want(value, *v)?.t);
+                }
+                let made = self.make(at, ty, false, MakeKind::Map, ops, |_, _| {});
+                had = Some(self.merged(at, ty, had, made));
+                next = end;
+            }
+            if let Some(e) = spread {
+                let v = self.lower(e)?;
+                if v.ty != ty {
+                    return gap("a spread whose elements are converted");
+                }
+                had = Some(self.merged(at, ty, had, v));
+            }
         }
-        let made = self.make(at, ty, false, MakeKind::Map, ops, |_, _| {});
-        Ok(match base {
-            Some(base) => self.host(at, "Map.merge", vec![base.t, made.t], ty),
-            None => made,
-        })
+        match had {
+            Some(v) => Ok(Val { steady: false, ..v }),
+            None => self.empty(at, ty),
+        }
+    }
+
+    fn merged(&mut self, at: Point, ty: Ty, had: Option<Val>, v: Val) -> Val {
+        match had {
+            Some(had) => self.host(at, "Map.merge", vec![had.t, v.t], ty),
+            None => v,
+        }
     }
 
     // --- operators ---------------------------------------------------------
@@ -644,7 +758,7 @@ impl Builder<'_> {
         Ok(self.compute(at, op, dom, wraps, lhs, rhs.t))
     }
 
-    fn compute(
+    pub(super) fn compute(
         &mut self,
         at: Point,
         op: nomi_image::ArithOp,
@@ -831,6 +945,17 @@ impl Builder<'_> {
         let lhs = self.lower(l)?;
         let lhs = self.settled(l.pos, lhs);
         let rhs = self.want(r, lhs.ty)?;
+        self.compared(at, op, lhs, rhs)
+    }
+
+    /// The machine's comparison of two values of one type.
+    pub(super) fn compared(
+        &mut self,
+        at: Point,
+        op: body::CompareOp,
+        lhs: Val,
+        rhs: Val,
+    ) -> Result<Val> {
         if !matches!(op, body::CompareOp::Eq | body::CompareOp::Ne) {
             let shape = self.shape(lhs.ty);
             return match shape {
@@ -965,7 +1090,7 @@ impl Builder<'_> {
                 Some(&v) => Ok(v),
                 None => gap("`old` in a function inside an update"),
             },
-            ExprKind::Once(_) => gap("a `once`"),
+            ExprKind::Once(id) => Ok(self.once(at, *id)),
             ExprKind::App(name) => {
                 let ty = self.plain(e.ty);
                 let sym = self.pool.plain("app", &format!("${name}"));
@@ -985,7 +1110,14 @@ impl Builder<'_> {
                 })
             }
             ExprKind::Func(callee) => self.func_ref(e, callee),
-            ExprKind::Maker(_) => gap("a type or a variant used as a function"),
+            ExprKind::Forward(f) => self.forwarder(e, f),
+            ExprKind::Literal(l) => self.typed_literal(e, l),
+            ExprKind::Rule(rule, value) => {
+                let rule = self.lower(rule)?;
+                let v = self.lower(value)?;
+                let bool = self.bool();
+                Ok(self.host(at, "vm.when_rule", vec![rule.t, v.t], bool))
+            }
             ExprKind::Group(inner) => self.lower(inner),
             ExprKind::Block(block) => self.block_value(block, None),
             ExprKind::If(_) | ExprKind::Case(_) => self.found_region(e, false),
@@ -1333,48 +1465,7 @@ fn reads_old(e: &Expr) -> bool {
     match &e.kind {
         ExprKind::Old => true,
         ExprKind::Update(u) => reads_old(&u.base),
-        _ => {
-            super::exits::operands(e).into_iter().any(reads_old)
-                || nested(e).into_iter().any(reads_old)
-        }
-    }
-}
-
-/// The parts of `e` that [`super::exits::operands`] leaves out: what is
-/// evaluated only sometimes.
-fn nested(e: &Expr) -> Vec<&Expr> {
-    fn block(b: &Block) -> Vec<&Expr> {
-        b.stmts
-            .iter()
-            .filter_map(|s| match &s.kind {
-                body::StmtKind::Expr(e) => Some(e),
-                body::StmtKind::Bind(b) => Some(&b.value),
-                body::StmtKind::Match(m) => Some(&m.value),
-                _ => None,
-            })
-            .collect()
-    }
-    match &e.kind {
-        ExprKind::And(_, r) | ExprKind::Or(_, r) => vec![r],
-        ExprKind::If(i) => std::iter::once(&i.then).chain(&i.otherwise).collect(),
-        ExprKind::Case(c) => c
-            .arms
-            .iter()
-            .flat_map(|a| a.guard.iter().chain([&a.body]))
-            .collect(),
-        ExprKind::Block(b) => block(b),
-        ExprKind::Lambda(l) => block(&l.block),
-        ExprKind::Pipe(e, ..) => vec![e],
-        ExprKind::Tap(_, _, call) => vec![call],
-        _ => Vec::new(),
-    }
-}
-
-/// The body of a lambda, for the few that a callee reads itself.
-pub(super) fn as_lambda(e: &Expr) -> Option<&Rc<Lambda>> {
-    match &e.kind {
-        ExprKind::Lambda(l) => Some(l),
-        ExprKind::Group(e) => as_lambda(e),
-        _ => None,
+        ExprKind::Lambda(l) => super::exits::values(&l.block).into_iter().any(reads_old),
+        _ => super::exits::parts(e).into_iter().any(reads_old),
     }
 }

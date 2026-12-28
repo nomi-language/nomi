@@ -2,9 +2,11 @@
 
 use nomi_image::*;
 
+use super::routes::Route;
 use super::{Builder, Def, Instance, Val};
 use crate::body::{self, *};
-use crate::input::{gap, FnDecl, Home, Point, Result, Str, Ty, Type};
+use crate::input::{gap, FnDecl, FnId, Home, Point, Reached, Result, Str, Ty, Type};
+use crate::names;
 
 /// The types whose host functions are known by the type alone.
 const BARE: &[&str] = &[
@@ -24,6 +26,14 @@ const BARE: &[&str] = &[
     "OffsetDateTime",
 ];
 
+/// What a callee is for one instance.
+enum Target {
+    Fn(Instance),
+    /// An interface's function, and the parameter whose value has the impl.
+    Dispatched(Instance, usize),
+    Structural(FnId, Ty),
+}
+
 /// A call before it is made.
 pub(super) struct Out {
     form: CalleeForm,
@@ -35,7 +45,7 @@ pub(super) struct Out {
 }
 
 impl Out {
-    fn direct(callee: SymbolId, tail: bool) -> Out {
+    pub(super) fn direct(callee: SymbolId, tail: bool) -> Out {
         Out {
             form: CalleeForm::Direct,
             callee: Some(callee),
@@ -74,20 +84,27 @@ impl Builder<'_> {
 
     /// Calls a function of the host's by the name it has there.
     pub(super) fn host(&mut self, at: Point, name: &str, args: Vec<Temp>, ty: Ty) -> Val {
+        self.host_call(at, name, args, ty, false)
+    }
+
+    pub(super) fn host_call(
+        &mut self,
+        at: Point,
+        name: &str,
+        args: Vec<Temp>,
+        ty: Ty,
+        tail: bool,
+    ) -> Val {
         let sym = self.pool.plain("host", name);
-        self.emit_call(
-            at,
-            Out {
-                crosses: true,
-                ..Out::direct(sym, false)
-            },
-            args,
-            ty,
-        )
+        let out = Out {
+            crosses: true,
+            ..Out::direct(sym, tail)
+        };
+        self.emit_call(at, out, args, ty)
     }
 
     /// The name the host knows a declared function by.
-    fn host_name(&self, decl: &FnDecl) -> String {
+    pub(super) fn host_name(&self, decl: &FnDecl) -> String {
         let module = &self.tables.file(decl.file).module;
         let module = module.strip_prefix("std/").unwrap_or(module);
         let owner = match decl.home {
@@ -109,29 +126,39 @@ impl Builder<'_> {
     }
 
     /// The function `callee` names for this instance.
-    fn target(&mut self, callee: &Callee) -> Result<Instance> {
+    fn target(&mut self, callee: &Callee) -> Result<Target> {
+        let plain = |b: &Self, args: &[(Str, Ty)]| -> Vec<(Str, Ty)> {
+            let one = |(name, ty): &(Str, Ty)| (name.clone(), b.plain(*ty));
+            args.iter().map(one).collect()
+        };
         match callee {
-            Callee::Fn(func, args) => {
-                let args = args
-                    .iter()
-                    .map(|(name, ty)| (name.clone(), self.plain(*ty)))
-                    .collect();
-                Ok(Instance { func: *func, args })
-            }
+            Callee::Fn(func, args) => Ok(Target::Fn(Instance {
+                func: *func,
+                args: plain(self, args),
+            })),
             Callee::Method {
-                interface,
-                args,
                 method,
+                args,
                 ty,
                 by,
             } => {
                 let ty = self.plain(*ty);
-                if by.is_some() && matches!(&*self.tables.kind(ty), Type::Dyn(..) | Type::Both(_)) {
-                    return gap("a call dispatched on a value's own type");
-                }
-                let args: Vec<Ty> = args.iter().map(|&t| self.plain(t)).collect();
-                let (func, args) = self.checker.reached(*interface, &args, method, ty)?;
-                Ok(Instance { func, args })
+                let mut args = plain(self, args);
+                Ok(match self.checker.reached(*method, &args, ty)? {
+                    Reached::Fn(func, args) => Target::Fn(Instance { func, args }),
+                    Reached::Structural => Target::Structural(*method, ty),
+                    Reached::Dispatched => {
+                        args.push(("self".into(), ty));
+                        let method = Instance {
+                            func: *method,
+                            args,
+                        };
+                        match by {
+                            Some(by) => Target::Dispatched(method, *by),
+                            None => return gap("a call dispatched on no value"),
+                        }
+                    }
+                })
             }
             Callee::Value(_) => gap("a function value where a function is wanted"),
         }
@@ -141,13 +168,14 @@ impl Builder<'_> {
         if let Callee::Value(func) = &c.callee {
             return self.indirect(e, c, &func.0);
         }
-        let target = self.target(&c.callee)?;
+        let (target, by) = match self.target(&c.callee)? {
+            Target::Fn(target) => (target, None),
+            Target::Dispatched(target, by) => (target, Some(by)),
+            Target::Structural(method, _) => return self.structural(e, c, method),
+        };
         let decl = self.tables.func(target.func);
         if let Some(v) = self.output(e, c, &decl)? {
             return Ok(v);
-        }
-        if &*self.tables.file(decl.file).module == "std/iter" {
-            return gap("a call to a function of `Iter`");
         }
         let types: Vec<Ty> = decl
             .params
@@ -155,43 +183,118 @@ impl Builder<'_> {
             .map(|p| self.instance_type(p.ty, &target))
             .collect();
         let result = self.instance_type(decl.result, &target);
-        // What an argument names could be changed by one after it when the
-        // call is one of a type's.
-        let settle = !matches!(decl.home, Home::Module | Home::Body);
-        let args = self.arguments(c, &types, settle)?;
-        if decl.host {
-            let name = self.host_name(&decl);
-            let sym = self.pool.plain("host", &name);
-            let out = Out {
-                crosses: true,
-                ..Out::direct(sym, c.tail)
-            };
-            return Ok(self.emit_call(e.pos, out, args, result));
+        if let Some(route) = self.route(&decl).filter(|_| by.is_none()) {
+            return self.routed(e, c, route, &decl, &types, result);
         }
-        let sym = self.callee(target);
-        Ok(self.emit_call(e.pos, Out::direct(sym, c.tail), args, result))
+        let mut vals = match by.is_some() || self.settles(&decl, &target) {
+            true => {
+                let mut vals = self.raw_arguments(c)?;
+                for ((arg, v), &ty) in c.args.iter().zip(&mut vals).zip(&types) {
+                    if let (Arg::Value(value), Some(own)) = (arg, *v) {
+                        *v = Some(self.convert(value, own, ty)?);
+                    }
+                }
+                vals
+            }
+            false => self.arguments(c, &types)?,
+        };
+        let out = match by {
+            Some(by) => {
+                if c.args.iter().any(|a| matches!(a, Arg::Default(_))) {
+                    return gap("a default of a function reached by a value's own type");
+                }
+                self.dispatched(&target, by, c.tail)?
+            }
+            None => {
+                self.fill(e.pos, c, &target, &types, &mut vals)?;
+                match decl.host {
+                    true => {
+                        let name = self.host_name(&decl);
+                        Out {
+                            crosses: true,
+                            ..Out::direct(self.pool.plain("host", &name), c.tail)
+                        }
+                    }
+                    false => Out::direct(self.callee(target), c.tail),
+                }
+            }
+        };
+        let args = vals.iter().flatten().map(|v| v.t).collect();
+        Ok(self.emit_call(e.pos, out, args, result))
+    }
+
+    /// A call of an interface's function that the value at `by` chooses.
+    fn dispatched(&mut self, target: &Instance, by: usize, tail: bool) -> Result<Out> {
+        let decl = self.tables.func(target.func);
+        let Home::Interface(id) = decl.home else {
+            return gap("a dispatched call of no interface");
+        };
+        let interface = self.tables.decl(id);
+        let find = |p: &Str| target.args.iter().find(|(n, _)| n == p).map(|x| x.1);
+        if find(&"self".into()).is_some_and(|t| matches!(&*self.tables.kind(t), Type::Both(_))) {
+            return gap("a call dispatched on a value of several interfaces");
+        }
+        if !decl.type_params.is_empty() {
+            return gap("a dispatched call of a generic function");
+        }
+        let of: Vec<Ty> = interface.params.iter().filter_map(find).collect();
+        let of = match of.is_empty() {
+            true => String::new(),
+            false => format!("<{}>", names::keys(self.tables, &of)),
+        };
+        let link = format!("{}.{}{of}.{}", interface.module, interface.path, decl.name);
+        let name = format!("{}.{}", interface.name, decl.name);
+        let sym = self.pool.linked(&name, &link, None);
+        Ok(Out {
+            form: CalleeForm::Dispatched,
+            key_at: by as i64,
+            ..Out::direct(sym, tail)
+        })
+    }
+
+    /// A call the language answers by the parts of the type.
+    fn structural(&mut self, e: &Expr, c: &body::Call, method: FnId) -> Result<Val> {
+        let raw = self.raw_arguments(c)?;
+        let name = self.tables.func(method).name.clone();
+        match (&*name, raw.as_slice()) {
+            ("inspect", &[Some(v)]) => self.debug(e.pos, v),
+            ("equal?", &[Some(l), Some(r)]) => self.compared(e.pos, body::CompareOp::Eq, l, r),
+            ("hash", &[Some(v)]) => {
+                let int = self.tables.ty(Type::Int);
+                Ok(self.host(e.pos, "vm.hash_value", vec![v.t], int))
+            }
+            _ => gap(format!("a structural call of {name}")),
+        }
+    }
+
+    /// Whether every argument is evaluated, and what a later one could change
+    /// copied, before any is converted. Only the functions of a module and
+    /// std's generic ones take each as it comes.
+    fn settles(&self, decl: &FnDecl, target: &Instance) -> bool {
+        let shared = names::shared(&self.tables.file(decl.file).module);
+        match decl.home {
+            Home::Module => shared && decl.type_params.is_empty(),
+            Home::Impl(_) | Home::Interface(_) => {
+                let collection = matches!(self.owner(decl), "List" | "Map" | "Set" | "Vector");
+                !shared || target.args.is_empty() || collection
+            }
+            Home::Body | Home::Test => false,
+        }
     }
 
     fn instance_type(&self, ty: Ty, of: &Instance) -> Ty {
         self.tables.plain(self.tables.substitute(ty, &of.args))
     }
 
-    fn arguments(&mut self, c: &body::Call, types: &[Ty], settle: bool) -> Result<Vec<Temp>> {
-        let mut out = vec![Temp::NONE; c.args.len()];
-        for (n, &i) in c.order.iter().enumerate() {
+    fn arguments(&mut self, c: &body::Call, types: &[Ty]) -> Result<Vec<Option<Val>>> {
+        let mut out = vec![None; c.args.len()];
+        for &i in &c.order {
             let (Some(Arg::Value(value)), Some(&ty)) = (c.args.get(i), types.get(i)) else {
                 return gap("an argument with no parameter");
             };
-            let mut v = self.want(value, ty)?;
-            if settle && n + 1 != c.order.len() {
-                v = self.settled(value.pos, v);
-            }
-            out[i] = v.t;
+            out[i] = Some(self.want(value, ty)?);
         }
-        match out.contains(&Temp::NONE) {
-            true => gap("a parameter's default value"),
-            false => Ok(out),
-        }
+        Ok(out)
     }
 
     fn indirect(&mut self, e: &Expr, c: &body::Call, func: &Expr) -> Result<Val> {
@@ -203,7 +306,8 @@ impl Builder<'_> {
         let Type::Func(params, result) = &*kind else {
             return gap("a call of a value that is no function");
         };
-        let args = self.arguments(c, params, false)?;
+        let args = self.arguments(c, params)?;
+        let args = args.iter().flatten().map(|v| v.t).collect();
         let out = Out {
             form: CalleeForm::Indirect,
             callee: None,
@@ -264,14 +368,10 @@ impl Builder<'_> {
     }
 
     pub(super) fn func_ref(&mut self, e: &Expr, callee: &Callee) -> Result<Val> {
-        let target = self.target(callee)?;
+        let Target::Fn(target) = self.target(callee)? else {
+            return gap("an interface's function used as a value");
+        };
         let decl = self.tables.func(target.func);
-        if decl.host || &*self.tables.file(decl.file).module == "std/iter" {
-            return gap("a host function used as a value");
-        }
-        if decl.params.iter().any(|p| p.default) {
-            return gap("a function with defaults used as a value");
-        }
         let params = decl
             .params
             .iter()
@@ -280,8 +380,13 @@ impl Builder<'_> {
         let result = self.instance_type(decl.result, &target);
         let ty = self.tables.ty(Type::Func(params, result));
         let sym = self.callee(target);
+        Ok(self.func_value(e.pos, sym, ty))
+    }
+
+    /// A declared function as a value.
+    pub(super) fn func_value(&mut self, at: Point, sym: SymbolId, ty: Ty) -> Val {
         let dst = self.temp(ty, Def::Other);
-        let pos = self.pos(e.pos);
+        let pos = self.pos(at);
         self.emit(Instr::Ref(Ref {
             pos,
             dst,
@@ -289,11 +394,44 @@ impl Builder<'_> {
             sym,
             keeps: true,
         }));
-        Ok(Val {
+        Val {
             t: dst,
             ty,
             steady: true,
-        })
+        }
+    }
+
+    /// An operator whose impl for this instance's type is the machine's own.
+    fn machine_operator(
+        &mut self,
+        e: &Expr,
+        using: OperatorUse,
+        decl: &FnDecl,
+        l: &Expr,
+        r: &Expr,
+    ) -> Result<Option<Val>> {
+        if matches!(
+            &*self.tables.kind(self.plain(l.ty)),
+            Type::Named(..) | Type::Dyn(..)
+        ) {
+            return Ok(None);
+        }
+        let route = self.route(decl);
+        let op = match using {
+            OperatorUse::Equal(op) | OperatorUse::Rank(op) => Some(op),
+            OperatorUse::Value if matches!(route, Some(Route::Arith(..))) => None,
+            OperatorUse::Value => return Ok(None),
+        };
+        let lhs = self.lower(l)?;
+        let lhs = self.settled(l.pos, lhs);
+        let rhs = self.want(r, lhs.ty)?;
+        match (op, route) {
+            (Some(op), _) => self.compared(e.pos, op, lhs, rhs).map(Some),
+            (_, Some(Route::Arith(op, dom))) => {
+                Ok(Some(self.compute(e.pos, op, dom, false, lhs, rhs.t)))
+            }
+            _ => Ok(None),
+        }
     }
 
     /// An operator that calls an impl's function.
@@ -305,8 +443,23 @@ impl Builder<'_> {
         l: &Expr,
         r: &Expr,
     ) -> Result<Val> {
-        let target = self.target(callee)?;
+        let (target, by) = match self.target(callee)? {
+            Target::Fn(target) => (target, None),
+            Target::Dispatched(target, by) => (target, Some(by)),
+            Target::Structural(..) => {
+                let lhs = self.lower(l)?;
+                let lhs = self.settled(l.pos, lhs);
+                let rhs = self.want(r, lhs.ty)?;
+                return match using {
+                    OperatorUse::Equal(op) => self.compared(e.pos, op, lhs, rhs),
+                    _ => gap("an order the language makes of a type's parts"),
+                };
+            }
+        };
         let decl = self.tables.func(target.func);
+        if let Some(v) = self.machine_operator(e, using, &decl, l, r)? {
+            return Ok(v);
+        }
         let types: Vec<Ty> = decl
             .params
             .iter()
@@ -320,6 +473,7 @@ impl Builder<'_> {
         let rhs = self.want(r, *rt)?;
         let result = self.instance_type(decl.result, &target);
         let out = match decl.host {
+            _ if by.is_some() => self.dispatched(&target, by.unwrap_or(0), false)?,
             true => {
                 let name = self.host_name(&decl);
                 let sym = self.pool.plain("host", &name);

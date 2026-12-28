@@ -3,7 +3,7 @@
 
 use nomi_image::*;
 
-use super::{Builder, Def, Val};
+use super::{Builder, Val};
 use crate::body::Expr;
 use crate::input::{gap, Point, Result, Shape, Ty, Type};
 
@@ -25,7 +25,7 @@ impl Builder<'_> {
         let (have, want) = (self.tables.kind(v.ty), self.tables.kind(ty));
         let out = match (&*have, &*want) {
             (Type::Never, _) => self.never_as(at, v, ty),
-            (_, Type::Seq(elem)) => self.view(at, v, *elem, ty)?,
+            (_, Type::Seq(elem)) => self.view(at, v, *elem)?,
             (_, Type::Dyn(..)) => self.as_interface(v, ty)?,
             (Type::Named(..), Type::Named(..)) => match self.embedding(v.ty, ty)? {
                 Some(made) => self.embed(at, v, ty, made)?,
@@ -39,48 +39,11 @@ impl Builder<'_> {
         })
     }
 
-    fn view(&mut self, at: Point, v: Val, elem: Ty, ty: Ty) -> Result<Val> {
-        let kind = self.tables.kind(v.ty);
-        let (over, own) = match &*kind {
-            Type::List(t) => (IterDomain::List, *t),
-            Type::Set(t) => (IterDomain::Set, *t),
-            Type::Vector(t) => (IterDomain::Vector, *t),
-            Type::Bytes => (IterDomain::Bytes, self.tables.ty(Type::Byte)),
-            Type::Map(k, x) => (
-                IterDomain::Map,
-                self.tables.ty(Type::Tuple([*k, *x].into())),
-            ),
-            Type::Range(t) if self.is(*t, &Type::Int) => (IterDomain::IntRange, *t),
-            _ => return gap("a sequence of a type with its own `Iter`"),
-        };
-        if own != elem {
-            return gap("a sequence whose elements are converted");
-        }
-        Ok(self.iter(at, IterOp::View, over, vec![v.t], ty))
-    }
-
-    pub(super) fn iter(
-        &mut self,
-        at: Point,
-        op: IterOp,
-        over: IterDomain,
-        args: Vec<Temp>,
-        ty: Ty,
-    ) -> Val {
-        let dst = self.temp(ty, Def::Other);
-        let pos = self.pos(at);
-        self.emit(Instr::Iter(Iter {
-            pos,
-            dst,
-            op,
-            over,
-            sig: false,
-            args: List::from(args),
-        }));
-        Val {
-            t: dst,
-            ty,
-            steady: false,
+    fn view(&mut self, at: Point, v: Val, elem: Ty) -> Result<Val> {
+        let (seq, own) = self.own_view(at, v)?;
+        match own == elem {
+            true => Ok(seq),
+            false => gap("a sequence whose elements are converted"),
         }
     }
 
