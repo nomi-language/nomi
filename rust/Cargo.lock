@@ -1094,6 +1094,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-lsp"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-compile",
+ "nomi-crypto",
+ "nomi-format",
+ "nomi-project",
+ "nomi-syntax",
+ "serde_json",
+]
+
+[[package]]
 name = "nomi-num"
 version = "0.0.0"
 dependencies = [

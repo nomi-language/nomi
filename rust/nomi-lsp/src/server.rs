@@ -1,0 +1,420 @@
+//! What the server does with each message.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Sender};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::Duration;
+
+use nomi_compile::std::locale_data;
+use nomi_project::Settings;
+use serde_json::{json, Value};
+
+use crate::checker::{Change, Checker, Task};
+use crate::document::Document;
+use crate::index::{covers, Index, Read};
+use crate::lenses::lenses;
+use crate::library::Library;
+use crate::links::links;
+use crate::recover::caught;
+use crate::rpc::{self, Error};
+use crate::settings::Hints;
+use crate::symbols::outline;
+use crate::uri;
+
+/// Room for the deepest text the parser takes, and for what walks its tree.
+const STACK: usize = 256 << 20;
+
+/// How long a request waits for what the server has not worked out yet,
+/// before it answers from what there is.
+const WAIT: Duration = Duration::from_secs(2);
+
+/// Whether the client may still send something.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Next {
+    Read,
+    /// The process ends, with this status.
+    Exit(u8),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    New,
+    Running,
+    ShutDown,
+}
+
+/// One client's server. Its messages are handled one at a time and in order.
+/// Each request that reads something runs on a thread of its own, over the
+/// documents as they are when it comes, so it holds up no edit.
+pub struct Server {
+    library: Arc<Library>,
+    settings: Settings,
+    /// Where every message to the client goes, in the order it is to be read.
+    out: Sender<Value>,
+    stage: Stage,
+    /// The folder the editor opened.
+    folder: Option<PathBuf>,
+    documents: HashMap<String, Arc<Document>>,
+    index: Arc<Index>,
+    /// The threads that work behind the requests, once the client is there.
+    workers: Option<Workers>,
+    requests: Requests,
+    /// The inlay hints that the editor wants.
+    pub hints: Hints,
+}
+
+struct Workers {
+    checker: Sender<Task>,
+    index: Sender<Read>,
+}
+
+/// The requests that have no answer yet, by id, each with whether the client
+/// took it back.
+type Requests = Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>;
+
+fn held(requests: &Requests) -> MutexGuard<'_, HashMap<String, Arc<AtomicBool>>> {
+    requests.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Server {
+    pub fn new(library: Arc<Library>, out: Sender<Value>) -> Server {
+        Server {
+            library,
+            settings: Settings {
+                // An editor takes the packages there are.
+                is_strict: false,
+                ..Settings::of_command(locale_data)
+            },
+            out,
+            stage: Stage::New,
+            folder: None,
+            documents: HashMap::new(),
+            index: Arc::default(),
+            workers: None,
+            requests: Requests::default(),
+            hints: Hints::default(),
+        }
+    }
+
+    pub fn handle(&mut self, message: Value) -> Next {
+        let method = message["method"].as_str();
+        let params = &message["params"];
+        match (method, message.get("id")) {
+            (Some(method), Some(id)) => self.request(id.clone(), method, params),
+            (Some("exit"), None) => {
+                return Next::Exit(u8::from(self.stage != Stage::ShutDown));
+            }
+            (Some(method), None) if self.stage == Stage::Running => {
+                self.notification(method, params);
+            }
+            // The client's answer to a request, and what comes too early or
+            // too late.
+            _ => {}
+        }
+        Next::Read
+    }
+
+    /// Says that a message was no JSON.
+    pub fn malformed(&self, why: String) {
+        self.send(rpc::response(
+            Value::Null,
+            Err(Error::new(Error::PARSE, why)),
+        ));
+    }
+
+    fn send(&self, message: Value) {
+        // Nothing reads it once the client is gone.
+        _ = self.out.send(message);
+    }
+
+    fn request(&mut self, id: Value, method: &str, params: &Value) {
+        let answer = match (method, self.stage) {
+            ("initialize", Stage::New) => Ok(self.initialize(params)),
+            (_, Stage::New) => Err(Error::new(
+                Error::NOT_INITIALIZED,
+                "the server is not initialized",
+            )),
+            (_, Stage::ShutDown) => Err(Error::new(
+                Error::INVALID_REQUEST,
+                "the server is shut down",
+            )),
+            ("initialize", Stage::Running) => Err(Error::new(
+                Error::INVALID_REQUEST,
+                "the server is initialized already",
+            )),
+            ("shutdown", Stage::Running) => {
+                self.stage = Stage::ShutDown;
+                self.workers = None;
+                Ok(Value::Null)
+            }
+            (_, Stage::Running) => match Asked::new(method) {
+                Some(asked) => return self.start(id, asked, params),
+                None => Err(Error::new(
+                    Error::METHOD_NOT_FOUND,
+                    format!("method not supported: {method}"),
+                )),
+            },
+        };
+        self.send(rpc::response(id, answer));
+    }
+
+    fn initialize(&mut self, params: &Value) -> Value {
+        self.stage = Stage::Running;
+        self.folder = params["rootUri"].as_str().and_then(uri::path);
+        self.hints.apply(&params["initializationOptions"]);
+        let checker = Checker::new(
+            self.library.clone(),
+            self.settings.clone(),
+            self.folder.clone(),
+            self.out.clone(),
+        );
+        let (tasks, of_checker) = channel();
+        spawn("checker", move || checker.run(&of_checker));
+        let (reads, of_index) = channel();
+        let (index, to_checker) = (self.index.clone(), tasks.clone());
+        spawn("index", move || index.run(&of_index, &to_checker));
+        self.workers = Some(Workers {
+            checker: tasks,
+            index: reads,
+        });
+        json!({
+            "capabilities": {
+                "textDocumentSync": {
+                    "openClose": true,
+                    // The whole text at each edit.
+                    "change": 1,
+                    "save": {"includeText": false},
+                },
+                "documentSymbolProvider": true,
+                "workspaceSymbolProvider": true,
+                "codeLensProvider": {},
+                "documentLinkProvider": {},
+                "documentFormattingProvider": true,
+            },
+            "serverInfo": {"name": "nomi", "version": env!("CARGO_PKG_VERSION")},
+        })
+    }
+
+    fn notification(&mut self, method: &str, params: &Value) {
+        let document = &params["textDocument"];
+        let uri = document["uri"].as_str();
+        match (method, uri) {
+            ("initialized", _) => self.initialized(),
+            ("$/cancelRequest", _) => {
+                if let Some(request) = held(&self.requests).get(&params["id"].to_string()) {
+                    request.store(true, Ordering::Relaxed);
+                }
+            }
+            ("workspace/didChangeConfiguration", _) => self.hints.apply(&params["settings"]),
+            ("workspace/didChangeWatchedFiles", _) => self.changed(&params["changes"]),
+            ("textDocument/didOpen", Some(uri)) => {
+                let text = document["text"].as_str().unwrap_or_default();
+                self.hold(uri, text, Task::Open);
+            }
+            ("textDocument/didChange", Some(uri)) => {
+                let changes = params["contentChanges"].as_array();
+                let last = changes.and_then(|x| x.last());
+                if let Some(text) = last.and_then(|x| x["text"].as_str()) {
+                    self.hold(uri, text, Task::Edit);
+                }
+            }
+            ("textDocument/didClose", Some(uri)) => self.close(uri),
+            // One that the server does nothing for, which is no error.
+            _ => {}
+        }
+    }
+
+    fn initialized(&self) {
+        let watchers = ["**/*.nomi", "**/*.toml", "**/nomi.lock"];
+        let watchers = watchers.map(|x| json!({"globPattern": x}));
+        let watcher = json!({
+            "id": "nomi-file-watcher",
+            "method": "workspace/didChangeWatchedFiles",
+            "registerOptions": {"watchers": watchers},
+        });
+        let params = json!({"registrations": [watcher]});
+        self.send(rpc::request("nomi-1", "client/registerCapability", params));
+        if let Some(folder) = &self.folder {
+            self.read(Read::Folder(folder.clone()));
+        }
+    }
+
+    fn check(&self, task: Task) {
+        if let Some(workers) = &self.workers {
+            _ = workers.checker.send(task);
+        }
+    }
+
+    fn read(&self, read: Read) {
+        if let Some(workers) = &self.workers {
+            _ = workers.index.send(read);
+        }
+    }
+
+    /// Whether the document at `uri` is one of Nomi. An editor sends manifests
+    /// and catalogs too, which no request here is about.
+    fn is_source(uri: &str) -> bool {
+        !uri.ends_with(".toml") && !uri.ends_with(".lock")
+    }
+
+    fn hold(&mut self, uri: &str, text: &str, task: fn(Arc<Document>) -> Task) {
+        if !Server::is_source(uri) {
+            return;
+        }
+        // A text that is on no disk is known by its URI.
+        let path = uri::path(uri).unwrap_or_else(|| PathBuf::from(uri));
+        let document = Arc::new(Document::new(uri.to_string(), path, text.to_string()));
+        self.documents.insert(uri.to_string(), document.clone());
+        self.check(task(document));
+    }
+
+    fn close(&mut self, uri: &str) {
+        let Some(document) = self.documents.remove(uri) else {
+            return;
+        };
+        self.reread(document.path.clone());
+        self.check(Task::Close(document));
+    }
+
+    /// Reads a file of the folder again for the index.
+    fn reread(&self, path: PathBuf) {
+        if self.folder.as_ref().is_some_and(|x| covers(x, &path)) {
+            self.read(Read::File(path));
+        }
+    }
+
+    fn changed(&self, changes: &Value) {
+        let changes = changes.as_array().into_iter().flatten();
+        let changes = changes.filter_map(|x| {
+            let uri = x["uri"].as_str()?;
+            let path = uri::path(uri)?;
+            // A manifest can change what every import leads to.
+            let is_same_file = Server::is_source(uri) && x["type"] == json!(2);
+            Some(Change { path, is_same_file })
+        });
+        let changes: Vec<Change> = changes.collect();
+        for change in &changes {
+            self.reread(change.path.clone());
+        }
+        self.check(Task::Disk(changes));
+    }
+
+    /// Answers a request on a thread of its own.
+    fn start(&mut self, id: Value, asked: Asked, params: &Value) {
+        let snapshot = Snapshot {
+            document: params["textDocument"]["uri"]
+                .as_str()
+                .and_then(|x| self.documents.get(x).cloned()),
+            open: self.documents.values().cloned().collect(),
+            index: self.index.clone(),
+            library: self.library.clone(),
+            settings: self.settings.clone(),
+            folder: self.folder.clone(),
+        };
+        let key = id.to_string();
+        let canceled = Arc::new(AtomicBool::new(false));
+        held(&self.requests).insert(key.clone(), canceled.clone());
+        let (params, out, requests) = (params.clone(), self.out.clone(), self.requests.clone());
+        spawn("request", move || {
+            let answer = match canceled.load(Ordering::Relaxed) {
+                true => Ok(Value::Null),
+                false => caught(|| snapshot.answer(asked, &params)),
+            };
+            held(&requests).remove(&key);
+            let answer = match canceled.load(Ordering::Relaxed) {
+                true => Err(Error::new(Error::CANCELED, "request canceled")),
+                false => answer.map_err(|x| Error::new(Error::INTERNAL, x.to_string())),
+            };
+            _ = out.send(rpc::response(id, answer));
+        });
+    }
+}
+
+/// Runs `work` on a thread. When the system has none left, the process ends:
+/// the editor starts the server again.
+fn spawn(name: &str, work: impl FnOnce() + Send + 'static) {
+    let thread = thread::Builder::new().name(name.into()).stack_size(STACK);
+    if let Err(why) = thread.spawn(work) {
+        eprintln!("nomi-lsp: no thread for the {name}: {why}");
+        std::process::exit(1);
+    }
+}
+
+/// A request that reads something.
+#[derive(Clone, Copy)]
+enum Asked {
+    Outline,
+    Lenses,
+    Links,
+    Formatting,
+    Search,
+}
+
+impl Asked {
+    fn new(method: &str) -> Option<Asked> {
+        Some(match method {
+            "textDocument/documentSymbol" => Asked::Outline,
+            "textDocument/codeLens" => Asked::Lenses,
+            "textDocument/documentLink" => Asked::Links,
+            "textDocument/formatting" => Asked::Formatting,
+            "workspace/symbol" => Asked::Search,
+            _ => return None,
+        })
+    }
+}
+
+/// What a request reads: the documents as they were when it came. The answers
+/// here come from a document's text alone, so they are always the current
+/// ones, and none waits for a check.
+struct Snapshot {
+    /// The one the request names, when it is open.
+    document: Option<Arc<Document>>,
+    open: Vec<Arc<Document>>,
+    index: Arc<Index>,
+    library: Arc<Library>,
+    settings: Settings,
+    folder: Option<PathBuf>,
+}
+
+impl Snapshot {
+    fn answer(&self, asked: Asked, params: &Value) -> Value {
+        if let Asked::Search = asked {
+            let query = params["query"].as_str().unwrap_or_default();
+            let open: Vec<&Document> = self.open.iter().map(|x| &**x).collect();
+            return self.index.search(query, &open, WAIT);
+        }
+        let Some(document) = &self.document else {
+            return Value::Null;
+        };
+        let lines = document.lines();
+        let nodes = || &document.parsed().nodes;
+        match asked {
+            Asked::Outline => outline(nodes(), &lines),
+            Asked::Lenses => lenses(&document.uri, nodes(), &lines),
+            Asked::Links => links(
+                &document.path,
+                self.folder.as_deref(),
+                &self.settings,
+                &self.library,
+                nodes(),
+                &lines,
+            ),
+            Asked::Formatting => formatted(document),
+            Asked::Search => Value::Null,
+        }
+    }
+}
+
+/// The edit that formats the document, or null when it is formatted or does
+/// not parse.
+fn formatted(document: &Document) -> Value {
+    let text = nomi_format::format(document.text.as_bytes());
+    let text = text.ok().and_then(|x| String::from_utf8(x).ok());
+    match text.filter(|x| *x != document.text) {
+        Some(text) => json!([{"range": document.lines().whole().json(), "newText": text}]),
+        None => Value::Null,
+    }
+}
