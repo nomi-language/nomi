@@ -152,7 +152,7 @@ pub(crate) fn contains(data: &[u8], needle: &[u8]) -> bool {
 
 /// Where `needle` first is in `data`, in time linear in both (Knuth, Morris
 /// and Pratt's search).
-fn find(data: &[u8], needle: &[u8]) -> Option<usize> {
+pub(crate) fn find(data: &[u8], needle: &[u8]) -> Option<usize> {
     if needle.is_empty() {
         return Some(0);
     }

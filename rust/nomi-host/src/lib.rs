@@ -45,6 +45,7 @@
 //! `String.hash` answers what a Map hashes that String to.
 
 mod ask;
+mod bodies;
 mod builder;
 mod bytes;
 mod calendar;
@@ -67,6 +68,8 @@ mod io_error;
 mod json;
 mod locale;
 mod mail;
+mod mime;
+mod multipart;
 mod path;
 mod pattern;
 mod processes;
@@ -231,6 +234,7 @@ fn acting(name: &str) -> Option<Acting> {
         csv::acting,
         xml::acting,
         canvas::acting,
+        bodies::acting,
     ];
     groups.into_iter().find_map(|acting| acting(name))
 }
@@ -675,6 +679,7 @@ fn pure(name: &str) -> Option<Pure> {
         "http/host.ws_accept_key" => |a| one(a, http::ws_accept_key),
         "http/host.ws_valid_key?" => |a| one(a, http::ws_valid_key),
         "http/host.ws_deflate_response" => |a| one(a, http::ws_deflate_response),
+        "http/host.parse_multipart" => |a| two(a, multipart::parse),
         "http/host.encode_multipart" => |a| one(a, http::encode_multipart),
         "http/host.file_content_disposition" => |a| two(a, http::file_disposition),
         "http/host.detect_content_type" => |a| one(a, sniff::content_type),

@@ -47,8 +47,7 @@ var hostPrefixes = []string{
 // hostLeftOut is the functions of hostPrefixes that no case holds to Go's
 // though one could, with the reason.
 var hostLeftOut = map[string]string{
-	"dynamic.Dynamic.hash":      "its number is the engine's own",
-	"http/host.parse_multipart": "it is Go's mime/multipart reader, which the Rust engine has no port of",
+	"dynamic.Dynamic.hash": "its number is the engine's own",
 }
 
 // TestHostExport writes what the host functions of hostPrefixes answer, for
@@ -61,7 +60,7 @@ var hostLeftOut = map[string]string{
 // The cases of the functions that read a time zone's rules are zoneCases's,
 // and so is where their rules come from. Those of the functions that a locale
 // is of are localeCases's, of those that take or answer a handle
-// handleCases's, and of a router and a file's content httpCases's.
+// handleCases's, and of a router, a file's content and a form in parts httpCases's.
 //
 // The first line is the locale data the functions read, as an image carries
 // it, in hexadecimal: {"locales":"…"}. Every other line is one JSON object:

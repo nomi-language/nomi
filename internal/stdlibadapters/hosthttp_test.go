@@ -36,7 +36,8 @@ func (x *hostExport) routePattern() string {
 }
 
 // httpCases is the argument lists of the functions of http/host that need more
-// than a sample: a router and what it matches, and the content of a file.
+// than a sample: a router and what it matches, the content of a file, and a
+// form in parts.
 func (x *hostExport) httpCases() map[string][][]any {
 	cases := map[string][][]any{}
 	call := func(name string, args ...any) { cases[name] = append(cases[name], args) }
@@ -89,6 +90,20 @@ func (x *hostExport) httpCases() map[string][][]any {
 			call("http/host.answer_content", args...)
 		}
 	}
+	for range 12000 {
+		call("http/host.parse_multipart", x.form()...)
+	}
+	part := "--b\r\nContent-Disposition: form-data; name=a\r\n\r\n1\r\n"
+	for _, body := range []string{
+		strings.Repeat(part, 1000) + "--b--", strings.Repeat(part, 1001) + "--b--",
+		strings.Repeat("x", 4095) + "\n" + part + "--b--", strings.Repeat("x", 4096) + "\n" + part + "--b--",
+		strings.Repeat("x", 4096), strings.Repeat("x", 4095),
+		"--b\r\n" + strings.Repeat("A: 1\r\n", 10000) + "\r\n--b--", "--b\r\n" + strings.Repeat("A: 1\r\n", 10001) + "\r\n--b--",
+		"--b\r\n " + strings.Repeat("x", 79) + "\r\n", "--b\r\n " + strings.Repeat("x", 80) + "\r\n",
+		strings.Replace(part, "\r\n\r\n1", "\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"+strings.Repeat("=41", 1500), 1) + "--b--",
+	} {
+		call("http/host.parse_multipart", "multipart/form-data; boundary=b", rt.Bytes(body))
+	}
 	return cases
 }
 
@@ -138,4 +153,71 @@ func (x *hostExport) content() []any {
 		x.pick([]any{"GET", "GET", "GET", "HEAD", "POST"}), x.pick([]any{"/a", "/a", "/a", "http://a.com/b", "%zz"}), rtList(headers...),
 		x.pick(hostFileNames), at, rtList(set...), data,
 	}
+}
+
+var (
+	hostFormTypes = []any{
+		"multipart/form-data; boundary=b", "multipart/form-data; boundary=b", "multipart/form-data; boundary=b",
+		"multipart/form-data; boundary=b", "multipart/form-data; boundary=b", " Multipart/Form-Data ;boundary = \"b\";",
+		"multipart/form-data; boundary*0=b; boundary*1=\"\"", "multipart/form-data; boundary*=utf-8''b", "multipart/form-data",
+		"multipart/form-data; boundary=\"\"", "multipart/mixed; boundary=b", "multipart/form-data; boundary", "", "multipart/form-data; boundary=c; boundary=b",
+	}
+	hostDispositions = []string{
+		"form-data", "form-data", "form-data", "attachment", "Form-Data", "x/y", "; name=a", "; name=a", "; name=\"b c\"", "; name=\"\"",
+		"; filename=a.txt", "; filename=\"d/\\\"e.txt\"", "; filename=\"C:\\dev\\f\"", "; filename=\"/\"", "; filename=\"a/b//\"", "; filename=\"é\"",
+		"; filename*=utf-8''%c3%a9", "; filename*0*=utf-8''%41; filename*1=b; filename*2*=%4", "; name", ";", "; NAME=z", "; name=\"\xff\"", "; name*=latin1''a",
+	}
+	hostPartHeaders = []string{
+		"Content-Type: text/plain", "content-type:  a/b ", "X-A: 1", "X-A: 2", "x-a : 3", "Content-Transfer-Encoding: quoted-printable",
+		"Content-Transfer-Encoding: Quoted-Printable", "Content-Transfer-Encoding: base64", "X-Fold: a\r\n\t b", "X-Fold: a\r\n \r\n", "bad", ": 1", " : 1", "é: 1", "A: \x01", "A: \xff", " a: 1",
+	}
+	hostPartBodies = []string{"a", "bc", "\r\n", "\n", "--b", "\r\n--b", "--bc", "-", "=41", "=", "=\r\n", " ", "=\t\r\n", "=4", "=\r", "\xff", "\x00", "é"}
+	hostPartLines  = []string{"--b\r\n", "--b\r\n", "--b \t\r\n", "--b\n", "--b--\r\n", "\r\n", "x\r\n", "--bc\r\n"}
+)
+
+// form is a form in parts, most of it as a browser sends one.
+func (x *hostExport) form() []any {
+	end := "\r\n"
+	if x.rnd.Intn(5) == 0 {
+		end = "\n"
+	}
+	var body strings.Builder
+	if x.rnd.Intn(6) == 0 {
+		body.WriteString("before" + end)
+	}
+	for range x.rnd.Intn(4) {
+		if x.rnd.Intn(12) == 0 {
+			body.WriteString(x.from(hostPartLines, 2))
+		}
+		body.WriteString("--b" + end)
+		var headers []string
+		if x.rnd.Intn(10) != 0 {
+			disposition := hostDispositions[x.rnd.Intn(3)] + hostDispositions[6+x.rnd.Intn(4)]
+			if x.rnd.Intn(2) == 0 {
+				disposition += x.from(hostDispositions[6:], 3)
+			}
+			if x.rnd.Intn(8) == 0 {
+				disposition = x.from(hostDispositions, 4)
+			}
+			headers = append(headers, "Content-Disposition: "+disposition)
+		}
+		for range x.rnd.Intn(4) {
+			// Most of the wrong ones are at the end.
+			headers = append(headers, hostPartHeaders[min(x.rnd.Intn(len(hostPartHeaders)), x.rnd.Intn(len(hostPartHeaders)))])
+		}
+		x.rnd.Shuffle(len(headers), func(i, j int) { headers[i], headers[j] = headers[j], headers[i] })
+		body.WriteString(strings.Join(headers, end) + end)
+		if len(headers) > 0 && x.rnd.Intn(20) != 0 {
+			body.WriteString(end)
+		}
+		body.WriteString(x.from(hostPartBodies, 6) + end)
+	}
+	if x.rnd.Intn(8) != 0 {
+		body.WriteString("--b--" + x.pick([]any{"", end, " ", "\r\nafter"}).(string))
+	}
+	text := body.String()
+	if x.rnd.Intn(8) == 0 {
+		text = text[:x.rnd.Intn(len(text)+1)]
+	}
+	return []any{x.pick(hostFormTypes), rt.Bytes(text)}
 }
