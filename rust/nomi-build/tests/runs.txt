@@ -86,6 +86,7 @@ corpus/08-pattern-matching/vector_set_patterns_test.nomi report
 corpus/09-functions-and-control-flow/closures_and_lambdas_test.nomi report
 corpus/09-functions-and-control-flow/field_access_and_predicates_test.nomi report
 corpus/09-functions-and-control-flow/nested_fn_try_test.nomi report
+corpus/09-functions-and-control-flow/nested_statements_test.nomi report
 corpus/09-functions-and-control-flow/tail_calls_test.nomi report
 corpus/09-functions-and-control-flow/type_only_parameters_test.nomi report
 corpus/10-generics-and-type-wrappers/args_first_inference_test.nomi report
@@ -105,6 +106,7 @@ corpus/10-generics-and-type-wrappers/subtype_joins_test.nomi report
 corpus/10-generics-and-type-wrappers/subtype_modules/subtype_modules_test.nomi report
 corpus/10-generics-and-type-wrappers/turbofish_test.nomi report
 corpus/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi report
+corpus/10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi report
 corpus/10-generics-and-type-wrappers/type_wrappers_test.nomi report
 corpus/11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi report
 corpus/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi report
@@ -756,6 +758,7 @@ stdlib/fs report
 stdlib/hash report
 stdlib/hex report
 stdlib/html report
+stdlib/http report
 stdlib/http/testing report
 stdlib/instant report
 stdlib/int report
@@ -810,11 +813,14 @@ stdlib/testing report
 stdlib/timer report
 stdlib/tls report
 stdlib/toml report
+stdlib/type report
+stdlib/udp report
 stdlib/unit report
 stdlib/url report
 stdlib/uuid report
 stdlib/variants report
 stdlib/vectors report
+stdlib/wasm report
 stdlib/websocket report
 stdlib/xml report
 tour/app-fields.md:L13
@@ -1001,6 +1007,9 @@ tour/concurrency.md:L407
 tour/concurrency.md:L511
 tour/databases.md:L130
 tour/databases.md:L163
+tour/databases.md:L219
+tour/databases.md:L47
+tour/databases.md:L493 report
 tour/dates-and-times.md:L109
 tour/dates-and-times.md:L151
 tour/dates-and-times.md:L175
@@ -1224,6 +1233,7 @@ tour/iteration-and-loops.md:L263
 tour/iteration-and-loops.md:L292
 tour/iteration-and-loops.md:L340
 tour/jobs.md:L128 report
+tour/jobs.md:L20
 tour/json-and-dynamic.md:L151
 tour/json-and-dynamic.md:L17
 tour/json-and-dynamic.md:L221

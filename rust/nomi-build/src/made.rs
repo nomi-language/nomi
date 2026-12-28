@@ -52,9 +52,9 @@ pub fn function(checker: &dyn Checker, decl: &FnDecl, made: &Made) -> Result<Bod
     let answers = decl.result;
     let stmts = match (made, &*params, result) {
         (Made::Compare, &[a, b], _) => m.compare(a, b)?,
-        (Made::ToJson(rename), &[value], _) => m.to_json(value, *rename)?,
+        (Made::ToJson(rename), &[value], _) => m.write_json(value, *rename)?,
         (Made::FromJson(rename), &[json], Some(ty)) => {
-            vec![stmt(m.from_json(json, ty, answers, *rename)?)]
+            vec![stmt(m.read_json(json, ty, answers, *rename)?)]
         }
         (Made::Variants, ..) => vec![stmt(m.variants(answers)?)],
         (Made::NameOnly, &[value], _) => {
@@ -658,7 +658,7 @@ impl Maker<'_> {
         self.holding(self.json()?, "Arr", list(self.json_part("Arr")?, items?))
     }
 
-    fn to_json(&mut self, value: LocalId, rename: Rename) -> Result<Vec<Stmt>> {
+    fn write_json(&mut self, value: LocalId, rename: Rename) -> Result<Vec<Stmt>> {
         let of = self.of(self.ty_of(value))?;
         let decl = of.decl.clone();
         let json = self.json()?;
@@ -752,12 +752,12 @@ impl Maker<'_> {
         Ok(case(answers, read, vec![(ok, then), (failed, why)]))
     }
 
-    fn from_json_as(&self, ty: Ty, json: LocalId) -> Result<Expr> {
+    fn read_json_as(&self, ty: Ty, json: LocalId) -> Result<Expr> {
         let args = vec![self.read(json)];
         self.method((JSON, "FromJson"), "from_json", ty, args)
     }
 
-    fn from_json(&mut self, json: LocalId, ty: Ty, answers: Ty, rename: Rename) -> Result<Expr> {
+    fn read_json(&mut self, json: LocalId, ty: Ty, answers: Ty, rename: Rename) -> Result<Expr> {
         let of = self.of(ty)?;
         let decl = of.decl.clone();
         match &decl.shape {
@@ -775,7 +775,7 @@ impl Maker<'_> {
             Shape::Wrapper {
                 inner: Some(inner), ..
             } => {
-                let read = self.from_json_as(self.t.substitute(*inner, &of.args), json)?;
+                let read = self.read_json_as(self.t.substitute(*inner, &of.args), json)?;
                 self.then(answers, read, "inner", &[], |m, inner| {
                     let value = make(ty, Make::Wrapper(vec![m.read(inner)]));
                     m.holding(answers, "Ok", value)
@@ -928,7 +928,7 @@ impl Maker<'_> {
                 self.read_object(payload, of, &object, answers)
             }
             Payload::Embedded(ty) => {
-                let read = self.from_json_as(self.t.substitute(*ty, &of.args), payload)?;
+                let read = self.read_json_as(self.t.substitute(*ty, &of.args), payload)?;
                 let held = read.ty;
                 self.then(held, read, "__a0", &[], |m, a| {
                     m.holding(held, "Ok", m.read(a))
@@ -937,7 +937,7 @@ impl Maker<'_> {
             Payload::Value {
                 ty, spread: false, ..
             } => {
-                let read = self.from_json_as(self.t.substitute(*ty, &of.args), payload)?;
+                let read = self.read_json_as(self.t.substitute(*ty, &of.args), payload)?;
                 self.then(answers, read, "__a0", &[], |m, a| made(m, m.read(a)))
             }
             Payload::Value { ty, written, .. } => {
@@ -985,7 +985,7 @@ impl Maker<'_> {
         let (Some(&ty), Some(&head)) = (types.get(i), heads.get(i)) else {
             return then(self, read);
         };
-        let part = self.from_json_as(ty, head)?;
+        let part = self.read_json_as(ty, head)?;
         let (name, at) = (format!("__a{i}"), format!("[{i}]"));
         self.then(answers, part, &name, &[&at, variant], |m, a| {
             read.push(a);

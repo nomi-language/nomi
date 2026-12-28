@@ -30,8 +30,8 @@
 //! says nothing about the IR.
 //!
 //! No text holds the functions a declaration implies: those of a derive, the
-//! `option_from` of a type with a rule, and what a `phrase`, a `noun` or an
-//! `embed` declares. A checker gives no tree for one. Its declaration says
+//! `option_from` of a type with a rule, what a `phrase`, a `noun` or an
+//! `embed` declares, and the call a `host fn` of the program is. A checker gives no tree for one. Its declaration says
 //! what it is ([`input::Made`]), and `made.rs` makes the tree from the type's
 //! fields, variants, parents and rule. The rule itself is text, so its tree
 //! is the checker's ([`input::Code::Rule`]).
@@ -105,8 +105,8 @@
 //!
 //! What the builder cannot lower is an [`input::Gap`] with its reason, for
 //! the whole function. An image is still made, and a run that calls the
-//! function stops there. An image leaves out what only a program with a
-//! `host fn` has: its `host_keys`, `host_fns` and `root`.
+//! function stops there. The locales a program lists are for the driver to
+//! add, as are the contents of the files it embeds ([`program::Made::files`]).
 //!
 //! # What holds it
 //!

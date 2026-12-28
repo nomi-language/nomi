@@ -911,7 +911,9 @@ NOMI_CRYPTO_ANSWERS=<that other file> go test ./internal/stdlibadapters -run '^T
 The crate `nomi-build` lowers a checked program to the IR. Its design, and what
 it asks of a checker, are in its crate doc. The tree `TestCheckExport` writes
 answers for the checker, and also holds each function the Go builder made, as
-text.
+text. The Go checker writes the body of a function no text holds, such as a
+derive's. The export's answers leave that body out: they say what the function
+is (`input::Made`), and the crate makes it from the type's rows.
 
 `records_run_the_same` (`rust/nomi-build/tests/go/runs.rs`) is the check that a
 program is right. It takes each record of `TestIRImage_Export`
@@ -947,7 +949,10 @@ writes both again. These help to find a difference:
   export has that text in its name, and does not read the lists.
 
 The parts of an image that are not functions or their dispatch rows are held by
-the runs alone: display rows, layouts, cells and the tables a load checks.
+the runs alone: display rows, layouts, cells and the tables a load checks. What
+an image has for the host of a program with `host fn`s is held by
+`rust/nomi-build/tests/go/hosts.rs`, on the export's one program that has them
+(`exHosts`, `vmhost/checkexport_test.go`).
 
 A change to `internal/irbuild` is made in the crate too. Without its variables
 a test checks nothing. All paths are absolute:

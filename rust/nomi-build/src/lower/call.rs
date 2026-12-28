@@ -236,12 +236,12 @@ impl Builder<'_> {
         ty: Ty,
         tail: bool,
     ) -> Val {
-        let out = self.to_host(name, tail);
+        let out = self.host_out(name, tail);
         self.emit_call(at, out, args, ty)
     }
 
     /// A call of the host's function `name`.
-    pub(super) fn to_host(&mut self, name: &str, tail: bool) -> Out {
+    pub(super) fn host_out(&mut self, name: &str, tail: bool) -> Out {
         Out {
             crosses: true,
             ..Out::direct(self.pool.plain("host", name), tail)

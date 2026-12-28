@@ -40,7 +40,12 @@ impl Builder<'_> {
     pub fn instance_key(&mut self, ty: Ty) -> (String, String) {
         let kind = self.tables.kind(ty);
         let Type::Named(decl, args) = &*kind else {
-            return ("ranges.Range".into(), String::new());
+            let name = match &*kind {
+                Type::Range(_) => "ranges.Range".into(),
+                // One of the language's has no module.
+                _ => spelled(self.tables, ty, true),
+            };
+            return (name, String::new());
         };
         let decl = self.tables.decl(*decl);
         let name = format!("{}.{}", short(&decl.module), decl.path);

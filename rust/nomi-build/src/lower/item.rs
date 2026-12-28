@@ -531,7 +531,7 @@ impl Builder<'_> {
                     None if matches!(decl.made, Some(Made::Host { .. })) => {
                         let key = format!("project:{}", self.project_key(&decl));
                         self.only_calls(decl.pos, &decl, &body, returns, |b| {
-                            b.to_host(&key, false)
+                            b.host_out(&key, false)
                         })?
                     }
                     None => self.declared(&decl, &body, returns)?,

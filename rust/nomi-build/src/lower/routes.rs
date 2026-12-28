@@ -403,7 +403,7 @@ impl Builder<'_> {
         let fn_ty = self.tables.ty(Type::Func([ty, ty].into(), ordering));
         if decl.host {
             let name = self.host_name(&decl);
-            let out = self.to_host(&name, false);
+            let out = self.host_out(&name, false);
             let made = self.forward(at, out, (&name, true), fn_ty)?;
             if let Some(Instr::FuncValue(f)) = self.here().instrs.last_mut() {
                 f.keeps = false;
@@ -544,7 +544,7 @@ impl Builder<'_> {
         let ty = self.tables.ty(Type::Func(params.clone().into(), result));
         let name = self.host_name(&decl);
         let of_type = decl.home != Home::Module;
-        let out = self.to_host(&name, false);
+        let out = self.host_out(&name, false);
         let t = self.forward(e.pos, out, (&name, of_type), ty)?;
         Ok(Some(Val { t, ty }))
     }

@@ -360,3 +360,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
   function written in one keeps every frame, and one that calls itself there
   can run out of stack. All of them should give it back.
   (`nomi-build` copies it, in `last_calls`.)
+- **A report shows the code an `Html` literal stands for.** For
+  `assert Html.to_string(Html"<p>${wide}</p>") == "x"` the values hold
+  `["<p>", html$.slot_text(wide), "</p>"]`, a list the checker wrote and no one
+  else has seen. The value of the hole and of the literal are enough.
+  (`nomi-build` leaves the list out.)
+- **A function of a type is refused when it takes an `Iter` and has a default.**
+  With `fn sum(xs: Iter<Int>, times: Int, count: Int = Iter.count(xs))` in
+  `Bag`, `Bag.sum([1, 2, 3], 2)` is "not supported yet". The list is given to
+  the default's function as a List, where it takes an `Iter`. The call should
+  run. (`nomi-build` makes the list an `Iter` first, and runs it.)
