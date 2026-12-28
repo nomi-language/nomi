@@ -333,7 +333,7 @@ mod tests {
             ("none", Json::object([])),
         ]);
         let text = json.to_string();
-        let want = r#"{"text":"a\"\\\u000a\u0001é😀","all":[null,true,5,-1.5],"none":{}}"#;
+        let want = r#"{"text":"a\"\\\n\u0001é😀","all":[null,true,5,-1.5],"none":{}}"#;
         assert_eq!(text, want);
         assert_eq!(Json::parse(&text), Ok(json));
     }

@@ -13,7 +13,7 @@ test refused_test.nomi :: an error has no source line and no help
 
 # What the Rust engine and compiler lack.
 repository: test tests/01-foundations/if_else :: no std::compiler, which 4 tests call
-repository: test tests/02-testing :: no std::compiler, which 4 tests call, and 2 use what the disk's file system lacks
+repository: test tests/02-testing :: no std::compiler, which 4 tests call
 repository: test tests/16-concurrency :: no std::compiler, which 4 tests call
 test --timeout 200ms slow_test.nomi :: a test past its time limit is blocked, and Go fails it and says where it was
 run effects :: the lists of effects in nomi.toml are not read, so the program runs
