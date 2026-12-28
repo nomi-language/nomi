@@ -320,17 +320,24 @@ impl<'a> Checker<'_, 'a> {
     /// The type of `node` where a `want` is asked for. It is checked again
     /// after this, which leaves nothing found.
     pub(super) fn peek(&mut self, node: &'a Node, want: Ty) -> Ty {
+        self.quietly(|c| {
+            let ty = c.expr_wanting(node, want);
+            ty.map(|ty| c.resolved(ty))
+        })
+    }
+
+    /// Runs `check`, and leaves nothing it found.
+    pub(super) fn quietly<T>(&mut self, check: impl FnOnce(&mut Self) -> T) -> T {
         let problems = self.program().diagnostics.len();
         let before = self.body.infer.snapshot();
         let values = self.body.values.mark();
         let uses = self.body.uses.mark();
-        let ty = self.expr_wanting(node, want);
-        let ty = ty.map(|ty| self.resolved(ty));
+        let result = check(self);
         self.body.infer.rollback(before);
         self.body.values.back_to(values);
         self.body.uses.back_to(uses);
         self.program().diagnostics.truncate(problems);
-        ty
+        result
     }
 
     /// The items of a literal under a head, each for the head's element.
@@ -410,13 +417,17 @@ impl<'a> Checker<'_, 'a> {
     fn joined_items(&mut self, items: &'a [Node], what: &'static str) -> Ty {
         let mut joined: Ty = None;
         let mut found = Vec::new();
+        let mut peers = self.peers(items.iter());
         for node in items {
             let ty = self.next_item(node, joined);
             if let Some(ty) = ty {
                 found.push((Leaves::of(node), ty));
-                joined = Some(self.join_item(joined, ty, node, what));
+                let item = self.join_item(joined, ty, node, what);
+                self.learn_peers(&mut peers, item);
+                joined = Some(item);
             }
         }
+        self.drop_peers(peers);
         if items.is_empty() {
             return Some(self.hole());
         }
@@ -652,6 +663,8 @@ impl<'a> Checker<'_, 'a> {
         let mut keys: Ty = None;
         let mut values: Ty = None;
         let mut found = (Vec::new(), Vec::new());
+        let mut key_peers = self.peers(x.entries.iter().map(|x| &*x.key));
+        let mut value_peers = self.peers(x.entries.iter().map(|x| &*x.value));
         for entry in &x.entries {
             let key = match asked {
                 Some((key, _)) => self.expr_as(&entry.key, key),
@@ -669,7 +682,15 @@ impl<'a> Checker<'_, 'a> {
                 found.1.push((Leaves::of(&entry.value), ty));
                 values = Some(self.join_item(values, ty, &entry.value, "map value type mismatch"));
             }
+            if let Some(key) = keys {
+                self.learn_peers(&mut key_peers, key);
+            }
+            if let Some(value) = values {
+                self.learn_peers(&mut value_peers, value);
+            }
         }
+        self.drop_peers(key_peers);
+        self.drop_peers(value_peers);
         if asked.is_none() {
             keys = keys.map(|x| self.narrow_literals(x, &found.0));
             values = values.map(|x| self.narrow_literals(x, &found.1));

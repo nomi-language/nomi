@@ -4,6 +4,7 @@ use nomi_syntax::ast::{Block, Lambda, Node, NodeId, NodeKind, Param, Syntax};
 
 use crate::arena::{ParamId, TypeId};
 use crate::declare::annotation::Bare;
+use crate::diagnostic::Problem;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -145,17 +146,39 @@ impl<'a> Checker<'_, 'a> {
         (of_struct && literal).then_some(ret)
     }
 
-    /// A lambda whose place says nothing of its type.
-    pub(super) fn lambda(&mut self, x: &'a Lambda) -> Ty {
+    /// A lambda whose place says nothing of its type. `alone` says that the
+    /// place asks for no other type either, so a parameter with none is an
+    /// error.
+    pub(super) fn lambda(&mut self, id: NodeId, x: &'a Lambda, alone: bool) -> Ty {
         self.in_scope(None, |c| {
             let mut params = Vec::new();
-            for param in &x.params {
-                params.push(c.lambda_param(param, None).unwrap_or_else(|| c.hole()));
+            let mut unknown = false;
+            for (i, param) in x.params.iter().enumerate() {
+                let peers = c.body.peers.get(&id);
+                let of_peers = peers.and_then(|x| x.get(i).copied().flatten());
+                let ty = c.lambda_param(param, of_peers);
+                let says_none = param.type_annotation.is_none() && param.default.is_none();
+                if ty.is_none() && says_none && param.destructure.is_none() && alone {
+                    let name = c.intern(&param.name);
+                    c.problem(param.pos, Problem::UntypedParam { name });
+                    unknown = true;
+                }
+                params.push(ty.unwrap_or_else(|| c.hole()));
             }
+            let problems = c.program().diagnostics.len();
             let ret = c.lambda_body(&x.body, None, None);
-            let ret = ret.unwrap_or_else(|| c.unit());
-            Some(c.lambda_type(x, &params, ret))
+            let ret = c.result_or_unit(ret, problems)?;
+            (!unknown).then(|| c.lambda_type(x, &params, ret))
         })
+    }
+
+    /// The type of a lambda's body, which is nothing's when it has none and
+    /// no error was found in it since there were `problems` of them.
+    fn result_or_unit(&mut self, ty: Ty, problems: usize) -> Ty {
+        if ty.is_some() || self.program().diagnostics.len() > problems {
+            return ty;
+        }
+        Some(self.unit())
     }
 
     fn lambda_type(&mut self, x: &Lambda, params: &[TypeId], ret: TypeId) -> TypeId {
@@ -274,9 +297,10 @@ impl<'a> Checker<'_, 'a> {
             let ret = c.program().types.substitute(want.ret, &from, &to);
             let break_ty = c.body.break_ty.replace(ret);
             let tail = c.tail_want(Some(ret), &x.body.kind);
+            let problems = c.program().diagnostics.len();
             let ty = c.lambda_body(&x.body, Some(ret), tail);
             c.body.break_ty = break_ty;
-            let ty = ty.unwrap_or_else(|| c.unit());
+            let ty = c.result_or_unit(ty, problems)?;
             c.close_result(ret, ty);
             Some(c.lambda_type(x, &params, ty))
         })

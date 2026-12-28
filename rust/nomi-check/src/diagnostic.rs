@@ -114,6 +114,10 @@ pub enum Problem {
     ParamNeedsType {
         name: Name,
     },
+    /// A lambda's, which nothing around it says the type of.
+    UntypedParam {
+        name: Name,
+    },
     WhereNamesUnknown {
         context: Box<str>,
         name: Name,
@@ -812,6 +816,9 @@ impl Problem {
             }
             Problem::ParamNeedsType { name } => {
                 format!("parameter '{}' needs a type annotation", text(name))
+            }
+            Problem::UntypedParam { name } => {
+                format!("cannot infer type for parameter {}", text(name))
             }
             Problem::WhereNamesUnknown { context, name } => format!(
                 "{context}: `where` names unknown type variable `{}`",

@@ -110,7 +110,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Call(x) => self.call(node, x, None),
             NodeKind::FilePath(_) => None,
             NodeKind::RangeLit(x) => self.range(x, None),
-            NodeKind::Lambda(x) => self.lambda(x),
+            NodeKind::Lambda(x) => self.lambda(node.head.id, x, true),
             NodeKind::Return(x) => self.returned(pos, x.value.as_deref()),
             NodeKind::Break(x) => self.broken(pos, x.value.as_deref()),
             NodeKind::Continue(_) => self.never(),
@@ -244,7 +244,10 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Dbg(x) => self.expr_as(x.expr.as_deref()?, want),
             NodeKind::Lambda(x) => match self.kind(want).clone() {
                 TypeKind::Func(f) => self.lambda_as(node.head.id, x, &f),
-                _ => self.lambda(x),
+                kind => {
+                    let alone = matches!(kind, TypeKind::Var(_) | TypeKind::Param(_));
+                    self.lambda(node.head.id, x, alone)
+                }
             },
             NodeKind::ListLit(x) => self.list(node, x, Some(want)),
             NodeKind::MapLit(x) => self.map(node, x, Some(want)),

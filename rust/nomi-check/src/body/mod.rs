@@ -33,6 +33,7 @@ mod narrow;
 mod operator;
 mod order;
 mod pattern;
+mod peers;
 mod ranges;
 mod record;
 mod regex;
@@ -162,6 +163,9 @@ struct Body<'a> {
     ranges: HashMap<NodeId, (Family, Range)>,
     /// The callbacks of `Iter`'s functions.
     callbacks: HashMap<NodeId, elements::Callback<'a>>,
+    /// What the lambdas in a literal's items take, as far as the other items
+    /// say.
+    peers: HashMap<NodeId, Vec<Ty>>,
     /// The patterns whose head is a subtype's name.
     tested: HashMap<NodeId, pattern::Tested>,
     defined: Vec<LocalId>,
@@ -206,6 +210,7 @@ impl Body<'_> {
             uses: Answers::default(),
             ranges: HashMap::new(),
             callbacks: HashMap::new(),
+            peers: HashMap::new(),
             tested: HashMap::new(),
             defined: Vec::new(),
             ret: None,

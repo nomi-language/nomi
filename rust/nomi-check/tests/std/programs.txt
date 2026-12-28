@@ -23,13 +23,6 @@ embedded/tests__11-interfaces-and-impls__same_owner_calls__same_owner_calls_test
 embedded/tests__15-app-and-defer__app_root_identity_test.nomi_4 + main.nomi:14:18: replacement type mismatch: expected String, got Int
 embedded/tests__15-app-and-defer__app_root_identity_test.nomi_6 + main.nomi:7:7: missing field 'env' of Startup
 embedded/tests__15-app-and-defer__app_root_identity_test.nomi_6 + main.nomi:7:7: missing field 'scope' of Startup
-files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:93:9: list element type mismatch: expected (String, (Int) -> Int), got (String, (_) -> Unit)
-files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:103:9: list element type mismatch: expected (String, (Int) -> Int), got (String, (_) -> PositiveInt)
-files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:104:9: list element type mismatch: expected (String, (Int) -> Int), got (String, (_) -> NonNegativeInt)
-files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:108:9: list element type mismatch: expected (String, (Int) -> Int), got (String, (_) -> NonNegativeInt)
-files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:112:9: list element type mismatch: expected (String, (Int) -> Int), got (String, (_) -> NonNegativeInt)
-files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:187:9: list element type mismatch: expected (String, (Int) -> Int), got (String, (_) -> PositiveInt)
-files/benchmarks__probes__costs.nomi + benchmarks/probes/costs.nomi:188:9: list element type mismatch: expected (String, (Int) -> Int), got (String, (_) -> PositiveInt)
 files/internal__dap__testdata__tuples.nomi + internal/dap/testdata/tuples.nomi:10:74: (Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int) has no field 'twentieth'
 files/internal__irbuild__testdata__dotted_distinct_shadow.nomi + internal/irbuild/testdata/dotted_distinct_shadow.nomi:46:25: Day.Hours wraps Int, so Day.Hours(...) takes an Int; got Day
 files/internal__irbuild__testdata__dotted_distinct_shadow.nomi + internal/irbuild/testdata/dotted_distinct_shadow.nomi:46:30: equality type mismatch: Day.Hours vs Int
@@ -45,18 +38,11 @@ files/internal__irbuild__testdata__enum_field_read.nomi + internal/irbuild/testd
 files/internal__irbuild__testdata__enum_field_read.nomi + internal/irbuild/testdata/enum_field_read.nomi:79:20: enum 'Shape' has no field 'radius' (match on its variants instead)
 files/internal__irbuild__testdata__stdenum_json.nomi + internal/irbuild/testdata/stdenum_json.nomi:99:24: type '' has no member 'DecodeError'
 files/lib__storage__s3__s3_test.nomi + lib/storage/s3/s3_test.nomi:242:83: equality type mismatch: List<Unit> vs List<Method>
+files/lib__storage__s3__s3_test.nomi + lib/storage/s3/s3_test.nomi:379:34: cannot infer type for parameter _
 files/lib__storage__s3__s3_test.nomi + lib/storage/s3/s3_test.nomi:397:52: return type mismatch: expected Ran<Result<Unit, Error>>, got Unit
 files/lib__storage__s3__s3_test.nomi + lib/storage/s3/s3_test.nomi:756:16: 'Unit' has no field 'value'
 files/tests__04-scalars-and-text__byte_literals_test.nomi + tests/04-scalars-and-text/byte_literals_test.nomi:49:20: equality type mismatch: Option<Byte> vs Option<Int>
-files/tests__06-collections__literal_evaluation_order_test.nomi + tests/06-collections/literal_evaluation_order_test.nomi:119:57: return type mismatch: expected Int, got Unit
-files/tests__06-collections__literal_evaluation_order_test.nomi + tests/06-collections/literal_evaluation_order_test.nomi:123:56: return type mismatch: expected Int, got Unit
 files/tests__07-structs-and-enums__struct_call_form_record_test.nomi + tests/07-structs-and-enums/struct_call_form_record_test.nomi:44:28: Config expects an anonymous struct literal {...} matching its fields, got {retries: Int, host: String}
-files/tests__09-functions-and-control-flow__closures_and_lambdas_test.nomi + tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi:118:9: list element type mismatch: expected (String, (_) -> Unit), got (String, (Int) -> Int)
-files/tests__09-functions-and-control-flow__closures_and_lambdas_test.nomi + tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi:120:9: list element type mismatch: expected (String, (_) -> Unit), got (String, (Int) -> Int)
-files/tests__09-functions-and-control-flow__closures_and_lambdas_test.nomi + tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi:127:49: map value type mismatch: expected (_) -> Unit, got (Int) -> Int
-files/tests__09-functions-and-control-flow__closures_and_lambdas_test.nomi + tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi:129:20: equality type mismatch: List<(String, Unit)> vs List<(String, Int)>
-files/tests__09-functions-and-control-flow__closures_and_lambdas_test.nomi + tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi:137:50: equality type mismatch: Option<Unit> vs Option<Int>
-files/tests__09-functions-and-control-flow__closures_and_lambdas_test.nomi + tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi:138:62: equality type mismatch: Option<Unit> vs Option<Int>
 files/tests__09-functions-and-control-flow__parameter_types_from_defaults__parameter_types_from_defaults_test.nomi + tests/09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:22:40: undefined variable 'page'
 files/tests__09-functions-and-control-flow__parameter_types_from_defaults__search.nomi + tests/09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:22:40: undefined variable 'page'
 files/tests__10-generics-and-type-wrappers__case_narrowing_test.nomi + tests/10-generics-and-type-wrappers/case_narrowing_test.nomi:84:29: expected 4 arguments, got 2
@@ -88,6 +74,8 @@ files/tests__18-json-and-dynamic__json_decode_error_text_test.nomi + tests/18-js
 files/tests__20-data-access__storage_test.nomi + tests/20-data-access/storage_test.nomi:237:69: equality type mismatch: List<Unit> vs List<String>
 files/tests__20-data-access__storage_test.nomi + tests/20-data-access/storage_test.nomi:238:70: equality type mismatch: List<Unit> vs List<Int>
 files/tests__20-data-access__storage_test.nomi + tests/20-data-access/storage_test.nomi:241:72: equality type mismatch: List<Unit> vs List<String>
+files/tests__20-data-access__websocket_test.nomi + tests/20-data-access/websocket_test.nomi:91:71: cannot infer type for parameter ws
+files/tests__20-data-access__websocket_test.nomi + tests/20-data-access/websocket_test.nomi:111:55: cannot infer type for parameter ws
 go/cmd__nomi__artifact_cache_sources_test.go_167 - main.nomi:2:5: return type mismatch: expected Int, got String
 go/cmd__nomi__artifact_cache_sources_test.go_167 + main.nomi:1:22: return type mismatch: expected Int, got String
 go/cmd__nomi__artifact_cache_test.go_754 order
@@ -361,19 +349,10 @@ go/internal__analysis__derive_lowering_test.go_386 + main.nomi:14:10: return typ
 go/internal__analysis__derive_written_impl_test.go_100 - main.nomi:5:40: unknown type "Unit2"
 go/internal__analysis__derive_written_impl_test.go_83 - main.nomi:5:39: unknown type "Unit2"
 go/internal__analysis__diagnostic_shape_test.go_122 + main.nomi:3:61: undefined variable 'xs'
-go/internal__analysis__diagnostic_shape_test.go_169 + main.nomi:1:23: return type mismatch: expected (Int) -> Int, got (Int) -> Unit
-go/internal__analysis__diagnostic_shape_test.go_190 + main.nomi:1:14: return type mismatch: expected Int, got Unit
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:5:13: case branch type mismatch: expected (?) -> Unit, got (Int) -> Int
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:3:5: argument 1: expected (Int) -> Int, got (?) -> Unit
-go/internal__analysis__diagnostic_shape_test.go_191 + main.nomi:5:13: case branch type mismatch: expected (Int) -> Unit, got (Int) -> Int
-go/internal__analysis__diagnostic_shape_test.go_191 + main.nomi:3:5: argument 1: expected (Int) -> Int, got (Int) -> Unit
 go/internal__analysis__diagnostic_shape_test.go_52 - main.nomi:2:3: return type mismatch: expected Int, got String
 go/internal__analysis__diagnostic_shape_test.go_52 + main.nomi:1:14: return type mismatch: expected Int, got String
-go/internal__analysis__discard_value_test.go_103 + main.nomi:1:14: return type mismatch: expected Int, got Unit
-go/internal__analysis__discard_value_test.go_104 + main.nomi:1:14: return type mismatch: expected Int, got Unit
-go/internal__analysis__discard_value_test.go_106 + main.nomi:1:14: return type mismatch: expected Int, got Unit
-go/internal__analysis__discard_value_test.go_107 + main.nomi:1:14: return type mismatch: expected Int, got Unit
-go/internal__analysis__discard_value_test.go_37 + main.nomi:1:23: return type mismatch: expected (Int) -> Int, got (Int) -> Unit
 go/internal__analysis__discard_value_test.go_40 - main.nomi:2:5: return type mismatch: expected (Int) -> String, got String
 go/internal__analysis__discard_value_test.go_40 + main.nomi:1:26: return type mismatch: expected (Int) -> String, got String
 go/internal__analysis__discard_value_test.go_43 - main.nomi:2:5: return type mismatch: expected (Int) -> Map<String, Int>, got Map<String, _>
@@ -476,7 +455,6 @@ go/internal__analysis__impl_block_project_test.go_50 + main.nomi:11:10: return t
 go/internal__analysis__impl_block_test.go_478 - main.nomi:5:12: `self` is a type only in an interface's signatures
 go/internal__analysis__impl_block_test.go_951 - main.nomi:3:5: return type mismatch: expected String, got Unit
 go/internal__analysis__impl_block_test.go_951 + main.nomi:1:30: return type mismatch: expected String, got Unit
-go/internal__analysis__impl_block_test.go_954 + main.nomi:1:30: return type mismatch: expected String, got Unit
 go/internal__analysis__impl_conformance_test.go_145 - main.nomi:3:9: unknown type "Box"
 go/internal__analysis__impl_conformance_test.go_182 - main.nomi:3:9: unknown type "Box"
 go/internal__analysis__impl_conformance_test.go_183 order
@@ -562,30 +540,16 @@ go/internal__analysis__iter_narrow_test.go_89 - main.nomi:2:7: unknown type "Box
 go/internal__analysis__iter_narrow_test.go_97 - main.nomi:2:3: return type mismatch: expected List<Int>, got Iter<Int>
 go/internal__analysis__iter_narrow_test.go_97 + main.nomi:1:22: return type mismatch: expected List<Int>, got Iter<Int>
 go/internal__analysis__lambda_arg_diagnostic_test.go_39 + main.nomi:4:63: undefined variable 'xs'
-go/internal__analysis__lambda_arg_diagnostic_test.go_86 + main.nomi:1:23: return type mismatch: expected (Int) -> Int, got (Int) -> Unit
 go/internal__analysis__lambda_no_params_test.go_36 + main.nomi:6:12: argument 1: expected (T) -> T, got (Unit) -> Int
 go/internal__analysis__lambda_param_uninferable_test.go_127 - main.nomi:13:3: return type mismatch: expected (String, Int), got (String, String)
 go/internal__analysis__lambda_param_uninferable_test.go_127 + main.nomi:12:35: return type mismatch: expected (String, Int), got (String, String)
-go/internal__analysis__lambda_param_uninferable_test.go_76 + main.nomi:4:4: list element type mismatch: expected (String, Int), got (String, Unit)
-go/internal__analysis__lambda_param_uninferable_test.go_76 + main.nomi:7:37: return type mismatch: expected (String, Int), got (String, Unit)
-go/internal__analysis__lambda_param_uninferable_test.go_76 + main.nomi:12:33: return type mismatch: expected {v: Int}, got {v: Unit}
-go/internal__analysis__lambda_param_uninferable_test.go_76 + main.nomi:19:16: map value type mismatch: expected Int, got Unit
-go/internal__analysis__lambda_param_uninferable_test.go_76 + main.nomi:24:13: argument 1: expected Int, got Unit
-go/internal__analysis__lambda_param_uninferable_test.go_76 + main.nomi:27:27: return type mismatch: expected Int, got Unit
 go/internal__analysis__lambda_struct_result_test.go_82 - main.nomi:4:21: unknown type "Reply"
-go/internal__analysis__leaving_operand_test.go_29 + main.nomi:1:21: return type mismatch: expected Int, got Unit
-go/internal__analysis__leaving_operand_test.go_30 + main.nomi:1:21: return type mismatch: expected Int, got Unit
-go/internal__analysis__leaving_operand_test.go_31 + main.nomi:1:21: return type mismatch: expected Int, got Unit
-go/internal__analysis__leaving_operand_test.go_32 + main.nomi:1:21: return type mismatch: expected Int, got Unit
 go/internal__analysis__leaving_operand_test.go_47 - main.nomi:2:5: return type mismatch: expected Int, got Unit
 go/internal__analysis__leaving_operand_test.go_47 + main.nomi:1:21: return type mismatch: expected Int, got Unit
 go/internal__analysis__leaving_operand_test.go_49 - main.nomi:2:5: return type mismatch: expected Int, got Unit
 go/internal__analysis__leaving_operand_test.go_49 + main.nomi:1:21: return type mismatch: expected Int, got Unit
 go/internal__analysis__leaving_operand_test.go_51 - main.nomi:2:5: return type mismatch: expected Int, got Unit
 go/internal__analysis__leaving_operand_test.go_51 + main.nomi:1:21: return type mismatch: expected Int, got Unit
-go/internal__analysis__lit_lambda_params_test.go_53 + main.nomi:22:47: list element type mismatch: expected {f: (_, String) -> String}, got {f: (Day, _) -> Unit}
-go/internal__analysis__lit_lambda_params_test.go_53 + main.nomi:32:27: list element type mismatch: expected (_) -> Unit, got (Day) -> Int
-go/internal__analysis__lit_lambda_params_test.go_53 + main.nomi:38:29: list element type mismatch: expected List<(Day) -> Int>, got List<(_) -> Unit>
 go/internal__analysis__literal_handler_population_test.go_181 order
 go/internal__analysis__literal_pattern_check_test.go_98 + main.nomi:2:8: pattern "q" is a String, but the value is an Int
 go/internal__analysis__map_pattern_key_test.go_47 - main.nomi:3:23: expected 1 argument, got 3
@@ -711,7 +675,6 @@ go/internal__analysis__resources_test.go_522 + main.nomi:18:18: `try` requires a
 go/internal__analysis__resources_test.go_522 + main.nomi:21:14: `try` requires a Result or Option, got _
 go/internal__analysis__resources_test.go_608 + main.nomi:13:14: `try` requires a Result or Option, got _
 go/internal__analysis__resources_test.go_608 + main.nomi:21:10: `try` requires a Result or Option, got _
-go/internal__analysis__resources_test.go_608 + main.nomi:34:18: `try` requires a Result or Option, got Unit
 go/internal__analysis__result_widening_test.go_62 - main.nomi:2:5: return type mismatch: expected List<T>, got T
 go/internal__analysis__result_widening_test.go_62 + main.nomi:1:28: return type mismatch: expected List<T>, got T
 go/internal__analysis__result_widening_test.go_64 - main.nomi:2:5: return type mismatch: expected (A, B), got (B, A)
@@ -731,7 +694,6 @@ go/internal__analysis__scoped_values_test.go_790 + main.nomi:3:7: undefined type
 go/internal__analysis__skipped_default_test.go_76 + main.nomi:17:23: argument 2: expected Direction, got (T) -> Int
 go/internal__analysis__stored_facts_test.go_363 - main.nomi:6:9: `changes.Changes` is a type, not a value
 go/internal__analysis__stored_facts_test.go_363 + main.nomi:6:17: `Changes` is a type, not a value
-go/internal__analysis__stored_program_test.go_285 + main.nomi:2:32: return type mismatch: expected () -> String, got () -> Unit
 go/internal__analysis__struct_lit_validation_test.go_237 - main.nomi:5:14: missing field 'inner' of Shape.Wrap
 go/internal__analysis__struct_lit_validation_test.go_237 + main.nomi:5:8: missing field 'inner' of Shape.Wrap
 go/internal__analysis__struct_lit_validation_test.go_241 - main.nomi:5:14: missing field 'inner' of Shape.Wrap
@@ -759,13 +721,11 @@ go/internal__analysis__tail_position_test.go_307 + main.nomi:2:8: undefined type
 go/internal__analysis__target_typed_struct_test.go_65 - main.nomi:2:8: unknown type "Person"
 go/internal__analysis__task_lifetime_paths_test.go_11 - main.nomi:4:4: return type mismatch: expected Result<Int, String>, got Unit
 go/internal__analysis__task_lifetime_paths_test.go_11 + main.nomi:4:53: return type mismatch: expected Result<Int, String>, got Unit
-go/internal__analysis__task_lifetime_paths_test.go_123 + main.nomi:1:17: return type mismatch: expected Int, got Unit
 go/internal__analysis__task_lifetime_positions_test.go_35 order
 go/internal__analysis__task_lifetime_test.go_10 - main.nomi:1:4: return type mismatch: expected Int, got Unit
 go/internal__analysis__task_lifetime_test.go_10 + main.nomi:1:17: return type mismatch: expected Int, got Unit
 go/internal__analysis__task_lifetime_variant_test.go_103 - main.nomi:7:4: return type mismatch: expected Job, got Unit
 go/internal__analysis__task_lifetime_variant_test.go_103 + main.nomi:9:24: expected 0 arguments, got 1
-go/internal__analysis__task_lifetime_variant_test.go_153 + main.nomi:1:28: return type mismatch: expected Option<() -> Int>, got Option<() -> Unit>
 go/internal__analysis__task_lifetime_variant_test.go_159 - main.nomi:5:4: return type mismatch: expected Later, got Unit
 go/internal__analysis__task_lifetime_variant_test.go_159 + main.nomi:7:13: expected 0 arguments, got 1
 go/internal__analysis__task_lifetime_variant_test.go_205 - main.nomi:1:4: return type mismatch: expected Int, got Unit
@@ -925,6 +885,7 @@ go/internal__irbuild__dotvariant_generic_test.go_83 + main.nomi:40:40: field 'va
 go/internal__irbuild__errordecls_test.go_13 - main.nomi:2:5: return type mismatch: expected Int, got String
 go/internal__irbuild__errordecls_test.go_13 + main.nomi:1:19: return type mismatch: expected Int, got String
 go/internal__irbuild__fieldaccess_test.go_38 - main.nomi:8:5: 'W' has no field 'r'
+go/internal__irbuild__functypearg_test.go_36 + main.nomi:8:88: cannot infer type for parameter n
 go/internal__irbuild__genericdefaultfiles_test.go_42 - main.nomi:3:9: unknown type "Tile"
 go/internal__irbuild__genericdefaultfiles_test.go_42 - main.nomi:6:25: unknown type "Tile"
 go/internal__irbuild__genericstructcallform_test.go_12 + main.nomi:21:29: Pair expects an anonymous struct literal {...} matching its fields, got {a: Int, b: String}
@@ -972,30 +933,8 @@ go/internal__irbuild__irderivedwins_test.go_72 - main.nomi:17:17: unknown type "
 go/internal__irbuild__irderivedwins_test.go_72 - main.nomi:18:16: unknown type "Loose"
 go/internal__irbuild__irderivedwins_test.go_72 - main.nomi:19:10: unknown type "GBox"
 go/internal__irbuild__irderivedwins_test.go_72 - main.nomi:19:18: unknown type "Loose"
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:37:26: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:45:28: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:62:27: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:66:29: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:70:30: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:74:27: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:78:31: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:82:31: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:91:33: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:95:27: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:99:28: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:119:26: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_570 + main.nomi:123:30: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_782 + main.nomi:16:48: return type mismatch: boundary returns Unit, got String
-go/internal__irbuild__irdivergedarms_test.go_782 + main.nomi:16:67: return type mismatch: boundary returns Unit, got String
-go/internal__irbuild__irdivergedarms_test.go_782 + main.nomi:20:25: equality type mismatch: Unit vs String
-go/internal__irbuild__irdivergedarms_test.go_892 + main.nomi:16:28: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_892 + main.nomi:20:33: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_892 + main.nomi:27:33: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irdivergedarms_test.go_963 + main.nomi:15:22: return type mismatch: expected Int, got Unit
 go/internal__irbuild__irembedctor_test.go_48 + main.nomi:17:23: Shape.Rectangle expects an anonymous struct literal {...} matching its fields, got {height: Float}
 go/internal__irbuild__irembedctor_test.go_48 + main.nomi:19:25: Shape.Rectangle expects an anonymous struct literal {...} matching its fields, got {height: Float}
-go/internal__irbuild__irleavingblock_test.go_24 + main.nomi:43:24: return type mismatch: expected Int, got Unit
-go/internal__irbuild__irleavingblock_test.go_24 + main.nomi:53:23: return type mismatch: expected Int, got Unit
 go/internal__irbuild__irmappattern_test.go_150 + main.nomi:20:5: enum 'Shape' has no field 'height' (match on its variants instead)
 go/internal__irbuild__irmappattern_test.go_150 + main.nomi:25:14: enum 'Shape' has no field 'height' (match on its variants instead)
 go/internal__irbuild__irnestedfndestructure_test.go_61 + main.nomi:16:32: undefined variable 'n'
@@ -1009,14 +948,11 @@ go/internal__irbuild__irstruct_identity_test.go_474 - main.nomi:2:3: unknown typ
 go/internal__irbuild__irstruct_identity_test.go_487 - main.nomi:2:5: unknown type "Point"
 go/internal__irbuild__irstructuralequal_test.go_49 + main.nomi:26:41: argument 2: expected Option<Circle>, got Option<Shape>
 go/internal__irbuild__irstructuralequal_test.go_49 + main.nomi:27:41: argument 2: expected Option<Circle>, got Option<Shape>
-go/internal__irbuild__irtestbodycontrol_test.go_536 + main.nomi:5:46: return type mismatch: expected Result<Int, AssertionFailure>, got Bool
 go/internal__irbuild__literaloperand_test.go_14 + main.nomi:41:45: binary + right operand mismatch: Add expects Vector<(String, (Int) -> Page)>, got Vector<(String, (Int) -> Reply)>
 go/internal__irbuild__literalsibling_test.go_27 order
 go/internal__irbuild__literalsibling_test.go_31 order
 go/internal__irbuild__loopshapes_test.go_13 + main.nomi:39:28: tuple parameter needs a type annotation
 go/internal__irbuild__namedcallback_test.go_236 + main.nomi:13:61: type '' has no member 'ShapeError'
-go/internal__irbuild__namedcallback_test.go_236 + main.nomi:14:18: case branch type mismatch: expected Result<User, Unit>, got Result<User, String>
-go/internal__irbuild__namedcallback_test.go_236 + main.nomi:11:47: return type mismatch: expected Result<User, String>, got Result<User, Unit>
 go/internal__irbuild__onceappfield_test.go_25 - main.nomi:2:6: unknown type "App"
 go/internal__irbuild__onceappfield_test.go_39 + main.nomi:4:8: undefined type or variant 'App'
 go/internal__irbuild__onceappfield_test.go_47 + main.nomi:4:8: undefined type or variant 'App'
@@ -1132,7 +1068,6 @@ go/internal__lsp__inlay_hints_test.go_58 - main.nomi:5:5: return type mismatch: 
 go/internal__lsp__inlay_hints_test.go_58 + main.nomi:4:10: return type mismatch: expected Unit, got Int
 go/internal__lsp__inlay_hints_test.go_78 - main.nomi:5:5: return type mismatch: expected Unit, got String
 go/internal__lsp__inlay_hints_test.go_78 + main.nomi:4:10: return type mismatch: expected Unit, got String
-go/internal__lsp__lambda_hover_test.go_237 + main.nomi:6:34: list element type mismatch: expected (String, (Day) -> Int), got (String, (_) -> Unit)
 go/internal__lsp__line_index_test.go_19 - main.nomi:4:5: return type mismatch: expected Unit, got String
 go/internal__lsp__line_index_test.go_19 + main.nomi:1:10: return type mismatch: expected Unit, got String
 go/internal__lsp__line_index_test.go_20 - main.nomi:4:5: return type mismatch: expected Unit, got String
@@ -1199,19 +1134,14 @@ go/vmhost__closure_app_fields_test.go_103 + main.nomi:3:10: undefined type or va
 go/vmhost__closure_app_fields_test.go_103 + main.nomi:8:10: undefined type or variant 'App'
 go/vmhost__closure_app_fields_test.go_119 + main.nomi:3:10: undefined type or variant 'App'
 go/vmhost__closure_app_fields_test.go_134 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_134 + main.nomi:2:26: return type mismatch: expected () -> String, got () -> Unit
 go/vmhost__closure_app_fields_test.go_134 + main.nomi:13:10: undefined type or variant 'App'
 go/vmhost__closure_app_fields_test.go_150 + main.nomi:4:14: undefined type or variant 'App'
 go/vmhost__closure_app_fields_test.go_159 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_159 + main.nomi:2:26: return type mismatch: expected () -> String, got () -> Unit
 go/vmhost__closure_app_fields_test.go_159 + main.nomi:9:10: undefined type or variant 'App'
 go/vmhost__closure_app_fields_test.go_171 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_171 + main.nomi:2:26: return type mismatch: expected () -> String, got () -> Unit
 go/vmhost__closure_app_fields_test.go_171 + main.nomi:10:14: undefined type or variant 'App'
 go/vmhost__closure_app_fields_test.go_49 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_49 + main.nomi:2:29: return type mismatch: expected () -> String, got () -> Unit
 go/vmhost__closure_app_fields_test.go_61 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_61 + main.nomi:2:26: return type mismatch: expected () -> String, got () -> Unit
 go/vmhost__closure_app_fields_test.go_61 + main.nomi:10:10: undefined type or variant 'App'
 go/vmhost__closure_app_fields_test.go_75 + main.nomi:4:10: undefined type or variant 'App'
 go/vmhost__closure_app_fields_test.go_83 + main.nomi:3:10: undefined type or variant 'App'
@@ -1235,6 +1165,7 @@ go/vmhost__derived_equatable_test.go_20 + main.nomi:82:80: argument 2: expected 
 go/vmhost__derived_hashable_test.go_44 + main.nomi:77:52: argument 1: expected self, got Spot
 go/vmhost__display_records_test.go_49 order
 go/vmhost__display_test.go_321 order
+go/vmhost__display_test.go_331 + main.nomi:2:30: cannot infer type for parameter tick
 go/vmhost__display_test.go_331 + main.nomi:2:39: undefined variable 'sound'
 go/vmhost__display_test.go_331 + main.nomi:2:48: undefined variable 'beep'
 go/vmhost__display_test.go_592 + main.nomi:2:14: binary + right operand mismatch: Add expects Float, got Unit
@@ -1327,11 +1258,6 @@ go/vmhost__seeded_hash_test.go_143 order
 go/vmhost__sibling_diagnostics_test.go_35 - main.nomi:2:3: return type mismatch: expected String, got Int
 go/vmhost__sibling_diagnostics_test.go_35 + main.nomi:1:26: return type mismatch: expected String, got Int
 go/vmhost__std_call_widened_param_test.go_19 + main.nomi:46:36: argument 2: expected Iter<Circle>, got List<Shape>
-go/vmhost__std_own_functions_test.go_29 + main.nomi:3:17: equality type mismatch: Unit vs Int
-go/vmhost__std_sibling_short_test.go_20 + main.nomi:1:18: return type mismatch: expected Int, got Unit
-go/vmhost__subtype_checks_test.go_1009 + main.nomi:4:10: type mismatch: expected (Span) -> Bool, got (Span) -> Unit
-go/vmhost__subtype_checks_test.go_1010 + main.nomi:2:10: type mismatch: expected (List<T>) -> Bool, got (List<T>) -> Unit
-go/vmhost__subtype_checks_test.go_1011 + main.nomi:2:10: type mismatch: expected (List<T>) -> Bool, got (List<T>) -> Unit
 go/vmhost__subtype_checks_test.go_1077 + main.nomi:2:42: argument 1: Unique does not implement Iter
 go/vmhost__subtype_checks_test.go_1077 + main.nomi:2:62: argument 1: expected List<T>, got Unique
 go/vmhost__subtype_checks_test.go_1101 - main.nomi:2:34: unknown type "Point"

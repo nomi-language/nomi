@@ -1,6 +1,6 @@
 //! `if` and `case`.
 
-use nomi_syntax::ast::{Case, CaseBranch, If, Node, NodeId, NodeKind};
+use nomi_syntax::ast::{Block, Case, CaseBranch, If, Node, NodeId, NodeKind};
 
 use crate::arena::{LocalId, TypeId};
 use crate::infer::Mode;
@@ -12,7 +12,7 @@ use crate::types::TypeKind;
 use super::block::{ends_in_dbg, tail, ungrouped, value_of};
 use super::narrow::Fact;
 use super::ranges::Leaves;
-use super::syntax::{holds_number, holds_unnamed, Unnamed};
+use super::syntax::{holds_number, holds_unnamed, operands, Unnamed};
 use super::{Checker, Narrowed, Ty};
 
 /// Whether an `if` and the `else if`s after it end without an `else`.
@@ -40,37 +40,20 @@ fn links(node: &Node) -> Vec<NodeId> {
 impl<'a> Checker<'_, 'a> {
     /// Whether `node` always ends in a `return`, a `break` or a `continue`.
     pub(super) fn leaves(&self, node: &Node) -> bool {
-        match &node.kind {
-            NodeKind::ExprStmt(x) => self.leaves(&x.expr),
+        let any = |x: &Block| x.stmts.iter().any(|x| self.leaves(x));
+        let itself = match &node.kind {
             NodeKind::Return(_) | NodeKind::Break(_) | NodeKind::Continue(_) => true,
-            NodeKind::ConcurrentBlock(x) => x.body.kind.stmts.iter().any(|x| self.leaves(x)),
-            NodeKind::Block(x) => x.stmts.iter().any(|x| self.leaves(x)),
+            NodeKind::ConcurrentBlock(x) => any(&x.body.kind),
+            NodeKind::Block(x) => any(x),
             NodeKind::If(x) => {
-                let then = x.then.kind.stmts.iter().any(|x| self.leaves(x));
-                let otherwise = x.otherwise.as_deref().is_some_and(|x| self.leaves(x));
-                then && otherwise || x.cond.as_deref().is_some_and(|x| self.leaves(x))
+                any(&x.then.kind) && x.otherwise.as_deref().is_some_and(|x| self.leaves(x))
             }
             NodeKind::Case(x) => {
                 !x.branches.is_empty() && x.branches.iter().all(|x| self.leaves(&x.kind.body))
-                    || x.value.as_deref().is_some_and(|x| self.leaves(x))
-            }
-            NodeKind::Binding(x) => self.leaves(&x.value),
-            NodeKind::PatternBinding(x) => self.leaves(&x.value),
-            NodeKind::GroupedExpr(x) => self.leaves(&x.expr),
-            NodeKind::Call(x) => self.leaves(&x.func) || x.args.iter().any(|x| self.leaves(x)),
-            NodeKind::NamedArg(x) => self.leaves(&x.value),
-            NodeKind::Unary(x) => self.leaves(&x.right),
-            NodeKind::TryOp(x) => x.expr.as_deref().is_some_and(|x| self.leaves(x)),
-            NodeKind::Unwrap(x) => self.leaves(&x.expr),
-            NodeKind::Binary(x) => {
-                self.leaves(&x.left)
-                    || !matches!(x.op.0, "and" | "or" | "|>") && self.leaves(&x.right)
-                    || x.op.0 == "|>"
-                        && matches!(x.right.kind, NodeKind::Case(_) | NodeKind::If(_))
-                        && self.leaves(&x.right)
             }
             _ => false,
-        }
+        };
+        itself || operands(node).into_iter().any(|x| self.leaves(x))
     }
 
     pub(super) fn if_else(&mut self, node: &'a Node, x: &'a If, want: Ty) -> Ty {

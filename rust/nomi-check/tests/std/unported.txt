@@ -152,24 +152,6 @@ cannot access field * of opaque type * outside * — use an exported accessor
 cannot declare * as opaque — zero-sized distinct types have no representation to hide
 cannot destructure opaque type * outside *
 cannot infer a type for * from *: annotate the binding *
-cannot infer type for parameter *
-cannot infer type for parameter d
-cannot infer type for parameter e
-cannot infer type for parameter f
-cannot infer type for parameter g
-cannot infer type for parameter k
-cannot infer type for parameter m
-cannot infer type for parameter n
-cannot infer type for parameter on
-cannot infer type for parameter params
-cannot infer type for parameter radius
-cannot infer type for parameter request
-cannot infer type for parameter s
-cannot infer type for parameter tick
-cannot infer type for parameter x
-cannot infer type for parameter xs
-cannot infer type for parameter y
-cannot infer type for parameter z
 cannot unify * with *
 clock needs the * type in scope — add * to your imports
 concurrent-needs-scope

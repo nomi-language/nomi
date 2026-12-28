@@ -25,6 +25,71 @@ pub(super) fn starts_at(node: &Node) -> Pos {
     }
 }
 
+/// The expressions right below `node` that are evaluated whenever it is. A
+/// branch, a lambda's body and the right side of an `and` are not.
+pub(super) fn operands(node: &Node) -> Vec<&Node> {
+    match &node.kind {
+        NodeKind::Ascription(x) => vec![&x.value],
+        NodeKind::Assertion(x) => x.expr.as_deref().into_iter().collect(),
+        NodeKind::Binary(x) => match (x.op.0, &x.right.kind) {
+            ("and" | "or", _) => vec![&x.left],
+            ("|>", NodeKind::Call(_)) => [vec![&*x.left], operands(&x.right)].concat(),
+            ("|>", _) => vec![&x.left],
+            _ => vec![&x.left, &x.right],
+        },
+        NodeKind::Binding(x) => vec![&x.value],
+        NodeKind::Break(x) => x.value.as_deref().into_iter().collect(),
+        NodeKind::Call(x) => {
+            let args = x.args.iter().map(argument);
+            std::iter::once(&*x.func).chain(args).collect()
+        }
+        NodeKind::Case(x) => x.value.as_deref().into_iter().collect(),
+        NodeKind::Continue(x) => x.value.as_deref().into_iter().collect(),
+        NodeKind::Dbg(x) => x.expr.as_deref().into_iter().collect(),
+        NodeKind::Defer(x) => vec![&x.call],
+        NodeKind::ExprStmt(x) => vec![&x.expr],
+        NodeKind::FieldAccess(x) => vec![&x.object],
+        NodeKind::GroupedExpr(x) => vec![&x.expr],
+        NodeKind::If(x) => x.cond.as_deref().into_iter().collect(),
+        NodeKind::Is(x) => vec![&x.value],
+        NodeKind::ListLit(x) => {
+            let spreads = x.spreads.iter().map(|x| &*x.head);
+            x.items.iter().chain(spreads).collect()
+        }
+        NodeKind::MapLit(x) => {
+            let entries = x.entries.iter().flat_map(|x| [&*x.key, &*x.value]);
+            let spreads = x.spreads.iter().map(|x| &*x.head);
+            entries.chain(spreads).collect()
+        }
+        NodeKind::NamedArg(x) => vec![&x.value],
+        NodeKind::PatternBinding(x) => vec![&x.value],
+        NodeKind::PatternDestructure(x) => vec![&x.value],
+        NodeKind::RangeLit(x) => [&x.start, &x.end].into_iter().flatten().map(|x| &**x).collect(),
+        NodeKind::Return(x) => x.value.as_deref().into_iter().collect(),
+        NodeKind::StringInterp(x) => slots_of(&x.parts),
+        NodeKind::StructLit(x) => {
+            let fields = x.fields.iter().chain(&x.positional).map(|x| &*x.value);
+            fields.chain(x.spread.as_deref()).collect()
+        }
+        NodeKind::TaggedString(x) => slots_of(&x.parts),
+        NodeKind::TryOp(x) => x.expr.as_deref().into_iter().collect(),
+        NodeKind::TupleLit(x) => x.items.iter().collect(),
+        NodeKind::Unary(x) => vec![&x.right],
+        NodeKind::Unwrap(x) => vec![&x.expr],
+        NodeKind::With(x) => vec![&x.value],
+        _ => Vec::new(),
+    }
+}
+
+/// The expressions in an interpolated string.
+fn slots_of(parts: &[StringPart]) -> Vec<&Node> {
+    let slot = |x| match x {
+        &StringPart::Text(_) => None,
+        StringPart::Expr(x) => Some(&*x.expr),
+    };
+    parts.iter().filter_map(slot).collect()
+}
+
 /// The value of an argument, past its name.
 pub(super) fn argument(node: &Node) -> &Node {
     match &node.kind {
