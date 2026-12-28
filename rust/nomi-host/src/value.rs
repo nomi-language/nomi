@@ -6,9 +6,11 @@ use std::collections::BTreeMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
 use nomi_num::{Decimal, Int, RoundingMode};
-use nomi_rt::{Bytes, Halt, Layout, List, Prelude, Record, Shared, Str, TypeDesc, Value, OPTION};
-
-use crate::normalize::Form;
+use nomi_rt::{
+    Bytes, Halt, Handle, Layout, List, Opaque, Prelude, Record, Shared, Str, TypeDesc, Value,
+    VariantDesc, OPTION,
+};
+use nomi_text::normalize::Form;
 
 const CODEPOINT: &str = "code_points.Codepoint";
 
@@ -44,6 +46,16 @@ arg!(&'a [u8], Value::Bytes(b) => b);
 impl<'a> Arg<'a> for &'a Value {
     fn read(value: &'a Value) -> Option<&'a Value> {
         Some(value)
+    }
+}
+
+/// What a handle is of.
+impl<'a, T: Opaque> Arg<'a> for Shared<T> {
+    fn read(value: &'a Value) -> Option<Shared<T>> {
+        match value {
+            Value::Handle(handle) => handle.get(),
+            _ => None,
+        }
     }
 }
 
@@ -186,6 +198,13 @@ tuple!(A 0, B 1, C 2);
 tuple!(A 0, B 1, C 2, D 3);
 tuple!(A 0, B 1, C 2, D 3, E 4);
 
+/// A handle of this.
+impl<T: Opaque> Answer for Shared<T> {
+    fn answer(self) -> Value {
+        Value::Handle(Handle::new(self))
+    }
+}
+
 /// A value made already.
 impl Answer for Value {
     fn answer(self) -> Value {
@@ -195,18 +214,49 @@ impl Answer for Value {
 
 /// A struct of std with these fields, in the order it declares them.
 pub(crate) fn structure<const N: usize>(name: &'static str, fields: [(&str, Value); N]) -> Value {
-    let desc = {
-        // Nothing that holds the lock can leave the map half changed.
-        let structs = SHAPES.structs.lock();
-        let mut structs = structs.unwrap_or_else(PoisonError::into_inner);
-        let desc = structs.entry(name).or_insert_with(|| {
-            let fields = fields.iter().map(|&(field, _)| field.into()).collect();
-            let layout = Layout { fields };
-            Shared::new(TypeDesc::structure(name.into(), Str::default(), layout))
-        });
-        desc.clone()
-    };
+    let desc = SHAPES.named(name, || {
+        let layout = layout(fields.iter().map(|&(field, _)| field));
+        TypeDesc::structure(name.into(), Str::default(), layout)
+    });
     record(&desc, fields.into_iter().map(|(_, value)| value).collect())
+}
+
+/// A value of the distinct type of std with this name.
+pub(crate) fn distinct(name: &'static str, inner: Value) -> Value {
+    let desc = || TypeDesc::distinct(name.into(), Str::default(), false);
+    record(&SHAPES.named(name, desc), vec![inner])
+}
+
+/// An enum of std. Each variant has its fields' names, and [`CARRIES`] when it
+/// carries one value without a name.
+pub(crate) struct Enum {
+    pub(crate) name: &'static str,
+    pub(crate) variants: &'static [(&'static str, &'static [&'static str])],
+}
+
+pub(crate) const CARRIES: &[&str] = &[""];
+
+impl Enum {
+    /// The variant with this name, of these fields.
+    pub(crate) fn make(&self, variant: &str, fields: Vec<Value>) -> Value {
+        let desc = SHAPES.named(self.name, || {
+            let variants = self.variants.iter().map(|&(name, fields)| match fields {
+                [] => VariantDesc::bare(name.into()),
+                [""] => VariantDesc::positional(name.into(), false),
+                _ => VariantDesc::fields(name.into(), layout(fields.iter().copied())),
+            });
+            TypeDesc::enumeration(self.name.into(), Str::default(), variants.collect())
+        });
+        let made = desc.variant_index(variant);
+        let made = made.and_then(|tag| Record::variant(desc, tag, fields));
+        made.map_or(Value::Unit, Value::from)
+    }
+}
+
+fn layout<'a>(fields: impl Iterator<Item = &'a str>) -> Layout {
+    Layout {
+        fields: fields.map(Str::from).collect(),
+    }
 }
 
 /// A Nomi `Result`, which is an answer and no fault.
@@ -253,8 +303,17 @@ struct Shapes {
     codepoint: Shared<TypeDesc>,
     /// Those of tuples, by length.
     tuples: [Shared<TypeDesc>; LONGEST_TUPLE + 1],
-    /// Those of [`structure`], by name.
-    structs: Mutex<BTreeMap<&'static str, Shared<TypeDesc>>>,
+    /// The other types of std, by name.
+    named: Mutex<BTreeMap<&'static str, Shared<TypeDesc>>>,
+}
+
+impl Shapes {
+    fn named(&self, name: &'static str, make: impl FnOnce() -> TypeDesc) -> Shared<TypeDesc> {
+        // Nothing that holds the lock can leave the map half changed.
+        let mut named = self.named.lock().unwrap_or_else(PoisonError::into_inner);
+        let desc = named.entry(name).or_insert_with(|| Shared::new(make()));
+        desc.clone()
+    }
 }
 
 impl Default for Shapes {
@@ -264,7 +323,7 @@ impl Default for Shapes {
             prelude: Prelude::default(),
             codepoint: Shared::new(codepoint),
             tuples: std::array::from_fn(|n| Shared::new(TypeDesc::tuple(n))),
-            structs: Mutex::default(),
+            named: Mutex::default(),
         }
     }
 }

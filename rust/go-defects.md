@@ -50,6 +50,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
 
 ## JSON, TOML, XML, HTML (`nomi-host`)
 
+- **An Int past 64 bits in a `Dynamic`.** `Dynamic.inspect` writes it
+  `<*big.Int>`, and an extractor of another type names its kind so. `as_float`
+  refuses it, where it widens a smaller Int. In Go such a Dynamic does not
+  equal itself, and two that are equal can hash apart; that part is not
+  copied.
+- `Dynamic.index` at the largest Int64 says `list with at least
+  -9223372036854775808 elements`.
 - `Json.decode("1 ]")` and `"1 }"` answer `Ok(1)`; `"1 ,"` is an error.
 - A JSON error for a misplaced multi-byte character names its last byte, and
   its text depends on where the character falls in a 64-byte buffer.

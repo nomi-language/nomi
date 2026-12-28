@@ -212,6 +212,7 @@ func TestZoneExport(t *testing.T) {
 	enc := json.NewEncoder(out)
 	enc.SetEscapeHTML(false)
 	cases := 0
+	text := (&hostExport{t: t}).textOf
 	write := func(name string, args []string, want ...string) {
 		line := hostLine{Name: name, Args: args, Want: "[" + strings.Join(want, ",") + "]"}
 		if err := enc.Encode(line); err != nil {
@@ -222,13 +223,13 @@ func TestZoneExport(t *testing.T) {
 	lookup := func(zone string, second int64) {
 		at := time.Unix(second, 0).In(db.loaded[zone])
 		name, offset := at.Zone()
-		write("time.lookup", []string{hostText(t, zone), hostText(t, second)},
-			hostText(t, name), hostText(t, int64(offset)), hostText(t, at.IsDST()))
+		write("time.lookup", []string{text(zone), text(second)},
+			text(name), text(int64(offset)), text(at.IsDST()))
 	}
 
 	var names []string
 	for _, name := range db.names {
-		names = append(names, hostText(t, name))
+		names = append(names, text(name))
 	}
 	write("time.names", []string{}, names...)
 	for _, name := range append([]string{"UTC"}, db.names...) {

@@ -5,12 +5,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use nomi_num::Int;
-use nomi_rt::{Bytes, Fault, Halt};
+use nomi_rt::{Bytes, Halt};
 use nomi_text::{codepoint, quote};
 use nomi_zones::civil::Naive;
 
 use crate::digest::{sha1, sha256};
 use crate::encoding::{base64_encode, base64_padded, hex_encode};
+use crate::fault;
 use crate::url::Url;
 use crate::value::Tried;
 use crate::{class, gotime, html, path, text, text_tables};
@@ -384,7 +385,7 @@ pub(crate) fn encode_multipart(items: Vec<&[u8]>) -> Result<Vec<Bytes>, Halt> {
                 let kind = String::from_utf8_lossy(kind);
                 let kind = kind.trim();
                 let why = format!("http: a multipart part of unknown kind {kind}");
-                return Err(Halt::Fault(Fault::new(why)));
+                return Err(fault(why));
             }
         };
     }

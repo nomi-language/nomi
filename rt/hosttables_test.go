@@ -5,20 +5,16 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/rivo/uniseg"
-	"golang.org/x/text/unicode/norm"
 )
 
 // TestHostTables writes the Unicode tables of the Rust engine's host
@@ -26,10 +22,10 @@ import (
 // names, an absolute path. Without the variable it is skipped.
 //
 // As with TestTextTables, a table holds what this package's own sources
-// answer for each code point: the case mappings of Go's unicode package, the
-// segmentation properties of uniseg and the normalization data of x/text.
-// uniseg exports none of its properties, so they are read from its source.
-// Regenerate the file after a new Go toolchain, uniseg or x/text.
+// answer for each code point: the case mappings of Go's unicode package and
+// the segmentation properties of uniseg. uniseg exports none of its
+// properties, so they are read from its source. Regenerate the file after a
+// new Go toolchain or uniseg.
 func TestHostTables(t *testing.T) {
 	path := os.Getenv("NOMI_HOST_TABLES")
 	if path == "" {
@@ -42,20 +38,17 @@ func TestHostTables(t *testing.T) {
 //!
 //! The case mappings are Go's unicode package's: %s, Unicode %s.
 //! The word, sentence and line break properties and the widths are
-//! github.com/rivo/uniseg %s's, Unicode 15.0.0. The normalization data is
-//! golang.org/x/text's, Unicode %s.
+//! github.com/rivo/uniseg %s's, Unicode 15.0.0.
 //!
 //! Each table is sorted, and a range holds its last code point.
 
-use crate::normalize::Info;
 use crate::segment::{Line, Sentence, Word};
 use crate::width::Cells;
-`, runtime.Version(), unicode.Version, unisegVersion(t), norm.Version)
+`, runtime.Version(), unicode.Version, unisegVersion(t))
 
 	writeCaseTable(&b, "UPPERCASE", "upper", unicode.ToUpper)
 	writeCaseTable(&b, "LOWERCASE", "lower", unicode.ToLower)
 	writeSegmentTables(t, &b)
-	writeNormTables(t, &b)
 	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -248,93 +241,4 @@ func writeSegmentTables(t *testing.T, b *strings.Builder) {
 			}
 			return fmt.Sprintf("Cells::Adds(%d)", width)
 		})
-}
-
-// normInfo is what normalization knows of one code point. x/text exports the
-// combining class but not the counts of non-starters nor whether the code
-// point combines with one before it, so all are read from its fields. The
-// class is x/text's index of it, which orders as the classes do.
-func normInfo(p norm.Properties) (ccc, leading, trailing uint64, back bool) {
-	v := reflect.ValueOf(p)
-	flags := v.FieldByName("flags").Uint()
-	return v.FieldByName("ccc").Uint(), v.FieldByName("nLead").Uint(), flags & 3, flags&8 != 0
-}
-
-func writeNormTables(t *testing.T, b *strings.Builder) {
-	canonical := func(r rune) norm.Properties { return norm.NFC.PropertiesString(string(r)) }
-	compatible := func(r rune) norm.Properties { return norm.NFKC.PropertiesString(string(r)) }
-
-	writeClassTable(b, "INFO", "Info",
-		"Each code point with no canonical decomposition that normalization treats\n/// as more than a starter that combines with nothing.",
-		func(r rune) string {
-			p := canonical(r)
-			if p.Decomposition() != nil {
-				return ""
-			}
-			if compatible(r).Decomposition() == nil && compatible(r) != p {
-				t.Fatalf("U+%04X differs between NFC and NFKC without a decomposition", r)
-			}
-			ccc, leading, trailing, back := normInfo(p)
-			if ccc == 0 && leading == 0 && trailing == 0 && !back {
-				return ""
-			}
-			return fmt.Sprintf("Info(%d, %d, %d, %t)", ccc, leading, trailing, back)
-		})
-
-	var decomposed, wider, pairs []string
-	composed := map[uint32]rune{}
-	for r := rune(0); r <= unicode.MaxRune; r++ {
-		if !utf8.ValidRune(r) {
-			continue
-		}
-		cell := func(p norm.Properties) string {
-			_, leading, trailing, _ := normInfo(p)
-			return fmt.Sprintf("(%#x, %d, %d, %s)", r, leading, trailing, rustString(string(p.Decomposition())))
-		}
-		own, compat := canonical(r).Decomposition(), compatible(r).Decomposition()
-		if own != nil {
-			decomposed = append(decomposed, cell(canonical(r)))
-		}
-		if string(own) != string(compat) {
-			wider = append(wider, cell(compatible(r)))
-		}
-		// A code point NFC keeps is what its decomposition composes to: the
-		// last mark with what the rest composes to.
-		if own != nil && norm.NFC.String(string(r)) == string(r) {
-			second, size := utf8.DecodeLastRune(own)
-			first := []rune(norm.NFC.String(string(own[:len(own)-size])))
-			if len(first) != 1 || norm.NFC.String(string([]rune{first[0], second})) != string(r) {
-				t.Fatalf("U+%04X is not composed of two code points", r)
-			}
-			key := uint32(first[0])<<16 | uint32(second)&0xffff
-			if composed[key] != 0 {
-				t.Fatalf("U+%04X and U+%04X compose from one key", composed[key], r)
-			}
-			composed[key] = r
-		}
-	}
-	const cell = "(u32, u8, u8, &str)"
-	writeRustTable(b, "CANONICAL", cell,
-		"Each canonical decomposition but Hangul's: its code point, how many\n/// non-starters it starts and ends with, and the whole decomposition.", decomposed)
-	writeRustTable(b, "COMPATIBILITY", cell,
-		"The compatibility decompositions that differ from the canonical ones.", wider)
-	for _, key := range slices.Sorted(maps.Keys(composed)) {
-		pairs = append(pairs, fmt.Sprintf("(%#x, %#x)", key, composed[key]))
-	}
-	writeRustTable(b, "COMPOSED", "(u32, u32)",
-		"The pairs that compose, but Hangul's, and what each composes to. A pair is\n/// the low 16 bits of its first code point, then those of its second.", pairs)
-}
-
-func rustString(s string) string {
-	var b strings.Builder
-	b.WriteByte('"')
-	for _, r := range s {
-		if r > ' ' && r < 0x7f && r != '"' && r != '\\' {
-			b.WriteRune(r)
-		} else {
-			fmt.Fprintf(&b, "\\u{%x}", r)
-		}
-	}
-	b.WriteByte('"')
-	return b.String()
 }

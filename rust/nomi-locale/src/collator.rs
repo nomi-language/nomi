@@ -7,12 +7,13 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
+use nomi_text::normalize::{class, normalize, Form};
+
 use crate::collation::{
     digit_value, element, CaseFirst, Element, Entry, Root, Settings, Span, Tailoring, IDENTICAL,
 };
 use crate::data::{Data, Records};
 use crate::locale::{chain, extension, Inheritance};
-use crate::nfd::{class, nfd};
 
 /// The collators a program has compared with, by their text, each made the
 /// first time.
@@ -372,6 +373,11 @@ impl Collator {
         }
         key
     }
+}
+
+/// The code points of a text's NFD, which is what it is compared by.
+fn nfd(text: &str) -> Vec<char> {
+    normalize(text, Form::Nfd).chars().collect()
 }
 
 /// The elements of the longest mapping of an entry that the text has at `at`,

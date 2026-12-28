@@ -9,8 +9,8 @@
 
 use std::ops::Range;
 
-use crate::tables;
-use crate::utf8;
+use crate::ranges::class;
+use crate::{tables, utf8};
 
 /// A code point's grapheme cluster property.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,12 +54,7 @@ fn prop(c: char) -> Prop {
     if (' '..='~').contains(&c) {
         return Prop::Any;
     }
-    let c = u32::from(c);
-    let at = tables::GRAPHEME.partition_point(|&(_, last, _)| last < c);
-    match tables::GRAPHEME.get(at) {
-        Some(&(first, _, prop)) if first <= c => prop,
-        _ => Prop::Any,
-    }
+    class(tables::GRAPHEME, c).unwrap_or(Prop::Any)
 }
 
 /// The rule for exactly this state and property: the state after it, whether

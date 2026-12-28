@@ -1,8 +1,9 @@
 //! std's `calendar`'s fixed patterns (`DatePattern"yyyy-MM-dd"`), which write
 //! and read numbers alike in every locale, and the check of the field
 //! skeletons a locale lays out (internal/stdformat's dateparse.go and
-//! skeleton.go, and internal/cldrdata's date.go).
+//! skeleton.go). `nomi-locale` reads a pattern's pieces.
 
+use nomi_locale::{pieces, NoPattern, Part, Piece};
 use nomi_num::Int;
 use nomi_rt::Halt;
 use nomi_text::codepoint::is_separator;
@@ -11,70 +12,6 @@ use nomi_zones::civil::{Date, Invalid, Naive, Time};
 
 use crate::calendar::Attempt;
 use crate::text::clusters;
-
-/// The letters UTS #35 gives a meaning in a date pattern.
-const LETTERS: &str = "GyYuUrQqMLlwWdDFgEecabBhHKkjJCmsSAzZOvVXx";
-
-/// What a letter says of a moment, the parts of a date first.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Part {
-    Era,
-    Year,
-    Quarter,
-    Month,
-    Day,
-    DayOfYear,
-    Weekday,
-    Period,
-    Hour,
-    Minute,
-    Second,
-    Fraction,
-    Zone,
-}
-
-impl Part {
-    fn of(letter: char) -> Option<Part> {
-        Some(match letter {
-            'G' => Part::Era,
-            'y' | 'Y' | 'u' | 'U' | 'r' => Part::Year,
-            'Q' | 'q' => Part::Quarter,
-            'M' | 'L' => Part::Month,
-            'd' => Part::Day,
-            'D' => Part::DayOfYear,
-            'E' | 'c' | 'e' => Part::Weekday,
-            'a' | 'b' | 'B' => Part::Period,
-            'h' | 'H' | 'K' | 'k' | 'j' | 'J' | 'C' => Part::Hour,
-            'm' => Part::Minute,
-            's' => Part::Second,
-            'S' | 'A' => Part::Fraction,
-            'z' | 'Z' | 'O' | 'v' | 'V' | 'X' | 'x' => Part::Zone,
-            _ => return None,
-        })
-    }
-
-    fn is_date(self) -> bool {
-        self <= Part::Weekday
-    }
-
-    fn name(self) -> &'static str {
-        match self {
-            Part::Era => "era",
-            Part::Year => "year",
-            Part::Quarter => "quarter",
-            Part::Month => "month",
-            Part::Day => "day",
-            Part::DayOfYear => "day of the year",
-            Part::Weekday => "weekday",
-            Part::Period => "period",
-            Part::Hour => "hour",
-            Part::Minute => "minute",
-            Part::Second => "second",
-            Part::Fraction => "fraction of a second",
-            Part::Zone => "zone",
-        }
-    }
-}
 
 /// What a pattern or a skeleton is of, by the number std gives it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -94,47 +31,11 @@ impl Kind {
     }
 }
 
-/// A piece of a pattern.
-enum Piece {
-    /// A letter, this many times.
-    Field(char, usize),
-    Text(String),
-}
-
 fn parse(pattern: &str) -> Result<Vec<Piece>, String> {
-    let mut pieces = Vec::new();
-    let mut chars = pattern.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\'' {
-            if chars.next_if_eq(&'\'').is_some() {
-                text(&mut pieces, '\'');
-                continue;
-            }
-            loop {
-                match chars.next() {
-                    None => return Err("an unclosed quote".into()),
-                    Some('\'') if chars.next_if_eq(&'\'').is_none() => break,
-                    Some(c) => text(&mut pieces, c),
-                }
-            }
-        } else if !c.is_ascii_alphabetic() {
-            text(&mut pieces, c);
-        } else if LETTERS.contains(c) {
-            let count = 1 + std::iter::from_fn(|| chars.next_if_eq(&c)).count();
-            pieces.push(Piece::Field(c, count));
-        } else {
-            return Err(format!("{} is not a date pattern letter", quote_char(c)));
-        }
-    }
-    Ok(pieces)
-}
-
-/// Adds to the text the pattern ends in so far.
-fn text(pieces: &mut Vec<Piece>, c: char) {
-    match pieces.last_mut() {
-        Some(Piece::Text(text)) => text.push(c),
-        _ => pieces.push(Piece::Text(c.into())),
-    }
+    pieces(pattern).map_err(|why| match why {
+        NoPattern::Unclosed => "an unclosed quote".to_owned(),
+        NoPattern::Letter(c) => format!("{} is not a date pattern letter", quote_char(c)),
+    })
 }
 
 fn repeated(letter: char, count: usize) -> String {

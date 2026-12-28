@@ -3,6 +3,10 @@
 //! internal/vm writes them).
 
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+
+use nomi_host::Locales;
+use nomi_rt::Halt;
 
 use crate::json::Json;
 use crate::output::Output;
@@ -25,6 +29,9 @@ pub struct Record {
     env: Vec<(String, String)>,
     /// The images, in the order they run, and whether the `main` of each does.
     images: Vec<(PathBuf, bool)>,
+    /// Whether the program lists the locales it is in. One that does not is
+    /// in all of them.
+    lists_locales: bool,
     dir: PathBuf,
 }
 
@@ -69,6 +76,7 @@ impl Record {
             label: text(&manifest, "label")?,
             env: env.collect::<Result<_, String>>()?,
             images: images.collect::<Result<_, String>>()?,
+            lists_locales: manifest.get("locales").is_some_and(|l| l.items().is_some()),
             dir: dir.to_owned(),
         })
     }
@@ -90,10 +98,16 @@ impl Record {
         for (path, main) in &self.images {
             let image = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
             match Program::load(&image) {
-                Ok(program) => units.push(Unit {
-                    program,
-                    main: *main,
-                }),
+                Ok(mut program) => {
+                    program.read_locales_with(match self.lists_locales {
+                        true => |_| Err(Halt::unsupported("locales a record's image leaves out")),
+                        false => |_| every_locale(),
+                    });
+                    units.push(Unit {
+                        program,
+                        main: *main,
+                    })
+                }
                 Err(halt) => {
                     return Ok(Ran {
                         outcome: ended(Stop::Halt(halt)),
@@ -108,4 +122,21 @@ impl Record {
             (kind, units) => Err(format!("{}: a {kind} of {} images", self.id, units.len())),
         }
     }
+}
+
+/// Every locale's data (`cldrfull.Full`), which an image that is in all of
+/// them does not repeat.
+fn every_locale() -> Result<Arc<Locales>, Halt> {
+    static EVERY: OnceLock<Result<Arc<Locales>, String>> = OnceLock::new();
+    let read = || {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/cldrfull");
+        let mut locales = Locales::default();
+        for name in ["root.cldr", "locales.cldr"] {
+            let path = dir.join(name);
+            let bundle = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            locales.read(&bundle)?;
+        }
+        Ok(Arc::new(locales))
+    };
+    EVERY.get_or_init(read).clone().map_err(Halt::malformed)
 }

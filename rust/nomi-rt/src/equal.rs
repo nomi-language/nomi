@@ -156,7 +156,10 @@ impl Equality {
                 a.len() == b.len()
             }
             (Value::Record(a), Value::Record(b)) => self.records(a, b),
-            (Value::Handle(a), Value::Handle(b)) => a.same(b),
+            (Value::Handle(a), Value::Handle(b)) => match (a.key(), b.key()) {
+                (Some(x), Some(y)) => a.type_name() == b.type_name() && self.push(&x, &y),
+                _ => a.same(b),
+            },
             _ => false,
         })
     }

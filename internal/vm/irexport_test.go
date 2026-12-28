@@ -33,6 +33,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/expectation"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -359,8 +360,12 @@ func (x *exporter) link(prog *irbuild.Program, entry *ir.Module, mods []*ir.Modu
 		entry, mods = vm.PruneImage(entry, mods, roots, boots)
 	}
 	x.named = map[string]string{}
-	im, data, err := roundTripImage(ir.Image{Modules: mods, Entry: slices.Index(mods, entry), HasMain: main != nil},
-		ir.WithFileNames(x.imageName))
+	m.Locales, m.SourceLocale = programLocaleNames(prog)
+	image := ir.Image{Modules: mods, Entry: slices.Index(mods, entry), HasMain: main != nil}
+	if m.Locales != nil {
+		image.Locales = cldrfull.Select(cldrdata.Selection{Locales: m.Locales, Parts: cldrdata.AllParts, Source: m.SourceLocale})
+	}
+	im, data, err := roundTripImage(image, ir.WithFileNames(x.imageName))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -404,7 +409,6 @@ func (x *exporter) link(prog *irbuild.Program, entry *ir.Module, mods []*ir.Modu
 		}
 	}
 	m.Images = append(m.Images, img)
-	m.Locales, m.SourceLocale = programLocaleNames(prog)
 	x.put(m.ID, img.File, append(data, region...))
 	return im.EntryModule(), im.Modules, nil
 }
@@ -714,7 +718,7 @@ The irbuild population is the records whose program is a file of the repository.
 - label: the path a report prints before " :: " and each case's name, printed as it stands. "" prints the bare name.
 - exit: the exit status. cases: a report's count of cases (each subtests row is one), and 1 for a tour report whatever its count.
 - env: variables set for the run. Set NOMI_COLOR=never, and leave NOMI_ENV unset when env does not name it.
-- locales: the locales whose CLDR data the program carries, null for all of them (index.json's all_locales). source_locale: the manifest's source locale, "" without one.
+- locales: the locales whose CLDR data the program carries, null for all of them (index.json's all_locales), whose data is internal/cldrfull's root.cldr and locales.cldr. An image of a program that lists its locales carries their data. source_locale: the manifest's source locale, "" without one.
 - files: null for the disk, or an in-memory file system holding files/<name> at root/<name>, with /tmp and the working directory cwd. Each image starts from a fresh one.
 - display: null, or a screen that runs for ticks ticks with nothing held and then closes (stdcanvas.TourScreen).
 - normalize: root is the text that stands for the repository's directory. The images and label already use it, so output needs masking only when a runner adds a path of its own.

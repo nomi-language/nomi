@@ -5,9 +5,10 @@
 //! may hold any bytes, and Go's Strings hold them too. A String of this
 //! engine is UTF-8, so a part that is not is `Unsupported`.
 
-use nomi_rt::{Fault, Halt};
+use nomi_rt::Halt;
 use nomi_text::quote::quote;
 
+use crate::fault;
 use crate::text::utf8;
 use crate::value::Tried;
 
@@ -144,7 +145,7 @@ impl Url {
         let count = parts.len();
         let parts: [&str; PARTS] = parts.try_into().map_err(|_| {
             let what = format!("url: a Url crossed with {count} parts, not {PARTS}");
-            Halt::Fault(Fault::new(what))
+            fault(what)
         })?;
         let [scheme, opaque, has_user, user, has_password, password, host, path, raw_path, force_query, raw_query, fragment, raw_fragment, omit_host] =
             parts;
