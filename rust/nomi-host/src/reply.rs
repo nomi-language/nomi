@@ -447,6 +447,12 @@ pub(crate) fn value<'a>(flat: &'a [String], name: &str) -> Option<&'a str> {
         .map(|pair| pair[1].as_str())
 }
 
+/// The values of every header of the name.
+pub(crate) fn values<'a>(flat: &'a [String], name: &'a str) -> impl Iterator<Item = &'a str> {
+    let named = flat.chunks_exact(2).filter(move |pair| is(&pair[0], name));
+    named.map(|pair| pair[1].as_str())
+}
+
 pub(crate) fn drop_header(flat: &mut Vec<String>, name: &str) {
     let kept = flat.chunks_exact(2).filter(|pair| !is(&pair[0], name));
     *flat = kept.flat_map(<[String]>::to_vec).collect();

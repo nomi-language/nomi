@@ -51,7 +51,7 @@
 //! `client` follows redirects and keeps connections, and `flight` is one of
 //! its requests. `handshake` opens a WebSocket and `websocket` carries its
 //! frames. `http` has the functions of `http/host` that open no connection,
-//! with `cookie`, `mime` for headers, `sniff` for what kind of file octets
+//! with `cookie` and the `jar` a client keeps cookies in, `mime` for headers, `sniff` for what kind of file octets
 //! are, `router` for Go's `ServeMux`, `content` for a file with its ranges,
 //! `multipart` for a form in parts and `bodies` for a limit on one.
 //!
@@ -67,7 +67,7 @@
 //! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader`, a
 //! `Writer`, a `File`, a `FileSystem`, a `Child`, a `Fake`, a connection, a
 //! listener, a WebSocket, a router, a server and its requests, a client and
-//! its responses, and what reads the records or the tokens of a `Reader` are
+//! its responses, a cookie jar, and what reads the records or the tokens of a `Reader` are
 //! handles over a type of this crate ([`nomi_rt::Opaque`]). The first two are
 //! values: they compare and hash by their key.
 //!
@@ -103,6 +103,7 @@ mod http1;
 mod inbox;
 mod incoming;
 mod io_error;
+mod jar;
 mod json;
 mod locale;
 mod mail;
@@ -295,6 +296,7 @@ fn acting(name: &str) -> Option<Acting> {
         websocket::acting,
         server::acting,
         client::acting,
+        jar::acting,
         wire::acting,
         crypto::acting,
         compress::acting,

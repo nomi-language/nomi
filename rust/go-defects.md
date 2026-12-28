@@ -27,6 +27,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
   has no value for it. Go panics when it has fewer values than names, and
   gives the names each other's values when it does not. The Rust engine leaves
   out the names that have none. The part should match no wildcard.
+- **A cookie with a great `Max-Age` may be over at once.** `cookiejar` counts
+  its age in nanoseconds of 64 bits, which wrap around past 292 years. Such a
+  cookie should be kept.
 - **An error of a redirect names the first address.** When a redirect leads to
   a URL the client cannot use, or to a server it cannot reach, `InvalidUrl` and
   `Connect` name the URL the program asked for, beside the reason the other one

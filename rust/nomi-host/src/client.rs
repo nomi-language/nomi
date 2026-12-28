@@ -17,6 +17,7 @@ use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
 use crate::ask::{begin, later, Away, Operation, Turn, Wants};
 use crate::connection::{answer, wall_clock, Line, Way, Wire};
+use crate::cookie;
 use crate::encoding::base64_encode;
 use crate::flight::{Arriving, Flight, Lost, Rest, Shape};
 use crate::http::{canonical_key, is_token};
@@ -25,7 +26,8 @@ use crate::http1::{
     Encoding, Outgoing, UNKNOWN_SCHEME,
 };
 use crate::io_error::{Did, IoError};
-use crate::reply::{drop_header, has_word, value};
+use crate::jar::Jar;
+use crate::reply::{drop_header, has_word, value, values};
 use crate::sockets::{dial, Dialing, Refusal};
 use crate::streams::{locked, Chunks, Reader, Stage};
 use crate::tls::{self, Broke, Shaking, TlsConfig};
@@ -95,6 +97,12 @@ struct Idle {
 
 /// `http/host`'s `Client`.
 struct Client {
+    transport: Shared<Transport>,
+    jar: Option<Shared<Jar>>,
+}
+
+/// What sends the requests of a client, and of one that differs in its jar.
+struct Transport {
     options: Shared<Options>,
     tls: Shared<TlsConfig>,
     idle: Mutex<Vec<Idle>>,
@@ -107,14 +115,17 @@ impl Opaque for Client {
 }
 
 impl Client {
-    fn new(options: Shared<Options>, tls: Shared<TlsConfig>) -> Shared<Client> {
-        Shared::new(Client {
-            options,
-            tls,
-            idle: Mutex::default(),
-        })
+    fn new(options: Shared<Options>, tls: Shared<TlsConfig>) -> Client {
+        let idle = Mutex::default();
+        let transport = Transport { options, tls, idle };
+        Client {
+            transport: Shared::new(transport),
+            jar: None,
+        }
     }
+}
 
+impl Transport {
     /// The connection to `place` that was used last, if any still stands.
     fn take(&self, place: &str) -> Option<Shared<Line>> {
         let mut idle = locked(&self.idle);
@@ -268,6 +279,54 @@ impl Hop {
         .transpose()
     }
 
+    /// The address that a jar knows it by.
+    fn site(&self) -> Url {
+        let mut site = self.url.clone();
+        if !self.host.is_empty() {
+            site.host = self.host.clone().into_bytes();
+        }
+        site
+    }
+
+    /// Takes along what the jar has for it.
+    fn with_cookies(mut self, jar: Option<&Jar>) -> Result<Hop, Halt> {
+        let Some(jar) = jar else {
+            return Ok(self);
+        };
+        let mut header = first(&self.headers, "Cookie").to_owned();
+        let added = jar.cookies(&self.site(), |cookie| cookie.added(""))?;
+        if !added.is_empty() {
+            if !header.is_empty() {
+                header.push_str("; ");
+            }
+            header.push_str(&added.join("; "));
+            drop_header(&mut self.headers, "Cookie");
+            self.headers.extend(["Cookie".to_owned(), header]);
+        }
+        Ok(self)
+    }
+
+    /// Drops the cookies the program gave that a response gives anew.
+    fn drop_cookies(&mut self, given: &[cookie::Cookie<'_>]) {
+        if first(&self.headers, "Cookie").is_empty() {
+            return;
+        }
+        let own = cookie::sent(values(&self.headers, "Cookie"));
+        let is_given = |name: &str| given.iter().any(|cookie| cookie.name == name);
+        let (dropped, kept): (Vec<_>, Vec<_>) =
+            own.into_iter().partition(|(name, _)| is_given(name));
+        if dropped.is_empty() {
+            return;
+        }
+        let mut kept: Vec<String> = kept
+            .iter()
+            .map(|(name, value)| format!("{name}={value}"))
+            .collect();
+        kept.sort();
+        drop_header(&mut self.headers, "Cookie");
+        self.headers.extend(["Cookie".to_owned(), kept.join("; ")]);
+    }
+
     fn outgoing<'a>(&'a self, headers: &'a [&'a str], trailers: &'a [&'a str]) -> Outgoing<'a> {
         Outgoing {
             method: &self.method,
@@ -378,7 +437,7 @@ impl Send {
         is_old: bool,
         body: Option<(Chunks, Option<Vec<u8>>)>,
     ) -> Result<Go, Halt> {
-        let (hop, options) = (&self.hop, &self.client.options);
+        let (hop, options) = (&self.hop, &self.client.transport.options);
         let mut headers = hop.headers.clone();
         if let Some((name, password)) = &hop.url.user {
             if first(&headers, "Authorization").is_empty() {
@@ -476,7 +535,7 @@ impl Send {
 
     /// The handshake over a connection that is open.
     fn shake(&self, line: Shared<Line>) -> Result<At, Halt> {
-        let client = &self.client;
+        let client = &self.client.transport;
         if client.options.shakes > 0 {
             let until = wall_clock().saturating_add(client.options.shakes);
             line.until(Way::Read, until);
@@ -499,7 +558,7 @@ impl Send {
         let mut headers = flat(&head.headers)?;
         let is_zipped = {
             let (sent, trailers) = (borrowed(&self.hop.headers), borrowed(&self.hop.trailers));
-            let asked = self.client.options.asks_for_gzip
+            let asked = self.client.transport.options.asks_for_gzip
                 && asks_for_gzip(&self.hop.outgoing(&sent, &trailers));
             let encoding = first(&headers, "Content-Encoding");
             asked && head.length != 0 && encoding.eq_ignore_ascii_case("gzip")
@@ -518,7 +577,7 @@ impl Send {
             url: text(&self.hop.url.format())?,
             read: OnceLock::new(),
             tls: tls::state(&flight.line),
-            client: self.client.clone(),
+            client: self.client.transport.clone(),
             place,
             arriving: Mutex::new(Some(flight.arrive(&response, is_zipped))),
             trailers: Mutex::default(),
@@ -531,10 +590,19 @@ impl Send {
         if is_over {
             exchange.end();
         }
+        let jar = self.client.jar.clone();
+        let given = match &jar {
+            Some(_) => cookie::given(values(&exchange.headers, "Set-Cookie")),
+            None => Vec::new(),
+        };
+        if let Some(jar) = &jar {
+            jar.set(&self.hop.site(), &given)?;
+        }
         let location = first(&exchange.headers, "Location").to_owned();
         let next = match self.hop.follow(status, &self.own.content) {
             Some((method, drops)) if !location.is_empty() => {
                 self.drops |= drops;
+                self.own.drop_cookies(&given);
                 match self.next(method, &location)? {
                     Ok(next) => Some(next),
                     Err(why) => {
@@ -545,7 +613,7 @@ impl Send {
             }
             _ => None,
         };
-        let Some(next) = next.filter(|_| self.client.options.redirects.is_some()) else {
+        let Some(next) = next.filter(|_| self.client.transport.options.redirects.is_some()) else {
             return Ok(match self.streams {
                 true => Go::Done(Ok(Shared::new(exchange))),
                 false => Go::On(At::Reads(Box::new(exchange), Vec::new())),
@@ -624,12 +692,12 @@ impl Send {
                 if let Some(why) = self.hop.is_wrong(&self.own.url)? {
                     return Ok(Go::Done(Err(why)));
                 }
-                self.client.check(&self.hop.url)?;
-                if let Some(line) = self.client.take(&self.hop.place()?) {
+                self.client.transport.check(&self.hop.url)?;
+                if let Some(line) = self.client.transport.take(&self.hop.place()?) {
                     return self.over(line, true);
                 }
                 let (host, port) = self.hop.address()?;
-                let (network, address) = match &*self.client.options.unix_socket {
+                let (network, address) = match &*self.client.transport.options.unix_socket {
                     "" => ("tcp", format!("{host}:{port}")),
                     path => ("unix", path.to_owned()),
                 };
@@ -678,7 +746,7 @@ impl Send {
                     }
                     Ok(None) => {}
                 }
-                let time = self.client.options.head_time;
+                let time = self.client.transport.options.head_time;
                 let since = flight.sent_at.map(|at| at.elapsed());
                 if time.zip(since).is_some_and(|(time, since)| since >= time) {
                     return Ok(Go::Done(Err(too_late())));
@@ -699,12 +767,12 @@ impl Send {
                     Turn::Done(_) => {
                         exchange.end();
                         self.before += 1;
-                        let most = self.client.options.redirects.unwrap_or_default();
+                        let most = self.client.transport.options.redirects.unwrap_or_default();
                         if self.before > most {
                             let sent = self.before.to_string();
                             return Ok(Go::Done(Err(parts(["TooManyRedirects", &sent]))));
                         }
-                        self.hop = *next;
+                        self.hop = next.with_cookies(self.client.jar.as_deref())?;
                         Go::On(At::Starts)
                     }
                 }
@@ -778,7 +846,7 @@ struct Exchange {
     read: OnceLock<Bytes>,
     /// What is known of its connection, when that is TLS.
     tls: Option<Vec<Vec<String>>>,
-    client: Shared<Client>,
+    client: Shared<Transport>,
     place: String,
     /// `None` when its body is over.
     arriving: Mutex<Option<Arriving>>,
@@ -879,7 +947,10 @@ fn new_client(a: &[Value]) -> Result<Reply, Halt> {
         head: usize::try_from(head).unwrap_or(0),
         speaks_http1: !has_protocols || protocols.first() == Some(&true),
     };
-    answer(Client::new(Shared::new(options), TlsConfig::usual()))
+    answer(Shared::new(Client::new(
+        Shared::new(options),
+        TlsConfig::usual(),
+    )))
 }
 
 fn nanoseconds(time: i64) -> Duration {
@@ -906,7 +977,8 @@ fn default_client() -> Shared<Client> {
         head: HEAD as usize,
         speaks_http1: true,
     };
-    let made = CLIENT.get_or_init(|| Client::new(Shared::new(options()), TlsConfig::usual()));
+    let made =
+        CLIENT.get_or_init(|| Shared::new(Client::new(Shared::new(options()), TlsConfig::usual())));
     made.clone()
 }
 
@@ -955,13 +1027,14 @@ fn send(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         ..=-1 => i64::MAX,
         most => most,
     };
-    let until = client.options.timeout;
+    let jar = client.jar.clone();
+    let until = client.transport.options.timeout;
     let until = until.and_then(|time| Instant::now().checked_add(time));
     begin(
         cx,
         Send {
             client,
-            hop: own.clone(),
+            hop: own.clone().with_cookies(jar.as_deref())?,
             own,
             before: 0,
             drops: false,
@@ -983,12 +1056,23 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "http/host.new_client" => |_, a| new_client(a),
         "http/host.with_tls" => |_, a| {
             let client: Shared<Client> = argument(a, 0)?;
-            answer(Client::new(client.options.clone(), argument(a, 1)?))
+            let options = client.transport.options.clone();
+            answer(Shared::new(Client {
+                jar: client.jar.clone(),
+                ..Client::new(options, argument(a, 1)?)
+            }))
+        },
+        "http/host.with_jar" => |_, a| {
+            let client: Shared<Client> = argument(a, 0)?;
+            answer(Shared::new(Client {
+                transport: client.transport.clone(),
+                jar: Some(argument(a, 1)?),
+            }))
         },
         "http/host.default_client" => |_, _| answer(default_client()),
         "http/host.close_idle" => |_, a| {
             let client: Shared<Client> = argument(a, 0)?;
-            locked(&client.idle).clear();
+            locked(&client.transport.idle).clear();
             answer(())
         },
         "http/host.send" => send,
@@ -1065,12 +1149,23 @@ mod tests {
 
     fn ask(caller: &mut Caller, url: &str, most: i64, streams: bool) -> Value {
         let client = caller.call("http/host.default_client", &[]);
+        ask_of(caller, client, url, Vec::new(), most, streams)
+    }
+
+    fn ask_of(
+        caller: &mut Caller,
+        client: Value,
+        url: &str,
+        headers: Vec<&str>,
+        most: i64,
+        streams: bool,
+    ) -> Value {
         let nothing = Vec::<&str>::new;
         let args = [
             client,
             "".answer(),
             url.answer(),
-            nothing().answer(),
+            headers.answer(),
             0_i64.answer(),
             Bytes::from(&[][..]).answer(),
             None::<()>.answer(),
@@ -1102,6 +1197,32 @@ mod tests {
         let heads = heads.join().unwrap();
         assert!(heads[0].starts_with("GET /a HTTP/1.1\r\n"), "{heads:?}");
         assert!(heads[1].contains(&format!("Referer: http://{at}/a\r\n")));
+    }
+
+    #[test]
+    fn a_jar_keeps_what_a_response_gives() {
+        let (at, heads) = serves(&[
+            "HTTP/1.1 302 Found\r\nLocation: /b\r\nSet-Cookie: a=2\r\nContent-Length: 0\r\n\r\n",
+            "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n",
+        ]);
+        let mut caller = Caller::default();
+        let jar = caller.call("http/host.new_jar", &[]);
+        let client = caller.call("http/host.default_client", &[]);
+        let client = caller.call("http/host.with_jar", &[client, jar.clone()]);
+        let url = format!("http://{at}/");
+        let own = vec!["Cookie", "z=1; a=1; c=1"];
+        exchange_of(&ask_of(&mut caller, client, &url, own, -1, false));
+        let heads = heads.join().unwrap();
+        assert!(
+            heads[0].contains("\r\nCookie: z=1; a=1; c=1\r\n"),
+            "{heads:?}"
+        );
+        assert!(
+            heads[1].contains("\r\nCookie: c=1; z=1; a=2\r\n"),
+            "{heads:?}"
+        );
+        let kept = caller.call("http/host.jar_cookies", &[jar, url.answer()]);
+        assert!(shown(&kept).starts_with("[[\"a\", \"2\""));
     }
 
     fn exchange_of(sent: &Value) -> Value {
