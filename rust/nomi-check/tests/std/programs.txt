@@ -201,7 +201,4 @@ go/vmhost__subtype_checks_test.go_1074 + main.nomi:2:23: unknown type "Score"
 go/vmhost__subtype_checks_test.go_1114 + main.nomi:2:25: unknown type "Loud"
 go/vmhost__subtype_checks_test.go_591 - main.nomi:9:9: unknown type "Named"
 go/vmhost__subtype_checks_test.go_624 - main.nomi:1:9: unknown type "Named"
-go/vmhost__subtype_intersection_proof_test.go_68 + main.nomi:27:5: return type mismatch: expected List<Port>, got List<PositiveInt>
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:124:36: type mismatch: expected FewIds<T>, got Ids<String>
-go/vmhost__subtype_struct_literals_test.go_139 + main.nomi:136:21: type mismatch: expected Full<T>, got Box<String>
 go/vmhost__validated_embed_test.go_169 - main.nomi:4:15: .Span requires a determinable enum type at this position; annotate the binding or qualify the variant

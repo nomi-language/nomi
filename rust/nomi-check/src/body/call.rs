@@ -531,8 +531,8 @@ impl<'a> Checker<'_, 'a> {
             let Some(mut have) = have else {
                 continue;
             };
-            if seed.any() && !arg.piped {
-                have = self.proven_by_seed(&opening, arg.node, param, have, &seed.given);
+            if !seed.proof.is_empty() && !arg.piped {
+                have = self.proven_by_seed(&opening, arg.node, param, have, &seed.proof);
             }
             if !self.meet(&mut opening, param, have, arg.node) {
                 self.refuse(&mut opening, &callee, i, &arg, param, have);
@@ -1057,6 +1057,7 @@ impl<'a> Checker<'_, 'a> {
     ) -> Seed {
         let mut seed = Seed {
             given: vec![None; opening.vars.len()],
+            proof: Vec::new(),
         };
         let Some(want) = want else {
             return seed;
@@ -1085,9 +1086,12 @@ impl<'a> Checker<'_, 'a> {
                 || nodes.iter().any(|x| self.literal_takes(x, want))
                 || !unit && nodes.iter().any(|x| self.takes_type(x))
                 || self.holds_interface(want);
-            if takes {
+            if takes || self.holds_subtype(want) {
                 if let Some(given) = self.trial(opening, asked, ret) {
-                    seed.given = given;
+                    if takes {
+                        seed.given.clone_from(&given);
+                    }
+                    seed.proof = given;
                 }
             }
         } else if need {
@@ -1280,6 +1284,8 @@ impl<'a> Checker<'_, 'a> {
 /// What a call's place says each type parameter is, where it says it.
 pub(super) struct Seed {
     given: Vec<Ty>,
+    /// The same, where it is only what an argument is proven to be.
+    proof: Vec<Ty>,
 }
 
 impl Seed {

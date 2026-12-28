@@ -335,6 +335,11 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn literal_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
+        // The literal says what the call around has yet to solve.
+        let want = match self.foreign(want) {
+            true => self.opened(want, &mut Vec::new()),
+            false => want,
+        };
         let base = self.base(want);
         if let Some(have) = self.expr_as(node, base) {
             if !self.fits(base, have) {
