@@ -71,7 +71,7 @@ pub fn run(sources: &Sources, program: &mut Program) {
             table.insert(decl, vec![Variance::OUT; ty.params.len()]);
             continue;
         }
-        let std = sources[of.file].package() == "std";
+        let std = &*sources[of.file].package == "std";
         let fixed = match &ty.shape {
             Shape::Enum { .. } | Shape::Subtype { .. } => false,
             Shape::Struct { .. } | Shape::Distinct { .. } => std,

@@ -10,6 +10,7 @@
 //!   act on.
 //! - [`recursion`]: a function that calls itself with what it was given.
 //! - [`returns`]: a `return` that changes nothing.
+//! - [`visibility`]: who sees what a declaration names.
 //! - [`endless`]: a call that would go over an iterator that never ends.
 
 pub mod endless;
@@ -18,6 +19,7 @@ pub mod instances;
 pub mod iteration;
 pub mod recursion;
 pub mod returns;
+pub mod visibility;
 
 use nomi_syntax::ast::{
     Binary, Call as WrittenCall, FieldAccess, FuncDef, Head, Ident, Node, NodeKind, TypeIdent,
@@ -49,6 +51,14 @@ pub(crate) fn statements(declared: &mut Declaring<'_>, file: FileId) {
     let mut rules = Rules { declared, file };
     rules.block_statements();
     rules.recursion();
+}
+
+/// Reports what `file` names and does not see, and its declarations that
+/// name what fewer files see.
+pub(crate) fn visibility(declared: &mut Declaring<'_>, file: FileId) {
+    let mut rules = Rules { declared, file };
+    rules.exposures();
+    rules.names_seen();
 }
 
 /// Reports the generic declarations of `file` that need endless instances.

@@ -138,7 +138,7 @@ impl<'a> Checker<'_, 'a> {
                 return false;
             };
             let file = self.program().decls[decl].file;
-            self.declared.sources[file].package() != "std"
+            &*self.declared.sources[file].package != "std"
         })
     }
 

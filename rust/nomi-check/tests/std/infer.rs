@@ -54,7 +54,7 @@ end
 fn case(signature: &str) -> Case {
     let mut sources = std_sources();
     let text = format!("{DECLARATIONS}\nfn f{signature}\n    todo\nend\n");
-    let file = sources.add("main", &text);
+    let file = sources.add("", "main", &text);
     let file = file.unwrap_or_else(|_| panic!("{signature} does not parse"));
     let mut program = nomi_check::check(&sources);
     let errors = program.diagnostics.iter();

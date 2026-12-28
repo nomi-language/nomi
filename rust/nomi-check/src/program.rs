@@ -490,7 +490,7 @@ impl Program {
         home == file
             || match visibility {
                 Visibility::Public => true,
-                Visibility::Internal => sources[home].package() == sources[file].package(),
+                Visibility::Internal => sources[home].package == sources[file].package,
                 Visibility::Private => false,
             }
     }

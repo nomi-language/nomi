@@ -201,7 +201,7 @@ impl<'a> Scoping<'a> {
 
     fn declare_file(&mut self, file: FileId, prelude: ScopeId) {
         let source = &self.sources[file];
-        let parent = (source.package() != "std").then_some(prelude);
+        let parent = (&*source.package != "std").then_some(prelude);
         let scope = self.program.add_scope(parent);
         self.program.files.push(FileScope {
             module: source.module.clone(),
@@ -913,7 +913,7 @@ impl<'a> Scoping<'a> {
     }
 
     fn no_module(&mut self, file: FileId, import: Import<'_>, path: &[&str]) {
-        let std = self.sources[file].package() == "std" || path.first() == Some(&"std");
+        let std = &*self.sources[file].package == "std" || path.first() == Some(&"std");
         let missing = if std { Missing::Std } else { Missing::Program };
         let nodes = &import.stmt.module_path[..path.len()];
         let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
@@ -1380,7 +1380,7 @@ impl<'a> Scoping<'a> {
         let taken = self.program.decls.iter().filter(|(_, x)| {
             let kind = x.kind == DeclKind::Variant || x.kind.is_type();
             kind && x.kind != DeclKind::HostType
-                && self.sources[x.file].package() != "std"
+                && &*self.sources[x.file].package != "std"
                 && reserved.contains_key(&x.name)
         });
         let taken: Vec<(DeclId, Decl)> = taken.map(|(id, x)| (id, x.clone())).collect();

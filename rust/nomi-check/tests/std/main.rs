@@ -43,7 +43,7 @@ fn add_modules(sources: &mut Sources, dir: &Path, module: &str) {
             }
         } else if path.extension().is_some_and(|x| x == "nomi") {
             let text = fs::read_to_string(&path).expect("a module's text");
-            let added = sources.add(&module, &text);
+            let added = sources.add("std", &module, &text);
             assert!(added.is_ok(), "{module} does not parse");
         }
     }

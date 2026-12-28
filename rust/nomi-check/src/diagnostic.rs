@@ -24,6 +24,7 @@ use crate::rules::instances::Growth;
 use crate::rules::iteration::Misplaced;
 use crate::rules::recursion::Endless;
 use crate::rules::returns::Idle;
+use crate::rules::visibility::Unseen;
 use crate::types::TypeKind;
 
 #[derive(Clone, Debug)]
@@ -292,6 +293,7 @@ pub enum Problem {
     Coverage(Coverage),
     Lack(Lack),
     Useless(Useless),
+    Unseen(Box<Unseen>),
     Grows(Box<Growth>),
     Nonconforming(Box<Nonconforming>),
     Endless(Endless),
@@ -706,6 +708,7 @@ impl Problem {
             Problem::Coverage(x) => x.code(),
             Problem::Lack(x) => x.code(),
             Problem::Useless(x) => x.code(),
+            Problem::Unseen(x) => x.code(),
             Problem::Grows(_) => "polymorphic-recursion",
             Problem::Nonconforming(x) => x.code(),
             Problem::Endless(x) => x.code(),
@@ -851,6 +854,7 @@ impl Problem {
             Problem::Coverage(x) => x.message(program),
             Problem::Lack(x) => x.message(program),
             Problem::Useless(x) => x.message(),
+            Problem::Unseen(x) => x.message(program),
             Problem::Grows(x) => x.message(program),
             Problem::Nonconforming(x) => x.message(program),
             Problem::Endless(x) => x.message(),

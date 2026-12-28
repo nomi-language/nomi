@@ -139,7 +139,7 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         let own = dir.join("src").join(&name);
         let path = if own.exists() { own } else { root.join(&name) };
         let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
-        match sources.add(&field(file, "origin"), &text) {
+        match sources.add(&field(file, "package"), &field(file, "origin"), &text) {
             Ok(id) => files.insert(id, name),
             Err(_) => return Checked::Skipped,
         };

@@ -118,7 +118,6 @@ escapes-block
 expected * type *, got *
 exported function * cannot be generic: a host calls it with * values of one known type
 exported function * is already exported by *: a host calls exported functions by name, so each name is exported once
-exposes-type
 field * is declared twice in struct *
 field * is declared twice in variant *
 field * is given twice in this struct literal
@@ -127,13 +126,11 @@ function * is declared twice in interface *
 if condition must be *, got *
 impl-of-type
 interface-value-self
-internal-declaration
 key * is given twice in this map literal; the later entry would replace the earlier
 lambda-pipe-stage
 literal-of-open-type
 main has a * but is not declared in *; add * to *, or move * to an entry file or to a tool under *
 manifest
-member-more-visible-than-type
 missing-translation
 named-collection-literal
 neither operand of * names its enum; qualify one variant with the enum's name * for *
@@ -177,8 +174,6 @@ parameter * needs a name
 parameter * of exported function * cannot cross as * does not implement *
 parameter * of exported function * has type *, which is not concrete: a host passes * values of one known type
 path-at-use
-private-declaration
-public once binding exposes private type *, which is declared inside a body
 range endpoints must have the same type, got * and *
 redundant-prelude-import
 set pattern * must be the last element

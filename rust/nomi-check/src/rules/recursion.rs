@@ -425,7 +425,7 @@ impl<'a> Walk<'_, '_, 'a> {
     }
 
     fn of_std(&self) -> bool {
-        self.rules.declared.sources[self.rules.file].package() == "std"
+        &*self.rules.declared.sources[self.rules.file].package == "std"
     }
 
     /// Whether the machine answers for the function, whose body says so by

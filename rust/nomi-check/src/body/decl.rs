@@ -41,6 +41,7 @@ impl<'a> Checker<'_, 'a> {
                 self.item(file, node);
             }
             rules::statements(self.declared, file);
+            rules::visibility(self.declared, file);
             self.conventions(file);
             rules::instances(self.declared, file);
             let late = std::mem::take(&mut self.late);
