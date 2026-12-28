@@ -243,25 +243,28 @@ impl<'a> Checker<'_, 'a> {
     /// Whether a bound of `param` declares a function that takes no value of
     /// what implements it.
     fn bounds_make(&mut self, call: &Call, param: ParamId) -> bool {
-        self.bounds_on(call, param).into_iter().any(|bound| {
-            let program = &mut *self.declared.program;
-            let Some((interface, _)) = program.as_interface(bound) else {
-                return false;
-            };
-            let of = program.type_decl(interface).map(|x| x.shape.clone());
-            let Some(Shape::Interface {
-                self_param,
-                members,
-            }) = of
-            else {
-                return false;
-            };
-            let own = program.types.param(self_param);
-            members.iter().any(|&x| match program.meaning(x) {
-                Meaning::Member(x) => !x.params.contains(&own),
-                _ => false,
+        self.program()
+            .bounds_on(call.decl, param)
+            .into_iter()
+            .any(|bound| {
+                let program = &mut *self.declared.program;
+                let Some((interface, _)) = program.as_interface(bound) else {
+                    return false;
+                };
+                let of = program.type_decl(interface).map(|x| x.shape.clone());
+                let Some(Shape::Interface {
+                    self_param,
+                    members,
+                }) = of
+                else {
+                    return false;
+                };
+                let own = program.types.param(self_param);
+                members.iter().any(|&x| match program.meaning(x) {
+                    Meaning::Member(x) => !x.params.contains(&own),
+                    _ => false,
+                })
             })
-        })
     }
 
     fn places(&self, ty: TypeId, param: ParamId, depth: u32, within: bool, out: &mut Places) {

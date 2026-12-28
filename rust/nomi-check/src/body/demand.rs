@@ -22,7 +22,7 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack};
 use crate::made::Tried;
-use crate::program::{ImplOrigin, Meaning, Shape, Untyped};
+use crate::program::{ImplOrigin, Shape, Untyped};
 use crate::rules::decls::Misdeclared;
 use crate::types::TypeKind;
 use crate::unchosen::Why;
@@ -282,35 +282,16 @@ impl<'a> Checker<'_, 'a> {
                 true => self.program().types.params[param].bounds.len(),
                 false => 0,
             };
-            for bound in self.bounds_on(call, param).split_off(of_self) {
+            for bound in self
+                .program()
+                .bounds_on(call.decl, param)
+                .split_off(of_self)
+            {
                 let asked = self.program().types.substitute(bound, &params, &types);
                 met &= self.bound(at, param, ty, (bound, asked));
             }
         }
         met
-    }
-
-    /// What `param` is bounded by where `call` calls its function: its own
-    /// bounds, and then those of the function's `where`.
-    pub(super) fn bounds_on(&mut self, call: &Call, param: ParamId) -> Vec<TypeId> {
-        let program = &*self.declared.program;
-        let wheres = match call.decl.map(|x| program.meaning(x)) {
-            Some(Meaning::Function(x)) => {
-                let f = program.types.as_func(x.ty);
-                f.map_or(&[][..], |x| &x.wheres)
-            }
-            Some(Meaning::Member(x)) => &x.wheres,
-            _ => &[],
-        };
-        let mut bounds = program.types.params[param].bounds.clone();
-        for (_, more) in wheres.iter().filter(|x| x.0 == param) {
-            for bound in more {
-                if !bounds.contains(bound) {
-                    bounds.push(*bound);
-                }
-            }
-        }
-        bounds
     }
 
     /// Whether `ty` implements `asked`, an interface with its arguments.

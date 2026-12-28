@@ -795,7 +795,7 @@ impl Infer {
         out
     }
 
-    fn take_answer(
+    pub(crate) fn take_answer(
         &mut self,
         program: &mut Program,
         mode: Mode,

@@ -8,22 +8,11 @@ use nomi_syntax::ast::NodeId;
 
 use crate::arena::{ImplId, ParamId, TypeId};
 use crate::elaborate::{self, Display, Fill, Form, Reach, Step, Through};
-use crate::infer::Mode;
 use crate::known::Item;
-use crate::program::{DeclKind, ImplOrigin, Meaning, Shape};
+use crate::program::Meaning;
 use crate::types::TypeKind;
 
-use super::{Checker, Ty};
-
-/// Which of two impls of one interface for one type stands: a written one
-/// before a derived one, and either before the `Debug` every opaque type has.
-fn precedence(origin: ImplOrigin) -> u8 {
-    match origin {
-        ImplOrigin::Derive => 1,
-        ImplOrigin::NameOnlyDebug => 2,
-        _ => 0,
-    }
-}
+use super::Checker;
 
 impl Checker<'_, '_> {
     /// Makes the decisions of `step`, about the node `at`, that waited for
@@ -123,86 +112,7 @@ impl Checker<'_, '_> {
         if let (&TypeKind::Param(param), true) = (self.kind(receiver), shows) {
             self.inspects(param);
         }
-        let named = match self.kind(receiver) {
-            TypeKind::Named(decl, _) => Some(*decl),
-            _ => None,
-        };
-        let is_interface =
-            |c: &Self, decl| c.declared.program.decls[decl].kind == DeclKind::Interface;
-        let declared = named.filter(|&x| !is_interface(self, x));
-        if declared.is_some() && self.program().types.has_params(receiver) {
-            return Some(Reach::Instance);
-        }
-        let block = match of.reach {
-            Some(Reach::Impl(block)) => Some(block),
-            _ => self.block_for(of, receiver),
-        };
-        let item = self.program().known.item(of.interface);
-        if let Some(block) = block {
-            let by_shape = self.program().derives_by_shape(block);
-            return Some(match by_shape {
-                true => Reach::Structure,
-                false => Reach::Impl(block),
-            });
-        }
-        let by_shape = (item != Some(Item::BitwiseNot)).then_some(Reach::Structure);
-        match self.kind(receiver) {
-            TypeKind::Param(_) => return Some(Reach::Instance),
-            TypeKind::Conjunction(_) => return Some(Reach::Held),
-            TypeKind::Named(decl, _) if is_interface(self, *decl) => return Some(Reach::Held),
-            TypeKind::Named(..) => {}
-            TypeKind::Tuple(_) | TypeKind::Record(_) | TypeKind::Func(_) => return by_shape,
-            _ => return None,
-        }
-        if [Item::List, Item::Map]
-            .into_iter()
-            .any(|x| self.is(Some(receiver), x))
-        {
-            return by_shape;
-        }
-        let answers = &self.declared.program.answers;
-        if answers.contains_key(&(declared?, of.interface)) {
-            return None;
-        }
-        let is_struct = matches!(self.shape_of(receiver), Some(Shape::Struct { .. }));
-        match item {
-            Some(Item::Equatable | Item::Hashable | Item::Debug) => by_shape,
-            Some(Item::Struct) if is_struct => by_shape,
-            _ => None,
-        }
-    }
-
-    /// The one impl of `of`'s interface for `receiver`, or among several the
-    /// one with its arguments.
-    pub(super) fn block_for(&mut self, of: &Through, receiver: TypeId) -> Option<ImplId> {
-        let infer = &mut self.body.infer;
-        let mut found = infer.candidates(self.declared.program, of.interface, receiver);
-        let impls = &self.declared.program.impls;
-        let rank = |id: ImplId| precedence(impls[id].origin);
-        let best = found.iter().map(|x| rank(x.by)).min()?;
-        found.retain(|x| rank(x.by) == best);
-        if let [only] = &found[..] {
-            return Some(only.by);
-        }
-        found.retain(|x| {
-            let mut pairs = x.args.iter().zip(&of.args);
-            let before = self.body.infer.snapshot();
-            let same = self.unify(Mode::Same, x.receiver, receiver)
-                && pairs.all(|(have, &want)| have.is_none_or(|x| self.unify(Mode::Same, want, x)));
-            self.body.infer.rollback(before);
-            same
-        });
-        if let [only] = &found[..] {
-            return Some(only.by);
-        }
-        // An enum and what it embeds are told apart here.
-        let mut arg = |x: Ty| x.map(|x| self.resolved(x));
-        let args: Vec<Ty> = of.args.iter().map(|&x| arg(Some(x))).collect();
-        found.retain(|x| x.args.iter().map(|&x| arg(x)).eq(args.iter().copied()));
-        match &found[..] {
-            [only] => Some(only.by),
-            _ => None,
-        }
+        self.body.infer.reached(self.declared.program, of)
     }
 
     /// How a value of `ty` is shown.

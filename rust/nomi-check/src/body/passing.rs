@@ -70,7 +70,8 @@ impl Checker<'_, '_> {
             args,
             reach: None,
         };
-        self.block_for(&through, receiver)
+        let infer = &mut self.body.infer;
+        infer.block_for(self.declared.program, &through, receiver)
     }
 
     /// How a value of `source` is gone over where the `Iter` `into` is asked
