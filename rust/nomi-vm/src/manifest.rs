@@ -12,7 +12,7 @@ use crate::output::Output;
 use crate::program::Program;
 use crate::run::Ran;
 use crate::schedule::Clock;
-use crate::suite::{run_tests, Unit};
+use crate::suite::{run_tests, TestFile, Unit};
 
 /// A manifest as it is read.
 pub(crate) struct Manifest {
@@ -23,6 +23,8 @@ pub(crate) struct Manifest {
 /// One image a manifest lists.
 pub(crate) struct Listed {
     path: PathBuf,
+    /// It is no image, but what the report says of a file that did not load.
+    failed: bool,
     main: bool,
     label: String,
     cwd: Option<String>,
@@ -56,6 +58,7 @@ impl Manifest {
             let main = image.get("run_main").and_then(Json::bool);
             Ok(Listed {
                 path: self.path.with_file_name(self.text(image, "file")?),
+                failed: image.get("failed").and_then(Json::bool).unwrap_or(false),
                 main: main.ok_or_else(|| self.missing("run_main"))?,
                 label: self.text(image, "label")?,
                 cwd: image.get("cwd").and_then(Json::str).map(str::to_owned),
@@ -66,14 +69,16 @@ impl Manifest {
 }
 
 impl Listed {
+    fn read(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.path).map_err(|e| format!("{}: {e}", self.path.display()))
+    }
+
     /// Loads it, to run over the disk once `change` has seen the program.
     pub(crate) fn load(
         &self,
         change: impl FnOnce(&mut Program),
     ) -> Result<Result<Unit, Halt>, String> {
-        let image = std::fs::read(&self.path);
-        let image = image.map_err(|e| format!("{}: {e}", self.path.display()))?;
-        Ok(Program::load(&image).map(|mut program| {
+        Ok(Program::load(&self.read()?).map(|mut program| {
             change(&mut program);
             Unit {
                 program: Shared::new(program),
@@ -96,14 +101,18 @@ pub fn run_listed_tests(dir: &Path) -> Result<Ran, String> {
         limit.ok_or_else(|| manifest.missing("case_limit_ms"))
     });
     let limit = limit.transpose()?.map(Duration::from_millis);
-    let mut units = Vec::new();
+    let mut files = Vec::new();
     for listed in manifest.images()? {
+        if listed.failed {
+            files.push(TestFile::Failed(listed.read()?));
+            continue;
+        }
         match listed.load(|_| {})? {
-            Ok(unit) => units.push(unit),
+            Ok(unit) => files.push(TestFile::Image(unit)),
             Err(halt) => return Ok(Ran::stopped(halt)),
         }
     }
-    Ok(run_tests(&units, limit, u64::MAX, Clock::Real).ran)
+    Ok(run_tests(&files, limit, u64::MAX, Clock::Real).ran)
 }
 
 impl Ran {

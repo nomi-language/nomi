@@ -248,5 +248,5 @@ pub use program::Program;
 pub use record::Record;
 pub use run::{run, run_on, Outcome, Ran, Session};
 pub use schedule::{Clock, Pace};
-pub use suite::{run_tests, Tested, Unit};
+pub use suite::{run_tests, TestFile, Tested, Unit};
 pub use world::Host;

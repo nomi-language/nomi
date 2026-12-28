@@ -64,6 +64,11 @@ func standInTests(dir string) (int, error) {
 		if err != nil {
 			return 0, err
 		}
+		if listed.Failed {
+			_, _ = os.Stdout.Write(data)
+			rep.Add(0, 1)
+			continue
+		}
 		im, err := ir.DecodeImage(data)
 		if err != nil {
 			return 0, err
@@ -159,33 +164,22 @@ test "has no other file"
 end
 `)
 	mustWrite(t, filepath.Join(dir, "none.nomi"), "pub fn f() -> Int\n  1\nend\n")
+	mustWrite(t, filepath.Join(dir, "mixed", "a_test.nomi"), "test \"t\"\n  assert nothing()\nend\n")
+	mustWrite(t, filepath.Join(dir, "mixed", "b_test.nomi"), "test \"t\"\n  assert True\nend\n")
 	for _, tc := range []struct {
 		path, summary string
 	}{
-		{".", "test result: FAILED. 3 passed, 1 failed\n"},
+		{".", "test result: FAILED. 4 passed, 2 failed\n"},
 		{"sub", "test result: ok. 2 passed, 0 failed\n"},
 		{"none.nomi", "test result: ok. 0 passed, 0 failed\n"},
+		{"mixed", "test result: FAILED. 1 passed, 1 failed\n"},
+		{"mixed/a_test.nomi", "test result: FAILED. 0 passed, 1 failed\n"},
 	} {
 		want := runProcess(t, buildEnv(t.TempDir()), dir, "", nomiBin, "test", tc.path)
 		got := runProcess(t, engineEnv(t), dir, "", nomiBin, "test", tc.path)
 		if got != want || !strings.HasSuffix(got.stdout, tc.summary) {
 			t.Errorf("nomi test %s on the engine:\n%+v\nwant, ending %q,\n%+v", tc.path, got, tc.summary, want)
 		}
-	}
-}
-
-// A file that does not load ends the run, since the engine's report has no
-// line for it.
-func TestRustEngine_RefusesAFileThatDoesNotLoad(t *testing.T) {
-	if testing.Short() {
-		t.Skip("integration; -short")
-	}
-	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "a_test.nomi"), "test \"t\"\n  assert nothing()\nend\n")
-	got := runProcess(t, engineEnv(t), dir, "", nomiBin, "test", ".")
-	want := "nomi test: the Rust engine does not support a run with a file whose tests cannot all run; unset NOMI_ENGINE to use it\n"
-	if got.exit != 1 || got.stdout != "" || !strings.HasPrefix(got.stderr, "FAIL a_test.nomi") || !strings.HasSuffix(got.stderr, want) {
-		t.Errorf("%+v", got)
 	}
 }
 

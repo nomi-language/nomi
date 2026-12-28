@@ -13,7 +13,7 @@ use crate::manifest::{Listed, Manifest};
 use crate::program::Program;
 use crate::run::{run_on, Outcome, Ran};
 use crate::schedule::Pace;
-use crate::suite::{run_tests, Tested};
+use crate::suite::{run_tests, TestFile, Tested};
 use crate::world::{since_1970, Host};
 
 pub struct Record {
@@ -135,8 +135,9 @@ impl Record {
             unit.display = self.ticks.map(Display::idle);
             units.push(unit);
         }
-        match (&*self.kind, &units[..]) {
-            ("program", [unit]) => {
+        match (&*self.kind, units) {
+            ("program", units) if units.len() == 1 => {
+                let unit = &units[0];
                 let host = Host {
                     files: unit.files.clone(),
                     display: unit.display.clone(),
@@ -145,7 +146,8 @@ impl Record {
                 Ok(run_on(&unit.program, steps, pace, host))
             }
             ("report", units) => {
-                let Tested { mut ran, blocked } = run_tests(units, None, steps, pace);
+                let files: Vec<_> = units.into_iter().map(TestFile::Image).collect();
+                let Tested { mut ran, blocked } = run_tests(&files, None, steps, pace);
                 // Its report is not the one the Go engine wrote.
                 if let Some(what) = blocked {
                     ran.outcome = Outcome::Unsupported(what);

@@ -6,12 +6,16 @@ use crate::testing::{utf8, Body, Build};
 
 /// The report of a program's tests.
 fn report(b: Build) -> String {
-    let run = run_tests(&[whole(b)], None, 100_000, Clock::Virtual).ran;
+    let run = run_tests(&[image(whole(b))], None, 100_000, Clock::Virtual).ran;
     let printed = utf8(run.output.stdout);
     let status = i32::from(printed.contains("FAIL"));
     assert_eq!(run.outcome, Outcome::Exited(status), "{printed}");
     assert_eq!(run.output.stderr, b"");
     printed
+}
+
+fn image(unit: Unit) -> TestFile {
+    TestFile::Image(unit)
 }
 
 fn whole(b: Build) -> Unit {
@@ -570,7 +574,7 @@ fn blocked(clock: Clock, bad: impl Fn(&mut Body<'_>)) -> Tested {
     b.func(two, 0, false, |f| f.unit());
     b.test("one", one, Some([boot, startup]));
     b.test("two", two, Some([boot, startup]));
-    run_tests(&[whole(b)], None, 1000, clock)
+    run_tests(&[image(whole(b))], None, 1000, clock)
 }
 
 #[test]
@@ -603,7 +607,7 @@ fn a_test_may_print_what_is_not_utf_8() {
         f.unit();
     });
     b.test("t", t, None);
-    let run = run_tests(&[whole(b)], None, 1000, Clock::Virtual).ran;
+    let run = run_tests(&[image(whole(b))], None, 1000, Clock::Virtual).ran;
     assert_eq!(run.outcome, Outcome::Exited(0));
     let want = b"ok t\n  \xc3\ntest result: ok. 1 passed, 0 failed\n";
     assert_eq!(run.output.stdout, want);
@@ -630,7 +634,7 @@ fn one_report_covers_every_image_and_follows_what_main_printed() {
         }
     };
     let run = run_tests(
-        &[unit("a", true), unit("b", false)],
+        &[unit("a", true), unit("b", false)].map(image),
         None,
         1000,
         Clock::Virtual,
@@ -643,13 +647,13 @@ fn one_report_covers_every_image_and_follows_what_main_printed() {
 
 #[test]
 fn an_image_with_no_test_has_no_report() {
-    let run = run_tests(&[whole(Build::new())], None, 1000, Clock::Virtual).ran;
+    let run = run_tests(&[image(whole(Build::new()))], None, 1000, Clock::Virtual).ran;
     let what = "the image holds no test".to_owned();
     assert_eq!(run.outcome, Outcome::MachineError(what));
 }
 
 #[test]
-fn a_report_names_each_images_file_before_its_tests() {
+fn a_report_names_each_images_file_and_has_those_that_did_not_load() {
     let unit = |label: &str| {
         let mut b = Build::new();
         let t = b.symbol("t");
@@ -660,10 +664,12 @@ fn a_report_names_each_images_file_before_its_tests() {
             ..whole(b)
         }
     };
-    let units = [unit("a_test.nomi"), unit("b_test.nomi")];
-    let run = run_tests(&units, None, 1000, Clock::Virtual).ran;
-    let want = "ok a_test.nomi :: t\nok b_test.nomi :: t\n";
-    assert!(run.output.stdout.starts_with(want.as_bytes()));
+    let [a, c] = ["a_test.nomi", "c_test.nomi"].map(|label| image(unit(label)));
+    let failed = TestFile::Failed(b"FAIL b_test.nomi: no\n".to_vec());
+    let run = run_tests(&[a, failed, c], None, 1000, Clock::Virtual).ran;
+    let want = "ok a_test.nomi :: t\nFAIL b_test.nomi: no\nok c_test.nomi :: t\n\
+                test result: FAILED. 2 passed, 1 failed\n";
+    assert_eq!(utf8(run.output.stdout), want);
 }
 
 /// One that waits and one that computes. The test after it is over in time.
@@ -686,7 +692,7 @@ fn a_test_that_runs_past_its_limit_is_blocked() {
         b.test("slow", slow, None);
         b.test("quick", quick, None);
         let limit = Some(Duration::from_millis(20));
-        let run = run_tests(&[whole(b)], limit, u64::MAX, Clock::Real).ran;
+        let run = run_tests(&[image(whole(b))], limit, u64::MAX, Clock::Real).ran;
         let want = "BLOCKED slow unsupported: a test that runs past its time limit\nok quick\n";
         let printed = utf8(run.output.stdout);
         assert!(printed.starts_with(want), "{printed}");

@@ -189,6 +189,12 @@ impl<'a> Reporter<'a> {
         }
     }
 
+    /// A file whose tests did not run, with what another report says of it.
+    pub fn failed_file(&mut self, report: &[u8]) {
+        self.failed += 1;
+        self.out.extend_from_slice(report);
+    }
+
     /// A test the engine could not run, a line for each reason, and what it
     /// wrote before it stopped.
     pub fn blocked(&mut self, name: &str, reasons: &[String], output: &[u8]) {
