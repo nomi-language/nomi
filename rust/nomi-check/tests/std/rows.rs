@@ -21,7 +21,7 @@ pub struct Writer<'a> {
     pub sources: &'a Sources,
     pub program: &'a Program,
     /// Where each line of each file starts.
-    lines: Vec<(FileId, Vec<usize>)>,
+    pub lines: Vec<(FileId, Vec<usize>)>,
 }
 
 /// Go's name for a kind of symbol.

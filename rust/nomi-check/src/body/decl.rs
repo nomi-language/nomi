@@ -202,8 +202,13 @@ impl<'a> Checker<'_, 'a> {
                 self.pattern(pattern, ty);
             }
         }
-        for (i, param) in params.iter().enumerate() {
-            if let (Some(default), Some(ty)) = (&param.default, known(self, i)) {
+        self.defaults(params, types);
+    }
+
+    fn defaults(&mut self, params: &'a [Param], types: &[TypeId]) {
+        for (param, &ty) in params.iter().zip(types) {
+            let known = *self.kind(ty) != TypeKind::Unknown;
+            if let (Some(default), true) = (&param.default, known) {
                 self.default_value(default, ty);
             }
         }
@@ -225,7 +230,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         };
         let env = self.function_env(decl, &of.params);
-        self.in_body(env, |c| c.params(params, &ty.params));
+        self.in_body(env, |c| c.defaults(params, &ty.params));
     }
 
     /// The body an interface gives one of its functions.

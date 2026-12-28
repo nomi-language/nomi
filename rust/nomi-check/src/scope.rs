@@ -21,8 +21,8 @@ use crate::diagnostic::{Diagnostic, Missing, Problem};
 use crate::known::{Item, ITEMS};
 use crate::names::Name;
 use crate::program::{
-    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, ModuleImport, Program,
-    Target,
+    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means,
+    ModuleImport, Program, Target, Use,
 };
 use crate::source::Sources;
 
@@ -916,6 +916,7 @@ impl<'a> Scoping<'a> {
         let Some(last) = import.stmt.module_path.last() else {
             return;
         };
+        self.path_uses(file, import, path.len());
         let node = import.stmt.module_alias.as_deref().unwrap_or(last);
         let target = match self.sources.import(file, &path) {
             Some(home) => Target::Module(home),
@@ -925,6 +926,32 @@ impl<'a> Scoping<'a> {
             }
         };
         self.bind_module(file, scope, import, node, target);
+    }
+
+    /// Records what the names of an import's path stand for: the file is the
+    /// first `count` of them, and the rest are types in it.
+    fn path_uses(&mut self, file: FileId, import: Import<'_>, count: usize) {
+        let nodes = &import.stmt.module_path;
+        let path = path_of(nodes);
+        let home = self.sources.import(file, &path[..count]);
+        for (i, node) in nodes.iter().enumerate() {
+            let means = if i + 1 < count {
+                Some(Means::Directory(self.program.names.intern(path[i])))
+            } else if i + 1 == count {
+                home.map(Means::Module)
+            } else {
+                let owner = home.and_then(|home| self.owner(home, &path[count..=i]));
+                owner.and_then(|x| match x {
+                    Target::Decl(decl) => Some(Means::Decl(decl)),
+                    Target::Module(file) => Some(Means::Module(file)),
+                    Target::Unresolved => None,
+                })
+            };
+            if let Some(means) = means {
+                let used = Use { means, ty: None };
+                self.program.uses.insert((file, node.head.pos), used);
+            }
+        }
     }
 
     /// Binds a module's short name, which a declaration keeps and which any
@@ -1051,6 +1078,7 @@ impl<'a> Scoping<'a> {
             }
             return;
         };
+        self.path_uses(file, import, path.len() - owners.len());
         let owner = self.owner(home, owners);
         for (i, node) in stmt.names.iter().enumerate() {
             let written = name_of(node);

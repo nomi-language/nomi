@@ -82,6 +82,8 @@ pub enum Means {
         name: Name,
         pos: Pos,
     },
+    /// `_` in a pattern.
+    Wildcard,
     /// `old` in an update.
     Old,
 }

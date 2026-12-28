@@ -228,9 +228,7 @@ impl<'a> Checker<'_, 'a> {
 
     fn wildcard(&mut self, pos: Pos, ty: Ty) {
         if ty.is_some() {
-            let name = self.intern("_");
-            let file = self.file();
-            self.used(pos, Means::Field { file, name, pos }, ty);
+            self.used(pos, Means::Wildcard, ty);
         }
     }
 

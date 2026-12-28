@@ -192,7 +192,7 @@ impl<'a> Checker<'_, 'a> {
                 let interface = self.program().decls[decl].parent;
                 interface.and_then(|interface| self.member_signature(interface, &x))
             }
-            Meaning::Type(_) => self.type_value(decl, callee),
+            Meaning::Type(_) => self.type_value(pos, decl, callee),
             Meaning::Unknown => None,
         };
         Reference {
@@ -229,12 +229,10 @@ impl<'a> Checker<'_, 'a> {
 
     /// A type's name as an expression: the constructor of a `type`, or the
     /// one value of a type that holds nothing.
-    fn type_value(&mut self, decl: DeclId, callee: bool) -> Ty {
+    fn type_value(&mut self, pos: Pos, decl: DeclId, callee: bool) -> Ty {
         let of = self.program().type_decl(decl)?.clone();
-        for item in [Item::True, Item::False] {
-            if self.known(item) == Some(decl) {
-                return self.std(Item::Bool, &[]);
-            }
+        if self.known(Item::Unit) == Some(decl) {
+            return Some(self.unit());
         }
         if callee {
             if let Shape::Alias { target } = of.shape {
@@ -254,7 +252,6 @@ impl<'a> Checker<'_, 'a> {
             }
             _ => {
                 let name = self.name_of(decl);
-                let pos = Pos::default();
                 self.problem(pos, Problem::TypeAsValue { name });
                 None
             }
@@ -351,7 +348,7 @@ impl<'a> Checker<'_, 'a> {
 
     fn type_owner(&mut self, node: &'a Node, pos: Pos, decl: DeclId) -> Owner {
         self.used(pos, Means::Decl(decl), None);
-        let ty = self.type_value(decl, true);
+        let ty = self.type_value(pos, decl, true);
         self.record(node, ty);
         match self.program().type_decl(decl).map(|x| x.shape.clone()) {
             Some(Shape::Alias { target }) => match self.named(target) {

@@ -4,17 +4,24 @@
 //! defines, `ref` for a name that stands for one, and `expr` for the type of
 //! an expression. A row's place is its key, and what it says is compared.
 //!
-//! Three things of Go's are read as they are meant. A definition Go gives no
-//! type says nothing of it, so none is compared. What a `ref` stands for may
-//! be a place Go knows no file of, `?:12:5`, and then its line and column are
-//! compared. A module's place is its file.
+//! Go's rows are read as they are meant:
+//!
+//! - A row without a type says nothing of it, so none is compared.
+//! - What a `ref` stands for may be a place whose file Go does not know,
+//!   `?:12:5`, and then the line and the column are compared.
+//! - Some names Go says stand for themselves, `_` and a field in a variant's
+//!   pattern among them, or are at a line no file has. The place then says
+//!   nothing, and the kind and the name are compared.
+//! - Go places a module in the file that imports it when the name is the
+//!   import's own. That says nothing of the module, and the kind and the name
+//!   are compared.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use nomi_check::arena::{FileId, TypeId};
-use nomi_check::program::{Decl, LocalKind, Meaning, Means, Shape};
+use nomi_check::program::{Decl, LocalKind, Meaning, Means, Shape, Target};
 use nomi_syntax::ast::{Head, NodeId};
 use nomi_syntax::shape::{Shape as Syntax, View};
 use nomi_syntax::token::Pos;
@@ -103,7 +110,7 @@ impl<'a> Keys<'_, 'a> {
     }
 
     fn written(&self, head: &Head) -> Option<String> {
-        let at = |pos: Pos| self.writer.offset(self.file, pos);
+        let at = |pos: Pos| (pos.col > 0).then(|| self.writer.offset(self.file, pos))?;
         if head.span.start.is_known() {
             let (start, end) = (at(head.span.start)?, at(head.span.end)?);
             return Some(format!("{start}-{end}"));
@@ -179,6 +186,15 @@ fn keys(writer: &Writer<'_>, file: FileId) -> HashMap<NodeId, String> {
 }
 
 impl Writer<'_> {
+    /// The line and the column of a row's place, `?:12:5`.
+    fn line_of(&self, file: FileId, at: &str) -> Option<String> {
+        let start = at.split_once(".nomi:")?.1.split('-').next()?;
+        let start: usize = start.parse().ok()?;
+        let lines = &self.lines.iter().find(|x| x.0 == file)?.1;
+        let line = lines.partition_point(|&x| x <= start);
+        Some(format!("?:{line}:{}", start - lines[line - 1] + 1))
+    }
+
     fn loose(&self, pos: Pos) -> String {
         format!("?:{}:{}", pos.line, pos.col)
     }
@@ -188,6 +204,11 @@ impl Writer<'_> {
             let text = super::json::text(&self.ty(ty));
             text[1..text.len() - 1].to_string()
         })
+    }
+
+    fn text_at(&self, file: FileId, pos: Pos) -> &str {
+        let start = self.offset(file, pos).unwrap_or_default();
+        &self.sources[file].text[start..]
     }
 
     fn row(&self, kind: &str, name: &str, at: String, loose: String, ty: Option<TypeId>) -> Row {
@@ -257,6 +278,9 @@ impl Writer<'_> {
                 self.loose(pos),
                 ty,
             ),
+            Means::Wildcard => {
+                self.row("SymbolBinding", "_", String::new(), String::new(), ty)
+            }
             Means::Old => self.row("SymbolCurrentValue", "old", String::new(), String::new(), ty),
         }
     }
@@ -295,6 +319,13 @@ impl Writer<'_> {
             };
             out.insert(format!("def {}", self.position(file, pos)), row);
         };
+        for name in &program.files[file].imported {
+            let kind = match name.target {
+                Target::Decl(decl) => symbol_kind(program.decls[decl].kind),
+                _ => "SymbolModule",
+            };
+            def(name.pos, kind, program.text(name.name), None);
+        }
         let written = |x: &&Decl| x.file == file && x.node.is_some();
         for (id, _) in program.decls.iter().filter(|x| written(&x.1)) {
             let of = &program.decls[id];
@@ -317,8 +348,9 @@ impl Writer<'_> {
             }
         }
         for (_, param) in program.types.params.iter().filter(|x| x.1.file == file) {
-            if param.pos.is_known() {
-                let name = program.text(param.name);
+            let name = program.text(param.name);
+            // A `derive`'s parameters are at the `derive`.
+            if self.text_at(file, param.pos).starts_with(name) {
                 def(param.pos, "SymbolType", name, Some(format!("'{name}")));
             }
         }
@@ -336,14 +368,31 @@ fn local_kind(kind: LocalKind) -> &'static str {
     }
 }
 
-fn agrees(want: &Row, have: &Row) -> bool {
-    let place = if want.means.contains(" ?:") {
+/// Whether `have` says what Go's `want` does. `at` is the row's own place,
+/// and `own` is that place as a line and a column.
+fn agrees(file: &str, own: Option<&str>, want: &Row, have: &Row) -> bool {
+    let named = |x: &Row| {
+        let mut parts = x.means.splitn(3, ' ');
+        (parts.next().map(str::to_string), parts.next().map(str::to_string))
+    };
+    let at = want.means.splitn(3, ' ').nth(2).unwrap_or_default();
+    let nowhere = at.strip_prefix("?:").is_some_and(|x| {
+        let line = x.split(':').next().and_then(|x| x.parse::<i64>().ok());
+        Some(at) == own || line.is_some_and(|x| x >= MADE_LINES)
+    });
+    let module = want.means.starts_with("SymbolModule ") && at == file;
+    let place = if nowhere || module {
+        named(want) == named(have)
+    } else if at.starts_with("?:") {
         want.means == have.loose
     } else {
         want.means == have.means
     };
     place && (want.ty.is_none() || want.ty == have.ty)
 }
+
+/// The first line of what the Go checker makes up.
+const MADE_LINES: i64 = 1 << 30;
 
 /// Every row agrees but the ones `bodies.txt` lists, each of which still
 /// differs. `NOMI_CHECK_WRITE=1` writes the list again, and
@@ -368,12 +417,14 @@ fn std_bodies_agree_with_go() {
         let dir = sources[file].module.replace('/', "__");
         let want = expected(&cases.join("std").join(dir).join("bodies.jsonl"));
         let got = writer.bodies(file, &keys(&writer, file));
+        let name = writer.file_name(file);
         for (at, row) in &want {
+            let own = writer.line_of(file, at);
             let kind = at.split(' ').next().unwrap_or_default();
             let count = agree.entry(kind.to_string()).or_default();
             count.1 += 1;
             match got.get(at) {
-                Some(have) if agrees(row, have) => count.0 += 1,
+                Some(have) if agrees(&name, own.as_deref(), row, have) => count.0 += 1,
                 have => {
                     differ.insert(at.clone());
                     let (want_ty, have_ty) = (&row.ty, have.map(|x| &x.ty));
