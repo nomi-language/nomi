@@ -70,6 +70,7 @@ known_items! {
     Html "std/html" "Html",
     Regex "std/regex" "Regex",
     Type "std/type" "Type",
+    Route "std/http" "Route",
     Assertable "std/assertions" "Assertable",
     Clock "std/testing" "Clock",
     Startup "std/startup" "Startup",

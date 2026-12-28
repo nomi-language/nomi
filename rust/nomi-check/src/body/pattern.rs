@@ -94,7 +94,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Notes what a pattern's head names: a variant, a type, and any module
     /// or type before it.
-    fn pattern_head(&mut self, head: &'a TypeExpr, variant: Option<DeclId>) {
+    pub(super) fn pattern_head(&mut self, head: &'a TypeExpr, variant: Option<DeclId>) {
         let pos = head.head.pos;
         match &head.kind {
             Written::SimpleType(x) => {

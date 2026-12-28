@@ -30,6 +30,7 @@ mod narrow;
 mod operator;
 mod pattern;
 mod record;
+mod regex;
 mod select;
 mod solve;
 mod syntax;

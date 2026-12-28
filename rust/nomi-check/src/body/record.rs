@@ -1,0 +1,333 @@
+//! Struct literals and updates.
+
+use nomi_syntax::ast::{Node, NodeKind, StructFieldVal, StructLit, TypeExpr};
+use nomi_syntax::ast::TypeKind as Written;
+
+use crate::arena::{DeclId, TypeId};
+use crate::diagnostic::Problem;
+use crate::infer::Mode;
+use crate::known::Item;
+use crate::program::{Means, Shape};
+use crate::types::TypeKind;
+
+use super::pattern::FieldType;
+use super::{Checker, Ty};
+
+/// Whether a field is written as its name alone: `Point{x}`.
+fn is_punned(field: &StructFieldVal) -> bool {
+    match &field.value.kind {
+        NodeKind::Ident(x) => x.name == field.name && field.value.head.pos == field.pos,
+        _ => false,
+    }
+}
+
+impl<'a> Checker<'_, 'a> {
+    pub(super) fn struct_lit(&mut self, node: &'a Node, x: &'a StructLit, want: Ty) -> Ty {
+        let Some(head) = x.type_name.as_deref() else {
+            if let Some(base) = &x.spread {
+                return self.update(node, x, base);
+            }
+            return self.unnamed_struct(node, x, want);
+        };
+        let empty = x.fields.is_empty() && x.positional.is_empty() && x.spread.is_none();
+        let subject = match &head.kind {
+            Written::DotVariantType(_) => self.body.expected.map(|x| self.base(x)),
+            Written::QualifiedType(of) => match self.find(&of.module) {
+                Some(super::names::Found::Decl(decl)) => {
+                    Some(self.program().types.named(decl, &[]))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some(variant) = self.pattern_variant(head, subject) {
+            self.head_used(head, Some(variant));
+            return self.variant_lit(node, x, variant, want);
+        }
+        self.head_used(head, None);
+        let Some(decl) = self.head_decl(head) else {
+            self.values_of(&x.fields);
+            return None;
+        };
+        let whole = self.program().types.named(decl, &[]);
+        let base = self.base(whole);
+        if self.is(Some(base), Item::Map) && empty {
+            let args = [self.hole(), self.hole()];
+            return self.std(Item::Map, &args);
+        }
+        let whole = self.fresh(decl, want)?;
+        if let (Some(target), true) = (self.map_under(whole), empty) {
+            return Some(target);
+        }
+        self.whole_lit(node, x, whole, want)
+    }
+
+    fn head_used(&mut self, head: &'a TypeExpr, variant: Option<DeclId>) {
+        self.pattern_head(head, variant);
+    }
+
+    fn map_under(&mut self, whole: TypeId) -> Ty {
+        let base = self.base(whole);
+        let under = self.inner_of(base).unwrap_or(base);
+        let under = self.base(under);
+        self.is(Some(under), Item::Map).then_some(whole)
+    }
+
+    fn values_of(&mut self, fields: &'a [StructFieldVal]) {
+        for field in fields {
+            self.expr(&field.value);
+        }
+    }
+
+    /// A literal of `whole`: a struct, or a `type` or a subtype over one.
+    fn whole_lit(&mut self, node: &'a Node, x: &'a StructLit, whole: TypeId, want: Ty) -> Ty {
+        let base = self.base(whole);
+        if let Some(under) = self.inner_of(base) {
+            let ty = self.unnamed_struct(node, x, Some(under))?;
+            if !self.attempt(Mode::Assign, under, ty) {
+                self.mismatch("type mismatch", node.head.pos, under, ty);
+            }
+            return Some(self.resolved(whole));
+        }
+        let Some((decl, args)) = self.named(base) else {
+            self.values_of(&x.fields);
+            return Some(whole);
+        };
+        let Some(fields) = self.open_fields(decl) else {
+            self.values_of(&x.fields);
+            let ty = self.resolved(whole);
+            self.problem(node.head.pos, Problem::NotAStruct { ty });
+            return Some(whole);
+        };
+        let params = self.program().type_decl(decl).map(|x| x.params.clone());
+        let params = params.unwrap_or_default();
+        let mut opening = self.opening(&params);
+        for (&var, &arg) in opening.vars.clone().iter().zip(&args) {
+            self.unify(Mode::Same, var, arg);
+        }
+        // What the place asks for that is not known whole still says how a
+        // field is read.
+        let hints = want.and_then(|want| {
+            let want = self.base(want);
+            self.named(want).filter(|x| x.0 == decl).map(|x| x.1)
+        });
+        self.fields_lit(node, x, &fields, &mut opening, hints.as_deref());
+        for (&var, &arg) in opening.vars.clone().iter().zip(&args) {
+            if self.open(arg) {
+                self.attempt(Mode::Same, arg, var);
+            }
+        }
+        Some(self.close(&opening, whole))
+    }
+
+    /// The fields of a struct as its declaration says them.
+    fn open_fields(&mut self, decl: DeclId) -> Option<Vec<FieldType>> {
+        let of = self.program().type_decl(decl)?.clone();
+        let Shape::Struct { fields, .. } = of.shape else {
+            return None;
+        };
+        let args = self.program().types.params_of(&of.params);
+        let whole = self.program().types.named(decl, &args);
+        Some(self.declared_fields(decl, &fields, whole))
+    }
+
+    /// Checks the fields of a literal, whose types speak of `opening`'s
+    /// parameters.
+    fn fields_lit(
+        &mut self,
+        node: &'a Node,
+        x: &'a StructLit,
+        fields: &[FieldType],
+        opening: &mut super::solve::Opening,
+        hints: Option<&[TypeId]>,
+    ) {
+        let params = opening.params.clone();
+        for written in &x.fields {
+            let name = self.intern(&written.name);
+            let Some(field) = fields.iter().find(|x| x.name == name).copied() else {
+                self.expr(&written.value);
+                let ty = self.std(Item::Unit, &[]);
+                if let Some(ty) = ty {
+                    self.problem(written.pos, Problem::NoField { ty, name });
+                }
+                continue;
+            };
+            let declared = self.open_type(opening, field.ty);
+            let mut asked = self.asked(opening, declared);
+            if let (Some(hints), true) = (hints, self.foreign(asked)) {
+                let twins: Vec<_> = params
+                    .iter()
+                    .filter_map(|x| self.twins.get(x).copied())
+                    .collect();
+                if twins.len() == hints.len() {
+                    asked = self.program().types.substitute(asked, &twins, hints);
+                }
+            }
+            if let Some(have) = self.expr_as(&written.value, asked) {
+                if !self.meet(opening, declared, have) {
+                    let want = self.asked(opening, declared);
+                    let at = written.value.head.pos;
+                    self.mismatch("field type mismatch", at, want, have);
+                }
+            }
+            if !is_punned(written) {
+                let ty = declared;
+                self.used_field(written.pos, FieldType { ty, ..field });
+            }
+        }
+        for field in fields {
+            let given = x.fields.iter().any(|x| self.text(field.name) == &*x.name);
+            if !given && !field.has_default {
+                let name = field.name;
+                self.problem(node.head.pos, Problem::MissingField { name });
+            }
+        }
+    }
+
+    /// `Shape.Circle{…}`
+    fn variant_lit(&mut self, node: &'a Node, x: &'a StructLit, variant: DeclId, want: Ty) -> Ty {
+        let owner = self.program().decls[variant].parent?;
+        let of = self.variant(variant)?;
+        let params = self.program().type_decl(owner)?.params.clone();
+        let args = self.program().types.params_of(&params);
+        let whole = self.program().types.named(owner, &args);
+        let mut fields = self.declared_fields(variant, &of.fields, whole);
+        let mut opening = self.opening(&params);
+        let result = self.open_type(&opening, whole);
+        let mut hints = None;
+        if let Some(want) = want {
+            let want = self.base(want);
+            if let Some((decl, args)) = self.named(want) {
+                if decl == owner {
+                    for (&var, &arg) in opening.vars.clone().iter().zip(&args) {
+                        if !self.unsolved(Some(arg)) {
+                            self.unify(Mode::Same, var, arg);
+                        }
+                    }
+                    hints = Some(args);
+                }
+            }
+        }
+        if of.fields.is_empty() {
+            let payload = self.payload_of(variant, whole);
+            match payload.and_then(|ty| self.fields_of(ty)) {
+                Some(held) => fields = held,
+                None => {
+                    self.values_of(&x.fields);
+                    return Some(self.close(&opening, result));
+                }
+            }
+        }
+        if let Some(base) = &x.spread {
+            self.expr(base);
+        }
+        self.fields_lit(node, x, &fields, &mut opening, hints.as_deref());
+        Some(self.close(&opening, result))
+    }
+
+    /// `{x: 1}`: the struct its place asks for, or a record.
+    fn unnamed_struct(&mut self, node: &'a Node, x: &'a StructLit, want: Ty) -> Ty {
+        let base = want.map(|want| self.base(want));
+        if let (Some(want), Some(base)) = (want, base) {
+            if let &TypeKind::Partial(of) = self.kind(base) {
+                return self.patch(x, of);
+            }
+            if let Some((decl, _)) = self.named(base) {
+                if let Some(Shape::Struct { .. }) = self.shape_of(base) {
+                    let whole = self.fresh(decl, Some(base))?;
+                    return self.whole_lit(node, x, whole, Some(want));
+                }
+            }
+        }
+        let asked = match base.map(|ty| self.kind(ty).clone()) {
+            Some(TypeKind::Record(fields)) => fields.to_vec(),
+            _ => Vec::new(),
+        };
+        let mut fields = Vec::new();
+        let mut known = true;
+        for field in &x.fields {
+            let name = self.intern(&field.name);
+            let want = asked.iter().find(|x| x.0 == name).map(|x| x.1);
+            let Some(ty) = self.expr_wanting(&field.value, want) else {
+                known = false;
+                continue;
+            };
+            if fields.iter().any(|x: &(_, _)| x.0 == name) {
+                continue;
+            }
+            fields.push((name, ty));
+            if !is_punned(field) {
+                let file = self.file();
+                let pos = field.pos;
+                self.used(pos, Means::Field { file, name, pos }, Some(ty));
+            }
+        }
+        known.then(|| self.program().types.intern(TypeKind::Record(fields.into())))
+    }
+
+    /// The fields to change in a `Partial<of>`.
+    fn patch(&mut self, x: &'a StructLit, of: TypeId) -> Ty {
+        let declared = self.fields_of(of).unwrap_or_default();
+        let mut fields = Vec::new();
+        for field in &x.fields {
+            let name = self.intern(&field.name);
+            let of_field = declared.iter().find(|x| x.name == name).copied();
+            let Some(ty) = self.expr_wanting(&field.value, of_field.map(|x| x.ty)) else {
+                continue;
+            };
+            fields.push((name, ty));
+            match of_field {
+                Some(of_field) if !is_punned(field) => self.used_field(field.pos, of_field),
+                Some(_) => {}
+                None => {
+                    let ty = self.resolved(of);
+                    self.problem(field.pos, Problem::NoField { ty, name });
+                }
+            }
+        }
+        Some(self.program().types.intern(TypeKind::Record(fields.into())))
+    }
+
+    /// `{..base, x: 1}`, which is what its base is. A value may read `old`.
+    fn update(&mut self, node: &'a Node, x: &'a StructLit, base: &'a Node) -> Ty {
+        let ty = self.expr(base);
+        let whole = ty.map(|ty| self.base(ty));
+        let fields = whole.and_then(|whole| {
+            let fields = self.fields_of(whole);
+            fields.or_else(|| {
+                let inner = self.inner_of(whole)?;
+                self.fields_of(inner)
+            })
+        });
+        let Some(fields) = fields else {
+            self.values_of(&x.fields);
+            let ty = whole?;
+            if self.is(Some(ty), Item::Map) {
+                return Some(ty);
+            }
+            self.problem(x.spread_pos, Problem::NotSpreadable { ty });
+            return None;
+        };
+        for written in &x.fields {
+            let name = self.intern(&written.name);
+            let Some(field) = fields.iter().find(|x| x.name == name).copied() else {
+                self.expr(&written.value);
+                if let Some(ty) = whole {
+                    self.problem(written.pos, Problem::NoField { ty, name });
+                }
+                continue;
+            };
+            let old = self.body.old.replace(field.ty);
+            let have = self.expr_as(&written.value, field.ty);
+            self.body.old = old;
+            if let Some(have) = have {
+                self.must_fit("field type mismatch", &written.value, field.ty, have);
+            }
+            if !is_punned(written) {
+                self.used_field(written.pos, field);
+            }
+        }
+        let _ = node;
+        whole
+    }
+}
