@@ -800,6 +800,16 @@ impl<'a> Checker<'_, 'a> {
         fits.then_some(want)
     }
 
+    /// Whether the number `node` writes is a value of the subtype `want`.
+    pub(super) fn literal_fits(&mut self, node: &'a Node, want: TypeId) -> bool {
+        let Some(family) = self.family_of(Some(want)) else {
+            return false;
+        };
+        let literal = literal_range(ungrouped(node), family);
+        self.is_provable(want, family)
+            && literal.is_some_and(|x| x.within(&self.type_range(Some(want), family).0))
+    }
+
     /// What a `once` without an annotation is: its value never changes, so
     /// what is known of it is part of its type.
     pub(super) fn once_range_type(&mut self, value: &'a Node, ty: TypeId) -> TypeId {

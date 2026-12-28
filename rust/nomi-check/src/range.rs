@@ -710,10 +710,10 @@ impl Extent {
 
     fn times(&self, other: &Extent) -> Extent {
         if self.sign() == 0 || other.sign() == 0 {
-            let zeros = [self, other].into_iter().filter(|x| x.sign() == 0);
+            let mut zeros = [self, other].into_iter().filter(|x| x.sign() == 0);
             return Extent::At(End {
                 at: Rational::from(0),
-                open: zeros.map(Extent::is_open).all(|x| x),
+                open: zeros.all(Extent::is_open),
             });
         }
         match (self, other) {

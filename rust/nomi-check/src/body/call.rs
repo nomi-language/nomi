@@ -19,6 +19,7 @@ use crate::types::{FuncType, TypeKind};
 
 use super::block::ungrouped;
 use super::member::Owner;
+use super::select::site_of;
 use super::solve::Opening;
 use super::syntax::{
     argument, holds_number, holds_unnamed, is_collection_name, is_lambda, is_literal, needs_type,
@@ -39,6 +40,8 @@ pub(super) struct Callee {
     pub whole: Ty,
     /// Whether it makes a value: a variant or a type.
     pub builds: bool,
+    /// Where the call names it.
+    pub site: Option<Pos>,
 }
 
 /// An argument, or the value a pipe passes.
@@ -52,7 +55,7 @@ pub(super) struct Arg<'a> {
 }
 
 impl<'a> Arg<'a> {
-    fn name(&self) -> Option<&'a str> {
+    pub(super) fn name(&self) -> Option<&'a str> {
         match &self.node.kind {
             NodeKind::NamedArg(x) if !self.piped => Some(&x.name),
             _ => None,
@@ -62,7 +65,10 @@ impl<'a> Arg<'a> {
 
 impl<'a> Checker<'_, 'a> {
     pub(super) fn call(&mut self, node: &'a Node, x: &'a Call, want: Ty) -> Ty {
-        let callee = self.callee(&x.func, x.args.len());
+        let mut callee = self.callee(&x.func, x.args.len());
+        if let Some(callee) = &mut callee {
+            callee.site = Some(site_of(&x.func));
+        }
         let args = x.args.iter();
         let args: Vec<Arg<'a>> = args
             .map(|node| Arg {
@@ -138,6 +144,7 @@ impl<'a> Checker<'_, 'a> {
             interface: None,
             whole: None,
             builds: false,
+            site: None,
         })
     }
 
@@ -146,7 +153,12 @@ impl<'a> Checker<'_, 'a> {
         let mut interface = None;
         let mut builds = false;
         let ty = match self.program().meaning(decl).clone() {
-            Meaning::Function(x) => x.ty,
+            Meaning::Function(x) => {
+                if let Some(member) = self.shared_member(decl, owner) {
+                    return self.callee_of(member, owner);
+                }
+                x.ty
+            }
             Meaning::Member(x) => {
                 let of = self.program().decls[decl].parent?;
                 let qualifier = match owner {
@@ -211,6 +223,7 @@ impl<'a> Checker<'_, 'a> {
             interface,
             whole: None,
             builds,
+            site: None,
         })
     }
 
@@ -279,53 +292,6 @@ impl<'a> Checker<'_, 'a> {
         is_func(self, end) && !is_func(self, at) && self.names_function(arg)
     }
 
-    /// Whether `node` is the name of a function, or of a local that holds
-    /// one.
-    fn names_function(&mut self, node: &Node) -> bool {
-        let found = match &node.kind {
-            NodeKind::Ident(x) => self.find(&x.name),
-            NodeKind::FieldAccess(x) => {
-                let name = self.intern(&x.field.kind.name);
-                let owner = match &x.object.kind {
-                    NodeKind::TypeIdent(owner) => match self.find(&owner.name) {
-                        Some(super::names::Found::Decl(decl)) => Some(decl),
-                        _ => None,
-                    },
-                    NodeKind::Ident(owner) => match self.find(&owner.name) {
-                        Some(super::names::Found::Module(file)) => {
-                            let scope = self.program().module_scope(file);
-                            let found = scope.names.get(&name).and_then(|x| x.target.decl());
-                            return found.is_some_and(|x| {
-                                let meaning = self.program().meaning(x);
-                                matches!(meaning, Meaning::Function(_))
-                            });
-                        }
-                        _ => None,
-                    },
-                    _ => None,
-                };
-                let Some(owner) = owner else {
-                    return false;
-                };
-                let member = self.program().members.get(&(owner, name)).copied();
-                let member = member.or_else(|| self.type_function(owner, name));
-                member.map(super::names::Found::Decl)
-            }
-            _ => None,
-        };
-        match found {
-            Some(super::names::Found::Local(id)) => {
-                let ty = self.local_type(id);
-                self.func_of(ty).is_some()
-            }
-            Some(super::names::Found::Decl(decl)) => matches!(
-                self.program().meaning(decl),
-                Meaning::Function(_) | Meaning::Member(_)
-            ),
-            _ => false,
-        }
-    }
-
     pub(super) fn apply(
         &mut self,
         pos: Pos,
@@ -358,6 +324,11 @@ impl<'a> Checker<'_, 'a> {
             }
             return None;
         }
+        if let (Some(item), [left, right]) = (self.operator_of(&callee), args) {
+            if left.name().is_none() && right.name().is_none() && type_args.is_empty() {
+                return self.operator_call(item, pos, left, right, want);
+            }
+        }
         let called = callee.decl.and_then(|x| self.std_function(x));
         if let Some((Item::Iter, name)) = called {
             let nodes: Vec<&'a Node> = args.iter().map(|x| argument(x.node)).collect();
@@ -378,6 +349,7 @@ impl<'a> Checker<'_, 'a> {
         } else {
             self.fill_exact(&opening, ret, &seed.given);
         }
+        self.note_returned(&mut opening, args, &slots, &params);
         let order = self.order(&callee, args, &slots);
         for i in order {
             let arg = args[i];
@@ -389,7 +361,7 @@ impl<'a> Checker<'_, 'a> {
             };
             let have = match arg.checked {
                 Some(ty) => {
-                    let asked = self.asked(&opening, param);
+                    let asked = self.asked_by(&opening, param, arg.node);
                     self.placed(argument(arg.node), ty, asked)
                 }
                 None => {
@@ -398,7 +370,7 @@ impl<'a> Checker<'_, 'a> {
                             self.fill_in(&opening, part, &seed.given);
                         }
                     }
-                    let asked = self.asked(&opening, param);
+                    let asked = self.asked_by(&opening, param, arg.node);
                     let node = if callee.params.is_empty() {
                         argument(arg.node)
                     } else {
@@ -413,7 +385,7 @@ impl<'a> Checker<'_, 'a> {
             if seed.any() {
                 have = self.proven_by_seed(&opening, arg.node, param, have, &seed.given);
             }
-            if !self.meet(&mut opening, param, have) {
+            if !self.meet(&mut opening, param, have, arg.node) {
                 let want = self.asked(&opening, param);
                 let at = argument(arg.node).head.pos;
                 self.mismatch("argument type mismatch", at, want, have);
@@ -422,6 +394,24 @@ impl<'a> Checker<'_, 'a> {
         }
         self.settle(&mut opening, &callee, &params, ret, want);
         Some(self.close(&opening, ret))
+    }
+
+    fn note_returned(
+        &mut self,
+        opening: &mut Opening,
+        args: &[Arg<'a>],
+        slots: &[Option<usize>],
+        params: &[TypeId],
+    ) {
+        for (arg, slot) in args.iter().zip(slots) {
+            let param = slot.and_then(|x| params.get(x)).copied();
+            let Some(f) = self.func_of(param).filter(|_| is_lambda(arg.node)) else {
+                continue;
+            };
+            for i in 0..opening.vars.len() {
+                opening.returned[i] |= self.any_var(f.ret, &[opening.vars[i]]);
+            }
+        }
     }
 
     /// The type of an argument that is always what its place in the call and
@@ -693,16 +683,6 @@ impl<'a> Checker<'_, 'a> {
         self.without_subtypes(ty) != self.resolved(ty)
     }
 
-    fn holds_literal(&self, node: &Node) -> bool {
-        is_literal(node)
-            || match &ungrouped(node).kind {
-                NodeKind::ListLit(x) => x.items.iter().any(|x| self.holds_literal(x)),
-                NodeKind::TupleLit(x) => x.items.iter().any(|x| self.holds_literal(x)),
-                NodeKind::Call(x) => x.args.iter().any(|x| self.holds_literal(argument(x))),
-                _ => false,
-            }
-    }
-
     /// Whether an argument of `ty` is an interface, whose value is any that
     /// implements it.
     fn holds_interface(&mut self, ty: TypeId) -> bool {
@@ -853,98 +833,6 @@ impl<'a> Checker<'_, 'a> {
             }
             TypeKind::Partial(inner) => self.exact_parts(inner, true, out),
             _ => {}
-        }
-    }
-
-    // The order arguments are checked in.
-
-    /// The arguments in the order they are checked. One that takes its type
-    /// from what others solve comes after them.
-    fn order(&mut self, callee: &Callee, args: &[Arg<'a>], slots: &[Option<usize>]) -> Vec<usize> {
-        let all: Vec<usize> = (0..args.len()).collect();
-        if callee.params.is_empty() {
-            return all;
-        }
-        let last_named = args.iter().rposition(|x| x.name().is_some());
-        let late = |i: usize| {
-            args[i].name().is_none() && last_named.is_some_and(|x| i < x) && is_lambda(args[i].node)
-        };
-        let (late, mut order): (Vec<usize>, Vec<usize>) = all.into_iter().partition(|&i| late(i));
-        order.extend(late);
-
-        let param = |i: usize| slots[i].and_then(|x| callee.ty.params.get(x)).copied();
-        let mut deferred = Vec::new();
-        for (k, &i) in order.iter().enumerate() {
-            let Some(own) = param(i).filter(|_| args[i].checked.is_none()) else {
-                continue;
-            };
-            let NodeKind::Lambda(lambda) = &ungrouped(argument(args[i].node)).kind else {
-                continue;
-            };
-            let TypeKind::Func(f) = self.kind(own).clone() else {
-                continue;
-            };
-            let mut waits = Vec::new();
-            for (written, &param) in lambda.params.iter().zip(&f.params) {
-                if written.type_annotation.is_none() {
-                    self.params_in(param, &mut waits);
-                }
-            }
-            let mut before = Vec::new();
-            for &j in &order[..k] {
-                if let Some(ty) = param(j) {
-                    self.params_in(ty, &mut before);
-                }
-            }
-            waits.retain(|x| !before.contains(x));
-            for &j in &order[k + 1..] {
-                let mut solves = Vec::new();
-                if let Some(ty) = param(j) {
-                    self.params_in(ty, &mut solves);
-                }
-                if solves.iter().any(|x| waits.contains(x)) && self.typed_alone(args[j].node) {
-                    deferred.push(i);
-                    break;
-                }
-            }
-        }
-        order.retain(|x| !deferred.contains(x));
-        order.extend(deferred);
-        order
-    }
-
-    fn params_in(&mut self, ty: TypeId, out: &mut Vec<ParamId>) {
-        self.declared.program.types.walk(ty, &mut |kind| {
-            if let TypeKind::Param(param) = kind {
-                out.push(*param);
-            }
-        });
-    }
-
-    /// Whether `node` has a type whatever its place asks for.
-    fn typed_alone(&mut self, node: &'a Node) -> bool {
-        let node = ungrouped(argument(node));
-        match &node.kind {
-            NodeKind::Lambda(x) => x.params.iter().all(|x| x.type_annotation.is_some()),
-            NodeKind::Ident(_) | NodeKind::FieldAccess(_) => !self.names_generic(node),
-            NodeKind::Call(x) => {
-                !holds_unnamed(node, Unnamed::Collection) && !x.args.iter().any(needs_type)
-            }
-            _ => false,
-        }
-    }
-
-    fn names_generic(&mut self, node: &'a Node) -> bool {
-        let NodeKind::Ident(x) = &node.kind else {
-            return self.names_function(node);
-        };
-        match self.find(&x.name) {
-            Some(super::names::Found::Decl(decl)) => !self.type_params_of(decl, None).is_empty(),
-            Some(super::names::Found::Local(id)) => {
-                let ty = self.local_type(id);
-                ty.is_none_or(|x| self.open(x))
-            }
-            _ => true,
         }
     }
 }

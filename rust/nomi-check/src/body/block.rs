@@ -232,7 +232,12 @@ impl<'a> Checker<'_, 'a> {
                     None => self.expr(value),
                 };
                 if let (Some(want), Some(have)) = (self.body.ret, ty) {
-                    self.must_fit("return type mismatch", value, want, have);
+                    // What a lambda returns may be of a type parameter that
+                    // the call around it has yet to solve.
+                    let filled = self.opened(want, &mut Vec::new());
+                    if !self.fits(filled, have) {
+                        self.mismatch("return type mismatch", value.head.pos, want, have);
+                    }
                 }
                 ty
             }

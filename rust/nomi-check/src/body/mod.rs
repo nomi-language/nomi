@@ -30,6 +30,7 @@ mod member;
 mod names;
 mod narrow;
 mod operator;
+mod order;
 mod pattern;
 mod ranges;
 mod record;
@@ -82,6 +83,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>) {
         provided: HashMap::new(),
         rules: HashMap::new(),
         ruled: HashMap::new(),
+        probing: false,
     };
     checker.index_provided();
     checker.index_ruled();
@@ -110,6 +112,8 @@ struct Checker<'c, 'a> {
     rules: HashMap<DeclId, (Range, bool)>,
     /// The subtypes that each function is the rule of.
     ruled: HashMap<DeclId, Vec<DeclId>>,
+    /// Whether a literal is being checked to see what it is by itself.
+    probing: bool,
 }
 
 /// One entry of what a body has in scope.

@@ -50,6 +50,15 @@ pub(super) fn literals_take(node: &Node, item: Item) -> bool {
     }
 }
 
+/// The text of a literal outside its slots.
+fn statics(parts: &[StringPart]) -> String {
+    let texts = parts.iter().filter_map(|part| match part {
+        StringPart::Text(text) => Some(&*text.value),
+        StringPart::Expr(_) => None,
+    });
+    texts.collect()
+}
+
 const SEQUENCES: [Item; 3] = [Item::List, Item::Vector, Item::Set];
 
 /// What a literal builds: the type under its head, and the type of the whole.
@@ -281,7 +290,7 @@ impl<'a> Checker<'_, 'a> {
     /// A literal that spreads others is the kind the first is.
     fn spread_kind(&mut self, x: &'a ListLit) -> Item {
         for spread in &x.spreads {
-            let ty = self.peek(&spread.head);
+            let ty = self.peek(&spread.head, None);
             let Some(ty) = ty else {
                 continue;
             };
@@ -293,14 +302,14 @@ impl<'a> Checker<'_, 'a> {
         Item::List
     }
 
-    /// The type of `node`, which is checked again with what its place asks
-    /// for.
-    pub(super) fn peek(&mut self, node: &'a Node) -> Ty {
+    /// The type of `node` where a `want` is asked for. It is checked again
+    /// after this, which leaves nothing found.
+    pub(super) fn peek(&mut self, node: &'a Node, want: Ty) -> Ty {
         let problems = self.program().diagnostics.len();
         let before = self.body.infer.snapshot();
         let values = self.body.values.mark();
         let uses = self.body.uses.mark();
-        let ty = self.expr(node);
+        let ty = self.expr_wanting(node, want);
         let ty = ty.map(|ty| self.resolved(ty));
         self.body.infer.rollback(before);
         self.body.values.back_to(values);
@@ -741,16 +750,29 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::StringInterp(x) => &x.parts,
             _ => return None,
         };
-        if self.foreign(want) || self.is(Some(want), Item::String) {
-            return None;
-        }
-        self.named(want)?;
-        let of = self.known(Item::CheckedLiteral)?;
-        if self.impls_for(of, want).is_empty() {
+        if !self.reads_literals(want) {
             return None;
         }
         self.slots(parts);
-        Some(want)
+        let (decl, args) = self.named(want)?;
+        if args.is_empty() {
+            return Some(want);
+        }
+        let text = match &node.kind {
+            NodeKind::StringLit(x) => x.value.to_string(),
+            _ => statics(parts),
+        };
+        let ty = self.fresh(decl, None)?;
+        Some(self.checked_literal(&text, ty, Some(want)))
+    }
+
+    /// Whether a string written where a `ty` is asked for is checked as one.
+    pub(super) fn reads_literals(&mut self, ty: TypeId) -> bool {
+        if self.is(Some(ty), Item::String) || self.named(ty).is_none() {
+            return false;
+        }
+        let of = self.known(Item::CheckedLiteral);
+        of.is_some_and(|of| !self.impls_for(of, ty).is_empty())
     }
 
     fn slots(&mut self, parts: &'a [StringPart]) {
@@ -793,7 +815,7 @@ impl<'a> Checker<'_, 'a> {
             };
             let mut ty = (*result)?;
             if checked {
-                return Some(self.checked_literal(x, ty, want));
+                return Some(self.checked_literal(&statics(&x.parts), ty, want));
             }
             if let Some(typed) = self.regex_literal(x, ty) {
                 ty = typed;
@@ -813,7 +835,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The arguments of a checked literal's type that its place says.
-    fn checked_literal(&mut self, x: &'a TaggedString, ty: TypeId, want: Ty) -> TypeId {
+    fn checked_literal(&mut self, text: &str, ty: TypeId, want: Ty) -> TypeId {
         let Some((decl, args)) = self.named(ty) else {
             return ty;
         };
@@ -826,7 +848,7 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         if self.known(Item::Route) == Some(decl) && self.open(args[0]) {
-            let params = self.route_params(x);
+            let params = self.route_params(text);
             self.unify(Mode::Same, args[0], params);
         }
         self.resolved(ty)
@@ -834,30 +856,21 @@ impl<'a> Checker<'_, 'a> {
 
     /// What a route's path takes: a record of the parameters it names, or
     /// `Unit`.
-    fn route_params(&mut self, x: &'a TaggedString) -> TypeId {
-        let mut fields = Vec::new();
-        let string = self.std(Item::String, &[]);
-        for part in &x.parts {
-            let StringPart::Text(text) = part else {
-                continue;
-            };
-            let mut rest = &*text.value;
-            while let Some(open) = rest.find('{') {
-                rest = &rest[open + 1..];
-                let Some(end) = rest.find('}') else {
-                    break;
-                };
-                let name = rest[..end].trim_end_matches("..").trim_start_matches("..");
-                if let Some(string) = string {
-                    fields.push((self.intern(name), string));
-                }
-                rest = &rest[end + 1..];
-            }
-        }
-        if fields.is_empty() {
+    fn route_params(&mut self, path: &str) -> TypeId {
+        let path = path.find('/').map_or("", |start| &path[start..]);
+        let names = path.split('/').filter_map(|segment| {
+            let name = segment.strip_prefix('{')?.strip_suffix('}')?;
+            let name = name.strip_suffix("...").unwrap_or(name);
+            (!matches!(name, "" | "$")).then_some(name)
+        });
+        let mut names: Vec<&str> = names.collect();
+        names.sort_unstable();
+        let Some(string) = self.std(Item::String, &[]).filter(|_| !names.is_empty()) else {
             return self.unit();
-        }
-        self.program().types.intern(TypeKind::Record(fields.into()))
+        };
+        let fields = names.into_iter().map(|name| (self.intern(name), string));
+        let fields = fields.collect();
+        self.program().types.intern(TypeKind::Record(fields))
     }
 
     /// The arguments of each impl of `interface` for `ty`.

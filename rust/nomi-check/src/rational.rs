@@ -153,8 +153,8 @@ mod tests {
             [(7, 2, 3, 4), (-7, 2, -4, -3), (6, 3, 2, 2), (7, -2, -4, -3)]
         {
             let x = ratio(num, den);
-            assert_eq!(x.floor(), Int::from(floor), "{num}/{den}");
-            assert_eq!(x.ceil(), Int::from(ceil), "{num}/{den}");
+            assert_eq!(x.floor(), Int::from(i64::from(floor)), "{num}/{den}");
+            assert_eq!(x.ceil(), Int::from(i64::from(ceil)), "{num}/{den}");
         }
     }
 

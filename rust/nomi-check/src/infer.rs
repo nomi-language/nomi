@@ -446,27 +446,31 @@ impl Infer {
         result
     }
 
-    /// The nearest type the values of two subtypes both are.
+    /// The nearest type the values of two types with subtypes in them both
+    /// are.
     fn shared_ancestor(
         &mut self,
         program: &mut Program,
         mode: Mode,
-        a: TypeId,
-        b: TypeId,
+        solved: TypeId,
+        have: TypeId,
     ) -> Option<TypeId> {
-        let (a, b) = (self.resolved(program, a), self.resolved(program, b));
-        if program.types.has_vars(a) || program.types.has_vars(b) {
+        let (solved, have) = (self.resolved(program, solved), self.resolved(program, have));
+        let joined = program.join_subtypes(solved, have)?;
+        if program.types.has_vars(joined) {
             return None;
         }
-        if !program.is_subtype(a) && !program.is_subtype(b) {
-            return None;
+        let before = self.snapshot();
+        let fits = if mode == Mode::AssignExact {
+            joined == have && self.unify(program, Mode::Assign, joined, solved).is_ok()
+        } else {
+            self.unify(program, mode, joined, solved).is_ok()
+                && self.unify(program, mode, joined, have).is_ok()
+        };
+        if !fits {
+            self.rollback(before);
         }
-        let mut of_a = vec![a];
-        of_a.extend(program.ancestors(a));
-        let mut of_b = vec![b];
-        of_b.extend(program.ancestors(b));
-        let joined = of_a.into_iter().find(|x| of_b.contains(x))?;
-        (mode != Mode::AssignExact || joined == b).then_some(joined)
+        fits.then_some(joined)
     }
 
     /// Whether the subtype on one side makes the two agree. None when neither
@@ -675,6 +679,10 @@ impl Infer {
             }
             _ => {}
         }
+        if let Some(parts) = program.needs_of_parts(have, decl) {
+            let all = self.parts_do(program, parts, &mut Vec::new());
+            return if all { Ok(()) } else { lacks };
+        }
         if let TypeKind::Param(param) = program.types.kind(have) {
             for bound in program.types.params[*param].bounds.clone() {
                 let Some((of, held)) = program.as_interface(bound) else {
@@ -777,6 +785,21 @@ impl Infer {
         })
     }
 
+    fn parts_do(
+        &mut self,
+        program: &mut Program,
+        parts: Needs,
+        trying: &mut Vec<TypeId>,
+    ) -> bool {
+        let Needs::Each(parts) = parts else {
+            return false;
+        };
+        parts.into_iter().all(|(part, need)| {
+            let part = self.resolved(program, part);
+            self.implements(program, part, need, trying)
+        })
+    }
+
     /// Whether `ty` implements `interface` with some arguments.
     pub(crate) fn implements(
         &mut self,
@@ -806,6 +829,9 @@ impl Infer {
         if let Some(&parent) = program.parents(ty).first() {
             return !program.makes_self(interface)
                 && self.implements(program, parent, interface, trying);
+        }
+        if let Some(parts) = program.needs_of_parts(ty, interface) {
+            return self.parts_do(program, parts, trying);
         }
         let Some((decl, _)) = program.types.as_named(ty) else {
             return false;
@@ -844,7 +870,48 @@ pub(crate) struct Answer {
     pub(crate) args: Vec<Option<TypeId>>,
 }
 
+/// What a type without a name needs to implement an interface.
+enum Needs {
+    /// That each of these types implements the interface beside it.
+    Each(Vec<(TypeId, DeclId)>),
+    /// It never does.
+    Never,
+}
+
 impl Program {
+    /// What `ty` needs to implement `interface`, when it has no name and so
+    /// no impl of its own.
+    fn needs_of_parts(&mut self, ty: TypeId, interface: DeclId) -> Option<Needs> {
+        let (parts, record) = match self.types.kind(ty) {
+            TypeKind::Func(_) => return Some(Needs::Never),
+            TypeKind::Tuple(parts) => (parts.to_vec(), false),
+            TypeKind::Record(fields) => (fields.iter().map(|x| x.1).collect(), true),
+            _ => return None,
+        };
+        let needs = match self.known.item(interface) {
+            Some(Item::Equatable | Item::Hashable | Item::Display) => vec![interface],
+            Some(Item::Comparable) if !record => vec![interface],
+            Some(Item::ToJson | Item::FromJson) if record => vec![interface],
+            Some(Item::ParseFields) if record => {
+                let needs = [Item::Parse, Item::Display].into_iter();
+                needs.filter_map(|x| self.known.get(x)).collect()
+            }
+            _ => return Some(Needs::Never),
+        };
+        let mut out = Vec::new();
+        for part in parts {
+            for &need in &needs {
+                // A subtype is read as its base and then held to its rule.
+                let part = match self.known.is(need, Item::Parse) {
+                    true => self.subtype_base(part),
+                    false => part,
+                };
+                out.push((part, need));
+            }
+        }
+        Some(Needs::Each(out))
+    }
+
     /// The interface `ty` is, and its arguments.
     pub fn as_interface(&self, ty: TypeId) -> Option<(DeclId, Vec<TypeId>)> {
         let (decl, args) = self.types.as_named(ty)?;

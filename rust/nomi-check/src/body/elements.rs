@@ -270,7 +270,7 @@ impl<'a> Checker<'_, 'a> {
         let name = name.to_string();
         let args = arguments(call, piped);
         match (owner, &*name, &args[..]) {
-            (Item::Range | Item::Iter, "from", &[start]) => self.from_start(start),
+            (Item::Range | Item::Iter, "from", &[start]) => self.starting_at(start),
             (Item::Range, "naturals", &[]) => whole(Some(End::closed(Rational::from(0))), None),
             (Item::Range, "step_by", &[range, _]) => {
                 let NodeKind::RangeLit(x) = &ungrouped(range).kind else {
@@ -312,7 +312,7 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn from_start(&mut self, start: &'a Node) -> Option<Fact> {
+    fn starting_at(&mut self, start: &'a Node) -> Option<Fact> {
         if !self.is_whole(start) {
             return None;
         }

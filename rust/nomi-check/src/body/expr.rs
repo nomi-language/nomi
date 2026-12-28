@@ -336,6 +336,14 @@ impl<'a> Checker<'_, 'a> {
     }
 
     pub(super) fn range(&mut self, x: &'a nomi_syntax::ast::RangeLit, want: Ty) -> Ty {
+        if want.is_some_and(|x| self.program().is_subtype(x)) {
+            if let (Some(whole), Some(under)) = self.wanted_target(want) {
+                if self.is(Some(under), Item::Range) {
+                    let ty = self.range(x, Some(under))?;
+                    return Some(self.built(whole, under, ty));
+                }
+            }
+        }
         let asked = match want {
             Some(want) => {
                 let base = self.base(want);

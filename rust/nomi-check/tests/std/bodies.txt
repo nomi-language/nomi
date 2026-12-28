@@ -69,28 +69,17 @@
 1 def std/html.nomi:8667-8673
 1 def std/html.nomi:9302-9306
 23 def std/http.nomi impls the checker writes
-1 def std/http.nomi:118263-118268
-1 def std/http.nomi:135017-135018
-1 def std/http.nomi:135188-135189
-1 def std/http.nomi:136319-136320
-1 def std/http.nomi:136367-136368
-1 def std/http.nomi:180033-180034
-1 def std/http.nomi:180188-180189
-1 def std/http.nomi:61447-61448
 22 def std/http/host.nomi impls the checker writes
 7 def std/instant.nomi impls the checker writes
 20 def std/int.nomi impls the checker writes
 6 def std/io.nomi impls the checker writes
 3 def std/iter.nomi impls the checker writes
-1 def std/iter.nomi:29922-29931
-1 def std/iter.nomi:30236-30246
 4 def std/jobs.nomi impls the checker writes
 2 def std/jobs/testing.nomi impls the checker writes
 4 def std/json.nomi impls the checker writes
 5 def std/lists.nomi impls the checker writes
 2 def std/log.nomi impls the checker writes
 4 def std/mail.nomi impls the checker writes
-1 def std/mail.nomi:36587-36592
 4 def std/mail/testing.nomi impls the checker writes
 6 def std/maps.nomi impls the checker writes
 4 def std/net.nomi impls the checker writes
@@ -157,8 +146,6 @@
 1 expr std/actors.nomi:37207:Block/0/0:Call
 1 expr std/actors.nomi:37252:Block/0/0:FieldAccess
 2 expr std/actors/host.nomi impls the checker writes
-1 expr std/angle.nomi:13896-13912:FieldAccess
-1 expr std/assertions.nomi:4278-4294:FieldAccess
 16 expr std/bits.nomi impls the checker writes
 26 expr std/bool.nomi impls the checker writes
 1 expr std/bytes.nomi impls the checker writes
@@ -167,12 +154,6 @@
 26 expr std/code_points.nomi impls the checker writes
 48 expr std/comparable.nomi SubtypeLiterals
 7 expr std/comparable.nomi impls the checker writes
-1 expr std/comparable.nomi:4645-4651:RangeLit
-1 expr std/comparable.nomi:4684-4690:RangeLit
-1 expr std/comparable.nomi:4721-4727:RangeLit
-1 expr std/comparable.nomi:4862-4871:RangeLit
-1 expr std/comparable.nomi:5023-5043:RangeLit
-1 expr std/comparable.nomi:5186-5217:RangeLit
 1 expr std/comparable.nomi:5560-5636:Case
 1 expr std/comparable.nomi:5565-5572:Ident
 1 expr std/comparable.nomi:5573-5574:Ident
@@ -202,37 +183,16 @@
 1 expr std/comparable.nomi:6866:Block/0/0:Ident
 1 expr std/comparable.nomi:6876:Block/0/0:Ident
 1 expr std/comparable.nomi:6917-6922:Ident
-1 expr std/compiler.nomi:2129-2145:FieldAccess
-1 expr std/compiler.nomi:3724-3740:FieldAccess
-1 expr std/compiler.nomi:3787-3803:FieldAccess
-1 expr std/compiler.nomi:5791-5807:FieldAccess
-1 expr std/compiler.nomi:6094-6110:FieldAccess
 17 expr std/compress.nomi impls the checker writes
 2 expr std/concurrency.nomi impls the checker writes
 16 expr std/csv.nomi impls the checker writes
 1 expr std/csv.nomi:15032-15158:ExprStmt
 1 expr std/csv.nomi:6094-6226:ExprStmt
 1 expr std/csv/host.nomi impls the checker writes
-1 expr std/currency.nomi:6579-6595:FieldAccess
 48 expr std/decimal.nomi SubtypeLiterals
 72 expr std/decimal.nomi impls the checker writes
-1 expr std/decimal.nomi:15358-15363:RangeLit
-1 expr std/decimal.nomi:15435-15440:RangeLit
-1 expr std/decimal.nomi:15536-15541:RangeLit
-1 expr std/decimal.nomi:16839-16844:RangeLit
-1 expr std/decimal.nomi:16927-16932:RangeLit
-1 expr std/decimal.nomi:17012-17017:RangeLit
 1 expr std/decimal.nomi:18056-18063:FieldAccess
-1 expr std/decimal.nomi:24942-24944:DecimalLit
-1 expr std/decimal.nomi:25012-25016:DecimalLit
-1 expr std/decimal.nomi:25069-25071:DecimalLit
-1 expr std/decimal.nomi:25138-25143:DecimalLit
-1 expr std/decimal.nomi:9758-9760:DecimalLit
 65 expr std/duration.nomi impls the checker writes
-1 expr std/duration.nomi:22837-22853:FieldAccess
-1 expr std/duration.nomi:9504-9517:IntLit
-1 expr std/duration.nomi:9821-9823:IntLit
-1 expr std/duration.nomi:9861-9863:IntLit
 1 expr std/dynamic.nomi:6255:Block/0/0/0:FieldAccess
 1 expr std/embed.nomi impls the checker writes
 1 expr std/embed.nomi:11926-11980:ExprStmt
@@ -240,47 +200,24 @@
 1 expr std/embed.nomi:9435-9527:Binary
 88 expr std/float.nomi SubtypeLiterals
 56 expr std/float.nomi impls the checker writes
-1 expr std/float.nomi:14287-14292:RangeLit
-1 expr std/float.nomi:14349-14354:RangeLit
-1 expr std/float.nomi:14412-14417:RangeLit
-1 expr std/float.nomi:14497-14502:RangeLit
-1 expr std/float.nomi:14582-14587:RangeLit
-1 expr std/float.nomi:14724-14729:RangeLit
-1 expr std/float.nomi:29586-29595:RangeLit
-1 expr std/float.nomi:29637-29646:RangeLit
-1 expr std/float.nomi:29688-29697:RangeLit
-1 expr std/float.nomi:29758-29767:RangeLit
-1 expr std/float.nomi:29824-29833:RangeLit
 3 expr std/fs.nomi Memberships
 2 expr std/fs.nomi impls the checker writes
 1 expr std/fs.nomi:25285-25288:TypeIdent
 1 expr std/fs.nomi:25306-25308:TypeIdent
 1 expr std/fs.nomi:30390-30392:TypeIdent
 1 expr std/fs.nomi:30401-30404:TypeIdent
-1 expr std/fs.nomi:38997-39013:FieldAccess
-1 expr std/fs.nomi:39028-39044:FieldAccess
-1 expr std/fs.nomi:39059-39075:FieldAccess
 1 expr std/fs.nomi:48091-48093:TypeIdent
 1 expr std/fs.nomi:48101-48104:TypeIdent
 1 expr std/fs/host.nomi impls the checker writes
-1 expr std/fs/testing.nomi:44003-44008:Call
-1 expr std/fs/testing.nomi:44006-44007:IntLit
 1 expr std/fs/testing.nomi:44135-44139:TypeIdent
 1 expr std/fs/testing.nomi:44226-44230:TypeIdent
-1 expr std/fs/testing.nomi:44307-44312:Call
-1 expr std/fs/testing.nomi:44310-44311:IntLit
-1 expr std/fs/testing.nomi:44460-44465:Call
-1 expr std/fs/testing.nomi:44463-44464:IntLit
 1 expr std/fs/testing.nomi:44543-44547:TypeIdent
-1 expr std/fs/testing.nomi:44772-44777:Call
-1 expr std/fs/testing.nomi:44775-44776:IntLit
 1 expr std/fs/testing.nomi:46712-46714:TypeIdent
 1 expr std/fs/testing.nomi:53403-53405:TypeIdent
 1 expr std/fs/testing.nomi:53412-53414:TypeIdent
 1 expr std/fs/testing.nomi:53421-53423:TypeIdent
 1 expr std/fs/testing.nomi:53430-53432:TypeIdent
 1 expr std/fs/testing.nomi:53440-53442:TypeIdent
-1 expr std/fs/testing.nomi:61804-61821:Call
 1 expr std/hash.nomi impls the checker writes
 146 expr std/html.nomi expansion
 1 expr std/html.nomi:10260-10285:TaggedString
@@ -337,86 +274,27 @@
 15 expr std/http.nomi TargetLiterals
 35 expr std/http.nomi expansion
 10 expr std/http.nomi impls the checker writes
-1 expr std/http.nomi:113894-113910:FieldAccess
-1 expr std/http.nomi:117177-117193:FieldAccess
-1 expr std/http.nomi:117208-117224:FieldAccess
-1 expr std/http.nomi:118276-118311:TaggedString
-1 expr std/http.nomi:118343-118348:Ident
 1 expr std/http.nomi:119000-119008:FieldAccess
-1 expr std/http.nomi:122224-122240:FieldAccess
-1 expr std/http.nomi:122271-122287:FieldAccess
-1 expr std/http.nomi:126983-126999:FieldAccess
-1 expr std/http.nomi:134992-135009:StringLit
-1 expr std/http.nomi:135011-135063:Lambda
-1 expr std/http.nomi:135011:Block/0/0/1/1/0/0:Ident
-1 expr std/http.nomi:135011:Block/0/0/1/1/0:FieldAccess
-1 expr std/http.nomi:135164-135180:StringLit
-1 expr std/http.nomi:135182-135277:Lambda
-1 expr std/http.nomi:136303-136311:StringLit
-1 expr std/http.nomi:136313-136334:Lambda
-1 expr std/http.nomi:136351-136359:StringLit
-1 expr std/http.nomi:136361-136382:Lambda
-1 expr std/http.nomi:142184-142200:FieldAccess
-1 expr std/http.nomi:144622-144638:FieldAccess
 1 expr std/http.nomi:152441-152512:Lambda
 1 expr std/http.nomi:152441:Block/0/0:Call
-1 expr std/http.nomi:171419:Block/0/0/0:FieldAccess
-1 expr std/http.nomi:180006-180025:StringLit
-1 expr std/http.nomi:180027-180135:Lambda
-1 expr std/http.nomi:180160-180180:StringLit
-1 expr std/http.nomi:180182-180229:Lambda
-1 expr std/http.nomi:198452:Block/0/0/0:FieldAccess
-1 expr std/http.nomi:198879:Block/0/0/0:FieldAccess
 1 expr std/http.nomi:202190-202473:Lambda
 1 expr std/http.nomi:202222-202449:Case
 1 expr std/http.nomi:202287-202328:TaggedString
 1 expr std/http.nomi:202382-202421:TaggedString
 1 expr std/http.nomi:202539-202755:TaggedString
-1 expr std/http.nomi:51050-51066:FieldAccess
-1 expr std/http.nomi:51130-51146:FieldAccess
 1 expr std/http.nomi:56941-56952:TaggedString
 1 expr std/http.nomi:61372-61397:Lambda
 1 expr std/http.nomi:61372:Block/0/0:TaggedString
-1 expr std/http.nomi:61422-61439:StringLit
-1 expr std/http.nomi:61441-61669:Lambda
-1 expr std/http.nomi:61483-61484:Ident
-1 expr std/http.nomi:61483-61487:FieldAccess
-1 expr std/http.nomi:89667-89721:RangeLit
 11 expr std/http/host.nomi impls the checker writes
 1 expr std/http/testing.nomi:12308-12321:Call
-1 expr std/http/testing.nomi:3378-3394:FieldAccess
 10 expr std/instant.nomi impls the checker writes
 88 expr std/int.nomi impls the checker writes
-1 expr std/int.nomi:17332-17336:IntLit
-1 expr std/int.nomi:29350-29351:IntLit
-1 expr std/int.nomi:29391-29392:IntLit
-1 expr std/int.nomi:29432-29434:Unary
-1 expr std/int.nomi:29474-29476:Unary
-1 expr std/int.nomi:31420-31421:IntLit
-1 expr std/int.nomi:31913-31914:IntLit
 3 expr std/io.nomi impls the checker writes
 1 expr std/io.nomi:51695-51699:TypeIdent
 1 expr std/io.nomi:51748-51752:TypeIdent
 1 expr std/iter.nomi impls the checker writes
 1 expr std/iter.nomi:25337:Block/0/0/2:FieldAccess
 1 expr std/iter.nomi:25978-25986:FieldAccess
-1 expr std/iter.nomi:29934-30221:Call
-1 expr std/iter.nomi:29964-30220:Lambda
-1 expr std/iter.nomi:30057-30204:ExprStmt
-1 expr std/iter.nomi:30057-30204:If
-1 expr std/iter.nomi:30163-30184:ExprStmt
-1 expr std/iter.nomi:30163-30184:TupleLit
-1 expr std/iter.nomi:30179-30183:TypeIdent
-1 expr std/iter.nomi:30257-30266:Ident
-1 expr std/iter.nomi:31901-31941:Call
-1 expr std/iter.nomi:31938-31940:ListLit
-1 expr std/iter.nomi:32963-33005:Call
-1 expr std/iter.nomi:33003-33004:IntLit
-1 expr std/iter.nomi:48411:Block/0/0/0:FieldAccess
-1 expr std/iter.nomi:48508-48549:ListLit
-1 expr std/iter.nomi:48509-48523:ListLit
-1 expr std/iter.nomi:48525-48532:ListLit
-1 expr std/iter.nomi:48534-48548:ListLit
 1 expr std/iter.nomi:63802-63817:Call
 1 expr std/iter.nomi:63821-63825:TypeIdent
 1 expr std/iter.nomi:64819-64852:Call
@@ -435,107 +313,53 @@
 1 expr std/json.nomi:23268-23271:TypeIdent
 1 expr std/json.nomi:24010-24012:TypeIdent
 1 expr std/json.nomi:24267-24270:TypeIdent
-1 expr std/jwt.nomi:17920-17936:FieldAccess
 164 expr std/lists.nomi SubtypeLiterals
 16 expr std/lists.nomi impls the checker writes
 1 expr std/lists.nomi:23825-23837:ListLit
 1 expr std/lists.nomi:24122-24131:ListLit
 1 expr std/lists.nomi:5708-5712:TypeIdent
 8 expr std/localize.nomi SubtypeLiterals
-1 expr std/localize.nomi:1988-1993:RangeLit
 1 expr std/log.nomi impls the checker writes
-1 expr std/log.nomi:9253-9269:FieldAccess
-1 expr std/log.nomi:9294-9310:FieldAccess
-1 expr std/log.nomi:9335-9351:FieldAccess
-1 expr std/log.nomi:9377-9393:FieldAccess
-1 expr std/log.nomi:9419-9435:FieldAccess
-1 expr std/log.nomi:9461-9477:FieldAccess
 4 expr std/mail.nomi expansion
 2 expr std/mail.nomi impls the checker writes
-1 expr std/mail.nomi:27678-27694:FieldAccess
 1 expr std/mail.nomi:29418-29432:TaggedString
 1 expr std/mail.nomi:33796-33944:ExprStmt
-1 expr std/mail.nomi:33831-33847:FieldAccess
 1 expr std/mail.nomi:33884-33887:ExprStmt
 1 expr std/mail.nomi:33913-33932:ExprStmt
-1 expr std/mail.nomi:35852-35868:FieldAccess
-1 expr std/mail.nomi:36542-36567:Call
-1 expr std/mail.nomi:36560-36566:ListLit
-1 expr std/mail.nomi:36584-36650:Lambda
-1 expr std/mail.nomi:36584:Block/0/0/0/1/1:Ident
-1 expr std/mail.nomi:37591-37607:FieldAccess
 1 expr std/mail.nomi:37795-37809:FieldAccess
 1 expr std/mail.nomi:39242-39253:FieldAccess
 1 expr std/mail.nomi:39362-39478:ExprStmt
 1 expr std/mail.nomi:39410-39414:ExprStmt
 1 expr std/mail.nomi:39440-39466:ExprStmt
-1 expr std/mail.nomi:8746-8762:FieldAccess
 4 expr std/mail/testing.nomi expansion
 2 expr std/mail/testing.nomi impls the checker writes
 1 expr std/mail/testing.nomi:14574-14588:FieldAccess
-1 expr std/mail/testing.nomi:21742-21758:FieldAccess
-1 expr std/mail/testing.nomi:24016-24032:FieldAccess
-1 expr std/mail/testing.nomi:24107-24123:FieldAccess
-1 expr std/mail/testing.nomi:24546-24562:FieldAccess
 1 expr std/mail/testing.nomi:25355-25370:TaggedString
-1 expr std/mail/testing.nomi:25450-25466:FieldAccess
-1 expr std/mail/testing.nomi:25528-25544:FieldAccess
-1 expr std/mail/testing.nomi:25595-25611:FieldAccess
-1 expr std/mail/testing.nomi:26786-26802:FieldAccess
-1 expr std/mail/testing.nomi:26858-26874:FieldAccess
-1 expr std/mail/testing.nomi:26936-26952:FieldAccess
 48 expr std/maps.nomi SubtypeLiterals
 16 expr std/maps.nomi impls the checker writes
-1 expr std/matcher.nomi:1048-1064:FieldAccess
-1 expr std/matcher.nomi:1096-1112:FieldAccess
 8 expr std/net.nomi SubtypeLiterals
 2 expr std/net.nomi impls the checker writes
-1 expr std/net.nomi:14209-14263:RangeLit
 1 expr std/option.nomi:7313-7324:FieldAccess
-1 expr std/passwords.nomi:29125-29141:FieldAccess
 112 expr std/passwords/host.nomi impls the checker writes
 1 expr std/phrase.nomi impls the checker writes
 8 expr std/picture.nomi SubtypeLiterals
-1 expr std/picture.nomi:24817-24826:RangeLit
 9 expr std/pitch.nomi impls the checker writes
 1 expr std/pitch.nomi:11902-11917:FieldAccess
-1 expr std/pitch.nomi:8422:Block/0/0/1/0:FieldAccess
 17 expr std/process.nomi impls the checker writes
 2 expr std/process/host.nomi impls the checker writes
 92 expr std/random.nomi SubtypeLiterals
 19 expr std/random.nomi impls the checker writes
-1 expr std/random.nomi:12813-12818:RangeLit
 1 expr std/random.nomi:17579-17594:FieldAccess
-1 expr std/random.nomi:2068-2077:RangeLit
-1 expr std/random.nomi:3656-3661:RangeLit
-1 expr std/random.nomi:6860-6865:RangeLit
-1 expr std/random.nomi:7015-7020:RangeLit
-1 expr std/random.nomi:7118-7122:RangeLit
-1 expr std/random.nomi:7217-7247:RangeLit
-1 expr std/random.nomi:8259-8267:RangeLit
-1 expr std/random.nomi:8413-8422:RangeLit
-1 expr std/random.nomi:8523-8540:RangeLit
 28 expr std/ranges.nomi SubtypeLiterals
 51 expr std/ranges.nomi impls the checker writes
-1 expr std/ranges.nomi:6586-6590:RangeLit
-1 expr std/ranges.nomi:7217-7223:RangeLit
-1 expr std/ranges.nomi:8037-8041:RangeLit
-1 expr std/ranges.nomi:8081-8086:RangeLit
-1 expr std/regex.nomi:6222-6238:FieldAccess
-1 expr std/regex.nomi:6274-6290:FieldAccess
 1 expr std/regex.nomi:6621-6632:FieldAccess
-1 expr std/regex.nomi:7216-7232:FieldAccess
 1 expr std/regex.nomi:7719-7730:FieldAccess
 1 expr std/results.nomi impls the checker writes
-1 expr std/secret.nomi:2790-2806:FieldAccess
-1 expr std/secret.nomi:2852-2868:FieldAccess
 1 expr std/sessions.nomi impls the checker writes
 1 expr std/sessions.nomi:13910-13914:TypeIdent
 1 expr std/sessions.nomi:14406-14410:TypeIdent
 1 expr std/sessions.nomi:14617-14621:TypeIdent
 1 expr std/sessions.nomi:14750-14754:TypeIdent
-1 expr std/sessions.nomi:4898-4914:FieldAccess
-1 expr std/sessions.nomi:5058-5074:FieldAccess
 88 expr std/sets.nomi SubtypeLiterals
 16 expr std/sets.nomi impls the checker writes
 1 expr std/sets.nomi:11393-11409:ListLit
@@ -569,12 +393,6 @@
 1 expr std/sql/testing.nomi:4372-4381:FieldAccess
 1 expr std/startup.nomi impls the checker writes
 8 expr std/storage.nomi SubtypeLiterals
-1 expr std/storage.nomi:10583-10599:FieldAccess
-1 expr std/storage.nomi:11896-11912:FieldAccess
-1 expr std/storage.nomi:13212-13220:RangeLit
-1 expr std/storage.nomi:17796-17812:FieldAccess
-1 expr std/storage.nomi:31647-31663:FieldAccess
-1 expr std/storage.nomi:32361-32377:FieldAccess
 1 expr std/storage.nomi:9199-9203:Ident
 1 expr std/storage.nomi:9204-9209:Ident
 1 expr std/storage/testing.nomi impls the checker writes
@@ -592,20 +410,6 @@
 1 expr std/strings.nomi:25998-26002:TypeIdent
 1 expr std/strings.nomi:26367-26371:TypeIdent
 1 expr std/strings.nomi:26378-26382:TypeIdent
-1 expr std/strings.nomi:35662-35670:ListLit
-1 expr std/strings.nomi:35663-35665:IntLit
-1 expr std/strings.nomi:35667-35669:IntLit
-1 expr std/strings.nomi:40150-40166:FieldAccess
-1 expr std/strings.nomi:40178-40194:FieldAccess
-1 expr std/strings.nomi:42536-42552:FieldAccess
-1 expr std/strings.nomi:42592-42608:FieldAccess
-1 expr std/strings.nomi:42640-42656:FieldAccess
-1 expr std/strings.nomi:42910-42926:FieldAccess
-1 expr std/strings.nomi:42966-42982:FieldAccess
-1 expr std/strings.nomi:43192-43208:FieldAccess
-1 expr std/strings.nomi:43236-43252:FieldAccess
-1 expr std/strings.nomi:50752-50768:FieldAccess
-1 expr std/strings.nomi:50802-50818:FieldAccess
 1 expr std/tasks.nomi impls the checker writes
 1 expr std/tasks.nomi:8253-8265:ListLit
 1 expr std/terminal.nomi impls the checker writes
@@ -617,7 +421,6 @@
 1 expr std/unit.nomi impls the checker writes
 1 expr std/url.nomi:27092-27096:TypeIdent
 8 expr std/uuid.nomi SubtypeLiterals
-1 expr std/uuid.nomi:12665-12719:RangeLit
 152 expr std/vectors.nomi SubtypeLiterals
 16 expr std/vectors.nomi impls the checker writes
 1 expr std/vectors.nomi:20070-20079:ListLit
@@ -626,8 +429,6 @@
 3 expr std/wasm.nomi impls the checker writes
 3 expr std/wasm/host.nomi impls the checker writes
 1 expr std/websocket.nomi impls the checker writes
-1 expr std/xml.nomi:27807-27823:FieldAccess
-1 expr std/xml.nomi:28352-28368:FieldAccess
 1 expr std/xml/host.nomi impls the checker writes
 6 ref std/actors.nomi impls the checker writes
 1 ref std/actors.nomi:15757-15762
@@ -640,8 +441,6 @@
 1 ref std/actors.nomi:37224-37229
 1 ref std/actors.nomi:37237-37246
 3 ref std/actors/host.nomi impls the checker writes
-1 ref std/angle.nomi:13903-13912
-1 ref std/assertions.nomi:4285-4294
 18 ref std/bits.nomi impls the checker writes
 40 ref std/bool.nomi impls the checker writes
 3 ref std/bytes.nomi impls the checker writes
@@ -665,27 +464,17 @@
 1 ref std/comparable.nomi:6748-6751
 1 ref std/comparable.nomi:6848-6852
 1 ref std/comparable.nomi:6871-6875
-1 ref std/compiler.nomi:2136-2145
-1 ref std/compiler.nomi:3731-3740
-1 ref std/compiler.nomi:3794-3803
-1 ref std/compiler.nomi:5798-5807
-1 ref std/compiler.nomi:6101-6110
 18 ref std/compress.nomi impls the checker writes
 2 ref std/concurrency.nomi impls the checker writes
 18 ref std/csv.nomi impls the checker writes
 2 ref std/csv/host.nomi impls the checker writes
-1 ref std/currency.nomi:6586-6595
 36 ref std/decimal.nomi SubtypeLiterals
 85 ref std/decimal.nomi impls the checker writes
 72 ref std/duration.nomi impls the checker writes
-1 ref std/duration.nomi:22844-22853
 2 ref std/embed.nomi impls the checker writes
 66 ref std/float.nomi SubtypeLiterals
 59 ref std/float.nomi impls the checker writes
 4 ref std/fs.nomi impls the checker writes
-1 ref std/fs.nomi:39004-39013
-1 ref std/fs.nomi:39035-39044
-1 ref std/fs.nomi:39066-39075
 2 ref std/fs/host.nomi impls the checker writes
 2 ref std/hash.nomi impls the checker writes
 1 ref std/html.nomi:10260-10260
@@ -742,33 +531,19 @@
 6 ref std/http.nomi SubtypeLiterals
 23 ref std/http.nomi impls the checker writes
 1 ref std/http.nomi:113210-113214
-1 ref std/http.nomi:113901-113910
 1 ref std/http.nomi:115030-115032
 1 ref std/http.nomi:115144-115146
 1 ref std/http.nomi:116122-116126
 1 ref std/http.nomi:116341-116345
-1 ref std/http.nomi:117184-117193
-1 ref std/http.nomi:117215-117224
-1 ref std/http.nomi:118343-118348
 1 ref std/http.nomi:120342-120344
 1 ref std/http.nomi:120493-120495
-1 ref std/http.nomi:122231-122240
-1 ref std/http.nomi:122278-122287
-1 ref std/http.nomi:126990-126999
-1 ref std/http.nomi:135055-135056
-1 ref std/http.nomi:135057-135059
-1 ref std/http.nomi:142191-142200
-1 ref std/http.nomi:144629-144638
 1 ref std/http.nomi:16970-16974
-1 ref std/http.nomi:171434-171443
 1 ref std/http.nomi:17857-17869
 1 ref std/http.nomi:17957-17969
 1 ref std/http.nomi:17979-17983
 1 ref std/http.nomi:18142-18154
 1 ref std/http.nomi:18236-18248
 1 ref std/http.nomi:18273-18277
-1 ref std/http.nomi:198467-198476
-1 ref std/http.nomi:198894-198903
 1 ref std/http.nomi:202287-202287
 1 ref std/http.nomi:202299-202299
 1 ref std/http.nomi:202300-202300
@@ -793,24 +568,17 @@
 1 ref std/http.nomi:34631-34636
 1 ref std/http.nomi:34708-34713
 1 ref std/http.nomi:34723-34728
-1 ref std/http.nomi:51057-51066
-1 ref std/http.nomi:51137-51146
 1 ref std/http.nomi:56941-56941
 1 ref std/http.nomi:56951-56951
 1 ref std/http.nomi:61384-61384
 1 ref std/http.nomi:61396-61396
-1 ref std/http.nomi:61483-61484
-1 ref std/http.nomi:61485-61487
 1 ref std/http.nomi:88530-88535
 1 ref std/http.nomi:91435-91447
 22 ref std/http/host.nomi impls the checker writes
-1 ref std/http/testing.nomi:3385-3394
 13 ref std/instant.nomi impls the checker writes
 101 ref std/int.nomi impls the checker writes
 6 ref std/io.nomi impls the checker writes
 3 ref std/iter.nomi impls the checker writes
-1 ref std/iter.nomi:30257-30266
-1 ref std/iter.nomi:48429-48438
 6 ref std/jobs.nomi impls the checker writes
 2 ref std/jobs/testing.nomi impls the checker writes
 1 ref std/jobs/testing.nomi:24605-24609
@@ -823,7 +591,6 @@
 1 ref std/json.nomi:16405-16410
 1 ref std/json.nomi:16420-16425
 1 ref std/json.nomi:16468-16473
-1 ref std/jwt.nomi:17927-17936
 123 ref std/lists.nomi SubtypeLiterals
 21 ref std/lists.nomi impls the checker writes
 6 ref std/localize.nomi SubtypeLiterals
@@ -832,50 +599,24 @@
 1 ref std/log.nomi:2971-2975
 1 ref std/log.nomi:3619-3623
 1 ref std/log.nomi:6877-6881
-1 ref std/log.nomi:9260-9269
-1 ref std/log.nomi:9301-9310
-1 ref std/log.nomi:9342-9351
-1 ref std/log.nomi:9384-9393
-1 ref std/log.nomi:9426-9435
-1 ref std/log.nomi:9468-9477
 4 ref std/mail.nomi impls the checker writes
-1 ref std/mail.nomi:27685-27694
 1 ref std/mail.nomi:29418-29418
 1 ref std/mail.nomi:29431-29431
-1 ref std/mail.nomi:33838-33847
-1 ref std/mail.nomi:35859-35868
-1 ref std/mail.nomi:36639-36644
-1 ref std/mail.nomi:37598-37607
-1 ref std/mail.nomi:8753-8762
 4 ref std/mail/testing.nomi impls the checker writes
-1 ref std/mail/testing.nomi:21749-21758
-1 ref std/mail/testing.nomi:24023-24032
-1 ref std/mail/testing.nomi:24114-24123
-1 ref std/mail/testing.nomi:24553-24562
 1 ref std/mail/testing.nomi:25355-25355
 1 ref std/mail/testing.nomi:25369-25369
-1 ref std/mail/testing.nomi:25457-25466
-1 ref std/mail/testing.nomi:25535-25544
-1 ref std/mail/testing.nomi:25602-25611
-1 ref std/mail/testing.nomi:26793-26802
-1 ref std/mail/testing.nomi:26865-26874
-1 ref std/mail/testing.nomi:26943-26952
 36 ref std/maps.nomi SubtypeLiterals
 24 ref std/maps.nomi impls the checker writes
-1 ref std/matcher.nomi:1055-1064
-1 ref std/matcher.nomi:1103-1112
 6 ref std/net.nomi SubtypeLiterals
 4 ref std/net.nomi impls the checker writes
 3 ref std/option.nomi impls the checker writes
 1 ref std/parse.nomi:3075-3077
 1 ref std/parse.nomi:3132-3134
-1 ref std/passwords.nomi:29132-29141
 119 ref std/passwords/host.nomi impls the checker writes
 3 ref std/phrase.nomi impls the checker writes
 1 ref std/phrase/format.nomi:974-984
 6 ref std/picture.nomi SubtypeLiterals
 10 ref std/pitch.nomi impls the checker writes
-1 ref std/pitch.nomi:8469-8478
 3 ref std/presence.nomi impls the checker writes
 1 ref std/presence.nomi:1486-1491
 1 ref std/presence.nomi:1511-1514
@@ -885,18 +626,11 @@
 26 ref std/random.nomi impls the checker writes
 21 ref std/ranges.nomi SubtypeLiterals
 72 ref std/ranges.nomi impls the checker writes
-1 ref std/regex.nomi:6229-6238
-1 ref std/regex.nomi:6281-6290
-1 ref std/regex.nomi:7223-7232
 7 ref std/results.nomi impls the checker writes
-1 ref std/secret.nomi:2797-2806
-1 ref std/secret.nomi:2859-2868
 1 ref std/secret.nomi:4272-4280
 1 ref std/secret.nomi:4352-4360
 4 ref std/sessions.nomi impls the checker writes
 1 ref std/sessions.nomi:13903-13908
-1 ref std/sessions.nomi:4905-4914
-1 ref std/sessions.nomi:5065-5074
 66 ref std/sets.nomi SubtypeLiterals
 21 ref std/sets.nomi impls the checker writes
 1 ref std/sound.nomi:14154-14159
@@ -919,28 +653,12 @@
 1 ref std/sql/testing.nomi:20544-20549
 1 ref std/startup.nomi impls the checker writes
 6 ref std/storage.nomi SubtypeLiterals
-1 ref std/storage.nomi:10590-10599
-1 ref std/storage.nomi:11903-11912
-1 ref std/storage.nomi:17803-17812
 1 ref std/storage.nomi:2716-2721
-1 ref std/storage.nomi:31654-31663
-1 ref std/storage.nomi:32368-32377
 2 ref std/storage/testing.nomi impls the checker writes
 4 ref std/streams.nomi impls the checker writes
 1 ref std/streams.nomi:3429-3435
 2 ref std/streams/host.nomi impls the checker writes
 18 ref std/strings.nomi impls the checker writes
-1 ref std/strings.nomi:40157-40166
-1 ref std/strings.nomi:40185-40194
-1 ref std/strings.nomi:42543-42552
-1 ref std/strings.nomi:42599-42608
-1 ref std/strings.nomi:42647-42656
-1 ref std/strings.nomi:42917-42926
-1 ref std/strings.nomi:42973-42982
-1 ref std/strings.nomi:43199-43208
-1 ref std/strings.nomi:43243-43252
-1 ref std/strings.nomi:50759-50768
-1 ref std/strings.nomi:50809-50818
 7 ref std/tasks.nomi impls the checker writes
 2 ref std/terminal.nomi impls the checker writes
 4 ref std/tls.nomi impls the checker writes
@@ -959,6 +677,4 @@
 11 ref std/wasm.nomi impls the checker writes
 6 ref std/wasm/host.nomi impls the checker writes
 2 ref std/websocket.nomi impls the checker writes
-1 ref std/xml.nomi:27814-27823
-1 ref std/xml.nomi:28359-28368
 2 ref std/xml/host.nomi impls the checker writes

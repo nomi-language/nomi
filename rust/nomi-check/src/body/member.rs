@@ -102,10 +102,23 @@ impl<'a> Checker<'_, 'a> {
         if provided.iter().any(|x| x.interface != first.interface) {
             return None;
         }
-        if let ([only], Some(item)) = (&provided[..], first.item) {
-            return Some(only.item.unwrap_or(item));
-        }
         let interface = first.interface?;
+        let member = self.declared.program.members.get(&(interface, name));
+        first.item.or(member.copied())
+    }
+
+    /// The function of an interface that `decl` is in an impl, when the type
+    /// it is named by has that interface from more than one.
+    pub(super) fn shared_member(&mut self, decl: DeclId, owner: Option<Owner>) -> Option<DeclId> {
+        let Some(Owner::Type(ty)) = owner else {
+            return None;
+        };
+        let name = self.name_of(decl);
+        let provided = self.provided.get(&(ty, name))?;
+        if provided.len() < 2 || provided[0].item != Some(decl) {
+            return None;
+        }
+        let interface = provided[0].interface?;
         self.program().members.get(&(interface, name)).copied()
     }
 
@@ -203,7 +216,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// An interface's function as it declares it.
-    fn member_signature(&mut self, interface: DeclId, member: &crate::program::Member) -> Ty {
+    pub(super) fn member_signature(&mut self, interface: DeclId, member: &crate::program::Member) -> Ty {
         let of = self.program().type_decl(interface)?.clone();
         let Shape::Interface { self_param, .. } = of.shape else {
             return None;

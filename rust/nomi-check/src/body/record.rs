@@ -164,7 +164,7 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             if let Some(have) = self.expr_as(&written.value, asked) {
-                if !self.meet(opening, declared, have) {
+                if !self.meet(opening, declared, have, &written.value) {
                     let want = self.asked(opening, declared);
                     let at = written.value.head.pos;
                     self.mismatch("field type mismatch", at, want, have);

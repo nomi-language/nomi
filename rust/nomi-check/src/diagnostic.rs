@@ -226,6 +226,7 @@ pub enum Problem {
         ty: TypeId,
     },
     NotAStage,
+    NoImplFits { name: Name, receiver: TypeId },
 }
 
 /// Which files a module was looked for among.
@@ -301,6 +302,11 @@ impl Problem {
                 "no impl of `{}` for `{}`",
                 text(interface),
                 program.display(*ty)
+            ),
+            Problem::NoImplFits { name, receiver } => format!(
+                "no impl of {} for {} takes these arguments",
+                text(name),
+                program.display(*receiver)
             ),
             Problem::NotAStage => "right side of `|>` must be a call".to_string(),
             Problem::AlreadyDefined { name, prior } => format!(

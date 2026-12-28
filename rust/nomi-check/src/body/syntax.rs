@@ -30,6 +30,18 @@ pub(super) fn is_arithmetic(op: &str) -> bool {
     )
 }
 
+/// Whether `node` is one number, with or without a `-`.
+pub(super) fn is_number_literal(node: &Node) -> bool {
+    match &node.kind {
+        NodeKind::Unary(x) => x.op.0 == "-" && is_number_literal(ungrouped(&x.right)),
+        NodeKind::IntLit(_)
+        | NodeKind::FloatLit(_)
+        | NodeKind::DecimalLit(_)
+        | NodeKind::PercentLit(_) => true,
+        _ => false,
+    }
+}
+
 /// Whether `node` is a number literal, or arithmetic on them alone.
 pub(super) fn is_number(node: &Node) -> bool {
     match &node.kind {
