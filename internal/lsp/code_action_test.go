@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -17,7 +16,7 @@ import (
 // hold (with the unused-import code tagged on).
 func codeActionFixture(t *testing.T, src string) (string, []ast.Node, *analysis.FileAnalysis, []protocol.Diagnostic) {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -262,7 +261,7 @@ func TestCodeAction_RejectsForeignCode(t *testing.T) {
 // diagnostics the client would hold.
 func addImportFixture(t *testing.T, src string) (string, []ast.Node, *analysis.FileAnalysis, []protocol.Diagnostic) {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -410,7 +409,7 @@ func TestCodeAction_AddImport_NoneWhenImported(t *testing.T) {
 
 func TestCodeAction_IgnoresNonUnusedDiagnostics(t *testing.T) {
 	content := "fn bad() -> Int\n    \"x\"\nend\n"
-	tokens := lexer.Lex(content)
+	tokens := lexText(content)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()

@@ -72,7 +72,7 @@ end
 	check := func(t *testing.T, src, want string) {
 		t.Helper()
 		src, pos := hoverMarkerPosition(t, src)
-		doc := NewServer().docs.Open("file:///conversion.nomi", src)
+		doc := openText(NewServer(), "file:///conversion.nomi", src)
 		if doc == nil || doc.Analysis == nil || len(doc.Errors) > 0 || len(doc.Analysis.TypeErrors) > 0 {
 			t.Fatalf("the program does not check clean: %v %v", doc.Errors, doc.Analysis.TypeErrors)
 		}

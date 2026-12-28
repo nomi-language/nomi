@@ -1,7 +1,6 @@
 package lsp
 
 import (
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
 
@@ -21,7 +20,7 @@ typealias ShowAndTag Showable and Tagged
 
 typealias Names List<String>
 `
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(input))
+	nodes, _ := parser.ParseWithRecovery(lexText(input))
 	file := buildFile(nodes)
 
 	want := map[string]string{
@@ -57,7 +56,7 @@ enum Shape
     Circle Float
     Point
 end`
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -88,7 +87,7 @@ func TestNodesToDocumentSymbols_Interface(t *testing.T) {
 	input := `interface Display
     fn to_string(value: self) -> String
 end`
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 

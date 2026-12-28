@@ -48,7 +48,7 @@ func TestTypeDefinition(t *testing.T) {
 	s := NewServer()
 	s.docs.SetEditorFolder(dir)
 	uri := pathToURI(filepath.Join(dir, "main.nomi"))
-	if snap := s.docs.Open(uri, src); snap.Analysis == nil || len(snap.Analysis.TypeErrors) > 0 {
+	if snap := openText(s, uri, src); snap.Analysis == nil || len(snap.Analysis.TypeErrors) > 0 {
 		t.Fatalf("main.nomi does not check: %v", snap.Analysis.TypeErrors)
 	}
 
@@ -75,7 +75,7 @@ func TestTypeDefinition(t *testing.T) {
 		{"keyword", occ(src, "fn main", 0, 0), "", "", -1},
 	}
 	for _, c := range cases {
-		res, err := s.textDocumentTypeDefinition(nil, &protocol.TypeDefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		res, err := ask(s, s.textDocumentTypeDefinition, &protocol.TypeDefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: c.pos}})
 		if err != nil {
 			t.Fatalf("%s: %v", c.what, err)

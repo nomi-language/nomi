@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -44,9 +43,9 @@ func TestOrPattern_HoverOnEitherSiteAndTheUse(t *testing.T) {
 func TestOrPattern_DefinitionIsEverySite(t *testing.T) {
 	uri := "file:///or_pattern_definition.nomi"
 	s := NewServer()
-	s.docs.Open(uri, orPatternSource)
+	openText(s, uri, orPatternSource)
 	for _, at := range []protocol.Position{{Line: 8, Character: 34}, {Line: 8, Character: 27}} {
-		result, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		result, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: uri}, Position: at}})
 		if err != nil {
 			t.Fatal(err)
@@ -64,7 +63,7 @@ func TestOrPattern_DefinitionIsEverySite(t *testing.T) {
 }
 
 func TestOrPattern_RenameEditsEverySiteAndTheUse(t *testing.T) {
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(orPatternSource))
+	nodes, _ := parser.ParseWithRecovery(lexText(orPatternSource))
 	fa := buildFile(nodes)
 	sym := fa.SymbolAt(analysis.Pos{Line: 9, Col: 35})
 	if sym == nil {
@@ -93,7 +92,7 @@ func TestOrPattern_RenameEditsEverySiteAndTheUse(t *testing.T) {
 }
 
 func TestOrPattern_SemanticTokensMarkEverySiteAVariable(t *testing.T) {
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(orPatternSource))
+	nodes, _ := parser.ParseWithRecovery(lexText(orPatternSource))
 	fa := buildFile(nodes)
 	data := encodeSemanticTokens(fa, nodes, orPatternSource, nil, nil)
 	line, col := 1, 1

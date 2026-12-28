@@ -34,10 +34,10 @@ end
 func TestListComment_HoverTokensAndCompletionInACommentedArgumentList(t *testing.T) {
 	uri := "file:///list_comment.nomi"
 	s := NewServer()
-	s.docs.Open(uri, listCommentSource)
+	openText(s, uri, listCommentSource)
 
 	// `double` on line 13 (0-based 12), column 9 (0-based 8).
-	hover, err := s.textDocumentHover(nil, &protocol.HoverParams{
+	hover, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     protocol.Position{Line: 12, Character: 9},
@@ -50,7 +50,7 @@ func TestListComment_HoverTokensAndCompletionInACommentedArgumentList(t *testing
 		t.Errorf("hover on `double` = %+v", hover.Contents)
 	}
 
-	toks, err := s.textDocumentSemanticTokensFull(nil, &protocol.SemanticTokensParams{
+	toks, err := ask(s, s.textDocumentSemanticTokensFull, &protocol.SemanticTokensParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 	})
 	if err != nil || toks == nil {

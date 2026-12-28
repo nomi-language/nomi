@@ -140,7 +140,7 @@ func TestEffectFix_EditsEachList(t *testing.T) {
 			if err := os.WriteFile(manifest, []byte(got), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			if diags := loweringDiagnostics(path, c.main, nil); len(diags) != 0 {
+			if diags := lowerText(path, c.main); len(diags) != 0 {
 				t.Errorf("with the fix applied, the lowering reports %s", renderDiagnostics(diags))
 			}
 		})

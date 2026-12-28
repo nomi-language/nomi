@@ -55,7 +55,7 @@ func TestEmbed_DefinitionOnAPatternOpensWhatItMatched(t *testing.T) {
 	s, uri := openProject(t, embedProject(), "main.nomi")
 	root := filepath.Dir(uriToPath(uri))
 	for pattern, want := range map[string]string{"static ": "static", "page.html": "page.html"} {
-		got, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		got, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     offsetPosition(embedMain, strings.Index(embedMain, pattern)+1),
 		}})
@@ -76,7 +76,7 @@ func TestEmbed_APatternThatMatchesNothingIsADiagnosticAtIt(t *testing.T) {
 	s, published := recordingServer()
 	s.docs.SetEditorFolder(root)
 	uri := pathToURI(filepath.Join(root, "main.nomi"))
-	s.docs.Open(uri, files["main.nomi"])
+	openText(s, uri, files["main.nomi"])
 	s.publish(s.notify, uri)
 	var got []protocol.Diagnostic
 	for u, ds := range published() {
@@ -103,7 +103,7 @@ func TestEmbed_APatternWhoseBaseDoesNotExistIsAWarningAtIt(t *testing.T) {
 	s, published := recordingServer()
 	s.docs.SetEditorFolder(root)
 	uri := pathToURI(filepath.Join(root, "main.nomi"))
-	s.docs.Open(uri, main)
+	openText(s, uri, main)
 	s.publish(s.notify, uri)
 	var got []protocol.Diagnostic
 	for u, ds := range published() {
@@ -132,7 +132,7 @@ func TestEmbed_DefinitionOnANestedFilesPatternOpensFromTheRoot(t *testing.T) {
 	files["web/pages.nomi"] = pages
 	s, uri := openProject(t, files, "web/pages.nomi")
 	root := filepath.Dir(filepath.Dir(uriToPath(uri)))
-	got, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	got, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 		Position:     offsetPosition(pages, strings.Index(pages, "static")+1),
 	}})
@@ -155,7 +155,7 @@ func TestEmbed_ALiteralPathNamingNoEmbeddedFileIsADiagnosticAtIt(t *testing.T) {
 	s, published := recordingServer()
 	s.docs.SetEditorFolder(root)
 	uri := pathToURI(filepath.Join(root, "main.nomi"))
-	s.docs.Open(uri, main)
+	openText(s, uri, main)
 	s.publish(s.notify, uri)
 	var got []protocol.Diagnostic
 	for u, ds := range published() {

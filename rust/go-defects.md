@@ -267,6 +267,48 @@ Add an entry whenever a port copies behavior that looks like a defect.
   the `then` of the next, take over a second, and 40 do not end. The Rust crate
   lays a document out once for each indentation and is not slow.
 
+## The language server
+
+No crate copies these yet. `TestLSPExport` writes them as the Go server answers.
+
+- **Renaming a local also edits another file** of the project that has the same
+  name at the same line and column. `matchesIdentity`
+  (`internal/lsp/references.go`) takes a symbol with no file for one of any
+  file. Renaming the local at 27:23 of
+  `tests/04-scalars-and-text/interpolate_display_value_test.nomi` edits 27:23 of
+  `ints_test.nomi`. References answer the same way. A local belongs to its own
+  file.
+- **A rename to a name that is taken is not refused,** and changes what the
+  program means or stops it compiling. Renaming `announce` to `d` at 78:12 of
+  `internal/irbuild/testdata/erased_operand_row.nomi` writes `d(d)` where `d` is
+  the test's value. It should be refused with the place that has the name.
+- **Signature help answers in a comment and in a string.** `findCallContext`
+  looks back through the text for a `(` and the word before it. In the doc
+  comment `The hour (0 to 23)` of `std/calendar.nomi` it shows the signature of
+  `hour`. It should read the tokens, and answer in an example's code only.
+- **Some errors have an empty range:** a parse error where the text ends, or
+  at a string, a comment or a line break, and a typed literal whose tag is not in
+  scope. An editor underlines nothing, or one character of its own choice. The
+  range should be the token's.
+- **"Pattern match" on a call that answers a `Bool` writes `.False(value)` and
+  `.True(value)`.** Those variants hold nothing. The checker accepts them, as
+  "The checker" below says.
+- **A `workspace/symbol` in a file that is not open has byte columns** where the
+  protocol counts UTF-16 units, so a name after a character outside ASCII is
+  placed too far right. The export's projects have every file open and do not
+  show it.
+- **A hover's cost grows with the square of the file.** `hoverdoc.SyntaxAt` walks
+  the whole file, and for each lambda a call is given `TokenAt` looks at every
+  token. A hover in `std/calendar.nomi`, of 112 KB, takes about 40 ms.
+- **Inline values change from one request to the next.** A name is shown once on
+  a line, and `inlineValues` takes the first of its places there that a Go map
+  gives. It should be the leftmost. The export has the line alone.
+- **`nomi effects --why` changes from one run to the next,** and so does the
+  hover on an effect in a `nomi.toml`. Twelve runs of `nomi effects --why
+  std::actors lib/sql/sqlite` printed six answers: the calls are the same, and
+  the way to one is another each time. It should be the same way each time.
+  The export leaves it out.
+
 ## The checker
 
 - Two calls of `Startup.new`, or of an entry's boot, outside test code are
@@ -353,6 +395,11 @@ Add an entry whenever a port copies behavior that looks like a defect.
   std/html/", which std has. Go lists no directory of std's when it writes
   this error (`reachError`, `internal/analysis/file_paths.go`). The error
   should say that `std::html` has no `nosuch.nomi`.
+- **A pattern of a `Bool` takes a value its variants do not hold.**
+  `case ready? .True(value) -> value` is accepted, and `value` is the `Bool`
+  itself. For a variant of any other enum that holds nothing the message is
+  "variant A carries no data; use the bare pattern A", and it should be here
+  too.
 
 ## Tasks (`nomi-vm`)
 

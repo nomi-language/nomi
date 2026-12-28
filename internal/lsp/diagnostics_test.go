@@ -5,7 +5,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"os"
 	"os/exec"
@@ -26,7 +25,7 @@ func TestLoweringErrorsSurfaceAsDiagnostics(t *testing.T) {
 		"\n" +
 		"derive Equatable for Dog\n" +
 		"derive Equatable for Dog\n"
-	doc := dm.Open("file:///test.nomi", src)
+	doc := openIn(dm, "file:///test.nomi", src)
 	if doc.Analysis == nil {
 		t.Fatal("expected analysis to be non-nil")
 	}
@@ -59,7 +58,7 @@ group "math"
   end
 end
 `
-	doc := dm.Open("file:///test.nomi", src)
+	doc := openIn(dm, "file:///test.nomi", src)
 	if doc.Analysis == nil {
 		t.Fatal("expected analysis to be non-nil")
 	}
@@ -108,7 +107,7 @@ func TestAttachedTestDiagnosticsAllowOrdinaryAssert(t *testing.T) {
 		"//! assert 1 == 1",
 		"fn ready?() -> Bool\n    True\nend",
 	}, "\n")
-	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
+	nodes, parseErrs := parser.ParseWithRecovery(lexText(content))
 	if len(parseErrs) != 0 {
 		t.Fatalf("expected no parse errors, got %d: %+v", len(parseErrs), parseErrs)
 	}
@@ -126,7 +125,7 @@ func TestAttachedTestDiagnosticsAllowBlankSeparatedBlocks(t *testing.T) {
 		"//!",
 		"fn answer() -> Int\n    42\nend",
 	}, "\n")
-	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
+	nodes, parseErrs := parser.ParseWithRecovery(lexText(content))
 	if len(parseErrs) != 0 {
 		t.Fatalf("expected no parse errors, got %d: %+v", len(parseErrs), parseErrs)
 	}
@@ -145,7 +144,7 @@ func TestAttachedTestDiagnosticsAllowCommentSeparatedBlocks(t *testing.T) {
 				"//! refute answer() == 41",
 				"fn answer() -> Int\n    42\nend",
 			}, "\n")
-			nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
+			nodes, parseErrs := parser.ParseWithRecovery(lexText(content))
 			if len(parseErrs) != 0 {
 				t.Fatalf("expected no parse errors, got %d: %+v", len(parseErrs), parseErrs)
 			}
@@ -292,7 +291,7 @@ func TestStdlibSameOwnerPipeCallPublishesCleanly(t *testing.T) {
 	dm := analysis.NewDocumentManager()
 	dm.SetEditorFolder(root)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
-	doc := dm.Open(fileuri.FromPath(path), string(content))
+	doc := openIn(dm, fileuri.FromPath(path), string(content))
 	if doc.Analysis == nil {
 		t.Fatal("expected analysis to be non-nil")
 	}
@@ -316,7 +315,7 @@ func TestBuildPublishedDiagnosticsReportsDbgWarning(t *testing.T) {
 		"  dbg 42",
 		"end",
 	}, "\n")
-	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
+	nodes, parseErrs := parser.ParseWithRecovery(lexText(content))
 	if len(parseErrs) != 0 {
 		t.Fatalf("unexpected parse errors: %+v", parseErrs)
 	}
@@ -359,7 +358,7 @@ func TestOperatorDiagnosticsStartAtTheOperator(t *testing.T) {
 	}, "\n")
 	uri := "file:///operator_position.nomi"
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis for the document")
@@ -389,7 +388,7 @@ func TestOperatorDiagnosticsStartAtTheOperator(t *testing.T) {
 func TestTypeErrorsViaDocumentManager(t *testing.T) {
 	dm := analysis.NewDocumentManager()
 	// This function has a return type mismatch: declared Int, returns String
-	doc := dm.Open("file:///test.nomi", `fn bad() -> Int
+	doc := openIn(dm, "file:///test.nomi", `fn bad() -> Int
     "hello"
 end`)
 	if doc.Analysis == nil {
@@ -420,7 +419,7 @@ func TestDocumentManager_DiscardBindingSuppressesIgnoredExpressionDiagnostic(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc := dm.Open(fileuri.FromPath(path), string(content))
+	doc := openIn(dm, fileuri.FromPath(path), string(content))
 	if doc.Analysis == nil {
 		t.Fatal("expected analysis to be non-nil")
 	}
@@ -450,7 +449,7 @@ func TestImportedFileBuildErrorsPublishOnThatFile(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		doc := dm.Open(fileuri.FromPath(path), string(content))
+		doc := openIn(dm, fileuri.FromPath(path), string(content))
 		if doc.Analysis == nil {
 			t.Fatalf("%s: no analysis", name)
 		}
@@ -491,7 +490,7 @@ func TestMissingImportPublishesOnTheImportLine(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		doc := dm.Open(fileuri.FromPath(path), string(content))
+		doc := openIn(dm, fileuri.FromPath(path), string(content))
 		if doc.Analysis == nil {
 			t.Fatalf("%s: no analysis", name)
 		}
@@ -518,7 +517,7 @@ func TestMissingImportPublishesOnTheImportLine(t *testing.T) {
 func TestGroupedImportPathPublishesAtTheBrace(t *testing.T) {
 	dm := analysis.NewDocumentManager()
 	src := "import std::{io, regex.Regex}\n\nfn main()\nend\n"
-	doc := dm.Open("file:///test.nomi", src)
+	doc := openIn(dm, "file:///test.nomi", src)
 	var got []string
 	for _, d := range buildPublishedDiagnostics(doc.URI, doc.Content, doc.Nodes, doc.Analysis, doc.Errors, nil) {
 		got = append(got, fmt.Sprintf("%d:%d: %s", d.Range.Start.Line+1, d.Range.Start.Character+1, d.Message))
@@ -536,7 +535,7 @@ func TestGroupedImportPathPublishesAtTheBrace(t *testing.T) {
 func TestGroupWithoutANamePublishesTheMissingName(t *testing.T) {
 	dm := analysis.NewDocumentManager()
 	src := "group\n    test \"a\"\n        assert 1 == \"one\"\n    end\nend\n"
-	doc := dm.Open("file:///test.nomi", src)
+	doc := openIn(dm, "file:///test.nomi", src)
 	var got []string
 	for _, d := range buildPublishedDiagnostics(doc.URI, doc.Content, doc.Nodes, doc.Analysis, doc.Errors, doc.Analysis.TypeErrors) {
 		got = append(got, fmt.Sprintf("%d:%d: %s", d.Range.Start.Line+1, d.Range.Start.Character+1, d.Message))
@@ -577,7 +576,7 @@ func TestNestedTestDeclarationsPublishTheRefusal(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			dm := analysis.NewDocumentManager()
-			doc := dm.Open("file:///test.nomi", c.src)
+			doc := openIn(dm, "file:///test.nomi", c.src)
 			var got []string
 			for _, d := range buildPublishedDiagnostics(doc.URI, doc.Content, doc.Nodes, doc.Analysis, doc.Errors, doc.Analysis.TypeErrors) {
 				got = append(got, fmt.Sprintf("%d:%d: %s", d.Range.Start.Line+1, d.Range.Start.Character+1, d.Message))
@@ -630,7 +629,7 @@ func TestImplOnlyImportPublishesWhatTheProgramUses(t *testing.T) {
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
 	open := func(name string) (*analysis.Document, []string) {
 		path := filepath.Join(dir, name)
-		doc := dm.Open(fileuri.FromPath(path), files[name])
+		doc := openIn(dm, fileuri.FromPath(path), files[name])
 		if doc.Analysis == nil {
 			t.Fatalf("%s: no analysis", name)
 		}

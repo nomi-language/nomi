@@ -170,7 +170,7 @@ func TestLoweringDiagnostics_BlockImportedProjectFile(t *testing.T) {
 		"shapes.nomi": "pub fn area(r: Int) -> Int\n    r * 3\nend\n",
 		"nomi.toml":   "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	})
-	if d := loweringDiagnostics(filepath.Join(dir, "main.nomi"), src, nil); len(d) != 0 {
+	if d := lowerText(filepath.Join(dir, "main.nomi"), src); len(d) != 0 {
 		t.Fatalf("lowering diagnostics %+v; want none", d)
 	}
 }
@@ -187,12 +187,12 @@ func TestLoweringDiagnostics_AStdModuleLoweredWithTheProgram(t *testing.T) {
 		"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	})
 	path := filepath.Join(dir, "main.nomi")
-	if d := loweringDiagnostics(path, src, nil); len(d) != 0 {
+	if d := lowerText(path, src); len(d) != 0 {
 		t.Fatalf("lowering diagnostics from the text %+v; want none", d)
 	}
 	s := NewServer()
 	uri := pathToURI(path)
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	defer s.docs.Close(uri)
 	a, _ := s.loweringAnalysis(uri, src)
 	if a == nil {
@@ -226,7 +226,7 @@ func TestLoweringDiagnostics_InvalidLiteralWithoutSlots(t *testing.T) {
 			"main.nomi": tc.src,
 			"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 		})
-		diags := loweringDiagnostics(filepath.Join(dir, "main.nomi"), tc.src, nil)
+		diags := lowerText(filepath.Join(dir, "main.nomi"), tc.src)
 		if len(diags) != 1 {
 			t.Fatalf("lowering diagnostics %+v; want one", diags)
 		}
@@ -276,7 +276,7 @@ func BenchmarkLoweringDiagnostics(b *testing.B) {
 		b.Logf("%s: first run: %v", rel, time.Since(start))
 		s := NewServer()
 		uri := pathToURI(path)
-		s.docs.Open(uri, src)
+		openText(s, uri, src)
 		a, _ := s.loweringAnalysis(uri, src)
 		name := filepath.Base(path)
 		b.Run("source/"+name, func(b *testing.B) {
@@ -294,7 +294,7 @@ func BenchmarkLoweringDiagnostics(b *testing.B) {
 		})
 		b.Run("analyze/"+name, func(b *testing.B) {
 			for i := range b.N {
-				s.docs.Open(uri, src+strings.Repeat("\n", i%2))
+				openText(s, uri, src+strings.Repeat("\n", i%2))
 			}
 		})
 	}

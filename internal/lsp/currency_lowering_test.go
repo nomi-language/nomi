@@ -23,7 +23,7 @@ func TestLoweringDiagnostics_CustomCurrencies(t *testing.T) {
 		"main.nomi": src,
 		"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[money]\ncustom_currencies = [\"PTS:0\"]\n",
 	})
-	diags := loweringDiagnostics(filepath.Join(dir, "main.nomi"), src, nil)
+	diags := lowerText(filepath.Join(dir, "main.nomi"), src)
 	if len(diags) != 2 {
 		t.Fatalf("lowering diagnostics %+v; want two", diags)
 	}

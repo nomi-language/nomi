@@ -11,7 +11,7 @@ func TestDiagnostics_MainReturningAValue(t *testing.T) {
 	const uri = "file:///tmp/main_return/main.nomi"
 	src := "fn main() -> Result<String, String>\n    Ok(\"hello\")\nend\n"
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")

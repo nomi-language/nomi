@@ -55,7 +55,7 @@ func nounDiagnostics(t *testing.T, root string) []protocol.Diagnostic {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s.docs.Open(uri, string(data))
+		openText(s, uri, string(data))
 		s.publish(s.notify, uri)
 	}
 	var out []protocol.Diagnostic
@@ -83,7 +83,7 @@ func TestNouns_HoverShowsTheFormsInEachLocale(t *testing.T) {
 	use := phraseHoverText(t, s, mainURI, offsetPosition(main, strings.Index(main, "order.book")+7))
 	root := strings.TrimSuffix(uriToPath(mainURI), "main.nomi")
 	orderURI := pathToURI(filepath.Join(root, "order.nomi"))
-	s.docs.Open(orderURI, orderNouns)
+	openText(s, orderURI, orderNouns)
 	decl := phraseHoverText(t, s, orderURI, offsetPosition(orderNouns, strings.Index(orderNouns, "noun book")+6))
 	for name, text := range map[string]string{"use": use, "declaration": decl} {
 		for _, want := range []string{
@@ -100,7 +100,7 @@ func TestNouns_HoverShowsTheFormsInEachLocale(t *testing.T) {
 		}
 	}
 	// Go to implementations lists the noun's catalog entry.
-	impl, err := s.textDocumentImplementation(nil, &protocol.ImplementationParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	impl, err := ask(s, s.textDocumentImplementation, &protocol.ImplementationParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(mainURI)}, Position: offsetPosition(main, strings.Index(main, "order.book")+7),
 	}})
 	if err != nil {
