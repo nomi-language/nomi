@@ -10,12 +10,17 @@
 //! walk answers when it is over, and until then gives the operation each
 //! element with its own frames ([`Native::element`]).
 
+use std::sync::Mutex;
+use std::time::Duration;
+
 use nomi_host::{
     Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
 };
 use nomi_rt::{Halt, Handle, Shared, Step, Value};
 
+use crate::capture::Capture;
 use crate::frame::Paused;
+use crate::pipeline::Node;
 use crate::program::Program;
 use crate::scope::{Callee, Runs};
 use crate::task::{Own, Request, Task};
@@ -48,6 +53,22 @@ pub(crate) trait Native: Send {
     fn paused(&mut self) -> Vec<Paused> {
         Vec::new()
     }
+
+    /// Those walks, for a debugger to look at.
+    fn walks(&self) -> Vec<&Paused> {
+        Vec::new()
+    }
+
+    /// The capture that the function above it writes to, when it opened one.
+    fn capture(&self) -> Option<&Shared<Mutex<Capture>>> {
+        None
+    }
+
+    /// Which `Iter` operation called the function above it, as a debugger
+    /// names it. Without an answer the program's own instruction says.
+    fn called(&self) -> Option<&'static str> {
+        None
+    }
 }
 
 /// What native code reaches of a run: everything but the frame stack.
@@ -58,6 +79,8 @@ pub(crate) struct Cx<'a> {
     pub(crate) own: &'a mut Own,
     /// An empty list, whose memory the next call's arguments take.
     pub(crate) spare: Vec<Value>,
+    /// The same for the nodes of the next run of a sequence.
+    pub(crate) nodes: Vec<Option<Node>>,
 }
 
 /// What a host function reaches of a run.
@@ -103,10 +126,28 @@ impl Context for Cx<'_> {
         self.program.phrases()
     }
 
-    /// The engine keeps what a program writes, and its input may be anything
-    /// that can be read.
+    fn is_canceled(&self) -> bool {
+        self.own.token.is_canceled()
+    }
+
+    fn away(&mut self, work: &mut dyn FnMut()) {
+        self.world.away(work)
+    }
+
+    fn tasks(&self) -> (u64, u64) {
+        self.world.tasks.counts()
+    }
+
     fn terminal(&self, stream: i64) -> Option<bool> {
-        (stream == 0 && !self.own.captures.any()).then_some(false)
+        if self.own.captures.any() {
+            return None;
+        }
+        match self.world.standard {
+            true => Some(nomi_host::is_terminal(stream)),
+            // The engine keeps what the program writes, and its input may be
+            // anything that can be read.
+            false => (stream == 0).then_some(false),
+        }
     }
 
     fn write(&mut self, to: Standard, octets: &[u8]) {
@@ -118,6 +159,15 @@ impl Context for Cx<'_> {
 
     fn read_line(&mut self) -> Result<Got, Halt> {
         self.input_line()
+    }
+
+    fn input_is_ready(&mut self, within: Duration) -> bool {
+        // A test's input, and what is read ahead, are there. The wait leaves
+        // the input to other tasks.
+        !self.world.standard
+            || self.own.captures.any()
+            || self.world.input().has_some()
+            || nomi_host::input_is_ready(within)
     }
 
     fn read_chunk(&mut self, max: usize) -> Result<Got, Halt> {

@@ -12,7 +12,11 @@
 //! image's graph, blocks of instructions with an end each, and settles for an
 //! instruction what does not change between runs of it: the function a call
 //! reaches, a constant's value, the descriptor of the record it builds, and
-//! the cell or the constant each operand reads (`fold.rs`). An operand that
+//! the cell or the constant each operand reads (`fold.rs`). For a field or a
+//! variant it settles the place that the static type keeps it (`parts.rs`): a
+//! record with the same name there is read at once, and any other by its
+//! names. A tuple that is only taken apart where it was made, as
+//! `case (x, y)` does, is not made at all. An operand that
 //! nothing reads after is marked (`live.rs`), and the step takes its value out
 //! of the cell. That is what lets a collection change in place: a `Map.put` of
 //! a map that no one else holds copies nothing. A field that an update
@@ -29,8 +33,11 @@
 //! arguments go straight onto the stack's cells, where they are its
 //! parameters. A frame's other cells hold whatever the calls before it left
 //! there that needs no freeing, and `live.rs` says which functions could read
-//! one before writing it. A call that nothing follows turns its caller's frame
-//! into its own (`tail.rs`).
+//! one before writing it. A frame that ends looks only at the cells whose type
+//! has something to free. A call that nothing follows turns its caller's frame
+//! into its own (`tail.rs`). When it is the function's own call of itself,
+//! which is how Nomi loops, the frame stays and its parameters move
+//! (`again.rs`).
 //!
 //! # Functions as values, and app fields
 //!
@@ -65,9 +72,10 @@
 //! reaches the run through `nomi_host::Context`, which `Cx` implements
 //! (`native.rs`): the program's locale data, decoded once from its image
 //! (`program.rs`), the clock and the file system (`world.rs`) and the standard
-//! streams (`capture.rs`). A host function that waits, for a function of the
-//! program that makes or takes the bytes of a stream or for some time, is a
-//! native operation around the host's (`asking.rs`).
+//! streams (`capture.rs`). A host function that waits, for some time or for a
+//! function of the program, such as an import of a WebAssembly module, is a
+//! native operation around the host's (`asking.rs`). One that may run without
+//! end does so through `Context::away`, so the program can end meanwhile.
 //!
 //! `std::fs::host.run_on` runs a function with another file system in the
 //! place of the program's (`within.rs`). What is in place is the run's own,
@@ -149,6 +157,21 @@
 //! as it is written, and can be stopped. All of them run the same loop
 //! (`drive.rs`).
 //!
+//! # Debugging
+//!
+//! A [`Debugger`] prepares a program to be stopped and looked at, and holds
+//! its breakpoints. A [`DebugSession`] runs it, a pump at a time as a
+//! `Session` does, and answers a pump that came to a stop with where and why.
+//! While the program is stopped the session shows its threads, their stacks
+//! and the names of each frame ([`Inspected`]), until it is told how to go on.
+//! It can also start a call again, step into one call of a statement, show the
+//! values between a pipeline's stages and what a capture holds so far, and go
+//! back to an earlier statement.
+//! `debug.rs` says how a program stops. Its functions are linked with a step
+//! before each statement and before each last read, and without the passes
+//! that leave a value out. A program with no debugger is linked as if there
+//! were none.
+//!
 //! # Tests
 //!
 //! `suite.rs` runs each test on a main line of its own: its group's boot, its
@@ -195,16 +218,20 @@
 //! what they print (docs/contributing/harnesses.md, "The interpreter").
 //! `nomi-engine` runs one of them, or the program of an image over the
 //! process's own streams, as `nomi run` has it do, or the tests of the images
-//! a manifest lists (`manifest.rs`), as `nomi test` does.
+//! a manifest lists (`manifest.rs`), as `nomi test` does. An executable that
+//! `nomi build` made of it finds its program in itself (`attached.rs`).
 
+mod again;
 mod arith;
 mod asking;
 mod assertion;
+mod attached;
 mod capture;
 mod collections;
 mod compare;
 mod concurrency;
 mod control;
+mod debug;
 mod drive;
 mod failure;
 mod fold;
@@ -249,6 +276,13 @@ mod types;
 mod within;
 mod world;
 
+pub use attached::attached_image;
+pub use capture::{CaptureView, ReplayView};
+pub use debug::{
+    Arrival, Breakpoint, Captured, Child, DebugSession, DebugThread, Debugged, Debuggee, Debugger,
+    Decides, Exceptions, FrameId, FunctionBreakpoint, Hit, Inspected, Named, Position, Reason,
+    Resume, StackFrame, StepTarget, Stop, TargetId, Variable,
+};
 pub use drive::Pumped;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;

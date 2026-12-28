@@ -309,7 +309,7 @@ mod tests {
             fields: fields.iter().map(|f| f.0.into()).collect(),
         };
         let desc = TypeDesc::structure(name.into(), Str::default(), layout);
-        let values = fields.iter().map(|f| f.1.clone()).collect();
+        let values: Vec<_> = fields.iter().map(|f| f.1.clone()).collect();
         Record::new(Shared::new(desc), values).unwrap().into()
     }
 

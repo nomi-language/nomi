@@ -8,7 +8,7 @@ use nomi_build::body::*;
 use nomi_build::input::*;
 
 use super::json::Json;
-use super::source::{made, point, split_file, Source, MADE_POINT};
+use super::source::{made, point, split_file, Source};
 use super::world::{last_name, At, TestCase, World};
 
 struct Reader<'w, 'a> {
@@ -20,6 +20,8 @@ struct Reader<'w, 'a> {
     /// The names of an `or` pattern, which each alternative binds.
     shared: Option<HashMap<String, LocalId>>,
     read: HashSet<LocalId>,
+    /// The type parameters of the functions the body declares.
+    generics: HashMap<LocalId, Vec<Str>>,
     scopes: Vec<Seen>,
     /// The interface the body is a default of, as the export writes it: there
     /// it is also what the export writes for `self`.
@@ -69,12 +71,19 @@ pub fn default<'a>(world: &World<'a>, at: At<'a>, decl: &FnDecl, slot: usize) ->
     Ok(r.done(at, params, block))
 }
 
+/// The rule a type is declared with.
+pub fn rule<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
+    let mut r = Reader::new(world, at);
+    let block = r.alone(at.node)?;
+    Ok(r.done(at, Vec::new(), block))
+}
+
 /// What a `once` works out.
 pub fn once<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
     for seen in &mut r.scopes {
         seen.alone = seen.name.is_none();
-        seen.name = seen.name.map(|_| MADE_POINT);
+        seen.name = seen.name.map(|_| Point::MADE);
     }
     let block = match at.node.get("Body") {
         Json::Null => match at.node.get("Value") {
@@ -127,7 +136,11 @@ pub fn test<'a>(world: &World<'a>, case: &TestCase<'a>) -> Result<Body> {
     }
     let block = r.block(case.body)?;
     let body = r.done(at, Vec::new(), block);
-    Ok(Body { before, ..body })
+    Ok(Body {
+        before,
+        in_comment: case.in_comment,
+        ..body
+    })
 }
 
 /// Where a [`Site`] is written.
@@ -230,29 +243,18 @@ pub fn site<'a>(world: &World<'a>, of: &SiteOf<'a>) -> Result<Site> {
     };
     let mut r = Reader::new(world, at);
     let pos = of.source.place(of.node).pos;
-    let check = match of.step.text("Check") {
-        "" => None,
-        key => match of.source.node(key) {
-            Some(call) => Some(call),
-            None => return gap("a check with no tree"),
-        },
+    let check = match of.kind {
+        SiteKind::Literal => Check::Reads(world.checked(r.typed(of.step.text("Type"))?)?),
+        SiteKind::Check => Check::Rules(r.typed(of.step.text("Type"))?),
+        SiteKind::Rule => Check::Rules(world.type_over(at, r.typed(of.step.text("Arg"))?)?),
     };
-    let read = check.and_then(|call| call.list("Args").first());
-    let reads = match read {
-        Some(read) => r.ty(read)?,
-        None => r.typed(of.step.text("Type"))?,
+    let reads = match check {
+        Check::Reads(ty) => ty,
+        Check::Rules(ty) => world.checked(ty)?,
     };
     let value = match of.kind {
         SiteKind::Rule => None,
         _ => Some(r.site_value(of, reads)?),
-    };
-    let check = match (of.kind, check, read) {
-        (SiteKind::Literal, ..) => None,
-        (_, Some(call), Some(read)) => {
-            r.looked = read.text("at");
-            Some(r.expr(call)?)
-        }
-        _ => return gap("a check of no value"),
     };
     let name = match of.kind {
         SiteKind::Rule => format!("subtype rule of {}", of.node.text("Name")),
@@ -267,7 +269,6 @@ pub fn site<'a>(world: &World<'a>, of: &SiteOf<'a>) -> Result<Site> {
         name: name.into(),
         pos,
         value,
-        reads,
         check,
         body: Rc::new(r.done(at, Vec::new(), block)),
     })
@@ -339,7 +340,7 @@ pub fn value<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
     // No function is around it, so its text ends no name.
     for seen in &mut r.scopes {
-        seen.name = seen.name.map(|_| MADE_POINT);
+        seen.name = seen.name.map(|_| Point::MADE);
     }
     let block = r.alone(at.node)?;
     // No function is around what it holds.
@@ -358,6 +359,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             names: HashMap::new(),
             shared: None,
             read: HashSet::new(),
+            generics: HashMap::new(),
             scopes: Vec::new(),
             own: None,
             testing: false,
@@ -371,35 +373,13 @@ impl<'w, 'a> Reader<'w, 'a> {
     }
 
     fn of(mut self, decl: &FnDecl) -> Self {
-        if let Home::Interface(id) = decl.home {
-            let interface = self.tables().decl(id);
-            let args = match interface.params.is_empty() {
-                true => String::new(),
-                false => format!("<'{}>", interface.params.join(", '")),
-            };
-            self.own = Some(format!(
-                "dyn {}::{}{args}",
-                interface.module, interface.name
-            ));
-        }
+        self.own = self.world.own(&decl.home);
         self
     }
 
     /// The type the export writes as `text`.
     fn typed(&self, text: &str) -> Result<Ty> {
-        match &self.own {
-            Some(own) if text.contains(own) => {
-                let ends = |rest: &str| !rest.starts_with(|c: char| c.is_alphanumeric());
-                let mut parts = text.split(own.as_str());
-                let mut out = parts.next().unwrap_or("").to_string();
-                for part in parts {
-                    out.push_str(if ends(part) { "'self" } else { own });
-                    out.push_str(part);
-                }
-                self.world.ty(self.source, &out)
-            }
-            _ => self.world.ty(self.source, text),
-        }
+        self.world.ty_in(self.source, text, self.own.as_deref())
     }
 
     fn done(self, at: At<'a>, params: Vec<BodyParam>, block: Block) -> Body {
@@ -410,7 +390,8 @@ impl<'w, 'a> Reader<'w, 'a> {
             block,
             before: Vec::new(),
             scopes: self.scopes,
-            made: at.node.flag("AutoSynth") || at.node.has("Expansion"),
+            in_comment: false,
+            made: false,
         }
     }
 
@@ -481,7 +462,11 @@ impl<'w, 'a> Reader<'w, 'a> {
         let Shape::Enum(all) = &decl.shape else {
             return None;
         };
-        let name = last_name(node.get("TypeName"));
+        let name = node.get("TypeName");
+        let name = match self.meaning(name) {
+            Some(means) if means.text("kind") == "SymbolEnumVariant" => means.text("name"),
+            _ => last_name(name),
+        };
         let found = all.iter().find(|v| &*v.name == name)?;
         let Payload::Value { ty, .. } = &found.payload else {
             return None;
@@ -598,15 +583,17 @@ impl<'w, 'a> Reader<'w, 'a> {
     /// What a call of the name `node` writes settled.
     fn site(&self, node: &Json) -> Option<&'a Json<'a>> {
         let start = self.source.place(node).offset;
-        let key = start.map(|start| {
-            let (file, _) = split_file(node.text("at"));
-            let len = match node.node() {
-                "TryOp" => "try".len(),
-                _ => node.text("Name").len(),
-            };
-            format!("{file}:{start}-{}", start + len)
+        let (file, _) = split_file(node.text("at"));
+        let len = match node.node() {
+            "TryOp" => "try".len(),
+            _ => node.text("Name").len(),
+        };
+        // A name the checker writes takes no text.
+        let mut ends = start.into_iter().flat_map(|s| [(s, s + len), (s, s)]);
+        let by_place = ends.find_map(|(start, end)| {
+            let key = format!("{file}:{start}-{end}");
+            self.source.table("Sites", &key)
         });
-        let by_place = key.and_then(|k| self.source.table("Sites", &k));
         by_place.or_else(|| self.record("Sites", node))
     }
 
@@ -636,7 +623,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         self.locals.push(Local {
             name: name.into(),
             ty,
-            pos: written.unwrap_or(MADE_POINT),
+            pos: written.unwrap_or(Point::MADE),
         });
         self.names.insert(key, id);
         if let Some(shared) = &mut self.shared {
@@ -829,7 +816,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             ty = self.world.written(self.source, written)?;
         }
         Ok(StmtKind::Bind(Bind {
-            local: (!name.starts_with('_')).then_some(local),
+            local: (!name.starts_with('_') || name.starts_with("__")).then_some(local),
             ty,
             annotated: !written.is_null(),
             value,
@@ -894,22 +881,53 @@ impl<'w, 'a> Reader<'w, 'a> {
     }
 
     fn inner_function(&mut self, node: &'a Json<'a>) -> Result<StmtKind> {
-        if node.has("TypeParams") {
-            return gap("a generic function in a body");
-        }
         let id = self.bind(node, "", point(node, ""), node.text("Name"))?;
+        let own = node.list("TypeParams").iter();
+        let type_params: Vec<Str> = own.map(|p| p.text("Name").into()).collect();
+        self.generics.insert(id, type_params.clone());
         let ty = self.locals[id.0 as usize].ty;
         let Type::Func(types, result) = &*self.tables().kind(ty) else {
             return gap("a function in a body with no type");
         };
         let mut lambda = self.closure(node, types, *result)?;
         lambda.itself = self.read.contains(&id).then_some(id);
+        lambda.type_params = type_params;
         Ok(StmtKind::Func(id, Rc::new(lambda)))
     }
 
     fn closure(&mut self, node: &'a Json<'a>, types: &[Ty], result: Ty) -> Result<Lambda> {
         let place = self.source.place(node);
-        let params = self.params(node, types)?;
+        let mut params = self.params(node, types)?;
+        // One that is used as a function of fewer works the rest out itself.
+        let mut own = Vec::new();
+        for (i, param) in params.drain(types.len().min(params.len())..).enumerate() {
+            let default = node.list("Params")[types.len() + i].get("Default");
+            if default.is_null() {
+                return gap("a lambda that takes more than its type says");
+            }
+            let value = self.expr(default)?;
+            let ty = self.locals[param.local.0 as usize].ty;
+            let kind = match param.pattern {
+                None => StmtKind::Bind(Bind {
+                    local: Some(param.local),
+                    ty,
+                    annotated: true,
+                    value,
+                    stages: Vec::new(),
+                }),
+                Some(pattern) => StmtKind::Match(Box::new(MatchBind {
+                    pattern,
+                    value,
+                    otherwise: None,
+                    falls_back: false,
+                })),
+            };
+            own.push(Stmt {
+                pos: place.pos,
+                mark: None,
+                kind,
+            });
+        }
         let body = node.get("Body");
         let mut inside = place.start.unwrap_or(place.pos);
         if node.node() == "Lambda" {
@@ -931,6 +949,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 (Json::Null, _) | (_, None) => None,
                 (value, Some(&ty)) => Some(Rc::new(Lambda {
                     pos: place.pos,
+                    type_params: Vec::new(),
                     params: params.iter().take(i).cloned().collect(),
                     param_types: types.iter().take(i).copied().collect(),
                     result: ty,
@@ -941,12 +960,15 @@ impl<'w, 'a> Reader<'w, 'a> {
                 })),
             });
         }
+        let mut block = self.block(body)?;
+        block.stmts.splice(0..0, own);
         Ok(Lambda {
             pos: place.pos,
+            type_params: Vec::new(),
             params,
             param_types: types.to_vec(),
             result,
-            block: self.block(body)?,
+            block,
             inside,
             itself: None,
             defaults,
@@ -1107,10 +1129,16 @@ impl<'w, 'a> Reader<'w, 'a> {
                 ExprKind::Outer(node.text("Name").into(), Box::new(value))
             }
             "TypeIdent" => return self.name(node, node, ty),
+            // The name of the `type` that `self` is, as the function it is.
+            "SelfExpr" => {
+                return self.forward(node, node, ty, |_, values| {
+                    Ok(ExprKind::Make(Box::new(Make::Wrapper(values))))
+                })
+            }
             "DotVariant" => return self.variant(node.text("Name"), ty),
             "IntLit" | "FloatLit" | "DecimalLit" | "PercentLit" => return self.number(node, ty),
             "CodepointLit" => {
-                let Type::Named(decl, _) = &*self.kind(ty) else {
+                let Type::Named(..) = &*self.kind(ty) else {
                     return gap("a codepoint literal of another type");
                 };
                 let value = Expr {
@@ -1121,20 +1149,16 @@ impl<'w, 'a> Reader<'w, 'a> {
                     shown: None,
                     kind: ExprKind::Int(node.int("Value")),
                 };
-                ExprKind::Make(Box::new(Make::Wrapper(*decl, vec![value])))
+                ExprKind::Make(Box::new(Make::Wrapper(vec![value])))
             }
-            "StringLit" => {
-                if let Some(twin) = self.record("TargetLiterals", node) {
-                    return match self.source.node(twin.str()) {
-                        Some(twin) => self.literal(twin, ty),
-                        None => gap("a string literal of another type with no tree"),
-                    };
-                }
-                ExprKind::Text(match self.source.phrases.get(node.text("at")) {
-                    Some(table) => table.str().into(),
-                    None => node.text("Value").into(),
-                })
+            "StringLit" | "StringInterp" if self.record("TargetLiterals", node).is_some() => {
+                let twin = self.record("TargetLiterals", node).map(|r| r.str());
+                return match twin.and_then(|at| self.source.node(at)) {
+                    Some(twin) => self.literal(twin, ty),
+                    None => gap("a string literal of another type with no tree"),
+                };
             }
+            "StringLit" => ExprKind::Text(node.text("Value").into()),
             "StringInterp" => {
                 let mut parts = Vec::new();
                 for part in node.list("Parts") {
@@ -1162,7 +1186,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 };
                 ExprKind::Lambda(Rc::new(self.closure(node, types, *result)?))
             }
-            "Unary" => return self.unary(node),
+            "Unary" => return self.unary(node, ty),
             "Binary" => return self.binary(node, ty),
             "Is" => ExprKind::Is(
                 self.boxed(node.get("Value"))?,
@@ -1185,7 +1209,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 for s in node.list("Spreads") {
                     spreads.push((s.int("At") as usize, self.expr(s.get("Head"))?));
                 }
-                ExprKind::Map(entries, spreads)
+                ExprKind::Map(entries, spreads, self.lookup(ty)?)
             }
             "RangeLit" => {
                 let mut end = |name: &str| match node.get(name) {
@@ -1213,15 +1237,6 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             "Ascription" => ExprKind::Ascribe(self.boxed(node.get("Value"))?),
             "CurrentValue" => ExprKind::Old,
-            "EmbeddedFiles" => {
-                let file = |f: &Json| Embedded {
-                    path: f.text("Path").into(),
-                    source: f.text("Source").into(),
-                    size: f.int("Size"),
-                    sum: f.text("Sum").into(),
-                };
-                ExprKind::Embedded(node.list("Files").iter().map(file).collect())
-            }
             "ConcurrentBlock" => {
                 let name = node.get("Scope");
                 let written = (!name.is_null()).then(|| self.source.place(name).pos);
@@ -1248,40 +1263,36 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             // The checker writes the call an `Html` literal is.
             "TaggedString" if node.has("expansion") => {
-                ExprKind::Group(self.boxed(node.get("expansion"))?)
+                ExprKind::Tagged(self.boxed(node.get("expansion"))?)
             }
             "TaggedString" => return self.literal(node, ty),
-            "SubtypeParentCheck" => {
-                let subtype = matches!(self.record("SubtypeParents", node), Some(Json::Bool(true)));
-                let name = if subtype { "Subtype" } else { "Plain" };
-                ExprKind::Group(self.boxed(node.get(name))?)
-            }
-            "SubtypeRule" => ExprKind::Rule(
-                self.boxed(node.get("Rule"))?,
-                self.boxed(node.get("Value"))?,
-            ),
-            "UncheckedSubtype" => {
-                let value = self.expr(node.get("Value"))?;
-                self.made(ty, vec![value])?
-            }
             other => return gap(format!("an expression: {other}")),
         })
     }
 
     /// The value of the declared type `ty` its name makes of `values`.
     fn made(&mut self, ty: Ty, mut values: Vec<Expr>) -> Result<ExprKind> {
-        let Type::Named(decl, _) = &*self.tables().kind(ty) else {
-            return gap("a value made by the name of no type");
+        let kind = self.tables().kind(ty);
+        let decl = match &*kind {
+            Type::Named(decl, _) => decl,
+            // `self(n)`, in an interface whose types are all `type`s.
+            Type::Param(_) => return Ok(ExprKind::Make(Box::new(Make::Wrapper(values)))),
+            _ => return gap("a value made by the name of no type"),
         };
         let shape = self.tables().decl(*decl).shape.clone();
         match &shape {
-            Shape::Wrapper(_) => Ok(ExprKind::Make(Box::new(Make::Wrapper(*decl, values)))),
-            // It is a value of the base.
+            Shape::Wrapper { .. } => Ok(ExprKind::Make(Box::new(Make::Wrapper(values)))),
+            // It is a value of the base, which the name may be of itself:
+            // `Id(4)` where a subtype of `Id` is wanted.
             Shape::Subtype(_) => match (values.len(), &*self.kind(ty)) {
-                (1, _) => Ok(ExprKind::Group(Box::new(values.remove(0)))),
-                (_, Type::Named(base, _)) => {
-                    Ok(ExprKind::Make(Box::new(Make::Wrapper(*base, values))))
+                (1, Type::Named(base, _))
+                    if matches!(self.tables().decl(*base).shape, Shape::Wrapper { .. })
+                        && !matches!(&*self.kind(values[0].ty), Type::Named(of, _) if of == base) =>
+                {
+                    Ok(ExprKind::Make(Box::new(Make::Wrapper(values))))
                 }
+                (1, _) => Ok(ExprKind::Group(Box::new(values.remove(0)))),
+                (_, Type::Named(..)) => Ok(ExprKind::Make(Box::new(Make::Wrapper(values)))),
                 _ => Ok(ExprKind::Tuple(values)),
             },
             Shape::Struct(all) if values.len() == 1 => {
@@ -1309,7 +1320,15 @@ impl<'w, 'a> Reader<'w, 'a> {
         let left = left.cloned().collect();
         // One written there has its fields as written.
         let value = match value.kind {
-            ExprKind::Record(fields) => return Ok(ExprKind::Make(Box::new(make(fields, left)))),
+            ExprKind::Piped(of, ..) if matches!(of.kind, ExprKind::Record(_)) => *of,
+            kind => Expr { kind, ..value },
+        };
+        let value = match value.kind {
+            ExprKind::Record(fields) => {
+                let left = all.iter().filter(|f| fields.iter().all(|(n, _)| n != *f));
+                let left = left.cloned().collect();
+                return Ok(ExprKind::Make(Box::new(make(fields, left))));
+            }
             _ => value,
         };
         let pos = value.pos;
@@ -1415,7 +1434,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             self.locals.push(Local {
                 name: format!("arg{i}").into(),
                 ty,
-                pos: MADE_POINT,
+                pos: Point::MADE,
             });
             params.push(id);
             args.push(bare(ty, ExprKind::Local(id)));
@@ -1466,13 +1485,11 @@ impl<'w, 'a> Reader<'w, 'a> {
                 callee,
                 args,
                 order,
-                tail: false,
                 never: false,
                 by_name: false,
                 of_module: false,
                 member: false,
                 through: Through::Name,
-                unread: false,
             })))
         })
     }
@@ -1508,10 +1525,14 @@ impl<'w, 'a> Reader<'w, 'a> {
         Ok(match node.node() {
             "TryOp" => {
                 let site = self.site(node);
-                let from = site.map_or("", |s| s.text("DispatchImpl"));
-                let from = match from.is_empty() {
-                    true => None,
-                    false => Some(Box::new(Callee::Fn(self.world.function(from)?, Vec::new()))),
+                let from = match site.filter(|s| !s.text("DispatchImpl").is_empty()) {
+                    None => None,
+                    Some(site) => {
+                        let func = self.world.function(site.text("DispatchImpl"))?;
+                        let to = self.typed(site.text("DispatchReceiver"))?;
+                        let args = self.world.holder_args(func, to)?;
+                        Some(Box::new(Callee::Fn(func, args)))
+                    }
                 };
                 ExprKind::Try(value, whole, text, from)
             }
@@ -1552,7 +1573,11 @@ impl<'w, 'a> Reader<'w, 'a> {
     /// A name used as a value, found at `name` and typed at `whole`.
     fn name(&mut self, whole: &'a Json<'a>, name: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let Some(means) = self.meaning(name) else {
-            return gap("a name the checker did not record");
+            // The name of a type of the machine's own is recorded nowhere.
+            return match self.witness(ty) {
+                Some(of) => Ok(ExprKind::Witness(of)),
+                None => gap("a name the checker did not record"),
+            };
         };
         let at = means.text("at");
         match means.text("kind") {
@@ -1566,7 +1591,13 @@ impl<'w, 'a> Reader<'w, 'a> {
             "SymbolFunction" => {
                 if let Some(&id) = self.names.get(at) {
                     self.read.insert(id);
-                    return Ok(ExprKind::Local(id));
+                    let own = self.generics.get(&id);
+                    let Some(own) = own.filter(|own| !own.is_empty()) else {
+                        return Ok(ExprKind::Local(id));
+                    };
+                    let open = self.locals[id.0 as usize].ty;
+                    let args = self.settled_args(name, own, open, Some(ty))?;
+                    return Ok(ExprKind::Instance(id, args));
                 }
                 let func = self.world.function_named(at, name.text("Name"))?;
                 let args = self.type_args(name, func, Some(ty))?;
@@ -1588,7 +1619,11 @@ impl<'w, 'a> Reader<'w, 'a> {
                         }
                     }
                 };
-                let callee = self.method(name, func, me)?;
+                let given = match &*self.kind(ty) {
+                    Type::Func(given, _) => given.to_vec(),
+                    _ => Vec::new(),
+                };
+                let callee = self.method(name, func, me, &given)?;
                 self.function_value(whole, name, ty, func, callee)
             }
             "SymbolOnce" => Ok(ExprKind::Once(self.world.once(at)?)),
@@ -1622,12 +1657,44 @@ impl<'w, 'a> Reader<'w, 'a> {
                     r.made(*result, values)
                 })
             }
-            "SymbolType" => match &*self.kind(ty) {
-                Type::Unit => Ok(ExprKind::Unit),
-                Type::Named(decl, _) => Ok(ExprKind::Marker(*decl)),
+            "SymbolType" => match (&*self.kind(ty), self.witness(ty)) {
+                (Type::Unit, _) => Ok(ExprKind::Unit),
+                (_, Some(of)) => Ok(ExprKind::Witness(of)),
+                (Type::Named(decl, _), _) => Ok(ExprKind::Marker(*decl)),
                 _ => gap("a type's name as a value"),
             },
             other => gap(format!("a name that is a {other}")),
+        }
+    }
+
+    /// The `Option` a lookup in the map `ty`, or the one it wraps, answers.
+    fn lookup(&self, ty: Ty) -> Result<Ty> {
+        let option = self.typed("std/option::Option<Int>")?;
+        match (&*self.kind(option), &*self.kind(ty)) {
+            (Type::Named(decl, _), Type::Map(_, had)) => {
+                let found = Type::Named(*decl, vec![*had].into());
+                Ok(self.tables().ty(found))
+            }
+            (_, Type::Named(decl, args)) => match self.tables().decl(*decl).shape {
+                Shape::Wrapper {
+                    inner: Some(inner), ..
+                } => {
+                    let args = self.tables().args_of(*decl, args);
+                    self.lookup(self.tables().substitute(inner, &args))
+                }
+                _ => gap("a map that is none"),
+            },
+            _ => gap("a map that is none"),
+        }
+    }
+
+    /// The type a `ty` is the name of, where it is a `Type<T>`.
+    fn witness(&self, ty: Ty) -> Option<Ty> {
+        match &*self.kind(ty) {
+            Type::Named(decl, of) if &*self.tables().decl(*decl).module == "std/type" => {
+                of.first().copied()
+            }
+            _ => None,
         }
     }
 
@@ -1652,9 +1719,24 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             _ => Vec::new(),
         };
+        let own: Vec<Str> = around.iter().chain(&decl.type_params).cloned().collect();
+        let params = decl.params.iter().map(|p| p.ty).collect();
+        let open = self.tables().ty(Type::Func(params, decl.result));
+        self.settled_args(name, &own, open, made)
+    }
+
+    /// What `own`, the type parameters of a function of the type `open`, are
+    /// where `name` names it.
+    fn settled_args(
+        &self,
+        name: &Json,
+        own: &[Str],
+        open: Ty,
+        made: Option<Ty>,
+    ) -> Result<Vec<(Str, Ty)>> {
         let settled = self.site(name).map(|s| s.get("CallTypeArgs"));
         let (mut out, mut left) = (Vec::new(), Vec::new());
-        for param in around.iter().chain(&decl.type_params) {
+        for param in own {
             match settled.map(|s| s.text(param)) {
                 Some(text) if !text.is_empty() => {
                     out.push((param.clone(), self.typed(text)?));
@@ -1668,20 +1750,15 @@ impl<'w, 'a> Reader<'w, 'a> {
         }
         let called = self.site(name).map_or("", |s| s.text("CallType"));
         let t = self.tables();
+        let Type::Func(_, result) = *t.kind(open) else {
+            return gap("type arguments of no function");
+        };
         // Or what the call answers does, or a function's own type as a value.
+        let func = |ty: Ty| matches!(&*t.kind(ty), Type::Func(..));
         let (open, called) = match (called.is_empty(), made) {
-            (false, _) => {
-                let params = decl.params.iter().map(|p| p.ty).collect();
-                let open = t.ty(Type::Func(params, decl.result));
-                (open, self.typed(called)?)
-            }
-            (true, Some(made)) => match &*t.kind(made) {
-                Type::Func(..) if !matches!(&*t.kind(decl.result), Type::Func(..)) => {
-                    let params = decl.params.iter().map(|p| p.ty).collect();
-                    (t.ty(Type::Func(params, decl.result)), made)
-                }
-                _ => (decl.result, made),
-            },
+            (false, _) => (open, self.typed(called)?),
+            (true, Some(made)) if func(made) && !func(result) => (open, made),
+            (true, Some(made)) => (result, made),
             _ => return gap("a type argument the checker did not record"),
         };
         let mut found = Vec::new();
@@ -1700,9 +1777,12 @@ impl<'w, 'a> Reader<'w, 'a> {
         if self.record("AppReads", node).is_some() {
             return Ok(ExprKind::App(name.text("Name").into()));
         }
-        let kind = self.meaning(name).map_or("", |m| m.text("kind"));
-        if !matches!(kind, "" | "SymbolField") {
+        let kind = |node| self.meaning(node).map_or("", |m| m.text("kind"));
+        if !matches!(kind(name), "" | "SymbolField") {
             return self.name(node, name, ty);
+        }
+        if kind(node.get("Object")) == "SymbolTypeAlias" {
+            return self.variant(name.text("Name"), ty);
         }
         let object = self.boxed(node.get("Object"))?;
         if let Some(Json::Num(n)) = self.record("TupleItems", node) {
@@ -1716,7 +1796,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             Type::Named(decl, _) => match &t.decl(*decl).shape {
                 Shape::Enum(_) => FieldRead::Enum(*decl, field),
                 Shape::Struct(_) => FieldRead::Struct(*decl, field),
-                Shape::Wrapper(Some(_)) if &*field == "value" => FieldRead::Inner,
+                Shape::Wrapper { inner: Some(_), .. } if &*field == "value" => FieldRead::Inner,
                 _ => return gap("a field of a type that has none"),
             },
             Type::Range(_) => FieldRead::Range(field),
@@ -1749,12 +1829,29 @@ impl<'w, 'a> Reader<'w, 'a> {
         }
     }
 
+    /// The variant the literal `node` names, by the name it is declared with.
+    fn variant_of<'b>(&self, node: &'b Json<'a>) -> &'b str
+    where
+        'a: 'b,
+    {
+        let mut name = node.get("TypeName");
+        while name.node() == "QualifiedType" {
+            name = name.get("Member");
+        }
+        match self.meaning(name) {
+            Some(means) if means.text("kind") == "SymbolEnumVariant" => means.text("name"),
+            _ => name.text("Name"),
+        }
+    }
+
     /// A literal of these fields. One of a type that wraps a struct makes the
     /// struct, and so does one of a variant that embeds it.
-    fn struct_of(&self, node: &Json, ty: Ty, fields: Vec<(Str, Expr)>) -> Result<ExprKind> {
+    fn struct_of(&self, node: &Json<'a>, ty: Ty, fields: Vec<(Str, Expr)>) -> Result<ExprKind> {
         let (decl, shape) = match &*self.kind(ty) {
             Type::Record(_) => return Ok(ExprKind::Record(fields)),
-            Type::Map(..) => return Ok(ExprKind::Map(Vec::new(), Vec::new())),
+            Type::Map(..) => {
+                return Ok(ExprKind::Map(Vec::new(), Vec::new(), self.lookup(ty)?));
+            }
             Type::Named(decl, _) => (*decl, self.tables().decl(*decl).shape.clone()),
             _ => return gap("a struct literal of no struct"),
         };
@@ -1779,11 +1876,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 Make::Struct(decl, fields, left)
             }
             Shape::Enum(variants) => {
-                let mut name = node.get("TypeName");
-                while name.node() == "QualifiedType" {
-                    name = name.get("Member");
-                }
-                let name = name.text("Name");
+                let name = self.variant_of(node);
                 match variants
                     .iter()
                     .find(|v| &*v.name == name)
@@ -1799,7 +1892,9 @@ impl<'w, 'a> Reader<'w, 'a> {
                     _ => return gap("a literal of a variant with no fields"),
                 }
             }
-            Shape::Wrapper(Some(inner)) => Make::Wrapper(decl, inside(inner, fields)?),
+            Shape::Wrapper {
+                inner: Some(inner), ..
+            } => Make::Wrapper(inside(inner, fields)?),
             _ => return gap("a struct literal of no struct"),
         })))
     }
@@ -1817,8 +1912,28 @@ impl<'w, 'a> Reader<'w, 'a> {
             Type::List(_) => Ok(ExprKind::List(seqs)),
             Type::Set(_) => Ok(ExprKind::Set(seqs)),
             Type::Vector(_) => Ok(ExprKind::Vector(seqs)),
-            // One of a type that wraps a collection makes the collection.
-            Type::Named(..) => Ok(ExprKind::List(seqs)),
+            Type::Named(decl, _) => match &self.tables().decl(*decl).shape {
+                Shape::Enum(all) => {
+                    let name = self.variant_of(node);
+                    let of = all.iter().find(|v| &*v.name == name).map(|v| &v.payload);
+                    let Some(&(Payload::Embedded(own) | Payload::Value { ty: own, .. })) = of
+                    else {
+                        return gap("a literal of a variant with no value");
+                    };
+                    let value = Expr {
+                        pos: self.source.place(node).pos,
+                        span: None,
+                        ty: self.held(ty, own),
+                        steps: Vec::new(),
+                        shown: None,
+                        kind: ExprKind::List(seqs),
+                    };
+                    let made = Make::Variant(*decl, name.into(), vec![value]);
+                    Ok(ExprKind::Make(Box::new(made)))
+                }
+                // One of a type that wraps a collection makes the collection.
+                _ => Ok(ExprKind::List(seqs)),
+            },
             _ => gap("a sequence literal of another type"),
         }
     }
@@ -1867,22 +1982,43 @@ impl<'w, 'a> Reader<'w, 'a> {
 
     // --- operators ---------------------------------------------------------
 
-    fn unary(&mut self, node: &'a Json<'a>) -> Result<ExprKind> {
+    fn unary(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let value = self.boxed(node.get("Right"))?;
+        let record = self.record("Operators", node);
+        let form = record.map_or("", |r| r.text("Form"));
         match node.text("Op") {
             "not" => Ok(ExprKind::Not(value)),
             "-" => Ok(ExprKind::Negate(value)),
-            "~~~" if self.machine(value.ty) => Ok(ExprKind::BitNot(value)),
+            "~~~" if matches!(&*self.kind(value.ty), Type::Int) => Ok(ExprKind::BitNot(value)),
+            "~~~" => {
+                let callee = self.operator(record, form, &[value.ty, ty], "~~~")?;
+                // A report shows an operator's value alone.
+                let value = Expr {
+                    shown: None,
+                    ..*value
+                };
+                Ok(ExprKind::Call(Box::new(Call {
+                    callee,
+                    args: vec![Arg::Value(value)],
+                    order: vec![0],
+                    never: false,
+                    by_name: false,
+                    of_module: false,
+                    member: false,
+                    through: Through::Unnamed,
+                })))
+            }
             other => gap(format!("the operator {other}")),
         }
     }
 
     /// Whether the operators of `ty` are the machine's own.
     fn machine(&self, ty: Ty) -> bool {
-        !matches!(
-            &*self.kind(ty),
-            Type::Named(..) | Type::Dyn(..) | Type::Both(_) | Type::Param(_)
-        )
+        match &*self.kind(ty) {
+            Type::Named(decl, _) => &*self.tables().decl(*decl).module == "std/dynamic",
+            Type::Dyn(..) | Type::Both(_) | Type::Param(_) => false,
+            _ => true,
+        }
     }
 
     fn binary(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
@@ -1950,7 +2086,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 CompareOp::Eq | CompareOp::Ne => OperatorUse::Equal(compare),
                 _ => OperatorUse::Rank(compare),
             };
-            let callee = self.operator(record, form, left.ty, op)?;
+            let callee = self.operator(record, form, &[left.ty], op)?;
             return Ok(ExprKind::Operator(using, callee, left, right));
         }
         let arith = match op {
@@ -1965,7 +2101,8 @@ impl<'w, 'a> Reader<'w, 'a> {
             ">>>" => ArithOp::Shr,
             other => return gap(format!("the operator {other}")),
         };
-        if form == "OperatorByImpl" {
+        let method = record.map_or("", |r| r.get("Impl").text("Method"));
+        if form == "OperatorByImpl" && method.starts_with("std/") {
             match (&*self.kind(left.ty), arith) {
                 (Type::String | Type::List(_), ArithOp::Add) => {
                     return Ok(ExprKind::Join(left, right));
@@ -1976,16 +2113,18 @@ impl<'w, 'a> Reader<'w, 'a> {
                 _ => {}
             }
         }
-        let callee = self.operator(record, form, left.ty, op)?;
+        let of = [left.ty, right.ty, ty];
+        let callee = self.operator(record, form, &of, op)?;
         Ok(ExprKind::Operator(OperatorUse::Value, callee, left, right))
     }
 
-    /// The function an operator's impl answers with.
+    /// The function an operator's impl answers with. `of` is the type of its
+    /// first operand, then what the arguments of its interface stand for.
     fn operator(
         &self,
         record: Option<&'a Json<'a>>,
         form: &str,
-        ty: Ty,
+        of: &[Ty],
         op: &str,
     ) -> Result<Callee> {
         let Some(found) = record.map(|r| r.get("Impl")) else {
@@ -1999,12 +2138,23 @@ impl<'w, 'a> Reader<'w, 'a> {
                 "-" => ("subtract", "Subtract", "subtract"),
                 "*" => ("multiply", "Multiply", "multiply"),
                 "/" => ("divide", "Divide", "divide"),
+                "&&&" => ("bitwise", "BitwiseAnd", "bitwise_and"),
+                "|||" => ("bitwise", "BitwiseOr", "bitwise_or"),
+                "^^^" => ("bitwise", "BitwiseXor", "bitwise_xor"),
+                "~~~" => ("bitwise", "BitwiseNot", "bitwise_not"),
                 other => return gap(format!("the operator {other} of a type parameter")),
             };
             let method = self.world.std_method(module, interface, method)?;
+            let Some((&ty, of)) = of.split_first() else {
+                return gap("an operator of nothing");
+            };
+            let args = match self.tables().func(method).home {
+                Home::Interface(id) => self.tables().args_of(id, of),
+                _ => Vec::new(),
+            };
             return Ok(Callee::Method {
                 method,
-                args: Vec::new(),
+                args,
                 ty,
                 by: Some(0),
             });
@@ -2085,7 +2235,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 self.locals.push(Local {
                     name: "tapped".into(),
                     ty: piped.ty,
-                    pos: MADE_POINT,
+                    pos: Point::MADE,
                 });
                 let held = Expr {
                     kind: ExprKind::Local(id),
@@ -2130,6 +2280,10 @@ impl<'w, 'a> Reader<'w, 'a> {
                 }))
             }
             "If" => self.condition(right, Some(piped))?,
+            "Ident" | "Todo" | "Unreachable" => {
+                let next = self.expr(right)?;
+                ExprKind::After(Box::new(piped), Box::new(Expr { ty, ..next }))
+            }
             other => return gap(format!("a pipe stage: {other}")),
         };
         Ok(Expr {
@@ -2151,13 +2305,11 @@ impl<'w, 'a> Reader<'w, 'a> {
             callee: Callee::Value(Rc::new(ExprBox(self.expr(func)?))),
             args: vec![Arg::Value(value)],
             order: vec![0],
-            tail: false,
             never,
             by_name: false,
             of_module: false,
             member: false,
-            through: Through::Name,
-            unread: false,
+            through: Through::Unnamed,
         })))
     }
 
@@ -2194,19 +2346,46 @@ impl<'w, 'a> Reader<'w, 'a> {
             return gap("a call the checker did not record");
         };
         let callee = record.get("Callee");
-        let kind = callee.text("Kind");
+        // A variant named through a `typealias`.
+        let owner = self.meaning(node.get("Func").get("Object"));
+        let aliased = owner.is_some_and(|m| m.text("kind") == "SymbolTypeAlias");
+        let kind = match callee.text("Kind") {
+            "CalleeValue" if aliased => "CalleeVariant",
+            kind => kind,
+        };
         let written = node.list("Args");
-        if kind == "CalleeKeyword" && callee.text("Method") == "check" {
-            let [value] = written else {
-                return gap("a `check` of no one value");
+        // `testing.check`, by whatever name.
+        if kind == "CalleeKeyword" && callee.get("Ref").text("kind") == "SymbolAssertion" {
+            let name = match node.get("Func").node() {
+                "FieldAccess" => self.source.place(node.get("Func").get("Field")).pos,
+                _ => self.source.place(node).pos,
             };
-            let name = self.source.place(node.get("Func").get("Field")).pos;
-            let stages = self.pipe_texts(value);
-            return self.assertion(Keyword::Check, name, value, stages);
+            return match (written, piped.take()) {
+                ([value], None) => {
+                    let stages = self.pipe_texts(value);
+                    self.assertion(Keyword::Check, name, value, stages)
+                }
+                ([], Some(value)) => {
+                    let ExprKind::Piped(_, text, _) = &value.kind else {
+                        return gap("a `check` of a stage with no text");
+                    };
+                    Ok(ExprKind::Assert(Box::new(Assertion {
+                        keyword: Keyword::Check,
+                        pos: name,
+                        text: text.clone(),
+                        value,
+                        defined: None,
+                        stages: Vec::new(),
+                    })))
+                }
+                _ => gap("a `check` of no one value"),
+            };
         }
+        // A function in a body is a value, which has its own defaults.
+        let inner = self.names.contains_key(callee.get("Ref").text("at"));
         let defaults = match self.record("CallDefaults", at) {
-            Some(record) => self.filled(record)?,
-            None => Vec::new(),
+            Some(record) if !inner => self.filled(record)?,
+            _ => Vec::new(),
         };
         let mut args = Vec::new();
         let mut of = vec![usize::MAX; written.len()];
@@ -2226,7 +2405,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 },
                 "SlotDefault" => match defaults.iter().find(|(slot, _)| *slot == i) {
                     Some(&(_, from)) => Arg::Default(from),
-                    None if kind == "CalleeValue" => Arg::Own,
+                    None if inner || kind == "CalleeValue" => Arg::Own,
                     None => return gap("a default the checker did not record"),
                 },
                 "SlotNone" => Arg::Nothing,
@@ -2285,31 +2464,57 @@ impl<'w, 'a> Reader<'w, 'a> {
                 callee: Callee::Value(Rc::new(ExprBox(value))),
                 order: (0..args.len()).collect(),
                 args,
-                tail: node.flag("IsTailCall"),
                 never: record.flag("NeverReturns"),
                 by_name: false,
                 of_module: false,
                 member: false,
                 through: Through::Name,
-                unread: record.flag("Unawaited"),
             })));
         }
+        let open = self.tables().ty(Type::Open);
+        let given = |args: &[Arg]| -> Vec<Ty> {
+            let ty = |a: &Arg| match a {
+                Arg::Value(e) => e.ty,
+                _ => open,
+            };
+            args.iter().map(ty).collect()
+        };
         let callee = match kind {
             "CalleeVariant" => {
                 let Type::Named(decl, _) = &*self.kind(ty) else {
                     return gap("a variant of no enum");
                 };
-                let name: Str = callee.get("Ref").text("name").into();
-                let fields = match &self.tables().decl(*decl).shape {
-                    Shape::Enum(all) => all.iter().find(|v| v.name == name).and_then(|v| {
-                        let Payload::Fields(all) = &v.payload else {
-                            return None;
-                        };
+                let name: Str = match callee.get("Ref").text("name") {
+                    "" => callee.text("Method").into(),
+                    name => name.into(),
+                };
+                let payload = match &self.tables().decl(*decl).shape {
+                    Shape::Enum(all) => all.iter().find(|v| v.name == name),
+                    _ => None,
+                }
+                .map(|v| v.payload.clone());
+                let mut values = values()?;
+                let fields = match payload {
+                    Some(Payload::Fields(all)) => {
                         Some(all.iter().map(|f| f.name.clone()).collect::<Vec<_>>())
-                    }),
+                    }
+                    // A record is made the struct the variant is.
+                    Some(Payload::Embedded(of)) if values.len() == 1 => {
+                        let value = &values[0];
+                        if matches!(&*self.kind(value.ty), Type::Record(_)) {
+                            values = vec![Expr {
+                                pos: value.pos,
+                                span: None,
+                                ty: of,
+                                steps: Vec::new(),
+                                shown: None,
+                                kind: self.made(of, values)?,
+                            }];
+                        }
+                        None
+                    }
                     _ => None,
                 };
-                let mut values = values()?;
                 if let Some(all) = fields.filter(|_| values.len() == 1) {
                     let make = |fields, left| Make::VariantFields(*decl, name, fields, left);
                     return self.of_record(values.remove(0), &all, make);
@@ -2325,18 +2530,22 @@ impl<'w, 'a> Reader<'w, 'a> {
                 if self.names.contains_key(local) {
                     Callee::Value(Rc::new(ExprBox(self.expr(func)?)))
                 } else {
-                    let id = self.world.function(callee.text("Decl"))?;
+                    let mut id = self.world.function(callee.text("Decl"))?;
                     let of = match callee.text("For") {
                         "" => None,
                         text => Some(self.typed(text)?),
                     };
+                    // `Port.from_json(json)` is a call of the interface's.
+                    if of.is_some_and(|ty| !self.tables().rules(ty).is_empty()) {
+                        id = self.world.of_reader(id)?.unwrap_or(id);
+                    }
                     if let Home::Interface(_) = self.tables().func(id).home {
                         let me = match (of, self.settled_self(name)) {
                             (Some(ty), _) => ty,
                             (None, Some(text)) => self.typed(text)?,
                             _ => return gap("an interface's function for no type"),
                         };
-                        self.method(name, id, me)?
+                        self.method(name, id, me, &given(&args))?
                     } else {
                         let mut args = match of {
                             Some(ty) => self.world.holder_args(id, ty)?,
@@ -2350,7 +2559,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             "CalleeInterface" => {
                 let func = self.world.function(callee.text("Decl"))?;
                 let ty = self.typed(callee.text("For"))?;
-                self.method(name, func, ty)?
+                self.method(name, func, ty, &given(&args))?
             }
             "CalleeValue" => Callee::Value(Rc::new(ExprBox(self.expr(func)?))),
             other => return gap(format!("a call: {other} {}", callee.text("Form"))),
@@ -2359,7 +2568,6 @@ impl<'w, 'a> Reader<'w, 'a> {
             callee,
             args,
             order,
-            tail: node.flag("IsTailCall"),
             never: record.flag("NeverReturns"),
             by_name: node.list("Args").iter().any(|a| a.node() == "NamedArg"),
             member: false,
@@ -2369,7 +2577,6 @@ impl<'w, 'a> Reader<'w, 'a> {
                 _ => Through::Name,
             },
             of_module: func.node() == "FieldAccess" && func.get("Object").node() == "Ident",
-            unread: record.flag("Unawaited"),
         })))
     }
 
@@ -2380,7 +2587,10 @@ impl<'w, 'a> Reader<'w, 'a> {
     }
 
     /// The interface's function `func`, called at `name` for a `ty`.
-    fn method(&self, name: &Json, func: FnId, ty: Ty) -> Result<Callee> {
+    ///
+    /// Where the checker recorded no types of a generic interface, those it
+    /// takes, `given`, say them.
+    fn method(&self, name: &Json, func: FnId, ty: Ty, given: &[Ty]) -> Result<Callee> {
         let t = self.tables();
         let decl = t.func(func);
         let Home::Interface(id) = decl.home else {
@@ -2392,7 +2602,18 @@ impl<'w, 'a> Reader<'w, 'a> {
             let of = match &*t.kind(ty) {
                 Type::Dyn(dyn_, of) if *dyn_ == id => of.to_vec(),
                 _ => match site.map_or("", |s| s.text("CallInterface")) {
-                    "" => return gap("a call through a generic interface with no types recorded"),
+                    "" => {
+                        let mut found = Vec::new();
+                        for (p, &ty) in decl.params.iter().zip(given) {
+                            self.world.unify(p.ty, ty, &mut found);
+                        }
+                        let params = &t.decl(id).params;
+                        let of = |p: &Str| found.iter().find(|(n, _)| n == p).map(|x| x.1);
+                        match params.iter().map(of).collect() {
+                            Some(of) => of,
+                            None => return gap("a generic interface with no types recorded"),
+                        }
+                    }
                     text => match &*t.kind(self.world.ty(self.source, text)?) {
                         Type::Dyn(_, of) => of.to_vec(),
                         Type::Seq(of) => vec![*of],
@@ -2429,15 +2650,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         let pos = self.source.place(node).pos;
         let rule = self.record("SubtypePatterns", node);
         let rule = match rule.filter(|r| r.flag("Tests")) {
-            Some(record) => {
-                let id = LocalId(self.locals.len() as u32);
-                self.locals.push(Local {
-                    name: format!("%subtype{}.{}.0", pos.line, pos.col).into(),
-                    ty,
-                    pos,
-                });
-                Some((id, self.world.rule(self.typed(record.text("Subtype"))?)?))
-            }
+            Some(record) => Some(self.typed(record.text("Subtype"))?),
             None => None,
         };
         let of = |kind| Pattern {
@@ -2457,7 +2670,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             false => of(self.pattern_kind(node, ty)?),
         };
         Ok(match rule {
-            Some((id, callee)) => of(PatternKind::Rule(id, callee, Box::new(inside))),
+            Some(subtype) => of(PatternKind::Rule(subtype, Box::new(inside))),
             None => Pattern { always, ..inside },
         })
     }
@@ -2480,7 +2693,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             _ => PatternKind::Name(local),
         };
         Ok(Pattern {
-            pos: at.unwrap_or(MADE_POINT),
+            pos: at.unwrap_or(Point::MADE),
             ty: match local {
                 Some(id) => self.locals[id.0 as usize].ty,
                 None => self.tables().ty(Type::Open),
@@ -2497,7 +2710,9 @@ impl<'w, 'a> Reader<'w, 'a> {
         if let Type::Named(decl, _) = &*self.kind(ty) {
             let shape = self.tables().decl(*decl).shape.clone();
             let own = match &shape {
-                Shape::Wrapper(Some(inner)) => (None, *inner),
+                Shape::Wrapper {
+                    inner: Some(inner), ..
+                } => (None, *inner),
                 Shape::Enum(variants) => {
                     let name = self.variant_name(node.get("TypeName"))?;
                     let found = variants.iter().find(|v| v.name == name);
@@ -2514,7 +2729,9 @@ impl<'w, 'a> Reader<'w, 'a> {
             // A variant's value is what the type it embeds holds.
             let inner = match (&own.0, &*self.kind(inner)) {
                 (Some(_), Type::Named(decl, _)) => match self.tables().decl(*decl).shape {
-                    Shape::Wrapper(Some(part)) => self.held(inner, part),
+                    Shape::Wrapper {
+                        inner: Some(part), ..
+                    } => self.held(inner, part),
                     _ => inner,
                 },
                 _ => inner,
@@ -2526,7 +2743,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 kind: self.collection(node, inner)?,
             });
             return Ok(match own.0 {
-                None => PatternKind::Wrapper(*decl, inside),
+                None => PatternKind::Wrapper(inside),
                 Some(variant) => PatternKind::Variant {
                     decl: *decl,
                     variant,
@@ -2542,12 +2759,8 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let key = self.expr(e.get("Key"))?;
                 entries.push((key, self.pattern(e.get("Pattern"))?));
             }
-            let option = self.typed("std/option::Option<Int>")?;
-            let found = match (&*self.kind(option), &*self.kind(ty)) {
-                (Type::Named(decl, _), Type::Map(_, had)) => Type::Named(*decl, vec![*had].into()),
-                _ => return gap("a map's pattern over no Map"),
-            };
-            return Ok(PatternKind::Map(self.tables().ty(found), entries));
+            let found = self.lookup(ty)?;
+            return Ok(PatternKind::Map(found, entries));
         }
         let set = matches!(&*self.kind(ty), Type::Set(_));
         let (heads, elements) = match set {
@@ -2595,18 +2808,15 @@ impl<'w, 'a> Reader<'w, 'a> {
                     })
                 };
                 match (node.node(), &*self.kind(ty)) {
-                    ("CodepointLit", Type::Named(decl, _)) => {
+                    ("CodepointLit", Type::Named(..)) => {
                         let ty = self.tables().ty(Type::Int);
                         let kind = literal(ty, ExprKind::Int(node.int("Value")));
-                        PatternKind::Wrapper(
-                            *decl,
-                            Box::new(Pattern {
-                                pos: place.pos,
-                                ty,
-                                always: false,
-                                kind,
-                            }),
-                        )
+                        PatternKind::Wrapper(Box::new(Pattern {
+                            pos: place.pos,
+                            ty,
+                            always: false,
+                            kind,
+                        }))
                     }
                     ("CodepointLit", _) => return gap("a codepoint pattern of another type"),
                     ("StringLit", _) => literal(ty, ExprKind::Text(node.text("Value").into())),
@@ -2724,14 +2934,20 @@ impl<'w, 'a> Reader<'w, 'a> {
     fn enum_pattern(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<PatternKind> {
         let inside = self.enum_parts(node)?;
         let decl = match &*self.kind(ty) {
+            Type::Unit => return Ok(PatternKind::Any),
+            // `self(n)`, in an interface whose types are all `type`s.
+            Type::Param(_) => {
+                let inside = inside.map(|p| PatternKind::Wrapper(Box::new(p)));
+                return Ok(inside.unwrap_or(PatternKind::Any));
+            }
             Type::Bool => TypeId(u32::MAX),
             Type::Named(decl, _) => *decl,
             _ => return gap("a variant pattern over no enum"),
         };
         if decl.0 != u32::MAX {
-            if let Shape::Wrapper(_) = self.tables().decl(decl).shape {
+            if let Shape::Wrapper { .. } = self.tables().decl(decl).shape {
                 return match inside {
-                    Some(inner) => Ok(PatternKind::Wrapper(decl, Box::new(inner))),
+                    Some(inner) => Ok(PatternKind::Wrapper(Box::new(inner))),
                     None => Ok(PatternKind::Any),
                 };
             }

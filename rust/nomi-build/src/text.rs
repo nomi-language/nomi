@@ -164,9 +164,63 @@ pub fn functions(image: &Image, func: FuncId, name: &str) -> Vec<(String, String
     out
 }
 
-/// `sym`'s linkage name, or its own when it has none.
+/// Every function of `image`, in the module that holds it, with the module's
+/// rows.
+pub fn image(image: &Image) -> String {
+    let mut out = String::new();
+    for module in &image.modules {
+        let _ = writeln!(out, "module {}", quote(&text(image, module.name)));
+        for row in &module.impls {
+            let _ = writeln!(out, "  {}", dispatch(image, row));
+        }
+        let own = [
+            &module.displays,
+            &module.row_debugs,
+            &module.equates,
+            &module.hashes,
+        ];
+        for (table, rows) in TABLES.iter().zip(own) {
+            for row in rows.iter() {
+                let _ = writeln!(out, "  {}", answer(image, table, row.ty, row.func));
+            }
+        }
+        let mut funcs = module.funcs.to_vec();
+        funcs.extend(module.cells.iter().filter_map(|c| c.initializer));
+        funcs.extend(module.tests.iter().map(|t| t.func));
+        for func in funcs {
+            let name = quote(&text(image, image[func].name));
+            functions(image, func, &name)
+                .iter()
+                .for_each(|(_, text)| out.push_str(text));
+        }
+    }
+    out
+}
+
+/// The rows of a type an interface's function is found by: the one a call
+/// asks, and the one of the machine's own table `answers` it is in as well.
+pub fn rows(image: &Image, row: &Impl, answers: Option<(usize, DisplayImpl)>) -> Vec<String> {
+    let mut out = vec![dispatch(image, row)];
+    if let Some((table, row)) = answers.and_then(|(n, row)| Some((TABLES.get(n)?, row))) {
+        out.push(answer(image, table, row.ty, row.func));
+    }
+    out
+}
+
+fn answer(image: &Image, table: &str, ty: SymbolId, func: SymbolId) -> String {
+    format!(
+        "{table} type={} func={}",
+        quote(&sym_text(image, Some(ty))),
+        symbol(image, Some(func)),
+    )
+}
+
+/// The machine's own tables, in the order [`crate::Builder::answers`]
+/// numbers them.
+const TABLES: [&str; 4] = ["display", "row_debug", "equates", "hashes"];
+
 /// `dispatch method=@"main.Named.name" type="main.P" func=@"…"`
-pub fn row(image: &Image, row: &Impl) -> String {
+fn dispatch(image: &Image, row: &Impl) -> String {
     format!(
         "dispatch method={} type={} func={}",
         symbol(image, Some(row.method)),
@@ -175,6 +229,7 @@ pub fn row(image: &Image, row: &Impl) -> String {
     )
 }
 
+/// `sym`'s linkage name, or its own when it has none.
 fn symbol(image: &Image, sym: Option<SymbolId>) -> String {
     let Some(sym) = sym else {
         return "_".into();

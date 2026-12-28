@@ -104,7 +104,7 @@ enum Filled {
     Failed(Value),
 }
 
-const STANDARD: &str = "<stdin>";
+pub(crate) const STANDARD: &str = "<stdin>";
 
 impl Buffer {
     fn new(name: impl Into<Str>, octets: &[u8], source: Source) -> Buffer {
@@ -189,6 +189,11 @@ impl Buffer {
     fn failed(&mut self) {
         self.line.clear();
         self.take(self.ahead);
+    }
+
+    /// Whether a read answers without its source.
+    pub fn has_some(&self) -> bool {
+        self.at < self.octets.len() || self.ended
     }
 
     /// Up to `max` bytes: what is read ahead, or one read's worth.

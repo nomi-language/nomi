@@ -116,24 +116,6 @@ pub fn shared(module: &str) -> bool {
         .is_some_and(|name| !IN_PROGRAM.contains(&name) && !name.starts_with("_fixtures/"))
 }
 
-/// The functions of a shared module that Go makes anew for each program, as
-/// it does an instance of a generic one: a call of one takes its arguments
-/// as an instance's does.
-const ANEW: &[&str] = &[
-    "std/decimal.Decimal.allocate",
-    "std/decimal.Decimal.format",
-    "std/decimal.Decimal.format_percent",
-    "std/decimal.Decimal.split",
-    "std/duration.Duration.clock",
-    "std/strings.String.strip_prefix",
-    "std/strings.String.strip_suffix",
-];
-
-/// Whether `path` of the shared `module` is one of them.
-pub fn anew(module: &str, path: &str) -> bool {
-    ANEW.contains(&&*format!("{module}.{path}"))
-}
-
 /// Whether the runtime has a type of its own for `decl`.
 fn runtime(decl: &TypeDecl) -> bool {
     shared(&decl.module) && !NOMI_ONLY.contains(&&*format!("{}.{}", decl.module, decl.path))
@@ -163,7 +145,14 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
     let path = format!("{module}.{}", func.path);
     let after = |base: String, types: &[Ty]| match types.is_empty() {
         true => base,
-        false => format!("{base}<{}>", keys(t, types)),
+        false => {
+            let one = |&ty| match t.plain(ty) == ty {
+                true => keys(t, &[ty]),
+                false => format!("{}!{}", keys(t, &[ty]), rules(t, ty)),
+            };
+            let all: Vec<_> = types.iter().map(one).collect();
+            format!("{base}<{}>", all.join(","))
+        }
     };
     match func.home {
         Home::Impl(id) => {
@@ -215,7 +204,7 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
                 }
             };
             let shown = match subtype {
-                Some(decl) if !shared => decl.path.to_string(),
+                Some(decl) if !shared || t.kind(plain).parts().is_empty() => decl.path.to_string(),
                 _ if hidden => {
                     let whole = spelled(t, plain, true);
                     whole.split('<').next().unwrap_or("").to_string()
@@ -223,7 +212,10 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
                 _ => named_in(t, plain, &t.file(imp.file).module),
             };
             let (name, interface) = match &imp.interface {
-                Some(i) => (format!("{i}.{} for {shown}", func.name), i.to_string()),
+                Some(_) => (
+                    format!("{}.{} for {shown}", imp.written, func.name),
+                    imp.written.to_string(),
+                ),
                 None => (format!("{shown}.{}", func.name), String::new()),
             };
             Names {
@@ -248,8 +240,12 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
                 after(format!("{module}.{}[{at}].{}", imp.path, func.name), &own)
             });
             let place = beside.as_ref().map_or(func.file, |imp| imp.file);
-            let shown = me.first().map_or(String::new(), |&t_| {
-                named_in(t, t.plain(t_), &t.file(place).module)
+            let shown = me.first().map_or(String::new(), |&ty| {
+                let ty = t.plain(ty);
+                match &*t.kind(ty) {
+                    Type::Named(of, _) if shared => named_in(t, ty, &t.decl(*of).module),
+                    _ => named_in(t, ty, &t.file(place).module),
+                }
             });
             let mut all = me;
             all.extend(&own);
@@ -262,7 +258,10 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
         _ => {
             let shown: Vec<_> = own
                 .iter()
-                .map(|&o| named_in(t, t.plain(o), module))
+                .map(|&o| match t.plain(o) == o {
+                    true => named_in(t, o, module),
+                    false => spelled(t, o, true),
+                })
                 .collect();
             Names {
                 link: after(path, &own),
@@ -277,6 +276,32 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
             }
         }
     }
+}
+
+/// Where `ty`, an argument whose parameter is read by the rules of its
+/// subtypes, has them: each by its name, and `_` for a part with none.
+fn rules(t: &Tables, ty: Ty) -> String {
+    let kind = t.kind(ty);
+    let parts = kind.parts();
+    let mut parts: Vec<String> = parts.iter().map(|&p| rules(t, p)).collect();
+    let mut name = String::new();
+    match &*kind {
+        _ if t.plain(ty) == ty => return "_".into(),
+        Type::Meet(_) => return parts.join("&"),
+        Type::Named(id, _) if t.base(ty) != ty => {
+            let decl = t.decl(*id);
+            name = format!("{}.{}", decl.module, decl.path);
+            if parts.is_empty() {
+                return name;
+            }
+        }
+        Type::Record(fields) => {
+            let named = fields.iter().zip(&mut parts);
+            named.for_each(|((field, _), part)| part.insert_str(0, &format!("{field}:")));
+        }
+        _ => {}
+    }
+    format!("{name}({})", parts.join(","))
 }
 
 /// What a trace shows for the default of a parameter of a [`shared`] function.
@@ -317,6 +342,9 @@ fn around(t: &Tables, imp: &Impl, func: &FnDecl, args: &[(Str, Ty)]) -> Vec<Ty> 
         if phantom(&t.decl(*decl)) {
             return Vec::new();
         }
+    }
+    if imp.interface.is_none() && unsolved(t, args) {
+        return Vec::new();
     }
     let free = imp
         .type_params
@@ -426,7 +454,7 @@ fn key(t: &Tables, ty: Ty, out: &mut String) {
                 out.push('>');
             }
         }
-        Type::Both(items) => parts(out, 8, items),
+        Type::Both(items) | Type::Meet(items) => parts(out, 8, items),
         Type::Param(name) => {
             let _ = write!(out, "14@{name}");
         }

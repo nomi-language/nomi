@@ -1,11 +1,12 @@
 //! std::io's `Writer`: the standard streams, memory, a file, a function of the
-//! program, and another writer through a compressor (rt/streams.go,
-//! rt/pushwriter.go, internal/stdcompress/stream.go).
+//! program, and another writer through a compressor or in chunks
+//! (rt/streams.go, rt/pushwriter.go, internal/stdcompress/stream.go).
 //!
 //! A write takes the writer's [`Sunk`] while it goes on and puts it back at
 //! its end, as a read does a reader's buffer. One whose bytes the program
 //! takes stops for each chunk.
 
+use std::collections::VecDeque;
 use std::sync::Mutex;
 
 use nomi_crypto::compress::Encoder;
@@ -78,22 +79,52 @@ enum To {
         write: Value,
         close: Value,
     },
-    Encoded(Encoded),
+    Encoded(Box<Encoded>),
 }
 
-/// `compress`'s: a writer whose bytes go into another one compressed.
+/// How the bytes of a writer go into another one.
+pub(crate) enum Coder {
+    Compressed(Box<Encoder>),
+    /// In HTTP's chunks (`httputil.NewChunkedWriter`).
+    Chunked,
+}
+
+impl Coder {
+    /// The writes that `octets` and what `then` adds come to, and what the
+    /// writer below does after them. A flush of a compressor goes on to that
+    /// writer, and a close does not.
+    fn writes(&mut self, octets: &[u8], then: Then) -> (Vec<Vec<u8>>, Then) {
+        match (self, then) {
+            (Coder::Compressed(encoder), Then::Nothing) => {
+                (vec![encoder.write(octets)], Then::Nothing)
+            }
+            (Coder::Compressed(encoder), Then::Flush) => (vec![encoder.flush()], Then::Flush),
+            (Coder::Compressed(encoder), Then::Close) => (vec![encoder.close()], Then::Nothing),
+            // One of nothing would be the last.
+            (Coder::Chunked, Then::Nothing) if octets.is_empty() => (Vec::new(), Then::Nothing),
+            (Coder::Chunked, Then::Nothing) => {
+                let size = format!("{:x}\r\n", octets.len()).into_bytes();
+                (vec![size, octets.to_vec(), b"\r\n".to_vec()], Then::Nothing)
+            }
+            (Coder::Chunked, Then::Flush) => (Vec::new(), Then::Nothing),
+            (Coder::Chunked, Then::Close) => (vec![b"0\r\n".to_vec()], Then::Nothing),
+        }
+    }
+}
+
+/// A writer whose bytes go into another one through a [`Coder`].
 struct Encoded {
-    encoder: Box<Encoder>,
+    coder: Coder,
     into: Shared<Writer>,
-    /// The write below that is on its way.
+    /// The write below that is on its way, and those after it.
     below: Option<Box<Writing>>,
+    left: VecDeque<(Vec<u8>, Then)>,
     /// Why the writer below took no more. Nothing is compressed after it.
     broken: Option<IoError>,
 }
 
 impl Encoded {
-    /// Compresses `octets` and what `then` adds, and writes that below. A flush
-    /// goes on to the writer below, and a close does not.
+    /// Writes what `octets` and `then` come to below.
     fn send(
         &mut self,
         cx: &mut dyn Context,
@@ -103,38 +134,50 @@ impl Encoded {
         if let Some(error) = &self.broken {
             return Ok(Turn::Done(Err(error.clone())));
         }
-        let (compressed, then) = match then {
-            Then::Nothing => (self.encoder.write(octets), Then::Nothing),
-            Then::Flush => (self.encoder.flush(), Then::Flush),
-            Then::Close => (self.encoder.close(), Then::Nothing),
-        };
-        if compressed.is_empty() && then == Then::Nothing {
-            return Ok(Turn::Done(Ok(())));
-        }
-        match Writing::start(self.into.clone(), compressed, then)? {
-            Ok(writing) => {
-                self.below = Some(Box::new(writing));
-                self.go(cx, None)
+        let (writes, then) = self.coder.writes(octets, then);
+        let writes = writes.into_iter().map(|octets| (octets, then));
+        self.left = writes
+            .filter(|(octets, then)| !octets.is_empty() || *then != Then::Nothing)
+            .collect();
+        self.go(cx, None)
+    }
+
+    /// Goes on with the writes below.
+    fn go(
+        &mut self,
+        cx: &mut dyn Context,
+        mut answer: Option<&Value>,
+    ) -> Result<Turn<Did<()>>, Halt> {
+        loop {
+            let mut below = match self.below.take() {
+                Some(below) => below,
+                None => {
+                    let Some((octets, then)) = self.left.pop_front() else {
+                        return Ok(Turn::Done(Ok(())));
+                    };
+                    match Writing::start(self.into.clone(), octets, then)? {
+                        Ok(writing) => Box::new(writing),
+                        Err(error) => return Ok(self.failed(error)),
+                    }
+                }
+            };
+            match below.step(cx, answer.take())? {
+                Turn::Wait(wants) => {
+                    self.below = Some(below);
+                    return Ok(Turn::Wait(wants));
+                }
+                Turn::Done(Ok(())) => {}
+                Turn::Done(Err(error)) => return Ok(self.failed(error)),
             }
-            Err(error) => Ok(self.wrote(Err(error))),
         }
     }
 
-    /// Goes on with the write below.
-    fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Did<()>>, Halt> {
-        let Some(below) = &mut self.below else {
-            return Ok(Turn::Done(Ok(())));
-        };
-        Ok(match below.step(cx, answer)? {
-            Turn::Wait(wants) => Turn::Wait(wants),
-            Turn::Done(did) => self.wrote(did),
-        })
-    }
-
-    fn wrote(&mut self, did: Did<()>) -> Turn<Did<()>> {
-        self.below = None;
-        self.broken = did.clone().err();
-        Turn::Done(did)
+    fn failed(&mut self, error: IoError) -> Turn<Did<()>> {
+        self.left.clear();
+        if let Coder::Compressed(_) = self.coder {
+            self.broken = Some(error.clone());
+        }
+        Turn::Done(Err(error))
     }
 }
 
@@ -185,15 +228,16 @@ impl Writer {
         Writer::of(To::Program { write, close }, !unbuffered)
     }
 
-    /// `compress`'s, into another writer.
-    pub(crate) fn encoded(encoder: Encoder, into: Shared<Writer>) -> Shared<Writer> {
+    /// One into another writer.
+    pub(crate) fn encoded(coder: Coder, into: Shared<Writer>) -> Shared<Writer> {
         let encoded = Encoded {
-            encoder: Box::new(encoder),
+            coder,
             into,
             below: None,
+            left: VecDeque::new(),
             broken: None,
         };
-        Writer::of(To::Encoded(encoded), true)
+        Writer::of(To::Encoded(Box::new(encoded)), true)
     }
 
     /// `Writer.discard`: ends a write the program gave up.
@@ -273,6 +317,7 @@ impl Drop for Writing {
         if let (Writer::Own(state), Some(mut sunk)) = (&*self.writer, self.open.take()) {
             if let To::Encoded(encoded) = &mut sunk.to {
                 encoded.below = None;
+                encoded.left.clear();
             }
             *locked(state) = match self.closing {
                 Some(_) => State::Closed(sunk.collected()),
@@ -443,7 +488,14 @@ impl Writing {
                 Turn::Done(Err(error))
             }
             (Some(To::Encoded(encoded)), Ok(())) => encoded.send(cx, &[], Then::Close)?,
-            (Some(To::Encoded(_)), Err(error)) => Turn::Done(Err(error)),
+            (Some(To::Encoded(encoded)), Err(error)) => match encoded.coder {
+                Coder::Compressed(_) => Turn::Done(Err(error)),
+                // Go writes the last chunk all the same.
+                Coder::Chunked => match encoded.send(cx, &[], Then::Close)? {
+                    Turn::Wait(wants) => Turn::Wait(wants),
+                    Turn::Done(_) => Turn::Done(Err(error)),
+                },
+            },
         })
     }
 }

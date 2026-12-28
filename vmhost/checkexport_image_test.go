@@ -484,6 +484,9 @@ func imageText(k *exKeys, res *irbuild.Result, own func(*ir.Module) bool) (strin
 			fmt.Fprintf(x, "%s%s\n", s.name, held.siteFields(v.Index(i)))
 		}
 	}
+	for _, key := range res.HostKeys() {
+		fmt.Fprintf(x, "host_key %q\n", key)
+	}
 	for i := 0; i < len(held.nested); i++ {
 		x.function(held.nested[i], nil)
 	}

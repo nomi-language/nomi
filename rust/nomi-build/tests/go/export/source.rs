@@ -47,7 +47,6 @@ const TABLES: &[&str] = &[
     "PatternVariants",
     "Sites",
     "SubtypeLiterals",
-    "SubtypeParents",
     "SubtypePatterns",
     "TargetLiterals",
     "TargetStructs",
@@ -114,12 +113,16 @@ pub struct Source<'a> {
     pub texts: Rows<'a>,
     /// What a failed `must` shows of the value it is before.
     pub musts: Rows<'a>,
-    /// The table the literal of a phrase is.
-    pub phrases: Rows<'a>,
+    /// What a `phrase`, a `noun` and an `embed` declare, by the declaration.
+    pub made: Rows<'a>,
+    /// Why each `host fn` of the program cannot cross as JSON, or "".
+    pub hosts: Rows<'a>,
     /// The text of an assertion around an operand too long to show in it.
     pub arounds: Rows<'a>,
-    /// The impls, as the checker keeps them.
-    pub impls: Vec<Json<'a>>,
+    /// The cases of a test's body, in the order a run reports them.
+    pub cases: Rows<'a>,
+    /// The impls, as the checker keeps them, by the block of each.
+    pub impls: HashMap<String, Json<'a>>,
     /// The rows of the declared types, by `origin::Name`.
     pub types_declared: HashMap<String, usize>,
     imports: std::sync::OnceLock<Vec<String>>,
@@ -172,8 +175,14 @@ impl<'a> Source<'a> {
                     ("texts", _) if row.has("must") => {
                         out.musts.insert(key(&row), taken(row, "must"));
                     }
-                    ("texts", _) if row.has("phrase") => {
-                        out.phrases.insert(key(&row), taken(row, "phrase"));
+                    ("texts", _) if row.has("made") => {
+                        out.made.insert(key(&row), row);
+                    }
+                    ("texts", _) if row.has("host") => {
+                        out.hosts.insert(key(&row), taken(row, "host"));
+                    }
+                    ("texts", _) if row.has("cases") => {
+                        out.cases.insert(key(&row), taken(row, "cases"));
                     }
                     ("texts", _) if row.has("before") => {
                         let at = key(&row);
@@ -211,8 +220,12 @@ impl<'a> Source<'a> {
     fn add_impls(&mut self, by_interface: Json<'a>) {
         if let Json::Map(lists) = by_interface {
             for (_, list) in lists {
-                if let Json::List(items) = list {
-                    self.impls.extend(items);
+                let Json::List(items) = list else {
+                    continue;
+                };
+                for item in items {
+                    let block = item.text("Block").to_string();
+                    self.impls.entry(block).or_insert(item);
                 }
             }
         }
@@ -264,7 +277,7 @@ pub fn point(node: &Json, prefix: &str) -> Option<Point> {
     let line = node.int(&format!("{prefix}Line"));
     let col = node.int(&format!("{prefix}Col"));
     (line > 0 && col > 0).then(|| match made(line) {
-        true => MADE_POINT,
+        true => Point::MADE,
         false => Point {
             line: line as i32,
             col: col as i32,
@@ -272,12 +285,6 @@ pub fn point(node: &Json, prefix: &str) -> Option<Point> {
         },
     })
 }
-
-pub const MADE_POINT: Point = Point {
-    line: 1,
-    col: 1,
-    made: true,
-};
 
 impl Source<'_> {
     pub fn text_of(&self, key: &str) -> Option<&Text> {
@@ -300,7 +307,7 @@ impl Source<'_> {
                 end: text.point(end?),
             })
         });
-        let pos = point(node, "").or(start).unwrap_or(MADE_POINT);
+        let pos = point(node, "").or(start).unwrap_or(Point::MADE);
         Place {
             pos,
             start,

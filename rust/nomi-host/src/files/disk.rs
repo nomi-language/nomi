@@ -1,20 +1,23 @@
 //! The operating system's file system (internal/stdio/osfs.go), over
 //! `std::fs`.
 //!
-//! What that has no call for is unsupported: a directory that a path cannot
-//! lead out of (`openat`), a lock on a range of a file (`F_OFD_SETLK`) and the
-//! times of a file that may be neither read nor written (`utimensat`).
+//! A lock is one of the open file, which no other handle of the program has
+//! and which goes when it is closed (`F_OFD_SETLK`). No crate has that call for
+//! macOS, so there a lock is on the whole of a file (`flock`, whose locks keep
+//! out the others), and one on a part of it is unsupported. So is a directory
+//! that a path cannot lead out of (`openat`).
 
-use std::fs::{self, DirBuilder, FileTimes, Metadata, OpenOptions};
+use std::fs::{self, DirBuilder, Metadata, OpenOptions};
 use std::io::{Error, ErrorKind, Write};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::{
     chown, lchown, symlink, DirBuilderExt, FileExt, MetadataExt, OpenOptionsExt, PermissionsExt,
 };
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use nix::unistd::{Gid, Group, Uid, User};
 use nomi_num::Int;
 use nomi_rt::{Halt, Str};
+use rustix::fs::{utimensat, AtFlags, Timespec, Timestamps, CWD, UTIME_OMIT};
 
 use super::{parent_of, Access, Backend, Info, Kind, Lock, Opened, WriteMode};
 use crate::io_error::{At, Did, IoError};
@@ -31,10 +34,7 @@ const DIR_MODE: u32 = 0o755;
 /// The operating system's own numbers, of which `std` names none.
 const NOT_A_DIRECTORY: i32 = 20;
 const INVALID: i32 = 22;
-#[cfg(target_os = "linux")]
-const NO_WAIT: i32 = 0o4000;
-#[cfg(not(target_os = "linux"))]
-const NO_WAIT: i32 = 4;
+const NOT_ALLOWED: i32 = 13;
 
 /// The octets of a file's file system, those free, and those free to a user
 /// who is not root (internal/stdio/statfs_unix.go).
@@ -49,6 +49,44 @@ fn usage(file: &File) -> rustix::io::Result<[u64; 3]> {
     #[cfg(not(target_os = "linux"))]
     let size = u64::from(is.f_bsize);
     Ok([is.f_blocks, is.f_bfree, is.f_bavail].map(|blocks| blocks.wrapping_mul(size)))
+}
+
+/// Makes the open file's lock on some octets this one, unless another's is in
+/// the way.
+#[cfg(target_os = "linux")]
+fn set_lock(file: &File, lock: Lock, start: i64, length: i64) -> Result<std::io::Result<()>, Halt> {
+    use nix::fcntl::{fcntl, FcntlArg};
+    use nix::libc;
+
+    let kind = match lock {
+        Lock::None => libc::F_UNLCK,
+        Lock::Shared => libc::F_RDLCK,
+        Lock::Exclusive => libc::F_WRLCK,
+    };
+    let wanted = libc::flock {
+        l_type: kind as _,
+        l_whence: libc::SEEK_SET as _,
+        l_start: start as _,
+        l_len: length as _,
+        l_pid: 0,
+    };
+    let set = fcntl(file, FcntlArg::F_OFD_SETLK(&wanted));
+    Ok(set.map(drop).map_err(Error::from))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn set_lock(file: &File, lock: Lock, start: i64, length: i64) -> Result<std::io::Result<()>, Halt> {
+    use rustix::fs::{flock, FlockOperation};
+
+    if (start, length) != (0, 0) {
+        return Err(Halt::unsupported("a lock on a part of a file of the disk"));
+    }
+    let wanted = match lock {
+        Lock::None => FlockOperation::NonBlockingUnlock,
+        Lock::Shared => FlockOperation::NonBlockingLockShared,
+        Lock::Exclusive => FlockOperation::NonBlockingLockExclusive,
+    };
+    Ok(flock(file, wanted).map_err(Error::from))
 }
 
 pub(crate) struct Disk {
@@ -73,14 +111,6 @@ fn kind_of(file: fs::FileType) -> Kind {
 /// Nanoseconds since 1970.
 fn moment(seconds: i64, nanos: i64) -> Int {
     &(&Int::from(seconds) * &Int::from(1_000_000_000_i64)) + &Int::from(nanos)
-}
-
-fn time(at: i64) -> SystemTime {
-    let since = Duration::from_nanos(at.unsigned_abs());
-    match at < 0 {
-        true => UNIX_EPOCH - since,
-        false => UNIX_EPOCH + since,
-    }
 }
 
 /// When a file was made. Go does not ask Linux for it.
@@ -323,8 +353,17 @@ impl Opened for Named {
         self.did("sync", done)
     }
 
-    fn lock(&mut self, _: Lock, _: i64, _: i64) -> Did<bool> {
-        Err(Halt::unsupported("a lock on a file of the disk").into())
+    fn lock(&mut self, lock: Lock, start: i64, length: i64) -> Did<bool> {
+        loop {
+            return match set_lock(&self.file, lock, start, length)? {
+                Ok(()) => Ok(true),
+                Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+                Err(error) if error.kind() == ErrorKind::WouldBlock => Ok(false),
+                // What some systems say of a lock another handle has.
+                Err(error) if error.raw_os_error() == Some(NOT_ALLOWED) => Ok(false),
+                failed => self.did("lock", failed.map(|()| false)),
+            };
+        }
     }
 
     fn close(&mut self) -> Did<()> {
@@ -483,33 +522,25 @@ impl Backend for Disk {
         done.map_err(|error| self.failure("chmod", path, &error))
     }
 
-    /// The file is opened for it, so one that this program may neither read
-    /// nor write is refused, where Go names it by its path.
     fn set_times(&self, path: &str, modified: Option<i64>, accessed: Option<i64>) -> Did<()> {
-        let open = |write: bool| {
-            let mut options = OpenOptions::new();
-            // No device holds the program up.
-            options.read(!write).write(write).custom_flags(NO_WAIT);
-            options.open(self.native(path))
+        let time = |at: Option<i64>| {
+            const SECOND: i64 = 1_000_000_000;
+            // A time that is not given stays what it is.
+            let left = Timespec {
+                tv_sec: 0,
+                tv_nsec: UTIME_OMIT,
+            };
+            at.map_or(left, |at| Timespec {
+                tv_sec: at.div_euclid(SECOND),
+                tv_nsec: at.rem_euclid(SECOND) as _,
+            })
         };
-        let denied = |error: &Error| error.kind() == ErrorKind::PermissionDenied;
-        let mut file = open(false);
-        if file.as_ref().is_err_and(denied) {
-            file = open(true);
-        }
-        // The system would set them without opening it, and `std` cannot.
-        if file.as_ref().is_err_and(denied) && fs::metadata(self.native(path)).is_ok() {
-            return Err(Halt::unsupported("the times of a file that may not be opened").into());
-        }
-        let mut times = FileTimes::new();
-        if let Some(at) = modified {
-            times = times.set_modified(time(at));
-        }
-        if let Some(at) = accessed {
-            times = times.set_accessed(time(at));
-        }
-        let done = file.and_then(|file| file.set_times(times));
-        done.map_err(|error| self.failure("chtimes", path, &error))
+        let times = Timestamps {
+            last_access: time(accessed),
+            last_modification: time(modified),
+        };
+        let done = utimensat(CWD, self.native(path), &times, AtFlags::empty());
+        done.map_err(|error| self.failure("chtimes", path, &error.into()))
     }
 
     fn link(&self, path: &str, target: &str) -> Did<()> {
@@ -537,23 +568,18 @@ impl Backend for Disk {
         usage.map_err(|error| IoError::of("statfs", path, &Error::from(error)))
     }
 
-    /// Reads the names that are in files. Linux has no others for Go either;
-    /// macOS keeps those of its people in a service.
     fn owner_name(&self, id: u32, group: bool) -> Did<Option<String>> {
-        let list = if group { "/etc/group" } else { "/etc/passwd" };
-        let list = fs::read_to_string(list).unwrap_or_default();
-        let mut lines = list.lines().filter(|line| !line.starts_with('#'));
-        let name = lines.find_map(|line| {
-            let mut fields = line.split(':');
-            let name = fields.next()?;
-            (fields.nth(1)?.parse() == Ok(id)).then(|| name.to_owned())
-        });
-        match name {
-            None if cfg!(target_os = "macos") => {
-                Err(Halt::unsupported("the name of a user of macOS").into())
-            }
-            name => Ok(name),
-        }
+        // One that cannot be looked up has no name.
+        Ok(match group {
+            true => Group::from_gid(Gid::from_raw(id))
+                .ok()
+                .flatten()
+                .map(|group| group.name),
+            false => User::from_uid(Uid::from_raw(id))
+                .ok()
+                .flatten()
+                .map(|user| user.name),
+        })
     }
 
     fn within(&self, _: &str) -> Did<Box<dyn Backend>> {
@@ -630,5 +656,48 @@ mod tests {
             .nth(1)
             .and_then(|line| line.split_whitespace().nth(1));
         assert_eq!(blocks, Some(&*(total / 1024).to_string()), "{df}");
+    }
+
+    #[test]
+    fn a_lock_on_a_whole_file_keeps_out_another_handle() {
+        let name = format!("nomi-lock-{}", std::process::id());
+        let path = std::env::temp_dir().join(name);
+        fs::write(&path, "text").unwrap();
+        let open = || {
+            let file = OpenOptions::new().read(true).write(true).open(&path);
+            file.unwrap()
+        };
+        let (one, other) = (open(), open());
+        let takes = |file: &File, lock| set_lock(file, lock, 0, 0).unwrap().is_ok();
+        assert!(takes(&one, Lock::Shared) && takes(&other, Lock::Shared));
+        assert!(!takes(&one, Lock::Exclusive));
+        assert!(takes(&other, Lock::None) && takes(&one, Lock::Exclusive));
+        assert!(!takes(&other, Lock::Shared));
+        // A lock goes with its handle. A program that another test starts at
+        // that moment shares the handle until it runs.
+        drop(one);
+        let goes = || {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+            takes(&other, Lock::Exclusive)
+        };
+        assert!((0..5000).any(|_| goes()));
+        fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn a_file_that_may_not_be_opened_has_its_times_set() {
+        use std::os::unix::fs::PermissionsExt;
+        let name = format!("nomi-times-{}", std::process::id());
+        let path = std::env::temp_dir().join(name);
+        fs::write(&path, "text").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o0)).unwrap();
+        let before = fs::metadata(&path).unwrap().accessed().unwrap();
+        let disk = Disk { cwd: None };
+        let set = disk.set_times(path.to_str().unwrap(), Some(-1), None);
+        assert!(set.is_ok());
+        let info = fs::metadata(&path).unwrap();
+        assert_eq!((info.mtime(), info.mtime_nsec()), (-1, 999_999_999));
+        assert_eq!(info.accessed().unwrap(), before);
+        fs::remove_file(&path).unwrap();
     }
 }

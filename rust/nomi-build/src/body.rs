@@ -48,13 +48,15 @@ pub struct Body {
     /// block, function and arm in it. A debugger shows a name to the end of
     /// the smallest that holds it.
     pub scopes: Vec<Seen>,
+    /// It is a test in the comment of a declaration.
+    pub in_comment: bool,
     /// The checker made it, or it is an expansion's: it has no statements a
     /// debugger stops at.
     pub made: bool,
 }
 
-/// What a load checks a subtype with: the value of a literal, or a call of the
-/// subtype's `option_from`.
+/// What a load checks a subtype with: the value of a literal, or the rules of
+/// a type tried on one.
 #[derive(Clone, Debug)]
 pub struct Site {
     pub name: Str,
@@ -62,11 +64,16 @@ pub struct Site {
     /// The literal. The declaration of a generic subtype has none, and its
     /// check is given a value.
     pub value: Option<Expr>,
-    /// The type the check reads, which the literal may be wrapped over.
-    pub reads: Ty,
-    /// The call, which reads the value as [`ExprKind::Looked`].
-    pub check: Option<Expr>,
+    pub check: Check,
     pub body: Rc<Body>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum Check {
+    /// The value is only worked out, as one of this type.
+    Reads(Ty),
+    /// The value is held to the rules of this type.
+    Rules(Ty),
 }
 
 #[derive(Clone, Debug)]
@@ -202,8 +209,12 @@ pub enum ExprKind {
     Embedded(Vec<Embedded>),
     /// The value of a `type` with no inner type.
     Marker(TypeId),
+    /// The name of this type, as a `Type<T>`.
+    Witness(Ty),
     Interp(Vec<Part>),
     Local(LocalId),
+    /// A generic function of the body's, at these types.
+    Instance(LocalId, Vec<(Str, Ty)>),
     /// `old`: the field's value before the update around it.
     Old,
     Once(OnceId),
@@ -222,6 +233,8 @@ pub enum ExprKind {
     /// Whether a value meets the rule of a subtype.
     Rule(Box<Expr>, Box<Expr>),
     Group(Box<Expr>),
+    /// `Html"…"`: the call that makes it.
+    Tagged(Box<Expr>),
     Block(Block),
     If(Box<If>),
     Case(Box<Case>),
@@ -255,7 +268,9 @@ pub enum ExprKind {
     Set(Seqs),
     /// The entries, and the maps spread in it, each before the entry of the
     /// index with it.
-    Map(Vec<(Expr, Expr)>, Vec<(usize, Expr)>),
+    /// The entries, the maps spread in it, each before the entry of the index
+    /// with it, and the `Option` a lookup in it answers.
+    Map(Vec<(Expr, Expr)>, Vec<(usize, Expr)>, Ty),
     Range(Option<Box<Expr>>, Option<Box<Expr>>, bool),
     /// `x in xs`: the value, and the call, which reads it as
     /// [`ExprKind::Looked`].
@@ -284,6 +299,8 @@ pub enum ExprKind {
     Assert(Box<Assertion>),
     Todo(Str),
     Unreachable(Str),
+    /// The second, once the first is worked out: a value piped into a `todo`.
+    After(Box<Expr>, Box<Expr>),
     Return(Option<Box<Expr>>),
     Break(Option<Box<Expr>>),
     Continue,
@@ -396,10 +413,10 @@ pub enum PatternKind {
     Tuple(Vec<Pattern>),
     Struct(TypeId, Vec<(Str, Pattern)>),
     Record(Vec<(Str, Pattern)>),
-    Wrapper(TypeId, Box<Pattern>),
-    /// A value the function answers `Some` for: one that has a subtype's
-    /// rule. The name is what the call reads it by.
-    Rule(LocalId, Callee, Box<Pattern>),
+    /// What a `type` wraps.
+    Wrapper(Box<Pattern>),
+    /// A value that has the rules of this subtype.
+    Rule(Ty, Box<Pattern>),
     List {
         heads: Vec<Pattern>,
         /// The pattern of `..`, `Any` for a bare one.
@@ -420,6 +437,9 @@ pub enum PatternKind {
 #[derive(Clone, Debug)]
 pub struct Lambda {
     pub pos: Point,
+    /// Those of a function a body declares, which is made where it is used,
+    /// at the types it is used at.
+    pub type_params: Vec<Str>,
     pub params: Vec<BodyParam>,
     pub param_types: Vec<Ty>,
     pub result: Ty,
@@ -441,8 +461,6 @@ pub struct Call {
     /// The parameters whose arguments are written, in the order they are
     /// evaluated.
     pub order: Vec<usize>,
-    /// Nothing is left to do after it.
-    pub tail: bool,
     /// It never answers.
     pub never: bool,
     /// An argument names its parameter.
@@ -452,8 +470,6 @@ pub struct Call {
     /// It is what `x in xs` calls, whose report shows the value first.
     pub member: bool,
     pub through: Through,
-    /// Nothing reads the task it starts.
-    pub unread: bool,
 }
 
 /// What a call names its function by.
@@ -465,6 +481,9 @@ pub enum Through {
     Interface,
     /// Its own name, or that and its module's.
     Name,
+    /// Nothing: an operator calls it, or it is what a `then` or a `tap` is
+    /// given.
+    Unnamed,
 }
 
 #[derive(Clone, Debug)]
@@ -625,7 +644,9 @@ pub enum Make {
     /// A payload of several parts is a tuple.
     Variant(TypeId, Str, Vec<Expr>),
     VariantFields(TypeId, Str, Vec<(Str, Expr)>, Vec<Str>),
-    Wrapper(TypeId, Vec<Expr>),
+    /// A value of a `type`, around one of its inner type. Several are the
+    /// parts of a tuple.
+    Wrapper(Vec<Expr>),
 }
 
 #[derive(Clone, Debug)]

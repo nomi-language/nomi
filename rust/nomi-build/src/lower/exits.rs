@@ -6,6 +6,8 @@
 //! statement evaluates before it is kept as statements of their own, and the
 //! part that leaves becomes the block's end.
 
+use std::collections::HashSet;
+
 use crate::body::*;
 use crate::input::Point;
 
@@ -45,6 +47,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
     match &e.kind {
         ExprKind::Interp(parts) => holes(parts),
         ExprKind::Group(e)
+        | ExprKind::Tagged(e)
         | ExprKind::Not(e)
         | ExprKind::Negate(e)
         | ExprKind::BitNot(e)
@@ -59,6 +62,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
         | ExprKind::Held(_, e, _)
         | ExprKind::Ascribe(e) => vec![e],
         ExprKind::Assert(a) => vec![&a.value],
+        ExprKind::After(first, e) => vec![first, e],
         ExprKind::Pipe(e, ..) => match e.kind {
             // A pipe into a call evaluates the call's arguments, and any
             // other stage is one of the value alone.
@@ -77,7 +81,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
         ExprKind::Call(c) => {
             let mut out: Vec<&Expr> = Vec::new();
             if let Callee::Value(f) = &c.callee {
-                if !matches!(f.0.kind, ExprKind::Local(_)) {
+                if !matches!(f.0.kind, ExprKind::Local(_) | ExprKind::Instance(..)) {
                     out.push(&f.0);
                 }
             }
@@ -93,7 +97,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
                 fields.iter().map(|(_, e)| e).collect()
             }
             Make::Bare(..) => Vec::new(),
-            Make::Variant(_, _, args) | Make::Wrapper(_, args) => args.iter().collect(),
+            Make::Variant(_, _, args) | Make::Wrapper(args) => args.iter().collect(),
         },
         ExprKind::Update(u) => {
             let mut out = vec![&u.base];
@@ -116,7 +120,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
             }
             out
         }
-        ExprKind::Map(entries, spreads) => {
+        ExprKind::Map(entries, spreads, _) => {
             let mut out = Vec::new();
             for i in 0..=entries.len() {
                 out.extend(spreads.iter().filter(|(at, _)| *at == i).map(|(_, e)| e));
@@ -144,26 +148,16 @@ fn holes(parts: &[Part]) -> Vec<&Expr> {
 
 /// The values the statements of `block` work out.
 pub fn values(block: &Block) -> Vec<&Expr> {
-    let mut out = Vec::new();
-    for s in &block.stmts {
-        match &s.kind {
-            StmtKind::Expr(e)
-            | StmtKind::Defer { call: e, .. }
-            | StmtKind::With { value: e, .. } => {
-                out.push(e);
-            }
-            StmtKind::Bind(b) => out.push(&b.value),
-            StmtKind::Match(m) => {
-                out.push(&m.value);
-                match &m.otherwise {
-                    Some((_, Otherwise::Block(e))) => out.push(e),
-                    Some((_, Otherwise::Arms(arms))) => out.extend(arms_of(arms)),
-                    None => {}
-                }
-            }
-            StmtKind::AssertMatch(m) => out.push(&m.value),
-            StmtKind::Subtests(s) => out.push(&s.rows),
-            StmtKind::Func(..) | StmtKind::Nothing => {}
+    block.stmts.iter().flat_map(values_of).collect()
+}
+
+fn values_of(s: &Stmt) -> Vec<&Expr> {
+    let mut out: Vec<&Expr> = stmt_value(s).into_iter().collect();
+    if let StmtKind::Match(m) = &s.kind {
+        match &m.otherwise {
+            Some((_, Otherwise::Block(e))) => out.push(e),
+            Some((_, Otherwise::Arms(arms))) => out.extend(arms_of(arms)),
+            None => {}
         }
     }
     out
@@ -178,6 +172,105 @@ fn arms_of(arms: &[Arm]) -> Vec<&Expr> {
         out.extend(a.guard.iter().chain([&a.body]));
     }
     out
+}
+
+/// The calls of `body` after which nothing is left to do: what a function
+/// answers with no deferred call still to run. `answers`: the body is a
+/// function's own.
+pub fn last_calls(body: &Body, answers: bool) -> HashSet<*const Call> {
+    let mut found = Last(HashSet::new());
+    for before in &body.before {
+        match before {
+            Before::Row(_, e, _) => found.of(e, false, false),
+            Before::Setup(s) => found.block(&s.block, false, false),
+            Before::Context(_) => {}
+        }
+    }
+    found.block(&body.block, answers, false);
+    found.0
+}
+
+/// Whether `e` is the condition of the arm `a`.
+fn is_test(a: &Arm, e: &Expr) -> bool {
+    matches!(&a.test, Test::Holds(test) if std::ptr::eq(test, e))
+}
+
+struct Last(HashSet<*const Call>);
+
+impl Last {
+    /// `end`: the function answers what the block does. `waits`: a deferred
+    /// call is still to run.
+    fn block(&mut self, block: &Block, end: bool, mut waits: bool) {
+        for (i, s) in block.stmts.iter().enumerate() {
+            match &s.kind {
+                StmtKind::Expr(e) => self.of(e, end && i + 1 == block.stmts.len(), waits),
+                StmtKind::Func(_, l) => self.block(&l.block, true, false),
+                // Go does not look in what is asserted.
+                StmtKind::AssertMatch(_) => {}
+                _ => values_of(s)
+                    .into_iter()
+                    .for_each(|e| self.of(e, false, waits)),
+            }
+            match &s.kind {
+                StmtKind::Subtests(rows) => {
+                    let name = rows.name.iter();
+                    name.for_each(|(e, _)| self.of(e, false, waits));
+                    self.block(&rows.body, false, waits);
+                }
+                StmtKind::Defer { .. } => waits = true,
+                _ => {}
+            }
+        }
+    }
+
+    fn of(&mut self, e: &Expr, end: bool, waits: bool) {
+        match &e.kind {
+            ExprKind::Group(e) => return self.of(e, end, waits),
+            ExprKind::Pipe(stage, ..) => return self.of(stage, end, waits),
+            ExprKind::Block(b) => return self.block(b, end, waits),
+            ExprKind::Lambda(l) => return self.block(&l.block, true, false),
+            ExprKind::Return(value) => {
+                return value.iter().for_each(|v| self.of(v, true, waits));
+            }
+            // Go looks in none of these, so a function written in one has no
+            // last call.
+            ExprKind::Concurrent(..)
+            | ExprKind::Assert(_)
+            | ExprKind::Break(_)
+            | ExprKind::Tagged(_)
+            | ExprKind::Literal(_) => return,
+            ExprKind::Call(c) if end && !waits && c.through != Through::Unnamed => {
+                self.0.insert(std::ptr::from_ref(c));
+            }
+            _ => {}
+        }
+        for part in parts(e) {
+            let ends = match &e.kind {
+                // Go does not look in the condition of an arm.
+                ExprKind::Case(c) if c.arms.iter().any(|a| is_test(a, part)) => continue,
+                ExprKind::And(_, r) | ExprKind::Or(_, r) => std::ptr::eq(part, &**r),
+                ExprKind::If(i) => {
+                    let arms = std::iter::once(&i.then).chain(&i.otherwise);
+                    arms.into_iter().any(|arm| std::ptr::eq(part, arm))
+                }
+                ExprKind::Case(c) => c.arms.iter().any(|a| std::ptr::eq(part, &a.body)),
+                _ => false,
+            };
+            self.of(part, end && ends, waits);
+        }
+    }
+}
+
+/// The call whose answer `value`, one that nothing reads, is.
+pub fn unread_call(value: &Expr) -> Option<&Call> {
+    match &value.kind {
+        ExprKind::Call(c) => Some(c),
+        ExprKind::Group(e)
+        | ExprKind::Pipe(e, ..)
+        | ExprKind::Piped(e, ..)
+        | ExprKind::Try(e, ..) => unread_call(e),
+        _ => None,
+    }
 }
 
 /// Every part of `e` but a function's body: what [`operands`] has, and what
@@ -247,6 +340,11 @@ fn stmt_leaves(s: &Stmt) -> bool {
 /// The operand of `e` that leaves, `e` itself when it does, and what is
 /// evaluated before it for an effect it may have.
 pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
+    if let ExprKind::Return(Some(v)) | ExprKind::Break(Some(v)) = &e.kind {
+        if !exits(v) && leaves(v) {
+            return leaving_operand(v);
+        }
+    }
     if exits(e) {
         return Some((Vec::new(), e));
     }
@@ -259,6 +357,7 @@ pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
         let silent = matches!(
             operand.kind,
             ExprKind::Local(_)
+                | ExprKind::Instance(..)
                 | ExprKind::Once(_)
                 | ExprKind::Func(_)
                 | ExprKind::Forward(_)
@@ -271,6 +370,7 @@ pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
                 | ExprKind::Bool(_)
                 | ExprKind::Unit
                 | ExprKind::Marker(_)
+                | ExprKind::Witness(_)
         );
         if !silent {
             before.push(operand);

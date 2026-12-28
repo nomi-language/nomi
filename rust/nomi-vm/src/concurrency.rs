@@ -5,7 +5,9 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, LazyLock};
 
 use nomi_image::Pos;
-use nomi_rt::{Fault, Halt, Handle, Record, Shared, Step, Str, TypeDesc, Value, VariantDesc};
+use nomi_rt::{
+    Fault, Halt, Handle, Record, Shared, Step, Str, TypeDesc, Value, Values, VariantDesc,
+};
 
 use crate::frame::Ready;
 use crate::function;
@@ -44,7 +46,7 @@ pub(crate) fn duration(value: &Value) -> Result<u64, Halt> {
 }
 
 /// `Monotonic.now`.
-pub(crate) fn now(cx: &mut Cx<'_>, _: Pos, _: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn now(cx: &mut Cx<'_>, _: Pos, _: Values) -> Result<Answer, Halt> {
     static MONOTONIC: LazyLock<Shared<TypeDesc>> = LazyLock::new(|| {
         let name = "instant.Monotonic".into();
         Shared::new(TypeDesc::distinct(name, Str::default(), false))
@@ -66,8 +68,9 @@ pub(crate) fn sleep(cx: &mut Cx<'_>, at: Pos, time: &Value) -> Result<Answer, Ha
     })
 }
 
-/// Waits for this many nanoseconds. The answer says nothing.
-pub(crate) fn rest(cx: &Cx<'_>, at: Pos, time: u64) -> Next {
+/// Waits for this many nanoseconds, or, unless the wait is `whole`, until the
+/// task is canceled. The answer says nothing.
+pub(crate) fn rest(cx: &Cx<'_>, at: Pos, time: u64, whole: bool) -> Next {
     let wait = Wait {
         on: None,
         until: Some(cx.world.now().saturating_add(time)),
@@ -75,7 +78,10 @@ pub(crate) fn rest(cx: &Cx<'_>, at: Pos, time: u64) -> Next {
         what: What::Time,
         at,
     };
-    wait.ask_with_task()
+    match whole {
+        true => wait.ask(),
+        false => wait.ask_with_task(),
+    }
 }
 
 /// `ConcurrentScope.flush`: the tasks that run now have all ended.
@@ -362,8 +368,8 @@ pub(crate) fn spawn(at: Pos, on: &Value, body: &Value, discarded: bool) -> Resul
 }
 
 /// `ConcurrentScope.start_serving?(scope, inbox, body, ended)`.
-pub(crate) fn start_serving(_: &mut Cx<'_>, at: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
-    let wrong = |args: Vec<Value>| Halt::malformed(format!("start_serving? of {args:?}"));
+pub(crate) fn start_serving(_: &mut Cx<'_>, at: Pos, args: Values) -> Result<Answer, Halt> {
+    let wrong = |args: Values| Halt::malformed(format!("start_serving? of {args:?}"));
     let [on, reads, body, ended] = args.try_into().map_err(wrong)?;
     Ok(Answer::Ask(Request::Start {
         scope: scope(&on)?,
@@ -377,7 +383,7 @@ pub(crate) fn start_serving(_: &mut Cx<'_>, at: Pos, args: Vec<Value>) -> Result
 }
 
 /// `ConcurrentScope.of_actor(inbox)`.
-pub(crate) fn of_actor(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn of_actor(cx: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let [inbox] = &args[..] else {
         return Err(Halt::malformed(format!("of_actor of {args:?}")));
     };
@@ -404,7 +410,7 @@ pub(crate) fn serve(body: Value, ended: Value, within: Scope, program: bool) -> 
             halt: None,
         })
     });
-    Ready::Native(serving, Pos::default(), Vec::new())
+    Ready::Native(serving, Pos::default(), Values::None)
 }
 
 struct Serving {

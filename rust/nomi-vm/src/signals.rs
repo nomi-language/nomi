@@ -23,7 +23,7 @@ use std::sync::{Mutex, Weak};
 use std::task::Poll;
 
 use nomi_image::Pos;
-use nomi_rt::{Halt, Handle, Shared, Value};
+use nomi_rt::{Halt, Handle, Shared, Value, Values};
 
 use crate::frame::Stack;
 use crate::native::{Answer, Cx};
@@ -70,7 +70,7 @@ impl Feed {
 
 /// `signals/host.subscribe(values, names)`: a queue that each arrival of the
 /// signal `names[i]` puts `values[i]` on.
-pub(crate) fn subscribe(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn subscribe(cx: &mut Cx<'_>, _: Pos, args: Values) -> Result<Answer, Halt> {
     let [Value::List(values), Value::List(names)] = &args[..] else {
         return Err(Halt::malformed(format!("signals subscribed with {args:?}")));
     };
@@ -110,8 +110,12 @@ pub(crate) fn subscribe(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Ans
     Ok(Answer::Value(answer))
 }
 
-/// The program begins to shut down, which ends its streams of signals.
+/// The program begins to shut down, which ends its streams of signals and its
+/// hold on the terminal.
 pub(crate) fn drain(world: &World) {
+    if world.standard {
+        nomi_host::restore_terminal();
+    }
     let mut wanted = locked(&WANTED);
     wanted.feeds.retain(Feed::is_live);
     let feeds = wanted.feeds.iter_mut().filter(|feed| feed.is_of(world));

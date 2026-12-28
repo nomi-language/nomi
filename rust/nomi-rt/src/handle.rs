@@ -32,11 +32,11 @@ pub trait Opaque: Any + Send + Sync {
 /// A shared reference to such a thing. Two are equal when they are of the
 /// same one, or of two of one type with equal keys.
 #[derive(Clone)]
-pub struct Handle(Shared<dyn Opaque>);
+pub struct Handle(Shared<Shared<dyn Opaque>>);
 
 impl Handle {
     pub fn new(object: Shared<impl Opaque>) -> Handle {
-        Handle(object)
+        Handle(Shared::new(object))
     }
 
     pub fn type_name(&self) -> &str {
@@ -54,21 +54,21 @@ impl Handle {
 
     /// What it is of, when that is a `T`.
     pub fn get<T: Opaque>(&self) -> Option<Shared<T>> {
-        let object: Shared<dyn Any + Send + Sync> = self.0.clone();
+        let object: Shared<dyn Any + Send + Sync> = self.0.as_ref().clone();
         object.downcast().ok()
     }
 
     pub(crate) fn same(&self, other: &Handle) -> bool {
-        Shared::ptr_eq(&self.0, &other.0)
+        Shared::ptr_eq(&*self.0, &*other.0)
     }
 
     pub(crate) fn is_last_holder(&self) -> bool {
-        Shared::strong_count(&self.0) == 1
+        Shared::strong_count(&self.0) == 1 && Shared::strong_count(&*self.0) == 1
     }
 
     /// The values it holds, when this is the last reference to it.
     pub(crate) fn into_last_values(mut self) -> Vec<Value> {
-        let object = Shared::get_mut(&mut self.0);
+        let object = Shared::get_mut(&mut self.0).and_then(Shared::get_mut);
         object.map_or_else(Vec::new, |object| object.take_values())
     }
 }

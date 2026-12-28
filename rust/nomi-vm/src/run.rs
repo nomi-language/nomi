@@ -6,15 +6,14 @@ use std::time::Duration;
 use nomi_host::Standard;
 use nomi_image::FuncId;
 use nomi_report::write_assertion_failure;
-use nomi_rt::{
-    hash_key, Find, Halt, Leaves, List, Map, RecordKind, Rendering, Shared, Step, Value, RESULT,
-};
+use nomi_rt::{hash_key, Find, Halt, List, Map, RecordKind, Shared, Step, Value, RESULT};
 
 use crate::drive::{Drive, Pumped};
 use crate::failure;
 use crate::output::Output;
 use crate::parts::whole_payload;
 use crate::program::{Failure, Program};
+use crate::render::row_text;
 use crate::schedule::{Clock, MainLine, Pace, Stop};
 use crate::signals;
 use crate::world::{locked, Host, World};
@@ -82,19 +81,9 @@ impl Session {
         let (kept, sink) = Output::kept();
         host.output.get_or_insert(sink);
         let world = Shared::new(World::new(program, steps, pace, host));
-        let mut line = MainLine::new(world.clone());
-        let script = async move {
-            match run_main(&mut line).await {
-                Ok(ending) => {
-                    let report = ending.report.as_bytes();
-                    line.world.write(Standard::Error, report);
-                    Outcome::Exited(ending.status)
-                }
-                Err(stop) => ended(stop),
-            }
-        };
+        let line = MainLine::new(world.clone());
         Session {
-            drive: Drive::start(world, script),
+            drive: Drive::start(world, run_whole_program(line)),
             kept,
         }
     }
@@ -120,6 +109,18 @@ impl Session {
         let outcome = self.drive.take()?;
         let output = std::mem::take(&mut *locked(&self.kept));
         Some(Ran { outcome, output })
+    }
+}
+
+/// Runs a program from its boot to its end, and writes how it failed.
+pub(crate) async fn run_whole_program(mut line: MainLine) -> Outcome {
+    match run_main(&mut line).await {
+        Ok(ending) => {
+            let report = ending.report.as_bytes();
+            line.world.write(Standard::Error, report);
+            Outcome::Exited(ending.status)
+        }
+        Err(stop) => ended(stop),
     }
 }
 
@@ -341,11 +342,7 @@ async fn failed(line: &mut MainLine, payload: Value, failure: &Failure) -> Resul
     let render = failure.render.and_then(|sym| program.resolve(sym).ok());
     let Some(render) = render else {
         // Nothing renders the error's type, so it reads as a row does.
-        let text = match Rendering::new(Leaves::Row, payload, ()).step(&(), None) {
-            Ok(Step::Done(text)) => text,
-            Ok(Step::Call(never, _)) => match never {},
-            Err(halt) => return Err(Stop::Halt(halt)),
-        };
+        let text = row_text(program, payload).map_err(Stop::Halt)?;
         return Ok(Ending::failed(format!("error: {}", &*text)));
     };
     match line.call(render, vec![payload]).await {

@@ -1,22 +1,20 @@
-//! What the machine is: std's `system/host`, `terminal/host` and
-//! `signals/host`, and the zone it is set to (internal/stdsystem,
-//! internal/stdterminal, internal/stdcalendar).
+//! What the machine is: std's `system/host` and `signals/host`, and the zone
+//! it is set to (internal/stdsystem, internal/stdcalendar).
 //!
-//! The machine's name is that of a Unix system. Nothing here reads the user of
-//! the process, or the size or the mode of a terminal, so what needs one is
-//! not here or is unsupported.
+//! The machine's name and its users are those of a Unix system.
 
 use std::io::ErrorKind;
 
 use nomi_num::Int;
 use nomi_rt::{Halt, Value};
 use nomi_text::quote::quote;
+use nomi_zones::civil::Offset;
 use nomi_zones::Zone;
 
-use crate::io_error::{reply, Did, IoError};
+use crate::connection::wall_clock;
 use crate::path;
 use crate::value::{Answer, Tried};
-use crate::{argument, Acting, Context, Got, Pure, Reply};
+use crate::{Acting, Pure, Reply};
 
 /// The operating system, as Go names it.
 fn os() -> &'static str {
@@ -43,7 +41,7 @@ fn cpu_count() -> usize {
 }
 
 /// A variable that is set and not empty.
-fn variable(name: &str) -> Result<Option<String>, Halt> {
+pub(crate) fn variable(name: &str) -> Result<Option<String>, Halt> {
     match std::env::var(name) {
         Ok(value) => Ok(Some(value).filter(|value| !value.is_empty())),
         Err(std::env::VarError::NotPresent) => Ok(None),
@@ -51,8 +49,11 @@ fn variable(name: &str) -> Result<Option<String>, Halt> {
     }
 }
 
+/// Something about the machine, or why it cannot be told.
+type Told<T> = Result<Result<T, String>, Halt>;
+
 /// A directory of the user's, or why there is none.
-type Place = Result<Result<String, String>, Halt>;
+type Place = Told<String>;
 
 type Variables<'a> = &'a dyn Fn(&str) -> Result<Option<String>, Halt>;
 
@@ -98,7 +99,7 @@ fn place(of: &Kind, os: &str, variable: Variables) -> Place {
 }
 
 /// A fact, or an error as std's `failure` reads one.
-fn fact(operation: &str, found: Place) -> Result<Value, Halt> {
+fn fact<T: Answer>(operation: &str, found: Told<T>) -> Result<Value, Halt> {
     if !cfg!(unix) {
         let what = format!("{operation} on this operating system");
         return Err(Halt::unsupported(what));
@@ -106,6 +107,26 @@ fn fact(operation: &str, found: Place) -> Result<Value, Halt> {
     let found = found?;
     let unavailable = |why: String| vec!["Unavailable".into(), operation.to_owned(), why];
     Ok(Tried(found.map_err(unavailable)).answer())
+}
+
+/// The user the process is of: a name and a number.
+#[cfg(unix)]
+fn user() -> Told<Vec<String>> {
+    use nix::unistd::{Uid, User};
+    let id = Uid::current();
+    Ok(match User::from_uid(id) {
+        Ok(Some(user)) => Ok(vec![user.name, id.to_string()]),
+        Ok(None) => Err(format!("user: unknown userid {id}")),
+        Err(error) => {
+            let error = said(&error.into());
+            Err(format!("user: lookup userid {id}: {error}"))
+        }
+    })
+}
+
+#[cfg(not(unix))]
+fn user() -> Told<Vec<String>> {
+    Err(Halt::unsupported("system.user on this operating system"))
 }
 
 /// The name the kernel has for the machine.
@@ -141,6 +162,18 @@ fn said(error: &std::io::Error) -> String {
     let mut chars = text.chars();
     let first = chars.next().map(|c| c.to_ascii_lowercase());
     first.into_iter().chain(chars).collect()
+}
+
+/// The time on this machine's clocks, which is that of UTC when its zone is not
+/// known.
+pub(crate) fn local_time() -> Offset {
+    let nanos = wall_clock();
+    let name = local_zone().ok().and_then(Result::ok);
+    let zone = name.and_then(|name| Zone::load(&name));
+    Offset {
+        instant: nanos.into(),
+        seconds: zone.map_or(0, |zone| zone.at(nanos.div_euclid(1_000_000_000)).offset),
+    }
 }
 
 /// `calendar.local_zone_raw`: the database's name of the zone the machine is
@@ -232,42 +265,6 @@ fn is_zone(name: &str) -> bool {
     !matches!(name, "" | "Local") && Zone::load(name).is_some()
 }
 
-/// Whether the environment wants color, unless it does not say (`ColorChosen`
-/// in rt/color.go).
-fn color() -> Result<Option<bool>, Halt> {
-    let lower = |name| Ok::<_, Halt>(variable(name)?.unwrap_or_default().to_lowercase());
-    Ok(match &lower("NOMI_COLOR")?[..] {
-        "always" | "1" | "true" | "yes" | "force" => Some(true),
-        "never" | "0" | "false" | "no" => Some(false),
-        _ if variable("NO_COLOR")?.is_some() || lower("TERM")? == "dumb" => Some(false),
-        _ if variable("CLICOLOR_FORCE")?.is_some() => Some(true),
-        _ => None,
-    })
-}
-
-/// Refuses what only a terminal can do.
-fn needs_terminal(cx: &dyn Context, operation: &'static str) -> Result<Reply, Halt> {
-    if cx.terminal(0) == Some(true) {
-        return Err(Halt::unsupported("the mode of a terminal"));
-    }
-    let error = IoError::other(operation, "<stdin>", "ENOTTY");
-    reply(Err::<(), _>(error))
-}
-
-/// `terminal/host.read_byte`: the next byte of standard input, or -2 at its
-/// end. Input that a capture or a test gives has none.
-fn read_byte(cx: &mut dyn Context) -> Result<Did<i64>, Halt> {
-    if cx.terminal(0).is_none() {
-        return Ok(Ok(-2));
-    }
-    Ok(match cx.read_chunk(1)? {
-        Got::Octets(octets) => Ok(octets.first().map_or(-2, |&b| b.into())),
-        Got::End => Ok(-2),
-        Got::Failed(error) => Err(IoError::Made(error)),
-        Got::Ask | Got::Later => return Err(Halt::unsupported("a byte that is yet to come")),
-    })
-}
-
 /// Why the operating system sends a program none of the signals of
 /// `std::signals`, unless it does (rt/signals_other.go).
 fn no_signals() -> Option<String> {
@@ -296,6 +293,7 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
         "system/host.cpu_count" | "tasks.cpu_count" => |_| Ok(cpu_count().answer()),
         "system/host.hostname" => |_| fact("system.hostname", hostname()),
         "system/host.executable" => |_| fact("system.executable", executable()),
+        "system/host.user" => |_| fact("system.user", user()),
         "system/host.home_dir" => |_| fact("system.home_dir", home(&variable)),
         "system/host.cache_dir" => |_| fact("system.cache_dir", place(&CACHE, os(), &variable)),
         "system/host.config_dir" => |_| fact("system.config_dir", place(&CONFIG, os(), &variable)),
@@ -307,8 +305,6 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
         "system/host.nomi_release" => |_| Ok(None::<String>.answer()),
         "calendar.local_zone_raw" => |_| Ok(Tried(local_zone()?).answer()),
         "signals/host.unsupported" => |_| Ok(no_signals().answer()),
-        // Nothing here puts a terminal in a mode to leave.
-        "terminal/host.leave_raw" => |_| Ok(Value::Unit),
         _ => return None,
     };
     Some(host)
@@ -316,28 +312,13 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
 
 pub(crate) fn acting(name: &str) -> Option<Acting> {
     Some(match name {
-        "io.stream_is_terminal?" => |cx, a| {
-            let terminal = cx.terminal(argument(a, 0)?) == Some(true);
-            Ok(Reply::Value(terminal.answer()))
-        },
-        "terminal/host.size" => |cx, a| {
-            if cx.terminal(argument(a, 0)?) == Some(true) {
-                return Err(Halt::unsupported("the size of a terminal"));
-            }
-            Ok(Reply::Value((Int::ZERO, Int::ZERO).answer()))
-        },
-        "terminal/host.supports_color?" => |cx, a| {
-            let color = match cx.terminal(argument(a, 0)?) {
-                None => false,
-                Some(terminal) => color()?.unwrap_or(terminal),
-            };
-            Ok(Reply::Value(color.answer()))
-        },
-        "terminal/host.read_password" => |cx, _| needs_terminal(cx, "read_password"),
-        "terminal/host.enter_raw" => |cx, _| needs_terminal(cx, "raw_mode"),
-        "terminal/host.read_byte" => |cx, _| {
-            let byte = read_byte(cx)?;
-            reply(byte)
+        // What a value holds goes with the last that names it, so there are no
+        // cycles of a collector and no pauses.
+        "system/host.runtime" => |cx, _| {
+            let (live, started) = cx.tasks();
+            let counts = [live, started, 0, 0].map(|n| Int::from(n as i64));
+            let [live, started, cycles, pauses] = counts;
+            Ok(Reply::Value((live, started, cycles, pauses).answer()))
         },
         _ => return None,
     })
@@ -362,6 +343,18 @@ mod tests {
         let uname = std::process::Command::new("uname").arg("-n").output();
         let uname = String::from_utf8(uname.unwrap().stdout).unwrap();
         assert_eq!(<&str>::read(&name), Some(uname.trim_end()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_user_is_the_one_that_id_prints() {
+        let user = crate::testing::Caller::default().must("system/host.user", &[]);
+        let user: Vec<&str> = Arg::read(&user).unwrap();
+        let id = |of| {
+            let id = std::process::Command::new("id").args(of).output();
+            String::from_utf8(id.unwrap().stdout).unwrap()
+        };
+        assert_eq!(user, [id(&["-un"][..]).trim_end(), id(&["-u"]).trim_end()]);
     }
 
     fn links(at: &str) -> ReadLink {

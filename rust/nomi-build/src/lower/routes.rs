@@ -6,7 +6,7 @@
 
 use nomi_image::*;
 
-use super::{Builder, Def, Val};
+use super::{Builder, Val};
 use crate::body::{self, Arg, Callee, Expr, ExprKind};
 use crate::input::{gap, FnDecl, Home, Point, Result, Str, Ty, Type};
 use crate::names;
@@ -81,6 +81,7 @@ const ARITH: &[(&str, ArithOp)] = &[
     ("bitwise_and", ArithOp::And),
     ("bitwise_or", ArithOp::Or),
     ("bitwise_xor", ArithOp::Xor),
+    ("bitwise_not", ArithOp::Not),
     ("shift_left", ArithOp::Shl),
     ("shift_right", ArithOp::Shr),
 ];
@@ -158,7 +159,8 @@ impl Builder<'_> {
     }
 
     pub(super) fn route(&self, decl: &FnDecl) -> Option<Route> {
-        if !names::shared(&self.tables.file(decl.file).module) {
+        let module = &self.tables.file(decl.file).module;
+        if !names::shared(module) && &**module != "std/dynamic" {
             return None;
         }
         let owner = self.owner(decl);
@@ -189,9 +191,8 @@ impl Builder<'_> {
             ("List", "Add", "add") => return Some(Route::Host("List.concat".into())),
             ("Iter", _, _) => return super::iter::known(name).then_some(Route::Iter),
             (_, "Equatable", "equal?") if collection => return Some(Route::Equal),
-            ("Set", "Iter", "each_while?" | "known_count") | ("Bytes", _, "each_while?") => {
-                return Some(Route::Iter)
-            }
+            (_, "Iter", "each_while?" | "known_count") if collection => return Some(Route::Iter),
+            ("Bytes", _, "each_while?") => return Some(Route::Iter),
             ("String", "", "graphemes") => return Some(Route::Graphemes),
             ("String", "", "join") => return Some(Route::Join),
             ("Range", _, "from" | "naturals") => return Some(Route::From),
@@ -208,6 +209,9 @@ impl Builder<'_> {
             }
             ("Debug", "inspect") if !matches!(owner, "Option" | "Result") => {
                 return Some(Route::Debug)
+            }
+            ("Display", "to_string") if owner == "Decimal" && !self.std_file(self.file) => {
+                return Some(Route::Host(self.host_name(decl)))
             }
             ("Display", "to_string") if matches!(owner, "Int" | "Float" | "String" | "Decimal") => {
                 return Some(Route::Display)
@@ -228,27 +232,14 @@ impl Builder<'_> {
         (shared && self.owner(decl) == "Range").then_some(Route::Within)
     }
 
-    /// The written arguments of `c`, by parameter, each settled when one is
-    /// evaluated after it.
+    /// The written arguments of `c`, by parameter.
     pub(super) fn raw_arguments(&mut self, c: &body::Call) -> Result<Vec<Option<Val>>> {
-        self.raw_held(c, true)
-    }
-
-    /// `holds`: an assertion reads the last one once the call is made.
-    pub(super) fn raw_held(&mut self, c: &body::Call, holds: bool) -> Result<Vec<Option<Val>>> {
         let mut out = vec![None; c.args.len()];
         for &i in &c.order {
             let Some(Arg::Value(value)) = c.args.get(i) else {
                 return gap("an argument with no parameter");
             };
-            let mut v = self.lower(value)?;
-            let last = i == super::call::last_given(c);
-            if last && self.watching() && holds {
-                v = self.held(value.pos, v);
-            } else if self.watching() && last || !last && !c.by_name {
-                v = self.settled(value.pos, v);
-            }
-            out[i] = Some(v);
+            out[i] = Some(self.lower(value)?);
         }
         Ok(out)
     }
@@ -293,7 +284,7 @@ impl Builder<'_> {
                     return Ok(self.unit_const(at));
                 }
                 let args = convert(self)?;
-                Ok(self.host_call(at, &name, args, result, c.tail))
+                Ok(self.host_call(at, &name, args, result, self.is_tail(c)))
             }
             (Route::Order(name), _) => {
                 let mut args = convert(self)?;
@@ -301,7 +292,7 @@ impl Builder<'_> {
                     return gap("the order of a collection of nothing");
                 };
                 args.push(self.comparator(at, elem)?);
-                Ok(self.host_call(at, &name, args, result, c.tail))
+                Ok(self.host_call(at, &name, args, result, self.is_tail(c)))
             }
             (Route::Concat, Some((_, l))) if vals.len() == 2 => {
                 let pos = self.pos(at);
@@ -312,13 +303,14 @@ impl Builder<'_> {
                 self.compared(at, body::CompareOp::Eq, l, vals[1].1)
             }
             (Route::Hash, Some((_, v))) => {
-                Ok(self.host_call(at, "vm.hash_value", vec![v.t], result, c.tail))
+                Ok(self.host_call(at, "vm.hash_value", vec![v.t], result, self.is_tail(c)))
             }
             (Route::Display, Some((pos, v))) => self.display(pos, v),
             (Route::Debug, Some((_, v))) => {
                 let v = self.debug(at, v)?;
+                let tail = self.is_tail(c);
                 if let Some(Instr::Call(call)) = self.here().instrs.last_mut() {
-                    call.tail = c.tail;
+                    call.tail = tail;
                 }
                 Ok(v)
             }
@@ -334,7 +326,6 @@ impl Builder<'_> {
                 Ok(self.make(
                     at,
                     result,
-                    false,
                     MakeKind::Range,
                     vec![from, Temp::NONE],
                     |_, _| {},
@@ -347,7 +338,7 @@ impl Builder<'_> {
                 let pos = self.pos(at);
                 let shape = self.text_const(pos, &shape).t;
                 let args = vec![vals[1].1.t, shape, re.t];
-                Ok(self.host_call(at, "strings.capture_shape", args, result, c.tail))
+                Ok(self.host_call(at, "strings.capture_shape", args, result, self.is_tail(c)))
             }
             (Route::Step, _) => {
                 let mut args = convert(self)?;
@@ -360,8 +351,8 @@ impl Builder<'_> {
                 let next = self.plain(self.tables.func(of.func).result);
                 let ty = self.tables.ty(Type::Func([elem, step].into(), next));
                 let sym = self.callee(of);
-                args.push(self.reference_to(at, sym, ty));
-                Ok(self.host_call(at, "Range.step_by", args, result, c.tail))
+                args.push(self.reference_to(at, RefKind::Func, sym, ty));
+                Ok(self.host_call(at, "Range.step_by", args, result, self.is_tail(c)))
             }
             (Route::Within, _) => {
                 let mut args = convert(self)?;
@@ -375,7 +366,7 @@ impl Builder<'_> {
                         "Range.contains?"
                     }
                 };
-                Ok(self.host_call(at, name, args, result, c.tail))
+                Ok(self.host_call(at, name, args, result, self.is_tail(c)))
             }
             _ => gap("a call of one of std's own with no value"),
         }
@@ -388,11 +379,7 @@ impl Builder<'_> {
         };
         let of = self.variant_of(decl, name)?;
         let t = self.variant_test(at, v, &of)?;
-        Ok(Val {
-            t,
-            ty: self.bool(),
-            steady: false,
-        })
+        Ok(Val { t, ty: self.bool() })
     }
 
     /// What a collection holds.
@@ -416,14 +403,15 @@ impl Builder<'_> {
         let fn_ty = self.tables.ty(Type::Func([ty, ty].into(), ordering));
         if decl.host {
             let name = self.host_name(&decl);
-            let made = self.forward(at, (&name, &name, true), &[ty, ty], ordering, fn_ty)?;
+            let out = self.host_out(&name, false);
+            let made = self.forward(at, out, (&name, true), fn_ty)?;
             if let Some(Instr::FuncValue(f)) = self.here().instrs.last_mut() {
                 f.keeps = false;
             }
             return Ok(made);
         }
         let sym = self.callee(of);
-        Ok(self.reference_to(at, sym, fn_ty))
+        Ok(self.reference_to(at, RefKind::Func, sym, fn_ty))
     }
 
     /// A function that orders two tuples.
@@ -432,7 +420,6 @@ impl Builder<'_> {
         let mut param = |name: &str| Val {
             t: self.param(name, ty).1,
             ty,
-            steady: true,
         };
         let (a, b) = (param("a"), param("b"));
         let made = self.tuple_order(at, a, b)?;
@@ -482,13 +469,12 @@ impl Builder<'_> {
         for (i, &part) in parts.iter().enumerate() {
             let (a, b) = (self.item(at, l, i, part), self.item(at, r, i, part));
             let c = self.order(at, a, b)?;
-            let dst = *dst.get_or_insert_with(|| self.temp(c.ty, Def::Held));
+            let dst = *dst.get_or_insert_with(|| self.temp(c.ty));
             if i + 1 == parts.len() {
                 self.copy_to(at, dst, c.t);
                 self.jump(at, done);
                 self.enter(done);
-                let (t, ty, steady) = (dst, c.ty, true);
-                return Ok(Val { t, ty, steady });
+                return Ok(Val { t: dst, ty: c.ty });
             }
             let decided = self.block(at, "tuple compare decided");
             let not_less = self.block(at, "tuple compare not less");
@@ -539,10 +525,12 @@ impl Builder<'_> {
             );
         if shows
             || !decl.host
+            || decl.file == self.file
             || !shared
             || !f.bare
             || !given.is_empty() && decl.home != Home::Module
             || c.order.len() != c.args.len()
+            || matches!(self.route(&decl), Some(r) if !matches!(r, Route::Host(_) | Route::Display))
         {
             return Ok(None);
         }
@@ -555,26 +543,26 @@ impl Builder<'_> {
         let result = self.plain(f.result);
         let ty = self.tables.ty(Type::Func(params.clone().into(), result));
         let name = self.host_name(&decl);
-        let label = match decl.home {
-            Home::Module => &f.name,
-            _ => &*name,
-        };
         let of_type = decl.home != Home::Module;
-        let t = self.forward(e.pos, (&name, label, of_type), &params, result, ty)?;
-        let steady = true;
-        Ok(Some(Val { t, ty, steady }))
+        let out = self.host_out(&name, false);
+        let t = self.forward(e.pos, out, (&name, of_type), ty)?;
+        Ok(Some(Val { t, ty }))
     }
 
-    /// A function that only calls the host's `name`.
-    fn forward(
+    /// A function of the type `ty` that only makes the call `out`, shown as
+    /// `label`. `of_type`: what it calls is one of a type's.
+    pub(super) fn forward(
         &mut self,
         at: Point,
-        (name, label, of_type): (&str, &str, bool),
-        params: &[Ty],
-        result: Ty,
+        out: super::call::Out,
+        (label, of_type): (&str, bool),
         ty: Ty,
     ) -> Result<Temp> {
-        self.open(at, "entry", result);
+        let kind = self.tables.kind(ty);
+        let Type::Func(params, result) = &*kind else {
+            return gap("a function given as no function");
+        };
+        self.open(at, "entry", *result);
         let label = self.pool.str(label);
         let mut args = Vec::new();
         for (i, &ty) in params.iter().enumerate() {
@@ -585,10 +573,10 @@ impl Builder<'_> {
             };
             args.push(self.param(&param, ty).1);
         }
-        let v = self.host(at, name, args, result);
+        let v = self.emit_call(at, out, args, *result);
         self.give_back(at, Some(v.t), Ctl::None);
         let func = self.close();
-        let body = self.pool.func(Func {
+        let body = self.built(Func {
             label,
             name: label,
             ..func

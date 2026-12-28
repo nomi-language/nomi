@@ -5,6 +5,8 @@ use std::collections::HashMap;
 
 use nomi_image::*;
 
+use crate::body::Embedded;
+
 /// What makes two symbols one: a linkage name, or the declaration of a type.
 /// A symbol a function binds is one of its own ([`Pool::local`]).
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -17,6 +19,8 @@ enum SymKey {
 
 pub struct Pool {
     pub image: Image,
+    /// The files whose contents the image carries, each once.
+    pub files: Vec<Embedded>,
     strings: HashMap<Box<[u8]>, StrId>,
     symbols: HashMap<SymKey, SymbolId>,
     val_types: HashMap<Box<[u32]>, ValTypeId>,
@@ -44,6 +48,7 @@ impl Default for Pool {
         };
         Pool {
             image,
+            files: Vec::new(),
             strings: HashMap::from([(Box::default(), StrId(0))]),
             symbols: HashMap::new(),
             val_types: HashMap::new(),
@@ -53,6 +58,15 @@ impl Default for Pool {
 }
 
 impl Pool {
+    /// Whether the program calls std/compiler, whose functions read files.
+    pub fn compiles(&self) -> bool {
+        let text = |id: &StrId| &*self.image.strings[id.0 as usize];
+        self.symbols.keys().any(|k| match k {
+            SymKey::Plain(of, name) => text(of) == b"host" && text(name).starts_with(b"compiler."),
+            SymKey::Link(_) => false,
+        })
+    }
+
     pub fn str(&mut self, s: &str) -> StrId {
         if let Some(&id) = self.strings.get(s.as_bytes()) {
             return id;
@@ -159,6 +173,19 @@ impl Pool {
         });
         self.types.insert((name, form, val), id);
         id
+    }
+
+    /// Puts `file` among the files the image carries.
+    pub fn file(&mut self, file: &Embedded) {
+        if self.files.iter().any(|f| f.sum == file.sum) {
+            return;
+        }
+        let sum = self.str(&file.sum);
+        let size = u64::try_from(file.size).unwrap_or(0);
+        let last = self.image.files.last();
+        let offset = last.map_or(0, |f| f.offset + f.size);
+        self.image.files.push(FileEntry { sum, size, offset });
+        self.files.push(file.clone());
     }
 
     /// A place for a function whose body comes later.

@@ -1,10 +1,11 @@
 //! Cryptography and compression for the Rust engine: the host functions of
 //! `std::signatures`, `std::cipher`, `std::key_exchange`, `std::passwords`
-//! and `std::compress`, as the Go engine answers them. `nomi-host` gives them to
-//! a program.
+//! and `std::compress`, as the Go engine answers them, and the certificates
+//! that `std::tls` is given. `nomi-host` gives them to a program.
 //!
 //! There is one function here for each host function, named after it, over
-//! bytes, text and small enums. Nothing here knows the engine, reads the
+//! bytes, text and small enums. [`x509`] is apart: it holds a certificate, which
+//! TLS asks for more of than a program does. Nothing here knows the engine, reads the
 //! clock, or does any input or output. A function that needs random numbers
 //! takes a [`rand_core::CryptoRng`], and the caller supplies the operating
 //! system's.
@@ -44,6 +45,8 @@
 //! A public key that is no point on its curve aborts `shared_secret` with one
 //! text here and with several in Go. std checks a key before it is used.
 //!
+//! [`x509`] says what of a certificate it does not look at.
+//!
 //! Go's compressor corrupts some streams with a preset dictionary, and this one
 //! does not (rust/go-defects.md).
 //!
@@ -52,6 +55,8 @@
 //! `tests/cases.rs` holds every function to cases the Go functions answered,
 //! and writes what the random ones make for Go to read
 //! (docs/contributing/harnesses.md, "Cryptography and compression").
+//! `tests/certificates.rs` holds [`x509`] to what Go answers of the
+//! certificates beside it.
 
 mod argon2id;
 mod asn1;
@@ -65,5 +70,6 @@ pub mod passwords;
 mod pem;
 mod rsa_key;
 pub mod signatures;
+pub mod x509;
 
 pub use rand_core;

@@ -44,6 +44,7 @@ corpus/05-calendar-and-time/durations_test.nomi
 corpus/05-calendar-and-time/instant_test.nomi
 corpus/05-calendar-and-time/naive_datetime_test.nomi
 corpus/05-calendar-and-time/offset_datetime_test.nomi
+corpus/05-calendar-and-time/past_an_instant_test.nomi
 corpus/05-calendar-and-time/times_test.nomi
 corpus/06-collections/any_value_in_a_container_test.nomi
 corpus/06-collections/contains_test.nomi
@@ -85,6 +86,7 @@ corpus/08-pattern-matching/vector_set_patterns_test.nomi
 corpus/09-functions-and-control-flow/closures_and_lambdas_test.nomi
 corpus/09-functions-and-control-flow/field_access_and_predicates_test.nomi
 corpus/09-functions-and-control-flow/nested_fn_try_test.nomi
+corpus/09-functions-and-control-flow/nested_statements_test.nomi
 corpus/09-functions-and-control-flow/tail_calls_test.nomi
 corpus/09-functions-and-control-flow/type_only_parameters_test.nomi
 corpus/10-generics-and-type-wrappers/args_first_inference_test.nomi
@@ -104,6 +106,7 @@ corpus/10-generics-and-type-wrappers/subtype_joins_test.nomi
 corpus/10-generics-and-type-wrappers/subtype_modules/subtype_modules_test.nomi
 corpus/10-generics-and-type-wrappers/turbofish_test.nomi
 corpus/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi
+corpus/10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi
 corpus/10-generics-and-type-wrappers/type_wrappers_test.nomi
 corpus/11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi
 corpus/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi
@@ -755,6 +758,8 @@ stdlib/fs
 stdlib/hash
 stdlib/hex
 stdlib/html
+stdlib/http
+stdlib/http/testing
 stdlib/instant
 stdlib/int
 stdlib/io
@@ -770,6 +775,7 @@ stdlib/locale
 stdlib/localize
 stdlib/log
 stdlib/log/testing
+stdlib/mail/testing
 stdlib/maps
 stdlib/matcher
 stdlib/money
@@ -807,11 +813,14 @@ stdlib/testing
 stdlib/timer
 stdlib/tls
 stdlib/toml
+stdlib/type
+stdlib/udp
 stdlib/unit
 stdlib/url
 stdlib/uuid
 stdlib/variants
 stdlib/vectors
+stdlib/wasm
 stdlib/websocket
 stdlib/xml
 tour/app-fields.md:L13
@@ -998,6 +1007,9 @@ tour/concurrency.md:L407
 tour/concurrency.md:L511
 tour/databases.md:L130
 tour/databases.md:L163
+tour/databases.md:L219
+tour/databases.md:L47
+tour/databases.md:L493
 tour/dates-and-times.md:L109
 tour/dates-and-times.md:L151
 tour/dates-and-times.md:L175
@@ -1221,6 +1233,7 @@ tour/iteration-and-loops.md:L263
 tour/iteration-and-loops.md:L292
 tour/iteration-and-loops.md:L340
 tour/jobs.md:L128
+tour/jobs.md:L20
 tour/json-and-dynamic.md:L151
 tour/json-and-dynamic.md:L17
 tour/json-and-dynamic.md:L221

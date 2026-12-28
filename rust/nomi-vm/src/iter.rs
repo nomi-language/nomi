@@ -6,7 +6,7 @@
 //! (`terminal.rs`).
 
 use nomi_image::{FuncId, Iter, IterDomain, IterOp};
-use nomi_rt::{members, Elements, Fault, Halt, List, Seq, SeqKind, Shared, Step, Value};
+use nomi_rt::{members, Elements, Fault, Halt, List, Seq, SeqKind, Shared, Step, Value, Values};
 
 use crate::frame::{Paused, Temps};
 use crate::known::{pipeline, Known};
@@ -19,7 +19,7 @@ use crate::terminal::{Made, Terminal, Took};
 
 /// What an operation does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Does {
+pub(crate) enum Does {
     /// Sees a collection as a sequence, which its domain says how.
     View,
     /// Answers a sequence.
@@ -34,11 +34,15 @@ enum Does {
     Asks,
 }
 
+/// What a collection or a user's type is seen as a sequence by, which a program
+/// has no name for.
+pub(crate) const VIEW: &str = "(source view)";
+
 /// Every operation, by the name a program calls it.
-fn operation(op: IterOp) -> (&'static str, Does) {
+pub(crate) fn operation(op: IterOp) -> (&'static str, Does) {
     use Does::{Asks, Makes, MayStop, TakesAll, TakesAllUnlessBroken, View};
     match op {
-        IterOp::View => ("(source view)", View),
+        IterOp::View => (VIEW, View),
         IterOp::From => ("from", Makes(SeqKind::From)),
         IterOp::Repeat => ("repeat", Makes(SeqKind::Repeat)),
         IterOp::Iterate => ("iterate", Makes(SeqKind::Iterate)),
@@ -111,7 +115,7 @@ pub(crate) fn length(value: &Value) -> Option<usize> {
     }
 }
 
-pub(crate) fn sequence(kind: SeqKind, signals: bool, operands: Vec<Value>) -> Value {
+pub(crate) fn sequence(kind: SeqKind, signals: bool, operands: Values) -> Value {
     Value::Seq(Shared::new(Seq {
         kind,
         signals,
@@ -221,7 +225,7 @@ enum Phase {
     Taking,
     /// The terminal has enough, and the run is ending.
     Stopping,
-    Sorting(Sorting),
+    Sorting(Box<Sorting>),
 }
 
 impl Drive {
@@ -289,7 +293,7 @@ impl Drive {
         match terminal.over(cx, end)? {
             Made::Value(value) => Ok(Step::Done(value)),
             Made::Sort(sorting) => {
-                self.phase = Phase::Sorting(*sorting);
+                self.phase = Phase::Sorting(sorting);
                 self.resume(cx, None)
             }
         }
@@ -362,7 +366,7 @@ impl Native for Drive {
             Err(halt @ (Halt::Fault(_) | Halt::Canceled)) => halt,
             Err(halt) => return Err(halt),
         };
-        let out = self.run.fail(halt)?;
+        let out = self.run.fail(cx, halt)?;
         // The walks that end now answer the run.
         self.phase = Phase::Stopping;
         self.go(cx, out)
@@ -375,6 +379,20 @@ impl Native for Drive {
 
     fn paused(&mut self) -> Vec<Paused> {
         self.run.paused()
+    }
+
+    fn walks(&self) -> Vec<&Paused> {
+        self.run.walks()
+    }
+
+    fn called(&self) -> Option<&'static str> {
+        match self.phase {
+            Phase::Ending(_) | Phase::Counting(_) => Some(VIEW),
+            Phase::Running | Phase::Stopping => self.run.called(),
+            // The instruction names a table of subtests.
+            Phase::Taking if matches!(self.terminal, Some(Terminal::Table(_))) => None,
+            Phase::Taking | Phase::Sorting(_) => Some(operation(self.op).0),
+        }
     }
 }
 

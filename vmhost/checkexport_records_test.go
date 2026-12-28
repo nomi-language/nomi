@@ -27,6 +27,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/frontend"
 )
 
 // exFile is one source file the rows name.
@@ -1129,9 +1130,12 @@ func (k *exKeys) tree(f *exFile) []string {
 // assertion on the name shows), a table of subtests and a typed literal. What a
 // `must` shows of its operand is a row of its own, under `must`, and so are
 // the text around a literal an assertion's report leaves out, under `before`
-// and `after`, and the table a phrase's literal is lowered to, under `phrase`.
+// and `after`, what a `phrase`, a `noun` and an `embed` declare, under `made`,
+// and why a `host fn` of the program cannot cross as JSON, or nothing, under
+// `host`.
+// The body of a test has what a runner is told of it, under `cases`.
 func (k *exKeys) texts(f *exFile) []string {
-	var out []string
+	out := k.cases(f)
 	type field struct {
 		n    ast.Node
 		name string
@@ -1237,17 +1241,33 @@ func (k *exKeys) texts(f *exFile) []string {
 			shown(o)
 		}
 	}
+	asserted := func(root ast.Node) {
+		shown(root)
+		arounds(root)
+		// A comparison in one of its arms shows its own.
+		ast.Inspect(root, func(n ast.Node) bool {
+			if b, ok := n.(*ast.Binary); ok && slices.Contains([]string{"==", "!=", "<", ">", "<=", ">="}, b.Op) {
+				write(b.Left)
+				write(b.Right)
+			}
+			_, lambda := n.(*ast.Lambda)
+			return !lambda
+		})
+	}
 	visit := func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncDef:
-			ast.Inspect(n, func(in ast.Node) bool {
-				if lit, ok := in.(*ast.StringLit); ok {
-					if table, ok := analysis.PhraseTableText(f.fa, n, lit); ok {
-						put(lit, "phrase", func() string { return table })
-					}
-				}
-				return true
-			})
+			if n.Expansion != nil {
+				out = append(out, k.made(f, n, n.Expansion.Keyword, n.Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.Call), n))
+			}
+		case *ast.ExternFunc:
+			if why, ok := f.fa.HostJSONForms[n]; ok {
+				put(n, "host", func() string { return why })
+			}
+		case *ast.OnceBinding:
+			if n.Expansion != nil {
+				out = append(out, k.made(f, n, n.Expansion.Keyword, n.Value.(*ast.Call), nil))
+			}
 		case *ast.Dbg:
 			write(n.Expr)
 		case *ast.TryOp:
@@ -1271,13 +1291,17 @@ func (k *exKeys) texts(f *exFile) []string {
 			ends(n.Setup)
 			ends(n.Body)
 		case *ast.Assertion:
-			shown(n.Expr)
-			arounds(n.Expr)
+			asserted(n.Expr)
 		case *ast.Call:
-			// `testing.check`
-			if fa, ok := n.Func.(*ast.FieldAccess); ok && fa.Field != nil && fa.Field.Name == "check" && len(n.Args) == 1 {
-				shown(n.Args[0])
-				arounds(n.Args[0])
+			// `testing.check`, by any name.
+			if c := f.fa.CalleeOf(n.Func); c.Kind == analysis.CalleeKeyword && len(n.Args) == 1 {
+				ref := c.Ref
+				for ref.Resolved != nil && ref.Resolved != ref {
+					ref = ref.Resolved
+				}
+				if ref.Kind == analysis.SymbolAssertion {
+					asserted(n.Args[0])
+				}
 			}
 		case *ast.Binary:
 			if n.Op == "|>" {
@@ -1320,6 +1344,106 @@ func (k *exKeys) texts(f *exFile) []string {
 	}
 	for _, n := range f.extras {
 		ast.Inspect(n, visit)
+	}
+	return out
+}
+
+// made is the row of what decl, a declaration keyword expanded into, holds:
+// the name and the table of a phrase, with the function of std/phrase that
+// takes each of its parameters, or of a noun, and the files of an embed with
+// the directories it names that do not exist. call is the call it was
+// expanded into, and fn the function of a phrase.
+func (k *exKeys) made(f *exFile, decl ast.Node, keyword string, call *ast.Call, fn *ast.FuncDef) string {
+	key, _ := k.node(decl)
+	r := k.row(f, "texts")
+	r.Reset()
+	r.put0("at", key)
+	r.put("made", keyword)
+	texts := func(name string, items []ast.Node, text func(ast.Node) string) {
+		r.name(name)
+		r.WriteByte('[')
+		for i, item := range items {
+			if i > 0 {
+				r.WriteByte(',')
+			}
+			r.text(text(item))
+		}
+		r.WriteByte(']')
+	}
+	literal := func(n ast.Node) string { return n.(*ast.StringLit).Value }
+	if files, ok := call.Args[0].(*ast.EmbeddedFiles); ok {
+		r.name("files")
+		r.value(reflect.ValueOf(files.Files))
+		texts("missing", call.Args[1].(*ast.ListLit).Items, literal)
+	} else {
+		table := call.Args[1].(*ast.StringLit)
+		r.put("name", literal(call.Args[0]))
+		if fn == nil {
+			r.put("table", table.Value)
+		} else {
+			typed, _ := analysis.PhraseTableText(f.fa, fn, table)
+			r.put("table", typed)
+			texts("arguments", call.Args[2].(*ast.ListLit).Items, func(n ast.Node) string {
+				return n.(*ast.Call).Func.(*ast.FieldAccess).Field.Name
+			})
+		}
+	}
+	r.WriteByte('}')
+	return r.String()
+}
+
+// cases is a row for each body a test of f runs, by the body's key: the name a
+// report gives it and the clock and the boot of its group, once for each row
+// of the group's table.
+func (k *exKeys) cases(f *exFile) []string {
+	groups := map[ast.Node]*ast.TestDecl{}
+	for _, n := range f.nodes {
+		ast.Inspect(n, func(n ast.Node) bool {
+			if t, ok := n.(*ast.TestDecl); ok && !ast.IsNilNode(t.Boot) {
+				groups[t.Boot] = t
+			}
+			return true
+		})
+	}
+	rows := map[string]*exRow{}
+	var keys []string
+	for _, c := range frontend.CollectTestCases(f.nodes) {
+		key, ok := k.node(c.Body)
+		if !ok {
+			continue
+		}
+		r := rows[key]
+		if r == nil {
+			r = k.row(f, "texts")
+			r.Reset()
+			r.put0("at", key)
+			r.name("cases")
+			r.WriteByte('[')
+			rows[key] = r
+			keys = append(keys, key)
+		} else {
+			r.WriteByte(',')
+		}
+		r.WriteByte('{')
+		r.put("name", c.FullName())
+		if c.Clock == "Virtual" {
+			r.put("clock", c.Clock)
+		}
+		for _, frame := range c.Setup {
+			group := groups[frame.Boot]
+			boot := analysis.TestGroupBoot(f.fa, group)
+			if at, ok := k.node(boot); ok && boot != nil {
+				r.put("boot", at)
+				r.put("boot_text", "boot "+format.RenderNode(frame.Boot))
+				r.name("boot_line")
+				r.WriteString(strconv.Itoa(group.BootLine))
+			}
+		}
+		r.WriteByte('}')
+	}
+	var out []string
+	for _, key := range keys {
+		out = append(out, rows[key].String()+"]}")
 	}
 	return out
 }

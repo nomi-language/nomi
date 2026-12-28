@@ -13,6 +13,7 @@ use nomi_rt::{Halt, Opaque, Shared, Value};
 
 use crate::assertion::Verdict;
 use crate::capture::Captures;
+use crate::debug::Thread;
 use crate::frame::{Ready, Stack};
 use crate::native::Next;
 use crate::queue::Queue;
@@ -55,6 +56,8 @@ pub(crate) struct Own {
     /// innermost. One of them read again depends on itself.
     pub(crate) forcing: Vec<usize>,
     pub(crate) replaced: Replaced,
+    /// What a debugger keeps of it.
+    pub(crate) thread: Option<Box<Thread>>,
 }
 
 impl Own {
@@ -66,6 +69,7 @@ impl Own {
             captures: self.captures.clone(),
             forcing: self.forcing.clone(),
             replaced: self.replaced.clone(),
+            thread: None,
         }
     }
 }
@@ -288,6 +292,8 @@ pub(crate) enum Request {
     /// Lets the task stop here, after so many turns of work that were not
     /// counted as steps.
     Rest(u64),
+    /// Lets the debugger stop the run here, and answers when it goes on.
+    Halt,
     /// Waits, and answers what the source it waits for does, or False when a
     /// time ended the wait. The task can be stopped there when the flag is
     /// set.

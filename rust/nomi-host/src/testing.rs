@@ -15,6 +15,7 @@ pub(crate) struct Caller {
     phrases: PhraseTables,
     /// How many calls were stopped.
     pub(crate) stopped: usize,
+    pub(crate) canceled: bool,
 }
 
 impl Context for Caller {
@@ -50,6 +51,18 @@ impl Context for Caller {
         &self.phrases
     }
 
+    fn is_canceled(&self) -> bool {
+        self.canceled
+    }
+
+    fn away(&mut self, work: &mut dyn FnMut()) {
+        work()
+    }
+
+    fn tasks(&self) -> (u64, u64) {
+        (0, 0)
+    }
+
     fn terminal(&self, _: i64) -> Option<bool> {
         None
     }
@@ -60,6 +73,10 @@ impl Context for Caller {
 
     fn read_line(&mut self) -> Result<Got, Halt> {
         Ok(Got::End)
+    }
+
+    fn input_is_ready(&mut self, _: std::time::Duration) -> bool {
+        true
     }
 
     fn read_chunk(&mut self, _: usize) -> Result<Got, Halt> {

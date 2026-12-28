@@ -4,17 +4,20 @@
 //!
 //! What waits for the operating system waits on a thread of its own: finding
 //! a name's addresses and connecting. An accept, a receive and a send look
-//! again until they are done.
+//! again until they are done. `tls` does the handshake of a connection that
+//! is dialed or accepted with a configuration, before the program has it.
 //!
-//! These are the sockets of Rust's standard library, and `rustix` sets the
-//! sizes of their buffers on a Unix system. Nothing here sets TCP's probes and
-//! its lingering, or `SO_REUSEPORT`, connects from a chosen address, or looks
-//! up more than the addresses of a name. What asks for one of these is
-//! unsupported.
+//! `system` makes them and has their options. A module in WebAssembly has no
+//! sockets. Nothing here looks up more than the addresses of a name, speaks
+//! Multipath TCP or takes the sockets a program is started with. What asks for
+//! one of these is unsupported.
+
+#[cfg_attr(target_family = "wasm", path = "sockets/none.rs")]
+mod system;
 
 use std::io::{Error, ErrorKind};
+use std::net::SocketAddrV6;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
-use std::net::{SocketAddrV6, UdpSocket};
 #[cfg(unix)]
 use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
 use std::path::PathBuf;
@@ -25,11 +28,13 @@ use std::time::{Duration, Instant};
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
-use crate::ask::{watch, Away};
+use crate::ask::{begin, later, watch, Away, Operation, Turn};
 use crate::connection::{answer, conn, parts, wall_clock, words, Address, Conn, Line, Way, Wire};
 use crate::http::split_address;
 use crate::streams::locked;
 use crate::system::process_id;
+use crate::tls::{Shaking, TlsConfig};
+use crate::trace::Trace;
 use crate::value::{Answer, Tried};
 use crate::{argument, Acting, Context, Reply};
 
@@ -44,6 +49,89 @@ fn invalid(address: &str, why: &str) -> Parts {
 fn unknown(name: &str, why: &str) -> Parts {
     let [none, yes, no] = ["", "true", "false"].map(str::to_owned);
     vec!["Dns".into(), name.into(), why.into(), none, yes, no]
+}
+
+/// What is set of a socket before it has an address.
+#[derive(Clone, Copy, Debug, Default)]
+struct Before {
+    /// Whether it may have an address that one lately had.
+    reuse_address: bool,
+    /// Whether another may have the same address and port.
+    reuse_port: bool,
+    /// Whether one of IPv6 has no part in IPv4.
+    only_v6: bool,
+}
+
+impl Before {
+    /// Of a socket that listens. On Windows two could share the address with
+    /// `reuse_address`.
+    fn listening(self) -> Before {
+        Before {
+            reuse_address: !cfg!(windows),
+            ..self
+        }
+    }
+}
+
+/// How the system asks an idle TCP connection whether its other end is there:
+/// two times in nanoseconds and how often it asks before it gives up. 0 is what
+/// Go does, and a number below 0 what the system does.
+#[derive(Clone, Copy, Debug)]
+struct Probes {
+    on: bool,
+    idle: i64,
+    interval: i64,
+    count: i64,
+}
+
+impl Probes {
+    /// Those a connection has that asked for none.
+    const USUAL: Probes = Probes {
+        on: true,
+        idle: 0,
+        interval: 0,
+        count: 0,
+    };
+
+    /// The four arguments from `at`.
+    fn read(a: &[Value], at: usize) -> Result<Probes, Halt> {
+        Ok(Probes {
+            on: argument(a, at)?,
+            idle: number(a, at + 1)?,
+            interval: number(a, at + 2)?,
+            count: number(a, at + 3)?,
+        })
+    }
+}
+
+/// How a stream is dialed.
+pub(crate) struct Dialing {
+    /// How long it may take, in nanoseconds, or 0.
+    pub(crate) within: i64,
+    /// The address of this machine's it is from, or none.
+    from: String,
+    before: Before,
+    probes: Probes,
+    trace: Trace,
+}
+
+impl Dialing {
+    pub(crate) fn traced(within: i64, trace: Trace) -> Dialing {
+        Dialing {
+            trace,
+            ..Dialing::within(within)
+        }
+    }
+
+    pub(crate) fn within(within: i64) -> Dialing {
+        Dialing {
+            within,
+            from: String::new(),
+            before: Before::default(),
+            probes: Probes::USUAL,
+            trace: Trace::default(),
+        }
+    }
 }
 
 /// Why a socket is not opened.
@@ -85,6 +173,20 @@ impl Doing<'_> {
         let text = format!("{} {}: {what}", self.operation, self.network);
         Refusal { parts, text }
     }
+}
+
+/// Refuses on a system that has no sockets.
+fn exist(operation: &str, address: &str) -> Result<(), Refusal> {
+    system::NONE.map_or(Ok(()), |why| {
+        let text = why.to_owned();
+        let parts = vec![
+            "Other".into(),
+            operation.into(),
+            address.into(),
+            text.clone(),
+        ];
+        Err(Refusal { parts, text })
+    })
 }
 
 /// The port of a service, which is a number or has a name.
@@ -168,14 +270,47 @@ fn addresses(host: &str) -> Result<Vec<IpAddr>, Parts> {
     }
 }
 
+/// What a tracer is told of a lookup that is over.
+fn looked_up(found: &Result<Vec<IpAddr>, Parts>) -> Vec<String> {
+    // It was not done for another request too.
+    let mut event = vec!["DnsDone".to_owned(), "false".to_owned()];
+    match found {
+        Ok(found) => {
+            event.push(String::new());
+            event.extend(found.iter().map(IpAddr::to_string));
+        }
+        Err(parts) => event.push(match &parts[..] {
+            [_, name, why, ..] => format!("lookup {name}: {why}"),
+            _ => String::new(),
+        }),
+    }
+    event
+}
+
 /// The addresses that `host:port` stands for, best first.
 fn resolve(network: &str, address: &str, whose: For) -> Result<Vec<SocketAddr>, Parts> {
+    resolve_traced(network, address, whose, &Trace::default())
+}
+
+fn resolve_traced(
+    network: &str,
+    address: &str,
+    whose: For,
+    trace: &Trace,
+) -> Result<Vec<SocketAddr>, Parts> {
     let (host, service) = split_address(address).map_err(|why| invalid(address, why))?;
     let port = port(network, service)?;
     let mut ips = match (host, whose) {
         ("", For::Here) => vec![Ipv6Addr::UNSPECIFIED.into()],
         ("", For::There) => vec![Ipv4Addr::LOCALHOST.into()],
-        _ => addresses(host)?,
+        _ => {
+            let is_looked_up = !host.is_empty() && host.parse::<IpAddr>().is_err();
+            let trace = trace.clone().filter(is_looked_up);
+            trace.event(&["DnsStart", host]);
+            let found = addresses(host);
+            trace.with(|| vec![looked_up(&found)]);
+            found?
+        }
     };
     match whose {
         For::Here => {
@@ -203,15 +338,39 @@ fn stream(socket: UnixStream) -> std::io::Result<Wire> {
     Ok(Wire::Unix(socket))
 }
 
-fn tcp(socket: TcpStream) -> std::io::Result<Wire> {
+fn tcp(socket: TcpStream, probes: Probes) -> std::io::Result<Wire> {
     socket.set_nonblocking(true)?;
     // Go sends what is written at once.
     socket.set_nodelay(true)?;
-    Ok(Wire::Tcp(socket))
+    let wire = Wire::Tcp(socket);
+    if probes.on {
+        // It is one without them that has none.
+        let _ = system::probe(&wire, probes);
+    }
+    Ok(wire)
 }
 
-/// Connects a stream, within so many nanoseconds when that is not 0.
-pub(crate) fn dial(network: &str, address: &str, within: i64) -> Result<Wire, Refusal> {
+/// Where a stream is dialed from. An address that stands for none is refused
+/// by its own name.
+fn dialed_from(network: &str, from: &str) -> Result<Option<SocketAddr>, Refusal> {
+    if from.is_empty() || network != "tcp" {
+        return Ok(None);
+    }
+    let doing = Doing {
+        operation: "dial",
+        address: from,
+        network,
+    };
+    let found = resolve(network, from, For::Here);
+    found
+        .map(|found| found.first().copied())
+        .map_err(|parts| doing.unresolved(parts))
+}
+
+/// Connects a stream.
+pub(crate) fn dial(network: &str, address: &str, how: &Dialing) -> Result<Wire, Refusal> {
+    exist("dial", address)?;
+    let from = dialed_from(network, &how.from)?;
     let doing = Doing {
         operation: "dial",
         address,
@@ -219,8 +378,14 @@ pub(crate) fn dial(network: &str, address: &str, within: i64) -> Result<Wire, Re
     };
     #[cfg(unix)]
     if network == "unix" {
-        let connected = UnixStream::connect(address).and_then(stream);
-        return connected.map_err(|error| doing.failed(address, "connect", &error));
+        let from = Some(&*how.from).filter(|from| !from.is_empty());
+        how.trace.event(&["ConnectStart", network, address]);
+        let reached = system::reach_unix(address, from, how.before)
+            .and_then(|socket| stream(socket).map_err(|error| ("connect", error)))
+            .map_err(|(call, error)| doing.failed(address, call, &error));
+        let why = reached.as_ref().err().map_or("", |refusal| &refusal.text);
+        how.trace.event(&["ConnectDone", network, address, why]);
+        return reached;
     }
     if network != "tcp" {
         let why = format!("{} has no Unix sockets", std::env::consts::OS);
@@ -228,25 +393,41 @@ pub(crate) fn dial(network: &str, address: &str, within: i64) -> Result<Wire, Re
     }
     let start = Instant::now();
     let mut last = None;
-    let found = resolve(network, address, For::There);
-    for at in found.map_err(|parts| doing.unresolved(parts))? {
-        let connected = match within {
-            0 => TcpStream::connect(at),
-            _ => {
-                let left = Duration::from_nanos(within.max(0).unsigned_abs());
-                match left.checked_sub(start.elapsed()) {
-                    Some(left) if !left.is_zero() => TcpStream::connect_timeout(&at, left),
-                    _ => Err(ErrorKind::TimedOut.into()),
-                }
-            }
+    let found = resolve_traced(network, address, For::There, &how.trace);
+    let mut found = found.map_err(|parts| doing.unresolved(parts))?;
+    if let Some(from) = from.filter(|from| !from.ip().is_unspecified()) {
+        let is_v4 = |at: &SocketAddr| at.ip().to_canonical().is_ipv4();
+        found.retain(|at| is_v4(at) == is_v4(&from));
+        if found.is_empty() {
+            let why = "no suitable address found";
+            return Err(doing.unresolved(invalid(&from.to_string(), why)));
+        }
+    }
+    for at in found {
+        let left = Duration::from_nanos(how.within.max(0).unsigned_abs());
+        let left = left.checked_sub(start.elapsed()).unwrap_or_default();
+        let there = at.to_string();
+        how.trace.event(&["ConnectStart", network, &there]);
+        let connected = match how.within {
+            0 => system::reach(at, from, how.before, None),
+            _ if left.is_zero() => Err(("connect", ErrorKind::TimedOut.into())),
+            _ => system::reach(at, from, how.before, Some(left)),
         };
-        match connected.and_then(tcp) {
+        let connected = connected
+            .and_then(|socket| tcp(socket, how.probes).map_err(|error| ("connect", error)));
+        let connected = connected.map_err(|(call, error)| {
+            let at = match from {
+                Some(from) => format!("{from}->{there}"),
+                None => there.clone(),
+            };
+            doing.failed(&at, call, &error)
+        });
+        let why = connected.as_ref().err().map_or("", |refusal| &refusal.text);
+        how.trace.event(&["ConnectDone", network, &there, why]);
+        match connected {
             Ok(wire) => return Ok(wire),
             // Go answers why the first could not be reached.
-            Err(error) if last.is_none() => {
-                last = Some(doing.failed(&at.to_string(), "connect", &error));
-            }
-            Err(_) => {}
+            Err(refusal) => last = last.or(Some(refusal)),
         }
     }
     Err(last.unwrap_or_else(|| doing.unresolved(unknown(address, "no such host"))))
@@ -254,6 +435,7 @@ pub(crate) fn dial(network: &str, address: &str, within: i64) -> Result<Wire, Re
 
 /// A datagram socket that sends to one address and receives from it.
 fn dial_datagrams(network: &str, address: &str) -> Result<Opened, Parts> {
+    exist("dial", address).map_err(|why| why.parts)?;
     let doing = Doing {
         operation: "dial",
         address,
@@ -274,20 +456,24 @@ fn dial_datagrams(network: &str, address: &str) -> Result<Opened, Parts> {
             SocketAddr::V4(_) => Ipv4Addr::UNSPECIFIED.into(),
             SocketAddr::V6(_) => Ipv6Addr::UNSPECIFIED.into(),
         };
-        let connected = UdpSocket::bind((any, 0)).and_then(|socket| {
-            socket.connect(at)?;
-            socket.set_nonblocking(true)?;
+        let connected = system::datagrams((any, 0).into(), Before::default());
+        let connected = connected.and_then(|socket| {
+            let done = socket
+                .connect(at)
+                .and_then(|()| socket.set_nonblocking(true));
+            done.map_err(|error| ("connect", error))?;
             Ok((Wire::Udp(socket), None))
         });
         match connected {
             Ok(opened) => return Ok(opened),
-            Err(error) => last = doing.failed(&at.to_string(), "connect", &error).parts,
+            Err((call, error)) => last = doing.failed(&at.to_string(), call, &error).parts,
         }
     }
     Err(last)
 }
 
-fn bind_datagrams(network: &str, address: &str) -> Result<Opened, Parts> {
+fn bind_datagrams(network: &str, address: &str, before: Before) -> Result<Opened, Parts> {
+    exist("bind", address).map_err(|why| why.parts)?;
     let doing = Doing {
         operation: "bind",
         address,
@@ -295,34 +481,51 @@ fn bind_datagrams(network: &str, address: &str) -> Result<Opened, Parts> {
     };
     #[cfg(unix)]
     if network == "unixgram" {
-        let bound = UnixDatagram::bind(address).and_then(|socket| {
-            socket.set_nonblocking(true)?;
+        let bound = system::datagrams_unix(address, before).and_then(|socket| {
+            let done = socket.set_nonblocking(true);
+            done.map_err(|error| ("bind", error))?;
             Ok((Wire::Datagrams(socket), Some(PathBuf::from(address))))
         });
-        return bound.map_err(|error| doing.failed(address, "bind", &error).parts);
+        return bound.map_err(|(call, error)| doing.failed(address, call, &error).parts);
     }
     let at = resolve(network, address, For::Here)?[0];
-    let bound = UdpSocket::bind(at).and_then(|socket| {
-        socket.set_nonblocking(true)?;
+    let before = Before {
+        // One at an address of IPv6 is of IPv6 alone, and one at any address
+        // of both.
+        only_v6: !address.starts_with(':'),
+        ..before
+    };
+    let bound = system::datagrams(at, before).and_then(|socket| {
+        let done = socket.set_nonblocking(true);
+        done.map_err(|error| ("bind", error))?;
         Ok((Wire::Udp(socket), None))
     });
-    bound.map_err(|error| doing.failed(&at.to_string(), "bind", &error).parts)
+    bound.map_err(|(call, error)| doing.failed(&at.to_string(), call, &error).parts)
 }
 
-enum Door {
+enum Socket {
     Tcp(TcpListener),
     #[cfg(unix)]
     Unix(UnixListener),
 }
 
-/// `http/host`'s `TcpListener`.
+/// `http/host`'s `TcpListener`: a door, and what TLS those who come through it
+/// speak. Two may share a door.
 pub(crate) struct Listener {
+    pub(crate) door: Shared<Door>,
+    pub(crate) tls: Option<Shared<TlsConfig>>,
+}
+
+/// A socket that listens.
+pub(crate) struct Door {
     /// `None` once it is closed.
-    door: Mutex<Option<Door>>,
+    socket: Mutex<Option<Socket>>,
     pub(crate) address: Address,
     /// When an accept fails, or 0.
     until: AtomicI64,
     file: Option<PathBuf>,
+    /// Those of the connections it accepts.
+    probes: Probes,
 }
 
 impl Opaque for Listener {
@@ -331,27 +534,38 @@ impl Opaque for Listener {
     }
 }
 
-impl Listener {
-    pub(crate) fn open(network: &str, address: &str) -> Result<Listener, Refusal> {
+impl Door {
+    pub(crate) fn open(network: &str, address: &str) -> Result<Door, Refusal> {
+        Door::with(network, address, Before::default(), Probes::USUAL)
+    }
+
+    fn with(network: &str, address: &str, before: Before, probes: Probes) -> Result<Door, Refusal> {
+        exist("listen", address)?;
         let doing = Doing {
             operation: "listen",
             address,
             network,
         };
-        let over = |door, address, file| Listener {
-            door: Mutex::new(Some(door)),
+        let over = |socket, address, file| Door {
+            socket: Mutex::new(Some(socket)),
             address,
             until: AtomicI64::new(0),
             file,
+            probes,
         };
         #[cfg(unix)]
         if network == "unix" {
-            let opened = UnixListener::bind(address).and_then(|door| {
-                door.set_nonblocking(true)?;
+            let opened = system::listen_unix(address, before).and_then(|socket| {
+                let done = socket.set_nonblocking(true);
+                done.map_err(|error| ("bind", error))?;
                 let file = Some(PathBuf::from(address));
-                Ok(over(Door::Unix(door), Address::Unix(address.into()), file))
+                Ok(over(
+                    Socket::Unix(socket),
+                    Address::Unix(address.into()),
+                    file,
+                ))
             });
-            return opened.map_err(|error| doing.failed(address, "bind", &error));
+            return opened.map_err(|(call, error)| doing.failed(address, call, &error));
         }
         let found = resolve(network, address, For::Here);
         let mut at = found.map_err(|parts| doing.unresolved(parts))?[0];
@@ -364,35 +578,36 @@ impl Listener {
             // Go listens for both families.
             at.set_ip(Ipv6Addr::UNSPECIFIED.into());
         }
-        let opened = TcpListener::bind(at).and_then(|door| {
-            door.set_nonblocking(true)?;
-            let address = Address::Inet(door.local_addr()?);
-            Ok(over(Door::Tcp(door), address, None))
+        let opened = system::listen(at, before).and_then(|socket| {
+            let done = socket.set_nonblocking(true);
+            let at = done.and_then(|()| socket.local_addr());
+            let address = Address::Inet(at.map_err(|error| ("bind", error))?);
+            Ok(over(Socket::Tcp(socket), address, None))
         });
-        opened.map_err(|error| doing.failed(&shown, "bind", &error))
+        opened.map_err(|(call, error)| doing.failed(&shown, call, &error))
     }
 
     /// The next connection. It fails with `WouldBlock` when none has come,
     /// and with `NotConnected` once this is closed.
     pub(crate) fn accept(&self) -> std::io::Result<Wire> {
-        match &*locked(&self.door) {
+        match &*locked(&self.socket) {
             None => Err(ErrorKind::NotConnected.into()),
-            Some(Door::Tcp(door)) => tcp(door.accept()?.0),
+            Some(Socket::Tcp(socket)) => tcp(socket.accept()?.0, self.probes),
             #[cfg(unix)]
-            Some(Door::Unix(door)) => stream(door.accept()?.0),
+            Some(Socket::Unix(socket)) => stream(socket.accept()?.0),
         }
     }
 
     pub(crate) fn close(&self) {
-        let door = locked(&self.door).take();
-        if let (Some(_), Some(file)) = (door, &self.file) {
+        let socket = locked(&self.socket).take();
+        if let (Some(_), Some(file)) = (socket, &self.file) {
             // It may be gone.
             let _ = std::fs::remove_file(file);
         }
     }
 }
 
-impl Drop for Listener {
+impl Drop for Door {
     fn drop(&mut self) {
         self.close();
     }
@@ -415,25 +630,103 @@ fn held((wire, file): Opened) -> Shared<Conn> {
     Conn::over(Line::new(wire, file))
 }
 
-fn accept(cx: &mut dyn Context, listener: Shared<Listener>) -> Result<Reply, Halt> {
-    watch(cx, move |_| {
-        let until = listener.until.load(Ordering::Relaxed);
-        let accepted: Result<_, Parts> = match listener.accept() {
-            Ok(wire) => Ok(Conn::of(wire)),
-            Err(error) => match error.kind() {
-                ErrorKind::WouldBlock if until == 0 || wall_clock() < until => return Ok(None),
-                ErrorKind::WouldBlock => Err(vec!["Timeout".to_owned(), listener.address.text()]),
-                // One that went before it was accepted.
-                ErrorKind::ConnectionAborted | ErrorKind::Interrupted => return Ok(None),
-                _ => {
-                    // Go's listener closes at an error of an accept.
-                    listener.close();
-                    Err(vec!["Closed".to_owned()])
+/// `net_accept`: the next connection, and its handshake when the listener has
+/// TLS. One whose handshake fails is closed, and the next one is waited for.
+struct Accepts {
+    listener: Shared<Listener>,
+    shaking: Option<Shaking>,
+}
+
+impl Operation for Accepts {
+    fn go(
+        &mut self,
+        cx: &mut dyn Context,
+        mut answer: Option<&Value>,
+    ) -> Result<Turn<Value>, Halt> {
+        let done = |accepted: Result<Shared<Conn>, Parts>| Ok(Turn::Done(Tried(accepted).answer()));
+        let door = &self.listener.door;
+        loop {
+            if let Some(shaking) = &mut self.shaking {
+                match shaking.go(cx, answer.take())? {
+                    Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                    Turn::Done(Ok(line)) => return done(Ok(Conn::over(line))),
+                    Turn::Done(Err(_)) => shaking.under().close(),
+                }
+                self.shaking = None;
+                continue;
+            }
+            let until = door.until.load(Ordering::Relaxed);
+            match (door.accept(), &self.listener.tls) {
+                (Ok(wire), None) => return done(Ok(Conn::of(wire))),
+                (Ok(wire), Some(config)) => {
+                    let protocols = config.protocols();
+                    let shaking = Shaking::server(Line::new(wire, None), config, protocols)?;
+                    self.shaking = Some(shaking);
+                }
+                (Err(error), _) => match error.kind() {
+                    ErrorKind::WouldBlock if until == 0 || wall_clock() < until => {
+                        return Ok(Turn::Wait(later()));
+                    }
+                    ErrorKind::WouldBlock => {
+                        return done(Err(vec!["Timeout".to_owned(), door.address.text()]));
+                    }
+                    // One that went before it was accepted.
+                    ErrorKind::ConnectionAborted | ErrorKind::Interrupted => {}
+                    _ => {
+                        // Go's listener closes at an error of an accept.
+                        door.close();
+                        return done(Err(vec!["Closed".to_owned()]));
+                    }
+                },
+            }
+        }
+    }
+}
+
+/// `tls_dial`: a connection, and then its handshake, within one time.
+struct Dials {
+    address: String,
+    config: Shared<TlsConfig>,
+    /// When it fails, or 0.
+    until: i64,
+    away: Away<Result<Wire, Refusal>>,
+    shaking: Option<Shaking>,
+}
+
+impl Operation for Dials {
+    fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        let done = |dialed: Result<Shared<Conn>, Parts>| Ok(Turn::Done(Tried(dialed).answer()));
+        let shaking = match &mut self.shaking {
+            Some(shaking) => shaking,
+            None => match self.away.came()? {
+                None => return Ok(Turn::Wait(later())),
+                Some(Err(refusal)) => return done(Err(refusal.parts)),
+                Some(Ok(wire)) => {
+                    let line = Line::new(wire, None);
+                    line.until(Way::Read, self.until);
+                    line.until(Way::Write, self.until);
+                    // Go takes what is before the last colon for the host.
+                    let host = self.address.rsplit_once(':');
+                    let host = host.map_or(&*self.address, |(host, _)| host);
+                    let protocols = self.config.protocols();
+                    let shaking = Shaking::client(line, &self.config, host, protocols)?;
+                    self.shaking.insert(shaking)
                 }
             },
         };
-        Ok(Some(Tried(accepted).answer()))
-    })
+        match shaking.go(cx, answer)? {
+            Turn::Wait(wants) => Ok(Turn::Wait(wants)),
+            Turn::Done(Ok(line)) => {
+                line.until(Way::Read, 0);
+                line.until(Way::Write, 0);
+                done(Ok(Conn::over(line)))
+            }
+            Turn::Done(Err(broke)) => {
+                shaking.under().close();
+                done(Err(broke.net_parts("dial", &self.address)))
+            }
+        }
+    }
 }
 
 /// The longest datagram asked for, which no system sends more than.
@@ -458,7 +751,7 @@ fn receive_from(wire: &Wire, into: &mut [u8]) -> std::io::Result<(usize, Address
 fn has_datagrams(line: &Line) -> bool {
     line.on(|wire| {
         Ok(match wire {
-            Wire::Pipe(_) | Wire::Tcp(_) => false,
+            Wire::Pipe(_) | Wire::Tcp(_) | Wire::Tls(_) => false,
             #[cfg(unix)]
             Wire::Unix(_) => false,
             _ => true,
@@ -618,140 +911,101 @@ fn is_v6(line: &Line) -> bool {
     matches!(&line.local, Address::Inet(at) if at.ip().to_canonical().is_ipv6())
 }
 
-/// Reads the size of a socket's buffer, or sets it. `None` is a system that
-/// this engine does neither on.
-#[cfg(unix)]
-fn buffer(wire: &Wire, name: &str, set: Option<u32>) -> std::io::Result<Option<u32>> {
-    use rustix::net::sockopt;
-    use std::os::fd::AsFd;
-
-    let socket = match wire {
-        Wire::Pipe(_) => return Ok(None),
-        Wire::Tcp(socket) => socket.as_fd(),
-        Wire::Udp(socket) => socket.as_fd(),
-        Wire::Unix(socket) => socket.as_fd(),
-        Wire::Datagrams(socket) => socket.as_fd(),
-    };
-    let reads = name == "read_buffer";
-    let Some(value) = set else {
-        let size = match reads {
-            true => sockopt::socket_recv_buffer_size(socket)?,
-            false => sockopt::socket_send_buffer_size(socket)?,
-        };
-        return Ok(Some(u32::try_from(size).unwrap_or(u32::MAX)));
-    };
-    // Linux takes a size below 0 for the largest there is, and others refuse it,
-    // as `rustix` does.
-    let size = match cfg!(target_os = "linux") {
-        true => value.min(i32::MAX as u32),
-        false => value,
-    };
-    match reads {
-        true => sockopt::set_socket_recv_buffer_size(socket, size as usize)?,
-        false => sockopt::set_socket_send_buffer_size(socket, size as usize)?,
+/// What names a socket in an error of it. A dialed Unix socket is bound to no
+/// address of its own.
+fn socket_address(line: &Line) -> String {
+    match line.local.text() {
+        own if own.is_empty() => line.remote.text(),
+        own => own,
     }
-    Ok(Some(value))
 }
 
-#[cfg(not(unix))]
-fn buffer(_: &Wire, _: &str, _: Option<u32>) -> std::io::Result<Option<u32>> {
-    Ok(None)
+/// Something a socket does not have.
+fn lacks(operation: &str, why: impl Into<String>) -> Parts {
+    vec!["Unsupported".into(), operation.into(), why.into()]
 }
+
+const NO_SOCKET: &str = "the connection is not a socket";
 
 /// Reads an option of a socket, or sets it.
-fn option(line: &Line, name: &str, set: Option<u32>) -> Result<Result<u32, Parts>, Halt> {
+fn option(line: &Line, name: &str, set: Option<i32>) -> Result<Result<u32, Parts>, Halt> {
     let operation = match set {
         Some(_) => format!("set_{name}"),
         None => name.to_owned(),
     };
-    let lacks = |why: String| Ok(Err(vec!["Unsupported".to_owned(), operation.clone(), why]));
     let is_buffer = match name {
         "read_buffer" | "write_buffer" => true,
         "broadcast" | "ttl" | "multicast_ttl" | "multicast_loopback" => false,
         _ => return Err(crate::fault(format!("net: no socket option {name}"))),
     };
-    let missing = || Err(Halt::unsupported(format!("the socket option {name}")));
-    match &line.local {
-        Address::Pipe => return lacks("the connection is not a socket".into()),
-        _ if is_buffer => {}
-        Address::Unix(_) => return lacks(format!("a Unix socket has no {name} option")),
-        _ if is_v6(line) && name != "broadcast" => return missing(),
-        _ => {}
-    }
-    let got = line.on(|wire| {
-        if is_buffer {
-            return buffer(wire, name, set);
+    Ok(match &line.local {
+        Address::Pipe => Err(lacks(&operation, NO_SOCKET)),
+        Address::Unix(_) if !is_buffer => {
+            let why = format!("a Unix socket has no {name} option");
+            Err(lacks(&operation, why))
         }
-        let on = set.map(|value| value != 0);
-        let read = |value: bool| u32::from(value);
-        Ok(Some(match (wire, name) {
-            (Wire::Tcp(socket), "ttl") => match set {
-                Some(value) => socket.set_ttl(value).map(|()| value)?,
-                None => socket.ttl()?,
-            },
-            (Wire::Udp(socket), "ttl") => match set {
-                Some(value) => socket.set_ttl(value).map(|()| value)?,
-                None => socket.ttl()?,
-            },
-            (Wire::Udp(socket), "multicast_ttl") => match set {
-                Some(value) => socket.set_multicast_ttl_v4(value).map(|()| value)?,
-                None => socket.multicast_ttl_v4()?,
-            },
-            (Wire::Udp(socket), "multicast_loopback") => match on {
-                Some(on) => socket.set_multicast_loop_v4(on).map(|()| read(on))?,
-                None => read(socket.multicast_loop_v4()?),
-            },
-            (Wire::Udp(socket), "broadcast") => match on {
-                Some(on) => socket.set_broadcast(on).map(|()| read(on))?,
-                None => read(socket.broadcast()?),
-            },
-            _ => return Ok(None),
-        }))
-    });
-    match got {
-        Ok(Some(value)) => Ok(Ok(value)),
-        Ok(None) => missing(),
-        Err(error) => {
-            // A dialed Unix socket is bound to no address of its own.
-            let address = match line.local.text() {
-                own if own.is_empty() => line.remote.text(),
-                own => own,
-            };
-            Ok(Err(parts(&operation, &address, &error, || words(&error))))
-        }
+        _ => match line.socket(|wire| system::option(wire, name, is_v6(line), set)) {
+            Ok(value) => value.ok_or_else(|| lacks(&operation, NO_SOCKET)),
+            Err(error) => {
+                let at = socket_address(line);
+                Err(parts(&operation, &at, &error, || words(&error)))
+            }
+        },
+    })
+}
+
+/// What an operation of a multicast socket is on: the interface with a name, or
+/// the one the system picks.
+fn interface(
+    operation: &str,
+    address: &str,
+    name: &str,
+    is_v6: bool,
+) -> Result<Result<system::Interface, Parts>, Halt> {
+    if name.is_empty() {
+        return Ok(Ok(system::PICKED));
     }
+    let failed = |why| vec!["Other".into(), operation.into(), address.into(), why];
+    Ok(system::interface(name, is_v6)?.map_err(failed))
 }
 
 /// Joins a multicast group, or leaves it.
-fn group(line: &Line, join: bool, group: &str, interface: &str) -> Result<Result<(), Parts>, Halt> {
+fn group(line: &Line, join: bool, group: &str, on: &str) -> Result<Result<(), Parts>, Halt> {
     let operation = if join { "join_group" } else { "leave_group" };
     let Some(ip) = group.parse().ok().filter(IpAddr::is_multicast) else {
         return Ok(Err(invalid(group, "not a multicast address")));
     };
-    let lacks = |why: &str| {
-        Ok(Err(vec![
-            "Unsupported".into(),
-            operation.into(),
-            why.into(),
-        ]))
+    let on = match interface(operation, group, on, ip.is_ipv6())? {
+        Ok(on) => on,
+        Err(parts) => return Ok(Err(parts)),
     };
-    match &line.local {
-        Address::Pipe => return lacks("the connection is not a socket"),
-        Address::Unix(_) => return lacks("a Unix socket has no multicast"),
-        _ if !interface.is_empty() => return Err(Halt::unsupported(NO_INTERFACE)),
-        _ => {}
-    }
-    let done = line.on(|wire| match (wire, ip, join) {
-        (Wire::Udp(s), IpAddr::V4(ip), true) => s.join_multicast_v4(&ip, &Ipv4Addr::UNSPECIFIED),
-        (Wire::Udp(s), IpAddr::V4(ip), false) => s.leave_multicast_v4(&ip, &Ipv4Addr::UNSPECIFIED),
-        (Wire::Udp(s), IpAddr::V6(ip), true) => s.join_multicast_v6(&ip, 0),
-        (Wire::Udp(s), IpAddr::V6(ip), false) => s.leave_multicast_v6(&ip, 0),
-        _ => Err(ErrorKind::Unsupported.into()),
-    });
-    Ok(done.map_err(|error| parts(operation, group, &error, || words(&error))))
+    Ok(match &line.local {
+        Address::Pipe => Err(lacks(operation, NO_SOCKET)),
+        Address::Unix(_) => Err(lacks(operation, "a Unix socket has no multicast")),
+        _ => {
+            let done = line.socket(|wire| system::group(wire, join, ip, &on));
+            done.map_err(|error| parts(operation, group, &error, || words(&error)))
+        }
+    })
 }
 
-const NO_INTERFACE: &str = "the network interface of a multicast socket";
+/// Has what a socket sends to a group go out of an interface.
+fn multicast_interface(line: &Line, on: &str) -> Result<Result<(), Parts>, Halt> {
+    const OPERATION: &str = "set_multicast_interface";
+    if line.local == Address::Pipe {
+        return Ok(Err(lacks(OPERATION, NO_SOCKET)));
+    }
+    let (at, is_v6) = (socket_address(line), is_v6(line));
+    let on = match interface(OPERATION, &at, on, is_v6)? {
+        Ok(on) => on,
+        Err(parts) => return Ok(Err(parts)),
+    };
+    if let Address::Unix(_) = &line.local {
+        return Ok(Err(lacks(OPERATION, "a Unix socket has no multicast")));
+    }
+    let done = line.socket(|wire| system::send_on(wire, is_v6, &on));
+    Ok(done.map_err(|error| parts(OPERATION, &at, &error, || words(&error))))
+}
 
 /// The sockets a service manager starts a program with, which are none unless
 /// it says otherwise (`inheritedSockets` in netconn.go).
@@ -802,105 +1056,148 @@ fn text(a: &[Value], at: usize) -> Result<String, Halt> {
     argument::<&str>(a, at).map(str::to_owned)
 }
 
-/// Whether the arguments from `at` ask for the probes of TCP that Go sends
-/// unless it is told otherwise: on, an idle time, an interval and a count.
-/// There is no other way for a program to tell that they are not sent.
-fn usual_probes(a: &[Value], at: usize) -> Result<(), Halt> {
-    let is_usual = argument::<bool>(a, at)?
-        && number(a, at + 1)? == 0
-        && number(a, at + 2)? == 0
-        && number(a, at + 3)? == 0;
-    match is_usual {
-        true => Ok(()),
-        false => Err(Halt::unsupported("the keep-alive probes of a TCP socket")),
-    }
-}
-
-/// Fails when an option that a socket would have to be told of is on.
-fn off(a: &[Value], at: usize, name: &str) -> Result<(), Halt> {
-    match argument(a, at)? {
-        true => Err(Halt::unsupported(name)),
+/// Only Linux has it, so that elsewhere Go asks for it in vain.
+fn no_multipath(a: &[Value], at: usize) -> Result<(), Halt> {
+    match argument::<bool>(a, at)? && cfg!(target_os = "linux") {
+        true => Err(Halt::unsupported("Multipath TCP")),
         false => Ok(()),
     }
 }
 
-const MULTIPATH: &str = "Multipath TCP";
-const REUSE_ADDRESS: &str = "SO_REUSEADDR on a socket that does not listen";
-const REUSE_PORT: &str = "SO_REUSEPORT";
+/// The two arguments from `at`.
+fn before(a: &[Value], at: usize) -> Result<Before, Halt> {
+    let before = Before {
+        reuse_address: argument(a, at)?,
+        reuse_port: argument(a, at + 1)?,
+        only_v6: false,
+    };
+    match before.reuse_port && cfg!(not(unix)) {
+        true => Err(Halt::unsupported("SO_REUSEPORT on this operating system")),
+        false => Ok(before),
+    }
+}
 
-fn is_tcp(a: &[Value]) -> Result<bool, Halt> {
-    let is_tcp = |wire: &Wire| Ok(matches!(wire, Wire::Tcp(_)));
-    Ok(conn(a)?.line.on(is_tcp).unwrap_or(false))
+fn listener(door: Door, tls: Option<Shared<TlsConfig>>) -> Shared<Listener> {
+    let door = Shared::new(door);
+    Shared::new(Listener { door, tls })
+}
+
+/// Does something with a connection's socket when TCP carries it. There is
+/// nobody to tell when it fails.
+fn on_tcp(a: &[Value], act: impl FnOnce(&Wire) -> std::io::Result<()>) -> Result<Reply, Halt> {
+    let _ = conn(a)?.line.socket(|wire| match wire {
+        Wire::Tcp(_) => act(wire),
+        _ => Ok(()),
+    });
+    answer(())
 }
 
 pub(crate) fn acting(name: &str) -> Option<Acting> {
     Some(match name {
         "http/host.dial_with" => |cx, a| {
             let (network, address) = (text(a, 0)?, text(a, 1)?);
-            let within = number(a, 2)?;
-            if !text(a, 3)?.is_empty() {
-                let why = "a connection from an address of the program's choice";
-                return Err(Halt::unsupported(why));
-            }
             // Which address of a name is tried when is not told apart.
             number(a, 4)?;
             if network == "tcp" {
-                usual_probes(a, 5)?;
-                off(a, 9, MULTIPATH)?;
+                no_multipath(a, 9)?;
             }
-            // Without a local address there is none to reuse.
+            let how = Dialing {
+                within: number(a, 2)?,
+                from: text(a, 3)?,
+                probes: Probes::read(a, 5)?,
+                before: before(a, 10)?,
+                trace: Trace::default(),
+            };
             open(
                 cx,
-                move || dial(&network, &address, within).map_err(|why| why.parts),
+                move || dial(&network, &address, &how).map_err(|why| why.parts),
                 Conn::of,
             )
         },
         "http/host.net_listen_with" => |cx, a| {
             let (network, address) = (text(a, 0)?, text(a, 1)?);
             if network == "tcp" {
-                usual_probes(a, 2)?;
-                off(a, 6, MULTIPATH)?;
+                no_multipath(a, 6)?;
             }
-            // Every listener for TCP has SO_REUSEADDR.
-            off(a, 8, REUSE_PORT)?;
+            let (probes, before) = (Probes::read(a, 2)?, before(a, 7)?);
             open(
                 cx,
-                move || Listener::open(&network, &address).map_err(|why| why.parts),
-                Shared::new,
+                move || {
+                    let opened = Door::with(&network, &address, before, probes);
+                    opened.map_err(|why| why.parts)
+                },
+                |door| listener(door, None),
+            )
+        },
+        "http/host.tls_listen" => |cx, a| {
+            let (address, tls) = (text(a, 0)?, Some(argument(a, 1)?));
+            let work = move || Door::open("tcp", &address).map_err(|why| why.parts);
+            open(cx, work, move |door| listener(door, tls.clone()))
+        },
+        "http/host.tls_wrap_listener" => |_, a| {
+            let door = argument::<Shared<Listener>>(a, 0)?.door.clone();
+            let tls = Some(argument(a, 1)?);
+            answer(Shared::new(Listener { door, tls }))
+        },
+        "http/host.tls_dial" => |cx, a| {
+            let (address, within, idle) = (text(a, 0)?, number(a, 1)?, number(a, 2)?);
+            let how = Dialing {
+                from: text(a, 3)?,
+                probes: Probes {
+                    on: idle >= 0,
+                    idle,
+                    ..Probes::USUAL
+                },
+                ..Dialing::within(within)
+            };
+            let to = address.clone();
+            begin(
+                cx,
+                Dials {
+                    address,
+                    config: argument(a, 4)?,
+                    until: match within {
+                        ..=0 => 0,
+                        within => wall_clock().saturating_add(within),
+                    },
+                    away: Away::start(move || dial("tcp", &to, &how))?,
+                    shaking: None,
+                },
             )
         },
         "http/host.net_listener_address" => |_, a| {
             let listener: Shared<Listener> = argument(a, 0)?;
-            answer(listener.address.text())
+            answer(listener.door.address.text())
         },
         "http/host.net_listener_close" => |_, a| {
-            argument::<Shared<Listener>>(a, 0)?.close();
+            argument::<Shared<Listener>>(a, 0)?.door.close();
             answer(())
         },
         "http/host.net_listener_deadline" => |_, a| {
             let listener: Shared<Listener> = argument(a, 0)?;
-            listener.until.store(number(a, 1)?, Ordering::Relaxed);
+            let until = &listener.door.until;
+            until.store(number(a, 1)?, Ordering::Relaxed);
             answer(())
         },
-        "http/host.net_accept" => |cx, a| accept(cx, argument(a, 0)?),
+        "http/host.net_accept" => |cx, a| {
+            let listener = argument(a, 0)?;
+            let shaking = None;
+            begin(cx, Accepts { listener, shaking })
+        },
         "http/host.conn_no_delay" => |_, a| {
             let on = argument(a, 1)?;
-            // One that is no TCP connection has no such option.
-            let _ = conn(a)?.line.on(|wire| match wire {
+            on_tcp(a, |wire| match wire {
                 Wire::Tcp(socket) => socket.set_nodelay(on),
                 _ => Ok(()),
-            });
-            answer(())
+            })
         },
-        "http/host.conn_linger" => |_, a| match is_tcp(a)? && number(a, 1)? >= 0 {
-            true => Err(Halt::unsupported("how long a TCP socket lingers")),
-            false => answer(()),
+        "http/host.conn_linger" => |_, a| {
+            let seconds = number(a, 1)?;
+            on_tcp(a, |wire| system::linger(wire, seconds))
         },
         "http/host.conn_keep_alive" => |_, a| {
-            if is_tcp(a)? {
-                usual_probes(a, 1)?;
-            }
-            answer(())
+            let probes = Probes::read(a, 1)?;
+            on_tcp(a, |wire| system::probe(wire, probes))
         },
         "http/host.conn_multipath?" => |_, a| {
             conn(a)?;
@@ -910,7 +1207,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "http/host.socket_set" => |_, a| {
             // An option is a C int.
             let value = number(a, 2)?.clamp(i32::MIN.into(), i32::MAX.into()) as i32;
-            let set = option(&conn(a)?.line, argument(a, 1)?, Some(value as u32))?;
+            let set = option(&conn(a)?.line, argument(a, 1)?, Some(value))?;
             answer(Tried(set.map(drop)))
         },
         "http/host.socket_get" => |_, a| {
@@ -921,12 +1218,14 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             let (join, to, interface) = (argument(a, 1)?, argument(a, 2)?, argument(a, 3)?);
             answer(Tried(group(&conn(a)?.line, join, to, interface)?))
         },
-        "http/host.socket_multicast_interface" => |_, _| Err(Halt::unsupported(NO_INTERFACE)),
+        "http/host.socket_multicast_interface" => |_, a| {
+            let set = multicast_interface(&conn(a)?.line, argument(a, 1)?)?;
+            answer(Tried(set))
+        },
         "http/host.udp_bind" => |cx, a| {
             let (network, address) = (text(a, 0)?, text(a, 1)?);
-            off(a, 2, REUSE_ADDRESS)?;
-            off(a, 3, REUSE_PORT)?;
-            open(cx, move || bind_datagrams(&network, &address), held)
+            let before = before(a, 2)?;
+            open(cx, move || bind_datagrams(&network, &address, before), held)
         },
         "http/host.udp_dial" => |cx, a| {
             let (network, address) = (text(a, 0)?, text(a, 1)?);
@@ -983,7 +1282,8 @@ mod tests {
         let address = cx.call("http/host.net_listener_address", one);
         let mut args = vec!["tcp".answer(), address.clone(), zero.clone()];
         args.extend(["".answer(), zero.clone(), on]);
-        args.extend([zero.clone(), zero.clone(), zero, off.clone(), off]);
+        args.extend([zero.clone(), zero.clone(), zero]);
+        args.extend([off.clone(), off.clone(), off]);
         let there = cx.must("http/host.dial_with", &args);
         let here = cx.must("http/host.net_accept", one);
         for (from, to) in [(&there, &here), (&here, &there)] {
@@ -1048,5 +1348,90 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A bound socket for datagrams.
+    fn datagrams(cx: &mut Caller, at: &str, reuse: bool) -> Value {
+        let args = ["udp".answer(), at.answer(), reuse.answer(), reuse.answer()];
+        cx.must("http/host.udp_bind", &args)
+    }
+
+    #[test]
+    fn a_socket_has_the_options_of_its_family() {
+        let mut cx = Caller::default();
+        for at in ["127.0.0.1:0", "[::1]:0"] {
+            let socket = datagrams(&mut cx, at, false);
+            for (name, value) in [
+                ("ttl", 9_i64),
+                ("multicast_ttl", 3),
+                ("multicast_loopback", 0),
+            ] {
+                let at = [socket.clone(), name.answer()];
+                let set = [&at[..], &[value.answer()]].concat();
+                cx.must("http/host.socket_set", &set);
+                let got = cx.must("http/host.socket_get", &at);
+                assert_eq!(i64::read(&got).unwrap(), value, "{name}");
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_group_is_sent_to_on_the_interface_that_was_named() {
+        let mut cx = Caller::default();
+        let name = if cfg!(target_os = "macos") {
+            "lo0"
+        } else {
+            "lo"
+        };
+        let socket = datagrams(&mut cx, "127.0.0.1:0", false);
+        let on = |name: &str| [socket.clone(), name.answer()];
+        cx.must("http/host.socket_multicast_interface", &on(name));
+        cx.must("http/host.socket_multicast_interface", &on(""));
+        let refused = shown(&cx.call("http/host.socket_multicast_interface", &on("none")));
+        assert!(refused.contains("no such network interface"), "{refused}");
+        let six = datagrams(&mut cx, "[::1]:0", false);
+        let on = [six, name.answer()];
+        cx.must("http/host.socket_multicast_interface", &on);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn two_sockets_have_one_port_when_both_may() {
+        let mut cx = Caller::default();
+        let first = datagrams(&mut cx, "127.0.0.1:0", true);
+        let at = cx.call("http/host.conn_local", std::slice::from_ref(&first));
+        let _second = datagrams(&mut cx, <&str>::read(&at).unwrap(), true);
+        let args = ["udp".answer(), at, false.answer(), false.answer()];
+        let refused = shown(&cx.call("http/host.udp_bind", &args));
+        assert!(refused.contains("AddressInUse"), "{refused}");
+    }
+
+    #[test]
+    fn a_stream_is_dialed_from_an_address_that_was_chosen() {
+        let door = Door::open("tcp", "127.0.0.1:0").unwrap_or_else(|why| panic!("{}", why.text));
+        let from = |from: &str| Dialing {
+            from: from.into(),
+            probes: Probes {
+                idle: 1,
+                count: 2,
+                ..Probes::USUAL
+            },
+            ..Dialing::within(1_000_000_000)
+        };
+        let to = door.address.text();
+        let wire = dial("tcp", &to, &from("127.0.0.1:0"));
+        let wire = wire.unwrap_or_else(|why| panic!("{}", why.text));
+        let Wire::Tcp(socket) = &wire else {
+            panic!("a stream over TCP");
+        };
+        assert!(socket.local_addr().unwrap().ip().is_loopback());
+        system::linger(&wire, 3).unwrap();
+        system::linger(&wire, -1).unwrap();
+        let refused = dial("tcp", &to, &from("[::1]:0")).err().unwrap();
+        assert_eq!(
+            refused.parts,
+            ["InvalidAddress", "[::1]:0", "no suitable address found"]
+        );
     }
 }

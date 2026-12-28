@@ -16,7 +16,8 @@ use std::sync::LazyLock;
 
 use nomi_num::{float, Int};
 use nomi_rt::{
-    hash_key, Find, Halt, List, Map, Record, Shared, Step, Str, TypeDesc, Value, VariantDesc,
+    hash_key, Find, Halt, List, Map, Record, Shared, Step, Str, TypeDesc, Value, Values,
+    VariantDesc,
 };
 use nomi_text::quote::{quote, quote_char};
 
@@ -56,7 +57,7 @@ impl Maker {
             Some(_) => 5,
             None => 6,
         };
-        let fields = payload.into_iter().collect();
+        let fields = payload.map_or(Values::None, |value| [value].into());
         Record::variant(self.0.clone(), tag, fields).map_or(Value::Unit, Value::from)
     }
 }

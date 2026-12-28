@@ -8,18 +8,19 @@ mod item;
 mod iter;
 mod loops;
 mod pattern;
+mod record;
 mod routes;
 mod tests;
 mod value;
 
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use nomi_image::*;
 
-use crate::body::{Body, LocalId, Seen};
-use crate::input::{gap, Checker, FileId, Point, Result, Str, Tables, Ty, Type};
+use crate::body::{Body, Lambda, LocalId, Seen};
+use crate::input::{gap, Checker, FileId, Point, Result, Str, Tables, Ty, Type, TypeId};
 use crate::pool::Pool;
 use crate::valtype::shown_type;
 
@@ -33,23 +34,6 @@ pub use crate::input::Instance;
 pub struct Val {
     pub t: Temp,
     pub ty: Ty,
-    /// Nothing that runs later can change what it is, so an operand after it
-    /// needs no copy of it first.
-    pub steady: bool,
-}
-
-/// What wrote a temporary, as far as a later step asks.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Def {
-    /// A parameter, or nothing yet.
-    #[default]
-    None,
-    /// It is a value of its own already: a name, a copy, a slot, a Bool.
-    Held,
-    Call,
-    /// Made of values that are steady.
-    Pure,
-    Other,
 }
 
 struct BlockBuilder {
@@ -96,9 +80,8 @@ struct Frame {
     /// The block instructions go to.
     at: BlockId,
     params: Vec<Param>,
-    /// What each temporary holds and what wrote it, by its number.
+    /// What each temporary holds, by its number.
     types: Vec<Option<ValTypeId>>,
-    defs: Vec<Def>,
     vars: Vec<Var>,
     pipes: Vec<Pipe>,
     /// The values of the pipes being lowered, for a debugger.
@@ -127,8 +110,8 @@ struct Frame {
     /// Where a region that a statement drops puts its slot, by the block it
     /// starts in.
     prefix: HashMap<BlockId, usize>,
-    /// The value `old` reads.
-    old: Vec<Val>,
+    /// What `old` reads, in the innermost update last.
+    old: Vec<value::Old>,
     /// It is a test's, whose `if`s and `case`s are statements.
     test: bool,
     watch: tests::Watch,
@@ -141,7 +124,11 @@ struct Frame {
     staged: HashMap<LocalId, Vec<(Str, Temp)>>,
     /// The functions that make what a call of a lambda leaves out, by the
     /// temporary that holds the lambda.
-    supplied: HashMap<Temp, Vec<Option<Temp>>>,
+    supplied: HashMap<Temp, Vec<Option<Val>>>,
+    shows: Vec<(Temp, Ty)>,
+    /// The parts of a tuple that is matched and never made, by the temporary
+    /// that would hold it.
+    apart: HashMap<Temp, Vec<Val>>,
     /// The value of the `in` that is being lowered.
     looked: Option<Val>,
     /// Where the setup being lowered answers.
@@ -160,8 +147,26 @@ pub struct Builder<'c> {
     /// The functions the ones lowered so far call, each once.
     reached: Vec<Item>,
     known: HashMap<Item, SymbolId>,
+    /// The symbols of those with a linkage name.
+    linked: HashSet<SymbolId>,
     /// Declared types met whose functions are still to reach.
     pub(crate) instances: Vec<Ty>,
+    /// Each type of which a value stands where one of an interface does, and
+    /// that interface: all of them in the order met, the ones still to follow,
+    /// and the file that was first seen in.
+    held: Vec<(Ty, Ty)>,
+    holds: Vec<(Ty, Ty)>,
+    held_in: HashMap<(Ty, Ty), FileId>,
+    /// The functions of interfaces that calls ask for by the type of a value,
+    /// each at its types, and the defaults, by the parameter.
+    asked: Vec<(TypeId, Instance, Option<usize>)>,
+    /// What shows a value that holds others as interfaces, by the temporary
+    /// it writes and the value's type: those of the function that was just
+    /// closed, and all of them. Each names an impl for every type held so.
+    shows: Vec<(Temp, Ty)>,
+    shown: Vec<(FuncId, Temp, Ty)>,
+    /// How many of `shown` and of `held` the impls reached so far are for.
+    met: (usize, usize),
     sites: HashMap<Item, Site>,
     /// The module of the program that first asked for each function, and the
     /// one of what is being lowered: a function of std's is made for it.
@@ -172,6 +177,14 @@ pub struct Builder<'c> {
     /// What the function being built stands for.
     args: Vec<(Str, Ty)>,
     body: Option<Rc<Body>>,
+    /// The generic functions of the body, and those being made, at their
+    /// types.
+    generics: HashMap<LocalId, Rc<Lambda>>,
+    /// The calls of `body` after which nothing is left to do, and the one
+    /// whose answer the statement being lowered drops.
+    last: HashSet<*const crate::body::Call>,
+    unread: Option<*const crate::body::Call>,
+    instancing: Vec<(LocalId, Vec<(Str, Ty)>)>,
     pub(crate) file: FileId,
     /// The functions being built, the one a lambda is in before it.
     frames: Vec<Frame>,
@@ -187,13 +200,25 @@ impl<'c> Builder<'c> {
             vals: HashMap::new(),
             reached: Vec::new(),
             known: HashMap::new(),
+            linked: HashSet::new(),
             instances: Vec::new(),
+            held: Vec::new(),
+            holds: Vec::new(),
+            held_in: HashMap::new(),
+            asked: Vec::new(),
+            shows: Vec::new(),
+            shown: Vec::new(),
+            met: (0, 0),
             sites: HashMap::new(),
             askers: HashMap::new(),
             asker: "".into(),
             testing: false,
             args: Vec::new(),
             body: None,
+            generics: HashMap::new(),
+            last: HashSet::new(),
+            unread: None,
+            instancing: Vec::new(),
             file: FileId(0),
             frames: Vec::new(),
             rebuilding: Vec::new(),
@@ -211,12 +236,6 @@ impl<'c> Builder<'c> {
 
     fn unit(&self) -> Ty {
         self.tables.ty(Type::Unit)
-    }
-
-    fn redefine(&mut self, t: Temp, def: Def) {
-        if let Some(had) = self.frame().defs.get_mut(t.0 as usize) {
-            *had = def;
-        }
     }
 
     fn bool(&self) -> Ty {
@@ -324,59 +343,20 @@ impl<'c> Builder<'c> {
         self.here().instrs.push(instr);
     }
 
-    fn temp(&mut self, ty: Ty, def: Def) -> Temp {
+    fn temp(&mut self, ty: Ty) -> Temp {
         let val = self.val(ty);
         let f = self.frame();
         f.types.push(Some(val));
-        f.defs.push(def);
         Temp(f.types.len() as u32 - 1)
-    }
-
-    fn def(&self, t: Temp) -> Def {
-        self.frame_ref()
-            .defs
-            .get(t.0 as usize)
-            .copied()
-            .unwrap_or_default()
     }
 
     fn copy_to(&mut self, at: Point, dst: Temp, src: Temp) {
         let pos = self.pos(at);
         self.emit(Instr::Copy(Copy { pos, dst, src }));
-        let f = self.frame();
-        if let Some(def @ Def::None) = f.defs.get_mut(dst.0 as usize) {
-            *def = Def::Held;
-        }
-    }
-
-    fn copy(&mut self, at: Point, src: Val) -> Val {
-        let t = self.temp(src.ty, Def::Held);
-        self.copy_to(at, t, src.t);
-        self.moved(src.t, t);
-        Val { t, ..src }
-    }
-
-    /// `v`, safe from whatever the operands after it do.
-    fn settled(&mut self, at: Point, v: Val) -> Val {
-        match v.steady {
-            true => v,
-            false => Val {
-                steady: true,
-                ..self.copy(at, v)
-            },
-        }
-    }
-
-    /// `v` in a temporary several tests can read.
-    fn held(&mut self, at: Point, v: Val) -> Val {
-        match self.def(v.t) {
-            Def::None | Def::Held => v,
-            _ => self.copy(at, v),
-        }
     }
 
     fn slot(&mut self, at: Point, ty: Ty) -> Temp {
-        let slot = self.temp(ty, Def::Held);
+        let slot = self.temp(ty);
         let ty = self.slot_type(ty);
         let pos = self.pos(at);
         self.emit(Instr::Slot(Slot { pos, slot, ty }));
@@ -426,7 +406,6 @@ impl<'c> Builder<'c> {
             at: BlockId(0),
             params: Vec::new(),
             types: vec![None],
-            defs: vec![Def::None],
             vars: Vec::new(),
             pipes: Vec::new(),
             stages: Vec::new(),
@@ -452,14 +431,25 @@ impl<'c> Builder<'c> {
             spine: tests::Spine::default(),
             staged: HashMap::new(),
             supplied: HashMap::new(),
+            shows: Vec::new(),
+            apart: HashMap::new(),
             looked: None,
             answer: None,
         });
         self.block(at, "entry");
     }
 
+    /// Adds the function that was just closed to the image.
+    fn built(&mut self, func: Func) -> FuncId {
+        let id = self.pool.func(func);
+        let shows = self.shows.drain(..).map(|(t, ty)| (id, t, ty));
+        self.shown.extend(shows);
+        id
+    }
+
     fn close(&mut self) -> Func {
         let f = self.frames.remove(self.frames.len() - 1);
+        self.shows = f.shows;
         let list = |vars: Vec<Var>| match vars.is_empty() {
             true => List::NIL,
             false => List::from(vars),
@@ -476,6 +466,7 @@ impl<'c> Builder<'c> {
             });
         }
         let label = self.pool.str(f.label);
+        let temps = f.types.len();
         Func {
             pos: f.pos,
             label,
@@ -484,7 +475,7 @@ impl<'c> Builder<'c> {
             next: Temp(f.types.len() as u32 - 1),
             params: List::from(f.params),
             types: List::from(f.types),
-            defs: defs(&blocks, f.defs.len()),
+            defs: defs(&blocks, temps),
             blocks: List::from(blocks),
             vars: list(f.vars),
             pipes: match f.pipes.is_empty() {
@@ -496,7 +487,7 @@ impl<'c> Builder<'c> {
 
     fn param(&mut self, name: &str, ty: Ty) -> (SymbolId, Temp) {
         let sym = self.pool.local(name);
-        let temp = self.temp(ty, Def::None);
+        let temp = self.temp(ty);
         let shape = self.shape(ty);
         self.frame().params.push(Param { sym, temp, shape });
         (sym, temp)
@@ -582,7 +573,7 @@ impl<'c> Builder<'c> {
             let t = match found {
                 Some(t) => t,
                 None => {
-                    let t = self.temp(v.ty, Def::None);
+                    let t = self.temp(v.ty);
                     if let Some(joins) = &mut self.frame().joins {
                         joins.push((id, t, v.ty));
                     }
@@ -592,15 +583,7 @@ impl<'c> Builder<'c> {
             self.copy_to(at, t, v.t);
             return Ok(());
         }
-        let sym = self.pool.local(&local.name);
-        let dst = self.temp(v.ty, Def::Held);
-        let pos = self.pos(at);
-        self.emit(Instr::Bind(Bind {
-            pos,
-            dst,
-            src: v.t,
-            sym,
-        }));
+        let dst = self.bound(at, &local.name, v).t;
         if let Some(all) = self.frame_ref().supplied.get(&v.t).cloned() {
             self.frame().supplied.insert(dst, all);
         }

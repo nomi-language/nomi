@@ -1,8 +1,8 @@
 package main
 
-// `nomi run` and `nomi test` on the Rust engine, under NOMI_ENGINE=rust
-// (internal/rustengine). What the engine cannot do that this process's VM
-// does is refused with a line that names it.
+// `nomi run`, `nomi test` and `nomi build` on the Rust engine, under
+// NOMI_ENGINE=rust (internal/rustengine). What the engine cannot do that the
+// Go VM does is refused with a line that names it.
 
 import (
 	"bytes"
@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/internal/rustengine"
 	"github.com/nomi-language/nomi/internal/vmcmd"
 	"github.com/nomi-language/nomi/vmhost"
@@ -91,6 +92,29 @@ func beyondTheEngine(parsed testArgs) string {
 		return "--format json"
 	case parsed.runs == vmhost.RunChanged:
 		return "--changed"
+	}
+	return ""
+}
+
+// buildBeyondTheEngine names an output of `nomi build` other than an
+// executable for this platform, or is "".
+func buildBeyondTheEngine(b buildArgs) string {
+	switch {
+	case b.web:
+		return "--web"
+	case b.noVM:
+		return "--no-vm"
+	case b.target != runners.HostTarget():
+		return "--target " + b.target.String()
+	}
+	return ""
+}
+
+// programBeyondTheEngine names what a program reaches that the Rust engine
+// has none of, or is "".
+func programBeyondTheEngine(kept keptBuild) string {
+	if kept.UsesCompiler {
+		return "a program that uses std::compiler"
 	}
 	return ""
 }
