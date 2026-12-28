@@ -2,7 +2,9 @@
 //! (`projValue` in internal/vm/records.go and `match` in vm.go).
 
 use nomi_image::{Match, MatchKind, Proj, ProjKind, ValTypeId, VariantForm};
-use nomi_rt::{short_type_name, Equality, Halt, Record, RecordKind, Step, Value, VariantShape};
+use nomi_rt::{
+    equal_scalars, short_type_name, Equality, Halt, Record, RecordKind, Step, Value, VariantShape,
+};
 
 use crate::frame::Temps;
 use crate::make::no_field;
@@ -171,7 +173,11 @@ pub(crate) fn matches(
     match m.kind {
         MatchKind::Lit => {
             // A literal is a scalar, so no impl takes part.
-            let mut walk = Equality::new(subject.clone(), temps.get(m.arg)?.clone());
+            let literal = temps.get(m.arg)?;
+            if let Some(equal) = equal_scalars(subject, literal) {
+                return Ok(equal);
+            }
+            let mut walk = Equality::new(subject.clone(), literal.clone());
             match walk.step(&(), None)? {
                 Step::Done(equal) => Ok(equal),
                 Step::Call(never, _) => match never {},
