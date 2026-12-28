@@ -20,8 +20,12 @@
 mod answers;
 mod block;
 mod call;
+mod conform;
 mod construct;
+mod convention;
+mod cover;
 mod decl;
+mod demand;
 mod elements;
 mod expr;
 mod flow;
@@ -33,34 +37,38 @@ mod names;
 mod narrow;
 mod operator;
 mod order;
+mod passing;
 mod pattern;
 mod peers;
 mod ranges;
+mod reach;
 mod record;
 mod regex;
 mod select;
 mod solve;
-mod syntax;
+pub(crate) mod syntax;
+mod undetermined;
 mod unwrap;
 
 use std::collections::{HashMap, HashSet};
 
-use nomi_syntax::ast::{Node, NodeId};
+use nomi_syntax::ast::{Node, NodeId, NodeKind};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
 use crate::declare::annotation::Env;
 use crate::declare::Declaring;
 use crate::diagnostic::{Diagnostic, Problem, Undecided};
+use crate::elaborate::{Ruled, Step, StepKind, Types, Within};
 use crate::exit::{BadExit, Closed};
-use crate::infer::{Infer, Mode};
+use crate::infer::{Infer, Mode, Snapshot};
 use crate::known::Item;
 use crate::names::Name;
 use crate::program::{DeclKind, Means, Program, Use};
 use crate::range::{Family, Range};
 use crate::types::TypeKind;
 
-use self::answers::Answers;
+use self::answers::{Answers, Mark};
 
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
@@ -91,11 +99,15 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
         functions: HashMap::new(),
         probing: false,
         late: Vec::new(),
+        loose: Vec::new(),
+        unmet: Vec::new(),
     };
     checker.index_provided();
     checker.index_ruled();
     checker.untyped();
     checker.files(files);
+    checker.derived_parts(files);
+    checker.missing();
     // A tag is looked up before anything is checked.
     let found = &mut declared.program.diagnostics;
     found.sort_by_key(|x| !matches!(x.problem, Problem::NoLiteralTag { .. }));
@@ -128,6 +140,11 @@ struct Checker<'c, 'a> {
     probing: bool,
     /// The errors that are found once every body of a file is checked.
     late: Vec<Diagnostic>,
+    /// The unwraps of no known type, which are errors in a file without any
+    /// other.
+    loose: Vec<Diagnostic>,
+    /// The types that lack an impl, each time one is asked for.
+    unmet: Vec<Diagnostic>,
 }
 
 /// One entry of what a body has in scope.
@@ -148,9 +165,13 @@ struct Exit {
 /// What a `return`, a `try` and an assertion leave.
 #[derive(Clone, PartialEq, Eq)]
 enum Boundary {
-    Function,
+    Function(DeclId),
     Lambda,
-    Test,
+    Test(NodeId),
+    /// The `setup` of a group.
+    Setup(NodeId),
+    /// A test above the declaration at a node.
+    Attached(NodeId),
     /// A place that nothing leaves.
     Closed(Closed),
     /// A type's rule, which nothing is said of.
@@ -179,6 +200,22 @@ struct Narrowed {
     proof: Option<ranges::Proof>,
 }
 
+/// How much a body had found at some point.
+#[derive(Clone, Copy)]
+struct Marks {
+    values: Mark,
+    uses: Mark,
+    steps: Mark,
+}
+
+/// A point that a trial goes back to.
+#[derive(Clone, Copy)]
+struct Point {
+    marks: Marks,
+    infer: Snapshot,
+    problems: usize,
+}
+
 /// What is known while one body is checked.
 struct Body<'a> {
     infer: Infer,
@@ -187,8 +224,14 @@ struct Body<'a> {
     /// The type of each expression.
     values: Answers<NodeId, TypeId>,
     uses: Answers<Pos, Use>,
+    /// What was decided beside them, one of each kind about a node.
+    steps: Answers<(NodeId, StepKind), Step>,
     /// What each number was found to be.
     ranges: HashMap<NodeId, (Family, Range)>,
+    /// The values that an interface's function is called for.
+    receivers: HashSet<NodeId>,
+    /// Every `must` and `try`, with which it is and what it gives.
+    unwraps: HashMap<NodeId, (&'static str, TypeId)>,
     /// The callbacks of `Iter`'s functions.
     callbacks: HashMap<NodeId, elements::Callback<'a>>,
     /// What the lambdas in a literal's items take, as far as the other items
@@ -243,7 +286,10 @@ impl Body<'_> {
             frames: Vec::new(),
             values: Answers::default(),
             uses: Answers::default(),
+            steps: Answers::default(),
             ranges: HashMap::new(),
+            receivers: HashSet::new(),
+            unwraps: HashMap::new(),
             callbacks: HashMap::new(),
             peers: HashMap::new(),
             tested: HashMap::new(),
@@ -277,7 +323,10 @@ impl<'a> Body<'a> {
         self.frames = std::mem::take(&mut other.frames);
         self.values = std::mem::take(&mut other.values);
         self.uses = std::mem::take(&mut other.uses);
+        self.steps = std::mem::take(&mut other.steps);
         self.ranges = std::mem::take(&mut other.ranges);
+        self.receivers = std::mem::take(&mut other.receivers);
+        self.unwraps = std::mem::take(&mut other.unwraps);
         self.callbacks = std::mem::take(&mut other.callbacks);
         self.tested = std::mem::take(&mut other.tested);
         self.defined = std::mem::take(&mut other.defined);
@@ -319,6 +368,8 @@ impl<'a> Checker<'_, 'a> {
                 self.undecided(local, bound.destructures);
             }
         }
+        self.undetermined();
+        let open = self.open_calls();
         for (node, ty) in std::mem::take(&mut self.body.values).into_found() {
             let ty = self.closed(ty);
             self.program().values.insert((file, node), ty);
@@ -327,12 +378,38 @@ impl<'a> Checker<'_, 'a> {
             used.ty = used.ty.map(|ty| self.closed(ty));
             self.program().uses.insert((file, pos), used);
         }
+        for ((node, _), mut step) in std::mem::take(&mut self.body.steps).into_found() {
+            step.types(&mut |ty| self.closed(ty));
+            if self.decide(node, &mut step) {
+                if !open.contains(&node) {
+                    self.owed(node, &step);
+                }
+                self.program().elaboration.note((file, node), step);
+            }
+        }
         for local in std::mem::take(&mut self.body.defined) {
             if let Some(ty) = self.program().locals[local].ty {
                 let ty = self.closed(ty);
                 self.program().locals[local].ty = Some(ty);
             }
         }
+    }
+
+    /// The calls for a type that nothing said. An error before one is why, or
+    /// the type is closed to one its bounds take.
+    fn open_calls(&mut self) -> HashSet<NodeId> {
+        let mut out = HashSet::new();
+        for key in self.body.steps.since(Mark::default()) {
+            let Some(Step::Call(x)) = self.body.steps.get(key) else {
+                continue;
+            };
+            let of = x.through.iter().map(|x| x.receiver);
+            let of: Vec<_> = of.chain(x.instance.iter().map(|x| x.1)).collect();
+            if of.into_iter().any(|x| self.open(x)) {
+                out.insert(key.0);
+            }
+        }
+        out
     }
 
     /// Reports a name a pattern bound whose type nothing in the body decided.
@@ -379,6 +456,7 @@ impl<'a> Checker<'_, 'a> {
     /// without a type for them.
     fn binding_pattern(&mut self, pattern: &'a Node, ty: Ty, destructures: bool) {
         let before = self.body.defined.len();
+        self.bound_once(pattern);
         self.pattern(pattern, ty);
         let mut locals: Vec<LocalId> = Vec::new();
         for &local in &self.body.defined[before..] {
@@ -390,6 +468,20 @@ impl<'a> Checker<'_, 'a> {
             locals,
             destructures,
         });
+    }
+
+    /// The body that what is being checked leaves. None where nothing does,
+    /// which is an error.
+    fn within(&self) -> Option<Within> {
+        match self.body.boundary {
+            Boundary::Function(decl) => Some(Within::Function(decl)),
+            Boundary::Lambda => Some(Within::Lambda),
+            Boundary::Test(at) => Some(Within::Test(at)),
+            Boundary::Setup(at) => Some(Within::Setup(at)),
+            Boundary::Attached(at) => Some(Within::Attached(at)),
+            Boundary::Closed(Closed::Row) => Some(Within::Row),
+            Boundary::Closed(_) | Boundary::Rule => None,
+        }
     }
 
     /// Reports `what` where nothing leaves, and says whether it did.
@@ -411,7 +503,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let bad = match self.body.boundary {
             Boundary::Lambda => BadExit::AssertsInLambda { what },
-            Boundary::Function => {
+            Boundary::Function(_) => {
                 let ty = match self.body.ret {
                     Some(ret) => self.resolved(ret),
                     None => self.unit(),
@@ -433,8 +525,55 @@ impl<'a> Checker<'_, 'a> {
         self.problem(pos, Problem::BadExit(bad));
     }
 
-    fn record(&mut self, node: &Node, ty: Ty) {
+    /// Notes what was decided about `node`.
+    fn note(&mut self, node: NodeId, step: Step) {
+        let key = (node, step.kind());
+        self.body.steps.set(key, step);
+    }
+
+    fn marks(&self) -> Marks {
+        Marks {
+            values: self.body.values.mark(),
+            uses: self.body.uses.mark(),
+            steps: self.body.steps.mark(),
+        }
+    }
+
+    /// Where the check is now, for [`Checker::back_to`].
+    fn point(&mut self) -> Point {
+        Point {
+            marks: self.marks(),
+            infer: self.body.infer.snapshot(),
+            problems: self.program().diagnostics.len(),
+        }
+    }
+
+    /// Takes back all that was found after `point`.
+    fn back_to(&mut self, point: Point) {
+        self.body.infer.rollback(point.infer);
+        self.body.values.back_to(point.marks.values);
+        self.body.uses.back_to(point.marks.uses);
+        self.body.steps.back_to(point.marks.steps);
+        self.program().diagnostics.truncate(point.problems);
+    }
+
+    fn record(&mut self, node: &'a Node, ty: Ty) {
         self.found(node.head.id, ty);
+        let inside = matches!(node.kind, NodeKind::GroupedExpr(_) | NodeKind::ExprStmt(_));
+        if let Some(ty) = ty.filter(|_| !inside && self.is_constant(node)) {
+            let of = match node.kind {
+                NodeKind::CodepointLit(_) => {
+                    let own = self.std(Item::Codepoint, &[]);
+                    own.map_or(Vec::new(), |x| self.program().rules_of(x))
+                }
+                _ => Vec::new(),
+            };
+            self.note(node.head.id, Step::Ruled(Ruled { ty, of }));
+            if matches!(node.kind, NodeKind::StructLit(_)) && self.program().is_subtype(ty) {
+                let built = self.base(ty);
+                self.note(node.head.id, Step::Target(built));
+            }
+        }
     }
 
     fn found(&mut self, node: NodeId, ty: Ty) {

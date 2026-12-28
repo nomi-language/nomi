@@ -1,7 +1,7 @@
 //! What is said of a pattern that no value it is matched against can fit.
 
 use crate::arena::TypeId;
-use crate::misfit::with_article;
+use crate::misfit::{article, with_article};
 use crate::names::Name;
 use crate::program::Program;
 
@@ -20,6 +20,27 @@ pub enum Mispattern {
         name: Name,
         owner: Name,
     },
+    BoundTwice {
+        name: Name,
+    },
+    /// A name that a `once` has already, where a pattern may fail to match,
+    /// so that it reads as a test and is none.
+    ShadowsOnce {
+        name: Name,
+    },
+    /// A name that one alternative of an `or` binds and another does not.
+    NotInEach {
+        name: Name,
+        binds: Box<str>,
+        lacks: Box<str>,
+    },
+    /// A name of one type in the first alternative and another in a later one.
+    OfTwoTypes {
+        name: Name,
+        first: (Box<str>, TypeId),
+        next: (Box<str>, TypeId),
+    },
+    UnitPayload,
     /// `Dot(x)`, for a variant that holds nothing.
     NoData {
         name: Name,
@@ -70,6 +91,7 @@ impl Mispattern {
     pub(crate) fn code(&self) -> &'static str {
         match self {
             Mispattern::NeedsPayload { .. } => "variant-pattern-needs-payload",
+            Mispattern::ShadowsOnce { .. } => "once-shadow",
             Mispattern::LeavesOut { .. } => "partial-struct-pattern",
             _ => "",
         }
@@ -85,6 +107,36 @@ impl Mispattern {
             }
             Mispattern::NoVariant { name, owner } => {
                 format!("variant {} not found in enum {}", text(name), text(owner))
+            }
+            Mispattern::BoundTwice { name } => format!(
+                "`{}` is bound twice in one pattern; give each binding its own name",
+                text(name)
+            ),
+            Mispattern::ShadowsOnce { name } => {
+                let name = text(name);
+                format!(
+                    "this binds a new `{name}`, which matches every value; `{name}` is a `once`"
+                )
+            }
+            Mispattern::NotInEach { name, binds, lacks } => format!(
+                "`{}` is bound by `{binds}` but not by `{lacks}`; every alternative of an `or` \
+                 pattern must bind the same names",
+                text(name)
+            ),
+            Mispattern::OfTwoTypes { name, first, next } => {
+                let (one, other) = program.display_both(first.1, next.1);
+                format!(
+                    "`{}` is {} {one} in `{}` but {} {other} in `{}`; a name an `or` pattern \
+                     binds has one type in every alternative",
+                    text(name),
+                    article(&one),
+                    first.0,
+                    article(&other),
+                    next.0
+                )
+            }
+            Mispattern::UnitPayload => {
+                "the pattern `Unit` takes no payload; write `Unit` or `_`".to_string()
             }
             Mispattern::NoData { name } => {
                 let name = text(name);

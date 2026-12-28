@@ -8,6 +8,22 @@ use std::sync::Arc;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Name(u32);
 
+/// Whether `name` is as a value or a function is named. One `?` may end it.
+pub fn is_snake_case(name: &str) -> bool {
+    if name == "_" {
+        return true;
+    }
+    let name = name.strip_suffix('?').unwrap_or(name);
+    let allowed = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_';
+    name.bytes().all(allowed) && name.bytes().any(|b| b.is_ascii_lowercase())
+}
+
+/// Whether `name` is as a type is named.
+pub fn is_pascal_case(name: &str) -> bool {
+    name.starts_with(|x: char| x.is_ascii_uppercase())
+        && name.bytes().all(|b| b.is_ascii_alphanumeric())
+}
+
 #[derive(Default)]
 pub struct Names {
     texts: Vec<Arc<str>>,

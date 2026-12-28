@@ -76,8 +76,11 @@ impl Checker<'_, '_> {
     /// still has a type.
     pub(super) fn define(&mut self, name: &str, pos: Pos, kind: LocalKind, ty: Ty) -> LocalId {
         let discard = is_discard(name);
-        let name = self.intern(name);
         let file = self.file();
+        if kind == LocalKind::Binding {
+            self.snake(file, pos, name, "binding name");
+        }
+        let name = self.intern(name);
         let local = Local {
             file,
             name,

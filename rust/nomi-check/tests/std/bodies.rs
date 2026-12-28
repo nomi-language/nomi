@@ -176,7 +176,7 @@ fn nodes<'a>(view: View<'a>, out: &mut Vec<(&'a Head, &'a dyn Syntax)>) {
     }
 }
 
-fn keys(writer: &Writer<'_>, file: FileId) -> HashMap<NodeId, String> {
+pub fn keys(writer: &Writer<'_>, file: FileId) -> HashMap<NodeId, String> {
     let mut keys = Keys {
         writer,
         file,
@@ -198,7 +198,7 @@ impl Writer<'_> {
     fn line_of(&self, file: FileId, at: &str) -> Option<String> {
         let start = at.split_once(".nomi:")?.1.split('-').next()?;
         let start: usize = start.parse().ok()?;
-        let lines = &self.lines.iter().find(|x| x.0 == file)?.1;
+        let lines = self.lines(file);
         let line = lines.partition_point(|&x| x <= start);
         Some(format!("?:{line}:{}", start - lines[line - 1] + 1))
     }
@@ -514,7 +514,7 @@ fn go_omits(writer: &Writer<'_>, file: FileId, at: &str, have: &Row) -> bool {
 /// What the checked-in list calls a row. Go keys what its checker made, a
 /// `derive`'s functions and the calls a literal of a subtype becomes, under
 /// what it was made for, and the list counts those by file.
-fn listed(at: &str) -> String {
+pub fn listed(at: &str) -> String {
     let Some((file, node)) = at.split_once(".nomi:") else {
         return at.to_string();
     };

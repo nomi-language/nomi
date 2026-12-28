@@ -6,6 +6,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
+use crate::elaborate::Step;
 use crate::known::Item;
 use crate::program::{Means, Target};
 use crate::template::{self, At, Context};
@@ -243,6 +244,10 @@ impl<'a> Checker<'_, 'a> {
             checked,
             piped: false,
         };
-        self.apply(at, &[], Ok(callee), &[arg], None);
+        let at = (slot.head.id, at);
+        let found = self.apply(at, &[], Ok(callee), &[arg], None);
+        if let Some(call) = found.call {
+            self.note(slot.head.id, Step::Slot(call));
+        }
     }
 }

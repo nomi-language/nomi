@@ -8,7 +8,12 @@
 //! before one the crate alone does, and `order` for a program whose errors
 //! are Go's in another order.
 //!
-//! Both lists are held exactly. `NOMI_CHECK_WRITE=1` writes them again, and
+//! `program_elaboration.txt` counts the records that differ from Go's in the
+//! programs both sides accept: by population, by table, by whether Go has it
+//! alone, the crate has it alone or both have it and differ, and by the form
+//! of the node it is about.
+//!
+//! The lists are held exactly. `NOMI_CHECK_WRITE=1` writes them again, and
 //! `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every difference there, those of
 //! the unported kinds too.
 
@@ -22,7 +27,9 @@ use std::time::Instant;
 
 use nomi_check::source::Sources;
 
-use crate::{lines, std_sources};
+use crate::elaboration::{all_keys, compared, Compared, Keys};
+use crate::lines;
+use crate::rows::Writer;
 
 /// The string or the number `name` holds in a row of JSON.
 fn field(row: &str, name: &str) -> String {
@@ -114,11 +121,12 @@ enum Checked {
     /// Its files import each other in a way only the loader can follow, or
     /// Go's parser refuses it.
     Skipped,
-    /// Go's errors and the crate's.
-    Errors(Vec<Error>, Vec<Error>),
+    /// Go's errors and the crate's, and how the records of what is accepted
+    /// compare.
+    Errors(Vec<Error>, Vec<Error>, Compared),
 }
 
-fn check(std: &Sources, dir: &Path) -> Checked {
+fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap_or_default();
     let manifest = read("manifest.json");
@@ -131,8 +139,11 @@ fn check(std: &Sources, dir: &Path) -> Checked {
         let own = dir.join("src").join(&name);
         let path = if own.exists() { own } else { root.join(&name) };
         let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
-        match sources.add(&field(file, "origin"), &text) {
-            Ok(id) => files.insert(id, name),
+        match sources.add(&field(file, "package"), &field(file, "origin"), &text) {
+            Ok(id) => {
+                sources.entry.get_or_insert(id);
+                files.insert(id, name)
+            }
             Err(_) => return Checked::Skipped,
         };
     }
@@ -169,7 +180,12 @@ fn check(std: &Sources, dir: &Path) -> Checked {
             kind: kind(x.problem.code(), &message),
         });
     }
-    Checked::Errors(want, got)
+    let mut records = Compared::default();
+    if want.is_empty() && got.is_empty() {
+        let rows = dir.join("elaboration.jsonl");
+        records = compared(&sources, &program, (&files, std_keys), &rows);
+    }
+    Checked::Errors(want, got, records)
 }
 
 /// What every program came to.
@@ -177,6 +193,7 @@ fn check(std: &Sources, dir: &Path) -> Checked {
 struct Found {
     skipped: usize,
     programs: BTreeMap<String, (Vec<Error>, Vec<Error>)>,
+    records: BTreeMap<&'static str, Compared>,
 }
 
 impl Found {
@@ -222,21 +239,26 @@ impl Found {
     }
 }
 
+const POPULATIONS: [&str; 5] = ["embedded", "files", "go", "spec", "tour"];
+
+/// The errors of every program are Go's, and so are the records of each that
+/// both sides accept.
 #[test]
-fn programs_have_gos_errors() {
+fn programs_agree_with_go() {
     let Some(cases) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
         println!("skipped: NOMI_CHECK_CASES names no directory of cases");
         return;
     };
     let mut names = Vec::new();
-    for population in ["embedded", "files", "go", "spec", "tour"] {
+    for population in POPULATIONS {
         let entries = fs::read_dir(cases.join(population)).expect("a directory of programs");
         for entry in entries {
             let name = entry.expect("an entry").file_name();
             names.push(format!("{population}/{}", name.to_string_lossy()));
         }
     }
-    let std = std_sources();
+    let (std, program) = crate::check();
+    let std_keys = all_keys(&Writer::new(&std, &program));
     let started = Instant::now();
     let next = AtomicUsize::new(0);
     let found = Mutex::new(Found::default());
@@ -244,12 +266,15 @@ fn programs_have_gos_errors() {
         for _ in 0..thread::available_parallelism().map_or(1, usize::from) {
             scope.spawn(|| {
                 while let Some(name) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let checked = check(&std, &cases.join(name));
+                    let checked = check((&std, &std_keys), &cases.join(name));
                     let mut found = found.lock().expect("no check has failed");
                     match checked {
                         Checked::Skipped => found.skipped += 1,
-                        Checked::Errors(want, got) => {
+                        Checked::Errors(want, got, records) => {
                             found.programs.insert(name.clone(), (want, got));
+                            let population = POPULATIONS.iter().find(|x| name.starts_with(**x));
+                            let of = found.records.entry(population.unwrap_or(&""));
+                            of.or_default().join(records, name);
                         }
                     }
                 }
@@ -264,6 +289,17 @@ fn programs_have_gos_errors() {
     held(
         "tests/std/programs.txt",
         differences.iter().map(String::as_str),
+    );
+    let mut all = Compared::default();
+    let mut lines = Vec::new();
+    for (population, records) in found.records {
+        lines.extend(records.kinds().map(|x| format!("{population} {x}")));
+        all.join(records, "");
+    }
+    all.report();
+    held(
+        "tests/std/program_elaboration.txt",
+        lines.iter().map(String::as_str),
     );
 }
 
@@ -311,7 +347,7 @@ fn report(found: &Found, unported: &BTreeSet<&str>, differences: &[String], star
 }
 
 /// Requires the lines of a checked-in list to be `now`.
-fn held<'n>(path: &str, now: impl Iterator<Item = &'n str>) {
+pub fn held<'n>(path: &str, now: impl Iterator<Item = &'n str>) {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
     let now: Vec<&str> = now.collect();
     if std::env::var_os("NOMI_CHECK_WRITE").is_some() {

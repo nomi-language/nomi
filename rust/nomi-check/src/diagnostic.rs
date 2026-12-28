@@ -9,13 +9,26 @@ use std::fmt::Write as _;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
+use crate::coherence::Incoherence;
+use crate::conformance::Nonconforming;
+use crate::coverage::Coverage;
+use crate::declare::values::Held;
 use crate::exit::BadExit;
 use crate::known::Item;
+use crate::lack::Lack;
 use crate::misfit::{article, with_article, Misfit};
 use crate::mispattern::Mispattern;
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
+use crate::rules::entry::Misstart;
+use crate::rules::exits::Useless;
+use crate::rules::instances::Growth;
+use crate::rules::iteration::Misplaced;
+use crate::rules::recursion::Endless;
+use crate::rules::repeats::Miswritten;
+use crate::rules::returns::Idle;
+use crate::rules::visibility::Unseen;
 use crate::types::TypeKind;
 
 #[derive(Clone, Debug)]
@@ -25,6 +38,15 @@ pub struct Diagnostic {
     /// One past the last byte, or unknown when only the start is.
     pub end: Pos,
     pub problem: Problem,
+}
+
+/// How a name must be written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Case {
+    Snake,
+    Pascal,
+    /// Of each part between dots.
+    PascalParts,
 }
 
 /// How a name's type was left open.
@@ -120,9 +142,6 @@ pub enum Problem {
     },
     SelfOutsideInterface,
     DuplicateRecordField {
-        name: Name,
-    },
-    RecordFieldCase {
         name: Name,
     },
     NotJoinable {
@@ -275,6 +294,38 @@ pub enum Problem {
     /// A call that cannot build what it names.
     Refused(Refusal),
     Pattern(Mispattern),
+    Coverage(Coverage),
+    Lack(Lack),
+    Useless(Useless),
+    Unseen(Box<Unseen>),
+    Misstart(Misstart),
+    /// A group's `boot` that is no call of an entry's.
+    GroupBoot {
+        called: Option<Box<str>>,
+    },
+    Miswritten(Miswritten),
+    /// `derive` of an interface that the file does not name.
+    DerivedOutOfScope {
+        written: Box<str>,
+        import: Box<str>,
+    },
+    /// A type each value of which would hold another.
+    ValueCycle {
+        kind: &'static str,
+        name: Name,
+        path: Vec<Held>,
+    },
+    Incoherent(Box<Incoherence>),
+    Grows(Box<Growth>),
+    Nonconforming(Box<Nonconforming>),
+    Endless(Endless),
+    Idle(Idle),
+    Misplaced(Misplaced),
+    /// `name` would go to the end of `source`, which has none.
+    EndlessIterator {
+        name: Box<str>,
+        source: Box<str>,
+    },
     /// A field that some variants of an enum have.
     NotEveryVariant {
         name: Name,
@@ -410,6 +461,62 @@ pub enum Problem {
         name: Name,
         how: Undecided,
     },
+    /// A call whose type arguments `open` nothing decides.
+    UndecidedArguments {
+        /// The function, as written.
+        of: Box<str>,
+        open: Vec<Name>,
+        /// Every type parameter it has.
+        all: Vec<Name>,
+    },
+    /// The same, where an empty literal is what would.
+    UndecidedItems {
+        literal: &'static str,
+        /// The literal's type, with the type parameters in it.
+        ty: TypeId,
+        fill: Vec<Name>,
+    },
+    /// `must None`
+    UndecidedPayload {
+        op: &'static str,
+    },
+    NameCase {
+        /// `parameter name`
+        what: &'static str,
+        name: Box<str>,
+        case: Case,
+    },
+    /// A function that returns `Bool` without a `?`.
+    MissingQuestionMark {
+        name: Box<str>,
+    },
+    /// A function that returns something else with one.
+    StrayFunctionMark {
+        name: Box<str>,
+        ret: TypeId,
+    },
+    StrayQuestionMark {
+        name: Box<str>,
+        /// `parameter name`
+        what: &'static str,
+        /// The value's type. None for a name of no value.
+        ty: Option<TypeId>,
+    },
+    /// A type parameter that a function's signature does not name.
+    UnusedTypeParam {
+        name: Name,
+        function: Name,
+    },
+    LateImport {
+        path: Box<str>,
+        /// Whether it is a file's, and not a block's.
+        of_file: bool,
+    },
+    /// A statement outside any function.
+    LooseStatement {
+        what: &'static str,
+    },
+    LooseWith,
     /// `x = todo`
     NamesNothing {
         name: Name,
@@ -467,12 +574,12 @@ pub enum Problem {
         left: TypeId,
         right: TypeId,
     },
+    /// An operator of a type parameter without the bound, or of a function.
     NoOperator {
         interface: Name,
         ty: TypeId,
-        /// The operator or the function that is called, and what it does.
+        /// The operator or the function that is called.
         op: Box<str>,
-        verb: &'static str,
     },
     /// A divisor or a shift's count that has not been checked.
     UncheckedOperand {
@@ -593,7 +700,7 @@ pub enum Missing {
 }
 
 /// `a, b and c`
-fn joined(names: &[String]) -> String {
+pub(crate) fn joined(names: &[String]) -> String {
     match names {
         [] => String::new(),
         [one] => one.clone(),
@@ -606,6 +713,10 @@ impl Problem {
     pub fn code(&self) -> &'static str {
         match self {
             Problem::ReservedName { .. } => "reserved-name",
+            Problem::MissingQuestionMark { .. } => "missing-question-mark",
+            Problem::StrayFunctionMark { .. } | Problem::StrayQuestionMark { .. } => {
+                "stray-question-mark"
+            }
             Problem::UnknownType { .. } => "unknown-type",
             Problem::TypeArgCount { .. } => "type-argument-count",
             Problem::Mismatch { what, .. } => what.code(),
@@ -616,6 +727,17 @@ impl Problem {
             Problem::Uninstantiated { .. } => "uninstantiated-function-value",
             Problem::Refused(refusal) => refusal.code(),
             Problem::Pattern(x) => x.code(),
+            Problem::Coverage(x) => x.code(),
+            Problem::Lack(x) => x.code(),
+            Problem::Useless(x) => x.code(),
+            Problem::Unseen(x) => x.code(),
+            Problem::Misstart(x) => x.code(),
+            Problem::Incoherent(x) => x.code(),
+            Problem::Grows(_) => "polymorphic-recursion",
+            Problem::Nonconforming(x) => x.code(),
+            Problem::Endless(x) => x.code(),
+            Problem::Idle(x) => x.code(),
+            Problem::EndlessIterator { .. } => "infinite-iterator",
             Problem::MissingField { .. } => "missing-field",
             Problem::ArgumentCount { code: true, .. } | Problem::CheckCount { .. } => {
                 "argument-count"
@@ -753,6 +875,44 @@ impl Problem {
             Problem::NoParameter { name } => format!("no parameter named '{}'", text(name)),
             Problem::Refused(refusal) => refusal.message(program),
             Problem::Pattern(x) => x.message(program),
+            Problem::Coverage(x) => x.message(program),
+            Problem::Lack(x) => x.message(program),
+            Problem::Useless(x) => x.message(),
+            Problem::Unseen(x) => x.message(program),
+            Problem::Misstart(x) => x.message().into(),
+            Problem::GroupBoot { called: None } => "`boot` in a `group` calls an entry's boot, \
+                                                    such as `boot server.boot(Startup.new())`"
+                .into(),
+            Problem::GroupBoot { called: Some(x) } => format!(
+                "`boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines \
+                 `fn main`, such as `boot server.boot(Startup.new())`; `{x}` is not one"
+            ),
+            Problem::Miswritten(x) => x.message(),
+            Problem::DerivedOutOfScope { written, import } => {
+                format!("`{written}` is not in scope — import `{import}`")
+            }
+            Problem::ValueCycle { kind, name, path } => {
+                let name = program.text(*name);
+                let held = path.iter().map(|(of, part)| match part {
+                    Some(part) => format!("{}.{}", program.text(*of), program.text(*part)),
+                    None => program.text(*of).to_string(),
+                });
+                let held: Vec<String> = held.collect();
+                format!(
+                    "{kind} '{name}' is defined in terms of itself ({} → {name})",
+                    held.join(" → ")
+                )
+            }
+            Problem::Incoherent(x) => x.message(program),
+            Problem::Grows(x) => x.message(program),
+            Problem::Nonconforming(x) => x.message(program),
+            Problem::Endless(x) => x.message(),
+            Problem::Idle(x) => x.message(),
+            Problem::Misplaced(x) => x.message(),
+            Problem::EndlessIterator { name, source } => format!(
+                "`{name}` of an infinite iterator (`{source}`) never finishes; limit it with \
+                 `Iter.take` or `Iter.take_while`"
+            ),
             Problem::NotEveryVariant {
                 name,
                 owner,
@@ -1006,6 +1166,84 @@ impl Problem {
                     ),
                 }
             }
+            Problem::UndecidedArguments { of, open, all } => {
+                let (one, many) = match open.len() {
+                    1 => ("", "is"),
+                    _ => ("s", "are"),
+                };
+                let all: Vec<String> = all.iter().map(text).collect();
+                format!(
+                    "the type argument{one} {} of `{of}` {many} not determined: annotate the \
+                     value passed in, or give the call its type arguments, as in `{of}<{}>(…)`",
+                    joined(&open.iter().map(text).collect::<Vec<_>>()),
+                    all.join(", ")
+                )
+            }
+            Problem::UndecidedItems { literal, ty, fill } => format!(
+                "the element type of `{literal}` is not determined: annotate it, as in \
+                 `xs: {} = {literal}` with {} filled in, or pass a typed value",
+                program.display(*ty),
+                joined(&fill.iter().map(text).collect::<Vec<_>>())
+            ),
+            Problem::UndecidedPayload { op } => format!(
+                "the type this `{op}` unwraps to is not determined: annotate the value it \
+                 unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)"
+            ),
+            Problem::NameCase { what, name, case } => {
+                let case = match case {
+                    Case::Snake => "must be snake_case",
+                    Case::Pascal => "must be PascalCase",
+                    Case::PascalParts => "must use PascalCase segments",
+                };
+                format!("{what} \"{name}\" {case}")
+            }
+            Problem::MissingQuestionMark { name } => {
+                format!("a function that returns Bool is named with a `?`: `{name}` is `{name}?`")
+            }
+            Problem::StrayFunctionMark { name, ret } => format!(
+                "only a function that returns Bool is named with a `?`, and `{name}` is a function \
+                 that returns `{}`",
+                program.display(*ret)
+            ),
+            Problem::StrayQuestionMark { name, what, ty } => {
+                let what = what.strip_suffix(" name").unwrap_or(what);
+                let article = match what.starts_with(['a', 'e', 'i', 'u']) {
+                    true => "an",
+                    false => "a",
+                };
+                let of = ty.map(|x| format!(" of type `{}`", program.display(x)));
+                format!(
+                    "a name ends in `?` only when it holds a Bool or a function that returns \
+                     Bool, and `{name}` is {article} {what}{}",
+                    of.unwrap_or_default()
+                )
+            }
+            Problem::UnusedTypeParam { name, function } => format!(
+                "type parameter `{}` is not used in the signature of `{}`, so no call can \
+                 determine it",
+                text(name),
+                text(function)
+            ),
+            Problem::LateImport { path, of_file } => {
+                let place = match of_file {
+                    true => "the file",
+                    false => "this block",
+                };
+                format!(
+                    "imports must appear at the top of {place} — '{path}' came after another \
+                     statement"
+                )
+            }
+            Problem::LooseStatement { what } => {
+                let rule = match what.ends_with("binding") {
+                    true => "a file binds a value only with `once`",
+                    false => "a file holds declarations, and code runs inside a function",
+                };
+                format!("{what} cannot be written at file level: {rule}")
+            }
+            Problem::LooseWith => "a `with` statement belongs in a block, such as a function \
+                                   body: it replaces the field until that block ends"
+                .into(),
             Problem::NamesNothing { name, what } => {
                 let name = text(name);
                 let value = match *what {
@@ -1126,12 +1364,8 @@ impl Problem {
                 program.display(*left),
                 program.display(*right)
             ),
-            Problem::NoOperator {
-                interface,
-                ty,
-                op,
-                ..
-            } if matches!(program.types.kind(*ty), TypeKind::Param(_)) => {
+            Problem::NoOperator { interface, ty, op }
+                if matches!(program.types.kind(*ty), TypeKind::Param(_)) => {
                 let interface = text(interface);
                 format!(
                     "type parameter {} cannot use `{op}` without {} {interface} bound",
@@ -1139,40 +1373,11 @@ impl Problem {
                     article(&interface)
                 )
             }
-            Problem::NoOperator {
-                interface,
-                ty,
-                op,
-                ..
-            } if matches!(program.types.kind(*ty), TypeKind::Func(_)) => format!(
+            Problem::NoOperator { interface, ty, op } => format!(
                 "binary {op} operands must use a left-hand type that implements {}, got {}",
                 text(interface),
                 program.display(*ty)
             ),
-            Problem::NoOperator {
-                interface,
-                ty,
-                op,
-                verb,
-            } => {
-                let interface = text(interface);
-                let base = match program.types.kind(*ty) {
-                    TypeKind::Named(decl, _) => text(&program.decls[*decl].name),
-                    _ => program.display(*ty),
-                };
-                let text = format!(
-                    "no impl of `{interface}` for `{base}` (required via {verb} operator `{op}`)"
-                );
-                match program.types.kind(*ty) {
-                    TypeKind::Record(_) => {
-                        format!("{text}; anonymous struct types cannot implement `{interface}`")
-                    }
-                    TypeKind::Tuple(_) => {
-                        format!("{text}; tuple types cannot implement `{interface}`")
-                    }
-                    _ => text,
-                }
-            }
             Problem::UncheckedOperand {
                 op,
                 shifts,
@@ -1313,10 +1518,6 @@ impl Problem {
             Problem::DuplicateRecordField { name } => {
                 format!("duplicate field '{}' in anon struct type", text(name))
             }
-            Problem::RecordFieldCase { name } => format!(
-                "anon struct field name \"{}\" must be snake_case",
-                text(name)
-            ),
             Problem::NotJoinable { ty } => format!(
                 "`and` joins interfaces or subtypes, and {} is neither",
                 program.display(*ty)

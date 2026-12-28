@@ -8,7 +8,8 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, DeclId, FileId, Id, ImplId, LocalId, ParamId, ScopeId, TypeId};
 use crate::diagnostic::Diagnostic;
-use crate::known::Known;
+use crate::elaborate::Elaboration;
+use crate::known::{Item, Known};
 use crate::names::{Name, Names};
 use crate::source::Sources;
 use crate::types::Types;
@@ -55,6 +56,7 @@ pub struct Program {
     /// The type of each expression.
     pub values: HashMap<(FileId, NodeId), TypeId>,
     pub locals: Arena<LocalId, Local>,
+    pub elaboration: Elaboration,
 
     pub diagnostics: Vec<Diagnostic>,
 }
@@ -393,6 +395,10 @@ pub struct Member {
     pub ret: Option<TypeId>,
     /// Whether it has a body, which an impl may leave out.
     pub has_default: bool,
+    /// Whether its body makes a value of the implementing type, `self(x)`.
+    pub builds_self: bool,
+    /// Whether it takes one apart, by a pattern `self(x)`.
+    pub takes_self_apart: bool,
     pub defaults: u32,
     pub open: bool,
     pub host: bool,
@@ -403,12 +409,29 @@ pub struct Member {
 
 #[derive(Clone, Debug)]
 pub struct Function {
-    /// What a call works out: its impl's type parameters, then its own.
+    /// What a call works out: its impl's type parameters that its type
+    /// names, then its own.
     pub params: Vec<ParamId>,
+    /// Its impl's other parameters, which its body still sees.
+    pub unnamed: Vec<ParamId>,
     pub ty: TypeId,
 }
 
 impl Program {
+    /// The type or the interface of std whose function `decl` is, and what
+    /// it is called.
+    pub(crate) fn std_function(&self, decl: DeclId) -> Option<(Item, &str)> {
+        let of = &self.decls[decl];
+        let owner = match of.holder {
+            Some(holder) => {
+                let block = &self.impls[holder];
+                block.receiver.filter(|_| block.interface.is_none())
+            }
+            None => of.parent,
+        };
+        Some((self.known.item(owner?)?, self.text(of.name)))
+    }
+
     pub fn text(&self, name: Name) -> &str {
         self.names.text(name)
     }
@@ -467,7 +490,7 @@ impl Program {
         home == file
             || match visibility {
                 Visibility::Public => true,
-                Visibility::Internal => sources[home].package() == sources[file].package(),
+                Visibility::Internal => sources[home].package == sources[file].package,
                 Visibility::Private => false,
             }
     }
@@ -481,6 +504,13 @@ impl Program {
             self.meanings.resize(self.decls.len(), Meaning::Unknown);
         }
         self.meanings[decl.index()] = meaning;
+    }
+
+    pub fn member(&self, decl: DeclId) -> Option<&Member> {
+        match self.meaning(decl) {
+            Meaning::Member(member) => Some(member),
+            _ => None,
+        }
     }
 
     pub fn type_decl(&self, decl: DeclId) -> Option<&TypeDecl> {
