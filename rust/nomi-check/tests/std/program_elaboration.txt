@@ -56,12 +56,12 @@ files IterViews alone CurrentValue 37
 files IterViews alone Ident 108
 files IterViews alone ListLit 37
 files IterViews missing ListLit 1
-files Operators differs Binary 5
+files Operators differs Binary 1
 files PatternTypes differs TuplePattern 1
 files PatternTypes missing impls the checker writes 1451
 files PatternVariants missing impls the checker writes 743
 files Sites alone name 33
-files Sites differs name 46
+files Sites differs name 30
 files Sites missing impls the checker writes 245
 files Sites missing name 27
 files Sites missing tests/10-generics-and-type 10
@@ -84,8 +84,7 @@ files TypeExprTypes alone QualifiedType 3
 files TypeExprTypes alone SimpleType 539
 files TypeExprTypes missing GenericType 28
 files TypeExprTypes missing QualifiedType 14
-files TypeExprTypes missing SelfType 3
-files TypeExprTypes missing SimpleType 413
+files TypeExprTypes missing SimpleType 410
 files TypeExprTypes missing impls the checker writes 2373
 files TypeExprTypes missing of a noun or an embed 38
 files TypeExprTypes missing of a phrase 78
@@ -178,7 +177,7 @@ go PatternTypes missing WildcardPattern 2
 go PatternTypes missing impls the checker writes 3752
 go PatternVariants missing impls the checker writes 1381
 go Sites alone name 116
-go Sites differs name 52
+go Sites differs name 34
 go Sites missing impls the checker writes 2306
 go Sites missing name 175
 go SubtypeLiterals alone Call 28
@@ -199,8 +198,7 @@ go TypeExprTypes alone SelfType 14
 go TypeExprTypes alone SimpleType 648
 go TypeExprTypes missing GenericType 50
 go TypeExprTypes missing QualifiedType 6
-go TypeExprTypes missing SelfType 1
-go TypeExprTypes missing SimpleType 670
+go TypeExprTypes missing SimpleType 669
 go TypeExprTypes missing impls the checker writes 12225
 go TypeExprTypes missing of a noun or an embed 114
 go TypeExprTypes missing of a phrase 64
@@ -221,12 +219,11 @@ spec ExpectedTypes missing of Html 31
 spec ExpectedTypes missing tries of a rule 5
 spec IrrefutablePatterns missing impls the checker writes 68
 spec IterViews alone Ident 4
-spec Operators differs Dbg 1
 spec Operators missing Binary 1
 spec PatternTypes missing impls the checker writes 68
 spec PatternVariants missing impls the checker writes 24
 spec Sites alone name 2
-spec Sites differs name 2
+spec Sites differs name 1
 spec Sites missing impls the checker writes 43
 spec Sites missing name 5
 spec SubtypeLiterals alone IntLit 1
@@ -264,7 +261,7 @@ tour IterViews alone ListLit 1
 tour PatternTypes missing impls the checker writes 197
 tour PatternVariants missing impls the checker writes 115
 tour Sites alone name 6
-tour Sites differs name 9
+tour Sites differs name 6
 tour Sites missing impls the checker writes 87
 tour Sites missing name 1
 tour TypeExprTypes alone SimpleType 133

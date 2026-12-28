@@ -128,6 +128,7 @@ fn declares_in_block(stmt: &Node) -> bool {
             | NodeKind::EnumDef(_)
             | NodeKind::TypeDef(_)
             | NodeKind::TypeAlias(_)
+            | NodeKind::InterfaceDef(_)
     )
 }
 

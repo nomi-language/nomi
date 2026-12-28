@@ -23,6 +23,7 @@ mod call;
 mod construct;
 mod cover;
 mod decl;
+mod demand;
 mod elements;
 mod expr;
 mod flow;
@@ -44,6 +45,7 @@ mod regex;
 mod select;
 mod solve;
 mod syntax;
+mod undetermined;
 mod unwrap;
 
 use std::collections::{HashMap, HashSet};
@@ -96,11 +98,15 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
         functions: HashMap::new(),
         probing: false,
         late: Vec::new(),
+        loose: Vec::new(),
+        unmet: Vec::new(),
     };
     checker.index_provided();
     checker.index_ruled();
     checker.untyped();
     checker.files(files);
+    checker.derived_parts(files);
+    checker.missing();
     // A tag is looked up before anything is checked.
     let found = &mut declared.program.diagnostics;
     found.sort_by_key(|x| !matches!(x.problem, Problem::NoLiteralTag { .. }));
@@ -133,6 +139,11 @@ struct Checker<'c, 'a> {
     probing: bool,
     /// The errors that are found once every body of a file is checked.
     late: Vec<Diagnostic>,
+    /// The unwraps of no known type, which are errors in a file without any
+    /// other.
+    loose: Vec<Diagnostic>,
+    /// The types that lack an impl, each time one is asked for.
+    unmet: Vec<Diagnostic>,
 }
 
 /// One entry of what a body has in scope.
@@ -218,6 +229,8 @@ struct Body<'a> {
     ranges: HashMap<NodeId, (Family, Range)>,
     /// The values that an interface's function is called for.
     receivers: HashSet<NodeId>,
+    /// Every `must` and `try`, with which it is and what it gives.
+    unwraps: HashMap<NodeId, (&'static str, TypeId)>,
     /// The callbacks of `Iter`'s functions.
     callbacks: HashMap<NodeId, elements::Callback<'a>>,
     /// What the lambdas in a literal's items take, as far as the other items
@@ -275,6 +288,7 @@ impl Body<'_> {
             steps: Answers::default(),
             ranges: HashMap::new(),
             receivers: HashSet::new(),
+            unwraps: HashMap::new(),
             callbacks: HashMap::new(),
             peers: HashMap::new(),
             tested: HashMap::new(),
@@ -311,6 +325,7 @@ impl<'a> Body<'a> {
         self.steps = std::mem::take(&mut other.steps);
         self.ranges = std::mem::take(&mut other.ranges);
         self.receivers = std::mem::take(&mut other.receivers);
+        self.unwraps = std::mem::take(&mut other.unwraps);
         self.callbacks = std::mem::take(&mut other.callbacks);
         self.tested = std::mem::take(&mut other.tested);
         self.defined = std::mem::take(&mut other.defined);
@@ -352,6 +367,8 @@ impl<'a> Checker<'_, 'a> {
                 self.undecided(local, bound.destructures);
             }
         }
+        self.undetermined();
+        let open = self.open_calls();
         for (node, ty) in std::mem::take(&mut self.body.values).into_found() {
             let ty = self.closed(ty);
             self.program().values.insert((file, node), ty);
@@ -363,6 +380,9 @@ impl<'a> Checker<'_, 'a> {
         for ((node, _), mut step) in std::mem::take(&mut self.body.steps).into_found() {
             step.types(&mut |ty| self.closed(ty));
             if self.decide(node, &mut step) {
+                if !open.contains(&node) {
+                    self.owed(node, &step);
+                }
                 self.program().elaboration.note((file, node), step);
             }
         }
@@ -372,6 +392,23 @@ impl<'a> Checker<'_, 'a> {
                 self.program().locals[local].ty = Some(ty);
             }
         }
+    }
+
+    /// The calls for a type that nothing said. An error before one is why, or
+    /// the type is closed to one its bounds take.
+    fn open_calls(&mut self) -> HashSet<NodeId> {
+        let mut out = HashSet::new();
+        for key in self.body.steps.since(Mark::default()) {
+            let Some(Step::Call(x)) = self.body.steps.get(key) else {
+                continue;
+            };
+            let of = x.through.iter().map(|x| x.receiver);
+            let of: Vec<_> = of.chain(x.instance.iter().map(|x| x.1)).collect();
+            if of.into_iter().any(|x| self.open(x)) {
+                out.insert(key.0);
+            }
+        }
+        out
     }
 
     /// Reports a name a pattern bound whose type nothing in the body decided.

@@ -3,11 +3,7 @@
 * body must contain an assert or refute, or end each row with a *
 * can only be used inside an iter-callback *. a lambda passed to *
 * cannot be used in a *: a setup builds the value each test binds
-* cannot compare *: an * has no equality; collect it into a list with * to compare its elements
-* cannot compare *: it holds *, and a function value has no equality
-* cannot compare *: it holds *, and an * has no equality; collect it into a list with * to compare its elements
 * conflicts with a hand-written * block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one
-* does not implement * by *
 * does not implement *, which * self: *
 * expects * type argument, got *
 * expects * type arguments, got *
@@ -154,7 +150,6 @@ imported name * must be *
 imports must appear at the top of the file — * came after another statement
 imports must appear at the top of this block — * came after another statement
 infinite-iterator
-inherited-impl-makes-base
 interface function name * must be *
 interface name * must be *
 interface-value-self
@@ -170,16 +165,7 @@ missing-question-mark
 missing-translation
 named-collection-literal
 neither operand of * names its enum; qualify one variant with the enum's name * for *
-no impl of * for * by a *
 no impl of * for * by parameter * of *
-no impl of * for * by the call *
-no impl of * for * to interpolate *
-no impl of * for * via *, field *
-no impl of * for * via *, field *; function types cannot implement *
-no impl of * for * via membership test *
-no impl of * for * via ordering operator *
-no impl of * for * via ordering operator *; anonymous struct types cannot implement *
-no impl of * for *; function types cannot implement *
 no value is both * and * is an *, and * does not implement *
 nomi: no host table answers * declaration: - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
 nomi: no host table answers * declaration: - answer * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
@@ -247,11 +233,8 @@ the * pattern * matches no file
 the * pattern * names *
 the * pattern * starts with *
 the collection * looks in: * does not implement *
-the element type of * is not determined: annotate it, as in * with * and * filled in, or pass a typed value
 the name of a * row must be a *, got *
 the rest of a vector pattern is a name or nothing: * or *
-the type argument * of * is not determined: annotate the value passed in, or give the call its type arguments, as in *
-the type argument self of * is not determined: annotate the value passed in, or give the call its type arguments, as in *
 this * does nothing: every branch returns and nothing follows it
 this program has no boot, but code it runs reads *
 this statement cannot be written at file level: a file holds declarations, and code runs inside a function
@@ -264,7 +247,6 @@ type parameter * must be *
 uncommitted-resource
 unconditional-recursion
 unknown declaration keyword *
-unmet-bound
 unreachable-code
 unreleased-resource
 unused-binding

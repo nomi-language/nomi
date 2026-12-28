@@ -374,7 +374,7 @@ impl<'a> Declaring<'a> {
             param_names,
             ret,
             has_default: x.body.is_some(),
-            builds_self: x.body.as_ref().is_some_and(|x| builds_self(x)),
+            builds_self: x.body.as_ref().is_some_and(builds_self),
             defaults: x.params.iter().filter(|x| x.default.is_some()).count() as u32,
             open: x.open,
             host,

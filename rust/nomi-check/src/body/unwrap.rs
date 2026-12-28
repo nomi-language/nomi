@@ -31,7 +31,9 @@ impl<'a> Checker<'_, 'a> {
                 if let (Item::Result, Some(&error)) = (of, args.get(1)) {
                     self.note(node.head.id, Step::Failure(Display::of(error)));
                 }
-                args.first().copied()
+                let value = args.first().copied()?;
+                self.body.unwraps.insert(node.head.id, ("must", value));
+                Some(value)
             }
             None => {
                 let ty = self.resolved(ty);
@@ -60,6 +62,7 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         let value = args.first().copied()?;
+        self.body.unwraps.insert(node.head.id, ("try", value));
         let error = args.get(1).copied();
         if self.cannot_leave(pos, "try") {
             return Some(value);

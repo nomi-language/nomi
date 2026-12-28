@@ -8,6 +8,7 @@ use crate::diagnostic::{Operand, Problem};
 use crate::elaborate::{Call, Fill, Reach, Step, Through};
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::lack::{Asks, Lack};
 use crate::misfit::Misfit;
 use crate::names::Name;
 use crate::program::Means;
@@ -111,14 +112,8 @@ impl<'a> Checker<'_, 'a> {
                     }
                     _ if self.is(Some(operand), Item::Int) => Some(operand),
                     _ => {
-                        let interface = self.name_of(interface);
-                        let problem = Problem::NoOperator {
-                            interface,
-                            ty: operand,
-                            op: "~~~".into(),
-                            verb: "bitwise not",
-                        };
-                        self.problem(node.head.pos, problem);
+                        let how = ("~~~".into(), "bitwise not");
+                        self.no_operator(node.head.pos, interface, operand, how);
                         Some(operand)
                     }
                 }
@@ -481,7 +476,6 @@ impl<'a> Checker<'_, 'a> {
                 (Some(self.resolved(out)), through)
             }
             None => {
-                let interface = self.name_of(interface);
                 let written = OPERATORS.iter().find(|x| x.1 == of.interface);
                 let Some(&(op, _, verb)) = written else {
                     return (None, None);
@@ -490,16 +484,36 @@ impl<'a> Checker<'_, 'a> {
                     Some(call) => self.written(call),
                     None => op.into(),
                 };
-                let problem = Problem::NoOperator {
-                    interface,
-                    ty: left,
-                    op: written,
-                    verb,
-                };
-                self.problem(of.call.map_or(of.pos, starts_at), problem);
+                let pos = of.call.map_or(of.pos, starts_at);
+                self.no_operator(pos, interface, left, (written, verb));
                 (Some(left), None)
             }
         }
+    }
+
+    /// Reports that `ty` has no impl of an operator's `interface`.
+    fn no_operator(
+        &mut self,
+        pos: Pos,
+        interface: DeclId,
+        ty: TypeId,
+        (op, verb): (Box<str>, &'static str),
+    ) {
+        if let TypeKind::Param(_) | TypeKind::Func(_) = self.kind(ty) {
+            let interface = self.name_of(interface);
+            self.problem(pos, Problem::NoOperator { interface, ty, op });
+            return;
+        }
+        if self.program().holds_unknown(ty) {
+            return;
+        }
+        let asks = Asks::Operator { verb, op };
+        let lack = Lack::Impl {
+            interface,
+            ty,
+            asks,
+        };
+        self.lack(pos, Pos::default(), lack);
     }
 
     /// Whether the two operands, for which there is no impl, are held to be of

@@ -76,6 +76,7 @@ go/internal__analysis__generic_func_ref_test.go_117 - main.nomi:5:24: type misma
 go/internal__analysis__generic_func_ref_test.go_117 + main.nomi:5:24: type mismatch: expected (Int) -> String, got (_) -> _
 go/internal__analysis__generic_func_ref_test.go_79 - main.nomi:8:7: cannot infer type parameter T of generic function 'make' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = make`) or pass it where a function type is expected
 go/internal__analysis__generic_func_ref_test.go_79 + main.nomi:8:3: return type mismatch: expected Unit, got List<_>
+go/internal__analysis__impl_block_test.go_129 + main.nomi:16:11: no impl of `main.Divide` for `Int` (required by the call `divide`)
 go/internal__analysis__impl_block_test.go_478 - main.nomi:5:12: `self` is a type only in an interface's signatures
 go/internal__analysis__impl_receiver_instance_test.go_31 - main.nomi:19:14: argument 1: expected Opt, got Option<Int>
 go/internal__analysis__impl_receiver_instance_test.go_31 + main.nomi:19:19: argument 1: expected String, got Int
@@ -91,6 +92,16 @@ go/internal__analysis__interface_demand_identity_test.go_467 + main.nomi:27:19: 
 go/internal__analysis__interface_fuzz_test.go_553 + solve.nomi:8:13: argument 1: expected Box<String>, got Box<Int>
 go/internal__analysis__is_test.go_59 - main.nomi:2:21: 'or' operands must be Bool, got Option<?1>
 go/internal__analysis__is_test.go_59 + main.nomi:2:21: 'or' operands must be Bool, got Option<_>
+go/internal__analysis__json_derive_gaps_test.go_13 - main.nomi:1:8: (Int, String) does not implement FromJson (required by `where T: FromJson`)
+go/internal__analysis__json_derive_gaps_test.go_16 - main.nomi:1:8: (Int, String) does not implement FromJson (required by `where T: FromJson`)
+go/internal__analysis__json_derive_gaps_test.go_18 - main.nomi:1:8: Map<Int, Int> does not implement FromJson (required by `where T: FromJson`)
+go/internal__analysis__json_derive_gaps_test.go_21 - main.nomi:2:3: no impl of `FromJson` for `Map<Hashable, Int>` (required via `derive FromJson for W`, field `m`)
+go/internal__analysis__json_derive_gaps_test.go_23 - main.nomi:4:3: no impl of `ToJson` for `Map<Pt, Int>` (required via `derive ToJson for W`, field `a`)
+go/internal__analysis__json_derive_gaps_test.go_23 + main.nomi:4:3: no impl of `ToJson` for `Map<(Int, Int), Int>` (required via `derive ToJson for W`, field `a`)
+go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:2:3: no impl of `ToJson` for `Map<Key, Int>` (required via `derive ToJson for W`, field `m`)
+go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:3:3: no impl of `ToJson` for `Map<Key, List<Key>>` (required via `derive ToJson for W`, field `n`)
+go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:2:3: no impl of `FromJson` for `Map<Key, Int>` (required via `derive FromJson for W`, field `m`)
+go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:3:3: no impl of `FromJson` for `Map<Key, List<Key>>` (required via `derive FromJson for W`, field `n`)
 go/internal__analysis__membership_hint_test.go_45 + main.nomi:5:12: type 'Map' has no member 'has_key'
 go/internal__analysis__mismatch_position_test.go_54 + main.nomi:3:29: unknown type "Both"
 go/internal__analysis__missing_import_test.go_174 + main.nomi:4:5: undefined variable 'nosuchname'
@@ -120,6 +131,7 @@ go/internal__analysis__qualified_interface_test.go_179 - main.nomi:22:19: argume
 go/internal__analysis__qualified_interface_test.go_179 + main.nomi:22:19: argument 1: expected DateParts, got Q
 go/internal__analysis__stored_facts_test.go_363 - main.nomi:6:9: `changes.Changes` is a type, not a value
 go/internal__analysis__stored_facts_test.go_363 + main.nomi:6:17: `Changes` is a type, not a value
+go/internal__analysis__stored_facts_test.go_407 order
 go/internal__analysis__subtype_base_forms_test.go_200 - main.nomi:2:5: map pattern with type prefix Kvs requires a map-distinct scrutinee, got %!s(<nil>)
 go/internal__analysis__subtype_named_lit_test.go_162 + main.nomi:2:13: list element type mismatch: expected Int, got String
 go/internal__analysis__task_lifetime_positions_test.go_35 order
@@ -165,9 +177,13 @@ go/vmhost__codepoint_option_from_test.go_16 - main.nomi:2:19: `Codepoint.option_
 go/vmhost__codepoint_option_from_test.go_17 - main.nomi:2:19: `Codepoint.option_from` constructs the opaque type 'Codepoint', whose construction is private to `code_points.nomi` — use an exported constructor function
 go/vmhost__default_self_use_test.go_174 + main.nomi:3:18: type parameter self cannot use `+` without an Add bound
 go/vmhost__derive_written_impl_test.go_91 - main.nomi:6:39: unknown type "Unit2"
+go/vmhost__display_test.go_592 - main.nomi:2:26: Unit does not implement Add<Unit, Unit> (required by `where N: Add<N, N>`)
+go/vmhost__display_test.go_592 - main.nomi:2:26: Unit does not implement Summable (required by `where N: Summable`)
+go/vmhost__display_test.go_592 + main.nomi:2:38: the type argument T of `Iter.sum_by` is not determined: annotate the value passed in, or give the call its type arguments, as in `Iter.sum_by<T, N>(…)`
 go/vmhost__distinct_self_test.go_393 - main.nomi:4:13: pattern "x" is a String, but the value is a Decimal
 go/vmhost__distinct_self_test.go_471 - main.nomi:2:0: refutable pattern in parameter; bind the parameter and use a `case` in the body
 go/vmhost__embeds_distinct_test.go_43 - main.nomi:42:64: cannot infer type parameter self of generic function 'Debug.inspect' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = Debug.inspect`) or pass it where a function type is expected
+go/vmhost__embeds_distinct_test.go_43 + main.nomi:42:59: the type argument T of `Iter.map` is not determined: annotate the value passed in, or give the call its type arguments, as in `Iter.map<T, U>(…)`
 go/vmhost__internal_std_test.go_52 - main.nomi:4:18: type 'Currency' has no member 'iso'
 go/vmhost__open_literal_test.go_46 - main.nomi:20:24: type mismatch: expected Some1<String>, got List<String>
 go/vmhost__programstd_test.go_82 - main.nomi:4:58: tag 'Sql' is not in scope — a typed literal `Sql"..."` requires `Sql` to be a type with an `impl Literal for Sql` block

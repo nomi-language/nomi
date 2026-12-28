@@ -39,7 +39,12 @@ impl<'a> Checker<'_, 'a> {
                 self.item(file, node);
             }
             let late = std::mem::take(&mut self.late);
-            self.program().diagnostics.extend(late);
+            let mut loose = std::mem::take(&mut self.loose);
+            let found = &mut self.program().diagnostics;
+            if late.is_empty() && !found.iter().any(|x| x.file == file) {
+                found.append(&mut loose);
+            }
+            found.extend(late);
         }
     }
 

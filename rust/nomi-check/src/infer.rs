@@ -164,8 +164,21 @@ impl Infer {
     pub(crate) fn leave_open(&mut self, program: &Program, vars: &[TypeId]) {
         for &var in vars {
             if let TypeKind::Var(id) = program.types.kind(var) {
-                let var = &mut self.vars[id.index()];
-                var.argument = var.argument && var.solved.is_some();
+                let of = &mut self.vars[id.index()];
+                of.argument = of.argument && of.solved.is_some();
+                // What is left for others to solve is still asked for what
+                // the type parameter is.
+                let bounds = of.bounds.clone();
+                let mut rest = *id;
+                while let Some(next) = self.vars[rest.index()].solved {
+                    match program.types.kind(next) {
+                        TypeKind::Var(next) => rest = *next,
+                        _ => break,
+                    }
+                }
+                if rest != *id {
+                    self.vars[rest.index()].bounds.extend(bounds);
+                }
             }
         }
     }
@@ -850,7 +863,7 @@ impl Infer {
             return bounds.any(|x| program.as_interface(x).is_some_and(|x| x.0 == interface));
         }
         if let Some(&parent) = program.parents(ty).first() {
-            return !program.makes_self(interface)
+            return !program.lacks_impl(ty, interface)
                 && self.implements(program, parent, interface, trying);
         }
         if let Some(parts) = program.needs_of_parts(ty, interface) {
@@ -889,7 +902,7 @@ impl Infer {
 /// An impl that is for the type asked about.
 pub(crate) struct Answer {
     pub(crate) by: ImplId,
-    vars: Vec<TypeId>,
+    pub(crate) vars: Vec<TypeId>,
     pub(crate) receiver: TypeId,
     pub(crate) have: TypeId,
     pub(crate) args: Vec<Option<TypeId>>,
@@ -935,6 +948,19 @@ impl Program {
             }
         }
         Some(Needs::Each(out))
+    }
+
+    /// What the parts of `ty`, a tuple or a record, implement for it to
+    /// implement `interface`. None when it never does.
+    pub(crate) fn asks_of_parts(
+        &mut self,
+        ty: TypeId,
+        interface: DeclId,
+    ) -> Option<Vec<(TypeId, DeclId)>> {
+        match self.needs_of_parts(ty, interface)? {
+            Needs::Each(parts) => Some(parts),
+            Needs::Never => None,
+        }
     }
 
     /// The interface `ty` is, and its arguments.
@@ -991,30 +1017,5 @@ impl Program {
         };
         let params = of.params.clone();
         Some(self.types.substitute(inner?, &params, &args))
-    }
-
-    /// Whether a function of `interface` gives back a value of the type that
-    /// implements it, which a subtype's impl from its base could not.
-    fn makes_self(&self, interface: DeclId) -> bool {
-        let shape = self.type_decl(interface).map(|x| &x.shape);
-        let Some(Shape::Interface {
-            self_param,
-            members,
-        }) = shape
-        else {
-            return false;
-        };
-        members.iter().any(|&member| {
-            let Meaning::Member(member) = self.meaning(member) else {
-                return false;
-            };
-            let mut found = false;
-            if let Some(ret) = member.ret {
-                self.types.walk(ret, &mut |kind| {
-                    found |= matches!(kind, TypeKind::Param(x) if x == self_param);
-                });
-            }
-            found
-        })
     }
 }

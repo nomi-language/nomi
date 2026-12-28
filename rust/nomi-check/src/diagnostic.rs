@@ -12,6 +12,7 @@ use crate::arena::{DeclId, FileId, TypeId};
 use crate::coverage::Coverage;
 use crate::exit::BadExit;
 use crate::known::Item;
+use crate::lack::Lack;
 use crate::misfit::{article, with_article, Misfit};
 use crate::mispattern::Mispattern;
 use crate::names::Name;
@@ -277,6 +278,7 @@ pub enum Problem {
     Refused(Refusal),
     Pattern(Mispattern),
     Coverage(Coverage),
+    Lack(Lack),
     /// A field that some variants of an enum have.
     NotEveryVariant {
         name: Name,
@@ -412,6 +414,25 @@ pub enum Problem {
         name: Name,
         how: Undecided,
     },
+    /// A call whose type arguments `open` nothing decides.
+    UndecidedArguments {
+        /// The function, as written.
+        of: Box<str>,
+        open: Vec<Name>,
+        /// Every type parameter it has.
+        all: Vec<Name>,
+    },
+    /// The same, where an empty literal is what would.
+    UndecidedItems {
+        literal: &'static str,
+        /// The literal's type, with the type parameters in it.
+        ty: TypeId,
+        fill: Vec<Name>,
+    },
+    /// `must None`
+    UndecidedPayload {
+        op: &'static str,
+    },
     /// `x = todo`
     NamesNothing {
         name: Name,
@@ -469,12 +490,12 @@ pub enum Problem {
         left: TypeId,
         right: TypeId,
     },
+    /// An operator of a type parameter without the bound, or of a function.
     NoOperator {
         interface: Name,
         ty: TypeId,
-        /// The operator or the function that is called, and what it does.
+        /// The operator or the function that is called.
         op: Box<str>,
-        verb: &'static str,
     },
     /// A divisor or a shift's count that has not been checked.
     UncheckedOperand {
@@ -619,6 +640,7 @@ impl Problem {
             Problem::Refused(refusal) => refusal.code(),
             Problem::Pattern(x) => x.code(),
             Problem::Coverage(x) => x.code(),
+            Problem::Lack(x) => x.code(),
             Problem::MissingField { .. } => "missing-field",
             Problem::ArgumentCount { code: true, .. } | Problem::CheckCount { .. } => {
                 "argument-count"
@@ -757,6 +779,7 @@ impl Problem {
             Problem::Refused(refusal) => refusal.message(program),
             Problem::Pattern(x) => x.message(program),
             Problem::Coverage(x) => x.message(program),
+            Problem::Lack(x) => x.message(program),
             Problem::NotEveryVariant {
                 name,
                 owner,
@@ -1010,6 +1033,29 @@ impl Problem {
                     ),
                 }
             }
+            Problem::UndecidedArguments { of, open, all } => {
+                let (one, many) = match open.len() {
+                    1 => ("", "is"),
+                    _ => ("s", "are"),
+                };
+                let all: Vec<String> = all.iter().map(text).collect();
+                format!(
+                    "the type argument{one} {} of `{of}` {many} not determined: annotate the \
+                     value passed in, or give the call its type arguments, as in `{of}<{}>(…)`",
+                    joined(&open.iter().map(text).collect::<Vec<_>>()),
+                    all.join(", ")
+                )
+            }
+            Problem::UndecidedItems { literal, ty, fill } => format!(
+                "the element type of `{literal}` is not determined: annotate it, as in \
+                 `xs: {} = {literal}` with {} filled in, or pass a typed value",
+                program.display(*ty),
+                joined(&fill.iter().map(text).collect::<Vec<_>>())
+            ),
+            Problem::UndecidedPayload { op } => format!(
+                "the type this `{op}` unwraps to is not determined: annotate the value it \
+                 unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)"
+            ),
             Problem::NamesNothing { name, what } => {
                 let name = text(name);
                 let value = match *what {
@@ -1130,12 +1176,8 @@ impl Problem {
                 program.display(*left),
                 program.display(*right)
             ),
-            Problem::NoOperator {
-                interface,
-                ty,
-                op,
-                ..
-            } if matches!(program.types.kind(*ty), TypeKind::Param(_)) => {
+            Problem::NoOperator { interface, ty, op }
+                if matches!(program.types.kind(*ty), TypeKind::Param(_)) => {
                 let interface = text(interface);
                 format!(
                     "type parameter {} cannot use `{op}` without {} {interface} bound",
@@ -1143,40 +1185,11 @@ impl Problem {
                     article(&interface)
                 )
             }
-            Problem::NoOperator {
-                interface,
-                ty,
-                op,
-                ..
-            } if matches!(program.types.kind(*ty), TypeKind::Func(_)) => format!(
+            Problem::NoOperator { interface, ty, op } => format!(
                 "binary {op} operands must use a left-hand type that implements {}, got {}",
                 text(interface),
                 program.display(*ty)
             ),
-            Problem::NoOperator {
-                interface,
-                ty,
-                op,
-                verb,
-            } => {
-                let interface = text(interface);
-                let base = match program.types.kind(*ty) {
-                    TypeKind::Named(decl, _) => text(&program.decls[*decl].name),
-                    _ => program.display(*ty),
-                };
-                let text = format!(
-                    "no impl of `{interface}` for `{base}` (required via {verb} operator `{op}`)"
-                );
-                match program.types.kind(*ty) {
-                    TypeKind::Record(_) => {
-                        format!("{text}; anonymous struct types cannot implement `{interface}`")
-                    }
-                    TypeKind::Tuple(_) => {
-                        format!("{text}; tuple types cannot implement `{interface}`")
-                    }
-                    _ => text,
-                }
-            }
             Problem::UncheckedOperand {
                 op,
                 shifts,

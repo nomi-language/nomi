@@ -108,11 +108,7 @@ impl Checker<'_, '_> {
         };
         let item = self.program().known.item(of.interface);
         if let Some(block) = block {
-            let by_shape = self.program().impls[block].origin == ImplOrigin::Derive
-                && matches!(
-                    item,
-                    Some(Item::Equatable | Item::Hashable | Item::Debug | Item::Display)
-                );
+            let by_shape = self.program().derives_by_shape(block);
             return Some(match by_shape {
                 true => Reach::Structure,
                 false => Reach::Impl(block),

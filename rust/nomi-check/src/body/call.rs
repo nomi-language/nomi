@@ -1179,7 +1179,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(target) = self.trial(&fresh, want, again) else {
             return;
         };
-        self.widen_to(opening, before, pairs, target);
+        self.widen_to(opening, before, pairs, target, Self::assignable);
     }
 
     /// Makes a parameter that an argument says is a subtype the type it is
@@ -1214,19 +1214,21 @@ impl<'a> Checker<'_, 'a> {
             let fresh = self.opening(&opening.params.clone());
             let vars = opening.vars.iter().copied();
             let pairs = vars.zip(fresh.vars.iter().copied()).collect();
-            self.widen_to(opening, before, pairs, target);
+            let fits = |c: &mut Self, want, have| c.would(Mode::Assign, want, have);
+            self.widen_to(opening, before, pairs, target, fits);
         }
     }
 
     /// Makes each parameter that `target` has a wider type for that type,
-    /// unless an argument is none of what its place then takes. `pairs` are
-    /// the parameters' variables, each with a new one.
+    /// unless an argument is none of what its place then takes, as `fits`
+    /// says. `pairs` are the parameters' variables, each with a new one.
     fn widen_to(
         &mut self,
         opening: &Opening,
         before: Snapshot,
         pairs: Vec<(TypeId, TypeId)>,
         target: Vec<Ty>,
+        fits: impl Fn(&mut Self, TypeId, TypeId) -> bool,
     ) {
         let mut wider = false;
         for (&(var, new), target) in pairs.iter().zip(target) {
@@ -1236,7 +1238,7 @@ impl<'a> Checker<'_, 'a> {
             let have = self.resolved(var);
             let mut ty = have;
             if let Some(target) = target {
-                if !self.concrete(Some(have)) || !self.assignable(target, have) {
+                if !self.concrete(Some(have)) || !fits(self, target, have) {
                     self.body.infer.rollback(before);
                     return;
                 }
@@ -1251,7 +1253,7 @@ impl<'a> Checker<'_, 'a> {
         }
         for (declared, have) in opening.met.clone() {
             let declared = self.reopened(declared, &pairs);
-            if self.open(declared) || !self.assignable(declared, have) {
+            if self.open(declared) || !fits(self, declared, have) {
                 self.body.infer.rollback(before);
                 return;
             }

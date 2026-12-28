@@ -144,7 +144,7 @@ impl<'a> Cover<'a> {
 
 impl Build {
     fn show(&self, parts: &[Box<str>], text: impl Fn(Name) -> Box<str>) -> Box<str> {
-        let is_any = |x: &Box<str>| **x == *"_";
+        let is_any = |x: &str| x == "_";
         match &self.how {
             How::Alone(name) => name.clone(),
             How::Around { name, variant } => match parts {
@@ -157,7 +157,9 @@ impl Build {
                 }
                 _ => format!("{name}{{..}}").into(),
             },
-            _ if parts.iter().all(is_any) && !matches!(self.how, How::Items { .. }) => "_".into(),
+            _ if parts.iter().all(|x| is_any(x)) && !matches!(self.how, How::Items { .. }) => {
+                "_".into()
+            }
             How::Tuple => format!("({})", parts.join(", ")).into(),
             How::Fields(name, fields) => {
                 let named = fields.iter().zip(parts).filter(|x| !is_any(x.1));
