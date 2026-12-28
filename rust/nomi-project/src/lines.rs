@@ -61,7 +61,7 @@ pub(crate) fn of_entry(text: &str, value: &str, path: &[&str]) -> Option<u32> {
 }
 
 /// The names of a dotted key, with no quotes.
-fn parts(key: &str) -> Vec<String> {
+pub(crate) fn parts(key: &str) -> Vec<String> {
     let mut out = vec![String::new()];
     let mut quote = None;
     for c in key.chars() {
@@ -80,7 +80,7 @@ fn parts(key: &str) -> Vec<String> {
 }
 
 /// `line` without a comment that is outside a string.
-fn without_comment(line: &str) -> &str {
+pub(crate) fn without_comment(line: &str) -> &str {
     let mut quote = None;
     let mut chars = line.char_indices();
     while let Some((at, c)) = chars.next() {

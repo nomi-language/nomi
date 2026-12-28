@@ -518,6 +518,24 @@ No crate has a place for the rest yet:
   `[effects.self]` holds no module to anything, both without an error. The Go
   TOML decoder answers no error for a map that is given another type. Each
   should be refused at its line, as `package = "x"` is. (`Walk::value`)
+- **`nomi fetch` does not see that a file in the package cache changed.** It
+  holds the cache's list of a repository's sums to `nomi.lock`, and never the
+  files to the list, so it succeeds with a source file edited, removed or added
+  there. It should hold the files to the list, or the guide should say that it
+  does not. (`cache::look`)
+- **A list of sums that is damaged is not fetched again.** When a repository's
+  `+files` in the cache is empty, `nomi fetch` says "SECURITY ERROR", and when
+  it has another text, that a line is no sum. Both stay until
+  `nomi cache clean packages`. A list that is missing is fetched again, and
+  these should be too. (`cache::look`)
+- **`nomi outdated` of a release lists the compiler's own repository.** A
+  release takes the first-party libraries at its version, and `nomi update` and
+  `nomi add` leave them there, so the later release it names cannot be taken.
+  It should be left out. (`edit::outdated`)
+- **`nomi update` with no `nomi.lock` calls a project's own entry added.** It
+  prints `<package> v1.0.0 (added: an updated package requires it)` for a
+  package that `nomi.toml` names, since the lock did not have it. Only one that
+  a dependency brought should have the note. (`Command::update`)
 
 ## The command (`nomi-compile`)
 

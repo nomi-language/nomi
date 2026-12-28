@@ -10,3 +10,6 @@ nomi-crypto = { path = "../nomi-crypto" }
 nomi-locale = { path = "../nomi-locale" }
 nomi-text = { path = "../nomi-text" }
 toml = { version = "1.2", default-features = false, features = ["parse", "std"] }
+
+[dev-dependencies]
+nomi-syntax = { path = "../nomi-syntax" }
