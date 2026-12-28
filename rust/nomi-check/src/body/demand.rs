@@ -23,6 +23,7 @@ use crate::known::Item;
 use crate::lack::{Asks, Lack};
 use crate::program::{ImplOrigin, Meaning, Shape};
 use crate::types::TypeKind;
+use crate::unguaranteed::Subject;
 
 use super::syntax::starts_at;
 use super::Checker;
@@ -32,6 +33,15 @@ use super::Checker;
 pub(super) struct Lacking {
     ty: TypeId,
     interface: DeclId,
+}
+
+/// What has been asked on the way to a type that lacks an impl.
+struct Search {
+    /// Whether a type parameter's bound asks, whose function may call any
+    /// function of the interface.
+    bounds: bool,
+    trying: Vec<Lacking>,
+    found: Vec<Lacking>,
 }
 
 /// Where a use of an interface is written, and how.
@@ -58,6 +68,9 @@ impl<'a> Checker<'_, 'a> {
                 let of = holder.map(|x| self.program().impls[x].origin);
                 let met = of == Some(ImplOrigin::Derive) || self.bounds_of(at, x);
                 if let (Some(of), true) = (&x.through, met) {
+                    if self.unanswerable(at, (of.receiver, of.interface), x.decl, false) {
+                        return;
+                    }
                     self.answered(at, of.receiver, of.interface, Asks::Call);
                 }
             }
@@ -71,6 +84,11 @@ impl<'a> Checker<'_, 'a> {
             }
             Step::Operator(x) => match self.program().known.item(x.interface) {
                 Some(Item::Comparable) => {
+                    let name = self.intern("compare");
+                    let compare = self.program().members.get(&(x.interface, name)).copied();
+                    if self.unanswerable(at, (x.receiver, x.interface), compare, true) {
+                        return;
+                    }
                     let asks = |op| Asks::Operator {
                         verb: "ordering",
                         op,
@@ -91,6 +109,26 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// Reports a use of `function`, one of `interface`, for an interface's
+    /// value that cannot say whose it is.
+    fn unanswerable(
+        &mut self,
+        at: NodeId,
+        (ty, interface): (TypeId, DeclId),
+        function: Option<DeclId>,
+        orders: bool,
+    ) -> bool {
+        let is_value = self.program().interfaces_of(ty).is_some();
+        let Some(function) = function.filter(|_| is_value) else {
+            return false;
+        };
+        let Some(site) = self.site(at) else {
+            return false;
+        };
+        let op = orders.then_some(site.by);
+        self.asks_implementor(at, (ty, interface, function), (site.pos, site.end), op)
+    }
+
     /// Reports `ty` when it does not implement `interface`, which the use at
     /// `at` asks of it.
     fn answered(
@@ -104,13 +142,15 @@ impl<'a> Checker<'_, 'a> {
         if matches!(item, Some(Item::Struct | Item::DistinctInterface)) {
             return;
         }
-        let found = self.lacking(ty, interface);
+        let found = self.lacking(ty, interface, false);
         if found.is_empty() {
             return;
         }
         let Some(site) = self.site(at) else {
             return;
         };
+        let orders = item == Some(Item::Comparable);
+        let found = self.unsaid(found, (Some(at), site.pos, site.end), None, orders);
         let asks = match site.tests {
             true => Asks::Membership,
             false => asks(site.by),
@@ -135,6 +175,35 @@ impl<'a> Checker<'_, 'a> {
             };
             self.lack(site.pos, site.end, lack);
         }
+    }
+
+    /// Reports the types of `found` that are a type parameter or an
+    /// interface's, and gives the others.
+    fn unsaid(
+        &mut self,
+        found: Vec<Lacking>,
+        (at, pos, end): (Option<NodeId>, Pos, Pos),
+        field: Option<&Subject>,
+        orders: bool,
+    ) -> Vec<Lacking> {
+        let mut out = Vec::new();
+        for of in found {
+            let program = self.program();
+            let is_param = matches!(program.types.kind(of.ty), TypeKind::Param(_));
+            if !is_param && program.interfaces_of(of.ty).is_none() {
+                out.push(of);
+                continue;
+            }
+            let asked = (of.ty, of.interface);
+            let (pos, lack) = self.unguaranteed(asked, (at, pos), field.cloned(), orders);
+            let file = self.file();
+            let problems = &self.program().diagnostics;
+            let mut before = problems.iter().filter(|x| x.file == file && x.pos == pos);
+            if !before.any(|x| matches!(&x.problem, Problem::Lack(x) if *x == lack)) {
+                self.lack(pos, end, lack);
+            }
+        }
+        out
     }
 
     /// Whether `of` is a declared type with no impl of the interface at all,
@@ -240,7 +309,7 @@ impl<'a> Checker<'_, 'a> {
         let Some((interface, args)) = self.program().as_interface(asked) else {
             return true;
         };
-        if !self.lacking(ty, interface).is_empty() {
+        if !self.lacking(ty, interface, true).is_empty() {
             return false;
         }
         let known = !args.is_empty() && self.concrete(Some(ty)) && self.concrete(Some(asked));
@@ -262,14 +331,19 @@ impl<'a> Checker<'_, 'a> {
         if self.meets(ty, asked) {
             return true;
         }
-        let found = self.lacking(ty, interface);
+        let found = self.lacking(ty, interface, true);
+        let Some(site) = self.site(at) else {
+            return false;
+        };
+        let is_empty = found.is_empty();
+        let found = self.unsaid(found, (Some(at), site.start, site.end), None, false);
+        if found.is_empty() && !is_empty {
+            return false;
+        }
         let base = self.base(ty);
         // The impl's own bounds ask a part for more than it has.
         let of_parts = matches!(self.kind(base), TypeKind::Named(..))
             && found.iter().all(|x| x.ty != ty && x.ty != base);
-        let Some(site) = self.site(at) else {
-            return false;
-        };
         if of_parts && !found.is_empty() {
             for of in found {
                 let lack = self.lack_of(of, &Asks::Bound, false);
@@ -297,71 +371,71 @@ impl<'a> Checker<'_, 'a> {
     /// Every type that keeps `ty` from implementing `interface`: itself, or
     /// one it is made of. One that holds a part whose type was refused is
     /// said nothing of.
-    fn lacking(&mut self, ty: TypeId, interface: DeclId) -> Vec<Lacking> {
-        let mut found = Vec::new();
-        self.lacks(ty, interface, &mut Vec::new(), &mut found);
+    /// `bounds` is whether a type parameter's bound asks.
+    fn lacking(&mut self, ty: TypeId, interface: DeclId, bounds: bool) -> Vec<Lacking> {
+        let mut search = Search {
+            bounds,
+            trying: Vec::new(),
+            found: Vec::new(),
+        };
+        self.lacks(ty, interface, &mut search);
+        let mut found = search.found;
         found.retain(|x| !self.declared.program.holds_unknown(x.ty));
         found
     }
 
     /// Adds each type that keeps `ty` from implementing `interface`: itself,
     /// or one it is made of.
-    fn lacks(
-        &mut self,
-        ty: TypeId,
-        interface: DeclId,
-        trying: &mut Vec<Lacking>,
-        out: &mut Vec<Lacking>,
-    ) {
+    fn lacks(&mut self, ty: TypeId, interface: DeclId, of: &mut Search) {
         let ty = self.resolved(ty);
         let this = Lacking { ty, interface };
         let item = self.program().known.item(interface);
-        if trying.contains(&this) || out.contains(&this) || item == Some(Item::Debug) {
+        if of.trying.contains(&this) || of.found.contains(&this) || item == Some(Item::Debug) {
             return;
         }
-        trying.push(this);
+        of.trying.push(this);
         let unlike = match item {
             Some(Item::Equatable) => self.program().without_equality(ty, false),
             Some(Item::Hashable) => self.program().without_hash(ty, false),
             _ => None,
         };
         if unlike.is_some() {
-            return out.push(this);
+            return of.found.push(this);
         }
         match self.kind(ty) {
-            // What a type parameter or an interface's value holds has its own
-            // impl of what it is bounded by.
-            TypeKind::Var(_)
-            | TypeKind::Unknown
-            | TypeKind::Param(_)
-            | TypeKind::Conjunction(_)
-            | TypeKind::Partial(_) => return,
+            TypeKind::Var(_) | TypeKind::Unknown | TypeKind::Partial(_) => return,
+            TypeKind::Param(_) | TypeKind::Conjunction(_) | TypeKind::Named(..) => {
+                let is_param = matches!(self.kind(ty), TypeKind::Param(_));
+                if is_param || self.program().interfaces_of(ty).is_some() {
+                    if self.guaranteed(ty, interface, of.bounds) == Some(false) {
+                        of.found.push(this);
+                    }
+                    return;
+                }
+            }
             _ => {}
-        }
-        if self.program().as_interface(ty).is_some() {
-            return;
         }
         if self.program().is_subtype(ty) {
             let base = self.base(ty);
             if self.program().lacks_impl(ty, interface) && self.implements(base, interface) {
-                return out.push(this);
+                return of.found.push(this);
             }
-            return self.lacks(base, interface, trying, out);
+            return self.lacks(base, interface, of);
         }
         match item {
             Some(Item::Struct) if self.program().has_fields(ty) => return,
             Some(Item::DistinctInterface) if self.program().inner_of(ty).is_some() => return,
-            Some(Item::Struct | Item::DistinctInterface) => return out.push(this),
+            Some(Item::Struct | Item::DistinctInterface) => return of.found.push(this),
             _ => {}
         }
         let Some((decl, args)) = self.named(ty) else {
             match self.program().asks_of_parts(ty, interface) {
                 Some(parts) => {
                     for (part, need) in parts {
-                        self.lacks(part, need, trying, out);
+                        self.lacks(part, need, of);
                     }
                 }
-                None => out.push(this),
+                None => of.found.push(this),
             }
             return;
         };
@@ -372,7 +446,7 @@ impl<'a> Checker<'_, 'a> {
                 _ => false,
             };
             if !met {
-                out.push(this);
+                of.found.push(this);
             }
             return;
         }
@@ -380,7 +454,7 @@ impl<'a> Checker<'_, 'a> {
         let found = infer.candidates(self.declared.program, interface, ty);
         let [only] = &found[..] else {
             if found.is_empty() {
-                out.push(this);
+                of.found.push(this);
             }
             return;
         };
@@ -393,7 +467,7 @@ impl<'a> Checker<'_, 'a> {
             let part = self.resolved(var);
             for bound in self.program().types.params[param].bounds.clone() {
                 let bound = self.program().as_interface(bound);
-                asked.extend(bound.map(|x| (part, x.0)));
+                asked.extend(bound.map(|x| (part, x.0, true)));
             }
         }
         self.body.infer.rollback(before);
@@ -407,19 +481,22 @@ impl<'a> Checker<'_, 'a> {
             Some(Item::Equatable | Item::Hashable | Item::Comparable | Item::Display)
         );
         if by_parts && shared && !phantom {
-            asked.extend(args.into_iter().map(|x| (x, interface)));
+            asked.extend(args.into_iter().map(|x| (x, interface, of.bounds)));
         }
         // Only std's own `where` reads a subtype at its base.
         let std = {
             let file = self.program().impls[only.by].file;
             self.program().files[file].module.starts_with("std/")
         };
-        for (part, need) in asked {
+        let outer = of.bounds;
+        for (part, need, bounds) in asked {
             let made = |c: &mut Self| c.program().maker_of(need).is_some();
             if !std && self.program().is_subtype(part) && made(self) {
-                return out.push(this);
+                return of.found.push(this);
             }
-            self.lacks(part, need, trying, out);
+            of.bounds = bounds;
+            self.lacks(part, need, of);
+            of.bounds = outer;
         }
     }
 
@@ -441,8 +518,26 @@ impl<'a> Checker<'_, 'a> {
             }
             let own = self.program().decls[decl].file == of.file;
             self.body.env.file = of.file;
+            let head = self.program().head(id).map(|x| x.params.clone());
+            self.body.env.params.clear();
+            let head = head.unwrap_or_default();
+            self.declared.add_params(&mut self.body.env, &head);
+            let shown = self.program().display(receiver);
+            let name = self.name_of(interface);
+            self.body.derive = Some(format!("derive {} for {shown}", self.text(name)));
             for part in self.program().parts_of(receiver) {
-                let found = self.lacking(part.ty, interface);
+                let found = self.lacking(part.ty, interface, false);
+                let pos = match own {
+                    true => part.pos,
+                    false => self.program().impls[id].pos,
+                };
+                let field = Subject::Field {
+                    interface: self.name_of(interface),
+                    ty: self.name_of(decl),
+                    part: part.name.clone().into(),
+                };
+                let end = Pos::default();
+                let found = self.unsaid(found, (None, pos, end), Some(&field), false);
                 let asks = Asks::Derive {
                     interface: self.program().decls[interface].name,
                     ty: self.program().decls[decl].name,
@@ -450,11 +545,6 @@ impl<'a> Checker<'_, 'a> {
                 };
                 for of in found {
                     let lack = self.lack_of(of, &asks, of.ty == part.ty);
-                    let pos = if own {
-                        part.pos
-                    } else {
-                        self.program().impls[id].pos
-                    };
                     self.lack(pos, Pos::default(), lack);
                 }
             }

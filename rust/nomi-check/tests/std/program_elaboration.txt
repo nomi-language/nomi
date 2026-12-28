@@ -89,7 +89,7 @@ files TypeExprTypes missing impls the checker writes 2373
 files TypeExprTypes missing of a noun or an embed 38
 files TypeExprTypes missing of a phrase 78
 go Calls alone Call 3
-go Calls differs Call 11
+go Calls differs Call 8
 go Calls missing Call 12
 go Calls missing impls the checker writes 2619
 go Calls missing of Html 8
@@ -126,7 +126,7 @@ go ExpectedTypes alone TupleLit 1
 go ExpectedTypes alone Unary 3
 go ExpectedTypes differs Call 4
 go ExpectedTypes differs Ident 2
-go ExpectedTypes differs IntLit 31
+go ExpectedTypes differs IntLit 28
 go ExpectedTypes differs Lambda 1
 go ExpectedTypes differs ListLit 6
 go ExpectedTypes differs PercentLit 1
@@ -177,7 +177,7 @@ go PatternTypes missing WildcardPattern 2
 go PatternTypes missing impls the checker writes 3752
 go PatternVariants missing impls the checker writes 1381
 go Sites alone name 116
-go Sites differs name 34
+go Sites differs name 30
 go Sites missing impls the checker writes 2306
 go Sites missing name 175
 go SubtypeLiterals alone Call 28

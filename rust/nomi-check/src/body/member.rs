@@ -16,7 +16,7 @@ use crate::types::{FuncType, TypeKind};
 use super::names::Found;
 use super::pattern::FieldType;
 use super::solve::Opening;
-use super::syntax::names_in;
+use super::syntax::{names_in, starts_at};
 use super::{Checker, Ty};
 
 /// What a name written as an expression turned out to be.
@@ -165,6 +165,10 @@ impl<'a> Checker<'_, 'a> {
                 let name = self.intern(&x.name);
                 if let Some(param) = self.body.env.param(name) {
                     self.used(pos, Means::Param(param), None);
+                    if let Some(problem) = self.declared.unsaid(&self.body.env, param) {
+                        self.problem(pos, problem);
+                        return Reference::default();
+                    }
                     return Reference {
                         ty: Some(self.program().types.param(param)),
                         ..Reference::default()
@@ -947,7 +951,12 @@ impl<'a> Checker<'_, 'a> {
         self.past_makers(&mut opening, interface, &wheres);
         self.solve_bounds(&opening, &wheres);
         self.refers(node, found, Some((Some(&opening), asked.params.len())));
-        Some(self.close(&opening, ty))
+        let ty = self.close(&opening, ty);
+        if let (true, TypeKind::Func(x)) = (self.is_check(decl), self.kind(ty).clone()) {
+            let subject = x.params.first().copied();
+            self.assertable(starts_at(node), "testing.check", subject);
+        }
+        Some(ty)
     }
 
     /// Notes the function that `node` names as a value. Its place gives it

@@ -30,6 +30,7 @@ mod demand;
 mod elements;
 mod expr;
 mod flow;
+mod guarantee;
 mod html;
 mod lambda;
 mod literal;
@@ -92,11 +93,13 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> 
             },
             params: Vec::new(),
             interface: None,
+            function: None,
         }),
         declared,
         twins: HashMap::new(),
         locals: HashMap::new(),
         working: Vec::new(),
+        loops: HashMap::new(),
         typed: HashSet::new(),
         provided: HashMap::new(),
         rules: HashMap::new(),
@@ -129,6 +132,8 @@ struct Checker<'c, 'a> {
     locals: HashMap<(FileId, Pos), LocalId>,
     /// The `once`s being typed, each for the one before it.
     working: Vec<DeclId>,
+    /// The names that the type of a `once` depends on itself by.
+    loops: HashMap<DeclId, Vec<Name>>,
     /// The `once`s without an annotation that were typed.
     typed: HashSet<DeclId>,
     /// Where each type has each of its functions from.
@@ -286,6 +291,10 @@ struct Body<'a> {
     interface: Option<(DeclId, ParamId)>,
     /// The function whose body this is.
     function: Option<DeclId>,
+    /// The interface's function whose default body this is.
+    member: Option<DeclId>,
+    /// The `derive` whose parts are being checked, as written.
+    derive: Option<String>,
     /// The parameters of the `then` and `tap` stages before the one that is
     /// being checked, each with its stage and its line.
     stage_params: Vec<(Name, &'static str, u32)>,
@@ -328,6 +337,8 @@ impl Body<'_> {
             in_or: false,
             interface: None,
             function: None,
+            member: None,
+            derive: None,
             stage_params: Vec::new(),
             elseless: Vec::new(),
             statement_if: None,

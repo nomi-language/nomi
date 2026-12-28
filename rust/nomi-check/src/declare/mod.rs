@@ -285,6 +285,7 @@ impl<'a> Declaring<'a> {
                 DeclKind::Member => of.parent,
                 _ => None,
             },
+            function: None,
         }
     }
 
@@ -294,6 +295,7 @@ impl<'a> Declaring<'a> {
             scope: self.program.files[file].scope,
             params: Vec::new(),
             interface: None,
+            function: None,
         }
     }
 

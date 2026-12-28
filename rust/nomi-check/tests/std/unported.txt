@@ -1,15 +1,10 @@
-* expects * type argument, got *
-* expects * type arguments, got *
 * for * has impls at * and *, and none takes *
 * for * has impls at * and *; only the result's type tells them apart, and nothing here expects one: annotate the result
 * for * has impls at * and *; the argument's type does not choose one: annotate it
 * implements * at * and *, and the call's arguments do not choose one for this bound: annotate them
-* is * signature does not determine it
-* is a *, and * does not require * of *
 * is a typealias for *; call *
 * is already defined in this scope as a binding
 * is ambiguous: bounds * all declare * — qualify by the interface instead *
-* is an *, and * does not require * of its implementors: values of different types have no order
 * is an interface type placeholder, not an expression qualifier; use a bare same-owner call or qualify with the concrete type
 * is not a *: a * holds every whole number up to * and only some past it, and not this one
 * is not a *: an exponent is not allowed in a *
@@ -22,9 +17,7 @@
 * only appears in an interface's default function
 * requires an expression unless it is used as a pipe stage
 * takes apart a value of type *, got *
-* takes no type arguments: write *
 * wraps *, so * takes a *; got *
-*: field * holds values of *, and * does not require * of its implementors
 Id wraps *, not a map; type-prefixed map literal requires *
 Int does not implement * by * — only structs, named or anonymous, satisfy *
 Pair wraps *, got *
@@ -38,28 +31,17 @@ can't tell this field's type from *: it depends on a type that comes from this d
 can't tell this parameter's type from *
 cannot access field * of opaque type * outside * — use an exported accessor
 cannot unify * with *
-cyclic * binding: * depends on itself: it calls *, which calls *, which reads *
-cyclic * binding: * depends on itself: it calls *, which calls *, which reads *, which reads *
-cyclic * binding: * depends on itself: it calls *, which reads *
-cyclic * binding: * depends on itself: it reads *
-cyclic * binding: * depends on itself: it reads *, which calls *, which calls *, which reads *
-cyclic * binding: * depends on itself: it reads *, which reads *
 defer-on-error-cannot-fail
 derive-hashable-own-equatable
 en: * is a *, which does not implement *
 en: * is not a parameter of *
 en: * is not a plural category in *
 en: this * is not closed
-expected * type *, got *
 exported function * cannot be generic: a host calls it with * values of one known type
 exported function * is already exported by *: a host calls exported functions by name, so each name is exported once
-interface-value-self
 key * is given twice in this map literal; the later entry would replace the earlier
-literal-of-open-type
 neither operand of * names its enum; qualify one variant with the enum's name * for *
 no impl of * for * by parameter * of *
-once * has no type annotation and its value depends on its own type * a * — annotate it *
-once * has no type annotation and its value depends on its own type * b * — annotate it *
 overlapping impls: * for * is generic in its type arguments, so it covers * and *, which * also implements
 parameter * of exported function * cannot cross as * does not implement *
 parameter * of exported function * has type *, which is not concrete: a host passes * values of one known type
@@ -69,7 +51,6 @@ set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
 the * pattern * matches no file
 the collection * looks in: * does not implement *
-this value holds values of *, and * does not require * of *
 this value is a *, and * does not require * of its implementors
 vector element type mismatch: expected *, got *
 {a: * has no field *

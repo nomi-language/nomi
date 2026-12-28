@@ -4,9 +4,11 @@
 use nomi_syntax::ast::{Node, NodeKind, TypeExpr, TypeKind as Written};
 
 use crate::arena::{DeclId, Id, ImplId, ParamId, TypeId};
+use crate::diagnostic::Problem;
 use crate::infer::{Infer, Mode};
 use crate::known::Item;
-use crate::program::{Function, Impl, ImplHead, ImplOrigin, Meaning, Means, Shape};
+use crate::print::spelled;
+use crate::program::{DeclKind, Function, Impl, ImplHead, ImplOrigin, Meaning, Means, Shape};
 use crate::scope::head_name;
 use crate::types::{FuncType, TypeKind};
 
@@ -67,8 +69,11 @@ impl<'a> Declaring<'a> {
             self.function(&env, item, &params);
         }
         let before = self.program.diagnostics.len();
-        let receiver = self.resolve(&env, written, Bare::Filled);
         let interface = x.interface.as_deref();
+        let receiver = match self.bare_receiver(&env, written, interface) {
+            true => None,
+            false => self.resolve(&env, written, Bare::Filled),
+        };
         let mut args = Vec::new();
         if of.interface.is_none() {
             // The scope stage has reported the interface.
@@ -95,6 +100,34 @@ impl<'a> Declaring<'a> {
                 },
             );
         }
+    }
+
+    /// Reports `impl Display for Box` of a `Box<T>`.
+    fn bare_receiver(
+        &mut self,
+        env: &Env,
+        written: &TypeExpr,
+        interface: Option<&TypeExpr>,
+    ) -> bool {
+        let Written::SimpleType(x) = &written.kind else {
+            return false;
+        };
+        let Some(decl) = self.type_named(env, None, &x.name) else {
+            return false;
+        };
+        let params = self.own_params(decl).iter();
+        let params: Vec<_> = params.map(|&x| &self.program.types.params[x]).collect();
+        let is_alias = self.program.decls[decl].kind == DeclKind::Alias;
+        if params.is_empty() || is_alias || params.iter().any(|x| x.default.is_some()) {
+            return false;
+        }
+        let problem = Problem::BareReceiver {
+            name: x.name.clone(),
+            params: params.iter().map(|x| x.name).collect(),
+            interface: interface.map(|x| spelled(x).into()),
+        };
+        self.report(env.file, written.head.pos, x.name.len(), problem);
+        true
     }
 
     /// The type parameters a block's type brings in: `T` of `impl Iter for

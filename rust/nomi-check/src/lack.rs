@@ -6,6 +6,7 @@ use crate::misfit::article;
 use crate::names::Name;
 use crate::program::Program;
 use crate::types::TypeKind;
+use crate::unguaranteed::{Unguaranteed, Unknowable};
 
 /// What asks for an interface.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,7 +30,7 @@ pub enum Asks {
     },
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Lack {
     /// No impl of `interface` for `ty`, a declared type or one whose parts
     /// have none.
@@ -65,6 +66,10 @@ pub enum Lack {
         maker: Name,
         by: Box<str>,
     },
+    /// A value whose type says only what it implements, which is not this.
+    Unguaranteed(Box<Unguaranteed>),
+    /// A function that needs the type an interface's value holds.
+    Unknowable(Box<Unknowable>),
     /// Two values that `op` cannot compare, as `part` has no equality.
     Compared {
         op: Box<str>,
@@ -99,7 +104,16 @@ impl Lack {
         match self {
             Lack::Bound { .. } => "unmet-bound",
             Lack::MakesBase { .. } => "inherited-impl-makes-base",
+            Lack::Unknowable(_) => "interface-value-self",
             _ => "",
+        }
+    }
+
+    pub(crate) fn hints(&self) -> Vec<String> {
+        match self {
+            Lack::Unguaranteed(x) => vec![x.help.to_string()],
+            Lack::Unknowable(x) => vec![x.help.to_string()],
+            _ => Vec::new(),
         }
     }
 
@@ -181,6 +195,8 @@ impl Lack {
                     article(&base)
                 )
             }
+            Lack::Unguaranteed(x) => x.message(program),
+            Lack::Unknowable(x) => x.message(program),
             Lack::Compared { op, ty, part } => {
                 let is_iter = program
                     .types

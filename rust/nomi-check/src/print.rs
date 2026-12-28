@@ -158,6 +158,20 @@ impl Program {
         (shown, name)
     }
 
+    /// `interface` beside `others` in one message: with its file's name when
+    /// another of them has its name.
+    pub(crate) fn display_beside(&self, interface: DeclId, others: &[DeclId]) -> String {
+        let of = &self.decls[interface];
+        let name = self.text(of.name);
+        match self.namesakes(interface, others.iter().copied()) {
+            true => {
+                let file = self.files[of.file].module.rsplit('/').next();
+                format!("{}.{name}", file.unwrap_or_default())
+            }
+            false => name.to_string(),
+        }
+    }
+
     fn write_module(&self, decl: DeclId, qualified: &[DeclId], out: &mut String) {
         if qualified.contains(&decl) {
             out.push_str(&self.files[self.decls[decl].file].module);

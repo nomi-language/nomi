@@ -229,12 +229,13 @@ impl<'a> Checker<'_, 'a> {
         pos: Pos,
         callee: &Callee<'a>,
         args: [&Arg<'a>; 2],
-        want: Ty,
+        (called_for, want): (Ty, Ty),
     ) -> Applied {
         let [left, right] = args;
-        let have = match left.checked {
-            Some(ty) => ty,
-            None => self.expr(left.node),
+        let have = match (left.checked, called_for) {
+            (Some(ty), _) => ty,
+            (None, Some(ty)) => self.expr_as(left.node, ty),
+            _ => self.expr(left.node),
         };
         let asked = have
             .filter(|_| is_number(right.node))

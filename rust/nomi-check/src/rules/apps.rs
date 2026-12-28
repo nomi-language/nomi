@@ -274,11 +274,11 @@ struct Ran {
 
 /// What a file's text says that a walk asks for by place.
 #[derive(Default)]
-struct Placed<'a> {
+pub(super) struct Placed<'a> {
     /// The value of each binding.
     values: HashMap<Pos, &'a Node>,
     /// The impl's function that a use of an interface's reaches.
-    reached: HashMap<Pos, DeclId>,
+    pub(super) reached: HashMap<Pos, DeclId>,
 }
 
 /// What code of the program reaches. A function is gone over once.
@@ -332,7 +332,7 @@ impl<'a> Walks<'a> {
         ran
     }
 
-    fn placed(&mut self, declared: &Declaring<'a>, file: FileId) -> Rc<Placed<'a>> {
+    pub(super) fn placed(&mut self, declared: &Declaring<'a>, file: FileId) -> Rc<Placed<'a>> {
         let entry = self.placed.entry(file);
         let of = entry.or_insert_with(|| Rc::new(Placed::of(declared, file)));
         of.clone()
@@ -379,7 +379,7 @@ impl Program {
 }
 
 /// The body of the function `decl`, or an interface's default one.
-fn body_of<'a>(declared: &Declaring<'a>, decl: DeclId) -> Option<At<'a>> {
+pub(super) fn body_of<'a>(declared: &Declaring<'a>, decl: DeclId) -> Option<At<'a>> {
     match declared.parts.get(&decl)? {
         Part::Node(node) => match &node.kind {
             NodeKind::FuncDef(x) => x.body.as_ref().map(|x| at_block(x)),

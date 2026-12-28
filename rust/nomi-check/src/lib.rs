@@ -176,6 +176,7 @@ pub mod source;
 pub mod subtype;
 mod template;
 pub mod types;
+pub mod unguaranteed;
 pub mod unproven;
 pub mod variance;
 
@@ -224,8 +225,10 @@ pub fn check_bodies_of(
     }
     rules::unused::unused(&mut declared, &mut found.files);
     let mut walks = rules::apps::Walks::default();
+    let mut arcs = rules::onces::Arcs::default();
     for of in &mut found.files {
         rules::apps::roots(&mut declared, of.file, &mut walks);
+        rules::onces::cycles(&mut declared, of.file, &mut arcs, &mut walks);
         if Some(of.file) == sources.entry {
             rules::tasks::tasks(&mut declared, of.file);
         }

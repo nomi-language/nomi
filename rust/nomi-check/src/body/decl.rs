@@ -7,13 +7,15 @@ use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::coherence;
 use crate::declare::annotation::Env;
 use crate::declare::Part;
-use crate::diagnostic::Matched;
+use crate::diagnostic::{Matched, Problem};
 use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
+use crate::names::Name;
 use crate::program::{Field, ImplOrigin, LocalKind, Meaning, Member, Shape};
 use crate::rules;
+use crate::rules::onces::Cyclic;
 use crate::rules::resources::Closer;
 use crate::types::{FuncType, TypeKind};
 
@@ -59,6 +61,7 @@ impl<'a> Checker<'_, 'a> {
                 found.append(&mut loose);
             }
             found.extend(late);
+            rules::literals(self.declared, file);
             self.value_names(file);
             rules::iterations(self.declared, file);
             ends.push(self.program().diagnostics.len());
@@ -203,6 +206,7 @@ impl<'a> Checker<'_, 'a> {
     fn function_env(&self, decl: DeclId, params: &[ParamId]) -> Env {
         let mut env = self.declared.outer_env(decl);
         self.declared.add_params(&mut env, params);
+        env.function = Some(decl);
         env
     }
 
@@ -237,9 +241,14 @@ impl<'a> Checker<'_, 'a> {
         }
         let mut params = self.body.env.params.clone();
         params.append(&mut env.params);
-        let mut body = Body::new(Env { params, ..env });
+        let mut body = Body::new(Env {
+            params,
+            function: self.body.env.function,
+            ..env
+        });
         body.function = self.body.function;
         body.interface = self.body.interface;
+        body.member = self.body.member;
         body.take(&mut self.body);
         let mut outer = std::mem::replace(&mut self.body, body);
         self.in_scope(None, check);
@@ -382,6 +391,7 @@ impl<'a> Checker<'_, 'a> {
         self.with_bounds(&on_self, |c| {
             c.in_body(env, |c| {
                 c.body.interface = Some((interface, self_param));
+                c.body.member = Some(decl);
                 let check = |c: &mut Self| match &body.kind {
                     NodeKind::Block(_) => c.returning_node(body),
                     _ => c.expr(body),
@@ -427,6 +437,11 @@ impl<'a> Checker<'_, 'a> {
     fn once(&mut self, decl: DeclId, value: &'a Node, annotated: bool) {
         if !annotated {
             self.once_type(decl);
+            if let Some(through) = self.loops.get(&decl).cloned() {
+                let name = self.name_of(decl);
+                let pos = self.program().decls[decl].pos;
+                self.problem(pos, Problem::Cyclic(Cyclic::Type { name, through }));
+            }
             return;
         }
         let &Meaning::Once(ty) = self.program().meaning(decl) else {
@@ -453,7 +468,18 @@ impl<'a> Checker<'_, 'a> {
         if *self.kind(ty) != TypeKind::Unknown {
             return Some(ty);
         }
-        if self.working.contains(&decl) || !self.typed.insert(decl) {
+        if let Some(at) = self.working.iter().position(|x| *x == decl) {
+            let ring: Vec<Name> = self.working[at..]
+                .iter()
+                .map(|x| self.name_of(*x))
+                .collect();
+            for (i, &once) in self.working[at..].iter().enumerate() {
+                let through = ring[i..].iter().chain(&ring[..=i]).cloned().collect();
+                self.loops.entry(once).or_insert(through);
+            }
+            return None;
+        }
+        if !self.typed.insert(decl) {
             return None;
         }
         let Some(&Part::Node(node)) = self.declared.parts.get(&decl) else {

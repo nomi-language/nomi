@@ -29,6 +29,7 @@ use crate::rules::exits::Useless;
 use crate::rules::instances::Growth;
 use crate::rules::iteration::Misplaced;
 use crate::rules::keywords::Unworded;
+use crate::rules::onces::Cyclic;
 use crate::rules::recursion::Endless;
 use crate::rules::repeats::Miswritten;
 use crate::rules::resources::Unclosed;
@@ -177,6 +178,28 @@ pub enum Problem {
         required: usize,
         most: usize,
         got: usize,
+    },
+    /// The type arguments of a call.
+    CallTypeArgCount {
+        least: usize,
+        most: usize,
+        /// Whether one is enough: the type that an interface's function is
+        /// called for.
+        or_one: bool,
+        got: usize,
+    },
+    /// An impl whose type is written without its type parameters.
+    BareReceiver {
+        name: Box<str>,
+        params: Vec<Name>,
+        interface: Option<Box<str>>,
+    },
+    /// A type parameter of a function's impl, in a body that no call says it
+    /// for.
+    UnsaidParam {
+        name: Name,
+        owner: Name,
+        function: Name,
     },
     AliasNeedsArgs {
         name: Name,
@@ -345,6 +368,8 @@ pub enum Problem {
     Unseen(Box<Unseen>),
     Misstart(Misstart),
     Unbooted(Unbooted),
+    /// A `once` that depends on itself.
+    Cyclic(Cyclic),
     /// `Settings.port`, of a struct that no `boot` gives.
     NoApp {
         app: Box<str>,
@@ -444,6 +469,10 @@ pub enum Problem {
         piped: bool,
     },
     CheckNamed,
+    /// `check<Int>(5)`.
+    CheckTypeArgs {
+        name: Box<str>,
+    },
     /// `|> .North`
     VariantStage {
         name: Name,
@@ -842,6 +871,28 @@ impl Problem {
             Problem::Unproven(x) => x.hints(program),
             Problem::Unworded(x) => x.hints(),
             Problem::Astray(x) => x.hints(),
+            Problem::Lack(x) => x.hints(),
+            Problem::BareReceiver {
+                name,
+                params,
+                interface,
+            } => {
+                let params: Vec<&str> = params.iter().map(|x| program.text(*x)).collect();
+                let of = interface.as_ref();
+                let of = of.map_or(String::new(), |x| format!("{x} for "));
+                vec![format!(
+                    "an impl block of a generic type names its type parameters: write `impl \
+                     {of}{name}<{}>`",
+                    params.join(", ")
+                )]
+            }
+            Problem::UnsaidParam { name, function, .. } => {
+                let (name, function) = (program.text(*name), program.text(*function));
+                vec![format!(
+                    "use `{name}` in the signature of `{function}`, or declare the function's own \
+                     type parameter (`fn {function}<{name}>(...)`)"
+                )]
+            }
             _ => Vec::new(),
         }
     }
@@ -966,6 +1017,7 @@ impl Problem {
             Problem::Unseen(x) => x.message(program),
             Problem::Misstart(x) => x.message().into(),
             Problem::Unbooted(x) => x.message(program),
+            Problem::Cyclic(x) => x.message(program),
             Problem::NoApp { app, field } => format!(
                 "`{app}.{}` reads an application field only when an entry boot returns `{app}`, \
                  and no `fn boot` in this project does; check the entry file that boots it",
@@ -1115,6 +1167,9 @@ impl Problem {
             Problem::CheckCount { got, piped } => {
                 let tail = if *piped { " (counting the piped value)" } else { "" };
                 format!("testing.check expects 1 argument, got {got}{tail}")
+            }
+            Problem::CheckTypeArgs { name } => {
+                format!("`{name}` takes no type arguments: write `{name}(subject)`")
             }
             Problem::CheckNamed => "testing.check expects a positional argument".to_string(),
             Problem::VariantStage { name } => format!(
@@ -1595,6 +1650,34 @@ impl Problem {
                     format!("`{name}` expects {required} to {most} type arguments, got {got}")
                 }
             }
+            Problem::CallTypeArgCount {
+                least,
+                most,
+                or_one,
+                got,
+            } => {
+                let want = match (or_one, least == most) {
+                    (true, _) => format!("1 or {most}"),
+                    (_, true) => most.to_string(),
+                    _ => format!("{least} to {most}"),
+                };
+                format!("expected {want} type argument(s), got {got}")
+            }
+            Problem::BareReceiver { name, params, .. } => {
+                let most = params.len();
+                let unit = if most == 1 { "argument" } else { "arguments" };
+                format!("`{name}` expects {most} type {unit}, got 0")
+            }
+            Problem::UnsaidParam {
+                name,
+                owner,
+                function,
+            } => format!(
+                "`{}` is `{}`'s type parameter, and `{}`'s signature does not determine it",
+                text(name),
+                text(owner),
+                text(function)
+            ),
             Problem::AliasNeedsArgs { name, params } => {
                 let names: Vec<&str> = params.iter().map(|&p| program.text(p)).collect();
                 let s = if params.len() == 1 { "" } else { "s" };

@@ -55,6 +55,11 @@ impl Source {
     pub fn short_name(&self) -> &str {
         self.module.rsplit('/').next().unwrap_or_default()
     }
+
+    /// The file's own name, `testing.nomi`.
+    pub fn file_name(&self) -> String {
+        format!("{}.nomi", self.short_name())
+    }
 }
 
 /// What a package's manifest says of it.

@@ -25,12 +25,14 @@ use super::{Checker, Ty};
 impl<'a> Checker<'_, 'a> {
     /// Makes `callee` the function of the one impl the arguments fit. False
     /// when none does, or more than one does and nothing says which.
+    /// `called_for` is the type that a type argument says the function is
+    /// called for.
     pub(super) fn select(
         &mut self,
         pos: Pos,
         callee: &mut Callee<'a>,
         args: &[Arg<'a>],
-        want: Ty,
+        (called_for, want): (Ty, Ty),
     ) -> bool {
         let Some((interface, qualifier)) = callee.interface else {
             return true;
@@ -61,7 +63,9 @@ impl<'a> Checker<'_, 'a> {
             }
             None => None,
         };
-        receiver = receiver.or(qualifier.and_then(|x| known(self, Some(x))));
+        receiver = called_for
+            .or(receiver)
+            .or(qualifier.and_then(|x| known(self, Some(x))));
         let Some(receiver) = receiver.filter(|&x| !self.has_params(x)) else {
             return true;
         };

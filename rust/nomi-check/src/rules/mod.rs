@@ -31,6 +31,8 @@ pub mod exits;
 pub mod instances;
 pub mod iteration;
 pub mod keywords;
+pub mod literals;
+pub mod onces;
 pub mod recursion;
 pub mod repeats;
 pub mod resources;
@@ -104,6 +106,11 @@ pub(crate) fn visibility(declared: &mut Declaring<'_>, file: FileId) {
 /// Reports the generic declarations of `file` that need endless instances.
 pub(crate) fn instances(declared: &mut Declaring<'_>, file: FileId) {
     Rules { declared, file }.instances();
+}
+
+/// Reports the literals of `file` whose type's rule nothing can check.
+pub(crate) fn literals(declared: &mut Declaring<'_>, file: FileId) {
+    Rules { declared, file }.open_literals();
 }
 
 /// Reports what `file` does wrong with iterations.

@@ -8,7 +8,7 @@ use crate::diagnostic::{Case, Problem};
 use crate::elaborate::Step;
 use crate::known::Item;
 use crate::names::{is_snake_case, Name};
-use crate::program::{DeclKind, Means, Shape, Target};
+use crate::program::{DeclKind, Meaning, Means, Shape, Target};
 use crate::types::{FuncType, TypeKind};
 
 use super::{Declaring, Demand};
@@ -23,6 +23,8 @@ pub struct Env {
     pub params: Vec<(Name, ParamId)>,
     /// The interface this is inside, which `self` stands for.
     pub interface: Option<DeclId>,
+    /// The function whose body this is.
+    pub function: Option<DeclId>,
 }
 
 impl Env {
@@ -243,6 +245,10 @@ impl Declaring<'_> {
                 return None;
             }
             self.used(env.file, head.pos, Means::Param(param));
+            if let Some(problem) = self.unsaid(env, param) {
+                self.report(env.file, head.pos, head.name.len(), problem);
+                return None;
+            }
             return Some(self.program.types.param(param));
         }
         if head.module.is_none() && head.name == "Partial" {
@@ -259,6 +265,25 @@ impl Declaring<'_> {
         };
         self.used(env.file, head.member.unwrap_or(head.pos), Means::Decl(decl));
         self.instance(env.file, head, decl, args, bare)
+    }
+
+    /// What is wrong with `param` in a body: it is a parameter of a type whose
+    /// function this is, and the function's signature does not name it. A call
+    /// through an interface says the whole type it is for, and so every
+    /// parameter of an impl.
+    pub(crate) fn unsaid(&self, env: &Env, param: ParamId) -> Option<Problem> {
+        let function = env.function?;
+        let Meaning::Function(of) = self.program.meaning(function) else {
+            return None;
+        };
+        let decl = &self.program.decls[function];
+        let holder = &self.program.impls[decl.holder?];
+        let unsaid = holder.interface.is_none() && of.unnamed.contains(&param);
+        unsaid.then_some(Problem::UnsaidParam {
+            name: self.program.types.params[param].name,
+            owner: self.program.decls[holder.receiver?].name,
+            function: decl.name,
+        })
     }
 
     /// Notes the module before a `.` in an annotation, which each name of its
