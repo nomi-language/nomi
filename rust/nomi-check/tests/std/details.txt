@@ -68,11 +68,13 @@ hints missing [* expects *, or *, got *] 3
 hints missing [* has no field *] 5
 hints missing [* implements * more than once, so each impl writes its type arguments in its header] 1
 hints missing [* is a discard name, not a value] 15
+hints missing [* is a package, not a file; an import names a file in it] 5
 hints missing [* is a type, not a function] 3
 hints missing [* is a type, not a value] 3
 hints missing [* is already imported on line * from another file; two imports cannot bind one name] 1
 hints missing [* is already imported on line * from std::fs::testing; two imports cannot bind one name] 1
 hints missing [* is not imported] 4
+hints missing [* names no file: std has no *] 3
 hints missing [* names no file: std::io has no * below it] 1
 hints missing [* names no file: std::jobs has no * below it] 1
 hints missing [* needs two values of one type, and these are * and *] 10
