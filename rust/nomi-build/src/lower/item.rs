@@ -648,7 +648,7 @@ impl Builder<'_> {
     fn answer(&mut self, decl: &FnDecl, body: &body::Body, ty: Ty) -> Result<Func> {
         let at = decl.pos;
         self.open(decl.pos, "fn", ty);
-        self.params(decl, body)?;
+        let patterns = self.params(decl, body)?;
         // Its value reads what it is given, as one in a call's place does.
         let given: Vec<_> = self.frame_ref().params.iter().map(|p| p.temp).collect();
         for ((own, param), t) in body.params.iter().zip(&decl.params).zip(given) {
@@ -660,6 +660,9 @@ impl Builder<'_> {
             root: true,
             ..Scope::default()
         });
+        for (pattern, v) in patterns {
+            self.pattern(pattern, v, None)?;
+        }
         self.row(body)?;
         let v = self.node(exits::split(&body.block).1, ty)?;
         self.copy_to(at, result, v.t);

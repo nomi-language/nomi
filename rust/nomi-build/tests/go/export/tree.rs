@@ -816,7 +816,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             ty = self.world.written(self.source, written)?;
         }
         Ok(StmtKind::Bind(Bind {
-            local: (!name.starts_with('_')).then_some(local),
+            local: (!name.starts_with('_') || name.starts_with("__")).then_some(local),
             ty,
             annotated: !written.is_null(),
             value,
@@ -897,7 +897,37 @@ impl<'w, 'a> Reader<'w, 'a> {
 
     fn closure(&mut self, node: &'a Json<'a>, types: &[Ty], result: Ty) -> Result<Lambda> {
         let place = self.source.place(node);
-        let params = self.params(node, types)?;
+        let mut params = self.params(node, types)?;
+        // One that is used as a function of fewer works the rest out itself.
+        let mut own = Vec::new();
+        for (i, param) in params.drain(types.len().min(params.len())..).enumerate() {
+            let default = node.list("Params")[types.len() + i].get("Default");
+            if default.is_null() {
+                return gap("a lambda that takes more than its type says");
+            }
+            let value = self.expr(default)?;
+            let ty = self.locals[param.local.0 as usize].ty;
+            let kind = match param.pattern {
+                None => StmtKind::Bind(Bind {
+                    local: Some(param.local),
+                    ty,
+                    annotated: true,
+                    value,
+                    stages: Vec::new(),
+                }),
+                Some(pattern) => StmtKind::Match(Box::new(MatchBind {
+                    pattern,
+                    value,
+                    otherwise: None,
+                    falls_back: false,
+                })),
+            };
+            own.push(Stmt {
+                pos: place.pos,
+                mark: None,
+                kind,
+            });
+        }
         let body = node.get("Body");
         let mut inside = place.start.unwrap_or(place.pos);
         if node.node() == "Lambda" {
@@ -930,13 +960,15 @@ impl<'w, 'a> Reader<'w, 'a> {
                 })),
             });
         }
+        let mut block = self.block(body)?;
+        block.stmts.splice(0..0, own);
         Ok(Lambda {
             pos: place.pos,
             type_params: Vec::new(),
             params,
             param_types: types.to_vec(),
             result,
-            block: self.block(body)?,
+            block,
             inside,
             itself: None,
             defaults,

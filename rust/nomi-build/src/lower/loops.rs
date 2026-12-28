@@ -122,9 +122,6 @@ impl super::Builder<'_> {
                 None => self.bind(at, p.local, state)?,
             }
         }
-        if written.is_some_and(|l| l.params.len() > 1) {
-            return gap("an `Iter.loop` whose callback has a parameter of its own");
-        }
         let tail = self.slot(at, ty);
         let outer = self.frame().loops.replace(around);
         self.frame().scopes.push(Scope {
@@ -170,6 +167,7 @@ impl super::Builder<'_> {
                 Ok(self.emit_call(callback.pos, out, vec![state.t], state.ty))
             }
             (ExprKind::Func(callee), _) => self.call_with(callback.pos, callee, vec![state]),
+            (ExprKind::Outer(_, f), _) => self.step(f, None, state),
             (ExprKind::Forward(f), _) => {
                 if let Some(&id) = f.params.first() {
                     let place = Place::Temp(state.t, state.ty);
