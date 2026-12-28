@@ -673,9 +673,14 @@ mod tests {
         assert!(!takes(&one, Lock::Exclusive));
         assert!(takes(&other, Lock::None) && takes(&one, Lock::Exclusive));
         assert!(!takes(&other, Lock::Shared));
-        // A lock goes with its handle.
+        // A lock goes with its handle. A program that another test starts at
+        // that moment shares the handle until it runs.
         drop(one);
-        assert!(takes(&other, Lock::Exclusive));
+        let goes = || {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+            takes(&other, Lock::Exclusive)
+        };
+        assert!((0..5000).any(|_| goes()));
         fs::remove_file(&path).unwrap();
     }
 

@@ -80,7 +80,7 @@ fn leave(token: i64) {
     match changes.get_mut(at) {
         Some(newer) => newer.before = before,
         // One that is gone needs no mode.
-        None => drop(machine::set(&before)),
+        None => _ = machine::set(&before),
     }
 }
 
@@ -198,15 +198,15 @@ mod machine {
 
     use super::Mode;
 
-    pub(super) enum Settings {}
+    pub(super) type Settings = ();
 
     pub(super) fn change(_: Mode) -> Result<Result<Settings, Error>, Halt> {
         let what = "the mode of a terminal on this operating system";
         Err(Halt::unsupported(what))
     }
 
-    pub(super) fn set(to: &Settings) -> Result<(), Error> {
-        match *to {}
+    pub(super) fn set(_: &Settings) -> Result<(), Error> {
+        Ok(())
     }
 
     pub(super) fn size(_: i64) -> Result<(u16, u16), Halt> {

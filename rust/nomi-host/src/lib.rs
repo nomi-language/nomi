@@ -32,7 +32,8 @@
 //! `incoming` is a text that `csv` and `xml` read as it comes. `streams` and
 //! `writers` are the readers and the writers, `compress` makes one of each over
 //! another, and `files` is the disk and the sandbox a test runs over. `processes` starts programs, or has a test's fake
-//! answer for them, and `system` is what the machine is. A function that can
+//! answer for them. `system` is what the machine is, and `terminal` what the
+//! standard streams are when they are the process's own. A function that can
 //! fail for a reason of the world answers an `IoError`.
 //!
 //! # The network
