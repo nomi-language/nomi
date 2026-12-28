@@ -14,6 +14,9 @@ import (
 // that it does not hold.
 type Image struct {
 	File string `json:"file"`
+	// Failed says that File is no image. It is what a report says of a test
+	// file that did not load, and stands where the file's tests would.
+	Failed bool `json:"failed,omitempty"`
 	// RunMain says to run main before the tests.
 	RunMain bool `json:"run_main"`
 	// Label is the path a report prints before each case's name, or "" for
@@ -64,14 +67,23 @@ func (t *Tests) Empty() bool { return len(t.images) == 0 }
 // Add adds a test file's image, whose cases a report names after label and
 // whose relative paths are under cwd.
 func (t *Tests) Add(image []byte, label, cwd string) error {
-	im := Image{File: ImageFile(len(t.images)), Label: label, Cwd: cwd}
+	return t.add(Image{File: ImageFile(len(t.images)), Label: label, Cwd: cwd}, image)
+}
+
+// AddFailed adds a test file that did not load, with what a report says of it.
+func (t *Tests) AddFailed(report []byte) error {
+	return t.add(Image{File: fmt.Sprintf("failed-%d.txt", len(t.images)+1), Failed: true}, report)
+}
+
+func (t *Tests) add(im Image, data []byte) error {
 	t.images = append(t.images, im)
-	return os.WriteFile(filepath.Join(t.dir, im.File), image, 0o600)
+	return os.WriteFile(filepath.Join(t.dir, im.File), data, 0o600)
 }
 
 // Test runs every case of t, each for at most limit, or with no limit when it
-// is zero, and answers the exit status: 0 when all passed, 1 when one failed
-// and 3 when the engine cannot run one. The engine prints the report.
+// is zero, and answers the exit status: 0 when all passed, 1 when one failed or
+// is blocked or a file did not load, and another when the engine broke down. The
+// engine prints the report.
 func (e *Engine) Test(t *Tests, limit time.Duration) (int, error) {
 	manifest := struct {
 		Images []Image `json:"images"`

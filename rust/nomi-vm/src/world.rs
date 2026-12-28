@@ -2,7 +2,7 @@
 
 use std::io::Read;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Condvar, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use nomi_host::{Buffer, Display, FileSystem, Standard};
@@ -15,7 +15,8 @@ use crate::program::Program;
 use crate::queue::Queue;
 use crate::schedule::{Clock, Pace, Scheduler, Stop};
 use crate::served::ConcurrentScope;
-use crate::task::{Own, Run, Source, Token, Wait, WaitId};
+use crate::signals::Stopping;
+use crate::task::{Own, Run, Source, Task, Token, Wait, WaitId};
 
 /// What a program finds around it.
 pub struct Host {
@@ -26,9 +27,12 @@ pub struct Host {
     pub display: Option<Shared<Display>>,
     /// The arguments its boot is given.
     pub args: Vec<String>,
-    /// What takes the text it writes. Without one the run keeps it all and
+    /// What takes the bytes it writes. Without one the run keeps it all and
     /// answers it at its end ([`Ran::output`](crate::Ran::output)).
     pub output: Option<Sink>,
+    /// Whether SIGINT and SIGTERM shut the program down once it has booted.
+    /// Only the one program that a process is for can have them.
+    pub stops_on_signals: bool,
 }
 
 /// No input, the disk, nothing to draw on and no arguments.
@@ -40,19 +44,24 @@ impl Default for Host {
             display: None,
             args: Vec::new(),
             output: None,
+            stops_on_signals: false,
         }
     }
 }
 
 pub(crate) struct World {
+    /// Itself, for what outlives the calls that borrow it.
+    this: OnceLock<Weak<World>>,
+    pub(crate) stops_on_signals: bool,
+    pub(crate) stopping: Mutex<Stopping>,
     pub(crate) program: Shared<Program>,
     /// The module-level bindings, by their place among the program's.
     pub(crate) bindings: Vec<Cell>,
     output: Mutex<Sink>,
     /// The arguments its boot is given.
     pub(crate) args: Vec<String>,
-    /// What the last call of the main line came to, until that takes it.
-    answer: Mutex<Slot>,
+    /// What the calls of the main line came to, until that takes it.
+    answers: Mutex<Vec<Answered>>,
     /// The program's standard input, which no task reads in the middle of
     /// another's read.
     input: Mutex<Buffer>,
@@ -86,10 +95,15 @@ pub(crate) struct World {
 }
 
 /// The answer of a call of the main line, and what the next takes up.
-type Answered = (Result<Value, Stop>, Own);
+type Answer = (Result<Value, Stop>, Own);
 
-/// Of this era.
-type Slot = Option<(u64, Answered)>;
+struct Answered {
+    era: u64,
+    /// What ran the call, or `None` when the engine cannot go on, which ends
+    /// any.
+    of: Option<Shared<Task>>,
+    answer: Answer,
+}
 
 /// One file of an `embed`, as the program was compiled with it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,10 +156,13 @@ impl World {
     /// dropped when `host` has no output.
     pub(crate) fn new(program: Shared<Program>, steps: u64, pace: Pace, host: Host) -> World {
         World {
+            this: OnceLock::new(),
+            stops_on_signals: host.stops_on_signals,
+            stopping: Mutex::default(),
             bindings: (0..program.bindings()).map(|_| Cell::default()).collect(),
             program,
             output: Mutex::new(host.output.unwrap_or_else(|| Box::new(|_, _| {}))),
-            answer: Mutex::default(),
+            answers: Mutex::default(),
             args: host.args,
             input: Mutex::new(Buffer::standard_input(host.input)),
             files: host.files,
@@ -163,10 +180,10 @@ impl World {
         }
     }
 
-    /// Writes a text to a standard stream, whole.
-    pub(crate) fn write(&self, to: Standard, text: &str) {
-        if !text.is_empty() {
-            (*locked(&self.output))(to, text);
+    /// Writes to a standard stream, whole.
+    pub(crate) fn write(&self, to: Standard, octets: &[u8]) {
+        if !octets.is_empty() {
+            (*locked(&self.output))(to, octets);
         }
     }
 
@@ -192,11 +209,25 @@ impl World {
         }
     }
 
+    /// The one pointer to it that others share.
+    pub(crate) fn is_shared_as(&self, this: &Shared<World>) {
+        let _ = self.this.set(Shared::downgrade(this));
+    }
+
+    pub(crate) fn shared(&self) -> Weak<World> {
+        self.this.get().cloned().unwrap_or_default()
+    }
+
+    /// Calls an idle worker for what a thread that is none has queued.
+    pub(crate) fn call_for_help(&self) {
+        self.schedule(|scheduler| self.call(scheduler));
+    }
+
     /// Lets the other tasks go on while this one may take long.
     #[inline]
     pub(crate) fn may_block(&self) {
         if self.calls.load(Ordering::Relaxed) {
-            self.schedule(|scheduler| self.call(scheduler));
+            self.call_for_help();
         }
     }
 
@@ -257,19 +288,30 @@ impl World {
         locked(&self.scheduler).era()
     }
 
-    /// Gives the main line what its call came to, or that the engine cannot
+    /// Gives the main line what a call of it came to, or that the engine cannot
     /// go on, which a task of this era found.
-    pub(crate) fn answer_main(&self, era: u64, answer: Result<Value, Stop>, own: Own) {
-        let mut slot = locked(&self.answer);
-        if slot.as_ref().is_none_or(|&(before, _)| before < era) {
-            *slot = Some((era, (answer, own)));
-        }
+    pub(crate) fn answer_main(
+        &self,
+        era: u64,
+        of: Option<Shared<Task>>,
+        ended: Result<Value, Stop>,
+        own: Own,
+    ) {
+        let answer = (ended, own);
+        locked(&self.answers).push(Answered { era, of, answer });
     }
 
-    pub(crate) fn take_answer(&self) -> Option<Answered> {
+    /// What the call that this task ran came to.
+    pub(crate) fn take_answer(&self, task: &Shared<Task>) -> Option<Answer> {
         let era = self.era();
-        let (of, answer) = locked(&self.answer).take()?;
-        (of == era).then_some(answer)
+        let mut answers = locked(&self.answers);
+        answers.retain(|answered| answered.era >= era);
+        let is_its = |answered: &Answered| {
+            let of = answered.of.as_ref();
+            answered.era == era && of.is_none_or(|of| Shared::ptr_eq(of, task))
+        };
+        let at = answers.iter().position(is_its)?;
+        Some(answers.remove(at).answer)
     }
 
     /// Fails the main line, since nothing can end its wait. False when it
@@ -326,7 +368,7 @@ impl World {
     pub(crate) fn report(&self, what: &str, panicked: bool, message: &str) {
         let how = if panicked { "panicked" } else { "trapped" };
         let text = format!("nomi: {what} {how}: {message}\n");
-        self.write(Standard::Error, &text);
+        self.write(Standard::Error, text.as_bytes());
     }
 
     /// Starts a virtual clock at the date Go's starts at (testing/synctest),

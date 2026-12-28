@@ -1,0 +1,110 @@
+//! Nomi's IR builder: a checked program lowered to the image the machine
+//! runs.
+//!
+//! The checker decides and the builder lowers. What a name means, which
+//! function a call reaches, where a value changes its type and in what order
+//! arguments are evaluated all arrive as answers. The builder works none of
+//! them out again from names or syntax. What it adds is how the machine does
+//! it: blocks, temporaries, copies, linkage names, and the positions and
+//! variables a debugger reads.
+//!
+//! # What it needs of a checker
+//!
+//! [`input::Checker`] is all of it, in two parts.
+//!
+//! - [`input::Tables`]: the types, declarations, functions, impls, `once`
+//!   values and files of the program, each by an id. A type is interned, so
+//!   two equal types have one id. A checker may add to a table while the
+//!   build goes on, so it can read a module when something first names it.
+//! - Questions. `body` gives the tree of one piece of code: a function, a
+//!   default, a `once`, a test. `reached` gives the function an interface's
+//!   method is for one type. `shown` gives the same where the language makes
+//!   the call: a hole of a string, a sort. `site` gives the checks of subtype
+//!   literals. `made_with`, `beside`, `implements` and `implementors` say
+//!   which functions come with an impl.
+//!
+//! The tree ([`body`]) keeps the shape of the text, since a debugger and a
+//! failed assertion show it. What the text leaves out is written in it: the
+//! callee of each call with its type arguments, the steps that give a value
+//! another type, the defaults a call leaves out, and the pattern types. It
+//! says nothing about the IR.
+//!
+//! A type in a body may name the type parameters around it. [`Instance`] says
+//! what they stand for, and the builder puts those types in as it reads. A
+//! subtype is a rule of the checker's, so [`input::Tables::plain`] takes each
+//! one to its base before anything is lowered.
+//!
+//! The Go checker's export supplies this now (`tests/export`). `nomi-check`
+//! can supply it by implementing the trait.
+//!
+//! # A function, a block, a temporary
+//!
+//! [`Builder::function`] lowers one [`lower::Item`]. A `Frame` holds the
+//! function being built. A lambda pushes a frame of its own, and what it
+//! reads of the one around it becomes a capture.
+//!
+//! - A block has a position, a label, its instructions and its marks. Code is
+//!   added to the frame's current block. Ending a block and entering the next
+//!   are separate steps, so an arm that leaves needs no block after it.
+//! - A temporary has a value type and a `Def`: what wrote it. The
+//!   rule for copies reads that alone. An operand is copied when code after
+//!   it could change what it holds, and a literal, or a value made of
+//!   literals, never needs it.
+//! - An expression lowers to a `Val`: the temporary, its Nomi type, and
+//!   whether it is steady in that sense.
+//! - An `if` or a `case` is a region. Each arm writes the frame's `result`
+//!   and goes to the same exit block.
+//! - `return`, `break`, `continue` and a call that never answers may stand
+//!   inside an operand. A block is cut there ([`lower::exits`]).
+//!
+//! [`pool::Pool`] holds the image being made and puts each string, symbol and
+//! type in it once.
+//!
+//! # Names
+//!
+//! Every function with a declaration has a linkage name ([`names`]):
+//! the module, the declaration's path, and the types of the instance. Two
+//! builds of the same text give the same names, so an image can be compared
+//! with another function by function, and a function lowered alone can be put
+//! in place of the one it was.
+//!
+//! # Instances, dispatch and std
+//!
+//! Nothing is lowered until it is named. Lowering a call asks for the
+//! callee's symbol, and asking for a symbol the first time puts its
+//! [`lower::Item`] on a list. [`Builder::take_reached`] gives that list to
+//! whoever drives the build, which lowers those in turn. A generic function
+//! is an item for each set of types it is called at, and a function of std is
+//! an item like any other.
+//!
+//! A call on a value held as an interface names the interface's method. The
+//! machine finds the function by the value's type in the dispatch rows, and
+//! [`Builder::dispatch_row`] gives an item's row. A method with type
+//! parameters is reached at the types of the call, so lowering such a call
+//! reaches the function of each implementor at those types.
+//!
+//! Some functions of std are an instruction, or a function of the host's,
+//! when they are called. `lower/routes.rs` is the one list of them.
+//!
+//! # What is not built
+//!
+//! What the builder cannot lower is an [`input::Gap`] with its reason, for
+//! the whole function. The parts of an image that are not functions are not
+//! made: display rows, layouts, cells and the tables a load checks. Nor are
+//! the functions around the exports of a reactor.
+//!
+//! # What holds it
+//!
+//! `tests/compare.rs` compares each function with the one the Go builder
+//! makes, as text ([`text`]). `tests/not_yet.txt` lists the programs that do
+//! not agree whole.
+
+pub mod body;
+pub mod input;
+pub mod lower;
+pub mod names;
+pub mod pool;
+pub mod text;
+mod valtype;
+
+pub use lower::{Builder, Instance};

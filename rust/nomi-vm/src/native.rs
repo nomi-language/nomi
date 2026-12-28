@@ -109,10 +109,10 @@ impl Context for Cx<'_> {
         (stream == 0 && !self.own.captures.any()).then_some(false)
     }
 
-    fn write(&mut self, to: Standard, text: &str) {
+    fn write(&mut self, to: Standard, octets: &[u8]) {
         match to {
-            Standard::Output => self.print(text),
-            Standard::Error => self.eprint(text),
+            Standard::Output => self.print(octets),
+            Standard::Error => self.eprint(octets),
         }
     }
 

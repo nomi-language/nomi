@@ -233,6 +233,7 @@ impl Equality {
 
 /// Whether two values with no parts are equal, or `None` when one of them has
 /// some, or a Decimal's digits.
+#[inline(always)]
 pub fn equal_scalars(a: &Value, b: &Value) -> Option<bool> {
     Some(match (a, b) {
         (Value::Unit, Value::Unit) => true,

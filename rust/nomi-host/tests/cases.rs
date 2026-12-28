@@ -341,7 +341,7 @@ impl Context for Program {
         None
     }
 
-    fn write(&mut self, _: Standard, _: &str) {}
+    fn write(&mut self, _: Standard, _: &[u8]) {}
 
     fn read_line(&mut self) -> Result<Got, Halt> {
         Ok(Got::End)

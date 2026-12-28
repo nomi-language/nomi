@@ -6,10 +6,11 @@
 //! a name's addresses and connecting. An accept, a receive and a send look
 //! again until they are done.
 //!
-//! These are the sockets of Rust's standard library, which has no way to set
-//! TCP's probes and its lingering, the sizes of a socket's buffers, or
-//! `SO_REUSEPORT`, to connect from a chosen address, or to look up more than
-//! the addresses of a name. What asks for one of these is unsupported.
+//! These are the sockets of Rust's standard library, and `rustix` sets the
+//! sizes of their buffers on a Unix system. Nothing here sets TCP's probes and
+//! its lingering, or `SO_REUSEPORT`, connects from a chosen address, or looks
+//! up more than the addresses of a name. What asks for one of these is
+//! unsupported.
 
 use std::io::{Error, ErrorKind};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
@@ -617,6 +618,46 @@ fn is_v6(line: &Line) -> bool {
     matches!(&line.local, Address::Inet(at) if at.ip().to_canonical().is_ipv6())
 }
 
+/// Reads the size of a socket's buffer, or sets it. `None` is a system that
+/// this engine does neither on.
+#[cfg(unix)]
+fn buffer(wire: &Wire, name: &str, set: Option<u32>) -> std::io::Result<Option<u32>> {
+    use rustix::net::sockopt;
+    use std::os::fd::AsFd;
+
+    let socket = match wire {
+        Wire::Pipe(_) => return Ok(None),
+        Wire::Tcp(socket) => socket.as_fd(),
+        Wire::Udp(socket) => socket.as_fd(),
+        Wire::Unix(socket) => socket.as_fd(),
+        Wire::Datagrams(socket) => socket.as_fd(),
+    };
+    let reads = name == "read_buffer";
+    let Some(value) = set else {
+        let size = match reads {
+            true => sockopt::socket_recv_buffer_size(socket)?,
+            false => sockopt::socket_send_buffer_size(socket)?,
+        };
+        return Ok(Some(u32::try_from(size).unwrap_or(u32::MAX)));
+    };
+    // Linux takes a size below 0 for the largest there is, and others refuse it,
+    // as `rustix` does.
+    let size = match cfg!(target_os = "linux") {
+        true => value.min(i32::MAX as u32),
+        false => value,
+    };
+    match reads {
+        true => sockopt::set_socket_recv_buffer_size(socket, size as usize)?,
+        false => sockopt::set_socket_send_buffer_size(socket, size as usize)?,
+    }
+    Ok(Some(value))
+}
+
+#[cfg(not(unix))]
+fn buffer(_: &Wire, _: &str, _: Option<u32>) -> std::io::Result<Option<u32>> {
+    Ok(None)
+}
+
 /// Reads an option of a socket, or sets it.
 fn option(line: &Line, name: &str, set: Option<u32>) -> Result<Result<u32, Parts>, Halt> {
     let operation = match set {
@@ -624,22 +665,23 @@ fn option(line: &Line, name: &str, set: Option<u32>) -> Result<Result<u32, Parts
         None => name.to_owned(),
     };
     let lacks = |why: String| Ok(Err(vec!["Unsupported".to_owned(), operation.clone(), why]));
-    let of = match name {
-        "read_buffer" | "write_buffer" => None,
-        "broadcast" | "ttl" | "multicast_ttl" | "multicast_loopback" => Some(name),
+    let is_buffer = match name {
+        "read_buffer" | "write_buffer" => true,
+        "broadcast" | "ttl" | "multicast_ttl" | "multicast_loopback" => false,
         _ => return Err(crate::fault(format!("net: no socket option {name}"))),
     };
     let missing = || Err(Halt::unsupported(format!("the socket option {name}")));
-    match (&line.local, of) {
-        (Address::Pipe, _) => return lacks("the connection is not a socket".into()),
-        (Address::Unix(_), Some(name)) => {
-            return lacks(format!("a Unix socket has no {name} option"))
-        }
-        (_, None) => return missing(),
+    match &line.local {
+        Address::Pipe => return lacks("the connection is not a socket".into()),
+        _ if is_buffer => {}
+        Address::Unix(_) => return lacks(format!("a Unix socket has no {name} option")),
         _ if is_v6(line) && name != "broadcast" => return missing(),
         _ => {}
     }
     let got = line.on(|wire| {
+        if is_buffer {
+            return buffer(wire, name, set);
+        }
         let on = set.map(|value| value != 0);
         let read = |value: bool| u32::from(value);
         Ok(Some(match (wire, name) {
@@ -670,7 +712,11 @@ fn option(line: &Line, name: &str, set: Option<u32>) -> Result<Result<u32, Parts
         Ok(Some(value)) => Ok(Ok(value)),
         Ok(None) => missing(),
         Err(error) => {
-            let address = line.local.text();
+            // A dialed Unix socket is bound to no address of its own.
+            let address = match line.local.text() {
+                own if own.is_empty() => line.remote.text(),
+                own => own,
+            };
             Ok(Err(parts(&operation, &address, &error, || words(&error))))
         }
     }
@@ -970,5 +1016,37 @@ mod tests {
         let port = from.rsplit(':').next().expect("a port");
         assert!(got.contains("([104, 101, 108, 108, 111], true"), "{got}");
         assert!(got.contains(port), "{got}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_sockets_buffers_have_the_size_that_was_set() {
+        let mut cx = Caller::default();
+        let args = ["udp".answer(), "127.0.0.1:0".answer()];
+        let args = [&args[..], &[false.answer(), false.answer()]].concat();
+        let datagrams = cx.must("http/host.udp_bind", &args);
+        let (stream, _other) = UnixStream::pair().unwrap();
+        let stream = held((Wire::Unix(stream), None));
+        for socket in [datagrams, stream.answer()] {
+            for name in ["read_buffer", "write_buffer"] {
+                let at = [socket.clone(), name.answer()];
+                let set = |size: i64| [&at[..], &[size.answer()]].concat();
+                let mut sizes = [20_000, 40_000].map(|size| {
+                    cx.must("http/host.socket_set", &set(size));
+                    let got = cx.must("http/host.socket_get", &at);
+                    i64::read(&got).expect("an Int")
+                });
+                // Linux doubles a size for what it keeps beside the octets.
+                if cfg!(target_os = "linux") {
+                    sizes = sizes.map(|size| size / 2);
+                }
+                assert_eq!(sizes, [20_000, 40_000]);
+                if cfg!(target_os = "macos") {
+                    let refused = shown(&cx.call("http/host.socket_set", &set(-1)));
+                    assert!(refused.contains(&format!("set_{name}")), "{refused}");
+                    assert!(refused.contains("invalid argument"), "{refused}");
+                }
+            }
+        }
     }
 }

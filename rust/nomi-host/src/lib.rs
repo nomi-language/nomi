@@ -39,7 +39,7 @@
 //!
 //! `connection` is a connection, which a pipe in memory, a socket or a Unix
 //! socket carries, and `sockets` dials and listens, over the standard
-//! library's own sockets. A read or a write that cannot go on rests the
+//! library's own sockets, whose buffers `rustix` sizes. A read or a write that cannot go on rests the
 //! engine's worker for a fifth of a millisecond at most and is tried again, so
 //! other tasks run between. What only waits by blocking (a name to look up, a
 //! connection to open) runs on a thread of its own.
@@ -136,7 +136,7 @@ mod xml;
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
 use nomi_rt::{Bytes, Halt, Handle, Opaque, Shared, Value};
 use nomi_text::ranges::{class, find_range};
-use nomi_text::{codepoint, grapheme, literal, normalize};
+use nomi_text::{codepoint, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
@@ -218,7 +218,7 @@ pub trait Context {
     /// is given no file for it.
     fn terminal(&self, stream: i64) -> Option<bool>;
 
-    fn write(&mut self, to: Standard, text: &str);
+    fn write(&mut self, to: Standard, octets: &[u8]);
 
     /// The next line of standard input, without what ends it.
     fn read_line(&mut self) -> Result<Got, Halt>;
@@ -338,7 +338,7 @@ fn pure(name: &str) -> Option<Pure> {
         "strings.String.sentences" => |a| one(a, segment::sentences),
         "strings.String.display_width" => |a| one(a, width::width),
         "strings.String.wrap" => |a| two(a, segment::wrap),
-        "strings.String.length" => |a| one(a, |s: &str| grapheme::length(s.as_bytes())),
+        "strings.String.length" => |a| one(a, text::length_of),
         "strings.String.slice" => |a| three(a, text::slice),
         "strings.String.reverse" => |a| one(a, text::reverse),
         "strings.String.to_bytes" => |a| one(a, |s: &str| Bytes::from(s.as_bytes())),

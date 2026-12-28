@@ -10,7 +10,7 @@ use crate::concurrency::tests::{background, milliseconds, printed, say, sleep, s
 use crate::program::Program;
 use crate::run::{run_on, Outcome, Session};
 use crate::schedule::{Clock, Pace};
-use crate::testing::{Body, Build};
+use crate::testing::{utf8, Body, Build};
 use crate::world::Host;
 
 /// Two tasks that say what they do between sleeps, one that takes many steps,
@@ -57,12 +57,12 @@ fn program() -> Shared<Program> {
 /// Drives a program with pumps of `quota` steps, and moves its clock when it
 /// is idle. Answers what it wrote and how long it took by that clock.
 fn pumped(program: Shared<Program>, quota: u64) -> (String, Duration) {
-    let written = Arc::new(Mutex::new(String::new()));
+    let written = Arc::new(Mutex::new(Vec::new()));
     let to = written.clone();
     let host = Host {
         output: Some(Box::new(move |on, text| {
             assert_eq!(on, Standard::Output);
-            to.lock().unwrap().push_str(text);
+            to.lock().unwrap().extend_from_slice(text);
         })),
         ..Host::default()
     };
@@ -86,9 +86,9 @@ fn pumped(program: Shared<Program>, quota: u64) -> (String, Duration) {
     let ran = session.ran().unwrap();
     assert_eq!(ran.outcome, Outcome::Exited(0));
     // The sink took it all.
-    assert_eq!(ran.output.stdout, "");
+    assert_eq!(ran.output.stdout, b"");
     let written = written.lock().unwrap().clone();
-    (written, time)
+    (utf8(written), time)
 }
 
 #[test]
@@ -209,12 +209,12 @@ fn a_task_that_waits_for_input_does_not_hold_up_the_others() {
         .body(sleeper(20, "slept"))
         .main(awaits);
     let (sends, comes) = mpsc::channel();
-    let written = Arc::new(Mutex::new(String::new()));
+    let written = Arc::new(Mutex::new(Vec::new()));
     let to = written.clone();
     let host = Host {
         input: Box::new(Later(comes)),
         output: Some(Box::new(move |_, text| {
-            to.lock().unwrap().push_str(text);
+            to.lock().unwrap().extend_from_slice(text);
             let _ = sends.send(());
         })),
         ..Host::default()
@@ -222,7 +222,7 @@ fn a_task_that_waits_for_input_does_not_hold_up_the_others() {
     let ran = run_on(&program, 1_000_000, workers(2), host);
     assert_eq!(ran.outcome, Outcome::Exited(0));
     let written = written.lock().unwrap().clone();
-    assert_eq!(written, "slept\nread\nread\nread\nafter\n");
+    assert_eq!(written, b"slept\nread\nread\nread\nafter\n");
 }
 
 /// Eight tasks count down, and name themselves with each number. The workers
@@ -260,7 +260,8 @@ fn what_one_task_writes_stays_in_order() {
         let ran = run_on(&program, 1_000_000, pace, Host::default());
         assert_eq!(ran.outcome, Outcome::Exited(0));
         let mut next = [0; 9];
-        for line in ran.output.stdout.lines().filter(|&line| line != "after") {
+        let printed = utf8(ran.output.stdout);
+        for line in printed.lines().filter(|&line| line != "after") {
             let line: i64 = line.parse().unwrap();
             let next = &mut next[(line / 1_000) as usize];
             assert_eq!(line % 1_000, *next, "{shuffled:?}");
@@ -317,7 +318,7 @@ fn workers_find_that_every_task_waits_for_good() {
 #[test]
 fn a_worker_that_panics_ends_the_program() {
     let host = Host {
-        output: Some(Box::new(|_, text| assert_ne!(text, "bad\n"))),
+        output: Some(Box::new(|_, text| assert_ne!(text, b"bad\n"))),
         ..Host::default()
     };
     let program = Tasks::new().body(sleeper(1, "bad")).main(awaits);

@@ -99,8 +99,9 @@ func (p *Program) EngineImage() ([]byte, error) {
 
 // TestImage is the image another engine runs the entry's test cases from, as
 // EngineImage is for main, and how many cases it holds. It refuses the cases
-// that Test would not run: when the lists do not allow what they reach, or
-// when one of them is blocked or names a clock that is none.
+// that Test would not run: with Test's error for the file when the lists do not
+// allow what they reach, and with a *Blocked when one of them is blocked or
+// names a clock that is none, which Test reports beside the others.
 func (p *Program) TestImage() (image []byte, cases int, err error) {
 	if err := p.effectError(Roots{Tests: &TestOptions{}}); err != nil {
 		return nil, 0, err
@@ -118,7 +119,7 @@ func (p *Program) TestImage() (image []byte, cases int, err error) {
 	for _, tc := range plan {
 		switch {
 		case tc.Clock == frontend.InvalidClock:
-			return nil, 0, frontend.ErrInvalidClock()
+			return nil, 0, &Blocked{Reasons: []string{frontend.ErrInvalidClock().Error()}}
 		case !retained[tc.FullName()]:
 			return nil, 0, p.blockedTest(tc.FullName())
 		}

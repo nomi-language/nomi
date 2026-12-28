@@ -236,6 +236,13 @@ impl Record {
         self
     }
 
+    /// The field at `at` of a record that nothing else holds, which has Unit
+    /// in its place from here on. `None` when something else does.
+    pub fn take(this: &mut Shared<Record>, at: usize) -> Option<Value> {
+        let record = Shared::get_mut(this)?;
+        record.fields.get_mut(at).map(std::mem::take)
+    }
+
     /// The field at `at`, moved out of a record that nothing else holds.
     pub fn into_field(mut self: Shared<Record>, at: usize) -> Option<Value> {
         match Shared::get_mut(&mut self) {
@@ -343,6 +350,32 @@ impl Value {
                 RecordKind::Distinct => "distinct",
                 RecordKind::Boxed => "box",
             },
+        }
+    }
+
+    /// Whether it is all in its three words: there is nothing to free, and
+    /// no count to change, with it.
+    #[inline(always)]
+    pub fn is_plain(&self) -> bool {
+        match self {
+            Value::Unit | Value::Bool(_) | Value::Float(_) | Value::Byte(_) => true,
+            Value::Int(n) => n.is_small(),
+            _ => false,
+        }
+    }
+
+    /// `clone`, with the values that are plain copied where it is called.
+    #[inline(always)]
+    pub fn another(&self) -> Value {
+        match self {
+            Value::Unit => Value::Unit,
+            Value::Bool(b) => Value::Bool(*b),
+            Value::Float(x) => Value::Float(*x),
+            Value::Int(n) => match n.as_i64() {
+                Some(n) => Value::Int(n.into()),
+                None => self.clone(),
+            },
+            _ => self.clone(),
         }
     }
 
@@ -478,6 +511,24 @@ mod tests {
         assert_eq!(Shared::as_ptr(&p), at);
         assert_eq!(format!("{:?}", p.clone().into_field(1)), "Some(5)");
         assert!(p.into_field(2).is_none());
+    }
+
+    #[test]
+    fn a_field_is_taken_only_from_a_record_with_one_holder() {
+        let mut p = Shared::new(
+            Record::new(
+                TypeDesc::tuple(2),
+                [1i64, 2].map(|n| Value::Int(n.into())).to_vec(),
+            )
+            .unwrap(),
+        );
+        let other = p.clone();
+        assert!(Record::take(&mut p, 0).is_none());
+        assert_eq!(format!("{:?}", other.fields()), "[1, 2]");
+        drop(other);
+        assert_eq!(format!("{:?}", Record::take(&mut p, 0)), "Some(1)");
+        assert_eq!(format!("{:?}", p.fields()), "[<Unit>, 2]");
+        assert!(Record::take(&mut p, 2).is_none());
     }
 
     #[test]

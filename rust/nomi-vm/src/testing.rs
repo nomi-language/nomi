@@ -6,12 +6,17 @@ use nomi_rt::{Halt, Shared, Value};
 use crate::drive::Drive;
 use crate::frame::Ready;
 use crate::intrinsics::BLOCK_END;
-use crate::link::{Code, Operand};
+use crate::link::{Code, Link, Operand};
 use crate::output::Output;
 use crate::program::Program;
 use crate::schedule::{Clock, MainLine, Stop};
 use crate::task::Own;
 use crate::world::{locked, Host, World};
+
+/// What a program printed, which is text.
+pub(crate) fn utf8(octets: Vec<u8>) -> String {
+    String::from_utf8(octets).unwrap()
+}
 
 /// A program of one module, whose functions are declared before any body
 /// names them.
@@ -300,19 +305,20 @@ impl Calls {
 
     /// What was printed to standard output since the last time.
     pub(crate) fn printed(&self) -> String {
-        std::mem::take(&mut locked(&self.kept).stdout)
+        utf8(std::mem::take(&mut locked(&self.kept).stdout))
     }
 }
 
 /// The operands of each step of a function's linked code and of the end of
 /// each block, a block to a line. `c` is a constant, a number a cell, and a
-/// number with `!` the last read of the cell. The cell that a step writes
-/// comes after what it reads.
+/// number with `!` the last read of the cell. `takes` before a number is a
+/// field that the step takes out of the record in the cell. The cell that a
+/// step writes comes after what it reads.
 pub(crate) fn operands(program: &Program, func: FuncId) -> Vec<String> {
     let mut code = Code::link(program, func).unwrap();
     let blocks = code.blocks.iter_mut().map(|block| {
         let mut line = Vec::new();
-        let mut see = |temp: &mut Temp| {
+        let see = |line: &mut Vec<String>, temp: &Temp| {
             line.push(match Operand::of(*temp) {
                 Operand::Constant(_) => "c".to_owned(),
                 Operand::Cell(at) => at.to_string(),
@@ -320,12 +326,15 @@ pub(crate) fn operands(program: &Program, func: FuncId) -> Vec<String> {
             });
         };
         for step in &mut block.steps {
-            step.link.operands(&mut see);
+            if let Link::Proj(_, true) = step.link {
+                line.push("takes".to_owned());
+            }
+            step.link.operands(&mut |temp| see(&mut line, temp));
             if step.dst != Temp::NONE {
-                see(&mut step.dst);
+                see(&mut line, &step.dst);
             }
         }
-        block.exit.operands(&mut see);
+        block.exit.operands(&mut |temp| see(&mut line, temp));
         line.join(" ")
     });
     blocks.collect()
@@ -671,6 +680,11 @@ impl Body<'_> {
 
     pub(crate) fn structure(&mut self, ty: SymbolId, names: &[&str], ops: &[Temp]) -> Temp {
         self.make(MakeKind::Struct, Some(ty), names, ops)
+    }
+
+    /// The record `base` with these fields replaced.
+    pub(crate) fn update(&mut self, base: Temp, names: &[&str], values: &[Temp]) -> Temp {
+        self.make(MakeKind::Update, None, names, &[&[base], values].concat())
     }
 
     pub(crate) fn list(&mut self, ops: &[Temp]) -> Temp {

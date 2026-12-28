@@ -55,6 +55,7 @@ impl<T: Send + 'static> Drive<T> {
         world: Shared<World>,
         script: impl Future<Output = T> + Send + 'static,
     ) -> Shared<Drive<T>> {
+        world.is_shared_as(&world);
         let drive = Shared::new(Drive {
             world,
             script: Mutex::new(Some(Box::pin(script))),
@@ -134,8 +135,8 @@ impl<T: Send + 'static> Drive<T> {
                 }
                 Pick::Alarm(id, Alarm::Wake) => world.wake(id, Ok(Value::Bool(false))),
                 Pick::Alarm(_, Alarm::Put(queue, value)) => queue.push(world, value, false),
-                Pick::OverBudget => self.fail(Stop::OverBudget, &mut held),
-                Pick::OverTime => self.fail(Stop::OverTime, &mut held),
+                Pick::OverBudget => self.fail(held, Stop::OverBudget, &mut held),
+                Pick::OverTime => self.fail(held, Stop::OverTime, &mut held),
                 Pick::Quota => break Pumped::Quota,
                 Pick::Later(time) => break Pumped::Idle(time),
                 Pick::Over => break Pumped::Over,
@@ -146,7 +147,7 @@ impl<T: Send + 'static> Drive<T> {
                     }
                     if !world.report_deadlock() {
                         let what = "the main line is neither queued nor waits";
-                        self.fail(Stop::Halt(Halt::malformed(what)), &mut held);
+                        self.fail(held, Stop::Halt(Halt::malformed(what)), &mut held);
                     }
                 }
             }
@@ -184,10 +185,11 @@ impl<T: Send + 'static> Drive<T> {
         }
         if let Err(halt @ (Halt::Unsupported(_) | Halt::Malformed(_))) = ended {
             // The engine cannot go on, whichever task it met this in.
-            return self.fail(Stop::Halt(halt), held);
+            return self.fail(Some(run.era), Stop::Halt(halt), held);
         }
         let Some(member) = run.member_of else {
-            world.answer_main(run.era, ended.map_err(Stop::of_main), run.own);
+            let ended = ended.map_err(Stop::of_main);
+            world.answer_main(run.era, Some(run.task), ended, run.own);
             return self.go_on(held);
         };
         let ended = match ended {
@@ -198,10 +200,13 @@ impl<T: Send + 'static> Drive<T> {
         member.end(world, &run.task, ended);
     }
 
-    /// Ends the main line, since the program cannot go on.
-    fn fail(&self, stop: Stop, held: &mut Held) {
-        let world = &*self.world;
-        world.answer_main(world.era(), Err(stop), Own::default());
+    /// Ends the call that the main line of this era made, since the engine
+    /// cannot go on with it. Another worker may have ended it before, and the
+    /// next test may run by now.
+    fn fail(&self, era: Held, stop: Stop, held: &mut Held) {
+        if let Some(era) = era {
+            self.world.answer_main(era, None, Err(stop), Own::default());
+        }
         self.go_on(held);
     }
 
@@ -209,7 +214,8 @@ impl<T: Send + 'static> Drive<T> {
     /// on as many as `workers` of its own. This one then only waits, so a task
     /// that reads the program's input does not hold up the end.
     pub(crate) fn finish(self: &Shared<Self>, workers: usize) {
-        if workers > 1 {
+        // A signal could not stop a program whose one thread reads its input.
+        if workers > 1 || self.world.stops_on_signals {
             self.world
                 .schedule(|scheduler| scheduler.threads.starts_first(workers));
             if self.work_on_a_thread() {

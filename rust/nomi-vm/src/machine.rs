@@ -1,12 +1,14 @@
 //! The machine: one loop over the innermost frame, whichever that is after
 //! each call and return ([`Machine::run`]).
 
-use nomi_image::{Assert, FuncId, Instr, Pos, Record, Term, Todo};
-use nomi_rt::{Body, Fault, Function, Halt, Handle, Shared, Step, Value, OPTION, RESULT};
+use nomi_image::{Assert, FuncId, Instr, Pos, Term, Todo};
+use nomi_rt::{Body, Fault, Halt, Handle, Shared, Step, Value, OPTION, RESULT};
 
 use crate::assertion::{self, Verdict};
-use crate::frame::{Activation, Deferred, End, Entry, Frame, Paused, Ready, Stack, Temps};
-use crate::link::{Calling, Deferring, Exit, Link, Target};
+use crate::frame::{
+    Activation, Deferred, End, Entry, Frame, Function, Paused, Ready, Stack, Temps,
+};
+use crate::link::{Calling, Deferring, Exit, Link, Target, Test};
 use crate::make::wrong_kind;
 use crate::native::{Answer, Cx, Next};
 use crate::once::Read;
@@ -35,6 +37,9 @@ struct Machine<'a> {
     cx: Cx<'a>,
     stack: &'a mut Stack,
     steps_left: u64,
+    /// The answer that the step the innermost call stands at waited for. The
+    /// loop puts it where the step has it go.
+    answer: Option<Value>,
     /// The run's, which the tasks it starts are of too.
     era: u64,
 }
@@ -87,6 +92,7 @@ impl Run {
             },
             stack: &mut self.stack,
             steps_left: quota,
+            answer: None,
             era: self.era,
         };
         let stopped = machine.go(std::mem::replace(&mut self.due, Due::GoOn));
@@ -106,7 +112,10 @@ impl<'a> Machine<'a> {
             match progress {
                 Ok(Came::Answer(answer)) => return Stopped::Ended(Ok(answer)),
                 Ok(Came::Waits(wait)) => return Stopped::Parked(wait),
-                Ok(Came::On) if self.steps_left == 0 => return Stopped::Quota(Due::GoOn),
+                Ok(Came::On) if self.steps_left == 0 => {
+                    let answer = self.answer.take();
+                    return Stopped::Quota(answer.map_or(Due::GoOn, |a| Due::Woken(Ok(a))));
+                }
                 Ok(Came::Rests) => return Stopped::Quota(Due::Woken(Ok(Value::Unit))),
                 Ok(Came::On) => progress = self.run(),
                 Err(halt) => match self.fail(halt) {
@@ -152,6 +161,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Stops the task here if it was canceled (`SafePoint` in rt/frame.go).
+    #[inline(always)]
     fn safe_point(&mut self) -> Result<(), Halt> {
         match self.cx.own.token.is_canceled() && !self.shielded() {
             true => Err(Halt::Canceled),
@@ -249,11 +259,14 @@ impl<'a> Machine<'a> {
     fn enter(&mut self, callee: Callee, base: usize) -> Result<Entered, Halt> {
         let Callee { runs, within } = callee;
         let (function, walk, test) = match runs {
-            Runs::Func(func) => (Reached::of(func), None, false),
-            Runs::Test(func) => (Reached::of(func), None, true),
-            Runs::Value(f) => (self.reach(&f, base)?, None, false),
-            Runs::Row(f) => (self.reach(&f, base)?, None, true),
-            Runs::Walk(f, walk) => (self.reach(&f, base)?, Some(walk), false),
+            Runs::Func(func) => (Function::of(func), None, false),
+            Runs::Test(func) => (Function::of(func), None, true),
+            Runs::Value(f) => match self.reach(&f, base)? {
+                Reached::Function(function) => (function, None, false),
+                Reached::Walk(given) => return Ok(Entered::Gives(given)),
+            },
+            Runs::Row(f) => (self.reach(&f, base)?.function()?, None, true),
+            Runs::Walk(f, walk) => (self.reach(&f, base)?.function()?, Some(walk), false),
             Runs::Paused(paused) => {
                 let more = self.stack.argument(base);
                 self.stack.resume(match more {
@@ -273,19 +286,6 @@ impl<'a> Machine<'a> {
                 return self.ask(*request);
             }
         };
-        let func = match function.body {
-            Body::Func(func) => FuncId(func),
-            Body::Yield(_) if walk.is_some() || test => {
-                return Err(Halt::malformed("a walk or a row that runs no function"));
-            }
-            Body::Yield(walk) => {
-                let item = self.stack.argument(base);
-                return Ok(Entered::Gives(match self.stack.pause(walk)? {
-                    Some(paused) => Given::Element(paused, item),
-                    None => Given::Answer(Value::Bool(false)),
-                }));
-            }
-        };
         if !within.shielded() {
             self.safe_point()?;
         }
@@ -293,14 +293,10 @@ impl<'a> Machine<'a> {
             Some(at) => (at.depth, at.caller()),
             None => (0, Scope::new(self.cx.world.app())),
         };
-        if depth >= MAX_DEPTH {
-            let text = format!("stack overflow: more than {MAX_DEPTH} nested calls");
-            return Err(Halt::Fault(Fault::new(text)));
-        }
         let mut entry = Entry {
-            func,
+            func: function.func,
             base,
-            depth: depth + 1,
+            depth: deeper(depth)?,
             entry_line: None,
             test,
         };
@@ -312,24 +308,37 @@ impl<'a> Machine<'a> {
         Ok(Entered::Runs)
     }
 
-    /// The body of a function value, whose captures are the last of its
-    /// arguments.
-    fn reach(&mut self, f: &Shared<Function>, base: usize) -> Result<Reached, Halt> {
+    /// What a function value runs. The captures go after its arguments, which
+    /// stand on the cells from `base` on. A call of a walk's `yield` is over
+    /// at once.
+    #[inline(always)]
+    fn reach(&mut self, f: &Shared<nomi_rt::Function>, base: usize) -> Result<Reached, Halt> {
         let given = self.stack.arguments(base).len();
         if given != f.arity {
             let takes = f.arity;
             let what = format!("{given} arguments for a function value of {takes}");
             return Err(Halt::malformed(what));
         }
+        let func = match f.body {
+            Body::Func(func) => FuncId(func),
+            Body::Yield(walk) => {
+                let item = self.stack.argument(base);
+                return Ok(Reached::Walk(match self.stack.pause(walk)? {
+                    Some(paused) => Given::Element(paused, item),
+                    None => Given::Answer(Value::Bool(false)),
+                }));
+            }
+        };
         let itself = f.recursive.then(|| Value::Function(f.clone()));
-        let captures = f.captures.iter().cloned();
-        self.stack.give(itself.into_iter().chain(captures));
-        Ok(Reached {
-            body: f.body,
+        self.stack.give(itself);
+        self.stack.give(f.captures.iter().cloned());
+        Ok(Reached::Function(Function {
+            func,
             kept: f.app.clone(),
-        })
+        }))
     }
 
+    #[inline(always)]
     fn activate(&mut self, entry: Entry, mut scope: Scope) -> Result<(), Halt> {
         let code = self.cx.program.code(entry.func)?;
         if code.boot {
@@ -346,15 +355,37 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Makes a call from the innermost function.
+    /// Makes a call from the innermost function. A call that nothing follows
+    /// ends that function.
+    #[inline(always)]
     fn call(&mut self, calling: &Calling) -> Progress {
-        let (callee, base) = self.read(calling)?;
-        let test = self.stack.nomi().is_some_and(|at| at.test);
-        if calling.tail && !test && callee.runs.is_function() {
-            return self.end(End::Tail(callee, base));
+        let (called, base) = self.read(calling)?;
+        let function = match called {
+            Called::Func(func) => Function::of(func),
+            Called::Value(f) => match self.reach(&f, base)? {
+                Reached::Function(function) => function,
+                Reached::Walk(given) => return self.given(given),
+            },
+        };
+        let at = self.stack.nomi().ok_or_else(nothing)?;
+        if calling.tail && !at.test {
+            if at.defers() {
+                return self.end(End::Tail(function, base));
+            }
+            self.replace(function, base)?;
+            return Ok(Came::On);
         }
-        let entered = self.enter(callee, base)?;
-        self.settle(entered)
+        let (depth, scope) = (at.depth, at.caller());
+        self.safe_point()?;
+        let entry = Entry {
+            func: function.func,
+            base,
+            depth: deeper(depth)?,
+            entry_line: None,
+            test: false,
+        };
+        self.activate(entry, scope.of_call(Within::Caller, function.kept))?;
+        Ok(Came::On)
     }
 
     /// Goes on with what native work of the innermost function's came to.
@@ -365,28 +396,29 @@ impl<'a> Machine<'a> {
 
     /// Reads a call's operands onto the cells and settles what it reaches.
     /// Answers where its cells start.
-    fn read(&mut self, calling: &Calling) -> Result<(Callee, usize), Halt> {
+    #[inline(always)]
+    fn read(&mut self, calling: &Calling) -> Result<(Called, usize), Halt> {
         let program = self.cx.program;
         let caller = self.stack.nomi().map(|at| at.func);
         let caller = caller.ok_or_else(|| Halt::malformed("a call that nothing makes"))?;
         let constants = &program.code(caller)?.constants;
         let call = &calling.call;
         let base = self.stack.pass(constants, &call.args)?;
-        let runs = match &calling.target {
-            Target::Direct(func) => Runs::Func(*func),
+        let called = match &calling.target {
+            Target::Direct(func) => Called::Func(*func),
             Target::Dispatched => {
-                Runs::Func(dispatch(program, calling, self.stack.arguments(base))?)
+                Called::Func(dispatch(program, calling, self.stack.arguments(base))?)
             }
             Target::Indirect => {
                 let (_, cells) = self.stack.running().ok_or_else(nothing)?;
                 match (Temps { cells, constants }).take(call.func)? {
-                    Value::Function(f) => Runs::Value(f),
+                    Value::Function(f) => Called::Value(f),
                     other => return Err(wrong_kind(&other, "function")),
                 }
             }
             Target::Native(_) => return Err(Halt::malformed("a call of the engine itself")),
         };
-        Ok((runs.into(), base))
+        Ok((called, base))
     }
 
     /// Registers a deferred call, whose operands are read here.
@@ -400,12 +432,13 @@ impl<'a> Machine<'a> {
                 Ready::Native(native.clone(), call.pos, args)
             }
             _ => {
-                let (callee, base) = self.read(&defer.calling)?;
+                let (called, base) = self.read(&defer.calling)?;
                 let args = self.stack.take_arguments(base);
                 // It has the app fields in force here.
                 let scope = self.stack.nomi().map(|at| at.scope.clone());
                 let within = scope.map_or(Within::Caller, Within::Scope);
-                Ready::Nomi(Callee { within, ..callee }, args)
+                let runs = called.into();
+                Ready::Nomi(Callee { runs, within }, args)
             }
         };
         let deferred = Deferred {
@@ -423,56 +456,21 @@ impl<'a> Machine<'a> {
     /// Goes past a call that has its answer already.
     #[inline(always)]
     fn came(&mut self, came: Came) -> Progress {
-        if let Came::Answer(value) = came {
-            self.advance(value)?;
-            return Ok(Came::On);
+        match came {
+            Came::Answer(value) => self.come_back(value),
+            came => Ok(came),
         }
-        Ok(came)
     }
 
-    /// Takes the answer of the step the innermost call stands at and goes to
-    /// the next, or ends the call when the answer came with a verdict. A call
-    /// that is leaving stays where it is.
-    fn advance(&mut self, answer: Value) -> Result<(), Halt> {
-        let program = self.cx.program;
-        let verdict = self.cx.own.verdict.is_some();
-        let (at, cells) = self.stack.running().ok_or_else(nothing)?;
-        if at.leaving {
-            return Ok(());
-        }
-        if verdict {
-            let test = at.test;
-            let Some(verdict) = self.cx.own.verdict.take() else {
-                return Ok(());
-            };
-            return self.close(match test {
-                true => End::Verdict(verdict),
-                // A function's failed assertion is what it returns.
-                false => End::Return(verdict.returned(&program.prelude)),
-            });
-        }
-        let code = program.code(at.func)?;
-        let block = code.blocks.get(at.block as usize);
-        let step = block.and_then(|block| block.steps.get(at.index as usize));
-        let step = step.ok_or_else(|| Halt::malformed("an answer that no step waits for"))?;
-        match &step.link {
-            Link::Record(_) => {
-                let record: Option<&Record> = match program.instr(at.func, at.block, step.at) {
-                    Some(Instr::Record(record)) => Some(record),
-                    _ => None,
-                };
-                let record = record.ok_or_else(nothing)?;
-                let func = &program.image[at.func];
-                assertion::observe(program, func, record, &answer, &mut at.rest().trace)?;
-            }
-            Link::RunDefer(_) => at.rest().shielded = false,
-            _ => {
-                let constants = &code.constants;
-                Temps { cells, constants }.write(step.dst, answer)?;
-            }
-        }
-        at.index += 1;
-        Ok(())
+    /// Ends the innermost call with the verdict that its assertion came to.
+    #[cold]
+    fn judged(&mut self, verdict: Verdict) -> Result<(), Halt> {
+        let test = self.stack.nomi().is_some_and(|at| at.test);
+        self.close(match test {
+            true => End::Verdict(verdict),
+            // A function's failed assertion is what it returns.
+            false => End::Return(verdict.returned(&self.cx.program.prelude)),
+        })
     }
 
     /// Goes on with what an operation came to, until a function runs.
@@ -482,8 +480,19 @@ impl<'a> Machine<'a> {
     }
 
     /// Goes on with what the top of the stack waited for.
+    #[inline(always)]
     fn given(&mut self, given: Given) -> Progress {
-        self.settle(Entered::Gives(given))
+        match (self.stack.nomi(), given) {
+            (Some(_), Given::Answer(value)) => self.come_back(value),
+            (_, given) => self.settle(Entered::Gives(given)),
+        }
+    }
+
+    /// Goes on in the innermost call, whose step has its answer.
+    #[inline(always)]
+    fn come_back(&mut self, answer: Value) -> Progress {
+        self.answer = Some(answer);
+        Ok(Came::On)
     }
 
     /// Does what the frame on top of the stack came to: starts the call it
@@ -519,10 +528,7 @@ impl<'a> Machine<'a> {
                 (Some(Frame::Native(op)), Given::Element(walk, item)) => {
                     op.element(&mut self.cx, walk, item)?
                 }
-                (Some(Frame::Nomi(_)), Given::Answer(value)) => {
-                    self.advance(value)?;
-                    return Ok(Came::On);
-                }
+                (Some(Frame::Nomi(_)), Given::Answer(value)) => return self.come_back(value),
                 (None, Given::Answer(value)) => return Ok(Came::Answer(value)),
                 (_, Given::Element(..)) => {
                     return Err(Halt::malformed("a walk that nothing drives"));
@@ -534,6 +540,7 @@ impl<'a> Machine<'a> {
 
     /// Ends the innermost call, after what it deferred (`finish` and
     /// `transfer` in internal/vm/exec.go).
+    #[inline(always)]
     fn end(&mut self, end: End) -> Progress {
         if self.stack.nomi().is_some_and(|at| at.defers()) {
             self.close(end)?;
@@ -576,6 +583,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Takes the innermost call off the stack.
+    #[inline(always)]
     fn finish(&mut self, end: End) -> Progress {
         let value = match end {
             End::Return(value) => value,
@@ -583,7 +591,9 @@ impl<'a> Machine<'a> {
                 self.stack.pop();
                 return Err(halt);
             }
-            End::Tail(callee, base) => return self.replace(callee, base).map(|()| Came::On),
+            End::Tail(function, base) => {
+                return self.replace(function, base).map(|()| Came::On);
+            }
             End::Verdict(verdict) => {
                 self.cx.own.verdict = Some(verdict);
                 Value::Unit
@@ -606,20 +616,13 @@ impl<'a> Machine<'a> {
     }
 
     /// Runs a call in the place of the frame that makes it.
-    fn replace(&mut self, callee: Callee, base: usize) -> Result<(), Halt> {
-        let function = match callee.runs {
-            Runs::Func(func) => Reached::of(func),
-            Runs::Value(f) => self.reach(&f, base)?,
-            _ => return Err(Halt::malformed("a tail call of no function")),
-        };
-        let Body::Func(func) = function.body else {
-            return Err(Halt::malformed("a tail call of a yield"));
-        };
-        let func = FuncId(func);
+    #[inline(always)]
+    fn replace(&mut self, function: Function, base: usize) -> Result<(), Halt> {
         self.safe_point()?;
         let program = self.cx.program;
         let at = self.stack.nomi().ok_or_else(nothing)?;
-        let entry_line = if !program.image[func].pos.stdlib {
+        let code = program.code(function.func)?;
+        let entry_line = if !code.stdlib {
             None
         } else if program.image[at.func].pos.stdlib {
             at.entry_line
@@ -630,15 +633,8 @@ impl<'a> Machine<'a> {
                 false => Some(site.line),
             }
         };
-        let (depth, scope) = (at.depth, at.caller());
-        let entry = Entry {
-            func,
-            base: self.stack.vacate(base),
-            depth,
-            entry_line,
-            test: false,
-        };
-        self.activate(entry, scope.of_call(callee.within, function.kept))
+        at.become_call(function, entry_line, code.boot);
+        self.stack.vacate(base, code)
     }
 
     /// Takes a halt out through the calls in progress, up to one that goes
@@ -711,9 +707,14 @@ impl<'a> Machine<'a> {
             /// Goes on in the function that this leaves innermost.
             macro_rules! goes_on {
                 ($progress:expr) => {
-                    match $progress? {
-                        Came::On => continue 'innermost,
-                        came => return Ok(came),
+                    match $progress {
+                        // It holds nothing. Rust would call a function to
+                        // find that out.
+                        on @ Ok(Came::On) => {
+                            std::mem::forget(on);
+                            continue 'innermost;
+                        }
+                        came => return came,
                     }
                 };
             }
@@ -721,6 +722,7 @@ impl<'a> Machine<'a> {
                 cx,
                 stack,
                 steps_left,
+                answer,
                 ..
             } = self;
             let program = cx.program;
@@ -730,7 +732,16 @@ impl<'a> Machine<'a> {
                     return Ok(Came::On);
                 }
                 *steps_left -= 1;
+                // What a deferred call answers goes nowhere.
+                *answer = None;
                 goes_on!(self.leave());
+            }
+            if answer.is_some() {
+                if let Some(verdict) = cx.own.verdict.take() {
+                    *answer = None;
+                    self.judged(verdict)?;
+                    continue 'innermost;
+                }
             }
             let func = at.func;
             let code = program.code(func)?;
@@ -741,6 +752,24 @@ impl<'a> Machine<'a> {
                 steps.ok_or_else(|| Halt::malformed(format!("no block b{block}")))
             };
             let mut block = block_of(at.block)?;
+            if let Some(answer) = answer.take() {
+                let step = block.steps.get(at.index as usize);
+                let step =
+                    step.ok_or_else(|| Halt::malformed("an answer that no step waits for"))?;
+                match &step.link {
+                    Link::Record(_) => {
+                        let record = match program.instr(func, at.block, step.at) {
+                            Some(Instr::Record(record)) => record,
+                            _ => return Err(nothing()),
+                        };
+                        let trace = &mut at.rest().trace;
+                        assertion::observe(program, &program.image[func], record, &answer, trace)?;
+                    }
+                    Link::RunDefer(_) => at.rest().shielded = false,
+                    _ => temps.write(step.dst, answer)?,
+                }
+                at.index += 1;
+            }
             /// An operation's answer, when it has it at once.
             macro_rules! now {
                 ($answer:expr) => {
@@ -758,10 +787,19 @@ impl<'a> Machine<'a> {
                 let Some(step) = block.steps.get(at.index as usize) else {
                     let target = match &block.exit {
                         Exit::Jump(target) => *target,
-                        Exit::Branch(cond, yes, no) => match temps.bool(*cond)? {
-                            true => *yes,
-                            false => *no,
-                        },
+                        Exit::Branch(test, yes, no) => {
+                            let holds = match test {
+                                Test::Is(cond) => temps.bool(*cond)?,
+                                Test::Compare(c) => {
+                                    compare::decide(c, &temps)?.ok_or_else(nothing)?
+                                }
+                                Test::Match(m) => parts::matches(program, &m.0, m.1, &temps)?,
+                            };
+                            match holds {
+                                true => *yes,
+                                false => *no,
+                            }
+                        }
                         Exit::Return(value, ctl) => {
                             let value = match value {
                                 Some(value) => temps.take(*value)?,
@@ -786,7 +824,7 @@ impl<'a> Machine<'a> {
                     Link::Arith(a) => arith::run(a, &temps)?,
                     Link::Compare(c) => now!(compare::run(cx, c, &temps)),
                     Link::Not(src) => Value::Bool(!temps.bool(*src)?),
-                    Link::Proj(proj) => parts::project(program, proj, &mut temps)?,
+                    Link::Proj(proj, takes) => parts::project(program, proj, *takes, &mut temps)?,
                     Link::Match(m) => Value::Bool(parts::matches(program, &m.0, m.1, &temps)?),
                     Link::Make(plan) => now!(plan.run(cx, &mut temps)),
                     Link::Call(calling) => match &calling.target {
@@ -856,7 +894,7 @@ impl<'a> Machine<'a> {
                     }
                     Link::Defer(defer) => {
                         self.defer(defer)?;
-                        self.advance(Value::Unit)?;
+                        self.answer = Some(Value::Unit);
                         continue 'innermost;
                     }
                     Link::RunDefer(id) => {
@@ -912,19 +950,45 @@ impl<'a> Machine<'a> {
     }
 }
 
-/// What a function value runs, and the app fields it kept.
-struct Reached {
-    body: Body,
-    kept: Option<Shared<nomi_rt::Record>>,
+/// What a call of the program's reaches.
+enum Called {
+    Func(FuncId),
+    Value(Shared<nomi_rt::Function>),
+}
+
+impl From<Called> for Runs {
+    fn from(called: Called) -> Runs {
+        match called {
+            Called::Func(func) => Runs::Func(func),
+            Called::Value(f) => Runs::Value(f),
+        }
+    }
+}
+
+/// What a function value comes to when it is called.
+enum Reached {
+    Function(Function),
+    /// It is the `yield` of a walk, and this is what the top of the stack is
+    /// given for the call.
+    Walk(Given),
 }
 
 impl Reached {
-    fn of(func: FuncId) -> Reached {
-        Reached {
-            body: Body::Func(func.0),
-            kept: None,
+    fn function(self) -> Result<Function, Halt> {
+        match self {
+            Reached::Function(function) => Ok(function),
+            Reached::Walk(_) => Err(Halt::malformed("a walk or a row that runs no function")),
         }
     }
+}
+
+/// How many calls are in progress in one that a call at `depth` makes.
+fn deeper(depth: u32) -> Result<u32, Halt> {
+    if depth >= MAX_DEPTH {
+        let text = format!("stack overflow: more than {MAX_DEPTH} nested calls");
+        return Err(Halt::Fault(Fault::new(text)));
+    }
+    Ok(depth + 1)
 }
 
 /// The frame that something must stand on is not there.
@@ -1163,6 +1227,47 @@ mod tests {
         assert_eq!(answer(&program, start), Ok("1000".to_owned()));
     }
 
+    /// The compiler writes no such function. What an earlier call left in the
+    /// cell must not be the answer.
+    #[test]
+    fn a_cell_that_an_earlier_call_left_an_int_in_is_not_read() {
+        let mut b = Build::new();
+        let leaves = b.symbol("leaves");
+        b.func(leaves, 1, false, |f| {
+            let two = f.int(2);
+            let more = f.arith(ArithOp::Add, Temp(1), two);
+            let more = f.arith(ArithOp::Add, more, two);
+            f.ret(more);
+        });
+        let reads = b.symbol("reads");
+        b.func(reads, 1, false, |f| {
+            let never = f.temp();
+            let sum = f.arith(ArithOp::Add, never, Temp(1));
+            f.ret(sum);
+        });
+        let start = b.symbol("start");
+        let start = b.func(start, 0, false, |f| {
+            let one = f.int(1);
+            let left = f.call(leaves, &[one]);
+            let answer = f.call(reads, &[left]);
+            f.ret(answer);
+        });
+        match answer(&b.program(), start) {
+            Err(Stop::Halt(halt)) => {
+                let said = format!("{halt:?}");
+                assert!(said.contains("read before it is written"), "{said}");
+            }
+            other => panic!("want a refusal, got {other:?}"),
+        }
+    }
+
+    /// A turn of one step ends between a return and the call that it answers.
+    #[test]
+    fn an_answer_reaches_its_caller_in_a_later_turn() {
+        let (program, start) = counting(false, 50);
+        assert_eq!(stepped(&program, start), ("50".to_owned(), 52));
+    }
+
     #[test]
     fn a_tail_call_replaces_its_frame() {
         let (program, start) = counting(true, 2_000_000);
@@ -1346,6 +1451,31 @@ mod tests {
         assert_eq!(failing(true, false), format!("b\na\n{cleanup}"));
         let both = format!("b\na\nline 8: unreachable: body; cleanup error: {cleanup}");
         assert_eq!(failing(false, true), both);
+    }
+
+    /// The task gives its turn away after each step, those between the read
+    /// that takes a field and the update that replaces it too.
+    #[test]
+    fn an_update_of_a_field_it_took_goes_on_in_a_later_turn() {
+        let mut b = Build::new();
+        let [ty, same, start] = ["m.P", "same", "start"].map(|n| b.symbol(n));
+        b.func(same, 1, false, |f| f.ret(Temp(1)));
+        let start = b.func(start, 0, false, |f| {
+            let ten = f.int(10);
+            let mut p = f.structure(ty, &["n"], &[ten]);
+            for _ in 0..3 {
+                let n = f.field(p, "n");
+                let n = f.call(same, &[n]);
+                let n = f.arith(ArithOp::Add, n, ten);
+                p = f.update(p, &["n"], &[n]);
+            }
+            let n = f.field(p, "n");
+            f.ret(n);
+        });
+        let program = b.program();
+        let marked = crate::testing::operands(&program, start);
+        assert_eq!(marked[0].matches("takes").count(), 3, "{marked:?}");
+        assert_eq!(stepped(&program, start), ("40".to_owned(), 2));
     }
 
     #[test]

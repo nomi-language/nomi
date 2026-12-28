@@ -14,16 +14,23 @@
 //! reaches, a constant's value, the descriptor of the record it builds, and
 //! the cell or the constant each operand reads (`fold.rs`). An operand that
 //! nothing reads after is marked (`live.rs`), and the step takes its value out
-//! of the cell. That is what lets a collection change in place: a `Map.put`
-//! of a map that no one else holds copies nothing.
+//! of the cell. That is what lets a collection change in place: a `Map.put` of
+//! a map that no one else holds copies nothing. A field that an update
+//! replaces is taken out of its record the same way, so `{..p, m: Map.put(p.m,
+//! k, v)}` copies nothing either. A comparison or a match that only a branch
+//! reads is the branch's own question, and no step.
 //!
 //! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps
 //! the function on top of it, one instruction after another. A Nomi call is a
 //! frame, never a Rust call: the same loop goes on with whichever function a
-//! call or a return leaves on top, and ends when the run waits, is over or
-//! has had its turn. A call's arguments go straight onto the stack's cells,
-//! where they are its parameters. A call that nothing follows replaces its
-//! frame (`tail.rs`).
+//! call or a return leaves on top, and ends when the run waits, is over or has
+//! had its turn. The loop resolves a function's code and cells when it comes
+//! to it, and puts there the answer that the function waited for. A call's
+//! arguments go straight onto the stack's cells, where they are its
+//! parameters. A frame's other cells hold whatever the calls before it left
+//! there that needs no freeing, and `live.rs` says which functions could read
+//! one before writing it. A call that nothing follows turns its caller's frame
+//! into its own (`tail.rs`).
 //!
 //! # Functions as values, and app fields
 //!
@@ -134,7 +141,8 @@
 //! # Driving a program
 //!
 //! `run` and `run_tests` take a program to its end and sleep when nothing can
-//! run. A [`Session`] never waits: whoever owns it calls [`Session::pump`]
+//! run. SIGINT and SIGTERM stop a program that its [`Host`] says they do, and
+//! `std::signals` has the others from the same thread (`signals.rs`). A [`Session`] never waits: whoever owns it calls [`Session::pump`]
 //! with a number of steps, and hears whether the program is over, has more to
 //! do, or waits for a time. A page of a browser does that between frames. A
 //! session starts from the bytes of an image, gives its output to a function
@@ -146,9 +154,11 @@
 //! `suite.rs` runs each test on a main line of its own: its group's boot, its
 //! body with the app that the boot answered, the drain of its scope, then what
 //! the boot deferred. It gives what came of them to `nomi-report`, which owns
-//! the report's text. When one test meets something the engine does not
-//! implement, the whole run is unsupported and there is no report. So is one
-//! with a test that runs past the time limit it was given.
+//! the report's text. A test that meets something the engine does not
+//! implement, or runs past the time limit it was given, is blocked: its tasks
+//! are given up, what the boot deferred runs, and the next test starts. A
+//! record with a blocked test is unsupported (`record.rs`), since its report
+//! is not the recorded one.
 //!
 //! An assertion (`assertion.rs`) takes the rows that the instructions before
 //! it recorded, and reads the function's graph for what a String's diff
@@ -224,6 +234,7 @@ mod run;
 mod schedule;
 mod scope;
 mod served;
+mod signals;
 mod slot;
 mod sort;
 mod subtests;
@@ -246,5 +257,5 @@ pub use program::Program;
 pub use record::Record;
 pub use run::{run, run_on, Outcome, Ran, Session};
 pub use schedule::{Clock, Pace};
-pub use suite::{run_tests, Unit};
+pub use suite::{run_tests, TestFile, Tested, Unit};
 pub use world::Host;

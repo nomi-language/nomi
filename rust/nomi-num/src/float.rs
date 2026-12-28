@@ -142,6 +142,7 @@ pub fn rem(a: f64, b: f64) -> f64 {
 }
 
 /// `==` on Float, which holds for two NaNs.
+#[inline]
 pub fn eq(a: f64, b: f64) -> bool {
     a == b || (a.is_nan() && b.is_nan())
 }

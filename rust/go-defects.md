@@ -298,3 +298,17 @@ Add an entry whenever a port copies behavior that looks like a defect.
   std's `kept_on_trap` takes that for a caller that left. The actor goes on, and
   the caller waits for good. It should be refused. The mistake is in
   `std/actors.nomi`, so both engines have it.
+- **What `main` fails with after a SIGINT or SIGTERM is lost.** `main` goes on
+  while the signal's drain waits for tasks. `entry` in `internal/vm/main.go`
+  keeps a failure of its as the exit's message, but the goroutine of
+  `InstallShutdownSignals` exits before that is printed. The message should be
+  printed, with the signal's status.
+
+## Lowering
+
+- **A generic function of std called by its module evaluates its arguments
+  twice.** `io.capture(input(), run)` calls `input` two times, so what it prints
+  is printed twice. `qualCallLowered` lowers the arguments, and
+  `stdGenericFileCall` lowers them again and uses the second values. A call of
+  the imported name, `capture(input(), run)`, evaluates them once, as any call
+  should. (`nomi-build` copies it.)

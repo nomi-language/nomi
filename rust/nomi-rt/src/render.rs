@@ -382,8 +382,8 @@ mod tests {
         }
     }
 
-    fn record(desc: TypeDesc, fields: Vec<Value>) -> Value {
-        Record::new(Shared::new(desc), fields).unwrap().into()
+    fn record(desc: impl Into<Shared<TypeDesc>>, fields: Vec<Value>) -> Value {
+        Record::new(desc.into(), fields).unwrap().into()
     }
 
     fn list(items: impl IntoIterator<Item = Value, IntoIter: DoubleEndedIterator>) -> Value {

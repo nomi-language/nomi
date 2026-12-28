@@ -170,7 +170,7 @@ pub fn members(record: &Record) -> Option<&Map> {
 
 /// A tuple of these values.
 pub fn tuple(slots: Vec<Value>) -> Value {
-    structure(&Shared::new(TypeDesc::tuple(slots.len())), slots)
+    Record::new(TypeDesc::tuple(slots.len()), slots).map_or(Value::Unit, Value::from)
 }
 
 /// The structs and variants above fit by the way `Prelude::default` declares

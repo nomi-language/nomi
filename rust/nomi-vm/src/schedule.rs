@@ -35,6 +35,7 @@ use crate::native::{Cx, Native, Next};
 use crate::program::Program;
 use crate::queue::Queue;
 use crate::served::ConcurrentScope;
+use crate::signals;
 use crate::task::{Due, Own, Run, Task, Wait, WaitId, What, Who};
 use crate::threads::Threads;
 use crate::world::World;
@@ -117,7 +118,7 @@ pub(crate) struct Scheduler {
     over: bool,
     shuffled: Option<u64>,
     /// When what still runs is stopped.
-    pub(crate) deadline: Option<Instant>,
+    deadline: Option<Instant>,
     pub(crate) threads: Threads,
 }
 
@@ -547,7 +548,8 @@ pub(crate) struct MainLine {
     task: Shared<Task>,
 }
 
-fn main_task(who: Who) -> Shared<Task> {
+/// What runs the calls of a main line.
+pub(crate) fn main_task(who: Who) -> Shared<Task> {
     Shared::new(Task::new(0, who, Shared::default()))
 }
 
@@ -562,8 +564,18 @@ impl MainLine {
 
     pub(crate) fn start_test(&mut self, clock: Clock) {
         self.world.abandon_tasks();
+        signals::release(&self.world);
         self.world.set_clock(clock);
         self.task = main_task(Who::Test);
+    }
+
+    /// Has what runs from now on stopped after this long. The runs from before
+    /// are given up next, so a worker that finds one of those late stops
+    /// nothing else.
+    pub(crate) fn allow(&self, limit: Option<Duration>) {
+        let deadline = limit.map(|limit| Instant::now() + limit);
+        self.world
+            .schedule(|scheduler| scheduler.deadline = deadline);
     }
 
     /// Runs a function to its answer.
@@ -582,8 +594,14 @@ impl MainLine {
             due: Due::Start(call),
             turn: 0,
         }));
+        let task = self.task.clone();
+        self.answer_of(&task).await
+    }
+
+    /// Waits for what a call came to that this task runs.
+    pub(crate) async fn answer_of(&mut self, task: &Shared<Task>) -> Result<Value, Stop> {
         let world = &self.world;
-        let answer = std::future::poll_fn(|_| match world.take_answer() {
+        let answer = std::future::poll_fn(|_| match world.take_answer(task) {
             Some(answer) => Poll::Ready(answer),
             None => Poll::Pending,
         });
@@ -592,26 +610,32 @@ impl MainLine {
         answer
     }
 
-    /// Shuts the program's scope down (`DrainProgram` in rt/programscope.go).
-    /// A task that has not ended even so never runs again.
+    /// Shuts the program's scope down. A task that has not ended even so never
+    /// runs again.
     pub(crate) async fn drain(&mut self) -> Result<(), Stop> {
-        let drain: crate::intrinsics::Intrinsic = Arc::new(|cx, _, _| {
-            let scope = cx.world.scope();
-            if let Some(draining) = scope.on.draining() {
-                draining.happen(cx.world);
-            }
-            scope.on.close_streams(cx.world);
-            cx.start(Drain {
-                scope,
-                phase: Phase::Finishing,
-                until: cx.world.now().saturating_add(SHUTDOWN),
-            })
-        });
-        let drain = Ready::Native(drain, Pos::default(), Vec::new());
-        self.finish(drain).await?;
+        self.finish(drain_call()).await?;
         self.world.abandon_tasks();
         Ok(())
     }
+}
+
+/// The call that shuts the program's scope down (`DrainProgram` in
+/// rt/programscope.go).
+pub(crate) fn drain_call() -> Ready {
+    let drain: crate::intrinsics::Intrinsic = Arc::new(|cx, _, _| {
+        let scope = cx.world.scope();
+        if let Some(draining) = scope.on.draining() {
+            draining.happen(cx.world);
+        }
+        signals::drain(cx.world);
+        scope.on.close_streams(cx.world);
+        cx.start(Drain {
+            scope,
+            phase: Phase::Finishing,
+            until: cx.world.now().saturating_add(SHUTDOWN),
+        })
+    });
+    Ready::Native(drain, Pos::default(), Vec::new())
 }
 
 /// The end of a program's scope in progress.

@@ -331,14 +331,26 @@ core or as many as `--workers <n>` says. It prints the transcript and exits
 with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
+The crates have no `unsafe` code. What the standard library has no call for
+comes from three others: `signal-hook` hears signals, `rustix` reads the
+machine's name and a file system's size and sizes a socket's buffers, and
+`getrandom` has the system's random bytes. The first two are built on Unix
+systems alone. After a change to any of them, build the engine for a WASI host
+too:
+
+```sh
+cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
+```
+
 ### From the command
 
 `NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine. Without the
 variable nothing changes. `nomi run` checks and lowers the program as it does
-without it, writes the image to a temporary directory and starts
-`nomi-engine run <image> [args]` with its own standard streams, environment and
-working directory (`internal/rustengine`). It exits with the engine's status.
-The engine writes what the program prints as it prints it. Where it meets
+without it, writes the image to a file and runs `nomi-engine run <image>
+[args]` with its own standard streams, environment and working directory
+(`internal/rustengine`). On a Unix system the engine takes the place of the
+`nomi` process, so a Ctrl-C is one signal to the program. Elsewhere it is a
+child process, and `nomi` exits with its status. The engine writes what the program prints as it prints it. Where it meets
 something it does not implement, it stops with `nomi-engine: unsupported: ...`
 on stderr and status 3.
 
@@ -353,16 +365,34 @@ NOMI_ENGINE=rust NOMI_ENGINE_BIN=rust/target/release/nomi-engine nomi run <file>
 `nomi run` refuses what the engine has no part in, in one line that names it:
 `--watch`, `--web` and the flags of a page, `--profile`, and a compiled
 program (`.nomic`). A program that draws is refused too. The engine prints no
-colors, and a signal ends it without what the program deferred.
+colors.
+
+On a Unix system SIGINT and SIGTERM stop a program as they do on the VM: its
+scope shuts down, what its boot deferred runs, and it exits with 130 or 143. A
+second one ends it at once. `std::signals` has the other signals
+(`rust/nomi-vm/src/signals.rs`). `signals::tests` in `nomi-vm` sends signals to
+child processes, and the VM's own tests run on the engine too:
+
+```sh
+NOMI_ENGINE=rust NOMI_ENGINE_BIN=<checkout>/rust/target/release/nomi-engine go test ./cmd/nomi -run '^TestSignals_' -count=1
+```
+
+One of them runs a built executable, which has the VM in it whatever the
+variable says. On Windows a Ctrl-C ends the engine without a cleanup.
 
 `nomi test` writes one image for each test file, with a manifest that names
 the file and its working directory, and starts `nomi-engine test <directory>`,
-which prints the report. It runs every case, as `--all` does, and reads and
-writes no stored pass. It refuses `--line`, `--run`, `--reaching`,
-`--changed`, `--watch` and `--format json`, and a run with a file that does
-not load or a case that would be `BLOCKED`. A case that runs past `--timeout`
-stops the engine as something it does not implement does, and then there is no
-report.
+which prints the report. For a file that does not load, the directory holds
+the `FAIL` lines `nomi test` prints, and the report has them in the file's
+place. The engine runs every case, as `--all` does, and nothing reads or
+writes a stored pass. A case that meets something the engine does not
+implement is reported `BLOCKED` with what it met, such as
+`unsupported: host compiler.check`, and so is one that runs past `--timeout`.
+The other cases run, and the command exits with 1.
+
+`nomi test` refuses `--line`, `--run`, `--reaching`, `--changed`, `--watch` and
+`--format json`, and a run with a case the compiler could not lower, which an
+image cannot hold.
 
 `TestRustEngine_` (`cmd/nomi/engine_test.go`) holds what the command hands the
 engine to what the program does in process, with the test binary standing in
@@ -744,6 +774,45 @@ of these tests checks nothing and says so. Every path is absolute:
 NOMI_CRYPTO_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestCryptoExport$' -count=1 -v
 NOMI_CRYPTO_CASES=<that file> NOMI_CRYPTO_ANSWERS=<another file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-crypto -- --nocapture
 NOMI_CRYPTO_ANSWERS=<that other file> go test ./internal/stdlibadapters -run '^TestCryptoAnswers$' -count=1 -v
+```
+
+### The builder
+
+The crate `nomi-build` lowers a checked program to the IR. Its design, and what
+it asks of a checker, are in its crate doc. The tree `TestCheckExport` writes
+answers for the checker, and also holds each function the Go builder made, as
+text.
+
+`rust/nomi-build/tests/compare.rs` builds each program of the export from its
+entry, and every function and dispatch row that reaches in turn. It compares
+each function with Go's by linkage name, instruction by instruction, with the
+positions, statement marks and variables a debugger reads. It prints how many
+functions and programs agree, and how many dispatch rows. A function the crate
+makes and the image does not hold is not counted. Functions of the image that
+no other function or row names are counted apart: most come with std, which Go
+builds once for every program.
+
+`rust/nomi-build/tests/not_yet.txt` lists each program that does not agree
+whole, with the number of its functions that do, and each program with a
+missing row. The test fails when a program's count is another, for better or
+worse. The fix is a run with `NOMI_BUILD_UPDATE=1`, which writes the list
+again. These help to find a difference:
+
+- `NOMI_BUILD_SHOW=<dir>` writes both texts of each function that differs
+  (`differ.txt`), why the others were not built (`gaps.txt`), and what no call
+  reached (`lost.txt`).
+- `NOMI_BUILD_ONLY=<text>` builds the programs whose directory in the export
+  has that text in its name, and does not read the list.
+
+The parts of an image that are not functions or their dispatch rows are not
+compared: display rows, layouts, cells and the tables a load checks.
+
+A change to `internal/irbuild` is made in the crate too. Without its variable
+the test checks nothing. Both paths are absolute:
+
+```sh
+NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
+NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test compare -- --nocapture
 ```
 
 ## Golden files
