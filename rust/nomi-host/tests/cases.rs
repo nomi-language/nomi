@@ -351,6 +351,10 @@ impl Context for Program {
         Ok(Got::End)
     }
 
+    fn input_is_ready(&mut self, _: std::time::Duration) -> bool {
+        true
+    }
+
     fn read_chunk(&mut self, _: usize) -> Result<Got, Halt> {
         Ok(Got::End)
     }

@@ -127,6 +127,7 @@ mod sniff;
 mod sockets;
 mod streams;
 mod system;
+mod terminal;
 #[rustfmt::skip]
 mod tables;
 #[cfg(test)]
@@ -145,6 +146,8 @@ mod wire;
 mod writers;
 mod xml;
 
+use std::time::Duration;
+
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
 use nomi_rt::{Bytes, Halt, Handle, Opaque, Shared, Value};
 use nomi_text::ranges::{class, find_range};
@@ -160,6 +163,7 @@ pub use nomi_phrase::Tables as PhraseTables;
 pub use processes::Fake as FakeProcesses;
 pub use server::stop_with;
 pub use streams::{Buffer, Got, Reader};
+pub use terminal::{input_is_ready, is_terminal, restore as restore_terminal};
 pub use writers::Standard;
 
 use builder::Builder;
@@ -238,6 +242,10 @@ pub trait Context {
     /// The next line of standard input, without what ends it.
     fn read_line(&mut self) -> Result<Got, Halt>;
 
+    /// Whether a read of standard input would answer at once, or does within
+    /// this time.
+    fn input_is_ready(&mut self, within: Duration) -> bool;
+
     /// Up to `max` bytes of standard input.
     fn read_chunk(&mut self, max: usize) -> Result<Got, Halt>;
 }
@@ -258,6 +266,7 @@ pub fn find(name: &str) -> Option<HostFn> {
         pure,
         locale::pure,
         system::pure,
+        terminal::pure,
         crypto::pure,
         compress::pure,
     ];
@@ -295,6 +304,7 @@ fn acting(name: &str) -> Option<Acting> {
         random::acting,
         processes::acting,
         system::acting,
+        terminal::acting,
         csv::acting,
         xml::acting,
         canvas::acting,

@@ -65,6 +65,7 @@ fn run(image: &Path, args: &[OsString]) -> Result<Outcome, String> {
         input: Box::new(std::io::stdin()),
         args: args.iter().map(|a| a.to_string_lossy().into()).collect(),
         output: Some(Box::new(write)),
+        standard: true,
         stops_on_signals: true,
         ..Host::default()
     };

@@ -31,7 +31,7 @@ sha3 = "0.11"
 # addresses of the network interfaces and Linux's locks on a part of a file.
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.32", default-features = false, features = ["fs", "net", "user"] }
-rustix = { version = "1.1", default-features = false, features = ["std", "fs", "process", "system"] }
+rustix = { version = "1.1", default-features = false, features = ["std", "event", "fs", "process", "system", "termios"] }
 
 # TLS, whose cipher is `ring`, and a socket whose options are set before it is
 # bound or after: a module in WebAssembly has neither.

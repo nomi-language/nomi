@@ -1,9 +1,7 @@
-//! What the machine is: std's `system/host`, `terminal/host` and
-//! `signals/host`, and the zone it is set to (internal/stdsystem,
-//! internal/stdterminal, internal/stdcalendar).
+//! What the machine is: std's `system/host` and `signals/host`, and the zone
+//! it is set to (internal/stdsystem, internal/stdcalendar).
 //!
-//! The machine's name and its users are those of a Unix system. Nothing here
-//! reads the size or the mode of a terminal, so what needs one is unsupported.
+//! The machine's name and its users are those of a Unix system.
 
 use std::io::ErrorKind;
 
@@ -14,10 +12,9 @@ use nomi_zones::civil::Offset;
 use nomi_zones::Zone;
 
 use crate::connection::wall_clock;
-use crate::io_error::{reply, Did, IoError};
 use crate::path;
 use crate::value::{Answer, Tried};
-use crate::{argument, Acting, Context, Got, Pure, Reply};
+use crate::{Acting, Pure, Reply};
 
 /// The operating system, as Go names it.
 fn os() -> &'static str {
@@ -44,7 +41,7 @@ fn cpu_count() -> usize {
 }
 
 /// A variable that is set and not empty.
-fn variable(name: &str) -> Result<Option<String>, Halt> {
+pub(crate) fn variable(name: &str) -> Result<Option<String>, Halt> {
     match std::env::var(name) {
         Ok(value) => Ok(Some(value).filter(|value| !value.is_empty())),
         Err(std::env::VarError::NotPresent) => Ok(None),
@@ -268,42 +265,6 @@ fn is_zone(name: &str) -> bool {
     !matches!(name, "" | "Local") && Zone::load(name).is_some()
 }
 
-/// Whether the environment wants color, unless it does not say (`ColorChosen`
-/// in rt/color.go).
-fn color() -> Result<Option<bool>, Halt> {
-    let lower = |name| Ok::<_, Halt>(variable(name)?.unwrap_or_default().to_lowercase());
-    Ok(match &lower("NOMI_COLOR")?[..] {
-        "always" | "1" | "true" | "yes" | "force" => Some(true),
-        "never" | "0" | "false" | "no" => Some(false),
-        _ if variable("NO_COLOR")?.is_some() || lower("TERM")? == "dumb" => Some(false),
-        _ if variable("CLICOLOR_FORCE")?.is_some() => Some(true),
-        _ => None,
-    })
-}
-
-/// Refuses what only a terminal can do.
-fn needs_terminal(cx: &dyn Context, operation: &'static str) -> Result<Reply, Halt> {
-    if cx.terminal(0) == Some(true) {
-        return Err(Halt::unsupported("the mode of a terminal"));
-    }
-    let error = IoError::other(operation, "<stdin>", "ENOTTY");
-    reply(Err::<(), _>(error))
-}
-
-/// `terminal/host.read_byte`: the next byte of standard input, or -2 at its
-/// end. Input that a capture or a test gives has none.
-fn read_byte(cx: &mut dyn Context) -> Result<Did<i64>, Halt> {
-    if cx.terminal(0).is_none() {
-        return Ok(Ok(-2));
-    }
-    Ok(match cx.read_chunk(1)? {
-        Got::Octets(octets) => Ok(octets.first().map_or(-2, |&b| b.into())),
-        Got::End => Ok(-2),
-        Got::Failed(error) => Err(IoError::Made(error)),
-        Got::Ask | Got::Later => return Err(Halt::unsupported("a byte that is yet to come")),
-    })
-}
-
 /// Why the operating system sends a program none of the signals of
 /// `std::signals`, unless it does (rt/signals_other.go).
 fn no_signals() -> Option<String> {
@@ -344,8 +305,6 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
         "system/host.nomi_release" => |_| Ok(None::<String>.answer()),
         "calendar.local_zone_raw" => |_| Ok(Tried(local_zone()?).answer()),
         "signals/host.unsupported" => |_| Ok(no_signals().answer()),
-        // Nothing here puts a terminal in a mode to leave.
-        "terminal/host.leave_raw" => |_| Ok(Value::Unit),
         _ => return None,
     };
     Some(host)
@@ -353,10 +312,6 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
 
 pub(crate) fn acting(name: &str) -> Option<Acting> {
     Some(match name {
-        "io.stream_is_terminal?" => |cx, a| {
-            let terminal = cx.terminal(argument(a, 0)?) == Some(true);
-            Ok(Reply::Value(terminal.answer()))
-        },
         // What a value holds goes with the last that names it, so there are no
         // cycles of a collector and no pauses.
         "system/host.runtime" => |cx, _| {
@@ -364,25 +319,6 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             let counts = [live, started, 0, 0].map(|n| Int::from(n as i64));
             let [live, started, cycles, pauses] = counts;
             Ok(Reply::Value((live, started, cycles, pauses).answer()))
-        },
-        "terminal/host.size" => |cx, a| {
-            if cx.terminal(argument(a, 0)?) == Some(true) {
-                return Err(Halt::unsupported("the size of a terminal"));
-            }
-            Ok(Reply::Value((Int::ZERO, Int::ZERO).answer()))
-        },
-        "terminal/host.supports_color?" => |cx, a| {
-            let color = match cx.terminal(argument(a, 0)?) {
-                None => false,
-                Some(terminal) => color()?.unwrap_or(terminal),
-            };
-            Ok(Reply::Value(color.answer()))
-        },
-        "terminal/host.read_password" => |cx, _| needs_terminal(cx, "read_password"),
-        "terminal/host.enter_raw" => |cx, _| needs_terminal(cx, "raw_mode"),
-        "terminal/host.read_byte" => |cx, _| {
-            let byte = read_byte(cx)?;
-            reply(byte)
         },
         _ => return None,
     })

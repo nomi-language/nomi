@@ -30,6 +30,9 @@ pub struct Host {
     /// What takes the bytes it writes. Without one the run keeps it all and
     /// answers it at its end ([`Ran::output`](crate::Ran::output)).
     pub output: Option<Sink>,
+    /// Whether its standard input, output and error are this process's, any of
+    /// which may be a terminal.
+    pub standard: bool,
     /// Whether SIGINT and SIGTERM shut the program down once it has booted.
     /// Only the one program that a process is for can have them.
     pub stops_on_signals: bool,
@@ -44,6 +47,7 @@ impl Default for Host {
             display: None,
             args: Vec::new(),
             output: None,
+            standard: false,
             stops_on_signals: false,
         }
     }
@@ -52,6 +56,7 @@ impl Default for Host {
 pub(crate) struct World {
     /// Itself, for what outlives the calls that borrow it.
     this: OnceLock<Weak<World>>,
+    pub(crate) standard: bool,
     pub(crate) stops_on_signals: bool,
     pub(crate) stopping: Mutex<Stopping>,
     pub(crate) program: Shared<Program>,
@@ -183,6 +188,7 @@ impl World {
     pub(crate) fn new(program: Shared<Program>, steps: u64, pace: Pace, host: Host) -> World {
         World {
             this: OnceLock::new(),
+            standard: host.standard,
             stops_on_signals: host.stops_on_signals,
             stopping: Mutex::default(),
             bindings: (0..program.bindings()).map(|_| Cell::default()).collect(),

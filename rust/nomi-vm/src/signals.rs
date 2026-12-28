@@ -110,8 +110,12 @@ pub(crate) fn subscribe(cx: &mut Cx<'_>, _: Pos, args: Vec<Value>) -> Result<Ans
     Ok(Answer::Value(answer))
 }
 
-/// The program begins to shut down, which ends its streams of signals.
+/// The program begins to shut down, which ends its streams of signals and its
+/// hold on the terminal.
 pub(crate) fn drain(world: &World) {
+    if world.standard {
+        nomi_host::restore_terminal();
+    }
     let mut wanted = locked(&WANTED);
     wanted.feeds.retain(Feed::is_live);
     let feeds = wanted.feeds.iter_mut().filter(|feed| feed.is_of(world));
