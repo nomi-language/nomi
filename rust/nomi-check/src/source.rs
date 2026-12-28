@@ -38,6 +38,8 @@ impl Source {
 pub struct Sources {
     files: Arena<FileId, Arc<Source>>,
     modules: HashMap<Box<str>, FileId>,
+    /// The file a run starts at.
+    pub entry: Option<FileId>,
 }
 
 impl Sources {

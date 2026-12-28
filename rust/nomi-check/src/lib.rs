@@ -127,6 +127,7 @@
 
 pub mod arena;
 pub mod body;
+pub mod coherence;
 pub mod conformance;
 pub mod coverage;
 pub mod declare;
@@ -170,6 +171,7 @@ pub fn check_bodies_of(
     scope::run(sources, &mut program);
     let mut declared = declare::run(sources, &mut program);
     variance::run(sources, declared.program);
+    coherence::run(&mut declared);
     let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
     body::run(&mut declared, &files);
     // A name of the language's that means another type makes what follows

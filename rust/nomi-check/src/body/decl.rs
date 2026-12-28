@@ -4,6 +4,7 @@ use nomi_syntax::ast::{AttachedTest, Block, Node, NodeKind, Param, StructField, 
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
+use crate::coherence;
 use crate::declare::annotation::Env;
 use crate::declare::Part;
 use crate::diagnostic::Matched;
@@ -128,6 +129,7 @@ impl<'a> Checker<'_, 'a> {
                 self.program().diagnostics.extend(header);
                 self.items(file, &x.items);
                 if named {
+                    coherence::overlaps(self.declared, file, node);
                     let env = self.declared.file_env(file);
                     self.conforms(env, node, x);
                 }

@@ -506,6 +506,13 @@ impl Program {
         self.meanings[decl.index()] = meaning;
     }
 
+    pub fn member(&self, decl: DeclId) -> Option<&Member> {
+        match self.meaning(decl) {
+            Meaning::Member(member) => Some(member),
+            _ => None,
+        }
+    }
+
     pub fn type_decl(&self, decl: DeclId) -> Option<&TypeDecl> {
         match self.meaning(decl) {
             Meaning::Type(ty) => Some(ty),

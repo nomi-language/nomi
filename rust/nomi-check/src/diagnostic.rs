@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
+use crate::coherence::Incoherence;
 use crate::conformance::Nonconforming;
 use crate::coverage::Coverage;
 use crate::exit::BadExit;
@@ -294,6 +295,7 @@ pub enum Problem {
     Lack(Lack),
     Useless(Useless),
     Unseen(Box<Unseen>),
+    Incoherent(Box<Incoherence>),
     Grows(Box<Growth>),
     Nonconforming(Box<Nonconforming>),
     Endless(Endless),
@@ -678,7 +680,7 @@ pub enum Missing {
 }
 
 /// `a, b and c`
-fn joined(names: &[String]) -> String {
+pub(crate) fn joined(names: &[String]) -> String {
     match names {
         [] => String::new(),
         [one] => one.clone(),
@@ -709,6 +711,7 @@ impl Problem {
             Problem::Lack(x) => x.code(),
             Problem::Useless(x) => x.code(),
             Problem::Unseen(x) => x.code(),
+            Problem::Incoherent(x) => x.code(),
             Problem::Grows(_) => "polymorphic-recursion",
             Problem::Nonconforming(x) => x.code(),
             Problem::Endless(x) => x.code(),
@@ -855,6 +858,7 @@ impl Problem {
             Problem::Lack(x) => x.message(program),
             Problem::Useless(x) => x.message(),
             Problem::Unseen(x) => x.message(program),
+            Problem::Incoherent(x) => x.message(program),
             Problem::Grows(x) => x.message(program),
             Problem::Nonconforming(x) => x.message(program),
             Problem::Endless(x) => x.message(),

@@ -4,6 +4,10 @@ embedded/tests__08-pattern-matching__variant_resolution__variant_resolution_test
 embedded/tests__11-interfaces-and-impls__multiple_instantiations_test.nomi_1 + main.nomi:30:18: no impl of holds? for Box takes these arguments
 embedded/tests__11-interfaces-and-impls__multiple_instantiations_test.nomi_1 + main.nomi:30:30: .Red requires a determinable enum type at this position; annotate the binding or qualify the variant
 embedded/tests__11-interfaces-and-impls__same_owner_calls__same_owner_calls_test.nomi_2 + main.nomi:33:5: undefined variable 'greet'
+files/internal__analysis__testdata__orphan_violator__main.nomi - internal/analysis/testdata/orphan_violator/main.nomi:7:8: orphan impl: `Display` (declared in package "std") for `Pad` (declared in package "orphan_dep") cannot be implemented in package "orphan_violator" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+files/internal__analysis__testdata__orphan_violator__main.nomi + internal/analysis/testdata/orphan_violator/main.nomi:7:8: orphan impl: `Display` (declared in package "std") for `Pad` (declared in package "orphan_dep") cannot be implemented in package "." (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+files/internal__analysis__testdata__orphan_violator_nonprelude__main.nomi - internal/analysis/testdata/orphan_violator_nonprelude/main.nomi:10:8: orphan impl: `Display` (declared in package "std") for `Date` (declared in package "std") cannot be implemented in package "orphan_violator_nonprelude" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+files/internal__analysis__testdata__orphan_violator_nonprelude__main.nomi + internal/analysis/testdata/orphan_violator_nonprelude/main.nomi:10:8: orphan impl: `Display` (declared in package "std") for `Date` (declared in package "std") cannot be implemented in package "." (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/cmd__nomi__repl_vm_test.go_137 + main.nomi:3:7: undefined variable 'x'
 go/cmd__nomi__repl_vm_test.go_137 + main.nomi:10:7: undefined variable 'x'
 go/cmd__nomi__repl_vm_test.go_155 + main.nomi:3:3: undefined variable 'inc'
@@ -16,6 +20,8 @@ go/cmd__nomi__repl_vm_test.go_374 + main.nomi:24:7: undefined variable 'k'
 go/internal__analysis__bracket_literals_test.go_165 - main.nomi:3:12: unknown type "Some"
 go/internal__analysis__bracket_literals_test.go_165 + main.nomi:3:12: enum pattern requires an enum type, got Vector<Int>
 go/internal__analysis__builder_test.go_1544 + main.nomi:4:5: undefined variable 'thing'
+go/internal__analysis__builder_test.go_481 - main.nomi:1:11: orphan impl: `Debug` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+go/internal__analysis__builder_test.go_497 - main.nomi:1:11: orphan impl: `Debug` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/internal__analysis__checker_boundary_return_test.go_174 - main.nomi:5:13: return type mismatch: boundary returns Int, got String
 go/internal__analysis__checker_boundary_return_test.go_174 + main.nomi:6:20: return type mismatch: boundary returns Int, got String
 go/internal__analysis__checker_loop_state_test.go_109 + main.nomi:6:13: argument 1: expected (S) -> S, got (Unit) -> Int
@@ -26,6 +32,8 @@ go/internal__analysis__checker_param_default_test.go_16 - main.nomi:2:27: defaul
 go/internal__analysis__checker_stdlib_test.go_968 + main.nomi:3:21: argument 1: Range<String> does not implement Iter
 go/internal__analysis__checker_test.go_2450 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got Int
 go/internal__analysis__checker_test.go_2472 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got (Int, Int)
+go/internal__analysis__checker_test.go_348 - main.nomi:2:11: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+go/internal__analysis__checker_test.go_348 - main.nomi:3:11: orphan impl: `Debug` (declared in package "std") for `False` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/internal__analysis__checker_test.go_348 + main.nomi:6:10: `True` is a type, not a value
 go/internal__analysis__checker_test.go_348 + main.nomi:6:18: `True` is a type, not a value
 go/internal__analysis__checker_test.go_348 + main.nomi:7:15: `True` is a type, not a value
@@ -48,6 +56,8 @@ go/internal__analysis__default_type_test.go_279 - main.nomi:8:18: default value 
 go/internal__analysis__default_type_test.go_92 + main.nomi:10:15: .Temporary requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__default_type_test.go_92 + main.nomi:10:15: .Temporary resolves only to enum variants, but the expected type at this position is _
 go/internal__analysis__deferred_bodies_test.go_24 order
+go/internal__analysis__derive_universal_debug_test.go_102 - main.nomi:1:15: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+go/internal__analysis__derive_universal_debug_test.go_134 - main.nomi:2:15: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/internal__analysis__derive_written_impl_test.go_100 - main.nomi:5:40: unknown type "Unit2"
 go/internal__analysis__derive_written_impl_test.go_83 - main.nomi:5:39: unknown type "Unit2"
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:5:13: case branch type mismatch: expected (?) -> Unit, got (Int) -> Int
@@ -71,9 +81,14 @@ go/internal__analysis__impl_block_test.go_478 - main.nomi:5:12: `self` is a type
 go/internal__analysis__impl_receiver_instance_test.go_31 - main.nomi:19:14: argument 1: expected Opt, got Option<Int>
 go/internal__analysis__impl_receiver_instance_test.go_31 + main.nomi:19:19: argument 1: expected String, got Int
 go/internal__analysis__impl_selection_test.go_158 + main.nomi:40:20: no impl of holds? for Box takes these arguments
+go/internal__analysis__impl_selection_test.go_376 - main.nomi:3:8: orphan impl: `Contains` (declared in package "std") for `String` (declared in package "std") cannot be implemented in package "tags" (function `contains?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+go/internal__analysis__impl_selection_test.go_376 + main.nomi:3:8: orphan impl: `Contains` (declared in package "std") for `String` (declared in package "std") cannot be implemented in package "." (function `contains?`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/internal__analysis__import_suggest_test.go_90 - main.nomi:3:3: return type mismatch: expected Unit, got Map<Int, _>
 go/internal__analysis__in_test.go_112 + main.nomi:2:7: no impl of contains? for String takes these arguments
 go/internal__analysis__incremental_test.go_667 + main.nomi:3:25: no impl of contains? for String takes these arguments
+go/internal__analysis__incremental_test.go_676 - main.nomi:2:1: overlapping impls: `Add<Rhs, Decimal>` for `Decimal` is generic in its type arguments, so it covers `Add<Decimal, Decimal>`, which `Decimal` also implements
+go/internal__analysis__inherent_identity_e2e_test.go_134 - shapes.nomi:4:10: duplicate type-owned function: `Date.new` is defined 2 times — a type may define each function at most once
+go/internal__analysis__inherent_identity_e2e_test.go_134 + main.nomi:4:10: duplicate type-owned function: `Date.new` is defined 2 times — a type may define each function at most once
 go/internal__analysis__instantiation_cycle_test.go_305 order
 go/internal__analysis__instantiation_cycle_test.go_342 order
 go/internal__analysis__interface_demand_identity_test.go_467 - main.nomi:27:19: type 'User' impl 'main.ToJson' and 'json.ToJson', which each declare 'to_json' — type-qualified 'User.to_json(...)' is ambiguous; qualify by interface, e.g. 'main.ToJson.to_json(...)'
@@ -155,6 +170,8 @@ go/internal__lsp__code_action_fill_test.go_220 - main.nomi:2:5: .Rect requires a
 go/internal__lsp__code_action_fill_test.go_222 - main.nomi:2:5: .Rect requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:13: undefined variable 'p'
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:22: undefined variable 'p'
+go/internal__lsp__program_error_files_test.go_117 - child.nomi:6:8: orphan impl: `Display` (declared in package "std") for `Bool` (declared in package "std") cannot be implemented in package "app" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+go/internal__lsp__program_error_files_test.go_117 + child.nomi:6:8: orphan impl: `Display` (declared in package "std") for `Bool` (declared in package "std") cannot be implemented in package "." (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/internal__lsp__typing_test.go_951 order
 go/vmhost__codepoint_option_from_test.go_16 - main.nomi:2:19: `Codepoint.option_from` constructs the opaque type 'Codepoint', whose construction is private to `code_points.nomi` — use an exported constructor function
 go/vmhost__codepoint_option_from_test.go_17 - main.nomi:2:19: `Codepoint.option_from` constructs the opaque type 'Codepoint', whose construction is private to `code_points.nomi` — use an exported constructor function

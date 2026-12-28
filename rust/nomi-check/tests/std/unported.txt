@@ -2,7 +2,6 @@
 * binds the same value twice; use one name
 * body must contain an assert or refute, or end each row with a *
 * cannot be used in a *: a setup builds the value each test binds
-* conflicts with a hand-written * block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one
 * expects * type argument, got *
 * expects * type arguments, got *
 * for * has impls at * and *, and none takes *
@@ -10,7 +9,6 @@
 * for * has impls at * and *; the argument's type does not choose one: annotate it
 * has no text
 * implements * at * and *, and the call's arguments do not choose one for this bound: annotate them
-* implements * more than once, so each impl writes its type arguments in its header
 * in a * calls an entry's boot, the * of a file that defines *, such as * is not one
 * is * signature does not determine it
 * is a *, and * does not require * of *
@@ -19,7 +17,6 @@
 * is a typealias for *; write *
 * is a typealias for *; write these functions in the body of *
 * is a variant with a payload, not a struct, so a struct literal cannot build it
-* is already *
 * is already defined in this scope as a binding
 * is ambiguous: bounds * all declare * — qualify by the interface instead *
 * is an *, and * does not require * of its implementors: values of different types have no order
@@ -44,8 +41,6 @@
 * passes its input on unchanged, so its lambda must return *; got *
 * reads an application field only when an entry boot returns *, and no * in this project does; check the entry file that boots it
 * requires an expression unless it is used as a pipe stage
-* shadows the default * that * gives *, and * does not overload, so a call * would name both; *
-* shadows the default * that * gives *, and * does not overload, so a call * would name both; to override the default, write * in * instead
 * takes a function, but * is an *
 * takes apart a value of type *, got *
 * takes no type arguments: write *
@@ -100,13 +95,6 @@ cyclic * binding: * depends on itself: it reads *, which reads *
 defer-on-error-cannot-fail
 derive-hashable-own-equatable
 discarded-resource
-duplicate impl: * is implemented for * by modules *; a type implements an interface once at each set of type arguments
-duplicate impl: * is implemented for * by modules alpha, beta, *; a type implements an interface once at each set of type arguments
-duplicate impl: * is implemented for * by modules child, *; a type implements an interface once at each set of type arguments
-duplicate impl: * is implemented for * by modules report, shapes; a type implements an interface once at each set of type arguments
-duplicate impl: * is implemented for * twice in this module; a type implements an interface once at each set of type arguments
-duplicate type-owned function: * is defined * times — a type may define each function at most once
-duplicate type-owned impl: * appears * times in file * — merge its functions into one block
 duplicate-test-name
 en: * is a *, which does not implement *
 en: * is not a parameter of *
@@ -124,7 +112,6 @@ field * is given twice in this struct literal
 function * is declared twice in *
 function * is declared twice in interface *
 if condition must be *, got *
-impl-of-type
 interface-value-self
 key * is given twice in this map literal; the later entry would replace the earlier
 lambda-pipe-stage
@@ -158,16 +145,7 @@ nomi: no host table answers * declarations: - apply * - give * - id * - * - pair
 nomi: no host table answers * declarations: - repeat * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
 once * has no type annotation and its value depends on its own type * a * — annotate it *
 once * has no type annotation and its value depends on its own type * b * — annotate it *
-orphan impl: * in file * names *, which another file declares — * gives an interface its own functions in the file that declares it, and a type's functions are written in its declaration
-orphan impl: * in package * for * in package * cannot be implemented in package * is declared in this package but does not head the type argument *; only a type argument the package's own type heads admits the impl
-orphan impl: * in package * for * in package * cannot be implemented in package * stands in *
-orphan impl: * in package * for * in package * cannot be implemented in package *: a typed literal's handler is chosen by its type alone, so a type implements * once and * cannot set a second impl apart from the first
-orphan impl: * in package * for * in package * cannot be implemented in package *: the impl is generic in *
-orphan impl: * in package * for * in package * cannot be implemented in package *: the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
-orphan impl: * in package * for the type parameter * cannot be implemented in package *: its receiver is the bare type parameter *, which stands for every type, so the impl would claim std's types too; a type argument the package declares admits an impl only for a receiver that is a type
 overlapping impls: * for * is generic in its type arguments, so it covers * and *, which * also implements
-overlapping impls: * for * is generic in its type arguments, so it covers *, which * also implements
-overlapping impls: std's * for * is generic in its type arguments, so it covers *, which this impl implements
 parameter * is declared twice in *
 parameter * is declared twice in this lambda
 parameter * needs a name
