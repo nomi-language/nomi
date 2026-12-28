@@ -1,0 +1,266 @@
+//! What a Nomi type is in the image: the value type a temporary holds, the
+//! coarse shape an instruction names, and the spelling a slot and a debugger
+//! show.
+//!
+//! Every type here is a plain one ([`crate::input::Tables::plain`]): no
+//! subtype and no parameter of the function being built is left in it.
+
+use nomi_image::{Field as LayoutField, *};
+
+use crate::input::{Payload, Shape, Str, Ty, Type, TypeDecl};
+use crate::lower::Builder;
+
+/// The last part of a module's origin, which its types are named under.
+pub fn short(module: &str) -> &str {
+    module.rsplit('/').next().unwrap_or(module)
+}
+
+/// The enums a program writes without a module, and whose spelling shows
+/// their arguments in a slot.
+fn prelude(decl: &TypeDecl) -> bool {
+    matches!(&*decl.module, "std/option" | "std/results")
+}
+
+impl Builder<'_> {
+    /// The symbol of a declared type.
+    pub fn type_sym(&mut self, decl: crate::input::TypeId) -> SymbolId {
+        let decl = self.tables.decl(decl);
+        let name = format!("{}.{}", short(&decl.module), decl.path);
+        self.pool.plain(&decl.module, &name)
+    }
+
+    pub fn field_sym(&mut self, decl: crate::input::TypeId, field: &str) -> SymbolId {
+        let decl = self.tables.decl(decl);
+        self.pool
+            .plain(&format!("{}.{}", decl.module, decl.path), field)
+    }
+
+    /// The value type of `ty`. A declared type is in the table before its
+    /// parts are worked out, so one that holds itself ends.
+    pub fn val(&mut self, ty: Ty) -> ValTypeId {
+        if let Some(&id) = self.vals.get(&ty) {
+            return id;
+        }
+        let kind = self.tables.kind(ty);
+        let composite = |b: &mut Self, kind: ValKind, parts: &[Ty]| {
+            let parts = parts.iter().map(|&t| b.val(t)).collect();
+            b.pool.val_type(kind, None, parts, Vec::new(), None).0
+        };
+        let id = match &*kind {
+            Type::Unit => ValTypeId::UNIT,
+            Type::Never => ValTypeId::NEVER,
+            Type::Bool => ValTypeId::BOOL,
+            Type::Int => ValTypeId::INT,
+            Type::Float => ValTypeId::FLOAT,
+            Type::Byte => ValTypeId::BYTE,
+            Type::String => ValTypeId::STRING,
+            Type::Bytes => ValTypeId::BYTES,
+            Type::Decimal => ValTypeId::DECIMAL,
+            Type::Param(_) | Type::Open | Type::Both(_) => ValTypeId::ANY,
+            Type::List(t) => composite(self, ValKind::List, &[*t]),
+            Type::Map(k, v) => composite(self, ValKind::Map, &[*k, *v]),
+            Type::Set(t) => composite(self, ValKind::Set, &[*t]),
+            Type::Vector(t) => composite(self, ValKind::Vector, &[*t]),
+            Type::Range(t) => composite(self, ValKind::Range, &[*t]),
+            Type::Seq(t) => composite(self, ValKind::Seq, &[*t]),
+            Type::Tuple(parts) => composite(self, ValKind::Tuple, parts),
+            Type::Record(fields) => {
+                let names = fields.iter().map(|(n, _)| self.pool.str(n)).collect();
+                let parts = fields.iter().map(|&(_, t)| self.val(t)).collect();
+                self.pool
+                    .val_type(ValKind::Record, None, parts, names, None)
+                    .0
+            }
+            Type::Func(params, result) => {
+                let parts = params.iter().map(|&t| self.val(t)).collect();
+                let result = self.val(*result);
+                self.pool
+                    .val_type(ValKind::Func, None, parts, Vec::new(), Some(result))
+                    .0
+            }
+            Type::Dyn(decl, args) => {
+                let decl = self.tables.decl(*decl);
+                let sym = self.pool.plain(&format!("dyn {}", decl.module), &decl.name);
+                let parts = args.iter().map(|&t| self.val(t)).collect();
+                self.pool
+                    .val_type(ValKind::Iface, Some(sym), parts, Vec::new(), None)
+                    .0
+            }
+            Type::Named(decl, args) => return self.nominal(ty, *decl, args),
+        };
+        self.vals.insert(ty, id);
+        id
+    }
+
+    fn nominal(&mut self, ty: Ty, id: crate::input::TypeId, args: &[Ty]) -> ValTypeId {
+        let decl = self.tables.decl(id);
+        let sym = Some(self.type_sym(id));
+        let inside = self.tables.args_of(id, args);
+        // What a type that holds itself has at the place it holds itself.
+        self.vals.insert(ty, ValTypeId::ANY);
+        let mut parts: Vec<ValTypeId> = args.iter().map(|&t| self.val(t)).collect();
+        let at = |b: &Self, t: Ty| b.tables.plain(b.tables.substitute(t, &inside));
+        let kind = match &decl.shape {
+            Shape::Struct(_) => ValKind::Struct,
+            Shape::Enum(_) => ValKind::Enum,
+            Shape::Wrapper(inner) => {
+                if let Some(inner) = inner {
+                    let inner = at(self, *inner);
+                    parts.insert(0, self.val(inner));
+                }
+                ValKind::Distinct
+            }
+            _ => ValKind::Handle,
+        };
+        let (made, new) = self.pool.val_type(kind, sym, parts, Vec::new(), None);
+        self.vals.insert(ty, made);
+        if !new {
+            return made;
+        }
+        let field = |b: &mut Self, name: &str, t: Ty| {
+            let t = at(b, t);
+            LayoutField {
+                name: b.pool.str(name),
+                ty: b.val(t),
+            }
+        };
+        let layout = match &decl.shape {
+            Shape::Struct(fields) => {
+                let fields: Vec<_> = fields.iter().map(|f| field(self, &f.name, f.ty)).collect();
+                Layout {
+                    fields: List::from(fields),
+                    variants: List::NIL,
+                }
+            }
+            Shape::Enum(variants) => {
+                let variants: Vec<_> = variants
+                    .iter()
+                    .map(|v| {
+                        let (form, fields, spread) = match &v.payload {
+                            Payload::None => (VariantForm::Bare, Vec::new(), false),
+                            Payload::Value { ty, spread } => {
+                                (VariantForm::Positional, vec![field(self, "", *ty)], *spread)
+                            }
+                            Payload::Fields(fields) => {
+                                let fields = fields.iter().map(|f| field(self, &f.name, f.ty));
+                                (VariantForm::Fields, fields.collect(), false)
+                            }
+                            Payload::Embedded(ty) => {
+                                (VariantForm::Embedded, vec![field(self, "", *ty)], false)
+                            }
+                        };
+                        let fields = match fields.is_empty() {
+                            true => List::NIL,
+                            false => List::from(fields),
+                        };
+                        nomi_image::Variant {
+                            name: self.pool.str(&v.name),
+                            form,
+                            fields,
+                            spread,
+                        }
+                    })
+                    .collect();
+                Layout {
+                    fields: List::NIL,
+                    variants: List::from(variants),
+                }
+            }
+            _ => return made,
+        };
+        self.pool.image.val_types[made.0 as usize].layout = Some(layout);
+        made
+    }
+
+    /// The shape of a value of `ty`, `Unknown` where the machine learns
+    /// nothing from it.
+    pub fn shape(&self, ty: Ty) -> ValShape {
+        match &*self.tables.kind(ty) {
+            Type::Unit => ValShape::Unit,
+            Type::Bool => ValShape::Bool,
+            Type::Int => ValShape::Int,
+            Type::Float => ValShape::Float,
+            Type::String => ValShape::String,
+            Type::Decimal => ValShape::Decimal,
+            Type::Func(..) => ValShape::Func,
+            Type::Tuple(_) => ValShape::Tuple,
+            Type::Record(_) => ValShape::Struct,
+            Type::List(_) | Type::Map(..) => ValShape::Container,
+            Type::Named(decl, args) => {
+                let decl = self.tables.decl(*decl);
+                match decl.shape {
+                    Shape::Struct(_) if !args.is_empty() && decl.module.starts_with("std/") => {
+                        ValShape::Unknown
+                    }
+                    Shape::Struct(_) => ValShape::Struct,
+                    Shape::Enum(_) => ValShape::Variant,
+                    Shape::Wrapper(_) => ValShape::Distinct,
+                    _ => ValShape::Unknown,
+                }
+            }
+            _ => ValShape::Unknown,
+        }
+    }
+
+    /// The type as Nomi writes it. A slot leaves out the arguments of a
+    /// program's own generic type, which a debugger's variable shows
+    /// (`args`).
+    pub fn spelled(&self, ty: Ty, args: bool) -> String {
+        let list = |items: &[Ty]| -> String {
+            let items: Vec<_> = items.iter().map(|&t| self.spelled(t, args)).collect();
+            items.join(", ")
+        };
+        match &*self.tables.kind(ty) {
+            Type::Never => "Infallible".into(),
+            Type::List(t) => format!("List<{}>", list(&[*t])),
+            Type::Map(k, v) => format!("Map<{}>", list(&[*k, *v])),
+            Type::Set(t) => format!("Set<{}>", list(&[*t])),
+            Type::Vector(t) => format!("Vector<{}>", list(&[*t])),
+            Type::Range(t) => format!("Range<{}>", list(&[*t])),
+            Type::Seq(t) => format!("Iter<{}>", list(&[*t])),
+            Type::Tuple(parts) => format!("({})", list(parts)),
+            Type::Record(fields) => {
+                let field = |(n, t): &(Str, Ty)| format!("{n}: {}", self.spelled(*t, args));
+                format!(
+                    "{{{}}}",
+                    fields.iter().map(field).collect::<Vec<_>>().join(", ")
+                )
+            }
+            Type::Func(params, result) => {
+                format!("({}) -> {}", list(params), self.spelled(*result, args))
+            }
+            Type::Both(items) => {
+                let items: Vec<_> = items.iter().map(|&t| self.spelled(t, args)).collect();
+                items.join(" + ")
+            }
+            Type::Named(decl, targs) => {
+                let decl = self.tables.decl(*decl);
+                match targs.is_empty() || !(args || prelude(&decl)) {
+                    true => decl.path.to_string(),
+                    false => format!("{}<{}>", decl.path, list(targs)),
+                }
+            }
+            Type::Dyn(decl, targs) => {
+                let decl = self.tables.decl(*decl);
+                match targs.is_empty() {
+                    true => decl.name.to_string(),
+                    false => format!("{}<{}>", decl.name, list(targs)),
+                }
+            }
+            Type::Param(name) => name.to_string(),
+            Type::Open => "_".into(),
+            scalar => format!("{scalar:?}"),
+        }
+    }
+
+    /// The type a slot of `ty` names.
+    pub fn slot_type(&mut self, ty: Ty) -> nomi_image::TypeId {
+        let form = match &*self.tables.kind(ty) {
+            Type::Dyn(..) | Type::Both(_) => TypeForm::Existential,
+            _ => TypeForm::Concrete,
+        };
+        let name = self.spelled(ty, false);
+        let val = self.val(ty);
+        self.pool.slot_type(&name, form, val)
+    }
+}

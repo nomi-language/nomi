@@ -1,0 +1,618 @@
+//! From a checked body to a function's blocks.
+
+mod call;
+mod convert;
+pub mod exits;
+mod flow;
+mod pattern;
+mod value;
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use nomi_image::*;
+
+use crate::body::{Body, LocalId};
+use crate::input::{gap, Checker, FileId, FnId, Point, Result, Span, Str, Tables, Ty, Type};
+use crate::names;
+use crate::pool::Pool;
+
+/// One function to lower: a declaration, and the types its parameters and
+/// those of what holds it stand for.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Instance {
+    pub func: FnId,
+    pub args: Vec<(Str, Ty)>,
+}
+
+/// A value an expression left in a temporary.
+#[derive(Clone, Copy, Debug)]
+pub struct Val {
+    pub t: Temp,
+    pub ty: Ty,
+    /// Nothing that runs later can change what it is, so an operand after it
+    /// needs no copy of it first.
+    pub steady: bool,
+}
+
+/// What wrote a temporary, as far as a later step asks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Def {
+    /// A parameter, or nothing yet.
+    #[default]
+    None,
+    /// It is a value of its own already: a name, a copy, a slot, a Bool.
+    Held,
+    Call,
+    /// Made of values that are steady.
+    Pure,
+    Other,
+}
+
+struct BlockBuilder {
+    pos: Pos,
+    label: &'static str,
+    instrs: Vec<Instr>,
+    term: Option<Term>,
+    marks: Vec<StmtMark>,
+}
+
+/// Where a name's value is.
+#[derive(Clone, Copy, Debug)]
+enum Place {
+    /// A parameter of a declared function, which each use reads again.
+    Param(SymbolId, Ty),
+    Temp(Temp, Ty),
+}
+
+/// The deferred calls and the saved app fields of a block being lowered.
+#[derive(Clone, Default)]
+struct Scope {
+    defers: Vec<i64>,
+    /// A block that is not a function's own gives back the app fields it
+    /// changed.
+    root: bool,
+    saved: Option<Temp>,
+}
+
+/// How a callback tells the iteration that called it to go on or to stop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Signal {
+    None,
+    /// It answers a value, or none.
+    Plain,
+    /// A `reduce`'s, whose accumulator this is.
+    Reduce(Temp),
+}
+
+/// The function being built.
+struct Frame {
+    pos: Pos,
+    label: &'static str,
+    blocks: Vec<BlockBuilder>,
+    /// The block instructions go to.
+    at: BlockId,
+    params: Vec<Param>,
+    /// What each temporary holds and what wrote it, by its number.
+    types: Vec<Option<ValTypeId>>,
+    defs: Vec<Def>,
+    vars: Vec<Var>,
+    pipes: Vec<Pipe>,
+    /// The values of the pipes being lowered, for a debugger.
+    stages: Vec<PipeStage>,
+    places: HashMap<LocalId, Place>,
+    /// Where the value of the region being lowered goes.
+    result: Temp,
+    returns: Ty,
+    /// The parent's temporaries a closure is made with.
+    captures: Vec<Temp>,
+    inside: Point,
+    defers: i64,
+    scopes: Vec<Scope>,
+    signal: Signal,
+    /// The block a pattern that must match goes to when it does not.
+    unmatched: Option<BlockId>,
+    /// The names an `or` pattern binds, while an alternative is lowered.
+    joins: Option<Vec<(LocalId, Temp, Ty)>>,
+    /// Where a region that a statement drops puts its slot, by the block it
+    /// starts in.
+    prefix: HashMap<BlockId, usize>,
+    /// The value `old` reads.
+    old: Vec<Val>,
+}
+
+pub struct Builder<'c> {
+    checker: &'c dyn Checker,
+    pub(crate) tables: &'c Tables,
+    pub pool: Pool,
+    pub(crate) vals: HashMap<Ty, ValTypeId>,
+    /// The functions the ones lowered so far call, each once.
+    pub reached: Vec<Instance>,
+    known: HashMap<Instance, SymbolId>,
+    /// What the function being built stands for.
+    args: Vec<(Str, Ty)>,
+    body: Option<Rc<Body>>,
+    file: FileId,
+    /// The functions being built, the one a lambda is in before it.
+    frames: Vec<Frame>,
+}
+
+impl<'c> Builder<'c> {
+    pub fn new(checker: &'c dyn Checker) -> Self {
+        Builder {
+            checker,
+            tables: checker.tables(),
+            pool: Pool::default(),
+            vals: HashMap::new(),
+            reached: Vec::new(),
+            known: HashMap::new(),
+            args: Vec::new(),
+            body: None,
+            file: FileId(0),
+            frames: Vec::new(),
+        }
+    }
+
+    /// The symbol of `instance`, which is noted as reached.
+    pub fn callee(&mut self, instance: Instance) -> SymbolId {
+        if let Some(&sym) = self.known.get(&instance) {
+            return sym;
+        }
+        let decl = self.tables.func(instance.func);
+        let link = names::link(self.tables, &decl, &instance.args);
+        let sym = self
+            .pool
+            .linked(&decl.name, &link, self.impl_func(&decl, &instance.args));
+        self.known.insert(instance.clone(), sym);
+        self.reached.push(instance);
+        sym
+    }
+
+    /// Lowers one function.
+    pub fn function(&mut self, instance: &Instance) -> Result<FuncId> {
+        let decl = self.tables.func(instance.func);
+        let body = self.checker.body(instance.func)?;
+        self.args = instance.args.clone();
+        self.file = body.file;
+        self.body = Some(Rc::clone(&body));
+        self.frames.clear();
+        let sym = self.callee(instance.clone());
+        let returns = self.plain(decl.result);
+        let func = self.declared(&decl, &body, returns)?;
+        let name = self.pool.str(&decl.name);
+        let mut func = func;
+        func.name = name;
+        func.sym = Some(sym);
+        Ok(self.pool.func(func))
+    }
+
+    /// `ty` here: with this instance's types in it, and no subtype.
+    fn plain(&self, ty: Ty) -> Ty {
+        self.tables.plain(self.tables.substitute(ty, &self.args))
+    }
+
+    fn is(&self, ty: Ty, kind: &Type) -> bool {
+        &*self.tables.kind(ty) == kind
+    }
+
+    fn unit(&self) -> Ty {
+        self.tables.ty(Type::Unit)
+    }
+
+    fn bool(&self) -> Ty {
+        self.tables.ty(Type::Bool)
+    }
+
+    fn string(&self) -> Ty {
+        self.tables.ty(Type::String)
+    }
+
+    // --- positions ---------------------------------------------------------
+
+    fn span(&mut self, start: Point, end: Point) -> Pos {
+        if start.line == 0 && !start.made {
+            return Pos::default();
+        }
+        let file = self.tables.file(self.file);
+        Pos {
+            file: self.pool.str(&file.name),
+            line: start.line.max(1),
+            col: start.col,
+            end_line: end.line.max(1),
+            end_col: end.col,
+            synth: start.made,
+            stdlib: file.std,
+        }
+    }
+
+    fn pos(&mut self, at: Point) -> Pos {
+        self.span(at, at)
+    }
+
+    // --- blocks and instructions -------------------------------------------
+
+    fn frame(&mut self) -> &mut Frame {
+        let last = self.frames.len() - 1;
+        &mut self.frames[last]
+    }
+
+    fn frame_ref(&self) -> &Frame {
+        &self.frames[self.frames.len() - 1]
+    }
+
+    fn block(&mut self, at: Point, label: &'static str) -> BlockId {
+        let pos = self.pos(at);
+        let f = self.frame();
+        f.blocks.push(BlockBuilder {
+            pos,
+            label,
+            instrs: Vec::new(),
+            term: None,
+            marks: Vec::new(),
+        });
+        BlockId(f.blocks.len() as u32 - 1)
+    }
+
+    fn here(&mut self) -> &mut BlockBuilder {
+        let f = self.frame();
+        let at = f.at.0 as usize;
+        &mut f.blocks[at]
+    }
+
+    /// Goes on in `block`, and answers the one it leaves.
+    fn enter(&mut self, block: BlockId) -> BlockId {
+        std::mem::replace(&mut self.frame().at, block)
+    }
+
+    fn term(&mut self, term: Term) {
+        self.here().term = Some(term);
+    }
+
+    fn jump(&mut self, at: Point, target: BlockId) {
+        let pos = self.pos(at);
+        self.term(Term::Jump(Jump { pos, target }));
+    }
+
+    /// A block that goes to itself: nothing gets past what it follows.
+    fn stuck(&mut self, at: Point) {
+        let here = self.frame().at;
+        self.jump(at, here);
+    }
+
+    fn branch(&mut self, at: Point, cond: Temp, if_true: BlockId, if_false: BlockId) {
+        let pos = self.pos(at);
+        self.term(Term::Branch(Branch {
+            pos,
+            cond,
+            if_true,
+            if_false,
+        }));
+    }
+
+    fn give_back(&mut self, at: Point, val: Option<Temp>, ctl: Ctl) {
+        let pos = self.pos(at);
+        self.term(Term::Return(Return {
+            pos,
+            val: val.unwrap_or(Temp::NONE),
+            has_val: val.is_some(),
+            ctl,
+        }));
+    }
+
+    fn emit(&mut self, instr: Instr) {
+        self.here().instrs.push(instr);
+    }
+
+    fn temp(&mut self, ty: Ty, def: Def) -> Temp {
+        let val = self.val(ty);
+        let f = self.frame();
+        f.types.push(Some(val));
+        f.defs.push(def);
+        Temp(f.types.len() as u32 - 1)
+    }
+
+    fn def(&self, t: Temp) -> Def {
+        self.frame_ref()
+            .defs
+            .get(t.0 as usize)
+            .copied()
+            .unwrap_or_default()
+    }
+
+    fn copy_to(&mut self, at: Point, dst: Temp, src: Temp) {
+        let pos = self.pos(at);
+        self.emit(Instr::Copy(Copy { pos, dst, src }));
+        let f = self.frame();
+        if let Some(def @ Def::None) = f.defs.get_mut(dst.0 as usize) {
+            *def = Def::Held;
+        }
+    }
+
+    fn copy(&mut self, at: Point, src: Val) -> Val {
+        let t = self.temp(src.ty, Def::Held);
+        self.copy_to(at, t, src.t);
+        Val { t, ..src }
+    }
+
+    /// `v`, safe from whatever the operands after it do.
+    fn settled(&mut self, at: Point, v: Val) -> Val {
+        match v.steady {
+            true => v,
+            false => Val {
+                steady: true,
+                ..self.copy(at, v)
+            },
+        }
+    }
+
+    /// `v` in a temporary several tests can read.
+    fn held(&mut self, at: Point, v: Val) -> Val {
+        match self.def(v.t) {
+            Def::None | Def::Held => v,
+            _ => self.copy(at, v),
+        }
+    }
+
+    fn slot(&mut self, at: Point, ty: Ty) -> Temp {
+        let slot = self.temp(ty, Def::Held);
+        let ty = self.slot_type(ty);
+        let pos = self.pos(at);
+        self.emit(Instr::Slot(Slot { pos, slot, ty }));
+        slot
+    }
+
+    fn mark(&mut self, at: Option<Point>, kind: StmtKind) {
+        let made = self.body.as_ref().is_some_and(|b| b.made);
+        let Some(at) = at.filter(|p| !made && !p.made && p.line > 0 && p.col > 0) else {
+            return;
+        };
+        let pos = self.pos(at);
+        let here = self.here();
+        let index = here.instrs.len() as u32;
+        let again = here.marks.iter().rev().take_while(|m| m.index == index);
+        if here.term.is_none() && !again.into_iter().any(|m| m.pos.line == pos.line) {
+            here.marks.push(StmtMark { index, pos, kind });
+        }
+    }
+
+    /// Whether the first block reaches `block`.
+    fn reachable(&self, block: BlockId) -> bool {
+        let f = self.frame_ref();
+        let mut seen = vec![false; f.blocks.len()];
+        let mut work = vec![BlockId(0)];
+        while let Some(id) = work.pop() {
+            if std::mem::replace(&mut seen[id.0 as usize], true) {
+                continue;
+            }
+            match &f.blocks[id.0 as usize].term {
+                Some(Term::Jump(j)) => work.push(j.target),
+                Some(Term::Branch(b)) => work.extend([b.if_true, b.if_false]),
+                _ => {}
+            }
+        }
+        seen[block.0 as usize]
+    }
+
+    // --- frames ------------------------------------------------------------
+
+    fn open(&mut self, at: Point, label: &'static str, returns: Ty) {
+        let pos = self.pos(at);
+        self.frames.push(Frame {
+            pos,
+            label,
+            blocks: Vec::new(),
+            at: BlockId(0),
+            params: Vec::new(),
+            types: vec![None],
+            defs: vec![Def::None],
+            vars: Vec::new(),
+            pipes: Vec::new(),
+            stages: Vec::new(),
+            places: HashMap::new(),
+            result: Temp::NONE,
+            returns,
+            captures: Vec::new(),
+            inside: at,
+            defers: 0,
+            scopes: Vec::new(),
+            signal: Signal::None,
+            unmatched: None,
+            joins: None,
+            prefix: HashMap::new(),
+            old: Vec::new(),
+        });
+        self.block(at, "entry");
+    }
+
+    fn close(&mut self) -> Func {
+        let f = self.frames.remove(self.frames.len() - 1);
+        let list = |vars: Vec<Var>| match vars.is_empty() {
+            true => List::NIL,
+            false => List::from(vars),
+        };
+        let mut blocks = Vec::with_capacity(f.blocks.len());
+        for b in f.blocks {
+            blocks.push(Block {
+                pos: b.pos,
+                label: self.pool.str(b.label),
+                fault: None,
+                instrs: List::from(b.instrs),
+                term: b.term,
+                stmts: List::from(b.marks),
+            });
+        }
+        let label = self.pool.str(f.label);
+        Func {
+            pos: f.pos,
+            label,
+            name: label,
+            sym: None,
+            next: Temp(f.types.len() as u32 - 1),
+            params: List::from(f.params),
+            types: List::from(f.types),
+            defs: defs(&blocks, f.defs.len()),
+            blocks: List::from(blocks),
+            vars: list(f.vars),
+            pipes: match f.pipes.is_empty() {
+                true => List::NIL,
+                false => List::from(f.pipes),
+            },
+        }
+    }
+
+    fn param(&mut self, name: &str, ty: Ty) -> (SymbolId, Temp) {
+        let sym = self.pool.local(name);
+        let temp = self.temp(ty, Def::None);
+        let shape = self.shape(ty);
+        self.frame().params.push(Param { sym, temp, shape });
+        (sym, temp)
+    }
+
+    // --- what a debugger shows ---------------------------------------------
+
+    /// Shows `t` as `name` from `at` to the end of the part of the text it is
+    /// in. `decl` is where the name is bound.
+    fn show(&mut self, name: &str, t: Temp, ty: Ty, at: Point, decl: Pos) {
+        let hidden =
+            name.is_empty() || discarded(name) || name.starts_with('$') || name.starts_with("__");
+        if hidden || at.made || at.line < 1 || at.col < 1 {
+            return;
+        }
+        let end = self.scope_end(at);
+        let scope = self.span(at, end);
+        let ty = self.spelled(ty, true);
+        let var = Var {
+            name: self.pool.str(name),
+            temp: t,
+            ty: self.pool.str(&ty),
+            scope,
+            decl,
+        };
+        self.frame().vars.push(var);
+    }
+
+    fn scope_end(&self, at: Point) -> Point {
+        let holds = |s: &Span| {
+            (s.start.line, s.start.col) <= (at.line, at.col)
+                && (at.line, at.col) <= (s.end.line, s.end.col)
+        };
+        let body = self.body.iter().flat_map(|b| &b.scopes);
+        let best = body.filter(|s| holds(s)).max_by_key(|s| s.start);
+        match best {
+            Some(s) if s.end >= at => s.end,
+            Some(_) => at,
+            None => Point {
+                line: i32::MAX,
+                col: 0,
+                made: false,
+            },
+        }
+    }
+
+    fn name_pos(&mut self, name: &str, at: Point) -> Pos {
+        if at.made || at.line < 1 {
+            return Pos::default();
+        }
+        self.span(
+            at,
+            Point {
+                col: at.col + name.len() as i32,
+                ..at
+            },
+        )
+    }
+
+    /// Binds a name to `v`: at `at`, for the name written at the local's own
+    /// place.
+    fn bind(&mut self, at: Point, id: LocalId, v: Val) -> Result<()> {
+        let Some(local) = self
+            .body
+            .as_ref()
+            .and_then(|b| b.locals.get(id.0 as usize).cloned())
+        else {
+            return gap("a name the body does not list");
+        };
+        if let Some(joins) = &mut self.frame().joins {
+            let found = joins
+                .iter()
+                .find(|(name, ..)| *name == id)
+                .map(|&(_, t, _)| t);
+            let t = match found {
+                Some(t) => t,
+                None => {
+                    let t = self.temp(v.ty, Def::None);
+                    if let Some(joins) = &mut self.frame().joins {
+                        joins.push((id, t, v.ty));
+                    }
+                    t
+                }
+            };
+            self.copy_to(at, t, v.t);
+            return Ok(());
+        }
+        let sym = self.pool.local(&local.name);
+        let dst = self.temp(v.ty, Def::Held);
+        let pos = self.pos(at);
+        self.emit(Instr::Bind(Bind {
+            pos,
+            dst,
+            src: v.t,
+            sym,
+        }));
+        self.frame().places.insert(id, Place::Temp(dst, v.ty));
+        let decl = self.name_pos(&local.name, local.pos);
+        self.show(&local.name, dst, v.ty, at, decl);
+        Ok(())
+    }
+}
+
+/// Whether a name says its value is not used.
+pub fn discarded(name: &str) -> bool {
+    name.starts_with('_')
+}
+
+/// The first instruction that writes each temporary.
+fn defs(blocks: &[Block], temps: usize) -> List<Option<InstrId>> {
+    let mut out = vec![None; temps];
+    let mut id = 0;
+    for instr in blocks.iter().flat_map(|b| b.instrs.iter()) {
+        if let Some(def) = written(instr).and_then(|t| out.get_mut(t.0 as usize)) {
+            def.get_or_insert(InstrId(id));
+        }
+        id += 1;
+    }
+    List::from(out)
+}
+
+fn written(instr: &Instr) -> Option<Temp> {
+    let t = match instr {
+        Instr::Arith(i) => i.dst,
+        Instr::Call(i) => i.dst,
+        Instr::Concat(i) => i.dst,
+        Instr::FuncValue(i) => i.dst,
+        Instr::Assert(i) => i.dst,
+        Instr::Iter(i) => i.dst,
+        Instr::Compare(i) => i.dst,
+        Instr::Const(i) => i.dst,
+        Instr::Bind(i) => i.dst,
+        Instr::Match(i) => i.dst,
+        Instr::Not(i) => i.dst,
+        Instr::Proj(i) => i.dst,
+        Instr::Make(i) => i.dst,
+        Instr::Slot(i) => i.slot,
+        Instr::Ref(i) => i.dst,
+        Instr::Copy(i) => i.dst,
+        Instr::Render(i) => i.dst,
+        Instr::Todo(i) => i.dst,
+        Instr::CtlRead(i) => i.dst,
+        Instr::Unreachable(i) => i.dst,
+        Instr::Defer(_)
+        | Instr::RunDefer(_)
+        | Instr::Record(_)
+        | Instr::NoMatch(_)
+        | Instr::Store(_)
+        | Instr::Try(_)
+        | Instr::Subtests(_) => return None,
+    };
+    (t != Temp::NONE).then_some(t)
+}
