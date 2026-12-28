@@ -8,7 +8,7 @@
 use std::sync::Mutex;
 
 use nomi_host::{stop_with, FakeProcesses, FileSystem};
-use nomi_rt::{Halt, Handle, List, Opaque, Shared, Step, Value};
+use nomi_rt::{Halt, Handle, List, Opaque, Shared, Step, Value, Values, ValuesIter};
 
 use crate::function::ask;
 use crate::intrinsics::refused;
@@ -70,7 +70,7 @@ pub(crate) fn held<T: Opaque>(it: &Value) -> Result<Shared<T>, Halt> {
 /// Runs `body` with what `replace` puts in place: the first argument.
 pub(crate) fn run_on(
     cx: &mut Cx<'_>,
-    args: Vec<Value>,
+    args: Values,
     replace: impl FnOnce(&mut Replaced, &Value) -> Result<(), Halt>,
 ) -> Result<Answer, Halt> {
     let args = <[Value; 3]>::try_from(args).map_err(|args| refused(&args));
@@ -115,7 +115,7 @@ fn put(own: &mut Own, replaced: Replaced) -> Replaced {
 
 /// Functions that run one after another, each on what the one before it
 /// answered. The last one's answer is the call's.
-struct Chain(std::vec::IntoIter<Value>, Vec<Value>);
+struct Chain(ValuesIter, Vec<Value>);
 
 impl Native for Chain {
     fn resume(&mut self, _: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
@@ -129,20 +129,20 @@ impl Native for Chain {
 
 /// `std::http::host.answer_on(request, found, missing)`: `found` of what the
 /// fake in the network's place answers, or `missing` when there is none.
-pub(crate) fn answer_on(cx: &mut Cx<'_>, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn answer_on(cx: &mut Cx<'_>, args: Values) -> Result<Answer, Halt> {
     let args = <[Value; 3]>::try_from(args).map_err(|args| refused(&args));
     let [request, found, missing] = args?;
     let Some(fake) = &cx.own.replaced.network else {
-        return cx.start(Chain(vec![missing].into_iter(), Vec::new()));
+        return cx.start(Chain(Values::from([missing]).into_iter(), Vec::new()));
     };
     locked(&fake.answered).push(request.clone());
-    let functions = vec![fake.answer.clone(), found];
+    let functions = Values::from([fake.answer.clone(), found]);
     cx.start(Chain(functions.into_iter(), vec![request]))
 }
 
 /// `std::http::host.recorded_on(found)`: `found` of the requests that fake was
 /// given, in order.
-pub(crate) fn recorded_on(cx: &mut Cx<'_>, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn recorded_on(cx: &mut Cx<'_>, args: Values) -> Result<Answer, Halt> {
     let fake = cx.own.replaced.network.as_ref();
     let requests = fake.map(|fake| locked(&fake.answered).clone());
     let requests = List::onto(requests.unwrap_or_default(), List::EMPTY);
@@ -203,7 +203,7 @@ impl Native for Requested {
     }
 }
 
-pub(crate) fn request_on(cx: &mut Cx<'_>, args: Vec<Value>) -> Result<Answer, Halt> {
+pub(crate) fn request_on(cx: &mut Cx<'_>, args: Values) -> Result<Answer, Halt> {
     let args = <[Value; 3]>::try_from(args).map_err(|args| refused(&args));
     let [incoming, body, finish] = args?;
     cx.start(Requested {

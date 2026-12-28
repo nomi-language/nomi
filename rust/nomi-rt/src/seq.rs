@@ -2,7 +2,7 @@
 //! made and makes none.
 
 use crate::value::release;
-use crate::Value;
+use crate::{Value, Values};
 
 /// A lazy sequence: a source, or a stage over other sequences, with the
 /// operands it was made from. Nothing in it changes when it is run, so it can
@@ -12,7 +12,7 @@ pub struct Seq {
     /// The stage's function can answer a [`crate::Signal`].
     pub signals: bool,
     /// What `kind` lists, in that order.
-    pub operands: Vec<Value>,
+    pub operands: Values,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,7 +114,7 @@ mod tests {
             value = Value::Seq(Shared::new(Seq {
                 kind: SeqKind::Drop,
                 signals: false,
-                operands: vec![value, Value::Unit],
+                operands: [value, Value::Unit].into(),
             }));
         }
         drop(value);

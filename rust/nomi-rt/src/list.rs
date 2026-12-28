@@ -71,14 +71,33 @@ impl List {
             return Some(start.clone());
         }
         let kept = start.len().checked_sub(drop)?;
-        let items: Vec<Value> = start.iter().take(kept).cloned().collect();
-        Some(List::onto(items, List::EMPTY))
+        Some(start.copied(kept, List::EMPTY))
     }
 
     /// This list, then `other`, which is shared.
     pub fn concat(&self, other: &List) -> List {
-        let items: Vec<Value> = self.iter().cloned().collect();
-        List::onto(items, other.clone())
+        if other.is_empty() {
+            return self.clone();
+        }
+        self.copied(self.len(), other.clone())
+    }
+
+    /// The first `n` elements, then `tail`. A list is built from its end, so
+    /// the elements are found first, and a few need no allocation for that.
+    fn copied(&self, n: usize, tail: List) -> List {
+        let mut few = [&Value::Unit; 16];
+        let mut many = Vec::new();
+        let found = match few.get_mut(..n) {
+            Some(few) => few,
+            None => {
+                many.resize(n, &Value::Unit);
+                &mut many[..]
+            }
+        };
+        for (slot, item) in found.iter_mut().zip(self.iter()) {
+            *slot = item;
+        }
+        List::onto(found.iter().map(|&item| item.clone()), tail)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &Value> {
@@ -109,7 +128,7 @@ impl List {
 impl Drop for Cell {
     fn drop(&mut self) {
         if self.head.owns_more() || self.tail.is_last_holder() {
-            release(vec![
+            release([
                 std::mem::take(&mut self.head),
                 Value::List(std::mem::take(&mut self.tail)),
             ]);
@@ -143,6 +162,15 @@ mod tests {
         assert!(xs.slice(3, 2).is_none());
         assert_eq!(show(&xs.concat(&list(&[9]))), "[1, 2, 3, 4, 9]");
         assert_eq!(xs.concat(&list(&[9])).len(), 5);
+        assert_eq!(show(&xs.concat(&List::EMPTY)), show(&xs));
+        assert_eq!(show(&List::EMPTY.concat(&xs)), show(&xs));
+        for len in [15, 16, 17, 40] {
+            let items: Vec<i64> = (0..len).collect();
+            let xs = list(&items);
+            let all = xs.concat(&list(&[len, len + 1]));
+            assert_eq!(show(&all), show(&list(&(0..len + 2).collect::<Vec<_>>())));
+            assert_eq!(all.slice(0, 2).as_ref().map(show), Some(show(&xs)));
+        }
         assert!(List::EMPTY.first().is_none() && List::EMPTY.rest().is_none());
     }
 

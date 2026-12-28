@@ -202,8 +202,12 @@ pub enum ExprKind {
     Embedded(Vec<Embedded>),
     /// The value of a `type` with no inner type.
     Marker(TypeId),
+    /// The name of this type, as a `Type<T>`.
+    Witness(Ty),
     Interp(Vec<Part>),
     Local(LocalId),
+    /// A generic function of the body's, at these types.
+    Instance(LocalId, Vec<(Str, Ty)>),
     /// `old`: the field's value before the update around it.
     Old,
     Once(OnceId),
@@ -255,7 +259,9 @@ pub enum ExprKind {
     Set(Seqs),
     /// The entries, and the maps spread in it, each before the entry of the
     /// index with it.
-    Map(Vec<(Expr, Expr)>, Vec<(usize, Expr)>),
+    /// The entries, the maps spread in it, each before the entry of the index
+    /// with it, and the `Option` a lookup in it answers.
+    Map(Vec<(Expr, Expr)>, Vec<(usize, Expr)>, Ty),
     Range(Option<Box<Expr>>, Option<Box<Expr>>, bool),
     /// `x in xs`: the value, and the call, which reads it as
     /// [`ExprKind::Looked`].
@@ -396,7 +402,8 @@ pub enum PatternKind {
     Tuple(Vec<Pattern>),
     Struct(TypeId, Vec<(Str, Pattern)>),
     Record(Vec<(Str, Pattern)>),
-    Wrapper(TypeId, Box<Pattern>),
+    /// What a `type` wraps.
+    Wrapper(Box<Pattern>),
     /// A value the function answers `Some` for: one that has a subtype's
     /// rule. The name is what the call reads it by.
     Rule(LocalId, Callee, Box<Pattern>),
@@ -420,6 +427,9 @@ pub enum PatternKind {
 #[derive(Clone, Debug)]
 pub struct Lambda {
     pub pos: Point,
+    /// Those of a function a body declares, which is made where it is used,
+    /// at the types it is used at.
+    pub type_params: Vec<Str>,
     pub params: Vec<BodyParam>,
     pub param_types: Vec<Ty>,
     pub result: Ty,
@@ -625,7 +635,9 @@ pub enum Make {
     /// A payload of several parts is a tuple.
     Variant(TypeId, Str, Vec<Expr>),
     VariantFields(TypeId, Str, Vec<(Str, Expr)>, Vec<Str>),
-    Wrapper(TypeId, Vec<Expr>),
+    /// A value of a `type`, around one of its inner type. Several are the
+    /// parts of a tuple.
+    Wrapper(Vec<Expr>),
 }
 
 #[derive(Clone, Debug)]

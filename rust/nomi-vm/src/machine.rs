@@ -2,13 +2,13 @@
 //! each call and return ([`Machine::run`]).
 
 use nomi_image::{Assert, FuncId, Instr, Pos, Term, Todo};
-use nomi_rt::{Body, Fault, Halt, Handle, Shared, Step, Value, OPTION, RESULT};
+use nomi_rt::{Body, Fault, Halt, Handle, Shared, Step, Value, Values, OPTION, RESULT};
 
 use crate::assertion::{self, Verdict};
 use crate::frame::{
     Activation, Deferred, End, Entry, Frame, Function, Paused, Ready, Stack, Temps,
 };
-use crate::link::{Calling, Deferring, Exit, Link, Target, Test};
+use crate::link::{Calling, Code, Deferring, Exit, Link, Target, Test};
 use crate::make::wrong_kind;
 use crate::native::{Answer, Cx, Next};
 use crate::once::Read;
@@ -89,6 +89,7 @@ impl Run {
                 task: &self.task,
                 own: &mut self.own,
                 spare: Vec::new(),
+                nodes: Vec::new(),
             },
             stack: &mut self.stack,
             steps_left: quota,
@@ -358,8 +359,8 @@ impl<'a> Machine<'a> {
     /// Makes a call from the innermost function. A call that nothing follows
     /// ends that function.
     #[inline(always)]
-    fn call(&mut self, calling: &Calling) -> Progress {
-        let (called, base) = self.read(calling)?;
+    fn call(&mut self, calling: &Calling, code: &Code) -> Progress {
+        let (called, base) = self.read(calling, &code.constants)?;
         let function = match called {
             Called::Func(func) => Function::of(func),
             Called::Value(f) => match self.reach(&f, base)? {
@@ -394,14 +395,12 @@ impl<'a> Machine<'a> {
         self.came(came)
     }
 
-    /// Reads a call's operands onto the cells and settles what it reaches.
+    /// Reads a call's operands onto the cells, those that are constants of
+    /// the innermost function's too, and settles what the call reaches.
     /// Answers where its cells start.
     #[inline(always)]
-    fn read(&mut self, calling: &Calling) -> Result<(Called, usize), Halt> {
+    fn read(&mut self, calling: &Calling, constants: &[Value]) -> Result<(Called, usize), Halt> {
         let program = self.cx.program;
-        let caller = self.stack.nomi().map(|at| at.func);
-        let caller = caller.ok_or_else(|| Halt::malformed("a call that nothing makes"))?;
-        let constants = &program.code(caller)?.constants;
         let call = &calling.call;
         let base = self.stack.pass(constants, &call.args)?;
         let called = match &calling.target {
@@ -422,17 +421,17 @@ impl<'a> Machine<'a> {
     }
 
     /// Registers a deferred call, whose operands are read here.
-    fn defer(&mut self, defer: &Deferring) -> Result<(), Halt> {
+    fn defer(&mut self, defer: &Deferring, code: &Code) -> Result<(), Halt> {
+        let constants = &code.constants;
         let call = &defer.calling.call;
         let call = match &defer.calling.target {
             Target::Native(native) => {
-                let (at, cells) = self.stack.running().ok_or_else(nothing)?;
-                let constants = &self.cx.program.code(at.func)?.constants;
+                let (_, cells) = self.stack.running().ok_or_else(nothing)?;
                 let args = Temps { cells, constants }.all(&call.args)?;
                 Ready::Native(native.clone(), call.pos, args)
             }
             _ => {
-                let (called, base) = self.read(&defer.calling)?;
+                let (called, base) = self.read(&defer.calling, constants)?;
                 let args = self.stack.take_arguments(base);
                 // It has the app fields in force here.
                 let scope = self.stack.nomi().map(|at| at.scope.clone());
@@ -586,7 +585,7 @@ impl<'a> Machine<'a> {
     #[inline(always)]
     fn finish(&mut self, end: End) -> Progress {
         let value = match end {
-            End::Return(value) => value,
+            End::Return(value) => return self.give_back(value),
             End::Failed(halt) => {
                 self.stack.pop();
                 return Err(halt);
@@ -599,7 +598,16 @@ impl<'a> Machine<'a> {
                 Value::Unit
             }
         };
-        self.stack.pop();
+        self.give_back(value)
+    }
+
+    /// Takes the innermost call off the stack and gives the one below it the
+    /// answer.
+    #[inline(always)]
+    fn give_back(&mut self, value: Value) -> Progress {
+        let at = self.stack.nomi().ok_or_else(nothing)?;
+        let code = self.cx.program.code(at.func)?;
+        self.stack.leave(code);
         self.given(Given::Answer(value))
     }
 
@@ -621,7 +629,7 @@ impl<'a> Machine<'a> {
         self.safe_point()?;
         let program = self.cx.program;
         let at = self.stack.nomi().ok_or_else(nothing)?;
-        let code = program.code(function.func)?;
+        let (own, code) = (program.code(at.func)?, program.code(function.func)?);
         let entry_line = if !code.stdlib {
             None
         } else if program.image[at.func].pos.stdlib {
@@ -634,7 +642,7 @@ impl<'a> Machine<'a> {
             }
         };
         at.become_call(function, entry_line, code.boot);
-        self.stack.vacate(base, code)
+        self.stack.vacate(base, own, code)
     }
 
     /// Takes a halt out through the calls in progress, up to one that goes
@@ -793,7 +801,7 @@ impl<'a> Machine<'a> {
                                 Test::Compare(c) => {
                                     compare::decide(c, &temps)?.ok_or_else(nothing)?
                                 }
-                                Test::Match(m) => parts::matches(program, &m.0, m.1, &temps)?,
+                                Test::Match(m) => parts::matches(program, m, &temps)?,
                             };
                             match holds {
                                 true => *yes,
@@ -821,18 +829,35 @@ impl<'a> Machine<'a> {
                 let value = match &step.link {
                     Link::Value(value) => value.clone(),
                     Link::Move(src) => temps.take(*src)?,
-                    Link::Arith(a) => arith::run(a, &temps)?,
+                    Link::Arith(quick, a) => match quick.run(a, &temps) {
+                        Some(value) => value,
+                        None => arith::run(a, &temps)?,
+                    },
                     Link::Compare(c) => now!(compare::run(cx, c, &temps)),
                     Link::Not(src) => Value::Bool(!temps.bool(*src)?),
-                    Link::Proj(proj, takes) => parts::project(program, proj, *takes, &mut temps)?,
-                    Link::Match(m) => Value::Bool(parts::matches(program, &m.0, m.1, &temps)?),
+                    Link::Proj(reading, takes) => {
+                        parts::project(program, reading, *takes, &mut temps)?
+                    }
+                    Link::Match(m) => Value::Bool(parts::matches(program, m, &temps)?),
                     Link::Make(plan) => now!(plan.run(cx, &mut temps)),
                     Link::Call(calling) => match &calling.target {
                         Target::Native(native) => {
                             let args = temps.all(&calling.call.args)?;
                             now!(native(cx, calling.call.pos, args))
                         }
-                        _ => goes_on!(self.call(calling)),
+                        _ => {
+                            if let (Some(moves), true) = (&calling.again, at.is_plain()) {
+                                if cx.own.token.is_canceled() && !at.shielded() {
+                                    return Err(Halt::Canceled);
+                                }
+                                temps.again(moves, &code.frees.others)?;
+                                block = block_of(0)?;
+                                at.block = 0;
+                                at.index = 0;
+                                continue;
+                            }
+                            goes_on!(self.call(calling, code))
+                        }
                     },
                     Link::Iter(n) => now!(iter::run(cx, n, &mut temps, func)),
                     Link::Function(f) => {
@@ -842,7 +867,7 @@ impl<'a> Machine<'a> {
                     }
                     Link::Keeping(body) => {
                         let scope = at.caller();
-                        function::value(program, *body, false, Vec::new(), Some(&scope))?
+                        function::value(program, *body, false, Values::None, Some(&scope))?
                     }
                     Link::Concat(parts) => {
                         let mut out = String::new();
@@ -893,7 +918,7 @@ impl<'a> Machine<'a> {
                         }
                     }
                     Link::Defer(defer) => {
-                        self.defer(defer)?;
+                        self.defer(defer, code)?;
                         self.answer = Some(Value::Unit);
                         continue 'innermost;
                     }

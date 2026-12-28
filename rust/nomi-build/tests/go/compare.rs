@@ -1,32 +1,31 @@
 //! Each function the Go builder makes of a program, against the one this
-//! crate makes of what the Go checker says of it, and each dispatch row.
+//! crate makes of what the Go checker says of it, and each dispatch row. Copies
+//! are taken out of both first (`copies.rs`).
 //!
 //! `NOMI_CHECK_CASES` names a directory `TestCheckExport` (`vmhost`) wrote;
 //! without it the test does nothing. `tests/not_yet.txt` lists the programs
 //! that do not agree whole, each with how many of its functions do, and those
 //! with a row this crate does not make. The test fails when a count is
 //! another, so a function that starts or stops agreeing shows. Functions of
-//! the image that no other function or row names are counted apart. `NOMI_BUILD_UPDATE=1` writes the list again.
+//! the image that no other function or row names are counted apart.
+//! `NOMI_BUILD_UPDATE=1` writes the list again.
 //!
 //! `NOMI_BUILD_SHOW` names a directory for what differs: both texts of the
 //! functions that were built and are not the same, and why the others were
 //! not. `NOMI_BUILD_ONLY` keeps the programs whose id holds it.
 
-mod export;
-
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
 
-use nomi_build::input::{Checker, Gap, Home};
-use nomi_build::lower::{Builder, Instance, Item};
+use nomi_build::input::Gap;
+use nomi_build::lower::{Builder, Item};
 use nomi_build::text;
 
-use export::json::parse;
-use export::source::{read, Source, Std, Text, Texts};
-use export::world::World;
+use super::copies::group;
+use super::export::source::read;
+use super::export::world::World;
+use super::export::{each, Export, Program};
 
 const POPULATIONS: [&str; 6] = ["std", "files", "embedded", "tour", "spec", "go"];
 
@@ -39,7 +38,7 @@ struct Outcome {
     /// The functions nothing in the image reaches: neither another function
     /// nor a row of its tables names them.
     idle: usize,
-    /// The dispatch rows of the image, and those of them not made.
+    /// The rows of the image a function is found by, and those of them not made.
     rows: usize,
     rowless: Vec<String>,
     /// Why a function was not built, and how many it stands for.
@@ -177,79 +176,48 @@ fn placed(line: &str) -> String {
     out + rest
 }
 
-struct Export {
-    dir: PathBuf,
-    root: PathBuf,
-    std: &'static Std,
-}
-
 impl Export {
     fn program(&self, dir: &Path) -> Result<Option<Outcome>, String> {
-        let manifest = read(&dir.join("manifest.json"))?;
-        let manifest = parse(&manifest)?;
-        if !manifest.flag("lowered") {
-            return Ok(None);
-        }
-        let id = manifest.text("id").to_string();
-        let image = read(&dir.join("image.txt"))?;
-        let want = expected(&image);
-        let functions = want.iter().map(|e| 1 + e.nested.len()).sum();
-        let mut out = Outcome {
-            id,
-            functions,
-            ..Outcome::default()
-        };
-        let is_std = manifest.text("population") == "std";
-        let texts;
-        let own;
-        let user: &Source = match is_std {
-            true => self.std.module(manifest.text("entry"))?,
-            false => {
-                let mut files = HashMap::new();
-                for f in manifest.list("files") {
-                    let name = f.text("name");
-                    let kept = dir.join("src").join(name);
-                    let path = match kept.exists() {
-                        true => kept,
-                        false => self.root.join(name),
-                    };
-                    let origin = f.text("origin").to_string();
-                    files.insert(name.to_string(), Text::new(&read(&path)?, origin, false));
-                }
-                texts = Texts::read(dir)?;
-                own = Source::parse(&texts, files)?;
-                &own
-            }
-        };
-        self.compare(user, manifest.text("entry"), (want, &image), &mut out);
-        Ok(Some(out))
+        self.read(dir, |program| {
+            let image = read(&dir.join("image.txt"))?;
+            Ok(self.compare(program, &image))
+        })?
+        .transpose()
     }
 
-    fn compare<'a>(
-        &self,
-        user: &'a Source<'a>,
-        entry: &str,
-        (want, image): (Vec<Expected>, &str),
-        out: &mut Outcome,
-    ) {
+    fn compare(&self, program: &Program, image: &str) -> Outcome {
+        let want = expected(image);
+        let mut outcome = Outcome {
+            id: program.id.clone(),
+            functions: want.iter().map(|e| 1 + e.nested.len()).sum(),
+            ..Outcome::default()
+        };
+        self.against(program, (want, image), &mut outcome);
+        outcome
+    }
+
+    fn against(&self, program: &Program, (want, image): (Vec<Expected>, &str), out: &mut Outcome) {
         let mut wanted: HashMap<String, Vec<Expected>> = HashMap::new();
         for e in want {
             wanted.entry(e.name.clone()).or_default().push(e);
         }
-        let world = match World::new(user, self.std, entry) {
+        let world = match World::new(program, self.std) {
             Ok(world) => world,
             Err(Gap(why)) => return lost(wanted, &why, out),
         };
         let mut builder = Builder::new(&world);
-        let mut work: Vec<Item> = roots(&world);
-        let _ = world.link();
-        let left = world.left_to_std().unwrap_or_default().into_iter();
-        work.extend(left.map(|(id, func)| Item::Inherited(id, func)));
+        let mut work = match builder.roots() {
+            Ok(roots) => roots,
+            Err(Gap(why)) => return lost(wanted, &why, out),
+        };
         let mut seen: HashSet<Item> = work.iter().cloned().collect();
         // What the export leaves out, std's own, may reach what it holds. It
         // is lowered when the rest has reached no more.
         let mut aside = VecDeque::new();
-        let rows = image.lines().filter_map(|l| l.strip_prefix("  dispatch "));
+        let kinds = ["dispatch ", "display ", "row_debug ", "equates ", "hashes "];
+        let rows = image.lines().filter_map(|l| l.strip_prefix("  "));
+        let called = called(image);
+        let rows = rows.filter(|l| kinds.iter().any(|k| l.starts_with(k)) && !spare(l, &called));
         let mut rows: HashSet<String> = rows.map(placed).collect();
         out.rows = rows.len();
         let (mut at, mut followed) = (0, 0);
@@ -266,14 +234,12 @@ impl Export {
             followed += usize::from(again);
             let name = builder.name(&item);
             if let Ok(Some(row)) = builder.dispatch_row(&item) {
-                let text = text::row(&builder.pool.image, &row);
-                rows.remove(text.strip_prefix("dispatch ").unwrap_or_default());
+                let answers = builder.answers(&item, &row);
+                for text in text::rows(&builder.pool.image, &row, answers) {
+                    rows.remove(&text);
+                }
             }
-            let host = match &item {
-                Item::Function(of) => world.tables().func(of.func).host,
-                _ => false,
-            };
-            if host {
+            if !builder.has_body(&item) {
                 continue;
             }
             let kept = wanted.contains_key(&name);
@@ -282,7 +248,7 @@ impl Export {
                 continue;
             }
             let made = builder.function(&item).map(|f| match kept {
-                true => text::functions(&builder.pool.image, f, &name),
+                true => named_as_exported(text::functions(&builder.pool.image, f, &name)),
                 false => Vec::new(),
             });
             for next in builder.take_reached() {
@@ -327,52 +293,17 @@ impl Export {
     }
 }
 
+/// The texts of functions, with the names files have in the export: an image
+/// that runs has the repository's place before them.
+fn named_as_exported(mut made: Vec<(String, String)>) -> Vec<(String, String)> {
+    for (_, text) in &mut made {
+        *text = text.replacen(" in <root>/", " in ", 1);
+    }
+    made
+}
+
 /// The most functions the export leaves out that are lowered for one program.
 const MOST_FOLLOWED: usize = 1000;
-
-/// What the program holds whether or not anything calls it: each function
-/// with no type parameters around it, its defaults, and each `once`.
-fn roots(world: &World) -> Vec<Item> {
-    let _ = world.link_std();
-    let mut out: Vec<Item> = world.onces().into_iter().map(Item::Once).collect();
-    out.extend((0..world.tests()).map(Item::Test));
-    out.extend((0..world.startups()).map(Item::Startup));
-    out.extend((0..world.sites()).map(Item::Site));
-    for func in world.functions() {
-        if world.read_function(func).is_err() {
-            continue;
-        }
-        let decl = world.tables().func(func);
-        let holder = match decl.home {
-            Home::Impl(id) => world.read_impl(id).map_or(1, |i| i.type_params.len()),
-            Home::Interface(_) => 1,
-            _ => 0,
-        };
-        if holder + decl.type_params.len() > 0 {
-            continue;
-        }
-        let of = Instance {
-            func,
-            args: Vec::new(),
-            via: None,
-        };
-        let entry = &*world.tables().file(decl.file).module == world.entry();
-        let boots = decl.boot && (entry || world.startups() > 0);
-        let main = entry && &*decl.name == "main" && decl.params.is_empty();
-        if (boots || main) && decl.home == Home::Module {
-            out.push(Item::Ended(func));
-        }
-        let defaults = world.defaults(func).into_iter();
-        out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
-        out.push(Item::Function(of));
-    }
-    for of in world.passed_down().unwrap_or_default() {
-        let defaults = world.defaults(of.func).into_iter();
-        out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
-        out.push(Item::Function(of));
-    }
-    out
-}
 
 /// Those of `lost` that nothing in the image reaches. An instance the Go
 /// builder made for a function it left out after is one.
@@ -386,20 +317,11 @@ fn idle(image: &str, lost: &HashMap<String, Vec<Expected>>) -> HashSet<String> {
         .filter(|n| n.starts_with("site/"))
         .cloned()
         .collect();
-    // Go makes a generic function of an interface's for each impl at every
-    // type std's own code calls it at, whether or not the program has that
-    // code. Such a row reaches nothing when no call names its method.
-    let called: HashSet<String> = image
-        .lines()
-        .filter(|l| l.contains("form=CalleeDispatched") && !lost.is_empty())
-        .flat_map(|l| named(l).into_iter().map(String::from).collect::<Vec<_>>())
-        .collect();
-    let spare = |line: &str| {
-        let row = line.strip_prefix("  dispatch method=");
-        let method = row.map(function_name);
-        method.is_some_and(|m| m.ends_with(">\"") && !called.contains(m))
-    };
-    for line in image.lines().filter(|l| !lost.is_empty() && !spare(l)) {
+    if lost.is_empty() {
+        return idle;
+    }
+    let called = called(image);
+    for line in image.lines().filter(|l| !spare(l.trim_start(), &called)) {
         let line = &placed(line);
         if let Some(rest) = line.strip_prefix("func ") {
             let name = outer(function_name(rest));
@@ -424,6 +346,21 @@ fn idle(image: &str, lost: &HashMap<String, Vec<Expected>>) -> HashSet<String> {
         }
     }
     idle
+}
+
+/// The names in the calls that find their function by a value's type.
+fn called(image: &str) -> HashSet<&str> {
+    let calls = image
+        .lines()
+        .filter(|l| l.contains("form=CalleeDispatched"));
+    calls.flat_map(named).collect()
+}
+
+/// Whether `row` finds a function for calls the image does not have. Go makes
+/// one of each function of an interface for each type held as it.
+fn spare(row: &str, called: &HashSet<&str>) -> bool {
+    let method = row.strip_prefix("dispatch method=").map(function_name);
+    method.is_some_and(|m| !called.contains(m))
 }
 
 /// The quoted names in a line, `@"main.main"/1` and `"main failure"`.
@@ -455,14 +392,27 @@ fn lost(wanted: HashMap<String, Vec<Expected>>, why: &str, out: &mut Outcome) {
     }
 }
 
-/// Whether `made` is `want`, but for the functions inside it.
+/// Whether `made` is `want`, but for the functions inside it and what either
+/// copies.
 fn agrees(want: &Expected, made: &[(String, String)]) -> bool {
-    made.iter().any(|(n, t)| *n == want.name && *t == want.text)
+    let alone = |text: &str| group(&want.name, vec![(want.name.clone(), text.into())]);
+    let same = |text: &str| text == want.text || alone(text) == alone(&want.text);
+    made.iter().any(|(n, t)| *n == want.name && same(t))
 }
 
 fn check(want: Expected, made: Vec<(String, String)>, out: &mut Outcome) {
-    let mut made: HashMap<String, String> = made.into_iter().collect();
-    let all = std::iter::once((want.name, want.text)).chain(want.nested);
+    let all: Vec<_> = std::iter::once((want.name.clone(), want.text))
+        .chain(want.nested)
+        .collect();
+    if all == made {
+        out.agree += all.len();
+        return;
+    }
+    let mut made = group(&want.name, made);
+    let count = all.len();
+    let all = group(&want.name, all);
+    // The rest are only in what Go evaluates and does not use.
+    out.agree += count - all.len();
     for (name, want) in all {
         match made.remove(&name) {
             Some(text) if text == want => out.agree += 1,
@@ -534,35 +484,17 @@ fn show(dir: &Path, outcomes: &[Outcome]) -> std::io::Result<()> {
 
 #[test]
 fn functions_match_go() -> Result<(), String> {
-    let Some(dir) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
+    let Some(export) = Export::named() else {
         return Ok(());
     };
-    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let root = here.join("../..");
-    let std: &'static Std = Box::leak(Box::new(Std::new(dir.clone(), root.clone())));
-    let export = Export { dir, root, std };
+    let (mut outcomes, mut broken) = (Vec::new(), Vec::new());
     let programs = programs(&export.dir)?;
-    let next = AtomicUsize::new(0);
-    let done = Mutex::new((Vec::new(), Vec::new()));
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
-    std::thread::scope(|s| {
-        for _ in 0..threads {
-            let work = || {
-                while let Some(dir) = programs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let outcome = export.program(dir);
-                    let Ok(mut done) = done.lock() else { return };
-                    match outcome {
-                        Ok(outcome) => done.0.extend(outcome),
-                        Err(why) => done.1.push(format!("{}: {why}", dir.display())),
-                    }
-                }
-            };
-            let _ = std::thread::Builder::new()
-                .stack_size(256 << 20)
-                .spawn_scoped(s, work);
+    for (dir, outcome) in each(&programs, |dir| (dir.clone(), export.program(dir))) {
+        match outcome {
+            Ok(outcome) => outcomes.extend(outcome),
+            Err(why) => broken.push(format!("{}: {why}", dir.display())),
         }
-    });
-    let (mut outcomes, broken) = done.into_inner().map_err(|e| e.to_string())?;
+    }
     if !broken.is_empty() {
         return Err(broken.join("\n"));
     }
@@ -584,10 +516,7 @@ fn functions_match_go() -> Result<(), String> {
         sum(|o| o.idle),
     );
     let rows = sum(|o| o.rows);
-    println!(
-        "dispatch rows made: {} of {rows}",
-        rows - sum(|o| o.rowless.len())
-    );
+    println!("rows made: {} of {rows}", rows - sum(|o| o.rowless.len()));
     if std::env::var_os("NOMI_BUILD_ONLY").is_some() {
         return Ok(());
     }
@@ -602,7 +531,7 @@ fn functions_match_go() -> Result<(), String> {
             let _ = writeln!(now, "{} rows {made}/{}", o.id, o.rows);
         }
     }
-    let list = here.join("tests/not_yet.txt");
+    let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/not_yet.txt");
     if std::env::var_os("NOMI_BUILD_UPDATE").is_some() {
         return std::fs::write(&list, now).map_err(|e| e.to_string());
     }

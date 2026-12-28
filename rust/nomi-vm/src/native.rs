@@ -18,6 +18,7 @@ use nomi_host::{
 use nomi_rt::{Halt, Handle, Shared, Step, Value};
 
 use crate::frame::Paused;
+use crate::pipeline::Node;
 use crate::program::Program;
 use crate::scope::{Callee, Runs};
 use crate::task::{Own, Request, Task};
@@ -60,6 +61,8 @@ pub(crate) struct Cx<'a> {
     pub(crate) own: &'a mut Own,
     /// An empty list, whose memory the next call's arguments take.
     pub(crate) spare: Vec<Value>,
+    /// The same for the nodes of the next run of a sequence.
+    pub(crate) nodes: Vec<Option<Node>>,
 }
 
 /// What a host function reaches of a run.

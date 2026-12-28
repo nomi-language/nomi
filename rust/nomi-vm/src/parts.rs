@@ -1,9 +1,10 @@
-//! Reading a value's parts and asking a pattern's questions of it
+//! Projection a value's parts and asking a pattern's questions of it
 //! (`projValue` in internal/vm/records.go and `match` in vm.go).
 
-use nomi_image::{Match, MatchKind, Proj, ProjKind, ValTypeId, VariantForm};
+use nomi_image::{Func, Match, MatchKind, Proj, ProjKind, ValTypeId, VariantForm};
 use nomi_rt::{
-    equal_scalars, short_type_name, Equality, Halt, Record, RecordKind, Step, Value, VariantShape,
+    equal_scalars, short_type_name, Equality, Halt, Record, RecordKind, Step, Str, Value,
+    VariantShape,
 };
 
 use crate::frame::Temps;
@@ -14,6 +15,66 @@ fn wrong(what: impl std::fmt::Debug, value: &Value) -> Halt {
     Halt::malformed(format!("{what:?} of {value:?}"))
 }
 
+/// The reading of a part. Where the subject's static type keeps it is found
+/// once, and a value of another layout is asked by name.
+pub(crate) struct Projection {
+    pub(crate) proj: Proj,
+    /// The field it reads, or "".
+    name: Str,
+    near: usize,
+}
+
+impl Projection {
+    pub(crate) fn new(program: &Program, func: &Func, proj: &Proj) -> Projection {
+        let name = match proj.kind {
+            ProjKind::Payload => program.str(proj.field),
+            _ => program.str(proj.text),
+        };
+        let desc = program.temp_type(func, proj.subj);
+        let desc = desc.and_then(|ty| program.desc(ty));
+        let layout = desc.and_then(|desc| match proj.kind {
+            ProjKind::Payload => {
+                let tag = desc.variant_index(program.str(proj.text))?;
+                Some(&desc.variants[tag].layout)
+            }
+            _ => Some(&desc.layout),
+        });
+        Projection {
+            proj: proj.clone(),
+            name: name.clone(),
+            near: layout.and_then(|l| l.index_of(name)).unwrap_or(0),
+        }
+    }
+}
+
+/// A pattern's question, with its names, and the tag that the subject's
+/// static type gives the variant it asks for.
+pub(crate) struct Pattern {
+    pub(crate) question: Match,
+    /// The subject's static type.
+    at: Option<ValTypeId>,
+    /// The enum of a `Variant` question.
+    of: Option<Str>,
+    variant: Str,
+    near: usize,
+}
+
+impl Pattern {
+    pub(crate) fn new(program: &Program, func: &Func, m: &Match) -> Pattern {
+        let at = program.temp_type(func, m.subj);
+        let variant = program.str(m.text);
+        let desc = at.and_then(|ty| program.desc(ty));
+        let near = desc.and_then(|desc| desc.variant_index(variant));
+        Pattern {
+            question: m.clone(),
+            at,
+            of: m.sym.map(|sym| program.symbol(sym).clone()),
+            variant: variant.clone(),
+            near: near.unwrap_or(0),
+        }
+    }
+}
+
 /// A part of a value.
 enum Part {
     /// The field of the record that the subject is.
@@ -21,28 +82,30 @@ enum Part {
     Made(Value),
 }
 
-/// Reads the part of the subject that `proj` names. `takes` says that nothing
+/// Reads the part of the subject that `reading` names. `takes` says that nothing
 /// reads that field of it again.
 #[inline]
 pub(crate) fn project(
     program: &Program,
-    proj: &Proj,
+    reading: &Projection,
     takes: bool,
     temps: &mut Temps<'_>,
 ) -> Result<Value, Halt> {
-    match part(program, proj, temps)? {
+    let proj = &reading.proj;
+    match part(program, reading, temps)? {
         Part::Field(at) if takes => temps.take_field(proj.subj, at),
         Part::Field(at) => temps.field(proj.subj, at),
         Part::Made(value) => Ok(value),
     }
 }
 
-fn part(program: &Program, proj: &Proj, temps: &Temps<'_>) -> Result<Part, Halt> {
+#[inline]
+fn part(program: &Program, reading: &Projection, temps: &Temps<'_>) -> Result<Part, Halt> {
+    let Projection { proj, name, near } = reading;
     let subject = temps.get(proj.subj)?;
     let refuse = || wrong(proj.kind, subject);
     let beyond = || Halt::malformed(format!("{:?} past the end of {subject:?}", proj.kind));
     let index = usize::try_from(proj.idx);
-    let name = &**program.str(proj.text);
     let record_of = |kinds: &[RecordKind]| {
         let record = subject.as_record();
         record.filter(|r| kinds.contains(&r.desc().kind))
@@ -50,7 +113,7 @@ fn part(program: &Program, proj: &Proj, temps: &Temps<'_>) -> Result<Part, Halt>
     let made = match proj.kind {
         ProjKind::Field | ProjKind::RecordField => {
             let record = record_of(&[RecordKind::Struct, RecordKind::Anon]).ok_or_else(refuse)?;
-            let at = record.layout().index_of(name).map(Part::Field);
+            let at = record.layout().find(name, *near).map(Part::Field);
             return at.ok_or_else(|| no_field(name, subject));
         }
         ProjKind::Slot => {
@@ -90,7 +153,7 @@ fn part(program: &Program, proj: &Proj, temps: &Temps<'_>) -> Result<Part, Halt>
             rest.map(Value::string).ok_or_else(beyond)
         }
         ProjKind::EnumField => enum_field(subject, name).ok_or_else(|| no_field(name, subject)),
-        ProjKind::Payload => return payload(program, proj, subject),
+        ProjKind::Payload => return payload(program, reading, subject),
         ProjKind::VectorElem => {
             let xs = temps.vector(proj.subj)?;
             let index = match index {
@@ -131,7 +194,8 @@ fn is_struct(record: &Record) -> bool {
     record.desc().kind == RecordKind::Struct
 }
 
-fn payload(program: &Program, proj: &Proj, subject: &Value) -> Result<Part, Halt> {
+fn payload(program: &Program, reading: &Projection, subject: &Value) -> Result<Part, Halt> {
+    let Projection { proj, name, near } = reading;
     let refuse = || wrong(proj.kind, subject);
     let Some(record) = subject.as_variant() else {
         // A value widened into an `embeds` variant is its own payload.
@@ -141,14 +205,14 @@ fn payload(program: &Program, proj: &Proj, subject: &Value) -> Result<Part, Halt
             _ => Err(refuse()),
         };
     };
-    match &**program.str(proj.field) {
+    match &**name {
         "" if proj.idx != 0 => Err(refuse()),
         // The payload of a positional variant is its one field.
         "" if record.payload().is_some() => Ok(Part::Field(0)),
         "" => whole_payload(record).map(Part::Made).ok_or_else(refuse),
-        field if record.variant_desc().map(|v| v.shape) == Some(VariantShape::Fields) => {
-            let at = record.layout().index_of(field).map(Part::Field);
-            at.ok_or_else(|| no_field(field, subject))
+        _ if record.variant_desc().map(|v| v.shape) == Some(VariantShape::Fields) => {
+            let at = record.layout().find(name, *near).map(Part::Field);
+            at.ok_or_else(|| no_field(name, subject))
         }
         _ => Err(refuse()),
     }
@@ -163,14 +227,10 @@ pub(crate) fn whole_payload(record: &Record) -> Option<Value> {
     }
 }
 
-/// Answers a pattern's question about the subject. `at` is the subject's
-/// static type.
-pub(crate) fn matches(
-    program: &Program,
-    m: &Match,
-    at: Option<ValTypeId>,
-    temps: &Temps<'_>,
-) -> Result<bool, Halt> {
+/// Answers a pattern's question about the subject.
+#[inline]
+pub(crate) fn matches(program: &Program, asked: &Pattern, temps: &Temps<'_>) -> Result<bool, Halt> {
+    let m = &asked.question;
     let subject = temps.get(m.subj)?;
     let refuse = || wrong(m.kind, subject);
     match m.kind {
@@ -187,20 +247,20 @@ pub(crate) fn matches(
             }
         }
         MatchKind::Variant => {
-            let name = program.symbol(m.sym.ok_or_else(refuse)?);
-            let variant = &**program.str(m.text);
-            if let (Value::Bool(b), "Bool") = (subject, short_type_name(name)) {
-                return Ok(variant == if *b { "True" } else { "False" });
-            }
+            let name = asked.of.as_ref().ok_or_else(refuse)?;
+            let variant = &asked.variant;
             if let Some(record) = subject.as_variant() {
-                return Ok(record.variant_of(name) == Some(variant));
+                return Ok(record.is_variant(name, variant, asked.near));
+            }
+            if let (Value::Bool(b), "Bool") = (subject, short_type_name(name)) {
+                return Ok(**variant == *if *b { "True" } else { "False" });
             }
             let own = run_time_name(subject);
             if let Some(embedded) = m.embeds {
                 return Ok(*own == **program.symbol(embedded));
             }
             // A value of another `embeds` variant is that variant's value.
-            match subject.as_record().is_some() && embeds(program, at, own) {
+            match subject.as_record().is_some() && embeds(program, asked.at, own) {
                 true => Ok(false),
                 false => Err(refuse()),
             }

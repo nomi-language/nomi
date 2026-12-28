@@ -7,3 +7,6 @@ publish.workspace = true
 
 [dependencies]
 nomi-image = { path = "../nomi-image" }
+
+[dev-dependencies]
+nomi-vm = { path = "../nomi-vm" }

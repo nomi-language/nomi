@@ -4,7 +4,7 @@
 use nomi_image::*;
 
 use super::exits;
-use super::{Builder, Def, Instance, Signal, Val};
+use super::{Builder, Instance, Signal, Val};
 use crate::body::{self, Arg, Expr, ExprKind};
 use crate::input::{gap, Code, Home, Point, Result, Ty, Type};
 
@@ -130,11 +130,6 @@ impl Builder<'_> {
                     v = self.convert(value, v, want)?;
                 }
             }
-            if i != super::call::last_given(c) {
-                v = self.settled(value.pos, v);
-            } else if self.watching() {
-                v = self.held(value.pos, v);
-            }
             args[i] = Some((value, v));
         }
         // Only the direction of a sort can be left out.
@@ -212,16 +207,11 @@ impl Builder<'_> {
                 return Ok(self.iter(at, op, IterDomain::Seq, args, result));
             }
             IterOp::SortBy => {
-                let (value, key) = vals[1];
+                let key = vals[1].1;
                 let key_ty = match &*self.tables.kind(key.ty) {
                     Type::Func(_, key) => *key,
                     _ => return gap("a key that is no function"),
                 };
-                let at_key = match c.order.get(1).and_then(|&i| c.args.get(i)) {
-                    Some(Arg::Value(second)) => second.pos,
-                    _ => value.pos,
-                };
-                let key = self.copy(at_key, key);
                 let order = self.comparator(at, key_ty)?;
                 let mut args = vec![seq.t, key.t, order];
                 args.extend(direction);
@@ -235,7 +225,32 @@ impl Builder<'_> {
                 match &*self.tables.kind(made) {
                     Type::List(_) => op = IterOp::FlatMapList,
                     Type::Seq(_) => {}
-                    _ => return gap("a `flat_map` whose parts are no List"),
+                    // Each is mapped, then seen as the sequence it is.
+                    _ => {
+                        let own = self.element(made)?;
+                        let parts = self.tables.ty(Type::Seq(own));
+                        self.open(at, "view", parts);
+                        let x = Val {
+                            t: self.param("source", made).1,
+                            ty: made,
+                        };
+                        let seen = self.own_view(at, x, own)?;
+                        self.give_back(at, Some(seen.t), Ctl::None);
+                        let body = self.made_function("view");
+                        let ty = self.tables.ty(Type::Func([made].into(), parts));
+                        let view = self.func_of(at, body, ty, Vec::new(), false);
+                        let mapped = self.tables.ty(Type::Seq(made));
+                        let args = operands(&vals);
+                        let each =
+                            self.iter_with(at, IterOp::Map, IterDomain::Seq, sig, args, mapped);
+                        return Ok(self.iter(
+                            at,
+                            op,
+                            IterDomain::Seq,
+                            vec![each.t, view.t],
+                            result,
+                        ));
+                    }
                 }
             }
             _ => {}
@@ -290,10 +305,6 @@ impl Builder<'_> {
                 };
                 (self.want(from, ty)?, f)
             }
-        };
-        let f = match self.watching() {
-            true => self.held(callback.pos, f),
-            false => f,
         };
         let elem = self.element(src.ty)?;
         let seq = self.view(source.pos, src, elem)?;
@@ -404,17 +415,17 @@ impl Builder<'_> {
             return gap("a host function used as a value");
         }
         let sym = self.callee(of);
-        Ok(self.reference_to(at, sym, ty))
+        Ok(self.reference_to(at, RefKind::Func, sym, ty))
     }
 
-    /// An impl's function the machine is given to call.
-    pub(super) fn reference_to(&mut self, at: Point, sym: SymbolId, ty: Ty) -> Temp {
-        let dst = self.temp(ty, Def::Other);
+    /// What `sym` names, a function the machine is given to call or a type.
+    pub(super) fn reference_to(&mut self, at: Point, kind: RefKind, sym: SymbolId, ty: Ty) -> Temp {
+        let dst = self.temp(ty);
         let pos = self.pos(at);
         self.emit(Instr::Ref(Ref {
             pos,
             dst,
-            kind: RefKind::Func,
+            kind,
             sym,
             keeps: false,
         }));
@@ -486,7 +497,7 @@ impl Builder<'_> {
         args: Vec<Temp>,
         ty: Ty,
     ) -> Val {
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let pos = self.pos(at);
         self.emit(Instr::Iter(Iter {
             pos,
@@ -496,11 +507,7 @@ impl Builder<'_> {
             sig,
             args: List::from(args),
         }));
-        Val {
-            t: dst,
-            ty,
-            steady: false,
-        }
+        Val { t: dst, ty }
     }
 }
 

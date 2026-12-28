@@ -88,7 +88,10 @@ type exportCall struct {
 type exportImage struct {
 	rustengine.Image
 	// Entry is the source file the image's entry module is named by.
-	Entry     string `json:"entry"`
+	Entry string `json:"entry"`
+	// Program is the image's program in the tree TestCheckExport (vmhost)
+	// writes, by its id there.
+	Program   string `json:"program"`
 	Tests     int    `json:"tests"`
 	Modules   int    `json:"modules"`
 	Functions int    `json:"functions"`
@@ -380,6 +383,7 @@ func (x *exporter) link(prog *irbuild.Program, entry *ir.Module, mods []*ir.Modu
 
 	img := exportImage{Image: rustengine.Image{File: rustengine.ImageFile(len(m.Images)), RunMain: runMain, Label: x.label},
 		Entry: im.EntryModule().Name(), Modules: len(im.Modules)}
+	img.Program = x.program(m, img.Entry)
 	for _, mod := range im.Modules {
 		img.Functions += len(mod.Funcs())
 	}
@@ -403,6 +407,22 @@ func (x *exporter) link(prog *irbuild.Program, entry *ir.Module, mods []*ir.Modu
 	m.Images = append(m.Images, img)
 	x.put(m.ID, img.File, append(data, region...))
 	return im.EntryModule(), im.Modules, nil
+}
+
+// program is the id TestCheckExport gives the program that starts at entry, the
+// record's next image: a repository file's path, a module of std without its
+// extension, and a tour block's page and line, with the file's name after them
+// for one that is not the block's first.
+func (x *exporter) program(m *exportManifest, entry string) string {
+	switch {
+	case m.Population == "stdlib":
+		return strings.TrimSuffix(entry, ".nomi")
+	case m.Population != "tour":
+		return strings.TrimPrefix(entry, "<root>/")
+	case len(m.Images) == 0:
+		return "tour/" + m.ID
+	}
+	return "tour/" + m.ID + "/" + entry
 }
 
 // imageName is how an image names a source file: a std module as a built
@@ -701,7 +721,7 @@ The irbuild population is the records whose program is a file of the repository.
 - id, population: the record in testdata/expectations/<population>.expect.
 - kind: "program" runs main; "report" runs the tests and prints their report.
 - format_version: ir.FormatVersion. pruned: whether the image holds only what main reaches, as nomi build ships it; why_not_pruned says why not.
-- images: in the order they run. entry is the entry module's source file; run_main says to boot and run main; label is the path a report prints before " :: " and each case's name, printed as it stands, and "" prints the bare name; tests counts the tests to run after it; modules and functions count what the image holds.
+- images: in the order they run. entry is the entry module's source file; program is the program's id in the tree vmhost's TestCheckExport writes, whose files a tour block of several names after the block's id; run_main says to boot and run main; label is the path a report prints before " :: " and each case's name, printed as it stands, and "" prints the bare name; tests counts the tests to run after it; modules and functions count what the image holds.
 - exit: the exit status. cases: a report's count of cases (each subtests row is one), and 1 for a tour report whatever its count.
 - env: variables set for the run. Set NOMI_COLOR=never, and leave NOMI_ENV unset when env does not name it.
 - locales: the locales whose CLDR data the program carries, null for all of them (index.json's all_locales), whose data is internal/cldrfull's root.cldr and locales.cldr. An image of a program that lists its locales carries their data. source_locale: the manifest's source locale, "" without one.

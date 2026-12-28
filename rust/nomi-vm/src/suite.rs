@@ -13,7 +13,7 @@ use std::time::Duration;
 use nomi_host::{Display, FileSystem};
 use nomi_image::{FuncId, Pos, TestCase, TestGroup};
 use nomi_report::{Case, EarlyReturnFailure, Failure, Reporter};
-use nomi_rt::{Halt, Shared, Value};
+use nomi_rt::{Halt, Shared, Value, Values};
 
 use crate::assertion::Verdict;
 use crate::drive::Drive;
@@ -277,13 +277,13 @@ async fn early(
     expr: String,
     value: Value,
 ) -> Result<Failure, Stop> {
-    let row = Arc::new(move |cx: &mut Cx<'_>, _: Pos, args: Vec<Value>| {
+    let row = Arc::new(move |cx: &mut Cx<'_>, _: Pos, args: Values| {
         let [value] = &args[..] else {
             return Err(Halt::malformed("a row of no value"));
         };
         render::row(cx, value, body)
     });
-    let text = line.finish(Ready::Native(row, Pos::default(), vec![value]));
+    let text = line.finish(Ready::Native(row, Pos::default(), [value].into()));
     let text = text.await?;
     let wrong = || Stop::Halt(Halt::malformed(format!("a row that reads {text:?}")));
     Ok(Failure::EarlyReturn(EarlyReturnFailure {

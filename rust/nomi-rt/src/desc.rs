@@ -51,6 +51,17 @@ impl Layout {
         self.fields.iter().position(|f| **f == *name)
     }
 
+    /// [`Layout::index_of`], for a caller that expects to find the name at
+    /// `near`, where it is one look. A name of the program's own is one
+    /// string wherever it stands.
+    #[inline(always)]
+    pub fn find(&self, name: &Str, near: usize) -> Option<usize> {
+        match self.fields.get(near) {
+            Some(field) if field.same(name) => Some(near),
+            _ => self.index_of(name),
+        }
+    }
+
     /// One field with no name.
     pub fn positional() -> Layout {
         Layout {

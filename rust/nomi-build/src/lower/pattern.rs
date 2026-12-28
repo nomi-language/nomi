@@ -7,7 +7,7 @@
 use nomi_image::*;
 
 use super::flow::Bound;
-use super::{Builder, Def, Val};
+use super::{Builder, Val};
 use crate::body::*;
 use crate::input::{gap, Payload, Point, Result, Shape, Str, Ty, Type, TypeId};
 
@@ -54,7 +54,7 @@ impl Builder<'_> {
         with: impl FnOnce(&mut Self, &mut Match),
     ) -> Temp {
         let ty = self.bool();
-        let dst = self.temp(ty, Def::Other);
+        let dst = self.temp(ty);
         let mut m = Match {
             pos: self.pos(at),
             dst,
@@ -182,7 +182,7 @@ impl Builder<'_> {
                 let ty = self.tables.ty(Type::Record(ty));
                 let names: Vec<_> = parts.iter().map(|(n, _)| self.pool.str(n)).collect();
                 let ops = parts.iter().map(|(_, v)| v.t).collect();
-                Ok(self.make(at, ty, false, MakeKind::Record, ops, |_, m| {
+                Ok(self.make(at, ty, MakeKind::Record, ops, |_, m| {
                     m.names = List::from(names)
                 }))
             }
@@ -197,7 +197,7 @@ impl Builder<'_> {
         } else {
             vec![v.t]
         };
-        self.make(at, ty, true, MakeKind::Variant, ops, |b, m| {
+        self.make(at, ty, MakeKind::Variant, ops, |b, m| {
             m.typ = Some(b.type_sym(of.decl));
             m.text = b.pool.str(&of.name);
             m.embeds = embeds;
@@ -206,7 +206,10 @@ impl Builder<'_> {
 
     fn is_marker(&self, ty: Ty) -> bool {
         match &*self.tables.kind(ty) {
-            Type::Named(decl, _) => matches!(self.tables.decl(*decl).shape, Shape::Wrapper(None)),
+            Type::Named(decl, _) => matches!(
+                self.tables.decl(*decl).shape,
+                Shape::Wrapper { inner: None, .. }
+            ),
             _ => false,
         }
     }
@@ -297,7 +300,7 @@ impl Builder<'_> {
                 self.frame().joins = joins;
                 bound?;
                 let read = match self.frame_ref().places.get(local) {
-                    Some(&super::Place::Temp(t, ty)) => Val { t, ty, ..v },
+                    Some(&super::Place::Temp(t, ty)) => Val { t, ty },
                     _ => v,
                 };
                 let line = Point { col: 0, ..at };
@@ -307,7 +310,7 @@ impl Builder<'_> {
                 self.pass(at, ok, next);
                 self.pattern(inner, v, next)
             }
-            PatternKind::Wrapper(_, inner) => {
+            PatternKind::Wrapper(inner) => {
                 let Some((_, ty)) = self.inner_type(v.ty) else {
                     return gap("the pattern of a type that wraps none");
                 };
@@ -466,15 +469,7 @@ impl Builder<'_> {
         self.frame().joins = outer;
         self.enter(arm);
         for (local, t, ty) in joins {
-            self.bind(
-                at,
-                local,
-                Val {
-                    t,
-                    ty,
-                    steady: true,
-                },
-            )?;
+            self.bind(at, local, Val { t, ty })?;
         }
         Ok(())
     }
@@ -617,7 +612,6 @@ impl Builder<'_> {
 
     pub(super) fn is_test(&mut self, at: Point, value: &Expr, p: &Pattern) -> Result<Val> {
         let v = self.lower(value)?;
-        let v = self.held(value.pos, v);
         let ty = self.bool();
         let result = self.slot(at, ty);
         let missed = self.block(at, "is miss");
@@ -632,16 +626,12 @@ impl Builder<'_> {
             self.jump(at, exit);
         }
         self.enter(exit);
-        Ok(Val {
-            t: result,
-            ty,
-            steady: true,
-        })
+        Ok(Val { t: result, ty })
     }
 
     // --- try and must ------------------------------------------------------
 
-    fn outcomes(&self, ty: Ty) -> Result<(VariantOf, VariantOf)> {
+    pub(super) fn outcomes(&self, ty: Ty) -> Result<(VariantOf, VariantOf)> {
         let Type::Named(decl, _) = &*self.tables.kind(ty) else {
             return gap("a `try` or `must` of no Option or Result");
         };
@@ -665,7 +655,6 @@ impl Builder<'_> {
         let v = self.lower(value)?;
         let (good, bad) = self.outcomes(v.ty)?;
         let returns = self.frame().returns;
-        let v = self.settled(value.pos, v);
         if let (Payload::Value { ty, .. }, Type::Named(id, _)) =
             (&bad.payload, &*self.tables.kind(returns))
         {
@@ -681,8 +670,6 @@ impl Builder<'_> {
                     Some(from) => self.call_with(at, from, vec![error])?,
                     None => self.converted(at, error, want)?,
                 };
-                let steady = false;
-                let error = Val { steady, ..error };
                 let made = self.variant_make(at, returns, *id, bad.name(), vec![error]);
                 let (pos, text) = (self.pos(at), self.pool.str(text));
                 self.emit(Instr::Try(Try {
@@ -692,9 +679,7 @@ impl Builder<'_> {
                 }));
                 self.jump(at, next);
                 self.enter(next);
-                let out = self.success(whole, v, &good)?;
-                let steady = true;
-                return Ok(Val { steady, ..out });
+                return self.success(whole, v, &good);
             }
         }
         let (pos, text) = (self.pos(at), self.pool.str(text));
@@ -704,10 +689,7 @@ impl Builder<'_> {
             text,
         }));
         let out = self.success(whole, v, &good)?;
-        Ok(Val {
-            steady: true,
-            ..out
-        })
+        Ok(out)
     }
 
     /// The type of the one value `of` holds in a `ty`.
@@ -730,7 +712,6 @@ impl Builder<'_> {
 
     pub(super) fn must(&mut self, at: Point, value: &Expr, text: &str) -> Result<Val> {
         let v = self.lower(value)?;
-        let v = self.settled(at, v);
         let (good, bad) = self.outcomes(v.ty)?;
         let ok = self.variant_test(at, v, &good)?;
         let succeeded = self.block(at, "`must` succeeded");
@@ -756,10 +737,7 @@ impl Builder<'_> {
         self.jump(at, succeeded);
         self.enter(succeeded);
         let out = self.success(at, v, &good)?;
-        Ok(Val {
-            steady: true,
-            ..out
-        })
+        Ok(out)
     }
 }
 
@@ -782,7 +760,7 @@ fn binds(p: &Pattern) -> bool {
         }
         PatternKind::Tuple(items) | PatternKind::Or(items) => items.iter().any(binds),
         PatternKind::Struct(_, fields) | PatternKind::Record(fields) => any(fields),
-        PatternKind::Wrapper(_, p) | PatternKind::Prefix(_, _, p) | PatternKind::Rule(_, _, p) => {
+        PatternKind::Wrapper(p) | PatternKind::Prefix(_, _, p) | PatternKind::Rule(_, _, p) => {
             binds(p)
         }
         PatternKind::List {

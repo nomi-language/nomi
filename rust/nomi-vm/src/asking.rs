@@ -137,7 +137,7 @@ impl Native for Asking {
     fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
         match self.chunks()? {
             Some(chunks) => {
-                let out = locked(&chunks.0).fail(halt)?;
+                let out = locked(&chunks.0).fail(cx, halt)?;
                 let came = Asking::came(cx, out);
                 self.go(cx, came)
             }

@@ -9,7 +9,7 @@ use nomi_num::Int;
 use nomi_report::format_assertion_failure;
 use nomi_rt::{
     hash_key, members, tuple, Body, Elements, Fault, Halt, Handle, Hashing, List, Map, Prelude,
-    Record, SeqKind, Step, Value, Vector, OPTION, RESULT,
+    Record, SeqKind, Step, Value, Values, Vector, OPTION, RESULT,
 };
 
 use crate::asking::{Asking, Chunks};
@@ -33,13 +33,13 @@ use crate::within::{answer_on, held, recorded_on, request_on, run_on, FakeNetwor
 
 /// Answers a call at `Pos` with these operands.
 pub(crate) type Intrinsic =
-    Arc<dyn Fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> + Send + Sync>;
+    Arc<dyn Fn(&mut Cx<'_>, Pos, Values) -> Result<Answer, Halt> + Send + Sync>;
 
 /// The end of a `concurrent` block, which the compiler defers at its start.
 pub(crate) const BLOCK_END: &str = "concurrent.end";
 
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
-    let own: fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> = match name {
+    let own: fn(&mut Cx<'_>, Pos, Values) -> Result<Answer, Halt> = match name {
         "io.print" | "io.inspect" => |cx, _, args| {
             cx.print(format!("{}\n", one_text(&args)?).as_bytes());
             unit()
@@ -279,7 +279,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             [Value::Vector(xs)] => {
                 let next = xs.get(0).map(|first| {
                     let rest = xs.slice(1, xs.len());
-                    tuple(vec![first.clone(), Value::Vector(rest)])
+                    tuple([first.clone(), Value::Vector(rest)])
                 });
                 Ok(Answer::Value(cx.program.prelude.option(next)))
             }
@@ -297,8 +297,8 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         "Map.map_next" => |cx, _, args| {
             let map = one_map(&args)?;
             let next = map.entry(0).map(|(key, value)| {
-                let entry = tuple(vec![key.clone(), value.clone()]);
-                tuple(vec![entry, Value::Map(map.rest())])
+                let entry = tuple([key.clone(), value.clone()]);
+                tuple([entry, Value::Map(map.rest())])
             });
             Ok(Answer::Value(cx.program.prelude.option(next)))
         },
@@ -539,7 +539,7 @@ fn one_map(args: &[Value]) -> Result<&Map, Halt> {
     }
 }
 
-fn map_and(args: Vec<Value>) -> Result<(Map, Value), Halt> {
+fn map_and(args: Values) -> Result<(Map, Value), Halt> {
     match two(args)? {
         [Value::Map(map), other] => Ok((map, other)),
         args => Err(refused(&args)),
@@ -557,7 +557,7 @@ fn items(set: Value) -> Result<Map, Halt> {
     }
 }
 
-fn sift(cx: &mut Cx<'_>, args: Vec<Value>, question: Question) -> Result<Answer, Halt> {
+fn sift(cx: &mut Cx<'_>, args: Values, question: Question) -> Result<Answer, Halt> {
     let [a, b] = two(args)?;
     cx.start(Sift::new(items(a)?, items(b)?, question))
 }
@@ -588,12 +588,12 @@ fn one_text(args: &[Value]) -> Result<&str, Halt> {
     }
 }
 
-fn two(args: Vec<Value>) -> Result<[Value; 2], Halt> {
-    args.try_into().map_err(|args: Vec<Value>| refused(&args))
+fn two(args: Values) -> Result<[Value; 2], Halt> {
+    args.try_into().map_err(|args: Values| refused(&args))
 }
 
 /// The payload of the variant `present`, or the default.
-fn with_default(present: &str, args: Vec<Value>) -> Result<Answer, Halt> {
+fn with_default(present: &str, args: Values) -> Result<Answer, Halt> {
     let [value, default] = two(args)?;
     let record = value.as_variant();
     let named = |name| record.and_then(|r| r.variant_of(name));

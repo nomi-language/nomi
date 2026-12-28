@@ -42,6 +42,11 @@ pub(crate) fn decide(c: &Compare, temps: &Temps<'_>) -> Result<Option<bool>, Hal
         return Ok(Some(holds(c.op, Some(rank))));
     }
     let b = temps.get(c.rhs)?;
+    if let (Value::Int(a), Value::Int(b), ValShape::Int) = (a, b, c.shape) {
+        if let (Some(a), Some(b)) = (a.as_i64(), b.as_i64()) {
+            return Ok(Some(holds(c.op, Some(a.cmp(&b)))));
+        }
+    }
     if !(fits(c.shape, a) && fits(c.shape, b)) {
         let shape = c.shape;
         return Err(Halt::malformed(format!(

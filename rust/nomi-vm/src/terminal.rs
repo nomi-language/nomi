@@ -63,7 +63,7 @@ pub(crate) enum Terminal {
         state: State,
         outs: Vec<Value>,
     },
-    Keyed(Keyed),
+    Keyed(Box<Keyed>),
     /// A `subtests` statement's rows.
     Table(Box<Table>),
 }
@@ -151,11 +151,11 @@ impl Terminal {
     /// A terminal, from its operands after the sequence.
     pub(crate) fn new(op: IterOp, signals: bool, operands: &mut [Value]) -> Result<Terminal, Halt> {
         let keyed = |makes| {
-            Terminal::Keyed(Keyed {
+            Terminal::Keyed(Box::new(Keyed {
                 into: Map::default(),
                 makes,
                 find: None,
-            })
+            }))
         };
         let collect = |into| Terminal::Collect(Vec::new(), into);
         let unit = Value::default;
@@ -357,13 +357,9 @@ impl Terminal {
                 (None, _) => all,
             }),
             Terminal::Find { held, found, .. } => prelude.option(found.then_some(held)),
-            Terminal::Partition { parts, .. } => {
-                nomi_rt::tuple(parts.into_iter().map(list).collect())
-            }
+            Terminal::Partition { parts, .. } => nomi_rt::tuple(parts.map(list)),
             Terminal::Reduce { state, .. } => state.value,
-            Terminal::MapReduce { state, outs, .. } => {
-                nomi_rt::tuple(vec![state.value, list(outs)])
-            }
+            Terminal::MapReduce { state, outs, .. } => nomi_rt::tuple([state.value, list(outs)]),
             Terminal::Table(table) => {
                 table.over(cx);
                 Value::Unit

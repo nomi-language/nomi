@@ -28,7 +28,7 @@ use std::task::Poll;
 use std::time::{Duration, Instant};
 
 use nomi_image::{FuncId, Pos};
-use nomi_rt::{Fault, Halt, Shared, Value};
+use nomi_rt::{Fault, Halt, Shared, Value, Values};
 
 use crate::frame::Ready;
 use crate::native::{Cx, Native, Next};
@@ -635,7 +635,7 @@ pub(crate) fn drain_call() -> Ready {
             until: cx.world.now().saturating_add(SHUTDOWN),
         })
     });
-    Ready::Native(drain, Pos::default(), Vec::new())
+    Ready::Native(drain, Pos::default(), Values::None)
 }
 
 /// The end of a program's scope in progress.

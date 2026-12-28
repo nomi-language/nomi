@@ -9,7 +9,7 @@ use nomi_image::*;
 
 use super::exits::{self, Node};
 use super::flow::Sig;
-use super::{discarded, Def, Place, Scope, Val};
+use super::{discarded, Place, Scope, Val};
 use crate::body::{self, Arg, Block, Cond, Expr, ExprKind, If, LocalId};
 use crate::input::{gap, Point, Result, Ty, Type};
 
@@ -122,9 +122,6 @@ impl super::Builder<'_> {
                 None => self.bind(at, p.local, state)?,
             }
         }
-        if written.is_some_and(|l| l.params.len() > 1) {
-            return gap("an `Iter.loop` whose callback has a parameter of its own");
-        }
         let tail = self.slot(at, ty);
         let outer = self.frame().loops.replace(around);
         self.frame().scopes.push(Scope {
@@ -145,17 +142,13 @@ impl super::Builder<'_> {
         frame.loops = outer;
         frame.scopes.truncate(around.depth);
         self.enter(exit);
-        Ok(Val {
-            t: answer,
-            ty,
-            steady: true,
-        })
+        Ok(Val { t: answer, ty })
     }
 
     /// A temporary that holds `v` by `name`.
-    fn bound(&mut self, at: Point, name: &str, v: Val) -> Val {
+    pub(super) fn bound(&mut self, at: Point, name: &str, v: Val) -> Val {
         let sym = self.pool.local(name);
-        let dst = self.temp(v.ty, Def::Held);
+        let dst = self.temp(v.ty);
         let pos = self.pos(at);
         self.emit(Instr::Bind(Bind {
             pos,
@@ -163,11 +156,7 @@ impl super::Builder<'_> {
             src: v.t,
             sym,
         }));
-        Val {
-            t: dst,
-            ty: v.ty,
-            steady: true,
-        }
+        Val { t: dst, ty: v.ty }
     }
 
     /// The next state a callback that is no lambda answers.
@@ -178,6 +167,7 @@ impl super::Builder<'_> {
                 Ok(self.emit_call(callback.pos, out, vec![state.t], state.ty))
             }
             (ExprKind::Func(callee), _) => self.call_with(callback.pos, callee, vec![state]),
+            (ExprKind::Outer(_, f), _) => self.step(f, None, state),
             (ExprKind::Forward(f), _) => {
                 if let Some(&id) = f.params.first() {
                     let place = Place::Temp(state.t, state.ty);
@@ -329,7 +319,6 @@ impl super::Builder<'_> {
             }
             Cond::Matches(pattern, value) => {
                 let v = self.lower(value)?;
-                let v = self.held(value.pos, v);
                 let next = self.block(e.pos, "next");
                 self.pattern(pattern, v, Some(next))?;
                 next
@@ -349,7 +338,7 @@ impl super::Builder<'_> {
             }
         })?;
         self.enter(next);
-        self.drop_unit(e.pos);
+        self.unit_const(e.pos);
         Ok(())
     }
 
@@ -392,7 +381,7 @@ impl super::Builder<'_> {
     /// The app fields as they are.
     pub(super) fn save_scope(&mut self, at: Point) -> Temp {
         let unit = self.unit();
-        let dst = self.temp(unit, Def::Other);
+        let dst = self.temp(unit);
         let sym = self.handle_type(dst);
         let pos = self.pos(at);
         self.emit(Instr::Ref(Ref {

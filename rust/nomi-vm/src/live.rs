@@ -135,9 +135,10 @@ impl Fields {
     /// The record that a step reads a field of, and the field's place when an
     /// update replaces it.
     fn read(&self, program: &Program, link: &Link) -> Option<(usize, Option<usize>)> {
-        let Link::Proj(proj, _) = link else {
+        let Link::Proj(reading, _) = link else {
             return None;
         };
+        let proj = &reading.proj;
         if !matches!(proj.kind, ProjKind::Field | ProjKind::RecordField) {
             return None;
         }
@@ -233,11 +234,11 @@ impl Reads<'_> {
         };
         let of_record = self.needed.add(record);
         let of_field = field.is_some_and(|field| self.needed.add(field));
-        if let (Link::Proj(proj, takes), true) = (link, self.marks) {
+        if let (Link::Proj(reading, takes), true) = (link, self.marks) {
             // The last read of the record takes the record itself.
             *takes = of_field && !of_record;
             if of_record {
-                proj.subj = Operand::last(proj.subj);
+                reading.proj.subj = Operand::last(reading.proj.subj);
             }
         }
     }

@@ -119,6 +119,9 @@ func runBuildVM(args []string) error {
 	if err != nil {
 		return err
 	}
+	if chosenEngine("build-vm") != nil {
+		return notOnTheEngine("build-vm", "a runner with no program")
+	}
 	return writeRunner(v, os.Stderr)
 }
 

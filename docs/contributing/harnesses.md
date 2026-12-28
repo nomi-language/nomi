@@ -347,8 +347,9 @@ cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
 
 ### From the command
 
-`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine. Without the
-variable nothing changes. `nomi run` checks and lowers the program as it does
+`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine, and `nomi
+build` write an executable with the engine in it. Without the variable nothing
+changes. `nomi run` checks and lowers the program as it does
 without it, writes the image to a file and runs `nomi-engine run <image>
 [args]` with its own standard streams, environment and working directory
 (`internal/rustengine`). On a Unix system the engine takes the place of the
@@ -380,8 +381,8 @@ child processes, and the VM's own tests run on the engine too:
 NOMI_ENGINE=rust NOMI_ENGINE_BIN=<checkout>/rust/target/release/nomi-engine go test ./cmd/nomi -run '^TestSignals_' -count=1
 ```
 
-One of them runs a built executable, which has the VM in it whatever the
-variable says. On Windows a Ctrl-C ends the engine without a cleanup.
+One of them runs a built executable, which then has the engine in it. On
+Windows a Ctrl-C ends the engine without a cleanup.
 
 `nomi test` writes one image for each test file, with a manifest that names
 the file and its working directory, and starts `nomi-engine test <directory>`,
@@ -397,9 +398,26 @@ The other cases run, and the command exits with 1.
 `--format json`, and a run with a case the compiler could not lower, which an
 image cannot hold.
 
+`nomi build` copies the engine's binary and appends the image and the trailer
+that it appends to `nomi-vm`. At its start the engine looks for that trailer at
+the end of its own file (`rust/nomi-vm/src/attached.rs`). When there is one, it
+runs the program as `nomi-engine run` does and every argument is the program's.
+The file needs neither `nomi` nor `nomi-engine` where it runs. The image, with
+the files the program embeds, is read into memory at the start.
+
+`nomi build` refuses `--web`, `--no-vm`, a `--target` other than the machine's
+own, and a program that uses `std::compiler` or `std::wasm`. `nomi build-vm` is
+refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
+
+On macOS the linker signs the engine's binary ad hoc, as Go's does `nomi-vm`.
+The appended bytes are not under the signature. The system runs the file all the
+same, and `codesign --verify` rejects it, with either engine.
+
 `TestRustEngine_` (`cmd/nomi/engine_test.go`) holds what the command hands the
 engine to what the program does in process, with the test binary standing in
-for the engine.
+for the engine. For `nomi build` a `nomi-vm` stands in, which reads the same
+trailer, and the executable must be the one `nomi build` writes without the
+variable.
 
 ### Numbers
 
@@ -833,36 +851,49 @@ it asks of a checker, are in its crate doc. The tree `TestCheckExport` writes
 answers for the checker, and also holds each function the Go builder made, as
 text.
 
-`rust/nomi-build/tests/compare.rs` builds each program of the export from its
-entry, and every function and dispatch row that reaches in turn. It compares
-each function with Go's by linkage name, instruction by instruction, with the
-positions, statement marks and variables a debugger reads. It prints how many
-functions and programs agree, and how many dispatch rows. A function the crate
-makes and the image does not hold is not counted. Functions of the image that
-no other function or row names are counted apart: most come with std, which Go
-builds once for every program.
+`records_run_the_same` (`rust/nomi-build/tests/go/runs.rs`) is the check that a
+program is right. It takes each record of `TestIRImage_Export`
+(`internal/vm`), makes the images of the record's program from the checker's
+export, runs them on the Rust engine, and requires the record's transcript and
+exit status. `rust/nomi-build/tests/runs.txt` lists the records that pass, and
+the test fails when another does or one of them does not.
+
+`functions_match_go` (`rust/nomi-build/tests/go/compare.rs`) says where a
+difference is. It builds each program of the export from its entry, and every
+function and dispatch row that reaches in turn. It compares each function with
+Go's by linkage name, instruction by instruction, with the positions, statement
+marks and variables a debugger reads. The two builders copy values in different
+places, so `copies.rs` first reads each use of a copy as a use of what was
+copied, in both texts. A copy to another type, or to a temporary that is
+written in more than one place, stays. The test prints how many functions and
+programs agree, and how many dispatch rows. A function the crate makes and the
+image does not hold is not counted. Functions of the image that no other
+function or row names are counted apart: most come with std, which Go builds
+once for every program.
 
 `rust/nomi-build/tests/not_yet.txt` lists each program that does not agree
 whole, with the number of its functions that do, and each program with a
 missing row. The test fails when a program's count is another, for better or
-worse. The fix is a run with `NOMI_BUILD_UPDATE=1`, which writes the list
-again. These help to find a difference:
+worse. The fix for either list is a run with `NOMI_BUILD_UPDATE=1`, which
+writes both again. These help to find a difference:
 
 - `NOMI_BUILD_SHOW=<dir>` writes both texts of each function that differs
   (`differ.txt`), why the others were not built (`gaps.txt`), and what no call
-  reached (`lost.txt`).
-- `NOMI_BUILD_ONLY=<text>` builds the programs whose directory in the export
-  has that text in its name, and does not read the list.
+  reached (`lost.txt`). `runs.txt` there has what each record did that did not
+  pass.
+- `NOMI_BUILD_ONLY=<text>` takes the programs and records whose directory in the
+  export has that text in its name, and does not read the lists.
 
-The parts of an image that are not functions or their dispatch rows are not
-compared: display rows, layouts, cells and the tables a load checks.
+The parts of an image that are not functions or their dispatch rows are held by
+the runs alone: display rows, layouts, cells and the tables a load checks.
 
-A change to `internal/irbuild` is made in the crate too. Without its variable
-the test checks nothing. Both paths are absolute:
+A change to `internal/irbuild` is made in the crate too. Without its variables
+a test checks nothing. All paths are absolute:
 
 ```sh
 NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
-NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test compare -- --nocapture
+NOMI_EXPORT_IMAGES=<another empty dir> go test ./internal/vm -run '^TestIRImage_Export$' -count=1 -timeout 30m
+NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test go -- --nocapture
 ```
 
 ## Golden files

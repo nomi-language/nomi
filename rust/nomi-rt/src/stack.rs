@@ -2,7 +2,7 @@
 
 /// A stack that holds its top in itself, so that one of a single element
 /// allocates nothing.
-pub(crate) struct Stack<T> {
+pub struct Stack<T> {
     top: Option<T>,
     below: Vec<T>,
 }
@@ -17,7 +17,7 @@ impl<T> Default for Stack<T> {
 }
 
 impl<T> Stack<T> {
-    pub(crate) fn of(item: T) -> Stack<T> {
+    pub fn of(item: T) -> Stack<T> {
         Stack {
             top: Some(item),
             below: Vec::new(),
@@ -25,12 +25,12 @@ impl<T> Stack<T> {
     }
 
     #[inline]
-    pub(crate) fn push(&mut self, item: T) {
+    pub fn push(&mut self, item: T) {
         self.below.extend(self.top.replace(item));
     }
 
     #[inline]
-    pub(crate) fn pop(&mut self) -> Option<T> {
+    pub fn pop(&mut self) -> Option<T> {
         self.top.take().or_else(|| self.below.pop())
     }
 }
