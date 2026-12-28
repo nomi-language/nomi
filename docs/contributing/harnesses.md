@@ -600,8 +600,8 @@ while a path is looked up, or a lock that another thread lets go of. The Rust
 test runs them in order, each script in a directory or a sandbox of its own,
 and stops a script at its first difference. A script ends with all that its
 file system holds. Between them they call every function of `fs/host` and
-`io.File` but `disk_usage`, lock one file through several handles, and see every
-kind of `io.Error`. The Go test's doc comment says how a script is written and
+`io.File` but `disk_usage`, lock one file through several handles, read on in a
+file that grew after its reader met the end, and see every kind of `io.Error`. The Go test's doc comment says how a script is written and
 what is left out of it because it differs from run to run.
 
 Write the cases on an arm64 machine. Go's `math` package rounds some results

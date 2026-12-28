@@ -30,11 +30,18 @@ pub(crate) const MOST: usize = 1 << 20;
 /// What the operating system reads for a [`Buffer`]. A read that would wait may
 /// fail with `WouldBlock` instead, and is made again later.
 pub(crate) trait Input: Read + Send {
+    /// Whether it is not read again once a read of it has met its end. A file
+    /// is, since it may have grown.
+    fn ends_for_good(&self) -> bool {
+        false
+    }
+
     fn close(&mut self) -> Did<()> {
         Ok(())
     }
 }
 
+/// Standard input, whose end is for good (`end` of rt/input.go).
 struct Standing(Box<dyn Read + Send>);
 
 impl Read for Standing {
@@ -43,7 +50,11 @@ impl Read for Standing {
     }
 }
 
-impl Input for Standing {}
+impl Input for Standing {
+    fn ends_for_good(&self) -> bool {
+        true
+    }
+}
 
 /// Where the bytes a [`Buffer`] does not hold come from.
 enum Source {
@@ -56,10 +67,23 @@ enum Source {
     Stage(Box<dyn Stage>),
 }
 
+impl Source {
+    /// Whether it is not asked again once it has said that it is at its end.
+    fn ends_for_good(&self) -> bool {
+        match self {
+            // What a program makes ends once (`done` of rt/pullreader.go).
+            Source::Held | Source::Program(_) => true,
+            Source::Machine(input) => input.ends_for_good(),
+            // It knows whether there can be more.
+            Source::Stage(_) => false,
+        }
+    }
+}
+
 /// What makes the bytes of a stream from another's: a limit, a decoder.
 pub(crate) trait Stage: Send {
-    /// The next of them, or `None` at the end. `answer` is what the last call
-    /// waited for.
+    /// The next of them, or `None` at the end, after which a later read asks
+    /// again. `answer` is what the last call waited for.
     fn next(
         &mut self,
         cx: &mut dyn Context,
@@ -80,6 +104,9 @@ pub struct Buffer {
     ahead: usize,
     /// The start of a line longer than that.
     line: Vec<u8>,
+    /// Whether the source has said that it is at its end. As in Go's bufio, one
+    /// read answers that and the next asks the source again, unless it
+    /// [ends for good](Source::ends_for_good).
     ended: bool,
 }
 
@@ -144,6 +171,7 @@ impl Buffer {
             return Ok(Filled::More);
         }
         if self.ended {
+            self.ended = self.source.ends_for_good();
             return Ok(Filled::End);
         }
         match &mut self.source {
@@ -652,6 +680,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::{shown, Caller};
 
     /// Gives a reader's bytes out by chunks of these lengths, one at a time.
     struct Slow(Vec<Vec<u8>>);
@@ -666,9 +695,14 @@ mod tests {
         }
     }
 
-    fn slow(chunks: &[&str]) -> Buffer {
-        let chunks = chunks.iter().map(|c| c.as_bytes().to_vec());
-        Buffer::standard_input(Box::new(Slow(chunks.collect())))
+    impl Input for Slow {}
+
+    fn chunks(chunks: &[&str]) -> Slow {
+        Slow(chunks.iter().map(|c| c.as_bytes().to_vec()).collect())
+    }
+
+    fn slow(given: &[&str]) -> Buffer {
+        Buffer::standard_input(Box::new(chunks(given)))
     }
 
     fn octets(got: Result<Got, Halt>) -> Option<Vec<u8>> {
@@ -710,5 +744,106 @@ mod tests {
         assert_eq!(lengths, [50_000, CHUNK - 50_000, 100_000 - CHUNK]);
         let mut input = Buffer::new("<bytes>", &[7; 100_000], Source::Held);
         assert_eq!(octets(input.chunk(MOST)).map(|c| c.len()), Some(100_000));
+    }
+
+    /// An empty chunk is an end, which each read answers once.
+    #[test]
+    fn a_source_that_goes_on_is_read_past_its_end() {
+        let given = ["a\nb", "", "", "c\n", "", "de"];
+        let mut input = Buffer::new("a", &[], Source::Machine(Box::new(chunks(&given))));
+        let mut line = || octets(input.line()).map(|l| String::from_utf8(l).unwrap());
+        let lines: [_; 6] = std::array::from_fn(|_| line());
+        let want = [Some("a"), Some("b"), None, Some("c"), None, Some("de")];
+        assert_eq!(lines.each_ref().map(Option::as_deref), want);
+        assert!(!input.has_some(), "it has to ask");
+    }
+
+    #[test]
+    fn the_end_of_standard_input_is_for_good() {
+        let mut input = slow(&["a", "", "b"]);
+        assert_eq!(octets(input.line()).as_deref(), Some(&b"a"[..]));
+        assert!(input.has_some(), "it has its end");
+        assert_eq!(octets(input.line()), None);
+        assert_eq!(octets(input.chunk(1)), None);
+        assert!(input.has_some(), "it has its end still");
+    }
+
+    /// What the function of a reader made with `from_fn` is asked for.
+    #[test]
+    fn a_function_that_said_it_has_no_more_is_not_asked_again() {
+        let mut cx = Caller::default();
+        let from_fn = Reader::pulled("<fn>", Value::Unit).answer();
+        let mut asked = 0;
+        let mut read = |cx: &mut Caller| {
+            let mut reply = cx.begin("io.Reader.read_all_text", std::slice::from_ref(&from_fn));
+            while let Reply::Ask(ask) = reply {
+                asked += 1;
+                let chunk = (asked % 2 == 1).then(|| Bytes::from(&b"ab"[..]));
+                let chunk = settle(Ok(chunk)).unwrap();
+                reply = ask.answer(cx, &chunk).unwrap();
+            }
+            shown(&cx.finish(reply))
+        };
+        assert_eq!(read(&mut cx), shown(&settle(Ok("ab")).unwrap()));
+        assert_eq!(read(&mut cx), shown(&settle(Ok("")).unwrap()));
+        assert_eq!(asked, 2);
+    }
+
+    /// Reads of a file of `files`, which others write, through a reader of it
+    /// and through one that limits another.
+    fn reads_of_one_that_grows(cx: &mut Caller, files: Value, path: &str) -> [[String; 4]; 2] {
+        let append = |cx: &mut Caller, text: &str| {
+            let data = Bytes::from(text.as_bytes()).answer();
+            let write = [files.clone(), path.answer(), data, 2i64.answer()];
+            cx.must("fs/host.write", &write);
+        };
+        let open = |cx: &mut Caller| cx.must("fs/host.open", &[files.clone(), path.answer()]);
+        [false, true].map(|limited| {
+            append(cx, "one\ntwo");
+            let mut reader = open(cx);
+            if limited {
+                reader = cx.call("http/host.limit_body", &[reader, 1000i64.answer()]);
+            }
+            let reader = [reader];
+            let all = shown(&cx.call("io.Reader.read_all_text", &reader));
+            let line = shown(&cx.call("io.Reader.read_line", &reader));
+            append(cx, "more");
+            let grown = shown(&cx.call("io.Reader.read_all_text", &reader));
+            append(cx, "!\n");
+            let line_of_it = shown(&cx.call("io.Reader.read_line", &reader));
+            cx.must("fs/host.remove", &[files.clone(), path.answer()]);
+            [all, line, grown, line_of_it]
+        })
+    }
+
+    #[test]
+    fn a_file_that_grew_has_more_to_read() {
+        let mut cx = Caller::default();
+        let path = std::env::temp_dir().join(format!("nomi-grows-{}", std::process::id()));
+        let disk = cx.files().answer();
+        let reads = reads_of_one_that_grows(&mut cx, disk, path.to_str().unwrap());
+        let text = |text: &str| shown(&settle(Ok(text)).unwrap());
+        let line = |line: Option<&str>| shown(&settle(Ok(line)).unwrap());
+        let want = [text("one\ntwo"), line(None), text("more"), line(Some("!"))];
+        assert_eq!(reads, [want.clone(), want]);
+    }
+
+    /// A reader of a sandbox has what the file held when it was opened.
+    #[test]
+    fn a_file_in_memory_that_grew_has_no_more_to_read() {
+        let mut cx = Caller::default();
+        let nothing = Value::Map(nomi_rt::Map::default());
+        let args = [
+            "/work".answer(),
+            nothing.clone(),
+            Vec::<&str>::new().answer(),
+            nothing,
+        ];
+        let sandbox = cx.call("fs/host.new_sandbox", &args);
+        let reads = reads_of_one_that_grows(&mut cx, sandbox, "grows");
+        let text = |text: &str| shown(&settle(Ok(text)).unwrap());
+        let none = shown(&settle(Ok(None::<&str>)).unwrap());
+        let want = [text("one\ntwo"), none.clone(), text(""), none];
+        assert_eq!(reads, [want.clone(), want]);
     }
 }
