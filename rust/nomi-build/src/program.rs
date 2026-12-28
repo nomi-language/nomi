@@ -90,8 +90,6 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
         }
         tests = true;
         let name = b.pool.str(&case.name);
-        // A stack names it as a report does.
-        b.pool.image.funcs[func.0 as usize].name = name;
         modules.list[own].tests.push(TestCase { name, func, group });
     }
     for func in checker.declared()?.functions.iter().map(|of| of.func) {

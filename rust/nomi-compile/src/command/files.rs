@@ -16,22 +16,11 @@ use nomi_syntax::token::Pos;
 
 use super::program::Unmade;
 use crate::cases;
+pub use crate::load::{module_at, shown};
 use crate::std::locale_data;
 
 /// The directories that no test, and no program to check, is looked for in.
 const NO_TESTS: &[&str] = &[".git", "node_modules", "dist", ".astro"];
-
-/// `path` as a message spells it: from the working directory when it is below
-/// that, and else as it is.
-pub fn shown(path: &Path) -> String {
-    let here = std::env::current_dir().unwrap_or_default();
-    let path = match path.strip_prefix(here) {
-        Ok(below) if below.as_os_str().is_empty() => Path::new("."),
-        Ok(below) => below,
-        Err(_) => path,
-    };
-    path.display().to_string()
-}
 
 /// Why the system did not do `what` to `path`, in Go's words.
 pub fn refusal(what: &str, path: &Path, why: &io::Error) -> String {
@@ -112,7 +101,7 @@ pub fn program(cmd: &str, usage: &str, path: &str) -> Result<PathBuf, String> {
             "{file} is a test file; use `nomi test {file}`"
         )));
     }
-    if std_module(&entry).is_some() {
+    if module_at(&entry).is_some() {
         return Err(of_cmd(format!(
             "{file} is a stdlib module, not a program; to run its tests, use `nomi test {file}`"
         )));
@@ -160,19 +149,6 @@ fn entry_point(cmd: &str, usage: &str, dir: &Path) -> Result<PathBuf, String> {
             Err(format!("{shown_dir}'s nomi.toml lists {count} entry points, {all}; name the one to {cmd}, such as `nomi {cmd} {first}`"))
         }
     }
-}
-
-/// The module of std that the file at `path` is, when it is in the sources
-/// that this binary was built from or in the directory `NOMI_STD_PATH` names.
-/// Its text is the one in the binary.
-pub fn std_module(path: &Path) -> Option<String> {
-    let path = path.canonicalize().ok()?;
-    let named = std::env::var_os("NOMI_STD_PATH").map(PathBuf::from);
-    let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");
-    let std = named.filter(|x| x.is_dir()).unwrap_or(own);
-    let below = path.strip_prefix(std.canonicalize().ok()?).ok()?;
-    let below = below.to_str()?.strip_suffix(".nomi")?;
-    Some(format!("std/{below}"))
 }
 
 /// The files that `nomi test <path>` runs: the file itself, or each test file
@@ -283,7 +259,7 @@ pub fn checks(path: &Path) -> Result<Checks, Unmade> {
 fn programs_of(all: BTreeSet<PathBuf>) -> Checks {
     let mut loads = HashMap::new();
     let mut loaded = HashSet::new();
-    for file in all.iter().filter(|x| std_module(x).is_none()) {
+    for file in all.iter().filter(|x| module_at(x).is_none()) {
         let mut beside = crate::load::beside(file);
         beside.retain(|x| all.contains(x) && x != file);
         loaded.extend(beside.iter().cloned());

@@ -31,6 +31,16 @@ pub enum Unread {
     Disk(String),
 }
 
+impl Unread {
+    /// Why, on lines that say where it is.
+    pub fn lines(&self) -> String {
+        match self {
+            Unread::Refused(_, all) => crate::lines(all),
+            Unread::Disk(why) => why.clone(),
+        }
+    }
+}
+
 /// A program's files, with std's.
 pub struct Loaded {
     pub sources: Sources,
@@ -60,6 +70,39 @@ impl Reading<'_> {
             text: &|path| fs::read_to_string(path),
         }
     }
+}
+
+/// `path` as a message spells it: from the working directory when it is below
+/// that, and else as it is.
+pub fn shown(path: &Path) -> String {
+    let here = std::env::current_dir().unwrap_or_default();
+    let path = match path.strip_prefix(here) {
+        Ok(below) if below.as_os_str().is_empty() => Path::new("."),
+        Ok(below) => below,
+        Err(_) => path,
+    };
+    path.display().to_string()
+}
+
+/// The module of std that the file at `path` is, when it is in the sources
+/// that this binary was built from or in the directory `NOMI_STD_PATH` names.
+/// Its text is the one in the binary.
+pub fn module_at(path: &Path) -> Option<String> {
+    let path = path.canonicalize().ok()?;
+    let named = std::env::var_os("NOMI_STD_PATH").map(PathBuf::from);
+    let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");
+    let std = named.filter(|x| x.is_dir()).unwrap_or(own);
+    let below = path.strip_prefix(std.canonicalize().ok()?).ok()?;
+    let below = below.to_str()?.strip_suffix(".nomi")?;
+    Some(format!("std/{below}"))
+}
+
+/// The directory that a relative path is under in the tests of `file`: its
+/// package's root, or its own directory.
+pub fn test_directory(file: &Path) -> PathBuf {
+    let is_root = |x: &&Path| x.join(nomi_project::manifest::FILE).is_file();
+    let own = file.parent().unwrap_or(Path::new(""));
+    own.ancestors().find(is_root).unwrap_or(own).to_path_buf()
 }
 
 /// The program that is the module `module` of std, whose tests are run.

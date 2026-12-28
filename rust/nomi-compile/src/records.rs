@@ -1,0 +1,114 @@
+//! What `nomi test --format json` prints (rt/testreport_json.go): a JSON
+//! object on a line of its own for each test, for each file whose tests did
+//! not run, and for the whole run.
+
+use std::path::Path;
+use std::sync::LazyLock;
+
+use nomi_regex::Regex;
+use nomi_report::{case_label, Case, Counts, LoadFailure, Reporter};
+use nomi_vm::Json;
+
+use crate::cases::Place;
+
+/// The record of a test of `file`, which a report calls `label`, and what the
+/// test counts.
+pub fn of_case(file: &Path, label: &str, place: Option<&Place>, case: &Case) -> (String, Counts) {
+    let (report, counts) = reported(|x| x.cases(label, std::slice::from_ref(case)));
+    let failure = case.failure.as_ref();
+    let (status, message) = match (&case.blocked, failure) {
+        (Some(why), _) => ("blocked", why.clone()),
+        (None, Some(failure)) => ("failed", failure.text()),
+        (None, None) => ("passed", String::new()),
+    };
+    let line = record(vec![
+        ("type", "test".into()),
+        ("file", file.display().to_string().into()),
+        ("line", number(place.map_or(0, |x| x.line as usize))),
+        ("end_line", number(place.map_or(0, |x| x.last as usize))),
+        ("name", case_label(label, &case.name).into()),
+        ("status", status.into()),
+        (
+            "cases",
+            number(counts.passed + counts.failed + counts.blocked),
+        ),
+        ("failed_cases", number(counts.failed)),
+        ("message", without_color(message.as_bytes()).into()),
+        (
+            "error_line",
+            failure
+                .and_then(|x| x.line())
+                .map_or(Json::Null, |x| number(x as usize)),
+        ),
+        ("output", some_text(without_color(&case.output))),
+        ("report", report.into()),
+    ]);
+    (line, counts)
+}
+
+/// The record of a file whose tests did not run. `message` is why without the
+/// layout that `failure` has.
+pub fn of_file(file: &Path, label: &str, message: &str, failure: LoadFailure) -> (String, Counts) {
+    let (report, counts) = reported(|x| x.fail(label, failure));
+    let line = record(vec![
+        ("type", "file".into()),
+        ("file", file.display().to_string().into()),
+        ("name", label.into()),
+        ("status", "failed".into()),
+        ("message", without_color(message.as_bytes()).into()),
+        ("report", report.into()),
+    ]);
+    (line, counts)
+}
+
+/// The last record of a run.
+pub fn of_run(counts: Counts) -> String {
+    record(vec![
+        ("type", "summary".into()),
+        ("passed", counts.passed.into()),
+        ("failed", counts.failed.into()),
+        ("blocked", counts.blocked.into()),
+    ])
+}
+
+/// What `write` reports, and what it counts.
+fn reported(write: impl FnOnce(&mut Reporter)) -> (String, Counts) {
+    let mut out = Vec::new();
+    let mut reporter = Reporter::new(&mut out, false);
+    write(&mut reporter);
+    let counts = reporter.counts;
+    (String::from_utf8_lossy(&out).into_owned(), counts)
+}
+
+/// A count that a record leaves out when there is none.
+fn number(n: usize) -> Json {
+    match n {
+        0 => Json::Null,
+        n => n.into(),
+    }
+}
+
+fn some_text(text: String) -> Json {
+    match text.is_empty() {
+        true => Json::Null,
+        false => text.into(),
+    }
+}
+
+/// The members that are not null, on a line.
+pub(crate) fn record(members: Vec<(&str, Json)>) -> String {
+    let members = members.into_iter().filter(|x| x.1 != Json::Null);
+    let record = Json::Object(members.map(|(name, x)| (name.to_string(), x)).collect());
+    format!("{record}\n")
+}
+
+/// `text` without what colors it.
+fn without_color(text: &[u8]) -> String {
+    static COLOR: LazyLock<Option<Regex>> =
+        LazyLock::new(|| Regex::compile("\u{1b}\\[[0-9;]*m").ok());
+    let text = String::from_utf8_lossy(text);
+    match &*COLOR {
+        Some(color) => color.replace_in(&text, ""),
+        None => text.into_owned(),
+    }
+}

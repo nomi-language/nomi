@@ -511,6 +511,13 @@ No crate has a place for the rest yet:
   the default's function as a List, where it takes an `Iter`. The call should
   run. (`nomi-build` makes the list an `Iter` first, and runs it.)
 
+## The debug adapter (`nomi-dap`)
+
+- **A relative `cwd` of a launch is applied twice** when `program` is relative
+  too. The adapter moves to `cwd`, adds it to the program's path and resolves
+  that from where it is, so `"cwd": "app", "program": "main.nomi"` looks for
+  `app/app/main.nomi`. It should look for `app/main.nomi`. (`launch::file_of`)
+
 ## Projects (`nomi-project`)
 
 - **A value where `nomi.toml` takes a table of free keys is read as nothing.**

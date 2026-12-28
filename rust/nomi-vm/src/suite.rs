@@ -190,33 +190,47 @@ async fn run_cases(
     Ok(ran)
 }
 
-/// Runs the tests of one image that `only` names, or all, and writes their
-/// report as output of the program. What a test prints is there as it is
-/// printed, and the report does not repeat it. `label` is the file that the
-/// report names before each test, or "".
+/// What a run of tests prints when it is over, and whether it failed.
+pub type Reports = Shared<dyn Fn(&[Case]) -> (Vec<u8>, bool) + Send + Sync>;
+
+/// The report that `nomi test` prints. `label` is the file that it names
+/// before each test, or "". What the tests printed was in the program's output
+/// as they printed it, and is not in the report again.
+pub fn text_report(label: String) -> Reports {
+    Shared::new(move |cases: &[Case]| {
+        let mut cases = cases.to_vec();
+        cases.iter_mut().for_each(|case| case.output.clear());
+        let mut report = Vec::new();
+        let mut reporter = Reporter::new(&mut report, false);
+        reporter.cases(&label, &cases);
+        let failed = reporter.summary();
+        (report, failed)
+    })
+}
+
+/// Runs the tests of one image that `only` names, or all, and writes what
+/// `reports` says of them as output of the program. What a test prints is
+/// there as it is printed.
 pub(crate) async fn run_to_report(
     line: MainLine,
     clock: Clock,
     main: bool,
     only: Option<Vec<String>>,
-    label: String,
+    reports: Reports,
 ) -> Outcome {
     let world = line.world.clone();
     let ran = match run_cases(line, clock, None, main, only, true).await {
         Ok(ran) => ran,
         Err(stop) => return ended(stop),
     };
-    let mut report = Vec::new();
-    let mut reporter = Reporter::new(&mut report, false);
-    reporter.cases(&label, &ran.cases);
-    let status = reporter.summary();
+    let (report, failed) = reports(&ran.cases);
     world.write(Standard::Output, &report);
-    Outcome::Exited(status.into())
+    Outcome::Exited(failed.into())
 }
 
 /// Runs one test for at most `limit`, and answers what blocked it, when
-/// something did. What it prints goes to its case, or to the program's output
-/// when it is `shown`. It has the app fields of its own boot alone.
+/// something did. What it prints goes to its case, and to the program's output
+/// too when it is `shown`. It has the app fields of its own boot alone.
 async fn run_case(
     line: &mut MainLine,
     clock: Clock,
@@ -262,7 +276,7 @@ async fn run_case(
     let case = Case {
         name: line.world.program.str(test.name).to_string(),
         failure,
-        output: if shown { Vec::new() } else { printed.out },
+        output: printed.out,
         rows: printed.rows,
         blocked: blocked.as_ref().map(|what| format!("unsupported: {what}")),
     };

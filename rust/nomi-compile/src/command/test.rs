@@ -1,21 +1,23 @@
 //! `nomi test`: runs the tests of a file, or of each file below a directory,
 //! and reports them (cmd/nomi/vm_cmd.go, rt/testreport_json.go).
 
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock};
+use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
 use nomi_check::diagnostic::Diagnostic;
 use nomi_host::FileSystem;
 use nomi_regex::Regex;
-use nomi_report::{case_label, Case, Counts, LoadFailure, Reporter};
+use nomi_report::{Case, Counts, LoadFailure, Reporter};
 use nomi_text::quote::quote;
-use nomi_vm::{run_unit, write_standard, Cases, Clock, Json, Program, Standard, Unit};
+use nomi_vm::{run_unit, write_standard, Cases, Clock, Program, Standard, Unit};
 
 use super::files::{self, shown};
 use super::program::{checked, read, read_std, warn, Unmade};
 use super::{is_flag, refused, unknown_flag, Ended, Words};
-use crate::cases::{listed, Place};
+use crate::cases::{listed, nearest, on_line, Place};
+use crate::load::test_directory;
+use crate::records;
 
 pub const USAGE: &str = "usage: nomi test [path] [--line N] [--run <regexp>] [--reaching <file>:<line>] [--format text|json] [--timeout <duration>] [--all | --changed] [--watch]";
 
@@ -188,25 +190,6 @@ impl Selection {
     }
 }
 
-/// The tests that are on `line`, or on the next one, or else those of the
-/// group that starts there.
-fn on_line(all: Vec<(String, Place)>, line: i64) -> Vec<(String, Place)> {
-    for line in [line, line.saturating_add(1)] {
-        let is_on =
-            |x: &&(String, Place)| i64::from(x.1.line) <= line && line <= i64::from(x.1.through);
-        let of_group = |x: &&(String, Place)| x.1.groups.iter().any(|x| i64::from(*x) == line);
-        for found in [
-            all.iter().filter(is_on).cloned().collect::<Vec<_>>(),
-            all.iter().filter(of_group).cloned().collect(),
-        ] {
-            if !found.is_empty() {
-                return found;
-            }
-        }
-    }
-    Vec::new()
-}
-
 /// The tests that the text of `file` has, or None when it does not read. What
 /// loads the file says why.
 fn declared(file: &Path) -> Option<Vec<(String, Place)>> {
@@ -218,9 +201,7 @@ fn declared(file: &Path) -> Option<Vec<(String, Place)>> {
 /// that has moved is not a run that passes.
 fn none_on_line(file: &Path, line: i64) -> Option<String> {
     let all = declared(file)?;
-    let places = all.iter();
-    let lines = places.flat_map(|x| std::iter::once(x.1.line).chain(x.1.groups.iter().copied()));
-    let nearest = lines.min_by_key(|&x| (i64::from(x).abs_diff(line), x));
+    let nearest = nearest(&all, line);
     if !on_line(all.clone(), line).is_empty() {
         return None;
     }
@@ -312,10 +293,13 @@ fn run_file(
     of: &Selection,
     limit: Option<Duration>,
 ) -> Result<(Vec<(String, Place)>, Cases), Unmade> {
-    let std = files::std_module(file);
+    let std = files::module_at(file);
     let (loaded, cwd) = match &std {
         Some(module) => (read_std(module)?, None),
-        None => (read(file)?, Some(directory_of(file).display().to_string())),
+        None => (
+            read(file)?,
+            Some(test_directory(file).display().to_string()),
+        ),
     };
     let checked = checked(loaded)?;
     warn(&checked.warnings(Diagnostic::is_of_a_run));
@@ -346,14 +330,6 @@ fn run_file(
     ran.map(|ran| (places, ran)).map_err(|x| stopped(x.outcome))
 }
 
-/// The directory that a relative path is under in the tests of `file`: its
-/// package's root, or its own directory.
-fn directory_of(file: &Path) -> PathBuf {
-    let is_root = |x: &&Path| x.join(nomi_project::manifest::FILE).is_file();
-    let own = file.parent().unwrap_or(Path::new(""));
-    own.ancestors().find(is_root).unwrap_or(own).to_path_buf()
-}
-
 /// The report, as text or as a JSON object for each line.
 struct Report {
     is_json: bool,
@@ -373,42 +349,13 @@ impl Report {
 
     fn cases(&mut self, file: &Path, places: &[(String, Place)], cases: &[Case]) {
         let label = shown(file);
+        if !self.is_json {
+            let (text, _) = self.text(|x| x.cases(&label, cases));
+            return write_standard(Standard::Output, &text);
+        }
         for case in cases {
-            let one = std::slice::from_ref(case);
-            let (text, counts) = self.text(|x| x.cases(&label, one));
-            if !self.is_json {
-                write_standard(Standard::Output, &text);
-                continue;
-            }
-            let failure = case.failure.as_ref();
-            let (status, message) = match (&case.blocked, failure) {
-                (Some(why), _) => ("blocked", why.clone()),
-                (None, Some(failure)) => ("failed", failure.text()),
-                (None, None) => ("passed", String::new()),
-            };
             let place = places.iter().find(|x| x.0 == case.name).map(|x| &x.1);
-            record(vec![
-                ("type", "test".into()),
-                ("file", file.display().to_string().into()),
-                ("line", number(place.map_or(0, |x| x.line as usize))),
-                ("end_line", number(place.map_or(0, |x| x.last as usize))),
-                ("name", case_label(&label, &case.name).into()),
-                ("status", status.into()),
-                (
-                    "cases",
-                    number(counts.passed + counts.failed + counts.blocked),
-                ),
-                ("failed_cases", number(counts.failed)),
-                ("message", without_color(message.as_bytes()).into()),
-                (
-                    "error_line",
-                    failure
-                        .and_then(|x| x.line())
-                        .map_or(Json::Null, |x| number(x as usize)),
-                ),
-                ("output", some_text(without_color(&case.output))),
-                ("report", String::from_utf8_lossy(&text).into_owned().into()),
-            ]);
+            self.record(records::of_case(file, &label, place, case));
         }
     }
 
@@ -420,68 +367,28 @@ impl Report {
             Unmade::Errors(_) => LoadFailure::Lines(&shown),
             _ => LoadFailure::Text(&shown),
         };
-        let (text, _) = self.text(|x| x.fail(&label, failure));
-        if !self.is_json {
-            return write_standard(Standard::Output, &text);
+        if self.is_json {
+            return self.record(records::of_file(file, &label, &why.lines(), failure));
         }
-        record(vec![
-            ("type", "file".into()),
-            ("file", file.display().to_string().into()),
-            ("name", label.into()),
-            ("status", "failed".into()),
-            ("message", without_color(why.lines().as_bytes()).into()),
-            ("report", String::from_utf8_lossy(&text).into_owned().into()),
-        ]);
+        let (text, _) = self.text(|x| x.fail(&label, failure));
+        write_standard(Standard::Output, &text);
+    }
+
+    fn record(&mut self, (record, counts): (String, Counts)) {
+        self.counts += counts;
+        write_standard(Standard::Output, record.as_bytes());
     }
 
     fn summary(&self) {
         let counts = self.counts;
         if self.is_json {
-            return record(vec![
-                ("type", "summary".into()),
-                ("passed", counts.passed.into()),
-                ("failed", counts.failed.into()),
-                ("blocked", counts.blocked.into()),
-            ]);
+            return write_standard(Standard::Output, records::of_run(counts).as_bytes());
         }
         let mut out = Vec::new();
         let mut reporter = Reporter::new(&mut out, false);
         reporter.counts = counts;
         reporter.summary();
         write_standard(Standard::Output, &out);
-    }
-}
-
-/// A count that a record leaves out when there is none.
-fn number(n: usize) -> Json {
-    match n {
-        0 => Json::Null,
-        n => n.into(),
-    }
-}
-
-fn some_text(text: String) -> Json {
-    match text.is_empty() {
-        true => Json::Null,
-        false => text.into(),
-    }
-}
-
-/// Writes a record of the members that are not null, on a line of its own.
-pub(super) fn record(members: Vec<(&str, Json)>) {
-    let members = members.into_iter().filter(|x| x.1 != Json::Null);
-    let record = Json::Object(members.map(|(name, x)| (name.to_string(), x)).collect());
-    write_standard(Standard::Output, format!("{record}\n").as_bytes());
-}
-
-/// `text` without what colors it.
-fn without_color(text: &[u8]) -> String {
-    static COLOR: LazyLock<Option<Regex>> =
-        LazyLock::new(|| Regex::compile("\u{1b}\\[[0-9;]*m").ok());
-    let text = String::from_utf8_lossy(text);
-    match &*COLOR {
-        Some(color) => color.replace_in(&text, ""),
-        None => text.into_owned(),
     }
 }
 

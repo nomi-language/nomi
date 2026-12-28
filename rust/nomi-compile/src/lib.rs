@@ -11,6 +11,7 @@
 //! syntax, and puts in each expression what the checker recorded of it.
 //! `cases` finds the program's tests, `sites` the values that are worked out
 //! before a run, and `texts` what a failed `check` prints of its operands.
+//! `records` words what a run of tests came to, for a tool that reads it.
 //!
 //! [`command`] is the `nomi` command over these: it finds a program, compiles
 //! it, and runs it, tests it or writes it as an executable.
@@ -24,6 +25,7 @@ pub mod command;
 mod entries;
 pub mod load;
 mod reader;
+pub mod records;
 mod sites;
 pub mod std;
 mod syntax;
@@ -52,6 +54,32 @@ pub struct Compiled {
     pub files: Vec<Embedded>,
     /// Each function that is left out.
     pub gaps: Vec<Missing>,
+}
+
+/// Names the form that errors are printed in.
+pub const DIAGNOSTICS: &str = "NOMI_DIAGNOSTICS";
+
+/// `all` as a command prints them, without the last line's end.
+/// `NOMI_DIAGNOSTICS=short` asks for the lines alone.
+pub fn text(all: &[Report]) -> String {
+    let form = ::std::env::var(DIAGNOSTICS).unwrap_or_default();
+    let is_short = |x: &&str| form.eq_ignore_ascii_case(x);
+    if ["short", "json"].iter().any(is_short) {
+        return lines(all);
+    }
+    let all = all.iter().map(|x| x.rendered(&shown_name));
+    let all = all.collect::<Vec<_>>().join("\n");
+    all.trim_end_matches('\n').to_string()
+}
+
+/// `all` on lines that say where each is, which a tool reads.
+pub fn lines(all: &[Report]) -> String {
+    let all = all.iter().map(|x| x.short(&shown_name));
+    all.collect::<Vec<_>>().join("\n")
+}
+
+fn shown_name(path: &str) -> String {
+    load::shown(Path::new(path))
 }
 
 /// Why there is no image.

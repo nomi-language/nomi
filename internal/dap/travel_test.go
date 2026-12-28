@@ -1,9 +1,6 @@
 package dap
 
-import (
-	"testing"
-	"time"
-)
+import "testing"
 
 // Time travel: stepBack and reverseContinue, which replay the program from
 // its start (internal/vm's debugtravel.go).
@@ -118,11 +115,7 @@ func TestTravel_StepBackAcrossReadLine(t *testing.T) {
 	h.do("continue", thread)
 	h.termIn.Close()
 	h.wait("terminated")
-	select {
-	case <-h.termDone:
-	case <-time.After(10 * time.Second):
-		t.Fatal("the terminal stub did not end with the program")
-	}
+	h.terminalEnds()
 	h.note("terminal: %q", h.termOut.String())
 	h.disconnect()
 	h.check("travel_read_line")

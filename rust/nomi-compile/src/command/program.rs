@@ -19,7 +19,7 @@ use super::{say, Standard};
 use crate::cases::{listed, Place};
 use crate::entries::misplaced;
 use crate::load::{self, Loaded, Unread};
-use crate::{check, lower, reports, Compiled, Refused};
+use crate::{check, lines, lower, reports, text, Compiled, Refused};
 
 /// What the refusal of a program with exported functions and no `main` says.
 const EXPORTS: &str = "; its exported functions are called by a host, so build it for a page with `nomi build --web`, or as a WASI reactor with `nomi build --target wasip1/wasm`";
@@ -38,7 +38,7 @@ impl Unmade {
     /// It on lines of their own, which a tool reads.
     pub fn lines(&self) -> String {
         match self {
-            Unmade::Errors(all) => short(all),
+            Unmade::Errors(all) => lines(all),
             Unmade::Other(text) | Unmade::Gap(text) => text.clone(),
         }
     }
@@ -58,33 +58,6 @@ impl Unmade {
             _ => 1,
         }
     }
-}
-
-fn short(all: &[Report]) -> String {
-    let all = all.iter().map(|x| x.short(&shown_name));
-    all.collect::<Vec<_>>().join("\n")
-}
-
-/// `all` as a command prints them, without the last line's end.
-/// `NOMI_DIAGNOSTICS=short` asks for the lines alone.
-pub fn text(all: &[Report]) -> String {
-    let form = std::env::var(DIAGNOSTICS).unwrap_or_default();
-    let is_short = ["short", "json"]
-        .iter()
-        .any(|x| form.eq_ignore_ascii_case(x));
-    if is_short {
-        return short(all);
-    }
-    let all = all.iter().map(|x| x.rendered(&shown_name));
-    let all = all.collect::<Vec<_>>().join("\n");
-    all.trim_end_matches('\n').to_string()
-}
-
-/// Names the form that errors are printed in.
-pub const DIAGNOSTICS: &str = "NOMI_DIAGNOSTICS";
-
-fn shown_name(path: &str) -> String {
-    shown(Path::new(path))
 }
 
 /// Writes warnings to standard error, when there are any.

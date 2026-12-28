@@ -27,6 +27,7 @@ use crate::output::Sink;
 use crate::program::Program;
 use crate::run::{Outcome, Ran};
 use crate::schedule::Clock;
+use crate::suite::text_report;
 use crate::world::{locked, Host};
 
 /// The pipes to and from what drives the debugger.
@@ -641,9 +642,13 @@ fn debuggee(request: &Json) -> Result<Debuggee, String> {
         let names = names.iter().filter_map(Json::str);
         names.map(str::to_owned).collect()
     });
-    let label = text(tests, "label")?.to_owned();
+    let reports = text_report(text(tests, "label")?.to_owned());
     let main = false;
-    Ok(Debuggee::Tests { main, only, label })
+    Ok(Debuggee::Tests {
+        main,
+        only,
+        reports,
+    })
 }
 
 fn missing(name: &str) -> String {

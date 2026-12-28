@@ -13,13 +13,13 @@ use nomi_check::diagnostic::{Diagnostic, Edit, Severity};
 use nomi_check::render::Report;
 use nomi_syntax::token::Pos;
 use nomi_text::quote::quote;
-use nomi_vm::Json;
+use nomi_vm::{write_standard, Json};
 
 use super::files::{self, shown, Checks};
-use super::program::{checked, read, read_std, text, warn, Unmade, DIAGNOSTICS};
-use super::test::record;
+use super::program::{checked, read, read_std, warn, Unmade};
 use super::{is_flag, refused, say, unknown_flag, Ended, Standard, Words};
-use crate::cases;
+use crate::records;
+use crate::{cases, text, DIAGNOSTICS};
 
 pub const USAGE: &str = "usage: nomi check [--format full|short|json] [--hints] [path]
 
@@ -127,7 +127,7 @@ impl From<Unmade> for Refusal {
 /// `warn` is given what it warns of: what a run says too, and then, of a
 /// program that passes, the rest.
 fn one(file: &Path, hints: bool, warn: &mut dyn FnMut(Vec<Report>)) -> Result<(), Refusal> {
-    let std = files::std_module(file);
+    let std = files::module_at(file);
     let loaded = match &std {
         Some(module) => read_std(module)?,
         None => read(file)?,
@@ -267,6 +267,11 @@ struct Records {
     files: usize,
     failed: usize,
     errors: usize,
+}
+
+/// Writes a record of the members that are not null, on a line of its own.
+fn record(members: Members) {
+    write_standard(Standard::Output, records::record(members).as_bytes());
 }
 
 type Members = Vec<(&'static str, Json)>;

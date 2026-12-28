@@ -45,11 +45,13 @@ type harness struct {
 	incoming chan map[string]any
 	queue    []map[string]any
 	log      strings.Builder
-	served   chan error
+	// steps is the session as export_test.go writes it.
+	steps  []byte
+	served chan error
 
 	// The terminal a runInTerminal request opens, run in process: what the
 	// test types into it, and what it shows.
-	termIn   *io.PipeWriter
+	termIn   *typing
 	termOut  *syncBuffer
 	termDone chan int
 }
@@ -92,9 +94,10 @@ func newHarness(t *testing.T) *harness {
 	t.Cleanup(func() {
 		clientW.Close()
 		if h.termIn != nil {
-			h.termIn.Close()
+			h.termIn.w.Close()
 		}
 	})
+	t.Cleanup(h.export)
 	return h
 }
 
@@ -122,7 +125,7 @@ func (h *harness) startTerminal(req map[string]any) {
 	args := req["arguments"].(map[string]any)["args"].([]any)
 	sock := args[len(args)-1].(string)
 	in, inW := io.Pipe()
-	h.termIn, h.termOut, h.termDone = inW, &syncBuffer{}, make(chan int, 1)
+	h.termIn, h.termOut, h.termDone = &typing{h, inW}, &syncBuffer{}, make(chan int, 1)
 	go func() { h.termDone <- RunTerminal(sock, in, h.termOut) }()
 	h.write(map[string]any{"type": "response", "request_seq": req["seq"], "command": "runInTerminal",
 		"success": true, "body": map[string]any{}})
@@ -172,6 +175,7 @@ func (h *harness) request(command string, args any) map[string]any {
 	for {
 		msg := h.next("the response to " + command)
 		if msg["type"] == "response" && int(msg["request_seq"].(float64)) == seq {
+			h.step(map[string]any{"request": command, "arguments": args, "response": msg})
 			if msg["success"] != true {
 				h.record("<-", "response "+command+" failed", msg["message"])
 			} else {
@@ -188,6 +192,7 @@ func (h *harness) request(command string, args any) map[string]any {
 // that event's body.
 func (h *harness) wait(name string) map[string]any {
 	h.t.Helper()
+	var seen []any
 	for {
 		var msg map[string]any
 		if len(h.queue) > 0 {
@@ -195,10 +200,12 @@ func (h *harness) wait(name string) map[string]any {
 		} else {
 			msg = h.next("a " + name + " event")
 		}
+		seen = append(seen, msg)
 		switch msg["type"] {
 		case "event":
 			h.record("<-", "event "+msg["event"].(string), msg["body"])
 			if msg["event"] == name {
+				h.step(map[string]any{"wait": name, "seen": seen})
 				body, _ := msg["body"].(map[string]any)
 				return body
 			}
