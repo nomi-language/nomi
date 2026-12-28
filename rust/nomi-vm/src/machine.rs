@@ -800,7 +800,7 @@ impl<'a> Machine<'a> {
                                 Test::Compare(c) => {
                                     compare::decide(c, &temps)?.ok_or_else(nothing)?
                                 }
-                                Test::Match(m) => parts::matches(program, &m.0, m.1, &temps)?,
+                                Test::Match(m) => parts::matches(program, m, &temps)?,
                             };
                             match holds {
                                 true => *yes,
@@ -834,8 +834,10 @@ impl<'a> Machine<'a> {
                     },
                     Link::Compare(c) => now!(compare::run(cx, c, &temps)),
                     Link::Not(src) => Value::Bool(!temps.bool(*src)?),
-                    Link::Proj(proj, takes) => parts::project(program, proj, *takes, &mut temps)?,
-                    Link::Match(m) => Value::Bool(parts::matches(program, &m.0, m.1, &temps)?),
+                    Link::Proj(reading, takes) => {
+                        parts::project(program, reading, *takes, &mut temps)?
+                    }
+                    Link::Match(m) => Value::Bool(parts::matches(program, m, &temps)?),
                     Link::Make(plan) => now!(plan.run(cx, &mut temps)),
                     Link::Call(calling) => match &calling.target {
                         Target::Native(native) => {

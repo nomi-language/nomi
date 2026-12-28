@@ -20,7 +20,7 @@ use nomi_image::{
     Arith, Assert, AssertBinding, AssertStage, Block, BlockId, Call, CalleeForm, Compare, Concat,
     Const, ConstKind, Ctl, CtlPart, CtlRead, Func, FuncId, FuncValue, Instr, Iter, Match, Pos,
     Proj, Ref, RefKind, Render, RenderKind, StoreKind, Subtests, SymbolId, Temp, Term, Todo, Try,
-    ValKind, ValTypeId,
+    ValKind,
 };
 use nomi_num::{Decimal, Int};
 use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value, Values};
@@ -33,6 +33,7 @@ use crate::function;
 use crate::intrinsics::{self, Intrinsic, BLOCK_END};
 use crate::live;
 use crate::make::Plan;
+use crate::parts::{Pattern, Projection};
 use crate::program::Program;
 use crate::render::Parts;
 use crate::tail::Transfers;
@@ -96,7 +97,7 @@ pub(crate) enum Test {
     Is(Temp),
     /// Whether the comparison holds, which calls no function to tell.
     Compare(Compare),
-    Match(Box<(Match, Option<ValTypeId>)>),
+    Match(Box<Pattern>),
 }
 
 /// Where an operand stands.
@@ -175,9 +176,9 @@ pub(crate) enum Link {
     Not(Temp),
     Concat(Box<[Temp]>),
     /// With its subject's static type.
-    Match(Box<(Match, Option<ValTypeId>)>),
+    Match(Box<Pattern>),
     /// With whether it is the last read of a field that an update replaces.
-    Proj(Box<Proj>, bool),
+    Proj(Box<Projection>, bool),
     Make(Box<Plan>),
     Function(Box<FuncValue>),
     /// A function as a value that keeps the app fields in force.
@@ -316,7 +317,7 @@ impl Exit {
         match self {
             Exit::Branch(Test::Is(cond), _, _) => see(cond),
             Exit::Branch(Test::Compare(c), _, _) => compared(c, see),
-            Exit::Branch(Test::Match(m), _, _) => matched(&mut m.0, see),
+            Exit::Branch(Test::Match(m), _, _) => matched(&mut m.question, see),
             Exit::Return(Some(value), _) => see(value),
             Exit::Return(None, _) | Exit::Jump(_) | Exit::Missing => {}
         }
@@ -425,8 +426,8 @@ impl Link {
             ) => [lhs, rhs].into_iter().for_each(see),
             Link::Compare(c) => compared(c, see),
             Link::Concat(parts) => parts.iter_mut().for_each(see),
-            Link::Match(m) => matched(&mut m.0, see),
-            Link::Proj(proj, _) => {
+            Link::Match(m) => matched(&mut m.question, see),
+            Link::Proj(reading, _) => {
                 let Proj {
                     pos: _,
                     dst: _,
@@ -439,7 +440,7 @@ impl Link {
                     field: _,
                     embeds: _,
                     drop: _,
-                } = &mut **proj;
+                } = &mut reading.proj;
                 see(subj);
             }
             Link::Make(plan) => plan.operands(see),
@@ -563,8 +564,8 @@ fn link(
         Instr::Compare(c) => Link::Compare(c.clone()),
         Instr::Not(not) => Link::Not(not.val),
         Instr::Concat(Concat { parts, .. }) => Link::Concat(parts.to_vec().into()),
-        Instr::Match(m) => Link::Match(Box::new((m.clone(), program.temp_type(func, m.subj)))),
-        Instr::Proj(proj) => Link::Proj(Box::new(proj.clone()), false),
+        Instr::Match(m) => Link::Match(Box::new(Pattern::new(program, func, m))),
+        Instr::Proj(proj) => Link::Proj(Box::new(Projection::new(program, func, proj)), false),
         Instr::Make(make) => match Plan::new(program, func, make)? {
             Plan::Value(value) => Link::Value(value),
             Plan::Itself(operand) => Link::Move(operand),

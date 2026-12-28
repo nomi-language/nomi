@@ -89,13 +89,16 @@ impl Program {
     }
 
     pub(crate) fn new(image: Image) -> Result<Program, Halt> {
+        let prelude = Prelude::default();
+        let known: HashMap<&str, &Str> = prelude.names().map(|name| (&**name, name)).collect();
         // A string that is not UTF-8 is a file name, which only a `todo`
         // prints.
-        let strings: Vec<Str> = image
-            .strings
-            .iter()
-            .map(|s| String::from_utf8_lossy(s).into_owned().into())
-            .collect();
+        let string = |s: &[u8]| {
+            let text = String::from_utf8_lossy(s);
+            let known = known.get(&*text).map(|&name| name.clone());
+            known.unwrap_or_else(|| text.into_owned().into())
+        };
+        let strings: Vec<Str> = image.strings.iter().map(|s| string(s)).collect();
         let mut program = Program {
             types: Types::new(&image, &strings)?,
             code: image.funcs.iter().map(|_| OnceLock::new()).collect(),
@@ -113,7 +116,7 @@ impl Program {
             hashes: HashMap::new(),
             boot: None,
             boots: Vec::new(),
-            prelude: Prelude::default(),
+            prelude,
             locales: OnceLock::new(),
             read_locales: Program::carried_locales,
             phrases: OnceLock::new(),

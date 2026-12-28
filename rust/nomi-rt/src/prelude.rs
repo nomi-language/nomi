@@ -116,6 +116,23 @@ impl Default for Prelude {
 }
 
 impl Prelude {
+    /// The names its types and their variants and fields have. A program
+    /// that uses these strings for its own names finds a field or a variant
+    /// of these types at the first look.
+    pub fn names(&self) -> impl Iterator<Item = &Str> {
+        let own = [
+            &self.option,
+            &self.result,
+            &self.ordering,
+            &self.set,
+            &self.range,
+        ];
+        own.into_iter().flat_map(|desc| {
+            let variants = desc.variants.iter().map(|v| &v.name);
+            variants.chain(&desc.layout.fields).chain([&desc.name])
+        })
+    }
+
     pub fn option(&self, value: Option<Value>) -> Value {
         match value {
             Some(v) => variant(&self.option, 0, [v]),

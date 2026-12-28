@@ -51,6 +51,20 @@ pub enum Value {
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Str(Shared<String>);
 
+impl Str {
+    /// Whether both are references to one string.
+    #[inline(always)]
+    pub(crate) fn same(&self, other: &Str) -> bool {
+        Shared::ptr_eq(&self.0, &other.0)
+    }
+
+    /// `==`, which takes one look when both are references to one string.
+    #[inline(always)]
+    fn is(&self, other: &Str) -> bool {
+        self.same(other) || **self == **other
+    }
+}
+
 impl Default for Str {
     fn default() -> Str {
         String::new().into()
@@ -195,6 +209,19 @@ impl Record {
     pub fn variant_of(&self, name: &str) -> Option<&str> {
         let variant = self.variant_desc()?;
         (*self.desc.name == *name).then_some(&variant.name)
+    }
+
+    /// Whether this is the variant `variant` of the enum `of`, a qualified
+    /// name. `near` is the tag the caller expects that variant to have, and
+    /// where it does, its name says what this one is not.
+    #[inline(always)]
+    pub fn is_variant(&self, of: &Str, variant: &Str, near: usize) -> bool {
+        let variants = &self.desc.variants;
+        self.desc.name.is(of)
+            && match variants.get(near) {
+                Some(v) if v.name.is(variant) => self.tag == near,
+                _ => variants.get(self.tag).is_some_and(|v| v.name.is(variant)),
+            }
     }
 
     /// The names of the fields this value holds.

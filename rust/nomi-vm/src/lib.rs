@@ -12,7 +12,10 @@
 //! image's graph, blocks of instructions with an end each, and settles for an
 //! instruction what does not change between runs of it: the function a call
 //! reaches, a constant's value, the descriptor of the record it builds, and
-//! the cell or the constant each operand reads (`fold.rs`). An operand that
+//! the cell or the constant each operand reads (`fold.rs`). For a field or a
+//! variant it settles the place that the static type keeps it (`parts.rs`): a
+//! record with the same name there is read at once, and any other by its
+//! names. An operand that
 //! nothing reads after is marked (`live.rs`), and the step takes its value out
 //! of the cell. That is what lets a collection change in place: a `Map.put` of
 //! a map that no one else holds copies nothing. A field that an update
