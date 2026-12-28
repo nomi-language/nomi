@@ -91,7 +91,6 @@ func writeCryptoCases(t *testing.T, out io.Writer) *cryptoExport {
 	x.passwords()
 	x.signatures()
 	x.compress()
-	x.multipart()
 	return x
 }
 
@@ -404,18 +403,6 @@ func cryptoFuncs() map[string]func(cryptoArgs) []string {
 			return failureOr(kind, found, reason, hexOf(out), fmt.Sprint(end))
 		},
 		"compress/host.reader": readerEvents,
-
-		"http/host.parse_multipart": func(a cryptoArgs) []string {
-			r := stdhttp.ParseMultipart(a.text(0), a.data(1))
-			if r.Tag != rt.TagOk {
-				return []string{"err", hexOf(r.Err)}
-			}
-			want := []string{"ok"}
-			for l := r.Ok; l != nil; l = l.Tail {
-				want = append(want, hexOf(l.Head))
-			}
-			return want
-		},
 	}
 }
 
@@ -1497,69 +1484,4 @@ func dictOf(dict any) string {
 		return hexOf(d)
 	}
 	return "none"
-}
-
-func (x *cryptoExport) multipart() {
-	const parse = "http/host.parse_multipart"
-	const plain = `multipart/form-data; boundary=b`
-	part := func(headers, content string) string { return "--b\r\n" + headers + "\r\n\r\n" + content + "\r\n" }
-	field := func(name, value string) string {
-		return part(`Content-Disposition: form-data; name="`+name+`"`, value)
-	}
-	quoted := func(content string) string {
-		return part("Content-Disposition: form-data; name=q\r\nContent-Transfer-Encoding: Quoted-Printable", content)
-	}
-	bodies := []string{
-		"", "--b--", "--b--\r\n", "--b", "--b\r\n", "--b\n", "preamble\r\n--b--", field("a", "1") + "--b--", field("a", "1") + "--b--\r\nepilogue",
-		field("a", "1") + field("b", "") + field("a", "2") + "--b--\r\n", field("a", "1"), field("a", "1") + "--b",
-		"pre\r\n\r\n" + field("a", "1") + "--b-- \t\r\n", strings.ReplaceAll(field("a", "1")+field("b", "2")+"--b--", "\r\n", "\n"),
-		part("Content-Disposition: form-data; name=f; filename=\"dir/a \\\"b\\\".txt\"\r\nContent-Type: text/plain\r\nX-One: 1\r\nx-one: 2", "file") + field("z", "1") + "--b--",
-		part("Content-Disposition: form-data; name=f; filename=\"\"", "x") + "--b--", part("Content-Disposition: form-data; name=f; filename=/", "x") + "--b--",
-		part("Content-Disposition: form-data; name=f; filename=\"C:\\dir\\a.txt\"", "") + "--b--", part("Content-Disposition: form-data; name=f; filename=\"a/b//\"", "") + "--b--",
-		part("Content-Disposition: form-data; name*=utf-8''%e2%82%ac; filename*0=\"a\"; filename*1*=%20b", "x") + "--b--",
-		part("Content-Disposition: form-data; name*=latin1''%e2; name=\"plain\"", "x") + "--b--", part("Content-Disposition: attachment; name=a", "x") + "--b--",
-		part("Content-Disposition: form-data; name=a; name=b", "x") + "--b--", part("Content-Disposition: form-data; name=a; name=a;", "x") + "--b--",
-		part("X: y", "x") + field("a", "1") + "--b--", part("Content-Disposition: form-data;\r\n name=folded", "x") + "--b--",
-		part(" X: y", "x") + "--b--", part("no colon", "x") + "--b--", part("Bad\x01: y", "x") + "--b--", part("X y : z\r\nContent-Disposition: form-data; name=s", "x") + "--b--",
-		part("X: \x01", "x") + "--b--", part(": x", "x") + "--b--", "--b\r\nContent-Disposition: form-data; name=a", "--b\r\nContent-Disposition: form-data; name=a\r\n\r\n",
-		"--b\r\n\r\n--b--", "--b\r\nContent-Disposition: form-data; name=a\r\n\r\n--b--", "--b\r\nContent-Disposition: form-data; name=a\r\n\r\n--bx\r\n--b--",
-		field("a", "x\r\n--bx\r\n--b-\r\ny") + "--b--", field("a", "x\r\n--b y") + "--b--", field("a", "x") + "\r\n--b--", field("a", "x") + "junk\r\n--b--",
-		field("a", "x") + "\r\njunk\r\n--b--", field("a", "x\r\n--b") + "--b--", field("a", "x") + "--b--x\r\n", strings.Repeat("p", 5000) + "\r\n--b--", strings.Repeat("p", 4096) + "\n--b--",
-		strings.Repeat("p", 4095) + "\n--b--", strings.Repeat("p", 4096), strings.Repeat("p", 4095),
-		quoted("a=3Db=\r\nc  \r\nd=E2=82=AC") + "--b--", quoted("a=zz") + "--b--", quoted("a=") + "--b--", quoted("=") + "--b--", quoted("a= x") + "--b--", quoted("a=\tb\r\n") + "--b--",
-		quoted("a=4") + "--b--", quoted("a\x01") + "--b--", quoted("a\xff =3d\n\n=") + "--b--", quoted(strings.Repeat("q", 5000)) + "--b--", quoted("ab=") + "--c", quoted("ab"),
-		quoted(strings.Repeat("q", 4096)) + "--b--", quoted(strings.Repeat("q", 4095)+"\n") + "--b--",
-		strings.Repeat(field("a", "1"), 1000) + "--b--", strings.Repeat(field("a", "1"), 1001) + "--b--", strings.Repeat(part("X: y", ""), 1001) + "--b--",
-		part("Content-Disposition: form-data; name=h\r\n"+strings.Repeat("X: y\r\n", 9998)+"X: y", "x") + "--b--",
-		part("Content-Disposition: form-data; name=h\r\n"+strings.Repeat("X: y\r\n", 9999)+"X: y", "x") + "--b--",
-		part("Content-Disposition: form-data; name=h; filename=f\r\n"+strings.Repeat("X: y\r\n", 6000)+"X: y", "x") + part("Content-Disposition: form-data; name=i\r\n"+strings.Repeat("X: y\r\n", 6000)+"X: y", "x") + "--b--",
-		"--b\r\n " + strings.Repeat("s", 79) + "\r\n", "--b\r\n " + strings.Repeat("s", 80) + "\r\n", field("a", strings.Repeat("v", 9000)) + "--b--",
-	}
-	for _, body := range bodies {
-		x.call(parse, plain, body)
-		for range 30 {
-			if len(body) < 2000 {
-				x.call(parse, plain, x.mutated([]byte(body)))
-			}
-		}
-	}
-	good := field("a", "1") + "--b--"
-	types := []string{
-		"", "multipart/form-data", "multipart/form-data; boundary=", `multipart/form-data; boundary=""`, "multipart/form-data;boundary=b", " Multipart/FORM-data ; Boundary=b ; ",
-		"multipart/form-data; boundary=\"b\"", "multipart/form-data; boundary=\"b", "multipart/form-data; boundary=b; boundary=b", "multipart/form-data; boundary=b; boundary=c",
-		"multipart/form-data; boundary=b; x", "multipart/form-data; boundary=b;;", "multipart/form-data; boundary=b; x=1 y", "multipart/mixed; boundary=b", "text/plain", "form-data", "multipart/", "/form-data",
-		"multipart/form-data boundary=b", "multipart/form-data; boundary*=utf-8''b", "multipart/form-data; boundary*=UTF-8'en'%62", "multipart/form-data; boundary*=us-ascii''%6", "multipart/form-data; boundary*=x''b",
-		"multipart/form-data; boundary*0=\"\"; boundary*1=b", "multipart/form-data; boundary*1=b", "multipart/form-data; boundary*0*=utf-8''%62; boundary*2=c", "multipart/form-data; boundary*=b", "multipart/form-data; boundary*0*=b",
-		"multipart/form-data\u00a0; boundary=b", "multipart/form-data;\u2003boundary\u00a0=\u3000b", "mult\u0130part/form-data; boundary=b", "multipart/form-data; boundary=\u212a", "multipart/form-data; boundary=\"\\b\"",
-		"multipart/form-data; boundary=\"\\\"\"", "multipart/form-data; boundary=\"a b\"", "multipart/form-data; boundary=b\r\n", "multipart/form-data; boundary=\"b\nc\"", "multipart/form-data; =b", "multipart/form-data; boundary=b, c",
-	}
-	for _, kind := range types {
-		x.call(parse, kind, good)
-		x.call(parse, kind, "--\r\n")
-		x.call(parse, kind, strings.ReplaceAll(good, "--b", "--\""))
-		x.call(parse, kind, strings.ReplaceAll(good, "--b", "--a b"))
-		for range 12 {
-			x.call(parse, strings.ToValidUTF8(string(x.mutated([]byte(kind))), "é"), good)
-		}
-	}
 }

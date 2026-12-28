@@ -1,7 +1,7 @@
 //! Cryptography and compression for the Rust engine: the host functions of
 //! `std::signatures`, `std::cipher`, `std::key_exchange`, `std::passwords`
-//! and `std::compress`, and `std::http`'s `parse_multipart`, as the Go engine
-//! answers them.
+//! and `std::compress`, as the Go engine answers them. `nomi-host` gives them to
+//! a program.
 //!
 //! There is one function here for each host function, named after it, over
 //! bytes, text and small enums. Nothing here knows the engine, reads the
@@ -44,8 +44,7 @@
 //! A public key that is no point on its curve aborts `shared_secret` with one
 //! text here and with several in Go. std checks a key before it is used.
 //!
-//! [`multipart`] names the two forms it reads otherwise than Go. Go's
-//! compressor corrupts some streams with a preset dictionary, and this one
+//! Go's compressor corrupts some streams with a preset dictionary, and this one
 //! does not (rust/go-defects.md).
 //!
 //! # How it is checked
@@ -62,8 +61,6 @@ pub mod compress;
 mod inflate;
 pub mod key_exchange;
 mod keys;
-mod media;
-pub mod multipart;
 pub mod passwords;
 mod pem;
 mod rsa_key;

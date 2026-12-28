@@ -661,11 +661,11 @@ NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml
 ### Cryptography and compression
 
 The crate `nomi-crypto` holds the host functions of `std::signatures`,
-`std::cipher`, `std::key_exchange`, `std::passwords` and `std::compress`, and
-`std::http`'s `parse_multipart`. `TestCryptoExport`
+`std::cipher`, `std::key_exchange`, `std::passwords` and `std::compress`.
+`TestCryptoExport`
 (`internal/stdlibadapters/cryptoexport_test.go`) writes what each answers for
 every scheme, curve, key form and format: well-formed operands, the refusals,
-and keys, PEM texts, signatures, sealed data, streams and forms with one change
+and keys, PEM texts, signatures, sealed data and streams with one change
 made at random from a fixed seed. `rust/nomi-crypto/tests/cases.rs` requires
 every answer and every error's text to agree, and prints how many cases of each
 function it checked. Compressed bytes are the compressor's own, so for `encode`

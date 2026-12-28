@@ -32,6 +32,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
   `Connect` name the URL the program asked for, beside the reason the other one
   failed. They should name the one that failed. `errorParts` in
   `internal/stdhttp/client.go` reads the program's request.
+- **A form's part in quoted-printable** with a line of over 4096 bytes is
+  refused with `bufio: buffer full`. A part without a name should be skipped,
+  and when its quoted-printable is bad Go goes on reading from the middle of it.
 
 ## Text (`nomi-text`, `nomi-host`)
 
@@ -177,10 +180,6 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **An RSA key of three or more primes** is accepted without checking that they
   multiply to its modulus. It should be refused where it is read. Go then signs
   with it, and the Rust crate reports a decryption error.
-- **A form's part in quoted-printable** with a line of over 4096 bytes is
-  refused with `bufio: buffer full`. A part without a name should be skipped,
-  and when its quoted-printable is bad Go goes on reading from the middle of it.
-  The Rust crate does not copy the second.
 
 ## Test reports (`nomi-report`, `nomi-vm`)
 
