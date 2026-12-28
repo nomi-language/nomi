@@ -170,7 +170,7 @@ func TestLoweringDiagnostics_BlockImportedProjectFile(t *testing.T) {
 		"shapes.nomi": "pub fn area(r: Int) -> Int\n    r * 3\nend\n",
 		"nomi.toml":   "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	})
-	if d := loweringDiagnostics(filepath.Join(dir, "main.nomi"), src, nil); len(d) != 0 {
+	if d := lowerText(filepath.Join(dir, "main.nomi"), src); len(d) != 0 {
 		t.Fatalf("lowering diagnostics %+v; want none", d)
 	}
 }
@@ -187,7 +187,7 @@ func TestLoweringDiagnostics_AStdModuleLoweredWithTheProgram(t *testing.T) {
 		"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	})
 	path := filepath.Join(dir, "main.nomi")
-	if d := loweringDiagnostics(path, src, nil); len(d) != 0 {
+	if d := lowerText(path, src); len(d) != 0 {
 		t.Fatalf("lowering diagnostics from the text %+v; want none", d)
 	}
 	s := NewServer()
@@ -226,7 +226,7 @@ func TestLoweringDiagnostics_InvalidLiteralWithoutSlots(t *testing.T) {
 			"main.nomi": tc.src,
 			"nomi.toml": "[package]\nname = \"app\"\nentry_points = [\"main\"]\n",
 		})
-		diags := loweringDiagnostics(filepath.Join(dir, "main.nomi"), tc.src, nil)
+		diags := lowerText(filepath.Join(dir, "main.nomi"), tc.src)
 		if len(diags) != 1 {
 			t.Fatalf("lowering diagnostics %+v; want one", diags)
 		}

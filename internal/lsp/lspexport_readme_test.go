@@ -104,7 +104,7 @@ one included.
 | ''prepare_rename'' | ''textDocument/prepareRename'' | each | ''range'' and ''name'', the placeholder |
 | ''signature'' | ''textDocument/signatureHelp'' | after each identifier, and after every ''('' and '','' of the text, those in strings and comments too | ''signatures'', a number; ''active'' and ''parameter'', from 0 |
 | ''references'' | ''textDocument/references'' | decl | the locations; ''declaration'' is the request's ''includeDeclaration'' |
-| ''rename'' | ''textDocument/rename'' to ''to'', and at one identifier in 50 also to a name that the file declares or uses before it | decl | the edits |
+| ''rename'' | ''textDocument/rename'' to ''to'', a name not in the file, and at one identifier in 50 also to a name that the file declares or uses before it | decl | the edits |
 | ''calls'' | ''textDocument/prepareCallHierarchy'' | decl | the items; no row where there is none |
 | ''incoming_calls'' | ''callHierarchy/incomingCalls'' of each item | decl | the callers, ''calls'' the ranges in the caller's file |
 | ''outgoing_calls'' | ''callHierarchy/outgoingCalls'' of each item | decl | the callees, ''calls'' the ranges in the item's file |
@@ -135,8 +135,10 @@ of the kind ''source''; and at one identifier in 50, of the kind ''refactor''.
 In ''broken'' and ''edits'' one identifier in 5 is asked, and each that declares a
 name; the costly questions are asked at one in 250, and other tokens are not
 asked. In ''snippets'' the questions about the document are asked of every open
-one. The text a test opened last is asked about as a file is. A question a test asked is asked as the test wrote it,
-so its position may be anywhere, and a null answer has a row.
+one, and a text a test opens or lexes is asked about as a file is. A question a
+test asked is asked as the test wrote it, so its position may be anywhere, and a
+null answer has a row. ''<test>'' is the test's function, or the helper that
+started its subtests.
 
 In a project's rows every place names its file. Its ''diagnostics'' are those the
 server publishes in files that are not Nomi. ''hover'', ''definition'', ''references''

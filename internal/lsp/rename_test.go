@@ -55,7 +55,7 @@ func TestRename_CrossFile(t *testing.T) {
 
 	dm := analysis.NewDocumentManager()
 	mainURI := fileuri.FromPath(mainFile)
-	dm.Open(mainURI, mainSrc)
+	openIn(dm, mainURI, mainSrc)
 
 	// Rename at the call site "double" in main.nomi.
 	workspaceEdit := collectWorkspaceRename(context.Background(), dm, mainURI, analysis.Pos{Line: 3, Col: 10}, "triple")
@@ -97,7 +97,7 @@ func TestRename_SelectiveImport(t *testing.T) {
 
 	dm := analysis.NewDocumentManager()
 	mainURI := fileuri.FromPath(mainFile)
-	dm.Open(mainURI, mainSrc)
+	openIn(dm, mainURI, mainSrc)
 
 	// Trigger rename at the User use site in main.nomi, line 3 col 5
 	workspaceEdit := collectWorkspaceRename(context.Background(), dm, mainURI, analysis.Pos{Line: 3, Col: 5}, "Person")

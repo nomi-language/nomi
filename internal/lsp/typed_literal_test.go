@@ -221,7 +221,7 @@ func TestTypedLiteral_DiagnosticTagNotInScope(t *testing.T) {
 end
 `
 	dm := analysis.NewDocumentManager()
-	doc := dm.Open("file:///p/main.nomi", src)
+	doc := openIn(dm, "file:///p/main.nomi", src)
 	if doc.Analysis == nil {
 		t.Fatal("expected analysis")
 	}

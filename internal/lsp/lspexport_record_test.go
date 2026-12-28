@@ -82,6 +82,26 @@ func recordOpen(s *Server, uri, text string) {
 	}
 }
 
+// openIn is openText for a test with a document manager and no server.
+func openIn(docs *analysis.DocumentManager, uri, text string) *analysis.Document {
+	doc := docs.Open(uri, text)
+	if os.Getenv(exportQuestionsEnv) != "" {
+		s := NewServer()
+		s.docs = docs
+		recordOpen(s, uri, text)
+	}
+	return doc
+}
+
+// lowerText is loweringDiagnostics for the file at path, whose text is
+// text, and that no server has open.
+func lowerText(path, text string) []protocol.Diagnostic {
+	if os.Getenv(exportQuestionsEnv) != "" {
+		recordOpen(NewServer(), pathToURI(path), text)
+	}
+	return loweringDiagnostics(path, text, nil)
+}
+
 // completeManifest completes at pos in text, the manifest at uri.
 func completeManifest(s *Server, uri, text string, pos protocol.Position) []protocol.CompletionItem {
 	if dir := os.Getenv(exportQuestionsEnv); dir != "" {
@@ -286,20 +306,21 @@ func recordQuestion(dir string, q recordedQuestion) {
 	}
 }
 
-var recordingFrame = regexp.MustCompile(`\.(Test\w+)`)
+var recordingFrame = regexp.MustCompile(`/internal/lsp\.(\w+)`)
 
-// recordingTest is the test function on the stack, or "other" for a
-// question asked on a goroutine a test started from a named function.
+// recordingTest is the test function on the stack. A subtest runs on its
+// own goroutine, so one that a helper starts has the helper's name.
 func recordingTest() string {
 	pcs := make([]uintptr, 64)
 	frames := runtime.CallersFrames(pcs[:runtime.Callers(2, pcs)])
+	name := "other"
 	for {
 		frame, more := frames.Next()
 		if m := recordingFrame.FindStringSubmatch(frame.Function); m != nil {
-			return m[1]
+			name = m[1]
 		}
 		if !more {
-			return "other"
+			return name
 		}
 	}
 }

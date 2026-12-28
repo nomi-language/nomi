@@ -63,7 +63,7 @@ end`
 
 	// 7. Verify document manager round-trip
 	dm := analysis.NewDocumentManager()
-	doc := dm.Open("file:///test.nomi", input)
+	doc := openIn(dm, "file:///test.nomi", input)
 	if doc.Analysis.ModuleScope.Lookup("User") == nil {
 		t.Error("document manager should analyze on open")
 	}

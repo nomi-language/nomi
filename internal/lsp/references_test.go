@@ -93,7 +93,7 @@ func TestFindReferences_CrossFile(t *testing.T) {
 	mainURI := fileuri.FromPath(mainFile)
 
 	// Open main file
-	doc := dm.Open(mainURI, "import math\nfn main()\n    math.double(21)\nend")
+	doc := openIn(dm, mainURI, "import math\nfn main()\n    math.double(21)\nend")
 
 	// Find "double" reference in main.nomi.
 	sym := doc.Analysis.SymbolAt(analysis.Pos{Line: 3, Col: 10})
@@ -230,7 +230,7 @@ func TestFindReferences_SelectiveImportFollowsResolved(t *testing.T) {
 
 	dm := analysis.NewDocumentManager()
 	mainURI := fileuri.FromPath(mainFile)
-	doc := dm.Open(mainURI, "import models.{User}\nfn main()\n    User{name: \"Alice\"}\nend")
+	doc := openIn(dm, mainURI, "import models.{User}\nfn main()\n    User{name: \"Alice\"}\nend")
 
 	// Find User on the import line — should have Resolved pointing to real symbol
 	sym := doc.Analysis.SymbolAt(analysis.Pos{Line: 1, Col: 17})

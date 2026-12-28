@@ -103,7 +103,7 @@ func TestLoweringDiagnostics_RelatedInAnotherFileIsUTF16(t *testing.T) {
 		return analyzedlowering.Found{Problems: frontend.Diagnostics{{Path: other, Line: 1, Col: b + 1, EndLine: 1, EndCol: b + 2, Message: "m"}}}, nil
 	}
 	t.Cleanup(func() { checkLoweringFn = saved })
-	diags := loweringDiagnostics(filepath.Join(dir, "main.nomi"), "fn main() end\n", nil)
+	diags := lowerText(filepath.Join(dir, "main.nomi"), "fn main() end\n")
 	if len(diags) != 1 || len(diags[0].RelatedInformation) != 1 {
 		t.Fatalf("diagnostics %+v, want one with one related location", diags)
 	}
