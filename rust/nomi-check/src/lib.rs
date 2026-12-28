@@ -114,6 +114,7 @@
 //! does this yet. Checking all of std's declarations takes about 30 ms.
 
 pub mod arena;
+pub mod body;
 pub mod declare;
 pub mod diagnostic;
 pub mod infer;
@@ -131,7 +132,8 @@ pub mod variance;
 pub fn check(sources: &source::Sources) -> program::Program {
     let mut program = program::Program::default();
     scope::run(sources, &mut program);
-    declare::run(sources, &mut program);
-    variance::run(sources, &mut program);
+    let mut declared = declare::run(sources, &mut program);
+    variance::run(sources, declared.program);
+    body::run(&mut declared);
     program
 }

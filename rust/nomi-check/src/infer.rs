@@ -159,6 +159,47 @@ impl Infer {
         vars
     }
 
+    /// The type parameters among `vars` that a call has left unsolved, as
+    /// holes, which what uses the call's result may still solve.
+    pub(crate) fn leave_open(&mut self, program: &Program, vars: &[TypeId]) {
+        for &var in vars {
+            if let TypeKind::Var(id) = program.types.kind(var) {
+                let var = &mut self.vars[id.index()];
+                var.argument = var.argument && var.solved.is_some();
+            }
+        }
+    }
+
+    /// `ty` with every variable replaced: a solved one by what it stands for,
+    /// and one nothing solved by `Int`, or by `Unit` where an `Int` does not
+    /// do what is asked of it.
+    pub(crate) fn closed(&mut self, program: &mut Program, ty: TypeId) -> TypeId {
+        loop {
+            let resolved = self.resolved(program, ty);
+            let mut first = None;
+            program.types.walk(resolved, &mut |kind| {
+                if let TypeKind::Var(var) = kind {
+                    first = first.or(Some(*var));
+                }
+            });
+            let Some(var) = first else {
+                return resolved;
+            };
+            let known = |program: &mut Program, item| match program.known.get(item) {
+                Some(decl) => program.types.named(decl, &[]),
+                None => program.types.unknown(),
+            };
+            let int = known(program, Item::Int);
+            let bounds = self.vars[var.index()].bounds.clone();
+            let fits = bounds.into_iter().all(|bound| {
+                let of = program.as_interface(bound);
+                of.is_none_or(|x| self.implements(program, int, x.0, &mut Vec::new()))
+            });
+            let closed = if fits { int } else { known(program, Item::Unit) };
+            self.solve(var, closed);
+        }
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         Snapshot(self.log.len())
     }
@@ -178,7 +219,7 @@ impl Infer {
     }
 
     /// What a hole stands for, and any other type itself.
-    fn head(&self, program: &Program, mut ty: TypeId) -> TypeId {
+    pub(crate) fn head(&self, program: &Program, mut ty: TypeId) -> TypeId {
         while let TypeKind::Var(var) = program.types.kind(ty) {
             let var = &self.vars[var.index()];
             match var.solved {
@@ -239,7 +280,7 @@ impl Infer {
     }
 
     /// Runs `trial`, and undoes what it solved when it fails.
-    fn attempt(&mut self, trial: impl FnOnce(&mut Self) -> Unified) -> Unified {
+    pub(crate) fn attempt(&mut self, trial: impl FnOnce(&mut Self) -> Unified) -> Unified {
         let before = self.snapshot();
         let result = trial(self);
         if result.is_err() {
@@ -721,7 +762,7 @@ impl Infer {
     }
 
     /// Whether `ty` implements `interface` with some arguments.
-    fn implements(
+    pub(crate) fn implements(
         &mut self,
         program: &mut Program,
         ty: TypeId,
@@ -797,7 +838,7 @@ impl Program {
 
     /// Whether `value` is the type of `True` or `False` and `whole` is
     /// `Bool`.
-    fn is_bool_value(&self, value: TypeId, whole: TypeId) -> bool {
+    pub(crate) fn is_bool_value(&self, value: TypeId, whole: TypeId) -> bool {
         let is = |ty, item| {
             let decl = self.types.as_named(ty).map(|x| x.0);
             decl.is_some_and(|x| self.known.is(x, item))
@@ -822,7 +863,7 @@ impl Program {
     }
 
     /// Whether `ty` is a struct or a record.
-    fn has_fields(&self, ty: TypeId) -> bool {
+    pub(crate) fn has_fields(&self, ty: TypeId) -> bool {
         match self.types.kind(ty) {
             TypeKind::Record(_) => true,
             TypeKind::Named(decl, _) => self
@@ -833,7 +874,7 @@ impl Program {
     }
 
     /// What a `type` is over, with its arguments in it.
-    fn inner_of(&mut self, ty: TypeId) -> Option<TypeId> {
+    pub(crate) fn inner_of(&mut self, ty: TypeId) -> Option<TypeId> {
         let (decl, args) = self.types.as_named(ty)?;
         let args = args.to_vec();
         let of = self.type_decl(decl)?;
