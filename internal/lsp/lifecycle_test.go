@@ -21,8 +21,11 @@ import (
 
 // rpcClient is an editor talking to a Server over the real JSON-RPC path.
 type rpcClient struct {
-	t     testing.TB
-	s     *Server
+	t testing.TB
+	s *Server
+	// texts are the documents the client has open, by URI. The server may
+	// not have read the message that says so.
+	texts map[string]string
 	conn  *jsonrpc2.Conn
 	diags chan published
 	// refreshes counts the server's workspace/semanticTokens/refresh
@@ -43,7 +46,7 @@ func startRPC(t testing.TB, s *Server, root string) *rpcClient {
 	t.Helper()
 	server, client := net.Pipe()
 	go s.ServeStream(server)
-	c := &rpcClient{t: t, s: s, diags: make(chan published, 256)}
+	c := &rpcClient{t: t, s: s, texts: map[string]string{}, diags: make(chan published, 256)}
 	c.conn = jsonrpc2.NewConn(context.Background(), jsonrpc2.NewBufferedStream(client, jsonrpc2.VSCodeObjectCodec{}),
 		jsonrpc2.HandlerWithError(func(_ context.Context, _ *jsonrpc2.Conn, req *jsonrpc2.Request) (any, error) {
 			if req.Method == string(protocol.MethodWorkspaceSemanticTokensRefresh) {
@@ -80,8 +83,13 @@ func startRPC(t testing.TB, s *Server, root string) *rpcClient {
 
 func (c *rpcClient) notify(method string, params any) {
 	c.t.Helper()
-	if open, ok := params.(protocol.DidOpenTextDocumentParams); ok {
-		recordOpen(c.s, string(open.TextDocument.URI), open.TextDocument.Text)
+	switch p := params.(type) {
+	case protocol.DidOpenTextDocumentParams:
+		uri := string(p.TextDocument.URI)
+		c.texts[uri] = p.TextDocument.Text
+		recordOpen(c.s, uri, c.texts)
+	case protocol.DidCloseTextDocumentParams:
+		delete(c.texts, string(p.TextDocument.URI))
 	}
 	if err := c.conn.Notify(context.Background(), method, params); err != nil {
 		c.t.Fatalf("%s: %v", method, err)
@@ -95,6 +103,7 @@ func (c *rpcClient) open(uri, text string) {
 }
 
 func (c *rpcClient) change(uri string, version int, text string) {
+	c.texts[uri] = text
 	c.notify("textDocument/didChange", map[string]any{
 		"textDocument":   map[string]any{"uri": uri, "version": version},
 		"contentChanges": []map[string]any{{"text": text}},

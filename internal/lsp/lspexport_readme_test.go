@@ -111,7 +111,7 @@ one included.
 | ''completion'' | ''textDocument/completion'', opened by the character ''trigger'' if it has one | after 1/50 | ''range'' of the first item's edit, ''items'', numbers in the order given, and ''incomplete'' |
 | ''resolve'' | ''completionItem/resolve'' of ''item'', one item in 25 of each completion | | the documentation, a number |
 | ''code_action'' | ''textDocument/codeAction'' over the range ''at'', of the kinds ''only'', with ''diagnostics'' | see below | the actions; ''edits'' is null for none |
-| ''inline_values'' | ''textDocument/inlineValue'' over ''range'', paused at ''at'' | 1/50 | pairs of a range and a name |
+| ''inline_values'' | ''textDocument/inlineValue'' over ''range'', paused at ''at'' | 1/50 | pairs of a line and a name, in order; see below |
 | ''diagnostics'' | ''textDocument/publishDiagnostics'' | document | what the server publishes; ''related'' holds pairs of a place and a message |
 | ''tokens'' | ''textDocument/semanticTokens/full'' | document | a list for each token: its range, its type, and its modifiers |
 | ''hints'' | ''textDocument/inlayHint'' over ''range'' | document | the hints; ''left'' and ''right'' are its padding |
@@ -121,6 +121,12 @@ one included.
 | ''formatting'' | ''textDocument/formatting'' | document | the edits, null for a text that is formatted or does not parse |
 | ''workspace_symbols'' | ''workspace/symbol'' of ''query'' | project | the symbols |
 | ''file_rename'' | ''workspace/willRenameFiles'' of the pairs ''files'' | project | the edits |
+
+The Go server decides two things anew each time, and the rows leave them out.
+Inline values show a name once on a line, at any of its places there, so a row
+has the line and not the column. The hover on an effect in a ''nomi.toml'' names one
+way to each call, a line that starts with "reached from", which its text here
+does not have.
 
 ''kind'', ''severity'' and ''tags'' are the protocol's numbers. A field that is false
 or empty is left out.

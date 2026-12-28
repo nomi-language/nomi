@@ -930,15 +930,17 @@ A test of `internal/lsp` asks a handler through `ask`, opens a text through
 `internal/completion` takes the cursor mark out of its source with `splitMark`.
 The export runs those tests with `NOMI_LSP_QUESTIONS` naming a directory, where
 each of these then writes its question down. A new test that uses them is in
-the export with nothing more to do. `exportSkip`
-names the tests it leaves out.
+the export with nothing more to do. `exportSkip` names the tests it leaves out.
+
+A whole export is 565 MB. It takes two hours of processor time, 20 to 30
+minutes on 12 cores, most of it hovers in the largest std modules.
 
 `NOMI_LSP_EXPORT_ONLY` keeps the programs whose id matches a regular
 expression. `quick` keeps the snippets, five directories of `tests/` and three
 std modules, for a change's own check. The path is absolute:
 
 ```sh
-NOMI_LSP_EXPORT=<empty dir> go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v -timeout 30m
+NOMI_LSP_EXPORT=<empty dir> go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v -timeout 60m
 NOMI_LSP_EXPORT=<empty dir> NOMI_LSP_EXPORT_ONLY=quick go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v
 ```
 

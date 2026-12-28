@@ -70,15 +70,15 @@ func lexText(src string) []token.Token {
 // openText opens text in s as the document at uri, and checks it.
 func openText(s *Server, uri, text string) *analysis.Document {
 	doc := s.docs.Open(uri, text)
-	recordOpen(s, uri, text)
+	recordOpen(s, uri, map[string]string{uri: text})
 	return doc
 }
 
-// recordOpen writes down that text is open in s, or is about to be, as the
-// document at uri.
-func recordOpen(s *Server, uri, text string) {
+// recordOpen writes down that the document at uri is open in s, with open's
+// text of it (recordIn).
+func recordOpen(s *Server, uri string, open map[string]string) {
 	if dir := os.Getenv(exportQuestionsEnv); dir != "" {
-		recordIn(dir, s, uri, &text, recordedQuestion{Kind: "file"})
+		recordIn(dir, s, uri, open, recordedQuestion{Kind: "file"})
 	}
 }
 
@@ -88,7 +88,7 @@ func openIn(docs *analysis.DocumentManager, uri, text string) *analysis.Document
 	if os.Getenv(exportQuestionsEnv) != "" {
 		s := NewServer()
 		s.docs = docs
-		recordOpen(s, uri, text)
+		recordOpen(s, uri, map[string]string{uri: text})
 	}
 	return doc
 }
@@ -97,7 +97,8 @@ func openIn(docs *analysis.DocumentManager, uri, text string) *analysis.Document
 // text, and that no server has open.
 func lowerText(path, text string) []protocol.Diagnostic {
 	if os.Getenv(exportQuestionsEnv) != "" {
-		recordOpen(NewServer(), pathToURI(path), text)
+		uri := pathToURI(path)
+		recordOpen(NewServer(), uri, map[string]string{uri: text})
 	}
 	return loweringDiagnostics(path, text, nil)
 }
@@ -105,7 +106,7 @@ func lowerText(path, text string) []protocol.Diagnostic {
 // completeManifest completes at pos in text, the manifest at uri.
 func completeManifest(s *Server, uri, text string, pos protocol.Position) []protocol.CompletionItem {
 	if dir := os.Getenv(exportQuestionsEnv); dir != "" {
-		recordIn(dir, s, uri, &text, recordedQuestion{Kind: "completion", Range: protocol.Range{Start: pos, End: pos}})
+		recordIn(dir, s, uri, map[string]string{uri: text}, recordedQuestion{Kind: "completion", Range: protocol.Range{Start: pos, End: pos}})
 	}
 	return s.manifestCompletion(uri, text, pos)
 }
@@ -183,22 +184,23 @@ func recordRequest(dir string, s *Server, params any) {
 }
 
 // recordIn writes q down, asked of s about the document at doc, "" for
-// none, whose text is text when it is not what s has. q's moves are URIs.
-func recordIn(dir string, s *Server, doc string, text *string, q recordedQuestion) {
+// none. open holds texts by URI that are open whether or not s has them
+// yet. q's moves are URIs.
+func recordIn(dir string, s *Server, doc string, open map[string]string, q recordedQuestion) {
 	root := recordState(s, &q.State, doc)
 	name := func(uri string) string { return recordName(root, uriToPath(uri)) }
 	if doc != "" {
 		q.Document = name(doc)
 	}
-	switch {
-	case text == nil:
-	case filepath.Ext(q.Document) == ".toml":
-		q.State.Files[q.Document] = *text
-	default:
-		q.State.Open[q.Document] = *text
+	for uri, text := range open {
+		if name := name(uri); filepath.Ext(name) == ".toml" {
+			q.State.Files[name] = text
+		} else {
+			q.State.Open[name] = text
+		}
 	}
 	if q.Kind == "file" && q.State.Base != "" {
-		if disk, ok := diskContent(protocol.DocumentUri(doc)); ok && disk == *text {
+		if disk, ok := diskContent(protocol.DocumentUri(doc)); ok && disk == open[doc] {
 			// One of the repository's files as it is, which the set files has.
 			return
 		}

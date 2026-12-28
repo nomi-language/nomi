@@ -1,6 +1,7 @@
 package lsp
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"path"
@@ -8,6 +9,7 @@ import (
 	"runtime"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -211,8 +213,10 @@ func (p *exportProgram) semanticPositions(uri string) []protocol.TextDocumentPos
 }
 
 // evaluateLiterals evaluates the document's typed literals before a hover
-// shows them. The server gives each a time limit, which a loaded machine can
-// pass, so one that met it is tried again.
+// shows them. The server gives each a time limit, and all of them with the
+// program's load another, which a loaded machine can pass. One that met a
+// limit is tried again. A literal may also use up its steps each time, so
+// its own limit is an answer after ten tries.
 func (p *exportProgram) evaluateLiterals(uri string) {
 	defer p.s.docs.View()()
 	snap := p.s.docs.Snapshot(uri)
@@ -220,7 +224,7 @@ func (p *exportProgram) evaluateLiterals(uri string) {
 		return
 	}
 	lits := staticLiterals(snap.Content, snap.Analysis)
-	for range 10 {
+	for try := range 200 {
 		if len(lits) == 0 {
 			return
 		}
@@ -228,9 +232,10 @@ func (p *exportProgram) evaluateLiterals(uri string) {
 		p.s.literals.store(uri, snap.Content, lits, results)
 		lits = slices.DeleteFunc(lits, func(lit staticLiteral) bool {
 			why := results[lit.key].why
-			return why != "limit" && why != "budget"
+			return why != "budget" && (why != "limit" || try >= 9)
 		})
 	}
+	p.x.t.Errorf("%s: %d typed literals got no time to be evaluated", p.in(uri, ""), len(lits))
 }
 
 // --- questions at a position -------------------------------------------------------
@@ -270,11 +275,16 @@ func (p *exportProgram) askHover(at protocol.TextDocumentPositionParams, named b
 			if h.Range != nil {
 				answer.Range = p.span(string(at.TextDocument.URI), *h.Range)
 			}
-			answer.Text = p.text(markupText(h.Contents))
+			answer.Text = p.text(exportReachedFrom.ReplaceAllString(markupText(h.Contents), ""))
 			p.row("hover", p.place(at), answer, err)
 		}
 	}
 }
+
+// exportReachedFrom is a line of the hover on an effect in a nomi.toml,
+// under each call that has it: one way to reach the call, which can be
+// another one each time it is asked for.
+var exportReachedFrom = regexp.MustCompile(`(?m)^    reached from .*\n`)
 
 // markupText is the text of a hover's contents or an item's documentation.
 func markupText(contents any) string {
@@ -916,16 +926,21 @@ func (p *exportProgram) askFormatting(doc protocol.TextDocumentIdentifier) expor
 	}
 }
 
-// askInlineValues asks for the values of a program paused at stopped.
+// askInlineValues asks for the values of a program paused at stopped. The
+// server shows a name once on a line, at whichever of its places there a Go
+// map gives first, so an answer has the line and not the column.
 func (p *exportProgram) askInlineValues(uri string, r, stopped protocol.Range) exportQuestion {
 	return func() func() {
 		params := &InlineValueParams{Range: r, Context: InlineValueContext{FrameID: 1, StoppedLocation: stopped}}
 		params.TextDocument.URI = protocol.DocumentUri(uri)
 		values, err := p.s.textDocumentInlineValue(nil, params)
 		return func() {
+			slices.SortFunc(values, func(a, b InlineValueVariableLookup) int {
+				return cmp.Or(cmp.Compare(a.Range.Start.Line, b.Range.Start.Line), strings.Compare(a.VariableName, b.VariableName))
+			})
 			answer := [][]string{}
 			for _, v := range values {
-				answer = append(answer, []string{p.span(uri, v.Range), v.VariableName})
+				answer = append(answer, []string{strconv.Itoa(int(v.Range.Start.Line) + 1), v.VariableName})
 			}
 			p.row("inline_values", p.in(uri, p.span(uri, stopped)), answer, err, exportAsked{"range", p.span(uri, r)})
 		}
