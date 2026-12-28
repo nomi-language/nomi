@@ -51,6 +51,7 @@ mod bytes;
 mod calendar;
 mod canvas;
 mod casing;
+mod connection;
 mod content;
 mod cookie;
 mod csv;
@@ -78,6 +79,7 @@ mod regex;
 mod router;
 mod segment;
 mod sniff;
+mod sockets;
 mod streams;
 mod system;
 #[rustfmt::skip]
@@ -90,6 +92,7 @@ mod text_tables;
 mod toml;
 mod url;
 mod value;
+mod websocket;
 mod width;
 mod writers;
 mod xml;
@@ -235,6 +238,9 @@ fn acting(name: &str) -> Option<Acting> {
         xml::acting,
         canvas::acting,
         bodies::acting,
+        connection::acting,
+        sockets::acting,
+        websocket::acting,
     ];
     groups.into_iter().find_map(|acting| acting(name))
 }

@@ -111,6 +111,8 @@ impl IoError {
             return IoError::Bare(Bare::TooManyOpen);
         }
         match error.kind() {
+            // What `connection.rs` answers of one that the program closed.
+            ErrorKind::NotConnected if error.raw_os_error().is_none() => CLOSED,
             ErrorKind::IsADirectory => at(At::IsADirectory),
             ErrorKind::NotADirectory => at(At::NotADirectory),
             ErrorKind::DirectoryNotEmpty => at(At::DirectoryNotEmpty),
