@@ -17,6 +17,8 @@ use crate::print::spelled;
 use crate::program::{LocalKind, Meaning, Means, Shape, Target, Variant};
 use crate::types::TypeKind;
 
+use super::literal::kind_name;
+use super::names::Found;
 use super::{Checker, Ty};
 
 /// The name after any module or type.
@@ -86,7 +88,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn pattern_variant(&mut self, head: &TypeExpr, subject: Ty) -> Option<DeclId> {
         let name = last_name(head).to_string();
         if let Written::SimpleType(_) = &head.kind {
-            if let Some(super::names::Found::Decl(decl)) = self.find(&name) {
+            if let Some(Found::Decl(decl)) = self.find(&name) {
                 if self.variant(decl).is_some() {
                     return Some(decl);
                 }
@@ -119,7 +121,7 @@ impl<'a> Checker<'_, 'a> {
         match &head.kind {
             Written::SimpleType(x) => {
                 let found = variant.or_else(|| match self.find(&x.name) {
-                    Some(super::names::Found::Decl(decl)) => Some(decl),
+                    Some(Found::Decl(decl)) => Some(decl),
                     _ => None,
                 });
                 if let Some(decl) = found {
@@ -187,8 +189,39 @@ impl<'a> Checker<'_, 'a> {
                 self.declared.type_named(&env, Some(&x.module), &name)
             }
             _ => None,
-        }?;
-        Some(decl)
+        };
+        decl.or_else(|| self.dotted_head(head))
+    }
+
+    /// `json.Json.ShapeError`: a type that is written after a module and
+    /// another type.
+    pub(super) fn dotted_head(&mut self, head: &TypeExpr) -> Option<DeclId> {
+        let Written::QualifiedType(x) = &head.kind else {
+            return None;
+        };
+        let (module, owner) = x.module.rsplit_once('.')?;
+        let name = format!("{owner}.{}", last_name(&x.member));
+        let env = self.body.env.clone();
+        self.declared.type_named(&env, Some(module), &name)
+    }
+
+    /// The enum that a literal's head says its variant is of.
+    pub(super) fn head_subject(&mut self, head: &TypeExpr) -> Ty {
+        let of = match &head.kind {
+            Written::DotVariantType(_) => return self.body.expected.map(|x| self.base(x)),
+            Written::QualifiedType(x) => x,
+            _ => return None,
+        };
+        let decl = match (self.find(&of.module), of.module.rsplit_once('.')) {
+            (Some(Found::Decl(decl)), _) => decl,
+            (_, Some((module, name))) => {
+                let env = self.body.env.clone();
+                self.declared.type_named(&env, Some(module), name)?
+            }
+            _ => return None,
+        };
+        let decl = self.unaliased(decl);
+        Some(self.program().types.named(decl, &[]))
     }
 
     /// The type `decl` is another name of, or itself.
@@ -334,7 +367,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         }
         let brought = match self.find(&x.name) {
-            Some(super::names::Found::Decl(decl)) => self.variant(decl).is_some(),
+            Some(Found::Decl(decl)) => self.variant(decl).is_some(),
             _ => false,
         };
         if let (false, Some(owner)) = (brought, self.program().decls[variant].parent) {
@@ -581,9 +614,19 @@ impl<'a> Checker<'_, 'a> {
                 let same = self.std_head(head).is_some();
                 if !same {
                     let head = spelled(head);
-                    let what = format!(
-                        "{kind} pattern with type prefix {head} requires a {kind}-distinct scrutinee"
-                    );
+                    let of = match kind {
+                        "map" => "map",
+                        _ => self.sequence_of(whole).map_or("list", kind_name),
+                    };
+                    let what = match of == kind {
+                        true => format!(
+                            "{kind} pattern with type prefix {head} requires a {kind}-distinct \
+                             scrutinee"
+                        ),
+                        false => {
+                            format!("{of} pattern `{head}[...]` requires a type over a {of}")
+                        }
+                    };
                     self.needs(node.head.pos, what, whole);
                 }
                 Some(whole)

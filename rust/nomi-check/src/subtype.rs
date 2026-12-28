@@ -86,7 +86,14 @@ impl Program {
             of_a.extend(self.ancestors(a));
             let mut of_b = vec![b];
             of_b.extend(self.ancestors(b));
-            return of_a.into_iter().find(|x| of_b.contains(x));
+            return of_a.into_iter().find_map(|x| {
+                let shared = |y: &TypeId| match x == *y {
+                    true => Some(x),
+                    false if self.is_subtype(x) || self.is_subtype(*y) => None,
+                    false => self.join_subtypes(x, *y),
+                };
+                of_b.iter().find_map(shared)
+            });
         }
         let all = |program: &mut Program, xs: &[TypeId], ys: &[TypeId]| {
             let pairs = xs.iter().zip(ys);

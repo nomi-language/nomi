@@ -242,6 +242,14 @@ impl<'a> Checker<'_, 'a> {
             if fits && !self.foreign(want) {
                 return Some(want);
             }
+            if self.program().interfaces_of(want).is_some() {
+                let filled = self.opened(want, &mut Vec::new());
+                let both = self.attempt(Mode::Assign, filled, have)
+                    && self.attempt(Mode::Assign, filled, next);
+                if both {
+                    return Some(self.resolved(filled));
+                }
+            }
         }
         self.subtype_join(have, next)
     }

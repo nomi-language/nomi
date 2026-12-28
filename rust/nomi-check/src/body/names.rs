@@ -70,7 +70,7 @@ impl Checker<'_, '_> {
     /// Defines `name` for what follows in its scope. `_` defines nothing and
     /// still has a type.
     pub(super) fn define(&mut self, name: &str, pos: Pos, kind: LocalKind, ty: Ty) -> LocalId {
-        let discard = name == "_";
+        let discard = name.starts_with('_');
         let name = self.intern(name);
         let file = self.file();
         let local = Local {

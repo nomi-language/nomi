@@ -13,6 +13,7 @@ use crate::program::{LocalKind, Shape};
 use crate::types::TypeKind;
 
 use super::flow::is_statement;
+use super::syntax::starts_at;
 use super::{Boundary, Checker, Exit, Ty};
 
 /// The expression in any parentheses.
@@ -129,7 +130,11 @@ impl<'a> Checker<'_, 'a> {
             return;
         }
         let ty = self.resolved(ty);
-        self.problem(stmt.head.pos, Problem::Ignored { ty });
+        let pos = match stmt.head.pos.col {
+            0 => starts_at(&x.expr),
+            _ => stmt.head.pos,
+        };
+        self.problem(pos, Problem::Ignored { ty });
     }
 
     pub(super) fn binding(&mut self, node: &'a Node, x: &'a Binding) -> Ty {
@@ -185,8 +190,17 @@ impl<'a> Checker<'_, 'a> {
         Some(self.unit())
     }
 
-    pub(super) fn defer(&mut self, call: &'a Node) -> Ty {
-        self.expr(call);
+    pub(super) fn defer(&mut self, pos: Pos, call: &'a Node) -> Ty {
+        if !matches!(call.kind, NodeKind::Call(_)) {
+            self.problem(pos, Problem::DeferWithoutCall);
+        }
+        let ty = self.expr(call);
+        if let (NodeKind::Call(_), Some(ty)) = (&call.kind, ty) {
+            let ty = self.resolved(ty);
+            if !self.is_unit(ty) && !self.is_never(ty) && !self.is_refused(ty) && !self.open(ty) {
+                self.problem(pos, Problem::DeferredValue { ty });
+            }
+        }
         Some(self.unit())
     }
 

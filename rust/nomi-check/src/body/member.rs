@@ -151,7 +151,7 @@ impl<'a> Checker<'_, 'a> {
     fn name(&mut self, pos: Pos, name: &str, callee: bool) -> Reference {
         let found = self.find(name);
         if name == "old" && self.body.old.is_some() && !matches!(found, Some(Found::Local(_))) {
-            let ty = self.body.old;
+            let ty = self.body.old.and_then(|x| self.if_known(x));
             self.used(pos, Means::Old, ty);
             return Reference {
                 ty,
@@ -732,7 +732,7 @@ impl<'a> Checker<'_, 'a> {
                     let ty = self.resolved(ty);
                     let param = matches!(self.kind(ty), TypeKind::Param(_));
                     match self.unsolved(Some(ty)) || param && self.foreign(ty) {
-                        true => Asked::Open,
+                        true => Asked::Nothing,
                         false => Asked::Type(ty),
                     }
                 }

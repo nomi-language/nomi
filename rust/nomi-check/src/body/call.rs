@@ -382,6 +382,34 @@ impl<'a> Checker<'_, 'a> {
         is_func(self, end) && !is_func(self, at) && self.names_function(arg)
     }
 
+    /// Whether `decl` is std's `testing.check`.
+    fn is_check(&self, decl: DeclId) -> bool {
+        let of = &self.declared.program.decls[decl];
+        let module = &self.declared.sources[of.file].module;
+        **module == *"std/testing" && self.text(of.name) == "check"
+    }
+
+    /// `testing.check(subject)`, which takes what an `assert` does.
+    fn checks(&mut self, pos: Pos, args: &[Arg<'a>]) -> Ty {
+        let failure = self.std(Item::AssertionFailure, &[])?;
+        let mut passes = self.unit();
+        match args {
+            [arg] if arg.name().is_some() => {
+                self.problem(starts_at(arg.node), Problem::CheckNamed);
+            }
+            [arg] => {
+                let ty = arg.checked.unwrap_or_else(|| self.expr(arg.node));
+                passes = self.assertable(pos, "testing.check", ty).unwrap_or(passes);
+            }
+            _ => {
+                let piped = args.first().is_some_and(|x| x.piped);
+                let at = args.get(1).map_or(pos, |x| starts_at(x.node));
+                self.problem(at, Problem::CheckCount { got: args.len(), piped });
+            }
+        }
+        self.std(Item::Result, &[passes, failure])
+    }
+
     pub(super) fn apply(
         &mut self,
         pos: Pos,
@@ -411,6 +439,9 @@ impl<'a> Checker<'_, 'a> {
                 }
                 Building::Unknown => return None,
             }
+        }
+        if callee.decl.is_some_and(|x| self.is_check(x)) && type_args.is_empty() {
+            return self.checks(pos, args);
         }
         let mut own = args.to_vec();
         if let [head, rest @ ..] = &mut own[..] {

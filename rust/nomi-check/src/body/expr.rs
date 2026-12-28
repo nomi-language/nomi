@@ -94,7 +94,7 @@ impl<'a> Checker<'_, 'a> {
                 self.with(node, x);
                 Some(self.unit())
             }
-            NodeKind::Defer(x) => self.defer(&x.call),
+            NodeKind::Defer(x) => self.defer(pos, &x.call),
             NodeKind::Dbg(x) => self.expr(x.expr.as_deref()?),
             NodeKind::Unwrap(x) => {
                 let ty = self.expr(&x.expr);
@@ -118,7 +118,7 @@ impl<'a> Checker<'_, 'a> {
                 if self.body.old.is_none() {
                     self.problem(pos, Problem::NothingToUpdate);
                 }
-                self.body.old
+                self.body.old.and_then(|x| self.if_known(x))
             }
             NodeKind::NamedArg(x) => self.expr(&x.value),
 
@@ -359,7 +359,7 @@ impl<'a> Checker<'_, 'a> {
         have: TypeId,
     ) {
         if !self.fits(want, have) {
-            self.mismatch(what, node.head.pos, want, have);
+            self.mismatch(what, starts_at(node), want, have);
         }
     }
 
@@ -400,6 +400,11 @@ impl<'a> Checker<'_, 'a> {
 
     /// The text `node` was read from, on one line.
     pub(super) fn written(&mut self, node: &Node) -> Box<str> {
+        match &node.kind {
+            NodeKind::Ident(x) => return x.name.clone(),
+            NodeKind::TypeIdent(x) => return x.name.clone(),
+            _ => {}
+        }
         let file = self.file();
         let text = &self.declared.sources[file].text;
         let mut out = String::new();
@@ -532,6 +537,9 @@ impl<'a> Checker<'_, 'a> {
         let before = self.program().diagnostics.len();
         let ty = self.annotated_bare(head);
         self.program().diagnostics.truncate(before);
-        self.named(ty?).map(|x| x.0)
+        match ty {
+            Some(ty) => self.named(ty).map(|x| x.0),
+            None => self.dotted_head(head),
+        }
     }
 }

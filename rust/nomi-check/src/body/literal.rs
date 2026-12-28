@@ -39,7 +39,7 @@ fn part_misfits(kind: Item) -> (&'static str, &'static str) {
     }
 }
 
-fn kind_name(kind: Item) -> &'static str {
+pub(super) fn kind_name(kind: Item) -> &'static str {
     match kind {
         Item::Vector => "vector",
         Item::Set => "set",
@@ -204,14 +204,7 @@ impl<'a> Checker<'_, 'a> {
     /// The target of a literal under `head`: a variant, or a `type` over
     /// what is written.
     fn target(&mut self, node: &Node, head: &'a TypeExpr, want: Ty) -> Option<Target> {
-        let subject = match &head.kind {
-            Written::DotVariantType(_) => self.body.expected.map(|x| self.base(x)),
-            Written::QualifiedType(x) => match self.find(&x.module) {
-                Some(Found::Decl(decl)) => Some(self.program().types.named(decl, &[])),
-                _ => None,
-            },
-            _ => None,
-        };
+        let subject = self.head_subject(head);
         if let Some(variant) = self.pattern_variant(head, subject) {
             let owner = self.program().decls[variant].parent?;
             self.pattern_head(head, Some(variant));
@@ -329,7 +322,7 @@ impl<'a> Checker<'_, 'a> {
         found
     }
 
-    fn sequence_of(&self, ty: TypeId) -> Option<Item> {
+    pub(super) fn sequence_of(&self, ty: TypeId) -> Option<Item> {
         SEQUENCES
             .into_iter()
             .find(|&x| self.args_of(ty, x).is_some())
@@ -609,7 +602,8 @@ impl<'a> Checker<'_, 'a> {
         }
         let ty = self.resolved(ty);
         let into = kind_name(kind);
-        self.problem(spread.pos, crate::diagnostic::Problem::NotSpreadable { into, ty });
+        let bare = matches!(spread.head.kind, NodeKind::CurrentValue(_));
+        self.problem(spread.pos, Problem::NotSpreadable { into, ty, bare });
     }
 
     /// `[..base, item]` where nothing says what the element is: what is
@@ -691,24 +685,32 @@ impl<'a> Checker<'_, 'a> {
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
             let target = self.target(node, head, want);
             let Some(target) = target.filter(|x| self.is(Some(x.under), Item::Map)) else {
-                self.map_of(x, None);
+                self.map_of(x, None, None);
                 return None;
             };
-            let ty = self.map_of(x, Some(target.under))?;
+            let owner = Some(self.intern(super::pattern::last_name(head)));
+            let ty = self.map_of(x, Some(target.under), owner)?;
             self.attempt(Mode::Assign, target.under, ty);
             return Some(self.resolved(target.whole));
         }
         let (whole, under) = self.wanted_target(want);
         if let (Some(whole), Some(under)) = (whole, under) {
             if self.is(Some(under), Item::Map) {
-                let ty = self.map_of(x, Some(under))?;
+                let ty = self.map_of(x, Some(under), None)?;
                 return Some(self.built(whole, under, ty));
             }
         }
-        self.map_of(x, want)
+        self.map_of(x, want, None)
     }
 
-    fn map_of(&mut self, x: &'a MapLit, want: Ty) -> Ty {
+    /// The entries of a map literal, under `owner`'s name when it has one.
+    fn map_of(&mut self, x: &'a MapLit, want: Ty, owner: Option<Name>) -> Ty {
+        let misfit = |part: &'static str, what: &'static str| match owner {
+            Some(owner) => Misfit::Entry { owner, part },
+            None => Misfit::At(what),
+        };
+        let key_misfit = misfit("key", "map key type mismatch");
+        let value_misfit = misfit("value", "map value type mismatch");
         let args = want.and_then(|ty| {
             let ty = self.resolved(ty);
             self.args_of(ty, Item::Map).map(<[TypeId]>::to_vec)
@@ -724,10 +726,10 @@ impl<'a> Checker<'_, 'a> {
             if !self.unsolved(Some(key)) && !self.unsolved(Some(value)) {
                 for entry in &x.entries {
                     if let Some(ty) = self.expr_as(&entry.key, key) {
-                        self.must_fit("map key type mismatch", &entry.key, key, ty);
+                        self.must_fit(key_misfit.clone(), &entry.key, key, ty);
                     }
                     if let Some(ty) = self.expr_as(&entry.value, value) {
-                        self.must_fit("map value type mismatch", &entry.value, value, ty);
+                        self.must_fit(value_misfit.clone(), &entry.value, value, ty);
                     }
                 }
                 return self.std(Item::Map, &[key, value]);
@@ -797,10 +799,13 @@ impl<'a> Checker<'_, 'a> {
                 if let Some(ty) = ty {
                     self.not_spreadable(spread, Item::Map, ty);
                 }
+                let unknown = self.program().types.unknown();
+                let old = self.body.old.replace(unknown);
                 for entry in &x.entries {
                     self.expr(&entry.key);
                     self.expr(&entry.value);
                 }
+                self.body.old = old;
                 return None;
             };
             have = match have {
@@ -923,6 +928,11 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         self.used(at, Means::Decl(tag), None);
+        if self.program().decls[tag].kind == DeclKind::Interface {
+            let name = self.name_of(tag);
+            self.problem(at, Problem::TagIsInterface { name });
+            return None;
+        }
         let mut whole = self.fresh(tag, None)?;
         if let Some(Shape::Alias { target }) = self.shape_of(whole) {
             whole = target;

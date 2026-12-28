@@ -1,9 +1,9 @@
 * belongs in an entry file, one that defines *; a * names an entry's boot with *
 * binds the same value twice; use one name
 * body must contain an assert or refute, or end each row with a *
-* call must return *, got *
 * can only be used inside an iter-callback *. a lambda passed to *
 * can return *, but the enclosing function returns *
+* cannot be resolved here: nothing at this position determines its enum
 * cannot be used in a * body: a row is not a function, and each row runs to its end
 * cannot be used in a * body: a row is not a function, so there is nothing to return the * or * to
 * cannot be used in a * body: every row runs, in order
@@ -35,8 +35,6 @@
 * is * signature does not determine it
 * is a *, and * does not require * of *
 * is a built-in marker and cannot be implemented; every distinct type satisfies * for the type it wraps — remove this *
-* is a distinct type, not a struct, so a struct literal cannot build it
-* is a interface, not a typed-literal tag — a tag must be a type with an * block
 * is a typealias for *; call *
 * is a typealias for *; write *
 * is a typealias for *; write these functions in the body of *
@@ -69,7 +67,6 @@
 * only appears in an interface's default function
 * passes its input on unchanged, so its lambda must return *; got *
 * reads an application field only when an entry boot returns *, and no * in this project does; check the entry file that boots it
-* requires a function call
 * requires an expression unless it is used as a pipe stage
 * runs its body once per element of what it is given, which must be something * accepts, such as a *, a * or an *; got *
 * shadows the default * that * gives *, and * does not overload, so a call * would name both; *
@@ -83,8 +80,6 @@
 *: field * holds values of *, and * does not require * of its implementors
 Id wraps *, not a map; type-prefixed map literal requires *
 Int does not implement * by * — only structs, named or anonymous, satisfy *
-Kvs key type: expected *, got *
-Kvs value type: expected *, got *
 Pair wraps *, got *
 Short is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and * is not
 a * declaration must appear at module top-level, not inside a body
@@ -189,7 +184,6 @@ interface-value-self
 internal-declaration
 key * is given twice in this map literal; the later entry would replace the earlier
 lambda-pipe-stage
-list spread * requires a list, got *
 literal-of-open-type
 main has a * but is not declared in *; add * to *, or move * to an entry file or to a tool under *
 manifest
@@ -263,7 +257,6 @@ recursive-render
 redundant-prelude-import
 refutable pattern in parameter; bind the parameter and use a * in the body
 set pattern * must be the last element
-set pattern * requires a type over a set, got *
 set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
 startup-new-outside-test
@@ -303,7 +296,6 @@ this statement cannot be written at file level: a file holds declarations, and c
 this test has no boot, but code it runs reads *
 this value holds values of *, and * does not require * of *
 this value is a *, and * does not require * of its implementors
-type * has no typed-literal handler — write * with *
 type * implements both * and *; a typed literal has one handler
 type parameter * is not used in the signature of *, so no call can determine it
 type parameter * must be *
@@ -322,5 +314,4 @@ variant * is declared twice in enum *
 variant * must be qualified through its enum; * is a variant of * and *, so use * or *
 variant * must be qualified through its enum; * is a variant of both * and *, so use * or *
 vector element type mismatch: expected *, got *
-vector pattern * requires a type over a vector, got *
 {a: * has no field *

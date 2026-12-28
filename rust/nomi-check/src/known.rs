@@ -76,6 +76,7 @@ known_items! {
     Type "std/type" "Type",
     Route "std/http" "Route",
     Assertable "std/assertions" "Assertable",
+    AssertionFailure "std/assertions" "AssertionFailure",
     Clock "std/testing" "Clock",
     Startup "std/startup" "Startup",
     Files "std/embed" "Files",

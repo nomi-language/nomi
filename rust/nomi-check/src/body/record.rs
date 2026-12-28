@@ -51,25 +51,7 @@ impl<'a> Checker<'_, 'a> {
             return self.unnamed_struct(node, x, want);
         };
         let empty = x.fields.is_empty() && x.positional.is_empty() && x.spread.is_none();
-        let subject = match &head.kind {
-            Written::DotVariantType(_) => self.body.expected.map(|x| self.base(x)),
-            Written::QualifiedType(of) => match self.find(&of.module) {
-                Some(super::names::Found::Decl(decl)) => {
-                    let decl = self.unaliased(decl);
-                    Some(self.program().types.named(decl, &[]))
-                }
-                _ => {
-                    // `sql.Error.Database{…}`
-                    let of = of.module.rsplit_once('.');
-                    of.and_then(|(module, name)| {
-                        let env = &self.body.env;
-                        let decl = self.declared.type_named(env, Some(module), name)?;
-                        Some(self.program().types.named(decl, &[]))
-                    })
-                }
-            },
-            _ => None,
-        };
+        let subject = self.head_subject(head);
         if let Some(variant) = self.pattern_variant(head, subject) {
             self.head_used(head, Some(variant));
             return self.variant_lit(node, x, variant, want);
@@ -82,7 +64,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let whole = self.program().types.named(decl, &[]);
         let base = self.base(whole);
-        if self.is(Some(base), Item::Map) && empty {
+        if self.known(Item::Map) == Some(decl) && empty {
             let args = [self.hole(), self.hole()];
             return self.std(Item::Map, &args);
         }
@@ -113,7 +95,9 @@ impl<'a> Checker<'_, 'a> {
     /// A literal of `whole`: a struct, or a `type` or a subtype over one.
     fn whole_lit(&mut self, node: &'a Node, x: &'a StructLit, whole: TypeId, want: Ty) -> Ty {
         let base = self.base(whole);
-        if let Some(under) = self.inner_of(base) {
+        let under = self.inner_of(base);
+        let shape = under.map(|x| self.base(x));
+        if let Some(under) = under.filter(|_| shape.is_some_and(|x| self.fields_of(x).is_some())) {
             let ty = self.unnamed_struct(node, x, Some(under))?;
             if !self.attempt(Mode::Assign, under, ty) {
                 self.mismatch("type mismatch", node.head.pos, under, ty);
@@ -391,12 +375,15 @@ impl<'a> Checker<'_, 'a> {
             })
         });
         let Some(fields) = fields else {
+            let unknown = self.program().types.unknown();
+            let old = self.body.old.replace(unknown);
             self.values_of(&x.fields);
-            let ty = whole?;
+            self.body.old = old;
+            let ty = whole.filter(|&x| !self.is_refused(x))?;
             if self.is(Some(ty), Item::Map) {
                 return Some(ty);
             }
-            self.problem(x.spread_pos, Problem::NotSpreadable { into: "struct", ty });
+            self.problem(x.spread_pos, Problem::NotSpreadable { into: "struct", ty, bare: false });
             return None;
         };
         let shown = whole.map_or_else(|| "".into(), |x| self.shown(x));

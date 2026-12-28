@@ -303,6 +303,24 @@ pub enum Problem {
     NotAnAppField {
         written: Box<str>,
     },
+    DeferWithoutCall,
+    /// `defer f()`, whose value nothing takes.
+    DeferredValue {
+        ty: TypeId,
+    },
+    /// `check(5)` of std's `testing`, called with `got` arguments.
+    CheckCount {
+        got: usize,
+        piped: bool,
+    },
+    CheckNamed,
+    /// `|> .North`
+    VariantStage {
+        name: Name,
+    },
+    TagIsInterface {
+        name: Name,
+    },
     /// `..` where there is nothing to update.
     NothingToUpdate,
     /// `300` for a `Byte`.
@@ -351,6 +369,8 @@ pub enum Problem {
     NotSpreadable {
         into: &'static str,
         ty: TypeId,
+        /// Whether it is a bare `..`, the value being updated.
+        bare: bool,
     },
     /// `Tag"…"`, where nothing is called `Tag`.
     NoLiteralTag {
@@ -540,7 +560,7 @@ impl Problem {
             Problem::Refused(refusal) => refusal.code(),
             Problem::Pattern(x) => x.code(),
             Problem::MissingField { .. } => "missing-field",
-            Problem::ArgumentCount { code: true, .. } => "argument-count",
+            Problem::ArgumentCount { code: true, .. } | Problem::CheckCount { .. } => "argument-count",
             Problem::NotEveryVariant { .. } => "enum-field-not-in-every-variant",
             Problem::NotAStage { .. } => "bare-pipe-stage",
             Problem::UncheckedOperand {
@@ -770,6 +790,26 @@ impl Problem {
                 "`with` replaces an application field, such as `MyApp.logger`; `{written}` is not \
                  one"
             ),
+            Problem::DeferWithoutCall => "`defer` requires a function call".to_string(),
+            Problem::DeferredValue { ty } => {
+                format!("`defer` call must return Unit, got {}", program.display(*ty))
+            }
+            Problem::CheckCount { got, piped } => {
+                let tail = if *piped { " (counting the piped value)" } else { "" };
+                format!("testing.check expects 1 argument, got {got}{tail}")
+            }
+            Problem::CheckNamed => "testing.check expects a positional argument".to_string(),
+            Problem::VariantStage { name } => format!(
+                "a pipe stage is a call: write the variant through its enum, as in `Enum.{}()`",
+                text(name)
+            ),
+            Problem::TagIsInterface { name } => {
+                let name = text(name);
+                format!(
+                    "'{name}' is a interface, not a typed-literal tag — a tag must be a type with \
+                     an `impl Literal for {name}` block"
+                )
+            }
             Problem::NothingToUpdate => "a bare `..` has no value to update here".to_string(),
             Problem::ByteRange { written } => {
                 format!("`{written}` does not fit in a Byte (0 to 255)")
@@ -856,8 +896,11 @@ impl Problem {
             Problem::FilledTwice { name } => {
                 format!("parameter '{}' already has a value", text(name))
             }
-            Problem::NotSpreadable { into, ty } => {
+            Problem::NotSpreadable { into, ty, bare } => {
                 let ty = program.display(*ty);
+                if *bare {
+                    return format!("{into} spread `..` requires a {into}, got {ty}");
+                }
                 let needs = match *into {
                     "struct" => "a struct".to_string(),
                     "map" => "a map".to_string(),
@@ -873,7 +916,11 @@ impl Problem {
                 )
             }
             Problem::NoLiteralHandler { name } => {
-                format!("type '{}' has no typed-literal handler", text(name))
+                let name = text(name);
+                format!(
+                    "type '{name}' has no typed-literal handler — write `impl Literal for {name}` \
+                     with `fn from_fragments(fragments: List<Fragment<I>>) -> R`"
+                )
             }
             Problem::NothingToUnwrap { what, ty } => format!(
                 "`{what}` requires a Result or Option, got {}",

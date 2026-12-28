@@ -19,7 +19,7 @@ use super::call::Arg;
 use super::literal::{literal_form, literals_take};
 use super::member::Owner;
 use super::ranges::literal_range;
-use super::syntax::{is_number, is_number_literal, needs_type, starts_at};
+use super::syntax::{holds_number, is_number, is_number_literal, needs_type, starts_at};
 use super::{Checker, Ty};
 
 /// Each operator with the interface it is a function of and what it does.
@@ -600,11 +600,21 @@ impl<'a> Checker<'_, 'a> {
                 let asked = number(self, &x.right, left);
                 (left, self.expr_wanting(&x.right, asked))
             }
+            (false, false) if !holds_number(&x.right) && holds_number(&x.left) => {
+                let right = self.expr(&x.right);
+                (self.numbers_against(&x.left, right), right)
+            }
             (false, false) => {
                 let left = self.expr(&x.left);
-                (left, self.expr(&x.right))
+                (left, self.numbers_against(&x.right, left))
             }
         }
+    }
+
+    /// Checks a side whose number literals take their types from the other.
+    fn numbers_against(&mut self, node: &'a Node, other: Ty) -> Ty {
+        let takes = other.is_some_and(|x| self.holds_number_type(x)) && holds_number(node);
+        self.against(node, other.filter(|_| takes))
     }
 
     /// Checks the side of a comparison that takes its type from the other.
@@ -616,7 +626,22 @@ impl<'a> Checker<'_, 'a> {
         if let TypeKind::Var(_) = self.kind(other) {
             return self.expr(node);
         }
-        self.either_way(node, other)
+        let before = self.program().diagnostics.len();
+        let point = self.body.infer.snapshot();
+        let ty = self.expr_as(node, other);
+        if self.program().diagnostics.len() == before {
+            return ty;
+        }
+        self.program().diagnostics.truncate(before);
+        self.body.infer.rollback(point);
+        if let Some(own) = self.expr(node) {
+            let clean = self.program().diagnostics.len() == before && !self.open(own);
+            if clean && (self.assignable(other, own) || self.assignable(own, other)) {
+                return Some(own);
+            }
+        }
+        self.program().diagnostics.truncate(before);
+        self.expr_as(node, other)
     }
 
     /// `x in xs`, a call of `Contains.contains?`.
@@ -714,6 +739,15 @@ impl<'a> Checker<'_, 'a> {
                 self.returned_by(result)
             }
             NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.expr(stage),
+            NodeKind::Assertion(x) if x.expr.is_none() => self.asserted(inner.head.pos, x, ty),
+            NodeKind::Ident(x) if *x.name == *"todo" && self.find("todo").is_none() => {
+                self.expr(stage)
+            }
+            NodeKind::DotVariant(x) => {
+                let name = self.intern(&x.name);
+                self.problem(starts_at(stage), Problem::VariantStage { name });
+                None
+            }
             _ => {
                 self.expr(stage);
                 let name = match &inner.kind {
