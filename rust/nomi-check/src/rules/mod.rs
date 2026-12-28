@@ -7,11 +7,15 @@
 //! - [`exits`]: what always leaves a block, and what stands after it.
 //! - [`iteration`]: where a `break` and a `continue` have an iteration to
 //!   act on.
+//! - [`recursion`]: a function that calls itself with what it was given.
+//! - [`returns`]: a `return` that changes nothing.
 //! - [`endless`]: a call that would go over an iterator that never ends.
 
 pub mod endless;
 pub mod exits;
 pub mod iteration;
+pub mod recursion;
+pub mod returns;
 
 use nomi_syntax::ast::{
     Binary, Call as WrittenCall, FieldAccess, FuncDef, Head, Ident, Node, NodeKind, TypeIdent,
@@ -32,9 +36,17 @@ pub(crate) struct Rules<'r, 'a> {
     file: FileId,
 }
 
-/// Reports the statements of `file` that nothing reaches or that do nothing.
+/// Reports what the text of `file` alone shows to do nothing.
+pub(crate) fn text(declared: &mut Declaring<'_>, file: FileId) {
+    Rules { declared, file }.idle_returns();
+}
+
+/// Reports the statements of `file` that nothing reaches or that do nothing,
+/// and its functions that cannot return.
 pub(crate) fn statements(declared: &mut Declaring<'_>, file: FileId) {
-    Rules { declared, file }.block_statements();
+    let mut rules = Rules { declared, file };
+    rules.block_statements();
+    rules.recursion();
 }
 
 /// Reports what `file` does wrong with iterations.

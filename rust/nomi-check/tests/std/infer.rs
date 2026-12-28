@@ -168,7 +168,7 @@ fn a_later_argument_widens_a_type_parameter() {
 
 #[test]
 fn an_impl_says_the_arguments_of_its_interface() {
-    let mut case = case("<K, V, E>(_a: Iter<E>, _b: Map<String, Int>, _c: E)");
+    let mut case = case("<E>(_a: Iter<E>, _b: Map<String, Int>, _c: E)");
     assert_eq!(case.unify(Mode::Assign, 0, 1), Ok(()));
     assert_eq!(case.shown(2), "(String, Int)");
 }

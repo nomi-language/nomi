@@ -1,7 +1,6 @@
 * belongs in an entry file, one that defines *; a * names an entry's boot with *
 * binds the same value twice; use one name
 * body must contain an assert or refute, or end each row with a *
-* can only be used inside an iter-callback *. a lambda passed to *
 * cannot be used in a *: a setup builds the value each test binds
 * conflicts with a hand-written * block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one
 * does not implement *, which * self: *
@@ -14,7 +13,6 @@
 * implements * at * and *, and the call's arguments do not choose one for this bound: annotate them
 * implements * more than once, so each impl writes its type arguments in its header
 * in a * calls an entry's boot, the * of a file that defines *, such as * is not one
-* in an * step has no next state to go on to: the step's answer is the next state
 * is * signature does not determine it
 * is a *, and * does not require * of *
 * is a built-in marker and cannot be implemented; every distinct type satisfies * for the type it wraps — remove this *
@@ -52,8 +50,6 @@
 * takes a function, but * is an *
 * takes apart a value of type *, got *
 * takes no type arguments: write *
-* uses * but has no iter-callback call site — * can only be used where an iter-callback * can catch them
-* uses *, so it cannot be called: pass it as an iteration callback itself, as in *
 * wraps *, so * takes a *; got *
 *: field * holds values of *, and * does not require * of its implementors
 Id wraps *, not a map; type-prefixed map literal requires *
@@ -64,8 +60,6 @@ a * declaration must appear at module top-level, not inside a body
 a * declaration must be at the top level
 a * lambda takes one parameter, the piped value; this one takes *
 a * name must not be empty; name the group for what its tests share, such as *
-a binding cannot be written at file level: a file binds a value only with *
-a destructuring binding cannot be written at file level: a file binds a value only with *
 a list spread with no elements is its base value; write *
 a missing key leaves * no * to update, and field * has no default
 a stateless * has state *, so its callback cannot end in *
@@ -84,13 +78,11 @@ an * block must appear at module top-level, not inside a body
 an * pattern after * is empty
 an element of a set pattern is a constant the set contains, not a place to bind: * names no value; * matches the other elements
 an element of a set pattern is a constant the set contains, not a place to bind: * would bind a name; * binds the other elements, and a guard tests a value in scope *
-an expression cannot be written at file level: a file holds declarations, and code runs inside a function
 an impl's interface cannot take the subtype * as an argument: * is an * at run time, so the impl is *
 an update with nothing after * changes nothing; leave this field or key out
 bare same-owner call * is ambiguous: type * impl * and *, which each declare * — qualify by interface, *
 bare-name dispatch is not supported: * is an interface function *; qualify the call as * or *
 binary + operands must use a left-hand type that implements *, got *
-binding name * must be *
 boot-result
 can't tell this field's type from *
 can't tell this field's type from *: it depends on a type that comes from this default
@@ -109,7 +101,6 @@ cyclic * binding: * depends on itself: it reads *, which reads *
 defer-on-error-cannot-fail
 derive-hashable-own-equatable
 discarded-resource
-distinct type name * must be *
 duplicate impl: * is implemented for * by modules *; a type implements an interface once at each set of type arguments
 duplicate impl: * is implemented for * by modules alpha, beta, *; a type implements an interface once at each set of type arguments
 duplicate impl: * is implemented for * by modules child, *; a type implements an interface once at each set of type arguments
@@ -124,7 +115,6 @@ en: * is not a plural category in *
 en: this * is not closed
 entry-point boot cannot be called or captured as an ordinary function; a * calls it on its * line, and a test may call it to check the * it returns
 enum * is defined in terms of itself *
-enum variant name * must be *
 escapes-block
 expected * type *, got *
 exported function * cannot be generic: a host calls it with * values of one known type
@@ -135,7 +125,6 @@ field * is declared twice in variant *
 field * is given twice in this struct literal
 function * is declared twice in *
 function * is declared twice in interface *
-function name * must be *
 if condition must be *, got *
 impl * for *: function * is not part of the interface
 impl function * is a final default on interface *; mark it * on the interface to allow overriding
@@ -146,12 +135,6 @@ impl function *: parameter * has type *, but it stands for *, which this block i
 impl function *: parameter name * does not match interface declaration *
 impl function *: return type * does not match interface * return type *
 impl-of-type
-imported name * must be *
-imports must appear at the top of the file — * came after another statement
-imports must appear at the top of this block — * came after another statement
-infinite-iterator
-interface function name * must be *
-interface name * must be *
 interface-value-self
 internal-declaration
 key * is given twice in this map literal; the later entry would replace the earlier
@@ -161,7 +144,6 @@ main has a * but is not declared in *; add * to *, or move * to an entry file or
 manifest
 member-more-visible-than-type
 missing-impl-function
-missing-question-mark
 missing-translation
 named-collection-literal
 neither operand of * names its enum; qualify one variant with the enum's name * for *
@@ -189,7 +171,6 @@ nomi: no host table answers * declarations: - apply * - give * - id * - * - pair
 nomi: no host table answers * declarations: - repeat * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
 once * has no type annotation and its value depends on its own type * a * — annotate it *
 once * has no type annotation and its value depends on its own type * b * — annotate it *
-once binding name * must be *
 orphan impl: * in file * names *, which another file declares — * gives an interface its own functions in the file that declares it, and a type's functions are written in its declaration
 orphan impl: * in package * for * in package * cannot be implemented in package * is declared in this package but does not head the type argument *; only a type argument the package's own type heads admits the impl
 orphan impl: * in package * for * in package * cannot be implemented in package * stands in *
@@ -205,23 +186,17 @@ parameter * is declared twice in this lambda
 parameter * needs a name
 parameter * of exported function * cannot cross as * does not implement *
 parameter * of exported function * has type *, which is not concrete: a host passes * values of one known type
-parameter name * must be *
 path-at-use
 polymorphic-recursion
 private-declaration
 public once binding exposes private type *, which is declared inside a body
 range endpoints must have the same type, got * and *
-recursive-protocol
-recursive-render
 redundant-prelude-import
 set pattern * must be the last element
 set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
 startup-new-outside-test
-stray-question-mark
 struct * is defined in terms of itself *
-struct field name * must be *
-struct name * must be *
 task-not-settled
 the * pattern * ends with *
 the * pattern * has an empty name between two *
@@ -235,24 +210,16 @@ the * pattern * starts with *
 the collection * looks in: * does not implement *
 the name of a * row must be a *, got *
 the rest of a vector pattern is a name or nothing: * or *
-this * does nothing: every branch returns and nothing follows it
 this program has no boot, but code it runs reads *
-this statement cannot be written at file level: a file holds declarations, and code runs inside a function
 this test has no boot, but code it runs reads *
 this value holds values of *, and * does not require * of *
 this value is a *, and * does not require * of its implementors
 type * implements both * and *; a typed literal has one handler
-type parameter * is not used in the signature of *, so no call can determine it
-type parameter * must be *
 uncommitted-resource
-unconditional-recursion
 unknown declaration keyword *
-unreachable-code
 unreleased-resource
 unused-binding
 unused-import
-useless-return
-useless-with
 variant * is declared twice in enum *
 vector element type mismatch: expected *, got *
 {a: * has no field *

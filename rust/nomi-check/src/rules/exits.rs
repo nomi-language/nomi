@@ -30,6 +30,11 @@ impl Exits {
         self != Exits::NONE
     }
 
+    /// Whether a `return`, a `break` or a `continue` is among them.
+    pub fn jumps(self) -> bool {
+        self.0 & (Exits::RETURN.0 | Exits::BREAK.0 | Exits::CONTINUE.0) != 0
+    }
+
     /// All that `paths` leave by, when each of them does.
     fn every(paths: impl IntoIterator<Item = Exits>) -> Exits {
         let mut all = Exits::NONE;

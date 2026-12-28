@@ -37,7 +37,6 @@ go/internal__analysis__checker_test.go_348 + main.nomi:7:15: `True` is a type, n
 go/internal__analysis__checker_test.go_348 + main.nomi:7:23: `False` is a type, not a value
 go/internal__analysis__checker_test.go_4178 + main.nomi:8:5: variant Err carries data; pattern needs an explicit payload (e.g. Err(_) or Err(name))
 go/internal__analysis__checker_test.go_4196 + main.nomi:12:10: variant Err carries data; pattern needs an explicit payload (e.g. Err(_) or Err(name))
-go/internal__analysis__checker_test.go_4325 - main.nomi:2:8: anon struct field name "userName" must be snake_case
 go/internal__analysis__checker_test.go_450 - main.nomi:2:14: type mismatch: expected Int, got (?) -> Unit
 go/internal__analysis__checker_test.go_450 + main.nomi:2:14: type mismatch: expected Int, got (_) -> Unit
 go/internal__analysis__checker_test.go_4910 - main.nomi:5:9: variant 'Obj' must be qualified through its enum; use 'E.Obj'

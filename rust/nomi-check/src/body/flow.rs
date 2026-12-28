@@ -52,13 +52,14 @@ fn links(node: &Node) -> Vec<NodeId> {
 }
 
 impl<'a> Checker<'_, 'a> {
-    /// Whether `node` always leaves the block it is in.
+    /// Whether `node` always leaves the block it is in by a jump. A loop that
+    /// never ends has a type of its own, which the block's value keeps.
     pub(super) fn leaves(&self, node: &Node) -> bool {
         let never = |id| {
             let call = self.body.steps.get((id, StepKind::Call));
             matches!(call, Some(Step::Call(x)) if x.never_returns)
         };
-        leaves(node, false, &never).any()
+        leaves(node, false, &never).jumps()
     }
 
     pub(super) fn if_else(&mut self, node: &'a Node, x: &'a If, want: Ty) -> Ty {

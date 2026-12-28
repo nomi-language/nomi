@@ -20,6 +20,8 @@ use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
 use crate::rules::exits::Useless;
 use crate::rules::iteration::Misplaced;
+use crate::rules::recursion::Endless;
+use crate::rules::returns::Idle;
 use crate::types::TypeKind;
 
 #[derive(Clone, Debug)]
@@ -288,6 +290,8 @@ pub enum Problem {
     Coverage(Coverage),
     Lack(Lack),
     Useless(Useless),
+    Endless(Endless),
+    Idle(Idle),
     Misplaced(Misplaced),
     /// `name` would go to the end of `source`, which has none.
     EndlessIterator {
@@ -698,6 +702,8 @@ impl Problem {
             Problem::Coverage(x) => x.code(),
             Problem::Lack(x) => x.code(),
             Problem::Useless(x) => x.code(),
+            Problem::Endless(x) => x.code(),
+            Problem::Idle(x) => x.code(),
             Problem::EndlessIterator { .. } => "infinite-iterator",
             Problem::MissingField { .. } => "missing-field",
             Problem::ArgumentCount { code: true, .. } | Problem::CheckCount { .. } => {
@@ -839,6 +845,8 @@ impl Problem {
             Problem::Coverage(x) => x.message(program),
             Problem::Lack(x) => x.message(program),
             Problem::Useless(x) => x.message(),
+            Problem::Endless(x) => x.message(),
+            Problem::Idle(x) => x.message(),
             Problem::Misplaced(x) => x.message(),
             Problem::EndlessIterator { name, source } => format!(
                 "`{name}` of an infinite iterator (`{source}`) never finishes; limit it with \
