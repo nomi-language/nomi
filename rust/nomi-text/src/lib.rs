@@ -1,6 +1,7 @@
 //! Nomi text: grapheme clusters, codepoints, normal forms, string literals as Debug prints
-//! them and as Go's `%q` does, the line diff a failed assertion shows, and the
-//! string hash, as the Go runtime (rt) has them.
+//! them and as Go's `%q` does, the line diff a failed assertion shows, the
+//! string hash, and the name a misspelled one meant, as the Go runtime (rt)
+//! and the toolchain have them.
 //!
 //! Text is `&[u8]`. A Nomi `String` is UTF-8, but the Go functions take a Go
 //! string, which may hold any bytes, and they decode each byte that is no
@@ -21,6 +22,7 @@ pub mod literal;
 pub mod normalize;
 pub mod quote;
 pub mod ranges;
+pub mod suggest;
 #[rustfmt::skip]
 mod tables;
 mod utf8;
