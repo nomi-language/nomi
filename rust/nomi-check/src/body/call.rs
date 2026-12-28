@@ -607,7 +607,7 @@ impl<'a> Checker<'_, 'a> {
             _ => None,
         };
         let receives = self.receives(&callee);
-        let selected = self.select(pos, &mut callee, args, (called_for, want));
+        let selected = self.select((at, pos), &mut callee, args, (called_for, want));
         if !selected {
             self.arguments(args);
             return Applied::default();

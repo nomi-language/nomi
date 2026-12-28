@@ -20,7 +20,7 @@ use crate::types::TypeKind;
 
 use super::names::Found;
 use super::pattern::Binds;
-use super::syntax::{argument, is_literal, names_in, path_text, pattern_text, starts_at};
+use super::syntax::{argument, is_literal, names_in, path_text, pattern_text};
 use super::{Boundary, Checker, Ty};
 use crate::source::Extent;
 
@@ -539,11 +539,11 @@ impl<'a> Checker<'_, 'a> {
         Some(self.unit())
     }
 
-    /// The type of a row of the table of the `subtests` at `at`, a value of
+    /// The type of a row of the table of the `subtests` at `of`, a value of
     /// `ty`.
-    pub(super) fn row_of(&mut self, at: NodeId, rows: Option<&'a Node>, ty: TypeId) -> Ty {
+    pub(super) fn row_of(&mut self, of: NodeId, rows: Option<&'a Node>, ty: TypeId) -> Ty {
         let row = self.element_of(ty);
-        let pos = rows.map_or(Pos::default(), starts_at);
+        let at = rows.map_or(Pos::default().into(), Extent::from);
         let ty = self.resolved(ty);
         let problem = match row {
             None if self.is_refused(ty) => return None,
@@ -551,11 +551,11 @@ impl<'a> Checker<'_, 'a> {
             Some(row) if self.open(row) => Problem::RowsUndecided { ty },
             Some(row) => {
                 let walk = None;
-                self.note(at, Step::Rows(Rows { ty, row, walk }));
+                self.note(of, Step::Rows(Rows { ty, row, walk }));
                 return Some(row);
             }
         };
-        self.problem(pos, problem);
+        self.problem(at, problem);
         None
     }
 

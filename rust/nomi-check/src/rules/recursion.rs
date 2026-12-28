@@ -511,26 +511,24 @@ impl<'a> Walk<'_, '_, 'a> {
         let is_own = |x: &Node| self.param(i, x) == Some(0);
         let mut found = Vec::new();
         self.walk_body(i, &mut |at| {
-            let mut add = |pos, what: String, itself: bool| {
+            let mut add = |at: Extent, what: String, itself: bool| {
                 let through = (!itself).then(|| through.as_str().into());
                 let what = what.into();
-                let end = at.head.map_or(Pos::default(), |x| x.span.end);
-                let start = pos;
-                found.push((Extent { start, end }, Endless::Render { what, through }));
+                found.push((at, Endless::Render { what, through }));
             };
             if let Some(x) = cast::<StringInterp>(at.shape).filter(|_| display) {
                 for part in &x.parts {
                     if let StringPart::Expr(x) = part {
                         if is_own(&x.expr) {
                             let what = format!("\"${{{}}}\"", value_text(&x.expr));
-                            add(x.expr.head.pos, what, false);
+                            add(Extent::from(&*x.expr), what, false);
                         }
                     }
                 }
             }
             let shown = cast::<Dbg>(at.shape).and_then(|x| x.expr.as_deref());
             if let (Some(x), Some(head)) = (shown.filter(|x| !display && is_own(x)), at.head) {
-                add(head.pos, format!("dbg {}", value_text(x)), false);
+                add(Extent::from(head), format!("dbg {}", value_text(x)), false);
             }
             let site = Site::of(at).filter(|x| x.call.type_args.is_empty());
             let Some(site) = site else {
@@ -546,9 +544,10 @@ impl<'a> Walk<'_, '_, 'a> {
             let func = At::node(bare(&site.call.func));
             let itself = self.is_own(i, func);
             if itself || self.shows(site, display) {
-                let pos = starts_at(site.piped.unwrap_or(&site.call.func));
+                let start = starts_at(site.piped.unwrap_or(&site.call.func));
+                let end = at.head.map_or(Pos::default(), |x| x.span.end);
                 let what = format!("{}({})", func.name_text(), value_text(arg));
-                add(pos, what, itself);
+                add(Extent { start, end }, what, itself);
             }
         });
         found

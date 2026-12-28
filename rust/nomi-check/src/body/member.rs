@@ -17,7 +17,7 @@ use crate::types::{FuncType, TypeKind};
 use super::names::Found;
 use super::pattern::FieldType;
 use super::solve::Opening;
-use super::syntax::{names_in, starts_at};
+use super::syntax::names_in;
 use super::{Checker, Frame, Ty};
 
 /// What a name written as an expression turned out to be.
@@ -1288,7 +1288,7 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.close(&opening, ty);
         if let (true, TypeKind::Func(x)) = (self.is_check(decl), self.kind(ty).clone()) {
             let subject = x.params.first().copied();
-            self.assertable(starts_at(node), "testing.check", subject);
+            self.assertable(node, "testing.check", subject);
         }
         Some(ty)
     }

@@ -1,6 +1,7 @@
 //! `if` and `case`.
 
 use nomi_syntax::ast::{Case, CaseBranch, If, Node, NodeId, NodeKind};
+use nomi_syntax::token::Pos;
 
 use crate::arena::{LocalId, TypeId};
 use crate::coverage::Coverage;
@@ -174,7 +175,7 @@ impl<'a> Checker<'_, 'a> {
                 {
                     let ty = c.resolved(ty);
                     let what = Coverage::NothingToTest { ty };
-                    c.problem(&**pattern, Problem::Coverage(what));
+                    c.problem(pattern.head.pos, Problem::Coverage(what));
                 }
                 if let Some(cond) = cond {
                     c.narrow_embedded(cond, subject, pattern);
@@ -381,7 +382,7 @@ impl<'a> Checker<'_, 'a> {
                 end: x
                     .value
                     .as_deref()
-                    .map_or(node.head.pos, |x| x.head.span.end),
+                    .map_or(Pos::default(), |x| x.head.span.end),
             };
             return self.covered(head, "case", &covers, subject);
         }

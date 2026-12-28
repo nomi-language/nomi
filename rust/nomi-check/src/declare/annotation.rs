@@ -265,7 +265,8 @@ impl Declaring<'_> {
         }
         let Some(decl) = self.type_named(env, head.module, &head.name) else {
             let name = head.whole();
-            let width = if head.module.is_some() { 0 } else { name.len() };
+            let dotted = head.module.is_some() || head.name.contains('.');
+            let width = if dotted { 0 } else { name.len() };
             let help = match head.module {
                 None => self.program.type_help(env.scope, &head.name),
                 Some(_) => None,

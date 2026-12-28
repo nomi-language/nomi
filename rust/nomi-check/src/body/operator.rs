@@ -585,7 +585,7 @@ impl<'a> Checker<'_, 'a> {
                         interface: self.interface_name(of.interface),
                     },
                 };
-                self.mismatch(what, node, want, right);
+                self.mismatch(what, starts_at(node), want, right);
             }
             return;
         }
@@ -613,7 +613,7 @@ impl<'a> Checker<'_, 'a> {
             want,
             operand: self.unchecked(node, have, want, shifts),
         };
-        self.problem(node, problem);
+        self.problem(starts_at(node), problem);
     }
 
     fn written_op(&self, interface: Item) -> &'static str {

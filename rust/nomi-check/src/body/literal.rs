@@ -15,6 +15,7 @@ use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, Means, Shape};
 use crate::rational::Rational;
+use crate::source::Extent;
 use crate::types::TypeKind;
 
 use super::names::Found;
@@ -401,14 +402,14 @@ impl<'a> Checker<'_, 'a> {
             let given = self.type_at(&spread.head).map(|x| self.base(x));
             let kind = self.sequence_of(ty);
             if let (true, Some(kind)) = (given == Some(ty), kind) {
-                self.spread_alone(spread.pos, &spread.head, lone_spread(kind));
+                self.spread_alone(spread, &spread.head, lone_spread(kind));
             }
         }
         ty
     }
 
     /// Reports the one spread of a literal that changes nothing in it.
-    pub(super) fn spread_alone(&mut self, pos: Pos, head: &Node, what: &'static str) {
+    pub(super) fn spread_alone(&mut self, at: impl Into<Extent>, head: &Node, what: &'static str) {
         let what = match head.kind {
             NodeKind::CurrentValue(_) => Misshapen::ChangesNothing,
             _ => Misshapen::SpreadAlone {
@@ -416,7 +417,7 @@ impl<'a> Checker<'_, 'a> {
                 base: self.ident(head),
             },
         };
-        self.misshapen(pos, what);
+        self.misshapen(at, what);
     }
 
     /// Reports a list or a map with the type's name in front.
@@ -690,7 +691,7 @@ impl<'a> Checker<'_, 'a> {
                 return None;
             };
             if !self.attempt(Mode::Assign, item, given) {
-                self.mismatch(part_misfits(kind).1, spread.pos, item, given);
+                self.mismatch(part_misfits(kind).1, spread, item, given);
             }
         }
         Some(item)
@@ -715,7 +716,7 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.resolved(ty);
         let into = kind_name(kind);
         let bare = matches!(spread.head.kind, NodeKind::CurrentValue(_));
-        self.problem(spread.pos, Problem::NotSpreadable { into, ty, bare });
+        self.problem(spread, Problem::NotSpreadable { into, ty, bare });
     }
 
     /// `[..base, item]` where nothing says what the element is: what is
@@ -746,7 +747,7 @@ impl<'a> Checker<'_, 'a> {
                 Some(have) => match self.subtype_join(have, given) {
                     Some(joined) => Some(joined),
                     None => {
-                        self.mismatch(part_misfits(kind).1, spread.pos, have, given);
+                        self.mismatch(part_misfits(kind).1, spread, have, given);
                         Some(have)
                     }
                 },
@@ -949,14 +950,14 @@ impl<'a> Checker<'_, 'a> {
                         key.zip(value)
                     };
                     if joined.is_none() {
-                        self.mismatch("map spread type mismatch", spread.pos, v, value);
+                        self.mismatch("map spread type mismatch", spread, v, value);
                     }
                     joined.or(Some((k, v)))
                 }
             };
         }
         if let ([], [spread]) = (&x.entries[..], &x.spreads[..]) {
-            self.spread_alone(spread.pos, &spread.head, NO_ENTRIES);
+            self.spread_alone(spread, &spread.head, NO_ENTRIES);
         }
         let (mut key, mut value) = have?;
         let mut keys = vec![(None, self.resolved(key))];

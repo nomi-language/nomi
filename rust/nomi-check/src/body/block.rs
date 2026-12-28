@@ -299,7 +299,7 @@ impl<'a> Checker<'_, 'a> {
                     self.mismatch(Misfit::Fallback(variant), at, want, given);
                 }
             }
-            _ => self.problem(at, Problem::NoFallback),
+            _ => self.problem(at.into().start, Problem::NoFallback),
         }
     }
 
@@ -387,7 +387,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// What an assertion about a value of `ty` gives.
-    pub(super) fn assertable(&mut self, pos: Pos, what: &'static str, ty: Ty) -> Ty {
+    pub(super) fn assertable(&mut self, at: impl Into<Extent>, what: &'static str, ty: Ty) -> Ty {
         let Some(ty) = ty else {
             return Some(self.unit());
         };
@@ -404,7 +404,7 @@ impl<'a> Checker<'_, 'a> {
         }
         if !self.is_refused(ty) {
             let ty = self.resolved(ty);
-            self.problem(pos, Problem::NotAssertable { what, ty });
+            self.problem(at, Problem::NotAssertable { what, ty });
         }
         Some(self.unit())
     }

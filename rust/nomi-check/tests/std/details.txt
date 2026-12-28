@@ -1,36 +1,6 @@
 args alone [{a: * has no field *] 1
 code alone [{a: * has no field *] 1
 code missing [bare-pipe-stage] 1
-end differs [* expects *, or *, got *] 1
-end differs [* for * has impls at * and *, and none takes *] 1
-end differs [* for * has impls at * and *; the argument's type does not choose one: annotate it] 1
-end differs [* is a distinct type, not a struct, so a struct literal cannot build it] 2
-end differs [* is a host type, not a struct, so a struct literal cannot build it] 1
-end differs [* is a subtype of *, not a struct, so a struct literal cannot build it] 1
-end differs [* is a variant with a payload, not a struct, so a struct literal cannot build it] 3
-end differs [* is an enum, not a struct, so a struct literal cannot build it] 1
-end differs [* is an interface, not a struct, so a struct literal cannot build it] 1
-end differs [* may be empty, and a * holds something: none of its spreads holds something, and it writes no element] 3
-end differs [a list spread with no elements is its base value; write *] 1
-end differs [a map spread with no entries is its base value; write *] 1
-end differs [argument-count] 2
-end differs [binary + right operand mismatch: * expects *, got *] 2
-end differs [field * of *: expected *, got *] 1
-end differs [list spread * requires an * of the list's elements, got *] 1
-end differs [list spread element type mismatch: expected *, got *] 2
-end differs [missing-field] 1
-end differs [non-exhaustive-case] 1
-end differs [recursive-render] 2
-end differs [set spread * requires an * of the set's elements, got *] 1
-end differs [the type argument * of * is not determined: annotate the value passed in, or give the call its type arguments, as in *] 1
-end differs [the type of the rows of * is not determined: *] 2
-end differs [this pattern always matches a value of type *, so the * has nothing to test; bind it on its own line with *] 2
-end differs [this pattern has no single payload a fallback could stand in for; every path through * must return, break or continue] 1
-end differs [unchecked-operand] 1
-end differs [unknown-type] 7
-end differs [unmet-bound] 1
-end differs [variant-carries-no-data] 4
-end differs [vector spread element type mismatch: expected *, got *] 1
 fix missing [* cannot compare *: an * has no equality; collect it into a list with * to compare its elements] 1
 fix missing [* has no field *] 4
 fix missing [* needs two values of one type, and these are * and *] 1

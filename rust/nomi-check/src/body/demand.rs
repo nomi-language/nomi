@@ -25,6 +25,7 @@ use crate::made::Tried;
 use crate::program::{ImplOrigin, Shape, Untyped};
 use crate::related::{Beside, Related};
 use crate::rules::decls::Misdeclared;
+use crate::source::Extent;
 use crate::types::TypeKind;
 use crate::unchosen::Why;
 use crate::unguaranteed::Subject;
@@ -52,8 +53,8 @@ struct Search {
 /// Where a use of an interface is written, and how.
 struct Site {
     pos: Pos,
-    /// Where the function or the value it is of starts.
-    start: Pos,
+    /// The function a call calls, or where the value it is of starts.
+    start: Extent,
     /// The function or the operator, as written.
     by: Box<str>,
     /// Whether it is an `in`.
@@ -283,13 +284,12 @@ impl<'a> Checker<'_, 'a> {
                 true => self.program().types.params[param].bounds.len(),
                 false => 0,
             };
-            for bound in self
-                .program()
-                .bounds_on(call.decl, param)
-                .split_off(of_self)
-            {
+            // Its own bounds come before those of the function's `where`.
+            let own = self.program().types.params[param].bounds.len();
+            let bounds = self.program().bounds_on(call.decl, param);
+            for (i, bound) in bounds.into_iter().enumerate().skip(of_self) {
                 let asked = self.program().types.substitute(bound, &params, &types);
-                met &= self.bound(at, param, ty, (bound, asked));
+                met &= self.bound((at, i < own), param, ty, (bound, asked));
             }
         }
         met
@@ -308,10 +308,11 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Whether `ty`, which `param` is, is what `bound` asks for, which is
-    /// `asked` about this use. Reports it when it is not.
+    /// `asked` about this use. Reports it when it is not. `own` is whether it
+    /// is a bound of `param` wherever that is, as an impl's parameter has.
     fn bound(
         &mut self,
-        at: NodeId,
+        (at, own): (NodeId, bool),
         param: ParamId,
         ty: TypeId,
         (bound, asked): (TypeId, TypeId),
@@ -342,7 +343,7 @@ impl<'a> Checker<'_, 'a> {
         if of_parts && !found.is_empty() {
             for of in found {
                 let lack = self.lack_of(of, &Asks::Bound, false);
-                self.lack(site.start, lack);
+                self.lack(site.start.start, lack);
             }
             return false;
         }
@@ -359,7 +360,12 @@ impl<'a> Checker<'_, 'a> {
             bound,
             asked,
         });
-        self.lack(site.start, lack);
+        // As in Go, the whole of the function's name is marked for the one
+        // and its first word for the other.
+        match own {
+            true => self.lack(site.start, lack),
+            false => self.lack(site.start.start, lack),
+        }
         false
     }
 
@@ -380,7 +386,7 @@ impl<'a> Checker<'_, 'a> {
             return false;
         };
         let used = self.text(self.name_of(interface)).into();
-        self.unchosen(site.start, used, ty, impls, Why::OfBound);
+        self.unchosen(site.start.start, used, ty, impls, Why::OfBound);
         true
     }
 
@@ -663,7 +669,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports `lack`, or keeps it for the end when it is of an impl, which
     /// is reported once.
-    pub(super) fn lack(&mut self, pos: Pos, lack: Lack) {
+    pub(super) fn lack(&mut self, pos: impl Into<Extent>, lack: Lack) {
         let file = self.file();
         let kept = match &lack {
             &Lack::Impl { ty, interface, .. } => self.is_unwritten(Lacking { ty, interface }),
@@ -722,7 +728,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Where the node `at` of this file starts.
     pub(super) fn starts_of(&mut self, at: NodeId) -> Option<Pos> {
-        self.site(at).map(|x| x.start)
+        self.site(at).map(|x| x.start.start)
     }
 
     /// The use of an interface that the node `at` of this file is.
@@ -730,22 +736,22 @@ impl<'a> Checker<'_, 'a> {
         let (head, shape) = self.syntax_of(at)?;
         let mut site = Site {
             pos: head.pos,
-            start: head.pos,
+            start: head.pos.into(),
             by: "".into(),
             tests: false,
         };
         if let Some(x) = cast::<ast::Call>(shape) {
-            site.start = starts_at(&x.func);
+            site.start = Extent::from(&*x.func);
             site.by = self.written(&x.func);
         } else if let Some(x) = cast::<ast::Binary>(shape) {
-            site.start = starts_at(&x.left);
+            site.start = starts_at(&x.left).into();
             site.by = x.op.0.into();
             if x.op.0 == "in" {
                 site.pos = x.right.head.pos;
                 site.tests = true;
             }
         } else if let Some(x) = cast::<ast::FieldAccess>(shape) {
-            site.start = starts_at(&x.object);
+            site.start = starts_at(&x.object).into();
         }
         Some(site)
     }

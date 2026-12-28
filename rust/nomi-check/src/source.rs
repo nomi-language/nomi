@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use nomi_phrase::Catalog;
-use nomi_syntax::ast::{Head, Node, NodeKind};
+use nomi_syntax::ast::{Head, Node, NodeKind, Spread};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_file;
@@ -249,6 +249,15 @@ impl From<&Head> for Extent {
         Extent {
             start: head.pos,
             end: head.span.end,
+        }
+    }
+}
+
+impl From<&Spread> for Extent {
+    fn from(spread: &Spread) -> Extent {
+        Extent {
+            start: spread.pos,
+            end: spread.head.head.span.end,
         }
     }
 }

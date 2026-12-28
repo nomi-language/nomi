@@ -14,6 +14,7 @@ use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{Means, Shape};
 use crate::refusal::Refusal;
+use crate::source::Extent;
 use crate::types::TypeKind;
 
 use super::pattern::FieldType;
@@ -141,7 +142,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(fields) = self.open_fields(decl) else {
             self.values_of(&x.fields);
             let (ty, base) = (self.resolved(whole), self.resolved(base));
-            self.problem(node, Problem::NotAStruct { ty, base });
+            self.problem(node.head.pos, Problem::NotAStruct { ty, base });
             return Some(whole);
         };
         let params = self.program().type_decl(decl).map(|x| x.params.clone());
@@ -291,9 +292,11 @@ impl<'a> Checker<'_, 'a> {
                     let (what, at) = match owner {
                         LiteralOwner::Type(_) => {
                             let owner = shown.clone();
-                            (Misfit::Field { name, owner }, written.value.head.pos)
+                            (Misfit::Field { name, owner }, Extent::from(&*written.value))
                         }
-                        LiteralOwner::Variant(..) => (Misfit::VariantField(name), written.pos),
+                        LiteralOwner::Variant(..) => {
+                            (Misfit::VariantField(name), written.pos.into())
+                        }
                     };
                     self.mismatch(what, at, want, have);
                 }
@@ -350,10 +353,10 @@ impl<'a> Checker<'_, 'a> {
                     let label = spelled(head).into();
                     if payload.is_none() {
                         let refusal = Refusal::NoBraces { label };
-                        self.problem(node.head.pos, Problem::Refused(refusal));
+                        self.problem(node, Problem::Refused(refusal));
                     } else {
                         let what = Misshapen::BracesOnPayload { label };
-                        self.misshapen(node.head.pos, what);
+                        self.misshapen(node, what);
                     }
                     return Some(self.close(&opening, result));
                 }
@@ -492,7 +495,11 @@ impl<'a> Checker<'_, 'a> {
             let ty = whole.filter(|&x| !self.is_refused(x))?;
             if self.is(Some(ty), Item::Map) {
                 if x.fields.is_empty() {
-                    self.spread_alone(x.spread_pos, base, super::literal::NO_ENTRIES);
+                    let at = Extent {
+                        start: x.spread_pos,
+                        end: base.head.span.end,
+                    };
+                    self.spread_alone(at, base, super::literal::NO_ENTRIES);
                 }
                 return Some(ty);
             }

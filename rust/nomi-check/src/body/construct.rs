@@ -113,7 +113,9 @@ impl<'a> Checker<'_, 'a> {
             let refusal = match of.filter(|_| variant.is_none()) {
                 Some(of) => {
                     let (whole, got) = (self.name_of(of), args.len());
-                    let at = args.get(1).map_or(func.head.pos, |x| starts_at(x.node));
+                    let at = args
+                        .get(1)
+                        .map_or(func.head.pos.into(), |x| Extent::from(x.node));
                     return self.refuse_call(at, args, Refusal::TakesRecord { whole, got });
                 }
                 None => Refusal::NoPositionalForm { label },
@@ -298,18 +300,19 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let given: Vec<Name> = given.iter().map(|x| x.0).collect();
-        self.missing_fields(starts_at(at), &fields, &given, &shown);
+        self.missing_fields(at, &fields, &given, &shown);
         true
     }
 
     /// Reports each field with no default that is not `given`.
     pub(super) fn missing_fields(
         &mut self,
-        at: Pos,
+        at: impl Into<Extent>,
         fields: &[FieldType],
         given: &[Name],
         owner: &str,
     ) {
+        let at = at.into();
         for field in fields {
             if !given.contains(&field.name) && !field.has_default {
                 let (name, owner) = (field.name, owner.into());

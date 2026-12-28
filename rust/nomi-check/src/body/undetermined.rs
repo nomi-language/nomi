@@ -19,7 +19,7 @@ use crate::program::{DeclKind, Meaning, Shape};
 use crate::types::{each_part, TypeKind};
 
 use super::answers::Mark;
-use super::syntax::{argument, starts_at};
+use super::syntax::argument;
 use super::Checker;
 use crate::source::Extent;
 
@@ -39,8 +39,8 @@ struct Unwrapped {
 /// Where a call is written.
 struct Site<'a> {
     call: &'a ast::Call,
-    /// Its start, or that of the pipe it is a stage of.
-    start: Pos,
+    /// It, or the stages of its pipe before it.
+    whole: Extent,
     span: ast::Span,
     /// Whether it is in the value of a binding whose type is reported.
     reported: bool,
@@ -180,7 +180,7 @@ impl<'a> Checker<'_, 'a> {
                 (Extent::from(node), problem)
             }
             carrier => {
-                let at = carrier.map_or(site.start.into(), |x| Extent::from(x.0));
+                let at = carrier.map_or(site.whole, |x| Extent::from(x.0));
                 let problem = Problem::UndecidedArguments {
                     of: self.written(&site.call.func),
                     open: bad.iter().map(|x| name(self, x.0)).collect(),
@@ -340,7 +340,7 @@ impl<'a> Checker<'_, 'a> {
         let piped = call.slots.contains(&Fill::Piped);
         let mut found: Option<(&'a Head, &'a ast::Call)> = None;
         // The pipes and the values of open bindings that were come to so far.
-        let mut pipes: Vec<(Pos, ast::Span)> = Vec::new();
+        let mut pipes: Vec<(Extent, ast::Span)> = Vec::new();
         let mut values: Vec<ast::Span> = Vec::new();
         walk(sources[file].tree.view(), &mut |head, shape| {
             if let Some(head) = head {
@@ -353,7 +353,7 @@ impl<'a> Checker<'_, 'a> {
                     }
                 }
                 if let Some(x) = cast::<ast::Binary>(shape).filter(|x| x.op.0 == "|>") {
-                    pipes.push((starts_at(&x.left), x.right.head.span));
+                    pipes.push((Extent::from(&*x.left), x.right.head.span));
                 }
                 if head.id == at {
                     found = cast::<ast::Call>(shape).map(|x| (head, x));
@@ -368,7 +368,7 @@ impl<'a> Checker<'_, 'a> {
         let stage = pipes.iter().rev().find(|x| piped && inside(&x.1));
         Some(Site {
             call: node,
-            start: stage.map_or(head.span.start, |x| x.0),
+            whole: stage.map_or(Extent::from(head), |x| x.0),
             span: head.span,
             reported: values.iter().any(inside),
         })
