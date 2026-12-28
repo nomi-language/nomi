@@ -560,6 +560,8 @@ pub struct Literal {
     pub tag: Ty,
     pub slot: Ty,
     pub parts: Vec<Part>,
+    /// Where its text starts.
+    pub at: Point,
     /// Where its last hole is, or the literal.
     pub last: Point,
     /// `Url literal at 5:25`: its type has a function that checks the text

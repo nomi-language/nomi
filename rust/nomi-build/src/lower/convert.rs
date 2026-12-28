@@ -96,7 +96,7 @@ impl Builder<'_> {
     }
 
     /// `v`, which is a `ty` as it is, noted as one.
-    fn relabel(&mut self, at: Point, v: Val, ty: Ty) -> Val {
+    pub(super) fn relabel(&mut self, at: Point, v: Val, ty: Ty) -> Val {
         let t = self.temp(ty, Def::Other);
         self.copy_to(at, t, v.t);
         Val {

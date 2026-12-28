@@ -63,7 +63,10 @@ pub fn default<'a>(world: &World<'a>, at: At<'a>, decl: &FnDecl, slot: usize) ->
 pub fn once<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
     let block = match at.node.get("Body") {
-        Json::Null => r.alone(at.node.get("Value"))?,
+        Json::Null => match at.node.get("Value") {
+            block if block.node() == "Block" => r.block(block)?,
+            value => r.alone(value)?,
+        },
         body => r.block(body)?,
     };
     Ok(r.done(at, Vec::new(), block))
@@ -162,6 +165,10 @@ fn asserted<'a>(node: &'a Json<'a>, out: &mut Vec<&'a str>) {
 /// The value written at `at`.
 pub fn value<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
+    // No function is around it, so its text ends no name.
+    for seen in &mut r.scopes {
+        seen.name = seen.name.map(|_| MADE_POINT);
+    }
     let block = r.alone(at.node)?;
     Ok(r.done(at, Vec::new(), block))
 }
@@ -1001,6 +1008,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         let _ = ty;
         let last = self.interp_extent(node, at).end;
         Ok(ExprKind::Literal(Rc::new(Literal {
+            at,
             last,
             name: format!("{shown} at {}:{col}", at.line).into(),
             tag,

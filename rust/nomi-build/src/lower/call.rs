@@ -296,6 +296,10 @@ impl Builder<'_> {
         let mut vals = match by.is_some() || self.settles(c, &decl, &target) {
             true => {
                 let mut vals = self.raw_arguments(c)?;
+                let module = &self.tables.file(decl.file).module;
+                if by.is_none() && names::shared(module) && !target.args.is_empty() {
+                    self.fill(e.pos, c, &target, &types, &mut vals)?;
+                }
                 for ((arg, v), &ty) in c.args.iter().zip(&mut vals).zip(&types) {
                     if let (Arg::Value(value), Some(own)) = (arg, *v) {
                         *v = Some(self.convert(value, own, ty)?);
@@ -306,14 +310,17 @@ impl Builder<'_> {
             false => {
                 // The Go builder evaluates these once more than it uses them.
                 let shared = names::shared(&self.tables.file(decl.file).module);
-                let generic = !decl.type_params.is_empty() && shared;
+                let generic = !decl.type_params.is_empty() && shared && !decl.host;
                 if generic && c.of_module && !c.by_name && decl.home == Home::Module {
                     self.raw_arguments(c)?;
                 }
                 let mut vals = self.arguments(c, &types)?;
                 if let Some(Arg::Value(last)) = c.args.get(last_given(c)) {
                     let v = &mut vals[last_given(c)];
-                    if let Some(own) = v.filter(|_| self.watching() && !early && !c.by_name) {
+                    let piped = matches!(last.kind, ExprKind::Piped(..))
+                        && !names::shared(&self.tables.file(decl.file).module);
+                    let held = self.watching() && !early && !c.by_name && !piped;
+                    if let Some(own) = v.filter(|_| held) {
                         *v = Some(self.held(last.pos, own));
                     }
                 }
@@ -420,15 +427,16 @@ impl Builder<'_> {
     fn settles(&self, c: &body::Call, decl: &FnDecl, target: &Instance) -> bool {
         let module = &self.tables.file(decl.file).module;
         let shared = names::shared(module);
+        let left = c.args.iter().any(|a| matches!(a, Arg::Default(_)));
         if c.by_name {
             return shared && !target.args.is_empty() && !decl.host;
         }
         match decl.home {
             Home::Module => {
-                let left = c.args.iter().any(|a| matches!(a, Arg::Default(_)));
                 shared && decl.type_params.is_empty() && !left
             }
             Home::Interface(_) => true,
+            Home::Impl(_) if shared && target.args.is_empty() && (left || names::anew(module, &decl.path)) => false,
             Home::Impl(_) => {
                 let collection = matches!(self.owner(decl), "List" | "Map" | "Set" | "Vector");
                 !shared || target.args.is_empty() || collection || decl.host
@@ -578,7 +586,7 @@ impl Builder<'_> {
     ) -> Result<Option<Val>> {
         if matches!(
             &*self.tables.kind(self.plain(l.ty)),
-            Type::Named(..) | Type::Dyn(..)
+            Type::Named(..)
         ) {
             return Ok(None);
         }

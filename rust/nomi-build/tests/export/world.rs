@@ -809,25 +809,33 @@ impl<'a> World<'a> {
     /// Loads the modules a program of std's holds whole: those it imports
     /// that are lowered with a program.
     pub fn link_std(&self) -> Result<()> {
-        let Some(entry) = self.entry.strip_prefix("std/") else {
-            return Ok(());
-        };
+        match self.entry.starts_with("std/") {
+            true => self.load(|name| !nomi_build::names::shared(name)),
+            false => Ok(()),
+        }
+    }
+
+    /// Loads every module of std's the program imports, whose impls a call
+    /// through an interface reaches.
+    pub fn link(&self) -> Result<()> {
+        self.load(|_| true)
+    }
+
+    fn load(&self, wanted: impl Fn(&str) -> bool) -> Result<()> {
         let mut work = vec![self.user];
-        let mut seen = vec![entry.to_string()];
+        let mut seen = vec![self.entry.clone()];
         while let Some(source) = work.pop() {
             for module in source.imports() {
+                let module = format!("std/{}", module.trim_start_matches("std/"));
                 if !seen.contains(&module) {
-                    seen.push(module.clone());
-                    let file = format!("std/{module}.nomi");
-                    work.extend(self.std.module(&file).ok());
+                    work.extend(self.std.module(&format!("{module}.nomi")).ok());
+                    seen.push(module);
                 }
             }
         }
-        for module in seen {
-            let name = format!("std/{module}");
-            if !nomi_build::names::shared(&name) {
-                self.source_of_file(&format!("{name}.nomi"))?;
-            }
+        for module in seen.iter().filter(|m| m.starts_with("std/") && wanted(m)) {
+            // A module the program has in its place is no file of std's.
+            let _ = self.source_of_file(&format!("{module}.nomi"));
         }
         Ok(())
     }
@@ -1042,7 +1050,8 @@ impl Checker for World<'_> {
         let Type::Named(decl, of) = &*self.tables.kind(ty) else {
             return Ok(out);
         };
-        let shared = nomi_build::names::shared(&self.tables.decl(*decl).module);
+        let shared = nomi_build::names::shared;
+        let of_std = shared(&self.tables.decl(*decl).module);
         if of.is_empty() || !open.is_empty() {
             return Ok(out);
         }
@@ -1052,7 +1061,7 @@ impl Checker for World<'_> {
             let mut args = Vec::new();
             let fits = !imp.type_params.is_empty()
                 && imp.args.is_empty()
-                && (imp.interface.is_some() || !shared)
+                && (!of_std || !shared(&self.tables.file(imp.file).module))
                 && self.unify(imp.receiver, ty, &mut args);
             if fits {
                 self.block_functions(id, at, ty, &args, &mut out)?;

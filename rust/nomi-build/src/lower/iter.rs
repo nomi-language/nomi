@@ -102,6 +102,12 @@ impl Builder<'_> {
                     _ => self.lower(value)?,
                 },
             };
+            // A function that takes or gives another type than the machine is
+            // to call goes in one that does.
+            let piped = matches!(c.args.first(), Some(Arg::Value(a)) if matches!(a.kind, ExprKind::Piped(..)));
+            if let (true, Some(&want), Type::Func(..)) = (i > 0 && !piped && !self.std_file(self.file), types.get(i), &*self.tables.kind(v.ty)) {
+                v = self.convert(value, v, want)?;
+            }
             if i != super::call::last_given(c) {
                 v = self.settled(value.pos, v);
             } else if self.watching() {

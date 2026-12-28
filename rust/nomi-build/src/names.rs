@@ -116,6 +116,24 @@ pub fn shared(module: &str) -> bool {
         .is_some_and(|name| !IN_PROGRAM.contains(&name) && !name.starts_with("_fixtures/"))
 }
 
+/// The functions of a shared module that Go makes anew for each program, as
+/// it does an instance of a generic one: a call of one takes its arguments
+/// as an instance's does.
+const ANEW: &[&str] = &[
+    "std/decimal.Decimal.allocate",
+    "std/decimal.Decimal.format",
+    "std/decimal.Decimal.format_percent",
+    "std/decimal.Decimal.split",
+    "std/duration.Duration.clock",
+    "std/strings.String.strip_prefix",
+    "std/strings.String.strip_suffix",
+];
+
+/// Whether `path` of the shared `module` is one of them.
+pub fn anew(module: &str, path: &str) -> bool {
+    ANEW.contains(&&*format!("{module}.{path}"))
+}
+
 /// Whether the runtime has a type of its own for `decl`.
 fn runtime(decl: &TypeDecl) -> bool {
     shared(&decl.module) && !NOMI_ONLY.contains(&&*format!("{}.{}", decl.module, decl.path))

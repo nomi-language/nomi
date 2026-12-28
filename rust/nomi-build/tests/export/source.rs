@@ -118,6 +118,7 @@ pub struct Source<'a> {
     pub impls: Vec<Json<'a>>,
     /// The rows of the declared types, by `origin::Name`.
     pub types_declared: HashMap<String, usize>,
+    imports: std::sync::OnceLock<Vec<String>>,
 }
 
 fn taken<'a>(row: Json<'a>, name: &str) -> Json<'a> {
@@ -327,17 +328,28 @@ impl<'a> Source<'a> {
         self.files.values().any(|f| f.std)
     }
 
-    /// The modules it imports, `fs/testing`.
-    pub fn imports(&self) -> Vec<String> {
-        let blocks = self.tree.iter().filter(|n| n.node() == "ImportBlock");
-        let entries = blocks.flat_map(|n| n.list("Entries"));
-        let alone = self.tree.iter().filter(|n| n.node() == "ImportStmt");
-        let path = |n: &Json| {
-            let parts = n.list("ModulePath").iter().map(|p| p.text("Name"));
-            let file: Vec<&str> = parts.take(n.int("FileSegments") as usize).collect();
-            file.join("/")
-        };
-        entries.chain(alone).map(path).collect()
+    /// The modules it imports, `std/fs/testing`, those of its tests with
+    /// them.
+    pub fn imports(&self) -> &[String] {
+        self.imports.get_or_init(|| {
+            let mut out = Vec::new();
+            let mut work: Vec<&Json> = self.tree.iter().collect();
+            while let Some(n) = work.pop() {
+                match n.node() {
+                    "ImportBlock" => work.extend(n.list("Entries")),
+                    "ImportStmt" => {
+                        let parts = n.list("ModulePath").iter().map(|p| p.text("Name"));
+                        let file: Vec<&str> = parts.take(n.int("FileSegments") as usize).collect();
+                        out.push(file.join("/"));
+                    }
+                    "AttachedTest" => {
+                        work.extend(n.get("Body").list("Stmts"));
+                    }
+                    _ => work.extend(n.list("AttachedTests")),
+                }
+            }
+            out
+        })
     }
 }
 

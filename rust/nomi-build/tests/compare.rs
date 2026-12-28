@@ -35,8 +35,13 @@ struct Outcome {
     id: String,
     functions: usize,
     agree: usize,
+    /// The functions nothing in the image reaches: neither another function
+    /// nor a row of its tables names them.
+    idle: usize,
     /// Why a function was not built, and how many it stands for.
     gaps: Vec<(String, String, usize)>,
+    /// Why a function that the image does not hold was not built.
+    aside: Vec<(String, String)>,
     /// The functions that differ: name, expected and made.
     differ: Vec<(String, String, String)>,
 }
@@ -174,7 +179,8 @@ impl Export {
             return Ok(None);
         }
         let id = manifest.text("id").to_string();
-        let want = expected(&read(&dir.join("image.txt"))?);
+        let image = read(&dir.join("image.txt"))?;
+        let want = expected(&image);
         let functions = want.iter().map(|e| 1 + e.nested.len()).sum();
         let mut out = Outcome {
             id,
@@ -203,7 +209,7 @@ impl Export {
                 &own
             }
         };
-        self.compare(user, manifest.text("entry"), want, &mut out);
+        self.compare(user, manifest.text("entry"), (want, &image), &mut out);
         Ok(Some(out))
     }
 
@@ -211,7 +217,7 @@ impl Export {
         &self,
         user: &'a Source<'a>,
         entry: &str,
-        want: Vec<Expected>,
+        (want, image): (Vec<Expected>, &str),
         out: &mut Outcome,
     ) {
         let mut wanted: HashMap<String, Vec<Expected>> = HashMap::new();
@@ -224,6 +230,7 @@ impl Export {
         };
         let mut builder = Builder::new(&world);
         let mut work: Vec<Item> = roots(&world);
+        let _ = world.link();
         let mut seen: HashSet<Item> = work.iter().cloned().collect();
         // What the export leaves out, std's own, may reach what it holds. It
         // is lowered when the rest has reached no more.
@@ -268,6 +275,10 @@ impl Export {
                 let at = all.iter().position(same).or(all.len().checked_sub(1))?;
                 Some(all.remove(at))
             }) else {
+                // A gap in it hides what it reaches.
+                if let Err(Gap(why)) = made {
+                    out.aside.push((why, name));
+                }
                 continue;
             };
             wanted.retain(|_, all| !all.is_empty());
@@ -279,6 +290,17 @@ impl Export {
                 }
             }
         }
+        let idle = idle(image, &wanted);
+        let mut count = 0;
+        for (name, all) in &mut wanted {
+            if idle.contains(name) {
+                for e in all.drain(..) {
+                    count += 1 + e.nested.len();
+                    out.aside.push(("nothing reaches it".into(), e.name));
+                }
+            }
+        }
+        out.idle = count;
         lost(wanted, "not reached", out);
     }
 }
@@ -325,6 +347,62 @@ fn roots(world: &World) -> Vec<Item> {
         out.push(Item::Function(of));
     }
     out
+}
+
+/// Those of `lost` that nothing in the image reaches. An instance the Go
+/// builder made for a function it left out after is one.
+fn idle(image: &str, lost: &HashMap<String, Vec<Expected>>) -> HashSet<String> {
+    // A row names the check of a subtype's literal by its number alone.
+    let mut idle: HashSet<String> = lost.keys().cloned().collect();
+    let mut names: HashMap<&str, Vec<String>> = HashMap::new();
+    let mut within = None;
+    let mut work: Vec<String> = lost.keys().filter(|n| n.starts_with("site/")).cloned().collect();
+    for line in image.lines().filter(|_| !lost.is_empty()) {
+        let line = &placed(line);
+        if let Some(rest) = line.strip_prefix("func ") {
+            let name = outer(function_name(rest));
+            within = lost.get_key_value(name).map(|(name, _)| &**name);
+            continue;
+        }
+        if !line.starts_with(' ') {
+            within = None;
+        }
+        let found = named(line).into_iter().map(outer);
+        let found = found.filter(|name| lost.contains_key(*name)).map(String::from);
+        match within {
+            Some(name) => names.entry(name).or_default().extend(found),
+            None => work.extend(found),
+        }
+    }
+    while let Some(name) = work.pop() {
+        if idle.remove(&name) {
+            work.extend(names.remove(&*name).unwrap_or_default());
+        }
+    }
+    idle
+}
+
+/// The quoted names in a line, `@"main.main"/1` and `"main failure"`.
+fn named(line: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Some(quote) = line[at..].find('"').map(|n| at + n) {
+        let linked = line[..quote].ends_with('@');
+        let from = quote - usize::from(linked);
+        let name = function_name(&line[from..]);
+        out.push(name);
+        at = from + name.len();
+    }
+    out
+}
+
+/// The function `name` is in: `@"main.main"` of `@"main.main"/1`.
+fn outer(name: &str) -> &str {
+    let end = name.rfind('"').map_or(0, |n| n + 1);
+    match end {
+        0 => name,
+        _ => &name[..end],
+    }
 }
 
 fn lost(wanted: HashMap<String, Vec<Expected>>, why: &str, out: &mut Outcome) {
@@ -392,6 +470,13 @@ fn show(dir: &Path, outcomes: &[Outcome]) -> std::io::Result<()> {
         let _ = writeln!(summary, "{n} {calls} {why}  [{id} {name}]");
     }
     std::fs::write(dir.join("gaps.txt"), summary)?;
+    let mut aside = String::new();
+    for o in outcomes {
+        for (why, name) in &o.aside {
+            let _ = writeln!(aside, "{}\t{why}\t{name}", o.id);
+        }
+    }
+    std::fs::write(dir.join("aside.txt"), aside)?;
     std::fs::write(dir.join("lost.txt"), all)?;
     std::fs::write(dir.join("differ.txt"), differ)
 }
@@ -436,19 +521,20 @@ fn functions_match_go() -> Result<(), String> {
     }
     let sum = |f: fn(&Outcome) -> usize| outcomes.iter().map(f).sum::<usize>();
     let functions = sum(|o| o.functions);
-    let whole = outcomes.iter().filter(|o| o.agree == o.functions).count();
+    let whole = outcomes.iter().filter(|o| o.agree + o.idle == o.functions).count();
     println!(
-        "functions agreeing: {} of {functions}; programs: {whole} of {}; differing: {}",
+        "functions agreeing: {} of {functions}; programs: {whole} of {}; differing: {}; nothing reaches: {}",
         sum(|o| o.agree),
         outcomes.len(),
         sum(|o| o.differ.len()),
+        sum(|o| o.idle),
     );
     if std::env::var_os("NOMI_BUILD_ONLY").is_some() {
         return Ok(());
     }
     let mut now = String::new();
-    for o in outcomes.iter().filter(|o| o.agree != o.functions) {
-        let _ = writeln!(now, "{} {}/{}", o.id, o.agree, o.functions);
+    for o in outcomes.iter().filter(|o| o.agree + o.idle != o.functions) {
+        let _ = writeln!(now, "{} {}/{}", o.id, o.agree, o.functions - o.idle);
     }
     let list = here.join("tests/not_yet.txt");
     if std::env::var_os("NOMI_BUILD_UPDATE").is_some() {

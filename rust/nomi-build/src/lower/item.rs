@@ -424,7 +424,8 @@ impl Builder<'_> {
         vals: &mut [Option<Val>],
     ) -> Result<()> {
         let left = |a: &Arg| matches!(a, Arg::Default(_));
-        if !c.args.iter().any(left) {
+        let filled = c.args.iter().zip(&*vals).all(|(a, v)| !left(a) || v.is_some());
+        if filled {
             return Ok(());
         }
         let program = |b: &Self, file| !b.tables.file(file).module.starts_with("std/");
@@ -440,12 +441,14 @@ impl Builder<'_> {
             let own = self.tables.func(target.func).home != Home::Module;
             let gap = c.by_name && first < super::call::last_given(c);
             let module = &self.tables.file(self.tables.func(target.func).file).module;
-            let instance = names::shared(module) && !target.args.is_empty();
+            let shared = names::shared(module);
+            let bare = target.args.is_empty();
+            let early = shared && !bare || gap && !(shared && bare);
             for v in vals.iter_mut().flatten() {
                 if own && c.by_name && !gap {
                     continue;
                 }
-                if own && (gap || instance) || !v.steady {
+                if own && early || !v.steady {
                     *v = self.held(at, *v);
                 }
             }
@@ -487,7 +490,8 @@ impl Builder<'_> {
         let variant: Option<Str> = variant.map(Into::into);
         let code = Code::FieldDefault(id, variant.clone(), field.clone());
         let body = self.checker.body(&code)?;
-        if body.file != self.file {
+        let shared = names::shared(&self.tables.decl(id).module);
+        if body.file != self.file && !shared {
             let sym = self.symbol(Item::FieldDefault(id, args.to_vec(), variant, field.clone()));
             let v = self.emit_call(at, super::call::Out::direct(sym, false), Vec::new(), ty);
             return Ok(self.copy(at, v));
@@ -581,7 +585,7 @@ impl Builder<'_> {
     }
 
     pub(super) fn typed_literal(&mut self, e: &Expr, l: &Rc<body::Literal>) -> Result<Val> {
-        let at = e.pos;
+        let at = l.at;
         let fixed = !l.parts.iter().any(|p| matches!(p, Part::Hole(_)));
         if let Some(name) = &l.checked {
             let of = self.literal_function(l, "check")?;

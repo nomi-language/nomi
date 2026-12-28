@@ -650,7 +650,13 @@ impl Builder<'_> {
                 parts.push(self.make(at, ty, false, kind, items, |_, _| {}));
                 next = *index;
             }
-            parts.push(self.spread(value, ty, name)?);
+            let v = self.spread(value, ty, name)?;
+            let last = next == s.items.len() && s.spreads.last().is_some_and(|l| std::ptr::eq(&l.1, value));
+            parts.push(match last {
+                true => v,
+                false if list => v,
+                false => self.settled(value.pos, v),
+            });
         }
         if next < s.items.len() {
             let items = self.items(&s.items[next..], elem)?;
@@ -1258,7 +1264,16 @@ impl Builder<'_> {
                     }
                 };
                 let v = self.passed(value, v);
-                self.mark(Some(*stage), StmtKind::Stage);
+                let mut head = &**value;
+                while let ExprKind::Group(inner) = &head.kind {
+                    head = inner;
+                }
+                // Branches that are made to be one interface are no value yet.
+                let joined = matches!(head.kind, ExprKind::If(..) | ExprKind::Case(..))
+                    && matches!(&*self.tables.kind(v.ty), Type::Dyn(..));
+                if !joined {
+                    self.mark(Some(*stage), StmtKind::Stage);
+                }
                 Ok(v)
             }
             ExprKind::Pipe(value, text, start) => {
@@ -1287,6 +1302,12 @@ impl Builder<'_> {
             ExprKind::Ascribe(value) => {
                 let ty = self.plain(e.ty);
                 let v = self.want(value, ty)?;
+                let want = self.val(ty);
+                let own = self.frame_ref().types.get(v.t.0 as usize).cloned().flatten();
+                let v = match own {
+                    Some(own) if own != want => self.relabel(e.pos, v, ty),
+                    _ => v,
+                };
                 Ok(Val { steady: false, ..v })
             }
             ExprKind::Concurrent(name, block) => self.concurrent(e, *name, block),
