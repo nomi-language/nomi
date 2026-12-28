@@ -11,6 +11,7 @@ use crate::arena::{DeclId, ParamId, TypeId};
 use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::program::{DeclKind, Field, Meaning, Member, Shape, TypeDecl, Untyped, Variant};
+use crate::rules::decls::Misdeclared;
 use crate::types::{FuncType, TypeKind};
 
 use super::annotation::{Bare, Env};
@@ -265,7 +266,7 @@ impl<'a> Declaring<'a> {
                 let embedded = x.embedded_type_expr.as_deref();
                 let embedded = embedded.and_then(|x| self.resolve(env, x, Bare::Filled));
                 if let Some(embedded) = embedded {
-                    takes = self.embed(env, written, embedded, &mut variant);
+                    takes = self.embed(env, owner, written, embedded, &mut variant);
                 }
             }
         }
@@ -280,6 +281,7 @@ impl<'a> Declaring<'a> {
     fn embed(
         &mut self,
         env: &Env,
+        owner: DeclId,
         written: &Syntax<EnumVariant>,
         embedded: TypeId,
         variant: &mut Variant,
@@ -291,6 +293,17 @@ impl<'a> Declaring<'a> {
                 let problem = Problem::EmbedsInterface { name: of.name };
                 self.report(env.file, written.head.pos, 0, problem);
                 return None;
+            }
+            if of.kind == DeclKind::Enum {
+                let owner = self.program.decls[owner].name;
+                let problem = Misdeclared::EmbedsEnum {
+                    name: written.kind.name.clone(),
+                    inner: self.program.text(of.name).into(),
+                    outer: self.program.text(owner).into(),
+                };
+                let problem = Problem::Misdeclared(Box::new(problem));
+                let width = written.kind.name.chars().count();
+                self.report(env.file, written.head.pos, width, problem);
             }
         }
         variant.embedded = Some(embedded);

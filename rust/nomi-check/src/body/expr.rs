@@ -14,6 +14,7 @@ use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::program::{LocalKind, Shape};
 use crate::rules::repeats::Miswritten;
+use crate::rules::tests::Mistested;
 use crate::types::TypeKind;
 
 use super::names::Found;
@@ -505,9 +506,10 @@ impl<'a> Checker<'_, 'a> {
         self.note_assertion(at, rows);
         match self.body.boundary {
             Boundary::Closed(Closed::Row) => self.problem(pos, Problem::NestedRows),
+            Boundary::Setup(_) => self.problem(pos, Problem::Mistested(Mistested::InSetup)),
             _ => self.asserts(pos, "subtests"),
         }
-        self.rows(row, x.pattern.as_deref(), x.name.as_deref(), |c| {
+        self.rows(row, x.pattern.as_deref(), x.name.as_deref(), false, |c| {
             c.closed_to(Closed::Row, |c| c.block(&x.body, None));
         });
         Some(self.unit())
@@ -550,6 +552,7 @@ impl<'a> Checker<'_, 'a> {
         row: Ty,
         pattern: Option<&'a Node>,
         name: Option<&'a Node>,
+        group: bool,
         body: impl FnOnce(&mut Self),
     ) {
         self.in_scope(None, |c| {
@@ -564,7 +567,14 @@ impl<'a> Checker<'_, 'a> {
             if let Some(name) = name {
                 c.closed_to(Closed::RowName, |c| {
                     let text = c.std(Item::String, &[]);
-                    c.expr(name);
+                    let ty = c.expr(name);
+                    if let (Some(text), Some(ty)) = (text, ty) {
+                        if !c.attempt(Mode::Same, text, ty) {
+                            let ty = c.resolved(ty);
+                            let what = Mistested::RowName { ty, group };
+                            c.problem(starts_at(name), Problem::Mistested(what));
+                        }
+                    }
                     if let Some(text) = text {
                         c.note(name.head.id, Step::Place(Place::of(text)));
                     }

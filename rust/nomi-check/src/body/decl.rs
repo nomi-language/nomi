@@ -40,6 +40,7 @@ impl<'a> Checker<'_, 'a> {
         let mut ends = Vec::new();
         for &file in files {
             rules::text(self.declared, file);
+            self.declared_types(file);
             for node in &sources[file].tree {
                 self.item(file, node);
             }
@@ -47,6 +48,7 @@ impl<'a> Checker<'_, 'a> {
             rules::resources(self.declared, file);
             rules::starts(self.declared, file);
             rules::repeats(self.declared, file);
+            rules::tests(self.declared, file);
             rules::visibility(self.declared, file);
             self.conventions(file);
             rules::instances(self.declared, file);
@@ -88,6 +90,7 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::StructDef(x) => {
                 if let Some(decl) = decl {
+                    self.takes_made_name(file, node, &x.items);
                     self.field_defaults(decl, decl, &x.fields);
                     self.rule(decl, x.rule.as_deref());
                 }
@@ -106,6 +109,8 @@ impl<'a> Checker<'_, 'a> {
                 self.items(file, &x.items);
             }
             NodeKind::TypeDef(x) => {
+                self.narrows(file, node, x);
+                self.takes_made_name(file, node, &x.items);
                 if let Some(decl) = decl {
                     self.rule(decl, x.rule.as_deref());
                 }
@@ -133,6 +138,7 @@ impl<'a> Checker<'_, 'a> {
                 // What the receiver lacks comes after the interface.
                 let receiver = x.receiver.as_ref().map(|x| x.head.pos);
                 let named = header.iter().all(|x| Some(x.pos) >= receiver);
+                self.may_implement(file, node, x);
                 self.program().diagnostics.extend(header);
                 self.items(file, &x.items);
                 if named {

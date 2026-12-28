@@ -22,6 +22,7 @@ use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
 use crate::rules::apps::Unbooted;
+use crate::rules::decls::Misdeclared;
 use crate::rules::entry::Misstart;
 use crate::rules::exits::Useless;
 use crate::rules::instances::Growth;
@@ -31,6 +32,7 @@ use crate::rules::repeats::Miswritten;
 use crate::rules::resources::Unclosed;
 use crate::rules::returns::Idle;
 use crate::rules::tasks::Astray;
+use crate::rules::tests::Mistested;
 use crate::rules::unused::Unused;
 use crate::rules::visibility::Unseen;
 use crate::types::TypeKind;
@@ -353,6 +355,8 @@ pub enum Problem {
     Unused(Unused),
     Astray(Astray),
     Unclosed(Unclosed),
+    Mistested(Mistested),
+    Misdeclared(Box<Misdeclared>),
     /// `derive` of an interface that the file does not name.
     DerivedOutOfScope {
         written: Box<str>,
@@ -783,6 +787,7 @@ impl Problem {
             Problem::Unused(x) => x.code(),
             Problem::Astray(x) => x.code(),
             Problem::Unclosed(x) => x.code(),
+            Problem::Mistested(x) => x.code(),
             Problem::Misstart(x) => x.code(),
             Problem::Incoherent(x) => x.code(),
             Problem::Grows(_) => "polymorphic-recursion",
@@ -813,13 +818,16 @@ impl Problem {
                 vec![name.to_string()]
             }
             Problem::Astray(x) => x.args(),
+            Problem::Mistested(x) => x.args(),
             _ => Vec::new(),
         }
     }
 
     /// What to do about it, a line each.
-    pub fn hints(&self) -> Vec<String> {
+    pub fn hints(&self, program: &Program) -> Vec<String> {
         match self {
+            Problem::Misdeclared(x) => x.hints(program),
+            Problem::Mistested(x) => x.hints(),
             Problem::Astray(x) => x.hints(),
             _ => Vec::new(),
         }
@@ -961,6 +969,8 @@ impl Problem {
             Problem::Unused(x) => x.message(program),
             Problem::Astray(x) => x.message(program),
             Problem::Unclosed(x) => x.message(),
+            Problem::Mistested(x) => x.message(program),
+            Problem::Misdeclared(x) => x.message(program),
             Problem::DerivedOutOfScope { written, import } => {
                 format!("`{written}` is not in scope — import `{import}`")
             }

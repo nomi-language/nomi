@@ -25,6 +25,7 @@ use crate::program::{
     Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means, ModuleImport,
     Program, Target, Use,
 };
+use crate::rules::decls;
 use crate::source::Sources;
 
 /// The interfaces `derive` can write an impl of, and the function it writes
@@ -75,6 +76,9 @@ pub fn run(sources: &Sources, program: &mut Program) {
     }
     stage.reserved_names(prelude);
     stage.impls();
+    for file in sources.ids() {
+        decls::decls(sources, program, file);
+    }
 }
 
 /// An import, alone or in a block of them.
@@ -589,7 +593,15 @@ impl<'a> Scoping<'a> {
         for (id, interface, receiver) in std::mem::take(&mut self.written) {
             let file = self.program.impls[id].file;
             let scope = self.program.files[file].scope;
-            self.program.impls[id].receiver = self.type_named(scope, receiver);
+            let resolved = self.type_named(scope, receiver);
+            let alias = resolved
+                .and_then(|x| decls::for_alias(self.sources, self.program, receiver, interface, x));
+            if let Some(what) = alias {
+                let problem = Problem::Misdeclared(Box::new(what));
+                self.report(file, receiver.head.pos, 0, problem);
+                continue;
+            }
+            self.program.impls[id].receiver = resolved;
             let Some(interface) = interface else {
                 let owner = self.program.impls[id].receiver;
                 for item in self.program.impls[id].items.clone() {
@@ -602,7 +614,13 @@ impl<'a> Scoping<'a> {
                 }
                 continue;
             };
-            self.program.impls[id].interface = self.interface_named(id, scope, interface);
+            let named = self.interface_named(id, scope, interface);
+            self.program.impls[id].interface = named;
+            let built_in = named.and_then(|x| decls::built_in(self.program, receiver, x));
+            if let Some(what) = built_in {
+                let problem = Problem::Misdeclared(Box::new(what));
+                self.report(file, self.program.impls[id].pos, 0, problem);
+            }
         }
         for file in self.sources.ids() {
             self.make_impls(file);

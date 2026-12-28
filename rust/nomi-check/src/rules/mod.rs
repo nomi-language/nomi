@@ -18,9 +18,12 @@
 //! - [`tasks`]: tasks that nothing awaits, and what leaves the block that
 //!   owns it.
 //! - [`resources`]: what a body acquires and does not give back.
+//! - [`decls`]: what a declaration or an impl may not be.
+//! - [`tests`]: how tests are named, and their tables.
 //! - [`endless`]: a call that would go over an iterator that never ends.
 
 pub mod apps;
+pub mod decls;
 pub mod endless;
 pub mod entry;
 pub mod exits;
@@ -31,12 +34,13 @@ pub mod repeats;
 pub mod resources;
 pub mod returns;
 pub mod tasks;
+pub mod tests;
 pub mod unused;
 pub mod visibility;
 
 use nomi_syntax::ast::{
-    Binary, Block, Call as WrittenCall, FieldAccess, FuncDef, Head, Ident, Node, NodeKind, Syntax,
-    TypeIdent,
+    Assertion, Binary, Binding, Block, Call as WrittenCall, Defer, FieldAccess, FuncDef, Head,
+    Ident, Node, NodeKind, PatternBinding, PatternDestructure, Syntax, TypeIdent, With,
 };
 use nomi_syntax::shape::{cast, walk, Field, Shape};
 use nomi_syntax::token::Pos;
@@ -77,6 +81,11 @@ pub(crate) fn resources(declared: &mut Declaring<'_>, file: FileId) {
     Rules { declared, file }.resources();
 }
 
+/// Reports what the names and the tables of `file`'s tests do wrong.
+pub(crate) fn tests(declared: &mut Declaring<'_>, file: FileId) {
+    Rules { declared, file }.tests();
+}
+
 /// Reports the names that `file` writes twice.
 pub(crate) fn repeats(declared: &mut Declaring<'_>, file: FileId) {
     Rules { declared, file }.repeats();
@@ -107,7 +116,7 @@ pub(crate) fn iterations(declared: &mut Declaring<'_>, file: FileId) {
 pub(crate) struct At<'a> {
     /// Absent for a record, which is a part of its node.
     head: Option<&'a Head>,
-    shape: &'a dyn Shape,
+    pub(crate) shape: &'a dyn Shape,
 }
 
 impl<'a> At<'a> {
@@ -130,6 +139,10 @@ impl<'a> At<'a> {
                 false
             });
         });
+    }
+
+    pub(crate) fn head(self) -> Option<&'a Head> {
+        self.head
     }
 
     /// Where it is, or nowhere for a record.
@@ -179,13 +192,30 @@ fn walk_at<'a>(at: At<'a>, visit: &mut dyn FnMut(At<'a>) -> bool) {
 
 /// Calls `visit` with every node and record of `tree`, each before what it
 /// holds.
-fn every<'a>(tree: &'a [Node], visit: &mut dyn FnMut(At<'a>)) {
+pub(crate) fn every<'a>(tree: &'a [Node], visit: &mut dyn FnMut(At<'a>)) {
     for node in tree {
         walk(node.view(), &mut |head, shape| {
             visit(At { head, shape });
             true
         });
     }
+}
+
+/// [`every`], into what `visit` answers true for.
+pub(crate) fn walk_tree<'a>(tree: &'a [Node], visit: &mut dyn FnMut(At<'a>) -> bool) {
+    for node in tree {
+        walk_at(At::node(node), visit);
+    }
+}
+
+/// Whether a block that ends with the statement `at` has its value.
+fn is_value(at: At<'_>) -> bool {
+    cast::<Binding>(at.shape).is_none()
+        && cast::<PatternBinding>(at.shape).is_none()
+        && cast::<PatternDestructure>(at.shape).is_none()
+        && cast::<Defer>(at.shape).is_none()
+        && cast::<With>(at.shape).is_none()
+        && cast::<Assertion>(at.shape).is_none()
 }
 
 /// `node` past the parentheses around it.

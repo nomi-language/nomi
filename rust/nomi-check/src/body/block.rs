@@ -15,6 +15,7 @@ use crate::misfit::Misfit;
 use crate::names::is_discard;
 use crate::program::{LocalKind, Means, Shape};
 use crate::rules::tasks::call_of;
+use crate::rules::tests::Mistested;
 use crate::rules::{entry, At};
 use crate::types::TypeKind;
 
@@ -489,7 +490,7 @@ impl<'a> Checker<'_, 'a> {
                     let (rows_at, of) = (rows.head.id, &rows.kind);
                     let rows = c.expr(&of.rows);
                     let rows = rows.and_then(|x| c.row_of(rows_at, Some(&of.rows), x));
-                    c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), |c| {
+                    c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), true, |c| {
                         c.group(x)
                     });
                 }
@@ -502,10 +503,7 @@ impl<'a> Checker<'_, 'a> {
     /// What a group gives its tests, and the tests.
     fn group(&mut self, x: &'a TestDecl) {
         if let Some(clock) = &x.clock {
-            match self.std(Item::Clock, &[]) {
-                Some(ty) => self.expr_as(clock, ty),
-                None => self.expr(clock),
-            };
+            self.clock(clock, x.clock_pos);
         }
         if let Some(boot) = &x.boot {
             self.test_boot(boot, x.boot_pos);
@@ -522,6 +520,25 @@ impl<'a> Checker<'_, 'a> {
         for stmt in x.body.iter().flat_map(|x| &x.kind.stmts) {
             if let NodeKind::TestDecl(child) = &stmt.kind {
                 self.test(stmt.head.id, child, context);
+            }
+        }
+    }
+
+    /// `clock` of a group, which is one that the file names.
+    fn clock(&mut self, clock: &'a Node, pos: Pos) {
+        let scope = self.body.env.scope;
+        let program = self.program();
+        let seen = program
+            .find_type(scope, None, "Clock")
+            .or_else(|| program.find_type(scope, Some("testing"), "Clock"));
+        let Some(ty) = seen.and(self.std(Item::Clock, &[])) else {
+            return self.problem(pos, Problem::Mistested(Mistested::NoClock));
+        };
+        if let Some(have) = self.expr_as(clock, ty) {
+            if !self.attempt(Mode::Same, ty, have) {
+                let ty = self.resolved(have);
+                let at = Pos::new(clock.head.pos.line, pos.col);
+                self.problem(at, Problem::Mistested(Mistested::NotAClock { ty }));
             }
         }
     }

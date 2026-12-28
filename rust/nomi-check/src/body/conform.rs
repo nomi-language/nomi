@@ -40,13 +40,10 @@ struct Conforming<'c> {
 
 impl<'a> Checker<'_, 'a> {
     pub(super) fn conforms(&mut self, env: Env, node: &'a Node, x: &'a ImplBlock) {
-        let program = self.program();
-        let of = (env.file, node.head.id);
-        let mut ids = program.impls.ids();
-        let id = ids.find(|&x| (program.impls[x].file, program.impls[x].node) == of);
-        let Some(id) = id else {
+        let Some(id) = self.impl_at(env.file, node.head.id) else {
             return;
         };
+        let program = self.program();
         let Some(interface) = program.impls[id].interface else {
             return;
         };

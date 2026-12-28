@@ -32,7 +32,7 @@ use crate::known::Item;
 use crate::names::is_discard;
 use crate::program::{DeclKind, Meaning, Means};
 
-use super::{at_block, bare, every, passed, walk_at, At, Rules, Site};
+use super::{at_block, bare, every, is_value, passed, walk_at, At, Rules, Site};
 
 /// A function that gives a value back: the one an impl of `Release` or
 /// `Commit` has.
@@ -365,7 +365,7 @@ impl<'a> Resources<'_, '_, 'a> {
             } else if let (Some(x), Some(head)) = (cast::<Block>(at.shape), at.head) {
                 let drops = of.dropped.contains(&head.id);
                 for (i, stmt) in x.stmts.iter().enumerate() {
-                    if is_value(stmt) && (i + 1 < x.stmts.len() || drops) {
+                    if is_value(At::node(stmt)) && (i + 1 < x.stmts.len() || drops) {
                         mark_value(unstated(stmt), &mut of.dropped);
                     }
                 }
@@ -542,7 +542,7 @@ impl<'a> Resources<'_, '_, 'a> {
             NodeKind::Binding(_) => return,
             _ => {
                 let last = i + 1 == block.block.stmts.len();
-                if !is_value(stmt) || last && !of.dropped.contains(&block.head.id) {
+                if !is_value(At::node(stmt)) || last && !of.dropped.contains(&block.head.id) {
                     return;
                 }
                 let value = unstated(stmt);
@@ -898,7 +898,7 @@ impl<'a> Resources<'_, '_, 'a> {
         for (j, stmt) in stmts.iter().enumerate().skip(i + 1) {
             scan.spread(At::node(stmt));
             found = scan.returned(At::node(stmt));
-            let last = j + 1 == stmts.len() && is_value(stmt);
+            let last = j + 1 == stmts.len() && is_value(At::node(stmt));
             if found.is_none() && last && !of.dropped.contains(&block.head.id) {
                 found = scan.carried(stmt);
             }
@@ -1140,7 +1140,7 @@ impl<'p, 'r, 'a> Path<'p, 'r, 'a> {
             }
             self.inside = Some(block);
             let last = i + 1 == stmts.len();
-            if tail && last && is_value(stmt) {
+            if tail && last && is_value(At::node(stmt)) {
                 self.tail(stmt);
                 self.inside = outer;
                 return;
@@ -1240,7 +1240,7 @@ impl<'p, 'r, 'a> Path<'p, 'r, 'a> {
     /// A block whose value is the name hands it on, when something takes it.
     fn value_of(&mut self, block: Stmts<'a>, last: bool, stmt: &'a Node) {
         let taken = !self.body.dropped.contains(&block.head.id);
-        let value = last && !self.now.dead && is_value(stmt) && taken;
+        let value = last && !self.now.dead && is_value(At::node(stmt)) && taken;
         if self.hands_on && value && self.of.is(unstated(stmt), self.x) {
             self.now.settled = true;
         }
@@ -1389,19 +1389,6 @@ fn unstated(node: &Node) -> &Node {
         NodeKind::ExprStmt(x) => &x.expr,
         _ => node,
     }
-}
-
-/// Whether a block that ends with `stmt` has its value.
-fn is_value(stmt: &Node) -> bool {
-    !matches!(
-        stmt.kind,
-        NodeKind::Binding(_)
-            | NodeKind::PatternBinding(_)
-            | NodeKind::PatternDestructure(_)
-            | NodeKind::Defer(_)
-            | NodeKind::With(_)
-            | NodeKind::Assertion(_)
-    )
 }
 
 fn mark_tails(block: Stmts<'_>, out: &mut HashSet<NodeId>) {

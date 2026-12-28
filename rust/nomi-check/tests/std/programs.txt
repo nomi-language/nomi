@@ -139,6 +139,8 @@ go/internal__analysis__type_arg_count_test.go_116 - main.nomi:2:9: unknown type 
 go/internal__analysis__type_name_value_test.go_251 - main.nomi:4:31: constructor of opaque type 'Secret' is private to `secret.nomi` — use an exported constructor function
 go/internal__analysis__type_prefixed_list_lit_test.go_40 - main.nomi:2:19: .Arr resolves only to enum variants, but the expected type at this position is List<Int>
 go/internal__analysis__type_qualified_debug_test.go_135 - main.nomi:16:7: type 'P' impl 'Debug' and 'Show', which each declare 'inspect' — type-qualified 'P.inspect(...)' is ambiguous; qualify by interface, e.g. 'Debug.inspect(...)'
+go/internal__analysis__typealias_test.go_27 - main.nomi:6:1: `P` is a type, and `impl P` takes an interface: write these functions in the body of `P`'s declaration, before its `end`
+go/internal__analysis__typealias_test.go_27 + main.nomi:6:1: orphan impl: `impl P` in file "<project entry>" names `P`, which another file declares — `impl Name` gives an interface its own functions in the file that declares it, and a type's functions are written in its declaration
 go/internal__analysis__unknown_type_cascade_test.go_165 + main.nomi:6:10: the type of 'v' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
 go/internal__analysis__unsolved_render_test.go_16 - main.nomi:10:21: field 'name' of Contact: expected String, got Option<_>
 go/internal__analysis__unsolved_render_test.go_16 + main.nomi:10:25: field 'name' of Contact: expected String, got Option<_>

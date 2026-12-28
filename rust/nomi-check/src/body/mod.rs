@@ -25,6 +25,7 @@ mod construct;
 mod convention;
 mod cover;
 mod decl;
+mod declared;
 mod demand;
 mod elements;
 mod expr;
