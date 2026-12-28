@@ -384,6 +384,11 @@ pub enum Problem {
     AliasCycle {
         path: Vec<Name>,
     },
+    /// A type that stands for another through more of them than the checker
+    /// goes through.
+    LongChain {
+        name: Name,
+    },
     /// Types defined over one another, from this one round to it.
     TypeCycle {
         path: Vec<Name>,
@@ -2065,6 +2070,10 @@ impl Problem {
                         text(other)
                     ),
                 }
+            }
+            Problem::LongChain { name } => {
+                let name = program.text(*name);
+                format!("type '{name}' leads to what it stands for through a chain of too many others")
             }
             Problem::AliasCycle { path } => {
                 self.cycle(program, "typealias", "refers to itself", path)

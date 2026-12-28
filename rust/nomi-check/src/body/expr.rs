@@ -1,7 +1,7 @@
 //! Expressions: which rule checks each kind.
 
 use super::aside::Quoted;
-use nomi_syntax::ast::{Is, Node, NodeId, NodeKind, StringPart};
+use nomi_syntax::ast::{Is, Node, NodeId, NodeKind, Span, StringPart};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
@@ -23,13 +23,15 @@ use crate::types::TypeKind;
 use super::instead::Compared;
 use super::pattern::Binds;
 use super::syntax::{argument, is_literal, names_in, path_text, pattern_text};
-use super::{Boundary, Checker, Ty};
+use super::{upto, Boundary, Checker, Ty};
 use crate::source::Extent;
 
 impl<'a> Checker<'_, 'a> {
     /// Checks `node` where nothing says what type it is to have.
     pub(super) fn expr(&mut self, node: &'a Node) -> Ty {
+        self.depth += 1;
         let ty = self.expr_kind(node);
+        self.depth -= 1;
         let ty = self.ranged(node, ty);
         self.record(node, ty);
         ty
@@ -40,7 +42,9 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn expr_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
         let want = self.resolved(want);
         let outer = self.body.expected.replace(want);
+        self.depth += 1;
         let ty = self.expr_kind_as(node, want);
+        self.depth -= 1;
         self.body.expected = outer;
         self.placed(node, ty, want)
     }
@@ -109,7 +113,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::GroupedExpr(x) => self.expr(&x.expr),
             NodeKind::Is(x) => {
                 let ty = self.expr(&x.value);
-                self.in_scope(None, |c| c.is_match(pos, x, ty));
+                self.in_scope(Span::default(), None, |c| c.is_match(pos, x, ty));
                 self.std(Item::Bool, &[])
             }
             NodeKind::Ascription(x) => {
@@ -130,7 +134,7 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::If(x) => self.if_else(node, x, None),
             NodeKind::Case(x) => self.case(node, x, None),
-            NodeKind::Block(x) => self.in_scope(Some(node.head.id), |c| c.statements(x, None)),
+            NodeKind::Block(_) => self.block_node(node, None),
             NodeKind::With(x) => {
                 self.with(node, x);
                 Some(self.unit())
@@ -154,7 +158,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Call(x) => self.call(node, x, None),
             NodeKind::FilePath(_) => None,
             NodeKind::RangeLit(x) => self.range(pos, x, None),
-            NodeKind::Lambda(x) => self.lambda(node.head.id, x, true),
+            NodeKind::Lambda(x) => self.lambda(&node.head, x, true),
             NodeKind::Return(x) => self.returned(pos, x.value.as_deref()),
             NodeKind::Break(x) => self.broken(pos, x.value.as_deref()),
             NodeKind::Continue(x) => self.continued(pos, x.value.as_deref()),
@@ -336,9 +340,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Unary(x) => self.unary(node, x, Some(want)),
             NodeKind::Case(x) => self.case(node, x, Some(want)),
             NodeKind::TryOp(x) => self.try_as(node, x.expr.as_deref()?, want),
-            NodeKind::Block(x) => {
-                self.in_scope(Some(node.head.id), |c| c.statements(x, Some(want)))
-            }
+            NodeKind::Block(_) => self.block_node(node, Some(want)),
             NodeKind::If(x) => self.if_else(node, x, Some(want)),
             NodeKind::Dbg(x) => {
                 let Some(shown) = x.expr.as_deref() else {
@@ -352,7 +354,7 @@ impl<'a> Checker<'_, 'a> {
                 TypeKind::Func(f) => self.lambda_as(&node.head, x, &f),
                 kind => {
                     let alone = matches!(kind, TypeKind::Var(_) | TypeKind::Param(_));
-                    self.lambda(node.head.id, x, alone)
+                    self.lambda(&node.head, x, alone)
                 }
             },
             NodeKind::ListLit(x) => self.list(node, x, Some(want)),
@@ -560,9 +562,21 @@ impl<'a> Checker<'_, 'a> {
             Boundary::Setup(_) => self.problem(pos, Problem::Mistested(Mistested::InSetup)),
             _ => self.asserts(pos, "subtests"),
         }
-        self.rows(row, x.pattern.as_deref(), x.name.as_deref(), false, |c| {
-            c.closed_to(Closed::Row, |c| c.block(&x.body, None));
-        });
+        let mut within = upto(&x.body.head, x.body.kind.end);
+        if let Some(name) = x.name.as_ref().filter(|x| x.head.span.is_known()) {
+            let at = name.head.span.start;
+            within.start = Pos::new(at.line, at.col.saturating_sub(1));
+        }
+        self.rows(
+            within,
+            row,
+            x.pattern.as_deref(),
+            x.name.as_deref(),
+            false,
+            |c| {
+                c.closed_to(Closed::Row, |c| c.block(&x.body, None));
+            },
+        );
         Some(self.unit())
     }
 
@@ -597,16 +611,17 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The bindings a pattern of a table row makes, with the block they are
-    /// seen in.
+    /// seen in, which `within` ends with.
     pub(super) fn rows(
         &mut self,
+        within: Span,
         row: Ty,
         pattern: Option<&'a Node>,
         name: Option<&'a Node>,
         group: bool,
         body: impl FnOnce(&mut Self),
     ) {
-        self.in_scope(None, |c| {
+        self.in_scope(within, None, |c| {
             if let Some(pattern) = pattern {
                 match &pattern.kind {
                     NodeKind::Ident(x) => {

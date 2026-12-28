@@ -897,6 +897,14 @@ The test skips a program that Go's parser refuses, and one whose files find
 each other through a package. `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every
 difference, those of the unported kinds too.
 
+`places_agree_with_go` (`editor.rs`) asks `nomi-query` what an editor asks: the
+names in scope at a sample of each file's tokens, what the name there stands for,
+the type of a local as the file writes it, and what a punned label names beside
+its value. It covers the programs the parser refuses too, with the errors the
+language server reports in them. The rows that differ are in
+`rust/nomi-check/tests/std/editor.txt`, where those with one of the known causes
+are counted.
+
 The lists are held exactly: a test fails when a listed row starts to
 agree and when another stops. Both fixes are a run with `NOMI_CHECK_WRITE=1`,
 which writes the lists again.
@@ -907,6 +915,13 @@ none of those has, and is where to add one. A program of several files has a
 `// FILE:` line before each, which may be its `nomi.toml` or a catalog.
 `NOMI_CHECK_EXPORT_ONLY=<regexp>`
 exports the programs whose name it matches.
+
+`no_cut_text_panics` (`hunt.rs`) needs no export. It cuts one tracked Nomi file
+in five at up to 40 of its tokens, checks each text and asks `nomi-query` about its
+end, and fails on a panic. A text that overflows the stack ends the test
+process, and the thread it names is `<file>:<bytes>`, the text to cut again. The
+sample is the same in every run. Beside it, `broken.rs` holds what is said of a
+file with syntax errors, and texts that nest 20,000 deep.
 
 A change to scopes, imports, derives, impls, or the types of declarations and
 expressions, what the checker records for a builder, or an error's text or place

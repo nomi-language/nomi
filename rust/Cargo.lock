@@ -988,6 +988,7 @@ dependencies = [
  "nomi-locale",
  "nomi-num",
  "nomi-phrase",
+ "nomi-query",
  "nomi-syntax",
  "nomi-text",
 ]
@@ -1155,6 +1156,14 @@ dependencies = [
  "nomi-syntax",
  "nomi-text",
  "toml",
+]
+
+[[package]]
+name = "nomi-query"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-syntax",
 ]
 
 [[package]]

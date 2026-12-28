@@ -47,6 +47,7 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
         wheres: HashMap::new(),
         asked: HashSet::new(),
         working: Vec::new(),
+        depth: 0,
         cyclic: HashSet::new(),
         headers: HashMap::new(),
         aliases: Vec::new(),
@@ -116,6 +117,9 @@ pub(crate) struct Declaring<'a> {
     /// What is being worked out, each for the one before it. Asking for one
     /// of these again is a cycle.
     working: Vec<Demand>,
+    /// How many annotations are being resolved, each a part of the one before
+    /// it or of what that one names.
+    depth: u32,
     /// The aliases on a cycle, which stand for nothing.
     cyclic: HashSet<DeclId>,
     /// What is wrong with the types in an impl block's header, by the block,
@@ -182,9 +186,13 @@ impl<'a> Declaring<'a> {
 
     /// Notes what the name at `pos` stands for.
     pub(crate) fn used(&mut self, file: FileId, pos: Pos, means: Means) {
+        self.used_as(file, pos, means, None);
+    }
+
+    /// [`Declaring::used`], where the name has the type `ty`.
+    pub(crate) fn used_as(&mut self, file: FileId, pos: Pos, means: Means, ty: Option<TypeId>) {
         if pos.is_known() {
-            let used = Use { means, ty: None };
-            self.program.uses.insert((file, pos), used);
+            self.program.uses.insert((file, pos), Use { means, ty });
         }
     }
 
@@ -514,9 +522,11 @@ impl<'a> Declaring<'a> {
                 self.report(env.file, clause.pos, 0, problem);
                 continue;
             };
-            if &*clause.name != "self" {
-                self.used(env.file, clause.pos, Means::Param(param));
-            }
+            let of = match (&*clause.name, env.interface) {
+                ("self", Some(interface)) => Means::Decl(interface),
+                _ => Means::Param(param),
+            };
+            self.used(env.file, clause.pos, of);
             let mut bounds = Vec::new();
             for bound in &clause.bounds {
                 let Some(ty) = self.resolve(env, bound, Bare::Filled) else {

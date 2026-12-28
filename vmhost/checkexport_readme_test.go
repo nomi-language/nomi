@@ -68,6 +68,7 @@ own directory is left out.
       declarations.jsonl     what each file declares
       bodies.jsonl           what each name means and each expression's type
       elaboration.jsonl      what the checker records for the builder
+      editor.jsonl           what an editor reads at places in the text
       given.jsonl            what each ''phrase'', ''noun'', ''embed'' and ''host fn'' stands for
       tree.jsonl             the checked syntax tree
       texts.jsonl            the text of each node a function shows
@@ -88,7 +89,8 @@ The populations:
   ''fmt'' hole, declares something, and parses or has a second line. The tests
   of the parser, the lexer and the formatter are left out. About 1,650 are not
   whole programs but text half typed, or what a command prints: the parser
-  refuses them, and their ''manifest.json'' lists no files.
+  refuses them, and their ''manifest.json'' lists no files. The language server
+  checks what the parser recovers of one, so it has an ''editor.jsonl''.
 
 A program's files are its own and those it imports from outside std. Std's are
 only under ''std''; its rows are named from everywhere else. ''elaboration'',
@@ -203,6 +205,21 @@ above, and an enumeration as its constant's name. A list of ''Recording'' is a s
 
 What the prelude's imports define is left out, and so are the symbols the
 checker keeps for an editor's hover on a keyword or a literal.
+
+## editor.jsonl
+
+- ''"row":"at"'': the start of a token, of at most 24 a file at equal steps.
+  ''at'' is ''<file>:<start>''. ''names'' is what the scopes around it define, but for
+  the module's own, each as ''<name>@<start>''; one name a scope defines twice is
+  the last, and one it defines after the place is there too. ''means'' is the
+  name at the place, as in ''bodies.jsonl'', with ''written'', a local's type as the
+  file would write it. ''shows'' takes its place where the checker keeps a hover
+  for a keyword or a literal, and is its kind.
+- ''"row":"pun"'': the label of a field or an argument written without its value
+  (''{size:}''). ''label'' is what the label names and ''type'' its type; what the
+  value names is a ''ref'' row.
+- ''"row":"error"'': what the language server reports in a file with syntax errors,
+  beside those: ''line'', ''col'', ''message''.
 
 ## elaboration.jsonl
 

@@ -1,6 +1,6 @@
 //! Operators, and the pipe.
 
-use nomi_syntax::ast::{self, Binary, Head, If, Lambda, Node, NodeKind, Syntax, Tap, Unary};
+use nomi_syntax::ast::{self, Binary, Head, If, Lambda, Node, NodeKind, Span, Syntax, Tap, Unary};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, TypeId};
@@ -176,7 +176,7 @@ impl<'a> Checker<'_, 'a> {
             }
             "and" | "or" => {
                 let left = self.expr(&x.left);
-                let right = self.in_scope(None, |c| {
+                let right = self.in_scope(Span::default(), None, |c| {
                     let facts = c.condition_facts(&x.left, x.op.0 == "and");
                     c.narrow(&facts);
                     c.expr(&x.right)

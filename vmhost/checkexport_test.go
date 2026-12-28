@@ -637,6 +637,9 @@ func (x *checkExporter) program(in exInput, dir string) {
 		p.k.addFile(f)
 	}
 	p.records()
+	if len(p.files) == 0 {
+		p.broken(entry)
+	}
 	if p.accepted {
 		p.lower(prog, in)
 	}
@@ -674,6 +677,7 @@ func (p *exProgram) records() {
 	for i, f := range p.files {
 		p.add("declarations", p.k.declarations(f, i == 0))
 		p.add("bodies", p.k.bodies(f))
+		p.add("editor", p.k.editor(f))
 		if p.accepted {
 			p.add("tree", p.k.tree(f))
 			p.add("texts", p.k.texts(f))

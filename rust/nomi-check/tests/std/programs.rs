@@ -312,22 +312,23 @@ fn root_of(path: &Path, package: &str, module: &str) -> PathBuf {
     path.ancestors().nth(up).unwrap_or(path).into()
 }
 
-/// Adds the only file in `dir`, when there is one and it parses.
+/// Adds the only file in `dir`, when there is one.
 fn alone(sources: &mut Sources, dir: &Path) -> Option<FileId> {
     let mut entries = fs::read_dir(dir).ok()?;
     let (path, None) = (entries.next()?.ok()?.path(), entries.next()) else {
         return None;
     };
     let text = fs::read_to_string(&path).ok()?;
-    let id = sources.add("", path.file_stem()?.to_str()?, &text).ok()?;
+    let id = sources.add_broken("", path.file_stem()?.to_str()?, &text);
     sources.entry = Some(id);
     Some(id)
 }
 
-fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
+/// The files of the program at `dir`, by Go's names for them, beside std's.
+/// Nothing for one of several files that Go names none of.
+pub fn load(std: &Sources, dir: &Path) -> Option<(Sources, BTreeMap<FileId, String>)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap_or_default();
-    let manifest = read("manifest.json");
+    let manifest = fs::read_to_string(dir.join("manifest.json")).unwrap_or_default();
     let mut sources = std.clone();
     let mut files = BTreeMap::new();
     let listed = manifest.split_once("\"files\": [").map_or("", |x| x.1);
@@ -342,21 +343,15 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         roots
             .entry(package.clone())
             .or_insert_with(|| root_of(&path, &package, &module));
-        match sources.add(&package, &module, &text) {
-            Ok(id) => {
-                sources.entry.get_or_insert(id);
-                files.insert(id, name)
-            }
-            Err(_) => return Checked::Skipped,
-        };
+        let id = sources.add_broken(&package, &module, &text);
+        sources.entry.get_or_insert(id);
+        files.insert(id, name);
     }
     if files.is_empty() {
         // Go names no files when a file does not parse or has a derive that
         // nothing can write.
         let src = dir.join("src");
-        let Some(id) = alone(&mut sources, &src) else {
-            return Checked::Skipped;
-        };
+        let id = alone(&mut sources, &src)?;
         roots.insert(String::new(), src);
         files.insert(id, sources[id].module.to_string() + ".nomi");
     }
@@ -383,6 +378,17 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         }
     }
     sources.read_imports(Arc::new(Table(table)));
+    Some((sources, files))
+}
+
+fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
+    let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap_or_default();
+    let Some((sources, files)) = load(std, dir) else {
+        return Checked::Skipped;
+    };
+    if files.keys().any(|&x| !sources[x].errors.is_empty()) {
+        return Checked::Skipped;
+    }
     let mut want = Vec::new();
     // Records are exported for a program with no error of any kind.
     let mut accepted = true;
@@ -571,14 +577,8 @@ impl Found {
 
 const POPULATIONS: [&str; 5] = ["embedded", "files", "go", "spec", "tour"];
 
-/// The errors of every program are Go's, and so are the records of each that
-/// both sides accept.
-#[test]
-fn programs_agree_with_go() {
-    let Some(cases) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
-        println!("skipped: NOMI_CHECK_CASES names no directory of cases");
-        return;
-    };
+/// Every program of the export but std's modules, by its directory.
+pub fn all(cases: &Path) -> Vec<String> {
     let mut names = Vec::new();
     for population in POPULATIONS {
         let entries = fs::read_dir(cases.join(population)).expect("a directory of programs");
@@ -587,31 +587,50 @@ fn programs_agree_with_go() {
             names.push(format!("{population}/{}", name.to_string_lossy()));
         }
     }
-    let (std, program) = crate::check();
-    let std_keys = all_keys(&Writer::new(&std, &program));
-    let started = Instant::now();
+    names
+}
+
+/// Runs `check` on each of `names`, several at a time.
+pub fn each(names: &[String], check: impl Fn(&str) + Sync) {
     let next = AtomicUsize::new(0);
-    let found = Mutex::new(Found::default());
     thread::scope(|scope| {
         for _ in 0..thread::available_parallelism().map_or(1, usize::from) {
             scope.spawn(|| {
                 while let Some(name) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let checked = check((&std, &std_keys), &cases.join(name));
-                    let mut found = found.lock().expect("no check has failed");
-                    match checked {
-                        Checked::Skipped => found.skipped += 1,
-                        Checked::Errors(both) => {
-                            let given = both.given.1.iter().map(|x| format!("{name} {x}"));
-                            found.given.1.extend(given);
-                            found.given.0 += both.given.0;
-                            found.programs.insert(name.clone(), (both.want, both.got));
-                            let population = POPULATIONS.iter().find(|x| name.starts_with(**x));
-                            let of = found.records.entry(population.unwrap_or(&""));
-                            of.or_default().join(both.records, name);
-                        }
-                    }
+                    check(name);
                 }
             });
+        }
+    });
+}
+
+/// The errors of every program are Go's, and so are the records of each that
+/// both sides accept.
+#[test]
+fn programs_agree_with_go() {
+    let Some(cases) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
+        println!("skipped: NOMI_CHECK_CASES names no directory of cases");
+        return;
+    };
+    let names = all(&cases);
+    let (std, program) = crate::check();
+    let std_keys = all_keys(&Writer::new(&std, &program));
+    let started = Instant::now();
+    let found = Mutex::new(Found::default());
+    each(&names, |name| {
+        let checked = check((&std, &std_keys), &cases.join(name));
+        let mut found = found.lock().expect("no check has failed");
+        match checked {
+            Checked::Skipped => found.skipped += 1,
+            Checked::Errors(both) => {
+                let given = both.given.1.iter().map(|x| format!("{name} {x}"));
+                found.given.1.extend(given);
+                found.given.0 += both.given.0;
+                found.programs.insert(name.into(), (both.want, both.got));
+                let population = POPULATIONS.iter().find(|x| name.starts_with(**x));
+                let of = found.records.entry(population.unwrap_or(&""));
+                of.or_default().join(both.records, name);
+            }
         }
     });
     let mut found = found.into_inner().expect("every check is done");
