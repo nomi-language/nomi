@@ -350,10 +350,36 @@ impl Builder<'_> {
             if (boots || main) && decl.home == Home::Module {
                 out.push(Item::Ended(of.func));
             }
+            if decl.export {
+                let all = self.crossings(of.func)?;
+                out.extend(all.into_iter().flatten());
+            }
             let defaults = decl.params.iter().enumerate().filter(|(_, p)| p.default);
             out.extend(defaults.map(|(slot, _)| Item::Default(of.clone(), slot)));
             out.push(Item::Function(of));
         }
+        Ok(out)
+    }
+
+    /// What turns each argument of the exported `func` from JSON, and then what
+    /// turns its answer to JSON, when it has one.
+    pub(crate) fn crossings(&self, func: FnId) -> Result<Vec<Option<Item>>> {
+        let of = |name: &str, ty: Ty| {
+            let func = self.checker.std_function("std/json", name)?;
+            let args = vec![("T".into(), self.plain(ty))];
+            Ok(Some(Item::Function(Instance {
+                func,
+                args,
+                via: None,
+            })))
+        };
+        let decl = self.tables.func(func);
+        let given = decl.params.iter().map(|p| of("export_argument", p.ty));
+        let mut out = given.collect::<Result<Vec<_>>>()?;
+        out.push(match self.plain(decl.result) == self.unit() {
+            true => None,
+            false => of("export_result", decl.result)?,
+        });
         Ok(out)
     }
 
@@ -583,6 +609,7 @@ impl Builder<'_> {
             home: Home::Module,
             host: false,
             boot: false,
+            export: false,
             answers: pos,
         }
     }

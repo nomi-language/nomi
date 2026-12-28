@@ -9,6 +9,7 @@ use crate::body::Embedded;
 use crate::input::{Checker, FnId, Gap, Home, Instance, Result, TestBoot};
 use crate::lower::{Builder, Item};
 use crate::pool::Pool;
+use crate::valtype::spelled;
 
 /// An image and what is not in it.
 pub struct Made {
@@ -27,7 +28,7 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
     let mut seen: HashSet<Item> = work.iter().cloned().collect();
     let entry = checker.entry().to_string();
     let mut modules = Modules::default();
-    let mut tests = HashMap::new();
+    let mut made = HashMap::new();
     let mut gaps = Vec::new();
     let mut at = 0;
     while let Some(item) = work.get(at).cloned() {
@@ -35,11 +36,11 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
         match b.has_body(&item).then(|| b.function(&item)) {
             Some(Ok(func)) => {
                 let module = modules.of(&b.home(&item));
+                made.insert(item.clone(), func);
                 match item {
-                    Item::Test(n) => _ = tests.insert(n, func),
                     Item::Once(_) | Item::Literal(..) => module.cells.push(b.cell_of(&item, func)),
                     // A load runs these before the program does.
-                    Item::Site(_) | Item::Check(..) => {}
+                    Item::Test(_) | Item::Site(_) | Item::Check(..) => {}
                     _ => module.funcs.push(func),
                 }
             }
@@ -54,8 +55,9 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
     }
     let own = modules.named(&mut b, &entry);
     let mut boots = Vec::new();
+    let mut tests = false;
     for (n, case) in checker.tests()?.into_iter().enumerate() {
-        let Some(&func) = tests.get(&(n as u32)) else {
+        let Some(&func) = made.get(&Item::Test(n as u32)) else {
             continue;
         };
         let mut group = TestGroup {
@@ -72,6 +74,7 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
             group.boot_line = line;
             group.boot_text = b.pool.str(&boot.text);
         }
+        tests = true;
         let name = b.pool.str(&case.name);
         modules.list[own].tests.push(TestCase { name, func, group });
     }
@@ -86,6 +89,10 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
             let failure = failure(&mut b, func);
             let module = &mut modules.list[own];
             (module.main_failure, module.main_exit) = failure;
+        }
+        if decl.export {
+            let export = export(&mut b, func, &made)?;
+            b.pool.image.exports.extend(export);
         }
         if !decl.boot {
             continue;
@@ -103,7 +110,7 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
             });
         }
     }
-    if !tests.is_empty() {
+    if tests {
         modules.list[own].test_boots = boots;
     }
     let Pool {
@@ -112,6 +119,40 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
     image.modules = modules.list.into_iter().map(Unit::module).collect();
     image.entry = Some(ModuleId(own as u32));
     Ok(Made { image, files, gaps })
+}
+
+/// How a host calls the exported `func`. It cannot when a part is missing.
+fn export(b: &mut Builder, func: FnId, made: &HashMap<Item, FuncId>) -> Result<Option<Export>> {
+    let decl = b.tables.func(func);
+    let mut all = b.crossings(func)?;
+    let encode = all.pop().flatten();
+    let found = |item: Option<Item>| item.and_then(|i| made.get(&i).copied());
+    let decodes: Vec<FuncId> = all.into_iter().filter_map(found).collect();
+    let whole = made.get(&function(func));
+    let Some(&own) = whole.filter(|_| decodes.len() == decl.params.len()) else {
+        return Ok(None);
+    };
+    let mut params = Vec::new();
+    for (p, decode) in decl.params.iter().zip(decodes) {
+        let ty = spelled(b.tables, p.ty, true);
+        params.push(ExportParam {
+            name: b.pool.str(&p.name),
+            ty: b.pool.str(&ty),
+            decode,
+        });
+    }
+    let result = match encode {
+        Some(_) => spelled(b.tables, decl.result, true),
+        None => String::new(),
+    };
+    let export = Export {
+        name: b.pool.str(&decl.name),
+        func: own,
+        params,
+        result: b.pool.str(&result),
+        encode: found(encode.clone()),
+    };
+    Ok(Some(export).filter(|e| encode.is_none() || e.encode.is_some()))
 }
 
 /// What shows the error `func` ends the program with, when it can end it with

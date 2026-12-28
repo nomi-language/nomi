@@ -151,6 +151,8 @@ pub struct FnDecl {
     pub host: bool,
     /// The one that runs first. What it defers waits for the program's end.
     pub boot: bool,
+    /// A host calls it by name, with each argument and the answer as JSON.
+    pub export: bool,
     /// Where the type it answers is written, or its name.
     pub answers: Point,
 }
@@ -486,6 +488,10 @@ pub trait Checker {
 
     /// The interface's function that one of this name in the impl is for.
     fn implements(&self, id: ImplId, name: &str) -> Result<Option<FnId>>;
+
+    /// The function `name` of `module`, one of std's that no code calls: the
+    /// language itself does.
+    fn std_function(&self, module: &str, name: &str) -> Result<FnId>;
 
     /// The functions of `interface`.
     fn methods(&self, interface: TypeId) -> Result<Vec<FnId>>;

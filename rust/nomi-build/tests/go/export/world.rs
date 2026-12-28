@@ -221,6 +221,7 @@ impl<'a> World<'a> {
                 home: home.clone(),
                 host: at.node.node() == "ExternFunc" || at.node.flag("Extern"),
                 boot: home == Home::Module && at.node.text("Name") == "boot",
+                export: at.node.flag("Export"),
                 answers: match at.node.get("ReturnTypeExpr") {
                     Json::Null => at.source.place(at.node).pos,
                     written => at.source.place(written).pos,
@@ -993,6 +994,15 @@ impl Checker for World<'_> {
         functions.extend(self.passed_down().unwrap_or_default());
         let _ = self.link();
         Ok(Declared { onces, functions })
+    }
+
+    fn std_function(&self, module: &str, name: &str) -> Result<FnId> {
+        let source = self.source_of_file(&format!("{module}.nomi"))?;
+        let mut all = source.tree.iter();
+        match all.find(|n| n.node() == "FuncDef" && n.text("Name") == name) {
+            Some(node) => self.function(node.text("at")),
+            None => gap(format!("no function {module}.{name}")),
+        }
     }
 
     fn tests(&self) -> Result<Vec<TestHead>> {
