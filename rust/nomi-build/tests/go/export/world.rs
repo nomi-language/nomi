@@ -218,6 +218,7 @@ impl<'a> World<'a> {
                 params: Vec::new(),
                 result: self.tables.ty(Type::Open),
                 type_params: Vec::new(),
+                reads: Vec::new(),
                 home: home.clone(),
                 host: at.node.node() == "ExternFunc" || at.node.flag("Extern"),
                 boot: home == Home::Module && at.node.text("Name") == "boot",
@@ -411,10 +412,15 @@ impl<'a> World<'a> {
         };
         let own = node.list("TypeParams").iter();
         let type_params: Vec<Str> = own.map(|p| p.text("Name").into()).collect();
+        let read = |b: &Json| matches!(last_name(b), "FromJson" | "ParseFields");
+        let bounds = node.list("WhereClauses").iter();
+        let reads = bounds.filter(|w| w.list("Bounds").iter().any(read));
+        let reads = reads.map(|w| w.text("Name").into()).collect();
         let made = FnDecl {
             params,
             result,
             type_params,
+            reads,
             home,
             ..(*decl).clone()
         };

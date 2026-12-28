@@ -636,6 +636,7 @@ impl Builder<'_> {
             params: Vec::new(),
             result,
             type_params: Vec::new(),
+            reads: Vec::new(),
             home: Home::Module,
             host: false,
             boot: false,

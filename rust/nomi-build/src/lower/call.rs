@@ -185,6 +185,14 @@ impl Builder<'_> {
         }
     }
 
+    /// Whether `func` reads a value of a subtype `args` gives it, by the rule
+    /// its types erased leave out.
+    fn reads_subtype(&self, func: FnId, args: &[(Str, Ty)]) -> bool {
+        let decl = self.tables.func(func);
+        args.iter()
+            .any(|(name, ty)| decl.reads.contains(name) && self.tables.plain(*ty) != *ty)
+    }
+
     /// The function `callee` names for this instance.
     pub(super) fn target(&mut self, callee: &Callee) -> Result<Target> {
         let plain = |b: &Self, args: &[(Str, Ty)]| -> Vec<(Str, Ty)> {
@@ -192,6 +200,9 @@ impl Builder<'_> {
             args.iter().map(one).collect()
         };
         match callee {
+            Callee::Fn(func, args) if self.reads_subtype(*func, args) => {
+                gap("a subtype read through a type parameter")
+            }
             Callee::Fn(func, args) => Ok(Target::Fn(Instance {
                 func: *func,
                 args: plain(self, args),

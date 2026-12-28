@@ -146,6 +146,9 @@ pub struct FnDecl {
     pub result: Ty,
     /// Its own type parameters, not those of what holds it.
     pub type_params: Vec<Str>,
+    /// Those of them it reads a value of from JSON or from texts: a subtype
+    /// given for one is read with its rule.
+    pub reads: Vec<Str>,
     pub home: Home,
     /// The host answers it; the program has no body to lower.
     pub host: bool,
