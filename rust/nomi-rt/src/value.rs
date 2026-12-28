@@ -353,6 +353,32 @@ impl Value {
         }
     }
 
+    /// Whether it is all in its three words: there is nothing to free, and
+    /// no count to change, with it.
+    #[inline(always)]
+    pub fn is_plain(&self) -> bool {
+        match self {
+            Value::Unit | Value::Bool(_) | Value::Float(_) | Value::Byte(_) => true,
+            Value::Int(n) => n.is_small(),
+            _ => false,
+        }
+    }
+
+    /// `clone`, with the values that are plain copied where it is called.
+    #[inline(always)]
+    pub fn another(&self) -> Value {
+        match self {
+            Value::Unit => Value::Unit,
+            Value::Bool(b) => Value::Bool(*b),
+            Value::Float(x) => Value::Float(*x),
+            Value::Int(n) => match n.as_i64() {
+                Some(n) => Value::Int(n.into()),
+                None => self.clone(),
+            },
+            _ => self.clone(),
+        }
+    }
+
     /// Whether dropping this value would free others with it.
     pub(crate) fn owns_more(&self) -> bool {
         match self {

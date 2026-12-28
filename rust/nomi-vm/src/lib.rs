@@ -24,8 +24,10 @@
 //! frame, never a Rust call: the same loop goes on with whichever function a
 //! call or a return leaves on top, and ends when the run waits, is over or
 //! has had its turn. A call's arguments go straight onto the stack's cells,
-//! where they are its parameters. A call that nothing follows replaces its
-//! frame (`tail.rs`).
+//! where they are its parameters. A frame's other cells hold whatever the
+//! calls before it left there that needs no freeing, and `live.rs` says which
+//! functions could read one before writing it. A call that nothing follows
+//! replaces its frame (`tail.rs`).
 //!
 //! # Functions as values, and app fields
 //!

@@ -8,6 +8,8 @@
 //! of a loop reads is needed at the jump back. A read is the last when no
 //! path from it comes to another read of the cell with no write between. An
 //! instruction that reads a cell twice takes the value with the later read.
+//! Nothing is read after a step that always fails, such as the one a `case`
+//! comes to when no arm matches.
 //!
 //! The same is worked out for the fields that an update replaces. In
 //! `{..p, m: Map.put(p.m, k, v)}` the update reads the record, but not the
@@ -51,6 +53,11 @@ struct Places(Vec<u64>);
 impl Places {
     fn none(places: usize) -> Places {
         Places(vec![0; places.div_ceil(64)])
+    }
+
+    fn has(&self, place: usize) -> bool {
+        let word = self.0.get(place / 64).copied().unwrap_or_default();
+        word & (1 << (place % 64)) != 0
     }
 
     /// Adds a place. Answers whether it is new.
@@ -241,6 +248,9 @@ impl Reads<'_> {
         let exit = |exit: &mut Exit, mut see: &mut See| exit.operands(&mut see);
         self.read(&mut block.exit, exit, &[]);
         for step in block.steps.iter_mut().rev() {
+            if step.link.ends_the_run() {
+                self.needed.0.fill(0);
+            }
             if let Some(written) = cell(step.dst) {
                 self.needed.remove(written);
                 for (_, place) in self.fields.of(written) {
@@ -264,8 +274,9 @@ fn after(block: &mut Steps, needs: &[Places], places: usize) -> Places {
 }
 
 /// Marks the last reads of a function's cells, and of the fields that its
-/// updates replace.
-pub(crate) fn mark(program: &Program, blocks: &mut [Steps], cells: usize) {
+/// updates replace. Answers the cells that are read before anything writes
+/// them, which are parameters'.
+pub(crate) fn mark(program: &Program, blocks: &mut [Steps], cells: usize) -> Vec<usize> {
     let fields = Fields::new(blocks, cells);
     for block in &mut *blocks {
         fields.sink(program, &mut block.steps);
@@ -295,6 +306,10 @@ pub(crate) fn mark(program: &Program, blocks: &mut [Steps], cells: usize) {
     for block in blocks {
         needed_from(block, &needs, true);
     }
+    let at_start = needs.first();
+    (0..cells)
+        .filter(|&cell| at_start.is_some_and(|needs| needs.has(cell)))
+        .collect()
 }
 
 #[cfg(test)]

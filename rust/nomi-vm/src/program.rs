@@ -290,6 +290,7 @@ impl Program {
         }
     }
 
+    #[inline(always)]
     pub(crate) fn code(&self, func: FuncId) -> Result<&Code, Halt> {
         let code = &self.code[func.0 as usize];
         let linked = code.get_or_init(|| Code::link(self, func));

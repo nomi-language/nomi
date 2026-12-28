@@ -8,7 +8,7 @@
 //! segment off, whole, and hands it to that operation with the element.
 
 use nomi_image::{FuncId, Pos, Temp};
-use nomi_rt::{Halt, List, Record, Value, Vector};
+use nomi_rt::{Halt, List, Record, Shared, Value, Vector};
 
 use crate::assertion::{Trace, Verdict};
 use crate::intrinsics::Intrinsic;
@@ -43,6 +43,30 @@ struct Segment {
     /// a call that is to start stand after them, where its parameters' cells
     /// will be.
     cells: Vec<Option<Value>>,
+    /// How many of the cells are in use. Those after them hold nothing that
+    /// has to be freed, so a frame starts without a write to its cells and
+    /// ends with a look at each.
+    used: usize,
+}
+
+/// Writes a cell. The old value is freed only when there is something to
+/// free: Rust otherwise calls a function to find that out.
+#[inline(always)]
+fn put(cell: &mut Option<Value>, value: Value) {
+    match cell {
+        Some(old) if !old.is_plain() => *cell = Some(value),
+        _ => std::mem::forget(cell.replace(value)),
+    }
+}
+
+/// Frees what the cells hold.
+#[inline(always)]
+fn clear(cells: &mut [Option<Value>]) {
+    for cell in cells {
+        if matches!(cell, Some(value) if !value.is_plain()) {
+            *cell = None;
+        }
+    }
 }
 
 /// A walk that gave an element and waits to hear whether to go on. Its own
@@ -127,11 +151,24 @@ pub(crate) enum End {
     Return(Value),
     /// With a fault, or because its task was canceled.
     Failed(Halt),
-    /// Another call takes its place. Its arguments stand on the cells, from
-    /// here on.
-    Tail(Callee, usize),
+    /// A call of this function takes its place. The arguments stand on the
+    /// cells, from here on.
+    Tail(Function, usize),
     /// A test's body does not get to its end.
     Verdict(Verdict),
+}
+
+/// A function of the program's that is called, and the app fields that the
+/// function value it was called by kept.
+pub(crate) struct Function {
+    pub(crate) func: FuncId,
+    pub(crate) kept: Option<Shared<Record>>,
+}
+
+impl Function {
+    pub(crate) fn of(func: FuncId) -> Function {
+        Function { func, kept: None }
+    }
 }
 
 /// The start of a function whose arguments stand on the cells.
@@ -195,10 +232,15 @@ impl Stack {
     /// The innermost frame, when it is a Nomi call's, and its cells.
     #[inline(always)]
     pub(crate) fn running(&mut self) -> Option<(&mut Activation, &mut [Option<Value>])> {
-        let Segment { frames, cells, .. } = &mut self.top;
+        let Segment {
+            frames,
+            cells,
+            used,
+            ..
+        } = &mut self.top;
         match frames.last_mut() {
             Some(Frame::Nomi(at)) => {
-                let cells = &mut cells[at.base..];
+                let cells = &mut cells[at.base..*used];
                 Some((at, cells))
             }
             _ => None,
@@ -215,7 +257,10 @@ impl Stack {
     pub(crate) fn walk(&mut self, walk: WalkId, base: usize) {
         let mut segment = Segment::default();
         segment.walk = Some(walk);
-        segment.cells = self.top.cells.split_off(base);
+        let cells = &mut self.top.cells[base..self.top.used];
+        segment.cells = cells.iter_mut().map(Option::take).collect();
+        segment.used = segment.cells.len();
+        self.top.used = base;
         self.below.push(std::mem::replace(&mut self.top, segment));
     }
 
@@ -254,51 +299,64 @@ impl Stack {
 
     /// Reads the operands of a call that the innermost frame makes, and puts
     /// them on the cells as its arguments. Answers where its cells start.
+    #[inline(always)]
     pub(crate) fn pass(&mut self, constants: &[Value], operands: &[Temp]) -> Result<usize, Halt> {
+        let own = match self.top.frames.last() {
+            Some(Frame::Nomi(at)) => at.base,
+            _ => return Err(Halt::malformed("a call that nothing makes")),
+        };
         let base = self.open();
-        for &operand in operands {
-            let from = match self.top.frames.last() {
-                Some(Frame::Nomi(at)) => at.base,
-                _ => base,
-            };
-            let cells = &mut self.top.cells[from..];
-            let argument = Temps { cells, constants }.take(operand)?;
-            self.top.cells.push(Some(argument));
+        self.top.extend(operands.len());
+        let (below, arguments) = self.top.cells.split_at_mut(base + 1);
+        let cells = &mut below[own..];
+        let mut temps = Temps { cells, constants };
+        for (cell, &operand) in arguments.iter_mut().zip(operands) {
+            put(cell, temps.take(operand)?);
         }
         Ok(base)
     }
 
     /// Starts the cells of a call. Its arguments are put after them.
+    #[inline(always)]
     pub(crate) fn open(&mut self) -> usize {
-        let base = self.top.cells.len();
-        self.top.cells.push(None);
-        base
+        self.top.extend(1);
+        self.top.used - 1
     }
 
+    #[inline(always)]
     pub(crate) fn give(&mut self, arguments: impl IntoIterator<Item = Value>) {
-        self.top.cells.extend(arguments.into_iter().map(Some));
+        for argument in arguments {
+            self.top.extend(1);
+            put(&mut self.top.cells[self.top.used - 1], argument);
+        }
     }
 
     /// The arguments of the call whose cells start at `base`.
+    #[inline(always)]
     pub(crate) fn arguments(&mut self, base: usize) -> &mut [Option<Value>] {
-        self.top.cells.get_mut(base + 1..).unwrap_or_default()
+        let Segment { cells, used, .. } = &mut self.top;
+        cells.get_mut(base + 1..*used).unwrap_or_default()
     }
 
     /// Takes them off the cells.
     pub(crate) fn take_arguments(&mut self, base: usize) -> Vec<Value> {
-        let arguments = self.top.cells.drain(base..);
-        arguments.skip(1).flatten().collect()
+        let arguments = self.arguments(base).iter_mut();
+        let arguments = arguments.filter_map(Option::take).collect();
+        self.top.used = base;
+        arguments
     }
 
     /// Takes the one argument there is off the cells, or Unit for none.
     pub(crate) fn argument(&mut self, base: usize) -> Value {
-        let cells = &mut self.top.cells;
-        let argument = (cells.len() > base + 1).then(|| cells.pop().flatten());
-        cells.truncate(base);
-        argument.flatten().unwrap_or_default()
+        let arguments = self.arguments(base);
+        let argument = arguments.last_mut().and_then(Option::take);
+        clear(arguments);
+        self.top.used = base;
+        argument.unwrap_or_default()
     }
 
     /// Starts a call whose arguments stand on the cells.
+    #[inline(always)]
     pub(crate) fn enter(&mut self, entry: Entry, code: &Code, scope: Scope) -> Result<(), Halt> {
         let base = entry.base;
         let given = self.arguments(base).len();
@@ -308,7 +366,15 @@ impl Stack {
                 "{given} arguments for a function of {taken} parameters"
             )));
         }
-        self.top.cells.resize_with(base + code.cells, || None);
+        // The cells after the parameters'.
+        let rest = self.top.used;
+        self.top.extend(code.cells - given - 1);
+        if code.reads_unwritten {
+            let Segment { cells, used, .. } = &mut self.top;
+            for cell in &mut cells[rest..*used] {
+                *cell = None;
+            }
+        }
         self.top.frames.push(Frame::Nomi(Activation {
             func: entry.func,
             block: 0,
@@ -331,20 +397,27 @@ impl Stack {
 
     /// Takes the innermost frame away for another call, whose cells start at
     /// `base`, to stand in its place. Answers where they start then.
+    #[inline(always)]
     pub(crate) fn vacate(&mut self, base: usize) -> usize {
-        match self.top.frames.pop() {
-            Some(Frame::Nomi(at)) => {
-                self.top.cells.drain(at.base..base);
-                at.base
-            }
-            _ => base,
+        let Some(Frame::Nomi(at)) = self.top.frames.pop() else {
+            return base;
+        };
+        let Segment { cells, used, .. } = &mut self.top;
+        clear(&mut cells[at.base..base]);
+        let moved = base - at.base;
+        for from in base + 1..*used {
+            let argument = cells[from].take();
+            std::mem::forget(std::mem::replace(&mut cells[from - moved], argument));
         }
+        *used -= moved;
+        at.base
     }
 
     /// Ends the innermost frame, and with the last of a walk's the walk.
     pub(crate) fn pop(&mut self) {
         if let Some(Frame::Nomi(at)) = self.top.frames.pop() {
-            self.top.cells.truncate(at.base);
+            clear(&mut self.top.cells[at.base..self.top.used]);
+            self.top.used = at.base;
         }
         if self.top.frames.is_empty() {
             if let Some(below) = self.below.pop() {
@@ -387,6 +460,22 @@ impl Drop for Segment {
 }
 
 impl Segment {
+    /// Takes so many more cells into use, which hold nothing that has to be
+    /// freed.
+    #[inline(always)]
+    fn extend(&mut self, more: usize) {
+        self.used += more;
+        if self.used > self.cells.len() {
+            self.grow();
+        }
+    }
+
+    #[cold]
+    fn grow(&mut self) {
+        let room = self.used.next_power_of_two().max(64);
+        self.cells.resize_with(room, || None);
+    }
+
     fn paused(&mut self) -> Vec<Paused> {
         let mut paused = Vec::new();
         for frame in &mut self.frames {
@@ -427,7 +516,7 @@ impl Temps<'_> {
                 let cell = self.cells.get_mut(at);
                 cell.and_then(Option::take).ok_or_else(unwritten)
             }
-            _ => self.get(operand).cloned(),
+            _ => self.get(operand).map(Value::another),
         }
     }
 
@@ -472,7 +561,7 @@ impl Temps<'_> {
         }
         match self.cells.get_mut(dst.0 as usize) {
             Some(cell) => {
-                *cell = Some(value);
+                put(cell, value);
                 Ok(())
             }
             None => Err(Halt::malformed("a temporary the function does not have")),

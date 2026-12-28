@@ -34,6 +34,7 @@ enum Repr {
 use Repr::{Big, Small};
 
 impl From<i64> for Int {
+    #[inline(always)]
     fn from(n: i64) -> Int {
         Int(Small(n))
     }
@@ -65,7 +66,14 @@ impl Int {
     /// 2, the smallest base digits are written in.
     const TWO: Int = Int(Small(2));
 
+    /// Whether the value fits an `i64`, and so is held as one.
+    #[inline(always)]
+    pub fn is_small(&self) -> bool {
+        matches!(self.0, Small(_))
+    }
+
     /// The value as an `i64` when it fits.
+    #[inline(always)]
     pub fn as_i64(&self) -> Option<i64> {
         match self.0 {
             Small(n) => Some(n),

@@ -43,6 +43,11 @@ pub(crate) struct Code {
     pub(crate) blocks: Vec<Steps>,
     /// It is a boot, whose deferred calls run when the program is over.
     pub(crate) boot: bool,
+    /// It is the standard library's.
+    pub(crate) stdlib: bool,
+    /// Some path reads a cell that nothing on it wrote. The compiler makes no
+    /// such function, and the cells of others hold anything when they start.
+    pub(crate) reads_unwritten: bool,
 }
 
 /// One block.
@@ -213,8 +218,10 @@ impl Code {
         let params: Vec<Temp> = func.params.iter().map(|p| p.temp).collect();
         let mut code = Folding::new(only.collect(), &params, blocks).fold();
         code.boot = program.is_boot(id);
+        code.stdlib = func.pos.stdlib;
         if func.blocks.iter().all(|block| block.fault.is_none()) {
-            live::mark(program, &mut code.blocks, code.cells);
+            let needed = live::mark(program, &mut code.blocks, code.cells);
+            code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
         }
         Ok(code)
     }
@@ -277,6 +284,14 @@ fn each(operands: &mut nomi_image::List<Temp>, see: &mut impl FnMut(&mut Temp)) 
 }
 
 impl Link {
+    /// Whether nothing of the function runs after it.
+    pub(crate) fn ends_the_run(&self) -> bool {
+        matches!(
+            self,
+            Link::NoMatch | Link::Todo(_) | Link::Unreachable(_) | Link::Stop(_)
+        )
+    }
+
     /// Gives `see` each operand the instruction reads, in the order that
     /// running it reads them. The patterns name every field, so that one more
     /// in the image does not go unread here.

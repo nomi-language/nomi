@@ -507,3 +507,33 @@ fn a_task_that_waits_between_the_two_shows_others_the_whole_record() {
     assert!(marked[0].starts_with("takes 1 "), "{marked:?}");
     assert_eq!(printed(&program), format!("{KEPT}{GROWN}{GROWN}{KEPT}"));
 }
+
+/// A `case` whose arms answer into one temporary ends with a step that fails.
+/// The temporary has no value there, and nothing reads it.
+#[test]
+fn nothing_is_read_after_a_step_that_fails() {
+    let mut b = Build::new();
+    let mut picks = |name, fails: bool| {
+        let sym = b.symbol(name);
+        b.func(sym, 1, false, |f| {
+            let answer = f.temp();
+            let other = f.branch(Temp(1));
+            // Written twice, so it has a cell.
+            for n in [1, 2] {
+                let n = f.int(n);
+                f.set(answer, n);
+            }
+            let after = f.again();
+            f.ret(answer);
+            f.otherwise(other);
+            if fails {
+                f.unreachable("no arm");
+            }
+            f.jump(after);
+        })
+    };
+    let (fails, goes_on) = (picks("fails", true), picks("goes_on", false));
+    let program = b.program();
+    assert!(!program.code(fails).unwrap().reads_unwritten);
+    assert!(program.code(goes_on).unwrap().reads_unwritten);
+}
