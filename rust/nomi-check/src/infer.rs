@@ -200,6 +200,13 @@ impl Infer {
         }
     }
 
+    /// Makes the variable `var` stand for `ty`, whatever it stood for.
+    pub(crate) fn settle(&mut self, program: &Program, var: TypeId, ty: TypeId) {
+        if let TypeKind::Var(id) = *program.types.kind(var) {
+            self.solve(id, ty);
+        }
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         Snapshot(self.log.len())
     }
