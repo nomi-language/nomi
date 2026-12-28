@@ -867,6 +867,19 @@ impl Builder<'_> {
 
     fn short_circuit(&mut self, at: Point, and: bool, l: &Expr, r: &Expr) -> Result<Val> {
         let lhs = self.lower(l)?;
+        if self.watching() {
+            if and {
+                let decided = self.block(l.pos, "and.leftdecided");
+                let carry = self.block(at, "and.left");
+                self.branch(at, lhs.t, carry, decided);
+                self.enter(decided);
+                self.record_operand(l, lhs.t, true);
+                self.jump(at, carry);
+                self.enter(carry);
+            } else {
+                self.record_operand(l, lhs.t, true);
+            }
+        }
         let ty = self.bool();
         let dst = self.temp(ty, Def::Held);
         let (rhs, join) = self.begin(at, and, l.pos, r.pos, dst, lhs.t);
@@ -875,6 +888,7 @@ impl Builder<'_> {
         } else {
             self.enter(rhs);
             let v = self.lower(r)?;
+            self.record_operand(r, v.t, true);
             self.copy_to(r.pos, dst, v.t);
             self.jump(r.pos, join);
         }
@@ -968,10 +982,31 @@ impl Builder<'_> {
     }
 
     fn by_value(&mut self, at: Point, op: body::CompareOp, l: &Expr, r: &Expr) -> Result<Val> {
-        let lhs = self.lower(l)?;
-        let lhs = self.settled(l.pos, lhs);
-        let rhs = self.want(r, lhs.ty)?;
+        let (lhs, rhs) = self.operands(l, r, None, true)?;
         self.compared(at, op, lhs, rhs)
+    }
+
+    /// The values of an operator's operands, of the types in `of` or of the
+    /// first's. An assertion shows them when they are `compared`.
+    pub(super) fn operands(
+        &mut self,
+        l: &Expr,
+        r: &Expr,
+        of: Option<(Ty, Ty)>,
+        compared: bool,
+    ) -> Result<(Val, Val)> {
+        let lhs = match of {
+            Some((ty, _)) => self.want(l, ty)?,
+            None => self.lower(l)?,
+        };
+        let lhs = self.settled(l.pos, lhs);
+        let mut rhs = self.want(r, of.map_or(lhs.ty, |(_, ty)| ty))?;
+        if compared && self.watching() {
+            rhs = self.settled(r.pos, rhs);
+            self.record_operand(l, lhs.t, true);
+            self.record_operand(r, rhs.t, true);
+        }
+        Ok((lhs, rhs))
     }
 
     /// The machine's comparison of two values of one type.
@@ -1052,6 +1087,12 @@ impl Builder<'_> {
 
     /// The value of `e`, of the type it has, before any conversion.
     pub(super) fn lower(&mut self, e: &Expr) -> Result<Val> {
+        let v = self.form(e)?;
+        self.saw(e, v);
+        Ok(v)
+    }
+
+    fn form(&mut self, e: &Expr) -> Result<Val> {
         let at = e.pos;
         match &e.kind {
             ExprKind::Unit => Ok(self.unit_const(at)),
@@ -1207,6 +1248,7 @@ impl Builder<'_> {
                         v
                     }
                 };
+                let v = self.passed(value, v);
                 self.mark(Some(*stage), StmtKind::Stage);
                 Ok(v)
             }
@@ -1244,6 +1286,7 @@ impl Builder<'_> {
                 self.bind(value.pos, *name, v)?;
                 self.make_value(e, self.plain(e.ty), inner)
             }
+            ExprKind::Assert(a) => self.assertion(a, self.plain(e.ty)),
             ExprKind::Todo(reason) => {
                 let ty = self.plain(e.ty);
                 Ok(self.trap(at, ty, true, reason))

@@ -385,6 +385,8 @@ pub enum Code {
     /// The default of a field of a struct, or of the variant named.
     FieldDefault(TypeId, Option<Str>, Str),
     Once(OnceId),
+    /// A test, by its place among the program's.
+    Test(u32),
 }
 
 /// One function to lower: a declaration, and the types its parameters and

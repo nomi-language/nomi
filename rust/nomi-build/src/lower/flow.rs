@@ -22,6 +22,8 @@ pub(super) struct Sig {
     pub bare: bool,
     /// Every arm must leave.
     pub leaves: bool,
+    /// The arms are statements of a test.
+    pub test: bool,
 }
 
 impl Sig {
@@ -30,6 +32,7 @@ impl Sig {
             result,
             bare: false,
             leaves: false,
+            test: false,
         }
     }
 }
@@ -360,7 +363,7 @@ impl Builder<'_> {
 
     fn if_region(&mut self, e: &Expr, i: &If, mut sig: Sig) -> Result<()> {
         let unit = self.is(sig.result, &Type::Unit);
-        if unit {
+        if unit && !sig.test {
             let mut last = i;
             loop {
                 match last.otherwise.as_ref().map(|o| &o.kind) {
@@ -397,6 +400,10 @@ impl Builder<'_> {
         self.arm(then, exit, &i.then, sig)?;
         match &i.otherwise {
             Some(other) => self.arm(els, exit, other, sig)?,
+            None if sig.test => {
+                self.enter(els);
+                self.jump(e.pos, exit);
+            }
             None if unit => {
                 self.enter(els);
                 let v = self.unit_const(e.pos);
@@ -430,7 +437,11 @@ impl Builder<'_> {
                     self.enter(exit);
                     return Ok(());
                 }
-                Some(self.held(s.pos, v))
+                let v = self.held(s.pos, v);
+                if !matches!(s.kind, ExprKind::Piped(..)) {
+                    self.record_operand(s, v.t, true);
+                }
+                Some(v)
             }
         };
         self.note_prefix();
@@ -514,6 +525,12 @@ impl Builder<'_> {
     }
 
     fn arm_body(&mut self, exit: BlockId, body: &Expr, sig: Sig) -> Result<()> {
+        if sig.test {
+            if !matches!(body.kind, ExprKind::Block(_)) {
+                self.mark(Node::Expr(body).mark(), StmtKind::Arm);
+            }
+            return self.test_arm(exit, body, sig.leaves);
+        }
         let result = self.frame().result;
         let unit = self.is(sig.result, &Type::Unit);
         let mut node = Node::Expr(body);
@@ -817,12 +834,14 @@ impl Builder<'_> {
         Ok(())
     }
 
-    fn stmt(&mut self, s: &Stmt) -> Result<()> {
+    pub(super) fn stmt(&mut self, s: &Stmt) -> Result<()> {
         match &s.kind {
             crate::body::StmtKind::Expr(e) => self.statement(e),
             crate::body::StmtKind::Nothing => Ok(()),
             crate::body::StmtKind::Bind(b) => self.binding(s.pos, b),
             crate::body::StmtKind::Match(m) => self.match_binding(s.pos, m),
+            crate::body::StmtKind::AssertMatch(m) => self.assert_match(s.pos, m),
+            crate::body::StmtKind::Subtests(rows) => self.subtests(s.pos, rows),
             crate::body::StmtKind::Func(local, lambda) => {
                 let v = self.lambda(lambda)?;
                 self.bind(s.pos, *local, v)
@@ -838,7 +857,13 @@ impl Builder<'_> {
             b.value.kind,
             ExprKind::If(_) | ExprKind::Case(_) | ExprKind::Block(_)
         );
-        let v = if b.local.is_some() && region {
+        let v = if !b.stages.is_empty() {
+            let v = self.staged_binding(b)?;
+            match b.annotated {
+                true => self.convert(&b.value, v, ty)?,
+                false => v,
+            }
+        } else if b.local.is_some() && region {
             self.region_value(&b.value, ty)?
         } else if b.annotated {
             self.want(&b.value, ty)?
@@ -861,13 +886,15 @@ impl Builder<'_> {
         let Some((els, otherwise)) = &m.otherwise else {
             return self.pattern(&m.pattern, v, None);
         };
-        if !m.falls_back {
+        let test = self.frame().test;
+        if !m.falls_back || test && super::tests::only_leaves(otherwise) {
             let failed = self.block(*els, "pattern mismatch");
             self.pattern(&m.pattern, v, Some(failed))?;
             let go_on = self.frame().at;
             let exit = self.block(at, "else exit");
             let sig = Sig {
                 leaves: true,
+                test: test && self.frame().loops.is_none(),
                 ..Sig::of(self.unit())
             };
             self.otherwise(*els, otherwise, v, failed, exit, sig)?;

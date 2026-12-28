@@ -221,7 +221,10 @@ impl Builder<'_> {
                 return gap("an argument with no parameter");
             };
             let mut v = self.lower(value)?;
-            if i != super::call::last_given(c) && !c.by_name {
+            let last = i == super::call::last_given(c);
+            if last && self.watching() {
+                v = self.held(value.pos, v);
+            } else if !last && !c.by_name {
                 v = self.settled(value.pos, v);
             }
             out[i] = Some(v);

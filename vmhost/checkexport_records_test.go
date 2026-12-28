@@ -1152,6 +1152,76 @@ func (k *exKeys) texts(f *exFile) []string {
 		out = append(out, r.String())
 	}
 	write := func(n ast.Node) { put(n, "text", func() string { return format.RenderNode(n) }) }
+	// The report of an assertion leaves out a `"""` literal in it, and shows
+	// the text before and after.
+	around := func(root, lit ast.Node, hole func(*ast.Ident) ast.Node) {
+		triple := false
+		switch t := lit.(type) {
+		case *ast.StringLit:
+			triple = t.Triple
+		case *ast.StringInterp:
+			triple = t.Triple
+		}
+		key, ok := k.node(lit)
+		if !triple || !ok || done[field{lit, "around"}] {
+			return
+		}
+		done[field{lit, "around"}] = true
+		const mark = "\x00left out\x00"
+		before, after, _ := strings.Cut(format.RenderNode(hole(&ast.Ident{Name: mark})), mark)
+		r := k.row(f, "texts")
+		r.Reset()
+		r.put0("at", key)
+		r.put("before", before)
+		r.put("after", after)
+		r.WriteByte('}')
+		out = append(out, r.String())
+	}
+	arounds := func(root ast.Node) {
+		switch r := root.(type) {
+		case *ast.Binary:
+			around(r, r.Left, func(hole *ast.Ident) ast.Node { c := *r; c.Left = hole; return &c })
+			around(r, r.Right, func(hole *ast.Ident) ast.Node { c := *r; c.Right = hole; return &c })
+		case *ast.Call:
+			for i, a := range r.Args {
+				named, _ := a.(*ast.NamedArg)
+				lit := a
+				if named != nil {
+					lit = named.Value
+				}
+				around(r, lit, func(hole *ast.Ident) ast.Node {
+					c := *r
+					c.Args = append([]ast.Node(nil), r.Args...)
+					c.Args[i] = hole
+					if named != nil {
+						arg := *named
+						arg.Value = hole
+						c.Args[i] = &arg
+					}
+					return &c
+				})
+			}
+		}
+	}
+	// What a test's blocks end in is shown when it is a failure.
+	ends := func(body ast.Node) {
+		if ast.IsNilNode(body) {
+			return
+		}
+		ast.Inspect(body, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.Block:
+				if len(n.Stmts) > 0 {
+					if last, ok := n.Stmts[len(n.Stmts)-1].(*ast.ExprStmt); ok {
+						write(last.Expr)
+					}
+				}
+			case *ast.Return:
+				write(n.Value)
+			}
+			return true
+		})
+	}
 	// An assertion shows the values of its subject's operands.
 	var shown func(n ast.Node)
 	shown = func(n ast.Node) {
@@ -1186,8 +1256,18 @@ func (k *exKeys) texts(f *exFile) []string {
 			write(n.Name)
 		case *ast.TestDecl:
 			write(n.Boot)
+			write(n.Setup)
+			ends(n.Setup)
+			ends(n.Body)
 		case *ast.Assertion:
 			shown(n.Expr)
+			arounds(n.Expr)
+		case *ast.Call:
+			// `testing.check`
+			if fa, ok := n.Func.(*ast.FieldAccess); ok && fa.Field != nil && fa.Field.Name == "check" && len(n.Args) == 1 {
+				shown(n.Args[0])
+				arounds(n.Args[0])
+			}
 		case *ast.Binary:
 			if n.Op == "|>" {
 				write(n.Left)
@@ -1199,9 +1279,7 @@ func (k *exKeys) texts(f *exFile) []string {
 					}
 					right = grouped.Expr
 				}
-				if _, ok := right.(*ast.Unwrap); !ok {
-					write(right)
-				}
+				write(right)
 				switch right := right.(type) {
 				case *ast.TryOp:
 					write(n)
@@ -1218,6 +1296,16 @@ func (k *exKeys) texts(f *exFile) []string {
 	}
 	for _, n := range f.nodes {
 		ast.Inspect(n, visit)
+		for _, t := range ast.AttachedTestsOf(n) {
+			ends(t.Body)
+		}
+		if block, ok := n.(*ast.ImplBlock); ok {
+			for _, item := range block.Items {
+				for _, t := range ast.AttachedTestsOf(item) {
+					ends(t.Body)
+				}
+			}
+		}
 	}
 	for _, n := range f.extras {
 		ast.Inspect(n, visit)

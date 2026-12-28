@@ -154,11 +154,12 @@ fn write_type(image: &Image, ty: ValTypeId, out: &mut String) {
 
 /// The text of `func`, then of each function it makes a value of. Each is
 /// with its name.
-pub fn functions(image: &Image, func: FuncId) -> Vec<(String, String)> {
+/// `name` is what a function with no symbol of its own is called.
+pub fn functions(image: &Image, func: FuncId, name: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let name = match image[func].sym {
         Some(sym) => symbol(image, Some(sym)),
-        None => quote(&text(image, image[func].name)),
+        None => name.to_string(),
     };
     Printer::write(image, func, name, &HashMap::new(), &mut out);
     out

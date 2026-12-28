@@ -53,6 +53,7 @@ fn expected(image: &str) -> Vec<Expected> {
     let mut found: Vec<(String, String)> = Vec::new();
     let mut open = false;
     for line in image.lines() {
+        let line = &untitled(line);
         if let Some(rest) = line.strip_prefix("func ") {
             found.push((function_name(&placed(rest)).to_string(), String::new()));
             open = true;
@@ -82,8 +83,25 @@ fn expected(image: &str) -> Vec<Expected> {
     out
 }
 
+/// `line` without the title of the test it starts: the test's place among the
+/// program's names it.
+fn untitled(line: &str) -> String {
+    let title = line.strip_prefix("func test/").and_then(|rest| {
+        let (number, title) = rest.split_once(' ')?;
+        let end = title.find("\" () in ")?;
+        (!number.contains('/')).then_some((number, &title[end + 1..]))
+    });
+    match title {
+        Some((number, rest)) => format!("func test/{number} \"test/{number}\"{rest}"),
+        None => line.to_string(),
+    }
+}
+
 /// `@"main.main"/1` from what follows `func `.
 fn function_name(rest: &str) -> &str {
+    if rest.starts_with("test/") {
+        return &rest[..rest.find(' ').unwrap_or(rest.len())];
+    }
     let bytes = rest.as_bytes();
     let mut i = if rest.starts_with('@') { 2 } else { 1 };
     while i < bytes.len() && bytes[i] != b'"' {
@@ -210,7 +228,7 @@ impl Export {
             }
             let made = builder
                 .function(&item)
-                .map(|f| text::functions(&builder.pool.image, f));
+                .map(|f| text::functions(&builder.pool.image, f, &name));
             for next in std::mem::take(&mut builder.reached) {
                 if seen.insert(next.clone()) {
                     work.push(next);
@@ -240,6 +258,7 @@ impl Export {
 /// with no type parameters around it, its defaults, and each `once`.
 fn roots(world: &World) -> Vec<Item> {
     let mut out: Vec<Item> = world.onces().into_iter().map(Item::Once).collect();
+    out.extend((0..world.tests()).map(Item::Test));
     for func in world.functions() {
         if world.read_function(func).is_err() {
             continue;

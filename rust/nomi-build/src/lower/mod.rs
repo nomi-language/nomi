@@ -9,6 +9,7 @@ mod iter;
 mod loops;
 mod pattern;
 mod routes;
+mod tests;
 mod value;
 
 use std::collections::HashMap;
@@ -128,6 +129,18 @@ struct Frame {
     prefix: HashMap<BlockId, usize>,
     /// The value `old` reads.
     old: Vec<Val>,
+    /// It is a test's, whose `if`s and `case`s are statements.
+    test: bool,
+    watch: tests::Watch,
+    /// The call about to be lowered records its arguments before it is made.
+    early: bool,
+    /// A `subtests` row, whose names are seen in its own body alone.
+    within: Option<Point>,
+    spine: tests::Spine,
+    /// What the stages of the pipe a name is bound to answered.
+    staged: HashMap<LocalId, Vec<(Str, Temp)>>,
+    /// Where the setup being lowered answers.
+    answer: Option<tests::Answer>,
 }
 
 /// A function being written that makes a value of the first type one of the
@@ -316,6 +329,7 @@ impl<'c> Builder<'c> {
     fn copy(&mut self, at: Point, src: Val) -> Val {
         let t = self.temp(src.ty, Def::Held);
         self.copy_to(at, t, src.t);
+        self.moved(src.t, t);
         Val { t, ..src }
     }
 
@@ -408,6 +422,13 @@ impl<'c> Builder<'c> {
             joins: None,
             prefix: HashMap::new(),
             old: Vec::new(),
+            test: false,
+            watch: tests::Watch::default(),
+            early: false,
+            within: None,
+            spine: tests::Spine::default(),
+            staged: HashMap::new(),
+            answer: None,
         });
         self.block(at, "entry");
     }
@@ -485,8 +506,10 @@ impl<'c> Builder<'c> {
     }
 
     fn scope_end(&self, at: Point) -> Point {
+        let within = self.frame_ref().within.unwrap_or_default();
         let holds = |s: &Span| {
-            (s.start.line, s.start.col) <= (at.line, at.col)
+            s.start >= within
+                && (s.start.line, s.start.col) <= (at.line, at.col)
                 && (at.line, at.col) <= (s.end.line, s.end.col)
         };
         let body = self.body.iter().flat_map(|b| &b.scopes);

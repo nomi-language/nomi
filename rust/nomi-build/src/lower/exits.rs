@@ -57,6 +57,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
         | ExprKind::Tap(e, ..)
         | ExprKind::Held(_, e, _)
         | ExprKind::Ascribe(e) => vec![e],
+        ExprKind::Assert(a) => vec![&a.value],
         ExprKind::Pipe(e, ..) => match e.kind {
             // A pipe into a call evaluates the call's arguments, and any
             // other stage is one of the value alone.
@@ -159,6 +160,8 @@ pub fn values(block: &Block) -> Vec<&Expr> {
                     None => {}
                 }
             }
+            StmtKind::AssertMatch(m) => out.push(&m.value),
+            StmtKind::Subtests(s) => out.push(&s.rows),
             StmtKind::Func(..) | StmtKind::Nothing => {}
         }
     }
@@ -223,13 +226,15 @@ fn leaves(e: &Expr) -> bool {
     exits(e) || operands(e).into_iter().any(leaves)
 }
 
-fn stmt_value(s: &Stmt) -> Option<&Expr> {
+pub fn stmt_value(s: &Stmt) -> Option<&Expr> {
     match &s.kind {
         StmtKind::Expr(e) => Some(e),
         StmtKind::Bind(b) => Some(&b.value),
         StmtKind::Match(m) => Some(&m.value),
         StmtKind::Defer { call, .. } => Some(call),
         StmtKind::With { value, .. } => Some(value),
+        StmtKind::AssertMatch(m) => Some(&m.value),
+        StmtKind::Subtests(s) => Some(&s.rows),
         StmtKind::Func(..) | StmtKind::Nothing => None,
     }
 }

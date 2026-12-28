@@ -23,6 +23,8 @@ const PARTS: [&str; 5] = ["declarations", "bodies", "elaboration", "tree", "text
 
 /// The tables the reader looks in. The rest are an editor's or the checker's.
 const TABLES: &[&str] = &[
+    "SubtestsRowTypes",
+    "GroupRowTypes",
     "AppReads",
     "BindingFallbacks",
     "CallDefaults",
@@ -109,6 +111,8 @@ pub struct Source<'a> {
     pub texts: Rows<'a>,
     /// What a failed `must` shows of the value it is before.
     pub musts: Rows<'a>,
+    /// The text of an assertion around an operand too long to show in it.
+    pub arounds: Rows<'a>,
     /// The impls, as the checker keeps them.
     pub impls: Vec<Json<'a>>,
     /// The rows of the declared types, by `origin::Name`.
@@ -161,6 +165,10 @@ impl<'a> Source<'a> {
                     ("tree", _) => out.tree.push(row),
                     ("texts", _) if row.has("must") => {
                         out.musts.insert(key(&row), taken(row, "must"));
+                    }
+                    ("texts", _) if row.has("before") => {
+                        let at = key(&row);
+                        out.arounds.insert(at, row);
                     }
                     ("texts", _) => _ = out.texts.insert(key(&row), taken(row, "text")),
                     ("bodies", "expr") => {

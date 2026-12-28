@@ -30,6 +30,8 @@ pub struct Body {
     pub locals: Vec<Local>,
     pub params: Vec<BodyParam>,
     pub block: Block,
+    /// What a test runs before its own statements.
+    pub before: Vec<Before>,
     /// The parts of the text a name can be seen in: the function, and each
     /// block, function and arm in it. A debugger shows a name to the end of
     /// the smallest that holds it.
@@ -76,6 +78,9 @@ pub enum StmtKind {
         field: Str,
         value: Expr,
     },
+    /// `assert pattern = value`
+    AssertMatch(Box<AssertMatch>),
+    Subtests(Box<Subtests>),
     /// `fn name(...)` inside a body.
     Func(LocalId, Rc<Lambda>),
     /// A declaration, which does nothing when it is reached.
@@ -91,6 +96,9 @@ pub struct Bind {
     pub ty: Ty,
     pub annotated: bool,
     pub value: Expr,
+    /// The text of each part of the pipe its value is, when an assertion
+    /// about the name shows what each answered.
+    pub stages: Vec<Str>,
 }
 
 #[derive(Clone, Debug)]
@@ -118,7 +126,27 @@ pub struct Expr {
     pub ty: Ty,
     /// What the place it is in makes of its value, first to last.
     pub steps: Vec<Step>,
+    /// How the report of an assertion it is in shows it.
+    pub shown: Option<Rc<Shown>>,
     pub kind: ExprKind,
+}
+
+#[derive(Clone, Debug)]
+pub struct Shown {
+    pub text: Str,
+    pub form: Form,
+    /// The text of the assertion before and after it, for one too long to
+    /// show there.
+    pub around: Option<(Str, Str)>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Form {
+    Value,
+    /// Its text says its value.
+    Literal,
+    /// A function or a block, which a report does not show.
+    Silent,
 }
 
 /// A conversion the text does not write.
@@ -221,6 +249,7 @@ pub enum ExprKind {
     Concurrent(LocalId, Block),
     /// What is made reads the value by a name that holds it.
     Held(LocalId, Box<Expr>, Box<Make>),
+    Assert(Box<Assertion>),
     Todo(Str),
     Unreachable(Str),
     Return(Option<Box<Expr>>),
@@ -430,6 +459,72 @@ pub struct Embedded {
     pub size: i64,
     /// The SHA-256 of its contents, in hex.
     pub sum: Str,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Keyword {
+    Assert,
+    Refute,
+    /// `testing.check`, which answers what an assertion reports.
+    Check,
+}
+
+#[derive(Clone, Debug)]
+pub struct Assertion {
+    pub keyword: Keyword,
+    pub pos: Point,
+    pub value: Expr,
+    pub text: Str,
+    pub defined: Option<Defined>,
+    /// The text of each part of the pipe a `check` is of.
+    pub stages: Vec<Str>,
+}
+
+/// The name an assertion is about, and the text it was bound to.
+#[derive(Clone, Debug)]
+pub struct Defined {
+    pub name: Str,
+    pub text: Str,
+    pub local: LocalId,
+}
+
+#[derive(Clone, Debug)]
+pub struct AssertMatch {
+    pub pattern: Pattern,
+    pub value: Expr,
+    pub text: Str,
+    pub defined: Option<Defined>,
+}
+
+/// `subtests rows -> pattern … end`
+#[derive(Clone, Debug)]
+pub struct Subtests {
+    pub rows: Expr,
+    pub text: Str,
+    /// The type of a row.
+    pub row: Ty,
+    pub pattern: Pattern,
+    /// What names a row, and its text.
+    pub name: Option<(Expr, Str)>,
+    pub body: Block,
+}
+
+/// What a test's groups do before it.
+#[derive(Clone, Debug)]
+pub enum Before {
+    /// A row of the group's table, and its type when the table gives one.
+    Row(Pattern, Expr, Option<Ty>),
+    Setup(Setup),
+    /// The pattern the test takes the last setup's value apart by.
+    Context(Pattern),
+}
+
+#[derive(Clone, Debug)]
+pub struct Setup {
+    pub block: Block,
+    pub ty: Ty,
+    /// It answers with a `return`.
+    pub returns: bool,
 }
 
 /// A function made of a name: it takes the values and gives them on.

@@ -104,6 +104,8 @@ impl Builder<'_> {
             };
             if i != super::call::last_given(c) {
                 v = self.settled(value.pos, v);
+            } else if self.watching() {
+                v = self.held(value.pos, v);
             }
             args[i] = Some((value, v));
         }

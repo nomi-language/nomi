@@ -22,7 +22,9 @@ impl Builder<'_> {
 
     /// The value `e` left, as a `ty`.
     pub(super) fn convert(&mut self, e: &Expr, v: Val, ty: Ty) -> Result<Val> {
-        self.converted(e.pos, v, ty)
+        let v = self.converted(e.pos, v, ty)?;
+        self.saw(e, v);
+        Ok(v)
     }
 
     /// `v` as a `ty`. The machine reads some values of one type as values of

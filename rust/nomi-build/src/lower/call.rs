@@ -216,8 +216,39 @@ impl Builder<'_> {
     }
 
     pub(super) fn call(&mut self, e: &Expr, c: &body::Call) -> Result<Val> {
+        let piped = |a: &Arg| matches!(a, Arg::Value(e) if matches!(e.kind, ExprKind::Piped(..)));
+        let shows = self.watching() && !c.args.iter().any(piped);
+        // One of the program's records its arguments before it is made.
+        let before = match &c.callee {
+            Callee::Value(_) => true,
+            Callee::Fn(f, _) => {
+                let decl = self.tables.func(*f);
+                !decl.host
+                    && matches!(decl.home, Home::Module | Home::Body)
+                    && !self.std_file(decl.file)
+            }
+            Callee::Method { .. } => false,
+        };
+        self.frame().early = shows && before;
+        let v = self.call_of(e, c)?;
+        if shows && !before {
+            self.record_arguments(c, v.ty);
+        }
+        Ok(v)
+    }
+
+    /// Records the arguments of a call that is about to be made, when they
+    /// are to be before it.
+    fn record_early(&mut self, c: &body::Call, early: bool, result: Ty) {
+        if early {
+            self.record_arguments(c, result);
+        }
+    }
+
+    fn call_of(&mut self, e: &Expr, c: &body::Call) -> Result<Val> {
+        let early = std::mem::take(&mut self.frame().early);
         if let Callee::Value(func) = &c.callee {
-            return self.indirect(e, c, &func.0);
+            return self.indirect(e, c, &func.0, early);
         }
         let of_sequence = |b: &Self, method| {
             let decl = b.tables.func(method);
@@ -298,6 +329,7 @@ impl Builder<'_> {
                 }
             }
         };
+        self.record_early(c, early, result);
         let args = vals.iter().flatten().map(|v| v.t).collect();
         Ok(self.emit_call(e.pos, out, args, result))
     }
@@ -389,7 +421,13 @@ impl Builder<'_> {
         Ok(out)
     }
 
-    fn indirect(&mut self, e: &Expr, c: &body::Call, func: &Expr) -> Result<Val> {
+    fn indirect(
+        &mut self,
+        e: &Expr,
+        c: &body::Call,
+        func: &Expr,
+        early: bool,
+    ) -> Result<Val> {
         let mut f = self.lower(func)?;
         if let Some((_, inner)) = self.inner_type(f.ty) {
             f = self.inner(func.pos, f, inner);
@@ -399,6 +437,7 @@ impl Builder<'_> {
             return gap("a call of a value that is no function");
         };
         let args = self.arguments(c, params)?;
+        self.record_early(c, early, *result);
         let args = args.iter().flatten().map(|v| v.t).collect();
         let out = Out {
             form: CalleeForm::Indirect,
@@ -518,9 +557,7 @@ impl Builder<'_> {
             OperatorUse::Value if matches!(route, Some(Route::Arith(..))) => None,
             OperatorUse::Value => return Ok(None),
         };
-        let lhs = self.lower(l)?;
-        let lhs = self.settled(l.pos, lhs);
-        let rhs = self.want(r, lhs.ty)?;
+        let (lhs, rhs) = self.operands(l, r, None, op.is_some())?;
         match (op, route) {
             (Some(op), _) => self.compared(e.pos, op, lhs, rhs).map(Some),
             (_, Some(Route::Arith(op, dom))) => {
@@ -543,9 +580,7 @@ impl Builder<'_> {
             Target::Fn(target) => (target, None),
             Target::Dispatched(target, by) => (target, Some(by)),
             Target::Structural(..) => {
-                let lhs = self.lower(l)?;
-                let lhs = self.settled(l.pos, lhs);
-                let rhs = self.want(r, lhs.ty)?;
+                let (lhs, rhs) = self.operands(l, r, None, true)?;
                 return match using {
                     OperatorUse::Equal(op) => self.compared(e.pos, op, lhs, rhs),
                     _ => gap("an order the language makes of a type's parts"),
@@ -564,9 +599,8 @@ impl Builder<'_> {
         let [lt, rt] = types.as_slice() else {
             return gap("an operator's function that takes no two values");
         };
-        let lhs = self.want(l, *lt)?;
-        let lhs = self.settled(l.pos, lhs);
-        let rhs = self.want(r, *rt)?;
+        let compared = using != OperatorUse::Value;
+        let (lhs, rhs) = self.operands(l, r, Some((*lt, *rt)), compared)?;
         let result = self.instance_type(decl.result, &target);
         let out = match decl.host {
             _ if by.is_some() => self.dispatched(&target, by.unwrap_or(0), false)?,

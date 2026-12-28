@@ -9,7 +9,7 @@ use nomi_build::input::*;
 
 use super::json::Json;
 use super::source::{made, point, split_file, Source, MADE_POINT};
-use super::world::{At, World};
+use super::world::{At, TestCase, World};
 
 struct Reader<'w, 'a> {
     world: &'w World<'a>,
@@ -21,6 +21,13 @@ struct Reader<'w, 'a> {
     shared: Option<HashMap<String, LocalId>>,
     read: HashSet<LocalId>,
     scopes: Vec<Span>,
+    /// It is a test.
+    testing: bool,
+    /// What the names of a test are bound to, and the texts of the parts of
+    /// a pipe that is.
+    bound: HashMap<LocalId, &'a Json<'a>>,
+    /// The names the statements that follow assert bare.
+    asserted: Vec<&'a str>,
 }
 
 /// The body of the function `at` declares.
@@ -59,6 +66,76 @@ pub fn once<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     Ok(r.done(at, Vec::new(), block))
 }
 
+/// A test, with what its groups do before it.
+pub fn test<'a>(world: &World<'a>, case: &TestCase<'a>) -> Result<Body> {
+    let at = At {
+        source: case.source,
+        node: case.body,
+    };
+    let mut r = Reader::new(world, at);
+    r.testing = true;
+    let mut before = Vec::new();
+    if let Some((rows, value)) = case.row {
+        r.scopes_in(rows, false);
+        let ty = match r.record("GroupRowTypes", rows) {
+            Some(text) => Some(world.ty(case.source, text.str())?),
+            None => None,
+        };
+        let value = r.expr(value)?;
+        before.push(Before::Row(r.pattern(rows.get("Pattern"))?, value, ty));
+    }
+    for &setup in &case.setups {
+        r.scopes_in(setup, false);
+        let block = match setup.node() {
+            "Block" => r.block(setup)?,
+            _ => r.alone(setup)?,
+        };
+        before.push(Before::Setup(Setup {
+            block,
+            ty: r.ty(setup)?,
+            returns: returns(setup),
+        }));
+    }
+    if let Some(pattern) = case.context {
+        before.push(Before::Context(r.pattern(pattern)?));
+    }
+    let block = r.block(case.body)?;
+    let body = r.done(at, Vec::new(), block);
+    Ok(Body { before, ..body })
+}
+
+/// Whether a `return` in `node` is for it.
+fn returns(node: &Json) -> bool {
+    match node.node() {
+        "Return" => true,
+        "Lambda" | "FuncDef" => false,
+        _ => {
+            node.fields().iter().any(|(_, part)| returns(part)) || node.items().iter().any(returns)
+        }
+    }
+}
+
+/// Adds the names assertions in `node` are about to `out`.
+fn asserted<'a>(node: &'a Json<'a>, out: &mut Vec<&'a str>) {
+    let about = match node.node() {
+        "Assertion" => node.get("Expr"),
+        "PatternDestructure" => node.get("Value"),
+        "Call" if node.get("Func").get("Field").text("Name") == "check" => {
+            node.list("Args").first().unwrap_or(&Json::Null)
+        }
+        _ => &Json::Null,
+    };
+    if about.node() == "Ident" {
+        out.push(about.text("Name"));
+    }
+    for (_, part) in node.fields() {
+        asserted(part, out);
+    }
+    for part in node.items() {
+        asserted(part, out);
+    }
+}
+
 /// The value written at `at`.
 pub fn value<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
@@ -76,6 +153,9 @@ impl<'w, 'a> Reader<'w, 'a> {
             shared: None,
             read: HashSet::new(),
             scopes: Vec::new(),
+            testing: false,
+            bound: HashMap::new(),
+            asserted: Vec::new(),
         };
         r.scopes_in(at.node, false);
         r
@@ -87,6 +167,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             locals: self.locals,
             params,
             block,
+            before: Vec::new(),
             scopes: self.scopes,
             made: at.node.flag("AutoSynth") || at.node.has("Expansion"),
         }
@@ -262,7 +343,14 @@ impl<'w, 'a> Reader<'w, 'a> {
         // A lambda of one expression has a block no text has, and a
         // debugger stops for no statement of it.
         let written = point(node, "End").is_some();
-        for s in node.list("Stmts") {
+        let all = node.list("Stmts");
+        for (i, s) in all.iter().enumerate() {
+            if self.testing && s.node() == "Binding" {
+                self.asserted.clear();
+                for s in &all[i + 1..] {
+                    asserted(s, &mut self.asserted);
+                }
+            }
             let mut s = self.stmt(s)?;
             s.mark = s.mark.filter(|_| written);
             stmts.push(s);
@@ -308,9 +396,37 @@ impl<'w, 'a> Reader<'w, 'a> {
                 value: self.expr(node.get("Value"))?,
             },
             "FuncDef" => self.inner_function(node)?,
+            "PatternDestructure" => {
+                let value = self.expr(node.get("Value"))?;
+                StmtKind::AssertMatch(Box::new(AssertMatch {
+                    defined: self.defined(node.get("Value")),
+                    value,
+                    pattern: self.pattern(node.get("Pattern"))?,
+                    text: self.text(node),
+                }))
+            }
+            "Subtests" => {
+                let Some(row) = self.record("SubtestsRowTypes", node) else {
+                    return gap("`subtests` whose rows the checker did not record");
+                };
+                let rows = self.expr(node.get("Rows"))?;
+                let pattern = self.pattern(node.get("Pattern"))?;
+                let name = match node.get("Name") {
+                    Json::Null => None,
+                    name => Some((self.expr(name)?, self.text(name))),
+                };
+                StmtKind::Subtests(Box::new(Subtests {
+                    text: self.text(node.get("Rows")),
+                    row: self.world.ty(self.source, row.str())?,
+                    rows,
+                    pattern,
+                    name,
+                    body: self.block(node.get("Body"))?,
+                }))
+            }
             "StructDef" | "EnumDef" | "TypeDef" | "TypeAlias" | "ImplBlock" | "ImportStmt"
             | "ImportBlock" | "InterfaceDef" => StmtKind::Nothing,
-            other => match self.found(node).is_some() || matches!(other, "Return" | "Break") {
+            other => match self.found(node).is_some() || matches!(other, "Return" | "Break" | "Assertion") {
                 true => StmtKind::Expr(self.expr(node)?),
                 false => return gap(format!("a statement: {other}")),
             },
@@ -331,6 +447,11 @@ impl<'w, 'a> Reader<'w, 'a> {
         let written = node.get("TypeAnnotation");
         let at = point(node, "").or(self.source.place(node).start);
         let local = self.bind(node, "", at, name)?;
+        let stages = match self.asserted.contains(&name) {
+            true => self.pipe_texts(node.get("Value")),
+            false => Vec::new(),
+        };
+        self.bound.insert(local, node.get("Value"));
         let mut ty = self.locals[local.0 as usize].ty;
         if !written.is_null() {
             ty = self.world.written(self.source, written)?;
@@ -340,7 +461,55 @@ impl<'w, 'a> Reader<'w, 'a> {
             ty,
             annotated: !written.is_null(),
             value,
+            stages,
         }))
+    }
+
+    /// The text of each part of the pipe `node` is, the whole last. None when
+    /// it is no pipe.
+    fn pipe_texts(&self, node: &'a Json<'a>) -> Vec<Str> {
+        let mut out = Vec::new();
+        let mut at = node;
+        while at.node() == "Binary" && at.text("Op") == "|>" {
+            out.push(self.text(at));
+            at = at.get("Left");
+        }
+        if !out.is_empty() {
+            out.push(self.text(at));
+        }
+        out.reverse();
+        out
+    }
+
+    /// What the name an assertion is about was bound to in this test.
+    fn defined(&self, node: &'a Json<'a>) -> Option<Defined> {
+        if node.node() != "Ident" {
+            return None;
+        }
+        let local = *self.names.get(self.meaning(node)?.text("at"))?;
+        Some(Defined {
+            name: node.text("Name").into(),
+            text: self.text(self.bound.get(&local)?),
+            local,
+        })
+    }
+
+    fn assertion(
+        &mut self,
+        keyword: Keyword,
+        pos: Point,
+        node: &'a Json<'a>,
+        stages: Vec<Str>,
+    ) -> Result<ExprKind> {
+        let value = self.expr(node);
+        Ok(ExprKind::Assert(Box::new(Assertion {
+            keyword,
+            pos,
+            value: value?,
+            text: self.text(node),
+            defined: self.defined(node),
+            stages,
+        })))
     }
 
     fn otherwise(&mut self, node: &'a Json<'a>) -> Result<(Point, Otherwise)> {
@@ -419,8 +588,25 @@ impl<'w, 'a> Reader<'w, 'a> {
             },
             ty,
             steps: self.steps(node)?,
+            shown: self.shown(node),
             kind: self.form(node, ty)?,
         })
+    }
+
+    /// How an assertion's report shows it, or a test that ends in it.
+    fn shown(&self, node: &Json) -> Option<Rc<Shown>> {
+        let row = self.source.texts.get(node.text("at"))?;
+        let around = self.source.arounds.get(node.text("at"));
+        Some(Rc::new(Shown {
+            text: row.str().into(),
+            form: match node.node() {
+                "Lambda" | "Block" | "TypeIdent" => Form::Silent,
+                "StringLit" if node.flag("Triple") && !node.flag("Raw") => Form::Value,
+                "StringLit" | "IntLit" | "FloatLit" | "CodepointLit" => Form::Literal,
+                _ => Form::Value,
+            },
+            around: around.map(|a| (a.text("before").into(), a.text("after").into())),
+        }))
     }
 
     fn steps(&self, node: &Json) -> Result<Vec<Step>> {
@@ -510,6 +696,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: None,
                     ty,
                     steps: Vec::new(),
+            shown: None,
                     kind,
                 };
                 ExprKind::Outer(node.text("Name").into(), Box::new(value))
@@ -526,6 +713,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: None,
                     ty: self.tables().ty(Type::Int),
                     steps: Vec::new(),
+            shown: None,
                     kind: ExprKind::Int(node.int("Value")),
                 };
                 ExprKind::Make(Box::new(Make::Wrapper(*decl, vec![value])))
@@ -604,6 +792,13 @@ impl<'w, 'a> Reader<'w, 'a> {
                     _ => self.text(node),
                 };
                 self.keyword(node, value, text, at)?
+            }
+            "Assertion" => {
+                let keyword = match node.flag("Refute") {
+                    true => Keyword::Refute,
+                    false => Keyword::Assert,
+                };
+                self.assertion(keyword, at, node.get("Expr"), Vec::new())?
             }
             "Ascription" => ExprKind::Ascribe(self.boxed(node.get("Value"))?),
             "CurrentValue" => ExprKind::Old,
@@ -702,6 +897,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             span: None,
             ty,
             steps: Vec::new(),
+            shown: None,
             kind,
         };
         let id = LocalId(self.locals.len() as u32);
@@ -775,6 +971,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             span: None,
             ty,
             steps: Vec::new(),
+            shown: None,
             kind,
         };
         let mut params = Vec::new();
@@ -1339,6 +1536,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         let head = self.expr(left)?;
         let piped = Expr {
             steps: Vec::new(),
+            shown: None,
             pos: head.pos,
             span: head.span,
             ty: head.ty,
@@ -1378,6 +1576,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: at.span,
                     ty,
                     steps: Vec::new(),
+            shown: None,
                     kind,
                 });
             }
@@ -1396,6 +1595,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let held = Expr {
                     kind: ExprKind::Local(id),
                     steps: Vec::new(),
+            shown: None,
                     ..piped.clone()
                 };
                 let kind = self.applied(right, func, held)?;
@@ -1404,6 +1604,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: at.span,
                     ty: self.tables().ty(Type::Unit),
                     steps: Vec::new(),
+            shown: None,
                     kind,
                 };
                 ExprKind::Tap(Box::new(piped), id, Box::new(call))
@@ -1438,6 +1639,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             span: place.span,
             ty,
             steps: Vec::new(),
+            shown: None,
             kind,
         })
     }
@@ -1491,6 +1693,14 @@ impl<'w, 'a> Reader<'w, 'a> {
         let callee = record.get("Callee");
         let kind = callee.text("Kind");
         let written = node.list("Args");
+        if kind == "CalleeKeyword" && callee.text("Method") == "check" {
+            let [value] = written else {
+                return gap("a `check` of no one value");
+            };
+            let name = self.source.place(node.get("Func").get("Field")).pos;
+            let stages = self.pipe_texts(value);
+            return self.assertion(Keyword::Check, name, value, stages);
+        }
         let defaults = match self.record("CallDefaults", at) {
             Some(record) => self.filled(record)?,
             None => Vec::new(),
@@ -1729,6 +1939,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: place.span,
                     ty,
                     steps: Vec::new(),
+            shown: None,
                     kind,
                 })
             }
@@ -1741,6 +1952,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: place.span,
                     ty: self.tables().ty(Type::String),
                     steps: Vec::new(),
+            shown: None,
                     kind: ExprKind::Text(text.clone()),
                 };
                 let rest = self.pattern(node.get("Right"))?;

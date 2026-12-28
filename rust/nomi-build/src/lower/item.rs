@@ -25,6 +25,7 @@ pub enum Item {
     Literal(FileId, Str),
     /// The text of an error that `must` met.
     Failure(Ty),
+    Test(u32),
 }
 
 /// What an item is lowered from that its name does not say.
@@ -86,6 +87,7 @@ impl Builder<'_> {
                 let link = format!("{module}.{name}");
                 (name, link, None)
             }
+            Item::Test(n) => (format!("test/{}", n + 1), String::new(), None),
             Item::Failure(ty) => {
                 let name = format!("`must` failure {}", spelled(self.tables, *ty, true));
                 (name, String::new(), None)
@@ -119,6 +121,7 @@ impl Builder<'_> {
         let (name, link, _) = self.named(item);
         match (item, link.is_empty()) {
             // A cell has the symbol, and its function has none.
+            (Item::Test(_), _) => name,
             (Item::Once(_) | Item::Literal(..), _) | (_, true) => crate::text::quote(&name),
             _ => format!("@{}", crate::text::quote(&link)),
         }
@@ -192,6 +195,10 @@ impl Builder<'_> {
                 self.give_back(at, Some(result), Ctl::None);
                 self.close()
             }
+            Item::Test(n) => {
+                let body = self.enter_code(&Code::Test(*n), &[])?;
+                self.test(&body)?
+            }
             Item::Failure(ty) => {
                 let Some(&Site::Failure(file, at)) = self.sites.get(item) else {
                     return gap("a failure of no `must`");
@@ -202,7 +209,7 @@ impl Builder<'_> {
         };
         func.name = self.pool.image[sym].name;
         func.sym = match item {
-            Item::Once(_) | Item::Literal(..) | Item::Failure(_) => None,
+            Item::Once(_) | Item::Literal(..) | Item::Failure(_) | Item::Test(_) => None,
             _ => Some(sym),
         };
         Ok(self.pool.func(func))
@@ -302,7 +309,7 @@ impl Builder<'_> {
         out
     }
 
-    fn std_file(&self, file: FileId) -> bool {
+    pub(super) fn std_file(&self, file: FileId) -> bool {
         self.tables.file(file).module.starts_with("std/")
     }
 

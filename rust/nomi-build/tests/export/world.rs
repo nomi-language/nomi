@@ -19,6 +19,17 @@ pub struct At<'a> {
     pub node: &'a Json<'a>,
 }
 
+/// A test, and what its groups have before it.
+#[derive(Clone)]
+pub struct TestCase<'a> {
+    pub source: &'a Source<'a>,
+    pub body: &'a Json<'a>,
+    pub setups: Vec<&'a Json<'a>>,
+    /// The table of the group, and the row this one is of.
+    pub row: Option<(&'a Json<'a>, &'a Json<'a>)>,
+    pub context: Option<&'a Json<'a>>,
+}
+
 #[derive(Default)]
 struct State<'a> {
     types: HashMap<String, Ty>,
@@ -41,6 +52,7 @@ pub struct World<'a> {
     pub user: &'a Source<'a>,
     std: &'static Std,
     entry: String,
+    tests: Vec<TestCase<'a>>,
     state: RefCell<State<'a>>,
 }
 
@@ -50,12 +62,14 @@ impl<'a> World<'a> {
         std: &'static Std,
         entry: &str,
     ) -> Result<World<'a>> {
+        let tests = cases(user, entry);
         let entry = user.files.get(entry).map_or("", |f| &f.origin).to_string();
         let world = World {
             tables: Tables::default(),
             user,
             std,
             entry,
+            tests,
             state: RefCell::default(),
         };
         world.index(user)?;
@@ -67,6 +81,11 @@ impl<'a> World<'a> {
         let mut out: Vec<FnId> = self.state.borrow().fn_nodes.keys().copied().collect();
         out.sort();
         out
+    }
+
+    /// How many tests the program has.
+    pub fn tests(&self) -> u32 {
+        self.tests.len() as u32
     }
 
     /// The source `key` is in.
@@ -873,6 +892,10 @@ impl Checker for World<'_> {
                 let at = self.fn_node(*func)?;
                 tree::default(self, at, &self.tables.func(*func), *slot)
             }
+            Code::Test(n) => match self.tests.get(*n as usize) {
+                Some(case) => tree::test(self, case),
+                None => gap("a test the program has none of"),
+            },
             Code::Once(id) => {
                 let at = self.read_once(*id)?;
                 tree::once(self, at)
@@ -968,6 +991,77 @@ enum Found {
     /// The impl has none, and nor does the interface: the language does it.
     ByParts,
     None,
+}
+
+/// The tests of the file the program starts in, in the order it has them.
+fn cases<'a>(source: &'a Source<'a>, entry: &str) -> Vec<TestCase<'a>> {
+    let mut out = Vec::new();
+    let attached = |node: &'a Json<'a>, out: &mut Vec<TestCase<'a>>| {
+        for test in node.list("AttachedTests") {
+            out.push(TestCase {
+                source,
+                body: test.get("Body"),
+                setups: Vec::new(),
+                row: None,
+                context: None,
+            });
+        }
+    };
+    for node in &source.tree {
+        if split_file(node.text("at")).0 != entry {
+            continue;
+        }
+        attached(node, &mut out);
+        match node.node() {
+            "ImplBlock" => node.list("Items").iter().for_each(|i| attached(i, &mut out)),
+            "TestDecl" => {
+                let group = TestCase {
+                    source,
+                    body: node,
+                    setups: Vec::new(),
+                    row: None,
+                    context: None,
+                };
+                in_group(node, &group, &mut out);
+            }
+            _ => {}
+        }
+    }
+    out.retain(|c| !c.body.list("Stmts").is_empty());
+    out
+}
+
+fn in_group<'a>(node: &'a Json<'a>, group: &TestCase<'a>, out: &mut Vec<TestCase<'a>>) {
+    let some = |n: &'a Json<'a>| (!n.is_null()).then_some(n);
+    if !node.flag("Group") {
+        out.push(TestCase {
+            body: node.get("Body"),
+            context: some(node.get("ContextPattern")),
+            ..group.clone()
+        });
+        return;
+    }
+    let mut inner = group.clone();
+    inner.setups.extend(some(node.get("Setup")));
+    let tests = node.get("Body").list("Stmts");
+    let rows = node.get("Subtests");
+    let mut table = rows.get("Rows");
+    while table.node() == "GroupedExpr" {
+        table = table.get("Expr");
+    }
+    let values: Vec<_> = match rows.is_null() {
+        true => vec![inner.row],
+        false => table.list("Items").iter().map(|v| Some((rows, v))).collect(),
+    };
+    for row in values {
+        let inner = TestCase {
+            row,
+            ..inner.clone()
+        };
+        for test in tests.iter().filter(|t| t.node() == "TestDecl") {
+            in_group(test, &inner, out);
+        }
+    }
 }
 
 /// The name of an impl by what it is written for.
