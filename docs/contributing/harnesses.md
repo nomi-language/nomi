@@ -438,23 +438,30 @@ NOMI_ZONE_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-z
 
 ### Locales
 
-The crate `nomi-locale` answers the host functions of `std::locale`, and those
-of `std::currency` that read ISO 4217. It is a port of the parts of
-`golang.org/x/text/language` that `internal/stdlocale` calls, and its tables
-(`rust/nomi-locale/src/tables.rs`) are written by `TestLocaleTables`
-(`internal/stdlocale/localetables_test.go`) from the source of the version
-`go.mod` requires. Write them again after a new version of
-`golang.org/x/text`. The locales a program lists, the parent locales and the
-currencies are in no table: the crate reads them from the CLDR bundle of the
-program's image, so a change to the bundle's format (`internal/cldrdata`) is
-made in `rust/nomi-locale/src/data.rs` too.
+The crate `nomi-locale` answers the host functions of `std::locale`, those
+of `std::currency` that read ISO 4217, and every one that reads the program's
+locale data except `std::phrase`'s: numbers, money, plural categories, lists,
+dates, lengths of time and collation. For tags it is a port of the parts of
+`golang.org/x/text/language` that `internal/stdlocale` calls. The tables of
+tags and of canonical decomposition (`rust/nomi-locale/src/tables.rs`) are
+written by `TestLocaleTables` (`internal/stdlocale/localetables_test.go`) from
+the version of `golang.org/x/text` that `go.mod` requires. Write them again
+after a new version. The program's locales and all that is written or compared
+as one of them are in no table: the crate reads them from the CLDR bundle of
+the program's image, so a change to the bundle's format (`internal/cldrdata`)
+is made in `rust/nomi-locale/src/data.rs` too, and one to a collation table's
+(`internal/collation/encode.go`) in `collation.rs` beside it.
 
 `TestLocaleExport` (`internal/stdlocale/localeexport_test.go`) writes what the
 Go host functions answer for every subtag, CLDR's locales, hand-picked tags and
-tags from a fixed seed. `rust/nomi-locale/tests/cases.rs` requires every answer
-to agree, and prints how many cases of each function it checked. A change to
-`internal/stdlocale` is made in the crate too. Without its variable each of
-these tests checks nothing and says so. Every path is absolute:
+tags from a fixed seed, and what those over locale data answer in every locale
+of the full data and in programs that carry less (`formatexport_test.go`). It
+fails when one of the functions has no case. `rust/nomi-locale/tests/cases.rs`
+requires every answer to agree, and prints how many cases of each function it
+checked. A change to `internal/stdlocale`, `internal/stdformat`,
+`internal/stdplural` or `internal/collation` is made in the crate too. Without
+its variable each of these tests checks nothing and says so. Every path is
+absolute:
 
 ```sh
 NOMI_LOCALE_TABLES=<checkout>/rust/nomi-locale/src/tables.rs go test ./internal/stdlocale -run '^TestLocaleTables$' -count=1
