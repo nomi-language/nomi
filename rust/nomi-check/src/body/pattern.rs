@@ -2,13 +2,14 @@
 
 use nomi_syntax::ast::TypeKind as Written;
 use nomi_syntax::ast::{
-    AsPattern, EnumPattern, ListPattern, Node, NodeKind, StructPattern, TypeExpr, VariantKind,
+    AsPattern, EnumPattern, ListPattern, Node, NodeKind, StructPattern, StructPatternField,
+    TypeExpr, VariantKind,
 };
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::declare::annotation::Bare;
-use crate::diagnostic::{Matched, Problem};
+use crate::diagnostic::{Edit, Fix, Matched, Problem};
 use crate::elaborate::{Pattern, Step};
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -21,11 +22,12 @@ use crate::suggest::did_you_mean;
 use crate::types::TypeKind;
 
 use super::flow::Above;
+use super::instead::{compare_with, Compared};
 use super::literal::kind_name;
 use super::names::Found;
 use super::syntax::{names_among, names_in, pattern_text, starts_at, Bound};
 use super::{Checker, Ty};
-use crate::source::Extent;
+use crate::source::{before, Extent};
 
 /// The name after any module or type.
 pub(crate) fn last_name(head: &TypeExpr) -> &str {
@@ -35,6 +37,16 @@ pub(crate) fn last_name(head: &TypeExpr) -> &str {
         Written::QualifiedType(x) => last_name(&x.member),
         Written::DotVariantType(x) => &x.name,
         _ => "",
+    }
+}
+
+/// Where a field of a struct pattern ends.
+fn field_end(field: &StructPatternField) -> Pos {
+    match &field.pattern {
+        Some(pattern) => pattern.head.span.end,
+        // `name:`, whose colon follows it.
+        None if field.name_pos == field.binding_pos => field.name_pos.right(field.name.len() + 1),
+        None => field.binding_pos.right(field.binding.len()),
     }
 }
 
@@ -51,13 +63,13 @@ fn written_head(pattern: &Node) -> Option<&TypeExpr> {
 
 /// What binds the names of a pattern.
 #[derive(Clone, Copy)]
-pub(super) enum Binds {
+pub(super) enum Binds<'a> {
     /// An `if` or an arm, where it may fail to match.
-    Tests,
+    Tests(Compared<'a>),
     /// A statement, for what follows.
     Destructures,
     /// A statement with an `else`.
-    Either,
+    Either(Compared<'a>),
     /// An `is`, which has no use for a name.
     Always,
 }
@@ -367,7 +379,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports the names in `pattern`, which may fail to match, that read as
     /// a comparison with a `once`.
-    pub(super) fn shadows_once(&mut self, pattern: &'a Node) {
+    pub(super) fn shadows_once(&mut self, pattern: &'a Node, with: Compared<'a>) {
         for of in names_among(pattern, true).into_iter().filter(|x| x.alone) {
             let Some(Found::Decl(decl)) = self.find(of.name) else {
                 continue;
@@ -375,7 +387,8 @@ impl<'a> Checker<'_, 'a> {
             if self.program().decls[decl].kind == DeclKind::Once {
                 let name = self.intern(of.name);
                 let what = Mispattern::ShadowsOnce { name };
-                self.problem(of.pos, Problem::Pattern(what));
+                let help = compare_with(pattern, &of, with);
+                self.problem_helped(of.pos, Problem::Pattern(what), [help], None);
             }
         }
     }
@@ -577,7 +590,12 @@ impl<'a> Checker<'_, 'a> {
         if let (Some(own), Some(whole)) = (own, whole) {
             if !self.unify(crate::infer::Mode::Same, whole, own) {
                 let literal = self.written(pattern);
-                self.mismatch(Misfit::Pattern { literal }, pattern.head.pos, whole, own);
+                self.mismatch(
+                    Misfit::Pattern { literal },
+                    (pattern.head.pos, pattern),
+                    whole,
+                    own,
+                );
             }
         }
     }
@@ -1051,7 +1069,14 @@ impl<'a> Checker<'_, 'a> {
         if all_known && !x.rest && !left.is_empty() {
             let head = head.map_or("struct".into(), spelled);
             let (head, fields) = (head.into(), left);
-            self.mispattern(node, Mispattern::LeavesOut { head, fields });
+            let what = Mispattern::LeavesOut { head, fields };
+            let (at, text) = match x.fields.last() {
+                None => (before(node.head.span.end, 1), ".."),
+                Some(last) => (field_end(last), ", .."),
+            };
+            let edit = Edit::new(at, at, text.to_string());
+            let fix = Fix::new("End the pattern with `..`".to_string(), vec![edit]);
+            self.problem_helped(node, Problem::Pattern(what), None, Some(fix));
         }
     }
 

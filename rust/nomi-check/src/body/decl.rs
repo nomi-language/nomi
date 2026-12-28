@@ -1,5 +1,6 @@
 //! What has a body: functions, `once`s, defaults, rules and tests.
 
+use super::unfit::Place;
 use nomi_syntax::ast::{AttachedTest, Block, Node, NodeKind, Param, StructField, Syntax};
 use nomi_syntax::token::Pos;
 
@@ -25,15 +26,22 @@ use super::{Body, Boundary, Checker, Frame, Ty};
 use crate::related::Beside;
 use crate::source::Extent;
 
-/// What a block ends with, when it is on one line.
-fn ends_with(block: &Block) -> Option<Extent> {
-    let last = block.stmts.last()?;
+/// Where a block's value is said not to fit, and the value: at `whole` when
+/// the value is on several lines or there is none.
+fn ends_with(block: &Block, whole: Pos) -> Place<'_> {
+    let Some(last) = block.stmts.last() else {
+        return Extent::from(whole).into();
+    };
     let last = match &last.kind {
         NodeKind::ExprStmt(x) => &x.expr,
         _ => last,
     };
     let at = Extent::from(last);
-    (at.start.line == at.end.line).then_some(at)
+    let at = match at.start.line == at.end.line {
+        true => at,
+        false => whole.into(),
+    };
+    (at, last).into()
 }
 
 /// What a `where` asks of some type parameters.
@@ -277,7 +285,7 @@ impl<'a> Checker<'_, 'a> {
         self.with_bounds(&ty.wheres.clone(), |c| {
             c.in_named(decl, env, |c| {
                 let at = c.program().decls[decl].pos;
-                let at = ends_with(&body.kind).unwrap_or(at.into());
+                let at = ends_with(&body.kind, at);
                 c.signature_and_body(decl, params, &ty, |c| c.returning_block(body), at);
             });
         });
@@ -291,7 +299,7 @@ impl<'a> Checker<'_, 'a> {
         params: &'a [Param],
         ty: &FuncType,
         body: impl FnOnce(&mut Self) -> Ty,
-        at: Extent,
+        at: Place<'a>,
     ) {
         self.params(decl, params, &ty.params);
         self.body.boundary = Boundary::Function(decl);
@@ -302,9 +310,14 @@ impl<'a> Checker<'_, 'a> {
                 if self.is_refused(want) || self.is_refused(have) {
                     return;
                 }
-                let what = "return type mismatch".into();
-                let problem = Problem::Mismatch { what, want, have };
-                let mut found = Diagnostic::new(self.file(), at, problem);
+                let what = Misfit::from("return type mismatch");
+                let problem = Problem::Mismatch {
+                    what: what.clone(),
+                    want,
+                    have,
+                };
+                let mut found = Diagnostic::new(self.file(), at.at, problem);
+                found.help = self.unfit(&what, at.node, want, have);
                 if let Some(ret) = self.declared.written_return(decl) {
                     found = found.beside(self.file(), Extent::from(&ret.head), Beside::Returns);
                 }
@@ -422,10 +435,9 @@ impl<'a> Checker<'_, 'a> {
                     _ => c.expr(body),
                 };
                 let at = match &body.kind {
-                    NodeKind::Block(x) => ends_with(x),
-                    _ => Some(Extent::from(body)),
+                    NodeKind::Block(x) => ends_with(x, c.program().decls[decl].pos),
+                    _ => body.into(),
                 };
-                let at = at.unwrap_or(c.program().decls[decl].pos.into());
                 c.signature_and_body(decl, params, &ty, check, at);
             });
         });
@@ -822,6 +834,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let env = self.declared.env(decl);
         self.in_body(env, |c| {
+            c.body.ruled = Some(decl);
             // Nothing is known of the value a rule over an unknown type reads.
             let (Some(over), Some(bool)) = (over, c.std(Item::Bool, &[])) else {
                 return;

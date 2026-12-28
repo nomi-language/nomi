@@ -36,7 +36,6 @@ go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:5:13: case branc
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:3:5: argument 1: expected (Int) -> Int, got (?) -> Unit
 go/internal__analysis__directory_imports_parity_test.go_50 order
 go/internal__analysis__discard_value_test.go_43 - main.nomi:2:5: return type mismatch: expected (Int) -> Map<String, Int>, got Map<String, _>
-go/internal__analysis__discard_value_test.go_78 + main.nomi:2:18: `_` is a discard name, not a value
 go/internal__analysis__expected_type_seed_test.go_265 + main.nomi:2:28: argument 1: expected Int, got String
 go/internal__analysis__expected_type_seed_test.go_292 - main.nomi:2:34: argument 1: expected (Int) -> Int, got (Int) -> String
 go/internal__analysis__expected_type_seed_test.go_292 + main.nomi:2:34: argument 1: expected (Int) -> Int, got (_) -> String

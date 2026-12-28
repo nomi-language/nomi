@@ -16,7 +16,7 @@ use nomi_syntax::shape::{cast, walk, Field, Shape as Syntax};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
-use crate::diagnostic::{Diagnostic, Problem};
+use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
 use crate::elaborate::{Call, Step};
 use crate::infer::Mode;
 use crate::known::Item;
@@ -116,6 +116,10 @@ impl<'a> Checker<'_, 'a> {
                     if let Some((part, site)) = site {
                         let (op, ty) = (site.by, x.receiver);
                         self.lack(site.pos, Lack::Compared { op, ty, part });
+                        let fix = self.to_lists(at);
+                        if let Some(last) = self.program().diagnostics.last_mut() {
+                            last.fix = fix;
+                        }
                     }
                 }
                 _ => {}
@@ -746,6 +750,27 @@ impl<'a> Checker<'_, 'a> {
             again
         });
         self.program().diagnostics.extend(found);
+    }
+
+    /// The edit that makes a list of each `Iter` that the comparison `at` has
+    /// beside a list or another `Iter`.
+    fn to_lists(&mut self, at: NodeId) -> Option<Fix> {
+        let (_, shape) = self.syntax_of(at)?;
+        let x = cast::<ast::Binary>(shape)?;
+        let mut edits = Vec::new();
+        for node in [&*x.left, &*x.right] {
+            let key = (self.file(), node.head.id);
+            let ty = self.program().values.get(&key).copied();
+            if self.is(ty, Item::Iter) {
+                let (start, end) = (starts_at(node), node.head.span.end);
+                edits.push(Edit::new(start, start, "Iter.to_list(".to_string()));
+                edits.push(Edit::new(end, end, ")".to_string()));
+            } else if !self.is(ty, Item::List) {
+                return None;
+            }
+        }
+        let title = "Collect the Iter with `Iter.to_list`".to_string();
+        (!edits.is_empty()).then(|| Fix::new(title, edits))
     }
 
     /// The node `at` of this file.

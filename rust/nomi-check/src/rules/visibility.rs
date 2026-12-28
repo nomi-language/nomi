@@ -16,8 +16,8 @@ use crate::arena::{DeclId, FileId, TypeId};
 use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
 use crate::names::Name;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape};
+use crate::source::Extent;
 use crate::source::Sources;
-use crate::source::{starts_at, Extent};
 use crate::types::{each_part, TypeKind};
 
 use super::Rules;
@@ -332,7 +332,7 @@ impl<'a> Rules<'_, 'a> {
         };
         let pos = of.pos;
         let private = owner.visibility == Visibility::Private;
-        let start = starts_at(item);
+        let start = item.head.span.start;
         let fix = (start.line == pos.line).then(|| {
             let name = program.text(of.name);
             let (title, text) = match private {

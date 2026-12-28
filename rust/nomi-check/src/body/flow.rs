@@ -5,7 +5,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{LocalId, TypeId};
 use crate::coverage::Coverage;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Edit, Fix, Problem};
 use crate::elaborate::{Step, StepKind};
 use crate::infer::Mode;
 use crate::known::Item;
@@ -16,13 +16,14 @@ use crate::types::TypeKind;
 
 use super::block::{ends_in_dbg, tail, ungrouped, value_of};
 use super::cover::Covers;
+use super::instead::Compared;
 use super::names::Found;
 use super::narrow::Fact;
 use super::pattern::Binds;
 use super::ranges::Leaves;
-use super::syntax::{holds_number, holds_unnamed, starts_at, Unnamed};
+use super::syntax::{holds_number, holds_unnamed, pattern_text, starts_at, Unnamed};
 use super::{Checker, Narrowed, Ty};
-use crate::source::Extent;
+use crate::source::{before, Extent};
 
 /// What is known where none of the arms before one was taken. An arm with a
 /// guard says nothing: the guard may be what failed.
@@ -32,6 +33,8 @@ pub(super) struct Above<'a> {
     pub covers: Covers<'a>,
     /// The pattern of each of `covers`.
     pub patterns: Vec<&'a Node>,
+    /// Whether they are the arms of a binding's `else`.
+    pub of_else: bool,
 }
 
 /// Whether an `if` and the `else if`s after it end without an `else`.
@@ -54,6 +57,21 @@ fn links(node: &Node) -> Vec<NodeId> {
         at = x.otherwise.as_deref();
     }
     out
+}
+
+/// The edit that adds `else None` to the chain that the `if` at `node`
+/// begins.
+fn gives_none(node: &Node, x: &If) -> Option<Fix> {
+    let end = node.head.span.end;
+    let (at, text) = match x.inline {
+        true => (end, " else None".to_string()),
+        false => {
+            let indent = " ".repeat(end.col.checked_sub(4)? as usize);
+            (before(end, 3), format!("else\n{indent}    None\n{indent}"))
+        }
+    };
+    let edit = Edit::new(at, at, text);
+    Some(Fix::new("Add `else None`".to_string(), vec![edit]))
 }
 
 impl<'a> Checker<'_, 'a> {
@@ -105,7 +123,7 @@ impl<'a> Checker<'_, 'a> {
         if self.is_unit(ty) || self.is_never(ty) {
             return Some(unit);
         }
-        self.elseless(x, Some(ty), dropped);
+        self.elseless(node, x, Some(ty), dropped);
         (!dropped && self.is(Some(ty), Item::Option)).then_some(ty)
     }
 
@@ -117,10 +135,12 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Reports the branch of an `if` without an `else` that has a value.
-    fn elseless(&mut self, x: &'a If, joined: Ty, dropped: bool) {
+    fn elseless(&mut self, node: &'a Node, x: &'a If, joined: Ty, dropped: bool) {
         let mut link = Some(x);
         let mut found = None;
+        let mut branch = x;
         while let (Some(x), None) = (link, found) {
+            branch = x;
             let last = tail(&x.then.kind).filter(|x| !is_statement(x));
             let ty = last.and_then(|x| self.type_at(x));
             found = last.zip(ty.filter(|&x| !self.is_unit(x) && !self.is_never(x)));
@@ -130,6 +150,9 @@ impl<'a> Checker<'_, 'a> {
             };
         }
         let first = tail(&x.then.kind).zip(joined);
+        if found.is_none() {
+            branch = x;
+        }
         let Some((at, ty)) = found.or(first) else {
             return;
         };
@@ -142,12 +165,47 @@ impl<'a> Checker<'_, 'a> {
                 false => "Write `_ = ...` before it in the branch".into(),
             }
         });
+        let fix = match (&dropped, optional) {
+            (Some(_), _) => self.drops_value(node, x, branch, at),
+            (None, true) => gives_none(node, x),
+            (None, false) => None,
+        };
         let problem = Problem::Elseless {
             ty,
             optional,
             dropped,
         };
-        self.problem(at, problem);
+        self.problem_helped(at, problem, None, fix);
+    }
+
+    /// The edit that drops `at`, the value of `branch` in the chain that the
+    /// `if` at `node` begins. A binding has a line of its own, so an `if` on
+    /// one line is written as a block, and a chain on one line has no edit.
+    fn drops_value(
+        &mut self,
+        node: &'a Node,
+        x: &'a If,
+        branch: &'a If,
+        at: &'a Node,
+    ) -> Option<Fix> {
+        let title = "Drop the value with `_ = ...`".to_string();
+        let (start, end) = (starts_at(at), at.head.span.end);
+        if !branch.inline {
+            let edit = Edit::new(start, start, "_ = ".to_string());
+            return Some(Fix::new(title, vec![edit]));
+        }
+        let whole = node.head.span.start;
+        if x.otherwise.is_some() || whole.line != start.line {
+            return None;
+        }
+        let mut cond: String = self.written(x.cond.as_deref()?).into();
+        if let Some(pattern) = &x.cond_pattern {
+            cond = format!("{} = {cond}", pattern_text(pattern));
+        }
+        let indent = " ".repeat(whole.col.saturating_sub(1) as usize);
+        let value = self.written(at);
+        let text = format!("if {cond} then\n{indent}    _ = {value}\n{indent}end");
+        Some(Fix::new(title, vec![Edit::new(whole, end, text)]))
     }
 
     /// Notes the local that `if name = value` hides.
@@ -171,11 +229,16 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.in_scope(None, |c| {
             if let Some(pattern) = &x.cond_pattern {
                 c.note_hidden(pattern);
-                if let (Some(true), Some(ty)) = (c.verdict(pattern, subject, Binds::Tests), subject)
-                {
+                let help = c.instead_of_binding(pattern, subject);
+                let with = Compared {
+                    value: cond,
+                    guarded: false,
+                };
+                let always = c.verdict(pattern, subject, Binds::Tests(with));
+                if let (Some(true), Some(ty)) = (always, subject) {
                     let ty = c.resolved(ty);
                     let what = Coverage::NothingToTest { ty };
-                    c.problem(pattern.head.pos, Problem::Coverage(what));
+                    c.problem_helped(pattern.head.pos, Problem::Coverage(what), help, None);
                 }
                 if let Some(cond) = cond {
                     c.narrow_embedded(cond, subject, pattern);
@@ -237,7 +300,7 @@ impl<'a> Checker<'_, 'a> {
             return Some(self.narrow_literals(joined, &arms));
         }
         if let Some(dropped) = self.elseless_link(node.head.id) {
-            self.elseless(x, None, dropped);
+            self.elseless(node, x, None, dropped);
             return None;
         }
         let at = value_of(otherwise);
@@ -467,7 +530,7 @@ impl<'a> Checker<'_, 'a> {
         };
         self.in_scope(None, |c| {
             match value {
-                Some(_) => c.arm_pattern(arm, subject, above),
+                Some(value) => c.arm_pattern(arm, value, subject, above),
                 None => c.in_scope(None, |c| {
                     c.narrow(&above.facts);
                     c.condition(&arm.pattern);
@@ -497,8 +560,21 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Checks the pattern of an arm that runs where none of `above` matched.
-    fn arm_pattern(&mut self, arm: &'a CaseBranch, subject: Ty, above: &mut Above<'a>) {
-        if self.verdict(&arm.pattern, subject, Binds::Tests).is_none() {
+    fn arm_pattern(
+        &mut self,
+        arm: &'a CaseBranch,
+        value: &'a Node,
+        subject: Ty,
+        above: &mut Above<'a>,
+    ) {
+        let with = Compared {
+            value: Some(value).filter(|_| !above.of_else),
+            guarded: true,
+        };
+        if self
+            .verdict(&arm.pattern, subject, Binds::Tests(with))
+            .is_none()
+        {
             return;
         }
         let cover = self.cover(&arm.pattern, subject);

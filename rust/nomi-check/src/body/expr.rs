@@ -1,6 +1,6 @@
 //! Expressions: which rule checks each kind.
 
-use nomi_syntax::ast::{Node, NodeId, NodeKind, StringPart};
+use nomi_syntax::ast::{Is, Node, NodeId, NodeKind, StringPart};
 use nomi_syntax::token::{DollarRef, Pos};
 
 use crate::arena::{DeclId, TypeId};
@@ -18,6 +18,7 @@ use crate::rules::repeats::Miswritten;
 use crate::rules::tests::Mistested;
 use crate::types::TypeKind;
 
+use super::instead::Compared;
 use super::names::Found;
 use super::pattern::Binds;
 use super::syntax::{argument, is_literal, names_in, path_text, pattern_text};
@@ -102,14 +103,21 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::GroupedExpr(x) => self.expr(&x.expr),
             NodeKind::Is(x) => {
                 let ty = self.expr(&x.value);
-                self.in_scope(None, |c| c.is_match(pos, &x.pattern, ty));
+                self.in_scope(None, |c| c.is_match(pos, x, ty));
                 self.std(Item::Bool, &[])
             }
             NodeKind::Ascription(x) => {
                 let ty = self.annotated(&x.ty)?;
                 let have = self.expr_as(&x.value, ty);
                 if let Some(have) = have {
+                    let before = self.program().diagnostics.len();
                     self.must_fit("type mismatch", &x.value, ty, have);
+                    if self.program().diagnostics.len() > before {
+                        let help = self.conversion(&x.value, ty, have);
+                        if let Some(last) = self.program().diagnostics.last_mut() {
+                            last.help.splice(0..0, help);
+                        }
+                    }
                 }
                 Some(ty)
             }
@@ -160,7 +168,11 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::PatternBinding(x) => self.pattern_binding(node, x),
             NodeKind::PatternDestructure(x) => {
                 let ty = self.expr(&x.value);
-                self.shadows_once(&x.pattern);
+                let with = Compared {
+                    value: Some(&x.value),
+                    guarded: false,
+                };
+                self.shadows_once(&x.pattern, with);
                 self.binding_pattern(&x.pattern, ty, true);
                 self.note_assertion(node.head.id, ty);
                 self.asserts(pos, "assert");
@@ -207,12 +219,42 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// The call that converts `value`, a `have`, to the `want` it is written
+    /// `as`.
+    fn conversion(&mut self, value: &Node, want: TypeId, have: TypeId) -> Option<String> {
+        let by = [
+            (Item::Int, Item::Float, "Int.to_float"),
+            (Item::Float, Item::Int, "Float.to_int"),
+            (Item::String, Item::Int, "String.to_int"),
+            (Item::String, Item::Float, "String.to_float"),
+            (Item::Int, Item::String, "Int.to_string"),
+            (Item::Float, Item::String, "Float.to_string"),
+            (Item::Decimal, Item::Float, "Decimal.to_float"),
+            (Item::Decimal, Item::Int, "Decimal.to_int"),
+            (Item::Byte, Item::Int, "Byte.to_int"),
+            (Item::Codepoint, Item::Int, "Codepoint.to_int"),
+            (Item::Bool, Item::String, "Display.to_string"),
+            (Item::Decimal, Item::String, "Decimal.to_string"),
+            (Item::Codepoint, Item::String, "Codepoint.to_string"),
+        ];
+        let mut by = by.into_iter();
+        let by = by.find(|x| self.is(Some(have), x.0) && self.is(Some(want), x.1))?;
+        Some(format!(
+            "`as` doesn't convert a value; write `{}({})`",
+            by.2,
+            self.written(value)
+        ))
+    }
+
     /// Checks the pattern of `value is pattern`, a value of `ty`.
-    fn is_match(&mut self, pos: Pos, pattern: &'a Node, ty: Ty) {
+    fn is_match(&mut self, pos: Pos, x: &'a Is, ty: Ty) {
+        let pattern = &*x.pattern;
         let names = names_in(pattern);
         for of in &names {
             let name = self.intern(of.name);
-            self.problem(of.pos, Problem::Coverage(Coverage::IsBinds { name }));
+            let problem = Problem::Coverage(Coverage::IsBinds { name });
+            let help = self.instead_of_is(&x.value, pattern, of);
+            self.problem_helped(of.pos, problem, help, None);
         }
         let always = self.verdict(pattern, ty, Binds::Always);
         if let (Some(true), true, Some(ty)) = (always, names.is_empty(), ty) {

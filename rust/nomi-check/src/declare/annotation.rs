@@ -189,6 +189,7 @@ impl Declaring<'_> {
                             what: "anon struct field name",
                             name: field.kind.name.clone(),
                             case: Case::Snake,
+                            of_function: false,
                         };
                         self.report(env.file, at, 0, problem);
                         return None;

@@ -685,6 +685,10 @@ pub enum Problem {
     },
     /// The same, where an empty literal is what would.
     UndecidedItems {
+        /// The function whose argument it is, and its parameters that nothing
+        /// says.
+        of: Box<str>,
+        open: Vec<Name>,
         literal: &'static str,
         /// The literal's type, with the type parameters in it.
         ty: TypeId,
@@ -695,6 +699,8 @@ pub enum Problem {
         op: &'static str,
     },
     NameCase {
+        /// Whether it is a type parameter's that a function writes.
+        of_function: bool,
         /// `parameter name`
         what: &'static str,
         name: Box<str>,
@@ -1525,7 +1531,9 @@ impl Problem {
                     all.join(", ")
                 )
             }
-            Problem::UndecidedItems { literal, ty, fill } => format!(
+            Problem::UndecidedItems {
+                literal, ty, fill, ..
+            } => format!(
                 "the element type of `{literal}` is not determined: annotate it, as in \
                  `xs: {} = {literal}` with {} filled in, or pass a typed value",
                 program.display(*ty),
@@ -1535,7 +1543,9 @@ impl Problem {
                 "the type this `{op}` unwraps to is not determined: annotate the value it \
                  unwraps (`v: T = …`) or give a call a type argument (`f<T>(…)`)"
             ),
-            Problem::NameCase { what, name, case } => {
+            Problem::NameCase {
+                what, name, case, ..
+            } => {
                 let case = match case {
                     Case::Snake => "must be snake_case",
                     Case::Pascal => "must be PascalCase",

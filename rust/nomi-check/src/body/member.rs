@@ -599,7 +599,8 @@ impl<'a> Checker<'_, 'a> {
             _ => {
                 let name = self.name_of(decl);
                 let interface = matches!(of.shape, Shape::Interface { .. });
-                self.problem(pos, Problem::TypeAsValue { name, interface });
+                let help = self.instead_of_type(decl);
+                self.problem_helped(pos, Problem::TypeAsValue { name, interface }, help, None);
                 None
             }
         }
@@ -1197,7 +1198,8 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         };
-        self.problem(pos, Problem::VariantWithoutEnum { name, place });
+        let help = (place == Asked::Open).then(|| self.with_its_enum(name));
+        self.problem_helped(pos, Problem::VariantWithoutEnum { name, place }, help, None);
     }
 
     /// `.Name`, whose enum is what its place asks for.
@@ -1309,7 +1311,14 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.close(&opening, ty);
         if let (true, TypeKind::Func(x)) = (self.is_check(decl), self.kind(ty).clone()) {
             let subject = x.params.first().copied();
+            let before = self.program().diagnostics.len();
             self.assertable(node, "testing.check", subject);
+            for x in &mut self.program().diagnostics[before..] {
+                x.help.push(
+                    "pass a function that checks a Bool, as in `fn n -> testing.check(n > 0)`"
+                        .into(),
+                );
+            }
         }
         Some(ty)
     }

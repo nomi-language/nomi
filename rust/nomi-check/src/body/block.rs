@@ -21,6 +21,7 @@ use crate::rules::{entry, At};
 use crate::types::TypeKind;
 
 use super::flow::{is_statement, Above};
+use super::instead::Compared;
 use super::pattern::{last_name, Binds};
 use super::syntax::starts_at;
 use super::{Boundary, Checker, Exit, Ty};
@@ -226,10 +227,17 @@ impl<'a> Checker<'_, 'a> {
         let pos = node.head.pos;
         let ty = self.expr(&x.value);
         if let Some(otherwise) = &x.otherwise {
-            let mut above = Above::default();
+            let mut above = Above {
+                of_else: true,
+                ..Above::default()
+            };
             let mut always = None;
+            let with = Compared {
+                value: Some(&x.value),
+                guarded: false,
+            };
             self.in_scope(None, |c| {
-                always = c.verdict(&x.pattern, ty, Binds::Either);
+                always = c.verdict(&x.pattern, ty, Binds::Either(with));
                 above.facts = c.pattern_facts(&x.value, &x.pattern, false);
             });
             let at = otherwise.head.pos;
@@ -276,7 +284,9 @@ impl<'a> Checker<'_, 'a> {
             self.program().diagnostics.truncate(before);
         } else if let (Some(false), Some(ty)) = (always, ty) {
             let ty = self.resolved(ty);
-            self.problem(pos, Problem::Coverage(Coverage::MayFail { ty }));
+            let help = self.instead_of_failing(&x.pattern, &x.value, ty);
+            let problem = Problem::Coverage(Coverage::MayFail { ty });
+            self.problem_helped(pos, problem, help, None);
         }
         Some(self.unit())
     }

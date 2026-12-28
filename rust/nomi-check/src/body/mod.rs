@@ -34,6 +34,7 @@ mod flow;
 mod guarantee;
 mod hole;
 mod html;
+mod instead;
 mod lambda;
 pub(crate) mod literal;
 mod member;
@@ -292,6 +293,8 @@ struct Body<'a> {
     /// The changes that a call of `Struct.update` writes, whose values may
     /// read `old`.
     patch: Option<NodeId>,
+    /// The braces without a `..` that an update gives a field or a key.
+    whole_new: HashSet<NodeId>,
     narrowed: Vec<Narrowed>,
     /// Whether the pattern being checked is one of an `or`'s, whose names
     /// are the same as the others'.
@@ -304,6 +307,8 @@ struct Body<'a> {
     member: Option<DeclId>,
     /// The `derive` whose parts are being checked, as written.
     derive: Option<String>,
+    /// The type whose rule this is.
+    ruled: Option<DeclId>,
     /// The parameters of the `then` and `tap` stages before the one that is
     /// being checked, each with its stage and its line.
     stage_params: Vec<(Name, &'static str, u32)>,
@@ -344,12 +349,14 @@ impl Body<'_> {
             expected: None,
             old: None,
             patch: None,
+            whole_new: HashSet::new(),
             narrowed: Vec::new(),
             in_or: false,
             interface: None,
             function: None,
             member: None,
             derive: None,
+            ruled: None,
             stage_params: Vec::new(),
             elseless: Vec::new(),
             statement_if: None,

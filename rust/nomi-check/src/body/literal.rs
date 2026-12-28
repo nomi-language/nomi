@@ -594,7 +594,10 @@ impl<'a> Checker<'_, 'a> {
             let ty = self.next_item(node, joined);
             // Its first `.Variant` says it for all of them.
             let bare = |x: &Diagnostic| matches!(x.problem, Problem::VariantWithoutEnum { .. });
-            let found_now = self.program().diagnostics.split_off(before);
+            let mut found_now = self.program().diagnostics.split_off(before);
+            if joined.is_none() && found.is_empty() && !unresolved {
+                self.first_says(node, &mut found_now);
+            }
             let now = found_now.iter().any(bare);
             let kept = found_now.into_iter().filter(|x| !unresolved || !bare(x));
             self.program().diagnostics.extend(kept);
@@ -967,6 +970,7 @@ impl<'a> Checker<'_, 'a> {
                 Some((key, _)) => self.entry_as(key, &entry.key),
                 None => self.entry(key, &entry.key, "map spread key type mismatch", &mut keys),
             };
+            self.updates_with(&entry.value);
             let old = self.body.old.replace(Old::of(value, true));
             value = match asked {
                 Some((_, value)) => self.entry_as(value, &entry.value),

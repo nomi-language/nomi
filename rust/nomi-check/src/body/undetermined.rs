@@ -176,7 +176,13 @@ impl<'a> Checker<'_, 'a> {
                 let mut fill = open.clone();
                 fill.retain(|x| self.mentions(of, x.0));
                 let fill = fill.into_iter().map(|x| name(self, x.0)).collect();
-                let problem = Problem::UndecidedItems { literal, ty, fill };
+                let problem = Problem::UndecidedItems {
+                    of: self.written(&site.call.func),
+                    open: bad.iter().map(|x| name(self, x.0)).collect(),
+                    literal,
+                    ty,
+                    fill,
+                };
                 (Extent::from(node), problem)
             }
             carrier => {

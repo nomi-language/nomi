@@ -15,7 +15,11 @@ use super::Rules;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Idle {
     /// The last statement of `owner`, as a message names it.
-    Return { owner: Box<str> },
+    Return {
+        owner: Box<str>,
+        /// Whether it is all there is of the body.
+        alone: bool,
+    },
     /// An `if` or a `case` no branch of which does anything.
     Branches(&'static str),
 }
@@ -30,7 +34,7 @@ impl Idle {
 
     pub fn message(&self) -> String {
         match self {
-            Idle::Return { owner } => {
+            Idle::Return { owner, .. } => {
                 format!("this `return` does nothing: it is the last statement of {owner}")
             }
             Idle::Branches(what) => {
@@ -45,6 +49,8 @@ struct Tail<'t> {
     owner: Box<str>,
     /// Whether it is a test's, which an assertion gives no value.
     of_test: bool,
+    /// Whether the statement being looked at is all there is of the body.
+    alone: bool,
     found: &'t mut Vec<(Pos, Idle)>,
 }
 
@@ -67,8 +73,8 @@ impl Tail<'_> {
     }
 
     fn idle(&mut self, pos: Pos) {
-        let owner = self.owner.clone();
-        self.found.push((pos, Idle::Return { owner }));
+        let (owner, alone) = (self.owner.clone(), self.alone);
+        self.found.push((pos, Idle::Return { owner, alone }));
     }
 
     fn has_value(&self, stmt: &Node) -> bool {
@@ -82,6 +88,7 @@ impl Tail<'_> {
     }
 
     fn expr(&mut self, node: &Node) {
+        self.alone = false;
         let pos = node.head.pos;
         match &node.kind {
             NodeKind::Block(x) => self.block(x),
@@ -167,6 +174,7 @@ impl Rules<'_, '_> {
                 let mut tail = Tail {
                     owner: owner.into(),
                     of_test,
+                    alone: block.stmts.len() == 1,
                     found: &mut found,
                 };
                 tail.block(block);

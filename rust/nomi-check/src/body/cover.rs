@@ -830,12 +830,12 @@ impl<'a> Checker<'_, 'a> {
 
     /// Checks `pattern` against a value of `ty`, and says whether it matches
     /// every one. None when that has no answer to act on.
-    pub(super) fn verdict(&mut self, pattern: &'a Node, ty: Ty, binds: Binds) -> Option<bool> {
+    pub(super) fn verdict(&mut self, pattern: &'a Node, ty: Ty, binds: Binds<'a>) -> Option<bool> {
         let before = self.program().diagnostics.len();
-        if matches!(binds, Binds::Tests | Binds::Either) {
-            self.shadows_once(pattern);
+        if let Binds::Tests(with) | Binds::Either(with) = binds {
+            self.shadows_once(pattern, with);
         }
-        let destructures = matches!(binds, Binds::Destructures | Binds::Either);
+        let destructures = matches!(binds, Binds::Destructures | Binds::Either(_));
         self.binding_pattern(pattern, ty, destructures);
         let judged = self.is_judged(before, ty);
         judged.then(|| self.always(pattern, ty))

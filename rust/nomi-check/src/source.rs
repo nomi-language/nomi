@@ -281,6 +281,11 @@ impl From<&Node> for Extent {
     }
 }
 
+/// The place `count` columns before `pos` on its line.
+pub(crate) fn before(pos: Pos, count: u32) -> Pos {
+    Pos::new(pos.line, pos.col.saturating_sub(count))
+}
+
 /// Where an expression's text starts. A node's own place may be further in,
 /// as a binary expression's is at its operator.
 pub(crate) fn starts_at(node: &Node) -> Pos {

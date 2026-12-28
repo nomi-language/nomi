@@ -3,6 +3,7 @@
 //! A constructor is called as any function is ([`super::call`]). What is here
 //! is only its own: how its arguments may be written, and who may call it.
 
+use super::unfit::Place;
 use nomi_syntax::ast::{Node, NodeKind, StructLit, VariantKind};
 use nomi_syntax::token::Pos;
 
@@ -307,16 +308,18 @@ impl<'a> Checker<'_, 'a> {
     /// Reports each field with no default that is not `given`.
     pub(super) fn missing_fields(
         &mut self,
-        at: impl Into<Extent>,
+        at: impl Into<Place<'a>>,
         fields: &[FieldType],
         given: &[Name],
         owner: &str,
     ) {
-        let at = at.into();
+        let at: Place<'a> = at.into();
+        let mut help = at.node.and_then(|x| self.only_some_fields(x, owner));
         for field in fields {
             if !given.contains(&field.name) && !field.has_default {
                 let (name, owner) = (field.name, owner.into());
-                self.problem(at, Problem::MissingField { name, owner });
+                let problem = Problem::MissingField { name, owner };
+                self.problem_helped(at.at, problem, help.take(), None);
             }
         }
     }

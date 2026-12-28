@@ -54,7 +54,7 @@ pub(crate) fn did_you_mean<'n>(
 
 /// Whether a program could have meant `name`, which the checker did not make.
 fn is_suggestable(name: &str) -> bool {
-    let plain = |x: char| matches!(x, '_' | '.' | ':' | '?') || x.is_alphanumeric();
+    let plain = |x: char| matches!(x, '_' | '.' | ':') || x.is_alphanumeric();
     !name.starts_with('_') && name.chars().all(plain)
 }
 
@@ -180,6 +180,13 @@ impl Program {
         }
         out.sort_unstable();
         out
+    }
+
+    /// The one module of std that has a public type `name`.
+    pub(crate) fn home_in_std(&self, name: &str) -> Option<String> {
+        let mut modules = self.std_modules(|x, kind| x == name && kind.is_type());
+        let home = modules.pop()?;
+        modules.is_empty().then_some(home)
     }
 
     /// How to import the type `name` from std, when a few modules have one.

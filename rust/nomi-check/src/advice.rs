@@ -216,6 +216,7 @@ impl Problem {
             Problem::NameCase {
                 what: "type parameter",
                 case: Case::Pascal,
+                of_function: true,
                 ..
             } => "a type parameter is a type name, so it starts with an uppercase letter, such as \
                   `T`"
@@ -263,7 +264,8 @@ impl Problem {
             Problem::LostResult { .. } => {
                 "end its body with `Unit`, or discard the value there with `_ = ...`".into()
             }
-            Problem::UndecidedArguments { of, open, .. } => {
+            Problem::UndecidedArguments { of, open, .. }
+            | Problem::UndecidedItems { of, open, .. } => {
                 let names: Vec<String> = open.iter().map(|x| text(x).to_string()).collect();
                 let them = if names.len() == 1 { "it" } else { "them" };
                 format!(
@@ -339,6 +341,9 @@ impl Problem {
                     false => "remove it".into(),
                 }
             }
+            Problem::Idle(Idle::Return { alone: true, .. }) => {
+                "remove it; if the function isn't written yet, write `todo` instead".into()
+            }
             Problem::Idle(Idle::Return { .. }) => "remove it".into(),
             Problem::Idle(Idle::Branches(what)) => format!(
                 "remove the `{what}`; keep what it tests only if evaluating that has an effect \
@@ -392,7 +397,18 @@ impl Problem {
                         .into()
                 }
                 Unseen::Name { name, home, .. } if &**home == "std" => {
-                    format!("`{}` is not part of std's public surface", text(name))
+                    let name = text(name);
+                    let hint = format!("`{name}` is not part of std's public surface");
+                    match program.home_in_std(name) {
+                        Some(home) => {
+                            let page = home.replace("::", "/");
+                            format!(
+                                "{hint}; the public `{name}` is in `std::{home}`, \
+                                 https://nomi-lang.org/reference/{page}/"
+                            )
+                        }
+                        None => hint,
+                    }
                 }
                 Unseen::Name { .. } => "write `pub` to name it from other packages".into(),
                 _ => return Vec::new(),

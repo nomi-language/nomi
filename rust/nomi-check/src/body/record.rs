@@ -312,7 +312,7 @@ impl<'a> Checker<'_, 'a> {
             Some(Written::QualifiedType(x)) => x.member.head.pos,
             _ => node.head.pos,
         };
-        self.missing_fields(at, fields, &given, &shown);
+        self.missing_fields((at, node), fields, &given, &shown);
     }
 
     /// `Shape.Circle{…}`
@@ -435,6 +435,7 @@ impl<'a> Checker<'_, 'a> {
             };
             let old = self.body.old;
             if reads_old {
+                self.updates_with(&written.value);
                 self.body.old = Some(Old::of(field.ty, false));
             }
             let have = self.expr_as(&written.value, field.ty);
@@ -504,14 +505,19 @@ impl<'a> Checker<'_, 'a> {
                 }
                 return Some(ty);
             }
-            self.problem(
-                x.spread_pos,
-                Problem::NotSpreadable {
-                    into: "struct",
-                    ty,
-                    bare: false,
-                },
-            );
+            let bare = matches!(base.kind, NodeKind::CurrentValue(_));
+            let within = bare && self.is(Some(ty), Item::Option);
+            let help = within.then(|| {
+                "a bare `..` cannot reach inside an Option, which may hold no value; write a \
+                 whole value"
+                    .into()
+            });
+            let problem = Problem::NotSpreadable {
+                into: "struct",
+                ty,
+                bare: false,
+            };
+            self.problem_helped(x.spread_pos, problem, help, None);
             return None;
         };
         if x.fields.is_empty() {
@@ -530,6 +536,7 @@ impl<'a> Checker<'_, 'a> {
                 self.problem(written.pos, Problem::NoLiteralField { owner, name });
                 continue;
             };
+            self.updates_with(&written.value);
             let old = self.body.old.replace(Old::of(field.ty, missing));
             let have = self.expr_as(&written.value, field.ty);
             self.body.old = old;

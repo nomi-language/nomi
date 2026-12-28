@@ -11,6 +11,7 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, LocalId, ParamId, TypeId};
 use crate::declare::annotation::Bare;
 use crate::declare::Part;
+use crate::diagnostic::{article_for, Edit, Fix};
 use crate::diagnostic::{Diagnostic, MissingArgument, Problem};
 use crate::elaborate::{Call, Fill, Reach, Step, Through, Types};
 use crate::infer::{Mode, Snapshot};
@@ -213,22 +214,25 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Reports a call of `func`, which is known and is no function.
-    fn not_callable(&mut self, func: &'a Node) {
+    fn not_callable(&mut self, func: &'a Node, args: &[Arg<'a>]) {
         let Some(ty) = self.type_at(func).map(|x| self.resolved(x)) else {
             return;
         };
         let at = func;
-        let names_type = match self.meaning_at(site_of(func)) {
-            Some(Means::Decl(decl)) => self.is_type(decl),
-            _ => false,
+        let named = match self.meaning_at(site_of(func)) {
+            Some(Means::Decl(decl)) => Some(decl).filter(|&x| self.is_type(x)),
+            _ => None,
         };
-        if names_type {
+        if let Some(decl) = named {
             if self.is_refused(ty) {
                 return;
             }
             let name = self.written(func);
             let interface = self.program().as_interface(ty).is_some();
-            return self.problem(at, Problem::TypeNotCallable { name, interface });
+            let args: Vec<_> = args.iter().map(|x| argument(x.node)).collect();
+            let help = self.instead_of_call((decl, ty), &name, &args);
+            let problem = Problem::TypeNotCallable { name, interface };
+            return self.problem_helped(at, problem, help, None);
         }
         if !matches!(self.kind(ty), TypeKind::Unknown | TypeKind::Var(_)) {
             self.problem(at, Problem::NotCallable { ty });
@@ -547,7 +551,7 @@ impl<'a> Checker<'_, 'a> {
             Err(func) => {
                 self.arguments(args);
                 if let Some(func) = func {
-                    self.not_callable(func);
+                    self.not_callable(func, args);
                 }
                 return Applied::default();
             }
@@ -668,7 +672,7 @@ impl<'a> Checker<'_, 'a> {
                 if let Some(name) = arg.name().filter(|_| told) {
                     let name = self.intern(name);
                     let help = match callee.written {
-                        Written::Value => Some(
+                        Written::Value | Written::Copy(..) => Some(
                             "a function type's parameters have no names; pass the arguments by \
                              position"
                                 .to_string(),
@@ -788,7 +792,20 @@ impl<'a> Checker<'_, 'a> {
             return self.mismatch(what, at, want, have);
         }
         if let Some(problem) = self.lost_result(want, have) {
-            return self.problem(at, problem);
+            let last = match &node.kind {
+                NodeKind::Lambda(x) => x.body.kind.stmts.last(),
+                _ => None,
+            };
+            let fix = last.and_then(|x| match &x.kind {
+                NodeKind::ExprStmt(x) => {
+                    let at = x.expr.head.span.start;
+                    let edit = Edit::new(at, at, "_ = ".to_string());
+                    let title = "Discard the result with `_ =`".to_string();
+                    Some(Fix::new(title, vec![edit]))
+                }
+                _ => None,
+            });
+            return self.problem_helped(at, problem, None, fix);
         }
         let interface = self.program().as_interface(param).map(|x| x.0);
         let interface = interface.filter(|_| !callee.params.is_empty());
@@ -817,7 +834,8 @@ impl<'a> Checker<'_, 'a> {
                 have,
                 lacks,
             };
-            let found = Diagnostic::new(self.file(), func, problem);
+            let (help, fix) = self.before_stage(func, &label, node, want, have);
+            let found = Diagnostic::new(self.file(), func, problem).helped(help, fix);
             let found = found.beside(self.file(), piped(node), Beside::Piped(have));
             return self.program().diagnostics.push(found);
         }
@@ -826,7 +844,88 @@ impl<'a> Checker<'_, 'a> {
         } else {
             label
         };
+        let before = self.program().diagnostics.len();
         self.mismatch(what, at, want, have);
+        if self.unites(callee.decl, want, have) {
+            for x in &mut self.program().diagnostics[before..] {
+                let help = "`Set.add` is `+`, the union of two sets (`Set.union`); `Set.insert(s, \
+                            x)` adds one element";
+                x.help.insert(0, help.into());
+            }
+        }
+    }
+
+    /// Whether a call of `decl` is a `Set.add` of an element, not of a set.
+    fn unites(&mut self, decl: Option<DeclId>, want: TypeId, have: TypeId) -> bool {
+        let add = self.known(Item::Add);
+        let parent = decl.and_then(|x| self.program().decls[x].parent);
+        let is_add = add.is_some() && parent == add;
+        is_add && self.is(Some(want), Item::Set) && !self.is(Some(have), Item::Set)
+    }
+
+    /// What to do about the `have` that a pipe passes to a stage that takes a
+    /// `want`, `value` being what gives it.
+    fn before_stage(
+        &mut self,
+        stage: &Node,
+        what: &Misfit,
+        value: &'a Node,
+        want: TypeId,
+        have: TypeId,
+    ) -> (Vec<String>, Option<Fix>) {
+        let mut help = self.unfit(what, Some(value), want, have);
+        let inner = self.inner_of(have).map(|x| self.resolved(x));
+        let display = self.known(Item::Display);
+        let shows = self.is(Some(want), Item::String)
+            && !self.is(Some(have), Item::String)
+            && inner != Some(want)
+            && self.named(have).is_some()
+            && display.is_some_and(|x| self.implements(have, x));
+        if shows {
+            help.push(format!(
+                "{} implements Display; add `|> Display.to_string()` before this stage",
+                self.program().display(have)
+            ));
+            let at = starts_at(stage);
+            let edit = Edit::new(at, at, "Display.to_string() |> ".to_string());
+            let title = "Add `|> Display.to_string()` before this stage".to_string();
+            return (help, Some(Fix::new(title, vec![edit])));
+        }
+        help.extend(self.first_convert(value, want, have));
+        (help, None)
+    }
+
+    /// The step that makes a `want` of the `have` a pipe passes.
+    fn first_convert(&mut self, value: &Node, want: TypeId, have: TypeId) -> Option<String> {
+        let inner = self.inner_of(have).map(|x| self.resolved(x));
+        if inner == Some(want) {
+            return self.taken_apart(have, value);
+        }
+        if let Some((of, args)) = self.held(have) {
+            if args.first().map(|&x| self.resolved(x)) == Some(want) {
+                let (one, may) = match of {
+                    Item::Option => ("Option", "an Option may be None"),
+                    _ => ("Result", "a Result may be an Err"),
+                };
+                return Some(format!(
+                    "{may}; handle it before this stage: give a fallback with `|> \
+                     {one}.with_default(...)`, match it with `case`, or propagate it with `try` in \
+                     a function that returns {} {one}",
+                    article_for(one)
+                ));
+            }
+        }
+        let is = |c: &Self, from, to| c.is(Some(have), from) && c.is(Some(want), to);
+        let (from, by) = if is(self, Item::Int, Item::Float) {
+            ("Int", "Int.to_float")
+        } else if is(self, Item::Int, Item::Decimal) {
+            ("Int", "Int.to_decimal")
+        } else if is(self, Item::Decimal, Item::Float) {
+            ("Decimal", "Decimal.to_float")
+        } else {
+            return None;
+        };
+        Some(format!("convert the {from} first with `|> {by}()`"))
     }
 
     /// What is said of the argument `i` of a call that makes a value of a

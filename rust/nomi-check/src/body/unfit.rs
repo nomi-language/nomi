@@ -25,8 +25,8 @@ use super::Checker;
 /// Where a value is that does not fit, and the value when what is said of it
 /// reads it.
 pub(super) struct Place<'a> {
-    at: Extent,
-    node: Option<&'a Node>,
+    pub at: Extent,
+    pub node: Option<&'a Node>,
 }
 
 impl<'a> From<&'a Node> for Place<'a> {
@@ -103,7 +103,9 @@ fn read_at(what: &Misfit) -> &'static [Reads] {
         Misfit::At("return type mismatch" | "case branch type mismatch") => &[Whole, Literals],
         Misfit::At("type mismatch") => &[Defaults, Literals],
         Misfit::At("vector element type mismatch" | "set element type mismatch") => &[],
-        Misfit::At("list element type mismatch") | Misfit::Field { .. } => &[Literals],
+        Misfit::At("list element type mismatch")
+        | Misfit::Field { .. }
+        | Misfit::Pattern { .. } => &[Literals],
         Misfit::Argument(_) | Misfit::NamedArgument(_) => &[Defaults, Whole, OneShort, Literals],
         Misfit::At(_) | Misfit::Entry { .. } => &[OneShort, Literals],
         _ => &[],
@@ -193,6 +195,8 @@ impl<'a> Checker<'_, 'a> {
         if let Misfit::At("case branch type mismatch") = what {
             out.extend(self.branches_as_one(want, have));
         }
+        let shown = self.program().display(want);
+        out.extend(node.and_then(|x| self.only_some_fields(x, &shown)));
         out
     }
 
@@ -412,12 +416,16 @@ impl<'a> Checker<'_, 'a> {
         let ancestors = self.program().ancestors(want);
         let mut ancestors = ancestors.into_iter();
         let is = ancestors.any(|x| x == have || self.would(Mode::Same, x, have));
+        let over = match self.program().parents(want)[..] {
+            [one] => Some(self.program().display(one)),
+            _ => None,
+        };
         let of = Ruled::new(&*self.declared.program, want);
         is.then(|| {
             format!(
                 "{name} is a subtype of {}; check the value with `{name}.option_from(...)`, which \
                  is `Some` {}",
-                of.over(),
+                over.unwrap_or_else(|| of.over()),
                 of.some_when()
             )
         })
@@ -744,6 +752,41 @@ impl<'a> Checker<'_, 'a> {
             },
         );
         !alone
+    }
+
+    /// How to change only the fields that `node` writes, a brace without `..`
+    /// where an update takes a `whole`.
+    pub(super) fn only_some_fields(&mut self, node: &Node, whole: &str) -> Option<String> {
+        let NodeKind::StructLit(x) = &node.kind else {
+            return None;
+        };
+        if !self.body.whole_new.contains(&node.head.id) {
+            return None;
+        }
+        let written = self.written(node);
+        let fields = written.strip_prefix('{').unwrap_or_default();
+        let one_line = node.head.pos.line == node.head.span.end.line;
+        let write = match one_line && written.len() + "..".len() + ", ".len() <= 60 {
+            true => format!("{{.., {}", fields.trim_start()),
+            false => {
+                let names = x.fields.iter().map(|x| format!("{}: …", x.name));
+                format!("{{.., {}}}", names.collect::<Vec<_>>().join(", "))
+            }
+        };
+        Some(format!(
+            "a brace without `..` is a whole new {whole}; to change only the fields written, write \
+             `{write}`"
+        ))
+    }
+
+    /// Notes that `value` is what an update gives a field or a key.
+    pub(super) fn updates_with(&mut self, value: &Node) {
+        if let NodeKind::StructLit(x) = &value.kind {
+            let plain = x.type_name.is_none() && x.spread.is_none();
+            if plain && !x.fields.is_empty() {
+                self.body.whole_new.insert(value.head.id);
+            }
+        }
     }
 
     fn typed_literal(&mut self, node: &Node, want: TypeId, have: TypeId) -> Option<String> {
