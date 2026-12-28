@@ -5,7 +5,6 @@
 use nomi_num::Int;
 use nomi_rt::Halt;
 
-use crate::digest::sha256;
 use crate::encoding::hex_encode;
 use crate::http::{format_time, headers, parse_time, trim, Headers};
 use crate::router::{bad_target, Answered};
@@ -255,7 +254,8 @@ fn read_ranges(header: &str, size: usize) -> Result<Vec<Range>, &'static str> {
 /// between them. Go makes that up at random; here it comes from what is asked,
 /// so the same request has the same answer.
 fn parts(data: &[u8], ranges: &[Range], kind: &str) -> (String, Vec<u8>) {
-    let boundary = hex_encode(&sha256(format!("{ranges:?}").as_bytes()))[..60].to_owned();
+    let boundary =
+        hex_encode(&nomi_crypto::sha256(format!("{ranges:?}").as_bytes()))[..60].to_owned();
     let mut out = Vec::new();
     for (n, &range) in ranges.iter().enumerate() {
         let before = if n == 0 { "" } else { "\r\n" };

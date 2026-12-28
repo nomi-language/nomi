@@ -159,10 +159,6 @@ pub(crate) fn sha1(data: &[u8]) -> Vec<u8> {
     sha1::Sha1::digest(data).to_vec()
 }
 
-pub(crate) fn sha256(data: &[u8]) -> Vec<u8> {
-    sha2::Sha256::digest(data).to_vec()
-}
-
 fn bytes(octets: Vec<u8>) -> Bytes {
     Bytes::from(&octets[..])
 }

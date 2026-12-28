@@ -166,7 +166,7 @@ impl Parts {
         } else {
             let script = parent.script.take()?;
             if by == Inheritance::Main
-                && data.nonlikely_script_parent
+                && !data.nonlikely_script_parent.is_empty()
                 && Some(script) != likely_script(&self.lang)
             {
                 return None;

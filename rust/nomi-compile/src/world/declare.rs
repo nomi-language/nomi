@@ -469,8 +469,6 @@ impl<'a> World<'a> {
                 name: (&**name).into(),
                 table: (&**table).into(),
             },
-            // The loader has no SHA-256, so the reader has no body for it.
-            Given::Embed { files, .. } if files.iter().any(|x| x.sum.is_empty()) => return None,
             Given::Embed { files, missing } => Made::Embed {
                 files: files.iter().map(embedded).collect(),
                 missing: missing.iter().map(|x| (&**x).into()).collect(),
