@@ -149,7 +149,7 @@ impl Record {
                         false => |_| every_locale(),
                     });
                     units.push(Unit {
-                        program,
+                        program: Shared::new(program),
                         main: *main,
                         files: match &self.files {
                             Some(files) => files.file_system(),

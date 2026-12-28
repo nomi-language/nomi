@@ -1,25 +1,27 @@
 use nomi_image::{ArithOp, IterDomain, IterOp, Temp};
 
+use nomi_rt::Shared;
+
 use crate::program::Program;
 use crate::run::{run, Outcome};
 use crate::schedule::Clock;
 use crate::testing::{Body, Build};
 
 /// What a program prints, and what it exits with and reports.
-pub(crate) fn outcome(program: &Program) -> (String, Outcome, String) {
+pub(crate) fn outcome(program: &Shared<Program>) -> (String, Outcome, String) {
     let ran = run(program, 1_000_000, Clock::Virtual);
     (ran.output.stdout, ran.outcome, ran.output.stderr)
 }
 
 /// A program that ends well after it printed this.
-pub(crate) fn printed(program: &Program) -> String {
+pub(crate) fn printed(program: &Shared<Program>) -> String {
     let (stdout, outcome, stderr) = outcome(program);
     assert_eq!((outcome, &*stderr), (Outcome::Exited(0), ""), "{stdout}");
     stdout
 }
 
 /// A program that fails with this report after it printed something.
-pub(crate) fn failed(program: &Program) -> [String; 2] {
+pub(crate) fn failed(program: &Shared<Program>) -> [String; 2] {
     let (stdout, outcome, stderr) = outcome(program);
     assert_eq!(outcome, Outcome::Exited(1), "{stdout}{stderr}");
     [stdout, stderr]
@@ -42,20 +44,24 @@ pub(crate) fn sleep(f: &mut Body<'_>, ms: i64) {
 
 /// A program whose `main` runs a `concurrent` block. Each task's body is a
 /// function of no parameters, and stands from the line 10 times its number.
-struct Tasks {
+pub(crate) struct Tasks {
     b: Build,
     bodies: Vec<nomi_image::SymbolId>,
 }
 
 impl Tasks {
-    fn new() -> Tasks {
+    pub(crate) fn new() -> Tasks {
+        Tasks::with(Build::new())
+    }
+
+    pub(crate) fn with(b: Build) -> Tasks {
         Tasks {
-            b: Build::new(),
+            b,
             bodies: Vec::new(),
         }
     }
 
-    fn body(mut self, body: impl FnOnce(&mut Body<'_>)) -> Tasks {
+    pub(crate) fn body(mut self, body: impl FnOnce(&mut Body<'_>)) -> Tasks {
         let sym = self.b.symbol("task");
         self.b.func(sym, 0, false, |f| {
             f.line = 10 * (self.bodies.len() as i32 + 1);
@@ -66,7 +72,10 @@ impl Tasks {
     }
 
     /// The block, whose body has a handle of each task.
-    fn main(mut self, body: impl FnOnce(&mut Body<'_>, Temp, &[Temp])) -> Program {
+    pub(crate) fn main(
+        mut self,
+        body: impl FnOnce(&mut Body<'_>, Temp, &[Temp]),
+    ) -> Shared<Program> {
         let main = self.b.symbol("main");
         self.b.func(main, 0, false, |f| {
             let scope = f.block(1);
@@ -87,7 +96,7 @@ impl Tasks {
 }
 
 /// A task that sleeps, and says so.
-fn sleeper(ms: i64, text: &'static str) -> impl FnOnce(&mut Body<'_>) {
+pub(crate) fn sleeper(ms: i64, text: &'static str) -> impl FnOnce(&mut Body<'_>) {
     move |f| {
         sleep(f, ms);
         say(f, text);
@@ -369,7 +378,7 @@ fn tasks_that_wait_for_each_other_are_reported() {
 }
 
 /// A program whose `main` starts a task on the program's scope and ends.
-fn background(b: Build, body: impl FnOnce(&mut Body<'_>)) -> Program {
+pub(crate) fn background(b: Build, body: impl FnOnce(&mut Body<'_>)) -> Shared<Program> {
     let mut b = b;
     let [task, main] = ["task", "main"].map(|n| b.symbol(n));
     b.func(task, 0, false, body);

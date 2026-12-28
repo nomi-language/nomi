@@ -40,8 +40,7 @@ pub(crate) const BLOCK_END: &str = "concurrent.end";
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
     let own: fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> = match name {
         "io.print" | "io.inspect" => |cx, _, args| {
-            cx.print(one_text(&args)?);
-            cx.print("\n");
+            cx.print(&format!("{}\n", one_text(&args)?));
             unit()
         },
         "io.write" => |cx, _, args| {
@@ -49,8 +48,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             unit()
         },
         "io.eprint" => |cx, _, args| {
-            cx.eprint(one_text(&args)?);
-            cx.eprint("\n");
+            cx.eprint(&format!("{}\n", one_text(&args)?));
             unit()
         },
         "io.ewrite" => |cx, _, args| {

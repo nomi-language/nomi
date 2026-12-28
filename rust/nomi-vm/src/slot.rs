@@ -47,7 +47,7 @@ enum Stands {
 impl Slot {
     /// Gives the caller its answer. False when nobody will read it and the
     /// actor keeps what the function did.
-    fn fill(&self, world: &World<'_>, value: Value, refused: bool) -> bool {
+    fn fill(&self, world: &World, value: Value, refused: bool) -> bool {
         let mut call = locked(&self.0);
         match call.stands {
             Stands::Waiting => {
@@ -66,7 +66,7 @@ impl Slot {
     }
 
     /// The caller leaves. True when it leaves an answer behind.
-    fn withdraw(&self, world: &World<'_>) -> bool {
+    fn withdraw(&self, world: &World) -> bool {
         let mut call = locked(&self.0);
         let before = std::mem::replace(&mut call.stands, Stands::Withdrawn);
         let running = call.running.clone().filter(|_| before == Stands::Waiting);
@@ -97,7 +97,7 @@ impl Slot {
 
 /// The caller's wait, which answers whether the call was not refused.
 impl Source for Slot {
-    fn list(&self, world: &World<'_>, id: WaitId) {
+    fn list(&self, world: &World, id: WaitId) {
         let mut call = locked(&self.0);
         if call.stands == Stands::Waiting {
             call.caller = Some(id);

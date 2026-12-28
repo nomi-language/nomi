@@ -28,6 +28,8 @@ pub(crate) struct Run {
     pub(crate) stack: Stack,
     pub(crate) own: Own,
     pub(crate) due: Due,
+    /// How many steps are left of its turn.
+    pub(crate) turn: u64,
 }
 
 /// What a run does first when it has its next turn.
@@ -120,7 +122,7 @@ impl Task {
     }
 
     /// Settles how it ended, and wakes what waits for that.
-    pub(crate) fn settle(&self, world: &World<'_>, ended: Ended) {
+    pub(crate) fn settle(&self, world: &World, ended: Ended) {
         // A task ends once.
         let _ = self.outcome.set(ended);
         self.ended.happen(world);
@@ -152,7 +154,7 @@ pub(crate) type WaitId = u64;
 pub(crate) trait Source: Send + Sync {
     /// Lists a wait, to answer when there is something to answer it with, or
     /// answers it now.
-    fn list(&self, world: &World<'_>, id: WaitId);
+    fn list(&self, world: &World, id: WaitId);
 
     /// Forgets a wait that something else has ended.
     fn unlist(&self, id: WaitId);
@@ -175,7 +177,7 @@ impl Event {
         self.happened.load(Ordering::Acquire)
     }
 
-    pub(crate) fn happen(&self, world: &World<'_>) {
+    pub(crate) fn happen(&self, world: &World) {
         for id in self.take() {
             world.answer(id, Value::Bool(true));
         }
@@ -200,7 +202,7 @@ impl Event {
 }
 
 impl Source for Event {
-    fn list(&self, world: &World<'_>, id: WaitId) {
+    fn list(&self, world: &World, id: WaitId) {
         if !self.enlist(id) {
             world.answer(id, Value::Bool(true));
         }
@@ -246,7 +248,7 @@ impl Token {
         self.canceled.has_happened()
     }
 
-    pub(crate) fn cancel(self: &Shared<Token>, world: &World<'_>) {
+    pub(crate) fn cancel(self: &Shared<Token>, world: &World) {
         let mut pending = VecDeque::from([self.clone()]);
         while let Some(token) = pending.pop_front() {
             for id in token.canceled.take() {
@@ -390,7 +392,8 @@ impl What {
 mod tests {
     use super::*;
     use crate::program::Program;
-    use crate::schedule::Scheduler;
+    use crate::schedule::{Clock, Scheduler};
+    use crate::world::Host;
 
     #[test]
     fn a_run_can_move_between_threads_and_the_world_is_shared() {
@@ -400,7 +403,7 @@ mod tests {
         send::<Own>();
         send::<Request>();
         send::<Scheduler>();
-        shared::<World<'static>>();
+        shared::<World>();
         shared::<Program>();
         shared::<Task>();
         shared::<ConcurrentScope>();
@@ -414,7 +417,7 @@ mod tests {
     #[test]
     fn a_token_cancels_those_under_it_and_forgets_those_that_went() {
         let image = crate::testing::Build::new().program();
-        let world = World::new(&image);
+        let world = World::new(image, 0, Clock::Virtual, Host::default());
         let root = Shared::<Token>::default();
         let [first, other] = [(); 2].map(|()| Token::under(&root));
         let below = Token::under(&first);

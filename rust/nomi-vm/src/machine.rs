@@ -74,10 +74,10 @@ type Progress = Result<Came, Halt>;
 impl Run {
     /// Goes on for at most `quota` steps. Answers why it stopped, and how
     /// many it took.
-    pub(crate) fn slice(&mut self, world: &World<'_>, quota: u64) -> (Stopped, u64) {
+    pub(crate) fn slice(&mut self, world: &World, quota: u64) -> (Stopped, u64) {
         let mut machine = Machine {
             cx: Cx {
-                program: world.program,
+                program: &world.program,
                 world,
                 task: &self.task,
                 own: &mut self.own,
@@ -235,6 +235,7 @@ impl<'a> Machine<'a> {
             member_of: Some(member),
             stack: Stack::default(),
             due: Due::Start(call),
+            turn: 0,
         }));
         Ok(answer)
     }
@@ -1072,27 +1073,29 @@ mod tests {
 
     use super::*;
 
-    use crate::schedule::{MainLine, Stop};
+    use crate::schedule::{Clock, Stop};
     use crate::task::{Own, Task};
-    use crate::testing::Build;
+    use crate::testing::{Build, Calls};
+    use crate::world::Host;
 
     const STEPS: u64 = 20_000_000;
 
-    fn answer(program: &Program, func: FuncId) -> Result<String, Stop> {
-        let answer = MainLine::new(program, STEPS).call(func, Vec::new());
+    fn answer(program: &Shared<Program>, func: FuncId) -> Result<String, Stop> {
+        let answer = Calls::new(program, STEPS).call(func, Vec::new());
         answer.map(|value| format!("{value:?}"))
     }
 
     /// Runs `func` a step at a time. Answers its value, and how many frames
     /// the stack held at most.
-    fn stepped(program: &Program, func: FuncId) -> (String, usize) {
-        let world = World::new(program);
+    fn stepped(program: &Shared<Program>, func: FuncId) -> (String, usize) {
+        let world = World::new(program.clone(), 0, Clock::Virtual, Host::default());
         let mut run = Run {
             task: Shared::new(Task::new(0, Who::Main, Shared::default())),
             member_of: None,
             stack: Stack::default(),
             own: Own::default(),
             due: Due::Start(Ready::Nomi(func.into(), Vec::new())),
+            turn: 0,
         };
         let mut deepest = 0;
         loop {
@@ -1108,7 +1111,7 @@ mod tests {
         }
     }
 
-    fn fault(program: &Program, func: FuncId) -> String {
+    fn fault(program: &Shared<Program>, func: FuncId) -> String {
         match answer(program, func) {
             Err(Stop::Halt(Halt::Fault(fault))) => fault.to_string(),
             other => panic!("want a fault, got {other:?}"),
@@ -1117,7 +1120,7 @@ mod tests {
 
     /// `count(n, total)`: adds one to `total`, `n` times, by a call in tail
     /// position when `tail` is set.
-    fn counting(tail: bool, n: i64) -> (Program, FuncId) {
+    fn counting(tail: bool, n: i64) -> (Shared<Program>, FuncId) {
         let mut b = Build::new();
         let count = b.symbol("count");
         b.func(count, 2, false, |f| {
@@ -1175,7 +1178,7 @@ mod tests {
     #[test]
     fn a_run_stops_at_its_budget() {
         let (program, start) = counting(true, 1000);
-        let ended = MainLine::new(&program, 100).call(start, Vec::new());
+        let ended = Calls::new(&program, 100).call(start, Vec::new());
         assert_eq!(ended.err(), Some(Stop::OverBudget));
     }
 

@@ -101,18 +101,18 @@ mod tests {
 
     use super::*;
     use crate::program::Program;
-    use crate::schedule::{MainLine, Stop};
-    use crate::testing::Build;
+    use crate::schedule::Stop;
+    use crate::testing::{Build, Calls};
 
     /// Calls `func` twice in one run.
-    fn twice(program: &Program, func: FuncId) -> (String, [String; 2]) {
-        let mut main = MainLine::new(program, 1000);
+    fn twice(program: &Shared<Program>, func: FuncId) -> (String, [String; 2]) {
+        let mut main = Calls::new(program, 1000);
         let answers = [(); 2].map(|()| match main.call(func, Vec::new()) {
             Ok(value) => format!("{value:?}"),
             Err(Stop::Halt(Halt::Fault(fault))) => fault.to_string(),
             Err(other) => panic!("{other:?}"),
         });
-        let stdout = std::mem::take(&mut main.world.output().stdout);
+        let stdout = main.printed();
         (stdout, answers)
     }
 
