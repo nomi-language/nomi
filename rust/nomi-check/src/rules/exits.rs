@@ -64,6 +64,11 @@ pub(crate) fn leaves(node: &Node, traps: bool, never: &dyn Fn(NodeId) -> bool) -
     found.find(|x| x.any()).unwrap_or(Exits::NONE)
 }
 
+/// Whether a block always leaves.
+pub(crate) fn block_leaves(block: &Block, never: &dyn Fn(NodeId) -> bool) -> bool {
+    block.stmts.iter().any(|x| leaves(x, true, never).any())
+}
+
 /// [`leaves`], for what itself is a way out and not only holds one.
 fn region(node: &Node, traps: bool, never: &dyn Fn(NodeId) -> bool) -> Exits {
     let within = |x: &Block| {

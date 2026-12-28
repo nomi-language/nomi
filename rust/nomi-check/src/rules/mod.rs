@@ -14,6 +14,8 @@
 //! - [`entry`]: a program's `main` and `boot`, and what is only for tests.
 //! - [`repeats`]: names written twice, and what a body may not declare.
 //! - [`unused`]: imports and locals that nothing reads.
+//! - [`tasks`]: tasks that nothing awaits, and what leaves the block that
+//!   owns it.
 //! - [`endless`]: a call that would go over an iterator that never ends.
 
 pub mod endless;
@@ -24,6 +26,7 @@ pub mod iteration;
 pub mod recursion;
 pub mod repeats;
 pub mod returns;
+pub mod tasks;
 pub mod unused;
 pub mod visibility;
 
@@ -33,7 +36,7 @@ use nomi_syntax::ast::{
 use nomi_syntax::shape::{cast, walk, Field, Shape};
 use nomi_syntax::token::Pos;
 
-use crate::arena::{DeclId, FileId};
+use crate::arena::{DeclId, FileId, TypeId};
 use crate::declare::{Declaring, Part};
 use crate::diagnostic::Problem;
 use crate::elaborate::{Call, Fill};
@@ -162,8 +165,8 @@ fn passed(node: &Node) -> &Node {
 
 /// A call as it is written, a pipe's with the value it passes.
 #[derive(Clone, Copy)]
-struct Site<'a> {
-    head: &'a Head,
+pub(crate) struct Site<'a> {
+    pub(crate) head: &'a Head,
     call: &'a WrittenCall,
     piped: Option<&'a Node>,
 }
@@ -196,6 +199,28 @@ impl<'a> Site<'a> {
     }
 }
 
+impl Program {
+    fn call_at(&self, file: FileId, site: Site<'_>) -> Option<&Call> {
+        self.elaboration.calls.get(&(file, site.head.id))
+    }
+
+    fn std_call(&self, file: FileId, site: Site<'_>) -> Option<(Item, &str)> {
+        self.std_function(self.call_at(file, site)?.decl?)
+    }
+
+    fn argument<'a>(&self, file: FileId, site: Site<'a>, slot: usize) -> Option<&'a Node> {
+        let fill = *self.call_at(file, site)?.slots.get(slot)?;
+        let mut args = site.args().filter(|x| x.0 == fill);
+        args.next().map(|x| passed(x.1))
+    }
+
+    /// Whether `ty` is the type `item` of std.
+    pub(crate) fn is_item(&self, ty: TypeId, item: Item) -> bool {
+        let decl = self.types.as_named(ty).map(|x| x.0);
+        decl.is_some_and(|x| self.known.is(x, item))
+    }
+}
+
 impl<'a> Rules<'_, 'a> {
     fn program(&self) -> &Program {
         self.declared.program
@@ -211,20 +236,17 @@ impl<'a> Rules<'_, 'a> {
     }
 
     fn call_at(&self, site: Site<'a>) -> Option<&Call> {
-        let calls = &self.program().elaboration.calls;
-        calls.get(&(self.file, site.head.id))
+        self.program().call_at(self.file, site)
     }
 
     /// The function of a type of std that `site` calls, by that type.
     fn std_call(&self, site: Site<'a>) -> Option<(Item, &str)> {
-        self.program().std_function(self.call_at(site)?.decl?)
+        self.program().std_call(self.file, site)
     }
 
     /// What `site` passes for the parameter `slot`.
     fn argument(&self, site: Site<'a>, slot: usize) -> Option<&'a Node> {
-        let fill = *self.call_at(site)?.slots.get(slot)?;
-        let mut args = site.args().filter(|x| x.0 == fill);
-        args.next().map(|x| passed(x.1))
+        self.program().argument(self.file, site, slot)
     }
 
     fn means(&self, pos: Pos) -> Option<Means> {

@@ -257,6 +257,7 @@ impl<'a> Checker<'_, 'a> {
             through: Some(through),
             slots: in_order(&args.map(|x| *x)),
             never_returns: false,
+            unawaited: false,
         });
         Applied { ty, call }
     }
@@ -890,6 +891,7 @@ impl<'a> Checker<'_, 'a> {
             through: None,
             slots: vec![Fill::Piped],
             never_returns: false,
+            unawaited: false,
         };
         self.note(stage.head.id, Step::Call(call));
     }

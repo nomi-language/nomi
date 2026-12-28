@@ -201,9 +201,11 @@ pub fn check_bodies_of(
     let mut found = Found {
         whole: declared.program.diagnostics.split_off(bodies),
         types: Vec::new(),
+        scopes: Vec::new(),
         files: Vec::new(),
     };
     found.types = declared.program.diagnostics.split_off(scoped);
+    found.scopes = std::mem::take(&mut declared.program.diagnostics);
     let mut start = 0;
     for (&file, end) in files.iter().zip(ends) {
         let rest = found.whole.split_off(end - bodies - start);
@@ -216,7 +218,12 @@ pub fn check_bodies_of(
         start = end - bodies;
     }
     rules::unused::unused(&mut declared, &mut found.files);
-    program.diagnostics.extend(found.in_order(sources.entry));
+    let mut entry = found.files.iter_mut();
+    if let Some(of) = entry.find(|x| Some(x.file) == sources.entry) {
+        rules::tasks::tasks(&mut declared, of.file);
+        of.late.append(&mut declared.program.diagnostics);
+    }
+    program.diagnostics = found.in_order(sources.entry);
     // A name of the language's that means another type makes what follows
     // wrong wherever it is used.
     let reserved = |x: &Diagnostic| matches!(x.problem, Problem::ReservedName { .. });
@@ -226,8 +233,10 @@ pub fn check_bodies_of(
     program
 }
 
-/// What is wrong with a program past its names, by when it is said.
+/// What is wrong with a program, by when it is said.
 struct Found {
+    /// What its names do wrong.
+    scopes: Vec<Diagnostic>,
     /// What its declarations say.
     types: Vec<Diagnostic>,
     files: Vec<OfFile>,
@@ -249,7 +258,7 @@ impl Found {
     /// The errors in the order they are said. The entry's come first, and
     /// what its names do wrong comes before the types of the program.
     fn in_order(self, entry: Option<arena::FileId>) -> Vec<Diagnostic> {
-        let mut out = Vec::new();
+        let mut out = self.scopes;
         let mut types = self.types;
         let (first, others): (Vec<_>, Vec<_>) =
             self.files.into_iter().partition(|x| Some(x.file) == entry);

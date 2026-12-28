@@ -66,6 +66,8 @@ use crate::known::Item;
 use crate::names::{is_discard, Name};
 use crate::program::{DeclKind, Means, Program, Use};
 use crate::range::{Family, Range};
+use crate::rules::tasks::spawns_unit;
+use crate::rules::Site;
 use crate::types::TypeKind;
 
 use self::answers::{Answers, Mark};
@@ -239,6 +241,8 @@ struct Body<'a> {
     /// The patterns whose head is a subtype's name.
     tested: HashMap<NodeId, pattern::Tested>,
     defined: Vec<LocalId>,
+    /// The calls whose value a `_` takes.
+    discarded: Vec<Site<'a>>,
     bound: Vec<Bound>,
     /// What the function returns, when that is known.
     ret: Ty,
@@ -293,6 +297,7 @@ impl Body<'_> {
             peers: HashMap::new(),
             tested: HashMap::new(),
             defined: Vec::new(),
+            discarded: Vec::new(),
             bound: Vec::new(),
             ret: None,
             boundary: Boundary::Rule,
@@ -329,6 +334,7 @@ impl<'a> Body<'a> {
         self.callbacks = std::mem::take(&mut other.callbacks);
         self.tested = std::mem::take(&mut other.tested);
         self.defined = std::mem::take(&mut other.defined);
+        self.discarded = std::mem::take(&mut other.discarded);
         self.bound = std::mem::take(&mut other.bound);
         self.narrowed = std::mem::take(&mut other.narrowed);
     }
@@ -384,6 +390,13 @@ impl<'a> Checker<'_, 'a> {
                     self.owed(node, &step);
                 }
                 self.program().elaboration.note((file, node), step);
+            }
+        }
+        for site in std::mem::take(&mut self.body.discarded) {
+            let program = self.program();
+            let unawaited = spawns_unit(program, file, site);
+            if let Some(call) = program.elaboration.calls.get_mut(&(file, site.head.id)) {
+                call.unawaited = unawaited;
             }
         }
         for local in std::mem::take(&mut self.body.defined) {

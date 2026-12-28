@@ -4,7 +4,6 @@ use nomi_syntax::ast::{FilePath, Ident, Node, NodeId, NodeKind, Syntax};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
-use crate::declare::Part;
 use crate::diagnostic::{Asked, Problem};
 use crate::elaborate::{AppRead, Call, Fill, Step, Types};
 use crate::infer::Mode;
@@ -980,6 +979,7 @@ impl<'a> Checker<'_, 'a> {
             through,
             slots: slots.collect(),
             never_returns: false,
+            unawaited: false,
         };
         self.note(node.head.id, Step::Reference(call));
     }
@@ -1002,16 +1002,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The parameters of a function as written.
     pub(super) fn written_params(&self, decl: DeclId) -> Option<&'a [nomi_syntax::ast::Param]> {
-        match self.declared.parts.get(&decl)? {
-            Part::Node(node) => match &node.kind {
-                NodeKind::FuncDef(x) => Some(&x.params),
-                NodeKind::ExternFunc(x) => Some(&x.params),
-                NodeKind::KeywordDecl(x) => Some(&x.params),
-                _ => None,
-            },
-            Part::Method(x) => Some(&x.kind.params),
-            Part::Variant(_) => None,
-        }
+        self.declared.written_params(decl)
     }
 
     /// The type parameters a use of `decl` works out.

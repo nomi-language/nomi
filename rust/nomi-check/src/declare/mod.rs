@@ -19,7 +19,8 @@ pub mod values;
 use std::collections::{HashMap, HashSet};
 
 use nomi_syntax::ast::{
-    Block, EnumVariant, InterfaceMethod, Node, NodeId, NodeKind, Syntax, TypeParam, WhereConstraint,
+    Block, EnumVariant, InterfaceMethod, Node, NodeId, NodeKind, Param as AstParam, Syntax,
+    TypeParam, WhereConstraint,
 };
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
@@ -116,6 +117,20 @@ struct Generics<'a> {
 }
 
 impl<'a> Declaring<'a> {
+    /// The parameters that the function `decl` writes.
+    pub(crate) fn written_params(&self, decl: DeclId) -> Option<&'a [AstParam]> {
+        match self.parts.get(&decl)? {
+            Part::Node(node) => match &node.kind {
+                NodeKind::FuncDef(x) => Some(&x.params),
+                NodeKind::ExternFunc(x) => Some(&x.params),
+                NodeKind::KeywordDecl(x) => Some(&x.params),
+                _ => None,
+            },
+            Part::Method(x) => Some(&x.kind.params),
+            Part::Variant(_) => None,
+        }
+    }
+
     pub(crate) fn report(&mut self, file: FileId, pos: Pos, width: usize, problem: Problem) {
         let end = if width == 0 {
             Pos::default()

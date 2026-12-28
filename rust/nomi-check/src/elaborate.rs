@@ -272,6 +272,9 @@ pub struct Call {
     /// Whether it is a loop that nothing ends, so that nothing after it
     /// runs.
     pub never_returns: bool,
+    /// Whether it starts a task that nobody need await: one whose body
+    /// returns `Unit`, bound to `_`.
+    pub unawaited: bool,
 }
 
 /// What fills a parameter.

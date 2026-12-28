@@ -85,6 +85,8 @@ known_items! {
     Noun "std/phrase" "Noun",
     ConcurrentScope "std/concurrency" "ConcurrentScope",
     Task "std/tasks" "Task",
+    Actor "std/actors" "Actor",
+    Emitter "std/streams" "Emitter",
     Duration "std/duration" "Duration",
     NonZeroInt "std/int" "NonZeroInt",
     NonNegativeInt "std/int" "NonNegativeInt",

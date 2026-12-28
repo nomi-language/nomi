@@ -565,6 +565,7 @@ impl<'a> Checker<'_, 'a> {
                 through: None,
                 slots: in_order(args),
                 never_returns: false,
+                unawaited: false,
             };
             let call = Some(call);
             return Applied { ty, call };
@@ -696,6 +697,7 @@ impl<'a> Checker<'_, 'a> {
             through,
             slots: self.fills(&callee, args, &slots),
             never_returns: self.never_returns(&callee, args),
+            unawaited: false,
         };
         let ret = self.close(&opening, ret);
         Applied {

@@ -14,6 +14,7 @@ use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::names::is_discard;
 use crate::program::{LocalKind, Means, Shape};
+use crate::rules::tasks::call_of;
 use crate::rules::{entry, At};
 use crate::types::TypeKind;
 
@@ -156,6 +157,9 @@ impl<'a> Checker<'_, 'a> {
             }
             None => None,
         };
+        if *x.name == *"_" {
+            self.body.discarded.extend(call_of(&x.value));
+        }
         let ty = match declared {
             Some(declared) => {
                 if let Some(ty) = self.expr_as(&x.value, declared) {

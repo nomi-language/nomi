@@ -91,7 +91,6 @@ en: * is a *, which does not implement *
 en: * is not a parameter of *
 en: * is not a plural category in *
 en: this * is not closed
-escapes-block
 expected * type *, got *
 exported function * cannot be generic: a host calls it with * values of one known type
 exported function * is already exported by *: a host calls exported functions by name, so each name is exported once
@@ -138,7 +137,6 @@ range endpoints must have the same type, got * and *
 set pattern * must be the last element
 set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
-task-not-settled
 the * pattern * ends with *
 the * pattern * has an empty name between two *
 the * pattern * holds *
