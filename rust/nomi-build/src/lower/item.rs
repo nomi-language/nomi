@@ -664,29 +664,10 @@ impl Builder<'_> {
             given.push(Val { t, ty });
         }
         let result = self.slot(at, returns);
-        let args = given.iter().map(|v| v.t).collect();
         let v = match self.checker.reached(of.func, &of.args, ty)? {
-            Reached::Fn(found) => {
-                let decl = self.tables.func(found.func);
-                match decl.host {
-                    true => {
-                        let name = self.host_name(&decl);
-                        self.host(at, &name, args, returns)
-                    }
-                    false => {
-                        let out = Out::direct(self.callee(found), false);
-                        self.emit_call(at, out, args, returns)
-                    }
-                }
-            }
+            Reached::Fn(found) => self.call_instance(at, found, &given),
             Reached::Dispatched => return gap("an interface's function of an interface's value"),
-            Reached::Structural => match (&*decl.name, given.as_slice()) {
-                ("hash", _) => self.host(at, "vm.hash_value", args, returns),
-                ("to_string", &[v]) => self.display(at, v)?,
-                ("inspect", &[v]) => self.debug(at, v)?,
-                ("equal?", &[l, r]) => self.compared(at, body::CompareOp::Eq, l, r)?,
-                (name, _) => return gap(format!("{name} of a value held as an interface")),
-            },
+            Reached::Structural => self.by_language(at, &decl.name, ty, &given, returns, false)?,
         };
         self.copy_to(at, result, v.t);
         self.give_back(at, Some(result), Ctl::None);

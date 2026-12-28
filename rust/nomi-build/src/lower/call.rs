@@ -120,15 +120,20 @@ impl Builder<'_> {
         let Target::Fn(of) = self.target(callee)? else {
             return gap("a function no text calls, chosen when it runs");
         };
+        Ok(self.call_instance(at, of, &vals))
+    }
+
+    /// Calls `of`, the host's or one with a body.
+    pub(super) fn call_instance(&mut self, at: Point, of: Instance, vals: &[Val]) -> Val {
         let decl = self.tables.func(of.func);
         let result = self.instance_type(decl.result, &of);
         let args = vals.iter().map(|v| v.t).collect();
         if decl.host {
             let name = self.host_name(&decl);
-            return Ok(self.host(at, &name, args, result));
+            return self.host(at, &name, args, result);
         }
         let sym = self.callee(of);
-        Ok(self.emit_call(at, Out::direct(sym, false), args, result))
+        self.emit_call(at, Out::direct(sym, false), args, result)
     }
 
     /// Calls a function of the host's by the name it has there.
@@ -281,7 +286,7 @@ impl Builder<'_> {
             }
             Target::Fn(target) => (target, None),
             Target::Dispatched(target, by) => (target, Some(by)),
-            Target::Structural(method, _) => return self.structural(e, c, method),
+            Target::Structural(method, ty) => return self.structural(e, c, method, ty),
         };
         let decl = self.tables.func(target.func);
         if let Some(v) = self.output(e, c, &decl)? {
@@ -553,7 +558,7 @@ impl Builder<'_> {
     }
 
     /// A call the language answers by the parts of the type.
-    fn structural(&mut self, e: &Expr, c: &body::Call, method: FnId) -> Result<Val> {
+    fn structural(&mut self, e: &Expr, c: &body::Call, method: FnId, ty: Ty) -> Result<Val> {
         let name = self.tables.func(method).name.clone();
         if let ("update", [Arg::Value(base), Arg::Value(with)]) = (&*name, c.args.as_slice()) {
             let ExprKind::Record(fields) = &with.kind else {
@@ -562,23 +567,36 @@ impl Builder<'_> {
             let base = self.lower(base)?;
             return self.merge(e.pos, base, fields);
         }
-        let raw = self.raw_arguments(c)?;
-        match (&*name, raw.as_slice()) {
-            ("to_string", &[Some(v)]) => match c.args.first() {
-                Some(Arg::Value(value)) => self.display(value.pos, v),
-                _ => gap("a text of no value"),
-            },
-            ("inspect", &[Some(v)]) => self.debug(e.pos, v),
-            ("equal?", &[Some(l), Some(r)]) => self.compared(e.pos, body::CompareOp::Eq, l, r),
-            ("hash", &[Some(v)]) => {
-                let int = self.tables.ty(Type::Int);
-                Ok(self.host_call(e.pos, "vm.hash_value", vec![v.t], int, c.tail))
-            }
-            _ => gap(format!("a structural call of {name}")),
+        let raw: Vec<Val> = self.raw_arguments(c)?.into_iter().flatten().collect();
+        let at = match c.args.first() {
+            // It is where the value is shown.
+            Some(Arg::Value(value)) if &*name == "to_string" => value.pos,
+            _ => e.pos,
+        };
+        self.by_language(at, &name, ty, &raw, e.ty, c.tail)
+    }
+
+    /// What the language has for an interface's function `method` at a `ty`
+    /// with no impl of it.
+    pub(super) fn by_language(
+        &mut self,
+        at: Point,
+        method: &str,
+        ty: Ty,
+        args: &[Val],
+        returns: Ty,
+        tail: bool,
+    ) -> Result<Val> {
+        match (method, args) {
+            ("to_string", &[v]) => self.display(at, v),
+            ("inspect", &[v]) => self.debug(at, v),
+            ("equal?", &[l, r]) => self.compared(at, body::CompareOp::Eq, l, r),
+            ("hash", &[v]) => Ok(self.host_call(at, "vm.hash_value", vec![v.t], returns, tail)),
+            _ => self.of_record(at, method, ty, args, self.plain(returns)),
         }
     }
 
-    fn instance_type(&self, ty: Ty, of: &Instance) -> Ty {
+    pub(super) fn instance_type(&self, ty: Ty, of: &Instance) -> Ty {
         self.tables.plain(self.tables.substitute(ty, &of.args))
     }
 
@@ -669,15 +687,7 @@ impl Builder<'_> {
         let Some(of) = self.checker.shown(interface, &[], method, v.ty)? else {
             return Ok(None);
         };
-        let decl = self.tables.func(of.func);
-        let text = self.string();
-        if decl.host {
-            let name = self.host_name(&decl);
-            return Ok(Some(self.host(at, &name, vec![v.t], text)));
-        }
-        let sym = self.callee(of);
-        let text = self.emit_call(at, Out::direct(sym, false), vec![v.t], text);
-        Ok(Some(text))
+        Ok(Some(self.call_instance(at, of, &[v])))
     }
 
     pub(super) fn func_ref(&mut self, e: &Expr, callee: &Callee) -> Result<Val> {

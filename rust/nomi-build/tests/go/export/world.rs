@@ -1131,6 +1131,11 @@ impl Checker for World<'_> {
             "Debug" | "Equatable" | "Hashable" | "Comparable" | "Display" => {
                 Ok(Reached::Structural)
             }
+            "ToJson" | "FromJson" | "ParseFields"
+                if matches!(&*self.tables.kind(ty), Type::Record(_)) =>
+            {
+                Ok(Reached::Structural)
+            }
             // Its functions are the language's, for each struct.
             "Struct" => Ok(Reached::Structural),
             name => gap(format!("no impl of {name} found")),

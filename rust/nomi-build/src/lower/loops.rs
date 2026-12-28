@@ -149,7 +149,7 @@ impl super::Builder<'_> {
     }
 
     /// A temporary that holds `v` by `name`.
-    fn bound(&mut self, at: Point, name: &str, v: Val) -> Val {
+    pub(super) fn bound(&mut self, at: Point, name: &str, v: Val) -> Val {
         let sym = self.pool.local(name);
         let dst = self.temp(v.ty);
         let pos = self.pos(at);

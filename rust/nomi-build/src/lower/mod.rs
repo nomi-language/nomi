@@ -8,6 +8,7 @@ mod item;
 mod iter;
 mod loops;
 mod pattern;
+mod record;
 mod routes;
 mod tests;
 mod value;
@@ -549,15 +550,7 @@ impl<'c> Builder<'c> {
             self.copy_to(at, t, v.t);
             return Ok(());
         }
-        let sym = self.pool.local(&local.name);
-        let dst = self.temp(v.ty);
-        let pos = self.pos(at);
-        self.emit(Instr::Bind(Bind {
-            pos,
-            dst,
-            src: v.t,
-            sym,
-        }));
+        let dst = self.bound(at, &local.name, v).t;
         if let Some(all) = self.frame_ref().supplied.get(&v.t).cloned() {
             self.frame().supplied.insert(dst, all);
         }
