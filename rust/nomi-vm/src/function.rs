@@ -1,7 +1,7 @@
 //! Function values (`functionValue` in internal/vm/vm.go).
 
 use nomi_image::FuncId;
-use nomi_rt::{Body, Function, Halt, Shared, Step, Value};
+use nomi_rt::{Body, Function, Halt, Shared, Step, Value, Values};
 
 use crate::frame::WalkId;
 use crate::native::Next;
@@ -14,7 +14,7 @@ pub(crate) fn value(
     program: &Program,
     body: FuncId,
     recursive: bool,
-    captures: Vec<Value>,
+    captures: Values,
     keeps: Option<&Scope>,
 ) -> Result<Value, Halt> {
     let taken = captures.len() + usize::from(recursive);
@@ -39,7 +39,7 @@ pub(crate) fn yields(walk: WalkId) -> Value {
         body: Body::Yield(walk),
         arity: 1,
         recursive: false,
-        captures: Vec::new(),
+        captures: Values::None,
         app: None,
     }))
 }
@@ -130,7 +130,7 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
-        assert!(value(&program, start, true, Vec::new(), None).is_err());
+        assert!(value(&program, start, true, Values::None, None).is_err());
         assert!(runs(&Value::Unit).is_err());
     }
 }

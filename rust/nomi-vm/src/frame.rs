@@ -8,8 +8,9 @@
 //! segment off, whole, and hands it to that operation with the element.
 
 use nomi_image::{FuncId, Pos, Temp};
-use nomi_rt::{Halt, List, Record, Shared, Value, Vector};
+use nomi_rt::{Halt, List, Record, Shared, Value, Values, Vector};
 
+use crate::again::Move;
 use crate::assertion::{Trace, Verdict};
 use crate::intrinsics::Intrinsic;
 use crate::link::{Code, Operand};
@@ -44,8 +45,9 @@ struct Segment {
     /// will be.
     cells: Vec<Option<Value>>,
     /// How many of the cells are in use. Those after them hold nothing that
-    /// has to be freed, so a frame starts without a write to its cells and
-    /// ends with a look at each.
+    /// has to be freed but an Int's digits, so a frame starts without a write
+    /// to its cells and ends with a look at those that can hold more
+    /// ([`crate::link::Frees`]).
     used: usize,
 }
 
@@ -65,6 +67,16 @@ fn clear(cells: &mut [Option<Value>]) {
     for cell in cells {
         if matches!(cell, Some(value) if !value.is_plain()) {
             *cell = None;
+        }
+    }
+}
+
+/// Frees what these of the cells hold.
+#[inline(always)]
+fn clear_at(cells: &mut [Option<Value>], at: &[u32]) {
+    for &at in at {
+        if let Some(cell) = cells.get_mut(at as usize) {
+            clear(std::slice::from_mut(cell));
         }
     }
 }
@@ -128,6 +140,13 @@ impl Activation {
     pub(crate) fn defers(&self) -> bool {
         let rest = self.rest.as_ref();
         rest.is_some_and(|rest| !rest.deferred.is_empty())
+    }
+
+    /// Whether it may start again in its own frame: it holds nothing but its
+    /// cells, and no caller hears how it ends but by its answer.
+    #[inline(always)]
+    pub(crate) fn is_plain(&self) -> bool {
+        self.rest.is_none() && !self.test
     }
 
     /// Whether the cancel of the task does not stop what it runs.
@@ -199,7 +218,7 @@ pub(crate) struct Entry {
 pub(crate) enum Ready {
     Nomi(Callee, Vec<Value>),
     /// One the engine answers itself.
-    Native(Intrinsic, Pos, Vec<Value>),
+    Native(Intrinsic, Pos, Values),
 }
 
 /// A call a `defer` registered (internal/vm/defer.go).
@@ -394,32 +413,50 @@ impl Stack {
         self.top.frames.push(Frame::Native(op));
     }
 
-    /// Puts the cells of a call, which start at `base`, in the place of the
-    /// innermost frame's.
+    /// Puts the cells of a call of `code`, which start at `base`, in the place
+    /// of the innermost frame's, which runs `own`.
     #[inline(always)]
-    pub(crate) fn vacate(&mut self, base: usize, code: &Code) -> Result<(), Halt> {
+    pub(crate) fn vacate(&mut self, base: usize, own: &Code, code: &Code) -> Result<(), Halt> {
         let Some(Frame::Nomi(at)) = self.top.frames.last() else {
             return Err(Halt::malformed("a call that nothing makes"));
         };
-        let own = at.base;
+        let start = at.base;
         let Segment { cells, used, .. } = &mut self.top;
-        let cells = &mut cells[own..*used];
-        let moved = base - own;
-        clear(&mut cells[..moved]);
+        let cells = &mut cells[start..*used];
+        let moved = base - start;
+        clear_at(cells, &own.frees.params);
+        clear_at(cells, &own.frees.others);
         for at in moved + 1..cells.len() {
             cells.swap(at - moved, at);
         }
         *used -= moved;
-        self.top.start(own, code)
+        self.top.start(start, code)
+    }
+
+    /// Ends the innermost frame, which runs `code`, as [`Stack::pop`] does.
+    #[inline(always)]
+    pub(crate) fn leave(&mut self, code: &Code) {
+        if let Some((at, cells)) = self.running() {
+            clear_at(cells, &code.frees.params);
+            clear_at(cells, &code.frees.others);
+            self.top.used = at.base;
+            self.top.frames.pop();
+        }
+        self.uncover();
     }
 
     /// Ends the innermost frame, and with the last of a walk's the walk.
-    #[inline(always)]
     pub(crate) fn pop(&mut self) {
         if let Some(Frame::Nomi(at)) = self.top.frames.pop() {
             clear(&mut self.top.cells[at.base..self.top.used]);
             self.top.used = at.base;
         }
+        self.uncover();
+    }
+
+    /// Goes back to the segment below once the innermost has no frame.
+    #[inline(always)]
+    fn uncover(&mut self) {
         if self.top.frames.is_empty() {
             if let Some(below) = self.below.pop() {
                 self.top = below;
@@ -523,11 +560,30 @@ fn unwritten() -> Halt {
 impl Temps<'_> {
     #[inline(always)]
     pub(crate) fn get(&self, operand: Temp) -> Result<&Value, Halt> {
-        let value = match Operand::of(operand) {
+        self.peek(operand).ok_or_else(unwritten)
+    }
+
+    /// The operand's value, or `None` for one that has none.
+    #[inline(always)]
+    pub(crate) fn peek(&self, operand: Temp) -> Option<&Value> {
+        match Operand::of(operand) {
             Operand::Constant(at) => self.constants.get(at),
-            Operand::Cell(at) | Operand::Last(at) => self.cells.get(at).and_then(Option::as_ref),
-        };
-        value.ok_or_else(unwritten)
+            Operand::Cell(at) | Operand::Last(at) => self.cells.get(at)?.as_ref(),
+        }
+    }
+
+    /// Gives the parameters the values that the function calls itself with,
+    /// and frees what its other cells hold.
+    #[inline(always)]
+    pub(crate) fn again(&mut self, moves: &[Move], frees: &[u32]) -> Result<(), Halt> {
+        for m in moves {
+            let value = self.take(m.from)?;
+            if let Some(cell) = self.cells.get_mut(m.to as usize) {
+                put(cell, value);
+            }
+        }
+        clear_at(self.cells, frees);
+        Ok(())
     }
 
     /// The operand as a value of its own: out of its cell when nothing reads
@@ -572,8 +628,9 @@ impl Temps<'_> {
         self.field(operand, at)
     }
 
-    pub(crate) fn all(&mut self, operands: &[Temp]) -> Result<Vec<Value>, Halt> {
-        operands.iter().map(|&t| self.take(t)).collect()
+    #[inline]
+    pub(crate) fn all(&mut self, operands: &[Temp]) -> Result<Values, Halt> {
+        Values::build(operands.len(), |at| self.take(operands[at]))
     }
 
     /// Writes a step's answer. `Temp::NONE` is one that nothing reads.

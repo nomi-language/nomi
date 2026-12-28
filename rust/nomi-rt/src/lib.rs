@@ -7,6 +7,10 @@
 //! and a [`TypeDesc`] that says what they are. So are std's Set, which holds a
 //! Map of its members, and its Range.
 //!
+//! [`Values`] holds those fields, and a function's captures and a sequence's
+//! operands. Up to four stand in the holder itself, so making one is a single
+//! allocation.
+//!
 //! # Collections
 //!
 //! A [`List`] is cons cells. A [`Vector`] is a window onto a tree of shared
@@ -66,6 +70,7 @@ mod render;
 mod seq;
 mod stack;
 mod value;
+mod values;
 mod vector;
 
 pub use desc::{short_type_name, Layout, RecordKind, TypeDesc, VariantDesc, VariantShape};
@@ -85,7 +90,9 @@ pub use prelude::{
 };
 pub use render::{Leaves, Part, RenderHooks, Rendering, BYTES};
 pub use seq::{Seq, SeqKind};
-pub use value::{Body, Bytes, Function, Record, Signal, Str, Value};
+pub use stack::Stack;
+pub use value::{Body, Bytes, Function, Record, Str, Value};
+pub use values::{Values, ValuesIter};
 pub use vector::Vector;
 
 /// How values share what they hold. Tasks on different threads share them,

@@ -8,7 +8,7 @@ use std::sync::{LazyLock, Mutex, PoisonError};
 use nomi_num::{Decimal, Int, RoundingMode};
 use nomi_rt::{
     Bytes, Halt, Handle, Layout, List, Opaque, Prelude, Record, Shared, Str, TypeDesc, Value,
-    VariantDesc, OPTION,
+    Values, VariantDesc, OPTION,
 };
 use nomi_text::normalize::Form;
 
@@ -172,7 +172,7 @@ answer! {
     String, s => Value::string(s);
     &str, s => Value::string(s);
     Bytes, b => Value::Bytes(b);
-    char, c => record(&SHAPES.codepoint, vec![i64::from(u32::from(c)).answer()]);
+    char, c => record(&SHAPES.codepoint, [i64::from(u32::from(c)).answer()]);
     Ordering, order => SHAPES.prelude.ordering(order);
 }
 
@@ -229,13 +229,19 @@ pub(crate) fn structure<const N: usize>(name: &'static str, fields: [(&str, Valu
         let layout = layout(fields.iter().map(|&(field, _)| field));
         TypeDesc::structure(name.into(), Str::default(), layout)
     });
-    record(&desc, fields.into_iter().map(|(_, value)| value).collect())
+    record(
+        &desc,
+        fields
+            .into_iter()
+            .map(|(_, value)| value)
+            .collect::<Values>(),
+    )
 }
 
 /// A value of the distinct type of std with this name.
 pub(crate) fn distinct(name: &'static str, inner: Value) -> Value {
     let desc = || TypeDesc::distinct(name.into(), Str::default(), false);
-    record(&SHAPES.named(name, desc), vec![inner])
+    record(&SHAPES.named(name, desc), [inner])
 }
 
 /// An enum of std. Each variant has its fields' names, and [`CARRIES`] when it
@@ -336,7 +342,7 @@ impl Default for Shapes {
 static SHAPES: LazyLock<Shapes> = LazyLock::new(Shapes::default);
 
 /// Every descriptor above has as many fields as its callers give it.
-fn record(desc: &Shared<TypeDesc>, fields: Vec<Value>) -> Value {
+fn record(desc: &Shared<TypeDesc>, fields: impl Into<Values>) -> Value {
     Record::new(desc.clone(), fields).map_or(Value::Unit, Value::from)
 }
 

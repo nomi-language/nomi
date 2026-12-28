@@ -12,7 +12,10 @@ use crate::Shared;
 /// An immutable map that keeps its entries in the order their keys were
 /// first put. A change copies the entries, unless nothing else holds them.
 #[derive(Clone, Default)]
-pub struct Map {
+pub struct Map(Shared<Window>);
+
+#[derive(Clone, Default)]
+struct Window {
     table: Shared<Table>,
     /// How many of the table's first entries are not this map's.
     from: usize,
@@ -36,7 +39,7 @@ struct Entry {
 
 impl Map {
     fn entries(&self) -> &[Entry] {
-        self.table.entries.get(self.from..).unwrap_or_default()
+        self.0.table.entries.get(self.0.from..).unwrap_or_default()
     }
 
     pub fn len(&self) -> usize {
@@ -64,20 +67,20 @@ impl Map {
     /// The position of one key with this hash. [`Map::before`] gives the
     /// rest of them.
     pub(crate) fn last_of(&self, hash: u64) -> Option<usize> {
-        self.table.last.get(&hash)?.checked_sub(self.from)
+        self.0.table.last.get(&hash)?.checked_sub(self.0.from)
     }
 
     pub(crate) fn before(&self, at: usize) -> Option<usize> {
-        self.entries().get(at)?.before?.checked_sub(self.from)
+        self.entries().get(at)?.before?.checked_sub(self.0.from)
     }
 
     /// Puts an entry at the position of the one it replaces, or last when
     /// it replaces none. The key put is the one the map then holds.
     pub(crate) fn put(&mut self, at: Option<usize>, hash: u64, key: Value, value: Value) {
-        if self.from > 0 {
+        if self.0.from > 0 {
             *self = self.filter(|_| true);
         }
-        let table = Shared::make_mut(&mut self.table);
+        let table = Shared::make_mut(&mut Shared::make_mut(&mut self.0).table);
         if let Some(entry) = at.and_then(|at| table.entries.get_mut(at)) {
             entry.key = key;
             entry.value = value;
@@ -94,11 +97,11 @@ impl Map {
 
     /// This map with another value for each key.
     pub fn with_values(&self, values: Vec<Value>) -> Map {
-        let mut map = match self.from {
+        let mut map = match self.0.from {
             0 => self.clone(),
             _ => self.filter(|_| true),
         };
-        let table = Shared::make_mut(&mut map.table);
+        let table = Shared::make_mut(&mut Shared::make_mut(&mut map.0).table);
         for (entry, value) in table.entries.iter_mut().zip(values) {
             entry.value = value;
         }
@@ -107,10 +110,10 @@ impl Map {
 
     /// This map without its first entry, sharing the rest.
     pub fn rest(&self) -> Map {
-        Map {
-            table: self.table.clone(),
-            from: self.table.entries.len().min(self.from + 1),
-        }
+        Map(Shared::new(Window {
+            table: self.0.table.clone(),
+            from: self.0.table.entries.len().min(self.0.from + 1),
+        }))
     }
 
     /// The entries whose positions `keep` answers for.
@@ -125,12 +128,14 @@ impl Map {
     }
 
     pub(crate) fn is_last_holder(&self) -> bool {
-        Shared::strong_count(&self.table) == 1 && !self.table.entries.is_empty()
+        Shared::strong_count(&self.0) == 1
+            && Shared::strong_count(&self.0.table) == 1
+            && !self.0.table.entries.is_empty()
     }
 
     /// Every key and value when nothing else holds them.
     pub(crate) fn into_last_parts(self) -> Option<Vec<Value>> {
-        Some(Shared::into_inner(self.table)?.take_parts())
+        Some(Shared::into_inner(Shared::into_inner(self.0)?.table)?.take_parts())
     }
 }
 
@@ -187,7 +192,7 @@ mod tests {
             map.put(None, u64::from(key == 3), int(key), int(key * 10));
         }
         let rest = map.rest().rest();
-        assert!(Shared::ptr_eq(&map.table, &rest.table));
+        assert!(Shared::ptr_eq(&map.0.table, &rest.0.table));
         assert_eq!(show(&rest), "[(2, 20), (3, 30)]");
         // The entries left out have the hash of the first that is not.
         assert_eq!((rest.last_of(0), rest.before(0)), (Some(0), None));
