@@ -252,6 +252,15 @@ fn read_byte(cx: &mut dyn Context) -> Result<Did<i64>, Halt> {
     })
 }
 
+/// The number of this process. A WebAssembly program is given none, and asking
+/// the standard library for it traps. Go has 3 there (`os.Getpid`).
+pub(crate) fn process_id() -> u32 {
+    match cfg!(target_family = "wasm") {
+        true => 3,
+        false => std::process::id(),
+    }
+}
+
 pub(crate) fn pure(name: &str) -> Option<Pure> {
     let host: Pure = match name {
         "system/host.os" => |_| Ok(os().answer()),
@@ -308,6 +317,12 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_process_has_a_number_on_every_machine() {
+        let id = crate::testing::Caller::default().call("process/host.id", &[]);
+        assert!(matches!(id, Value::Int(n) if n > Int::ZERO));
+    }
 
     fn links(at: &str) -> ReadLink {
         let error = |code| Ok(Err(std::io::Error::from_raw_os_error(code)));

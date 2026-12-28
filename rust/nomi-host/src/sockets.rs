@@ -28,6 +28,7 @@ use crate::ask::{watch, Away};
 use crate::connection::{answer, conn, parts, wall_clock, words, Address, Conn, Line, Way, Wire};
 use crate::http::split_address;
 use crate::streams::locked;
+use crate::system::process_id;
 use crate::value::{Answer, Tried};
 use crate::{argument, Acting, Context, Reply};
 
@@ -722,7 +723,7 @@ fn inherited() -> Result<Reply, Halt> {
     let Ok(of) = id.parse::<u32>() else {
         return wrong(format!("LISTEN_PID is not a process id: {id}"));
     };
-    if of != std::process::id() {
+    if of != process_id() {
         return none();
     }
     let count = variable("LISTEN_FDS");
