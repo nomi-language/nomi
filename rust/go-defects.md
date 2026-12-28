@@ -282,7 +282,7 @@ Add an entry whenever a port copies behavior that looks like a defect.
   (`internal/lsp/document_link.go`) looks a module up by one segment of the
   path. It should look up the whole path, `http/testing`.
 
-It answers these three rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
+It answers these four rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
 rows of the export that differ for it:
 
 - **An outline and a file's links hold what the compiler makes.** The `impl` of
@@ -292,6 +292,9 @@ rows of the export that differ for it:
   at a string, a comment or a line break, and a typed literal whose tag is not in
   scope. An editor underlines nothing, or one character of its own choice. The
   range should be the token's.
+- **An error where the text ends may be over the first word of the file,** as
+  "expected type name after 'struct'" is. The parser gives it no place. It
+  should be over the last word.
 - **A `workspace/symbol` in a file that is not open has byte columns** where the
   protocol counts UTF-16 units, so a name after a character outside ASCII is
   placed too far right. The export's projects have every file open and do not

@@ -336,10 +336,11 @@ fn why_checker(own: &Value, of_go: &Value) -> String {
     "another".into()
 }
 
-/// The codes of the errors that come from lowering a program and from running
-/// its typed literals.
-const LATER: [&str; 4] = [
+/// The codes of the errors that come from lowering a program, and from running
+/// its typed literals and the rules of its subtypes.
+const LATER: [&str; 5] = [
     "invalid-literal",
+    "literal-breaks-rule",
     "effect-not-allowed",
     "effect-not-declared",
     "not-supported-yet",
@@ -353,18 +354,23 @@ fn why_errors(own: &Value, of_go: &Value) -> Option<String> {
     for error in of_go.as_array()? {
         let ends = error["range"].as_str().and_then(|x| x.split_once('-'))?;
         let is_empty = ends.0 == ends.1;
+        // Where Go shows what it knows no place for.
+        let is_first = ends.0 == "1:1";
         let same = own.iter().position(|x| x == error).or_else(|| {
             let is_it = |x: &Value| x["message"] == error["message"] && x["code"] == error["code"];
-            own.iter().position(|x| is_empty && is_it(x))
+            own.iter().position(|x| (is_empty || is_first) && is_it(x))
         });
         match (same, error["code"].as_str()) {
             (Some(at), _) if own[at] == *error => _ = own.remove(at),
             (Some(at), _) => {
                 own.remove(at);
-                why.insert("Go's range is empty");
+                why.insert(match is_empty {
+                    true => "Go's range is empty",
+                    false => "Go shows an error at the end of the text over its first word",
+                });
             }
             (None, Some(code)) if LATER.contains(&code) => {
-                why.insert("Go lowers the program and runs its typed literals too");
+                why.insert("Go lowers the program and runs what its literals stand for too");
             }
             (None, _) => return None,
         }

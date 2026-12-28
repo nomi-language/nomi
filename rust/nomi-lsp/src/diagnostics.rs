@@ -31,8 +31,8 @@ const CHECKER: &str = "nomi-type";
 pub struct Extents<'t> {
     text: &'t str,
     lines: Lines<'t>,
-    /// Where each token that is no blank starts and ends, once one is asked
-    /// for.
+    /// Where each token that is no blank starts and ends, in order, once one
+    /// is asked for.
     tokens: OnceCell<Vec<(Pos, Pos)>>,
 }
 
@@ -51,14 +51,27 @@ impl<'t> Extents<'t> {
             let tokens = lex(self.text.as_bytes()).into_iter();
             let tokens = tokens.filter(|x| !blank.contains(&x.kind));
             let ends = tokens.map(|x| (x.pos, x.finish()));
-            ends.filter(|(start, end)| start < end).collect()
+            let mut ends: Vec<_> = ends.filter(|(start, end)| start < end).collect();
+            // A string that does not end is a token too, after its parts.
+            ends.sort();
+            ends
         })
     }
 
     /// The range of the token at `pos`. Where a line ends it is the line's
-    /// break, and where the text ends the token before.
+    /// break, and where the text ends the token before. The parser gives
+    /// some errors a line alone, whose first token it is then, and some at the
+    /// end nothing.
     fn at(&self, pos: Pos) -> Range {
         let tokens = self.tokens();
+        let pos = match pos {
+            Pos { line: 0, .. } => tokens.last().map_or(pos, |x| x.0),
+            Pos { line, col: 0 } => {
+                let first = tokens.iter().find(|x| x.0.line == line);
+                first.map_or(Pos::new(line, 1), |x| x.0)
+            }
+            _ => pos,
+        };
         let before = &tokens[..tokens.partition_point(|x| x.0 <= pos)];
         // The end of a string is one character after the parts in it.
         let next = self.lines.after(pos);
@@ -95,6 +108,7 @@ impl Shown<'_> {
     /// What is wrong with `file`, or with its catalog for `locale`.
     pub fn of(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
         let all = self.program.diagnostics.iter();
+        let all = all.chain(&self.program.warnings);
         let mut its = all
             .filter(|x| x.file == file && x.catalog.as_deref() == locale)
             .peekable();
@@ -196,4 +210,31 @@ fn diagnostic(range: Range, severity: u8, source: &str, code: &str, message: &st
         out["code"] = json!(code);
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The text that each error of the parser in `text` is shown over.
+    fn shown(text: &str) -> Vec<String> {
+        let errors = crate::document::parse(text).errors;
+        let extents = Extents::new(text);
+        let over = |x: &ParseError| {
+            let range = extents.at(x.pos);
+            assert_eq!(range.start.line, range.end.line, "{}", x.message);
+            let line = text.lines().nth(range.start.line as usize);
+            let units: Vec<u16> = line.unwrap_or_default().encode_utf16().collect();
+            let (start, end) = (range.start.character, range.end.character);
+            String::from_utf16_lossy(&units[start as usize..end as usize])
+        };
+        errors.iter().map(over).collect()
+    }
+
+    #[test]
+    fn every_error_has_a_range() {
+        assert_eq!(shown("import std::io\n\nstruct "), ["struct"]);
+        assert_eq!(shown("fn f()\n    \"é${a} "), ["\"é${a} "]);
+        assert_eq!(shown("fn f(x: "), [":"]);
+    }
 }

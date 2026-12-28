@@ -495,7 +495,7 @@ snippets/lsp/TestCompletion_PatternPositionOffersVariants/01 diagnostics: Go's r
 snippets/lsp/TestCompletion_TriggerCharacters/04 diagnostics: Go's range is empty
 snippets/lsp/TestCompletion_TriggerCharacters/10 diagnostics: Go's range is empty
 snippets/lsp/TestCompletion_TriggerCharacters/11 diagnostics: Go's range is empty
-snippets/lsp/TestCompletion_TriggerCharacters/13 diagnostics: Go lowers the program and runs its typed literals too
+snippets/lsp/TestCompletion_TriggerCharacters/13 diagnostics: Go lowers the program and runs what its literals stand for too
 snippets/lsp/TestDefinition_AWrittenFunctionAnswersItsDeclaration/01 symbols: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestDefinition_Operators/01 symbols: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestDefinition_Operators/02 symbols: Go has what it makes for a declaration, on a line the file does not have
@@ -503,9 +503,9 @@ snippets/lsp/TestDefinition_Operators/03 symbols: Go has what it makes for a dec
 snippets/lsp/TestDefinition_Operators/04 symbols: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestDefinition_Operators/05 symbols: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestDeriveMissingImplIsPublishedOnTheFileWithTheDerive/01 symbols: Go has what it makes for a declaration, on a line the file does not have
-snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/02 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/02 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestEffectHover_StdCall/04 diagnostics: Go lowers the program and runs its typed literals too
+snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/02 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/02 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestEffectHover_StdCall/04 diagnostics: Go lowers the program and runs what its literals stand for too
 snippets/lsp/TestElselessIfFix_AddsElseNone/07 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestElselessIfFix_AddsElseNone/08 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestEmbed_ALiteralPathNamingNoEmbeddedFileIsADiagnosticAtIt/01 links: Go has what it makes for a declaration, on a line the file does not have
@@ -519,8 +519,8 @@ snippets/lsp/TestFindDefinition_OnDeriveDecoratorArgResolvesToInterface/01 symbo
 snippets/lsp/TestFindDefinition_OnQualifiedDeriveArgResolvesToStdsInterface/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestFindDefinition_OnQualifiedDeriveArgResolvesToStdsInterface/01 symbols: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestFindReferences_DeriveSkipsSynthBand/01 symbols: Go has what it makes for a declaration, on a line the file does not have
-snippets/lsp/TestHover_ConversionCost/13 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestHover_ConversionCost/31 diagnostics: Go lowers the program and runs its typed literals too
+snippets/lsp/TestHover_ConversionCost/13 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestHover_ConversionCost/31 diagnostics: Go lowers the program and runs what its literals stand for too
 snippets/lsp/TestHover_TypedLiteral/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestHover_TypedLiteral/02 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestHover_TypedLiteral/03 links: Go has what it makes for a declaration, on a line the file does not have
@@ -543,18 +543,18 @@ snippets/lsp/TestImplOnlyImportPublishesWhatTheProgramUses/05 symbols: Go has wh
 snippets/lsp/TestImplementation_ADerivedFunctionGoesToItsDerive/01 symbols: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestImplementation_DerivedConformanceAmongMultipleDerivesRemapsToEntry/01 symbols: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestImplementation_DerivedConformanceRemapsToConformanceEntry/01 symbols: Go has what it makes for a declaration, on a line the file does not have
-snippets/lsp/TestLiteralCompletion_DateOffersItsDocumentedExamples/01 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestLiteralHover_EffectfulHandlerIsSkipped/01 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestLiteralHover_LoopingHandlerIsSkipped/01 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestLoweringDiagnostics_CustomCurrencies/01 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/01 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/02 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestLoweringDiagnostics_EffectNotDeclared/01 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestLoweringDiagnostics_InvalidLiteralWithoutSlots/01 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestLoweringDiagnostics_InvalidLiteralWithoutSlots/02 diagnostics: Go lowers the program and runs its typed literals too
+snippets/lsp/TestLiteralCompletion_DateOffersItsDocumentedExamples/01 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestLiteralHover_EffectfulHandlerIsSkipped/01 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestLiteralHover_LoopingHandlerIsSkipped/01 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestLoweringDiagnostics_CustomCurrencies/01 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/01 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/02 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestLoweringDiagnostics_EffectNotDeclared/01 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestLoweringDiagnostics_InvalidLiteralWithoutSlots/01 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestLoweringDiagnostics_InvalidLiteralWithoutSlots/02 diagnostics: Go lowers the program and runs what its literals stand for too
 snippets/lsp/TestLoweringErrorsSurfaceAsDiagnostics/01 symbols: Go has what it makes for a declaration, on a line the file does not have
-snippets/lsp/TestManifestDocument_MissingEntryFix/01 diagnostics: Go lowers the program and runs its typed literals too
-snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/02 diagnostics: Go lowers the program and runs its typed literals too
+snippets/lsp/TestManifestDocument_MissingEntryFix/01 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/02 diagnostics: Go lowers the program and runs what its literals stand for too
 snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 links "order.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 links: Go has what it makes for a declaration, on a line the file does not have

@@ -21,11 +21,8 @@ pub struct Library {
 
 impl Library {
     pub fn load() -> Result<Library, Failure> {
-        let mut sources = nomi_compile::std::sources()?;
-        // The texts of phrases and catalogs are checked only with it.
-        sources.set_locale_data(nomi_compile::std::locale_data());
         Ok(Library {
-            sources,
+            sources: nomi_compile::std::sources()?,
             copy: OnceLock::new(),
         })
     }
