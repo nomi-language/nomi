@@ -291,9 +291,21 @@ NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --t
 ```
 
 The records run by a virtual clock, which passes only when every task waits,
-so a recorded sleep takes no time. Tasks take turns in the order they started
-and were woken. The Go engine gives them no order, so a record must not depend
-on one.
+so a recorded sleep takes no time. One task runs at a time, and tasks take
+turns in the order they started and were woken. The Go engine gives them no
+order, so a record must not depend on one. Two variables look for one that
+does, or for a race in the engine:
+
+- `NOMI_RECORDS_CLOCK=real` runs them by the machine's clock, with a worker
+  thread for each core, as `nomi-engine` does.
+- `NOMI_RECORDS_SHUFFLE=<seed>` picks the next task at random and cuts its turn
+  to at most 50 steps. By the virtual clock the same seed gives the same run.
+
+Both drive a program with the same loop, `Drive::pump` in
+`rust/nomi-vm/src/drive.rs`. It runs what can run and never sleeps, and its
+caller rests until there is more. `Session` gives that loop to a caller that
+may not block, such as a page: `src/drive/tests.rs` takes a program through it
+with a few steps at a time and a clock the test moves.
 
 An image holds no locale data when its program is in every locale. The test
 then reads the full data in `internal/cldrfull`. `TestIRImage_Export` puts
@@ -314,8 +326,9 @@ pass and are not listed. After a change that makes more pass, run it again
 with `NOMI_PASSING_UPDATE=1`, which rewrites the list, and commit the list.
 
 `cargo run --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine --
-<record directory>` runs one record of either kind. It prints the transcript
-and exits with the run's status. For a record the engine does not run it
+<record directory>` runs one record of either kind, with a worker for each
+core or as many as `--workers <n>` says. It prints the transcript and exits
+with the run's status. For a record the engine does not run it
 prints the reason to stderr and exits 3.
 
 ### Numbers

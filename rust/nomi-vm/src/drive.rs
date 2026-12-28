@@ -5,7 +5,9 @@
 //! answer of each, and [`Drive::pump`] runs tasks until there is one. A pump
 //! never waits for time to pass. It says that nothing can run, and whoever
 //! drives the program comes back when something can: a page from a timer of
-//! its own, and [`Drive::finish`] after a sleep.
+//! its own, and [`Drive::finish`] after a rest. By the machine's clock
+//! several threads do that at once, and each pump takes runs from the one
+//! queue.
 
 use std::future::Future;
 use std::pin::Pin;

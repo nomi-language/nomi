@@ -1,5 +1,7 @@
 //! Who runs next. A worker (`drive.rs`) takes the run at the head of the
-//! queue, goes on with it for a slice of steps, and hears why it stopped.
+//! queue, goes on with it for a slice of steps, and hears why it stopped. All
+//! the workers of a program share the queue (`threads.rs`). A slice is long
+//! against the lock they take between two of them.
 //!
 //! A run that waits is not in the queue. The scheduler holds it by a number,
 //! and what it waits for holds the number: an event, the token that cancels
@@ -12,8 +14,13 @@
 //! A timer can also put a value on a queue, which no run waits for as such.
 //!
 //! When nothing is queued, a virtual clock goes to the next timer, and by
-//! another the worker is told how long that is. With no timer either, every
-//! task waits for another, and the main line is told so (rt/deadlock.go).
+//! another the worker is told how long that is. With no timer either, and no
+//! worker busy, every task waits for another, and the main line is told so
+//! (rt/deadlock.go).
+//!
+//! A test that ends gives up the runs it leaves, one of which another worker
+//! may be in the middle of. Each run is of an era, and one of an era that is
+//! over is freed when its worker brings it back.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
