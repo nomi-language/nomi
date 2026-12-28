@@ -5,7 +5,7 @@ use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use nomi_lsp::rpc::{self, Read};
 use nomi_lsp::uri;
@@ -135,6 +135,24 @@ impl Session {
             "contentChanges": [{"text": text}],
         });
         self.tell("textDocument/didChange", params);
+    }
+
+    /// Waits until the server has nothing to do.
+    fn settle(&mut self) {
+        let id = self.server.id().to_string();
+        let used = || {
+            let ps = Command::new("ps").args(["-o", "time=", "-p", &id]).output();
+            ps.unwrap().stdout
+        };
+        let mut before = used();
+        loop {
+            std::thread::sleep(Duration::from_millis(300));
+            let now = used();
+            if now == before {
+                return;
+            }
+            before = now;
+        }
     }
 
     fn close(&mut self, uri: &str) {
@@ -320,4 +338,83 @@ fn what_a_client_does_wrong() {
     assert!(answer.is_ok() || answer == Err(json!(-32800)), "{answer:?}");
     // The client leaves with no `shutdown`.
     assert_eq!(session.exit(), 1);
+}
+
+/// How long an edit's diagnostics take in a large project, which
+/// `NOMI_LSP_PROJECT` names. `TestWriteGeneratedProject`
+/// (`internal/projectgen`) writes it. The time is from the edit's being sent
+/// to the answer's being read, and has the 50 ms that an edit waits.
+#[test]
+fn what_an_edit_costs() {
+    let Some(project) = std::env::var_os("NOMI_LSP_PROJECT") else {
+        return;
+    };
+    let project = Path::new(&project);
+    let started = Instant::now();
+    let mut session = Session::new(project);
+    let (body, signature) = ("(n: Int) -> Int\n    n + 1\n", "(n: Int) -> Int\n");
+    let mut opened = Vec::new();
+    for path in ["main.nomi", "core/util.nomi"] {
+        let (uri, text) = (
+            uri::of(&project.join(path)),
+            fs::read_to_string(project.join(path)).unwrap(),
+        );
+        session.open(&uri, &text);
+        assert_eq!(session.published(&uri), []);
+        println!("{:?} until {path} is published", started.elapsed());
+        opened.push((uri, text));
+    }
+    session.settle();
+    println!("{:?} until the folder is checked", started.elapsed());
+    let [(main, main_text), (hub, hub_text)] = &opened[..] else {
+        unreachable!()
+    };
+    for (what, uri, text, old, new) in [
+        (
+            "a body of the entry",
+            main,
+            main_text,
+            "total = 0\n",
+            "total = N\n",
+        ),
+        (
+            "a body of a hub",
+            hub,
+            hub_text,
+            body,
+            "(n: Int) -> Int\n    n + N\n",
+        ),
+        (
+            "a signature of a hub",
+            hub,
+            hub_text,
+            signature,
+            "(n: Int, extra: Int = N) -> Int\n",
+        ),
+    ] {
+        assert!(text.contains(old), "{what} is in the text");
+        for is_settled in [true, false] {
+            let mut took = Vec::new();
+            for n in 2..11 {
+                if is_settled {
+                    session.settle();
+                }
+                let new = new.replace('N', &n.to_string());
+                session.kept.clear();
+                let sent = Instant::now();
+                session.edit(uri, &text.replacen(old, &new, 1));
+                assert_eq!(session.published(uri), []);
+                took.push(sent.elapsed());
+            }
+            took.sort();
+            let after = if is_settled {
+                "at rest"
+            } else {
+                "one after another"
+            };
+            println!("{what}, {after}: median {:?}, most {:?}", took[4], took[8]);
+        }
+        session.edit(uri, text);
+        assert_eq!(session.published(uri), []);
+    }
 }
