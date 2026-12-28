@@ -1,17 +1,21 @@
-//! Holds the lexer to Go's.
+//! Holds the lexer and the parser to Go's.
 //!
 //! `TestSyntaxExport` (internal/parser/syntax_export_test.go) writes the
 //! inputs and what the Go front end answers for each. This test reads the
 //! directory NOMI_SYNTAX_CASES names and requires the same answers. Without
 //! the variable it checks nothing and says so.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use nomi_syntax::ast::{declared, Head, ItemComments, Trivia, TriviaKind};
+use nomi_syntax::diagnostic::{Failure, ParseError};
 use nomi_syntax::lexer::lex;
-use nomi_syntax::token::Token;
+use nomi_syntax::parser::{parse_all, parse_file, parse_resilient};
+use nomi_syntax::shape::{Field, Shape, View};
+use nomi_syntax::token::{Pos, Token};
 
 /// One input: its population, its name and its files' path without the
 /// extension.
@@ -138,4 +142,244 @@ fn quoted(s: &str) -> String {
         .replace('\n', "\\n")
         .replace('\r', "\\r");
     format!("\"{escaped}\"")
+}
+
+/// Parses on a thread of its own: a debug build needs more stack for the
+/// deepest nesting the parser reads than a test's thread has.
+#[test]
+fn trees_and_errors_agree() {
+    let Some(inputs) = cases() else { return };
+    let compared = std::thread::Builder::new()
+        .stack_size(64 << 20)
+        .spawn(move || compare("syntax", &inputs, "syntax", |source| dump_syntax(&lex(source))))
+        .expect("a thread");
+    assert!(compared.join().is_ok(), "syntax differs");
+}
+
+/// The dump `dumpSyntax` writes.
+fn dump_syntax(tokens: &[Token]) -> String {
+    let mut d = Dump(String::new());
+    match parse_file(tokens) {
+        Ok(file) => {
+            d.0.push_str("file\n");
+            d.elements(file.nodes.view(), 1);
+            d.0.push_str("end\n");
+            d.elements(file.end.view(), 1);
+        }
+        Err(failure) => {
+            d.0.push_str("file error\n");
+            match failure {
+                Failure::At(e) => d.errors(&[*e]),
+                Failure::Unplaced(text) => d.line(2, &format!("other {}", quoted(text))),
+            }
+        }
+    }
+    d.0.push_str("all\n");
+    d.errors(&parse_all(tokens).err().unwrap_or_default());
+    let recovered = parse_resilient(tokens);
+    if !recovered.errors.is_empty() {
+        d.0.push_str("resilient\n");
+        d.errors(&recovered.errors);
+        for span in &recovered.damaged {
+            let (start, end) = (place(span.start), place(span.end));
+            d.line(2, &format!("damaged {start}-{end}"));
+        }
+        d.elements(recovered.nodes.view(), 1);
+    }
+    d.0
+}
+
+fn place(p: Pos) -> String {
+    format!("{}:{}", p.line, p.col)
+}
+
+/// The Go name of the field `field`. A position `XLine`
+/// and `XCol` is the one field `X`, and that of a node or a record itself
+/// has no name.
+fn go_name(field: &str) -> String {
+    match field {
+        "pos" => return String::new(),
+        "otherwise" => return "Else".into(),
+        "ty" => return "Type".into(),
+        "ret" => return "Return".into(),
+        "public" => return "Pub".into(),
+        "is_extern" => return "Extern".into(),
+        _ => {}
+    }
+    let stem = field.strip_suffix("_pos").unwrap_or(field);
+    stem.split('_')
+        .map(|word| word[..1].to_uppercase() + &word[1..])
+        .collect()
+}
+
+struct Dump(String);
+
+impl Dump {
+    fn line(&mut self, depth: usize, text: &str) {
+        self.0.extend(std::iter::repeat_n(' ', depth));
+        self.0.push_str(text);
+        self.0.push('\n');
+    }
+
+    fn errors(&mut self, errors: &[ParseError]) {
+        for e in errors {
+            let (code, message) = (quoted(e.code), quoted(&e.message));
+            self.line(2, &format!("error {} {code} {message}", place(e.pos)));
+            for hint in &e.hints {
+                self.line(4, &format!("hint {}", quoted(hint)));
+            }
+            let Some(fix) = &e.fix else { continue };
+            let (title, path) = (quoted(&fix.title), quoted(&fix.path));
+            self.line(4, &format!("fix {title} {path} {}", fix.rename));
+            for marker in &fix.markers {
+                self.line(6, &format!("marker {}", place(*marker)));
+            }
+            for x in &fix.edits {
+                let (start, end) = (place(x.start), place(x.end));
+                self.line(6, &format!("edit {start}-{end} {}", quoted(&x.text)));
+            }
+        }
+    }
+
+    fn elements(&mut self, list: View, depth: usize) {
+        if let View::List(list) = list {
+            list.each(&mut |x| {
+                self.0.extend(std::iter::repeat_n(' ', depth));
+                self.value(x, depth);
+            });
+        }
+    }
+
+    /// Writes `view` unless it is Go's zero value.
+    fn field(&mut self, name: &str, view: View, depth: usize) {
+        let is_zero = match view {
+            View::Absent => true,
+            View::Text(s) => s.is_empty(),
+            View::Flag(b) => !b,
+            View::Count(n) => n == 0,
+            View::Number(n) => n.to_string() == "0",
+            View::Float(x) => x.to_bits() == 0,
+            View::Pos(p) => p == Pos::default(),
+            View::List(list) => list.is_empty(),
+            View::Comments(c) => is_empty(c),
+            View::Trivia(_) | View::Dollar(_) | View::Record(_) | View::Node(..) => false,
+        };
+        if !is_zero {
+            self.0.extend(std::iter::repeat_n(' ', depth));
+            self.0.push_str(name);
+            self.0.push_str(": ");
+            self.value(view, depth);
+        }
+    }
+
+    fn value(&mut self, view: View, depth: usize) {
+        match view {
+            View::Absent => self.line(0, "nil"),
+            View::Text(s) => self.line(0, &quoted(s)),
+            View::Flag(b) => self.line(0, &b.to_string()),
+            View::Count(n) => self.line(0, &n.to_string()),
+            View::Number(n) => self.line(0, &n.to_string()),
+            View::Float(x) => self.line(0, &format!("{:016x}", x.to_bits())),
+            View::Pos(p) => self.line(0, &place(p)),
+            View::List(_) => {
+                self.0.push('\n');
+                self.elements(view, depth + 1);
+            }
+            View::Trivia(t) => self.trivia(t, depth),
+            View::Dollar(d) => {
+                self.line(0, &format!("DollarRef{}", at(d.pos)));
+                self.field("Name", View::Text(&d.name), depth + 1);
+            }
+            View::Comments(c) => {
+                self.line(0, "ItemComments");
+                self.comments(c, depth + 1);
+            }
+            View::Record(shape) => self.shape(None, shape, depth),
+            View::Node(head, shape) => self.shape(Some(head), shape, depth),
+        }
+    }
+
+    fn trivia(&mut self, t: &Trivia, depth: usize) {
+        self.line(0, &format!("Trivia{}", at(t.pos)));
+        if t.kind == TriviaKind::BlankLine {
+            self.line(depth + 1, "Kind: 1");
+        }
+        self.field("Text", View::Text(&t.text), depth + 1);
+    }
+
+    fn comments(&mut self, c: &ItemComments, depth: usize) {
+        self.field("Before", c.before.view(), depth);
+        self.field("Trailing", c.trailing.view(), depth);
+        self.field("After", c.after.view(), depth);
+        self.field("Parens", c.parens.view(), depth);
+    }
+
+    fn shape(&mut self, head: Option<&Head>, shape: &dyn Shape, depth: usize) {
+        let kind = shape.name();
+        self.0.push_str(kind);
+        // Go keeps a qualified type's position as that of its module.
+        let is_qualified = kind == "QualifiedType";
+        let mut pos = Pos::default();
+        if let Some(head) = head {
+            if head.span.is_known() {
+                let (start, end) = (place(head.span.start), place(head.span.end));
+                write!(self.0, " {start}-{end}").unwrap();
+            }
+            pos = head.pos;
+        }
+        shape.fields(&mut |field, view| {
+            if let ("pos", View::Pos(p)) = (field, view) {
+                pos = p;
+            }
+        });
+        if !is_qualified {
+            self.0.push_str(&at(pos));
+        }
+        self.0.push('\n');
+        if let Some(head) = head {
+            let c = head.comments();
+            self.field("Leading", c.leading.view(), depth + 1);
+            self.field("Trailing", c.trailing.view(), depth + 1);
+            self.field("DanglingBefore", c.dangling_before.view(), depth + 1);
+            self.field("DanglingAfter", c.dangling_after.view(), depth + 1);
+            self.field("ItemComments", c.item.view(), depth + 1);
+        }
+        shape.fields(&mut |field, view| {
+            let mut name = go_name(field);
+            if name.is_empty() {
+                return;
+            }
+            let destructured = kind == "Param" && field == "name" && matches!(view, View::Text(""));
+            if destructured {
+                // Go gives a parameter that is taken apart a name of its own.
+                let made = format!("__destr_{}_{}", pos.line, pos.col);
+                return self.field(&name, View::Text(&made), depth + 1);
+            }
+            if let View::Number(n) = view {
+                if n.to_string().parse::<i64>().is_err() {
+                    name = "Big".into();
+                }
+            }
+            self.field(&name, view, depth + 1);
+            match (kind, field) {
+                ("QualifiedType", "module") => self.field("Module", View::Pos(pos), depth + 1),
+                ("AttachedTest", "body") => self.field("Kind", View::Text("test"), depth + 1),
+                _ => {}
+            }
+        });
+    }
+}
+
+fn at(pos: Pos) -> String {
+    if pos == Pos::default() {
+        String::new()
+    } else {
+        format!(" @{}", place(pos))
+    }
+}
+
+fn is_empty(c: &ItemComments) -> bool {
+    [&c.before, &c.trailing, &c.after, &c.parens]
+        .iter()
+        .all(|list| list.is_empty())
 }
