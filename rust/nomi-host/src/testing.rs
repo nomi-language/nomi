@@ -1,6 +1,6 @@
 //! A program for the unit tests to call host functions from.
 
-use nomi_rt::{Halt, Shared, Value};
+use nomi_rt::{Halt, Handle, Shared, Value};
 
 use crate::io_error::answered;
 use crate::{
@@ -13,6 +13,8 @@ pub(crate) struct Caller {
     pub(crate) printed: String,
     pub(crate) display: Option<Shared<Display>>,
     phrases: PhraseTables,
+    /// How many calls were stopped.
+    pub(crate) stopped: usize,
 }
 
 impl Context for Caller {
@@ -30,6 +32,10 @@ impl Context for Caller {
 
     fn processes(&self) -> Option<Shared<FakeProcesses>> {
         None
+    }
+
+    fn stop(&mut self, _: &Handle) {
+        self.stopped += 1;
     }
 
     fn display(&self) -> Option<Shared<Display>> {

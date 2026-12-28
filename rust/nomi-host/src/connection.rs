@@ -222,7 +222,7 @@ impl Wire {
         }
     }
 
-    fn shut(&self, how: Shutdown) {
+    pub(crate) fn shut(&self, how: Shutdown) {
         // There is nobody to tell.
         let _ = match self {
             Wire::Tcp(socket) => socket.shutdown(how),

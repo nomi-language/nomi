@@ -26,7 +26,7 @@ use nomi_host::{
 };
 use nomi_num::{Decimal, Int};
 use nomi_rt::{
-    hash_key, Bytes, Find, Halt, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
+    hash_key, Bytes, Find, Halt, Handle, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
     TypeDesc, Value, VariantDesc, RESULT,
 };
 
@@ -322,6 +322,8 @@ impl Context for Program {
     fn processes(&self) -> Option<Shared<FakeProcesses>> {
         None
     }
+
+    fn stop(&mut self, _: &Handle) {}
 
     fn display(&self) -> Option<Shared<Display>> {
         None

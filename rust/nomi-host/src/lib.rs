@@ -65,6 +65,7 @@ mod hash;
 mod html;
 mod http;
 mod http1;
+mod inbox;
 mod incoming;
 mod io_error;
 mod json;
@@ -77,8 +78,10 @@ mod pattern;
 mod processes;
 mod random;
 mod regex;
+mod reply;
 mod router;
 mod segment;
+mod server;
 mod sniff;
 mod sockets;
 mod streams;
@@ -100,7 +103,7 @@ mod writers;
 mod xml;
 
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
-use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
+use nomi_rt::{Bytes, Halt, Handle, Opaque, Shared, Value};
 use nomi_text::ranges::{class, find_range};
 use nomi_text::{codepoint, grapheme, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
@@ -112,6 +115,7 @@ pub use files::FileSystem;
 pub use nomi_locale::Data as Locales;
 pub use nomi_phrase::Tables as PhraseTables;
 pub use processes::Fake as FakeProcesses;
+pub use server::stop_with;
 pub use streams::{Buffer, Got, Reader};
 pub use writers::Standard;
 
@@ -165,6 +169,9 @@ pub trait Context {
     /// What answers the running call's starts of programs in the place of the
     /// operating system.
     fn processes(&self) -> Option<Shared<FakeProcesses>>;
+
+    /// Stops the call that the engine gave this handle for ([`stop_with`]).
+    fn stop(&mut self, call: &Handle);
 
     /// What the program draws on.
     fn display(&self) -> Option<Shared<Display>>;
@@ -243,6 +250,7 @@ fn acting(name: &str) -> Option<Acting> {
         connection::acting,
         sockets::acting,
         websocket::acting,
+        server::acting,
         wire::acting,
     ];
     groups.into_iter().find_map(|acting| acting(name))

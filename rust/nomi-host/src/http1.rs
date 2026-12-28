@@ -75,6 +75,8 @@ pub(crate) struct Request {
     pub(crate) method: String,
     pub(crate) target: Vec<u8>,
     pub(crate) host: Vec<u8>,
+    /// Those of its Host headers, one at most.
+    pub(crate) hosts: Vec<Vec<u8>>,
     pub(crate) head: Head,
 }
 
@@ -173,11 +175,12 @@ pub(crate) fn read_request(
         head.length = -1;
         head.closes = true;
     }
-    remove(&mut head.headers, "Host");
+    let hosts = remove(&mut head.headers, "Host");
     let request = Request {
         method: method.to_owned(),
         target: target.to_vec(),
         host,
+        hosts,
         head,
     };
     Ok(Some((request, whole.len() - rest.len())))
@@ -366,7 +369,7 @@ fn check_trailers(headers: &mut Block) -> Result<(), Bad> {
 }
 
 /// Whether a header says how the message that has it comes.
-fn is_framing(name: &str) -> bool {
+pub(crate) fn is_framing(name: &str) -> bool {
     matches!(name, "Transfer-Encoding" | "Trailer" | "Content-Length")
 }
 
@@ -879,7 +882,7 @@ fn own_agent<'a>(headers: &[&'a str]) -> Vec<&'a str> {
 
 /// `headers` with the name this program has when they give none (`nomi`, the
 /// one of a program that no release built).
-pub(crate) fn with_agent<'a>(mut headers: Vec<&'a str>) -> Vec<&'a str> {
+pub(crate) fn with_agent(mut headers: Vec<&str>) -> Vec<&str> {
     if own_agent(&headers).is_empty() {
         headers.extend(["User-Agent", "nomi"]);
     }

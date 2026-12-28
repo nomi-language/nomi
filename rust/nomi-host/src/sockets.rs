@@ -44,6 +44,13 @@ fn unknown(name: &str, why: &str) -> Parts {
     vec!["Dns".into(), name.into(), why.into(), none, yes, no]
 }
 
+/// Why a socket is not opened.
+pub(crate) struct Refusal {
+    pub(crate) parts: Parts,
+    /// All of it as Go says it.
+    pub(crate) text: String,
+}
+
 /// An operation of the operating system on an address, for its errors.
 #[derive(Clone)]
 struct Doing<'a> {
@@ -55,15 +62,26 @@ struct Doing<'a> {
 
 impl Doing<'_> {
     /// The parts of an error that `call` on `at` came to.
-    fn failed(&self, at: &str, call: &str, error: &Error) -> Parts {
-        parts(self.operation, self.address, error, || {
-            // Go names the call for what the system answers.
-            let verb = match self.operation {
-                "bind" => "listen",
-                operation => operation,
-            };
-            format!("{verb} {} {at}: {call}: {}", self.network, words(error))
-        })
+    fn failed(&self, at: &str, call: &str, error: &Error) -> Refusal {
+        // Go names the call for what the system answers.
+        let verb = match self.operation {
+            "bind" => "listen",
+            operation => operation,
+        };
+        let text = format!("{verb} {} {at}: {call}: {}", self.network, words(error));
+        let parts = parts(self.operation, self.address, error, || text.clone());
+        Refusal { parts, text }
+    }
+
+    /// The refusal of an address that stands for none.
+    fn unresolved(&self, parts: Parts) -> Refusal {
+        let what = match &parts[..] {
+            [kind, address, why] if kind == "InvalidAddress" => format!("address {address}: {why}"),
+            [_, name, why, ..] => format!("lookup {name}: {why}"),
+            _ => String::new(),
+        };
+        let text = format!("{} {}: {what}", self.operation, self.network);
+        Refusal { parts, text }
     }
 }
 
@@ -191,7 +209,7 @@ fn tcp(socket: TcpStream) -> std::io::Result<Wire> {
 }
 
 /// Connects a stream, within so many nanoseconds when that is not 0.
-pub(crate) fn dial(network: &str, address: &str, within: i64) -> Result<Wire, Parts> {
+pub(crate) fn dial(network: &str, address: &str, within: i64) -> Result<Wire, Refusal> {
     let doing = Doing {
         operation: "dial",
         address,
@@ -204,11 +222,12 @@ pub(crate) fn dial(network: &str, address: &str, within: i64) -> Result<Wire, Pa
     }
     if network != "tcp" {
         let why = format!("{} has no Unix sockets", std::env::consts::OS);
-        return Err(vec!["Unsupported".into(), "dial".into(), why]);
+        return Err(doing.unresolved(vec!["Unsupported".into(), "dial".into(), why]));
     }
     let start = Instant::now();
-    let mut last = Vec::new();
-    for at in resolve(network, address, For::There)? {
+    let mut last = None;
+    let found = resolve(network, address, For::There);
+    for at in found.map_err(|parts| doing.unresolved(parts))? {
         let connected = match within {
             0 => TcpStream::connect(at),
             _ => {
@@ -222,13 +241,13 @@ pub(crate) fn dial(network: &str, address: &str, within: i64) -> Result<Wire, Pa
         match connected.and_then(tcp) {
             Ok(wire) => return Ok(wire),
             // Go answers why the first could not be reached.
-            Err(error) if last.is_empty() => {
-                last = doing.failed(&at.to_string(), "connect", &error);
+            Err(error) if last.is_none() => {
+                last = Some(doing.failed(&at.to_string(), "connect", &error));
             }
             Err(_) => {}
         }
     }
-    Err(last)
+    Err(last.unwrap_or_else(|| doing.unresolved(unknown(address, "no such host"))))
 }
 
 /// A datagram socket that sends to one address and receives from it.
@@ -245,7 +264,7 @@ fn dial_datagrams(network: &str, address: &str) -> Result<Opened, Parts> {
             socket.set_nonblocking(true)?;
             Ok((Wire::Datagrams(socket), None))
         });
-        return connected.map_err(|error| doing.failed(address, "connect", &error));
+        return connected.map_err(|error| doing.failed(address, "connect", &error).parts);
     }
     let mut last = unknown(address, "no such host");
     for at in resolve(network, address, For::There)? {
@@ -260,7 +279,7 @@ fn dial_datagrams(network: &str, address: &str) -> Result<Opened, Parts> {
         });
         match connected {
             Ok(opened) => return Ok(opened),
-            Err(error) => last = doing.failed(&at.to_string(), "connect", &error),
+            Err(error) => last = doing.failed(&at.to_string(), "connect", &error).parts,
         }
     }
     Err(last)
@@ -278,14 +297,14 @@ fn bind_datagrams(network: &str, address: &str) -> Result<Opened, Parts> {
             socket.set_nonblocking(true)?;
             Ok((Wire::Datagrams(socket), Some(PathBuf::from(address))))
         });
-        return bound.map_err(|error| doing.failed(address, "bind", &error));
+        return bound.map_err(|error| doing.failed(address, "bind", &error).parts);
     }
     let at = resolve(network, address, For::Here)?[0];
     let bound = UdpSocket::bind(at).and_then(|socket| {
         socket.set_nonblocking(true)?;
         Ok((Wire::Udp(socket), None))
     });
-    bound.map_err(|error| doing.failed(&at.to_string(), "bind", &error))
+    bound.map_err(|error| doing.failed(&at.to_string(), "bind", &error).parts)
 }
 
 enum Door {
@@ -311,7 +330,7 @@ impl Opaque for Listener {
 }
 
 impl Listener {
-    pub(crate) fn open(network: &str, address: &str) -> Result<Listener, Parts> {
+    pub(crate) fn open(network: &str, address: &str) -> Result<Listener, Refusal> {
         let doing = Doing {
             operation: "listen",
             address,
@@ -332,7 +351,13 @@ impl Listener {
             });
             return opened.map_err(|error| doing.failed(address, "bind", &error));
         }
-        let mut at = resolve(network, address, For::Here)?[0];
+        let found = resolve(network, address, For::Here);
+        let mut at = found.map_err(|parts| doing.unresolved(parts))?[0];
+        // Go shows no address where none was given.
+        let shown = match address.strip_prefix(':') {
+            Some(_) => format!(":{}", at.port()),
+            None => at.to_string(),
+        };
         if at.ip().is_unspecified() {
             // Go listens for both families.
             at.set_ip(Ipv6Addr::UNSPECIFIED.into());
@@ -342,7 +367,7 @@ impl Listener {
             let address = Address::Inet(door.local_addr()?);
             Ok(over(Door::Tcp(door), address, None))
         });
-        opened.map_err(|error| doing.failed(&at.to_string(), "bind", &error))
+        opened.map_err(|error| doing.failed(&shown, "bind", &error))
     }
 
     /// The next connection. It fails with `WouldBlock` when none has come,
@@ -777,7 +802,11 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
                 off(a, 9, MULTIPATH)?;
             }
             // Without a local address there is none to reuse.
-            open(cx, move || dial(&network, &address, within), Conn::of)
+            open(
+                cx,
+                move || dial(&network, &address, within).map_err(|why| why.parts),
+                Conn::of,
+            )
         },
         "http/host.net_listen_with" => |cx, a| {
             let (network, address) = (text(a, 0)?, text(a, 1)?);
@@ -787,7 +816,11 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             }
             // Every listener for TCP has SO_REUSEADDR.
             off(a, 8, REUSE_PORT)?;
-            open(cx, move || Listener::open(&network, &address), Shared::new)
+            open(
+                cx,
+                move || Listener::open(&network, &address).map_err(|why| why.parts),
+                Shared::new,
+            )
         },
         "http/host.net_listener_address" => |_, a| {
             let listener: Shared<Listener> = argument(a, 0)?;

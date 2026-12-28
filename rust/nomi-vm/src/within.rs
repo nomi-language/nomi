@@ -1,17 +1,19 @@
 //! Calls that run with something in the place of the world: `run_on` of
 //! `std::fs::host` with a file system, of `std::process::host` with a fake that
 //! programs start against, and of `std::http::host` with a function that
-//! answers requests (internal/vm/sandbox.go, internal/vm/network.go).
+//! answers requests (internal/vm/sandbox.go, internal/vm/network.go). And
+//! `request_on` of `std::http::host`, which runs one that a server stops when
+//! its client goes away.
 
 use std::sync::Mutex;
 
-use nomi_host::{FakeProcesses, FileSystem};
-use nomi_rt::{Halt, List, Opaque, Shared, Step, Value};
+use nomi_host::{stop_with, FakeProcesses, FileSystem};
+use nomi_rt::{Halt, Handle, List, Opaque, Shared, Step, Value};
 
 use crate::function::ask;
 use crate::intrinsics::refused;
 use crate::native::{Answer, Cx, Native, Next};
-use crate::task::Own;
+use crate::task::{Own, Token};
 use crate::world::locked;
 
 /// What a call may have in the place of the program's, and the tasks it
@@ -145,4 +147,70 @@ pub(crate) fn recorded_on(cx: &mut Cx<'_>, args: Vec<Value>) -> Result<Answer, H
     let requests = fake.map(|fake| locked(&fake.answered).clone());
     let requests = List::onto(requests.unwrap_or_default(), List::EMPTY);
     cx.start(Chain(args.into_iter(), vec![Value::List(requests)]))
+}
+
+/// What a server stops a call with.
+pub(crate) struct Stops(pub(crate) Shared<Token>);
+
+impl Opaque for Stops {
+    fn type_name(&self) -> &str {
+        "http/host.Stops"
+    }
+}
+
+/// `std::http::host.request_on(incoming, body, finish)` in progress: `body`
+/// runs until it ends or the client of the request goes away, and `finish`
+/// makes the answer of what it answered.
+struct Requested {
+    incoming: Value,
+    body: Value,
+    finish: Value,
+    /// The token of the task, while `body` runs.
+    task: Option<Shared<Token>>,
+    finishes: bool,
+}
+
+impl Requested {
+    fn end(&mut self, cx: &mut Cx<'_>) -> Result<(), Halt> {
+        if let Some(task) = self.task.take() {
+            cx.own.token = task;
+            stop_with(&self.incoming, None)?;
+        }
+        Ok(())
+    }
+}
+
+impl Native for Requested {
+    fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt> {
+        let Some(answer) = answer else {
+            let token = Token::under(&cx.own.token);
+            let stops = Handle::new(Shared::new(Stops(token.clone())));
+            stop_with(&self.incoming, Some(stops))?;
+            self.task = Some(std::mem::replace(&mut cx.own.token, token));
+            return ask(&self.body, Vec::new());
+        };
+        if self.finishes {
+            return Ok(Step::Done(answer));
+        }
+        self.end(cx)?;
+        self.finishes = true;
+        ask(&self.finish, vec![answer])
+    }
+
+    fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
+        self.end(cx)?;
+        Err(halt)
+    }
+}
+
+pub(crate) fn request_on(cx: &mut Cx<'_>, args: Vec<Value>) -> Result<Answer, Halt> {
+    let args = <[Value; 3]>::try_from(args).map_err(|args| refused(&args));
+    let [incoming, body, finish] = args?;
+    cx.start(Requested {
+        incoming,
+        body,
+        finish,
+        task: None,
+        finishes: false,
+    })
 }

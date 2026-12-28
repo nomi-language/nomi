@@ -28,7 +28,7 @@ use crate::queue;
 use crate::range::{Count, Holds, Range};
 use crate::slot;
 use crate::task::Request;
-use crate::within::{answer_on, held, recorded_on, run_on, FakeNetwork};
+use crate::within::{answer_on, held, recorded_on, request_on, run_on, FakeNetwork};
 
 /// Answers a call at `Pos` with these operands.
 pub(crate) type Intrinsic =
@@ -468,6 +468,7 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         },
         "http/host.answer_on" => |cx, _, args| answer_on(cx, args),
         "http/host.recorded_on" => |cx, _, args| recorded_on(cx, args),
+        "http/host.request_on" => |cx, _, args| request_on(cx, args),
         "vm.hash_value" => |cx, _, args| match <[Value; 1]>::try_from(args) {
             Ok([value]) => cx.start(HashValue(Hashing::new(*hash_key(), value))),
             Err(args) => Err(refused(&args)),
@@ -479,7 +480,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             }
             _ => Err(refused(&args)),
         },
-        _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => {
             return match nomi_host::find(name) {
                 Some(host) => Ok(Arc::new(move |cx, pos, args| {
@@ -494,9 +494,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
     };
     Ok(Arc::new(own))
 }
-
-/// The intrinsics still to write. Any other name is a host's.
-const LATER: &[&str] = &["http/host.request_on"];
 
 /// Asks a function for its answer to one argument.
 pub(crate) struct Apply {
