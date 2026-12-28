@@ -16,6 +16,7 @@ use std::collections::HashMap;
 use nomi_syntax::ast::NodeId;
 
 use crate::arena::{DeclId, FileId, ImplId, ParamId, TypeId};
+use crate::known::Item;
 use crate::program::Program;
 
 /// Records by the file and the node they are about.
@@ -68,8 +69,10 @@ steps! {
     /// Every use of an operator that an interface answers, by the operator,
     /// and of `dbg`, which shows what it is given by `Debug`.
     operators: Operator(Through),
-    /// The type the place of an expression asks for.
-    places: Place(TypeId),
+    /// Every expression whose place asks for a type.
+    places: Place(Place),
+    /// Every pattern.
+    patterns: Pattern(Pattern),
     /// How a value in an interpolation is shown, by the value.
     shown: Shown(Display),
     /// How a `must` shows the error it fails with.
@@ -79,6 +82,101 @@ steps! {
 impl Types for TypeId {
     fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
         *self = change(*self);
+    }
+}
+
+/// What a place asks of the expression in it.
+#[derive(Clone, Debug)]
+pub struct Place {
+    /// The type it asks for.
+    pub ty: TypeId,
+    /// How the value becomes one of `ty`. The value that an interface's
+    /// function is called for stays what it is and says which impl runs.
+    pub enters: Enters,
+}
+
+/// How a value goes into a place whose type is not its own.
+#[derive(Clone, Debug)]
+pub enum Enters {
+    /// As what it is: its type is the place's, or a subtype of it.
+    Same,
+    /// As a value of an interface.
+    Held(Held),
+    /// As an `Iter` over what it holds.
+    Walked(Walk),
+    /// By parts of it, or by nothing but its type: a struct as a variant of
+    /// the enum that embeds it.
+    Parts(Vec<Held>),
+}
+
+/// A value that goes into a place for an interface, or for several joined by
+/// `and`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Held {
+    /// The interface, or the interfaces joined.
+    pub into: TypeId,
+    pub value: TypeId,
+    /// The impl of each interface. None where no one impl answers: for a
+    /// shape, and where the type parameters of a body decide.
+    pub by: Vec<Option<ImplId>>,
+}
+
+/// A value whose items are gone over where an `Iter` is asked for.
+#[derive(Clone, Debug)]
+pub struct Walk {
+    /// The value's type.
+    pub source: TypeId,
+    /// What one item is. None for a type parameter, whose instances say.
+    pub item: Option<TypeId>,
+    pub by: Walks,
+}
+
+/// What goes over a value's items.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Walks {
+    /// The language does, for this type of std.
+    Std(Item),
+    /// The type's own impl of `Iter`.
+    Impl(ImplId),
+    /// What each instance of the body has for its type parameter.
+    Instance,
+}
+
+impl Place {
+    pub(crate) fn of(ty: TypeId) -> Place {
+        Place {
+            ty,
+            enters: Enters::Same,
+        }
+    }
+}
+
+impl Types for Place {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.ty.types(change);
+    }
+}
+
+/// A pattern, over the value it is matched with.
+#[derive(Clone, Debug)]
+pub struct Pattern {
+    /// The value's type.
+    pub ty: TypeId,
+    /// The variant that its head names.
+    pub variant: Option<DeclId>,
+    /// The subtype that its head names, and whether a value may not be one,
+    /// so that its rule is tested.
+    pub subtype: Option<(TypeId, bool)>,
+    /// Whether it matches every value of the type.
+    pub always: bool,
+}
+
+impl Types for Pattern {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.ty.types(change);
+        if let Some((subtype, _)) = &mut self.subtype {
+            subtype.types(change);
+        }
     }
 }
 

@@ -723,9 +723,28 @@ impl Infer {
         }
     }
 
-    /// The impls of `interface` that are for `have`, each with new variables
-    /// for its type parameters.
+    /// The impls of `interface` that are for `have` and whose type parameters
+    /// it gives what they ask for, each with new variables for them.
     pub(crate) fn answers(
+        &mut self,
+        program: &mut Program,
+        interface: DeclId,
+        have: TypeId,
+    ) -> Vec<Answer> {
+        let mut found = self.candidates(program, interface, have);
+        found.retain(|x| {
+            let before = self.snapshot();
+            let is_for = self.unify(program, Mode::Same, x.receiver, have).is_ok()
+                && x.vars.iter().all(|&var| self.meets_bounds(program, var));
+            self.rollback(before);
+            is_for
+        });
+        found
+    }
+
+    /// The impls of `interface` that are for a type of `have`'s form, whatever
+    /// they ask of their type parameters.
+    pub(crate) fn candidates(
         &mut self,
         program: &mut Program,
         interface: DeclId,
@@ -747,12 +766,12 @@ impl Infer {
             let args = head.args.iter().map(|x| x.map(|x| fill(program, x)));
             let args = args.collect();
             let before = self.snapshot();
-            let is_for = self.unify(program, Mode::Same, receiver, have).is_ok()
-                && vars.iter().all(|&var| self.meets_bounds(program, var));
+            let is_for = self.unify(program, Mode::Same, receiver, have).is_ok();
             self.rollback(before);
             if is_for {
                 out.push(Answer {
                     by: id,
+                    vars,
                     receiver,
                     have,
                     args,
@@ -870,6 +889,7 @@ impl Infer {
 /// An impl that is for the type asked about.
 pub(crate) struct Answer {
     pub(crate) by: ImplId,
+    vars: Vec<TypeId>,
     pub(crate) receiver: TypeId,
     pub(crate) have: TypeId,
     pub(crate) args: Vec<Option<TypeId>>,

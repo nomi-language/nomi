@@ -34,6 +34,7 @@ mod names;
 mod narrow;
 mod operator;
 mod order;
+mod passing;
 mod pattern;
 mod peers;
 mod ranges;
@@ -211,6 +212,8 @@ struct Body<'a> {
     steps: Answers<(NodeId, Discriminant<Step>), Step>,
     /// What each number was found to be.
     ranges: HashMap<NodeId, (Family, Range)>,
+    /// The values that an interface's function is called for.
+    receivers: HashSet<NodeId>,
     /// The callbacks of `Iter`'s functions.
     callbacks: HashMap<NodeId, elements::Callback<'a>>,
     /// What the lambdas in a literal's items take, as far as the other items
@@ -267,6 +270,7 @@ impl Body<'_> {
             uses: Answers::default(),
             steps: Answers::default(),
             ranges: HashMap::new(),
+            receivers: HashSet::new(),
             callbacks: HashMap::new(),
             peers: HashMap::new(),
             tested: HashMap::new(),
@@ -302,6 +306,7 @@ impl<'a> Body<'a> {
         self.uses = std::mem::take(&mut other.uses);
         self.steps = std::mem::take(&mut other.steps);
         self.ranges = std::mem::take(&mut other.ranges);
+        self.receivers = std::mem::take(&mut other.receivers);
         self.callbacks = std::mem::take(&mut other.callbacks);
         self.tested = std::mem::take(&mut other.tested);
         self.defined = std::mem::take(&mut other.defined);
@@ -353,7 +358,7 @@ impl<'a> Checker<'_, 'a> {
         }
         for ((node, _), mut step) in std::mem::take(&mut self.body.steps).into_found() {
             step.types(&mut |ty| self.closed(ty));
-            self.decide(&mut step);
+            self.decide(node, &mut step);
             self.program().elaboration.note((file, node), step);
         }
         for local in std::mem::take(&mut self.body.defined) {

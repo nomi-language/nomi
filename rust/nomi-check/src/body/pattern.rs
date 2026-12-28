@@ -9,6 +9,7 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, TypeId};
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{Matched, Problem};
+use crate::elaborate::{Pattern, Step};
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::mispattern::Mispattern;
@@ -30,6 +31,17 @@ pub(super) fn last_name(head: &TypeExpr) -> &str {
         Written::QualifiedType(x) => last_name(&x.member),
         Written::DotVariantType(x) => &x.name,
         _ => "",
+    }
+}
+
+/// What a pattern has before its parts.
+fn written_head(pattern: &Node) -> Option<&TypeExpr> {
+    match &pattern.kind {
+        NodeKind::EnumPattern(x) => Some(&x.variant),
+        NodeKind::StructPattern(x) => x.type_name.as_deref(),
+        NodeKind::ListPattern(x) => x.type_name.as_deref(),
+        NodeKind::MapPattern(x) => x.type_name.as_deref(),
+        _ => None,
     }
 }
 
@@ -249,10 +261,27 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// Checks `pattern` against a value of `ty`.
+    /// Checks `pattern` against a value of `ty`, and notes what it is.
     pub(super) fn pattern(&mut self, pattern: &'a Node, ty: Ty) {
         let value = ty.map(|ty| self.resolved(ty));
         let whole = value.map(|ty| self.base(ty));
+        self.take_apart(pattern, value, whole);
+        let Some(ty) = value else {
+            return;
+        };
+        let head = written_head(pattern);
+        let variant = head.and_then(|x| self.pattern_variant(x, whole));
+        let tested = self.body.tested.get(&pattern.head.id);
+        let of = Pattern {
+            ty,
+            variant,
+            subtype: tested.map(|x| (x.subtype, x.tests)),
+            always: self.always(pattern, value),
+        };
+        self.note(pattern.head.id, Step::Pattern(of));
+    }
+
+    fn take_apart(&mut self, pattern: &'a Node, value: Ty, whole: Ty) {
         let pos = pattern.head.pos;
         match &pattern.kind {
             NodeKind::WildcardPattern(_) => self.wildcard(pos, value),

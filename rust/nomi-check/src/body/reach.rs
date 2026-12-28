@@ -4,6 +4,8 @@
 //! interpolation ask one question: which impl is the type's. A body asks it
 //! when it ends, of types that are whole.
 
+use nomi_syntax::ast::NodeId;
+
 use crate::arena::{ImplId, TypeId};
 use crate::elaborate::{Display, Form, Reach, Step, Through};
 use crate::infer::Mode;
@@ -24,17 +26,20 @@ fn precedence(origin: ImplOrigin) -> u8 {
 }
 
 impl Checker<'_, '_> {
-    /// Makes the decisions of `step` that waited for the body's end.
-    pub(super) fn decide(&mut self, step: &mut Step) {
+    /// Makes the decisions of `step`, about the node `at`, that waited for the body's end.
+    pub(super) fn decide(&mut self, at: NodeId, step: &mut Step) {
         match step {
             Step::Call(x) => {
-                if let Some(through) = &mut x.through {
+                // A function that an impl holds is the one that runs.
+                let held = x.decl.and_then(|x| self.program().decls[x].holder);
+                if let (Some(through), None) = (&mut x.through, held) {
                     through.reach = self.reached(through);
                 }
             }
             Step::Operator(x) => x.reach = self.reached(x),
             Step::Shown(x) | Step::Failure(x) => *x = self.display(x.ty),
-            Step::Place(_) => {}
+            Step::Place(x) => x.enters = self.enters(at, x),
+            Step::Pattern(_) => {}
         }
     }
 
@@ -96,9 +101,9 @@ impl Checker<'_, '_> {
 
     /// The one impl of `of`'s interface for `receiver`, or among several the
     /// one with its arguments.
-    fn block_for(&mut self, of: &Through, receiver: TypeId) -> Option<ImplId> {
+    pub(super) fn block_for(&mut self, of: &Through, receiver: TypeId) -> Option<ImplId> {
         let infer = &mut self.body.infer;
-        let mut found = infer.answers(self.declared.program, of.interface, receiver);
+        let mut found = infer.candidates(self.declared.program, of.interface, receiver);
         let impls = &self.declared.program.impls;
         let rank = |id: ImplId| precedence(impls[id].origin);
         let best = found.iter().map(|x| rank(x.by)).min()?;

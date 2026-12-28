@@ -7,7 +7,7 @@ use crate::arena::{DeclId, TypeId};
 use crate::coverage::Coverage;
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{Matched, Problem};
-use crate::elaborate::{Display, Step};
+use crate::elaborate::{Display, Place, Step};
 use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
@@ -47,7 +47,7 @@ impl<'a> Checker<'_, 'a> {
             .or_else(|| self.callback_passed(node, ty, want))
             .or(ty);
         self.record(node, ty);
-        self.note(node.head.id, Step::Place(want));
+        self.note(node.head.id, Step::Place(Place::of(want)));
         ty
     }
 

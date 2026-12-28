@@ -567,6 +567,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let args = &own[..];
         self.prefer_operator(&mut callee, args.len());
+        let receives = self.receives(&callee);
         let selected = self.select(pos, &mut callee, args, want);
         if !selected {
             self.arguments(args);
@@ -612,6 +613,9 @@ impl<'a> Checker<'_, 'a> {
         let order = self.order(&callee, args, &slots);
         for i in order {
             let arg = args[i];
+            if slots[i].is_some() && slots[i] == receives {
+                self.body.receivers.insert(argument(arg.node).head.id);
+            }
             let Some(&param) = slots[i].and_then(|x| params.get(x)) else {
                 let told = !matches!(callee.written, Written::Untold);
                 if let Some(name) = arg.name().filter(|_| told) {
@@ -677,6 +681,14 @@ impl<'a> Checker<'_, 'a> {
             ty: self.if_known(ret),
             call: Some(call),
         }
+    }
+
+    /// The parameter that is for the value an interface's function is called
+    /// for: the first of the type that implements the interface.
+    fn receives(&mut self, callee: &Callee<'a>) -> Option<usize> {
+        let through = callee.through.as_ref().filter(|x| x.reach.is_none())?;
+        let mut params = callee.ty.params.iter();
+        params.position(|&x| x == through.receiver)
     }
 
     /// Reports the argument `i`, which is a `have` where the call takes a

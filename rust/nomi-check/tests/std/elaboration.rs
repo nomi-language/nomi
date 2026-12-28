@@ -18,9 +18,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use nomi_check::arena::{DeclId, FileId, ImplId, TypeId};
-use nomi_check::elaborate::{Call, Display, Fill, Form, Reach, Table, Through};
+use nomi_check::elaborate::{
+    Call, Display, Enters, Fill, Form, Held, Pattern, Place, Reach, Table, Through, Walk, Walks,
+};
 use nomi_check::program::{DeclKind, Shape};
-use nomi_syntax::ast::{NodeId, NodeKind};
+use nomi_syntax::ast::{self, NodeId, NodeKind};
+use nomi_syntax::shape::{cast, walk, Field};
 
 use super::bodies::{keys, listed};
 use super::json::Json;
@@ -35,9 +38,16 @@ pub type Keys = HashMap<FileId, HashMap<NodeId, String>>;
 const TABLES: &[&str] = &[
     "Calls",
     "CallDefaults",
+    "Coercions",
+    "Conversions",
     "ExpectedTypes",
     "HoleDisplays",
+    "IrrefutablePatterns",
+    "IterViews",
     "Operators",
+    "PatternTypes",
+    "PatternVariants",
+    "SubtypePatterns",
     "UnwrapFailures",
 ];
 
@@ -63,6 +73,21 @@ fn go_display(x: &Json) -> String {
         x.text("Method"),
         parts.join(", ")
     )
+}
+
+fn go_held(x: &Json) -> String {
+    let of = |x: &Json| match x.own_text() {
+        "" | "null" => "?".to_string(),
+        x => x.to_string(),
+    };
+    let (into, by) = match x.get("Conj") {
+        Some(all) => (all.own_text(), x.items("Impls").iter().map(of).collect()),
+        None => {
+            let by = x.get("Impl").map_or("?".to_string(), of);
+            (x.text("Iface"), vec![by])
+        }
+    };
+    format!("{} into {into} by {}", x.text("Value"), by.join(", "))
 }
 
 /// What a row of Go's says.
@@ -103,6 +128,19 @@ fn go_line(table: &str, x: &Json) -> String {
             }
         }
         "HoleDisplays" | "UnwrapFailures" => go_display(x),
+        "Coercions" => go_held(x),
+        "Conversions" => {
+            let parts: Vec<String> = x.items("Boxes").iter().map(go_held).collect();
+            parts.join("; ")
+        }
+        "IterViews" => format!(
+            "{} of {} by {} {}",
+            x.text("Source"),
+            x.text("Elem"),
+            x.text("Domain").trim_start_matches("IterView"),
+            x.text("Impl")
+        ),
+        "SubtypePatterns" => format!("{} {}", x.text("Subtype"), x.text("Tests") == "true"),
         _ => x.own_text().to_string(),
     }
 }
@@ -131,6 +169,30 @@ fn expected(path: &Path) -> Lines {
 struct Records<'w, 'a> {
     writer: &'w Writer<'a>,
     keys: &'w Keys,
+    heads: &'w Heads,
+}
+
+/// What a pattern has before its parts, by the pattern.
+type Heads = HashMap<(FileId, NodeId), NodeId>;
+
+fn heads(writer: &Writer<'_>) -> Heads {
+    let mut out = Heads::new();
+    for file in writer.sources.ids() {
+        for node in &writer.sources[file].tree {
+            walk(node.view(), &mut |head, shape| {
+                let named = cast::<ast::EnumPattern>(shape).map(|x| &*x.variant);
+                let named = named
+                    .or_else(|| cast::<ast::StructPattern>(shape)?.type_name.as_deref())
+                    .or_else(|| cast::<ast::ListPattern>(shape)?.type_name.as_deref())
+                    .or_else(|| cast::<ast::MapPattern>(shape)?.type_name.as_deref());
+                if let (Some(head), Some(named)) = (head, named) {
+                    out.insert((file, head.id), named.head.id);
+                }
+                true
+            });
+        }
+    }
+    out
 }
 
 impl Records<'_, '_> {
@@ -301,6 +363,64 @@ impl Records<'_, '_> {
         format!("{form} {} {method} [{}]", self.ty(x.ty), inside.join(", "))
     }
 
+    fn held(&self, x: &Held) -> String {
+        let by = x.by.iter().map(|x| match x {
+            Some(x) => self.block(*x),
+            None => "?".to_string(),
+        });
+        let by: Vec<String> = by.collect();
+        let (value, into) = (self.ty(x.value), self.ty(x.into));
+        format!("{value} into {into} by {}", by.join(", "))
+    }
+
+    fn walk(&self, x: &Walk) -> String {
+        let (by, block) = match x.by {
+            Walks::Std(item) => (format!("{item:?}"), String::new()),
+            Walks::Impl(block) => ("Impl".to_string(), self.block(block)),
+            Walks::Instance => ("Bound".to_string(), String::new()),
+        };
+        let item = x.item.map_or(String::new(), |x| self.ty(x));
+        format!("{} of {item} by {by} {block}", self.ty(x.source))
+    }
+
+    fn places(&self, out: &mut Lines, file: FileId, table: &Table<Place>) {
+        self.table(out, "ExpectedTypes", file, table, |x| Some(self.ty(x.ty)));
+        self.table(out, "Coercions", file, table, |x| match &x.enters {
+            Enters::Held(x) => Some(self.held(x)),
+            _ => None,
+        });
+        self.table(out, "IterViews", file, table, |x| match &x.enters {
+            Enters::Walked(x) => Some(self.walk(x)),
+            _ => None,
+        });
+        self.table(out, "Conversions", file, table, |x| match &x.enters {
+            Enters::Parts(x) => {
+                let parts: Vec<String> = x.iter().map(|x| self.held(x)).collect();
+                Some(parts.join("; "))
+            }
+            _ => None,
+        });
+    }
+
+    fn patterns(&self, out: &mut Lines, file: FileId, table: &Table<Pattern>) {
+        self.table(out, "PatternTypes", file, table, |x| Some(self.ty(x.ty)));
+        self.table(out, "IrrefutablePatterns", file, table, |x| {
+            Some(x.always.to_string())
+        });
+        self.table(out, "SubtypePatterns", file, table, |x| {
+            let (subtype, tests) = x.subtype?;
+            Some(format!("{} {tests}", self.ty(subtype)))
+        });
+        let program = self.writer.program;
+        for (&at, x) in table.iter().filter(|x| x.0 .0 == file) {
+            let head = self.heads.get(&at).and_then(|&x| self.key(file, x));
+            if let (Some(key), Some(variant)) = (head, x.variant) {
+                let name = program.text(program.decls[variant].name);
+                out.insert(("PatternVariants", key.to_string()), name.to_string());
+            }
+        }
+    }
+
     /// The entries of one file.
     fn lines(&self, file: FileId) -> Lines {
         let of = &self.writer.program.elaboration;
@@ -309,9 +429,8 @@ impl Records<'_, '_> {
         self.table(&mut out, "CallDefaults", file, &of.calls, |x| {
             self.defaults(x)
         });
-        self.table(&mut out, "ExpectedTypes", file, &of.places, |x| {
-            Some(self.ty(*x))
-        });
+        self.places(&mut out, file, &of.places);
+        self.patterns(&mut out, file, &of.patterns);
         self.table(&mut out, "HoleDisplays", file, &of.shown, |x| {
             Some(self.display(x))
         });
@@ -338,6 +457,15 @@ impl Records<'_, '_> {
             }
         }
     }
+}
+
+/// Whether two say that a value goes into the same interfaces. Go names no
+/// impl for some that have one, `?`.
+fn is_held(want: &str, have: &str) -> bool {
+    let split = |x: &str| -> Vec<String> { x.split([' ', ';', ',']).map(str::to_string).collect() };
+    let (want, have) = (split(want), split(have));
+    let mut pairs = want.iter().zip(&have);
+    want.len() == have.len() && pairs.all(|(want, have)| want == "?" || is_instance(want, have))
 }
 
 /// Whether `ty` is `declared` with a type for each type parameter in it.
@@ -386,7 +514,8 @@ impl Compared {
             counts.1 += 1;
             let have = have.get(key);
             let agrees = match key.0 {
-                "ExpectedTypes" => have.is_some_and(|x| is_instance(want, x)),
+                "ExpectedTypes" | "Calls" => have.is_some_and(|x| is_instance(want, x)),
+                "Coercions" | "Conversions" => have.is_some_and(|x| is_held(want, x)),
                 _ => have == Some(want),
             };
             if agrees {
@@ -438,6 +567,7 @@ fn std_elaboration_agrees_with_go() {
     let records = Records {
         writer: &writer,
         keys: &all,
+        heads: &heads(&writer),
     };
     let mut found = Compared::default();
     for file in sources.ids() {
