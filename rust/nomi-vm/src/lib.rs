@@ -29,8 +29,11 @@
 //! arguments go straight onto the stack's cells, where they are its
 //! parameters. A frame's other cells hold whatever the calls before it left
 //! there that needs no freeing, and `live.rs` says which functions could read
-//! one before writing it. A call that nothing follows turns its caller's frame
-//! into its own (`tail.rs`).
+//! one before writing it. A frame that ends looks only at the cells whose type
+//! has something to free. A call that nothing follows turns its caller's frame
+//! into its own (`tail.rs`). When it is the function's own call of itself,
+//! which is how Nomi loops, the frame stays and its parameters move
+//! (`again.rs`).
 //!
 //! # Functions as values, and app fields
 //!
@@ -197,6 +200,7 @@
 //! process's own streams, as `nomi run` has it do, or the tests of the images
 //! a manifest lists (`manifest.rs`), as `nomi test` does.
 
+mod again;
 mod arith;
 mod asking;
 mod assertion;

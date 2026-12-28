@@ -25,6 +25,8 @@ use nomi_image::{
 use nomi_num::{Decimal, Int};
 use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value};
 
+use crate::again::{self, Move};
+use crate::arith::Quick;
 use crate::compare;
 use crate::fold::Folding;
 use crate::function;
@@ -42,6 +44,7 @@ pub(crate) struct Code {
     /// parameter, then the others.
     pub(crate) cells: usize,
     pub(crate) params: usize,
+    pub(crate) frees: Frees,
     pub(crate) constants: Vec<Value>,
     pub(crate) blocks: Vec<Steps>,
     /// It is a boot, whose deferred calls run when the program is over.
@@ -51,6 +54,14 @@ pub(crate) struct Code {
     /// Some path reads a cell that nothing on it wrote. The compiler makes no
     /// such function, and the cells of others hold anything when they start.
     pub(crate) reads_unwritten: bool,
+}
+
+/// The cells that a frame looks at when it ends, to free what they hold. A
+/// cell of an Int, a Float, a Bool or a Byte is not among them: the next frame
+/// to use it writes over what is there, and a big Int's digits are freed then.
+pub(crate) struct Frees {
+    pub(crate) params: Vec<u32>,
+    pub(crate) others: Vec<u32>,
 }
 
 /// One block.
@@ -139,6 +150,9 @@ pub(crate) struct Calling {
     pub(crate) target: Target,
     pub(crate) call: Call,
     pub(crate) tail: bool,
+    /// What it moves when it is a function's own call of itself, and replaces
+    /// the frame.
+    pub(crate) again: Option<Box<[Move]>>,
 }
 
 /// A `defer`.
@@ -156,7 +170,7 @@ pub(crate) enum Link {
     Value(Value),
     /// The operand itself.
     Move(Temp),
-    Arith(Arith),
+    Arith(Quick, Arith),
     Compare(Compare),
     Not(Temp),
     Concat(Box<[Temp]>),
@@ -226,17 +240,34 @@ impl Code {
             }
         };
         let blocks = func.blocks.iter().enumerate().map(block).collect();
-        let only = func.types.iter().map(|&ty| only_value(program, ty));
+        let types = func.types.iter();
+        let types = types.map(|&ty| (only_value(program, ty), is_scalar(program, ty)));
         let params: Vec<Temp> = func.params.iter().map(|p| p.temp).collect();
-        let mut code = Folding::new(only.collect(), &params, blocks).fold();
+        let mut code = Folding::new(types.collect(), &params, blocks).fold();
         code.boot = program.is_boot(id);
         code.stdlib = func.pos.stdlib;
         if func.blocks.iter().all(|block| block.fault.is_none()) {
             let needed = live::mark(program, &mut code.blocks, code.cells);
             code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
             code.blocks.iter_mut().for_each(Steps::ask_at_the_end);
+            code.settle_loops(id);
         }
         Ok(code)
+    }
+
+    /// Settles what each call moves by which the function `id`, this one,
+    /// starts again.
+    fn settle_loops(&mut self, id: FuncId) {
+        for step in self.blocks.iter_mut().flat_map(|block| &mut block.steps) {
+            let Link::Call(calling) = &mut step.link else {
+                continue;
+            };
+            let itself = matches!(calling.target, Target::Direct(func) if func == id);
+            let fits = calling.call.args.len() == self.params;
+            if itself && calling.tail && fits && !self.reads_unwritten {
+                calling.again = Some(again::moves(&calling.call.args));
+            }
+        }
     }
 
     /// The place in the image's block of a step, or of the block's end.
@@ -380,15 +411,18 @@ impl Link {
             | Link::Replace(_, src)
             | Link::Restore(src)
             | Link::Record(src) => see(src),
-            Link::Arith(Arith {
-                pos: _,
-                dst: _,
-                lhs,
-                rhs,
-                op: _,
-                dom: _,
-                over: _,
-            }) => [lhs, rhs].into_iter().for_each(see),
+            Link::Arith(
+                _,
+                Arith {
+                    pos: _,
+                    dst: _,
+                    lhs,
+                    rhs,
+                    op: _,
+                    dom: _,
+                    over: _,
+                },
+            ) => [lhs, rhs].into_iter().for_each(see),
             Link::Compare(c) => compared(c, see),
             Link::Concat(parts) => parts.iter_mut().for_each(see),
             Link::Match(m) => matched(&mut m.0, see),
@@ -502,6 +536,16 @@ fn only_value(program: &Program, ty: Option<nomi_image::ValTypeId>) -> Option<Va
     }
 }
 
+/// Whether a value of the type is all in the cell it is in, or is an Int.
+fn is_scalar(program: &Program, ty: Option<nomi_image::ValTypeId>) -> bool {
+    ty.is_some_and(|ty| {
+        matches!(
+            program.image[ty].kind,
+            ValKind::Unit | ValKind::Bool | ValKind::Int | ValKind::Float | ValKind::Byte
+        )
+    })
+}
+
 /// Links one instruction, or answers `None` for one that does nothing.
 fn link(
     program: &Program,
@@ -515,7 +559,7 @@ fn link(
         Instr::Copy(copy) => Link::Move(copy.src),
         Instr::Bind(bind) => Link::Move(bind.src),
         Instr::Ref(r) => reference(program, func, r)?,
-        Instr::Arith(a) => Link::Arith(a.clone()),
+        Instr::Arith(a) => Link::Arith(Quick::of(a), a.clone()),
         Instr::Compare(c) => Link::Compare(c.clone()),
         Instr::Not(not) => Link::Not(not.val),
         Instr::Concat(Concat { parts, .. }) => Link::Concat(parts.to_vec().into()),
@@ -531,6 +575,7 @@ fn link(
             target: target(program, call)?,
             call: call.clone(),
             tail: tail(call),
+            again: None,
         })),
         Instr::Defer(defer) => Link::Defer(Box::new(Deferring {
             id: defer.id,
@@ -543,6 +588,7 @@ fn link(
                 target: target(program, &defer.call)?,
                 call: defer.call.clone(),
                 tail: false,
+                again: None,
             },
         })),
         Instr::RunDefer(run) => Link::RunDefer(run.id),

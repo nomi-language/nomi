@@ -14,7 +14,7 @@
 use nomi_image::{BlockId, Temp};
 use nomi_rt::Value;
 
-use crate::link::{Code, Exit, Link, Operand, Step, Steps, NOWHERE};
+use crate::link::{Code, Exit, Frees, Link, Operand, Step, Steps, NOWHERE};
 
 pub(crate) struct Folding {
     temps: Vec<Named>,
@@ -27,6 +27,9 @@ pub(crate) struct Folding {
 
 struct Named {
     means: Means,
+    /// Its type's values are plain ([`Value::is_plain`]), or an Int's
+    /// digits.
+    is_scalar: bool,
     /// How many instructions write it. A call writes a parameter.
     writers: usize,
     cell: Option<usize>,
@@ -41,8 +44,13 @@ enum Means {
 }
 
 impl Folding {
-    /// `only` holds the value of each temporary whose type has just one.
-    pub(crate) fn new(only: Vec<Option<Value>>, params: &[Temp], blocks: Vec<Steps>) -> Folding {
+    /// `types` holds, for each temporary, the one value of its type when that
+    /// has just one, and whether its type is a scalar's.
+    pub(crate) fn new(
+        types: Vec<(Option<Value>, bool)>,
+        params: &[Temp],
+        blocks: Vec<Steps>,
+    ) -> Folding {
         let mut folding = Folding {
             temps: Vec::new(),
             constants: Vec::new(),
@@ -50,13 +58,14 @@ impl Folding {
             params: params.len(),
             cells: params.len() + 1,
         };
-        for value in only {
-            let means = match value {
+        for (only, is_scalar) in types {
+            let means = match only {
                 Some(value) => folding.constant(value),
                 None => Means::Itself,
             };
             folding.temps.push(Named {
                 means,
+                is_scalar,
                 writers: 0,
                 cell: None,
             });
@@ -173,7 +182,11 @@ impl Folding {
             block.exit.operands(&mut |temp| *temp = self.operand(*temp));
         }
         skip_empty(&mut blocks);
+        let owns = |named: &Named| named.cell.filter(|_| !named.is_scalar);
+        let owning = self.temps.iter().filter_map(owns).map(|cell| cell as u32);
+        let (params, others) = owning.partition(|&cell| cell as usize <= self.params);
         Code {
+            frees: Frees { params, others },
             cells: self.cells,
             params: self.params,
             constants: self.constants,
