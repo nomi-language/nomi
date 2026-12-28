@@ -37,7 +37,7 @@ known_items! {
     Result "std/results" "Result",
     Ordering "std/comparable" "Ordering",
     Json "std/json" "Json",
-    JsonError "std/json" "Json.Error",
+    JsonShapeError "std/json" "Json.ShapeError",
     Iter "std/iter" "Iter",
     Equatable "std/equatable" "Equatable",
     Hashable "std/hashable" "Hashable",

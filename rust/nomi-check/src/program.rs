@@ -127,6 +127,17 @@ pub struct Binding {
 pub enum Target {
     Decl(DeclId),
     Module(FileId),
+    /// What an import names and no file declares.
+    Unresolved,
+}
+
+impl Target {
+    pub fn decl(self) -> Option<DeclId> {
+        match self {
+            Target::Decl(decl) => Some(decl),
+            Target::Module(_) | Target::Unresolved => None,
+        }
+    }
 }
 
 /// A file's own scope and what it imports.
@@ -324,10 +335,7 @@ impl Program {
 
     /// The declaration `name` stands for.
     pub fn lookup_decl(&self, scope: ScopeId, name: Name) -> Option<DeclId> {
-        match self.lookup(scope, name)?.target {
-            Target::Decl(decl) => Some(decl),
-            Target::Module(_) => None,
-        }
+        self.lookup(scope, name)?.target.decl()
     }
 
     pub fn module_scope(&self, file: FileId) -> &Scope {

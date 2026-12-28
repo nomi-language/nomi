@@ -8,7 +8,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{FileId, TypeId};
 use crate::names::Name;
-use crate::program::{DeclKind, Program};
+use crate::program::Program;
 
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
@@ -24,12 +24,12 @@ pub enum Problem {
     /// A declaration whose name the scope already holds.
     AlreadyDefined {
         name: Name,
-        prior: DeclKind,
+        prior: &'static str,
     },
     /// An import whose module's name a declaration already took.
     ImportNameTaken {
         name: Name,
-        prior: DeclKind,
+        prior: &'static str,
         line: u32,
         path: Box<str>,
     },
@@ -153,7 +153,7 @@ impl Problem {
             Problem::AlreadyDefined { name, prior } => format!(
                 "'{}' is already defined in this scope as a {}",
                 text(name),
-                prior.label()
+                prior
             ),
             Problem::ImportNameTaken {
                 name,
@@ -163,7 +163,7 @@ impl Problem {
             } => format!(
                 "'{}' is already defined in this scope as a {} on line {line}, so `import {path}` cannot bind it",
                 text(name),
-                prior.label()
+                prior
             ),
             Problem::ModuleImportedTwice { name, line, first } => format!(
                 "'{}' is already imported on line {line} from {first}; two imports cannot bind one name",

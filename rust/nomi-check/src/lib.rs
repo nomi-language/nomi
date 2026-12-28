@@ -8,5 +8,6 @@ pub mod known;
 pub mod names;
 pub mod print;
 pub mod program;
+pub mod scope;
 pub mod source;
 pub mod types;

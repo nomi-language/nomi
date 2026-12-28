@@ -1,0 +1,1246 @@
+//! The scope stage: which declaration each name of each file stands for.
+//!
+//! It runs in four steps, each over every file before the next. A file's own
+//! declarations depend on its text alone. A `pub import` gives a file names
+//! that others may import, so those are bound next, until none is left. Then
+//! come the other imports, and last the impls, whose interface and type may
+//! both be imported.
+//!
+//! A name an import cannot resolve is bound to [`Target::Unresolved`]: the
+//! import has the error, and the uses of the name get none.
+
+use nomi_syntax::ast::{
+    Head, ImportStmt, Node, NodeId, NodeKind, TypeExpr, TypeKind, VariantKind, Visibility,
+};
+use nomi_syntax::token::Pos;
+
+use crate::arena::{DeclId, FileId, ImplId, ScopeId};
+use crate::diagnostic::{Diagnostic, Missing, Problem};
+use crate::known::{Item, ITEMS};
+use crate::names::Name;
+use crate::program::{
+    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, ModuleImport, Program,
+    Target,
+};
+use crate::source::Sources;
+
+/// The interfaces `derive` can write an impl of, and the function it writes
+/// for those that need one a caller can name.
+const DERIVED: &[(Item, Option<&str>)] = &[
+    (Item::Equatable, None),
+    (Item::Hashable, None),
+    (Item::Display, None),
+    (Item::Debug, None),
+    (Item::Comparable, Some("compare")),
+    (Item::ToJson, Some("to_json")),
+    (Item::FromJson, Some("from_json")),
+    (Item::Variants, Some("variants")),
+];
+
+const PRELUDE: &str = "std/prelude";
+
+/// Binds every name of every file.
+pub fn run(sources: &Sources, program: &mut Program) {
+    let mut stage = Scoping {
+        sources,
+        program,
+        written: Vec::new(),
+    };
+    let prelude = stage.program.add_scope(None);
+    stage.program.prelude = Some(prelude);
+    for file in sources.ids() {
+        stage.declare_file(file, prelude);
+    }
+    for &(item, module, name) in ITEMS {
+        stage.find_known(item, module, name);
+    }
+    stage.reexports();
+    stage.fill_prelude(prelude);
+    for file in sources.ids() {
+        let scope = stage.program.files[file].scope;
+        for import in imports(&sources[file].tree) {
+            if !import.reexports_names() {
+                stage.import(file, scope, import);
+            }
+        }
+    }
+    stage.impls();
+}
+
+/// An import, alone or in a block of them.
+#[derive(Clone, Copy)]
+pub struct Import<'s> {
+    head: &'s Head,
+    stmt: &'s ImportStmt,
+}
+
+/// The imports among `nodes`, in order.
+pub fn imports(nodes: &[Node]) -> impl Iterator<Item = Import<'_>> {
+    nodes.iter().flat_map(|node| {
+        let (one, block) = match &node.kind {
+            NodeKind::ImportStmt(stmt) => (
+                Some(Import {
+                    head: &node.head,
+                    stmt,
+                }),
+                &[][..],
+            ),
+            NodeKind::ImportBlock(block) => (None, &block.entries[..]),
+            _ => (None, &[][..]),
+        };
+        one.into_iter().chain(block.iter().map(|entry| Import {
+            head: &entry.head,
+            stmt: &entry.kind,
+        }))
+    })
+}
+
+impl Import<'_> {
+    fn reexports_names(self) -> bool {
+        self.stmt.public && !self.stmt.names.is_empty()
+    }
+
+    /// The path as written, up to the file.
+    fn spelled(self) -> String {
+        let path = path_of(&self.stmt.module_path);
+        match self.stmt.file_segments as usize {
+            0 => path.join("::"),
+            n => path[..n.min(path.len())].join("::"),
+        }
+    }
+}
+
+/// The text of a name in an import.
+fn name_of(node: &Node) -> &str {
+    match &node.kind {
+        NodeKind::Ident(x) => &x.name,
+        NodeKind::TypeIdent(x) => &x.name,
+        _ => "",
+    }
+}
+
+fn path_of(nodes: &[Node]) -> Vec<&str> {
+    nodes.iter().map(name_of).collect()
+}
+
+/// The name a type is declared under, without its arguments, and the module
+/// written before it: `Option` of `Option<T>`, `Post` in `db::posts` of
+/// `db::posts.Post`, and `Json.Error`.
+pub fn head_name(ty: &TypeExpr) -> Option<(Option<&str>, String)> {
+    match &ty.kind {
+        TypeKind::SimpleType(x) => Some((None, x.name.to_string())),
+        TypeKind::GenericType(x) => Some((None, x.name.to_string())),
+        TypeKind::QualifiedType(x) => {
+            let (_, member) = head_name(&x.member)?;
+            if x.module.starts_with(char::is_uppercase) {
+                Some((None, format!("{}.{member}", x.module)))
+            } else {
+                Some((Some(&x.module), member))
+            }
+        }
+        _ => None,
+    }
+}
+
+struct Scoping<'a> {
+    sources: &'a Sources,
+    program: &'a mut Program,
+    /// The interface and the type each written impl names, until the imports
+    /// are bound.
+    written: Vec<(ImplId, Option<&'a TypeExpr>, &'a TypeExpr)>,
+}
+
+/// A declaration as its syntax gives it.
+struct Written<'a> {
+    head: &'a Head,
+    name: &'a str,
+    kind: DeclKind,
+    visibility: Visibility,
+    opaque: bool,
+}
+
+impl<'a> Scoping<'a> {
+    fn report(&mut self, file: FileId, pos: Pos, width: usize, problem: Problem) {
+        let end = if width == 0 {
+            Pos::default()
+        } else {
+            pos.right(width)
+        };
+        self.program.diagnostics.push(Diagnostic {
+            file,
+            pos,
+            end,
+            problem,
+        });
+    }
+
+    // Declarations.
+
+    fn declare_file(&mut self, file: FileId, prelude: ScopeId) {
+        let source = &self.sources[file];
+        let parent = (source.package() != "std").then_some(prelude);
+        let scope = self.program.add_scope(parent);
+        self.program.files.push(FileScope {
+            scope,
+            modules: Vec::new(),
+            imported: Vec::new(),
+        });
+        for node in &source.tree {
+            self.declare(file, scope, node);
+        }
+        let name = self.program.names.intern(source.short_name());
+        self.program.scopes[scope]
+            .names
+            .entry(name)
+            .or_insert(Binding {
+                target: Target::Module(file),
+                visibility: Visibility::Internal,
+                pos: Pos::new(1, 1),
+                imported: false,
+            });
+    }
+
+    /// Declares what `node` declares, in a file's scope or a block's.
+    pub(crate) fn declare(&mut self, file: FileId, scope: ScopeId, node: &'a Node) {
+        let written = |name: &'a str, kind, visibility, opaque| Written {
+            head: &node.head,
+            name,
+            kind,
+            visibility,
+            opaque,
+        };
+        match &node.kind {
+            NodeKind::FuncDef(x) => {
+                self.bind(
+                    file,
+                    scope,
+                    written(&x.name, DeclKind::Function, x.visibility, false),
+                );
+            }
+            NodeKind::ExternFunc(x) => {
+                let kind = DeclKind::HostFunction;
+                self.bind(file, scope, written(&x.name, kind, x.visibility, false));
+            }
+            NodeKind::OnceBinding(x) => {
+                self.bind(
+                    file,
+                    scope,
+                    written(&x.name, DeclKind::Once, x.visibility, false),
+                );
+            }
+            NodeKind::StructDef(x) => {
+                let kind = DeclKind::Struct;
+                let ty = self.bind(file, scope, written(&x.name, kind, x.visibility, x.opaque));
+                self.body(file, node, ty, &x.items);
+            }
+            NodeKind::TypeDef(x) => {
+                let kind = DeclKind::Distinct;
+                let ty = self.bind(file, scope, written(&x.name, kind, x.visibility, x.opaque));
+                self.dotted(file, scope, ty);
+                self.body(file, node, ty, &x.items);
+            }
+            NodeKind::ExternType(x) => {
+                let kind = DeclKind::HostType;
+                let ty = self.bind(file, scope, written(&x.name, kind, x.visibility, false));
+                self.dotted(file, scope, ty);
+                self.body(file, node, ty, &x.items);
+            }
+            NodeKind::TypeAlias(x) => {
+                let kind = DeclKind::Alias;
+                let ty = self.bind(file, scope, written(&x.name, kind, x.visibility, false));
+                self.dotted(file, scope, ty);
+            }
+            NodeKind::EnumDef(x) => {
+                let kind = DeclKind::Enum;
+                let ty = self.bind(file, scope, written(&x.name, kind, x.visibility, x.opaque));
+                self.dotted(file, scope, ty);
+                for variant in &x.variants {
+                    let decl = self.add(
+                        file,
+                        Written {
+                            head: &variant.head,
+                            name: &variant.kind.name,
+                            kind: DeclKind::Variant,
+                            visibility: x.visibility,
+                            opaque: false,
+                        },
+                    );
+                    self.program.decls[decl].parent = Some(ty);
+                    let name = self.program.decls[decl].name;
+                    self.program.members.insert((ty, name), decl);
+                    let free = match self.program.scopes[scope].names.get(&name) {
+                        None => true,
+                        Some(prior) => !prior.imported && self.yields_to_variant(prior.target),
+                    };
+                    if variant.kind.kind != VariantKind::Embedded && free {
+                        self.put(scope, name, decl);
+                    }
+                }
+                self.body(file, node, ty, &x.items);
+            }
+            NodeKind::InterfaceDef(x) => {
+                let kind = DeclKind::Interface;
+                let ty = self.bind(file, scope, written(&x.name, kind, x.visibility, false));
+                for method in &x.methods {
+                    let decl = self.add(
+                        file,
+                        Written {
+                            head: &method.head,
+                            name: &method.kind.name,
+                            kind: DeclKind::Member,
+                            visibility: x.visibility,
+                            opaque: false,
+                        },
+                    );
+                    self.program.decls[decl].parent = Some(ty);
+                    let name = self.program.decls[decl].name;
+                    self.program.members.insert((ty, name), decl);
+                    let taken = self.program.scopes[scope].names.contains_key(&name);
+                    if x.visibility == Visibility::Public && !taken {
+                        self.put(scope, name, decl);
+                    }
+                }
+            }
+            NodeKind::ImplBlock(x) => {
+                let Some(receiver) = x.receiver.as_deref() else {
+                    return;
+                };
+                let id = self.add_impl(file, ImplOrigin::Block, &node.head, None, None);
+                self.items(file, id, None, &x.items);
+                self.written.push((id, x.interface.as_deref(), receiver));
+            }
+            _ => {}
+        }
+    }
+
+    fn add(&mut self, file: FileId, written: Written<'_>) -> DeclId {
+        let name = self.program.names.intern(written.name);
+        self.program.decls.push(Decl {
+            file,
+            name,
+            pos: written.head.pos,
+            kind: written.kind,
+            visibility: written.visibility,
+            opaque: written.opaque,
+            parent: None,
+            holder: None,
+            node: Some(written.head.id),
+        })
+    }
+
+    /// Adds a declaration and gives it its name in `scope`, unless another
+    /// declaration has it.
+    fn bind(&mut self, file: FileId, scope: ScopeId, written: Written<'_>) -> DeclId {
+        let decl = self.add(file, written);
+        let Decl { name, pos, .. } = self.program.decls[decl];
+        if !self.redeclares(file, scope, name, pos) {
+            self.put(scope, name, decl);
+        }
+        decl
+    }
+
+    fn put(&mut self, scope: ScopeId, name: Name, decl: DeclId) {
+        let Decl {
+            visibility, pos, ..
+        } = self.program.decls[decl];
+        self.program.scopes[scope].names.insert(
+            name,
+            Binding {
+                target: Target::Decl(decl),
+                visibility,
+                pos,
+                imported: false,
+            },
+        );
+    }
+
+    fn yields_to_variant(&self, target: Target) -> bool {
+        target.decl().is_some_and(|decl| {
+            let kind = self.program.decls[decl].kind;
+            matches!(kind, DeclKind::Variant | DeclKind::Member)
+        })
+    }
+
+    /// Reports `name` when `scope` holds it for a declaration that keeps it.
+    /// A module's name, an interface's function and a variant of this file
+    /// give theirs up.
+    fn redeclares(&mut self, file: FileId, scope: ScopeId, name: Name, pos: Pos) -> bool {
+        let Some(&prior) = self.program.scopes[scope].names.get(&name) else {
+            return false;
+        };
+        let label = match prior.target {
+            Target::Module(_) => return false,
+            Target::Unresolved => "binding",
+            Target::Decl(decl) => match self.program.decls[decl].kind {
+                DeclKind::Member => return false,
+                DeclKind::Variant if !prior.imported => return false,
+                kind => kind.label(),
+            },
+        };
+        self.report(file, pos, 0, Problem::AlreadyDefined { name, prior: label });
+        true
+    }
+
+    /// Makes `Json.Error` a member of `Json`, when this file declares both.
+    fn dotted(&mut self, file: FileId, scope: ScopeId, decl: DeclId) {
+        let Decl { name, pos, .. } = self.program.decls[decl];
+        let Some((owner, member)) = self.program.names.split(name) else {
+            return;
+        };
+        let (owner, member) = (owner.to_string(), member.to_string());
+        let owner = self.program.names.intern(&owner);
+        let member = self.program.names.intern(&member);
+        let Some(parent) = self.program.lookup_decl(scope, owner) else {
+            return;
+        };
+        let parent_decl = &self.program.decls[parent];
+        if parent_decl.file != file || !parent_decl.kind.is_type() {
+            return;
+        }
+        if let Some(&prior) = self.program.members.get(&(parent, member)) {
+            let line = self.program.decls[prior].pos.line;
+            let problem = Problem::DuplicateMember {
+                owner,
+                member,
+                line,
+            };
+            self.report(file, pos, 0, problem);
+            return;
+        }
+        self.program.members.insert((parent, member), decl);
+    }
+
+    // Impls.
+
+    fn add_impl(
+        &mut self,
+        file: FileId,
+        origin: ImplOrigin,
+        head: &Head,
+        receiver: Option<DeclId>,
+        interface: Option<DeclId>,
+    ) -> ImplId {
+        self.program.impls.push(Impl {
+            file,
+            origin,
+            node: head.id,
+            pos: head.pos,
+            receiver,
+            interface,
+            items: Vec::new(),
+        })
+    }
+
+    /// The functions in a type's own declaration.
+    fn body(&mut self, file: FileId, node: &'a Node, ty: DeclId, items: &'a [Node]) {
+        if items.is_empty() {
+            return;
+        }
+        let id = self.add_impl(file, ImplOrigin::TypeBody, &node.head, Some(ty), None);
+        self.items(file, id, Some(ty), items);
+    }
+
+    fn items(&mut self, file: FileId, id: ImplId, owner: Option<DeclId>, items: &'a [Node]) {
+        for item in items {
+            let (name, kind, visibility): (&str, _, _) = match &item.kind {
+                NodeKind::FuncDef(x) => (&x.name, DeclKind::Function, x.visibility),
+                NodeKind::ExternFunc(x) => (&x.name, DeclKind::HostFunction, x.visibility),
+                NodeKind::OnceBinding(x) => (&x.name, DeclKind::Once, x.visibility),
+                _ => continue,
+            };
+            let decl = self.add(
+                file,
+                Written {
+                    head: &item.head,
+                    name,
+                    kind,
+                    visibility,
+                    opaque: false,
+                },
+            );
+            self.hold(id, owner, decl);
+        }
+    }
+
+    /// Puts `decl` in an impl, and among its type's members when the impl is
+    /// the type's own.
+    fn hold(&mut self, id: ImplId, owner: Option<DeclId>, decl: DeclId) {
+        self.program.decls[decl].holder = Some(id);
+        self.program.impls[id].items.push(decl);
+        if let Some(owner) = owner {
+            let name = self.program.decls[decl].name;
+            self.program.members.entry((owner, name)).or_insert(decl);
+        }
+    }
+
+    /// A function the checker writes, whose body a later stage gives it.
+    fn made(&mut self, id: ImplId, owner: Option<DeclId>, name: &str, visibility: Visibility) {
+        let name = self.program.names.intern(name);
+        let Impl { file, pos, .. } = self.program.impls[id];
+        let decl = self.program.decls.push(Decl {
+            file,
+            name,
+            pos,
+            kind: DeclKind::Function,
+            visibility,
+            opaque: false,
+            parent: None,
+            holder: None,
+            node: None,
+        });
+        self.hold(id, owner, decl);
+    }
+
+    fn impls(&mut self) {
+        for (id, interface, receiver) in std::mem::take(&mut self.written) {
+            let file = self.program.impls[id].file;
+            let scope = self.program.files[file].scope;
+            self.program.impls[id].receiver = self.type_named(scope, receiver);
+            let Some(interface) = interface else {
+                let owner = self.program.impls[id].receiver;
+                for item in self.program.impls[id].items.clone() {
+                    if let Some(owner) = owner {
+                        let name = self.program.decls[item].name;
+                        self.program.members.entry((owner, name)).or_insert(item);
+                    }
+                }
+                continue;
+            };
+            self.program.impls[id].interface = self.interface_named(id, scope, interface);
+        }
+        for file in self.sources.ids() {
+            self.make_impls(file);
+        }
+        for id in self.program.impls.ids().collect::<Vec<_>>() {
+            self.take_visibility(id);
+        }
+        for file in self.sources.ids() {
+            self.bind_defaults(file);
+        }
+    }
+
+    /// The declaration a type annotation's head names in `scope`.
+    fn type_named(&mut self, scope: ScopeId, ty: &TypeExpr) -> Option<DeclId> {
+        let (module, name) = head_name(ty)?;
+        let name = self.program.names.intern(&name);
+        let Some(module) = module else {
+            return self.program.lookup_decl(scope, name);
+        };
+        let module = self.program.names.intern(module);
+        match self.program.lookup(scope, module)?.target {
+            Target::Module(file) => {
+                let scope = self.program.files[file].scope;
+                self.program.lookup_decl(scope, name)
+            }
+            _ => None,
+        }
+    }
+
+    fn interface_named(&mut self, id: ImplId, scope: ScopeId, ty: &TypeExpr) -> Option<DeclId> {
+        let Impl { file, pos, .. } = self.program.impls[id];
+        let found = self.type_named(scope, ty);
+        let problem = match found {
+            Some(decl) if self.program.decls[decl].kind == DeclKind::Interface => return found,
+            Some(decl) => Problem::NotAnInterface {
+                name: self.program.decls[decl].name,
+            },
+            None => {
+                let (module, name) = head_name(ty)?;
+                Problem::UndefinedInterface {
+                    name: module
+                        .map_or(name.clone(), |m| format!("{m}.{name}"))
+                        .into(),
+                }
+            }
+        };
+        self.report(file, pos, 0, problem);
+        None
+    }
+
+    /// The impls `file` does not write as blocks: what it derives, the name
+    /// alone as the `Debug` of an opaque or a host type, and the conversion
+    /// into a type with a rule.
+    fn make_impls(&mut self, file: FileId) {
+        let scope = self.program.files[file].scope;
+        let sources = self.sources;
+        for node in &sources[file].tree {
+            let NodeKind::ImplConformance(x) = &node.kind else {
+                continue;
+            };
+            let Some(receiver) = x.receiver.as_deref() else {
+                continue;
+            };
+            let receiver = self.type_named(scope, receiver);
+            for interface in &x.interfaces {
+                let derived = head_name(interface).and_then(|(_, name)| {
+                    DERIVED.iter().find(|(item, _)| known_name(*item) == name)
+                });
+                let Some(&(item, function)) = derived else {
+                    continue;
+                };
+                let interface = self.program.known.get(item);
+                let id = self.add_impl(file, ImplOrigin::Derive, &node.head, receiver, interface);
+                if let Some(function) = function {
+                    self.made(id, None, function, Visibility::Internal);
+                }
+            }
+        }
+        let debug = self.program.known.get(Item::Debug);
+        let mut shown: Vec<DeclId> = self
+            .program
+            .impls
+            .iter()
+            .filter(|(_, x)| x.file == file && x.interface.is_some() && x.interface == debug)
+            .filter_map(|(_, x)| x.receiver)
+            .collect();
+        for (node, ty) in self.types_of(file) {
+            let named_only = match &node.kind {
+                NodeKind::ExternType(_) => true,
+                NodeKind::TypeDef(x) => x.opaque && !(x.subtype && x.inner_type_expr.is_some()),
+                _ => self.program.decls[ty].opaque,
+            };
+            if named_only && !shown.contains(&ty) {
+                shown.push(ty);
+                let origin = ImplOrigin::NameOnlyDebug;
+                let id = self.add_impl(file, origin, &node.head, Some(ty), debug);
+                self.made(id, None, "inspect", Visibility::Internal);
+            }
+        }
+        for (node, ty) in self.types_of(file) {
+            let own = match &node.kind {
+                NodeKind::TypeDef(x) if x.inner_type_expr.is_none() => continue,
+                NodeKind::TypeDef(x) if x.subtype => true,
+                NodeKind::TypeDef(x) if x.rule.is_some() => false,
+                NodeKind::StructDef(x) if x.rule.is_some() && x.type_params.is_empty() => true,
+                _ => continue,
+            };
+            if own {
+                let origin = ImplOrigin::OwnOptionFrom;
+                let id = self.add_impl(file, origin, &node.head, Some(ty), None);
+                let visibility = self.program.decls[ty].visibility;
+                self.made(id, Some(ty), "option_from", visibility);
+            } else {
+                let interface = self.program.known.get(Item::OptionFrom);
+                let origin = ImplOrigin::OptionFrom;
+                let id = self.add_impl(file, origin, &node.head, Some(ty), interface);
+                self.made(id, None, "option_from", Visibility::Internal);
+            }
+        }
+    }
+
+    /// The types `file` declares at its top level, with their syntax.
+    fn types_of(&self, file: FileId) -> Vec<(&'a Node, DeclId)> {
+        let by_node: std::collections::HashMap<NodeId, DeclId> = self
+            .program
+            .decls
+            .iter()
+            .filter(|(_, x)| x.file == file && x.kind.is_type())
+            .filter_map(|(id, x)| Some((x.node?, id)))
+            .collect();
+        let tree = &self.sources[file].tree;
+        tree.iter()
+            .filter_map(|node| Some((node, *by_node.get(&node.head.id)?)))
+            .collect()
+    }
+
+    /// Gives an impl's functions the visibility of the interface that
+    /// declares them.
+    fn take_visibility(&mut self, id: ImplId) {
+        let Some(interface) = self.program.impls[id].interface else {
+            return;
+        };
+        let visibility = self.program.decls[interface].visibility;
+        for item in self.program.impls[id].items.clone() {
+            let name = self.program.decls[item].name;
+            if self.program.members.contains_key(&(interface, name)) {
+                self.program.decls[item].visibility = visibility;
+            }
+        }
+    }
+
+    /// A file that implements an interface may call the functions the
+    /// interface has a body for by their names, as it may call those it
+    /// writes, when nothing in the file has the name.
+    fn bind_defaults(&mut self, file: FileId) {
+        let mut pairs: Vec<(DeclId, DeclId, Vec<Name>)> = Vec::new();
+        for (_, x) in self.program.impls.iter().filter(|(_, x)| x.file == file) {
+            let (Some(receiver), Some(interface)) = (x.receiver, x.interface) else {
+                continue;
+            };
+            let names = x.items.iter().map(|&item| self.program.decls[item].name);
+            let names = names.filter(|&n| self.program.members.contains_key(&(interface, n)));
+            let names: Vec<Name> = names.collect();
+            if names.is_empty() {
+                continue;
+            }
+            match pairs
+                .iter_mut()
+                .find(|p| (p.0, p.1) == (receiver, interface))
+            {
+                Some(pair) => pair.2.extend(names),
+                None => pairs.push((receiver, interface, names)),
+            }
+        }
+        let scope = self.program.files[file].scope;
+        for (_, interface, written) in pairs {
+            for member in defaults_of(self.sources, self.program, interface) {
+                let name = self.program.decls[member].name;
+                let taken = self.program.scopes[scope].names.contains_key(&name);
+                if !written.contains(&name) && !taken {
+                    self.put(scope, name, member);
+                }
+            }
+        }
+    }
+
+    fn find_known(&mut self, item: Item, module: &str, name: &str) {
+        let found = self.sources.find(module).and_then(|file| {
+            let name = self.program.names.find(name)?;
+            let scope = self.program.files[file].scope;
+            self.program.lookup_decl(scope, name)
+        });
+        if let Some(decl) = found {
+            self.program.known.insert(item, decl);
+        }
+    }
+
+    // Imports.
+
+    /// Binds what each `pub import` gives its file, in whatever order lets
+    /// each find the names another gives.
+    fn reexports(&mut self) {
+        let mut waiting: Vec<(FileId, Import<'a>)> = Vec::new();
+        for file in self.sources.ids() {
+            let all = imports(&self.sources[file].tree);
+            waiting.extend(all.filter(|x| x.reexports_names()).map(|x| (file, x)));
+        }
+        loop {
+            let before = waiting.len();
+            waiting.retain(|&(file, import)| {
+                if !self.resolves(file, import) {
+                    return true;
+                }
+                let scope = self.program.files[file].scope;
+                self.import(file, scope, import);
+                false
+            });
+            if waiting.is_empty() {
+                return;
+            }
+            if waiting.len() == before {
+                // What is left names something no file has, which the import
+                // itself reports.
+                for (file, import) in waiting {
+                    let scope = self.program.files[file].scope;
+                    self.import(file, scope, import);
+                }
+                return;
+            }
+        }
+    }
+
+    /// Whether the file `import` names holds each name already.
+    fn resolves(&self, file: FileId, import: Import<'_>) -> bool {
+        let path = path_of(&import.stmt.module_path);
+        let Some((home, owners)) = self.find_file(file, import, &path) else {
+            return true;
+        };
+        !owners.is_empty()
+            || import.stmt.names.iter().all(|node| {
+                let name = self.program.names.find(name_of(node));
+                let scope = self.program.module_scope(home);
+                name.is_some_and(|name| scope.names.contains_key(&name))
+            })
+    }
+
+    /// The file at the longest start of `path` that is one, and the names
+    /// after it, which are types inside the file.
+    fn find_file<'p>(
+        &self,
+        from: FileId,
+        import: Import<'_>,
+        path: &'p [&'p str],
+    ) -> Option<(FileId, &'p [&'p str])> {
+        let least = (import.stmt.file_segments as usize).max(1);
+        (least..=path.len()).rev().find_map(|split| {
+            let file = self.sources.import(from, &path[..split])?;
+            Some((file, &path[split..]))
+        })
+    }
+
+    pub(crate) fn import(&mut self, file: FileId, scope: ScopeId, import: Import<'_>) {
+        if import.stmt.names.is_empty() {
+            self.import_module(file, scope, import);
+        } else {
+            self.import_names(file, scope, import);
+        }
+    }
+
+    fn no_module(&mut self, file: FileId, import: Import<'_>, path: &[&str]) {
+        let std = self.sources[file].package() == "std" || path.first() == Some(&"std");
+        let missing = if std { Missing::Std } else { Missing::Program };
+        let nodes = &import.stmt.module_path[..path.len()];
+        let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
+            return;
+        };
+        let end = last.head.pos.right(name_of(last).len());
+        self.program.diagnostics.push(Diagnostic {
+            file,
+            pos: first.head.pos,
+            end,
+            problem: Problem::NoSuchModule {
+                path: path.join("::").into(),
+                missing,
+            },
+        });
+    }
+
+    /// `import std::jobs`, which binds the module's own name or its alias.
+    fn import_module(&mut self, file: FileId, scope: ScopeId, import: Import<'_>) {
+        let path = path_of(&import.stmt.module_path);
+        let Some(last) = import.stmt.module_path.last() else {
+            return;
+        };
+        let node = import.stmt.module_alias.as_deref().unwrap_or(last);
+        let target = match self.sources.import(file, &path) {
+            Some(home) => Target::Module(home),
+            None => {
+                self.no_module(file, import, &path);
+                Target::Unresolved
+            }
+        };
+        self.bind_module(file, scope, import, node, target);
+    }
+
+    /// Binds a module's short name, which a declaration keeps and which any
+    /// other import gives up.
+    fn bind_module(
+        &mut self,
+        file: FileId,
+        scope: ScopeId,
+        import: Import<'_>,
+        node: &Node,
+        target: Target,
+    ) {
+        let name = self.program.names.intern(name_of(node));
+        let pos = node.head.pos;
+        let spelled: Box<str> = import.spelled().into();
+        if scope == self.program.files[file].scope {
+            self.program.files[file].modules.push(ModuleImport {
+                spelled: spelled.clone(),
+                bound: name,
+                node: import.head.id,
+                pos: import.head.pos,
+            });
+        }
+        self.program.files[file].imported.push(ImportedName {
+            name,
+            pos,
+            target,
+            visibility: Visibility::Internal,
+        });
+        if self.takes_module(file, scope, name, pos, target, spelled) {
+            self.set(scope, name, pos, target, Visibility::Internal);
+        }
+        // `fs::testing` below an import of `fs` names the file under that
+        // path. One that names no file stays unbound, and each use reports it.
+        for used in &import.stmt.path_uses {
+            let mut path = path_of(&import.stmt.module_path);
+            path.extend(used.split("::"));
+            if let Some(reached) = self.sources.import(file, &path) {
+                let spelled = format!("{}::{used}", self.program.text(name));
+                let spelled = self.program.names.intern(&spelled);
+                let target = Target::Module(reached);
+                self.set(scope, spelled, pos, target, Visibility::Internal);
+            }
+        }
+    }
+
+    /// Whether an import of a module may have `name` in `scope`, reporting
+    /// what keeps it when not.
+    fn takes_module(
+        &mut self,
+        file: FileId,
+        scope: ScopeId,
+        name: Name,
+        pos: Pos,
+        target: Target,
+        spelled: Box<str>,
+    ) -> bool {
+        let width = self.program.text(name).len();
+        match self.program.scopes[scope].names.get(&name).copied() {
+            Some(prior) if prior.imported && matches!(prior.target, Target::Module(_)) => {
+                if prior.target != target && target != Target::Unresolved {
+                    let first = self.program.files[file].modules.iter();
+                    let first = first.filter(|m| m.bound == name).map(|m| m.spelled.clone());
+                    let problem = Problem::ModuleImportedTwice {
+                        name,
+                        line: prior.pos.line,
+                        first: first.into_iter().next().unwrap_or_default(),
+                    };
+                    self.report(file, pos, width, problem);
+                    return false;
+                }
+            }
+            Some(prior) if !prior.imported => {
+                if let Target::Decl(decl) = prior.target {
+                    let kind = self.program.decls[decl].kind;
+                    if !matches!(kind, DeclKind::Member | DeclKind::Variant) {
+                        let problem = Problem::ImportNameTaken {
+                            name,
+                            prior: kind.label(),
+                            line: prior.pos.line,
+                            path: spelled,
+                        };
+                        self.report(file, pos, width, problem);
+                        return false;
+                    }
+                }
+            }
+            _ => {}
+        }
+        true
+    }
+
+    fn set(&mut self, scope: ScopeId, name: Name, pos: Pos, target: Target, seen: Visibility) {
+        self.program.scopes[scope].names.insert(
+            name,
+            Binding {
+                target,
+                visibility: seen,
+                pos,
+                imported: true,
+            },
+        );
+    }
+
+    /// `import std::json.{Json}`, and `import std::json.Json.{Error, self}`,
+    /// whose names are inside a type.
+    fn import_names(&mut self, file: FileId, scope: ScopeId, import: Import<'_>) {
+        let stmt = import.stmt;
+        let path = path_of(&stmt.module_path);
+        let Some((home, owners)) = self.find_file(file, import, &path) else {
+            let segments = match stmt.file_segments as usize {
+                0 => {
+                    let types = path.iter().rev();
+                    let types = types.take_while(|x| x.starts_with(char::is_uppercase));
+                    (path.len() - types.count()).max(1)
+                }
+                n => n.min(path.len()),
+            };
+            self.no_module(file, import, &path[..segments]);
+            for (i, node) in stmt.names.iter().enumerate() {
+                let node = stmt.aliases.get(i).and_then(Option::as_ref).unwrap_or(node);
+                let name = self.program.names.intern(name_of(node));
+                self.bind_import(file, scope, name, node, Target::Unresolved, stmt.public);
+            }
+            return;
+        };
+        let owner = self.owner(home, owners);
+        for (i, node) in stmt.names.iter().enumerate() {
+            let written = name_of(node);
+            let found = self.imported_decl(file, home, owners, owner, written);
+            let bound = if owners.is_empty() {
+                written.to_string()
+            } else if stmt.braced {
+                written.rsplit('.').next().unwrap_or_default().to_string()
+            } else {
+                // `import std::json.Json.Error` binds the type's whole name.
+                let whole = format!("{}.{written}", owners.join("."));
+                let decl = found.and_then(Target::decl);
+                let name = decl.map(|x| self.program.decls[x].name);
+                match name.filter(|&x| self.program.text(x) == whole) {
+                    Some(_) => whole,
+                    None => written.to_string(),
+                }
+            };
+            let alias = stmt.aliases.get(i).and_then(Option::as_ref);
+            let bound = self
+                .program
+                .names
+                .intern(alias.map_or(&bound, |x| name_of(x)));
+            let at = alias.unwrap_or(node);
+            match found {
+                Some(Target::Decl(decl)) if owners.is_empty() => {
+                    let of = &self.program.decls[decl];
+                    if of.kind == DeclKind::Variant {
+                        let owner = of.parent.map(|p| self.program.decls[p].name);
+                        let problem = Problem::VariantImportedDirectly {
+                            module: import.spelled().into(),
+                            variant: of.name,
+                            owner,
+                        };
+                        self.report(file, node.head.pos, 0, problem);
+                    }
+                }
+                Some(_) => {}
+                None => {
+                    let mut module = path[..path.len() - owners.len()].join("::");
+                    for owner in owners {
+                        module = format!("{module}.{owner}");
+                    }
+                    let problem = Problem::NoExportedName {
+                        module: module.into(),
+                        name: written.into(),
+                    };
+                    self.report(file, node.head.pos, written.len(), problem);
+                }
+            }
+            let target = found.unwrap_or(Target::Unresolved);
+            let took = self.bind_import(file, scope, bound, at, target, stmt.public);
+            if took && owners.is_empty() {
+                self.import_dotted(file, scope, home, written, bound, at.head.pos);
+            }
+        }
+        if stmt.include_parent {
+            self.import_parent(file, scope, import, home, owners, owner);
+        }
+    }
+
+    /// Records one imported name, and binds it unless a declaration or
+    /// another import keeps the name. False when another import does.
+    fn bind_import(
+        &mut self,
+        file: FileId,
+        scope: ScopeId,
+        name: Name,
+        node: &Node,
+        target: Target,
+        public: bool,
+    ) -> bool {
+        let pos = node.head.pos;
+        let visibility = if public {
+            Visibility::Public
+        } else {
+            Visibility::Internal
+        };
+        self.program.files[file].imported.push(ImportedName {
+            name,
+            pos,
+            target,
+            visibility,
+        });
+        let prior = self.program.scopes[scope].names.get(&name).copied();
+        if let Some(prior) = prior.filter(|x| x.imported) {
+            let both = target.decl().is_some() && prior.target.decl().is_some();
+            if both && prior.target != target {
+                let line = prior.pos.line;
+                let width = name_of(node).len();
+                self.report(file, pos, width, Problem::NameImportedTwice { name, line });
+                return false;
+            }
+        } else if prior.is_some() && self.redeclares(file, scope, name, pos) {
+            return true;
+        }
+        self.set(scope, name, pos, target, visibility);
+        true
+    }
+
+    /// The type the names after a file's path lead to.
+    fn owner(&self, home: FileId, owners: &[&str]) -> Option<Target> {
+        let module = self.program.module_scope(home);
+        let mut at: Option<Target> = None;
+        for (i, owner) in owners.iter().enumerate() {
+            let whole = self.program.names.find(&owners[..=i].join("."));
+            let found = whole.and_then(|name| module.names.get(&name));
+            let found = found.map(|x| x.target).or_else(|| {
+                let scope = match at {
+                    None if i == 0 => module,
+                    Some(Target::Module(file)) => self.program.module_scope(file),
+                    _ => return None,
+                };
+                let name = self.program.names.find(owner)?;
+                Some(scope.names.get(&name)?.target)
+            });
+            at = Some(found?);
+        }
+        at
+    }
+
+    /// What `written` names in the file `home`, or in the type `owners` lead
+    /// to there.
+    fn imported_decl(
+        &self,
+        file: FileId,
+        home: FileId,
+        owners: &[&str],
+        owner: Option<Target>,
+        written: &str,
+    ) -> Option<Target> {
+        let module = self.program.module_scope(home);
+        let in_module = |text: &str| {
+            let name = self.program.names.find(text)?;
+            Some(module.names.get(&name)?.target)
+        };
+        if owners.is_empty() {
+            return in_module(written);
+        }
+        let whole = format!("{}.{written}", owners.join("."));
+        if let Some(found) = in_module(&whole) {
+            return Some(found);
+        }
+        let (owner, leaf) = match written.rsplit_once('.') {
+            None => (owner, written),
+            Some((inner, leaf)) => {
+                let mut all = owners.to_vec();
+                all.extend(inner.split('.'));
+                (self.owner(home, &all), leaf)
+            }
+        };
+        let leaf = self.program.names.find(leaf)?;
+        match owner? {
+            Target::Module(inner) => {
+                let scope = self.program.module_scope(inner);
+                Some(scope.names.get(&leaf)?.target)
+            }
+            Target::Decl(ty) => {
+                let member = self.program.members.get(&(ty, leaf)).copied();
+                let member = member.or_else(|| self.impl_function(home, ty, leaf))?;
+                let of = &self.program.decls[member];
+                let seen = of.holder.is_none()
+                    || self
+                        .program
+                        .sees(self.sources, file, of.visibility, of.file);
+                seen.then_some(Target::Decl(member))
+            }
+            Target::Unresolved => None,
+        }
+    }
+
+    /// The function an impl in `home` writes for `ty` under `name`.
+    fn impl_function(&self, home: FileId, ty: DeclId, name: Name) -> Option<DeclId> {
+        let of = &self.program.decls[ty];
+        let wanted = self.program.text(of.name);
+        let mut written = self.written.iter().filter(|(id, _, receiver)| {
+            self.program.impls[*id].file == home
+                && head_name(receiver).is_some_and(|(_, name)| name == wanted)
+        });
+        written.find_map(|(id, _, _)| {
+            let items = &self.program.impls[*id].items;
+            let mut items = items.iter().copied();
+            items.find(|&item| self.program.decls[item].name == name)
+        })
+    }
+
+    /// `Json.Error` comes with an import of `Json`, under the name the import
+    /// gives `Json`.
+    fn import_dotted(
+        &mut self,
+        file: FileId,
+        scope: ScopeId,
+        home: FileId,
+        written: &str,
+        bound: Name,
+        pos: Pos,
+    ) {
+        let prefix = format!("{written}.");
+        let bound = self.program.text(bound).to_string();
+        let mut found: Vec<(String, Target)> = Vec::new();
+        for (&name, binding) in &self.program.module_scope(home).names {
+            let Some(rest) = self.program.text(name).strip_prefix(&prefix) else {
+                continue;
+            };
+            let Target::Decl(decl) = binding.target else {
+                continue;
+            };
+            let of = &self.program.decls[decl];
+            if self
+                .program
+                .sees(self.sources, file, of.visibility, of.file)
+            {
+                found.push((format!("{bound}.{rest}"), binding.target));
+            }
+        }
+        for (name, target) in found {
+            let name = self.program.names.intern(&name);
+            if !self.program.scopes[scope].names.contains_key(&name) {
+                self.set(scope, name, pos, target, Visibility::Internal);
+            }
+        }
+    }
+
+    /// The `self` among an import's braces: the type or the file itself.
+    fn import_parent(
+        &mut self,
+        file: FileId,
+        scope: ScopeId,
+        import: Import<'_>,
+        home: FileId,
+        owners: &[&str],
+        owner: Option<Target>,
+    ) {
+        let Some(node) = import.stmt.module_path.last() else {
+            return;
+        };
+        let target = match (owners.last(), owner) {
+            (None, _) => {
+                self.bind_module(file, scope, import, node, Target::Module(home));
+                Target::Module(home)
+            }
+            (Some(_), None) => return,
+            (Some(last), Some(target)) => {
+                let name = self.program.names.intern(last);
+                let pos = node.head.pos;
+                self.program.files[file].imported.push(ImportedName {
+                    name,
+                    pos,
+                    target,
+                    visibility: Visibility::Internal,
+                });
+                self.set(scope, name, pos, target, Visibility::Internal);
+                if let Target::Decl(decl) = target {
+                    let of = self.program.decls[decl].name;
+                    let of = self.program.text(of).to_string();
+                    self.import_dotted(file, scope, home, &of, name, pos);
+                }
+                target
+            }
+        };
+        if import.stmt.self_pos.is_known() {
+            let name = self.program.names.intern("self");
+            self.program.files[file].imported.push(ImportedName {
+                name,
+                pos: import.stmt.self_pos,
+                target,
+                visibility: Visibility::Internal,
+            });
+        }
+    }
+
+    /// Gives the prelude's scope each name its file re-exports.
+    fn fill_prelude(&mut self, prelude: ScopeId) {
+        let Some(file) = self.sources.find(PRELUDE) else {
+            return;
+        };
+        let names = &self.program.module_scope(file).names;
+        let imported = names.iter().filter(|(_, x)| x.imported);
+        let imported: Vec<(Name, Binding)> = imported.map(|(&name, &x)| (name, x)).collect();
+        for (name, binding) in imported {
+            let inside = Binding {
+                visibility: Visibility::Internal,
+                ..binding
+            };
+            self.program.scopes[prelude].names.insert(name, inside);
+        }
+    }
+}
+
+/// The name std gives `item`.
+fn known_name(item: Item) -> &'static str {
+    let found = ITEMS.iter().find(|x| x.0 == item);
+    found.map_or("", |x| x.2)
+}
+
+/// The functions `interface` has a body for, in order.
+fn defaults_of(sources: &Sources, program: &Program, interface: DeclId) -> Vec<DeclId> {
+    let of = &program.decls[interface];
+    let tree = &sources[of.file].tree;
+    let node = tree.iter().find(|node| Some(node.head.id) == of.node);
+    let Some(NodeKind::InterfaceDef(x)) = node.map(|node| &node.kind) else {
+        return Vec::new();
+    };
+    let methods = x.methods.iter().filter(|m| m.kind.body.is_some());
+    let names = methods.filter_map(|m| program.names.find(&m.kind.name));
+    let members = names.filter_map(|name| program.members.get(&(interface, name)));
+    members.copied().collect()
+}
