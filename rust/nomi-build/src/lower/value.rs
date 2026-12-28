@@ -93,6 +93,31 @@ impl Builder<'_> {
         }
     }
 
+    /// A list of the path, the handle and the size of each file.
+    fn embedded_files(&mut self, at: Point, files: &[body::Embedded]) -> Val {
+        let (pos, int) = (self.pos(at), self.tables.ty(Type::Int));
+        let item = self.tables.ty(Type::Tuple([self.string(), int, int].into()));
+        let mut items = Vec::new();
+        for f in files {
+            let path = self.text_const(pos, &f.path);
+            let (handle, c) = self.constant(pos, int, ConstKind::Embedded);
+            let (text, sum) = (self.pool.str(&f.source), Some(self.pool.str(&f.sum)));
+            let num = f.size;
+            self.emit(Instr::Const(Const {
+                num,
+                text,
+                sum,
+                ..c
+            }));
+            let size = self.int_const(at, f.size);
+            let ops = vec![path.t, handle, size.t];
+            let made = self.make(at, item, false, MakeKind::Tuple, ops, |_, _| {});
+            items.push(made.t);
+        }
+        let ty = self.tables.ty(Type::List(item));
+        self.make(at, ty, false, MakeKind::List, items, |_, _| {})
+    }
+
     pub(super) fn text_const(&mut self, at: Pos, value: &str) -> Val {
         let ty = self.string();
         let (t, c) = self.constant(at, ty, ConstKind::String);
@@ -197,8 +222,7 @@ impl Builder<'_> {
         }
     }
 
-    fn make_value(&mut self, e: &Expr, m: &body::Make) -> Result<Val> {
-        let ty = self.plain(e.ty);
+    fn make_value(&mut self, e: &Expr, ty: Ty, m: &body::Make) -> Result<Val> {
         match m {
             body::Make::Struct(decl, fields, defaults) => {
                 self.struct_make(e.pos, ty, *decl, fields, defaults)
@@ -524,6 +548,10 @@ impl Builder<'_> {
         let subj = self.lower(of)?;
         let ty = self.plain(e.ty);
         match read {
+            FieldRead::Range(name) => Ok(self.proj(e.pos, subj, ty, ProjKind::Field, |b, p| {
+                p.sym = Some(b.pool.plain("field", name));
+                p.text = b.pool.str(name);
+            })),
             FieldRead::Struct(_, name) | FieldRead::Record(name) => {
                 let ty = self.field_type(subj.ty, name).unwrap_or(ty);
                 Ok(self.field(e.pos, subj, name, ty))
@@ -1029,6 +1057,7 @@ impl Builder<'_> {
             ExprKind::Unit => Ok(self.unit_const(at)),
             ExprKind::Bool(b) => Ok(self.bool_const(at, *b)),
             ExprKind::Int(n) => Ok(self.int_const(at, *n)),
+            ExprKind::Embedded(files) => Ok(self.embedded_files(at, files)),
             ExprKind::BigInt(text) => {
                 let (pos, ty) = (self.pos(at), self.plain(e.ty));
                 let (t, c) = self.constant(pos, ty, ConstKind::Int);
@@ -1135,7 +1164,7 @@ impl Builder<'_> {
             ExprKind::Compare(op, l, r) => self.by_value(at, *op, l, r),
             ExprKind::Is(value, pattern) => self.is_test(at, value, pattern),
             ExprKind::Call(call) => self.call(e, call),
-            ExprKind::Make(m) => self.make_value(e, m),
+            ExprKind::Make(m) => self.make_value(e, self.plain(e.ty), m),
             ExprKind::Update(u) => self.update(at, u),
             ExprKind::Field(of, read) => self.read_field(e, of, read),
             ExprKind::Tuple(items) => {
@@ -1213,7 +1242,7 @@ impl Builder<'_> {
             ExprKind::Held(name, value, inner) => {
                 let v = self.lower(value)?;
                 self.bind(value.pos, *name, v)?;
-                self.make_value(e, inner)
+                self.make_value(e, self.plain(e.ty), inner)
             }
             ExprKind::Todo(reason) => {
                 let ty = self.plain(e.ty);
@@ -1305,13 +1334,16 @@ impl Builder<'_> {
             ExprKind::If(_) | ExprKind::Case(_) => self.region_value(e, ty),
             ExprKind::Tuple(items) if self.alike(e.ty, ty) => self.tuple(e.pos, items, ty),
             ExprKind::Record(fields) if self.alike(e.ty, ty) => self.record(e.pos, ty, fields),
+            ExprKind::Make(m) if self.alike(e.ty, ty) => self.make_value(e, ty, m),
             _ => self.lower(e),
         }
     }
 
-    /// Whether both are tuples of one length, or records of the same fields.
+    /// Whether both are instances of one type, tuples of one length, or records
+    /// of the same fields.
     fn alike(&self, made: Ty, wanted: Ty) -> bool {
         match (&*self.tables.kind(self.plain(made)), &*self.tables.kind(wanted)) {
+            (Type::Named(a, _), Type::Named(b, _)) => a == b,
             (Type::Tuple(a), Type::Tuple(b)) => a.len() == b.len(),
             (Type::Record(a), Type::Record(b)) => {
                 a.len() == b.len() && a.iter().zip(b.iter()).all(|(a, b)| a.0 == b.0)

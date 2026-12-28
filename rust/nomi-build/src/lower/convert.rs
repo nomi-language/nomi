@@ -31,12 +31,21 @@ impl Builder<'_> {
         if v.ty == ty {
             return Ok(v);
         }
+        if self.held_alike(v.ty, ty) {
+            return Ok(Val { ty, ..v });
+        }
         let out = self.other(at, v, ty)?;
         Ok(Val {
             ty,
             steady: true,
             ..out
         })
+    }
+
+    /// Whether the types differ only in what a host type is of, which no value
+    /// of it says.
+    fn held_alike(&self, have: Ty, want: Ty) -> bool {
+        self.tables.unsaid(have) == self.tables.unsaid(want)
     }
 
     fn other(&mut self, at: Point, v: Val, ty: Ty) -> Result<Val> {
@@ -189,7 +198,7 @@ impl Builder<'_> {
         for (have, want) in pairs {
             let to_interface = matches!(&*self.tables.kind(want), Type::Dyn(..) | Type::Both(_));
             let same = match erased && !to_interface {
-                true => have == want,
+                true => self.held_alike(have, want),
                 false => self.same_value(have, want)?,
             };
             if !same {
@@ -202,7 +211,7 @@ impl Builder<'_> {
     /// Whether every value of `have` is, as the machine holds it, one of
     /// `want`.
     fn same_value(&mut self, have: Ty, want: Ty) -> Result<bool> {
-        if have == want {
+        if self.held_alike(have, want) {
             return Ok(true);
         }
         let (a, b) = (self.tables.kind(have), self.tables.kind(want));
@@ -421,8 +430,8 @@ impl Builder<'_> {
                     _ => gap("a value of a host type made again"),
                 }
             }
-            (Type::Named(..), Type::Named(..)) => gap("a conversion between two declared types"),
-            _ => gap("a conversion of a composite value"),
+            (Type::Named(..), Type::Named(..)) => gap(format!("a declared conversion of {} to {}", crate::valtype::spelled(self.tables, v.ty, true), crate::valtype::spelled(self.tables, ty, true))),
+            _ => gap(format!("a conversion of {} to {}", crate::valtype::spelled(self.tables, v.ty, true), crate::valtype::spelled(self.tables, ty, true))),
         }
     }
 

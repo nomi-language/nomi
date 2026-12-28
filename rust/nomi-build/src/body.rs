@@ -142,6 +142,8 @@ pub enum ExprKind {
     /// As it is written.
     Decimal(Str),
     Text(Str),
+    /// The files an `embed` names, as a list of what each is.
+    Embedded(Vec<Embedded>),
     /// The value of a `type` with no inner type.
     Marker(TypeId),
     Interp(Vec<Part>),
@@ -418,6 +420,18 @@ impl PartialEq for ExprBox {
     }
 }
 
+/// A file a program holds.
+#[derive(Clone, Debug)]
+pub struct Embedded {
+    /// From the package's root.
+    pub path: Str,
+    /// Where its contents are read from.
+    pub source: Str,
+    pub size: i64,
+    /// The SHA-256 of its contents, in hex.
+    pub sum: Str,
+}
+
 /// A function made of a name: it takes the values and gives them on.
 #[derive(Clone, Debug)]
 pub struct Forward {
@@ -440,6 +454,8 @@ pub struct Literal {
     pub tag: Ty,
     pub slot: Ty,
     pub parts: Vec<Part>,
+    /// Where its last hole is, or the literal.
+    pub last: Point,
     /// Its text was run by the checker, so it is made as any call is.
     pub checked: bool,
 }
@@ -468,6 +484,8 @@ pub enum FieldRead {
     /// Every variant has it.
     Enum(TypeId, Str),
     Tuple(usize),
+    /// `start`, `stop` or `inclusive` of a range.
+    Range(Str),
     /// `.value` of a `type`.
     Inner,
 }

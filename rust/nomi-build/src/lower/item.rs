@@ -506,7 +506,7 @@ impl Builder<'_> {
         for part in &l.parts {
             let (of, v) = match part {
                 Part::Text(text) => {
-                    let pos = self.pos(at);
+                    let pos = self.span(at, l.last);
                     (&fixed, self.text_const(pos, text))
                 }
                 Part::Hole(value) => {

@@ -219,7 +219,25 @@ impl Builder<'_> {
         if let Callee::Value(func) = &c.callee {
             return self.indirect(e, c, &func.0);
         }
+        let of_sequence = |b: &Self, method| {
+            let decl = b.tables.func(method);
+            match decl.home {
+                Home::Interface(id) => &*b.tables.decl(id).name == "Iter",
+                _ => false,
+            }
+        };
         let (target, by) = match self.target(&c.callee)? {
+            Target::Structural(method, ty) if of_sequence(self, method) => {
+                let decl = self.tables.func(method);
+                let Callee::Method { args, .. } = &c.callee else {
+                    return gap("a sequence's function by another name");
+                };
+                let mut args: Vec<_> = args.iter().map(|(n, t)| (n.clone(), self.plain(*t))).collect();
+                args.push(("self".into(), ty));
+                let of = |t: Ty| self.tables.plain(self.tables.substitute(t, &args));
+                let types: Vec<Ty> = decl.params.iter().map(|p| of(p.ty)).collect();
+                return self.iterate(e, c, &decl.name, &types, of(decl.result));
+            }
             Target::Fn(target) => (target, None),
             Target::Dispatched(target, by) => (target, Some(by)),
             Target::Structural(method, _) => return self.structural(e, c, method),

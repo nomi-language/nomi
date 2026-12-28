@@ -265,6 +265,21 @@ impl<'a> World<'a> {
         Ok(id)
     }
 
+    /// The function `name` at `key`, or in the impl at it.
+    pub fn function_named(&self, key: &str, name: &str) -> Result<FnId> {
+        if !key.ends_with(":ImplBlock") {
+            return self.function(key);
+        }
+        self.source(key)?;
+        let nodes = self.state.borrow().impl_nodes.clone();
+        let block = nodes.iter().find(|(_, at)| at.node.text("at") == key);
+        let mut items = block.iter().flat_map(|(_, at)| at.node.list("Items"));
+        match items.find(|i| i.text("Name") == name) {
+            Some(item) => self.function(item.text("at")),
+            None => gap("a function its impl has not"),
+        }
+    }
+
     /// The type a written one is.
     pub fn written(&self, source: &'a Source<'a>, node: &Json) -> Result<Ty> {
         match source.table("TypeExprTypes", node.text("at")) {
@@ -440,7 +455,8 @@ impl<'a> World<'a> {
             | (Type::Seq(a), Type::Seq(b)) => all(&[*a], &[*b]),
             (Type::Map(a, x), Type::Map(b, y)) => all(&[*a, *x], &[*b, *y]),
             (Type::Named(a, x), Type::Named(b, y)) | (Type::Dyn(a, x), Type::Dyn(b, y)) => {
-                a == b && all(x, y)
+                // The checker leaves out arguments nothing says.
+                a == b && (y.is_empty() || all(x, y))
             }
             (Type::Tuple(a), Type::Tuple(b)) | (Type::Both(a), Type::Both(b)) => all(a, b),
             (Type::Func(a, x), Type::Func(b, y)) => all(a, b) && all(&[*x], &[*y]),
@@ -899,6 +915,9 @@ impl Checker for World<'_> {
             return Ok(Reached::Dispatched);
         }
         let interface = self.tables.decl(id);
+        if &*interface.name == "Iter" && matches!(&*self.tables.kind(ty), Type::Seq(_)) {
+            return Ok(Reached::Structural);
+        }
         let find = |p: &Str| args.iter().find(|(n, _)| n == p).map(|x| x.1);
         let of: Vec<Ty> = interface.params.iter().filter_map(find).collect();
         for ty in [ty, self.tables.plain(ty)] {
@@ -1043,6 +1062,14 @@ impl<'t> TypeText<'_, '_, 't> {
         }
         if self.eat("?") {
             return Ok(t.ty(Type::Open));
+        }
+        // What the checker holds a type parameter as in the function it is of.
+        if self.eat("\0rigid type parameter::") {
+            let name = self.word(&[',', '>', ')', '}', ' ', '<']);
+            return Ok(t.ty(Type::Param(name.into())));
+        }
+        if self.eat("partial ") {
+            return self.ty();
         }
         if self.eat("alias ") {
             self.word(&['=']);

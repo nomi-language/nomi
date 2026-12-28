@@ -333,6 +333,16 @@ impl Tables {
         })
     }
 
+    /// `ty` without the arguments of the host types in it that no value holds.
+    pub fn unsaid(&self, ty: Ty) -> Ty {
+        self.rebuild(ty, &mut |made| match made {
+            Type::Named(id, args) if !args.is_empty() && crate::names::phantom(&self.decl(id)) => {
+                self.ty(Type::Named(id, [].into()))
+            }
+            made => self.ty(made),
+        })
+    }
+
     /// `ty` with each subtype in it replaced by the type its values are of:
     /// a subtype is a rule the checker holds, and its values are its base's.
     pub fn plain(&self, ty: Ty) -> Ty {

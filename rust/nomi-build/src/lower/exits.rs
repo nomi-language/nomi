@@ -260,6 +260,7 @@ pub fn leaving_operand(e: &Expr) -> Option<(Vec<&Expr>, &Expr)> {
                 | ExprKind::Lambda(_)
                 | ExprKind::Int(_)
                 | ExprKind::BigInt(_)
+                | ExprKind::Embedded(_)
                 | ExprKind::Float(_)
                 | ExprKind::Bool(_)
                 | ExprKind::Unit
