@@ -26,6 +26,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/format"
 )
 
 // exFile is one source file the rows name.
@@ -1118,6 +1119,90 @@ func (k *exKeys) tree(f *exFile) []string {
 	}
 	for i := 0; i < len(f.extras); i++ {
 		write(f.extras[i])
+	}
+	return out
+}
+
+// texts is how `nomi fmt` writes each node whose text the builder puts in a
+// function: the operand of a `dbg`, a `try`, a `must`, the stages of a pipe,
+// what an assertion shows of its subject, a binding's value (which an
+// assertion on the name shows), a table of subtests and a typed literal.
+func (k *exKeys) texts(f *exFile) []string {
+	var out []string
+	done := map[ast.Node]bool{}
+	write := func(n ast.Node) {
+		if ast.IsNilNode(n) || done[n] {
+			return
+		}
+		done[n] = true
+		key, ok := k.node(n)
+		if !ok {
+			return
+		}
+		r := k.row(f, "texts")
+		r.Reset()
+		r.put0("at", key)
+		r.put("text", format.RenderNode(n))
+		r.WriteByte('}')
+		out = append(out, r.String())
+	}
+	// An assertion shows the values of its subject's operands.
+	var shown func(n ast.Node)
+	shown = func(n ast.Node) {
+		write(n)
+		if b, ok := n.(*ast.Binary); ok {
+			shown(b.Left)
+			shown(b.Right)
+			return
+		}
+		for _, o := range ast.EvaluatedOperands(n) {
+			shown(o)
+		}
+	}
+	visit := func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.Dbg:
+			write(n.Expr)
+		case *ast.TryOp:
+			write(n)
+		case *ast.Unwrap:
+			write(n)
+		case *ast.TaggedString:
+			write(n)
+		case *ast.Binding:
+			if !analysis.IsSynthesizedLine(n.Line) {
+				write(n.Value)
+			}
+		case *ast.PatternDestructure:
+			write(n)
+		case *ast.Subtests:
+			write(n.Rows)
+			write(n.Name)
+		case *ast.TestDecl:
+			write(n.Boot)
+		case *ast.Assertion:
+			shown(n.Expr)
+		case *ast.Binary:
+			if n.Op == "|>" {
+				write(n.Left)
+				right := n.Right
+				for {
+					grouped, ok := right.(*ast.GroupedExpr)
+					if !ok {
+						break
+					}
+					right = grouped.Expr
+				}
+				write(right)
+			}
+		}
+		return true
+	}
+	for _, n := range f.nodes {
+		ast.Inspect(n, visit)
+	}
+	for _, n := range f.extras {
+		ast.Inspect(n, visit)
 	}
 	return out
 }

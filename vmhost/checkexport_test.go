@@ -526,6 +526,7 @@ func (p *exProgram) records() {
 		p.add("bodies", p.k.bodies(f))
 		if p.accepted {
 			p.add("tree", p.k.tree(f))
+			p.add("texts", p.k.texts(f))
 		}
 	}
 }

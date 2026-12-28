@@ -69,6 +69,7 @@ own directory is left out.
       bodies.jsonl           what each name means and each expression's type
       elaboration.jsonl      what the checker records for the builder
       tree.jsonl             the checked syntax tree
+      texts.jsonl            the text of each node a function shows
       effects.jsonl          the calls with an effect
       image.txt              the lowered functions
       src/                   the program's files, when it is not a file of the repository
@@ -233,6 +234,13 @@ is no node is an object of its fields, with ''part''
 when it can be one of several. A node that is held elsewhere is its key alone.
 Comments and doc text are left out. ''Line'' and ''Col'' are left out where the key
 gives them, and for a node no text wrote.
+
+## texts.jsonl
+
+A row for each node whose text the builder writes into a function, by the node's
+key, as ''nomi fmt'' lays it out: the operand of a ''dbg'', a ''try'' or ''must'', each
+stage of a pipe, the parts of an assertion, the value of a binding, a table of
+subtests, a typed literal.
 
 ## effects.jsonl
 
