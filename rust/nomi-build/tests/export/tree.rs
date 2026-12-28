@@ -921,9 +921,9 @@ impl<'w, 'a> Reader<'w, 'a> {
                     };
                 }
             }
-            if point(body, "End").is_some() {
-                inside = self.source.place(body).pos;
-            }
+        }
+        if point(body, "End").is_some() {
+            inside = self.source.place(body).pos;
         }
         let mut defaults = Vec::new();
         for (i, param) in node.list("Params").iter().enumerate() {
