@@ -119,6 +119,7 @@ impl<'a> Writer<'a> {
                 ("SymbolModule", name, home)
             }
             Target::Unresolved => ("unresolved", name, String::new()),
+            Target::Directory(_) => ("directory", name, String::new()),
         };
         let mut row = Object::default();
         row.put_text("row", "name");

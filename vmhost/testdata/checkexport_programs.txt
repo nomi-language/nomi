@@ -822,3 +822,110 @@ struct A
     b: B
     c: List<Int, Int>
 end
+
+=== what an import of no file is meant to be
+// FILE: main.nomi
+import std::jso
+import std::storage_testing
+import shapse
+import parts::wheell
+import parts::gone
+import shapes.{Shape}
+import parts.{spin}
+import bare.{spin}
+import std.nothing
+import std.io as out
+import std.{io as console}
+import gear
+
+fn main()
+end
+// FILE: shapes.nomi
+pub struct Shape
+  x: Int
+end
+// FILE: parts/wheel.nomi
+pub fn spin() -> Int
+  1
+end
+// FILE: parts/wheel_test.nomi
+import wheel
+
+test "spin"
+  check wheel.spin() == 1
+end
+// FILE: parts/inner/deep.nomi
+pub fn dig() -> Int
+  1
+end
+// FILE: bare/words.txt
+words
+// FILE: gear/nomi.toml
+[package]
+name = "gear"
+// FILE: gear/hammer.nomi
+pub fn hit() -> Int
+  1
+end
+// FILE: nomi.toml
+[package]
+name = "lost"
+entry_points = ["main"]
+
+=== what a path at a use is meant to reach
+// FILE: main.nomi
+import std
+import parts
+import bare
+import shapes
+
+fn main()
+  _ = std::nosuch.f()
+  _ = std::storage_testing.f()
+  _ = std::jobs::nosuch.f()
+  _ = parts::whel.f()
+  _ = parts::zzzzzz.f()
+  _ = parts::inner.f()
+  _ = parts::inner::zzzzz.f()
+  _ = parts::none::zzzzz.f()
+  _ = parts::tools.f()
+  _ = parts::tools::hammer.f()
+  _ = shapes::zzzzz.f()
+  _ = bare::zzzzz.f()
+  _ = parts.f()
+  _ = bare.f()
+  _ = std.f()
+  _ = parts
+  _ = bare
+end
+// FILE: shapes.nomi
+pub struct Shape
+  x: Int
+end
+// FILE: parts/wheel.nomi
+pub fn spin() -> Int
+  1
+end
+// FILE: parts/wheel_test.nomi
+import wheel
+
+test "spin"
+  check wheel.spin() == 1
+end
+// FILE: parts/inner/deep.nomi
+pub fn dig() -> Int
+  1
+end
+// FILE: bare/words.txt
+words
+// FILE: parts/tools/nomi.toml
+[package]
+name = "tools"
+// FILE: parts/tools/hammer.nomi
+pub fn hit() -> Int
+  1
+end
+// FILE: nomi.toml
+[package]
+name = "lost"
+entry_points = ["main"]

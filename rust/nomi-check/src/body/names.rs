@@ -15,6 +15,10 @@ pub(super) enum Found {
     Local(LocalId),
     Decl(DeclId),
     Module(FileId),
+    /// The directory that an import names with this path.
+    Directory(Name),
+    /// What an import could not find, which has the error.
+    Unresolved,
 }
 
 impl Checker<'_, '_> {
@@ -26,7 +30,8 @@ impl Checker<'_, '_> {
         let target = |target| match target {
             Target::Decl(decl) => Some(Found::Decl(decl)),
             Target::Module(file) => Some(Found::Module(file)),
-            Target::Unresolved => None,
+            Target::Directory(spelled) => Some(Found::Directory(spelled)),
+            Target::Unresolved => Some(Found::Unresolved),
         };
         for frame in self.body.frames.iter().rev() {
             match *frame {

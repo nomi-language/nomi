@@ -356,6 +356,12 @@ Add an entry whenever a port copies behavior that looks like a defect.
   name. Nothing should be said. (`nomi-check` copies it.)
 - **`Struct.update(5, 5)` is reported at column 1** of its line. It should be
   reported at the argument. (`nomi-check` copies it.)
+- **An unknown type in a file, `config.Config`, is underlined at `config`
+  only,** and at the whole name when it has type arguments. All of it should be.
+  (`nomi-check` copies it.)
+- **What is inside a literal is not checked when an import did not find its
+  type.** After a failed `import shapes.Box`, `Box{n: "a" + 1}` has no error but
+  the import's. (`nomi-check` copies it.)
 - **An argument that is no `Iter`** is reported at the `.` or the `(` inside
   it, when it is a field or a call, and not where it starts. (`nomi-check`
   copies it.)
@@ -364,6 +370,11 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **A field that `derive ToJson` cannot write is said again at the type's
   name** when it is a tuple or a map with keys that are no text. The field's
   error is enough. (`nomi-check` says it once.)
+- **A path below a directory of std is said to have no directory.** After
+  `import std`, `std::html::nosuch.x()` is refused with "there is no directory
+  std/html/", which std has. Go lists no directory of std's when it writes
+  this error (`reachError`, `internal/analysis/file_paths.go`). The error
+  should say that `std::html` has no `nosuch.nomi`.
 
 ## Tasks (`nomi-vm`)
 

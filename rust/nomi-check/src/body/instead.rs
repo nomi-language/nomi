@@ -93,7 +93,7 @@ impl<'a> Checker<'_, 'a> {
                 Meaning::Once(ty) => Some(ty),
                 _ => None,
             },
-            Found::Module(_) => None,
+            Found::Module(_) | Found::Directory(_) | Found::Unresolved => None,
         };
         (self.resolved(had?) == self.resolved(ty?)).then(|| {
             format!(

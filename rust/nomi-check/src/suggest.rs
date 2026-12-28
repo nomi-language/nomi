@@ -1,13 +1,14 @@
 //! What a name that nothing has was most likely meant to be: the hints that
 //! say `import …` and "did you mean".
 
-use nomi_syntax::ast::Visibility;
+use nomi_syntax::ast::{ImportStmt, Visibility};
 use nomi_text::suggest::closest;
 
 use crate::arena::{FileId, ScopeId};
-use crate::diagnostic::article_for;
+use crate::diagnostic::{article_for, Missing};
 use crate::program::{DeclKind, Meaning, Program, Shape, Target};
-use crate::source::Sources;
+use crate::scope::name_of;
+use crate::source::{Listing, Sources};
 
 /// How many modules a hint lists for a name that several export.
 const MOST_IMPORTS: usize = 3;
@@ -93,7 +94,7 @@ impl Program {
             for (&name, binding) in &scope.names {
                 let kind = match binding.target {
                     Target::Decl(decl) => Some(self.decls[decl].kind),
-                    Target::Module(_) => None,
+                    Target::Module(_) | Target::Directory(_) => None,
                     Target::Unresolved => continue,
                 };
                 if is(kind) {
@@ -192,6 +193,93 @@ impl Program {
                 ),
             })
         })
+    }
+
+    /// What the directory that `path` names in an import in `from` holds that
+    /// an import can name. Std's modules are all listed below it, `jobs` and
+    /// `jobs::testing`.
+    pub(crate) fn listing(&self, sources: &Sources, from: FileId, path: &[&str]) -> Listing {
+        let Some((&"std", below)) = path.split_first() else {
+            return sources.listing(from, path);
+        };
+        let below: String = below.iter().map(|x| format!("{x}::")).collect();
+        let files = self.std_modules(|_, _| true).into_iter();
+        let files = files.filter_map(|x| Some(x.strip_prefix(&below)?.into()));
+        Listing {
+            files: files.collect(),
+            directories: Vec::new(),
+        }
+    }
+
+    /// What to write for `import`, whose `path` names no file for want of
+    /// what is `missing`.
+    pub(crate) fn module_help(
+        &self,
+        sources: &Sources,
+        from: FileId,
+        import: &ImportStmt,
+        path: &[&str],
+        missing: Missing,
+    ) -> Option<String> {
+        let (leaf, parent) = path.split_last()?;
+        let spelled = path.join("::");
+        // The file a hint names is one that a program imports.
+        let example = |path: &[&str]| {
+            let files = sources.listing(from, path).files;
+            files.into_iter().find(|x| !x.ends_with("_test"))
+        };
+        match missing {
+            Missing::Std => {
+                let modules = self.listing(sources, from, &["std"]).files;
+                let path = parent.get(1..)?.iter().map(|x| format!("{x}::"));
+                let meant = path.collect::<String>() + leaf;
+                closest(&meant, modules.iter().map(|x| &**x))
+                    .map(|x| format!("did you mean 'std::{x}'?"))
+            }
+            Missing::Root => {
+                if let [first, ..] = &import.names[..] {
+                    let first = name_of(first);
+                    let file = [path, &[first]].concat();
+                    if sources.import(from, &file).is_some() {
+                        let alias = match &import.aliases[..] {
+                            [Some(alias)] if !import.braced => {
+                                format!(" as {}", name_of(alias))
+                            }
+                            _ => String::new(),
+                        };
+                        return Some(format!("did you mean `import {spelled}::{first}{alias}`?"));
+                    }
+                }
+                let file = match path {
+                    ["std"] => "io".into(),
+                    _ => example(path).unwrap_or_else(|| "file".into()),
+                };
+                Some(format!("import a file in it, such as `{spelled}::{file}`"))
+            }
+            Missing::Package => Some(format!(
+                "a package is reached by its own name: run `nomi add ./{}` and import it by that \
+                 name",
+                sources.below_root(from, path).join("/")
+            )),
+            Missing::Program | Missing::Own | Missing::Dependency => {
+                if sources.is_directory(from, path) {
+                    return Some(match example(path) {
+                        Some(file) => format!(
+                            "`{spelled}` is a directory; import a file in it, such as \
+                             `{spelled}::{file}`"
+                        ),
+                        None => {
+                            format!("`{spelled}` is a directory, and an import names a .nomi file")
+                        }
+                    });
+                }
+                let mut files = sources.listing(from, parent).files;
+                files.retain(|x| !x.ends_with("_test"));
+                let near = closest(leaf, files.iter().map(|x| &**x))?;
+                let near = [parent, &[near]].concat().join("::");
+                Some(format!("did you mean '{near}'?"))
+            }
+        }
     }
 
     /// How to import the module of std that `name` is.

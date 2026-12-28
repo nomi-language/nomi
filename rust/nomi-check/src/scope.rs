@@ -19,7 +19,7 @@ use nomi_syntax::shape::{cast, walk, Field, View};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ImplId, ScopeId};
-use crate::diagnostic::{Diagnostic, Missing, Problem};
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::{Item, ITEMS};
 use crate::names::Name;
 use crate::print::spelled;
@@ -29,7 +29,7 @@ use crate::program::{
 };
 use crate::related::Beside;
 use crate::rules::decls;
-use crate::source::{Extent, Sources};
+use crate::source::{Extent, Reached, Sources};
 use crate::suggest::did_you_mean;
 
 /// The interfaces `derive` can write an impl of, and the function it writes
@@ -496,7 +496,7 @@ impl<'a> Scoping<'a> {
             return false;
         };
         let label = match prior.target {
-            Target::Module(_) => return false,
+            Target::Module(_) | Target::Directory(_) => return false,
             Target::Unresolved => "binding",
             Target::Decl(decl) => match self.program.decls[decl].kind {
                 DeclKind::Member => return false,
@@ -1013,8 +1013,11 @@ impl<'a> Scoping<'a> {
     }
 
     fn no_module(&mut self, file: FileId, import: Import<'_>, path: &[&str]) {
-        let std = &*self.sources[file].package == "std" || path.first() == Some(&"std");
-        let missing = if std { Missing::Std } else { Missing::Program };
+        let (Reached::Directory(missing) | Reached::Nothing(missing)) =
+            self.sources.reach(file, path)
+        else {
+            return;
+        };
         let nodes = &import.stmt.module_path[..path.len()];
         let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
             return;
@@ -1023,9 +1026,13 @@ impl<'a> Scoping<'a> {
             start: first.head.pos,
             end: last.head.pos.right(name_of(last).len()),
         };
+        let stmt = import.stmt;
+        let help = self
+            .program
+            .module_help(self.sources, file, stmt, path, missing);
         let path = path.join("::").into();
         let problem = Problem::NoSuchModule { path, missing };
-        let found = Diagnostic::new(file, at, problem);
+        let found = Diagnostic::new(file, at, problem).helped(help, None);
         self.program.diagnostics.push(found);
     }
 
@@ -1037,9 +1044,10 @@ impl<'a> Scoping<'a> {
         };
         self.path_uses(file, import, path.len());
         let node = import.stmt.module_alias.as_deref().unwrap_or(last);
-        let target = match self.sources.import(file, &path) {
-            Some(home) => Target::Module(home),
-            None => {
+        let target = match self.sources.reach(file, &path) {
+            Reached::File(home) => Target::Module(home),
+            Reached::Directory(_) => Target::Directory(self.program.names.intern(&path.join("::"))),
+            Reached::Nothing(_) => {
                 self.no_module(file, import, &path);
                 Target::Unresolved
             }
@@ -1052,9 +1060,14 @@ impl<'a> Scoping<'a> {
     fn path_uses(&mut self, file: FileId, import: Import<'_>, count: usize) {
         let nodes = &import.stmt.module_path;
         let path = path_of(nodes);
-        let home = self.sources.import(file, &path[..count]);
+        let reached = self.sources.reach(file, &path[..count]);
+        let home = match reached {
+            Reached::File(home) => Some(home),
+            _ => None,
+        };
         for (i, node) in nodes.iter().enumerate() {
-            let means = if i + 1 < count {
+            let last = i + 1 == count && matches!(reached, Reached::Directory(_));
+            let means = if i + 1 < count || last {
                 Some(Means::Directory(self.program.names.intern(path[i])))
             } else if i + 1 == count {
                 home.map(Means::Module)
@@ -1063,7 +1076,7 @@ impl<'a> Scoping<'a> {
                 owner.and_then(|x| match x {
                     Target::Decl(decl) => Some(Means::Decl(decl)),
                     Target::Module(file) => Some(Means::Module(file)),
-                    Target::Unresolved => None,
+                    Target::Directory(_) | Target::Unresolved => None,
                 })
             };
             if let Some(means) = means {
@@ -1108,6 +1121,9 @@ impl<'a> Scoping<'a> {
         for used in &import.stmt.path_uses {
             let mut path = path_of(&import.stmt.module_path);
             path.extend(used.split("::"));
+            if self.sources.passes(file, &path).is_some() {
+                continue;
+            }
             if let Some(reached) = self.sources.import(file, &path) {
                 let spelled = format!("{}::{used}", self.program.text(name));
                 let spelled = self.program.names.intern(&spelled);
@@ -1130,7 +1146,7 @@ impl<'a> Scoping<'a> {
     ) -> bool {
         let width = self.program.text(name).len();
         match self.program.scopes[scope].names.get(&name).copied() {
-            Some(prior) if prior.imported && matches!(prior.target, Target::Module(_)) => {
+            Some(prior) if prior.imported && is_place(prior.target) => {
                 if prior.target != target && target != Target::Unresolved {
                     let first = self.program.files[file].modules.iter();
                     let first = first.filter(|m| m.bound == name).map(|m| m.spelled.clone());
@@ -1158,9 +1174,15 @@ impl<'a> Scoping<'a> {
                             name,
                             prior: kind.label(),
                             line: prior.pos.line,
-                            path: spelled,
+                            path: spelled.clone(),
                         };
-                        self.report(file, pos, width, problem);
+                        let help = self.in_place(file, &spelled, name);
+                        let at = Extent {
+                            start: pos,
+                            end: pos.right(width),
+                        };
+                        let found = Diagnostic::new(file, at, problem).helped([help], None);
+                        self.program.diagnostics.push(found);
                         return false;
                     }
                 }
@@ -1171,13 +1193,27 @@ impl<'a> Scoping<'a> {
     }
 
     /// What to import for a path at a use to reach what `import path`
-    /// reaches. None when nothing above it has a name of its own.
+    /// reaches. None when nothing above it has a name.
     fn above(&self, file: FileId, path: &str) -> Option<String> {
         let above = match path.rsplit_once("::") {
             Some((above, _)) => above.to_string(),
             None => self.sources.package(file)?.name.to_string(),
         };
-        Some(above).filter(|x| !x.is_empty() && x != "std")
+        Some(above).filter(|x| !x.is_empty())
+    }
+
+    /// How to import `path`, whose `name` the file has given to something
+    /// else.
+    fn in_place(&self, file: FileId, path: &str, name: Name) -> String {
+        let last = |x: &str| x.rsplit("::").next().unwrap_or(x).to_string();
+        let name = self.program.text(name);
+        match self.above(file, path).filter(|_| last(path) == name) {
+            Some(above) => format!(
+                "import `{above}` in place of `{path}` and write `{}::{name}`",
+                last(&above)
+            ),
+            None => "import it under another name with `as`".into(),
+        }
     }
 
     /// How a file has two modules that are called `name`.
@@ -1190,7 +1226,9 @@ impl<'a> Scoping<'a> {
             let below = below(above, path);
             format!("import `{above}` in place of `{path}` and write `{below}`")
         };
-        match (self.above(file, first), self.above(file, second)) {
+        // A module of std keeps its short name.
+        let above = |path: &str| self.above(file, path).filter(|x| x != "std");
+        match (above(first), above(second)) {
             (Some(a), Some(b)) => {
                 let (one, two) = (below(&a, first), below(&b, second));
                 let both = if a == b {
@@ -1240,6 +1278,16 @@ impl<'a> Scoping<'a> {
                 let node = stmt.aliases.get(i).and_then(Option::as_ref).unwrap_or(node);
                 let name = self.program.names.intern(name_of(node));
                 self.bind_import(file, scope, name, node, Target::Unresolved, stmt.public);
+            }
+            if let (true, Some(last)) = (stmt.include_parent, stmt.module_path.last()) {
+                let name = self.program.names.intern(name_of(last));
+                self.set(
+                    scope,
+                    name,
+                    last.head.pos,
+                    Target::Unresolved,
+                    Visibility::Internal,
+                );
             }
             return;
         };
@@ -1435,7 +1483,7 @@ impl<'a> Scoping<'a> {
                         .sees(self.sources, file, of.visibility, of.file);
                 seen.then_some(Target::Decl(member))
             }
-            Target::Unresolved => None,
+            Target::Directory(_) | Target::Unresolved => None,
         }
     }
 
@@ -1582,6 +1630,11 @@ impl<'a> Scoping<'a> {
             self.program.scopes[prelude].names.insert(name, inside);
         }
     }
+}
+
+/// Whether an import binds `target` by the last name of a path.
+fn is_place(target: Target) -> bool {
+    matches!(target, Target::Module(_) | Target::Directory(_))
 }
 
 /// The name std gives `item`.

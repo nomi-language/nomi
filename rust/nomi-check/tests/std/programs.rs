@@ -303,9 +303,10 @@ struct Both {
     given: (usize, Vec<String>),
 }
 
-/// The directory of the package that the module `module` is at `path` in.
-fn root_of(path: &Path, module: &str) -> PathBuf {
-    let up = module.split('/').count();
+/// The root of `package`, whose module `module` is at `path`. The name of
+/// one that is not the program's own starts its modules' names.
+fn root_of(path: &Path, package: &str, module: &str) -> PathBuf {
+    let up = module.split('/').count() - usize::from(!package.is_empty());
     path.ancestors().nth(up).unwrap_or(path).into()
 }
 
@@ -338,7 +339,7 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         let (package, module) = (field(file, "package"), field(file, "origin"));
         roots
             .entry(package.clone())
-            .or_insert_with(|| root_of(&path, &module));
+            .or_insert_with(|| root_of(&path, &package, &module));
         match sources.add(&package, &module, &text) {
             Ok(id) => {
                 sources.entry.get_or_insert(id);
@@ -364,6 +365,9 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
             catalogs(&mut sources, &files, &package.locales, dir);
         }
         sources.describe(name, package);
+        if roots.get("").is_some_and(|x| dir.starts_with(x)) {
+            sources.hold(name);
+        }
     }
     let mut want = Vec::new();
     // Records are exported for a program with no error of any kind.
@@ -405,11 +409,13 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
             None => files.get(&x.file).map_or("std".into(), String::clone),
         };
         let message = x.problem.message(&program);
-        if message.starts_with("no module `") {
+        let text = format!("{file}:{}:{}: {message}", x.pos.line, x.pos.col);
+        // Go found the file through a package.
+        if message.starts_with("no module `") && !want.iter().any(|x| x.text == text) {
             return Checked::Skipped;
         }
         got.push(Error {
-            text: format!("{file}:{}:{}: {message}", x.pos.line, x.pos.col),
+            text,
             kind: kind(x.problem.code(), &message),
             details: details_in(&sources, &program, &files, x),
         });

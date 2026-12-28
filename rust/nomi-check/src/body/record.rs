@@ -88,7 +88,16 @@ impl<'a> Checker<'_, 'a> {
                 Written::DotVariantType(_) => self.no_head(node.head.pos, head, want),
                 _ => self.unresolved(head),
             }
+            let before = self.program().diagnostics.len();
             self.values_of(&x.fields);
+            if self.is_headed_by_nothing(head) {
+                // Nothing says what its values are to be.
+                let mut at = 0;
+                self.program().diagnostics.retain(|x| {
+                    at += 1;
+                    at <= before || matches!(x.problem, Problem::UndefinedName { .. })
+                });
+            }
             return None;
         };
         if self.refuse_opaque(node.head.pos, decl) {

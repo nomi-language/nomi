@@ -14,6 +14,7 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::misshapen::Misshapen;
+use crate::print::spelled;
 use crate::program::{LocalKind, Shape};
 use crate::rules::repeats::Miswritten;
 use crate::rules::tests::Mistested;
@@ -695,9 +696,24 @@ impl<'a> Checker<'_, 'a> {
         self.declared.resolve(&env, written, Bare::Allowed)
     }
 
-    /// Reports the head of a literal, which names no type.
+    /// Reports the head of a literal, which names no type. One that an import
+    /// did not find has the import's error.
     pub(super) fn unresolved(&mut self, head: &nomi_syntax::ast::TypeExpr) {
-        self.annotated_bare(head);
+        if !self.is_headed_by_nothing(head) {
+            self.annotated_bare(head);
+        }
+    }
+
+    /// Whether the head of a literal is a name that an import did not find, or
+    /// is in a file below one. A type `a.Point` in a file `a` that no import
+    /// found is reported all the same, as an annotation is.
+    pub(super) fn is_headed_by_nothing(&self, head: &nomi_syntax::ast::TypeExpr) -> bool {
+        let head = spelled(head);
+        let whole = head.split('<').next().unwrap_or(&head);
+        match whole.split_once("::") {
+            Some((first, _)) => self.imported_nothing(first),
+            None => self.imported_nothing(whole),
+        }
     }
 
     /// The declaration a literal's head names.

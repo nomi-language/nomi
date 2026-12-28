@@ -1100,7 +1100,11 @@ impl<'a> Checker<'_, 'a> {
         self.slots(&x.parts);
         let at = tag_at(node, x);
         let Some(Found::Decl(tag)) = self.find(&x.tag) else {
-            if !matches!(self.find(&x.tag), Some(Found::Module(_))) {
+            let found = self.find(&x.tag);
+            if matches!(found, Some(Found::Unresolved)) {
+                let tag = self.intern(&x.tag);
+                self.problem(at, crate::diagnostic::Problem::TagIsBinding { tag });
+            } else if !matches!(found, Some(Found::Module(_))) {
                 let tag = self.intern(&x.tag);
                 let shape = match (x.raw, x.triple) {
                     (true, _) => format!("``{}`...` ``", x.tag),

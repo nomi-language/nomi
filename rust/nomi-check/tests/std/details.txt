@@ -1,13 +1,17 @@
 code missing [bare-pipe-stage] 1
+end differs [unknown-type] 122
 fix missing [* needs two values of one type, and these are * and *] 1
 hints alone [* requires a determinable enum type at this position; annotate the binding or qualify the variant] 2
 hints alone [no-type-member] 1
 hints alone [pattern * is a *, but the value is a *] 1
 hints alone [undefined-variable] 1
 hints differs [* is a discard name, not a value] 1
+hints differs [Int has no field *] 1
 hints differs [unmet-bound] 1
 hints missing [* needs two values of one type, and these are * and *] 1
 hints missing [argument *: expected *, got *] 1
 hints missing [file * has no exported name *] 1
-hints missing [undefined-variable] 2
-hints missing [unknown-type] 4
+hints missing [no module *: no file * in this file's directory] 1
+hints missing [undefined-variable] 3
+hints missing [unknown-type] 5
+shown differs [unknown-type] 122

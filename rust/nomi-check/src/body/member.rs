@@ -15,6 +15,7 @@ use crate::rules::visibility::{home_of, Unseen};
 use crate::source::Extent;
 use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
+use crate::unreached::Unreached;
 
 use super::names::Found;
 use super::pattern::FieldType;
@@ -226,10 +227,24 @@ impl<'a> Checker<'_, 'a> {
                 self.needs_enum(pos, decl, false);
                 self.declaration(pos, decl, callee)
             }
+            // The placeholder is read as one in a file of its name too.
+            Some(Found::Module(_)) if name == "todo" => Reference {
+                ty: self.never(),
+                ..Reference::default()
+            },
             Some(Found::Module(file)) => {
                 self.used(pos, Means::Module(file), None);
+                let path = name.into();
+                let help = format!("name one of its members, as in `{name}.function(x)`");
+                let problem = Problem::Unreached(Unreached::File { path });
+                self.problem_helped(pos, problem, [help], None);
                 Reference::default()
             }
+            Some(Found::Directory(spelled)) => {
+                self.directory(pos, (name, spelled), true);
+                Reference::default()
+            }
+            Some(Found::Unresolved) => Reference::default(),
             None => {
                 if let Some(decl) = self.sibling(name) {
                     return self.declaration(pos, decl, callee);
@@ -264,7 +279,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Whether `text` is the name of an import that found nothing, which has
     /// an error of its own.
-    fn imported_nothing(&self, text: &str) -> bool {
+    pub(super) fn imported_nothing(&self, text: &str) -> bool {
         let program = &*self.declared.program;
         let name = program.names.find(text);
         let found = name.and_then(|x| program.lookup(self.body.env.scope, x));
@@ -670,12 +685,17 @@ impl<'a> Checker<'_, 'a> {
         }
         let pos = node.head.pos;
         match &node.kind {
-            NodeKind::Ident(x) => {
-                if let Some(Found::Module(file)) = self.find(&x.name) {
+            NodeKind::Ident(x) => match self.find(&x.name) {
+                Some(Found::Module(file)) => {
                     self.used(pos, Means::Module(file), None);
                     return Owner::Module(file);
                 }
-            }
+                Some(Found::Directory(spelled)) => {
+                    self.directory(pos, (&x.name, spelled), false);
+                    return Owner::Value(None);
+                }
+                _ => {}
+            },
             NodeKind::TypeIdent(x) => {
                 let name = self.intern(&x.name);
                 if let Some(param) = self.body.env.param(name) {
@@ -746,6 +766,25 @@ impl<'a> Checker<'_, 'a> {
             Some(Found::Module(file)) => Some(file),
             _ => None,
         }
+    }
+
+    /// Reports `name`, which an import of the directory `spelled` binds,
+    /// where only a value or a file has a meaning.
+    fn directory(&mut self, pos: Pos, (name, spelled): (&str, Name), value: bool) {
+        let what = Unreached::Directory {
+            path: name.into(),
+            value,
+        };
+        let spelled: Vec<&str> = self.text(spelled).split("::").collect();
+        let program = &*self.declared.program;
+        let listing = program.listing(self.declared.sources, self.file(), &spelled);
+        let file = listing.files.first().map_or("file", |x| &**x);
+        let help = format!("{name}::{file}");
+        let help = match value {
+            true => format!("name a member of a file in it, as in `{help}.name`"),
+            false => format!("reach a file in it with `::`, as in `{help}.name`"),
+        };
+        self.problem_helped(pos, Problem::Unreached(what), [help], None);
     }
 
     /// Reports a path that names no file.

@@ -6,9 +6,9 @@
 use nomi_text::suggest::closest;
 
 use crate::arena::{FileId, ScopeId};
-use crate::diagnostic::{joined, Edit, Fix};
+use crate::diagnostic::{joined, Edit, Fix, Missing};
 use crate::program::{Program, Target};
-use crate::source::Sources;
+use crate::source::{Listing, Reached, Sources};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unreached {
@@ -23,7 +23,20 @@ pub enum Unreached {
         rest: Box<str>,
         is_file: bool,
     },
-    /// `import` binds the first name, and has no `leaf` below it.
+    /// It names a file, where a value is needed.
+    File { path: Box<str> },
+    /// It names a directory, where a file is needed or a `value`.
+    Directory { path: Box<str>, value: bool },
+    /// It names `dir`, or what is below it, which is another package's root.
+    OtherPackage {
+        path: Box<str>,
+        /// Absent when the path is that directory's.
+        dir: Option<Box<str>>,
+    },
+    /// The directory it names a file of is none.
+    NoDirectory { path: Box<str>, dir: Box<str> },
+    /// `import` is what binds the first name, with the directories after it,
+    /// and has no `leaf` below it.
     NoFile {
         path: Box<str>,
         import: Box<str>,
@@ -56,6 +69,21 @@ impl Unreached {
                      `{bound}`"
                 )
             }
+            Unreached::File { path } => format!("`{path}` is a file, not a value"),
+            Unreached::Directory { path, value } => {
+                let what = if *value { "value" } else { "file" };
+                format!("`{path}` is a directory, not a {what}")
+            }
+            Unreached::OtherPackage { path, dir: None } => {
+                format!("`{path}` is another package's directory: it holds a nomi.toml")
+            }
+            Unreached::OtherPackage {
+                path,
+                dir: Some(dir),
+            } => format!("`{path}` is in another package's directory: {dir}/ holds a nomi.toml"),
+            Unreached::NoDirectory { path, dir } => {
+                format!("`{path}` names no file: there is no directory {dir}/")
+            }
             Unreached::NoFile {
                 path,
                 import,
@@ -76,7 +104,7 @@ impl Unreached {
             Unreached::BoundAs {
                 path, bound, rest, ..
             } => (path, &**bound, &**rest),
-            Unreached::NoFile { .. } => return None,
+            _ => return None,
         };
         if !rest.is_empty() {
             return Some(format!("write `{bound}{rest}.{member}`"));
@@ -96,6 +124,49 @@ impl Unreached {
         })
     }
 
+    /// What to write for a path of `from` that is `below` the name `bound`,
+    /// which `import` binds.
+    fn reached_help(
+        &self,
+        program: &Program,
+        sources: &Sources,
+        from: FileId,
+        (bound, below): (&str, &str),
+        import: &str,
+    ) -> Option<String> {
+        let listing = |path: &str| {
+            let path: Vec<&str> = path.split("::").collect();
+            program.listing(sources, from, &path)
+        };
+        match self {
+            Unreached::Directory { path, .. } => {
+                Some(match listing(&format!("{import}::{below}")).files.first() {
+                    Some(file) => format!("name a file in it, as in `{path}::{file}.name`"),
+                    None => "a path at a use names a .nomi file".into(),
+                })
+            }
+            Unreached::OtherPackage { dir: None, .. } => Some(
+                "a package is reached by its own name: add it with `nomi add` and import it by \
+                 that name"
+                    .into(),
+            ),
+            Unreached::NoFile {
+                import: place,
+                leaf,
+                below_file,
+                ..
+            } => {
+                let spelled = match below.rsplit_once("::") {
+                    Some((parent, _)) => format!("{bound}::{parent}"),
+                    None => bound.to_string(),
+                };
+                let place = (&**place, *below_file);
+                Some(held(&listing(place.0), leaf, &spelled, place))
+            }
+            _ => None,
+        }
+    }
+
     /// The fix that writes the name the import binds, for a path from
     /// `start` to `end`.
     pub(crate) fn fix(
@@ -109,6 +180,45 @@ impl Unreached {
         let text = format!("{bound}{rest}");
         let title = format!("Write `{text}`");
         Some(Fix::new(title, vec![Edit::new(start, end, text)]))
+    }
+}
+
+/// Why `path` reaches no file, where `import`, of a file or of a directory,
+/// binds its first name and the rest is `below`.
+fn below_import(
+    sources: &Sources,
+    from: FileId,
+    path: &str,
+    (import, is_file): (&str, bool),
+    below: &str,
+) -> Unreached {
+    let whole = format!("{import}::{below}");
+    let all: Vec<&str> = whole.split("::").collect();
+    let path = path.into();
+    if let Some(dir) = sources.passes(from, &all) {
+        let dir = Some(dir.into());
+        return Unreached::OtherPackage { path, dir };
+    }
+    let std = match sources.reach(from, &all) {
+        Reached::Directory(_) => return Unreached::Directory { path, value: false },
+        Reached::Nothing(Missing::Package) => {
+            return Unreached::OtherPackage { path, dir: None };
+        }
+        found => found == Reached::Nothing(Missing::Std),
+    };
+    let (parent, leaf) = whole.rsplit_once("::").unwrap_or((import, below));
+    let within = below.contains("::");
+    // Go lists no directory of std's.
+    let is_there = || !std && sources.is_directory(from, &all[..all.len() - 1]);
+    if within && !is_there() {
+        let dir = parent.replace("::", "/").into();
+        return Unreached::NoDirectory { path, dir };
+    }
+    Unreached::NoFile {
+        path,
+        import: parent.into(),
+        leaf: leaf.into(),
+        below_file: is_file && !within,
     }
 }
 
@@ -128,22 +238,18 @@ impl Program {
         let found = name.and_then(|x| self.lookup(scope, x));
         match found.map(|x| x.target) {
             Some(Target::Unresolved) => return None,
-            Some(Target::Module(of)) => {
+            Some(at @ (Target::Module(_) | Target::Directory(_))) => {
                 let own = imports.iter().find(|x| Some(x.bound) == name);
-                let import = match own {
-                    Some(x) => x.spelled.clone(),
-                    None => sources[of].module.replace('/', "::").into(),
+                let import = match (own, at) {
+                    (Some(x), _) => x.spelled.to_string(),
+                    (None, Target::Directory(spelled)) => self.text(spelled).to_string(),
+                    (None, Target::Module(of)) => sources[of].module.replace('/', "::"),
+                    _ => return None,
                 };
-                let leaf = below.rsplit("::").next().unwrap_or(below);
-                let module = &sources[of].module;
-                let help = held(sources, module, (head, below), &import);
-                let what = Unreached::NoFile {
-                    path: path.into(),
-                    import,
-                    leaf: leaf.into(),
-                    below_file: !below.contains("::"),
-                };
-                return Some((what, Some(help)));
+                let is_file = matches!(at, Target::Module(_));
+                let what = below_import(sources, file, path, (&import, is_file), below);
+                let help = what.reached_help(self, sources, file, (head, below), &import);
+                return Some((what, help));
             }
             _ => {}
         }
@@ -162,7 +268,7 @@ impl Program {
             import: import.spelled.clone(),
             bound: self.text(import.bound).into(),
             rest: path[import.spelled.len()..].into(),
-            is_file: sources.import(file, &segments).is_some(),
+            is_file: !matches!(sources.reach(file, &segments), Reached::Directory(_)),
         };
         let help = what.help(member);
         Some((what, help))
@@ -172,48 +278,28 @@ impl Program {
 /// The most files that a hint lists.
 const MOST_FILES: usize = 6;
 
-/// What there is where `below`, which reaches no file, looks for one below
-/// `module`, whose name in the file is `bound` and in its import `import`.
-fn held(sources: &Sources, module: &str, (bound, below): (&str, &str), import: &str) -> String {
-    let (parent, leaf) = below.rsplit_once("::").unwrap_or(("", below));
-    let within = |of: &str, by: &str| match parent {
-        "" => of.to_string(),
-        _ => format!("{of}{by}{}", parent.replace("::", by)),
-    };
-    let (dir, place, spelled) = (
-        within(module, "/") + "/",
-        within(import, "::"),
-        within(bound, "::"),
-    );
-    let (mut files, mut dirs) = (Vec::new(), Vec::new());
-    for name in sources.modules().filter_map(|x| x.strip_prefix(&*dir)) {
-        let (into, name) = match name.split_once('/') {
-            Some((name, _)) => (&mut dirs, name),
-            None => (&mut files, name),
-        };
-        if !into.contains(&name) {
-            into.push(name);
-        }
-    }
-    files.sort_unstable();
-    dirs.sort_unstable();
-    if let Some(x) = closest(leaf, files.iter().chain(&dirs).copied()) {
+/// What `listing` holds, at `place`, which `leaf` is none of. The file names
+/// what is there with `spelled` before it. `below_file` says that `place` is a
+/// file, whose directory has its name.
+fn held(listing: &Listing, leaf: &str, spelled: &str, (place, below_file): (&str, bool)) -> String {
+    let Listing { files, directories } = listing;
+    let all = files.iter().chain(directories).map(|x| &**x);
+    if let Some(x) = closest(leaf, all) {
         return format!("did you mean `{spelled}::{x}`?");
     }
     let files = files.iter().filter(|x| !x.ends_with("_test"));
     let files = files.map(|x| format!("`{spelled}::{x}`"));
-    let dirs = dirs
-        .iter()
-        .map(|x| format!("the directory `{spelled}::{x}`"));
-    let mut all: Vec<String> = files.chain(dirs).collect();
+    let directories = directories.iter();
+    let directories = directories.map(|x| format!("the directory `{spelled}::{x}`"));
+    let mut all: Vec<String> = files.chain(directories).collect();
     if all.len() > MOST_FILES {
         all.truncate(MOST_FILES);
         all.push("more".into());
     }
-    match (parent, &all[..]) {
-        ("", []) => format!("no file is below {place}"),
-        ("", all) => format!("{place} has {} below it", joined(all)),
-        (_, []) => format!("{place} holds no .nomi file"),
-        (_, all) => format!("{place} holds {}", joined(all)),
+    match (below_file, &all[..]) {
+        (true, []) => format!("no file is below {place}"),
+        (true, all) => format!("{place} has {} below it", joined(all)),
+        (false, []) => format!("{place} holds no .nomi file"),
+        (false, all) => format!("{place} holds {}", joined(all)),
     }
 }

@@ -267,8 +267,12 @@ impl Declaring<'_> {
         }
         let Some(decl) = self.type_named(env, head.module, &head.name) else {
             let name = head.whole();
-            let dotted = head.module.is_some() || head.name.contains('.');
-            let width = if dotted { 0 } else { name.len() };
+            // Go ends a type in a file at its first name, unless it has
+            // arguments.
+            let width = match name.contains('.') && head.args.is_none() {
+                true => 0,
+                false => name.len(),
+            };
             let help = match head.module {
                 None => self.program.type_help(env.scope, &head.name),
                 Some(_) => None,

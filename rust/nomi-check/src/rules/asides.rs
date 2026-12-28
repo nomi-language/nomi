@@ -36,7 +36,7 @@ use super::{bare, At, Rules};
 /// prints it.
 pub(crate) fn asides(declared: &mut Declaring<'_>, files: &[FileId]) {
     let sources = declared.sources;
-    let own = |file: FileId| sources[file].package.is_empty();
+    let own = |file: FileId| sources.is_held(file);
     for &file in files.iter().filter(|x| own(**x)) {
         Rules { declared, file }.interface_values();
         Rules { declared, file }.plainer_fixes();
@@ -47,7 +47,7 @@ pub(crate) fn asides(declared: &mut Declaring<'_>, files: &[FileId]) {
     let of_a_run = |x: &Diagnostic| matches!(&x.problem, Problem::Aside(x) if x.of_a_run());
     found.sort_by_key(|x| (x.file, x.pos));
     let (mut said, mut rest): (Vec<_>, Vec<_>) = found.into_iter().partition(of_a_run);
-    rest.sort_by_cached_key(|x| (sources[x.file].file_name(), x.pos));
+    rest.sort_by_cached_key(|x| (sources[x.file].module.to_string() + ".nomi", x.pos));
     said.append(&mut rest);
     declared.program.warnings = said;
 }

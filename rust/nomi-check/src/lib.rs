@@ -371,6 +371,7 @@ impl Found {
                 match x.problem {
                     // A tag and a pattern's names are looked at first.
                     Problem::NoLiteralTag { .. }
+                    | Problem::TagIsBinding { .. }
                     | Problem::TagIsInterface { .. }
                     | Problem::Unreached(_)
                     | Problem::Pattern(Mispattern::BoundTwice { .. }) => out.push(x),

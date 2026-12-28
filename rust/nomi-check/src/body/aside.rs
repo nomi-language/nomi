@@ -58,6 +58,7 @@ impl<'a> Checker<'_, 'a> {
                     Found::Local(x) => Means::Local(x),
                     Found::Decl(x) => Means::Decl(x),
                     Found::Module(x) => Means::Module(x),
+                    Found::Directory(_) | Found::Unresolved => return None,
                 };
                 let fields = Vec::new();
                 Some(ReadPath { root, fields })

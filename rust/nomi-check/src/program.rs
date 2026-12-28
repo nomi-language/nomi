@@ -114,7 +114,7 @@ pub struct Use {
 pub enum Means {
     Decl(DeclId),
     Module(FileId),
-    /// A segment of a path that names no file, `std` in `std::list`.
+    /// A segment of a path that names a directory, `std` in `std::list`.
     Directory(Name),
     Param(ParamId),
     Local(LocalId),
@@ -248,6 +248,8 @@ pub struct Binding {
 pub enum Target {
     Decl(DeclId),
     Module(FileId),
+    /// A directory, by its path as the import writes it.
+    Directory(Name),
     /// What an import names and no file declares.
     Unresolved,
 }
@@ -256,7 +258,7 @@ impl Target {
     pub fn decl(self) -> Option<DeclId> {
         match self {
             Target::Decl(decl) => Some(decl),
-            Target::Module(_) | Target::Unresolved => None,
+            Target::Module(_) | Target::Directory(_) | Target::Unresolved => None,
         }
     }
 }
