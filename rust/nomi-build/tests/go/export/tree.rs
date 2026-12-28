@@ -1525,10 +1525,14 @@ impl<'w, 'a> Reader<'w, 'a> {
         Ok(match node.node() {
             "TryOp" => {
                 let site = self.site(node);
-                let from = site.map_or("", |s| s.text("DispatchImpl"));
-                let from = match from.is_empty() {
-                    true => None,
-                    false => Some(Box::new(Callee::Fn(self.world.function(from)?, Vec::new()))),
+                let from = match site.filter(|s| !s.text("DispatchImpl").is_empty()) {
+                    None => None,
+                    Some(site) => {
+                        let func = self.world.function(site.text("DispatchImpl"))?;
+                        let to = self.typed(site.text("DispatchReceiver"))?;
+                        let args = self.world.holder_args(func, to)?;
+                        Some(Box::new(Callee::Fn(func, args)))
+                    }
                 };
                 ExprKind::Try(value, whole, text, from)
             }

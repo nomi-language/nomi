@@ -1255,7 +1255,12 @@ impl Checker for World<'_> {
         let find = |p: &Str| args.iter().find(|(n, _)| n == p).map(|x| x.1);
         let of: Vec<Ty> = interface.params.iter().filter_map(find).collect();
         for ty in [ty, self.tables.plain(ty)] {
-            let found = self.method((Some(&interface.module), &interface.name), &of, &decl.name, ty)?;
+            let found = self.method(
+                (Some(&interface.module), &interface.name),
+                &of,
+                &decl.name,
+                ty,
+            )?;
             if let Found::ByParts = found {
                 return Ok(Reached::Structural);
             }
@@ -1554,7 +1559,10 @@ fn owner(node: &Json) -> String {
 
 /// The name a written type ends in: `ToJson` for `json.ToJson`.
 pub fn interface_of<'a>(imp: At<'a>) -> Option<(Option<&'a str>, &'a str)> {
-    match (imp.source.impls.get(imp.node.text("at")), imp.node.get("Interface")) {
+    match (
+        imp.source.impls.get(imp.node.text("at")),
+        imp.node.get("Interface"),
+    ) {
         (_, Json::Null) => None,
         (Some(row), _) => Some((Some(row.text("Origin")), row.text("Interface"))),
         (None, written) => Some((None, last_name(written))),

@@ -11,7 +11,8 @@ use super::exits::{self, Node};
 use super::{Builder, Instance, Place, Scope, Val};
 use crate::body::{self, Arg, Callee, Check, Expr, ExprKind, Part};
 use crate::input::{
-    Code, FileId, FnDecl, FnId, Home, Made, OnceId, Point, Reached, Result, Str, Ty, Type, TypeId, gap,
+    gap, Code, FileId, FnDecl, FnId, Home, Made, OnceId, Point, Reached, Result, Str, Ty, Type,
+    TypeId,
 };
 use crate::made;
 use crate::names::{self, keys};
@@ -529,7 +530,9 @@ impl Builder<'_> {
                 match imp {
                     None if matches!(decl.made, Some(Made::Host { .. })) => {
                         let key = format!("project:{}", self.project_key(&decl));
-                        self.only_calls(decl.pos, &decl, &body, returns, |b| b.to_host(&key, false))?
+                        self.only_calls(decl.pos, &decl, &body, returns, |b| {
+                            b.to_host(&key, false)
+                        })?
                     }
                     None => self.declared(&decl, &body, returns)?,
                     Some(imp) if imp.file == decl.file => {

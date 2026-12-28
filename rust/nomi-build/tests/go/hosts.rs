@@ -28,10 +28,15 @@ fn a_host_is_told_what_it_answers() -> Result<(), String> {
     assert_eq!(keys, ["apply", "helpers/util.shout", "mirror", "note"]);
     let all = image.host_fns.iter().map(|f| {
         let params = f.params.iter();
-        let params = params.map(|p| format!("{}: {}{}", text(p.name), text(p.ty), by(image, p.encode)));
+        let params =
+            params.map(|p| format!("{}: {}{}", text(p.name), text(p.ty), by(image, p.encode)));
         let params = params.collect::<Vec<_>>().join(", ");
         let (key, name, result) = (text(f.key), text(f.name), text(f.result));
-        format!("{key} {name}({params}) {result}{} {}", by(image, f.decode), text(f.no_json))
+        format!(
+            "{key} {name}({params}) {result}{} {}",
+            by(image, f.decode),
+            text(f.no_json)
+        )
     });
     let all: Vec<_> = all.collect();
     let refused = "parameter `f` of host function `apply` cannot cross as JSON: \
@@ -56,6 +61,7 @@ fn a_host_is_told_what_it_answers() -> Result<(), String> {
 
 /// The function that turns a value, when there is one.
 fn by(image: &Image, func: Option<FuncId>) -> String {
-    let name = |f: FuncId| String::from_utf8_lossy(&image[image.funcs[f.0 as usize].name]).into_owned();
+    let name =
+        |f: FuncId| String::from_utf8_lossy(&image[image.funcs[f.0 as usize].name]).into_owned();
     func.map_or(String::new(), |f| format!(" by {}", name(f)))
 }
