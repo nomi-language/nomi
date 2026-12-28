@@ -144,6 +144,20 @@ impl Activation {
     pub(crate) fn caller(&self) -> Scope {
         self.scope.clone().shielded_when(self.shielded())
     }
+
+    /// Turns into a call that it makes last. Its cells are the caller's to
+    /// change.
+    #[inline(always)]
+    pub(crate) fn become_call(&mut self, function: Function, line: Option<i32>, boot: bool) {
+        self.scope.shielded = self.shielded();
+        self.scope.become_call(function.kept, boot);
+        self.func = function.func;
+        self.block = 0;
+        self.index = 0;
+        self.entry_line = line;
+        self.leaving = false;
+        self.rest = None;
+    }
 }
 
 /// How a call ends.
@@ -359,22 +373,7 @@ impl Stack {
     #[inline(always)]
     pub(crate) fn enter(&mut self, entry: Entry, code: &Code, scope: Scope) -> Result<(), Halt> {
         let base = entry.base;
-        let given = self.arguments(base).len();
-        if given != code.params {
-            let taken = code.params;
-            return Err(Halt::malformed(format!(
-                "{given} arguments for a function of {taken} parameters"
-            )));
-        }
-        // The cells after the parameters'.
-        let rest = self.top.used;
-        self.top.extend(code.cells - given - 1);
-        if code.reads_unwritten {
-            let Segment { cells, used, .. } = &mut self.top;
-            for cell in &mut cells[rest..*used] {
-                *cell = None;
-            }
-        }
+        self.top.start(base, code)?;
         self.top.frames.push(Frame::Nomi(Activation {
             func: entry.func,
             block: 0,
@@ -395,25 +394,27 @@ impl Stack {
         self.top.frames.push(Frame::Native(op));
     }
 
-    /// Takes the innermost frame away for another call, whose cells start at
-    /// `base`, to stand in its place. Answers where they start then.
+    /// Puts the cells of a call, which start at `base`, in the place of the
+    /// innermost frame's.
     #[inline(always)]
-    pub(crate) fn vacate(&mut self, base: usize) -> usize {
-        let Some(Frame::Nomi(at)) = self.top.frames.pop() else {
-            return base;
+    pub(crate) fn vacate(&mut self, base: usize, code: &Code) -> Result<(), Halt> {
+        let Some(Frame::Nomi(at)) = self.top.frames.last() else {
+            return Err(Halt::malformed("a call that nothing makes"));
         };
+        let own = at.base;
         let Segment { cells, used, .. } = &mut self.top;
-        clear(&mut cells[at.base..base]);
-        let moved = base - at.base;
-        for from in base + 1..*used {
-            let argument = cells[from].take();
-            std::mem::forget(std::mem::replace(&mut cells[from - moved], argument));
+        let cells = &mut cells[own..*used];
+        let moved = base - own;
+        clear(&mut cells[..moved]);
+        for at in moved + 1..cells.len() {
+            cells.swap(at - moved, at);
         }
         *used -= moved;
-        at.base
+        self.top.start(own, code)
     }
 
     /// Ends the innermost frame, and with the last of a walk's the walk.
+    #[inline(always)]
     pub(crate) fn pop(&mut self) {
         if let Some(Frame::Nomi(at)) = self.top.frames.pop() {
             clear(&mut self.top.cells[at.base..self.top.used]);
@@ -468,6 +469,28 @@ impl Segment {
         if self.used > self.cells.len() {
             self.grow();
         }
+    }
+
+    /// Takes the cells of a call of this function into use. They start at
+    /// `base`, and its arguments stand on them.
+    #[inline(always)]
+    fn start(&mut self, base: usize, code: &Code) -> Result<(), Halt> {
+        let given = self.used - base - 1;
+        if given != code.params {
+            let taken = code.params;
+            return Err(Halt::malformed(format!(
+                "{given} arguments for a function of {taken} parameters"
+            )));
+        }
+        // The cells after the parameters'.
+        let rest = self.used;
+        self.extend(code.cells - given - 1);
+        if code.reads_unwritten {
+            for cell in &mut self.cells[rest..self.used] {
+                *cell = None;
+            }
+        }
+        Ok(())
     }
 
     #[cold]

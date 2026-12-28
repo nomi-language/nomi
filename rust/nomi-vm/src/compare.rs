@@ -13,11 +13,33 @@ use crate::frame::Temps;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::program::{impl_of, Impls, Program};
 
+#[inline]
 pub(crate) fn run(cx: &mut Cx<'_>, c: &Compare, temps: &Temps<'_>) -> Result<Answer, Halt> {
+    if let Some(holds) = decide(c, temps)? {
+        return Ok(Answer::Value(Value::Bool(holds)));
+    }
+    let (a, b) = (temps.get(c.lhs)?.clone(), temps.get(c.rhs)?.clone());
+    cx.start(Comparing::new(a, b, c.op == CompareOp::Ne))
+}
+
+/// Whether [`decide`] always has the answer, by the shape of what is
+/// compared.
+pub(crate) fn is_settled(c: &Compare) -> bool {
+    let scalar = matches!(
+        c.shape,
+        ValShape::Int | ValShape::Float | ValShape::Bool | ValShape::String
+    );
+    c.rank || scalar
+}
+
+/// Whether the comparison holds, or `None` when only a walk of the two
+/// values can tell.
+#[inline(always)]
+pub(crate) fn decide(c: &Compare, temps: &Temps<'_>) -> Result<Option<bool>, Halt> {
     let a = temps.get(c.lhs)?;
     if c.rank {
         let rank = rank(a).ok_or_else(|| Halt::malformed(format!("{a:?} is no Ordering")))?;
-        return Ok(Answer::Value(Value::Bool(holds(c.op, Some(rank)))));
+        return Ok(Some(holds(c.op, Some(rank))));
     }
     let b = temps.get(c.rhs)?;
     if !(fits(c.shape, a) && fits(c.shape, b)) {
@@ -27,39 +49,19 @@ pub(crate) fn run(cx: &mut Cx<'_>, c: &Compare, temps: &Temps<'_>) -> Result<Ans
         )));
     }
     match (c.op, c.shape) {
-        (CompareOp::Eq | CompareOp::Ne, _) => {
-            let negated = c.op == CompareOp::Ne;
-            if let Some(equal) = equal_scalars(a, b) {
-                return Ok(Answer::Value(Value::Bool(equal != negated)));
-            }
-            cx.start(Comparing::new(a.clone(), b.clone(), negated))
-        }
-        (_, ValShape::Int | ValShape::Float | ValShape::Bool) => {
-            Ok(Answer::Value(Value::Bool(holds(c.op, order(a, b)))))
-        }
+        (CompareOp::Eq, _) => Ok(equal_scalars(a, b)),
+        (CompareOp::Ne, _) => Ok(equal_scalars(a, b).map(|equal| !equal)),
+        (_, ValShape::Int | ValShape::Float | ValShape::Bool) => Ok(Some(holds(c.op, order(a, b)))),
         (op, shape) => Err(Halt::malformed(format!("{op:?} of two {shape:?}s"))),
     }
 }
 
 /// Whether a value can be an operand of a comparison of this shape.
+#[inline(always)]
 fn fits(shape: ValShape, value: &Value) -> bool {
     match shape {
         ValShape::Iface => true,
-        ValShape::Container => {
-            let std = |name| value.as_struct(name).is_some();
-            // A handle that is a value: a Regex, a Dynamic.
-            let keyed = matches!(value, Value::Handle(handle) if handle.key().is_some());
-            matches!(
-                value,
-                Value::List(_)
-                    | Value::Vector(_)
-                    | Value::Map(_)
-                    | Value::Byte(_)
-                    | Value::Bytes(_)
-            ) || keyed
-                || std(SET)
-                || std(RANGE)
-        }
+        ValShape::Container => is_container(value),
         ValShape::Decimal => matches!(value, Value::Decimal(_)),
         ValShape::Int => matches!(value, Value::Int(_)),
         ValShape::Float => matches!(value, Value::Float(_)),
@@ -77,7 +79,20 @@ fn fits(shape: ValShape, value: &Value) -> bool {
     }
 }
 
+fn is_container(value: &Value) -> bool {
+    let std = |name| value.as_struct(name).is_some();
+    // A handle that is a value: a Regex, a Dynamic.
+    let keyed = matches!(value, Value::Handle(handle) if handle.key().is_some());
+    matches!(
+        value,
+        Value::List(_) | Value::Vector(_) | Value::Map(_) | Value::Byte(_) | Value::Bytes(_)
+    ) || keyed
+        || std(SET)
+        || std(RANGE)
+}
+
 /// Whether `op` holds of two values that stand so, or have no order.
+#[inline(always)]
 fn holds(op: CompareOp, order: Option<Ordering>) -> bool {
     match op {
         CompareOp::Eq => order == Some(Ordering::Equal),

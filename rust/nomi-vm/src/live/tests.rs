@@ -47,7 +47,8 @@ fn a_value_that_the_next_pass_reads_stays() {
     let marked = operands(&program, id);
     // The Vector is the cell 1 and the count is the cell 3.
     assert_eq!(marked[0], "2! 3");
-    assert_eq!(marked[1], "c 3 4 4!");
+    // The branch asks the comparison itself.
+    assert_eq!(marked[1], "c 3");
     assert!(marked[2].starts_with("1 c "), "{marked:?}");
     assert_eq!(marked[3], "1!");
     let pass = "Vector[1, 9]\n".repeat(3);
@@ -536,4 +537,50 @@ fn nothing_is_read_after_a_step_that_fails() {
     let program = b.program();
     assert!(!program.code(fails).unwrap().reads_unwritten);
     assert!(program.code(goes_on).unwrap().reads_unwritten);
+}
+
+/// A comparison is the branch's own only when the branch alone reads what it
+/// answers and no impl can take part in it.
+#[test]
+fn a_branch_asks_the_comparison_that_only_it_reads() {
+    let mut b = Build::new();
+    let mut picks = |name, shape, again: bool| {
+        let sym = b.symbol(name);
+        b.func(sym, 2, false, |f| {
+            let same = f.equal(shape, Temp(1), Temp(2));
+            let other = f.branch(same);
+            if again {
+                f.show(same);
+            }
+            say(f, "same");
+            f.unit();
+            f.otherwise(other);
+            say(f, "different");
+            f.unit();
+        });
+        sym
+    };
+    let asked = picks("asked", ValShape::String, false);
+    let read_twice = picks("read_twice", ValShape::String, true);
+    let walks = picks("walks", ValShape::Container, false);
+    let ids = [0, 1, 2].map(nomi_image::FuncId);
+    let main = b.symbol("main");
+    b.func(main, 0, false, |f| {
+        for (x, y) in [("a", "a"), ("a", "b")] {
+            for picks in [asked, read_twice] {
+                let args = [f.text(x), f.text(y)];
+                f.call(picks, &args);
+            }
+        }
+        for n in [1, 2] {
+            let args = [one(f, 1), one(f, n)];
+            f.call(walks, &args);
+        }
+        f.unit();
+    });
+    let program = b.program();
+    let first = ids.map(|id| operands(&program, id)[0].clone());
+    assert_eq!(first, ["1! 2!", "1! 2! 3 3", "1! 2! 3 3!"]);
+    let said = "same\nTrue\nsame\ndifferent\ndifferent\nsame\ndifferent\n";
+    assert_eq!(printed(&program), said);
 }

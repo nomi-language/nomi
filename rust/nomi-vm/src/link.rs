@@ -8,7 +8,9 @@
 //!
 //! An instruction that only gives a value another name is not stepped. What
 //! reads the name reads the constant or the cell it names (`fold.rs`). Then
-//! each operand that is the last read of its cell is marked (`live.rs`).
+//! each operand that is the last read of its cell is marked (`live.rs`). A
+//! comparison or a match that only the block's branch reads is not stepped
+//! either: the branch asks it ([`Test`]).
 //!
 //! A function links when it first runs. An instruction the engine does not
 //! run links to the reason, and the run stops when it reaches it, so a
@@ -23,6 +25,7 @@ use nomi_image::{
 use nomi_num::{Decimal, Int};
 use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value};
 
+use crate::compare;
 use crate::fold::Folding;
 use crate::function;
 use crate::intrinsics::{self, Intrinsic, BLOCK_END};
@@ -70,10 +73,19 @@ pub(crate) struct Step {
 pub(crate) enum Exit {
     Jump(BlockId),
     /// Goes to the first on True and to the second on False.
-    Branch(Temp, BlockId, BlockId),
+    Branch(Test, BlockId, BlockId),
     /// Returns the value, or Unit without one.
     Return(Option<Temp>, Ctl),
     Missing,
+}
+
+/// What a branch asks.
+pub(crate) enum Test {
+    /// Whether the operand is True.
+    Is(Temp),
+    /// Whether the comparison holds, which calls no function to tell.
+    Compare(Compare),
+    Match(Box<(Match, Option<ValTypeId>)>),
 }
 
 /// Where an operand stands.
@@ -204,7 +216,7 @@ impl Code {
                 steps: block.instrs.iter().enumerate().filter_map(step).collect(),
                 exit: match block.term.as_ref() {
                     Some(Term::Jump(jump)) => Exit::Jump(jump.target),
-                    Some(Term::Branch(b)) => Exit::Branch(b.cond, b.if_true, b.if_false),
+                    Some(Term::Branch(b)) => Exit::Branch(Test::Is(b.cond), b.if_true, b.if_false),
                     Some(Term::Return(ret)) => {
                         Exit::Return(ret.has_val.then_some(ret.val), ret.ctl)
                     }
@@ -222,6 +234,7 @@ impl Code {
         if func.blocks.iter().all(|block| block.fault.is_none()) {
             let needed = live::mark(program, &mut code.blocks, code.cells);
             code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
+            code.blocks.iter_mut().for_each(Steps::ask_at_the_end);
         }
         Ok(code)
     }
@@ -236,11 +249,43 @@ impl Code {
     }
 }
 
+impl Steps {
+    /// Has the branch ask what the last step asks, when nothing else reads
+    /// that step's answer.
+    fn ask_at_the_end(&mut self) {
+        let Exit::Branch(test, ..) = &mut self.exit else {
+            return;
+        };
+        let answer = match test {
+            Test::Is(cond) => match Operand::of(*cond) {
+                Operand::Last(at) => Temp(at as u32),
+                _ => return,
+            },
+            _ => return,
+        };
+        let asks = self.steps.pop_if(|step| {
+            step.dst == answer
+                && match &step.link {
+                    Link::Compare(c) => compare::is_settled(c),
+                    Link::Match(_) => true,
+                    _ => false,
+                }
+        });
+        match asks.map(|step| step.link) {
+            Some(Link::Compare(c)) => *test = Test::Compare(c),
+            Some(Link::Match(m)) => *test = Test::Match(m),
+            _ => {}
+        }
+    }
+}
+
 impl Exit {
     /// Gives `see` the operands that the end of the block reads.
     pub(crate) fn operands(&mut self, see: &mut impl FnMut(&mut Temp)) {
         match self {
-            Exit::Branch(cond, _, _) => see(cond),
+            Exit::Branch(Test::Is(cond), _, _) => see(cond),
+            Exit::Branch(Test::Compare(c), _, _) => compared(c, see),
+            Exit::Branch(Test::Match(m), _, _) => matched(&mut m.0, see),
             Exit::Return(Some(value), _) => see(value),
             Exit::Return(None, _) | Exit::Jump(_) | Exit::Missing => {}
         }
@@ -283,6 +328,37 @@ fn each(operands: &mut nomi_image::List<Temp>, see: &mut impl FnMut(&mut Temp)) 
     *operands = seen.into();
 }
 
+fn compared(compare: &mut Compare, see: &mut impl FnMut(&mut Temp)) {
+    let Compare {
+        pos: _,
+        dst: _,
+        op: _,
+        shape: _,
+        lhs,
+        rhs,
+        rank,
+    } = compare;
+    see(lhs);
+    if !*rank {
+        see(rhs);
+    }
+}
+
+fn matched(question: &mut Match, see: &mut impl FnMut(&mut Temp)) {
+    let Match {
+        pos: _,
+        dst: _,
+        subj,
+        arg,
+        kind: _,
+        sym: _,
+        text: _,
+        idx: _,
+        embeds: _,
+    } = question;
+    [subj, arg].into_iter().for_each(see);
+}
+
 impl Link {
     /// Whether nothing of the function runs after it.
     pub(crate) fn ends_the_run(&self) -> bool {
@@ -313,35 +389,9 @@ impl Link {
                 dom: _,
                 over: _,
             }) => [lhs, rhs].into_iter().for_each(see),
-            Link::Compare(Compare {
-                pos: _,
-                dst: _,
-                op: _,
-                shape: _,
-                lhs,
-                rhs,
-                rank,
-            }) => {
-                see(lhs);
-                if !*rank {
-                    see(rhs);
-                }
-            }
+            Link::Compare(c) => compared(c, see),
             Link::Concat(parts) => parts.iter_mut().for_each(see),
-            Link::Match(m) => {
-                let Match {
-                    pos: _,
-                    dst: _,
-                    subj,
-                    arg,
-                    kind: _,
-                    sym: _,
-                    text: _,
-                    idx: _,
-                    embeds: _,
-                } = &mut m.0;
-                [subj, arg].into_iter().for_each(see);
-            }
+            Link::Match(m) => matched(&mut m.0, see),
             Link::Proj(proj, _) => {
                 let Proj {
                     pos: _,

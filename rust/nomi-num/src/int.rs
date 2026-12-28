@@ -423,6 +423,7 @@ impl fmt::Debug for Int {
 }
 
 impl Ord for Int {
+    #[inline]
     fn cmp(&self, other: &Int) -> Ordering {
         match (&self.0, &other.0) {
             (Small(a), Small(b)) => a.cmp(b),
@@ -435,6 +436,7 @@ impl Ord for Int {
 }
 
 impl PartialOrd for Int {
+    #[inline]
     fn partial_cmp(&self, other: &Int) -> Option<Ordering> {
         Some(self.cmp(other))
     }
@@ -447,6 +449,7 @@ macro_rules! operator {
     ($trait:ident, $method:ident, $small:expr) => {
         impl $trait for &Int {
             type Output = Int;
+            #[inline(always)]
             fn $method(self, b: &Int) -> Int {
                 if let (Small(x), Small(y)) = (&self.0, &b.0) {
                     let small: fn(i64, i64) -> Option<i64> = $small;
@@ -454,7 +457,12 @@ macro_rules! operator {
                         return Int::from(n);
                     }
                 }
-                Int::from($trait::$method(self.view().as_ref(), b.view().as_ref()))
+                /// The answer when it, or one of the two, is past `i64`.
+                #[cold]
+                fn big(a: &Int, b: &Int) -> Int {
+                    Int::from($trait::$method(a.view().as_ref(), b.view().as_ref()))
+                }
+                big(self, b)
             }
         }
     };
