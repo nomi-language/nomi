@@ -920,9 +920,8 @@ NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml
 
 ### The language server
 
-No crate answers an editor yet. `TestLSPExport` (`internal/lsp/lspexport_test.go`)
-writes what the Go language server answers, so that one can be compared with it
-answer by answer. The `README.md` it writes describes every file and field, and
+`TestLSPExport` (`internal/lsp/lspexport_test.go`) writes what the Go language
+server answers, so that the Rust one can be compared with it answer by answer. The `README.md` it writes describes every file and field, and
 `index.json` counts each program's rows.
 
 The programs are every tracked `.nomi` file and the project each is in, the
@@ -950,6 +949,38 @@ path is absolute:
 ```sh
 NOMI_LSP_EXPORT=<empty dir> go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v -timeout 60m
 NOMI_LSP_EXPORT=<empty dir> NOMI_LSP_EXPORT_ONLY=quick go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v
+```
+
+### The Rust language server
+
+The crate `nomi-lsp` holds the language server. Its design is in its crate doc.
+It publishes diagnostics and answers for outlines, workspace symbols, lenses,
+links and formatting. It says what it answers when it starts, and an editor
+asks for nothing else.
+
+`rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
+`rust/nomi-lsp/tests/export.rs` opens each program of a `TestLSPExport` tree in
+a server and asks every question the server takes. It fails when a row differs
+that `rust/nomi-lsp/tests/differs.txt` does not list, or when a listed one
+agrees. `NOMI_LSP_UPDATE=1` writes the list, and `NOMI_LSP_SHOW=1` prints both
+answers of a row whose reason is not known. An export of fewer programs is held
+to the lines of its own.
+
+The parser's errors are held this way too. What the checker reports is only
+counted: "The checker" above holds it. The export must be of the same source
+tree, and the test says when it is not. Without its variable it checks nothing.
+The path is absolute:
+
+```sh
+NOMI_LSP_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test export -- --nocapture
+```
+
+`what_an_edit_costs` measures the time from an edit to its diagnostics in a
+generated project. It prints the times and holds them to nothing:
+
+```sh
+NOMI_GENPROJECT_DIR=<empty dir> NOMI_GENPROJECT_LINES=50000 go test ./internal/projectgen -run '^TestWriteGeneratedProject$' -count=1 -v
+NOMI_LSP_PROJECT=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test session what_an_edit_costs -- --nocapture
 ```
 
 ### Cryptography and compression
@@ -1101,15 +1132,6 @@ It answers the builder from the checker's tables and the syntax, and decides
 nothing. What neither says is a named gap, and the function that needs it is
 left out of the image.
 
-The binary `nomi-rs` is for these checks, and is not a user's command. It exits
-with 2 when there is no image:
-
-```sh
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- run <path> [args]
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- test <file.nomi>
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- build <path> <image>
-```
-
 `records_run_the_same` (`rust/nomi-compile/tests/records/main.rs`) compiles the
 program of each record of `TestIRImage_Export` from its sources, runs it on the
 Rust engine, and requires the record's transcript and exit status. The sources
@@ -1126,6 +1148,39 @@ The image of a program that lists locales carries the data that those reach, and
 the test requires the bytes that Go's image carries. Any other image carries
 every locale's data. `nomi build` cuts the data to what the program calls, which
 `nomi-rs build` does not.
+
+### The Rust command
+
+The binary `nomi-rs` does what `nomi` does for `run`, `test`, `fmt` and `build`,
+with no Go. The commands are `nomi_compile::command`, and the binary only calls
+it. It is not a user's command. It refuses the other commands of `nomi`, and
+each flag it does not do, by name. It exits with 1 where `nomi` does, and with 3
+when the program needs something that the Rust compiler or engine lacks.
+
+```sh
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- test tests/02-testing
+```
+
+`nomi-rs build` attaches the image to the engine binary, `nomi-engine`. It takes
+the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
+`PATH`. `--image` writes the image alone.
+
+`commands_do_the_same` (`rust/nomi-compile/tests/commands/main.rs`) runs each
+command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
+requires the same standard output, standard error and exit status, and the same
+files left behind. `differ.txt` lists the lines that differ, each with its
+reason, and the test fails when that list is another. `programs.rs` holds the
+small programs that the lines name. A new flag or message gets a line. Both
+paths are absolute, and without `NOMI_GO` the test checks nothing:
+
+```sh
+go build -o <go nomi> ./cmd/nomi
+cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine
+NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test commands -- --nocapture
+```
+
+`NOMI_BUILD_ONLY=<text>` runs only the lines that hold the text, and prints what
+both sides did for each that differs.
 
 ## Golden files
 

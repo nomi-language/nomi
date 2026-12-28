@@ -1,0 +1,15 @@
+[package]
+name = "nomi-lsp"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nomi-check = { path = "../nomi-check" }
+nomi-compile = { path = "../nomi-compile" }
+nomi-crypto = { path = "../nomi-crypto" }
+nomi-format = { path = "../nomi-format" }
+nomi-project = { path = "../nomi-project" }
+nomi-syntax = { path = "../nomi-syntax" }
+serde_json = "1"

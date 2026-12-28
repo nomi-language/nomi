@@ -1,5 +1,6 @@
 //! The line diff a failed `assert actual == expected` over two Strings shows
-//! in place of their values (rt/stringdiff.go), which describes the format.
+//! in place of their values (rt/stringdiff.go), which describes the format,
+//! and the unified diff that `nomi fmt -d` prints.
 
 use crate::codepoint;
 
@@ -190,6 +191,59 @@ impl<'a> StringDiff<'a> {
         if dollar {
             rows.note("($ ends a line that ends in whitespace)");
         }
+    }
+}
+
+/// The unified diff that turns `before` into `after`, the texts of the file
+/// `name`, as `patch` reads one (rt/unifieddiff.go). Two that are equal have
+/// none.
+pub fn unified(name: &str, before: &[u8], after: &[u8]) -> Vec<u8> {
+    if before == after {
+        return Vec::new();
+    }
+    let (ops, _) = line_diff(&split_lines(before), &split_lines(after));
+    let shown = change_context(&ops);
+    let mut out = format!("--- {name}\n+++ {name}\n").into_bytes();
+    // How many lines of each side come before the next hunk.
+    let (mut old, mut new) = (0, 0);
+    let mut rest = ops.iter().zip(&shown).peekable();
+    while rest.peek().is_some() {
+        while rest.next_if(|x| !x.1).is_some() {
+            old += 1;
+            new += 1;
+        }
+        let hunk: Vec<&Op> = std::iter::from_fn(|| rest.next_if(|x| *x.1).map(|x| x.0)).collect();
+        if hunk.is_empty() {
+            break;
+        }
+        let without = |kind| hunk.iter().filter(|x| x.kind != kind).count();
+        let (olds, news) = (without(Kind::Added), without(Kind::Removed));
+        let at = format!("@@ -{} +{} @@\n", lines_at(old, olds), lines_at(new, news));
+        out.extend_from_slice(at.as_bytes());
+        for op in hunk {
+            out.push(match op.kind {
+                Kind::Same => b' ',
+                Kind::Removed => b'-',
+                Kind::Added => b'+',
+            });
+            out.extend_from_slice(op.line.text);
+            out.push(b'\n');
+            if !op.line.newline {
+                out.extend_from_slice(b"\\ No newline at end of file\n");
+            }
+        }
+        old += olds;
+        new += news;
+    }
+    out
+}
+
+/// One side of a hunk's header, which holds `count` lines after `before`.
+fn lines_at(before: usize, count: usize) -> String {
+    match count {
+        0 => format!("{before},0"),
+        1 => (before + 1).to_string(),
+        _ => format!("{},{count}", before + 1),
     }
 }
 
@@ -447,6 +501,43 @@ mod tests {
 
     fn numbered(range: std::ops::RangeInclusive<usize>) -> Vec<String> {
         range.map(|i| i.to_string()).collect()
+    }
+
+    /// The cases of `TestUnifiedDiff` in rt.
+    #[test]
+    fn a_unified_diff_is_what_patch_reads() {
+        let thirty = |changed: &[usize]| -> String {
+            let word = |i: usize| match changed.contains(&i) {
+                true => format!("new {i}\n"),
+                false => format!("{i}\n"),
+            };
+            (1..=30).map(word).collect()
+        };
+        let far = "@@ -2,7 +2,7 @@\n 2\n 3\n 4\n-5\n+new 5\n 6\n 7\n 8\n\
+            @@ -22,7 +22,7 @@\n 22\n 23\n 24\n-25\n+new 25\n 26\n 27\n 28\n";
+        let (whole, two) = (thirty(&[]), thirty(&[5, 25]));
+        let cases = [
+            (
+                "one\ntwo\nthree\n",
+                "one\n2\nthree\n",
+                "@@ -1,3 +1,3 @@\n one\n-two\n+2\n three\n",
+            ),
+            (&whole, &two, far),
+            (
+                "a\nb",
+                "a\nb\n",
+                "@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+b\n",
+            ),
+            ("a\r\n", "a\n", "@@ -1 +1 @@\n-a\r\n+a\n"),
+            ("", "x\n", "@@ -0,0 +1 @@\n+x\n"),
+            ("x\ny\n", "", "@@ -1,2 +0,0 @@\n-x\n-y\n"),
+        ];
+        for (before, after, hunks) in cases {
+            let out = unified("f", before.as_bytes(), after.as_bytes());
+            let out = String::from_utf8(out).expect("the diff is UTF-8");
+            assert_eq!(out, format!("--- f\n+++ f\n{hunks}"));
+        }
+        assert!(unified("f", b"a", b"a").is_empty());
     }
 
     #[test]

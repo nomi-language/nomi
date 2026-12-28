@@ -1,5 +1,6 @@
 //! What a program printed.
 
+use std::io::{ErrorKind, Write};
 use std::sync::{Arc, Mutex};
 
 use nomi_host::Standard;
@@ -9,6 +10,23 @@ use crate::world::locked;
 /// Takes what a program writes, each write as it comes and whole. A program may
 /// write any bytes.
 pub type Sink = Box<dyn FnMut(Standard, &[u8]) + Send>;
+
+/// The status a shell gives a process that wrote to a pipe nothing reads.
+const BROKEN_PIPE: i32 = 128 + 13;
+
+/// Writes to one of the process's streams, for a reader to see at once. A
+/// pipe that nothing reads ends the process, as SIGPIPE ends one that Go
+/// wrote. Another error is told to no one.
+pub fn write_standard(on: Standard, octets: &[u8]) {
+    let to: &mut dyn Write = match on {
+        Standard::Output => &mut std::io::stdout(),
+        Standard::Error => &mut std::io::stderr(),
+    };
+    let wrote = to.write_all(octets).and_then(|()| to.flush());
+    if wrote.is_err_and(|e| e.kind() == ErrorKind::BrokenPipe) {
+        std::process::exit(BROKEN_PIPE);
+    }
+}
 
 /// The two streams, held until the run is over.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

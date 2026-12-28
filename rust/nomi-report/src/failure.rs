@@ -7,6 +7,8 @@ use nomi_text::codepoint;
 use nomi_text::diff::StringDiff;
 use nomi_text::literal::unquote_string_literal;
 
+use crate::layout::write_failure_body;
+
 /// How a test that did not pass ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Failure {
@@ -17,6 +19,32 @@ pub enum Failure {
     /// Anything else, as its text: a trap (`line 4: division by zero`), a
     /// time limit.
     Fault(String),
+}
+
+impl Failure {
+    /// The line of the source that it points at. The text of a trap starts
+    /// with it.
+    pub fn line(&self) -> Option<i64> {
+        let line = match self {
+            Failure::Assertion(x) => x.line,
+            Failure::EarlyReturn(x) => x.line,
+            Failure::Fault(text) => {
+                let digits = text.strip_prefix("line ")?.split_once(':')?.0;
+                let all = digits.bytes().all(|b| b.is_ascii_digit());
+                digits.parse().ok().filter(|_| all)?
+            }
+        };
+        Some(line).filter(|x| *x > 0)
+    }
+
+    /// What the report prints under the `FAIL` line, without color and
+    /// without its last line break.
+    pub fn text(&self) -> String {
+        let mut out = Vec::new();
+        write_failure_body(&mut out, self, false);
+        let out = String::from_utf8_lossy(&out);
+        out.trim_end_matches('\n').to_string()
+    }
 }
 
 /// A failed `assert`, `refute`, `testing.check` or `subtests`. A field that

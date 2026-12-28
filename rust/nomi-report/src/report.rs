@@ -91,6 +91,33 @@ pub fn case_label(file: &str, test: &str) -> String {
     }
 }
 
+/// How many cases of a run passed, failed and so on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Counts {
+    pub passed: usize,
+    pub failed: usize,
+    /// Tests that the engine could not run, one for each.
+    pub blocked: usize,
+    /// How many of the passed cases did not run.
+    pub unchanged: usize,
+}
+
+impl Counts {
+    /// Whether the run is to exit with status 1.
+    pub fn is_failure(&self) -> bool {
+        self.failed > 0 || self.blocked > 0
+    }
+}
+
+impl std::ops::AddAssign for Counts {
+    fn add_assign(&mut self, more: Counts) {
+        self.passed += more.passed;
+        self.failed += more.failed;
+        self.blocked += more.blocked;
+        self.unchanged += more.unchanged;
+    }
+}
+
 /// Why a file's tests did not run at all.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoadFailure<'a> {
@@ -105,11 +132,8 @@ pub enum LoadFailure<'a> {
 pub struct Reporter<'a> {
     out: &'a mut Vec<u8>,
     color: bool,
-    passed: usize,
-    failed: usize,
-    blocked: usize,
-    /// How many of the passed cases did not run.
-    unchanged: usize,
+    /// What it counted. A report that several write adds up theirs.
+    pub counts: Counts,
 }
 
 impl<'a> Reporter<'a> {
@@ -117,10 +141,7 @@ impl<'a> Reporter<'a> {
         Reporter {
             out,
             color,
-            passed: 0,
-            failed: 0,
-            blocked: 0,
-            unchanged: 0,
+            counts: Counts::default(),
         }
     }
 
@@ -156,11 +177,12 @@ impl<'a> Reporter<'a> {
         output: &[u8],
         count: CaseCount,
     ) {
-        self.passed += count.cases - count.failed;
-        self.failed += count.failed;
-        if count.unchanged {
-            self.unchanged += count.cases;
-        }
+        self.counts += Counts {
+            passed: count.cases - count.failed,
+            failed: count.failed,
+            blocked: 0,
+            unchanged: if count.unchanged { count.cases } else { 0 },
+        };
         match failure {
             None => {
                 let ok = self.green("ok");
@@ -178,7 +200,7 @@ impl<'a> Reporter<'a> {
 
     /// A file whose tests did not run.
     pub fn fail(&mut self, name: &str, failure: LoadFailure) {
-        self.failed += 1;
+        self.counts.failed += 1;
         match failure {
             LoadFailure::Rendered(text) => {
                 line(self.out, &[&"FAIL ", &name]);
@@ -191,14 +213,14 @@ impl<'a> Reporter<'a> {
 
     /// A file whose tests did not run, with what another report says of it.
     pub fn failed_file(&mut self, report: &[u8]) {
-        self.failed += 1;
+        self.counts.failed += 1;
         self.out.extend_from_slice(report);
     }
 
     /// A test the engine could not run, a line for each reason, and what it
     /// wrote before it stopped.
     pub fn blocked(&mut self, name: &str, reasons: &[String], output: &[u8]) {
-        self.blocked += 1;
+        self.counts.blocked += 1;
         let none = ["(no reason recorded)".to_string()];
         for reason in if reasons.is_empty() { &none } else { reasons } {
             let (first, more) = reason.split_once('\n').unwrap_or((reason, ""));
@@ -225,22 +247,23 @@ impl<'a> Reporter<'a> {
     /// The `test result:` line. It answers whether anything failed or was
     /// blocked, which is exit status 1.
     pub fn summary(&mut self) -> bool {
-        let passed = self.green(&self.passed.to_string());
-        let failed = self.failed.to_string();
-        let (verdict, failed) = if self.failed > 0 {
+        let counts = self.counts;
+        let passed = self.green(&counts.passed.to_string());
+        let failed = counts.failed.to_string();
+        let (verdict, failed) = if counts.failed > 0 {
             (self.red("FAILED"), self.red(&failed))
-        } else if self.blocked > 0 {
+        } else if counts.blocked > 0 {
             (self.red("BLOCKED"), failed.into_bytes())
         } else {
             (self.green("ok"), failed.into_bytes())
         };
         let mut tail = Vec::new();
-        if self.blocked > 0 {
-            tail = [b", ", &*self.red(&self.blocked.to_string()), b" blocked"].concat();
+        if counts.blocked > 0 {
+            tail = [b", ", &*self.red(&counts.blocked.to_string()), b" blocked"].concat();
         }
-        if self.unchanged > 0 {
-            let ran = self.passed + self.failed - self.unchanged;
-            tail.extend(format!("; {ran} ran, {} unchanged", self.unchanged).into_bytes());
+        if counts.unchanged > 0 {
+            let ran = counts.passed + counts.failed - counts.unchanged;
+            tail.extend(format!("; {ran} ran, {} unchanged", counts.unchanged).into_bytes());
         }
         line(
             self.out,
@@ -255,6 +278,6 @@ impl<'a> Reporter<'a> {
                 &tail,
             ],
         );
-        self.failed > 0 || self.blocked > 0
+        counts.is_failure()
     }
 }

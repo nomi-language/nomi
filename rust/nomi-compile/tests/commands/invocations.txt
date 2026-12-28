@@ -1,0 +1,149 @@
+# Each command line that both commands run (main.rs says how one is written).
+
+# The command itself.
+help run
+help test
+help build
+help fmt
+run --help
+test -h
+help nothing
+nothing
+--nothing
+
+# test: chapters, std modules and fixtures of this repository.
+repository: test tests/02-testing
+repository: test tests/01-foundations/if_else
+repository: test tests/16-concurrency
+repository: test tests/18-json-and-dynamic
+repository: test tests/20-data-access
+repository: test internal/irbuild/testdata/sibimpl
+repository: test internal/irbuild/testdata/assert_shape.nomi
+repository: test std/duration.nomi
+repository: test std/bitwise.nomi
+repository: test --format json std/bitwise.nomi
+
+# test: selection, the report and what it refuses.
+test some_test.nomi
+test --format json some_test.nomi
+test --format=json refused_test.nomi
+test --line 8 some_test.nomi
+test --line 13 some_test.nomi
+test --line 7 some_test.nomi
+test --line 40 some_test.nomi
+test --line 40 --format json some_test.nomi
+test --line 1 hello.nomi
+test --line x some_test.nomi
+test --run half some_test.nomi
+test --run=^halves some_test.nomi
+test --run nothing some_test.nomi
+test --run nothing --format json some_test.nomi
+test --run nothing --line 8 some_test.nomi
+test --run ( some_test.nomi
+test --timeout 1x some_test.nomi
+test --timeout 1m --all some_test.nomi
+test --timeout 200ms slow_test.nomi
+test --format xml some_test.nomi
+test --format
+test --nothing
+test a b
+test --all --changed
+test --changed some_test.nomi
+test --reaching some_test.nomi:3 some_test.nomi
+test refused_test.nomi
+NOMI_DIAGNOSTICS=short test refused_test.nomi
+test malformed.nomi
+test hello.nomi
+test notes.txt
+test missing.nomi
+test empty
+test empty --format json
+test one
+in one: test
+in one: test lib
+in many: test
+test
+
+# run.
+run hello.nomi
+hello.nomi
+script a b
+run script
+run args.nomi a --b
+run --offline hello.nomi
+run fault.nomi
+run failed_main.nomi
+run exit.nomi
+run input.nomi < one line\nand more
+run refused.nomi
+NOMI_DIAGNOSTICS=short run refused.nomi
+run malformed.nomi
+run no_main.nomi
+run no_main_tested.nomi
+run some_test.nomi
+run notes.txt
+run missing.nomi
+missing.nomi
+run one
+in one: run
+in one/lib: run
+run two
+run none
+run wrong
+run effects
+run many
+run empty
+run unfinished.nomi
+run --profile hello.nomi
+run --nothing hello.nomi
+repository: run std/int.nomi
+
+# fmt.
+repository: fmt -l std/int.nomi std/io.nomi tests/02-testing tour/src
+repository: fmt -check tests/08-pattern-matching
+repository: fmt tests/01-foundations/literals_test.nomi std/duration.nomi
+fmt loose.nomi
+fmt hello.nomi
+fmt -l .
+fmt -check loose.nomi hello.nomi
+fmt -d loose.nomi
+fmt -w loose.nomi && fmt -l loose.nomi
+fmt --w=true loose.nomi
+fmt -w malformed.nomi loose.nomi
+fmt malformed.nomi
+fmt -w=maybe loose.nomi
+fmt -x loose.nomi
+fmt -help
+fmt -w -l loose.nomi
+fmt missing.nomi
+fmt one
+fmt < fn  main( )\nend\n
+fmt < fn main(\n
+in many: fmt -l
+in many: fmt -w
+
+# build.
+build hello.nomi && $ hello a b
+build one && $ one
+in one: build && $ one
+build script -o out && $ out
+build fault.nomi -o=out && $ out
+build exit.nomi && $ exit
+build hello.nomi -o empty
+build refused.nomi
+build no_main.nomi
+build unfinished.nomi
+build two
+build --web hello.nomi
+build --no-vm hello.nomi
+build --target windows/amd64 hello.nomi
+build missing.nomi
+build -o
+build --target linux hello.nomi
+build --allow-unsupported nothing hello.nomi
+build --allow-unsupported files hello.nomi && $ hello
+build --static web hello.nomi
+build --no-vm --web hello.nomi
+build --web --target linux/amd64 hello.nomi
+build --nothing
+build a b

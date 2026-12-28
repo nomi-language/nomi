@@ -1006,7 +1006,10 @@ dependencies = [
  "nomi-num",
  "nomi-phrase",
  "nomi-project",
+ "nomi-regex",
+ "nomi-report",
  "nomi-syntax",
+ "nomi-text",
  "nomi-vm",
 ]
 
@@ -1093,6 +1096,19 @@ dependencies = [
  "nomi-num",
  "nomi-text",
  "nomi-zones",
+]
+
+[[package]]
+name = "nomi-lsp"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-compile",
+ "nomi-crypto",
+ "nomi-format",
+ "nomi-project",
+ "nomi-syntax",
+ "serde_json",
 ]
 
 [[package]]

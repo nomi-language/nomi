@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use nomi_text::quote::quote;
 
 use crate::manifest::{self, Manifest};
-use crate::paths::{absolute, clean, from_to, is_same, names};
+use crate::paths::{absolute, below, clean, from_to, is_same, names};
 use crate::problem::{Problem, Reached};
 use crate::schema::{Document, WORKSPACE};
 use crate::{lock, Settings};
@@ -61,6 +61,30 @@ impl Workspace {
             });
         }
         Ok(None)
+    }
+
+    /// The workspace whose root is `dir`, when it is one's.
+    pub fn at(dir: &Path, settings: &Settings) -> Result<Option<Workspace>, Problem> {
+        match dir.join(FILE).is_file() {
+            true => Workspace::of(dir, settings),
+            false => Ok(None),
+        }
+    }
+
+    /// Whether an entry of `exclude` names the directory `dir`, or one above
+    /// it. The packages there are on their own.
+    pub fn excludes(&self, dir: &Path) -> bool {
+        let path = from_to(&self.root, dir);
+        self.exclude.iter().any(|x| takes_in(x, &path))
+    }
+
+    /// The members' directories, each as the path that leads to it by `dir`,
+    /// which names the root.
+    pub fn members_by(&self, dir: &Path) -> Vec<PathBuf> {
+        let members = self.members.iter();
+        members
+            .map(|x| below(dir, &from_to(&self.root, x)))
+            .collect()
     }
 
     /// Reads `text`, which is the workspace's file at `path`. The manifest of

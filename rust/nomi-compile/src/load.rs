@@ -4,11 +4,14 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use nomi_check::arena::FileId;
-use nomi_check::source::{Entry, EntryKind, Folder, Locale, Locales, Package, Sources, Stamp};
+use nomi_check::source::{
+    Entry, EntryKind, Folder, Imports, Locale, Locales, Package, Sources, Stamp,
+};
 use nomi_project::{files, Manifest, Project, Settings, Target};
 use nomi_syntax::ast::{ImportStmt, NodeKind};
 use nomi_syntax::diagnostic::Failure;
@@ -29,19 +32,49 @@ pub struct Loaded {
     pub sources: Sources,
     /// Where each file that is not std's was read from.
     pub paths: BTreeMap<FileId, PathBuf>,
-    /// Its own package, first, and the ones it depends on.
-    pub project: Project,
+    /// The directory of its own package.
+    pub root: PathBuf,
+    /// The manifest of its own package, when that has one.
+    pub manifest: Option<Arc<Manifest>>,
 }
 
-/// Reads the program that starts in the file at `path`, or in the entry point
-/// of the package that is there, and adds it to `std`.
-pub fn program(std: &Sources, path: &Path) -> Result<Loaded, Unread> {
-    let settings = Settings::of_command(locale_data);
+/// How a program is read.
+pub struct Reading<'r> {
+    pub settings: Settings,
+    /// The directory above which no package's root is looked for.
+    pub bound: Option<&'r Path>,
+    /// The text of a source file, which an editor can hold and not the disk.
+    pub text: &'r dyn Fn(&Path) -> io::Result<String>,
+}
+
+/// The program that is the module `module` of std, whose tests are run.
+pub fn std_module(std: &Sources, module: &str) -> Loaded {
+    let mut sources = std.clone();
+    sources.entry = sources.find(module);
+    Loaded {
+        sources,
+        paths: BTreeMap::new(),
+        root: PathBuf::new(),
+        manifest: None,
+    }
+}
+
+/// Reads the program that starts in the file at `entry`, and adds it to `std`.
+pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
+    let reading = Reading {
+        settings: Settings::of_command(locale_data),
+        bound: None,
+        text: &|path| fs::read_to_string(path),
+    };
+    starting_in(std, &files::whole(entry), &reading)
+}
+
+/// Reads the program that starts in the file `entry`, a path from the root of
+/// its file system, and adds it to `std`.
+pub fn starting_in(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loaded, Unread> {
     let of_project = |x: nomi_project::Problem| Unread::Disk(x.to_string());
-    let entry = files::entry_of(path, &settings).map_err(of_project)?;
-    let entry = std::path::absolute(&entry).map_err(|e| disk(&entry, e))?;
-    let root = files::root_of(&entry, None);
-    let project = Project::load(&root, &settings).map_err(of_project)?;
+    let root = files::root_of(entry, reading.bound);
+    let project = Project::load(&root, &reading.settings).map_err(of_project)?;
     let mut sources = std.clone();
     let mut paths = BTreeMap::new();
     let mut read = vec![Vec::new(); project.packages.len()];
@@ -54,13 +87,13 @@ pub fn program(std: &Sources, path: &Path) -> Result<Loaded, Unread> {
         path: module.collect(),
         is_named: false,
     };
-    let mut work = vec![(start, entry)];
+    let mut work = vec![(start, entry.to_path_buf())];
     while let Some((target, path)) = work.pop() {
         let module = project.key(&target);
         if !seen.insert(module.clone()) {
             continue;
         }
-        let text = fs::read_to_string(&path).map_err(|e| disk(&path, e))?;
+        let text = (reading.text)(&path).map_err(|e| disk(&path, e))?;
         let key = &project.packages[target.package].key;
         let added = sources.add(key, &module, &text);
         let file = added.map_err(|why| Unread::Refused(path.clone(), why))?;
@@ -69,21 +102,17 @@ pub fn program(std: &Sources, path: &Path) -> Result<Loaded, Unread> {
         read[target.package].push(file);
         work.extend(imported(&sources, file, &project, target.package));
     }
-    for (package, files) in project.packages.iter().zip(&read) {
-        let manifest = package.manifest.as_deref();
-        describe(&mut sources, &package.key, &package.root, manifest, files);
-        let names = package.names.iter();
-        let names = names.map(|(name, key)| ((&**name).into(), (&**key).into()));
-        sources.name_packages(&package.key, names.collect());
-    }
+    let manifest = project.own().manifest.clone();
+    describe(&mut sources, project, &read);
     Ok(Loaded {
         sources,
         paths,
-        project,
+        manifest,
+        root,
     })
 }
 
-fn disk(path: &Path, why: std::io::Error) -> Unread {
+fn disk(path: &Path, why: io::Error) -> Unread {
     Unread::Disk(format!("{}: {why}", path.display()))
 }
 
@@ -126,15 +155,35 @@ fn imported(
     out
 }
 
-/// Says what the package at `root` is, whose files are `files`, and adds
-/// their catalogs.
-pub fn describe(
-    sources: &mut Sources,
-    package: &str,
-    root: &Path,
-    manifest: Option<&Manifest>,
-    files: &[FileId],
-) {
+/// Says what each package of `project` is, whose files are the ones at its
+/// place in `files`, and how their imports are read, and adds their catalogs.
+pub fn describe(sources: &mut Sources, project: Project, files: &[Vec<FileId>]) {
+    let own = &project.own().root;
+    for (package, files) in project.packages.iter().zip(files) {
+        describe_package(sources, package, files);
+        if package.root.starts_with(own) {
+            sources.hold(&package.key);
+        }
+    }
+    sources.read_imports(Arc::new(Targets(project)));
+}
+
+/// The checker reads an import's path as [`Project::target`] does.
+struct Targets(Project);
+
+impl Imports for Targets {
+    fn target(&self, package: &str, path: &[&str]) -> Option<(&str, usize)> {
+        let packages = &self.0.packages;
+        let from = packages.iter().position(|x| x.key == package)?;
+        let target = self.0.target(from, path)?;
+        let names = path.len().checked_sub(target.path.len())?;
+        let is_named = target.is_named;
+        is_named.then(|| (&*packages[target.package].key, names))
+    }
+}
+
+fn describe_package(sources: &mut Sources, of: &nomi_project::Package, files: &[FileId]) {
+    let (package, root, manifest) = (&*of.key, &of.root, of.manifest.as_deref());
     let locales = manifest.map(locales).unwrap_or_default();
     for &file in files {
         for locale in &locales.listed {
@@ -150,7 +199,7 @@ pub fn describe(
     let of = Package {
         name: manifest.map_or("", |x| &x.name).into(),
         locales,
-        files: Some(Arc::new(Disk(root.to_path_buf()))),
+        files: Some(Arc::new(Disk(root.clone()))),
     };
     sources.describe(package, of);
 }
