@@ -110,7 +110,7 @@ impl Builder<'_> {
         let interface = self.tables.decl(*interface);
         let shown = matches!(&*interface.module, "std/display" | "std/debug");
         let here = &self.tables.file(self.file).module;
-        if here.starts_with("std/") && (shown || names::shared(here)) {
+        if shown && here.starts_with("std/") {
             return Ok(None);
         }
         let kind = self.tables.kind(have);

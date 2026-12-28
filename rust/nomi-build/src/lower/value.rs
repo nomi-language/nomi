@@ -1531,6 +1531,8 @@ impl Builder<'_> {
             Type::Dyn(decl, _) if &*self.tables.decl(*decl).module == "std/display" => {
                 Ok(self.render(at, v, RenderKind::Display, true))
             }
+            // One of several interfaces, of which `Display` is one.
+            Type::Both(_) => Ok(self.render(at, v, RenderKind::Display, true)),
             _ if self.simple(v.ty) => Ok(self.render(at, v, RenderKind::Display, false)),
             Type::Tuple(parts) => {
                 let held = v;
@@ -1604,6 +1606,9 @@ impl Builder<'_> {
         out: &mut Vec<PartImpl>,
     ) -> Result<bool> {
         if seen.contains(&ty) {
+            return Ok(false);
+        }
+        if !whole && kind == RenderKind::Debug && self.scalar_inside(ty) {
             return Ok(false);
         }
         let mut held = false;
@@ -1699,7 +1704,7 @@ impl Builder<'_> {
             Type::Record(fields) => fields.iter().all(|&(_, t)| self.scalar_inside(t)),
             Type::Named(decl, args) => match &*self.tables.decl(*decl).module {
                 "std/option" | "std/results" => args.iter().all(|&t| self.scalar_inside(t)),
-                module => module == "std/type",
+                module => matches!(module, "std/dynamic" | "std/type"),
             },
             _ => false,
         }

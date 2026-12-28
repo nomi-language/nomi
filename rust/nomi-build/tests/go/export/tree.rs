@@ -462,7 +462,11 @@ impl<'w, 'a> Reader<'w, 'a> {
         let Shape::Enum(all) = &decl.shape else {
             return None;
         };
-        let name = last_name(node.get("TypeName"));
+        let name = node.get("TypeName");
+        let name = match self.meaning(name) {
+            Some(means) if means.text("kind") == "SymbolEnumVariant" => means.text("name"),
+            _ => last_name(name),
+        };
         let found = all.iter().find(|v| &*v.name == name)?;
         let Payload::Value { ty, .. } = &found.payload else {
             return None;
@@ -579,15 +583,17 @@ impl<'w, 'a> Reader<'w, 'a> {
     /// What a call of the name `node` writes settled.
     fn site(&self, node: &Json) -> Option<&'a Json<'a>> {
         let start = self.source.place(node).offset;
-        let key = start.map(|start| {
-            let (file, _) = split_file(node.text("at"));
-            let len = match node.node() {
-                "TryOp" => "try".len(),
-                _ => node.text("Name").len(),
-            };
-            format!("{file}:{start}-{}", start + len)
+        let (file, _) = split_file(node.text("at"));
+        let len = match node.node() {
+            "TryOp" => "try".len(),
+            _ => node.text("Name").len(),
+        };
+        // A name the checker writes takes no text.
+        let mut ends = start.into_iter().flat_map(|s| [(s, s + len), (s, s)]);
+        let by_place = ends.find_map(|(start, end)| {
+            let key = format!("{file}:{start}-{end}");
+            self.source.table("Sites", &key)
         });
-        let by_place = key.and_then(|k| self.source.table("Sites", &k));
         by_place.or_else(|| self.record("Sites", node))
     }
 
@@ -1742,9 +1748,12 @@ impl<'w, 'a> Reader<'w, 'a> {
         if self.record("AppReads", node).is_some() {
             return Ok(ExprKind::App(name.text("Name").into()));
         }
-        let kind = self.meaning(name).map_or("", |m| m.text("kind"));
-        if !matches!(kind, "" | "SymbolField") {
+        let kind = |node| self.meaning(node).map_or("", |m| m.text("kind"));
+        if !matches!(kind(name), "" | "SymbolField") {
             return self.name(node, name, ty);
+        }
+        if kind(node.get("Object")) == "SymbolTypeAlias" {
+            return self.variant(name.text("Name"), ty);
         }
         let object = self.boxed(node.get("Object"))?;
         if let Some(Json::Num(n)) = self.record("TupleItems", node) {

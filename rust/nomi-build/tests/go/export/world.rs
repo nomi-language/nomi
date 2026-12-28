@@ -982,7 +982,20 @@ impl<'a> World<'a> {
             let (file, _) = split_file(n.text("at"));
             n.text("Name") == short && source.files.get(file).is_some_and(|f| f.origin == origin)
         });
-        match node {
+        // One a body declares is found by where its name is.
+        let inside = || {
+            let index = source.types_declared.get(&*name)?;
+            let (file, at) = split_file(source.declared[*index].text("at"));
+            let start: usize = at.split('-').next()?.parse().ok()?;
+            let of_file = source
+                .tree
+                .iter()
+                .filter(|n| split_file(n.text("at")).0 == file);
+            of_file
+                .into_iter()
+                .find_map(|n| type_inside(source, n, short, start))
+        };
+        match node.or_else(inside) {
             Some(node) => Ok(At { source, node }),
             None => gap("a type with no tree"),
         }
@@ -1344,6 +1357,27 @@ pub fn last_name<'b>(node: &'b Json) -> &'b str {
     }
 }
 
+/// The declaration in `node` of a type called `name` at `start`.
+fn type_inside<'b>(
+    source: &Source,
+    node: &'b Json<'b>,
+    name: &str,
+    start: usize,
+) -> Option<&'b Json<'b>> {
+    if matches!(node.node(), "StructDef" | "EnumDef") && node.text("Name") == name {
+        let place = source.place(node);
+        let (from, to) = (place.offset?, node.text("at"));
+        let end = split_file(to).1.split(['-', ':']).nth(1);
+        let end: usize = end.and_then(|e| e.parse().ok()).unwrap_or(usize::MAX);
+        if (from..=end).contains(&start) {
+            return Some(node);
+        }
+    }
+    let fields = node.fields().iter().map(|(_, part)| part);
+    let mut parts = fields.chain(node.items());
+    parts.find_map(|part| type_inside(source, part, name, start))
+}
+
 /// A written type as its declaration's path shows it.
 pub fn type_text(node: &Json) -> String {
     let list = |name: &str, between: &str| -> String {
@@ -1442,7 +1476,8 @@ impl<'t> TypeText<'_, '_, 't> {
             self.word(&['(']);
             return self.func();
         }
-        if self.eat("fn") {
+        if self.text[self.at..].starts_with("fn(") {
+            self.eat("fn");
             return self.func();
         }
         if self.eat("{") {
