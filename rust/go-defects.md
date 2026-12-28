@@ -8,6 +8,26 @@ records the expected output; then delete the entry.
 
 Add an entry whenever a port copies behavior that looks like a defect.
 
+## HTTP (`nomi-host`)
+
+- **A file's content crosses as a String.** `http/host.answer_content` answers a
+  flat list of Strings with the body among them, so a file that is not UTF-8,
+  such as a picture, is a String that no Nomi program should hold. The Go
+  engine carries the octets anyway. The Rust engine has no such String and
+  refuses it as unsupported. It should answer the body as `Bytes`, which
+  changes the signature in `std/http/host.nomi`.
+- **An error names a file of the compiler.** `Router.new` says of two patterns
+  that conflict where each was registered: a path and a line of
+  `internal/stdhttp` on the machine that built `nomi`. The Rust engine leaves
+  that out, and is not to have it.
+- **Which conflict `Router.new` names can change from run to run**, when a
+  pattern of wildcards alone conflicts with several (`net/http` goes through a
+  Go map). The Rust engine names the first registered.
+- **A CONNECT with an empty part in its path** (`//a`) matches a wildcard that
+  has no value for it. Go panics when it has fewer values than names, and
+  gives the names each other's values when it does not. The Rust engine leaves
+  out the names that have none. The part should match no wildcard.
+
 ## Text (`nomi-text`, `nomi-host`)
 
 - **Line breaking.** `String.wrap` can break between an emoji with a skin tone

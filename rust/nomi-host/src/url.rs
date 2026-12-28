@@ -103,6 +103,11 @@ fn unescape(s: &[u8], within: Within) -> Result<Vec<u8>, Bad> {
     Ok(out)
 }
 
+/// A path or a part of one unescaped, or as it was when it does not unescape.
+pub(crate) fn unescaped_segment(s: &[u8]) -> Vec<u8> {
+    unescape(s, Within::Segment).unwrap_or_else(|_| s.into())
+}
+
 /// The byte `%XX` stands for.
 fn hex_byte(text: &[u8]) -> Option<u8> {
     let &[b'%', high, low] = text else {
@@ -164,6 +169,17 @@ impl Url {
             raw_fragment: raw_fragment.into(),
             omit_host: !omit_host.is_empty(),
         })
+    }
+
+    /// One that is a path, escaped already, and a query.
+    pub(crate) fn of_path(escaped: &str, query: &[u8]) -> Url {
+        let mut url = Url {
+            path: unescaped_segment(escaped.as_bytes()),
+            raw_query: query.into(),
+            ..Url::default()
+        };
+        url.raw_path = escaped.into();
+        url
     }
 
     fn parts(self) -> Result<Vec<String>, Halt> {
@@ -287,7 +303,7 @@ impl Url {
             .unwrap_or_else(|| escape(&self.fragment, Within::Fragment))
     }
 
-    fn format(&self) -> Vec<u8> {
+    pub(crate) fn format(&self) -> Vec<u8> {
         let mut out = Vec::new();
         if !self.scheme.is_empty() {
             out.extend(&self.scheme);
@@ -346,7 +362,7 @@ impl Url {
         }
     }
 
-    fn request_uri(&self) -> Vec<u8> {
+    pub(crate) fn request_uri(&self) -> Vec<u8> {
         let mut out = Vec::new();
         if self.opaque.starts_with(b"//") {
             out.extend(&self.scheme);

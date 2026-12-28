@@ -50,6 +50,7 @@ mod bytes;
 mod calendar;
 mod canvas;
 mod casing;
+mod content;
 mod cookie;
 mod csv;
 mod digest;
@@ -71,6 +72,7 @@ mod pattern;
 mod processes;
 mod random;
 mod regex;
+mod router;
 mod segment;
 mod sniff;
 mod streams;
@@ -676,8 +678,15 @@ fn pure(name: &str) -> Option<Pure> {
         "http/host.encode_multipart" => |a| one(a, http::encode_multipart),
         "http/host.file_content_disposition" => |a| two(a, http::file_disposition),
         "http/host.detect_content_type" => |a| one(a, sniff::content_type),
-        "http/host.check_pattern" => |a| one(a, http::check_pattern),
+        "http/host.check_pattern" => |a| one(a, router::check_pattern),
+        "http/host.new_mux" => |a| one(a, router::new),
+        "http/host.route" => |a| {
+            four(a, |mux: Shared<router::Mux>, method, host, target| {
+                mux.route(method, host, target)
+            })
+        },
         "http/host.answer_redirect" => |a| five(a, http::answer_redirect),
+        "http/host.answer_content" => |a| seven(a, content::answer),
         "http/host.format_time" => |a| one(a, http::format_time),
         "http/host.parse_time" => |a| one(a, http::parse_time),
         "http/host.cookie_text" => |a| one(a, cookie::text),
