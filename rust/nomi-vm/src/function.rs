@@ -6,7 +6,7 @@ use nomi_rt::{Body, Function, Halt, Shared, Step, Value};
 use crate::frame::WalkId;
 use crate::native::Next;
 use crate::program::Program;
-use crate::scope::{Callee, Runs, Scope, Within};
+use crate::scope::{Runs, Scope};
 
 /// The function `body` as a value. `recursive` says it captures itself
 /// before `captures`, and `keeps` that it keeps the app fields of `scope`.
@@ -44,32 +44,18 @@ pub(crate) fn yields(walk: WalkId) -> Value {
     }))
 }
 
-/// The call of a function value.
-pub(crate) fn call(function: &Value, mut args: Vec<Value>) -> Result<(Callee, Vec<Value>), Halt> {
-    let Value::Function(f) = function else {
-        return Err(Halt::malformed(format!("a call of {function:?}")));
-    };
-    if args.len() != f.arity {
-        let (takes, given) = (f.arity, args.len());
-        let what = format!("{given} arguments for a function value of {takes}");
-        return Err(Halt::malformed(what));
+/// What a call of a function value runs.
+pub(crate) fn runs(function: &Value) -> Result<Runs, Halt> {
+    match function {
+        Value::Function(f) => Ok(Runs::Value(f.clone())),
+        other => Err(Halt::malformed(format!("a call of {other:?}"))),
     }
-    if f.recursive {
-        args.push(function.clone());
-    }
-    args.extend(f.captures.iter().cloned());
-    let within = f.app.clone().map_or(Within::Caller, Within::Kept);
-    let runs = match f.body {
-        Body::Func(func) => Runs::Func(FuncId(func)),
-        Body::Yield(walk) => Runs::Yield(walk),
-    };
-    Ok((Callee { runs, within }, args))
 }
 
-/// [`call`], for a native operation that waits for the answer.
+/// Asks for a call of a function value, for a native operation that waits for
+/// the answer.
 pub(crate) fn ask(function: &Value, args: Vec<Value>) -> Result<Next, Halt> {
-    let (callee, args) = call(function, args)?;
-    Ok(Step::Call(callee, args))
+    Ok(Step::Call(runs(function)?.into(), args))
 }
 
 #[cfg(test)]
@@ -145,6 +131,6 @@ mod tests {
             other => panic!("{other:?}"),
         }
         assert!(value(&program, start, true, Vec::new(), None).is_err());
-        assert!(call(&Value::Unit, Vec::new()).is_err());
+        assert!(runs(&Value::Unit).is_err());
     }
 }

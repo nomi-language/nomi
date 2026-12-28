@@ -110,10 +110,10 @@ impl Sorting {
 
     /// Asks for the next key, or for the comparison of the two.
     fn compare(&mut self) -> Result<Step<Vec<Value>, Callee>, Halt> {
-        let (callee, args) = match (self.unkeyed.pop(), &self.order.key) {
-            (Some(item), Some(key)) => function::call(key, vec![item])?,
-            _ => function::call(&self.order.compare, self.keys.clone())?,
+        let (function, args) = match (self.unkeyed.pop(), &self.order.key) {
+            (Some(item), Some(key)) => (key, vec![item]),
+            _ => (&self.order.compare, self.keys.clone()),
         };
-        Ok(Step::Call(callee, args))
+        Ok(Step::Call(function::runs(function)?.into(), args))
     }
 }

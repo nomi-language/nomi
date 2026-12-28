@@ -625,6 +625,37 @@ NOMI_FORMAT_EXPORT=<empty dir> go test ./internal/format -run '^TestFormatExport
 NOMI_FORMAT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-format --test differential -- --nocapture
 ```
 
+### The checker
+
+The crate `nomi-check` holds the stages of the checker that run before any
+function body: names, imports, and declarations with their types. Its design
+is in its crate doc. `rust/nomi-check/tests/std` compares it with the tree
+`TestCheckExport` writes (`vmhost/checkexport_test.go`), whose `README.md`
+describes each file.
+
+`std_agrees_with_go` requires every name, type, function, `once` and impl row
+of std's modules and of the prelude to be the same. The rows that still differ
+are listed in `rust/nomi-check/tests/std/differences.txt`. The test fails when
+a listed row starts to agree and when another stops. Both fixes are a run with
+`NOMI_CHECK_WRITE=1`, which writes the list again. `NOMI_CHECK_SHOW=<file>`
+writes the differing rows of both sides to that file. The `program` and
+`ImportedPaths` rows are not compared.
+
+`programs_have_no_error_go_does_not_report` checks every other program of the
+export. It requires each error the crate reports to be one Go reports, with
+the same text and position. It does not look for the errors that are missing,
+since most come from bodies. It skips a program that Go's parser refuses, and
+one whose files find each other through a package.
+
+A change to scopes, imports, derives, impls or the types of declarations is
+made in the crate too. Without the variable these two tests check nothing and
+say so. Both paths are absolute:
+
+```sh
+NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
+NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-check --test std -- --nocapture
+```
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
