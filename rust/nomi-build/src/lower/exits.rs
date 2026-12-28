@@ -93,7 +93,7 @@ pub fn operands(e: &Expr) -> Vec<&Expr> {
                 fields.iter().map(|(_, e)| e).collect()
             }
             Make::Bare(..) => Vec::new(),
-            Make::Variant(_, _, args) | Make::Wrapper(_, args) => args.iter().collect(),
+            Make::Variant(_, _, args) | Make::Wrapper(args) => args.iter().collect(),
         },
         ExprKind::Update(u) => {
             let mut out = vec![&u.base];

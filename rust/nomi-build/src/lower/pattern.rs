@@ -310,7 +310,7 @@ impl Builder<'_> {
                 self.pass(at, ok, next);
                 self.pattern(inner, v, next)
             }
-            PatternKind::Wrapper(_, inner) => {
+            PatternKind::Wrapper(inner) => {
                 let Some((_, ty)) = self.inner_type(v.ty) else {
                     return gap("the pattern of a type that wraps none");
                 };
@@ -760,7 +760,7 @@ fn binds(p: &Pattern) -> bool {
         }
         PatternKind::Tuple(items) | PatternKind::Or(items) => items.iter().any(binds),
         PatternKind::Struct(_, fields) | PatternKind::Record(fields) => any(fields),
-        PatternKind::Wrapper(_, p) | PatternKind::Prefix(_, _, p) | PatternKind::Rule(_, _, p) => {
+        PatternKind::Wrapper(p) | PatternKind::Prefix(_, _, p) | PatternKind::Rule(_, _, p) => {
             binds(p)
         }
         PatternKind::List {

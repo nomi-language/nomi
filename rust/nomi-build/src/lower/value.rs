@@ -237,12 +237,12 @@ impl Builder<'_> {
             body::Make::VariantFields(decl, name, fields, defaults) => {
                 self.variant_fields(e.pos, ty, *decl, name, fields, defaults)
             }
-            body::Make::Wrapper(decl, args) => {
-                let Some((_, want)) = self.inner_type(ty) else {
+            body::Make::Wrapper(args) => {
+                let Some((decl, want)) = self.inner_type(ty) else {
                     return gap("a value of a type that wraps none");
                 };
                 let inner = self.packed(e.pos, args, want)?;
-                Ok(self.wrap(e.pos, ty, *decl, inner))
+                Ok(self.wrap(e.pos, ty, decl, inner))
             }
         }
     }

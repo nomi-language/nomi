@@ -398,7 +398,8 @@ pub enum PatternKind {
     Tuple(Vec<Pattern>),
     Struct(TypeId, Vec<(Str, Pattern)>),
     Record(Vec<(Str, Pattern)>),
-    Wrapper(TypeId, Box<Pattern>),
+    /// What a `type` wraps.
+    Wrapper(Box<Pattern>),
     /// A value the function answers `Some` for: one that has a subtype's
     /// rule. The name is what the call reads it by.
     Rule(LocalId, Callee, Box<Pattern>),
@@ -630,7 +631,9 @@ pub enum Make {
     /// A payload of several parts is a tuple.
     Variant(TypeId, Str, Vec<Expr>),
     VariantFields(TypeId, Str, Vec<(Str, Expr)>, Vec<Str>),
-    Wrapper(TypeId, Vec<Expr>),
+    /// A value of a `type`, around one of its inner type. Several are the
+    /// parts of a tuple.
+    Wrapper(Vec<Expr>),
 }
 
 #[derive(Clone, Debug)]

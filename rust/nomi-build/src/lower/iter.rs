@@ -225,7 +225,32 @@ impl Builder<'_> {
                 match &*self.tables.kind(made) {
                     Type::List(_) => op = IterOp::FlatMapList,
                     Type::Seq(_) => {}
-                    _ => return gap("a `flat_map` whose parts are no List"),
+                    // Each is mapped, then seen as the sequence it is.
+                    _ => {
+                        let own = self.element(made)?;
+                        let parts = self.tables.ty(Type::Seq(own));
+                        self.open(at, "view", parts);
+                        let x = Val {
+                            t: self.param("source", made).1,
+                            ty: made,
+                        };
+                        let seen = self.own_view(at, x, own)?;
+                        self.give_back(at, Some(seen.t), Ctl::None);
+                        let body = self.made_function("view");
+                        let ty = self.tables.ty(Type::Func([made].into(), parts));
+                        let view = self.func_of(at, body, ty, Vec::new(), false);
+                        let mapped = self.tables.ty(Type::Seq(made));
+                        let args = operands(&vals);
+                        let each =
+                            self.iter_with(at, IterOp::Map, IterDomain::Seq, sig, args, mapped);
+                        return Ok(self.iter(
+                            at,
+                            op,
+                            IterDomain::Seq,
+                            vec![each.t, view.t],
+                            result,
+                        ));
+                    }
                 }
             }
             _ => {}
