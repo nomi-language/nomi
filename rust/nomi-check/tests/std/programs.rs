@@ -25,7 +25,7 @@
 //!
 //! The lists are held exactly. `NOMI_CHECK_WRITE=1` writes them again, and
 //! `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every difference there, those of
-//! the unported kinds too. `NOMI_CHECK_SHOW_DETAILS=<file>` writes both sides
+//! the unported kinds and both orders of a program in another too. `NOMI_CHECK_SHOW_DETAILS=<file>` writes both sides
 //! of every detail that differs.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -662,7 +662,13 @@ fn report(found: &Found, unported: &BTreeSet<&str>, differences: &[String], star
     };
     let mut text = differences.join("\n");
     text.push('\n');
-    for (name, (want, _)) in &found.programs {
+    for (name, (want, got)) in &found.programs {
+        if differences.contains(&format!("{name} order")) {
+            for (side, errors) in [("Go", want), ("Rust", got)] {
+                let said: Vec<&str> = errors.iter().map(|x| &*x.text).collect();
+                text.push_str(&format!("{name} {side}\n    {}\n", said.join("\n    ")));
+            }
+        }
         for x in want {
             if unported.contains(x.kind.as_str()) {
                 let message = x.text.replace('\n', "\\n");

@@ -320,6 +320,7 @@ impl<'a> Checker<'_, 'a> {
             | NodeKind::DecimalLit(_)
             | NodeKind::PercentLit(_) => {
                 if let Some(ty) = whole.filter(|&x| self.takes_number(pattern, x)) {
+                    self.number_as(pattern, ty);
                     let own = super::literal::literal_form(pattern);
                     if self.number_item(ty) != own {
                         self.record(pattern, Some(ty));
@@ -582,10 +583,6 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::EnumPattern(_) => Item::Unit,
             _ => Item::String,
         };
-        if let (Item::Int, Some(byte)) = (item, whole.filter(|&x| self.is(Some(x), Item::Byte))) {
-            self.number_as(pattern, byte);
-            return;
-        }
         let own = self.std(item, &[]);
         if let (Some(own), Some(whole)) = (own, whole) {
             if !self.unify(crate::infer::Mode::Same, whole, own) {

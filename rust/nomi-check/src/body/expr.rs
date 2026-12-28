@@ -485,7 +485,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let ty = {
             let at = x.target.head.id;
-            self.field_access(at, &target.object, &target.field, false)
+            self.field_access((at, None), &target.object, &target.field, false)
         };
         let ty = ty.ty;
         let have = self.expr_wanting(&x.value, ty);

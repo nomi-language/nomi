@@ -943,23 +943,23 @@ impl<'a> Checker<'_, 'a> {
                 None
             }
             _ => {
-                let name = match &inner.kind {
-                    NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
-                        self.reference(inner, false);
-                        Some(self.written(inner))
-                    }
-                    _ => {
-                        self.expr(stage);
-                        None
-                    }
-                };
+                let named = matches!(
+                    inner.kind,
+                    NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_)
+                );
+                let name = named.then(|| self.written(inner));
                 let end = stage.head.span.end;
-                let named = name.as_ref().filter(|_| starts_at(stage).line == end.line);
-                let fix = named.map(|x| {
+                let ends = name.as_ref().filter(|_| starts_at(stage).line == end.line);
+                let fix = ends.map(|x| {
                     let edit = Edit::new(end, end, "()".to_string());
                     Fix::new(format!("Call `{x}()`"), vec![edit])
                 });
                 self.problem_helped(stage, Problem::NotAStage { name }, None, fix);
+                if named {
+                    self.reference(inner, false);
+                } else {
+                    self.expr(stage);
+                }
                 None
             }
         }

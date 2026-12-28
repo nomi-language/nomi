@@ -235,8 +235,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// What to write for the type `decl` where a value goes.
-    pub(super) fn instead_of_type(&mut self, decl: DeclId) -> Option<String> {
-        let name = self.name_of(decl);
+    pub(super) fn instead_of_type(&mut self, decl: DeclId, name: Name) -> Option<String> {
         let program = self.program();
         let name = program.text(name);
         let shape = &program.type_decl(decl)?.shape;

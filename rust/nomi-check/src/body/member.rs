@@ -1,6 +1,6 @@
 //! Names as expressions, and what follows a `.`.
 
-use nomi_syntax::ast::{FilePath, Ident, Node, NodeId, NodeKind, Syntax};
+use nomi_syntax::ast::{FilePath, Ident, Node, NodeId, NodeKind, Syntax, Visibility};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
@@ -11,6 +11,8 @@ use crate::known::Item;
 use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
+use crate::rules::visibility::{home_of, Unseen};
+use crate::source::Extent;
 use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
 
@@ -179,7 +181,7 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::FieldAccess(x) => {
                 self.restates(node, x);
-                self.field_access(node.head.id, &x.object, &x.field, callee)
+                self.field_access((node.head.id, Some(node)), &x.object, &x.field, callee)
             }
             _ => Reference::default(),
         }
@@ -260,12 +262,21 @@ impl<'a> Checker<'_, 'a> {
         })
     }
 
+    /// Whether `text` is the name of an import that found nothing, which has
+    /// an error of its own.
+    fn imported_nothing(&self, text: &str) -> bool {
+        let program = &*self.declared.program;
+        let name = program.names.find(text);
+        let found = name.and_then(|x| program.lookup(self.body.env.scope, x));
+        found.is_some_and(|x| x.target == Target::Unresolved)
+    }
+
     /// Reports a name that nothing has.
     pub(super) fn undefined(&mut self, pos: Pos, text: &str) {
         if text == "_" {
             return self.problem(pos, Problem::DiscardRead);
         }
-        if self.bound_by_file(text) {
+        if self.bound_by_file(text) || self.imported_nothing(text) {
             return;
         }
         let upper = text.starts_with(char::is_uppercase);
@@ -524,7 +535,7 @@ impl<'a> Checker<'_, 'a> {
                 let interface = self.program().decls[decl].parent;
                 interface.and_then(|interface| self.member_signature(interface, &x))
             }
-            Meaning::Type(_) => self.type_value(pos, decl, callee),
+            Meaning::Type(_) => self.type_value((pos, None), decl, callee),
             Meaning::Unknown => None,
         };
         Reference {
@@ -567,8 +578,14 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// A type's name as an expression: the constructor of a `type`, or the
-    /// one value of a type that holds nothing.
-    fn type_value(&mut self, pos: Pos, decl: DeclId, callee: bool) -> Ty {
+    /// one value of a type that holds nothing. `dotted` is the whole of a name
+    /// written after its file's, whose last part is at `pos`.
+    fn type_value(
+        &mut self,
+        (pos, dotted): (Pos, Option<&Node>),
+        decl: DeclId,
+        callee: bool,
+    ) -> Ty {
         let of = self.program().type_decl(decl)?.clone();
         if self.known(Item::Unit) == Some(decl) {
             return Some(self.unit());
@@ -598,10 +615,16 @@ impl<'a> Checker<'_, 'a> {
                 Some(self.program().types.func(&[inner], whole))
             }
             _ => {
-                let name = self.name_of(decl);
+                let (at, name) = match dotted {
+                    Some(whole) => {
+                        let written = self.written(whole);
+                        (Extent::from(whole), self.intern(&written))
+                    }
+                    None => (pos.into(), self.name_of(decl)),
+                };
                 let interface = matches!(of.shape, Shape::Interface { .. });
-                let help = self.instead_of_type(decl);
-                self.problem_helped(pos, Problem::TypeAsValue { name, interface }, help, None);
+                let help = self.instead_of_type(decl, name);
+                self.problem_helped(at, Problem::TypeAsValue { name, interface }, help, None);
                 None
             }
         }
@@ -656,9 +679,13 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::TypeIdent(x) => {
                 let name = self.intern(&x.name);
                 if let Some(param) = self.body.env.param(name) {
+                    let before = self.program().diagnostics.len();
                     let ty = self.reference(node, true).ty;
                     self.record(node, ty);
-                    return Owner::Param(param);
+                    return match self.program().diagnostics.len() == before {
+                        true => Owner::Param(param),
+                        false => Owner::Value(None),
+                    };
                 }
                 if let Some(Found::Decl(decl)) = self.find(&x.name) {
                     if self.is_type(decl) {
@@ -732,7 +759,7 @@ impl<'a> Checker<'_, 'a> {
 
     fn type_owner(&mut self, node: &'a Node, pos: Pos, decl: DeclId) -> Owner {
         self.used(pos, Means::Decl(decl), None);
-        let ty = self.type_value(pos, decl, true);
+        let ty = self.type_value((pos, None), decl, true);
         self.record(node, ty);
         match self.program().type_decl(decl).map(|x| x.shape.clone()) {
             Some(Shape::Alias { target }) => match self.named(target) {
@@ -768,7 +795,7 @@ impl<'a> Checker<'_, 'a> {
     /// The name `field` after `object`, which `at` is.
     pub(super) fn field_access(
         &mut self,
-        at: NodeId,
+        (at, whole): (NodeId, Option<&Node>),
         object: &'a Node,
         field: &'a Syntax<Ident>,
         callee: bool,
@@ -785,6 +812,14 @@ impl<'a> Checker<'_, 'a> {
         let text = &*field.kind.name;
         let mut found = match owner {
             Owner::Module(home) => match self.in_module(home, text) {
+                Some(Target::Decl(decl)) if self.is_type(decl) => {
+                    self.used(pos, Means::Decl(decl), None);
+                    Reference {
+                        ty: self.type_value((pos, whole), decl, callee),
+                        decl: Some(decl),
+                        owner: None,
+                    }
+                }
                 Some(Target::Decl(decl)) => self.declaration(pos, decl, callee),
                 Some(Target::Module(file)) => {
                     self.used(pos, Means::Module(file), None);
@@ -830,6 +865,8 @@ impl<'a> Checker<'_, 'a> {
             Some(member) => Some(member),
             None => self.type_function(decl, name).or(member),
         };
+        let hidden = member.filter(|&x| self.is_hidden(x));
+        let member = member.filter(|_| hidden.is_none());
         let providers = self.providers(decl, name);
         let debug = self.debug_member(name).filter(|_| providers.len() < 2);
         let member = member.filter(|&x| providers.len() < 2 || self.is_own(x));
@@ -876,11 +913,41 @@ impl<'a> Checker<'_, 'a> {
                 by: Qualifier::Type,
             };
             self.problem(pos, problem);
+        } else if let Some(unseen) = hidden.and_then(|x| self.unseen(x, &owner)) {
+            self.problem(pos, Problem::Unseen(Box::new(unseen)));
         } else {
             let (help, fix) = self.no_member_help(pos, decl, &owner, text);
             self.problem_helped(pos, Problem::NoTypeMember { owner, name }, help, fix);
         }
         Reference::default()
+    }
+
+    /// Whether `member` is a type's own function that this file does not see.
+    fn is_hidden(&self, member: DeclId) -> bool {
+        let program = &*self.declared.program;
+        let of = &program.decls[member];
+        let own = of
+            .holder
+            .is_some_and(|x| program.impls[x].interface.is_none());
+        own && !program.sees(self.declared.sources, self.file(), of.visibility, of.file)
+    }
+
+    /// The error for `owner.member`, which this file does not see. As in Go,
+    /// a type of std has no such member instead.
+    fn unseen(&mut self, member: DeclId, owner: &str) -> Option<Unseen> {
+        let sources = self.declared.sources;
+        let of = &self.program().decls[member];
+        let (file, name) = (of.file, of.name);
+        let private = of.visibility == Visibility::Private;
+        if &*sources[file].package == "std" {
+            return None;
+        }
+        let whole = format!("{owner}.{}", self.text(name));
+        Some(Unseen::Name {
+            name: self.intern(&whole),
+            private,
+            home: home_of(sources, file, private),
+        })
     }
 
     /// The interfaces that give the type `decl` a function `name`, in the
@@ -1081,15 +1148,13 @@ impl<'a> Checker<'_, 'a> {
                 return Some(item);
             }
         }
-        let field = match self.shape_of(shape) {
-            Some(Shape::Enum { variants }) => {
-                match self.shared_field(pos, shape, &variants, name) {
-                    Ok(field) => field,
-                    Err(()) => return None,
-                }
-            }
+        let field = match self.shape_of(base) {
+            Some(Shape::Enum { variants }) => match self.shared_field(pos, base, &variants, name) {
+                Ok(field) => field,
+                Err(()) => return None,
+            },
             _ => {
-                let fields = self.fields_of(shape).unwrap_or_default();
+                let fields = self.fields_of(base).unwrap_or_default();
                 fields.into_iter().find(|x| x.name == name)
             }
         };
@@ -1097,22 +1162,22 @@ impl<'a> Checker<'_, 'a> {
             self.used_field(pos, field);
             return Some(field.ty);
         }
-        if !matches!(self.kind(shape), TypeKind::Var(_)) && !self.is_refused(base) {
+        if !matches!(self.kind(base), TypeKind::Var(_)) && !self.is_refused(base) {
             let ty = self.resolved(base);
-            let code = match self.kind(ty) {
-                TypeKind::Record(_) => true,
-                _ => matches!(self.shape_of(ty), Some(Shape::Struct { .. })),
-            };
+            let is_record = matches!(self.kind(ty), TypeKind::Record(_));
+            let is_struct = matches!(self.shape_of(ty), Some(Shape::Struct { .. }));
             let (help, fix) = match *self.kind(ty) {
                 TypeKind::Param(param) => (vec![self.param_field_help(param, object, text)], None),
                 _ => {
-                    let fields = match code {
-                        true => self.fields_of(shape).unwrap_or_default(),
+                    let fields = match is_record || is_struct {
+                        true => self.fields_of(base).unwrap_or_default(),
                         false => Vec::new(),
                     };
                     self.no_field_help((at, pos), object, ty, text, &fields)
                 }
             };
+            // As in Go, a record's has one only when a `try` is the fix.
+            let code = is_struct || is_record && fix.is_some();
             self.problem_helped(pos, Problem::NoField { ty, name, code }, help, fix);
         }
         None

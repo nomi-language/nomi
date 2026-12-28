@@ -71,7 +71,7 @@ use crate::declare::Declaring;
 use crate::diagnostic::{Diagnostic, Problem, Undecided};
 use crate::elaborate::{Ruled, Step, StepKind, Types, Within};
 use crate::exit::{BadExit, Closed};
-use crate::infer::{Infer, Mode, Snapshot};
+use crate::infer::{Infer, Mismatch, Mode, Snapshot};
 use crate::known::Item;
 use crate::names::{is_discard, Name};
 use crate::program::{DeclKind, Means, Program, Use};
@@ -782,6 +782,18 @@ impl<'a> Checker<'_, 'a> {
             self.body.infer.rollback(before);
         }
         fits
+    }
+
+    /// The first parts of two types that keep them from unifying.
+    fn apart(&mut self, want: TypeId, have: TypeId) -> Option<(TypeId, TypeId)> {
+        let before = self.body.infer.snapshot();
+        let infer = &mut self.body.infer;
+        let found = infer.unify(self.declared.program, Mode::Same, want, have);
+        self.body.infer.rollback(before);
+        match found {
+            Err(Mismatch::Different { want, have }) => Some((want, have)),
+            _ => None,
+        }
     }
 
     /// Whether the two would unify. It solves nothing.

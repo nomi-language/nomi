@@ -3,6 +3,7 @@
 use crate::arena::TypeId;
 use crate::names::Name;
 use crate::program::Program;
+use crate::types::TypeKind;
 
 /// The place, for its message.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,6 +69,9 @@ pub enum Misfit {
         literal: Box<str>,
     },
     /// What a `type` is made of.
+    /// A tuple where a type over another is built, by the first items that
+    /// differ.
+    Apart,
     Wrapped {
         constructor: Box<str>,
         whole: Name,
@@ -123,6 +127,7 @@ impl Misfit {
     }
 
     pub(crate) fn message(&self, program: &Program, want: TypeId, have: TypeId) -> String {
+        let of_tuple = matches!(program.types.kind(want), TypeKind::Tuple(_));
         let (want, have) = program.display_both(want, have);
         let expected = |what: &str| format!("{what}: expected {want}, got {have}");
         let text = |name: &Name| program.text(*name);
@@ -193,6 +198,9 @@ impl Misfit {
                 article(&have),
                 article(&want)
             ),
+            Misfit::Wrapped { constructor, whole } if of_tuple && **constructor == *text(whole) => {
+                format!("{constructor} wraps {want}, got {have}")
+            }
             Misfit::Wrapped { constructor, whole } => {
                 let (whole, a) = (text(whole), article(&want));
                 let takes = format!("so {constructor}(...) takes {a} {want}; got {have}");
@@ -203,6 +211,7 @@ impl Misfit {
                     format!("{constructor} builds {of} {whole}, which wraps {want}, {takes}")
                 }
             }
+            Misfit::Apart => format!("cannot unify {want} with {have}"),
             Misfit::Record { constructor } => format!(
                 "{constructor} expects an anonymous struct literal {{...}} matching its fields, \
                  got {have}"

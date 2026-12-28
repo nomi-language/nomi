@@ -18,6 +18,7 @@ use crate::made::Given;
 use crate::names::Name;
 use crate::program::{Meaning, Program};
 use crate::related::Beside;
+use crate::scope::dependencies_first;
 use crate::source::{Extent, Sources};
 use crate::types::TypeKind;
 
@@ -234,7 +235,7 @@ fn stays(program: &mut Program, ty: TypeId, interface: DeclId) -> Option<TypeId>
 /// Reports the functions that an earlier file exports too.
 pub(crate) fn names(declared: &mut Declaring<'_>, sources: &Sources) {
     let mut seen: Vec<(&str, FileId, Pos)> = Vec::new();
-    for file in sources.ids() {
+    for file in dependencies_first(sources) {
         for node in &sources[file].tree {
             let NodeKind::FuncDef(x) = &node.kind else {
                 continue;

@@ -9,6 +9,7 @@ use crate::diagnostic::{Diagnostic, Problem};
 use crate::elaborate::{self, Display, Place, Step, Tagged};
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::lack::Lack;
 use crate::misfit::Misfit;
 use crate::misshapen::{Headed, Misshapen};
 use crate::names::Name;
@@ -20,7 +21,7 @@ use crate::types::TypeKind;
 
 use super::names::Found;
 use super::ranges::Leaves;
-use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, Unnamed};
+use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, starts_at, Unnamed};
 use super::{Checker, Old, Ty};
 
 /// What is said of a part of a literal, and of what is spread in it, that is
@@ -168,7 +169,7 @@ impl<'a> Checker<'_, 'a> {
             let zero = value == Rational::from(0);
             if signed && zero {
                 self.problem(node.head.pos, Problem::SignedByte);
-            } else if signed || value > Rational::from(255) {
+            } else if signed || value < Rational::from(0) || value > Rational::from(255) {
                 let written = self.written(node);
                 self.problem(node.head.pos, Problem::ByteRange { written });
             }
@@ -1057,7 +1058,24 @@ impl<'a> Checker<'_, 'a> {
         for part in parts {
             if let (StringPart::Expr(x), Some(slot)) = (part, slot) {
                 self.note(x.expr.head.id, Step::Place(Place::of(slot)));
+                self.slot_takes(&x.expr, slot, tag);
             }
+        }
+    }
+
+    /// Reports the `value` of a slot that the literals of `tag` do not take.
+    fn slot_takes(&mut self, value: &'a Node, slot: TypeId, tag: DeclId) {
+        let Some(ty) = self.type_at(value).filter(|&x| !self.is_refused(x)) else {
+            return;
+        };
+        let ty = self.resolved(ty);
+        let takes = match self.program().as_interface(slot).map(|x| x.0) {
+            Some(interface) => self.implements_itself(ty, interface),
+            None => self.unify(Mode::Same, slot, ty),
+        };
+        if !takes {
+            let tag = self.name_of(tag);
+            self.lack(starts_at(value), Lack::Slot { ty, slot, tag });
         }
     }
 

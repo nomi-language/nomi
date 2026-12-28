@@ -339,13 +339,22 @@ impl Found {
         let mut types = self.types;
         let (first, others): (Vec<_>, Vec<_>) =
             self.files.into_iter().partition(|x| Some(x.file) == entry);
+        // A name in another file's declarations that is no type is said last.
+        let of_others = |x: &mut Diagnostic| {
+            Some(x.file) != entry && matches!(x.problem, Problem::UnknownType { .. })
+        };
+        let mut elsewhere: Vec<Diagnostic> = types.extract_if(.., of_others).collect();
         for mut of in first.into_iter().chain(others) {
             let mut later = Vec::new();
+            let not_reached = |x: &mut Diagnostic| matches!(x.problem, Problem::Unreached(_));
+            let of_file = |x: &mut Diagnostic| x.file == of.file && not_reached(x);
+            out.extend(types.extract_if(.., of_file));
             let mut idle = Vec::new();
             for x in std::mem::take(&mut of.bodies) {
                 match x.problem {
                     // A tag and a pattern's names are looked at first.
                     Problem::NoLiteralTag { .. }
+                    | Problem::TagIsInterface { .. }
                     | Problem::Unreached(_)
                     | Problem::Pattern(Mispattern::BoundTwice { .. }) => out.push(x),
                     Problem::Idle(_) => idle.push(x),
@@ -360,6 +369,7 @@ impl Found {
         }
         out.append(&mut types);
         out.extend(self.whole);
+        out.append(&mut elsewhere);
         out
     }
 }

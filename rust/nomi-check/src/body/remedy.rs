@@ -1,7 +1,7 @@
 //! What to write for a type that lacks an impl: the derive or the impl block
 //! that gives it one, and who may write it.
 
-use crate::arena::{DeclId, TypeId};
+use crate::arena::{DeclId, ImplId, TypeId};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack};
@@ -316,40 +316,54 @@ impl Checker<'_, '_> {
     /// The `Hashable` to write for `part`, which `ty` is or holds and which
     /// writes an `Equatable` of its own.
     fn write_hash(&mut self, ty: TypeId, part: TypeId, shown: &str) -> String {
-        let (equatable, hashable) = (self.known(Item::Equatable), self.known(Item::Hashable));
         let program = &*self.declared.program;
         let held = program.display(part);
         let who = match part == ty {
             true => format!("`{shown}` has"),
             false => format!("`{shown}` holds `{held}`, which has"),
         };
-        let decl = program.types.as_named(part).map(|x| x.0);
-        let of = |interface: Option<DeclId>| {
-            let ids = program.answers.get(&(decl?, interface?))?;
-            ids.first().copied()
-        };
-        let derived = of(hashable).is_some();
-        let has = match derived {
+        let has = match self.derives_hash(part) {
             true => "its own `Equatable` and only a derived `Hashable`",
             false => "its own `Equatable` and no `Hashable`",
         };
-        let receiver = of(equatable).and_then(|x| program.head(x));
-        let name = receiver.map_or(held, |x| program.display(x.receiver));
+        format!("{who} {has}; {}", self.own_hash(part))
+    }
+
+    /// The impl that gives the type `ty` the interface `item`.
+    fn gives(&self, ty: TypeId, item: Item) -> Option<ImplId> {
+        let program = &*self.declared.program;
+        let decl = program.types.as_named(ty)?.0;
+        let ids = program.answers.get(&(decl, self.known(item)?))?;
+        ids.first().copied()
+    }
+
+    fn derives_hash(&self, ty: TypeId) -> bool {
+        self.gives(ty, Item::Hashable).is_some()
+    }
+
+    /// What to write for `ty` to have a hash, or who can: it writes an
+    /// `Equatable` of its own.
+    pub(super) fn own_hash(&self, ty: TypeId) -> String {
+        let program = &*self.declared.program;
+        let decl = program.types.as_named(ty).map(|x| x.0);
+        let written = self.gives(ty, Item::Equatable);
+        let receiver = written.and_then(|x| program.head(x)).map(|x| x.receiver);
+        let name = program.display(receiver.unwrap_or(ty));
         let sources = self.declared.sources;
         let package = |x: DeclId| &*sources[program.decls[x].file].package;
         let owner = decl.map_or("std", package);
         if owner != &*sources[self.file()].package {
+            let hashable = self.known(Item::Hashable);
             let help = hashable.map(|x| program.others_only(&name, x, (owner, "std"), true));
-            return format!("{who} {has}; {}", help.unwrap_or_default());
+            return help.unwrap_or_default();
         }
-        let place = if derived {
+        let place = if self.derives_hash(ty) {
             ", in place of the derive"
         } else {
             ""
         };
         format!(
-            "{who} {has}; write `impl Hashable for {name}` whose `hash` reads only what `equal?` \
-             compares{place}"
+            "write `impl Hashable for {name}` whose `hash` reads only what `equal?` compares{place}"
         )
     }
 

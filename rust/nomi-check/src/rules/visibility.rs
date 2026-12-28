@@ -460,7 +460,7 @@ impl<'a> Rules<'_, 'a> {
 }
 
 /// The name of the file, or of its package.
-fn home_of(sources: &Sources, file: FileId, private: bool) -> Box<str> {
+pub(crate) fn home_of(sources: &Sources, file: FileId, private: bool) -> Box<str> {
     let of = &sources[file];
     match private {
         true => of.module.rsplit('/').next().unwrap_or_default().into(),

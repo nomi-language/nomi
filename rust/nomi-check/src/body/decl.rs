@@ -57,6 +57,9 @@ impl<'a> Checker<'_, 'a> {
             for node in &sources[file].tree {
                 self.item(file, node);
             }
+            for node in &sources[file].tree {
+                self.rule_of(file, node);
+            }
             rules::statements(self.declared, file);
             rules::resources(self.declared, file);
             rules::starts(self.declared, file);
@@ -110,7 +113,6 @@ impl<'a> Checker<'_, 'a> {
                 if let Some(decl) = decl {
                     self.takes_made_name(file, node, &x.items);
                     self.field_defaults(decl, decl, &x.fields);
-                    self.rule(decl, x.rule.as_deref());
                 }
                 self.attached(file, node, &x.attached_tests);
                 self.items(file, &x.items);
@@ -129,9 +131,6 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::TypeDef(x) => {
                 self.narrows(file, node, x);
                 self.takes_made_name(file, node, &x.items);
-                if let Some(decl) = decl {
-                    self.rule(decl, x.rule.as_deref());
-                }
                 self.attached(file, node, &x.attached_tests);
                 self.items(file, &x.items);
             }
@@ -193,6 +192,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn nested(&mut self, node: &'a Node) {
         let file = self.file();
         self.item(file, node);
+        self.rule_of(file, node);
     }
 
     /// The tests written above a declaration.
@@ -813,9 +813,16 @@ impl<'a> Checker<'_, 'a> {
         });
     }
 
-    /// The rule of a type, a function from what it is over to a `Bool`.
-    fn rule(&mut self, decl: DeclId, rule: Option<&'a Node>) {
-        let Some(rule) = rule else {
+    /// The rule of the type `node` declares, a function from what it is over
+    /// to a `Bool`. A file's are checked after its declarations.
+    fn rule_of(&mut self, file: FileId, node: &'a Node) {
+        let rule = match &node.kind {
+            NodeKind::StructDef(x) => &x.rule,
+            NodeKind::TypeDef(x) => &x.rule,
+            _ => return,
+        };
+        let decl = self.declared.by_node.get(&(file, node.head.id)).copied();
+        let (Some(rule), Some(decl)) = (rule.as_deref(), decl) else {
             return;
         };
         let Some(of) = self.program().type_decl(decl).cloned() else {

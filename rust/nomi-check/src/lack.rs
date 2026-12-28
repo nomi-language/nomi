@@ -23,6 +23,11 @@ pub enum Asks {
     },
     /// `in`
     Membership,
+    /// The parameter `param` of what `by` calls.
+    Argument {
+        param: Box<str>,
+        by: Box<str>,
+    },
     Derive {
         interface: Name,
         ty: Name,
@@ -64,6 +69,16 @@ pub enum Lack {
         interface: DeclId,
         by: Box<str>,
     },
+    /// The type of no struct that a function of `Struct`, written as `by`, is
+    /// called for.
+    NoStruct { ty: TypeId, by: Box<str> },
+    /// What a slot of the literal `tag` holds.
+    Slot {
+        ty: TypeId,
+        /// The interface or the type that the tag's slots take.
+        slot: TypeId,
+        tag: Name,
+    },
     /// What an `in` looks in.
     Collection { ty: TypeId, interface: DeclId },
     /// A function where `Display` is asked for.
@@ -103,6 +118,7 @@ impl Asks {
             Asks::Bound => "by a `where` bound".to_string(),
             Asks::Interpolation => "to interpolate it".to_string(),
             Asks::Operator { verb, op } => format!("via {verb} operator `{op}`"),
+            Asks::Argument { param, by } => format!("by parameter `{param}` of `{by}`"),
             Asks::Membership => "via membership test `in`".to_string(),
             Asks::Derive {
                 interface,
@@ -195,6 +211,23 @@ impl Lack {
                 program.display(*ty),
                 name(interface)
             ),
+            Lack::NoStruct { ty, by } => format!(
+                "{} does not implement Struct (required by {by} — only structs, named or \
+                 anonymous, satisfy Struct)",
+                program.display(*ty)
+            ),
+            Lack::Slot { ty, slot, tag } => {
+                let does_not = match program.as_interface(*slot) {
+                    Some(_) => "implement",
+                    None => "match required type",
+                };
+                let (slot, ty) = program.display_both(*slot, *ty);
+                format!(
+                    "slot expression of type '{ty}' does not {does_not} '{slot}' (required by \
+                     tag '{}')",
+                    program.text(*tag)
+                )
+            }
             Lack::Collection { ty, interface } => format!(
                 "the collection `in` looks in: {} does not implement {}",
                 program.display(*ty),

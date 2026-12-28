@@ -10,6 +10,8 @@
 //! A name an import cannot resolve is bound to [`Target::Unresolved`]: the
 //! import has the error, and the uses of the name get none.
 
+use std::collections::HashSet;
+
 use nomi_syntax::ast::{
     Block, Head, ImportStmt, Node, NodeId, NodeKind, TypeExpr, TypeKind, VariantKind, Visibility,
 };
@@ -99,6 +101,44 @@ pub fn run(sources: &Sources, program: &mut Program) {
 pub struct Import<'s> {
     pub(crate) head: &'s Head,
     pub(crate) stmt: &'s ImportStmt,
+}
+
+/// The files, each after the files it imports. Of files that import each
+/// other, the one reached last is first.
+pub(crate) fn dependencies_first(sources: &Sources) -> Vec<FileId> {
+    fn reach(sources: &Sources, file: FileId, seen: &mut HashSet<FileId>, out: &mut Vec<FileId>) {
+        if !seen.insert(file) {
+            return;
+        }
+        for import in imports(&sources[file].tree) {
+            let path = path_of(&import.stmt.module_path);
+            if let Some((home, _)) = imported_file(sources, file, import, &path) {
+                reach(sources, home, seen, out);
+            }
+        }
+        out.push(file);
+    }
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for file in sources.ids() {
+        reach(sources, file, &mut seen, &mut out);
+    }
+    out
+}
+
+/// The file at the longest start of `path` that is one, and the names after
+/// it, which are types inside the file.
+fn imported_file<'p>(
+    sources: &Sources,
+    from: FileId,
+    import: Import<'_>,
+    path: &'p [&'p str],
+) -> Option<(FileId, &'p [&'p str])> {
+    let least = (import.stmt.file_segments as usize).max(1);
+    (least..=path.len()).rev().find_map(|split| {
+        let file = sources.import(from, &path[..split])?;
+        Some((file, &path[split..]))
+    })
 }
 
 /// The imports among `nodes`, in order.
@@ -953,7 +993,7 @@ impl<'a> Scoping<'a> {
     /// Whether the file `import` names holds each name already.
     fn resolves(&self, file: FileId, import: Import<'_>) -> bool {
         let path = path_of(&import.stmt.module_path);
-        let Some((home, owners)) = self.find_file(file, import, &path) else {
+        let Some((home, owners)) = imported_file(self.sources, file, import, &path) else {
             return true;
         };
         !owners.is_empty()
@@ -962,21 +1002,6 @@ impl<'a> Scoping<'a> {
                 let scope = self.program.module_scope(home);
                 name.is_some_and(|name| scope.names.contains_key(&name))
             })
-    }
-
-    /// The file at the longest start of `path` that is one, and the names
-    /// after it, which are types inside the file.
-    fn find_file<'p>(
-        &self,
-        from: FileId,
-        import: Import<'_>,
-        path: &'p [&'p str],
-    ) -> Option<(FileId, &'p [&'p str])> {
-        let least = (import.stmt.file_segments as usize).max(1);
-        (least..=path.len()).rev().find_map(|split| {
-            let file = self.sources.import(from, &path[..split])?;
-            Some((file, &path[split..]))
-        })
     }
 
     pub(crate) fn import(&mut self, file: FileId, scope: ScopeId, import: Import<'_>) {
@@ -1201,7 +1226,7 @@ impl<'a> Scoping<'a> {
     fn import_names(&mut self, file: FileId, scope: ScopeId, import: Import<'_>) {
         let stmt = import.stmt;
         let path = path_of(&stmt.module_path);
-        let Some((home, owners)) = self.find_file(file, import, &path) else {
+        let Some((home, owners)) = imported_file(self.sources, file, import, &path) else {
             let segments = match stmt.file_segments as usize {
                 0 => {
                     let types = path.iter().rev();
@@ -1560,7 +1585,7 @@ impl<'a> Scoping<'a> {
 }
 
 /// The name std gives `item`.
-fn known_name(item: Item) -> &'static str {
+pub(crate) fn known_name(item: Item) -> &'static str {
     let found = ITEMS.iter().find(|x| x.0 == item);
     found.map_or("", |x| x.2)
 }

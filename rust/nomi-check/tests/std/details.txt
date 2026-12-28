@@ -1,5 +1,3 @@
-args alone [{a: * has no field *] 1
-code alone [{a: * has no field *] 1
 code missing [bare-pipe-stage] 1
 fix missing [* needs two values of one type, and these are * and *] 1
 hints alone [* requires a determinable enum type at this position; annotate the binding or qualify the variant] 2

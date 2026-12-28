@@ -48,7 +48,9 @@ impl Problem {
             Problem::UnknownType { name } | Problem::TypeArgCount { name, .. } => {
                 vec![name.to_string()]
             }
-            Problem::UndefinedName { name, .. } | Problem::MissingField { name, .. } => {
+            Problem::UndefinedName { name, .. }
+            | Problem::MissingField { name, .. }
+            | Problem::HashOfOwnEquality { ty: name } => {
                 vec![text(name)]
             }
             Problem::Mismatch {

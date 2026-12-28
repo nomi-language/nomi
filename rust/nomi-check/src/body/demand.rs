@@ -11,7 +11,7 @@
 //! A type that lacks an impl is reported once for the program, where it is
 //! first asked for.
 
-use nomi_syntax::ast::{self, Head, NodeId};
+use nomi_syntax::ast::{self, Head, Node, NodeId, NodeKind};
 use nomi_syntax::shape::{cast, walk, Field, Shape as Syntax};
 use nomi_syntax::token::Pos;
 
@@ -22,15 +22,17 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack, Within};
 use crate::made::Tried;
-use crate::program::{ImplOrigin, Shape, Untyped};
+use crate::program::{Impl, ImplOrigin, Shape, Untyped};
 use crate::related::{Beside, Related};
 use crate::rules::decls::Misdeclared;
+use crate::scope::known_name;
 use crate::source::Extent;
 use crate::types::TypeKind;
 use crate::unchosen::Why;
 use crate::unguaranteed::Subject;
 
 use super::guarantee::Use;
+use super::pattern::last_name;
 use super::syntax::starts_at;
 use super::Checker;
 
@@ -158,7 +160,19 @@ impl<'a> Checker<'_, 'a> {
         asks: impl Fn(Box<str>) -> Asks,
     ) {
         let item = self.program().known.item(interface);
-        if matches!(item, Some(Item::Struct | Item::DistinctInterface)) {
+        if item == Some(Item::DistinctInterface) {
+            return;
+        }
+        if item == Some(Item::Struct) {
+            let abstracts = matches!(self.kind(ty), TypeKind::Param(_))
+                || self.program().interfaces_of(ty).is_some();
+            let found = self.lacking(ty, interface, false);
+            if let Some(site) = self.site(at).filter(|_| !abstracts && !found.is_empty()) {
+                // As in Go, at the start of the line.
+                let pos = Pos { col: 1, ..site.pos };
+                let by = site.by;
+                self.lack(pos, Lack::NoStruct { ty, by });
+            }
             return;
         }
         let found = self.lacking(ty, interface, false);
@@ -280,6 +294,46 @@ impl<'a> Checker<'_, 'a> {
                 within: of.within.filter(|_| !self.cannot_have(ty, item)),
             },
         }
+    }
+
+    /// Whether `ty` has an impl of `interface`, which a part of it may keep
+    /// from being one for it.
+    pub(super) fn implements_itself(&mut self, ty: TypeId, interface: DeclId) -> bool {
+        let found = self.lacking(ty, interface, false);
+        !found.iter().any(|x| (x.ty, x.interface) == (ty, interface))
+    }
+
+    /// Reports the parts of `ty` that keep an impl it has from giving it
+    /// `interface`, when nothing else does.
+    pub(super) fn lacks_parts(
+        &mut self,
+        at: &Node,
+        ty: TypeId,
+        interface: DeclId,
+        asks: Asks,
+    ) -> bool {
+        let found = self.lacking(ty, interface, false);
+        if found.is_empty() || found.iter().any(|x| x.interface == interface) {
+            return false;
+        }
+        let pos = starts_at(at);
+        for of in self.unsaid(found, (None, pos), None, false) {
+            let lack = self.lack_of(of, &asks, false);
+            self.lack(pos, lack);
+        }
+        true
+    }
+
+    /// Where the derive `of` writes the interface `item`.
+    fn derived_at(&self, of: &Impl, item: Item) -> Option<Pos> {
+        let tree = &self.declared.sources[of.file].tree;
+        let node = tree.iter().find(|x| x.head.id == of.node)?;
+        let NodeKind::ImplConformance(x) = &node.kind else {
+            return None;
+        };
+        let mut named = x.interfaces.iter();
+        let written = named.find(|x| last_name(x) == known_name(item))?;
+        Some(written.head.pos)
     }
 
     /// Whether each type parameter of `call` is of a type with what its
@@ -572,8 +626,10 @@ impl<'a> Checker<'_, 'a> {
             self.body.env.file = of.file;
             let hashes = self.program().known.is(interface, Item::Hashable);
             if hashes && self.program().says_equality(decl) {
-                let (ty, pos) = (self.name_of(decl), of.pos);
-                self.problem(pos, Problem::HashOfOwnEquality { ty });
+                let ty = self.name_of(decl);
+                let pos = self.derived_at(&of, Item::Hashable).unwrap_or(of.pos);
+                let help = self.own_hash(receiver);
+                self.problem_helped(pos, Problem::HashOfOwnEquality { ty }, Some(help), None);
                 continue;
             }
             let head = self.program().head(id).map(|x| x.params.clone());

@@ -17,6 +17,7 @@ use crate::diagnostic::{Diagnostic, MissingArgument, Problem};
 use crate::elaborate::{Call, Fill, Reach, Step, Through, Types};
 use crate::infer::{Mode, Snapshot};
 use crate::known::Item;
+use crate::lack::Asks;
 use crate::misfit::Misfit;
 use crate::names::Name;
 use crate::print::spelled;
@@ -800,6 +801,11 @@ impl<'a> Checker<'_, 'a> {
                     return;
                 }
             }
+            if let (Misfit::Wrapped { .. }, TypeKind::Tuple(_)) = (&what, self.kind(have).clone()) {
+                if let Some((want, have)) = self.apart(want, have) {
+                    return self.mismatch(Misfit::Apart, at, want, have);
+                }
+            }
             return self.mismatch(what, at, want, have);
         }
         if let Some(problem) = self.lost_result(want, have) {
@@ -819,6 +825,13 @@ impl<'a> Checker<'_, 'a> {
             return self.problem_helped(at, problem, None, fix);
         }
         let interface = self.program().as_interface(param).map(|x| x.0);
+        let param = callee.names.get(i).copied().flatten();
+        if let (Some(interface), Some(param), Some(func)) = (interface, param, callee.func) {
+            let (param, by) = (self.text(param).into(), self.written(func));
+            if self.lacks_parts(at, have, interface, Asks::Argument { param, by }) {
+                return;
+            }
+        }
         let interface = interface.filter(|_| !callee.params.is_empty());
         let lacks = interface.is_some_and(|x| {
             let have = self.base(have);
@@ -850,13 +863,14 @@ impl<'a> Checker<'_, 'a> {
             let found = found.beside(self.file(), piped(node), Beside::Piped(have));
             return self.program().diagnostics.push(found);
         }
-        let what = if lacks {
-            Misfit::Lacks(label.into())
-        } else {
-            label
-        };
         let before = self.program().diagnostics.len();
-        self.mismatch(what, at, want, have);
+        if lacks {
+            // As in Go, at the `.` or the `(` of what is written.
+            let at = (node.head.pos, node);
+            self.mismatch(Misfit::Lacks(label.into()), at, want, have);
+        } else {
+            self.mismatch(label, at, want, have);
+        }
         if self.unites(callee.decl, want, have) {
             for x in &mut self.program().diagnostics[before..] {
                 let help = "`Set.add` is `+`, the union of two sets (`Set.union`); `Set.insert(s, \
