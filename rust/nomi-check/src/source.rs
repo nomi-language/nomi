@@ -249,10 +249,11 @@ impl Sources {
         led.unwrap_or((own, path))
     }
 
-    /// The package that the files of `package` call `name`.
+    /// The package that the files of `package` call `name`. Those of std call
+    /// none but std.
     fn named(&self, package: &str, name: &str) -> Option<&str> {
-        if name == "std" {
-            return Some("std");
+        if name == "std" || package == "std" {
+            return (name == "std").then_some("std");
         }
         let own = self.packages.get_key_value(package);
         if let Some((own, _)) = own.filter(|x| &*x.1.name == name) {

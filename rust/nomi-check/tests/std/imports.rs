@@ -106,6 +106,8 @@ fn a_path_leads_into_the_package_that_its_first_name_is() {
         ("app", "std::json", Ok("std/json")),
         ("app", "std::nosuch", Err(nothing(Missing::Std))),
         ("std/json", "io", Ok("std/io")),
+        // Std has a module of a package's name.
+        ("std/phrase", "money::format", Ok("std/money/format")),
     ] {
         let from = sources.find(from).expect("the file that imports");
         let path: Vec<_> = path.split("::").collect();
