@@ -294,9 +294,9 @@ impl Builder<'_> {
         // What an interface's function reaches is called as any other is, and
         // the same one written with its type's name, `Range.contains?`, is
         // the host's.
-        let route = match (c.of_interface, &decl.home, &*decl.name) {
-            (false, Home::Impl(_), "contains?") => route.or_else(|| self.within(&decl)),
-            (true, Home::Impl(_), "compare" | "to_string") => {
+        let route = match (c.of_type, &decl.home, &*decl.name) {
+            (true, Home::Impl(_), "contains?") => route.or_else(|| self.within(&decl)),
+            (false, Home::Impl(_), "compare" | "to_string") => {
                 route.filter(|r| !matches!(r, Route::Order(_) | Route::Debug))
             }
             _ => route,
@@ -418,7 +418,14 @@ impl Builder<'_> {
         let name = self.tables.func(method).name.clone();
         match (&*name, raw.as_slice()) {
             ("to_string", &[Some(v)]) => match c.args.first() {
-                Some(Arg::Value(value)) => self.display(value.pos, v),
+                Some(Arg::Value(value)) => {
+                    let shown = self.display(value.pos, v)?;
+                    // A String is its own text, which the call answers.
+                    if shown.t == v.t {
+                        self.redefine(shown.t, Def::Other);
+                    }
+                    Ok(shown)
+                }
                 _ => gap("a text of no value"),
             },
             ("inspect", &[Some(v)]) => self.debug(e.pos, v),

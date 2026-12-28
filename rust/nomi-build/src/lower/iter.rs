@@ -106,7 +106,9 @@ impl Builder<'_> {
             // to call goes in one that does.
             let piped = matches!(c.args.first(), Some(Arg::Value(a)) if matches!(a.kind, ExprKind::Piped(..)));
             if let (true, Some(&want), Type::Func(..)) = (i > 0 && !piped && !self.std_file(self.file), types.get(i), &*self.tables.kind(v.ty)) {
-                v = self.convert(value, v, want)?;
+                if !matches!(&value.kind, ExprKind::Lambda(l) if self.is(l.result, &Type::Never)) {
+                    v = self.convert(value, v, want)?;
+                }
             }
             if i != super::call::last_given(c) {
                 v = self.settled(value.pos, v);
@@ -258,6 +260,10 @@ impl Builder<'_> {
                 };
                 (self.want(from, ty)?, f)
             }
+        };
+        let f = match self.watching() {
+            true => self.held(callback.pos, f),
+            false => f,
         };
         let elem = self.element(src.ty)?;
         let seq = self.view(source.pos, src, elem)?;

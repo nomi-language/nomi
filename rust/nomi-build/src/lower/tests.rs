@@ -262,7 +262,13 @@ impl Builder<'_> {
 
     /// Binds a name to a pipe an assertion shows the stages of.
     pub(super) fn staged_binding(&mut self, b: &Bind) -> Result<Val> {
+        let (pipes, seen) = (self.frame().pipes.len(), self.frame().stages.len());
         let (v, stages) = self.staged(&b.value)?;
+        // The assertion of it shows its stages.
+        if self.frame().pipes.len() > pipes {
+            self.frame().pipes.pop();
+        }
+        self.frame().stages.truncate(seen);
         if let Some(local) = b.local {
             let stages = b.stages.iter().cloned().zip(stages).collect();
             self.frame().staged.insert(local, stages);

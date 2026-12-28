@@ -291,7 +291,7 @@ fn spell(t: &Tables, ty: Ty, args: &dyn Fn(&TypeDecl) -> bool) -> String {
         }
         Type::Both(items) => {
             let items: Vec<_> = items.iter().map(|&i| spell(t, i, args)).collect();
-            items.join(" + ")
+            items.join(" and ")
         }
         Type::Named(decl, targs) => {
             let decl = t.decl(*decl);

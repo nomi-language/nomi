@@ -16,7 +16,7 @@ use crate::input::{gap, Payload, Point, Result, Shape, Str, Ty, Type, TypeId};
 pub(super) struct VariantOf {
     decl: TypeId,
     name: Str,
-    payload: Payload,
+    pub(super) payload: Payload,
 }
 
 impl VariantOf {
@@ -287,6 +287,22 @@ impl Builder<'_> {
                 self.fields(at, fields, v, next)
             }
             PatternKind::Record(fields) => self.fields(at, fields, v, next),
+            PatternKind::Rule(local, option_from, inner) => {
+                let joins = self.frame().joins.take();
+                let bound = self.bind(at, *local, v);
+                self.frame().joins = joins;
+                bound?;
+                let v = match self.frame_ref().places.get(local) {
+                    Some(&super::Place::Temp(t, ty)) => Val { t, ty, ..v },
+                    _ => v,
+                };
+                let line = Point { col: 0, ..at };
+                let answer = self.call_with(line, option_from, vec![v])?;
+                let (some, _) = self.outcomes(answer.ty)?;
+                let ok = self.variant_test(at, answer, &some)?;
+                self.pass(at, ok, next);
+                self.pattern(inner, v, next)
+            }
             PatternKind::Wrapper(_, inner) => {
                 let Some((_, ty)) = self.inner_type(v.ty) else {
                     return gap("the pattern of a type that wraps none");
@@ -501,7 +517,7 @@ impl Builder<'_> {
         let Type::Set(elem) = &*kind else {
             return gap("a set's pattern over no Set");
         };
-        let named = rest.filter(|p| binds(p));
+        let named = rest.filter(|p| !matches!(p.kind, PatternKind::Any));
         let mut left = v;
         for e in elements {
             let item = self.want(e, *elem)?;
@@ -567,7 +583,7 @@ impl Builder<'_> {
         for (i, head) in heads.iter().enumerate() {
             element(self, head, v, i as i64)?;
         }
-        let rest = rest.filter(|p| !matches!(p.kind, PatternKind::Any | PatternKind::Name(None)));
+        let rest = rest.filter(|p| !matches!(p.kind, PatternKind::Any));
         let (skip, drop) = (heads.len() as i64, tails.len() as i64);
         if vector {
             for (i, tail) in tails.iter().enumerate() {
@@ -764,7 +780,9 @@ fn binds(p: &Pattern) -> bool {
         }
         PatternKind::Tuple(items) | PatternKind::Or(items) => items.iter().any(binds),
         PatternKind::Struct(_, fields) | PatternKind::Record(fields) => any(fields),
-        PatternKind::Wrapper(_, p) | PatternKind::Prefix(_, _, p) => binds(p),
+        PatternKind::Wrapper(_, p) | PatternKind::Prefix(_, _, p) | PatternKind::Rule(_, _, p) => {
+            binds(p)
+        }
         PatternKind::List {
             heads, rest, tails, ..
         } => heads.iter().chain(tails).chain(rest.as_deref()).any(binds),

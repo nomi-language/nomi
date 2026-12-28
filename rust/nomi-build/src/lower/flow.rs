@@ -722,7 +722,9 @@ impl Builder<'_> {
             let (lead, tail) = exits::split(block);
             b.open_scope();
             b.leading(&lead)?;
-            b.mark(tail.mark(), StmtKind::Statement);
+            if !matches!(tail, Node::Expr(e) if b.is(e.ty, &Type::Never)) {
+                b.mark(tail.mark(), StmtKind::Statement);
+            }
             let v = match (tail, ty) {
                 (Node::Expr(e), Some(ty)) => b.typed(e, ty)?,
                 (Node::Expr(e), None) => b.lower(e)?,

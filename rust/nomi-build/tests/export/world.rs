@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use nomi_build::body::Body;
+use nomi_build::body::{Body, Callee};
 use nomi_build::input::*;
 
 use super::json::Json;
@@ -301,6 +301,37 @@ impl<'a> World<'a> {
             Some(item) => self.function(item.text("at")),
             None => gap("a function its impl has not"),
         }
+    }
+
+    /// The function that tests the rule of `ty`, `option_from`, with what
+    /// the type's parameters stand for.
+    pub fn rule(&self, ty: Ty) -> Result<Callee> {
+        let kind = self.tables.kind(ty);
+        let Type::Named(decl, args) = &*kind else {
+            return gap("a rule of a type of the language");
+        };
+        let of = self.tables.decl(*decl);
+        let nodes = self.state.borrow().impl_nodes.clone();
+        let own = |key: &str| {
+            let Some(name) = key.split_once(":~impl ").map(|x| x.1) else {
+                return false;
+            };
+            let name = name.strip_prefix("OptionFrom<base(").unwrap_or(name);
+            name.strip_prefix(&*of.name)
+                .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+        };
+        for (_, at) in &nodes {
+            let key = at.node.text("at");
+            let file = at.source.files.get(split_file(key).0);
+            if own(key) && file.is_some_and(|f| *f.origin == *of.module) {
+                let items = at.node.list("Items");
+                if let Some(item) = items.iter().find(|i| i.text("Name") == "option_from") {
+                    let func = self.function(item.text("at"))?;
+                    return Ok(Callee::Fn(func, self.tables.args_of(*decl, args)));
+                }
+            }
+        }
+        gap("a type's rule nothing tests")
     }
 
     /// The type a written one is.

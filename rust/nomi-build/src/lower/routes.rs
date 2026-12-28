@@ -91,6 +91,8 @@ pub(super) enum Route {
     Arith(ArithOp, Domain),
     /// A host function of this name, taking the same values.
     Host(String),
+    /// Two Strings as one.
+    Concat,
     /// The host's order of two lists, given the order of their elements.
     Order(String),
     /// Whether a value is this variant.
@@ -183,6 +185,7 @@ impl Builder<'_> {
                     return Some(Route::Arith(op, dom));
                 }
             }
+            ("String", "Add", "add") => return Some(Route::Concat),
             ("List", "Add", "add") => return Some(Route::Host("List.concat".into())),
             ("Iter", _, _) => return super::iter::known(name).then_some(Route::Iter),
             ("Decimal", _, "to_string") => {
@@ -231,6 +234,11 @@ impl Builder<'_> {
     /// The written arguments of `c`, by parameter, each settled when one is
     /// evaluated after it.
     pub(super) fn raw_arguments(&mut self, c: &body::Call) -> Result<Vec<Option<Val>>> {
+        self.raw_held(c, true)
+    }
+
+    /// `holds`: an assertion reads the last one once the call is made.
+    fn raw_held(&mut self, c: &body::Call, holds: bool) -> Result<Vec<Option<Val>>> {
         let mut out = vec![None; c.args.len()];
         for &i in &c.order {
             let Some(Arg::Value(value)) = c.args.get(i) else {
@@ -238,7 +246,7 @@ impl Builder<'_> {
             };
             let mut v = self.lower(value)?;
             let last = i == super::call::last_given(c);
-            if last && self.watching() {
+            if last && self.watching() && holds {
                 v = self.held(value.pos, v);
             } else if !last && !c.by_name {
                 v = self.settled(value.pos, v);
@@ -261,7 +269,7 @@ impl Builder<'_> {
             return self.iterate(e, c, &decl.name, types, result);
         }
         let at = e.pos;
-        let raw = self.raw_arguments(c)?;
+        let raw = self.raw_held(c, route != Route::Equal)?;
         if route == Route::Join {
             return self.join_texts(e, c, &raw, result);
         }
@@ -297,6 +305,10 @@ impl Builder<'_> {
                 };
                 args.push(self.comparator(at, elem)?);
                 Ok(self.host_call(at, &name, args, result, c.tail))
+            }
+            (Route::Concat, Some((_, l))) if vals.len() == 2 => {
+                let pos = self.pos(at);
+                Ok(self.concat(pos, vec![l.t, vals[1].1.t]))
             }
             (Route::Test(name), Some((_, v))) => self.is_variant(at, v, name),
             (Route::Equal, Some((_, l))) if vals.len() == 2 => {
@@ -405,7 +417,11 @@ impl Builder<'_> {
         let fn_ty = self.tables.ty(Type::Func([ty, ty].into(), ordering));
         if decl.host {
             let name = self.host_name(&decl);
-            return self.forward(at, (&name, &name, true), &[ty, ty], ordering, fn_ty);
+            let made = self.forward(at, (&name, &name, true), &[ty, ty], ordering, fn_ty)?;
+            if let Some(Instr::FuncValue(f)) = self.here().instrs.last_mut() {
+                f.keeps = false;
+            }
+            return Ok(made);
         }
         let sym = self.callee(of);
         Ok(self.reference_to(at, sym, fn_ty))

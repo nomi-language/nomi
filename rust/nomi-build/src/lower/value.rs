@@ -228,7 +228,19 @@ impl Builder<'_> {
                 self.struct_make(e.pos, ty, *decl, fields, defaults)
             }
             body::Make::Bare(decl, name) => {
-                Ok(self.variant_make(e.pos, ty, *decl, name, Vec::new()))
+                let of = self.variant_of(*decl, name)?;
+                match of.payload {
+                    Payload::Embedded(own) => {
+                        let own = self.part(ty, own);
+                        let nothing = Val {
+                            t: Temp::NONE,
+                            ty: own,
+                            steady: true,
+                        };
+                        Ok(self.embed_make(e.pos, ty, &of, nothing))
+                    }
+                    _ => Ok(self.variant_make(e.pos, ty, *decl, name, Vec::new())),
+                }
             }
             body::Make::Variant(decl, name, args) => {
                 let shape = self.tables.decl(*decl);
@@ -872,7 +884,7 @@ impl Builder<'_> {
         }
     }
 
-    fn concat(&mut self, pos: Pos, parts: Vec<Temp>) -> Val {
+    pub(super) fn concat(&mut self, pos: Pos, parts: Vec<Temp>) -> Val {
         let ty = self.string();
         let dst = self.temp(ty, Def::Other);
         self.emit(Instr::Concat(Concat {

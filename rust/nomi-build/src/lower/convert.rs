@@ -37,11 +37,8 @@ impl Builder<'_> {
             return Ok(Val { ty, ..v });
         }
         let out = self.other(at, v, ty)?;
-        Ok(Val {
-            ty,
-            steady: true,
-            ..out
-        })
+        let steady = out.t != v.t || v.steady;
+        Ok(Val { ty, steady, ..out })
     }
 
     /// Whether the types differ only in what a host type is of, which no value

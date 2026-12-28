@@ -211,6 +211,12 @@ impl<'c> Builder<'c> {
         self.tables.ty(Type::Unit)
     }
 
+    fn redefine(&mut self, t: Temp, def: Def) {
+        if let Some(had) = self.frame().defs.get_mut(t.0 as usize) {
+            *had = def;
+        }
+    }
+
     fn bool(&self) -> Ty {
         self.tables.ty(Type::Bool)
     }

@@ -377,6 +377,9 @@ pub enum PatternKind {
     Struct(TypeId, Vec<(Str, Pattern)>),
     Record(Vec<(Str, Pattern)>),
     Wrapper(TypeId, Box<Pattern>),
+    /// A value the function answers `Some` for: one that has a subtype's
+    /// rule. The name is what the call reads it by.
+    Rule(LocalId, Callee, Box<Pattern>),
     List {
         heads: Vec<Pattern>,
         /// The pattern of `..`, `Any` for a bare one.
@@ -426,8 +429,8 @@ pub struct Call {
     pub by_name: bool,
     /// The function is written with its module, `io.capture`.
     pub of_module: bool,
-    /// The function is written with an interface's name, `Iter.map`.
-    pub of_interface: bool,
+    /// The function is written with its type's name, `List.map`.
+    pub of_type: bool,
     /// Nothing reads the task it starts.
     pub unread: bool,
 }

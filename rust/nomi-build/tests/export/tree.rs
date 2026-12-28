@@ -1137,7 +1137,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 never: false,
                 by_name: false,
                 of_module: false,
-                of_interface: false,
+                of_type: false,
                 unread: false,
             })))
         })
@@ -1793,7 +1793,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             never,
             by_name: false,
             of_module: false,
-            of_interface: false,
+            of_type: false,
             unread: false,
         })))
     }
@@ -1921,7 +1921,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 never: record.flag("NeverReturns"),
                 by_name: false,
                 of_module: false,
-                of_interface: false,
+                of_type: false,
                 unread: record.flag("Unawaited"),
             })));
         }
@@ -1997,7 +1997,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             tail: node.flag("IsTailCall"),
             never: record.flag("NeverReturns"),
             by_name: node.list("Args").iter().any(|a| a.node() == "NamedArg"),
-            of_interface: record.get("Callee").get("Qualifier").text("Kind") == "QualInterface",
+            of_type: record.get("Callee").get("Qualifier").text("Kind") == "QualType",
             of_module: func.node() == "FieldAccess" && func.get("Object").node() == "Ident",
             unread: record.flag("Unawaited"),
         })))
@@ -2056,11 +2056,30 @@ impl<'w, 'a> Reader<'w, 'a> {
             self.record("IrrefutablePatterns", node),
             Some(Json::Bool(true))
         );
-        Ok(Pattern {
-            pos: self.source.place(node).pos,
+        let pos = self.source.place(node).pos;
+        let rule = self.record("SubtypePatterns", node);
+        let rule = match rule.filter(|r| r.flag("Tests")) {
+            Some(record) => {
+                let id = LocalId(self.locals.len() as u32);
+                self.locals.push(Local {
+                    name: format!("%subtype{}.{}.0", pos.line, pos.col).into(),
+                    ty,
+                    pos,
+                });
+                Some((id, self.world.rule(self.typed(record.text("Subtype"))?)?))
+            }
+            None => None,
+        };
+        let kind = self.pattern_kind(node, ty)?;
+        let of = |kind| Pattern {
+            pos,
             ty,
             always,
-            kind: self.pattern_kind(node, ty)?,
+            kind,
+        };
+        Ok(match rule {
+            Some((id, callee)) => of(PatternKind::Rule(id, callee, Box::new(of(kind)))),
+            None => of(kind),
         })
     }
 
