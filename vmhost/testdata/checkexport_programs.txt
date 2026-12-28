@@ -1,5 +1,6 @@
 Programs that TestCheckExport checks beside the ones the repository holds:
-errors whose Go tests put their source together, which no file has whole.
+errors whose Go tests put their source together, which no file has whole, and
+advice on programs that are accepted.
 Each starts at a line `=== name`.
 
 === call form of a subtype given what the program computes
@@ -402,3 +403,529 @@ fn main() -> Unit
   io.inspect(within("abc", "b"))
   io.inspect(holds("abc", 'b'))
 end
+
+=== an update that spells what its field holds already
+struct Geo
+  lat: Int
+  lng: Int
+end
+
+struct Address
+  city: String
+  geo: Geo
+end
+
+struct User
+  name: String
+  address: Address
+end
+
+fn moved(ada: User) -> User
+  {..ada, address: {..ada.address, city: "NYC"}}
+end
+
+fn deeper(ada: User) -> User
+  {..ada, address: {.., geo: {..ada.address.geo, lat: 1}}}
+end
+
+fn patched(ada: User) -> User
+  Struct.update(ada, {address: {..ada.address, city: "NYC"}})
+end
+
+
+=== a value that an update reads by its path
+struct Address
+  city: String
+  street: String
+end
+
+struct User
+  name: String
+  visits: Int
+  address: Address
+end
+
+fn seen(ada: User) -> User
+  {..ada, visits: ada.visits + 1, name: String.uppercase(ada.name)}
+end
+
+fn renamed(ada: User) -> User
+  {..ada, address: {.., street: "${ada.address.street}!", city: ada.name}}
+end
+
+fn patched(ada: User) -> User
+  Struct.update(ada, {visits: ada.visits + 1})
+end
+
+fn within_a_branch(ada: User, moves: Bool) -> User
+  {
+    ..ada,
+    address:
+      if moves then
+        {..ada.address, city: "NYC"}
+      else
+        {.., city: "LA"}
+      end,
+  }
+end
+
+fn other(ada: User, bob: User) -> User
+  {..ada, visits: bob.visits + 1}
+end
+
+=== a call that a subtype has without the Option
+fn first(names: NonEmptyList<String>) -> String
+  must List.first(names)
+end
+
+fn length(names: NonEmptyList<String>) -> Int
+  String.length((must List.first(names)))
+end
+
+fn piped(names: NonEmptyList<String>) -> Option<String>
+  names |> List.first()
+end
+
+=== a string that writes a value after a dollar
+once limit: Int = 3
+
+fn shown(name: String, count: Int) -> String
+  one = "hello $name"
+  two = "$count of $limit for ${name} and $count"
+  three = """
+    $name has $other
+    """
+  tick = "`$name`"
+  "${one}${two}${three}${tick}${count}"
+end
+
+=== a type parameter that an interface value stands for
+interface Named
+  fn name(value: self) -> String
+  fn same?(value: self, other: self) -> Bool
+end
+
+struct Label
+  text: String
+
+  fn show<T>(label: Label, value: T) -> String where T: Named
+    "${label.text}${T.name(value)}"
+  end
+end
+
+fn alone<T>(value: T) -> String where T: Named // a comment
+  T.name(value)
+end
+
+fn one_of_two<T, U>(value: T, others: List<U>) -> Int where T: Named, U: Named
+  String.length(value |> T.name()) + List.length(others)
+end
+
+fn last_of_two<U, T>(others: List<U>, value: T) -> Int where U: Named, T: Named
+  String.length(T.name(value)) + List.length(others)
+end
+
+fn compares?<T>(value: T) -> Bool where T: Named
+  T.same?(value, value)
+end
+
+fn returned<T>(value: T) -> T where T: Named
+  value
+end
+
+fn explicit<T>(value: T) -> String where T: Named
+  T.name(value)
+end
+
+fn calls(label: Label) -> Int
+  String.length(Label.show(label, label)) + String.length(explicit<Label>(label))
+end
+
+impl Named for Label
+  fn name(value: Label) -> String
+    value.text
+  end
+
+  fn same?(value: Label, other: Label) -> Bool
+    value.text == other.text
+  end
+end
+
+=== an ascription that says nothing
+fn known(x: Int) -> (Int, Float)
+  a = x as Int
+  b = 1 as Int
+  c = 1.5 as Float
+  d = (x) as Int
+  e = [1] as List<Int>
+  (a + b + d + List.length(e), c)
+end
+
+=== the text of a phrase
+import std::calendar.{Date, NaiveDateTime, Time}
+import std::money.Money
+import std::phrase.Noun
+
+enum Size
+  Small
+  Large
+end
+
+struct Point
+  x: Int
+end
+
+phrase unused(a: Int, b: Int) `Only {$a}`
+phrase none() `Hello {$who}, {$who} and {$you :string}`
+phrase point(p: Point) `At {$p}, {$p :string}`
+phrase twice(n: Int) `.input {$n :integer} .input {$n :number} {{{$n}}}`
+phrase locals(n: Int) `.local $n = {1} .local $x = {:integer} .local $x = {$n} {{{$n} {$x}}}`
+phrase late(n: Int) `.local $a = {$b} .local $b = {$n} .local $c = {$n} .input {$n :integer} {{{$a} {$b} {$c}}}`
+phrase functions(n: Int, s: String) `{$n :nope} {$n :offset} {$n :unit} {$s :integer} {$s :number} {|x| :percent} {$n :string}`
+phrase kinds(n: Int, s: String) `{$n :nomi:noun} {$n :nomi:gender} {$n :nomi:list} {$n :nomi:weekday} {$s :currency} {$s :date} {|x| :datetime}`
+phrase options(n: Int) `{$n :integer foo=1 select=two select=exact} {$n :string bar=1} {$n :number useGrouping=$n minimumIntegerDigits=0 maximumFractionDigits=21}`
+phrase dates(d: Date, t: Time, m: NaiveDateTime) `{$t :date} {$d :time} {$d :datetime hour=numeric dateStyle=long} {$t :datetime day=numeric} {$m :datetime month=longer dateStyle=huge} {$m :date style=x} {$d :nomi:weekday}`
+phrase nouns(n: Noun, s: String, k: Int) `{$n :nomi:noun case=genitive} {$n :nomi:noun count=$s} {$n :nomi:noun count=-1} {$n :nomi:noun count=$k} {$n :nomi:noun count=$z}`
+phrase money(m: Money) `{$m :currency currencyDisplay=big} {$m :currency style=x} {}`
+phrase placeholder(m: Int) `{:integer} {$m}`
+
+phrase no_function(n: Int, s: String) `.match $n $s * * {{a}}`
+phrase arms(n: Int, s: Size) `.input {$n :integer} .input {$s :string} .match $n $s one Small {{a}} two Medium {{b}} one Small {{c}} * {{d}} 1 Large {{e}}`
+phrase ordinal(n: Int) `.input {$n :integer select=ordinal} .match $n one {{st}} many {{nd}} * {{th}}`
+phrase exact(n: Int) `.input {$n :integer select=exact} .match $n one {{st}} 2 {{nd}} * {{th}}`
+phrase floats(n: Float, d: Decimal) `.input {$n :number} .input {$d :number} .match $n $d one one {{a}} * * {{b}}`
+phrase selects(n: Noun, m: Money, d: Date) `.input {$n :nomi:noun} .input {$m :currency} .input {$d :date} .match $n $m $d * * * {{b}}`
+phrase genders(n: Noun, d: Date) `.input {$n :nomi:gender} .input {$d :nomi:weekday} .match $n $d a monday {{a}} b noday {{b}} * * {{c}}`
+
+phrase long(n: Int) `
+    .input {$n :integer}
+    .match $n
+    one {{A {$what}}}
+      few {{é {$ever}}}
+    * {{B}}
+    `
+
+fn main()
+end
+
+=== the syntax of a phrase
+phrase a() `a } b`
+phrase b() `a {`
+phrase c() `a {$x`
+phrase d() `{$x :}`
+phrase e() `a \n`
+phrase f() `.inputs {$x} {{a}}`
+phrase g() `.input $x {{a}}`
+phrase h() `.input {:integer} {{a}}`
+phrase i() `.local $x {1} {{a}}`
+phrase j() `.local x = {1} {{a}}`
+phrase k() `.local $x = 1 {{a}}`
+phrase l() `.match {{a}}`
+phrase m() `.match $x`
+phrase n() `.match $x {{a}}`
+phrase o() `.match $x one`
+phrase p() `{{a}} b`
+phrase q() `{{a`
+phrase r() `{|a`
+phrase s() `{01}`
+phrase t() `{$x :integer select}`
+phrase u() `{$x :integer select=}`
+phrase v() `{#b a}`
+phrase w() `{$x:integer}`
+phrase x() `{$x @}`
+phrase y() `.input {$x}`
+phrase z() `é {|é| é}`
+noun aa `{$x`
+
+fn main()
+end
+
+=== a parameter that is not std's
+import std::calendar
+import std::phrase
+
+struct Money
+  n: Int
+end
+
+struct Date
+  n: Int
+end
+
+struct NaiveDateTime
+  n: Int
+end
+
+typealias Count Int
+
+phrase a(m: Money) `{$m}`
+phrase b(d: Date) `{$d :date}`
+phrase d(n: Count) `{$n}`
+phrase e(n: Nothing) `{$m}`
+phrase f(n: NaiveDateTime) `{$n :datetime}`
+
+fn main()
+end
+
+=== the catalogs of a program
+// FILE: main.nomi
+import words
+import std::phrase.Noun
+
+pub noun cat `.input {$count :integer} .match $count one {{cat}} * {{cats}}`
+
+phrase hello(name: String) `Hello {$name}`
+phrase bye(name: String) `Bye {$name}`
+phrase stale(n: Int) `
+  .input {$n :integer}
+  .match $n
+  one {{one}}
+  * {{{$n}}}
+  `
+phrase bare(n: Int) `n {$n}`
+phrase extra(n: Int) `n {$n}`
+phrase wrong(n: Int) `n {$n}`
+phrase escaped(n: Int) `n {$n}`
+phrase quoted(n: Int) `it's`
+phrase sees(what: Noun) `I see {$what :nomi:noun}`
+phrase likes(what: Noun) `I like {$what :nomi:noun}`
+
+fn main()
+end
+// FILE: words.nomi
+pub noun dog `.input {$count :integer} .match $count one {{dog}} * {{dogs}}`
+pub noun bird `bird`
+pub noun fish `fish`
+pub noun cow `cow`
+// FILE: nomi.toml
+[package]
+name = "words"
+entry_points = ["main"]
+
+[i18n]
+locales = ["en", "pl", "pl-PL"]
+partial_locales = ["tr"]
+// FILE: locales/pl/main.toml
+top = "x"
+
+[cat]
+source = '.input {$count :integer} .match $count one {{cat}} * {{cats}}'
+gender = "feminine"
+nominative = '.input {$count :integer} .match $count one {{kot}} few {{koty}} * {{kota}}'
+sideways = 'x'
+
+[hello]
+source = 'Hello {$name}'
+text = 'Hej {$nam} { $name }'
+
+[bye]
+text = 'Pa {$name}'
+
+[stale]
+source = '''.input {$n :integer} .match $n one {{one}} * {{two}}'''
+text = '''
+.input {$n :integer}
+.match $n
+one {{a}}
+two {{b}}
+* {{c}}
+'''
+
+[bare]
+source = 'n {$n}'
+
+[extra]
+source = 'n {$n}'
+text = 'n {$n}'
+note = 'x'
+note = 'y'
+
+[wrong]
+source = 'n {$n}'
+text = 5
+
+[escaped]
+source = 'n {$n}'
+text = "n\t{$m}"
+
+[quoted]
+text = 'x'
+
+[nothing]
+source = 'x'
+
+[a.b]
+[[c]]
+[hello]
+text = 'z'
+
+[sees]
+source = 'I see {$what :nomi:noun}'
+text = 'Widzę {$what :nomi:noun case=accusative}'
+
+[likes]
+source = 'I like {$what :nomi:noun}'
+text = '.input {$what :nomi:gender} .match $what feminine {{a}} * {{b}}'
+// FILE: locales/pl/words.toml
+[dog]
+source = 'dog'
+text = 'pies'
+gender = 'big'
+
+[bird]
+source = 'bird'
+nominative = 'ptak {$x'
+
+[fish]
+source = 'fish'
+gender = 'feminine'
+nominative = 'ryba'
+
+[cow]
+source = 'cow'
+gender = 'neuter'
+nominative = 'krowa'
+accusative = 'krowę'
+// FILE: locales/tr/words.toml
+[dog]
+source = 'dog'
+gender = 'neuter'
+nominative = 'köpek'
+ergative = 'köpek'
+
+[bird]
+source = 'bird
+
+=== a noun in a language whose nouns have a gender
+// FILE: main.nomi
+pub noun chat `chat`
+
+phrase bonjour(nom: String) `Bonjour {$nom}`
+
+fn main()
+end
+// FILE: nomi.toml
+[package]
+name = "mots"
+entry_points = ["main"]
+
+[i18n]
+source_locale = "fr"
+locales = ["fr", "en"]
+// FILE: locales/en/main.toml
+[bonjour]
+source = 'Bonjour {$nom}'
+text = 'Hello {$name}'
+
+=== an unknown type before a type with too many arguments
+struct A
+    b: B
+    c: List<Int, Int>
+end
+
+=== what an import of no file is meant to be
+// FILE: main.nomi
+import std::jso
+import std::storage_testing
+import shapse
+import parts::wheell
+import parts::gone
+import shapes.{Shape}
+import parts.{spin}
+import bare.{spin}
+import std.nothing
+import std.io as out
+import std.{io as console}
+import gear
+
+fn main()
+end
+// FILE: shapes.nomi
+pub struct Shape
+  x: Int
+end
+// FILE: parts/wheel.nomi
+pub fn spin() -> Int
+  1
+end
+// FILE: parts/wheel_test.nomi
+import wheel
+
+test "spin"
+  check wheel.spin() == 1
+end
+// FILE: parts/inner/deep.nomi
+pub fn dig() -> Int
+  1
+end
+// FILE: bare/words.txt
+words
+// FILE: gear/nomi.toml
+[package]
+name = "gear"
+// FILE: gear/hammer.nomi
+pub fn hit() -> Int
+  1
+end
+// FILE: nomi.toml
+[package]
+name = "lost"
+entry_points = ["main"]
+
+=== what a path at a use is meant to reach
+// FILE: main.nomi
+import std
+import parts
+import bare
+import shapes
+
+fn main()
+  _ = std::nosuch.f()
+  _ = std::storage_testing.f()
+  _ = std::jobs::nosuch.f()
+  _ = parts::whel.f()
+  _ = parts::zzzzzz.f()
+  _ = parts::inner.f()
+  _ = parts::inner::zzzzz.f()
+  _ = parts::none::zzzzz.f()
+  _ = parts::tools.f()
+  _ = parts::tools::hammer.f()
+  _ = shapes::zzzzz.f()
+  _ = bare::zzzzz.f()
+  _ = parts.f()
+  _ = bare.f()
+  _ = std.f()
+  _ = parts
+  _ = bare
+end
+// FILE: shapes.nomi
+pub struct Shape
+  x: Int
+end
+// FILE: parts/wheel.nomi
+pub fn spin() -> Int
+  1
+end
+// FILE: parts/wheel_test.nomi
+import wheel
+
+test "spin"
+  check wheel.spin() == 1
+end
+// FILE: parts/inner/deep.nomi
+pub fn dig() -> Int
+  1
+end
+// FILE: bare/words.txt
+words
+// FILE: parts/tools/nomi.toml
+[package]
+name = "tools"
+// FILE: parts/tools/hammer.nomi
+pub fn hit() -> Int
+  1
+end
+// FILE: nomi.toml
+[package]
+name = "lost"
+entry_points = ["main"]

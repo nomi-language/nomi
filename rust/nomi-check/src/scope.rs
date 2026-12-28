@@ -10,6 +10,8 @@
 //! A name an import cannot resolve is bound to [`Target::Unresolved`]: the
 //! import has the error, and the uses of the name get none.
 
+use std::collections::HashSet;
+
 use nomi_syntax::ast::{
     Block, Head, ImportStmt, Node, NodeId, NodeKind, TypeExpr, TypeKind, VariantKind, Visibility,
 };
@@ -25,8 +27,10 @@ use crate::program::{
     Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means, ModuleImport,
     Program, Target, Use,
 };
+use crate::related::Beside;
 use crate::rules::decls;
 use crate::source::{Extent, Reached, Sources};
+use crate::suggest::did_you_mean;
 
 /// The interfaces `derive` can write an impl of, and the function it writes
 /// for those that need one a caller can name.
@@ -97,6 +101,44 @@ pub fn run(sources: &Sources, program: &mut Program) {
 pub struct Import<'s> {
     pub(crate) head: &'s Head,
     pub(crate) stmt: &'s ImportStmt,
+}
+
+/// The files, each after the files it imports. Of files that import each
+/// other, the one reached last is first.
+pub(crate) fn dependencies_first(sources: &Sources) -> Vec<FileId> {
+    fn reach(sources: &Sources, file: FileId, seen: &mut HashSet<FileId>, out: &mut Vec<FileId>) {
+        if !seen.insert(file) {
+            return;
+        }
+        for import in imports(&sources[file].tree) {
+            let path = path_of(&import.stmt.module_path);
+            if let Some((home, _)) = imported_file(sources, file, import, &path) {
+                reach(sources, home, seen, out);
+            }
+        }
+        out.push(file);
+    }
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for file in sources.ids() {
+        reach(sources, file, &mut seen, &mut out);
+    }
+    out
+}
+
+/// The file at the longest start of `path` that is one, and the names after
+/// it, which are types inside the file.
+fn imported_file<'p>(
+    sources: &Sources,
+    from: FileId,
+    import: Import<'_>,
+    path: &'p [&'p str],
+) -> Option<(FileId, &'p [&'p str])> {
+    let least = (import.stmt.file_segments as usize).max(1);
+    (least..=path.len()).rev().find_map(|split| {
+        let file = sources.import(from, &path[..split])?;
+        Some((file, &path[split..]))
+    })
 }
 
 /// The imports among `nodes`, in order.
@@ -462,7 +504,13 @@ impl<'a> Scoping<'a> {
                 kind => kind.label(),
             },
         };
-        self.report(file, pos, 0, Problem::AlreadyDefined { name, prior: label });
+        let mut found = Diagnostic::new(file, pos, Problem::AlreadyDefined { name, prior: label });
+        let first = prior.target.decl().map(|x| &self.program.decls[x]);
+        if let Some(first) = first.filter(|x| x.file == file || !self.sources.is_std(x.file)) {
+            let at = Extent::of_name(first.pos, self.program.text(name));
+            found = found.beside(first.file, at, Beside::FirstDefined(name));
+        }
+        self.program.diagnostics.push(found);
         true
     }
 
@@ -945,7 +993,7 @@ impl<'a> Scoping<'a> {
     /// Whether the file `import` names holds each name already.
     fn resolves(&self, file: FileId, import: Import<'_>) -> bool {
         let path = path_of(&import.stmt.module_path);
-        let Some((home, owners)) = self.find_file(file, import, &path) else {
+        let Some((home, owners)) = imported_file(self.sources, file, import, &path) else {
             return true;
         };
         !owners.is_empty()
@@ -954,21 +1002,6 @@ impl<'a> Scoping<'a> {
                 let scope = self.program.module_scope(home);
                 name.is_some_and(|name| scope.names.contains_key(&name))
             })
-    }
-
-    /// The file at the longest start of `path` that is one, and the names
-    /// after it, which are types inside the file.
-    fn find_file<'p>(
-        &self,
-        from: FileId,
-        import: Import<'_>,
-        path: &'p [&'p str],
-    ) -> Option<(FileId, &'p [&'p str])> {
-        let least = (import.stmt.file_segments as usize).max(1);
-        (least..=path.len()).rev().find_map(|split| {
-            let file = self.sources.import(from, &path[..split])?;
-            Some((file, &path[split..]))
-        })
     }
 
     pub(crate) fn import(&mut self, file: FileId, scope: ScopeId, import: Import<'_>) {
@@ -993,9 +1026,13 @@ impl<'a> Scoping<'a> {
             start: first.head.pos,
             end: last.head.pos.right(name_of(last).len()),
         };
+        let stmt = import.stmt;
+        let help = self
+            .program
+            .module_help(self.sources, file, stmt, path, missing);
         let path = path.join("::").into();
         let problem = Problem::NoSuchModule { path, missing };
-        let found = Diagnostic::new(file, at, problem);
+        let found = Diagnostic::new(file, at, problem).helped(help, None);
         self.program.diagnostics.push(found);
     }
 
@@ -1113,12 +1150,19 @@ impl<'a> Scoping<'a> {
                 if prior.target != target && target != Target::Unresolved {
                     let first = self.program.files[file].modules.iter();
                     let first = first.filter(|m| m.bound == name).map(|m| m.spelled.clone());
+                    let first: Box<str> = first.into_iter().next().unwrap_or_default();
+                    let help = self.both_modules(file, &first, &spelled, name);
                     let problem = Problem::ModuleImportedTwice {
                         name,
                         line: prior.pos.line,
-                        first: first.into_iter().next().unwrap_or_default(),
+                        first,
                     };
-                    self.report(file, pos, width, problem);
+                    let at = Extent {
+                        start: pos,
+                        end: pos.right(width),
+                    };
+                    let found = Diagnostic::new(file, at, problem).helped([help], None);
+                    self.program.diagnostics.push(found);
                     return false;
                 }
             }
@@ -1130,9 +1174,15 @@ impl<'a> Scoping<'a> {
                             name,
                             prior: kind.label(),
                             line: prior.pos.line,
-                            path: spelled,
+                            path: spelled.clone(),
                         };
-                        self.report(file, pos, width, problem);
+                        let help = self.in_place(file, &spelled, name);
+                        let at = Extent {
+                            start: pos,
+                            end: pos.right(width),
+                        };
+                        let found = Diagnostic::new(file, at, problem).helped([help], None);
+                        self.program.diagnostics.push(found);
                         return false;
                     }
                 }
@@ -1140,6 +1190,61 @@ impl<'a> Scoping<'a> {
             _ => {}
         }
         true
+    }
+
+    /// What to import for a path at a use to reach what `import path`
+    /// reaches. None when nothing above it has a name.
+    fn above(&self, file: FileId, path: &str) -> Option<String> {
+        let above = match path.rsplit_once("::") {
+            Some((above, _)) => above.to_string(),
+            None => self.sources.package(file)?.name.to_string(),
+        };
+        Some(above).filter(|x| !x.is_empty())
+    }
+
+    /// How to import `path`, whose `name` the file has given to something
+    /// else.
+    fn in_place(&self, file: FileId, path: &str, name: Name) -> String {
+        let last = |x: &str| x.rsplit("::").next().unwrap_or(x).to_string();
+        let name = self.program.text(name);
+        match self.above(file, path).filter(|_| last(path) == name) {
+            Some(above) => format!(
+                "import `{above}` in place of `{path}` and write `{}::{name}`",
+                last(&above)
+            ),
+            None => "import it under another name with `as`".into(),
+        }
+    }
+
+    /// How a file has two modules that are called `name`.
+    fn both_modules(&self, file: FileId, first: &str, second: &str, name: Name) -> String {
+        let below = |above: &str, path: &str| {
+            let last = |x: &str| x.rsplit("::").next().unwrap_or(x).to_string();
+            format!("{}::{}", last(above), last(path))
+        };
+        let instead = |above: &str, path: &str| {
+            let below = below(above, path);
+            format!("import `{above}` in place of `{path}` and write `{below}`")
+        };
+        // A module of std keeps its short name.
+        let above = |path: &str| self.above(file, path).filter(|x| x != "std");
+        match (above(first), above(second)) {
+            (Some(a), Some(b)) => {
+                let (one, two) = (below(&a, first), below(&b, second));
+                let both = if a == b {
+                    format!("`{a}`")
+                } else {
+                    format!("`{a}` and `{b}`")
+                };
+                format!("import {both} and write `{one}` and `{two}`")
+            }
+            (None, Some(b)) => instead(&b, second),
+            (Some(a), None) => instead(&a, first),
+            (None, None) => format!(
+                "import one under another name, as in `import {second} as other_{}`",
+                self.program.text(name)
+            ),
+        }
     }
 
     fn set(&mut self, scope: ScopeId, name: Name, pos: Pos, target: Target, seen: Visibility) {
@@ -1159,7 +1264,7 @@ impl<'a> Scoping<'a> {
     fn import_names(&mut self, file: FileId, scope: ScopeId, import: Import<'_>) {
         let stmt = import.stmt;
         let path = path_of(&stmt.module_path);
-        let Some((home, owners)) = self.find_file(file, import, &path) else {
+        let Some((home, owners)) = imported_file(self.sources, file, import, &path) else {
             let segments = match stmt.file_segments as usize {
                 0 => {
                     let types = path.iter().rev();
@@ -1173,6 +1278,16 @@ impl<'a> Scoping<'a> {
                 let node = stmt.aliases.get(i).and_then(Option::as_ref).unwrap_or(node);
                 let name = self.program.names.intern(name_of(node));
                 self.bind_import(file, scope, name, node, Target::Unresolved, stmt.public);
+            }
+            if let (true, Some(last)) = (stmt.include_parent, stmt.module_path.last()) {
+                let name = self.program.names.intern(name_of(last));
+                self.set(
+                    scope,
+                    name,
+                    last.head.pos,
+                    Target::Unresolved,
+                    Visibility::Internal,
+                );
             }
             return;
         };
@@ -1224,7 +1339,18 @@ impl<'a> Scoping<'a> {
                         module: module.into(),
                         name: written.into(),
                     };
-                    self.report(file, node.head.pos, written.len(), problem);
+                    let help = match owners {
+                        [] => {
+                            did_you_mean(written, self.program.exported(self.sources, file, home))
+                        }
+                        _ => None,
+                    };
+                    let at = Extent {
+                        start: node.head.pos,
+                        end: node.head.pos.right(written.len()),
+                    };
+                    let found = Diagnostic::new(file, at, problem).helped(help, None);
+                    self.program.diagnostics.push(found);
                 }
             }
             let target = found.unwrap_or(Target::Unresolved);
@@ -1267,7 +1393,20 @@ impl<'a> Scoping<'a> {
             if both && prior.target != target {
                 let line = prior.pos.line;
                 let width = name_of(node).len();
-                self.report(file, pos, width, Problem::NameImportedTwice { name, line });
+                let own = name_of(node);
+                let other = match own.starts_with(char::is_uppercase) {
+                    true => format!("Other{own}"),
+                    false => format!("other_{own}"),
+                };
+                let help =
+                    format!("import one of them under another name, as in `{own} as {other}`");
+                let problem = Problem::NameImportedTwice { name, line };
+                let at = Extent {
+                    start: pos,
+                    end: pos.right(width),
+                };
+                let found = Diagnostic::new(file, at, problem).helped([help], None);
+                self.program.diagnostics.push(found);
                 return false;
             }
         } else if prior.is_some() && self.redeclares(file, scope, name, pos) {
@@ -1499,7 +1638,7 @@ fn is_place(target: Target) -> bool {
 }
 
 /// The name std gives `item`.
-fn known_name(item: Item) -> &'static str {
+pub(crate) fn known_name(item: Item) -> &'static str {
     let found = ITEMS.iter().find(|x| x.0 == item);
     found.map_or("", |x| x.2)
 }

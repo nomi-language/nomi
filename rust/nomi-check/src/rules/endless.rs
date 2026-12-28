@@ -12,10 +12,11 @@ use nomi_syntax::ast::{Binding, Break, Continue, FuncDef, Node, NodeKind, TypeEx
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
 use crate::known::Item;
 use crate::program::{DeclKind, Means};
-use crate::source::Extent;
+use crate::related::Beside;
+use crate::source::{starts_at, Extent};
 
 use super::{bare, At, Rules, Site};
 
@@ -84,8 +85,9 @@ const MOST_BINDINGS: usize = 64;
 /// The value of each binding, by where its name is.
 type Values<'a> = HashMap<Pos, &'a Node>;
 
-/// The owner and the function that never ends, as `Iter.repeat`.
-type Source = String;
+/// The owner and the function that never ends, as `Iter.repeat`, and where
+/// it is called.
+type Source = (Box<str>, Pos);
 
 impl<'a> Rules<'_, 'a> {
     pub(super) fn endless(&mut self) {
@@ -104,14 +106,22 @@ impl<'a> Rules<'_, 'a> {
         });
         let mut found = Vec::new();
         for site in sites {
-            if let Some((name, source)) = self.never_finishes(site, &values) {
+            if let Some((name, (source, at))) = self.never_finishes(site, &values) {
                 let of = Extent::from(&*site.call.func);
-                found.push((of, Problem::EndlessIterator { name, source }));
+                let beside = Beside::Endless((&*source).into());
+                let problem = Problem::EndlessIterator { name, source };
+                // Only a pipe has a place for another stage.
+                let piped = site.piped.is_some_and(|x| {
+                    let over = self.argument(site, 0);
+                    over.is_some_and(|y| std::ptr::eq(x, y))
+                });
+                let take = Edit::new(of.start, of.start, "Iter.take(todo) |> ".into());
+                let fix = piped.then(|| Fix::new("Limit with `Iter.take`".into(), vec![take]));
+                let of = Diagnostic::new(self.file, of, problem).helped(None, fix);
+                found.push(of.beside(self.file, at, beside));
             }
         }
-        for (pos, problem) in found {
-            self.report(pos, problem);
-        }
+        self.declared.program.diagnostics.append(&mut found);
     }
 
     /// What `site` calls and does with an iterator, and the callback that may
@@ -125,13 +135,13 @@ impl<'a> Rules<'_, 'a> {
         Some((format!("{owner}.{name}"), goes, callback))
     }
 
-    fn never_finishes(&self, site: Site<'a>, values: &Values<'a>) -> Option<(Box<str>, Box<str>)> {
+    fn never_finishes(&self, site: Site<'a>, values: &Values<'a>) -> Option<(Box<str>, Source)> {
         let (name, goes, callback) = self.goes_at(site)?;
         if !matches!(goes, Goes::Through) || callback.is_some_and(|x| self.may_stop(x)) {
             return None;
         }
         let source = self.source(self.argument(site, 0)?, values, 0)?;
-        Some((name.into(), source.into()))
+        Some((name.into(), source))
     }
 
     /// Why the iterator that `node` is never ends.
@@ -152,21 +162,22 @@ impl<'a> Rules<'_, 'a> {
         if callback.is_some_and(|x| self.may_stop(x)) {
             return None;
         }
+        let own: Source = (name.into(), starts_at(&site.call.func));
         let of = |slot| self.source(self.argument(site, slot)?, values, depth);
         match goes {
             Goes::Through => None,
             Goes::Keeps => of(0),
             Goes::Repeats => of(0).or_else(|| {
                 let has = self.has_items(self.argument(site, 0)?);
-                has.then_some(name)
+                has.then_some(own)
             }),
             Goes::Either => of(0).or_else(|| of(1)),
             Goes::Both => of(0).filter(|_| of(1).is_some()),
-            Goes::Starts => Some(name),
+            Goes::Starts => Some(own),
             Goes::Strides => {
                 let range = of(0)?;
                 let moves = is_nonzero(self.argument(site, 1)?);
-                (matches!(&*range, "Range.from" | "Range.naturals") && moves).then_some(name)
+                (matches!(&*range.0, "Range.from" | "Range.naturals") && moves).then_some(own)
             }
         }
     }

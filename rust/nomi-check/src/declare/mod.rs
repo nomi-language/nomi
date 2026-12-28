@@ -29,6 +29,7 @@ use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::print::spelled;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape, TypeDecl, Use};
+use crate::scope::dependencies_first;
 use crate::source::{Extent, Sources};
 use crate::types::{Param, TypeKind};
 
@@ -48,7 +49,9 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
         working: Vec::new(),
         cyclic: HashSet::new(),
         headers: HashMap::new(),
+        aliases: Vec::new(),
     };
+    let start = stage.program.diagnostics.len();
     stage.index();
     stage.rules();
     let types = stage.types();
@@ -64,6 +67,17 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
     stage.impls();
     stage.functions();
     stage.impl_args();
+    // A file's are in the order it is written, but for its aliases' targets.
+    // What a line names comes before the rules its function breaks.
+    stage.program.diagnostics[start..].sort_by_key(|x| {
+        let named = matches!(
+            x.problem,
+            Problem::UnknownType { .. } | Problem::SelfOutsideInterface
+        );
+        (x.file, x.pos.line, !named, x.pos)
+    });
+    let aliases = std::mem::take(&mut stage.aliases);
+    stage.program.diagnostics.extend(aliases);
     stage
 }
 
@@ -107,6 +121,8 @@ pub(crate) struct Declaring<'a> {
     /// What is wrong with the types in an impl block's header, by the block,
     /// which is reported before the errors of its functions' bodies.
     pub(crate) headers: HashMap<(FileId, NodeId), Vec<Diagnostic>>,
+    /// What is wrong with what aliases stand for, which is said last.
+    aliases: Vec<Diagnostic>,
 }
 
 /// The type parameters and the `where` of a type's declaration, and what an
@@ -132,6 +148,17 @@ impl<'a> Declaring<'a> {
         }
     }
 
+    /// The type that the function `decl` says it gives.
+    pub(crate) fn written_return(&self, decl: DeclId) -> Option<&'a nomi_syntax::ast::TypeExpr> {
+        match self.parts.get(&decl)? {
+            Part::Node(node) => match &node.kind {
+                NodeKind::FuncDef(x) => x.return_type_expr.as_deref(),
+                _ => None,
+            },
+            Part::Method(_) | Part::Variant(_) => None,
+        }
+    }
+
     pub(crate) fn report(&mut self, file: FileId, pos: Pos, width: usize, problem: Problem) {
         let end = if width == 0 {
             Pos::default()
@@ -143,7 +170,14 @@ impl<'a> Declaring<'a> {
 
     pub(crate) fn report_to(&mut self, file: FileId, pos: Pos, end: Pos, problem: Problem) {
         let found = Diagnostic::new(file, Extent { start: pos, end }, problem);
-        self.program.diagnostics.push(found);
+        let of_alias = self.working.iter().any(|x| match x {
+            Demand::Over(decl) => self.program.decls[*decl].kind == DeclKind::Alias,
+            Demand::Default(..) => false,
+        });
+        match of_alias {
+            true => self.aliases.push(found),
+            false => self.program.diagnostics.push(found),
+        }
     }
 
     /// Notes what the name at `pos` stands for.
@@ -418,7 +452,11 @@ impl<'a> Declaring<'a> {
             Demand::Default(decl, _) => Some(*decl),
             Demand::Over(_) => None,
         });
-        let last = decls.max();
+        let files = dependencies_first(self.sources);
+        let last = decls.max_by_key(|&x| {
+            let file = self.program.decls[x].file;
+            (files.iter().position(|&y| y == file), x)
+        });
         for (at, &demand) in cycle.iter().enumerate() {
             let Demand::Default(decl, i) = demand else {
                 continue;

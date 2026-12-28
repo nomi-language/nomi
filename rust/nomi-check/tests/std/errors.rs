@@ -8,6 +8,7 @@ fn errors(text: &str) -> Vec<String> {
     let mut sources = std_sources();
     let added = sources.add("", "main", text);
     assert!(added.is_ok(), "{text} does not parse");
+    sources.entry = added.ok();
     let program = nomi_check::check(&sources);
     let errors = program.diagnostics.iter().map(|x| {
         let message = x.problem.message(&program);

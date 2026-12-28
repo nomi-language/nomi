@@ -27,10 +27,11 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, LocalId, TypeId};
 use crate::body::syntax::{names_among, starts_at};
-use crate::diagnostic::{Edit, Fix, Problem};
+use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
 use crate::known::Item;
 use crate::names::is_discard;
 use crate::program::{DeclKind, Meaning, Means};
+use crate::related::Beside;
 
 use super::{at_block, bare, every, is_value, passed, walk_at, At, Rules, Site};
 
@@ -227,9 +228,8 @@ impl Rules<'_, '_> {
                 }
             }
         });
-        for (pos, what, fix) in found.out {
-            self.report_fix(pos, Problem::Unclosed(what), fix);
-        }
+        let mut out = found.out;
+        self.declared.program.diagnostics.append(&mut out);
     }
 }
 
@@ -329,10 +329,14 @@ struct Resources<'s, 'r, 'a> {
     rules: &'s Rules<'r, 'a>,
     /// Each name bound in the file.
     locals: HashMap<Pos, LocalId>,
-    out: Vec<(Pos, Unclosed, Option<Fix>)>,
+    out: Vec<Diagnostic>,
 }
 
 impl<'a> Resources<'_, '_, 'a> {
+    fn problem(&self, pos: Pos, what: Unclosed, fix: Option<Fix>) -> Diagnostic {
+        Diagnostic::new(self.rules.file, pos, Problem::Unclosed(what)).helped(None, fix)
+    }
+
     /// What the function at `node` gives.
     fn result_of(&self, node: NodeId) -> Option<TypeId> {
         let decl = *self.rules.declared.by_node.get(&(self.rules.file, node))?;
@@ -581,7 +585,7 @@ impl<'a> Resources<'_, '_, 'a> {
             name,
             release,
         };
-        self.out.push((pos, what, fix));
+        self.out.push(self.problem(pos, what, fix));
     }
 
     /// What releases a value of `ty`, as this file writes it.
@@ -700,7 +704,7 @@ impl<'a> Resources<'_, '_, 'a> {
                         (Unclosed::Never { name, release }, fix)
                     }
                 };
-                self.out.push((x.pos, what, fix));
+                self.out.push(self.problem(x.pos, what, fix));
                 return;
             }
             if let Some((block, from)) = x.known.block() {
@@ -713,7 +717,7 @@ impl<'a> Resources<'_, '_, 'a> {
                     let fix = fix.map(|x| Fix::new(title, vec![x]));
                     let (name, release) = (name.clone(), release.clone());
                     let what = Unclosed::OnPath { name, release };
-                    self.out.push((miss.pos, what, fix));
+                    self.out.push(self.problem(miss.pos, what, fix));
                 }
             }
             let late = on_error.map(|x| (x, Late::DeferOnError));
@@ -737,7 +741,7 @@ impl<'a> Resources<'_, '_, 'a> {
                 let fix = fix.map(|x| Fix::new(format!("Commit `{name}`"), vec![x]));
                 let (name, commit) = (name.clone(), commit.clone());
                 let what = Unclosed::Uncommitted { name, commit };
-                self.out.push((miss.pos, what, fix));
+                self.out.push(self.problem(miss.pos, what, fix));
             }
         }
     }
@@ -771,7 +775,7 @@ impl<'a> Resources<'_, '_, 'a> {
                 release,
                 late,
             };
-            self.out.push((pos, what, fix));
+            self.out.push(self.problem(pos, what, fix));
             return;
         }
     }
@@ -906,14 +910,16 @@ impl<'a> Resources<'_, '_, 'a> {
                 break;
             }
         }
-        if let Some((name, way, _)) = found {
-            let released = released.into();
+        if let Some((name, way, at)) = found {
+            let (released, leaves) = (released.into(), name.clone());
             let what = Unclosed::Escapes {
                 released,
                 name,
                 way,
             };
-            self.out.push((stmts[i].head.pos, what, None));
+            let found = self.problem(stmts[i].head.pos, what, None);
+            let beside = Beside::Leaves(leaves);
+            self.out.push(found.beside(self.rules.file, at, beside));
         }
     }
 

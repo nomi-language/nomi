@@ -422,6 +422,7 @@ func (s *fsScript) run(dir string, number int) {
 		s.call("fs/host.sandbox_log", files)
 	}
 	s.temps(s.files)
+	s.locks(s.files)
 	if number == 0 {
 		s.faults(s.files)
 	}
@@ -610,15 +611,50 @@ func (s *fsScript) onHandle(most, place func() any) {
 		case 11:
 			s.call("io.File.close", f)
 		default:
-			if !s.disk {
-				s.call("fs/host.lock", f, int64(s.rnd.Intn(3)), place(), place(), hDur(int64(s.rnd.Intn(2)*1_000_000)))
-			}
+			s.lock(f, place)
 		}
 	}
 }
 
+// lock makes a handle's lock on some bytes another, or none, and may wait for
+// it.
+func (s *fsScript) lock(f any, place func() any) {
+	s.call("fs/host.lock", f, int64(s.rnd.Intn(3)), place(), place(), hDur(int64(s.rnd.Intn(2)*1_000_000)))
+}
+
+// locks is locks on one file by several handles, which are closed one by one.
+func (s *fsScript) locks(files any) {
+	s.call("fs/host.write", files, "locks", rt.Bytes("some bytes"), int64(0))
+	var handles []any
+	for _, access := range []int64{1, 1, 1, 0} {
+		opened := fsKept(len(s.kept))
+		s.call("fs/host.open_file", files, "locks", access)
+		if len(s.kept) > int(opened) {
+			handles = append(handles, opened)
+		}
+	}
+	place := func() any { return []any{int64(0), int64(1), int64(2), int64(5), int64(1 << 40)}[s.rnd.Intn(5)] }
+	for len(handles) > 0 {
+		for range 5 * len(handles) {
+			s.lock(s.pick(handles), place)
+		}
+		last := len(handles) - 1
+		s.call("io.File.close", handles[last])
+		handles = handles[:last]
+	}
+	s.call("fs/host.remove", files, "locks")
+}
+
 // temps makes the files with names of their own, uses them and removes them.
 func (s *fsScript) temps(files any) {
+	if s.disk {
+		// In a directory that takes no file the error has the name made up.
+		dir := s.root
+		if s.confined {
+			dir += "/site"
+		}
+		s.call("fs/host.set_mode", fsKept(0), dir, int64(0o755))
+	}
 	for _, directory := range []bool{true, false} {
 		made := fsKept(len(s.kept))
 		s.call("fs/host.make_temp", files, directory)

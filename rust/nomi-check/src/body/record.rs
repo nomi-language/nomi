@@ -1,5 +1,6 @@
 //! Struct literals and updates.
 
+use super::unfit::Place;
 use nomi_syntax::ast::TypeKind as Written;
 use nomi_syntax::ast::{Node, NodeKind, StructFieldVal, StructLit, TypeExpr, VariantKind};
 
@@ -14,6 +15,7 @@ use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{Means, Shape};
 use crate::refusal::Refusal;
+use crate::source::Extent;
 use crate::types::TypeKind;
 
 use super::pattern::FieldType;
@@ -86,7 +88,16 @@ impl<'a> Checker<'_, 'a> {
                 Written::DotVariantType(_) => self.no_head(node.head.pos, head, want),
                 _ => self.unresolved(head),
             }
+            let before = self.program().diagnostics.len();
             self.values_of(&x.fields);
+            if self.is_headed_by_nothing(head) {
+                // Nothing says what its values are to be.
+                let mut at = 0;
+                self.program().diagnostics.retain(|x| {
+                    at += 1;
+                    at <= before || matches!(x.problem, Problem::UndefinedName { .. })
+                });
+            }
             return None;
         };
         if self.refuse_opaque(node.head.pos, decl) {
@@ -141,7 +152,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(fields) = self.open_fields(decl) else {
             self.values_of(&x.fields);
             let (ty, base) = (self.resolved(whole), self.resolved(base));
-            self.problem(node, Problem::NotAStruct { ty, base });
+            self.problem(node.head.pos, Problem::NotAStruct { ty, base });
             return Some(whole);
         };
         let params = self.program().type_decl(decl).map(|x| x.params.clone());
@@ -291,9 +302,11 @@ impl<'a> Checker<'_, 'a> {
                     let (what, at) = match owner {
                         LiteralOwner::Type(_) => {
                             let owner = shown.clone();
-                            (Misfit::Field { name, owner }, written.value.head.pos)
+                            (Misfit::Field { name, owner }, Place::from(&*written.value))
                         }
-                        LiteralOwner::Variant(..) => (Misfit::VariantField(name), written.pos),
+                        LiteralOwner::Variant(..) => {
+                            (Misfit::VariantField(name), written.pos.into())
+                        }
                     };
                     self.mismatch(what, at, want, have);
                 }
@@ -308,7 +321,7 @@ impl<'a> Checker<'_, 'a> {
             Some(Written::QualifiedType(x)) => x.member.head.pos,
             _ => node.head.pos,
         };
-        self.missing_fields(at, fields, &given, &shown);
+        self.missing_fields((at, node), fields, &given, &shown);
     }
 
     /// `Shape.Circle{…}`
@@ -350,10 +363,10 @@ impl<'a> Checker<'_, 'a> {
                     let label = spelled(head).into();
                     if payload.is_none() {
                         let refusal = Refusal::NoBraces { label };
-                        self.problem(node.head.pos, Problem::Refused(refusal));
+                        self.problem(node, Problem::Refused(refusal));
                     } else {
                         let what = Misshapen::BracesOnPayload { label };
-                        self.misshapen(node.head.pos, what);
+                        self.misshapen(node, what);
                     }
                     return Some(self.close(&opening, result));
                 }
@@ -419,7 +432,7 @@ impl<'a> Checker<'_, 'a> {
     /// The fields to change in a `Partial<of>`.
     fn patch(&mut self, node: &'a Node, x: &'a StructLit, of: TypeId) -> Ty {
         let declared = self.fields_of(of).unwrap_or_default();
-        let reads_old = self.body.patch == Some(node.head.id);
+        let patch = self.body.patch.clone().filter(|x| x.at == node.head.id);
         let mut fields = Vec::new();
         for written in &x.fields {
             let name = self.intern(&written.name);
@@ -429,12 +442,15 @@ impl<'a> Checker<'_, 'a> {
                 self.problem(written.pos, Problem::NoLiteralField { owner, name });
                 continue;
             };
-            let old = self.body.old;
-            if reads_old {
-                self.body.old = Some(Old::of(field.ty, false));
-            }
-            let have = self.expr_as(&written.value, field.ty);
-            self.body.old = old;
+            let have = match &patch {
+                Some(patch) => {
+                    self.updates_with(&written.value);
+                    let old = Old::of(field.ty, false, &written.value);
+                    let old = old.read(patch.of.as_ref(), name);
+                    self.updating(old, |c| c.expr_as(&written.value, field.ty))
+                }
+                None => self.expr_as(&written.value, field.ty),
+            };
             if !is_punned(written) {
                 self.used_field(written.pos, field);
             }
@@ -475,6 +491,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// `{..base, x: 1}`, which is what its base is. A value may read `old`.
     fn update(&mut self, node: &'a Node, x: &'a StructLit, base: &'a Node) -> Ty {
+        let path = self.updated(node, x.spread_pos, base);
         let ty = self.expr(base);
         let whole = ty.map(|ty| self.base(ty));
         let fields = whole.and_then(|whole| {
@@ -486,24 +503,34 @@ impl<'a> Checker<'_, 'a> {
         });
         let Some(fields) = fields else {
             let unknown = self.program().types.unknown();
-            let old = self.body.old.replace(Old::of(unknown, false));
-            self.values_of(&x.fields);
-            self.body.old = old;
+            for written in &x.fields {
+                let old = Old::of(unknown, false, &written.value);
+                self.updating(old, |c| c.expr(&written.value));
+            }
             let ty = whole.filter(|&x| !self.is_refused(x))?;
             if self.is(Some(ty), Item::Map) {
                 if x.fields.is_empty() {
-                    self.spread_alone(x.spread_pos, base, super::literal::NO_ENTRIES);
+                    let at = Extent {
+                        start: x.spread_pos,
+                        end: base.head.span.end,
+                    };
+                    self.spread_alone(at, base, super::literal::NO_ENTRIES);
                 }
                 return Some(ty);
             }
-            self.problem(
-                x.spread_pos,
-                Problem::NotSpreadable {
-                    into: "struct",
-                    ty,
-                    bare: false,
-                },
-            );
+            let bare = matches!(base.kind, NodeKind::CurrentValue(_));
+            let within = bare && self.is(Some(ty), Item::Option);
+            let help = within.then(|| {
+                "a bare `..` cannot reach inside an Option, which may hold no value; write a \
+                 whole value"
+                    .into()
+            });
+            let problem = Problem::NotSpreadable {
+                into: "struct",
+                ty,
+                bare: false,
+            };
+            self.problem_helped(x.spread_pos, problem, help, None);
             return None;
         };
         if x.fields.is_empty() {
@@ -512,7 +539,7 @@ impl<'a> Checker<'_, 'a> {
             self.refuse_update(node, whole);
         }
         let bare = matches!(base.kind, NodeKind::CurrentValue(_));
-        let missing = bare && self.body.old.is_some_and(|x| x.missing);
+        let missing = bare && self.body.old.as_ref().is_some_and(|x| x.missing);
         let shown = whole.map_or_else(|| "".into(), |x| self.shown(x));
         for written in &x.fields {
             let name = self.intern(&written.name);
@@ -522,9 +549,9 @@ impl<'a> Checker<'_, 'a> {
                 self.problem(written.pos, Problem::NoLiteralField { owner, name });
                 continue;
             };
-            let old = self.body.old.replace(Old::of(field.ty, missing));
-            let have = self.expr_as(&written.value, field.ty);
-            self.body.old = old;
+            self.updates_with(&written.value);
+            let old = Old::of(field.ty, missing, &written.value).read(path.as_ref(), name);
+            let have = self.updating(old, |c| c.expr_as(&written.value, field.ty));
             if let Some(have) = have {
                 let owner = shown.clone();
                 let what = Misfit::Field { name, owner };

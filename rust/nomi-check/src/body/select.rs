@@ -4,7 +4,7 @@
 //! impls of `Contains<_>`. The arguments say which, each typed by itself
 //! before the call is checked; the result's type does when they do not.
 
-use nomi_syntax::ast::{Node, NodeKind};
+use nomi_syntax::ast::{Node, NodeId, NodeKind};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, ParamId, TypeId};
@@ -14,6 +14,7 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::names::Name;
 use crate::program::{Meaning, Shape};
+use crate::source::Extent;
 use crate::types::{FuncType, TypeKind};
 use crate::unchosen::{Unchosen, Why};
 
@@ -31,7 +32,7 @@ impl<'a> Checker<'_, 'a> {
     /// called for.
     pub(super) fn select(
         &mut self,
-        pos: Pos,
+        (id, pos): (NodeId, Pos),
         callee: &mut Callee<'a>,
         args: &[Arg<'a>],
         (called_for, want): (Ty, Ty),
@@ -111,8 +112,12 @@ impl<'a> Checker<'_, 'a> {
                     [] => candidates.iter().map(of).collect(),
                     fits => fits.iter().map(|&x| of(&candidates[x])).collect(),
                 };
-                let pos = callee.func.map_or(pos, starts_at);
-                self.unchosen(pos, used, receiver, shown, why);
+                let call = self.syntax_of(id).filter(|_| callee.func.is_some());
+                let at = Extent {
+                    start: callee.func.map_or(pos, starts_at),
+                    end: call.map_or(Pos::default(), |x| x.0.span.end),
+                };
+                self.unchosen(at, used, receiver, shown, why);
                 return false;
             }
         };
@@ -201,13 +206,13 @@ impl<'a> Checker<'_, 'a> {
     /// Reports a use of `receiver` that no one of its impls answers.
     pub(super) fn unchosen(
         &mut self,
-        pos: Pos,
+        at: impl Into<Extent>,
         used: Box<str>,
         receiver: TypeId,
         impls: Vec<(ImplId, Vec<TypeId>)>,
         why: Why,
     ) {
-        let at = impls.into_iter().map(|(by, args)| {
+        let shown = impls.into_iter().map(|(by, args)| {
             let written = self.program().head(by).map(|x| x.args.clone());
             let written = written.unwrap_or_default().into_iter();
             let written = written.chain(std::iter::repeat(None));
@@ -215,14 +220,14 @@ impl<'a> Checker<'_, 'a> {
             args.map(|(ty, written)| written.filter(|_| self.open(ty)).unwrap_or(ty))
                 .collect()
         });
-        let at = at.collect();
+        let shown = shown.collect();
         let what = Unchosen {
             used,
             receiver,
-            at,
+            at: shown,
             why,
         };
-        self.problem(pos, Problem::Unchosen(what));
+        self.problem(at, Problem::Unchosen(what));
     }
 
     /// The one of `all` that the arguments fit best, or else the one whose

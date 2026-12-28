@@ -274,7 +274,7 @@ impl<'a> Writer<'a> {
                 .keys
                 .iter()
                 .zip(&fitting)
-                .map(|(key, fitting)| match key {
+                .map(|(key, fitting)| match &key.is {
                     Some(key) => fitting.iter().position(|fits| fits == key),
                     None => Some(fitting.len()),
                 });
@@ -329,7 +329,7 @@ impl<'a> Writer<'a> {
             function,
         }) = scope.resolve(expression)
         else {
-            return match &expression.operand {
+            return match expression.operand.as_deref() {
                 Some(Operand::Variable(name)) => format!("{{${name}}}"),
                 _ => FALLBACK.to_string(),
             };
@@ -499,7 +499,7 @@ impl<'a> Scope<'a> {
     }
 
     fn resolve(&self, expression: &'a Expression) -> Option<Resolved<'a>> {
-        let resolved = match expression.operand.as_ref()? {
+        let resolved = match expression.operand.as_deref()? {
             Operand::Variable(name) => self.variable(name)?,
             Operand::Literal(text) => {
                 let kind = literal_kind(text);
@@ -519,7 +519,7 @@ impl<'a> Scope<'a> {
             }
         };
         Some(Resolved {
-            function: expression.function.as_ref().or(resolved.function),
+            function: expression.function.as_deref().or(resolved.function),
             ..resolved
         })
     }
@@ -625,7 +625,7 @@ fn number_style(function: &Function, kind: Kind) -> NumberStyle {
         },
     };
     for (name, value) in &function.options {
-        let Operand::Literal(value) = value else {
+        let Operand::Literal(value) = &value.is else {
             continue;
         };
         let digits = value.parse().unwrap_or(0);

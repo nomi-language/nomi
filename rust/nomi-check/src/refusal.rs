@@ -55,7 +55,7 @@ pub struct Over {
 
 impl Over {
     /// The first type, and what is said of the whole.
-    fn shown(&self, program: &Program) -> (String, String) {
+    pub(crate) fn shown(&self, program: &Program) -> (String, String) {
         let types = self.types.iter().map(|&x| program.display(x));
         let types: Vec<String> = types.collect();
         let is = if self.subtype {
