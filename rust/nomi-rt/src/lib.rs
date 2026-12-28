@@ -68,7 +68,7 @@ mod vector;
 
 pub use desc::{short_type_name, Layout, RecordKind, TypeDesc, VariantDesc, VariantShape};
 pub use elements::Elements;
-pub use equal::Equality;
+pub use equal::{equal_scalars, Equality};
 pub use halt::{Fault, Halt, Step};
 pub use handle::{Handle, Opaque};
 pub use hash::{hash_decimal, hash_key};
