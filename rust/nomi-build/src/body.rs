@@ -423,6 +423,9 @@ impl PartialEq for ExprBox {
 pub struct Forward {
     /// As the text has it: `Value.kind`.
     pub name: Str,
+    /// The function is named as it is or by one name before it, with no
+    /// module's name before a type's.
+    pub bare: bool,
     pub params: Vec<LocalId>,
     pub result: Ty,
     pub value: Expr,

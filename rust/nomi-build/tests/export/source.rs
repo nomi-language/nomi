@@ -107,6 +107,8 @@ pub struct Source<'a> {
     tables: HashMap<&'a str, Rows<'a>>,
     pub tree: Vec<Json<'a>>,
     pub texts: Rows<'a>,
+    /// What a failed `must` shows of the value it is before.
+    pub musts: Rows<'a>,
     /// The impls, as the checker keeps them.
     pub impls: Vec<Json<'a>>,
     /// The rows of the declared types, by `origin::Name`.
@@ -157,6 +159,9 @@ impl<'a> Source<'a> {
                 let row = parse(line)?;
                 match (*part, row.text("row")) {
                     ("tree", _) => out.tree.push(row),
+                    ("texts", _) if row.has("must") => {
+                        out.musts.insert(key(&row), taken(row, "must"));
+                    }
                     ("texts", _) => _ = out.texts.insert(key(&row), taken(row, "text")),
                     ("bodies", "expr") => {
                         let at = key(&row);

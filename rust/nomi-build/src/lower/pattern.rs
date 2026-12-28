@@ -157,7 +157,7 @@ impl Builder<'_> {
                 let mut parts = Vec::new();
                 for (i, f) in fields.iter().enumerate() {
                     let ty = self.part(subj.ty, f.ty);
-                    let value = self.payload_value(at, subj, v, Some((i, &f.name)), ty);
+                    let value = self.payload_part(at, subj, v, Some((i, &f.name)), ty);
                     parts.push((f.name.clone(), value));
                 }
                 parts.sort_by(|a, b| a.0.cmp(&b.0));
@@ -614,7 +614,7 @@ impl Builder<'_> {
         match good.payload {
             Payload::Value { ty, .. } => {
                 let ty = self.part(v.ty, ty);
-                Ok(self.payload_value(at, v, good, None, ty))
+                Ok(self.payload_part(at, v, good, None, ty))
             }
             _ => gap("an Option or a Result whose success holds no value"),
         }

@@ -244,13 +244,38 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
             Names {
                 link: after(path, &own),
                 name: match shared && !own.is_empty() {
-                    true => format!("{}.{}<{}>", short(module), func.name, shown.join(", ")),
+                    true => {
+                        let module = module.trim_start_matches("std/");
+                        format!("{module}.{}<{}>", func.name, shown.join(", "))
+                    }
                     false => func.name.to_string(),
                 },
                 imp: None,
             }
         }
     }
+}
+
+/// What a trace shows for the default of a parameter of a [`shared`] function.
+pub fn default(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], slot: usize) -> String {
+    let module = &t.file(func.file).module;
+    let mut out = format!("{}.", module.trim_start_matches("std/"));
+    let mut deep = 0;
+    for c in func.path.chars() {
+        match c {
+            '<' => deep += 1,
+            '>' => deep -= 1,
+            _ if deep == 0 => out.push(c),
+            _ => {}
+        }
+    }
+    let shown = args.iter().filter(|(name, _)| &**name != "self");
+    let shown: Vec<_> = shown.map(|&(_, ty)| spelled(t, t.plain(ty), true)).collect();
+    if !shown.is_empty() {
+        let _ = write!(out, "<{}>", shown.join(", "));
+    }
+    let _ = write!(out, " default {slot}");
+    out
 }
 
 /// What the parameters of the impl stand for, but for those the function

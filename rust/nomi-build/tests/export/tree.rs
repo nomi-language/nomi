@@ -470,6 +470,14 @@ impl<'w, 'a> Reader<'w, 'a> {
         }
     }
 
+    /// What a failed `must` shows of the value it is before.
+    fn must_text(&self, node: &Json) -> Str {
+        match self.source.musts.get(node.text("at")) {
+            Some(text) => text.str().into(),
+            None => "".into(),
+        }
+    }
+
     fn text(&self, node: &Json) -> Str {
         match self.source.texts.get(node.text("at")) {
             Some(text) => text.str().into(),
@@ -592,6 +600,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let value = self.boxed(node.get("Expr"))?;
                 let text = match node.node() {
                     "Dbg" => self.text(node.get("Expr")),
+                    "Unwrap" => self.must_text(node),
                     _ => self.text(node),
                 };
                 self.keyword(node, value, text, at)?
@@ -768,6 +777,10 @@ impl<'w, 'a> Reader<'w, 'a> {
         let kind = make(self, args)?;
         Ok(ExprKind::Forward(Rc::new(Forward {
             name: spelled(whole).into(),
+            bare: matches!(
+                whole.get("Object").node(),
+                "Null" | "Ident" | "TypeIdent"
+            ),
             params,
             result: *result,
             value: bare(*result, kind),
@@ -1280,7 +1293,10 @@ impl<'w, 'a> Reader<'w, 'a> {
 
     fn pipe(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let (left, right) = (node.get("Left"), node.get("Right"));
-        let place = self.source.place(right);
+        let place = match right.node() {
+            "Unwrap" => self.source.place(right.get("Expr")),
+            _ => self.source.place(right),
+        };
         let start = place.start.unwrap_or(place.pos);
         let head = self.expr(left)?;
         let piped = Expr {
@@ -1364,7 +1380,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             "Unwrap" => {
                 let inner = self.pipe_stage(node, right.get("Expr"), piped, ty)?;
-                ExprKind::Must(Box::new(inner), self.text(right))
+                ExprKind::Must(Box::new(inner), self.must_text(right))
             }
             "Unary" if right.text("Op") == "not" => {
                 ExprKind::Not(Box::new(self.pipe_stage(node, right.get("Right"), piped, ty)?))

@@ -116,7 +116,7 @@ impl Builder<'_> {
         // What a type that holds itself has at the place it holds itself.
         self.vals.insert(ty, ValTypeId::ANY);
         let own: &[Ty] = match decl.shape {
-            Shape::Host => &[],
+            Shape::Host if names::phantom(&decl) => &[],
             _ => args,
         };
         let mut parts: Vec<ValTypeId> = own.iter().map(|&t| self.val(t)).collect();
@@ -242,6 +242,7 @@ impl Builder<'_> {
 pub fn shown_type(t: &Tables, ty: Ty, module: &str, entry: &str) -> String {
     spell(t, ty, &|decl| {
         let own = &*decl.module == module || module.starts_with("std/") && &*decl.module == entry;
+        let own = own && !matches!(decl.shape, Shape::Interface);
         !names::phantom(decl) && (prelude(decl) || names::shared(&decl.module) || own)
     })
 }
@@ -291,7 +292,7 @@ fn spell(t: &Tables, ty: Ty, args: &dyn Fn(&TypeDecl) -> bool) -> String {
         }
         Type::Dyn(decl, targs) => {
             let decl = t.decl(*decl);
-            match targs.is_empty() {
+            match targs.is_empty() || !args(&decl) {
                 true => decl.name.to_string(),
                 false => format!("{}<{}>", decl.name, list(targs)),
             }

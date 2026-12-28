@@ -368,7 +368,7 @@ impl Builder<'_> {
         let fn_ty = self.tables.ty(Type::Func([ty, ty].into(), ordering));
         if decl.host {
             let name = self.host_name(&decl);
-            return self.forward(at, &name, &[ty, ty], ordering, fn_ty);
+            return self.forward(at, (&name, &name), &[ty, ty], ordering, fn_ty);
         }
         let sym = self.callee(of);
         Ok(self.reference_to(at, sym, fn_ty))
@@ -393,11 +393,12 @@ impl Builder<'_> {
         let ExprKind::Call(c) = &f.value.kind else {
             return Ok(None);
         };
-        let Callee::Fn(func, _) = &c.callee else {
+        let Callee::Fn(func, given) = &c.callee else {
             return Ok(None);
         };
         let decl = self.tables.func(*func);
-        if !decl.host || c.order.len() != c.args.len() {
+        let shared = crate::names::shared(&self.tables.file(decl.file).module);
+        if !decl.host || !shared || !f.bare || !given.is_empty() || c.order.len() != c.args.len() {
             return Ok(None);
         }
         let mut params = Vec::new();
@@ -409,7 +410,11 @@ impl Builder<'_> {
         let result = self.plain(f.result);
         let ty = self.tables.ty(Type::Func(params.clone().into(), result));
         let name = self.host_name(&decl);
-        let t = self.forward(e.pos, &name, &params, result, ty)?;
+        let label = match decl.home {
+            Home::Module => &f.name,
+            _ => &*name,
+        };
+        let t = self.forward(e.pos, (&name, label), &params, result, ty)?;
         let steady = true;
         Ok(Some(Val { t, ty, steady }))
     }
@@ -418,16 +423,22 @@ impl Builder<'_> {
     fn forward(
         &mut self,
         at: Point,
-        name: &str,
+        (name, label): (&str, &str),
         params: &[Ty],
         result: Ty,
         ty: Ty,
     ) -> Result<Temp> {
         self.open(at, "entry", result);
-        let label = self.pool.str(name);
+        let of_type = name == label;
+        let label = self.pool.str(label);
         let mut args = Vec::new();
-        for &ty in params {
-            args.push(self.param("arg", ty).1);
+        for (i, &ty) in params.iter().enumerate() {
+            let param = match (of_type, params.len()) {
+                (true, _) => "arg".to_string(),
+                (false, 1) => "value".to_string(),
+                (false, _) => format!("value{i}"),
+            };
+            args.push(self.param(&param, ty).1);
         }
         let v = self.host(at, name, args, result);
         self.give_back(at, Some(v.t), Ctl::None);

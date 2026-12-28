@@ -1126,15 +1126,20 @@ func (k *exKeys) tree(f *exFile) []string {
 // texts is how `nomi fmt` writes each node whose text the builder puts in a
 // function: the operand of a `dbg`, a `try`, a `must`, the stages of a pipe,
 // what an assertion shows of its subject, a binding's value (which an
-// assertion on the name shows), a table of subtests and a typed literal.
+// assertion on the name shows), a table of subtests and a typed literal. What a
+// `must` shows of its operand is a row of its own, under `must`.
 func (k *exKeys) texts(f *exFile) []string {
 	var out []string
-	done := map[ast.Node]bool{}
-	put := func(n ast.Node, text func() string) {
-		if ast.IsNilNode(n) || done[n] {
+	type field struct {
+		n    ast.Node
+		name string
+	}
+	done := map[field]bool{}
+	put := func(n ast.Node, name string, text func() string) {
+		if ast.IsNilNode(n) || done[field{n, name}] {
 			return
 		}
-		done[n] = true
+		done[field{n, name}] = true
 		key, ok := k.node(n)
 		if !ok {
 			return
@@ -1142,11 +1147,11 @@ func (k *exKeys) texts(f *exFile) []string {
 		r := k.row(f, "texts")
 		r.Reset()
 		r.put0("at", key)
-		r.put("text", text())
+		r.put(name, text())
 		r.WriteByte('}')
 		out = append(out, r.String())
 	}
-	write := func(n ast.Node) { put(n, func() string { return format.RenderNode(n) }) }
+	write := func(n ast.Node) { put(n, "text", func() string { return format.RenderNode(n) }) }
 	// An assertion shows the values of its subject's operands.
 	var shown func(n ast.Node)
 	shown = func(n ast.Node) {
@@ -1167,7 +1172,7 @@ func (k *exKeys) texts(f *exFile) []string {
 		case *ast.TryOp:
 			write(n)
 		case *ast.Unwrap:
-			put(n, func() string { return analysis.UnwrapSource(n.Expr) })
+			put(n, "must", func() string { return analysis.UnwrapSource(n.Expr) })
 		case *ast.TaggedString:
 			write(n)
 		case *ast.Binding:
@@ -1201,7 +1206,7 @@ func (k *exKeys) texts(f *exFile) []string {
 				case *ast.TryOp:
 					write(n)
 				case *ast.Unwrap:
-					put(right, func() string {
+					put(right, "must", func() string {
 						plain := *n
 						plain.Right = right.Expr
 						return analysis.UnwrapSource(&plain)

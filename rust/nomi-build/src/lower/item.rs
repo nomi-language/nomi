@@ -18,7 +18,8 @@ pub enum Item {
     Function(Instance),
     /// It answers the default of a parameter, given those before it.
     Default(Instance, usize),
-    FieldDefault(TypeId, Option<Str>, Str),
+    /// The default of a field of a type, whose parameters stand for these.
+    FieldDefault(TypeId, Vec<(Str, Ty)>, Option<Str>, Str),
     Once(OnceId),
     /// A literal with nothing in its holes, by its name in its file.
     Literal(FileId, Str),
@@ -47,13 +48,17 @@ impl Builder<'_> {
                 let n = names::names(self.tables, &decl, &of.args, of.via);
                 let slot = slot + 1;
                 (
-                    format!("{} default {slot}", n.name),
+                    match names::shared(&self.tables.file(decl.file).module) {
+                        true => names::default(self.tables, &decl, &of.args, slot),
+                        false => format!("{} default {slot}", n.name),
+                    },
                     format!("{} default {slot}", n.link),
                     None,
                 )
             }
-            Item::FieldDefault(id, variant, field) => {
-                let ty = self.tables.ty(Type::Named(*id, [].into()));
+            Item::FieldDefault(id, args, variant, field) => {
+                let args = args.iter().map(|&(_, ty)| ty).collect();
+                let ty = self.tables.ty(Type::Named(*id, args));
                 let variant = variant.as_deref().unwrap_or("");
                 let dot = if variant.is_empty() { "" } else { "." };
                 let path = &self.tables.decl(*id).path;
@@ -153,10 +158,11 @@ impl Builder<'_> {
                 decl.params.truncate(*slot);
                 self.answer(&decl, &body, ty, false)?
             }
-            Item::FieldDefault(id, variant, field) => {
+            Item::FieldDefault(id, args, variant, field) => {
                 let code = Code::FieldDefault(*id, variant.clone(), field.clone());
-                let body = self.enter_code(&code, &[])?;
-                let ty = self.tables.ty(Type::Named(*id, [].into()));
+                let body = self.enter_code(&code, args)?;
+                let args = args.iter().map(|&(_, ty)| ty).collect();
+                let ty = self.tables.ty(Type::Named(*id, args));
                 let ty = match variant {
                     None => self.field_type(ty, field),
                     Some(name) => self.variant_field_type(ty, name, field),
@@ -397,7 +403,7 @@ impl Builder<'_> {
         let code = Code::FieldDefault(id, variant.clone(), field.clone());
         let body = self.checker.body(&code)?;
         if body.file != self.file {
-            let sym = self.symbol(Item::FieldDefault(id, variant, field.clone()));
+            let sym = self.symbol(Item::FieldDefault(id, args.to_vec(), variant, field.clone()));
             let v = self.emit_call(at, super::call::Out::direct(sym, false), Vec::new(), ty);
             return Ok(self.copy(at, v));
         }
@@ -565,15 +571,15 @@ impl Builder<'_> {
             return Ok(None);
         };
         let of = match (&c.callee, c.order.len() == c.args.len()) {
-            (body::Callee::Fn(..) | body::Callee::Method { .. }, true) => match self.target(&c.callee)? {
+            (body::Callee::Fn(..), true) if f.bare => match self.target(&c.callee)? {
                 super::call::Target::Fn(of) => of,
                 _ => return Ok(None),
             },
             _ => return Ok(None),
         };
         let decl = self.tables.func(of.func);
-        let std = self.tables.file(decl.file).module.starts_with("std/");
-        if !std || !of.args.is_empty() || decl.host {
+        let shared = names::shared(&self.tables.file(decl.file).module);
+        if !shared || !of.args.is_empty() || decl.host {
             return Ok(None);
         }
         let params = decl.params.iter().map(|p| self.plain(p.ty)).collect();

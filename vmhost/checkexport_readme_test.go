@@ -240,9 +240,10 @@ wrote, such as the body of ''fn n -> n + 1'', has a key that counts children, so
 ## texts.jsonl
 
 A row for each node whose text the builder writes into a function, by the node's
-key, as ''nomi fmt'' lays it out: the operand of a ''dbg'' or a ''must'', a ''try'', each
-stage of a pipe, a pipe that ends in a ''try'', the parts of an assertion, the value of a
-binding, a table of subtests, a typed literal.
+key, as ''nomi fmt'' lays it out: the operand of a ''dbg'', a ''try'', each stage of a
+pipe, a pipe that ends in a ''try'', the parts of an assertion, the value of a
+binding, a table of subtests, a typed literal. The row of a ''must'' has ''must'' in
+place of ''text'': what a failure shows of its operand.
 
 ## effects.jsonl
 
