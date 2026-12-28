@@ -415,6 +415,8 @@ pub(crate) struct Hello {
     suites: Vec<u16>,
     schemes: Vec<u16>,
     curves: Vec<u16>,
+    /// The curves of which it sent its share of a key already.
+    shares: Vec<u16>,
 }
 
 impl Opaque for Hello {
@@ -471,6 +473,7 @@ impl Hello {
             suites: pairs(list(&mut rest, 2)?),
             schemes: Vec::new(),
             curves: Vec::new(),
+            shares: Vec::new(),
         };
         list(&mut rest, 1)?;
         let mut extensions = match rest.is_empty() {
@@ -500,6 +503,13 @@ impl Hello {
                         hello.protocols.push(text(list(&mut names, 1)?));
                     }
                 }
+                51 => {
+                    let mut shares = list(&mut data, 2)?;
+                    while !shares.is_empty() {
+                        hello.shares.push(number(&mut shares, 2)? as u16);
+                        list(&mut shares, 2)?;
+                    }
+                }
                 43 => hello.versions = pairs(list(&mut data, 1)?),
                 _ => {}
             }
@@ -516,6 +526,19 @@ impl Hello {
         let (oldest, newest) = self.config.asks.versions;
         let mut versions = (oldest.max(12)..=newest).rev();
         versions.find(|&version| self.versions.contains(&wire_version(version)))
+    }
+
+    /// Which of the curves of a server, the best first, Go chooses.
+    fn curve(&self, own: &[u16]) -> Option<u16> {
+        if self.version() == Some(12) {
+            let mut curves = self.curves.iter().copied();
+            return curves.find(|curve| own.contains(curve));
+        }
+        let both = own.iter().copied();
+        let both: Vec<u16> = both.filter(|curve| self.curves.contains(curve)).collect();
+        // One whose share is here saves a round trip.
+        let shared = both.iter().find(|curve| self.shares.contains(curve));
+        shared.or(both.first()).copied()
     }
 
     /// Why the client cannot use the certificate: Go's

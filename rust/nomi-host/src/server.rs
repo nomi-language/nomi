@@ -16,6 +16,7 @@
 //! unsupported.
 
 use std::collections::VecDeque;
+use std::io::Write as _;
 use std::net::Shutdown;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, Weak};
@@ -23,6 +24,7 @@ use std::time::{Duration, Instant};
 
 use nomi_num::Int;
 use nomi_rt::{Halt, Handle, Opaque, Shared, Value};
+use nomi_zones::civil::Naive;
 
 use crate::ask::{begin, later, watch, Away, Operation, Turn, Wants};
 use crate::connection::{answer, wall_clock, Conn, Line, Put, Way};
@@ -34,6 +36,7 @@ use crate::mime::values;
 use crate::reply::{drop_header, has_word, Asked, Response, Unfit};
 use crate::sockets::{Door, Listener};
 use crate::streams::{locked, Chunks, Reader, Stage as Makes, CHUNK};
+use crate::system::local_time;
 use crate::tls::{self, Broke, Shaking, TlsConfig};
 use crate::value::{Answer, Tried};
 use crate::writers::{Sink, Writer};
@@ -266,9 +269,19 @@ impl Server {
         );
     }
 
+    /// Tells the program of errors, or standard error when it does not ask.
     fn log(&self, state: &mut State, lines: Vec<String>) {
         for line in lines {
-            state.call(&self.hooks.on_error, vec![line.answer()]);
+            if self.hooks.on_error.is_some() {
+                state.call(&self.hooks.on_error, vec![line.answer()]);
+                continue;
+            }
+            // Go's logger writes the process's own.
+            let Naive { date, time } = local_time().wall();
+            let day = format!("{}/{:02}/{:02}", date.year, date.month, date.day);
+            let clock = format!("{:02}:{:02}:{:02}", time.hour, time.minute, time.second);
+            // One that is closed hears nothing.
+            let _ = writeln!(std::io::stderr(), "{day} {clock} {line}");
         }
     }
 

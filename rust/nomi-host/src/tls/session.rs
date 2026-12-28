@@ -502,8 +502,15 @@ impl Shaking {
             return Ok(());
         };
         let made = config.made()?;
-        let Side::Server(base) = &made.side else {
+        let Side::Server(bases) = &made.side else {
             return Err(Halt::malformed("a client's configuration for a server"));
+        };
+        let curves: Vec<u16> = bases.iter().map(|&(curve, _)| curve).collect();
+        let curve = hello.curve(&curves);
+        let base = bases.iter().find(|&&(id, _)| Some(id) == curve);
+        // With none in common, any will say so.
+        let Some((_, base)) = base.or(bases.first()) else {
+            return Err(Halt::malformed("a server without a curve"));
         };
         let (shown, key) = own(&made.provider, &chosen)?;
         let mut own = ServerConfig::clone(base);

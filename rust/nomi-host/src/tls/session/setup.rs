@@ -15,13 +15,13 @@ use std::sync::OnceLock;
 
 use nomi_crypto::x509::{self, Chain, Check, Pool, Refusal, Usage, Why};
 use nomi_rt::{Halt, Shared};
-use nomi_zones::civil::Offset;
-use nomi_zones::Zone;
 
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::client::{ClientConfig, ResolvesClientCert, Resumption};
 use rustls::crypto::ring::{self, cipher_suite, kx_group};
-use rustls::crypto::{verify_tls12_signature, verify_tls13_signature, CryptoProvider};
+use rustls::crypto::{
+    verify_tls12_signature, verify_tls13_signature, CryptoProvider, SupportedKxGroup,
+};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
 use rustls::server::{ClientHello, NoServerSessionStorage, ResolvesServerCert, ServerConfig};
@@ -31,7 +31,7 @@ use rustls::{
     SupportedCipherSuite,
 };
 
-use crate::connection::wall_clock;
+use crate::system::local_time;
 use crate::tls::{Broke, Certificate, Roots, TlsConfig};
 /// The suites of TLS 1.2, first those for a key that is RSA, in Go's order.
 const RSA: [u16; 3] = [0xc02f, 0xc030, 0xcca8];
@@ -89,18 +89,6 @@ pub(super) fn hearing<T>(host: &str, call: impl FnOnce() -> T) -> (T, Heard) {
         ..Heard::default()
     });
     (call(), HEARD.take())
-}
-
-/// The time on this machine's clocks.
-fn now() -> Offset {
-    let nanos = wall_clock();
-    // One whose zone is not known tells the time of UTC.
-    let name = crate::system::local_zone().ok().and_then(Result::ok);
-    let zone = name.and_then(|name| Zone::load(&name));
-    Offset {
-        instant: nanos.into(),
-        seconds: zone.map_or(0, |zone| zone.at(nanos.div_euclid(1_000_000_000)).offset),
-    }
 }
 
 /// Go's `systemVerify`: whether macOS trusts a server's certificate.
@@ -199,7 +187,7 @@ impl Roots {
             intermediates: &intermediates,
             host,
             usage,
-            now: now(),
+            now: local_time(),
         };
         x509::verify(&chain[0], &check)
     }
@@ -448,11 +436,13 @@ pub(in crate::tls) struct Made {
 
 pub(super) enum Side {
     Client(Arc<ClientConfig>),
-    Server(Arc<ServerConfig>),
+    /// One for each curve, the best first. rustls has an order of its own for
+    /// the curves, so it is given the one that Go would choose.
+    Server(Vec<(u16, ServerConfig)>),
 }
 
 /// The curves in the order Go prefers them, by the names std has for them.
-fn curves() -> [(&'static str, &'static dyn rustls::crypto::SupportedKxGroup); 3] {
+fn curves() -> [(&'static str, &'static dyn SupportedKxGroup); 3] {
     [
         ("X25519", kx_group::X25519),
         ("P256", kx_group::SECP256R1),
@@ -517,21 +507,32 @@ impl Made {
             },
         };
         let side = if asks.is_server {
-            let builder = ServerConfig::builder_with_provider(provider.clone());
-            let builder = builder.with_protocol_versions(&versions).map_err(refused)?;
-            let mut made = builder
-                .with_client_cert_verifier(Arc::new(verifies))
-                .with_cert_resolver(Arc::new(Chosen(None)));
-            made.ignore_client_order = true;
-            made.session_storage = Arc::new(NoServerSessionStorage {});
-            made.send_tls13_tickets = usize::from(asks.tickets);
-            if asks.tickets {
-                made.ticketer = ring::Ticketer::new().map_err(refused)?;
-            }
-            if let Some(logs) = logs {
-                made.key_log = logs;
-            }
-            Side::Server(Arc::new(made))
+            let verifies = Arc::new(verifies);
+            let tickets = asks.tickets.then(ring::Ticketer::new);
+            let tickets = tickets.transpose().map_err(refused)?;
+            let with = |&group: &&'static dyn SupportedKxGroup| {
+                let provider = CryptoProvider {
+                    kx_groups: vec![group],
+                    ..CryptoProvider::clone(&provider)
+                };
+                let builder = ServerConfig::builder_with_provider(Arc::new(provider));
+                let builder = builder.with_protocol_versions(&versions).map_err(refused)?;
+                let mut made = builder
+                    .with_client_cert_verifier(verifies.clone())
+                    .with_cert_resolver(Arc::new(Chosen(None)));
+                made.ignore_client_order = true;
+                made.session_storage = Arc::new(NoServerSessionStorage {});
+                made.send_tls13_tickets = usize::from(asks.tickets);
+                if let Some(tickets) = &tickets {
+                    made.ticketer = tickets.clone();
+                }
+                if let Some(logs) = &logs {
+                    made.key_log = logs.clone();
+                }
+                Ok::<_, Halt>((group.name().into(), made))
+            };
+            let made = provider.kx_groups.iter().map(with);
+            Side::Server(made.collect::<Result<_, _>>()?)
         } else {
             let certificates = config.certificates.iter();
             let shows = certificates.map(|one| own(&provider, one));
