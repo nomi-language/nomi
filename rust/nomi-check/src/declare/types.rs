@@ -382,7 +382,7 @@ impl<'a> Declaring<'a> {
 
     /// An interface function's type for one implementing type, with `args`
     /// for the interface's parameters.
-    pub(super) fn member_type(
+    pub(crate) fn member_type(
         &mut self,
         interface: DeclId,
         member: &Member,
@@ -411,7 +411,7 @@ impl<'a> Declaring<'a> {
         Some(self.program.types.substitute(ty, &params, &args))
     }
 
-    pub(super) fn unit(&mut self) -> TypeId {
+    pub(crate) fn unit(&mut self) -> TypeId {
         match self.program.known.get(Item::Unit) {
             Some(unit) => self.program.types.named(unit, &[]),
             None => self.program.types.tuple(&[]),

@@ -1,0 +1,980 @@
+//! Patterns: what each takes apart, and the names it binds.
+
+use nomi_syntax::ast::TypeKind as Written;
+use nomi_syntax::ast::{
+    EnumPattern, ListPattern, Node, NodeKind, StructPattern, TypeExpr, VariantKind,
+};
+use nomi_syntax::token::Pos;
+
+use crate::arena::{DeclId, TypeId};
+use crate::declare::annotation::Bare;
+use crate::diagnostic::{Matched, Problem};
+use crate::known::Item;
+use crate::misfit::Misfit;
+use crate::mispattern::Mispattern;
+use crate::names::Name;
+use crate::print::spelled;
+use crate::program::{LocalKind, Meaning, Means, Shape, Target, Variant};
+use crate::types::TypeKind;
+
+use super::literal::kind_name;
+use super::names::Found;
+use super::{Checker, Ty};
+
+/// The name after any module or type.
+pub(super) fn last_name(head: &TypeExpr) -> &str {
+    match &head.kind {
+        Written::SimpleType(x) => &x.name,
+        Written::GenericType(x) => &x.name,
+        Written::QualifiedType(x) => last_name(&x.member),
+        Written::DotVariantType(x) => &x.name,
+        _ => "",
+    }
+}
+
+/// A pattern whose head is a subtype's name.
+#[derive(Clone, Copy)]
+pub(super) struct Tested {
+    pub subtype: TypeId,
+    /// Whether a value may not be one, so that the pattern tests it.
+    pub tests: bool,
+}
+
+/// A field of a struct, a variant or a record, with its type for one value.
+#[derive(Clone, Copy)]
+pub(super) struct FieldType {
+    pub name: Name,
+    pub ty: TypeId,
+    pub means: Means,
+    pub has_default: bool,
+}
+
+/// Whether it is `Unit`, the value.
+fn is_unit_pattern(x: &EnumPattern) -> bool {
+    let unit = matches!(&x.variant.kind, Written::SimpleType(x) if *x.name == *"Unit");
+    unit && x.payload.is_none() && x.binding.is_empty()
+}
+
+impl<'a> Checker<'_, 'a> {
+    pub(super) fn variant(&mut self, variant: DeclId) -> Option<Variant> {
+        match self.program().meaning(variant) {
+            Meaning::Variant(x) => Some(x.clone()),
+            _ => None,
+        }
+    }
+
+    /// `ty`, which speaks of the parameters of `whole`'s declaration, for
+    /// `whole`.
+    pub(super) fn for_type(&mut self, ty: TypeId, whole: TypeId) -> TypeId {
+        let Some((decl, args)) = self.named(whole) else {
+            return ty;
+        };
+        let params = self.program().type_decl(decl).map(|x| x.params.clone());
+        let params = params.filter(|x| x.len() == args.len()).unwrap_or_default();
+        self.program().types.substitute(ty, &params, &args)
+    }
+
+    /// The variant of `whole` called `name`.
+    pub(super) fn variant_named(&mut self, whole: TypeId, name: &str) -> Option<DeclId> {
+        let (decl, _) = self.named(whole)?;
+        let name = self.program().names.find(name)?;
+        let found = self.program().members.get(&(decl, name)).copied()?;
+        let is = self.program().decls[found].kind == crate::program::DeclKind::Variant;
+        is.then_some(found)
+    }
+
+    /// The variant a pattern's head names, of the type matched when it is
+    /// known.
+    pub(super) fn pattern_variant(&mut self, head: &TypeExpr, subject: Ty) -> Option<DeclId> {
+        let name = last_name(head).to_string();
+        if let Written::SimpleType(_) = &head.kind {
+            if let Some(Found::Decl(decl)) = self.find(&name) {
+                if self.variant(decl).is_some() {
+                    return Some(decl);
+                }
+            }
+        }
+        self.variant_named(subject?, &name)
+    }
+
+    /// What a value of `variant` holds, for the enum `whole`.
+    pub(super) fn payload_of(&mut self, variant: DeclId, whole: TypeId) -> Ty {
+        let of = self.variant(variant)?;
+        if let Some(data) = of.data {
+            return Some(self.for_type(data, whole));
+        }
+        if of.fields.is_empty() {
+            return None;
+        }
+        let fields: Vec<(Name, TypeId)> = of
+            .fields
+            .iter()
+            .map(|x| (x.name, self.for_type(x.ty, whole)))
+            .collect();
+        Some(self.program().types.intern(TypeKind::Record(fields.into())))
+    }
+
+    /// Notes what a pattern's head names: a variant, a type, and any module
+    /// or type before it.
+    pub(super) fn pattern_head(&mut self, head: &'a TypeExpr, variant: Option<DeclId>) {
+        let pos = head.head.pos;
+        match &head.kind {
+            Written::SimpleType(x) => {
+                let found = variant.or_else(|| match self.find(&x.name) {
+                    Some(Found::Decl(decl)) => Some(decl),
+                    _ => None,
+                });
+                if let Some(decl) = found {
+                    self.used(pos, Means::Decl(decl), None);
+                }
+            }
+            Written::DotVariantType(_) => {
+                if let Some(decl) = variant {
+                    self.used(pos.right(1), Means::Decl(decl), None);
+                }
+            }
+            Written::QualifiedType(x) => {
+                let name = self.intern(&x.module);
+                let scope = self.body.env.scope;
+                let target = self.program().lookup(scope, name).map(|x| x.target);
+                match target {
+                    Some(Target::Decl(_)) if variant.is_none() => {
+                        if let Some(decl) = self.head_type(head) {
+                            self.used(pos, Means::Decl(decl), None);
+                            self.used(x.member.head.pos, Means::Decl(decl), None);
+                        }
+                    }
+                    Some(Target::Decl(decl)) => self.used(pos, Means::Decl(decl), None),
+                    Some(Target::Module(file)) => {
+                        let env = self.body.env.clone();
+                        self.declared.note_module(&env, pos, &x.module);
+                        if variant.is_none() {
+                            let member = self.intern(last_name(&x.member));
+                            let scope = self.program().module_scope(file);
+                            let found = scope.names.get(&member).map(|x| x.target);
+                            if let Some(Target::Decl(decl)) = found {
+                                self.used(x.member.head.pos, Means::Decl(decl), None);
+                            }
+                        }
+                        for segment in &x.path {
+                            let name = self.intern(&segment.name);
+                            let scope = self.program().module_scope(file);
+                            let found = scope.names.get(&name).map(|x| x.target);
+                            if let Some(Target::Decl(decl)) = found {
+                                self.used(segment.pos, Means::Decl(decl), None);
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+                if let Some(decl) = variant {
+                    self.used(x.member.head.pos, Means::Decl(decl), None);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The type a pattern's head names, when it names one.
+    fn head_type(&mut self, head: &'a TypeExpr) -> Option<DeclId> {
+        let env = self.body.env.clone();
+        let decl = match &head.kind {
+            Written::SimpleType(x) => self.declared.type_named(&env, None, &x.name),
+            Written::QualifiedType(x) => {
+                let name = last_name(&x.member).to_string();
+                if x.module.starts_with(char::is_uppercase) {
+                    let name = format!("{}.{name}", x.module);
+                    return self.declared.type_named(&env, None, &name);
+                }
+                self.declared.type_named(&env, Some(&x.module), &name)
+            }
+            _ => None,
+        };
+        decl.or_else(|| self.dotted_head(head))
+    }
+
+    /// `json.Json.ShapeError`: a type that is written after a module and
+    /// another type.
+    pub(super) fn dotted_head(&mut self, head: &TypeExpr) -> Option<DeclId> {
+        let Written::QualifiedType(x) = &head.kind else {
+            return None;
+        };
+        let (module, owner) = x.module.rsplit_once('.')?;
+        let name = format!("{owner}.{}", last_name(&x.member));
+        let env = self.body.env.clone();
+        self.declared.type_named(&env, Some(module), &name)
+    }
+
+    /// The enum that a literal's head says its variant is of.
+    pub(super) fn head_subject(&mut self, head: &TypeExpr) -> Ty {
+        let of = match &head.kind {
+            Written::DotVariantType(_) => return self.body.expected.map(|x| self.base(x)),
+            Written::QualifiedType(x) => x,
+            _ => return None,
+        };
+        let decl = match (self.find(&of.module), of.module.rsplit_once('.')) {
+            (Some(Found::Decl(decl)), _) => decl,
+            (_, Some((module, name))) => {
+                let env = self.body.env.clone();
+                self.declared.type_named(&env, Some(module), name)?
+            }
+            _ => return None,
+        };
+        let decl = self.unaliased(decl);
+        Some(self.program().types.named(decl, &[]))
+    }
+
+    /// The type `decl` is another name of, or itself.
+    pub(super) fn unaliased(&mut self, decl: DeclId) -> DeclId {
+        match self.program().type_decl(decl).map(|x| &x.shape) {
+            Some(&Shape::Alias { target }) => self.named(target).map_or(decl, |x| x.0),
+            _ => decl,
+        }
+    }
+
+    /// Checks `pattern` against a value of `ty`.
+    pub(super) fn pattern(&mut self, pattern: &'a Node, ty: Ty) {
+        let value = ty.map(|ty| self.resolved(ty));
+        let whole = value.map(|ty| self.base(ty));
+        let pos = pattern.head.pos;
+        match &pattern.kind {
+            NodeKind::WildcardPattern(_) => self.wildcard(pos, value),
+            NodeKind::IdentPattern(x) => {
+                self.define(&x.name, pos, LocalKind::Binding, value);
+            }
+            NodeKind::AsPattern(x) => {
+                self.pattern(&x.pattern, value);
+                let local = self.define(&x.name, x.name_pos, LocalKind::Binding, value);
+                if !self.body.in_or {
+                    let facts = self.match_facts(local, &x.pattern, true);
+                    self.bind_facts(local, &facts);
+                }
+            }
+            NodeKind::OrPattern(x) => self.either(&x.alternatives, value),
+            NodeKind::IntLit(_)
+            | NodeKind::FloatLit(_)
+            | NodeKind::DecimalLit(_)
+            | NodeKind::PercentLit(_) => {
+                if let Some(ty) = whole.filter(|&x| self.takes_number(pattern, x)) {
+                    let own = super::literal::literal_form(pattern);
+                    if self.number_item(ty) != own {
+                        self.record(pattern, Some(ty));
+                    }
+                } else {
+                    self.literal_pattern(pattern, whole);
+                }
+            }
+            NodeKind::CodepointLit(_) | NodeKind::StringLit(_) => {
+                self.literal_pattern(pattern, whole)
+            }
+            // `"prefix" + rest`
+            NodeKind::Binary(x) => {
+                let string = self.std(Item::String, &[]);
+                self.pattern(&x.right, string);
+            }
+            NodeKind::TuplePattern(x) => {
+                let items = whole.and_then(|ty| self.tuple_items(pos, ty, x.patterns.len()));
+                for (i, part) in x.patterns.iter().enumerate() {
+                    self.pattern(part, items.as_ref().map(|x| x[i]));
+                }
+            }
+            NodeKind::EnumPattern(x) => self.enum_pattern(pattern, x, value, whole),
+            NodeKind::StructPattern(x) => self.struct_pattern(pattern, x, value, whole),
+            NodeKind::ListPattern(x) => self.list_pattern(pattern, x, value, whole),
+            NodeKind::MapPattern(x) => {
+                let head = x.type_name.as_deref();
+                let shape = self.under_head(pattern, head, value, whole, "map");
+                let args = shape.and_then(|ty| self.args_of(ty, Item::Map).map(<[TypeId]>::to_vec));
+                if let (Some(ty), None) = (shape, &args) {
+                    self.needs(pos, "map pattern requires a map type", ty);
+                }
+                let value = args.and_then(|x| x.get(1).copied());
+                for entry in &x.entries {
+                    self.expr(&entry.key);
+                    self.pattern(&entry.pattern, value);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// [`Checker::pattern`] where every value must match. That some does not
+    /// is reported before what else is wrong with the pattern.
+    pub(super) fn must_match(&mut self, pattern: &'a Node, ty: Ty, place: Matched) {
+        let before = self.program().diagnostics.len();
+        self.pattern(pattern, ty);
+        let others = self.program().diagnostics.split_off(before);
+        let mut found = Vec::new();
+        self.refutable(pattern, ty, &mut found);
+        for pos in found {
+            self.problem(pos, Problem::Refutable { place });
+        }
+        self.program().diagnostics.extend(others);
+    }
+
+    /// Finds the parts of `pattern`, checked before, that a value of `ty` may
+    /// not match. It says nothing of the alternatives of an `or`: whether
+    /// they cover every value is the question a `case` asks too.
+    pub(super) fn refutable(&mut self, pattern: &'a Node, ty: Ty, found: &mut Vec<Pos>) {
+        let pos = pattern.head.pos;
+        match &pattern.kind {
+            NodeKind::WildcardPattern(_) | NodeKind::IdentPattern(_) | NodeKind::OrPattern(_) => {}
+            NodeKind::AsPattern(x) => self.refutable(&x.pattern, ty, found),
+            NodeKind::EnumPattern(x) => {
+                let payload = x.payload.as_deref();
+                if let Some(of) = self.body.tested.get(&pattern.head.id).copied() {
+                    match payload {
+                        _ if of.tests => found.push(pos),
+                        Some(payload) => self.refutable(payload, ty, found),
+                        None => {}
+                    }
+                    return;
+                }
+                let Some(ty) = ty.map(|x| self.base(x)) else {
+                    return;
+                };
+                let inner = match self.shape_of(ty) {
+                    Some(Shape::Distinct { inner, .. }) => inner.map(|x| self.for_type(x, ty)),
+                    Some(Shape::Enum { variants }) => match *variants {
+                        [only] => self.payload_of(only, ty),
+                        _ => return found.push(pos),
+                    },
+                    _ => return,
+                };
+                if let Some(payload) = payload {
+                    self.refutable(payload, inner, found);
+                }
+            }
+            NodeKind::TuplePattern(x) => {
+                let ty = ty.map(|x| self.base(x));
+                let items = ty.and_then(|x| match self.kind(x) {
+                    TypeKind::Tuple(items) => Some(items.clone()),
+                    _ => None,
+                });
+                let items = items.unwrap_or_default();
+                if items.len() == x.patterns.len() {
+                    for (part, &ty) in x.patterns.iter().zip(&*items) {
+                        self.refutable(part, Some(ty), found);
+                    }
+                }
+            }
+            NodeKind::StructPattern(x) => {
+                let of = self.body.tested.get(&pattern.head.id);
+                if of.is_some_and(|x| x.tests) {
+                    return found.push(pos);
+                }
+                let fields = ty.and_then(|x| self.fields_of(x)).unwrap_or_default();
+                for part in &x.fields {
+                    if let Some(inner) = &part.pattern {
+                        let name = self.intern(&part.name);
+                        let ty = fields.iter().find(|x| x.name == name).map(|x| x.ty);
+                        self.refutable(inner, ty, found);
+                    }
+                }
+            }
+            NodeKind::ListPattern(_) | NodeKind::MapPattern(_) => found.push(pos),
+            // Go has no column for a literal.
+            _ => found.push(Pos { col: 0, ..pos }),
+        }
+    }
+
+    /// Reports a pattern that a value of `ty` is not matched by.
+    fn mispattern(&mut self, pos: Pos, what: Mispattern) {
+        self.problem(pos, Problem::Pattern(what));
+    }
+
+    fn needs(&mut self, pos: Pos, what: impl Into<Box<str>>, ty: TypeId) {
+        if !self.is_refused(ty) {
+            let (what, ty) = (what.into(), self.resolved(ty));
+            self.mispattern(pos, Mispattern::Needs { what, ty });
+        }
+    }
+
+    fn tuple_items(&mut self, pos: Pos, ty: TypeId, have: usize) -> Option<Vec<TypeId>> {
+        let TypeKind::Tuple(items) = self.kind(ty).clone() else {
+            self.needs(pos, "tuple pattern requires a tuple type", ty);
+            return None;
+        };
+        let want = items.len();
+        if have != want {
+            self.mispattern(pos, Mispattern::TupleCount { have, want });
+            return None;
+        }
+        Some(items.to_vec())
+    }
+
+    fn refuse_taking(&mut self, pos: Pos, of: DeclId) -> bool {
+        let Some((whole, home)) = self.opaque_outside(of) else {
+            return false;
+        };
+        self.mispattern(pos, Mispattern::Opaque { whole, home });
+        true
+    }
+
+    /// Reports a head that names another type than `dt`, a value's own.
+    fn names_other(&mut self, pos: Pos, head: &'a TypeExpr, dt: DeclId, ty: TypeId) -> bool {
+        let named = match &head.kind {
+            Written::DotVariantType(x) => {
+                let name = self.name_of(dt);
+                if *x.name == *self.text(name) {
+                    return false;
+                }
+                x.name.clone()
+            }
+            _ => {
+                let Some(decl) = self.head_type(head) else {
+                    self.unresolved(head);
+                    return true;
+                };
+                let decl = self.unaliased(decl);
+                if decl == dt || self.over_subtype(decl, dt) {
+                    return false;
+                }
+                spelled(head).into()
+            }
+        };
+        self.mispattern(pos, Mispattern::NamesOther { named, ty });
+        true
+    }
+
+    /// Reports a variant of `whole` whose name nothing brought here alone.
+    fn bare_variant(&mut self, head: &'a TypeExpr, variant: DeclId) {
+        let Written::SimpleType(x) = &head.kind else {
+            return;
+        };
+        // Of these every file has the name alone, std's own among them.
+        if ["Some", "None", "Ok", "Err"].contains(&&*x.name) {
+            return;
+        }
+        let brought = match self.find(&x.name) {
+            Some(Found::Decl(decl)) => self.variant(decl).is_some() && !self.is_bare(decl),
+            _ => false,
+        };
+        if let (false, Some(owner)) = (brought, self.program().decls[variant].parent) {
+            let (name, owner) = (self.name_of(variant), self.name_of(owner));
+            self.mispattern(head.head.pos, Mispattern::BareVariant { name, owner });
+        }
+    }
+
+    fn no_variant(&mut self, pos: Pos, head: &'a TypeExpr, whole: TypeId) {
+        if let Some((decl, _)) = self.named(whole) {
+            let (name, owner) = (self.intern(last_name(head)), self.name_of(decl));
+            self.mispattern(pos, Mispattern::NoVariant { name, owner });
+        }
+    }
+
+    fn wildcard(&mut self, pos: Pos, ty: Ty) {
+        if ty.is_some() {
+            self.used(pos, Means::Wildcard, ty);
+        }
+    }
+
+    fn literal_pattern(&mut self, pattern: &'a Node, whole: Ty) {
+        let item = match &pattern.kind {
+            NodeKind::IntLit(_) => Item::Int,
+            NodeKind::FloatLit(_) => Item::Float,
+            NodeKind::DecimalLit(_) | NodeKind::PercentLit(_) => Item::Decimal,
+            NodeKind::CodepointLit(_) => Item::Codepoint,
+            NodeKind::EnumPattern(_) => Item::Unit,
+            _ => Item::String,
+        };
+        let own = self.std(item, &[]);
+        if let (Some(own), Some(whole)) = (own, whole) {
+            if !self.unify(crate::infer::Mode::Same, whole, own) {
+                let literal = self.written(pattern);
+                self.mismatch(Misfit::Pattern { literal }, pattern.head.pos, whole, own);
+            }
+        }
+    }
+
+    /// The alternatives of an `or`, which bind the same names.
+    fn either(&mut self, alternatives: &'a [Node], ty: Ty) {
+        let in_or = std::mem::replace(&mut self.body.in_or, true);
+        let depth = self.body.frames.len();
+        for (i, alternative) in alternatives.iter().enumerate() {
+            let before = self.body.frames.len();
+            self.pattern(alternative, ty);
+            if i == 0 {
+                continue;
+            }
+            let later: Vec<super::Frame> = self.body.frames.drain(before..).collect();
+            for frame in later {
+                let super::Frame::Local(name, id) = frame else {
+                    continue;
+                };
+                let first = self.body.frames[depth..].iter().find_map(|x| match x {
+                    super::Frame::Local(of, first) if *of == name => Some(*first),
+                    _ => None,
+                });
+                let locals = &self.declared.program.locals;
+                let types = first.map(|x| (locals[x].ty, locals[id].ty));
+                match types {
+                    Some((Some(first), Some(next))) => {
+                        self.unify(crate::infer::Mode::Same, first, next);
+                    }
+                    Some(_) => {}
+                    // What the body around then finds is what is meant.
+                    None => self.body.frames.push(frame),
+                }
+            }
+        }
+        self.body.in_or = in_or;
+    }
+
+    fn enum_pattern(&mut self, node: &'a Node, x: &'a EnumPattern, value: Ty, whole: Ty) {
+        let bind = |c: &mut Self, ty: Ty| match &x.payload {
+            Some(payload) => c.pattern(payload, ty),
+            None if !x.binding.is_empty() => {
+                let pos = Pos::new(node.head.pos.line, x.binding_col);
+                c.define(&x.binding, pos, LocalKind::Binding, ty);
+            }
+            None => {}
+        };
+        if let Written::SelfType(_) = &x.variant.kind {
+            let inner = whole.and_then(|ty| self.inner_of(ty));
+            let inner = inner.or_else(|| self.self_inner());
+            return bind(self, inner);
+        }
+        let variant = self.pattern_variant(&x.variant, whole);
+        self.pattern_head(&x.variant, variant);
+        let Some(whole) = whole.filter(|&x| !self.is_refused(x)) else {
+            return bind(self, None);
+        };
+        let pos = node.head.pos;
+        if is_unit_pattern(x) {
+            return self.literal_pattern(node, Some(whole));
+        }
+        let value = value.unwrap_or(whole);
+        if variant.is_none() {
+            if let Some(tested) = self.subtype_head(node, &x.variant, value) {
+                let both = self.program().intersection(&[value, tested.subtype]);
+                return bind(self, Some(both));
+            }
+        }
+        match (self.shape_of(whole), self.named(whole)) {
+            (Some(Shape::Distinct { .. }), Some((decl, _))) => {
+                let refused =
+                    self.names_other(pos, &x.variant, decl, whole) || self.refuse_taking(pos, decl);
+                let inner = self.inner_of(whole);
+                bind(self, inner.filter(|_| !refused));
+            }
+            (Some(Shape::Enum { .. }), Some((decl, _))) => {
+                if self.refuse_taking(pos, decl) {
+                    return bind(self, None);
+                }
+                let of = |c: &mut Self, x: DeclId| c.program().decls[x].parent == Some(decl);
+                let Some(variant) = variant.filter(|&x| of(self, x)) else {
+                    self.no_variant(pos, &x.variant, whole);
+                    return bind(self, None);
+                };
+                self.enum_variant(node, x, variant);
+                let payload = self.payload_of(variant, whole);
+                bind(self, payload);
+            }
+            _ => {
+                let named = self.head_type(&x.variant);
+                let shape = named.and_then(|x| self.program().type_decl(x));
+                match shape.map(|x| &x.shape) {
+                    Some(Shape::Distinct { .. } | Shape::Subtype { .. }) => {
+                        let named = spelled(&x.variant).into();
+                        self.mispattern(pos, Mispattern::NamesOther { named, ty: whole });
+                    }
+                    _ => self.needs(pos, "enum pattern requires an enum type", whole),
+                }
+                bind(self, None);
+            }
+        }
+    }
+
+    /// Holds a pattern of `variant` to what it has.
+    fn enum_variant(&mut self, node: &'a Node, x: &'a EnumPattern, variant: DeclId) {
+        let Some(of) = self.variant(variant) else {
+            return;
+        };
+        let pos = node.head.pos;
+        let discards = matches!(
+            x.payload.as_deref().map(|x| &x.kind),
+            Some(NodeKind::WildcardPattern(_))
+        );
+        let binds = !x.binding.is_empty() && *x.binding != *"_";
+        let takes = !discards && (x.payload.is_some() || binds);
+        let embedded = of.embedded.and_then(|x| self.named(x)).map(|x| x.0);
+        if let Some(decl) = embedded.filter(|_| takes) {
+            if self.refuse_taking(pos, decl) {
+                return;
+            }
+        }
+        self.bare_variant(&x.variant, variant);
+        let name = self.name_of(variant);
+        if x.payload.is_none() && x.binding.is_empty() {
+            let nothing = of.embedded.is_some_and(|x| self.holds_nothing(x));
+            let refused = of.data.is_none() && of.fields.is_empty();
+            let holds = of.kind != VariantKind::Bare && !nothing && !refused;
+            if holds {
+                let fields = of.fields.iter().map(|x| x.name).collect();
+                self.mispattern(pos, Mispattern::NeedsPayload { name, fields });
+            }
+        } else if of.kind == VariantKind::Bare && (x.payload.is_some() || binds) {
+            self.mispattern(pos, Mispattern::NoData { name });
+        }
+    }
+
+    /// Whether `ty` has one value or none.
+    pub(super) fn holds_nothing(&mut self, ty: TypeId) -> bool {
+        let items = [Item::Unit, Item::True, Item::False, Item::Infallible];
+        items.into_iter().any(|x| self.is(Some(ty), x))
+            || matches!(self.shape_of(ty), Some(Shape::Distinct { inner: None, .. }))
+    }
+
+    /// The subtype that the head of the pattern `node` names, for a value of
+    /// `ty`. One whose rule is a `type`'s, not a test, is none.
+    fn subtype_head(&mut self, node: &Node, head: &'a TypeExpr, ty: TypeId) -> Option<Tested> {
+        let decl = self.head_type(head)?;
+        let base = self.base(ty);
+        let subtype = self.subtype_for(decl, base)?;
+        let tests = ty != subtype && !self.program().subtype_widens(ty, subtype);
+        if tests {
+            let check = self.intern("option_from");
+            self.type_function(decl, check)?;
+        }
+        let tested = Tested { subtype, tests };
+        self.body.tested.insert(node.head.id, tested);
+        Some(tested)
+    }
+
+    /// The subtype `decl` of `base`, with the arguments that make it one.
+    pub(super) fn subtype_for(&mut self, decl: DeclId, base: TypeId) -> Ty {
+        let of = self.program().type_decl(decl)?.clone();
+        let Shape::Subtype { .. } = of.shape else {
+            return None;
+        };
+        let infer = &mut self.body.infer;
+        let args = infer.arguments(self.declared.program, &of.params);
+        let ty = self.program().types.named(decl, &args);
+        let over = self.program().subtype_base(ty);
+        if !self.attempt(crate::infer::Mode::Same, over, base) {
+            return None;
+        }
+        Some(self.resolved(ty))
+    }
+
+    /// What a `type` is over, with its arguments in it.
+    pub(super) fn inner_of(&mut self, ty: TypeId) -> Ty {
+        let ty = self.resolved(ty);
+        self.program().inner_of(ty)
+    }
+
+    /// The type under the head of a pattern of a `kind`, a list or a map: a
+    /// variant's payload, or what a `type` is over.
+    fn under_head(
+        &mut self,
+        node: &Node,
+        head: Option<&'a TypeExpr>,
+        value: Ty,
+        whole: Ty,
+        kind: &str,
+    ) -> Ty {
+        let Some(head) = head else {
+            let inner = self.inner_of(whole?).or(whole)?;
+            return Some(self.base(inner));
+        };
+        let variant = self.pattern_variant(head, whole);
+        self.pattern_head(head, variant);
+        let whole = whole.filter(|&x| !self.is_refused(x))?;
+        let value = value.unwrap_or(whole);
+        if variant.is_none() && self.subtype_head(node, head, value).is_some() {
+            let inner = self.inner_of(whole).unwrap_or(whole);
+            return Some(self.base(inner));
+        }
+        let named = self.named(whole);
+        let under = match (variant, self.inner_of(whole)) {
+            (Some(variant), _) => {
+                self.bare_variant(head, variant);
+                self.payload_of(variant, whole)
+            }
+            (None, Some(inner)) => {
+                if let Some((decl, _)) = named {
+                    self.names_other(node.head.pos, head, decl, whole);
+                }
+                Some(inner)
+            }
+            (None, None) => {
+                let same = self.std_head(head).is_some();
+                if !same {
+                    let head = spelled(head);
+                    let of = match kind {
+                        "map" => "map",
+                        _ => self.sequence_of(whole).map_or("list", kind_name),
+                    };
+                    let what = match of == kind {
+                        true => format!(
+                            "{kind} pattern with type prefix {head} requires a {kind}-distinct \
+                             scrutinee"
+                        ),
+                        false => {
+                            format!("{of} pattern `{head}[...]` requires a type over a {of}")
+                        }
+                    };
+                    self.needs(node.head.pos, what, whole);
+                }
+                Some(whole)
+            }
+        };
+        under.map(|ty| self.base(ty))
+    }
+
+    fn list_pattern(&mut self, node: &Node, x: &'a ListPattern, value: Ty, whole: Ty) {
+        let head = x.type_name.as_deref();
+        let mut shape = self.under_head(node, head, value, whole, "list");
+        let mut item = None;
+        let mut is_set = false;
+        if let Some(ty) = shape {
+            for kind in [Item::List, Item::Vector, Item::Set] {
+                if let Some(args) = self.args_of(ty, kind) {
+                    item = args.first().copied();
+                    is_set = kind == Item::Set;
+                }
+            }
+            if item.is_none() {
+                let what = "list pattern requires a list, vector or set";
+                self.needs(node.head.pos, what, whole.unwrap_or(ty));
+                shape = None;
+            }
+        }
+        for head in &x.heads {
+            match item.filter(|_| is_set) {
+                Some(item) => {
+                    self.expr_as(head, item);
+                }
+                None => self.pattern(head, item),
+            }
+        }
+        if let Some(rest) = x.tail_spread.as_deref() {
+            if !x.bare_rest {
+                self.pattern(rest, shape);
+            } else if let NodeKind::WildcardPattern(_) = rest.kind {
+                self.wildcard(rest.head.pos, shape);
+            }
+        }
+        for tail in &x.tails {
+            self.pattern(tail, item);
+        }
+    }
+
+    /// The fields of a struct, or of a record.
+    pub(super) fn fields_of(&mut self, ty: TypeId) -> Option<Vec<FieldType>> {
+        let ty = self.base(ty);
+        if let TypeKind::Record(fields) = self.kind(ty).clone() {
+            let file = self.file();
+            let fields = fields.iter().map(|&(name, ty)| FieldType {
+                name,
+                ty,
+                means: Means::Field {
+                    file,
+                    name,
+                    pos: Pos::default(),
+                },
+                has_default: false,
+            });
+            return Some(fields.collect());
+        }
+        let (decl, _) = self.named(ty)?;
+        let Some(Shape::Struct { fields, .. }) = self.shape_of(ty) else {
+            return None;
+        };
+        Some(self.declared_fields(decl, &fields, ty))
+    }
+
+    pub(super) fn declared_fields(
+        &mut self,
+        decl: DeclId,
+        fields: &[crate::program::Field],
+        whole: TypeId,
+    ) -> Vec<FieldType> {
+        let file = self.program().decls[decl].file;
+        let fields = fields.iter();
+        let fields = fields.map(|x| FieldType {
+            name: x.name,
+            ty: self.for_type(x.ty, whole),
+            means: Means::Field {
+                file,
+                name: x.name,
+                pos: x.pos,
+            },
+            has_default: x.has_default,
+        });
+        fields.collect()
+    }
+
+    fn struct_pattern(&mut self, node: &Node, x: &'a StructPattern, value: Ty, whole: Ty) {
+        let head = x.type_name.as_deref();
+        let variant = head.and_then(|x| self.pattern_variant(x, whole));
+        if let Some(head) = head {
+            self.pattern_head(head, variant);
+            if let (None, Some(value)) = (variant, value) {
+                self.subtype_head(node, head, value);
+            }
+        }
+        let whole = whole.filter(|&x| !self.is_refused(x));
+        let of = whole.and_then(|ty| self.matched_fields(node, x, variant, ty));
+        let known = of.is_some();
+        let (owner, fields) = of.unwrap_or_default();
+        let mut all_known = true;
+        for part in &x.fields {
+            let name = self.intern(&part.name);
+            let field = fields.iter().find(|x| x.name == name).copied();
+            if known && field.is_none() {
+                all_known = false;
+                let owner = owner.clone();
+                self.mispattern(node.head.pos, Mispattern::NoField { name, owner });
+            }
+            let ty = field.map(|x| x.ty);
+            match &part.pattern {
+                Some(pattern) => self.pattern(pattern, ty),
+                None if !part.binding.is_empty() => {
+                    self.define(&part.binding, part.binding_pos, LocalKind::Binding, ty);
+                }
+                None => {}
+            }
+            let punned = part.binding == part.name && part.name_pos == part.binding_pos;
+            if let (Some(field), false) = (field, punned) {
+                self.used_field(part.name_pos, field);
+            }
+        }
+        let is_named = |c: &mut Self, name: Name| x.fields.iter().any(|x| *x.name == *c.text(name));
+        let mut left = fields.iter().map(|x| x.name).collect::<Vec<_>>();
+        left.retain(|&x| !is_named(self, x));
+        if all_known && !x.rest && !left.is_empty() {
+            let head = head.map_or("struct".into(), spelled);
+            let (head, fields) = (head.into(), left);
+            self.mispattern(node.head.pos, Mispattern::LeavesOut { head, fields });
+        }
+    }
+
+    /// The fields a struct pattern takes from a value of `whole`, and what a
+    /// message calls the type they are of.
+    fn matched_fields(
+        &mut self,
+        node: &Node,
+        x: &'a StructPattern,
+        variant: Option<DeclId>,
+        whole: TypeId,
+    ) -> Option<(Box<str>, Vec<FieldType>)> {
+        let pos = node.head.pos;
+        let head = x.type_name.as_deref();
+        let what = "struct pattern requires a struct type";
+        if let TypeKind::Record(_) = self.kind(whole) {
+            if let Some(head) = head {
+                if self.head_type(head).is_some() {
+                    let named = spelled(head).into();
+                    self.mispattern(pos, Mispattern::NamesRecord { named, ty: whole });
+                } else {
+                    self.unresolved(head);
+                }
+                return None;
+            }
+            let shown = self.program().display(whole).into();
+            return Some((shown, self.fields_of(whole)?));
+        }
+        let Some((decl, _)) = self.named(whole) else {
+            self.needs(pos, what, whole);
+            return None;
+        };
+        match self.shape_of(whole) {
+            Some(Shape::Enum { .. }) => {
+                let Some(head) = head else {
+                    self.needs(pos, what, whole);
+                    return None;
+                };
+                let of = |c: &mut Self, x: DeclId| c.program().decls[x].parent == Some(decl);
+                let Some(variant) = variant.filter(|&x| of(self, x)) else {
+                    self.no_variant(pos, head, whole);
+                    return None;
+                };
+                let of = self.variant(variant)?;
+                let embedded = of.embedded.and_then(|x| self.named(x)).map(|x| x.0);
+                if let Some(embedded) = embedded.filter(|_| !x.fields.is_empty()) {
+                    if self.refuse_taking(pos, embedded) {
+                        return None;
+                    }
+                }
+                self.bare_variant(head, variant);
+                let shown = self.name_of(variant);
+                let shown = self.text(shown).into();
+                if !of.fields.is_empty() {
+                    return Some((shown, self.declared_fields(variant, &of.fields, whole)));
+                }
+                let payload = self.payload_of(variant, whole);
+                let fields = payload
+                    .and_then(|ty| self.fields_of(ty))
+                    .unwrap_or_default();
+                Some((shown, fields))
+            }
+            Some(Shape::Struct { .. }) => {
+                if self.refuse_taking(pos, decl) {
+                    return None;
+                }
+                if let Some(head) = head.filter(|x| *last_name(x) != *self.shown(whole)) {
+                    match self.head_type(head).map(|x| self.unaliased(x)) {
+                        Some(named) if named == decl => {}
+                        Some(named) if self.over_subtype(named, decl) => {}
+                        Some(_) => {
+                            let named = spelled(head).into();
+                            let what = Mispattern::NamesOtherStruct { named, ty: whole };
+                            self.mispattern(pos, what);
+                            return None;
+                        }
+                        None => {
+                            self.unresolved(head);
+                            return None;
+                        }
+                    }
+                }
+                Some((self.shown(whole), self.fields_of(whole)?))
+            }
+            Some(Shape::Distinct { .. }) => {
+                let inner = self.inner_of(whole)?;
+                let Some(fields) = self.fields_of(inner) else {
+                    self.needs(pos, what, whole);
+                    return None;
+                };
+                if head.is_some_and(|x| self.names_other(pos, x, decl, whole))
+                    || self.refuse_taking(pos, decl)
+                {
+                    return None;
+                }
+                Some((self.shown(inner), fields))
+            }
+            _ => {
+                self.needs(pos, what, whole);
+                None
+            }
+        }
+    }
+
+    /// Whether `decl` is a subtype of the type `of` declares.
+    fn over_subtype(&mut self, decl: DeclId, of: DeclId) -> bool {
+        let ty = self.program().types.named(decl, &[]);
+        let base = self.base(ty);
+        self.named(base).is_some_and(|x| x.0 == of)
+    }
+
+    /// Notes the field a name stands for. A record's has no declaration, so
+    /// it is at the name itself.
+    pub(super) fn used_field(&mut self, pos: Pos, field: FieldType) {
+        let means = match field.means {
+            Means::Field {
+                file,
+                name,
+                pos: of,
+            } if !of.is_known() => Means::Field { file, name, pos },
+            means => means,
+        };
+        self.used(pos, means, Some(field.ty));
+    }
+
+    pub(super) fn annotated(&mut self, written: &TypeExpr) -> Ty {
+        let env = self.body.env.clone();
+        self.declared.resolve(&env, written, Bare::Filled)
+    }
+}

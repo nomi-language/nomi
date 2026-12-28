@@ -52,6 +52,19 @@ enum Source {
     Machine(Box<dyn Input>),
     /// A function that answers the next chunk, or an engine's own handle.
     Program(Value),
+    /// Another stream, on its way through this.
+    Stage(Box<dyn Stage>),
+}
+
+/// What makes the bytes of a stream from another's: a limit, a decoder.
+pub(crate) trait Stage: Send {
+    /// The next of them, or `None` at the end. `answer` is what the last call
+    /// waited for.
+    fn next(
+        &mut self,
+        cx: &mut dyn Context,
+        answer: Option<&Value>,
+    ) -> Result<Turn<Did<Option<Vec<u8>>>>, Halt>;
 }
 
 /// Bytes that were read ahead of what a program has taken, and where the rest
@@ -74,7 +87,8 @@ pub struct Buffer {
 pub enum Got {
     Octets(Vec<u8>),
     End,
-    /// The program's source is to give a chunk first.
+    /// Its source is to give a chunk first, which the program may have to run
+    /// for.
     Ask,
     /// The machine's has nothing yet.
     Later,
@@ -134,7 +148,7 @@ impl Buffer {
         }
         match &mut self.source {
             Source::Held => Ok(Filled::End),
-            Source::Program(_) => Ok(Filled::Ask),
+            Source::Program(_) | Source::Stage(_) => Ok(Filled::Ask),
             Source::Machine(input) => {
                 let mut chunk = vec![0; most];
                 let read = loop {
@@ -272,6 +286,10 @@ impl Reader {
         Reader::of(Buffer::new(name, &[], Source::Machine(input)))
     }
 
+    pub(crate) fn through(name: &'static str, stage: impl Stage + 'static) -> Shared<Reader> {
+        Reader::of(Buffer::new(name, &[], Source::Stage(Box::new(stage))))
+    }
+
     /// A reader whose bytes come from the program: from a function that
     /// answers the next chunk, or from an engine's own handle. A read of it
     /// answers [`Reply::Ask`] when it needs one.
@@ -344,10 +362,10 @@ impl Reading {
         &mut self,
         cx: &mut dyn Context,
         much: Much,
-        answer: Option<&Value>,
+        mut answer: Option<&Value>,
     ) -> Result<Turn<Did<Option<Vec<u8>>>>, Halt> {
-        let answer = answer.filter(|_| self.source().is_some());
-        if let (Some(answer), Some(buffer)) = (answer, &mut self.buffer) {
+        let given = answer.filter(|_| self.source().is_some());
+        if let (Some(answer), Some(buffer)) = (given, &mut self.buffer) {
             let wrong = || Halt::malformed(format!("a reader's source answered {answer:?}"));
             match answered(answer)? {
                 Err(error) => {
@@ -362,11 +380,27 @@ impl Reading {
                 },
             }
         }
-        let got = match (&mut self.buffer, much) {
-            (Some(buffer), Much::Line) => buffer.line()?,
-            (Some(buffer), Much::UpTo(max)) => buffer.chunk(max)?,
-            (None, Much::Line) => cx.read_line()?,
-            (None, Much::UpTo(max)) => cx.read_chunk(max)?,
+        let got = loop {
+            let got = match (&mut self.buffer, much) {
+                (Some(buffer), Much::Line) => buffer.line()?,
+                (Some(buffer), Much::UpTo(max)) => buffer.chunk(max)?,
+                (None, Much::Line) => cx.read_line()?,
+                (None, Much::UpTo(max)) => cx.read_chunk(max)?,
+            };
+            let Some(buffer) = &mut self.buffer else {
+                break got;
+            };
+            let (Got::Ask, Source::Stage(stage)) = (&got, &mut buffer.source) else {
+                break got;
+            };
+            match stage.next(cx, answer.take())? {
+                Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
+                Turn::Done(Ok(chunk)) => buffer.give(chunk.as_deref()),
+                Turn::Done(Err(error)) => {
+                    buffer.failed();
+                    return Ok(Turn::Done(Err(error)));
+                }
+            }
         };
         Ok(match got {
             Got::Octets(octets) => Turn::Done(Ok(Some(octets))),
@@ -387,6 +421,45 @@ impl Reading {
             Some(Source::Program(source)) => Some(source),
             _ => None,
         }
+    }
+}
+
+/// One stream's bytes, a read of its own for each chunk.
+pub(crate) struct Chunks {
+    from: Shared<Reader>,
+    reading: Option<Reading>,
+}
+
+impl Chunks {
+    pub(crate) fn of(from: Shared<Reader>) -> Chunks {
+        let reading = None;
+        Chunks { from, reading }
+    }
+
+    /// Up to `max` bytes, or `None` at the end.
+    pub(crate) fn next(
+        &mut self,
+        cx: &mut dyn Context,
+        max: usize,
+        answer: Option<&Value>,
+    ) -> Result<Turn<Did<Option<Vec<u8>>>>, Halt> {
+        let mut reading = match self.reading.take() {
+            Some(reading) => reading,
+            None => match Reading::start(self.from.clone())? {
+                Ok(reading) => reading,
+                Err(error) => return Ok(Turn::Done(Err(error))),
+            },
+        };
+        let turn = reading.next(cx, Much::UpTo(max), answer)?;
+        if let Turn::Wait(_) = turn {
+            self.reading = Some(reading);
+        }
+        Ok(turn)
+    }
+
+    /// Ends a read that nobody goes on with.
+    pub(crate) fn give_up(&mut self) {
+        self.reading = None;
     }
 }
 
@@ -479,10 +552,9 @@ impl Operation for Close {
 /// `Reader.copy_to`: a chunk is read and written at a time, and each is a
 /// read and a write of its own.
 struct Copy {
-    from: Shared<Reader>,
+    from: Chunks,
     to: Shared<Writer>,
     total: usize,
-    reading: Option<Reading>,
     writing: Option<Writing>,
 }
 
@@ -500,22 +572,12 @@ impl Copy {
                     Turn::Done(Ok(())) => self.writing = None,
                 }
             }
-            if self.reading.is_none() {
-                match Reading::start(self.from.clone())? {
-                    Ok(reading) => self.reading = Some(reading),
-                    Err(error) => return Ok(Turn::Done(Err(error))),
-                }
-            }
-            let Some(reading) = &mut self.reading else {
-                continue;
-            };
-            let octets = match reading.next(cx, Much::UpTo(CHUNK), answer.take())? {
+            let octets = match self.from.next(cx, CHUNK, answer.take())? {
                 Turn::Wait(wants) => return Ok(Turn::Wait(wants)),
                 Turn::Done(Err(error)) => return Ok(Turn::Done(Err(error))),
                 Turn::Done(Ok(None)) => return Ok(Turn::Done(Ok(self.total))),
                 Turn::Done(Ok(Some(octets))) => octets,
             };
-            self.reading = None;
             // The count is answered only when every chunk is written.
             self.total += octets.len();
             match Writing::start(self.to.clone(), octets, Then::Nothing)? {
@@ -553,10 +615,9 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "io.Reader.read_all_text" => |cx, a| read(cx, argument(a, 0)?, Asks::Text(Vec::new())),
         "io.Reader.copy_to" => |cx, a| {
             let copy = Copy {
-                from: argument(a, 0)?,
+                from: Chunks::of(argument(a, 0)?),
                 to: argument(a, 1)?,
                 total: 0,
-                reading: None,
                 writing: None,
             };
             begin(cx, copy)

@@ -44,6 +44,8 @@ ids! {
     ParamId,
     /// An inference variable, which [`crate::infer`] solves.
     VarId,
+    /// A name a body defines: a parameter, a binding, a name in a pattern.
+    LocalId,
 }
 
 /// A growing table with an id for each entry.

@@ -1,17 +1,20 @@
 //! A program for the unit tests to call host functions from.
 
-use nomi_rt::{Halt, Shared, Value};
+use nomi_rt::{Halt, Handle, Shared, Value};
 
 use crate::io_error::answered;
 use crate::{
-    find, Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
+    find, Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
     Standard, Wants,
 };
 
 #[derive(Default)]
 pub(crate) struct Caller {
-    pub(crate) printed: String,
+    pub(crate) printed: Vec<u8>,
+    pub(crate) display: Option<Shared<Display>>,
     phrases: PhraseTables,
+    /// How many calls were stopped.
+    pub(crate) stopped: usize,
 }
 
 impl Context for Caller {
@@ -31,6 +34,14 @@ impl Context for Caller {
         None
     }
 
+    fn stop(&mut self, _: &Handle) {
+        self.stopped += 1;
+    }
+
+    fn display(&self) -> Option<Shared<Display>> {
+        self.display.clone()
+    }
+
     fn embedded(&self, _: usize) -> Option<Embedded> {
         None
     }
@@ -43,8 +54,8 @@ impl Context for Caller {
         None
     }
 
-    fn write(&mut self, _: Standard, text: &str) {
-        self.printed.push_str(text);
+    fn write(&mut self, _: Standard, octets: &[u8]) {
+        self.printed.extend_from_slice(octets);
     }
 
     fn read_line(&mut self) -> Result<Got, Halt> {

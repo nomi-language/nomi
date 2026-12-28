@@ -89,7 +89,11 @@ fn printed(case: &Json, write: impl Fn(&mut Vec<u8>, bool) -> bool) -> Outcome {
 fn run(case: &Json) -> Outcome {
     let cases = list(case, "cases", test);
     let file = text(case, "file");
-    printed(case, |out, color| report_run(out, color, &file, &cases))
+    printed(case, |out, color| {
+        let mut reporter = Reporter::new(out, color);
+        reporter.cases(&file, &cases);
+        reporter.summary()
+    })
 }
 
 fn report(case: &Json) -> Outcome {
@@ -245,6 +249,7 @@ fn test(of: &Json) -> Case {
         failure: failure(field(of, "failure")),
         output: bytes(of, "output"),
         rows: size(of, "rows"),
+        blocked: None,
     }
 }
 

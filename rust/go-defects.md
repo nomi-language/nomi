@@ -8,6 +8,34 @@ records the expected output; then delete the entry.
 
 Add an entry whenever a port copies behavior that looks like a defect.
 
+## HTTP (`nomi-host`)
+
+- **A file's content crosses as a String.** `http/host.answer_content` answers a
+  flat list of Strings with the body among them, so a file that is not UTF-8,
+  such as a picture, is a String that no Nomi program should hold. The Go
+  engine carries the octets anyway. The Rust engine has no such String and
+  refuses it as unsupported. It should answer the body as `Bytes`, which
+  changes the signature in `std/http/host.nomi`.
+- **An error names a file of the compiler.** `Router.new` says of two patterns
+  that conflict where each was registered: a path and a line of
+  `internal/stdhttp` on the machine that built `nomi`. The Rust engine leaves
+  that out, and is not to have it.
+- **Which conflict `Router.new` names can change from run to run**, when a
+  pattern of wildcards alone conflicts with several (`net/http` goes through a
+  Go map). The Rust engine names the first registered.
+- **A CONNECT with an empty part in its path** (`//a`) matches a wildcard that
+  has no value for it. Go panics when it has fewer values than names, and
+  gives the names each other's values when it does not. The Rust engine leaves
+  out the names that have none. The part should match no wildcard.
+- **An error of a redirect names the first address.** When a redirect leads to
+  a URL the client cannot use, or to a server it cannot reach, `InvalidUrl` and
+  `Connect` name the URL the program asked for, beside the reason the other one
+  failed. They should name the one that failed. `errorParts` in
+  `internal/stdhttp/client.go` reads the program's request.
+- **A form's part in quoted-printable** with a line of over 4096 bytes is
+  refused with `bufio: buffer full`. A part without a name should be skipped,
+  and when its quoted-printable is bad Go goes on reading from the middle of it.
+
 ## Text (`nomi-text`, `nomi-host`)
 
 - **Line breaking.** `String.wrap` can break between an emoji with a skin tone
@@ -137,6 +165,22 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - A `\` before a character that is not ASCII is reported with the character's
   first byte: `"\é"` gives `\Ã`.
 
+## Cryptography and compression (`nomi-crypto`)
+
+- **A short preset dictionary at levels 7 to 9** can corrupt what
+  `std::compress` writes as zlib or raw deflate. When the data does not
+  compress, Go's `compress/flate` (1.27) puts the dictionary's bytes into the
+  stream as well. Random data of 300 bytes after a dictionary of 10 decodes to
+  310 bytes; a dictionary of 3000 bytes did no harm. A zlib reader reports a bad
+  checksum, and a raw deflate reader answers the wrong data. The Rust crate does
+  not copy it.
+- **A stored bcrypt hash** is read loosely: what follows its 60th byte is
+  ignored, a version below 2 is taken (`$1a$`), and a line break inside the salt
+  is skipped. Each should be refused as not a bcrypt hash.
+- **An RSA key of three or more primes** is accepted without checking that they
+  multiply to its modulus. It should be refused where it is read. Go then signs
+  with it, and the Rust crate reports a decryption error.
+
 ## Test reports (`nomi-report`, `nomi-vm`)
 
 - `assert holds?(even?, 3)` prints a useless row, `even? = <func: even?>`.
@@ -200,6 +244,36 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **Of the types on a cycle, only one has the error.** For `type A B end` and
   `type B A end` it is `B`, the later. For aliases each one on the cycle has
   it. The two should agree. (`nomi-check` copies it.)
+- **A type that nothing has decided is shown as `_`** in one message and as
+  `?` or `?1` in another, by where the message is made. One spelling should do.
+- **`'X' is a interface`** should say "an interface". (`nomi-check` copies it.)
+- **The named arguments of a call whose callee is unknown** are never checked,
+  where its positional ones are, so an error in one shows only once the callee
+  is right. (`nomi-check` copies it.)
+- **A map pattern after a type's name,** `Kvs{"a" => v}`, over a value of an
+  unknown type says `got %!s(<nil>)`. Nothing should be said there.
+  (`nomi-check` says nothing.)
+- **A call's solution is written over the types inside its arguments.** After
+  a generic call is solved, `checkGenericCall` replaces its type parameters in
+  every type recorded below it. An argument that calls another function with
+  parameters of the same declaration has those replaced too, so its recorded
+  type is not its own. About 60 rows of std have this. (`nomi-check` keeps the
+  right type.)
+- **The text `rigid type parameter`** is in some recorded types of std's
+  `lists`, `sessions` and `http/testing`: the stand-in that `unifiesAsResult`
+  makes for a type parameter is never taken out again. (`nomi-check` keeps the
+  right type.)
+- **A literal that a parameter's pattern holds,** as in `fn (a, "x") -> a`, is
+  reported at column 0 of its line, since `patternColOf` has no case for it. It
+  should be reported where the literal is. (`nomi-check` copies it.)
+- **Some names have no entry for the editor:** a prelude name in an
+  annotation, a type parameter of a `subtype`, and a parameter of a `host fn`
+  in a type. So hover and rename miss them. (`nomi-check` has them.)
+- **A field is found by its struct's name alone** when the editor asks where
+  it is, so 54 uses in std lead to a struct of that name in another file.
+  (`nomi-check` leads to the field.)
+- **A type with the name of one of the file's variants** leads the editor to the
+  variant: `Bool` in `std/log.nomi` does. (`nomi-check` leads to the type.)
 
 ## Tasks (`nomi-vm`)
 

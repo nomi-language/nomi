@@ -234,6 +234,18 @@ func ProgramFailure(err error) (failure error, limit bool) {
 	return err, true
 }
 
+// TestRoots are what a run of entry's tests starts from: the body of each,
+// and the boot of its group with the function that makes the boot's Startup.
+func TestRoots(entry *ir.Module) (roots []*ir.Func, boots []*ir.Symbol) {
+	for _, c := range entry.Tests() {
+		roots = append(roots, c.Fn())
+		if b := c.Group().Boot; b != nil {
+			boots = append(boots, b, c.Group().Startup)
+		}
+	}
+	return roots, boots
+}
+
 // MainRoots are the functions a run of main can call first, which is what a
 // reachability check over a run starts from: main, and the entry module's
 // `main failure` renderer when it has one (ir.Module.SetMainFailure).

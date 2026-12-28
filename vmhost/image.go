@@ -14,6 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/compilerhosts"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/mf2"
 	"github.com/nomi-language/nomi/internal/stdformat"
@@ -73,26 +74,95 @@ func (p *Program) WebDeclarations() string {
 // one for each program that draws and hands it to its drawing runner
 // (cmd/nomi-draw), which links no front end. usesCompiler is BuildImage's.
 func (p *Program) RunImage() (image []byte, usesCompiler bool, err error) {
-	image, usesCompiler, err = p.buildImage(false, false)
+	im, usesCompiler, need, err := p.image(false, false)
 	if err != nil {
 		return nil, false, err
 	}
-	var files bytes.Buffer
-	if err := p.writeEmbedded(&files, image); err != nil {
-		return nil, false, err
-	}
-	return append(image, files.Bytes()...), usesCompiler, nil
+	image, err = p.withFiles(im, need, ir.WithFileNames(p.imageName))
+	return image, usesCompiler, err
 }
 
-// buildImage is the image BuildImage, BuildExportsImage and RunImage
-// write. A release refuses leftovers and missing embeds.
+// EngineImage is RunImage's image for another engine that runs the program
+// in the place of this process (internal/rustengine). It names each source
+// file as this process does, so both name it alike in what they print, and
+// refuses what Run refuses, with Run's error.
+func (p *Program) EngineImage() ([]byte, error) {
+	if err := p.effectError(Roots{Exports: p.HasExports()}); err != nil {
+		return nil, err
+	}
+	im, _, need, err := p.image(false, false)
+	if err != nil {
+		return nil, err
+	}
+	return p.withFiles(im, need)
+}
+
+// TestImage is the image another engine runs the entry's test cases from, as
+// EngineImage is for main, and how many cases it holds. It refuses the cases
+// that Test would not run: with Test's error for the file when the lists do not
+// allow what they reach, and with a *Blocked when one of them is blocked or
+// names a clock that is none, which Test reports beside the others.
+func (p *Program) TestImage() (image []byte, cases int, err error) {
+	if err := p.effectError(Roots{Tests: &TestOptions{}}); err != nil {
+		return nil, 0, err
+	}
+	plan := frontend.SelectTests(p.prog.Entry().Nodes, TestOptions{})
+	if len(plan) == 0 {
+		return nil, 0, nil
+	}
+	retained := map[string]bool{}
+	if p.entry != nil {
+		for _, c := range p.entry.Tests() {
+			retained[c.Name()] = true
+		}
+	}
+	for _, tc := range plan {
+		switch {
+		case tc.Clock == frontend.InvalidClock:
+			return nil, 0, &Blocked{Reasons: []string{frontend.ErrInvalidClock().Error()}}
+		case !retained[tc.FullName()]:
+			return nil, 0, p.blockedTest(tc.FullName())
+		}
+	}
+	roots, boots := vm.TestRoots(p.entry)
+	if found := p.machine(io.Discard).Unretained(roots, boots); len(found) > 0 {
+		return nil, 0, p.blocked(found)
+	}
+	// Whole, since a pruned module holds no test (ir.Module.Pruned).
+	mods := p.res.IRModules()
+	im := ir.Image{Modules: mods, Entry: slices.Index(mods, p.entry), HasMain: p.HasMain()}
+	image, err = p.withFiles(im, localeNeeds(vm.ReachedCrossings(p.entry, mods, roots, boots), mods))
+	return image, len(plan), err
+}
+
+// withFiles is im encoded with the locale data need names, and its files
+// region after it.
+func (p *Program) withFiles(im ir.Image, need localeNeed, opts ...ir.EncodeOption) ([]byte, error) {
+	image, err := p.encoded(im, need, opts...)
+	if err != nil {
+		return nil, err
+	}
+	var files bytes.Buffer
+	if err := p.writeEmbedded(&files, image); err != nil {
+		return nil, err
+	}
+	return append(image, files.Bytes()...), nil
+}
+
+// encoded is im encoded with the locale data need names.
+func (p *Program) encoded(im ir.Image, need localeNeed, opts ...ir.EncodeOption) ([]byte, error) {
+	im.Locales = cldrfull.Select(need.selection(p.locales, p.source))
+	return ir.EncodeImage(im, opts...)
+}
+
+// buildImage is the image BuildImage and BuildExportsImage write. A release
+// refuses leftovers and missing embeds.
 func (p *Program) buildImage(withExports, release bool) (image []byte, usesCompiler bool, err error) {
 	im, usesCompiler, need, err := p.image(withExports, release)
 	if err != nil {
 		return nil, false, err
 	}
-	im.Locales = cldrfull.Select(need.selection(p.locales, p.source))
-	image, err = ir.EncodeImage(im, ir.WithFileNames(p.imageName))
+	image, err = p.encoded(im, need, ir.WithFileNames(p.imageName))
 	return image, usesCompiler, err
 }
 

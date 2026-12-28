@@ -4,11 +4,19 @@
 //! Its code, its arguments and its text are worked out here and nowhere else,
 //! so a stage never formats a message and no code recognizes one by its text.
 
+use std::fmt::Write as _;
+
 use nomi_syntax::token::Pos;
 
-use crate::arena::{FileId, TypeId};
+use crate::arena::{DeclId, FileId, TypeId};
+use crate::exit::BadExit;
+use crate::known::Item;
+use crate::misfit::{article, with_article, Misfit};
+use crate::mispattern::Mispattern;
 use crate::names::Name;
-use crate::program::{DeclKind, Program};
+use crate::program::{DeclKind, Program, Shape};
+use crate::refusal::Refusal;
+use crate::types::TypeKind;
 
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
@@ -17,6 +25,25 @@ pub struct Diagnostic {
     /// One past the last byte, or unknown when only the start is.
     pub end: Pos,
     pub problem: Problem,
+}
+
+/// How a name's type was left open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Undecided {
+    /// `xs = []`
+    Value,
+    /// By a pattern, whose name is of no known type at all.
+    Alone,
+    /// By a pattern before `=`, whose name is of a type with open arguments.
+    Destructured,
+}
+
+/// Where a pattern must match every value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Matched {
+    Param,
+    Row,
+    Context,
 }
 
 #[derive(Clone, Debug)]
@@ -111,6 +138,10 @@ pub enum Problem {
     ParamNeedsType {
         name: Name,
     },
+    /// A lambda's, which nothing around it says the type of.
+    UntypedParam {
+        name: Name,
+    },
     WhereNamesUnknown {
         context: Box<str>,
         name: Name,
@@ -167,6 +198,390 @@ pub enum Problem {
     TypeCycle {
         path: Vec<Name>,
     },
+    /// A value of `have` where only a `want` will do.
+    Mismatch {
+        what: Misfit,
+        want: TypeId,
+        have: TypeId,
+    },
+    /// A pipe's value that its stage does not take.
+    PipePasses {
+        stage: Box<str>,
+        want: TypeId,
+        have: TypeId,
+        /// Whether the stage takes any type with an interface, `want`.
+        lacks: bool,
+    },
+    /// A function whose result would be lost, where one that returns `Unit`
+    /// is called.
+    LostResult {
+        ty: TypeId,
+        /// Whether it may hold an error.
+        fails: bool,
+    },
+    UndefinedName {
+        name: Name,
+        /// Whether it is written as a type's name is.
+        upper: bool,
+    },
+    /// `_` where a value is read.
+    DiscardRead,
+    /// A type or an interface where a value is read.
+    TypeAsValue {
+        name: Name,
+        interface: bool,
+    },
+    NoFileMember {
+        file: Box<str>,
+        name: Name,
+    },
+    NoTypeMember {
+        owner: Box<str>,
+        name: Name,
+    },
+    /// A function that `owner` has from more than one interface.
+    AmbiguousMember {
+        owner: Box<str>,
+        interfaces: Vec<Name>,
+        name: Name,
+    },
+    /// `T.name`, where no bound of `T` declares it.
+    NoBoundMember {
+        param: Name,
+        bounds: Vec<Name>,
+        name: Name,
+    },
+    /// A read of a field that a value has not.
+    NoField {
+        ty: TypeId,
+        name: Name,
+        /// Whether the value is one that could have it.
+        code: bool,
+    },
+    /// A literal's field that what it builds has not.
+    NoLiteralField {
+        owner: Box<str>,
+        name: Name,
+    },
+    NoVariantField {
+        owner: Name,
+        variant: Name,
+        name: Name,
+    },
+    /// An argument's name that no parameter has.
+    NoParameter {
+        name: Name,
+    },
+    /// A call that cannot build what it names.
+    Refused(Refusal),
+    Pattern(Mispattern),
+    /// A field that some variants of an enum have.
+    NotEveryVariant {
+        name: Name,
+        owner: Name,
+        lacking: Vec<Name>,
+    },
+    /// A field that two variants have of two types.
+    UnlikeFields {
+        name: Name,
+        owner: Name,
+        left: (TypeId, Name),
+        right: (TypeId, Name),
+    },
+    /// `count(1)`, where `count` is an `Int`.
+    NotCallable {
+        ty: TypeId,
+    },
+    /// `Shape(1)`, where `Shape` has no constructor.
+    TypeNotCallable {
+        name: Box<str>,
+        interface: bool,
+    },
+    /// The head of a literal in brackets.
+    UndefinedType {
+        name: Box<str>,
+    },
+    /// A variant written without its enum, which `owners` have one of.
+    UnqualifiedVariant {
+        name: Name,
+        owners: Vec<Name>,
+        /// Whether its fields are written after it.
+        fields: bool,
+    },
+    /// A statement in the middle of a block whose value nothing takes.
+    Ignored {
+        ty: TypeId,
+    },
+    /// The branch of an `if` without an `else` that has a value.
+    Elseless {
+        ty: TypeId,
+        optional: bool,
+        /// How to drop the value, where the `if` is a statement.
+        dropped: Option<Box<str>>,
+    },
+    /// `with App.port = 1`, where that is no application's field.
+    NotAnAppField {
+        written: Box<str>,
+    },
+    DeferWithoutCall,
+    /// `defer f()`, whose value nothing takes.
+    DeferredValue {
+        ty: TypeId,
+    },
+    /// `check(5)` of std's `testing`, called with `got` arguments.
+    CheckCount {
+        got: usize,
+        piped: bool,
+    },
+    CheckNamed,
+    /// `|> .North`
+    VariantStage {
+        name: Name,
+    },
+    TagIsInterface {
+        name: Name,
+    },
+    /// `..` where there is nothing to update.
+    NothingToUpdate,
+    /// `300` for a `Byte`.
+    ByteRange {
+        written: Box<str>,
+    },
+    SignedByte,
+    NotAssertable {
+        what: &'static str,
+        ty: TypeId,
+    },
+    /// A name that only the body of a stage before this one sees.
+    StageParam {
+        name: Name,
+        stage: &'static str,
+        line: u32,
+    },
+    MissingField {
+        name: Name,
+        owner: Box<str>,
+    },
+    VariantWithoutEnum {
+        name: Name,
+        place: Asked,
+    },
+    NoVariant {
+        owner: Name,
+        name: Name,
+    },
+    ArgumentCount {
+        least: usize,
+        most: usize,
+        got: usize,
+        /// The first parameter that has none, when it can be named.
+        missing: Option<Box<str>>,
+        /// Whether a pipe passes one of them.
+        piped: bool,
+        code: bool,
+    },
+    MissingArgument(MissingArgument),
+    /// A name for a parameter that has its value.
+    FilledTwice {
+        name: Name,
+    },
+    /// `[..x]` or `{..x, a: 1}`, where `x` cannot be spread.
+    NotSpreadable {
+        into: &'static str,
+        ty: TypeId,
+        /// Whether it is a bare `..`, the value being updated.
+        bare: bool,
+    },
+    /// `Tag"…"`, where nothing is called `Tag`.
+    NoLiteralTag {
+        tag: Name,
+        shape: Box<str>,
+    },
+    NoLiteralHandler {
+        name: Name,
+    },
+    NothingToUnwrap {
+        what: &'static str,
+        ty: TypeId,
+    },
+    BadExit(BadExit),
+    /// A name bound to a value whose type nothing decides.
+    Undecided {
+        name: Name,
+        how: Undecided,
+    },
+    /// `x = todo`
+    NamesNothing {
+        name: Name,
+        /// `todo` or `unreachable`.
+        what: &'static str,
+    },
+    /// A generic function as a value whose type nothing decides.
+    Uninstantiated {
+        name: Box<str>,
+        params: Vec<Name>,
+    },
+    /// A lambda without parameters where a function that takes some goes.
+    TakesNothing {
+        ty: TypeId,
+        count: usize,
+    },
+    /// A pattern that a value may not match, where every value must.
+    Refutable {
+        place: Matched,
+    },
+    /// An `else` with a value, for a pattern no one value can stand in for.
+    NoFallback,
+    /// `subtests 5, x -> …`
+    RowsOfNothing {
+        ty: TypeId,
+    },
+    RowsUndecided {
+        ty: TypeId,
+    },
+    NestedRows,
+    /// A `try` over a `from` in a function that returns no `from`.
+    TryCannotLeave {
+        from: Item,
+        ty: TypeId,
+    },
+    NotAStruct {
+        ty: TypeId,
+        /// What a subtype is one of in the end.
+        base: TypeId,
+    },
+    NotNumeric {
+        ty: TypeId,
+    },
+    /// `1 + "x"`
+    UnlikeOperands {
+        op: &'static str,
+        left: TypeId,
+        right: TypeId,
+    },
+    /// An operator of a type that has impls of its interface, for no such
+    /// right operand.
+    NoOperatorFits {
+        interface: Name,
+        op: &'static str,
+        left: TypeId,
+        right: TypeId,
+    },
+    NoOperator {
+        interface: Name,
+        ty: TypeId,
+        /// The operator or the function that is called, and what it does.
+        op: Box<str>,
+        verb: &'static str,
+    },
+    /// A divisor or a shift's count that has not been checked.
+    UncheckedOperand {
+        op: Box<str>,
+        shifts: bool,
+        want: TypeId,
+        operand: Operand,
+    },
+    /// A pipe stage that is no call, with the name it is.
+    NotAStage {
+        name: Option<Box<str>>,
+    },
+    NoImplFits {
+        name: Name,
+        receiver: TypeId,
+    },
+    /// What is wrong with the markup of an `Html` literal.
+    BadTemplate {
+        message: Box<str>,
+    },
+    /// An `Option` of an `Option` where a page shows its value.
+    NestedOptionSlot {
+        ty: TypeId,
+    },
+}
+
+/// The first parameter of a call that no argument is for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MissingArgument {
+    /// Its place counted from 1, when it has no name.
+    pub at: Option<usize>,
+    /// Its name, or else how it is written.
+    pub text: Box<str>,
+    /// One before it with a default, which an argument without a name is for.
+    pub skipped: Option<Box<str>>,
+}
+
+impl MissingArgument {
+    pub(crate) fn label(&self) -> Box<str> {
+        match self.at {
+            Some(at) => format!("argument {at}, `{}`", self.text).into(),
+            None => format!("'{}'", self.text).into(),
+        }
+    }
+}
+
+/// What the place of a `.Variant` asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Asked {
+    Nothing,
+    /// Something that nothing has settled yet.
+    Open,
+    Type(TypeId),
+}
+
+/// What is known of an operand that has not been checked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Operand {
+    /// The literal `0`, for a divisor.
+    ZeroLiteral(Box<str>),
+    Literal(Box<str>),
+    /// A divisor that is always 0, with its name.
+    Zero(Option<Name>),
+    /// A name that is one number here.
+    Known(Name, Box<str>),
+    Named(Name, TypeId),
+    Written(Box<str>, TypeId),
+}
+
+impl Operand {
+    fn message(&self, program: &Program, op: &str, shifts: bool, want: &str) -> String {
+        let verb = if shifts { "shifts by" } else { "divides by" };
+        let of = |ty: TypeId| {
+            let ty = program.display(ty);
+            format!("{} {ty}", article(&ty))
+        };
+        let text = |name: &Name| program.text(*name);
+        match self {
+            Operand::ZeroLiteral(x) => {
+                return format!("division by zero: the divisor is the literal {x}")
+            }
+            Operand::Zero(Some(x)) => return format!("division by zero: `{}` is 0 here", text(x)),
+            Operand::Zero(None) => return "division by zero: this divisor is always 0".to_string(),
+            _ => {}
+        }
+        let told = match self {
+            Operand::Literal(x) => format!(", and {x} is not one"),
+            Operand::Known(name, at) => format!("; `{}` is {at} here", text(name)),
+            Operand::Named(name, ty) => format!("; `{}` is {}", text(name), of(*ty)),
+            Operand::Written(x, ty) => format!(", and {x} is {}", of(*ty)),
+            Operand::ZeroLiteral(_) | Operand::Zero(_) => String::new(),
+        };
+        format!("`{op}` {verb} a {want}{told}")
+    }
+}
+
+/// Whether `decl` is a type that values are written as literals of.
+fn built_in(program: &Program, decl: DeclId) -> bool {
+    let types = [
+        Item::Int,
+        Item::Float,
+        Item::Decimal,
+        Item::Byte,
+        Item::String,
+        Item::Codepoint,
+        Item::List,
+        Item::Map,
+    ];
+    types.into_iter().any(|x| program.known.is(decl, x))
 }
 
 /// Which files a module was looked for among.
@@ -177,6 +592,15 @@ pub enum Missing {
     Program,
 }
 
+/// `a, b and c`
+fn joined(names: &[String]) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
 impl Problem {
     /// The code a tool recognizes the error by. Most errors have none.
     pub fn code(&self) -> &'static str {
@@ -184,6 +608,26 @@ impl Problem {
             Problem::ReservedName { .. } => "reserved-name",
             Problem::UnknownType { .. } => "unknown-type",
             Problem::TypeArgCount { .. } => "type-argument-count",
+            Problem::Mismatch { what, .. } => what.code(),
+            Problem::LostResult { .. } => "dropped-result",
+            Problem::UndefinedName { upper: true, .. } => "undefined-type-or-variant",
+            Problem::UndefinedName { .. } => "undefined-variable",
+            Problem::NoTypeMember { .. } => "no-type-member",
+            Problem::Uninstantiated { .. } => "uninstantiated-function-value",
+            Problem::Refused(refusal) => refusal.code(),
+            Problem::Pattern(x) => x.code(),
+            Problem::MissingField { .. } => "missing-field",
+            Problem::ArgumentCount { code: true, .. } | Problem::CheckCount { .. } => {
+                "argument-count"
+            }
+            Problem::NotEveryVariant { .. } => "enum-field-not-in-every-variant",
+            Problem::NotAStage { .. } => "bare-pipe-stage",
+            Problem::UncheckedOperand {
+                operand: Operand::ZeroLiteral(_) | Operand::Zero(_),
+                ..
+            } => "literal-zero-divisor",
+            Problem::UncheckedOperand { .. } => "unchecked-operand",
+            Problem::NoField { code: true, .. } => "no-field",
             _ => "",
         }
     }
@@ -198,6 +642,558 @@ impl Problem {
     pub fn message(&self, program: &Program) -> String {
         let text = |name: &Name| program.text(*name).to_string();
         match self {
+            Problem::Mismatch { what, want, have } => what.message(program, *want, *have),
+            Problem::PipePasses {
+                stage,
+                want,
+                have,
+                lacks,
+            } => {
+                let want = with_article(&program.display(*want));
+                let shown = program.display(*have);
+                let have = with_article(&shown);
+                let text = format!("{stage} takes {want} as its first argument, but the pipe passes {have}");
+                match lacks {
+                    true => format!("{text}, which does not implement {}", want.split_once(' ').map_or("", |x| x.1)),
+                    false => text,
+                }
+            }
+            Problem::LostResult { ty, fails } => {
+                let lost = if *fails { ", so an `Err` would be lost" } else { "" };
+                format!(
+                    "this function returns {}, but a function returning Unit is expected here{lost}",
+                    program.display(*ty)
+                )
+            }
+            Problem::UndefinedName { name, upper: false } => {
+                format!("undefined variable '{}'", text(name))
+            }
+            Problem::UndefinedName { name, .. } => {
+                format!("undefined type or variant '{}'", text(name))
+            }
+            Problem::DiscardRead => "`_` is a discard name, not a value".to_string(),
+            Problem::TypeAsValue { name, interface } => {
+                let what = if *interface { "an interface" } else { "a type" };
+                format!("`{}` is {what}, not a value", text(name))
+            }
+            Problem::NoFileMember { file, name } => {
+                format!("file '{file}' has no member '{}'", text(name))
+            }
+            Problem::NoTypeMember { owner, name } => {
+                format!("type '{owner}' has no member '{}'", text(name))
+            }
+            Problem::AmbiguousMember {
+                owner,
+                interfaces,
+                name,
+            } => {
+                let quoted = interfaces.iter().map(|x| format!("'{}'", text(x)));
+                let quoted: Vec<String> = quoted.collect();
+                let shown = match &quoted[..] {
+                    [all @ .., last] if !all.is_empty() => format!("{} and {last}", all.join(", ")),
+                    _ => quoted.concat(),
+                };
+                let (name, first) = (text(name), interfaces.first().map_or(String::new(), text));
+                format!(
+                    "type '{owner}' impl {shown}, which each declare '{name}' — type-qualified \
+                     '{owner}.{name}(...)' is ambiguous; qualify by interface, e.g. \
+                     '{first}.{name}(...)'"
+                )
+            }
+            Problem::NoBoundMember {
+                param,
+                bounds,
+                name,
+            } => {
+                let (param, name) = (text(param), text(name));
+                if bounds.is_empty() {
+                    return format!(
+                        "type parameter '{param}' has no interface bound, so '{param}.{name}' has \
+                         nothing to dispatch through; add a `where {param}: SomeInterface` bound \
+                         whose interface declares '{name}'"
+                    );
+                }
+                let bounds: Vec<String> = bounds.iter().map(text).collect();
+                format!(
+                    "no interface bound of type parameter '{param}' ({}) declares function '{name}'",
+                    bounds.join(", ")
+                )
+            }
+            Problem::NoField { ty, name, .. } => {
+                let name = text(name);
+                match program.types.kind(*ty) {
+                    TypeKind::Param(param) => {
+                        let of = &program.types.params[*param];
+                        format!("type parameter `{}` has no field '{name}'", text(&of.name))
+                    }
+                    TypeKind::Named(decl, _) => {
+                        let of = text(&program.decls[*decl].name);
+                        match program.type_decl(*decl).map(|x| &x.shape) {
+                            Some(Shape::Struct { .. }) => {
+                                format!("struct '{of}' has no field '{name}'")
+                            }
+                            Some(Shape::Enum { .. }) => format!(
+                                "enum '{of}' has no field '{name}' (match on its variants instead)"
+                            ),
+                            Some(Shape::Interface { .. }) => {
+                                format!("interface '{of}' has no field '{name}'")
+                            }
+                            _ if built_in(program, *decl) => {
+                                format!("{} has no field '{name}'", program.display(*ty))
+                            }
+                            _ => format!("'{of}' has no field '{name}'"),
+                        }
+                    }
+                    _ => format!("{} has no field '{name}'", program.display(*ty)),
+                }
+            }
+            Problem::NoLiteralField { owner, name } => {
+                format!("{owner} has no field '{}'", text(name))
+            }
+            Problem::NoParameter { name } => format!("no parameter named '{}'", text(name)),
+            Problem::Refused(refusal) => refusal.message(program),
+            Problem::Pattern(x) => x.message(program),
+            Problem::NotEveryVariant {
+                name,
+                owner,
+                lacking,
+            } => {
+                let mut names: Vec<String> = lacking.iter().take(3).map(text).collect();
+                if lacking.len() > 3 {
+                    names.push(format!("{} more", lacking.len() - 3));
+                }
+                let have = if names.len() == 1 { "has" } else { "have" };
+                format!(
+                    "field '{}' is not in every variant of {}: {} {have} none",
+                    text(name),
+                    text(owner),
+                    joined(&names)
+                )
+            }
+            Problem::UnlikeFields {
+                name,
+                owner,
+                left,
+                right,
+            } => {
+                let owner = text(owner);
+                format!(
+                    "field '{}' is {} in {owner}.{} and {} in {owner}.{}, so reading it off a \
+                     {owner} has no one type",
+                    text(name),
+                    program.display(left.0),
+                    text(&left.1),
+                    program.display(right.0),
+                    text(&right.1)
+                )
+            }
+            Problem::NotCallable { ty } => {
+                format!("`{}` is not a function", program.display(*ty))
+            }
+            Problem::TypeNotCallable { name, interface } => {
+                let what = if *interface { "an interface" } else { "a type" };
+                format!("`{name}` is {what}, not a function")
+            }
+            Problem::UndefinedType { name } => format!("undefined type {name}"),
+            Problem::UnqualifiedVariant {
+                name,
+                owners,
+                fields,
+            } => {
+                let name = text(name);
+                let spelled = if *fields { "{...}" } else { "" };
+                let uses = owners.iter().map(|x| format!("'{}.{name}{spelled}'", text(x)));
+                let uses: Vec<String> = uses.collect();
+                let quoted: Vec<String> = owners.iter().map(|x| format!("'{}'", text(x))).collect();
+                let both = if owners.len() == 2 { "both " } else { "" };
+                let told = match &uses[..] {
+                    [only] => format!("use {only}"),
+                    [rest @ .., last] => format!(
+                        "'{name}' is a variant of {both}{}, so use {} or {last}",
+                        joined(&quoted),
+                        rest.join(", ")
+                    ),
+                    [] => return format!("variant '{name}' must be qualified through its enum"),
+                };
+                format!("variant '{name}' must be qualified through its enum; {told}")
+            }
+            Problem::Ignored { ty } => format!(
+                "non-final expression has type {}, but only Unit results can be ignored — write \
+                 `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to \
+                 return it",
+                program.display(*ty)
+            ),
+            Problem::Elseless {
+                ty,
+                optional,
+                dropped,
+            } => {
+                let ty = program.display(*ty);
+                let a = match ty.starts_with(['A', 'E', 'I', 'O', 'U']) {
+                    true => "an",
+                    false => "a",
+                };
+                let tail = match (dropped, optional) {
+                    (Some(write), _) => {
+                        format!(", which this statement drops. {write}, or add an `else`")
+                    }
+                    (None, true) => format!(". Add `else None` to make the `if` {a} `{ty}`"),
+                    (None, false) => ". Add an `else` to give the `if` a value".to_string(),
+                };
+                format!(
+                    "an `if` without `else` is a statement, so its branch must be `Unit`; this \
+                     branch is {a} `{ty}`{tail}"
+                )
+            }
+            Problem::NotAnAppField { written } => format!(
+                "`with` replaces an application field, such as `MyApp.logger`; `{written}` is not \
+                 one"
+            ),
+            Problem::DeferWithoutCall => "`defer` requires a function call".to_string(),
+            Problem::DeferredValue { ty } => {
+                format!("`defer` call must return Unit, got {}", program.display(*ty))
+            }
+            Problem::CheckCount { got, piped } => {
+                let tail = if *piped { " (counting the piped value)" } else { "" };
+                format!("testing.check expects 1 argument, got {got}{tail}")
+            }
+            Problem::CheckNamed => "testing.check expects a positional argument".to_string(),
+            Problem::VariantStage { name } => format!(
+                "a pipe stage is a call: write the variant through its enum, as in `Enum.{}()`",
+                text(name)
+            ),
+            Problem::TagIsInterface { name } => {
+                let name = text(name);
+                format!(
+                    "'{name}' is a interface, not a typed-literal tag — a tag must be a type with \
+                     an `impl Literal for {name}` block"
+                )
+            }
+            Problem::NothingToUpdate => "a bare `..` has no value to update here".to_string(),
+            Problem::ByteRange { written } => {
+                format!("`{written}` does not fit in a Byte (0 to 255)")
+            }
+            Problem::SignedByte => {
+                "a Byte literal has no sign: write `0` for `-0`".to_string()
+            }
+            Problem::NotAssertable { what, ty } => format!(
+                "{what} expects Bool, Result, Option, or Assertable, got {}",
+                program.display(*ty)
+            ),
+            Problem::StageParam { name, stage, line } => format!(
+                "'{}' is the parameter of the `{stage}` stage on line {line}, whose body ends at \
+                 the next `|>`",
+                text(name)
+            ),
+            Problem::NoVariantField {
+                owner,
+                variant,
+                name,
+            } => format!(
+                "no field '{}' on variant {} of enum {}",
+                text(name),
+                text(variant),
+                text(owner)
+            ),
+            Problem::MissingField { name, owner } => {
+                format!("missing field '{}' of {owner}", text(name))
+            }
+            Problem::VariantWithoutEnum { name, place } => {
+                let name = text(name);
+                match place {
+                    Asked::Nothing => format!(
+                        ".{name} requires a determinable enum type at this position; annotate the \
+                         binding or qualify the variant"
+                    ),
+                    Asked::Open => format!(
+                        ".{name} cannot be resolved here: nothing at this position determines its \
+                         enum"
+                    ),
+                    Asked::Type(ty) => format!(
+                        ".{name} resolves only to enum variants, but the expected type at this \
+                         position is {}",
+                        program.display(*ty)
+                    ),
+                }
+            }
+            Problem::NoVariant { owner, name } => {
+                format!("no variant '{}' on enum {}", text(name), text(owner))
+            }
+            Problem::ArgumentCount {
+                least,
+                most,
+                got,
+                missing,
+                piped,
+                ..
+            } => {
+                let s = if *most == 1 { "" } else { "s" };
+                let takes = match least == most {
+                    true => format!("{most} argument{s}"),
+                    false => format!("{least} to {most} arguments"),
+                };
+                let missing = missing.as_ref().map(|x| format!(": missing {x}"));
+                let tail = match piped {
+                    true => " (counting the piped value)".to_string(),
+                    false => missing.unwrap_or_default(),
+                };
+                format!("expected {takes}, got {got}{tail}")
+            }
+            Problem::MissingArgument(x) if x.at.is_some() => format!("missing {}", x.label()),
+            Problem::MissingArgument(x) => {
+                let name = &x.text;
+                let mut out = format!("missing argument for parameter '{name}'");
+                if let Some(skipped) = &x.skipped {
+                    let _ = write!(
+                        out,
+                        "; positional arguments fill parameters in order and cannot skip the \
+                         defaulted '{skipped}', so pass this one by name ({name}: ...)"
+                    );
+                }
+                out
+            }
+            Problem::FilledTwice { name } => {
+                format!("parameter '{}' already has a value", text(name))
+            }
+            Problem::NotSpreadable { into, ty, bare } => {
+                let ty = program.display(*ty);
+                if *bare {
+                    return format!("{into} spread `..` requires a {into}, got {ty}");
+                }
+                let needs = match *into {
+                    "struct" => "a struct".to_string(),
+                    "map" => "a map".to_string(),
+                    _ => format!("an Iter of the {into}'s elements"),
+                };
+                format!("{into} spread `..` requires {needs}, got {ty}")
+            }
+            Problem::NoLiteralTag { tag, shape } => {
+                let tag = text(tag);
+                format!(
+                    "tag '{tag}' is not in scope — a typed literal {shape} requires `{tag}` to be \
+                     a type with an `impl Literal for {tag}` block"
+                )
+            }
+            Problem::NoLiteralHandler { name } => {
+                let name = text(name);
+                format!(
+                    "type '{name}' has no typed-literal handler — write `impl Literal for {name}` \
+                     with `fn from_fragments(fragments: List<Fragment<I>>) -> R`"
+                )
+            }
+            Problem::NothingToUnwrap { what, ty } => format!(
+                "`{what}` requires a Result or Option, got {}",
+                program.display(*ty)
+            ),
+            Problem::BadExit(x) => x.message(program),
+            Problem::Undecided { name, how } => {
+                let name = text(name);
+                match how {
+                    Undecided::Value => format!(
+                        "binding '{name}' type is not locally determined: it has unsolved type \
+                         parameter(s) — add an annotation (`{name}: T = …`) or a type argument \
+                         (`f<T>(…)`)"
+                    ),
+                    Undecided::Destructured => format!(
+                        "binding '{name}' type is not locally determined: it has unsolved type \
+                         parameter(s) — give the call a type argument (`f<T>(…)`) or annotate \
+                         the matched value (`v: T = …`)"
+                    ),
+                    Undecided::Alone => format!(
+                        "the type of '{name}' is not determined: nothing fixes the type the \
+                         pattern binds it to — annotate the matched value (`v: T = …`) or give a \
+                         call a type argument (`f<T>(…)`)"
+                    ),
+                }
+            }
+            Problem::NamesNothing { name, what } => {
+                let name = text(name);
+                let value = match *what {
+                    "unreachable" => "unreachable \"...\"",
+                    what => what,
+                };
+                format!(
+                    "cannot infer a type for '{name}' from `{what}`: annotate the binding \
+                     (`{name}: T = {value}`)"
+                )
+            }
+            Problem::Uninstantiated { name, params } => {
+                let params: Vec<String> = params.iter().map(text).collect();
+                let (params, last) = (params.join(", "), name.rsplit('.').next());
+                let builds = last.is_some_and(|x| x.starts_with(|x: char| x.is_ascii_uppercase()));
+                let start = format!("cannot infer type parameter {params} of generic");
+                match builds {
+                    true => format!(
+                        "{start} constructor '{name}' used as a value: nothing here gives it a \
+                         function type; annotate the binding its results flow into (`xs: \
+                         List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()`) or the \
+                         function (`f: (Int) -> Option<Int> = Some`)"
+                    ),
+                    false => format!(
+                        "{start} function '{name}' used as a value: nothing here gives it a \
+                         function type; annotate one (`f: (Int) -> Int = {name}`) or pass it \
+                         where a function type is expected"
+                    ),
+                }
+            }
+            Problem::TakesNothing { ty, count } => format!(
+                "this lambda takes no parameters, but a {} takes {count} parameter{}",
+                program.display(*ty),
+                if *count == 1 { "" } else { "s" }
+            ),
+            Problem::Refutable { place } => match place {
+                Matched::Param => "refutable pattern in parameter; bind the parameter and use a \
+                                   `case` in the body"
+                    .to_string(),
+                Matched::Row => "a `subtests` pattern must match every row; bind it with a name \
+                                 or an irrefutable pattern and match it in the body"
+                    .to_string(),
+                Matched::Context => "a test's pattern must match every setup value; bind it with a \
+                                     name or an irrefutable pattern and match it in the body"
+                    .to_string(),
+            },
+            Problem::NoFallback => "this pattern has no single payload a fallback could stand in \
+                                    for; every path through `else` must return, break or continue"
+                .to_string(),
+            Problem::RowsOfNothing { ty } => format!(
+                "`subtests` runs its body once per element of what it is given, which must be \
+                 something `Iter` accepts, such as a List, a Range or an Iter; got {}",
+                program.display(*ty)
+            ),
+            Problem::RowsUndecided { ty } => format!(
+                "the type of the rows of `subtests` is not determined: {}",
+                program.display(*ty)
+            ),
+            Problem::NestedRows => "`subtests` cannot be written inside another `subtests` body: \
+                                    each row of the outer statement is one case"
+                .to_string(),
+            Problem::TryCannotLeave { from, ty } => {
+                let (from, other) = match from {
+                    Item::Option => ("an Option", Item::Result),
+                    _ => ("a Result", Item::Option),
+                };
+                let into = match program.types.kind(*ty) {
+                    TypeKind::Named(decl, _) => program.known.is(*decl, other),
+                    _ => false,
+                };
+                let ty = program.display(*ty);
+                match into {
+                    true => format!(
+                        "`try` on {from} cannot propagate out of a function returning {ty}: the \
+                         enclosing function must return {from}"
+                    ),
+                    false => format!(
+                        "`try` cannot propagate {from} out of a function returning {ty}: the \
+                         enclosing function must return a Result or an Option"
+                    ),
+                }
+            }
+            Problem::NotAStruct { ty, base } => {
+                let shape = match program.types.kind(*ty) {
+                    TypeKind::Named(decl, _) => program.type_decl(*decl).map(|x| &x.shape),
+                    _ => None,
+                };
+                let what = match shape {
+                    Some(Shape::Enum { .. }) => "an enum".to_string(),
+                    Some(Shape::Distinct { .. }) => "a distinct type".to_string(),
+                    Some(Shape::Interface { .. }) => "an interface".to_string(),
+                    Some(Shape::Subtype { .. }) => {
+                        format!("a subtype of {}", program.display(*base))
+                    }
+                    _ => "a host type".to_string(),
+                };
+                format!(
+                    "`{}` is {what}, not a struct, so a struct literal cannot build it",
+                    program.display(*ty)
+                )
+            }
+            Problem::NotNumeric { ty } => format!(
+                "unary - operand must be numeric, got {}",
+                program.display(*ty)
+            ),
+            Problem::UnlikeOperands { op, left, right } => {
+                let (left, right) = program.display_both(*left, *right);
+                format!("`{op}` needs two values of one type, and these are {left} and {right}")
+            }
+            Problem::NoOperatorFits {
+                interface,
+                op,
+                left,
+                right,
+            } => format!(
+                "no matching {} impl for {} {op} {}",
+                text(interface),
+                program.display(*left),
+                program.display(*right)
+            ),
+            Problem::NoOperator {
+                interface,
+                ty,
+                op,
+                ..
+            } if matches!(program.types.kind(*ty), TypeKind::Param(_)) => {
+                let interface = text(interface);
+                format!(
+                    "type parameter {} cannot use `{op}` without {} {interface} bound",
+                    program.display(*ty),
+                    article(&interface)
+                )
+            }
+            Problem::NoOperator {
+                interface,
+                ty,
+                op,
+                ..
+            } if matches!(program.types.kind(*ty), TypeKind::Func(_)) => format!(
+                "binary {op} operands must use a left-hand type that implements {}, got {}",
+                text(interface),
+                program.display(*ty)
+            ),
+            Problem::NoOperator {
+                interface,
+                ty,
+                op,
+                verb,
+            } => {
+                let interface = text(interface);
+                let base = match program.types.kind(*ty) {
+                    TypeKind::Named(decl, _) => text(&program.decls[*decl].name),
+                    _ => program.display(*ty),
+                };
+                let text = format!(
+                    "no impl of `{interface}` for `{base}` (required via {verb} operator `{op}`)"
+                );
+                match program.types.kind(*ty) {
+                    TypeKind::Record(_) => {
+                        format!("{text}; anonymous struct types cannot implement `{interface}`")
+                    }
+                    TypeKind::Tuple(_) => {
+                        format!("{text}; tuple types cannot implement `{interface}`")
+                    }
+                    _ => text,
+                }
+            }
+            Problem::UncheckedOperand {
+                op,
+                shifts,
+                want,
+                operand,
+            } => operand.message(program, op, *shifts, &program.display(*want)),
+            Problem::NotAStage { name } => match name {
+                Some(name) => format!("a pipe stage is a call: write `{name}()`"),
+                None => "a pipe stage is a call, such as `f()`, or a keyword stage (`dbg`, `if`, \
+                         `case`, `then`)"
+                    .to_string(),
+            },
+            Problem::NoImplFits { name, receiver } => format!(
+                "no impl of {} for {} takes these arguments",
+                text(name),
+                program.display(*receiver)
+            ),
+            Problem::BadTemplate { message } => message.to_string(),
+            Problem::NestedOptionSlot { ty } => {
+                format!("this slot does not show an `{}`", program.display(*ty))
+            }
             Problem::AlreadyDefined { name, prior } => format!(
                 "'{}' is already defined in this scope as a {}",
                 text(name),
@@ -343,6 +1339,9 @@ impl Problem {
             }
             Problem::ParamNeedsType { name } => {
                 format!("parameter '{}' needs a type annotation", text(name))
+            }
+            Problem::UntypedParam { name } => {
+                format!("cannot infer type for parameter {}", text(name))
             }
             Problem::WhereNamesUnknown { context, name } => format!(
                 "{context}: `where` names unknown type variable `{}`",

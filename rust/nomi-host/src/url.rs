@@ -103,6 +103,11 @@ fn unescape(s: &[u8], within: Within) -> Result<Vec<u8>, Bad> {
     Ok(out)
 }
 
+/// A path or a part of one unescaped, or as it was when it does not unescape.
+pub(crate) fn unescaped_segment(s: &[u8]) -> Vec<u8> {
+    unescape(s, Within::Segment).unwrap_or_else(|_| s.into())
+}
+
 /// The byte `%XX` stands for.
 fn hex_byte(text: &[u8]) -> Option<u8> {
     let &[b'%', high, low] = text else {
@@ -124,9 +129,9 @@ fn cut(s: &[u8], at: u8) -> (&[u8], Option<&[u8]>) {
 #[derive(Clone, Default)]
 pub(crate) struct Url {
     pub(crate) scheme: Vec<u8>,
-    opaque: Vec<u8>,
+    pub(crate) opaque: Vec<u8>,
     /// The name, and the password when there is one.
-    user: Option<(Vec<u8>, Option<Vec<u8>>)>,
+    pub(crate) user: Option<(Vec<u8>, Option<Vec<u8>>)>,
     pub(crate) host: Vec<u8>,
     pub(crate) path: Vec<u8>,
     /// The path as it was escaped, when that is not how [`escape`] does it.
@@ -164,6 +169,17 @@ impl Url {
             raw_fragment: raw_fragment.into(),
             omit_host: !omit_host.is_empty(),
         })
+    }
+
+    /// One that is a path, escaped already, and a query.
+    pub(crate) fn of_path(escaped: &str, query: &[u8]) -> Url {
+        let mut url = Url {
+            path: unescaped_segment(escaped.as_bytes()),
+            raw_query: query.into(),
+            ..Url::default()
+        };
+        url.raw_path = escaped.into();
+        url
     }
 
     fn parts(self) -> Result<Vec<String>, Halt> {
@@ -287,7 +303,7 @@ impl Url {
             .unwrap_or_else(|| escape(&self.fragment, Within::Fragment))
     }
 
-    fn format(&self) -> Vec<u8> {
+    pub(crate) fn format(&self) -> Vec<u8> {
         let mut out = Vec::new();
         if !self.scheme.is_empty() {
             out.extend(&self.scheme);
@@ -346,7 +362,7 @@ impl Url {
         }
     }
 
-    fn request_uri(&self) -> Vec<u8> {
+    pub(crate) fn request_uri(&self) -> Vec<u8> {
         let mut out = Vec::new();
         if self.opaque.starts_with(b"//") {
             out.extend(&self.scheme);
@@ -365,7 +381,7 @@ impl Url {
     }
 
     /// The host's name, out of its brackets, and its port.
-    fn host_and_port(&self) -> (&[u8], &[u8]) {
+    pub(crate) fn host_and_port(&self) -> (&[u8], &[u8]) {
         let host = &self.host[..];
         let colon = host.iter().rposition(|&b| b == b':');
         let colon = colon.filter(|&i| is_port(&host[i..]));
@@ -378,7 +394,7 @@ impl Url {
     }
 
     /// `reference` as this URL's page would follow it (RFC 3986, 5.2).
-    fn resolve(&self, reference: &Url) -> Url {
+    pub(crate) fn resolve(&self, reference: &Url) -> Url {
         let mut url = reference.clone();
         if reference.scheme.is_empty() {
             url.scheme = self.scheme.clone();

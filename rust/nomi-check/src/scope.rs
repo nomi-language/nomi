@@ -21,8 +21,8 @@ use crate::diagnostic::{Diagnostic, Missing, Problem};
 use crate::known::{Item, ITEMS};
 use crate::names::Name;
 use crate::program::{
-    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, ModuleImport, Program,
-    Target,
+    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means, ModuleImport,
+    Program, Target, Use,
 };
 use crate::source::Sources;
 
@@ -174,6 +174,7 @@ struct Scoping<'a> {
 /// A declaration as its syntax gives it.
 struct Written<'a> {
     head: &'a Head,
+    pos: Pos,
     name: &'a str,
     kind: DeclKind,
     visibility: Visibility,
@@ -202,6 +203,7 @@ impl<'a> Scoping<'a> {
         let parent = (source.package() != "std").then_some(prelude);
         let scope = self.program.add_scope(parent);
         self.program.files.push(FileScope {
+            module: source.module.clone(),
             scope,
             modules: Vec::new(),
             imported: Vec::new(),
@@ -225,6 +227,7 @@ impl<'a> Scoping<'a> {
     pub(crate) fn declare(&mut self, file: FileId, scope: ScopeId, node: &'a Node) {
         let written = |name: &'a str, kind, visibility, opaque| Written {
             head: &node.head,
+            pos: node.head.pos,
             name,
             kind,
             visibility,
@@ -248,6 +251,20 @@ impl<'a> Scoping<'a> {
                     scope,
                     written(&x.name, DeclKind::Once, x.visibility, false),
                 );
+            }
+            NodeKind::EmbedDecl(x) => {
+                let head = written(&x.name, DeclKind::Once, x.visibility, false);
+                let pos = x.name_pos;
+                self.bind(file, scope, Written { pos, ..head });
+            }
+            NodeKind::KeywordDecl(x) => {
+                let kind = match &*x.keyword {
+                    "phrase" => DeclKind::Function,
+                    _ => DeclKind::Once,
+                };
+                let head = written(&x.name, kind, x.visibility, false);
+                let pos = x.name_pos;
+                self.bind(file, scope, Written { pos, ..head });
             }
             NodeKind::StructDef(x) => {
                 let kind = DeclKind::Struct;
@@ -281,6 +298,7 @@ impl<'a> Scoping<'a> {
                         scope,
                         Written {
                             head: &variant.head,
+                            pos: variant.head.pos,
                             name: &variant.kind.name,
                             kind: DeclKind::Variant,
                             visibility: x.visibility,
@@ -309,6 +327,7 @@ impl<'a> Scoping<'a> {
                         scope,
                         Written {
                             head: &method.head,
+                            pos: method.head.pos,
                             name: &method.kind.name,
                             kind: DeclKind::Member,
                             visibility: x.visibility,
@@ -368,7 +387,7 @@ impl<'a> Scoping<'a> {
             file,
             scope,
             name,
-            pos: written.head.pos,
+            pos: written.pos,
             kind: written.kind,
             visibility: written.visibility,
             opaque: written.opaque,
@@ -517,6 +536,7 @@ impl<'a> Scoping<'a> {
                 scope,
                 Written {
                     head: &item.head,
+                    pos: item.head.pos,
                     name,
                     kind,
                     visibility,
@@ -916,6 +936,7 @@ impl<'a> Scoping<'a> {
         let Some(last) = import.stmt.module_path.last() else {
             return;
         };
+        self.path_uses(file, import, path.len());
         let node = import.stmt.module_alias.as_deref().unwrap_or(last);
         let target = match self.sources.import(file, &path) {
             Some(home) => Target::Module(home),
@@ -925,6 +946,32 @@ impl<'a> Scoping<'a> {
             }
         };
         self.bind_module(file, scope, import, node, target);
+    }
+
+    /// Records what the names of an import's path stand for: the file is the
+    /// first `count` of them, and the rest are types in it.
+    fn path_uses(&mut self, file: FileId, import: Import<'_>, count: usize) {
+        let nodes = &import.stmt.module_path;
+        let path = path_of(nodes);
+        let home = self.sources.import(file, &path[..count]);
+        for (i, node) in nodes.iter().enumerate() {
+            let means = if i + 1 < count {
+                Some(Means::Directory(self.program.names.intern(path[i])))
+            } else if i + 1 == count {
+                home.map(Means::Module)
+            } else {
+                let owner = home.and_then(|home| self.owner(home, &path[count..=i]));
+                owner.and_then(|x| match x {
+                    Target::Decl(decl) => Some(Means::Decl(decl)),
+                    Target::Module(file) => Some(Means::Module(file)),
+                    Target::Unresolved => None,
+                })
+            };
+            if let Some(means) = means {
+                let used = Use { means, ty: None };
+                self.program.uses.insert((file, node.head.pos), used);
+            }
+        }
     }
 
     /// Binds a module's short name, which a declaration keeps and which any
@@ -1051,6 +1098,7 @@ impl<'a> Scoping<'a> {
             }
             return;
         };
+        self.path_uses(file, import, path.len() - owners.len());
         let owner = self.owner(home, owners);
         for (i, node) in stmt.names.iter().enumerate() {
             let written = name_of(node);

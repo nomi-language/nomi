@@ -1,0 +1,625 @@
+//! What has a body: functions, `once`s, defaults, rules and tests.
+
+use nomi_syntax::ast::{AttachedTest, Block, Node, NodeKind, Param, StructField, Syntax};
+use nomi_syntax::token::Pos;
+
+use crate::arena::{DeclId, FileId, ParamId, TypeId};
+use crate::declare::annotation::Env;
+use crate::declare::Part;
+use crate::diagnostic::Matched;
+use crate::exit::Closed;
+use crate::infer::Mode;
+use crate::known::Item;
+use crate::misfit::Misfit;
+use crate::program::{Field, LocalKind, Meaning, Member, Shape};
+use crate::types::{FuncType, TypeKind};
+
+use super::syntax::starts_at;
+use super::{Body, Boundary, Checker, Frame, Ty};
+
+/// Where what a block ends with starts, when it is on one line.
+fn ends_with(block: &Block) -> Option<Pos> {
+    let last = block.stmts.last()?;
+    let last = match &last.kind {
+        NodeKind::ExprStmt(x) => &x.expr,
+        _ => last,
+    };
+    let at = starts_at(last);
+    (at.line == last.head.span.end.line).then_some(at)
+}
+
+/// What a `where` asks of some type parameters.
+type Wheres<'w> = &'w [(ParamId, Box<[TypeId]>)];
+
+impl<'a> Checker<'_, 'a> {
+    pub(super) fn files(&mut self, files: &[FileId]) {
+        let sources = self.declared.sources;
+        for &file in files {
+            for node in &sources[file].tree {
+                self.item(file, node);
+            }
+            let late = std::mem::take(&mut self.late);
+            self.program().diagnostics.extend(late);
+        }
+    }
+
+    /// Checks the bodies in one declaration.
+    pub(super) fn item(&mut self, file: FileId, node: &'a Node) {
+        let decl = self.declared.by_node.get(&(file, node.head.id)).copied();
+        match &node.kind {
+            NodeKind::FuncDef(x) => {
+                if let (Some(decl), Some(body)) = (decl, &x.body) {
+                    self.function(decl, &x.params, body);
+                }
+                self.attached_to(file, decl, &x.attached_tests);
+            }
+            NodeKind::ExternFunc(x) => {
+                if let Some(decl) = decl {
+                    self.host_function(decl, &x.params);
+                }
+                self.attached(file, &x.attached_tests);
+            }
+            NodeKind::OnceBinding(x) => {
+                if let Some(decl) = decl {
+                    self.once(decl, &x.value, x.type_annotation.is_some());
+                }
+                self.attached(file, &x.attached_tests);
+            }
+            NodeKind::StructDef(x) => {
+                if let Some(decl) = decl {
+                    self.field_defaults(decl, decl, &x.fields);
+                    self.rule(decl, x.rule.as_deref());
+                }
+                self.attached(file, &x.attached_tests);
+                self.items(file, &x.items);
+            }
+            NodeKind::EnumDef(x) => {
+                for variant in &x.variants {
+                    let id = (file, variant.head.id);
+                    let of = self.declared.by_node.get(&id).copied();
+                    if let (Some(decl), Some(variant_decl)) = (decl, of) {
+                        self.field_defaults(decl, variant_decl, &variant.kind.fields);
+                    }
+                }
+                self.attached(file, &x.attached_tests);
+                self.items(file, &x.items);
+            }
+            NodeKind::TypeDef(x) => {
+                if let Some(decl) = decl {
+                    self.rule(decl, x.rule.as_deref());
+                }
+                self.attached(file, &x.attached_tests);
+                self.items(file, &x.items);
+            }
+            NodeKind::ExternType(x) => {
+                self.attached(file, &x.attached_tests);
+                self.items(file, &x.items);
+            }
+            NodeKind::TypeAlias(x) => self.attached(file, &x.attached_tests),
+            NodeKind::InterfaceDef(x) => {
+                for method in &x.methods {
+                    let id = (file, method.head.id);
+                    if let Some(decl) = self.declared.by_node.get(&id).copied() {
+                        self.default_body(decl, &method.kind.params, method.kind.body.as_deref());
+                    }
+                }
+                self.attached(file, &x.attached_tests);
+            }
+            NodeKind::ImplBlock(x) => {
+                self.attached(file, &x.attached_tests);
+                let header = self.declared.headers.remove(&(file, node.head.id));
+                let header = header.unwrap_or_default();
+                self.program().diagnostics.extend(header);
+                self.items(file, &x.items);
+            }
+            NodeKind::ImplConformance(x) => self.attached(file, &x.attached_tests),
+            NodeKind::TestDecl(x) => {
+                let env = self.declared.file_env(file);
+                self.in_body(env, |c| {
+                    let unit = c.unit();
+                    c.test(x, unit);
+                });
+            }
+            _ => {}
+        }
+    }
+
+    fn items(&mut self, file: FileId, items: &'a [Node]) {
+        for item in items {
+            self.item(file, item);
+        }
+    }
+
+    /// Checks a declaration written in a block, whose names are the block's.
+    pub(super) fn nested(&mut self, node: &'a Node) {
+        let file = self.file();
+        self.item(file, node);
+    }
+
+    /// The tests written above a declaration.
+    fn attached(&mut self, file: FileId, tests: &'a [Syntax<AttachedTest>]) {
+        self.attached_to(file, None, tests);
+    }
+
+    /// The tests written above `decl`, which see what is declared beside it.
+    fn attached_to(
+        &mut self,
+        file: FileId,
+        decl: Option<DeclId>,
+        tests: &'a [Syntax<AttachedTest>],
+    ) {
+        for test in tests {
+            let mut env = self.declared.file_env(file);
+            if let Some(decl) = decl {
+                env.scope = self.program().decls[decl].scope;
+            }
+            self.in_body(env, |c| {
+                c.body.boundary = Boundary::Test;
+                c.block(&test.kind.body, None);
+            });
+        }
+    }
+
+    /// The names a function's body sees.
+    fn function_env(&self, decl: DeclId, params: &[ParamId]) -> Env {
+        let mut env = self.declared.outer_env(decl);
+        self.declared.add_params(&mut env, params);
+        env
+    }
+
+    /// Runs `check` with each type parameter also implementing what a `where`
+    /// asks of it.
+    fn with_bounds<T>(&mut self, wheres: Wheres<'_>, check: impl FnOnce(&mut Self) -> T) -> T {
+        let mut before = Vec::new();
+        for (param, bounds) in wheres {
+            let of = &mut self.program().types.params[*param].bounds;
+            before.push((*param, of.clone()));
+            of.extend(bounds.iter().copied());
+        }
+        let result = check(self);
+        for (param, bounds) in before.into_iter().rev() {
+            self.program().types.params[param].bounds = bounds;
+        }
+        result
+    }
+
+    /// Checks the function `decl` with `check`: one written in a block as a
+    /// part of the body around it, whose locals it reads, and any other as a
+    /// body of its own.
+    fn in_named(&mut self, decl: DeclId, mut env: Env, check: impl FnOnce(&mut Self)) {
+        let scope = self.program().decls[decl].scope;
+        let mut frames = self.body.frames.iter();
+        if !frames.any(|x| matches!(*x, Frame::Block(id) if id == scope)) {
+            self.in_body(env, |c| {
+                c.body.function = Some(decl);
+                check(c);
+            });
+            return;
+        }
+        let mut params = self.body.env.params.clone();
+        params.append(&mut env.params);
+        let mut body = Body::new(Env { params, ..env });
+        body.function = self.body.function;
+        body.interface = self.body.interface;
+        body.take(&mut self.body);
+        let mut outer = std::mem::replace(&mut self.body, body);
+        self.in_scope(None, check);
+        outer.take(&mut self.body);
+        self.body = outer;
+    }
+
+    fn function(&mut self, decl: DeclId, params: &'a [Param], body: &'a Syntax<Block>) {
+        let Meaning::Function(of) = self.program().meaning(decl).clone() else {
+            return;
+        };
+        let Some(ty) = self.program().types.as_func(of.ty).cloned() else {
+            return;
+        };
+        let env = self.function_env(decl, &of.params);
+        self.with_bounds(&ty.wheres.clone(), |c| {
+            c.in_named(decl, env, |c| {
+                let at = c.program().decls[decl].pos;
+                let at = ends_with(&body.kind).unwrap_or(at);
+                c.signature_and_body(params, &ty, |c| c.returning_block(body), at);
+            });
+        });
+    }
+
+    /// Checks the defaults of the parameters and then the body, whose value
+    /// is what the function returns.
+    fn signature_and_body(
+        &mut self,
+        params: &'a [Param],
+        ty: &FuncType,
+        body: impl FnOnce(&mut Self) -> Ty,
+        pos: Pos,
+    ) {
+        self.params(params, &ty.params);
+        self.body.boundary = Boundary::Function;
+        self.body.ret = Some(ty.ret).filter(|&x| *self.kind(x) != TypeKind::Unknown);
+        if let (Some(have), Some(want)) = (body(self), self.body.ret) {
+            if !self.assignable(want, have) && !self.fits(want, have) {
+                self.mismatch("return type mismatch", pos, want, have);
+            }
+        }
+    }
+
+    /// Defines a function's parameters and checks their defaults.
+    fn params(&mut self, params: &'a [Param], types: &[TypeId]) {
+        let known = |c: &Self, i: usize| {
+            let ty = types.get(i).copied();
+            ty.filter(|&x| *c.kind(x) != TypeKind::Unknown)
+        };
+        for (i, param) in params.iter().enumerate() {
+            if param.destructure.is_none() {
+                let name = if param.type_only { "_" } else { &param.name };
+                let ty = known(self, i);
+                self.define(name, param.pos, LocalKind::Param, ty);
+            }
+        }
+        for (i, param) in params.iter().enumerate() {
+            if let Some(pattern) = &param.destructure {
+                let ty = known(self, i);
+                self.must_match(pattern, ty, Matched::Param);
+            }
+        }
+        for (i, param) in params.iter().enumerate() {
+            if let (Some(default), Some(ty)) = (&param.default, known(self, i)) {
+                let label = self.param_label(param);
+                let place = Closed::Param(label.clone());
+                self.default_value(default, ty, param.pos, place, Misfit::Default(label));
+            }
+        }
+    }
+
+    fn default_value(
+        &mut self,
+        default: &'a Node,
+        ty: TypeId,
+        pos: Pos,
+        place: Closed,
+        what: Misfit,
+    ) {
+        if let Some(have) = self.closed_to(place, |c| c.expr_as(default, ty)) {
+            if !self.fits(ty, have) {
+                self.mismatch(what, pos, ty, have);
+            }
+        }
+    }
+
+    /// A parameter as a message names it.
+    pub(super) fn param_label(&mut self, param: &'a Param) -> Box<str> {
+        let text = self.param_text(param);
+        match param.destructure.is_none() && !param.type_only {
+            true => format!("parameter '{text}'").into(),
+            false => format!("parameter `{text}`").into(),
+        }
+    }
+
+    fn host_function(&mut self, decl: DeclId, params: &'a [Param]) {
+        let Meaning::Function(of) = self.program().meaning(decl).clone() else {
+            return;
+        };
+        let Some(ty) = self.program().types.as_func(of.ty).cloned() else {
+            return;
+        };
+        let env = self.function_env(decl, &of.params);
+        self.in_body(env, |c| c.params(params, &ty.params));
+    }
+
+    /// The body an interface gives one of its functions.
+    fn default_body(&mut self, decl: DeclId, params: &'a [Param], body: Option<&'a Node>) {
+        let Meaning::Member(member) = self.program().meaning(decl).clone() else {
+            return;
+        };
+        let Some(interface) = self.program().decls[decl].parent else {
+            return;
+        };
+        let Some(of) = self.program().type_decl(interface).cloned() else {
+            return;
+        };
+        let Shape::Interface { self_param, .. } = of.shape else {
+            return;
+        };
+        let mut own = of.params;
+        own.push(self_param);
+        own.extend(&member.type_params);
+        let env = self.function_env(interface, &own);
+        let ty = FuncType {
+            params: member.params.clone().into(),
+            ret: match member.ret {
+                Some(ret) => ret,
+                None => self.unit(),
+            },
+            defaults: 0,
+            wheres: Box::default(),
+        };
+        let Some(body) = body else {
+            self.in_body(env, |c| c.params(params, &ty.params));
+            return;
+        };
+        let on_self = self.self_bounds(interface, self_param, &member);
+        self.with_bounds(&on_self, |c| {
+            c.in_body(env, |c| {
+                c.body.interface = Some((interface, self_param));
+                let check = |c: &mut Self| match &body.kind {
+                    NodeKind::Block(_) => c.returning_node(body),
+                    _ => c.expr(body),
+                };
+                let at = match &body.kind {
+                    NodeKind::Block(x) => ends_with(x),
+                    _ => Some(starts_at(body)),
+                };
+                let at = at.unwrap_or(c.program().decls[decl].pos);
+                c.signature_and_body(params, &ty, check, at);
+            });
+        });
+    }
+
+    /// What the `self` of a default body implements: its own interface, and
+    /// what the function's `where` asks.
+    fn self_bounds(
+        &mut self,
+        interface: DeclId,
+        self_param: ParamId,
+        member: &Member,
+    ) -> Vec<(ParamId, Box<[TypeId]>)> {
+        let params = self
+            .program()
+            .type_decl(interface)
+            .map(|x| x.params.clone());
+        let args = self.program().types.params_of(&params.unwrap_or_default());
+        let own = self.program().types.named(interface, &args);
+        let mut bounds = vec![own];
+        bounds.extend(&member.self_bounds);
+        let mut out = vec![(self_param, bounds.into())];
+        out.extend(member.wheres.iter().cloned());
+        out
+    }
+
+    fn returning_node(&mut self, node: &'a Node) -> Ty {
+        let want = self.body.ret;
+        self.block_node(node, want)
+    }
+
+    // `once`.
+
+    fn once(&mut self, decl: DeclId, value: &'a Node, annotated: bool) {
+        if !annotated {
+            self.once_type(decl);
+            return;
+        }
+        let &Meaning::Once(ty) = self.program().meaning(decl) else {
+            return;
+        };
+        let env = self.once_env(decl);
+        let place = Closed::Once(self.name_of(decl));
+        self.in_body(env, |c| {
+            if let Some(have) = c.closed_to(place, |c| c.expr_as(value, ty)) {
+                c.must_fit("type mismatch", value, ty, have);
+            }
+        });
+    }
+
+    fn once_env(&self, decl: DeclId) -> Env {
+        self.declared.outer_env(decl)
+    }
+
+    /// The type of a `once`, which its value says when nothing is written.
+    pub(super) fn once_type(&mut self, decl: DeclId) -> Ty {
+        let &Meaning::Once(ty) = self.program().meaning(decl) else {
+            return None;
+        };
+        if *self.kind(ty) != TypeKind::Unknown {
+            return Some(ty);
+        }
+        if self.working.contains(&decl) || !self.typed.insert(decl) {
+            return None;
+        }
+        let Some(&Part::Node(node)) = self.declared.parts.get(&decl) else {
+            return None;
+        };
+        let NodeKind::OnceBinding(x) = &node.kind else {
+            return None;
+        };
+        if x.type_annotation.is_some() {
+            return None;
+        }
+        self.working.push(decl);
+        let env = self.once_env(decl);
+        let ty = self.in_body(env, |c| {
+            let place = Closed::Once(c.name_of(decl));
+            let ty = c.closed_to(place, |c| c.expr(&x.value));
+            c.decided(node.head.pos, &x.name, ty);
+            let ty = ty.map(|ty| c.once_range_type(&x.value, ty));
+            ty.map(|ty| c.closed(ty))
+        });
+        self.working.pop();
+        self.program().set_meaning(decl, Meaning::Once(ty?));
+        ty
+    }
+
+    // Defaults.
+
+    /// Types what the declaration stage left to a value: `once`s, and
+    /// parameters and fields with a default alone.
+    pub(super) fn untyped(&mut self) {
+        for left in self.program().untyped.clone() {
+            if let Meaning::Once(_) = self.program().meaning(left.decl) {
+                self.once_type(left.decl);
+                continue;
+            }
+            let Some(default) = self.default_of(left.decl, left.slot) else {
+                continue;
+            };
+            let env = self.declared.outer_env(left.decl);
+            let ty = self.in_body(env, |c| {
+                c.params_before(left.decl, left.slot);
+                let ty = c.expr(default);
+                ty.map(|ty| c.closed(ty))
+            });
+            if let Some(ty) = ty {
+                self.fill_default(left.decl, left.slot, ty);
+            }
+        }
+    }
+
+    /// Defines the parameters before the one at `slot`, which its default may
+    /// read.
+    fn params_before(&mut self, decl: DeclId, slot: usize) {
+        let types: Vec<TypeId> = match self.program().meaning(decl).clone() {
+            Meaning::Function(x) => match self.program().types.as_func(x.ty) {
+                Some(f) => f.params.to_vec(),
+                None => return,
+            },
+            Meaning::Member(x) => x.params,
+            _ => return,
+        };
+        let written = self.written_params(decl).unwrap_or_default();
+        for (param, ty) in written.iter().zip(types).take(slot) {
+            if param.destructure.is_none() && !param.type_only {
+                let ty = self.if_known(ty);
+                self.define(&param.name, param.pos, LocalKind::Param, ty);
+            }
+        }
+    }
+
+    fn default_of(&self, decl: DeclId, slot: usize) -> Option<&'a Node> {
+        if let Some(params) = self.written_params(decl) {
+            return params.get(slot)?.default.as_deref();
+        }
+        let field = match self.declared.parts.get(&decl)? {
+            Part::Node(node) => match &node.kind {
+                NodeKind::StructDef(x) => x.fields.get(slot)?,
+                _ => return None,
+            },
+            Part::Variant(x) => x.kind.fields.get(slot)?,
+            Part::Method(_) => return None,
+        };
+        field.kind.default.as_deref()
+    }
+
+    /// Gives a parameter or a field of `decl` its default's type.
+    fn fill_default(&mut self, decl: DeclId, slot: usize, ty: TypeId) {
+        let mut meaning = self.program().meaning(decl).clone();
+        let field = |fields: &mut Vec<Field>| {
+            if let Some(field) = fields.get_mut(slot) {
+                field.ty = ty;
+            }
+        };
+        match &mut meaning {
+            Meaning::Function(x) => {
+                let Some(mut f) = self.program().types.as_func(x.ty).cloned() else {
+                    return;
+                };
+                if let Some(param) = f.params.get_mut(slot) {
+                    *param = ty;
+                }
+                x.ty = self.program().types.intern(TypeKind::Func(f));
+            }
+            Meaning::Member(x) => {
+                if let Some(param) = x.params.get_mut(slot) {
+                    *param = ty;
+                }
+            }
+            Meaning::Variant(x) => {
+                field(&mut x.fields);
+                let fields = x.fields.iter().map(|x| (x.name, x.ty)).collect();
+                let record = self.program().types.intern(TypeKind::Record(fields));
+                let whole = self.program().types.as_func(x.ty).map(|x| x.ret);
+                if let Some(whole) = whole {
+                    x.ty = self.program().types.func(&[record], whole);
+                }
+            }
+            Meaning::Type(x) => {
+                if let Shape::Struct { fields, .. } = &mut x.shape {
+                    field(fields);
+                }
+            }
+            _ => {}
+        }
+        self.program().set_meaning(decl, meaning);
+    }
+
+    /// The defaults of the fields of a struct, or of a variant of an enum.
+    fn field_defaults(&mut self, owner: DeclId, decl: DeclId, fields: &'a [Syntax<StructField>]) {
+        if fields.iter().all(|x| x.kind.default.is_none()) {
+            return;
+        }
+        let of = match self.program().meaning(decl) {
+            Meaning::Variant(x) => x.fields.clone(),
+            Meaning::Type(x) => match &x.shape {
+                Shape::Struct { fields, .. } => fields.clone(),
+                _ => return,
+            },
+            _ => return,
+        };
+        let mut shown = self.text(self.name_of(decl)).to_string();
+        let mut holder = self.program().decls[decl].parent;
+        while let Some(of) = holder {
+            shown = format!("{}.{shown}", self.text(self.name_of(of)));
+            holder = self.program().decls[of].parent;
+        }
+        let shown: Box<str> = shown.into();
+        let env = self.declared.env(owner);
+        self.in_body(env, |c| {
+            for (written, field) in fields.iter().zip(of) {
+                if let Some(default) = &written.kind.default {
+                    let (name, owner) = (field.name, shown.clone());
+                    let place = Closed::Field {
+                        name,
+                        owner: owner.clone(),
+                    };
+                    let what = Misfit::Field { name, owner };
+                    c.default_value(default, field.ty, default.head.pos, place, what);
+                }
+            }
+        });
+    }
+
+    /// The rule of a type, a function from what it is over to a `Bool`.
+    fn rule(&mut self, decl: DeclId, rule: Option<&'a Node>) {
+        let Some(rule) = rule else {
+            return;
+        };
+        let Some(of) = self.program().type_decl(decl).cloned() else {
+            return;
+        };
+        let args = self.program().types.params_of(&of.params);
+        let whole = self.program().types.named(decl, &args);
+        let over = match of.shape {
+            Shape::Distinct { inner, .. } => inner,
+            Shape::Subtype { .. } => {
+                let parents = self.program().parents(whole);
+                parents.first().copied()
+            }
+            Shape::Unknown => None,
+            _ => Some(whole),
+        };
+        let env = self.declared.env(decl);
+        self.in_body(env, |c| {
+            // Nothing is known of the value a rule over an unknown type reads.
+            let (Some(over), Some(bool)) = (over, c.std(Item::Bool, &[])) else {
+                return;
+            };
+            let want = c.program().types.func(&[over], bool);
+            if let Some(have) = c.expr_as(rule, want) {
+                if !c.attempt(Mode::Assign, want, have) {
+                    c.mismatch("type mismatch", starts_at(rule), want, have);
+                }
+            }
+        });
+    }
+
+    /// What the type around this body is over, which a `self(x)` pattern
+    /// takes apart.
+    pub(super) fn self_inner(&mut self) -> Ty {
+        let function = self.body.function?;
+        let holder = self.program().decls[function].holder?;
+        let receiver = self.program().impls[holder].receiver?;
+        let params = self.program().type_decl(receiver)?.params.clone();
+        let args = self.program().types.params_of(&params);
+        let whole = self.program().types.named(receiver, &args);
+        self.inner_of(whole)
+    }
+}

@@ -291,9 +291,21 @@ NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --t
 ```
 
 The records run by a virtual clock, which passes only when every task waits,
-so a recorded sleep takes no time. Tasks take turns in the order they started
-and were woken. The Go engine gives them no order, so a record must not depend
-on one.
+so a recorded sleep takes no time. One task runs at a time, and tasks take
+turns in the order they started and were woken. The Go engine gives them no
+order, so a record must not depend on one. Two variables look for one that
+does, or for a race in the engine:
+
+- `NOMI_RECORDS_CLOCK=real` runs them by the machine's clock, with a worker
+  thread for each core, as `nomi-engine` does.
+- `NOMI_RECORDS_SHUFFLE=<seed>` picks the next task at random and cuts its turn
+  to at most 50 steps. By the virtual clock the same seed gives the same run.
+
+Both drive a program with the same loop, `Drive::pump` in
+`rust/nomi-vm/src/drive.rs`. It runs what can run and never sleeps, and its
+caller rests until there is more. `Session` gives that loop to a caller that
+may not block, such as a page: `src/drive/tests.rs` takes a program through it
+with a few steps at a time and a clock the test moves.
 
 An image holds no locale data when its program is in every locale. The test
 then reads the full data in `internal/cldrfull`. `TestIRImage_Export` puts
@@ -314,9 +326,52 @@ pass and are not listed. After a change that makes more pass, run it again
 with `NOMI_PASSING_UPDATE=1`, which rewrites the list, and commit the list.
 
 `cargo run --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine --
-<record directory>` runs one record of either kind. It prints the transcript
-and exits with the run's status. For a record the engine does not run it
-prints the reason to stderr and exits 3.
+<record directory>` runs one record of either kind, with a worker for each
+core or as many as `--workers <n>` says. It prints the transcript and exits
+with the run's status. For a record the engine does not run it prints the
+reason to stderr and exits 3.
+
+### From the command
+
+`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine. Without the
+variable nothing changes. `nomi run` checks and lowers the program as it does
+without it, writes the image to a temporary directory and starts
+`nomi-engine run <image> [args]` with its own standard streams, environment and
+working directory (`internal/rustengine`). It exits with the engine's status.
+The engine writes what the program prints as it prints it. Where it meets
+something it does not implement, it stops with `nomi-engine: unsupported: ...`
+on stderr and status 3.
+
+The binary is the one `NOMI_ENGINE_BIN` names, else the `nomi-engine` beside
+`nomi`, else the one on `PATH`:
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine
+NOMI_ENGINE=rust NOMI_ENGINE_BIN=rust/target/release/nomi-engine nomi run <file>
+```
+
+`nomi run` refuses what the engine has no part in, in one line that names it:
+`--watch`, `--web` and the flags of a page, `--profile`, and a compiled
+program (`.nomic`). A program that draws is refused too. The engine prints no
+colors, and a signal ends it without what the program deferred.
+
+`nomi test` writes one image for each test file, with a manifest that names
+the file and its working directory, and starts `nomi-engine test <directory>`,
+which prints the report. For a file that does not load, the directory holds
+the `FAIL` lines `nomi test` prints, and the report has them in the file's
+place. The engine runs every case, as `--all` does, and nothing reads or
+writes a stored pass. A case that meets something the engine does not
+implement is reported `BLOCKED` with what it met, such as
+`unsupported: host compiler.check`, and so is one that runs past `--timeout`.
+The other cases run, and the command exits with 1.
+
+`nomi test` refuses `--line`, `--run`, `--reaching`, `--changed`, `--watch` and
+`--format json`, and a run with a case the compiler could not lower, which an
+image cannot hold.
+
+`TestRustEngine_` (`cmd/nomi/engine_test.go`) holds what the command hands the
+engine to what the program does in process, with the test binary standing in
+for the engine.
 
 ### Numbers
 
@@ -363,7 +418,9 @@ writes one case a line. It takes the functions from the binding table by the
 names in `hostPrefixes`, which is the list of modules the crate covers, and
 logs each one it leaves out with the reason: a type no case can hold, an
 effect, or what `hostLeftOut` says. The recorded programs of "The interpreter"
-hold those with an effect. No recorded program starts one of the operating
+hold those with an effect. The functions of "Cryptography and compression"
+below are called with its cases, short ones, that have one answer. No recorded
+program starts one of the operating
 system's or asks for a directory of the user's, so the unit tests of
 `processes.rs` and `system.rs` hold those functions. An argument no text can hold, such as a Regex, is
 written as the call that makes it, and an answer that is one as what a
@@ -627,33 +684,110 @@ NOMI_FORMAT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.tom
 
 ### The checker
 
-The crate `nomi-check` holds the stages of the checker that run before any
-function body: names, imports, and declarations with their types. Its design
-is in its crate doc. `rust/nomi-check/tests/std` compares it with the tree
-`TestCheckExport` writes (`vmhost/checkexport_test.go`), whose `README.md`
-describes each file.
+The crate `nomi-check` holds the checker's stages for names, imports,
+declarations and bodies. Its design is in its crate doc.
+`rust/nomi-check/tests/std` compares it with the tree `TestCheckExport` writes
+(`vmhost/checkexport_test.go`), whose `README.md` describes each file.
 
 `std_agrees_with_go` requires every name, type, function, `once` and impl row
-of std's modules and of the prelude to be the same. The rows that still differ
-are listed in `rust/nomi-check/tests/std/differences.txt`. The test fails when
-a listed row starts to agree and when another stops. Both fixes are a run with
-`NOMI_CHECK_WRITE=1`, which writes the list again. `NOMI_CHECK_SHOW=<file>`
+of std's modules and of the prelude to be the same. `NOMI_CHECK_SHOW=<file>`
 writes the differing rows of both sides to that file. The `program` and
 `ImportedPaths` rows are not compared.
 
-`programs_have_no_error_go_does_not_report` checks every other program of the
-export. It requires each error the crate reports to be one Go reports, with
-the same text and position. It does not look for the errors that are missing,
-since most come from bodies. It skips a program that Go's parser refuses, and
-one whose files find each other through a package.
+`std_bodies_agree_with_go` does the same for what is inside std's bodies: each
+name a body defines, what each use of a name stands for, and the type of each
+expression. The rows that differ are listed in
+`rust/nomi-check/tests/std/bodies.txt`, most of them in impls that the Go
+checker writes as syntax and the crate does not. `NOMI_CHECK_SHOW_BODIES=<file>`
+writes the differing rows.
 
-A change to scopes, imports, derives, impls or the types of declarations is
-made in the crate too. Without the variable these two tests check nothing and
+`programs_have_gos_errors` checks every other program of the export and
+requires Go's errors with the same text and position, in the same order. The
+kinds of error the crate never reports are listed in
+`rust/nomi-check/tests/std/unported.txt`, and are left out. Each other error
+that one side alone reports is listed in `rust/nomi-check/tests/std/programs.txt`.
+The test skips a program that Go's parser refuses, and one whose files find
+each other through a package. `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every
+difference, those of the unported kinds too.
+
+The three lists are held exactly: a test fails when a listed row starts to
+agree and when another stops. Both fixes are a run with `NOMI_CHECK_WRITE=1`,
+which writes the lists again.
+
+A change to scopes, imports, derives, impls, or the types of declarations and
+expressions is made in the crate too. Without the variable these tests check nothing and
 say so. Both paths are absolute:
 
 ```sh
 NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
 NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-check --test std -- --nocapture
+```
+
+### Cryptography and compression
+
+The crate `nomi-crypto` holds the host functions of `std::signatures`,
+`std::cipher`, `std::key_exchange`, `std::passwords` and `std::compress`.
+`TestCryptoExport`
+(`internal/stdlibadapters/cryptoexport_test.go`) writes what each answers for
+every scheme, curve, key form and format: well-formed operands, the refusals,
+and keys, PEM texts, signatures, sealed data and streams with one change
+made at random from a fixed seed. `rust/nomi-crypto/tests/cases.rs` requires
+every answer and every error's text to agree, and prints how many cases of each
+function it checked. Compressed bytes are the compressor's own, so for `encode`
+it requires Go's header and checksum, and that both engines' streams decode to
+the data.
+
+A key, a signature, a ciphertext or a stored hash that is made at random has no
+answer to compare. The export makes them with Go, and the Rust functions must
+read them. The other way, the Rust test writes its own to the file
+`NOMI_CRYPTO_ANSWERS` names, with streams written and flushed in pieces, and
+`TestCryptoAnswers` requires Go's functions to read each. The crate's docs list
+which functions are exact and which are held only so. Without its variable each
+of these tests checks nothing and says so. Every path is absolute:
+
+```sh
+NOMI_CRYPTO_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestCryptoExport$' -count=1 -v
+NOMI_CRYPTO_CASES=<that file> NOMI_CRYPTO_ANSWERS=<another file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-crypto -- --nocapture
+NOMI_CRYPTO_ANSWERS=<that other file> go test ./internal/stdlibadapters -run '^TestCryptoAnswers$' -count=1 -v
+```
+
+### The builder
+
+The crate `nomi-build` lowers a checked program to the IR. Its design, and what
+it asks of a checker, are in its crate doc. The tree `TestCheckExport` writes
+answers for the checker, and also holds each function the Go builder made, as
+text.
+
+`rust/nomi-build/tests/compare.rs` builds each program of the export from its
+entry, and every function and dispatch row that reaches in turn. It compares
+each function with Go's by linkage name, instruction by instruction, with the
+positions, statement marks and variables a debugger reads. It prints how many
+functions and programs agree, and how many dispatch rows. A function the crate
+makes and the image does not hold is not counted. Functions of the image that
+no other function or row names are counted apart: most come with std, which Go
+builds once for every program.
+
+`rust/nomi-build/tests/not_yet.txt` lists each program that does not agree
+whole, with the number of its functions that do, and each program with a
+missing row. The test fails when a program's count is another, for better or
+worse. The fix is a run with `NOMI_BUILD_UPDATE=1`, which writes the list
+again. These help to find a difference:
+
+- `NOMI_BUILD_SHOW=<dir>` writes both texts of each function that differs
+  (`differ.txt`), why the others were not built (`gaps.txt`), and what no call
+  reached (`lost.txt`).
+- `NOMI_BUILD_ONLY=<text>` builds the programs whose directory in the export
+  has that text in its name, and does not read the list.
+
+The parts of an image that are not functions or their dispatch rows are not
+compared: display rows, layouts, cells and the tables a load checks.
+
+A change to `internal/irbuild` is made in the crate too. Without its variable
+the test checks nothing. Both paths are absolute:
+
+```sh
+NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
+NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test compare -- --nocapture
 ```
 
 ## Golden files

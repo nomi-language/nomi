@@ -1,27 +1,30 @@
 use nomi_image::{ArithOp, AssertKeyword, IterDomain, IterOp, SymbolId, Temp, ValShape};
 
 use super::*;
-use crate::testing::{Body, Build};
+use crate::concurrency::tests::say;
+use crate::testing::{utf8, Body, Build};
 
 /// The report of a program's tests.
 fn report(b: Build) -> String {
-    let run = run_tests(&[whole(b)], "", 100_000, Clock::Virtual);
-    let status = i32::from(run.output.stdout.contains("FAIL"));
-    assert_eq!(
-        run.outcome,
-        Outcome::Exited(status),
-        "{}",
-        run.output.stdout
-    );
-    assert_eq!(run.output.stderr, "");
-    run.output.stdout
+    let run = run_tests(&[image(whole(b))], None, 100_000, Clock::Virtual).ran;
+    let printed = utf8(run.output.stdout);
+    let status = i32::from(printed.contains("FAIL"));
+    assert_eq!(run.outcome, Outcome::Exited(status), "{printed}");
+    assert_eq!(run.output.stderr, b"");
+    printed
+}
+
+fn image(unit: Unit) -> TestFile {
+    TestFile::Image(unit)
 }
 
 fn whole(b: Build) -> Unit {
     Unit {
         program: b.program(),
         main: false,
+        label: String::new(),
         files: FileSystem::disk(None),
+        display: None,
     }
 }
 
@@ -545,21 +548,69 @@ fn a_row_reads_by_the_programs_own_debug_and_names_a_function() {
     );
 }
 
-#[test]
-fn one_test_the_engine_cannot_run_leaves_no_report() {
+/// Two tests, of which the first does what `bad` does before "after". A boot
+/// starts each, and defers "closed".
+fn blocked(clock: Clock, bad: impl Fn(&mut Body<'_>)) -> Tested {
     let mut b = Build::new();
-    let [good, bad] = ["good", "bad"].map(|n| b.symbol(n));
-    b.func(good, 0, false, |f| f.unit());
-    b.func(bad, 0, false, |f| {
-        f.intrinsic("no.such", &[]);
+    let [app, boot, startup, close, one, two] =
+        ["m.App", "boot", "startup", "close", "one", "two"].map(|n| b.symbol(n));
+    b.func(close, 0, false, |f| {
+        say(f, "closed");
         f.unit();
     });
-    b.test("good", good, None);
-    b.test("bad", bad, None);
-    let run = run_tests(&[whole(b)], "", 1000, Clock::Virtual);
-    let what = "host no.such".to_owned();
-    assert_eq!(run.outcome, Outcome::Unsupported(what));
-    assert_eq!(run.output.stdout, "");
+    b.func(startup, 0, false, |f| f.unit());
+    b.func(boot, 1, false, |f| {
+        f.defer(1, false, close, &[]);
+        let app = f.structure(app, &[], &[]);
+        let ok = f.ok(app);
+        f.ret(ok);
+    });
+    b.func(one, 0, false, |f| {
+        say(f, "before");
+        bad(f);
+        say(f, "after");
+        f.unit();
+    });
+    b.func(two, 0, false, |f| f.unit());
+    b.test("one", one, Some([boot, startup]));
+    b.test("two", two, Some([boot, startup]));
+    run_tests(&[image(whole(b))], None, 1000, clock)
+}
+
+#[test]
+fn a_test_the_engine_cannot_run_is_blocked_and_the_next_one_runs() {
+    for clock in [Clock::Virtual, Clock::Real] {
+        let run = blocked(clock, |f| {
+            f.intrinsic("no.such", &[]);
+        });
+        assert_eq!(run.blocked.as_deref(), Some("host no.such"));
+        assert_eq!(run.ran.outcome, Outcome::Exited(1));
+        let want = "BLOCKED one unsupported: host no.such\n  before\n  closed\nok two\n  closed\n\
+                    test result: BLOCKED. 1 passed, 0 failed, 1 blocked\n";
+        assert_eq!(utf8(run.ran.output.stdout), want);
+    }
+}
+
+/// A program may write bytes that are no text, and a report holds them as they
+/// are.
+#[test]
+fn a_test_may_print_what_is_not_utf_8() {
+    let mut b = Build::new();
+    let t = b.symbol("t");
+    b.func(t, 0, false, |f| {
+        let text = f.text("é");
+        let octets = f.intrinsic("strings.String.to_bytes", &[text]);
+        let [from, to] = [0, 1].map(|at| f.int(at));
+        let half = f.intrinsic("bytes.Bytes.slice", &[octets, from, to]);
+        let output = f.intrinsic("io.standard_output", &[]);
+        f.intrinsic("io.Writer.write", &[output, half]);
+        f.unit();
+    });
+    b.test("t", t, None);
+    let run = run_tests(&[image(whole(b))], None, 1000, Clock::Virtual).ran;
+    assert_eq!(run.outcome, Outcome::Exited(0));
+    let want = b"ok t\n  \xc3\ntest result: ok. 1 passed, 0 failed\n";
+    assert_eq!(run.output.stdout, want);
 }
 
 #[test]
@@ -577,33 +628,73 @@ fn one_report_covers_every_image_and_follows_what_main_printed() {
         Unit {
             program: b.program(),
             main,
+            label: String::new(),
             files: FileSystem::disk(None),
+            display: None,
         }
     };
     let run = run_tests(
-        &[unit("a", true), unit("b", false)],
-        "",
+        &[unit("a", true), unit("b", false)].map(image),
+        None,
         1000,
         Clock::Virtual,
-    );
+    )
+    .ran;
     assert_eq!(run.outcome, Outcome::Exited(0));
     let want = "main ran\nok a\nok b\ntest result: ok. 2 passed, 0 failed\n";
-    assert_eq!(run.output.stdout, want);
+    assert_eq!(utf8(run.output.stdout), want);
 }
 
 #[test]
 fn an_image_with_no_test_has_no_report() {
-    let run = run_tests(&[whole(Build::new())], "", 1000, Clock::Virtual);
+    let run = run_tests(&[image(whole(Build::new()))], None, 1000, Clock::Virtual).ran;
     let what = "the image holds no test".to_owned();
     assert_eq!(run.outcome, Outcome::MachineError(what));
 }
 
 #[test]
-fn a_report_names_the_file_before_each_test() {
-    let mut b = Build::new();
-    let t = b.symbol("t");
-    b.func(t, 0, false, |f| f.unit());
-    b.test("t", t, None);
-    let run = run_tests(&[whole(b)], "a_test.nomi", 1000, Clock::Virtual);
-    assert!(run.output.stdout.starts_with("ok a_test.nomi :: t\n"));
+fn a_report_names_each_images_file_and_has_those_that_did_not_load() {
+    let unit = |label: &str| {
+        let mut b = Build::new();
+        let t = b.symbol("t");
+        b.func(t, 0, false, |f| f.unit());
+        b.test("t", t, None);
+        Unit {
+            label: label.to_owned(),
+            ..whole(b)
+        }
+    };
+    let [a, c] = ["a_test.nomi", "c_test.nomi"].map(|label| image(unit(label)));
+    let failed = TestFile::Failed(b"FAIL b_test.nomi: no\n".to_vec());
+    let run = run_tests(&[a, failed, c], None, 1000, Clock::Virtual).ran;
+    let want = "ok a_test.nomi :: t\nFAIL b_test.nomi: no\nok c_test.nomi :: t\n\
+                test result: FAILED. 2 passed, 1 failed\n";
+    assert_eq!(utf8(run.output.stdout), want);
+}
+
+/// One that waits and one that computes. The test after it is over in time.
+#[test]
+fn a_test_that_runs_past_its_limit_is_blocked() {
+    for waits in [true, false] {
+        let mut b = Build::new();
+        let [quick, slow] = ["quick", "slow"].map(|n| b.symbol(n));
+        b.func(quick, 0, false, |f| f.unit());
+        b.func(slow, 0, false, |f| {
+            if waits {
+                let hour = f.int(3_600_000_000_000);
+                let hour = f.duration(hour);
+                f.intrinsic("timer.sleep", &[hour]);
+                f.unit();
+            } else {
+                f.tail(slow, &[]);
+            }
+        });
+        b.test("slow", slow, None);
+        b.test("quick", quick, None);
+        let limit = Some(Duration::from_millis(20));
+        let run = run_tests(&[image(whole(b))], limit, u64::MAX, Clock::Real).ran;
+        let want = "BLOCKED slow unsupported: a test that runs past its time limit\nok quick\n";
+        let printed = utf8(run.output.stdout);
+        assert!(printed.starts_with(want), "{printed}");
+    }
 }

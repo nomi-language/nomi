@@ -6,10 +6,10 @@
 //! locale data, or the [`Context`], which is what an engine lets a host
 //! function reach of the run that calls it. That is the clock, the standard
 //! streams, the file system, what stands in for the programs it starts, its
-//! embedded files, its phrases and the locale data. None runs Nomi code. One
-//! that needs a chunk of a stream the program makes, a call of the program's
-//! or some time to pass answers [`Reply::Ask`], and goes on when the engine
-//! has what it asked for (`ask`).
+//! display, its embedded files, its phrases and the locale data. None runs
+//! Nomi code. One that needs a chunk of a stream the program makes, a call of
+//! the program's or some time to pass answers [`Reply::Ask`], and goes on when
+//! the engine has what it asked for (`ask`).
 //!
 //! What each answers is what the Go function its name is bound to answers
 //! (internal/stdlibbindings/bindings.go). `tests/cases.rs` checks that
@@ -21,57 +21,100 @@
 //! not have is one the engine does not run yet.
 //!
 //! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`,
-//! `nomi-phrase` and `nomi-regex`. The rest are here, in a file for each module or kind of
-//! text: `http` has `cookie` and `sniff`, which says what kind of file octets
-//! are, beside it, `calendar` has its `pattern`s, and `gotime` reads a moment
-//! for `http` and `toml` as Go's `time.Parse` does. The digests of `digest`
-//! are RustCrypto's. The Unicode algorithms are `casing`, `segment` and
+//! `nomi-phrase`, `nomi-regex` and `nomi-crypto`. The rest are here, in a file for each
+//! module or kind of text: `calendar` has its `pattern`s, and `gotime` reads a
+//! moment for `http` and `toml` as Go's `time.Parse` does. The digests of
+//! `digest` are RustCrypto's. The Unicode algorithms are `casing`, `segment` and
 //! `width`, and `tables` and `text_tables` are generated. `value` reads
-//! arguments and makes answers.
+//! arguments and makes answers. `crypto` hands `nomi-crypto` what a program
+//! gives it, with the machine's random numbers, which `random` reads.
 //!
 //! `incoming` is a text that `csv` and `xml` read as it comes. `streams` and
-//! `writers` are the readers and the writers, and `files` is the disk and the
-//! sandbox a test runs over. `processes` starts programs, or has a test's fake
+//! `writers` are the readers and the writers, `compress` makes one of each over
+//! another, and `files` is the disk and the sandbox a test runs over. `processes` starts programs, or has a test's fake
 //! answer for them, and `system` is what the machine is. A function that can
 //! fail for a reason of the world answers an `IoError`.
 //!
+//! # The network
+//!
+//! `connection` is a connection, which a pipe in memory, a socket or a Unix
+//! socket carries, and `sockets` dials and listens, over the standard
+//! library's own sockets. A read or a write that cannot go on rests the
+//! engine's worker for a fifth of a millisecond at most and is tried again, so
+//! other tasks run between. What only waits by blocking (a name to look up, a
+//! connection to open) runs on a thread of its own.
+//!
+//! `http1` reads and writes the messages of HTTP/1.1 as Go's `net/http` does,
+//! from octets to octets; `wire` has those a program reads and writes itself.
+//! `inbox` is what a connection has sent and the body on its way. `server`
+//! takes requests off its connections and `reply` frames what answers them;
+//! `client` follows redirects and keeps connections, and `flight` is one of
+//! its requests. `handshake` opens a WebSocket and `websocket` carries its
+//! frames. `http` has the functions of `http/host` that open no connection,
+//! with `cookie`, `mime` for headers, `sniff` for what kind of file octets
+//! are, `router` for Go's `ServeMux`, `content` for a file with its ranges,
+//! `multipart` for a form in parts and `bodies` for a limit on one.
+//!
+//! TLS, HTTP/2 and a proxy are unsupported, and the call that needs one says
+//! so.
+//!
+//! # Handles
+//!
 //! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader`, a
-//! `Writer`, a `File`, a `FileSystem`, a `Child`, a `Fake` and what reads the
-//! records or the tokens of a `Reader` are handles over a type of this crate
-//! ([`nomi_rt::Opaque`]). The first two are values: they compare and hash by
-//! their key.
+//! `Writer`, a `File`, a `FileSystem`, a `Child`, a `Fake`, a connection, a
+//! listener, a WebSocket, a router, a server and its requests, a client and
+//! its responses, and what reads the records or the tokens of a `Reader` are
+//! handles over a type of this crate ([`nomi_rt::Opaque`]). The first two are
+//! values: they compare and hash by their key.
 //!
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
 
 mod ask;
+mod bodies;
 mod builder;
 mod bytes;
 mod calendar;
+mod canvas;
 mod casing;
+mod client;
+mod compress;
+mod connection;
+mod content;
 mod cookie;
+mod crypto;
 mod csv;
 mod digest;
 mod duration;
 mod dynamic;
 mod encoding;
 mod files;
+mod flight;
 mod gotime;
+mod handshake;
 mod hash;
 mod html;
 mod http;
+mod http1;
+mod inbox;
 mod incoming;
 mod io_error;
 mod json;
 mod locale;
 mod mail;
+mod mime;
+mod multipart;
 mod path;
 mod pattern;
 mod processes;
 mod random;
 mod regex;
+mod reply;
+mod router;
 mod segment;
+mod server;
 mod sniff;
+mod sockets;
 mod streams;
 mod system;
 #[rustfmt::skip]
@@ -84,22 +127,26 @@ mod text_tables;
 mod toml;
 mod url;
 mod value;
+mod websocket;
 mod width;
+mod wire;
 mod writers;
 mod xml;
 
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
-use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
+use nomi_rt::{Bytes, Halt, Handle, Opaque, Shared, Value};
 use nomi_text::ranges::{class, find_range};
 use nomi_text::{codepoint, grapheme, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
 pub use ask::{Ask, Wants};
+pub use canvas::Display;
 pub use files::FileSystem;
 pub use nomi_locale::Data as Locales;
 pub use nomi_phrase::Tables as PhraseTables;
 pub use processes::Fake as FakeProcesses;
+pub use server::stop_with;
 pub use streams::{Buffer, Got, Reader};
 pub use writers::Standard;
 
@@ -154,6 +201,12 @@ pub trait Context {
     /// operating system.
     fn processes(&self) -> Option<Shared<FakeProcesses>>;
 
+    /// Stops the call that the engine gave this handle for ([`stop_with`]).
+    fn stop(&mut self, call: &Handle);
+
+    /// What the program draws on.
+    fn display(&self) -> Option<Shared<Display>>;
+
     /// The embedded file a handle names.
     fn embedded(&self, handle: usize) -> Option<Embedded>;
 
@@ -165,7 +218,7 @@ pub trait Context {
     /// is given no file for it.
     fn terminal(&self, stream: i64) -> Option<bool>;
 
-    fn write(&mut self, to: Standard, text: &str);
+    fn write(&mut self, to: Standard, octets: &[u8]);
 
     /// The next line of standard input, without what ends it.
     fn read_line(&mut self) -> Result<Got, Halt>;
@@ -186,8 +239,14 @@ impl HostFn {
 
 /// The host function a call names, as std's image prints it.
 pub fn find(name: &str) -> Option<HostFn> {
-    let elsewhere = || locale::pure(name).or_else(|| system::pure(name));
-    let pure = pure(name).or_else(elsewhere);
+    let groups = [
+        pure,
+        locale::pure,
+        system::pure,
+        crypto::pure,
+        compress::pure,
+    ];
+    let pure = groups.into_iter().find_map(|pure| pure(name));
     let localized = || locale::localized(name).map(HostFn::Localized);
     let acting = || acting(name).map(HostFn::Acting);
     pure.map(HostFn::Pure).or_else(localized).or_else(acting)
@@ -223,6 +282,16 @@ fn acting(name: &str) -> Option<Acting> {
         system::acting,
         csv::acting,
         xml::acting,
+        canvas::acting,
+        bodies::acting,
+        connection::acting,
+        sockets::acting,
+        websocket::acting,
+        server::acting,
+        client::acting,
+        wire::acting,
+        crypto::acting,
+        compress::acting,
     ];
     groups.into_iter().find_map(|acting| acting(name))
 }
@@ -667,11 +736,19 @@ fn pure(name: &str) -> Option<Pure> {
         "http/host.ws_accept_key" => |a| one(a, http::ws_accept_key),
         "http/host.ws_valid_key?" => |a| one(a, http::ws_valid_key),
         "http/host.ws_deflate_response" => |a| one(a, http::ws_deflate_response),
+        "http/host.parse_multipart" => |a| two(a, multipart::parse),
         "http/host.encode_multipart" => |a| one(a, http::encode_multipart),
         "http/host.file_content_disposition" => |a| two(a, http::file_disposition),
         "http/host.detect_content_type" => |a| one(a, sniff::content_type),
-        "http/host.check_pattern" => |a| one(a, http::check_pattern),
+        "http/host.check_pattern" => |a| one(a, router::check_pattern),
+        "http/host.new_mux" => |a| one(a, router::new),
+        "http/host.route" => |a| {
+            four(a, |mux: Shared<router::Mux>, method, host, target| {
+                mux.route(method, host, target)
+            })
+        },
         "http/host.answer_redirect" => |a| five(a, http::answer_redirect),
+        "http/host.answer_content" => |a| seven(a, content::answer),
         "http/host.format_time" => |a| one(a, http::format_time),
         "http/host.parse_time" => |a| one(a, http::parse_time),
         "http/host.cookie_text" => |a| one(a, cookie::text),

@@ -1,12 +1,22 @@
 //! Small programs for tests, built as the graph the compiler would make.
 
 use nomi_image::*;
-use nomi_rt::Halt;
+use nomi_rt::{Halt, Shared, Value};
 
+use crate::drive::Drive;
+use crate::frame::Ready;
 use crate::intrinsics::BLOCK_END;
 use crate::link::{Code, Operand};
+use crate::output::Output;
 use crate::program::Program;
-use crate::schedule::{MainLine, Stop};
+use crate::schedule::{Clock, MainLine, Stop};
+use crate::task::Own;
+use crate::world::{locked, Host, World};
+
+/// What a program printed, which is text.
+pub(crate) fn utf8(octets: Vec<u8>) -> String {
+    String::from_utf8(octets).unwrap()
+}
 
 /// A program of one module, whose functions are declared before any body
 /// names them.
@@ -241,9 +251,9 @@ impl Build {
             f.unit();
         });
         let program = self.program();
-        let mut line = MainLine::new(&program, 100_000);
-        let end = line.call(start, Vec::new());
-        let mut out = std::mem::take(&mut line.world.output().stdout);
+        let mut calls = Calls::new(&program, 100_000);
+        let end = calls.call(start, Vec::new());
+        let mut out = calls.printed();
         match end {
             Ok(_) => {}
             Err(Stop::Halt(Halt::Fault(fault))) => out.push_str(&fault.to_string()),
@@ -252,9 +262,50 @@ impl Build {
         out
     }
 
-    pub(crate) fn program(mut self) -> Program {
+    pub(crate) fn program(mut self) -> Shared<Program> {
         self.image.modules.push(self.module);
-        Program::new(self.image).unwrap()
+        Shared::new(Program::new(self.image).unwrap())
+    }
+}
+
+/// Calls that the main line of one run makes, by a virtual clock.
+pub(crate) struct Calls {
+    world: Shared<World>,
+    kept: Shared<std::sync::Mutex<Output>>,
+    own: Own,
+}
+
+impl Calls {
+    pub(crate) fn new(program: &Shared<Program>, steps: u64) -> Calls {
+        let (kept, sink) = Output::kept();
+        let host = Host {
+            output: Some(sink),
+            ..Host::default()
+        };
+        let world = World::new(program.clone(), steps, Clock::Virtual.into(), host);
+        Calls {
+            world: Shared::new(world),
+            kept,
+            own: Own::default(),
+        }
+    }
+
+    /// Runs a function to its answer.
+    pub(crate) fn call(&mut self, func: FuncId, args: Vec<Value>) -> Result<Value, Stop> {
+        let mut line = MainLine::new(self.world.clone());
+        line.own = std::mem::take(&mut self.own);
+        let call = Ready::Nomi(func.into(), args);
+        let script = async move { (line.finish(call).await, line.own) };
+        let drive = Drive::start(self.world.clone(), script);
+        drive.finish(1);
+        let (answer, own) = drive.take().unwrap();
+        self.own = own;
+        answer
+    }
+
+    /// What was printed to standard output since the last time.
+    pub(crate) fn printed(&self) -> String {
+        utf8(std::mem::take(&mut locked(&self.kept).stdout))
     }
 }
 

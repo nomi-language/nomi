@@ -27,6 +27,7 @@ use crate::ask::{begin, later, Operation, Turn};
 use crate::files::FileSystem;
 use crate::io_error::{answered, reply, settle, At, Did, IoError};
 use crate::streams::{locked, Input, Much, ReadOp, Reader, Reading, CHUNK};
+use crate::system::process_id;
 use crate::value::Answer;
 use crate::writers::{Sink, Standard, Then, Writer, Writing};
 use crate::{argument, fault, Acting, Context, Reply};
@@ -475,9 +476,9 @@ impl State {
                     Ok(chunk) => chunk,
                 };
                 let ended = chunk.is_empty();
-                self.captured[at].extend(chunk);
-                if *to == Output::Inherited {
-                    pass_on(cx, STREAMS[at], &mut self.captured[at], ended)?;
+                match to {
+                    Output::Inherited => cx.write(STREAMS[at], &chunk),
+                    _ => self.captured[at].extend(chunk),
                 }
                 if ended {
                     *slot = None;
@@ -498,29 +499,6 @@ impl State {
         self.run = Run::Over(over.clone());
         Ok(Some(over))
     }
-}
-
-/// Writes what is whole of `octets` to the calling program's own stream.
-fn pass_on(
-    cx: &mut dyn Context,
-    to: Standard,
-    octets: &mut Vec<u8>,
-    ended: bool,
-) -> Result<(), Halt> {
-    let text = match std::str::from_utf8(octets) {
-        Ok(text) => text,
-        // The rest of the last character may be yet to come.
-        Err(error) if error.error_len().is_none() && !ended => {
-            std::str::from_utf8(&octets[..error.valid_up_to()]).unwrap_or_default()
-        }
-        Err(_) => return Err(Halt::unsupported("output that is not UTF-8")),
-    };
-    let whole = text.len();
-    if whole > 0 {
-        cx.write(to, text);
-    }
-    octets.drain(..whole);
-    Ok(())
 }
 
 #[cfg(unix)]
@@ -761,7 +739,7 @@ impl Operation for Pretending {
             let octets = &self.ran.outputs[at];
             match mode {
                 Output::Nowhere => {}
-                Output::Inherited => pass_on(cx, STREAMS[at], &mut octets.to_vec(), true)?,
+                Output::Inherited => cx.write(STREAMS[at], octets),
                 Output::Captured => captured[at] = octets.to_vec(),
                 Output::Piped => piped[at] = Some(Reader::held("<bytes>", octets)),
             }
@@ -870,7 +848,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             argument::<Shared<Child>>(a, 0)?.kill(cx)?;
             Ok(Reply::Value(Value::Unit))
         },
-        "process/host.id" => |_, _| Ok(Reply::Value(i64::from(std::process::id()).answer())),
+        "process/host.id" => |_, _| Ok(Reply::Value(i64::from(process_id()).answer())),
         "process/host.child_id" => {
             |_, a| Ok(Reply::Value(argument::<Shared<Child>>(a, 0)?.id.answer()))
         }
@@ -992,7 +970,7 @@ mod tests {
         start[4] = "/".answer();
         let child = caller.must("process/host.start", &start);
         caller.must("process/host.wait", &[child]);
-        assert_eq!(caller.printed, "é\n/\n");
+        assert_eq!(caller.printed, "é\n/\n".as_bytes());
     }
 
     #[test]

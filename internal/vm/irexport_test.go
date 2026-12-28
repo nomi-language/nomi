@@ -21,7 +21,6 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -38,6 +37,7 @@ import (
 	"github.com/nomi-language/nomi/internal/expectation"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
+	"github.com/nomi-language/nomi/internal/rustengine"
 	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/vm"
@@ -55,10 +55,7 @@ type exportManifest struct {
 	Pruned        bool          `json:"pruned"`
 	WhyNotPruned  string        `json:"why_not_pruned,omitempty"`
 	Images        []exportImage `json:"images"`
-	// Label is the path a report prints before each case's name, or "" for
-	// a report that prints the bare name.
-	Label string `json:"label"`
-	Exit  int    `json:"exit"`
+	Exit          int           `json:"exit"`
 	// Cases is the record's N: a report's count of cases, or 1 for a tour
 	// report whatever it counts.
 	Cases int               `json:"cases"`
@@ -89,10 +86,9 @@ type exportCall struct {
 
 // exportImage is one image a record's run opens, in the order it runs them.
 type exportImage struct {
-	File string `json:"file"`
+	rustengine.Image
 	// Entry is the source file the image's entry module is named by.
 	Entry     string `json:"entry"`
-	RunMain   bool   `json:"run_main"`
 	Tests     int    `json:"tests"`
 	Modules   int    `json:"modules"`
 	Functions int    `json:"functions"`
@@ -178,6 +174,8 @@ type exporter struct {
 	// cur is the record running, and pending every record of this run, by id.
 	cur     *exportManifest
 	pending map[string]*exportManifest
+	// label is the Label of the current record's images.
+	label string
 	// named is every file the current image names, by its name in the image.
 	named map[string]string
 	dirs  map[string]string
@@ -321,7 +319,7 @@ func (x *exporter) resolver(resolve func(string) (string, bool)) func(string) (s
 		file, ok := resolve(id)
 		m := &exportManifest{ID: id, Population: x.population, Kind: x.kind, FormatVersion: ir.FormatVersion,
 			Pruned: x.prune, Env: map[string]string{}, Normalize: exportMask{Root: "<root>"}}
-		x.cur, x.path, x.blockRoot = m, file, ""
+		x.cur, x.path, x.blockRoot, x.label = m, file, "", ""
 		x.pending[id] = m
 		if err := os.RemoveAll(x.dir(id)); err != nil {
 			x.t.Fatal(err)
@@ -336,9 +334,9 @@ func (x *exporter) resolver(resolve func(string) (string, bool)) func(string) (s
 			}
 			m.Display = &exportDisplay{Ticks: stdcanvas.TourTicks}
 		} else if x.kind == "report" {
-			m.Label = x.imageName(file)
+			x.label = x.imageName(file)
 			if rel, ok := pathUnder(x.root, file); ok {
-				m.Label = "<root>/" + rel
+				x.label = "<root>/" + rel
 			}
 			// rt.RunTestsLabeled runs the cases under it (rt.DefaultTestEnv).
 			m.Env["NOMI_ENV"] = "test"
@@ -380,10 +378,8 @@ func (x *exporter) link(prog *irbuild.Program, entry *ir.Module, mods []*ir.Modu
 	}
 	vmEmbedded = embedded
 
-	img := exportImage{File: "image.bin", Entry: im.EntryModule().Name(), RunMain: runMain, Modules: len(im.Modules)}
-	if n := len(m.Images); n > 0 {
-		img.File = fmt.Sprintf("image-%d.bin", n+1)
-	}
+	img := exportImage{Image: rustengine.Image{File: rustengine.ImageFile(len(m.Images)), RunMain: runMain, Label: x.label},
+		Entry: im.EntryModule().Name(), Modules: len(im.Modules)}
 	for _, mod := range im.Modules {
 		img.Functions += len(mod.Funcs())
 	}
@@ -394,12 +390,8 @@ func (x *exporter) link(prog *irbuild.Program, entry *ir.Module, mods []*ir.Modu
 	}
 	if x.kind == "report" {
 		img.Tests = len(im.EntryModule().Tests())
-		for _, c := range im.EntryModule().Tests() {
-			roots = append(roots, c.Fn())
-			if b := c.Group().Boot; b != nil {
-				boots = append(boots, b, c.Group().Startup)
-			}
-		}
+		testRoots, testBoots := vm.TestRoots(im.EntryModule())
+		roots, boots = append(roots, testRoots...), append(boots, testBoots...)
 	}
 	for _, name := range vm.ReachedCrossings(im.EntryModule(), im.Modules, roots, boots) {
 		if x.intrinsics[name] {
@@ -659,14 +651,9 @@ func (x *exporter) putFile(file string, data []byte) {
 }
 
 func (x *exporter) putJSON(file string, v any) {
-	var b bytes.Buffer
-	enc := json.NewEncoder(&b)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(v); err != nil {
+	if err := rustengine.WriteJSON(file, v); err != nil {
 		x.t.Fatal(err)
 	}
-	x.putFile(file, b.Bytes())
 }
 
 // finish writes index.json and the README.
@@ -714,8 +701,7 @@ The irbuild population is the records whose program is a file of the repository.
 - id, population: the record in testdata/expectations/<population>.expect.
 - kind: "program" runs main; "report" runs the tests and prints their report.
 - format_version: ir.FormatVersion. pruned: whether the image holds only what main reaches, as nomi build ships it; why_not_pruned says why not.
-- images: in the order they run. entry is the entry module's source file; run_main says to boot and run main; tests counts the tests to run after it; modules and functions count what the image holds.
-- label: the path a report prints before " :: " and each case's name, printed as it stands. "" prints the bare name.
+- images: in the order they run. entry is the entry module's source file; run_main says to boot and run main; label is the path a report prints before " :: " and each case's name, printed as it stands, and "" prints the bare name; tests counts the tests to run after it; modules and functions count what the image holds.
 - exit: the exit status. cases: a report's count of cases (each subtests row is one), and 1 for a tour report whatever its count.
 - env: variables set for the run. Set NOMI_COLOR=never, and leave NOMI_ENV unset when env does not name it.
 - locales: the locales whose CLDR data the program carries, null for all of them (index.json's all_locales), whose data is internal/cldrfull's root.cldr and locales.cldr. An image of a program that lists its locales carries their data. source_locale: the manifest's source locale, "" without one.

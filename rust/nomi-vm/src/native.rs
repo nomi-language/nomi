@@ -11,14 +11,15 @@
 //! element with its own frames ([`Native::element`]).
 
 use nomi_host::{
-    Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
+    Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
 };
-use nomi_rt::{Halt, Shared, Step, Value};
+use nomi_rt::{Halt, Handle, Shared, Step, Value};
 
 use crate::frame::Paused;
 use crate::program::Program;
 use crate::scope::{Callee, Runs};
 use crate::task::{Own, Request, Task};
+use crate::within::Stops;
 use crate::world::World;
 
 /// What an operation comes to: its answer, or a function to run first.
@@ -52,7 +53,7 @@ pub(crate) trait Native: Send {
 /// What native code reaches of a run: everything but the frame stack.
 pub(crate) struct Cx<'a> {
     pub(crate) program: &'a Program,
-    pub(crate) world: &'a World<'a>,
+    pub(crate) world: &'a World,
     pub(crate) task: &'a Shared<Task>,
     pub(crate) own: &'a mut Own,
     /// An empty list, whose memory the next call's arguments take.
@@ -78,6 +79,16 @@ impl Context for Cx<'_> {
         self.own.replaced.processes.clone()
     }
 
+    fn stop(&mut self, call: &Handle) {
+        if let Some(Stops(token)) = call.get().as_deref() {
+            token.cancel(self.world);
+        }
+    }
+
+    fn display(&self) -> Option<Shared<Display>> {
+        self.world.display.clone()
+    }
+
     fn embedded(&self, handle: usize) -> Option<Embedded> {
         let file = self.world.embedded(handle)?;
         let held = self.program.embedded(&file.sum);
@@ -98,10 +109,10 @@ impl Context for Cx<'_> {
         (stream == 0 && !self.own.captures.any()).then_some(false)
     }
 
-    fn write(&mut self, to: Standard, text: &str) {
+    fn write(&mut self, to: Standard, octets: &[u8]) {
         match to {
-            Standard::Output => self.print(text),
-            Standard::Error => self.eprint(text),
+            Standard::Output => self.print(octets),
+            Standard::Error => self.eprint(octets),
         }
     }
 
@@ -154,14 +165,14 @@ mod tests {
     use nomi_image::{FuncId, Temp, ValShape};
 
     use super::*;
-    use crate::schedule::{MainLine, Stop};
-    use crate::testing::Build;
+    use crate::schedule::Stop;
+    use crate::testing::{Build, Calls};
 
     /// A `Tree` holds a list of `Tree`s. Its Display is its name and what
     /// `shown` answers for that list, which renders each tree by the Display
     /// again. A tree named "x" fails when `fails` is set. `start` renders a
     /// tree that stands `depth` deep, with `width` of the next in each.
-    fn trees(depth: usize, width: usize, fails: bool) -> (Program, FuncId) {
+    fn trees(depth: usize, width: usize, fails: bool) -> (Shared<Program>, FuncId) {
         let mut b = Build::new();
         let [tree, to_string, shown, start] =
             ["m.Tree", "to_string", "shown", "start"].map(|n| b.symbol(n));
@@ -199,7 +210,7 @@ mod tests {
     #[test]
     fn an_impl_runs_inside_the_rendering_its_own_rendering_started() {
         let (program, start) = trees(2, 2, false);
-        let answer = MainLine::new(&program, 10_000).call(start, Vec::new());
+        let answer = Calls::new(&program, 10_000).call(start, Vec::new());
         assert_eq!(
             answer.unwrap().as_str().map(|s| &**s),
             Some("[t[t[x[], x[]], t[x[], x[]]]]")
@@ -210,7 +221,7 @@ mod tests {
     fn renderings_nest_in_the_machines_data() {
         let depth = 5_000;
         let (program, start) = trees(depth, 1, false);
-        let mut main = MainLine::new(&program, 1_000_000);
+        let mut main = Calls::new(&program, 1_000_000);
         let answer = main.call(start, Vec::new()).unwrap();
         let want = "[t".repeat(depth) + "[x[]" + &"]".repeat(depth + 1);
         assert!(answer.as_str().is_some_and(|s| **s == *want));
@@ -231,14 +242,14 @@ mod tests {
             f.ret(text);
         });
         let program = b.program();
-        let answer = MainLine::new(&program, 100).call(start, Vec::new());
+        let answer = Calls::new(&program, 100).call(start, Vec::new());
         assert_eq!(answer.unwrap().as_str().map(|s| &**s), Some("Tag{name: a}"));
     }
 
     #[test]
     fn a_fault_in_an_impl_leaves_through_the_rendering() {
         let (program, start) = trees(3, 2, true);
-        let mut main = MainLine::new(&program, 10_000);
+        let mut main = Calls::new(&program, 10_000);
         match main.call(start, Vec::new()) {
             Err(Stop::Halt(Halt::Fault(fault))) => {
                 assert_eq!(fault.to_string(), "line 6: unreachable: a leaf");
@@ -273,9 +284,9 @@ mod tests {
             f.ret(text);
         });
         let program = b.program();
-        let mut main = MainLine::new(&program, 1000);
+        let mut main = Calls::new(&program, 1000);
         let answer = main.call(start, Vec::new()).unwrap();
         assert_eq!(answer.as_str().map(|s| &**s), Some("FalseTrue"));
-        assert_eq!(main.world.output().stdout, "aa\nbb\nab\nab\nbb\n");
+        assert_eq!(main.printed(), "aa\nbb\nab\nab\nbb\n");
     }
 }

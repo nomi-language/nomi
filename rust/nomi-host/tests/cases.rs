@@ -21,12 +21,12 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 
 use nomi_host::{
-    find, Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
+    find, Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
     Standard, Wants,
 };
 use nomi_num::{Decimal, Int};
 use nomi_rt::{
-    hash_key, Bytes, Find, Halt, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
+    hash_key, Bytes, Find, Halt, Handle, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
     TypeDesc, Value, VariantDesc, RESULT,
 };
 
@@ -323,6 +323,12 @@ impl Context for Program {
         None
     }
 
+    fn stop(&mut self, _: &Handle) {}
+
+    fn display(&self) -> Option<Shared<Display>> {
+        None
+    }
+
     fn embedded(&self, _: usize) -> Option<Embedded> {
         None
     }
@@ -335,7 +341,7 @@ impl Context for Program {
         None
     }
 
-    fn write(&mut self, _: Standard, _: &str) {}
+    fn write(&mut self, _: Standard, _: &[u8]) {}
 
     fn read_line(&mut self) -> Result<Got, Halt> {
         Ok(Got::End)
@@ -511,6 +517,7 @@ fn observer(type_name: &str) -> &'static str {
         "bytes.Builder" => "bytes.Builder.to_bytes",
         "hash.Hasher" => "hash.Hasher.finish",
         "dynamic.Dynamic" => "dynamic.Dynamic.inspect",
+        "http/host.Handle" => "http/host.wire_body",
         _ => "",
     }
 }

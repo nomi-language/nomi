@@ -5,6 +5,7 @@
 //! requires the same rows. Without the variable it checks nothing and says
 //! so.
 
+mod bodies;
 mod errors;
 mod infer;
 mod json;
@@ -117,8 +118,7 @@ fn expected(path: &Path) -> BTreeSet<String> {
     rows.map(str::to_string).collect()
 }
 
-/// The rows that differ, as text to read and as the counts the list of known
-/// differences keeps.
+/// The rows that differ, as text to read and as counts.
 #[derive(Default)]
 struct Differences {
     agree: BTreeMap<String, (usize, usize)>,
@@ -149,16 +149,10 @@ impl Differences {
             }
         }
     }
-
-    fn list(&self) -> String {
-        let lines = self.counts.iter().map(|(key, n)| format!("{n} {key}\n"));
-        lines.collect()
-    }
 }
 
-/// Every row agrees but the ones `differences.txt` lists, each of which still
-/// differs. `NOMI_CHECK_WRITE=1` writes the list again, and
-/// `NOMI_CHECK_SHOW=<file>` writes the differing rows of both sides there.
+/// Every row agrees. `NOMI_CHECK_SHOW=<file>` writes the rows of both sides
+/// that do not there.
 #[test]
 fn std_agrees_with_go() {
     let Some(cases) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
@@ -193,19 +187,7 @@ fn std_agrees_with_go() {
     if let Some(path) = std::env::var_os("NOMI_CHECK_SHOW") {
         fs::write(path, found.shown.join("\n")).expect("the differences are written");
     }
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/std/differences.txt");
-    if std::env::var_os("NOMI_CHECK_WRITE").is_some() {
-        fs::write(&path, found.list()).expect("the list is written");
-    }
-    let listed = fs::read_to_string(&path).expect("the list of differences");
-    let (listed, now) = (lines(&listed), found.list());
-    let now = lines(&now);
-    let started: Vec<&&str> = listed.difference(&now).take(20).collect();
-    let stopped: Vec<&&str> = now.difference(&listed).take(20).collect();
-    assert!(
-        started.is_empty() && stopped.is_empty(),
-        "listed and not found so: {started:#?}\nfound and not listed: {stopped:#?}"
-    );
+    assert!(found.counts.is_empty(), "{:#?}", found.counts);
 }
 
 fn lines(text: &str) -> BTreeSet<&str> {

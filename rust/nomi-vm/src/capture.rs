@@ -9,7 +9,7 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use nomi_host::{Buffer, Got};
+use nomi_host::{Buffer, Got, Standard};
 use nomi_rt::{Halt, Shared, Step, Value};
 
 use crate::function::ask;
@@ -27,11 +27,11 @@ pub(crate) struct Captures(Vec<Shared<Mutex<Capture>>>);
 pub(crate) struct Capture {
     open: bool,
     input: Input,
-    out: String,
-    errors: String,
+    out: Vec<u8>,
+    errors: Vec<u8>,
     /// The lines that are over, and the one being written.
-    transcript: String,
-    line: String,
+    transcript: Vec<u8>,
+    line: Vec<u8>,
 }
 
 /// What `io.read_line` reads.
@@ -56,23 +56,23 @@ struct Rows {
 
 /// What a capture held when it closed.
 pub(crate) struct Captured {
-    pub(crate) out: String,
-    errors: String,
-    transcript: String,
+    pub(crate) out: Vec<u8>,
+    errors: Vec<u8>,
+    transcript: Vec<u8>,
     unread: usize,
     pub(crate) rows: usize,
 }
 
 impl Capture {
-    fn write(&mut self, text: &str) {
-        self.out.push_str(text);
-        for part in text.split_inclusive('\n') {
-            match part.strip_suffix('\n') {
+    fn write(&mut self, octets: &[u8]) {
+        self.out.extend_from_slice(octets);
+        for part in octets.split_inclusive(|&octet| octet == b'\n') {
+            match part.strip_suffix(b"\n") {
                 Some(end) => {
-                    self.line.push_str(end);
+                    self.line.extend_from_slice(end);
                     self.end_line();
                 }
-                None => self.line.push_str(part),
+                None => self.line.extend_from_slice(part),
             }
         }
     }
@@ -92,20 +92,20 @@ impl Capture {
             },
         };
         // A line that is not text is an error of the read's.
-        if let Ok(text) = std::str::from_utf8(&line) {
+        if std::str::from_utf8(&line).is_ok() {
             if !self.line.is_empty() {
                 self.end_line();
             }
-            for part in [&*indent, INPUT, text, "\n"] {
-                self.transcript.push_str(part);
+            for part in [indent.as_bytes(), INPUT.as_bytes(), &line, b"\n"] {
+                self.transcript.extend_from_slice(part);
             }
         }
         Ok(Got::Octets(line))
     }
 
     fn end_line(&mut self) {
-        self.transcript.push_str(&escaped(&self.line));
-        self.transcript.push('\n');
+        self.transcript.extend(escaped(&self.line));
+        self.transcript.push(b'\n');
         self.line.clear();
     }
 }
@@ -115,10 +115,10 @@ impl Captures {
         let capture = Shared::new(Mutex::new(Capture {
             open: true,
             input,
-            out: String::new(),
-            errors: String::new(),
-            transcript: String::new(),
-            line: String::new(),
+            out: Vec::new(),
+            errors: Vec::new(),
+            transcript: Vec::new(),
+            line: Vec::new(),
         }));
         self.0.push(capture.clone());
         capture
@@ -134,7 +134,7 @@ impl Captures {
         let mut capture = locked(capture);
         capture.open = false;
         let line = escaped(&std::mem::take(&mut capture.line));
-        capture.transcript.push_str(&line);
+        capture.transcript.extend(line);
         let (unread, rows) = match &capture.input {
             Input::Script(lines) => (lines.len(), 0),
             Input::Text(_) => (0, 0),
@@ -189,19 +189,19 @@ impl Captures {
 
 impl Cx<'_> {
     /// Writes to standard output.
-    pub(crate) fn print(&mut self, text: &str) {
+    pub(crate) fn print(&mut self, octets: &[u8]) {
         match self.own.captures.innermost(|_| true) {
-            Some(mut capture) => capture.write(text),
-            None => self.world.output().stdout.push_str(text),
+            Some(mut capture) => capture.write(octets),
+            None => self.world.write(Standard::Output, octets),
         }
     }
 
     /// Writes to standard error. A test case shows it with its output.
-    pub(crate) fn eprint(&mut self, text: &str) {
+    pub(crate) fn eprint(&mut self, octets: &[u8]) {
         match self.own.captures.innermost(|_| true) {
-            Some(mut capture) if matches!(capture.input, Input::Case(_)) => capture.write(text),
-            Some(mut capture) => capture.errors.push_str(text),
-            None => self.world.output().stderr.push_str(text),
+            Some(mut capture) if matches!(capture.input, Input::Case(_)) => capture.write(octets),
+            Some(mut capture) => capture.errors.extend_from_slice(octets),
+            None => self.world.write(Standard::Error, octets),
         }
     }
 
@@ -209,8 +209,8 @@ impl Cx<'_> {
     pub(crate) fn note(&mut self, text: &str) {
         let captures = &self.own.captures;
         match captures.innermost(|input| matches!(input, Input::Case(_))) {
-            Some(mut case) => case.write(text),
-            None => self.world.output().stdout.push_str(text),
+            Some(mut case) => case.write(text.as_bytes()),
+            None => self.world.write(Standard::Output, text.as_bytes()),
         }
     }
 
@@ -220,7 +220,7 @@ impl Cx<'_> {
         let captures = &self.own.captures;
         match captures.innermost(|input| !matches!(input, Input::Case(_))) {
             Some(mut capture) => then(Ok(&mut capture)),
-            None => then(Err(&mut self.world.input())),
+            None => self.world.away(|| then(Err(&mut self.world.input()))),
         }
     }
 
@@ -262,15 +262,16 @@ fn trim_end(line: &str) -> &str {
     line.trim_end_matches([' ', '\t', '\r'])
 }
 
-/// Whether the text after a line's indentation starts as input does.
-fn marked(rest: &str) -> bool {
-    rest.starts_with(INPUT) || trim_end(rest) == ">"
+/// Whether what is after a line's indentation starts as input does.
+fn marked(rest: &[u8]) -> bool {
+    let ends = |rest: &[u8]| rest.iter().all(|octet| b" \t\r".contains(octet));
+    rest.starts_with(INPUT.as_bytes()) || rest.strip_prefix(b">").is_some_and(ends)
 }
 
 /// The indentation and the text of a script line that is input.
 fn input_line(line: &str) -> Option<(String, String)> {
     let rest = line.trim_start_matches(blank);
-    if rest.len() == line.len() || !marked(rest) {
+    if rest.len() == line.len() || !marked(rest.as_bytes()) {
         return None;
     }
     let text = rest.strip_prefix('>').unwrap_or(rest);
@@ -280,12 +281,21 @@ fn input_line(line: &str) -> Option<(String, String)> {
 
 /// An output line as a transcript writes it: one that would read as input
 /// has a backslash before its `>`.
-fn escaped(line: &str) -> String {
-    let rest = line.trim_start_matches(blank);
-    if rest.len() == line.len() || !marked(rest.trim_start_matches('\\')) {
+fn escaped(line: &[u8]) -> Vec<u8> {
+    let after = |rest: &[u8], skipped: &[u8]| {
+        let kept = rest.iter().position(|octet| !skipped.contains(octet));
+        kept.unwrap_or(rest.len())
+    };
+    let (indent, rest) = line.split_at(after(line, b" \t"));
+    if indent.is_empty() || !marked(&rest[after(rest, b"\\")..]) {
         return line.to_owned();
     }
-    format!("{}\\{rest}", &line[..line.len() - rest.len()])
+    [indent, b"\\", rest].concat()
+}
+
+/// What was printed, as a String of the program.
+fn printed(octets: Vec<u8>) -> Result<String, Halt> {
+    String::from_utf8(octets).map_err(|_| Halt::unsupported("a String that is not UTF-8"))
 }
 
 /// A transcript or a script as a replay compares it: no line ends in
@@ -359,15 +369,15 @@ impl Native for Capturing {
             }
             Phase::Running(capture) => {
                 let captured = cx.own.captures.close(&capture);
-                let out = Value::string(captured.out);
+                let out = Value::string(printed(captured.out)?);
+                let transcript = printed(captured.transcript)?;
                 let args = match self.script.take() {
                     None => {
-                        let texts = [captured.errors, captured.transcript].map(Value::string);
-                        let [errors, transcript] = texts;
-                        vec![answer, out, errors, transcript]
+                        let errors = Value::string(printed(captured.errors)?);
+                        vec![answer, out, errors, Value::string(transcript)]
                     }
                     Some(script) => {
-                        let transcript = Value::string(replay_text(&captured.transcript));
+                        let transcript = Value::string(replay_text(&transcript));
                         let unread = Value::Int((captured.unread as i64).into());
                         vec![answer, out, transcript, Value::string(script), unread]
                     }
@@ -479,7 +489,7 @@ mod tests {
             ("  >a", "  >a"),
             ("  \\> a", "  \\\\> a"),
         ] {
-            assert_eq!(escaped(line), want);
+            assert_eq!(escaped(line.as_bytes()), want.as_bytes());
         }
     }
 

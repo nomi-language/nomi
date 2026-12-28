@@ -23,6 +23,8 @@ var hostObservers = map[string]string{
 	"bytes.Builder":   "bytes.Builder.to_bytes",
 	"hash.Hasher":     "hash.Hasher.finish",
 	"dynamic.Dynamic": "dynamic.Dynamic.inspect",
+	// Of the handles of http/host, a message read whole.
+	"http/host.Handle": "http/host.wire_body",
 }
 
 // handleType is the type of a value that is a handle, or "".
@@ -36,6 +38,8 @@ func handleType(v any) string {
 		return "hash.Hasher"
 	case rt.Dynamic:
 		return "dynamic.Dynamic"
+	case rt.HTTPHandle:
+		return "http/host.Handle"
 	}
 	return ""
 }

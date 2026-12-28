@@ -28,7 +28,7 @@ use crate::queue;
 use crate::range::{Count, Holds, Range};
 use crate::slot;
 use crate::task::Request;
-use crate::within::run_on;
+use crate::within::{answer_on, held, recorded_on, request_on, run_on, FakeNetwork};
 
 /// Answers a call at `Pos` with these operands.
 pub(crate) type Intrinsic =
@@ -40,21 +40,19 @@ pub(crate) const BLOCK_END: &str = "concurrent.end";
 pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
     let own: fn(&mut Cx<'_>, Pos, Vec<Value>) -> Result<Answer, Halt> = match name {
         "io.print" | "io.inspect" => |cx, _, args| {
-            cx.print(one_text(&args)?);
-            cx.print("\n");
+            cx.print(format!("{}\n", one_text(&args)?).as_bytes());
             unit()
         },
         "io.write" => |cx, _, args| {
-            cx.print(one_text(&args)?);
+            cx.print(one_text(&args)?.as_bytes());
             unit()
         },
         "io.eprint" => |cx, _, args| {
-            cx.eprint(one_text(&args)?);
-            cx.eprint("\n");
+            cx.eprint(format!("{}\n", one_text(&args)?).as_bytes());
             unit()
         },
         "io.ewrite" => |cx, _, args| {
-            cx.eprint(one_text(&args)?);
+            cx.eprint(one_text(&args)?.as_bytes());
             unit()
         },
         "dbg" => |cx, pos, args| match &args[..] {
@@ -448,10 +446,27 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 failed: Some(Value::Bool(false)),
             })
         },
-        "fs/host.run_on" => |cx, _, args| run_on(cx, args, |with, files| with.files = Some(files)),
-        "process/host.run_on" => {
-            |cx, _, args| run_on(cx, args, |with, fake| with.processes = Some(fake))
-        }
+        "fs/host.run_on" => |cx, _, args| {
+            run_on(cx, args, |with, files| {
+                with.files = Some(held(files)?);
+                Ok(())
+            })
+        },
+        "process/host.run_on" => |cx, _, args| {
+            run_on(cx, args, |with, fake| {
+                with.processes = Some(held(fake)?);
+                Ok(())
+            })
+        },
+        "http/host.run_on" => |cx, _, args| {
+            run_on(cx, args, |with, answer| {
+                with.network = Some(FakeNetwork::of(answer));
+                Ok(())
+            })
+        },
+        "http/host.answer_on" => |cx, _, args| answer_on(cx, args),
+        "http/host.recorded_on" => |cx, _, args| recorded_on(cx, args),
+        "http/host.request_on" => |cx, _, args| request_on(cx, args),
         "vm.hash_value" => |cx, _, args| match <[Value; 1]>::try_from(args) {
             Ok([value]) => cx.start(HashValue(Hashing::new(*hash_key(), value))),
             Err(args) => Err(refused(&args)),
@@ -463,10 +478,10 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             }
             _ => Err(refused(&args)),
         },
-        _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => {
             return match nomi_host::find(name) {
                 Some(host) => Ok(Arc::new(move |cx, pos, args| {
+                    cx.world.may_block();
                     match host.call(cx, &args)? {
                         Reply::Value(value) => Ok(Answer::Value(value)),
                         Reply::Ask(ask) => cx.start(Asking::new(ask, pos)),
@@ -478,14 +493,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
     };
     Ok(Arc::new(own))
 }
-
-/// The intrinsics still to write. Any other name is a host's.
-const LATER: &[&str] = &[
-    "http/host.answer_on",
-    "http/host.recorded_on",
-    "http/host.request_on",
-    "http/host.run_on",
-];
 
 /// Asks a function for its answer to one argument.
 pub(crate) struct Apply {

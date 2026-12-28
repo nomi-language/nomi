@@ -1,0 +1,118 @@
+//! `try` and `must`.
+
+use nomi_syntax::ast::Node;
+
+use crate::arena::TypeId;
+use crate::diagnostic::Problem;
+use crate::infer::Mode;
+use crate::known::Item;
+use crate::misfit::Misfit;
+
+use super::{Boundary, Checker, Ty, Unwind};
+
+impl<'a> Checker<'_, 'a> {
+    /// What an `Option` or a `Result` holds.
+    pub(super) fn held(&mut self, ty: TypeId) -> Option<(Item, Vec<TypeId>)> {
+        let ty = self.resolved(ty);
+        for item in [Item::Option, Item::Result] {
+            if let Some(args) = self.args_of(ty, item) {
+                return Some((item, args.to_vec()));
+            }
+        }
+        None
+    }
+
+    /// The value of a `must` over a value of `ty`.
+    pub(super) fn payload(&mut self, node: &'a Node, ty: Ty) -> Ty {
+        let ty = ty?;
+        match self.held(ty) {
+            Some((_, args)) => args.first().copied(),
+            None => {
+                let ty = self.resolved(ty);
+                self.problem(node.head.pos, Problem::NothingToUnwrap { what: "must", ty });
+                None
+            }
+        }
+    }
+
+    /// `try` where a `want` is asked for.
+    pub(super) fn try_as(&mut self, node: &'a Node, value: &'a Node, want: TypeId) -> Ty {
+        let hole = self.hole();
+        let asked = self.std(Item::Result, &[want, hole])?;
+        let ty = self.expr_as(value, asked);
+        self.tried(node, ty)
+    }
+
+    /// The value of a `try` over a value of `ty`, whose error leaves the
+    /// function.
+    pub(super) fn tried(&mut self, node: &'a Node, ty: Ty) -> Ty {
+        let ty = ty?;
+        let pos = node.head.pos;
+        let Some((from, args)) = self.held(ty) else {
+            let ty = self.resolved(ty);
+            self.problem(pos, Problem::NothingToUnwrap { what: "try", ty });
+            return None;
+        };
+        let value = args.first().copied()?;
+        let error = args.get(1).copied();
+        if self.cannot_leave(pos, "try") {
+            return Some(value);
+        }
+        if let Some(unwinds) = &mut self.body.unwinds {
+            unwinds.push(Unwind { pos, from, error });
+            return Some(value);
+        }
+        if self.body.boundary == Boundary::Function {
+            self.leaves_with(pos, from, error);
+        }
+        Some(value)
+    }
+
+    /// Reports a `try` whose function does not return what it leaves with.
+    fn leaves_with(&mut self, pos: nomi_syntax::token::Pos, from: Item, error: Ty) {
+        let Some(ret) = self.body.ret else {
+            return;
+        };
+        let returned = self.held(ret);
+        let Some((into, args)) = returned.filter(|x| x.0 == from) else {
+            let ty = self.resolved(ret);
+            self.problem(pos, Problem::TryCannotLeave { from, ty });
+            return;
+        };
+        let (Item::Result, Some(have), Some(&want)) = (into, error, args.get(1)) else {
+            return;
+        };
+        if self.attempt(Mode::Assign, want, have) || self.converts(want, have) {
+            return;
+        }
+        let returned = self.resolved(ret);
+        let (to, of) = (self.resolved(want), self.resolved(have));
+        let what = Misfit::Error {
+            returned,
+            converts: self.could_convert(to, of),
+        };
+        self.mismatch(what, pos, want, have);
+    }
+
+    /// Whether a program may write `impl From<have> for want`: one of the two
+    /// is a type of its own.
+    fn could_convert(&mut self, want: TypeId, have: TypeId) -> bool {
+        [want, have].into_iter().any(|x| {
+            let Some((decl, _)) = self.named(x) else {
+                return false;
+            };
+            let file = self.program().decls[decl].file;
+            self.declared.sources[file].package() != "std"
+        })
+    }
+
+    /// Whether `impl From<have> for want` makes one error the other.
+    fn converts(&mut self, want: TypeId, have: TypeId) -> bool {
+        let Some(from) = self.known(Item::From) else {
+            return false;
+        };
+        let found = self.impls_for(from, want);
+        let mut found = found.into_iter().filter_map(|x| x.first().copied()?);
+        found.any(|x| self.would(Mode::Assign, x, have))
+    }
+}

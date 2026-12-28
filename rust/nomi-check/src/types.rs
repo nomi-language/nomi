@@ -65,6 +65,9 @@ pub struct Param {
     /// The bounds as the declaration spells them, for messages.
     pub written: Vec<Box<str>>,
     pub default: Option<TypeId>,
+    /// The parameter this one stands in for while a call solves it. No
+    /// declaration has such a one.
+    pub twin_of: Option<ParamId>,
 }
 
 /// What a type holds, so that a walk can stop early.

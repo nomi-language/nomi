@@ -1,0 +1,955 @@
+//! Names as expressions, and what follows a `.`.
+
+use nomi_syntax::ast::{FilePath, Ident, Node, NodeKind, Syntax};
+use nomi_syntax::token::Pos;
+
+use crate::arena::{DeclId, FileId, ParamId, TypeId};
+use crate::declare::Part;
+use crate::diagnostic::{Asked, Problem};
+use crate::infer::Mode;
+use crate::known::Item;
+use crate::names::Name;
+use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
+use crate::types::{FuncType, TypeKind};
+
+use super::names::Found;
+use super::pattern::FieldType;
+use super::{Checker, Ty};
+
+/// What a name written as an expression turned out to be.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Reference {
+    pub ty: Ty,
+    pub decl: Option<DeclId>,
+    /// The type or the type parameter it is qualified by.
+    pub owner: Option<Owner>,
+}
+
+/// What is before a `.`.
+#[derive(Clone, Copy)]
+pub(super) enum Owner {
+    Module(FileId),
+    Type(DeclId),
+    Param(ParamId),
+    Value(Ty),
+}
+
+/// Where a type has a function from.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Provided {
+    /// Absent for the type's own.
+    pub interface: Option<DeclId>,
+    /// Absent when the impl does not write the function: the interface's
+    /// default, or a `derive`.
+    pub item: Option<DeclId>,
+}
+
+const ORDINALS: &[&str] = &[
+    "first",
+    "second",
+    "third",
+    "fourth",
+    "fifth",
+    "sixth",
+    "seventh",
+    "eighth",
+    "ninth",
+    "tenth",
+    "eleventh",
+    "twelfth",
+    "thirteenth",
+    "fourteenth",
+    "fifteenth",
+    "sixteenth",
+    "seventeenth",
+    "eighteenth",
+    "nineteenth",
+    "twentieth",
+];
+
+/// The type that `A.B` names.
+struct Dotted<'a> {
+    /// `A`, when that is a type here too.
+    whole: Option<(&'a Node, DeclId)>,
+    /// Where `B` is.
+    pos: Pos,
+    decl: DeclId,
+}
+
+impl<'a> Checker<'_, 'a> {
+    /// Notes the functions each type has.
+    pub(super) fn index_provided(&mut self) {
+        let program = &*self.declared.program;
+        let mut found = std::mem::take(&mut self.provided);
+        for (_, block) in program.impls.iter() {
+            let Some(receiver) = block.receiver else {
+                continue;
+            };
+            let mut written = Vec::new();
+            for &item in &block.items {
+                let name = program.decls[item].name;
+                written.push(name);
+                let provided = Provided {
+                    interface: block.interface,
+                    item: Some(item),
+                };
+                found.entry((receiver, name)).or_default().push(provided);
+            }
+            let Some(interface) = block.interface else {
+                continue;
+            };
+            if block.origin == ImplOrigin::NameOnlyDebug {
+                continue;
+            }
+            let shape = program.type_decl(interface).map(|x| &x.shape);
+            let Some(Shape::Interface { members, .. }) = shape else {
+                continue;
+            };
+            for &member in members {
+                let name = program.decls[member].name;
+                if !written.contains(&name) {
+                    let provided = Provided {
+                        interface: Some(interface),
+                        item: None,
+                    };
+                    found.entry((receiver, name)).or_default().push(provided);
+                }
+            }
+        }
+        self.provided = found;
+    }
+
+    /// The function `name` of the type `decl`: its own, or the one of the one
+    /// interface that gives it one.
+    pub(super) fn type_function(&mut self, decl: DeclId, name: Name) -> Option<DeclId> {
+        let provided = self.provided.get(&(decl, name))?;
+        if let Some(own) = provided.iter().find(|x| x.interface.is_none()) {
+            return own.item;
+        }
+        let first = provided[0];
+        if provided.iter().any(|x| x.interface != first.interface) {
+            return None;
+        }
+        let interface = first.interface?;
+        let member = self.declared.program.members.get(&(interface, name));
+        first.item.or(member.copied())
+    }
+
+    /// The function of an interface that `decl` is in an impl, when the type
+    /// it is named by has that interface from more than one.
+    pub(super) fn shared_member(&mut self, decl: DeclId, owner: Option<Owner>) -> Option<DeclId> {
+        let Some(Owner::Type(ty)) = owner else {
+            return None;
+        };
+        let name = self.name_of(decl);
+        let provided = self.provided.get(&(ty, name))?;
+        if provided.len() < 2 || provided[0].item != Some(decl) {
+            return None;
+        }
+        let interface = provided[0].interface?;
+        self.program().members.get(&(interface, name)).copied()
+    }
+
+    // Names.
+
+    /// What `node`, a name with or without a qualifier, stands for. `callee`
+    /// is whether it is about to be called.
+    pub(super) fn reference(&mut self, node: &'a Node, callee: bool) -> Reference {
+        let pos = node.head.pos;
+        match &node.kind {
+            NodeKind::Ident(x) => self.name(pos, &x.name, callee),
+            NodeKind::TypeIdent(x) => {
+                let name = self.intern(&x.name);
+                if let Some(param) = self.body.env.param(name) {
+                    self.used(pos, Means::Param(param), None);
+                    return Reference {
+                        ty: Some(self.program().types.param(param)),
+                        ..Reference::default()
+                    };
+                }
+                self.name(pos, &x.name, callee)
+            }
+            NodeKind::FieldAccess(x) => self.field_access(&x.object, &x.field, callee),
+            _ => Reference::default(),
+        }
+    }
+
+    fn name(&mut self, pos: Pos, name: &str, callee: bool) -> Reference {
+        let found = self.find(name);
+        if name == "old" && self.body.old.is_some() && !matches!(found, Some(Found::Local(_))) {
+            let ty = self.body.old.and_then(|x| self.if_known(x));
+            self.used(pos, Means::Old, ty);
+            return Reference {
+                ty,
+                ..Reference::default()
+            };
+        }
+        match found {
+            Some(Found::Local(id)) => {
+                self.used(pos, Means::Local(id), None);
+                Reference {
+                    ty: self.local_type(id),
+                    ..Reference::default()
+                }
+            }
+            Some(Found::Decl(decl)) => {
+                self.needs_enum(pos, decl, false);
+                self.declaration(pos, decl, callee)
+            }
+            Some(Found::Module(file)) => {
+                self.used(pos, Means::Module(file), None);
+                Reference::default()
+            }
+            None => {
+                if let Some(decl) = self.sibling(name) {
+                    return self.declaration(pos, decl, callee);
+                }
+                if name == "todo" {
+                    let ty = self.never();
+                    return Reference {
+                        ty,
+                        ..Reference::default()
+                    };
+                }
+                self.undefined(pos, name);
+                Reference::default()
+            }
+        }
+    }
+
+    /// Reports a name that nothing has.
+    pub(super) fn undefined(&mut self, pos: Pos, text: &str) {
+        if text == "_" {
+            return self.problem(pos, Problem::DiscardRead);
+        }
+        let upper = text.starts_with(char::is_uppercase);
+        let name = self.intern(text);
+        let stage = self.body.stage_params.iter().rev().find(|x| x.0 == name);
+        if let Some(&(name, stage, line)) = stage {
+            return self.problem(pos, Problem::StageParam { name, stage, line });
+        }
+        if let Some(problem) = self.unqualified(text, false).filter(|_| upper) {
+            return self.problem(pos, problem);
+        }
+        self.problem(pos, Problem::UndefinedName { name, upper });
+    }
+
+    /// Reports a variant of this file that is written alone.
+    pub(super) fn needs_enum(&mut self, pos: Pos, decl: DeclId, fields: bool) {
+        if !self.is_bare(decl) {
+            return;
+        }
+        let name = self.name_of(decl);
+        let name = self.text(name).to_string();
+        if let Some(problem) = self.unqualified(&name, fields) {
+            self.problem(pos, problem);
+        }
+    }
+
+    /// Whether `decl` is a variant of this file, whose name alone does not
+    /// say so.
+    pub(super) fn is_bare(&mut self, decl: DeclId) -> bool {
+        let of = &self.declared.program.decls[decl];
+        let anywhere = ["Some", "None", "Ok", "Err"].contains(&self.text(of.name));
+        of.kind == DeclKind::Variant && of.file == self.file() && !anywhere
+    }
+
+    /// What is said of a variant that is written without its enum.
+    pub(super) fn unqualified(&mut self, text: &str, fields: bool) -> Option<Problem> {
+        let name = self.program().names.find(text)?;
+        let scope = self.declared.program.files[self.file()].scope;
+        let program = &*self.declared.program;
+        let mut owners = Vec::new();
+        for binding in program.scopes[scope].names.values() {
+            let Some(decl) = binding.target.decl() else {
+                continue;
+            };
+            let of = &program.decls[decl];
+            let named = program.members.get(&(decl, name)).copied();
+            let is_variant = |x| program.decls[x].kind == DeclKind::Variant;
+            let of_enum = of.kind == DeclKind::Enum && named.is_some_and(is_variant);
+            let known = owners.iter().any(|x: &(_, _, _, DeclId)| x.3 == decl);
+            if of_enum && !known {
+                owners.push((binding.imported, of.file, of.pos, decl));
+            }
+        }
+        owners.sort_by_key(|x| (x.0, x.1, x.2));
+        let owners: Vec<Name> = owners.iter().map(|x| program.decls[x.3].name).collect();
+        (!owners.is_empty()).then_some(Problem::UnqualifiedVariant {
+            name,
+            owners,
+            fields,
+        })
+    }
+
+    /// The function `name` that the type or the interface around this body
+    /// has, which a body beside it calls without its type's name.
+    fn sibling(&mut self, name: &str) -> Option<DeclId> {
+        let name = self.program().names.find(name)?;
+        if let Some((interface, _)) = self.body.interface {
+            return self.program().members.get(&(interface, name)).copied();
+        }
+        let function = self.body.function?;
+        let holder = self.program().decls[function].holder?;
+        let receiver = self.program().impls[holder].receiver?;
+        self.type_function(receiver, name)
+    }
+
+    /// `decl` as a value, or as what is called.
+    fn declaration(&mut self, pos: Pos, decl: DeclId, callee: bool) -> Reference {
+        self.used(pos, Means::Decl(decl), None);
+        let ty = match self.program().meaning(decl).clone() {
+            Meaning::Function(x) => Some(x.ty),
+            Meaning::Once(_) => self.once_type(decl),
+            Meaning::Variant(x) if callee || self.holds(&x) => Some(x.ty),
+            Meaning::Variant(x) => Some(self.instance(decl, x.ty)),
+            Meaning::Member(x) => {
+                let interface = self.program().decls[decl].parent;
+                interface.and_then(|interface| self.member_signature(interface, &x))
+            }
+            Meaning::Type(_) => self.type_value(pos, decl, callee),
+            Meaning::Unknown => None,
+        };
+        Reference {
+            ty,
+            decl: Some(decl),
+            owner: None,
+        }
+    }
+
+    /// An interface's function as it declares it.
+    pub(super) fn member_signature(
+        &mut self,
+        interface: DeclId,
+        member: &crate::program::Member,
+    ) -> Ty {
+        let of = self.program().type_decl(interface)?.clone();
+        let Shape::Interface { self_param, .. } = of.shape else {
+            return None;
+        };
+        let args = self.program().types.params_of(&of.params);
+        let receiver = self.program().types.param(self_param);
+        self.declared
+            .member_type(interface, member, receiver, &args)
+    }
+
+    /// `ty`, which speaks of the parameters of `variant`'s enum, with a hole
+    /// for each.
+    fn holds(&mut self, of: &crate::program::Variant) -> bool {
+        let nothing = of.embedded.is_some_and(|x| self.holds_nothing(x));
+        of.data.is_some() && !nothing || !of.fields.is_empty()
+    }
+
+    fn instance(&mut self, variant: DeclId, ty: TypeId) -> TypeId {
+        let owner = self.program().decls[variant].parent;
+        let of = owner.and_then(|x| self.program().type_decl(x));
+        let params = of.map(|x| x.params.clone()).unwrap_or_default();
+        let holes: Vec<TypeId> = params.iter().map(|_| self.hole()).collect();
+        self.program().types.substitute(ty, &params, &holes)
+    }
+
+    /// A type's name as an expression: the constructor of a `type`, or the
+    /// one value of a type that holds nothing.
+    fn type_value(&mut self, pos: Pos, decl: DeclId, callee: bool) -> Ty {
+        let of = self.program().type_decl(decl)?.clone();
+        if self.known(Item::Unit) == Some(decl) {
+            return Some(self.unit());
+        }
+        for item in [Item::True, Item::False] {
+            if self.known(item) == Some(decl) {
+                return self.std(Item::Bool, &[]);
+            }
+        }
+        if callee {
+            if let Shape::Alias { target } = of.shape {
+                return Some(target);
+            }
+            return Some(self.program().types.named(decl, &[]));
+        }
+        let holes: Vec<TypeId> = of.params.iter().map(|_| self.hole()).collect();
+        let whole = self.program().types.named(decl, &holes);
+        match of.shape {
+            Shape::Distinct { inner: None, .. } => Some(whole),
+            Shape::Distinct {
+                inner: Some(inner), ..
+            } => {
+                let inner = self.program().types.substitute(inner, &of.params, &holes);
+                Some(self.program().types.func(&[inner], whole))
+            }
+            _ => {
+                let name = self.name_of(decl);
+                let interface = matches!(of.shape, Shape::Interface { .. });
+                self.problem(pos, Problem::TypeAsValue { name, interface });
+                None
+            }
+        }
+    }
+
+    // What follows a `.`.
+
+    /// The type `A.B` names. An import may bring `A.B` alone.
+    fn dotted_type(&mut self, node: &'a Node) -> Option<Dotted<'a>> {
+        let NodeKind::FieldAccess(x) = &node.kind else {
+            return None;
+        };
+        let NodeKind::TypeIdent(base) = &x.object.kind else {
+            return None;
+        };
+        let member = &*x.field.kind.name;
+        let whole = match self.find(&base.name) {
+            Some(Found::Decl(base)) => Some((&*x.object, base)),
+            _ => None,
+        };
+        let found = match self.find(&format!("{}.{member}", base.name)) {
+            Some(Found::Decl(found)) => Some(found),
+            _ => {
+                let name = self.program().names.find(member)?;
+                let members = &self.program().members;
+                members.get(&(whole?.1, name)).copied()
+            }
+        };
+        let found = found.filter(|&x| self.is_type(x))?;
+        Some(Dotted {
+            whole,
+            pos: x.field.head.pos,
+            decl: found,
+        })
+    }
+
+    fn owner(&mut self, node: &'a Node) -> Owner {
+        if let Some(found) = self.dotted_type(node) {
+            if let Some((object, base)) = found.whole {
+                self.type_owner(object, object.head.pos, base);
+            }
+            return self.type_owner(node, found.pos, found.decl);
+        }
+        let pos = node.head.pos;
+        match &node.kind {
+            NodeKind::Ident(x) => {
+                if let Some(Found::Module(file)) = self.find(&x.name) {
+                    self.used(pos, Means::Module(file), None);
+                    return Owner::Module(file);
+                }
+            }
+            NodeKind::TypeIdent(x) => {
+                let name = self.intern(&x.name);
+                if let Some(param) = self.body.env.param(name) {
+                    let ty = self.reference(node, true).ty;
+                    self.record(node, ty);
+                    return Owner::Param(param);
+                }
+                if let Some(Found::Decl(decl)) = self.find(&x.name) {
+                    if self.is_type(decl) {
+                        return self.type_owner(node, pos, decl);
+                    }
+                }
+            }
+            NodeKind::FieldAccess(x) => {
+                if let Owner::Module(file) = self.module_owner(&x.object) {
+                    let found = self.in_module(file, &x.field.kind.name);
+                    if let Some(Target::Decl(decl)) = found {
+                        if self.is_type(decl) {
+                            self.owner(&x.object);
+                            return self.type_owner(node, x.field.head.pos, decl);
+                        }
+                    }
+                }
+            }
+            NodeKind::FilePath(x) => {
+                if let Some(file) = self.path_file(x) {
+                    for segment in &x.segments {
+                        self.used(segment.pos, Means::Module(file), None);
+                    }
+                    return Owner::Module(file);
+                }
+            }
+            _ => {}
+        }
+        Owner::Value(self.expr(node))
+    }
+
+    /// The module `node` names, without noting it.
+    fn module_owner(&mut self, node: &'a Node) -> Owner {
+        match &node.kind {
+            NodeKind::Ident(x) => match self.find(&x.name) {
+                Some(Found::Module(file)) => Owner::Module(file),
+                _ => Owner::Value(None),
+            },
+            NodeKind::FilePath(x) => match self.path_file(x) {
+                Some(file) => Owner::Module(file),
+                None => Owner::Value(None),
+            },
+            _ => Owner::Value(None),
+        }
+    }
+
+    /// The file a path written in an expression names.
+    fn path_file(&self, x: &FilePath) -> Option<FileId> {
+        let path: Vec<&str> = x.segments.iter().map(|x| &*x.name).collect();
+        match self.find(&path.join("::")) {
+            Some(Found::Module(file)) => Some(file),
+            _ => self.declared.sources.import(self.file(), &path),
+        }
+    }
+
+    fn type_owner(&mut self, node: &'a Node, pos: Pos, decl: DeclId) -> Owner {
+        self.used(pos, Means::Decl(decl), None);
+        let ty = self.type_value(pos, decl, true);
+        self.record(node, ty);
+        match self.program().type_decl(decl).map(|x| x.shape.clone()) {
+            Some(Shape::Alias { target }) => match self.named(target) {
+                Some((decl, _)) => Owner::Type(decl),
+                None => Owner::Type(decl),
+            },
+            _ => Owner::Type(decl),
+        }
+    }
+
+    fn in_module(&mut self, file: FileId, name: &str) -> Option<Target> {
+        let name = self.program().names.find(name)?;
+        let scope = self.program().module_scope(file);
+        scope.names.get(&name).map(|x| x.target)
+    }
+
+    /// The type of the field of the running application that `object.text`
+    /// reads.
+    pub(super) fn app_field(&mut self, object: &Node, text: &str) -> Ty {
+        let found = match &object.kind {
+            NodeKind::TypeIdent(owner) => self.find(&owner.name)?,
+            _ => self.named_value(object)?,
+        };
+        let Found::Decl(decl) = found else {
+            return None;
+        };
+        let whole = self.program().types.named(decl, &[]);
+        let fields = self.fields_of(whole).unwrap_or_default();
+        let field = fields.iter().find(|x| *self.text(x.name) == *text);
+        field.map(|x| x.ty)
+    }
+
+    pub(super) fn field_access(
+        &mut self,
+        object: &'a Node,
+        field: &'a Syntax<Ident>,
+        callee: bool,
+    ) -> Reference {
+        let owner = self.owner(object);
+        let pos = field.head.pos;
+        let text = &*field.kind.name;
+        let mut found = match owner {
+            Owner::Module(file) => match self.in_module(file, text) {
+                Some(Target::Decl(decl)) => self.declaration(pos, decl, callee),
+                Some(Target::Module(file)) => {
+                    self.used(pos, Means::Module(file), None);
+                    Reference::default()
+                }
+                _ => {
+                    let name = self.intern(text);
+                    let file = match &object.kind {
+                        NodeKind::Ident(x) => x.name.clone(),
+                        _ => self.written(object),
+                    };
+                    self.problem(pos, Problem::NoFileMember { file, name });
+                    Reference::default()
+                }
+            },
+            Owner::Type(decl) => self.type_member(object, pos, decl, text, callee),
+            Owner::Param(param) => self.param_member(pos, param, text),
+            Owner::Value(ty) => Reference {
+                ty: ty.and_then(|ty| self.value_member(pos, ty, text)),
+                ..Reference::default()
+            },
+        };
+        found.owner = Some(owner);
+        found
+    }
+
+    fn type_member(
+        &mut self,
+        object: &'a Node,
+        pos: Pos,
+        decl: DeclId,
+        text: &str,
+        callee: bool,
+    ) -> Reference {
+        let name = self.intern(text);
+        let member = self.program().members.get(&(decl, name)).copied();
+        // A type `Day.Hours` stands behind a function of `Day` called so.
+        let member = match member.filter(|&x| !self.is_type(x)) {
+            Some(member) => Some(member),
+            None => self.type_function(decl, name).or(member),
+        };
+        let member = member.or_else(|| self.debug_member(name));
+        if let Some(member) = member {
+            let mut found = self.declaration(pos, member, callee);
+            if !callee {
+                found.ty = self.for_receiver(member, decl).or(found.ty);
+            }
+            return found;
+        }
+        // `App.logger` reads a field of the running app.
+        let whole = self.program().types.named(decl, &[]);
+        let fields = self.fields_of(whole).unwrap_or_default();
+        if let Some(&field) = fields.iter().find(|x| x.name == name) {
+            self.used_field(pos, field);
+            return Reference {
+                ty: Some(field.ty),
+                ..Reference::default()
+            };
+        }
+        let owner = self.written(object);
+        let provided = self.provided.get(&(decl, name)).cloned();
+        let provided = provided.unwrap_or_default();
+        let mut interfaces: Vec<Name> = Vec::new();
+        for of in provided.iter().filter_map(|x| x.interface) {
+            let of = self.name_of(of);
+            if !interfaces.contains(&of) {
+                interfaces.push(of);
+            }
+        }
+        if interfaces.len() > 1 {
+            interfaces.sort_by_key(|&x| self.text(x).to_string());
+            let problem = Problem::AmbiguousMember {
+                owner,
+                interfaces,
+                name,
+            };
+            self.problem(pos, problem);
+        } else {
+            self.problem(pos, Problem::NoTypeMember { owner, name });
+        }
+        Reference::default()
+    }
+
+    /// The function `name` of `Debug`, which every type has.
+    fn debug_member(&mut self, name: Name) -> Option<DeclId> {
+        let debug = self.known(Item::Debug)?;
+        self.program().members.get(&(debug, name)).copied()
+    }
+
+    /// The type of `member`, an interface's function, as the type `decl` has
+    /// it.
+    fn for_receiver(&mut self, member: DeclId, decl: DeclId) -> Ty {
+        let Meaning::Member(of) = self.program().meaning(member).clone() else {
+            return None;
+        };
+        let interface = self.program().decls[member].parent.filter(|&x| x != decl)?;
+        let count = |c: &mut Self, x| c.program().type_decl(x).map(|x| x.params.len());
+        if count(self, interface)? > 0 {
+            return None;
+        }
+        let args: Vec<TypeId> = (0..count(self, decl)?).map(|_| self.hole()).collect();
+        let receiver = self.program().types.named(decl, &args);
+        self.declared.member_type(interface, &of, receiver, &[])
+    }
+
+    /// `T.parse`, by the interfaces `T` implements.
+    fn param_member(&mut self, pos: Pos, param: ParamId, text: &str) -> Reference {
+        let name = self.intern(text);
+        let bounds = self.program().types.params[param].bounds.clone();
+        let mut names = Vec::new();
+        for bound in bounds {
+            let Some((interface, args)) = self.program().as_interface(bound) else {
+                continue;
+            };
+            names.push(self.name_of(interface));
+            let member = self.program().members.get(&(interface, name)).copied();
+            let Some(member) = member else {
+                continue;
+            };
+            let Meaning::Member(of) = self.program().meaning(member).clone() else {
+                continue;
+            };
+            self.used(pos, Means::Decl(member), None);
+            let receiver = self.program().types.param(param);
+            return Reference {
+                ty: self.declared.member_type(interface, &of, receiver, &args),
+                decl: Some(member),
+                owner: None,
+            };
+        }
+        let param = self.program().types.params[param].name;
+        let problem = Problem::NoBoundMember {
+            param,
+            bounds: names,
+            name,
+        };
+        self.problem(pos, problem);
+        Reference::default()
+    }
+
+    /// A field of a value.
+    fn value_member(&mut self, pos: Pos, ty: TypeId, text: &str) -> Ty {
+        let name = self.intern(text);
+        let base = self.base(ty);
+        let mut shape = base;
+        if let Some(inner) = self.inner_of(base) {
+            shape = self.base(inner);
+        }
+        if let TypeKind::Tuple(items) = self.kind(shape).clone() {
+            let at = ORDINALS.iter().position(|&x| x == text);
+            if let Some(&item) = at.and_then(|at| items.get(at)) {
+                let file = self.file();
+                self.used(pos, Means::Field { file, name, pos }, Some(item));
+                return Some(item);
+            }
+        }
+        let field = match self.shape_of(shape) {
+            Some(Shape::Enum { variants }) => {
+                match self.shared_field(pos, shape, &variants, name) {
+                    Ok(field) => field,
+                    Err(()) => return None,
+                }
+            }
+            _ => {
+                let fields = self.fields_of(shape).unwrap_or_default();
+                fields.into_iter().find(|x| x.name == name)
+            }
+        };
+        if let Some(field) = field {
+            self.used_field(pos, field);
+            return Some(field.ty);
+        }
+        if !matches!(self.kind(shape), TypeKind::Var(_)) && !self.is_refused(base) {
+            let ty = self.resolved(base);
+            let code = match self.kind(ty) {
+                TypeKind::Record(_) => true,
+                _ => matches!(self.shape_of(ty), Some(Shape::Struct { .. })),
+            };
+            self.problem(pos, Problem::NoField { ty, name, code });
+        }
+        None
+    }
+
+    /// The field `name` of the variants of an enum, when each has it and of
+    /// one type. None when no variant has one, and `Err` when the field was
+    /// refused.
+    fn shared_field(
+        &mut self,
+        pos: Pos,
+        whole: TypeId,
+        variants: &[DeclId],
+        name: Name,
+    ) -> Result<Option<FieldType>, ()> {
+        let mut found: Option<(DeclId, FieldType)> = None;
+        let mut lacking = Vec::new();
+        for &variant in variants {
+            let field = self.variant_field(variant, whole, name);
+            let Some(field) = field else {
+                lacking.push(self.name_of(variant));
+                continue;
+            };
+            let Some((first, of)) = found else {
+                found = Some((variant, field));
+                continue;
+            };
+            let (left, right) = (self.resolved(of.ty), self.resolved(field.ty));
+            if left != right {
+                let owner = self.named(whole).ok_or(())?.0;
+                let problem = Problem::UnlikeFields {
+                    name,
+                    owner: self.name_of(owner),
+                    left: (left, self.name_of(first)),
+                    right: (right, self.name_of(variant)),
+                };
+                self.problem(pos, problem);
+                return Err(());
+            }
+        }
+        if let (Some(_), false) = (found, lacking.is_empty()) {
+            let owner = self.named(whole).ok_or(())?.0;
+            let owner = self.name_of(owner);
+            let problem = Problem::NotEveryVariant {
+                name,
+                owner,
+                lacking,
+            };
+            self.problem(pos, problem);
+            return Err(());
+        }
+        Ok(found.map(|x| x.1))
+    }
+
+    /// The field `name` of what `variant` holds.
+    fn variant_field(&mut self, variant: DeclId, whole: TypeId, name: Name) -> Option<FieldType> {
+        let of = self.variant(variant)?;
+        let fields = match of.embedded.or(of.data) {
+            Some(held) => {
+                let held = self.for_type(held, whole);
+                self.fields_of(held)?
+            }
+            None => self.declared_fields(variant, &of.fields, whole),
+        };
+        fields.into_iter().find(|x| x.name == name)
+    }
+
+    // `.Variant`.
+
+    /// `.Name`, whose enum is what its place asks for.
+    pub(super) fn dot_variant(&mut self, pos: Pos, text: &str) -> Ty {
+        let name = self.intern(text);
+        let whole = self.body.expected.map(|x| self.base(x));
+        let whole = whole.filter(|&x| matches!(self.shape_of(x), Some(Shape::Enum { .. })));
+        let Some(whole) = whole else {
+            let place = match self.body.expected {
+                None => Asked::Nothing,
+                Some(ty) => {
+                    let ty = self.resolved(ty);
+                    let param = matches!(self.kind(ty), TypeKind::Param(_));
+                    match self.unsolved(Some(ty)) || param && self.foreign(ty) {
+                        true => Asked::Open,
+                        false => Asked::Type(ty),
+                    }
+                }
+            };
+            self.problem(pos, Problem::VariantWithoutEnum { name, place });
+            return None;
+        };
+        let Some(variant) = self.variant_named(whole, text) else {
+            let decl = self.named(whole)?.0;
+            let owner = self.name_of(decl);
+            self.problem(pos, Problem::NoVariant { owner, name });
+            return None;
+        };
+        self.used(pos.right(1), Means::Decl(variant), None);
+        if self.refuse_opaque_variant(pos, variant) {
+            return None;
+        }
+        match self.payload_of(variant, whole) {
+            Some(payload) => Some(self.program().types.func(&[payload], whole)),
+            None => Some(whole),
+        }
+    }
+
+    // A function as a value.
+
+    /// Checks a name where a `want` is asked for: a generic function becomes
+    /// the instance that is one.
+    /// The type of `node` as a value, which `found` says. Reports a generic
+    /// function, which has none by itself.
+    pub(super) fn instantiated(&mut self, node: &'a Node, found: Reference) -> Ty {
+        let (ty, decl) = (found.ty?, found.decl);
+        let Some(decl) = decl.filter(|_| matches!(self.kind(ty), TypeKind::Func(_))) else {
+            return Some(ty);
+        };
+        let of = self.type_params_of(decl, found.owner);
+        let mut open: Vec<ParamId> = Vec::new();
+        let own: Vec<ParamId> = self.body.env.params.iter().map(|x| x.1).collect();
+        self.declared.program.types.walk(ty, &mut |kind| {
+            if let &TypeKind::Param(x) = kind {
+                if of.contains(&x) && !own.contains(&x) && !open.contains(&x) {
+                    open.push(x);
+                }
+            }
+        });
+        if open.is_empty() {
+            return Some(ty);
+        }
+        let member = self.program().decls[decl].kind;
+        let of_owner = match &node.kind {
+            NodeKind::FieldAccess(x) => match (&x.object.kind, member) {
+                (_, DeclKind::Function) => None,
+                (NodeKind::TypeIdent(owner), _) => Some(owner.name.clone()),
+                (NodeKind::FieldAccess(_), _) => Some(self.written(&x.object)),
+                _ => None,
+            },
+            _ => None,
+        };
+        let last = self.text(self.name_of(decl));
+        let name = match of_owner {
+            Some(owner) => format!("{owner}.{last}").into(),
+            None => last.into(),
+        };
+        let params = open.iter().map(|&x| self.program().types.params[x].name);
+        let params = params.collect();
+        self.problem(node.head.pos, Problem::Uninstantiated { name, params });
+        None
+    }
+
+    pub(super) fn reference_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
+        let found = self.reference(node, false);
+        let ty = found.ty?;
+        let TypeKind::Func(have) = self.kind(ty).clone() else {
+            return Some(ty);
+        };
+        let Some(decl) = found.decl else {
+            return Some(ty);
+        };
+        let TypeKind::Func(asked) = self.kind(want).clone() else {
+            return Some(ty);
+        };
+        let params = self.type_params_of(decl, found.owner);
+        let have = self.shorter(decl, have, asked.params.len());
+        let wheres = have.wheres.clone();
+        let ty = self.program().types.intern(TypeKind::Func(have));
+        if params.is_empty() {
+            return Some(ty);
+        }
+        let mut open = Vec::new();
+        let want = self.opened(want, &mut open);
+        let opening = self.opening(&params);
+        let ty = self.open_type(&opening, ty);
+        self.attempt(Mode::Assign, want, ty);
+        self.solve_bounds(&opening, &wheres);
+        Some(self.close(&opening, ty))
+    }
+
+    /// `have` without the parameters after `most`, when each has a default.
+    fn shorter(&mut self, decl: DeclId, mut have: FuncType, most: usize) -> FuncType {
+        let all = have.params.len();
+        if most < all && all - most <= have.defaults as usize && self.trailing_defaults(decl, most)
+        {
+            have.params = have.params[..most].into();
+            have.defaults = 0;
+        }
+        have
+    }
+
+    fn trailing_defaults(&self, decl: DeclId, from: usize) -> bool {
+        let params = self.written_params(decl);
+        params.is_some_and(|x| x[from.min(x.len())..].iter().all(|x| x.default.is_some()))
+    }
+
+    /// The parameters of a function as written.
+    pub(super) fn written_params(&self, decl: DeclId) -> Option<&'a [nomi_syntax::ast::Param]> {
+        match self.declared.parts.get(&decl)? {
+            Part::Node(node) => match &node.kind {
+                NodeKind::FuncDef(x) => Some(&x.params),
+                NodeKind::ExternFunc(x) => Some(&x.params),
+                NodeKind::KeywordDecl(x) => Some(&x.params),
+                _ => None,
+            },
+            Part::Method(x) => Some(&x.kind.params),
+            Part::Variant(_) => None,
+        }
+    }
+
+    /// The type parameters a use of `decl` works out.
+    pub(super) fn type_params_of(&mut self, decl: DeclId, owner: Option<Owner>) -> Vec<ParamId> {
+        let of = self.program().decls[decl].clone();
+        match self.program().meaning(decl).clone() {
+            Meaning::Function(x) => x.params,
+            Meaning::Member(x) => {
+                if let Some(Owner::Param(_)) = owner {
+                    return x.type_params;
+                }
+                let interface = of.parent.and_then(|x| self.program().type_decl(x));
+                let Some(interface) = interface.cloned() else {
+                    return x.type_params;
+                };
+                let mut params = interface.params;
+                if let Shape::Interface { self_param, .. } = interface.shape {
+                    params.push(self_param);
+                }
+                params.extend(x.type_params);
+                params
+            }
+            Meaning::Variant(_) => {
+                let owner = of.parent.and_then(|x| self.program().type_decl(x));
+                owner.map(|x| x.params.clone()).unwrap_or_default()
+            }
+            Meaning::Type(x) => x.params,
+            _ => Vec::new(),
+        }
+    }
+}

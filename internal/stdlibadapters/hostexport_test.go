@@ -41,14 +41,15 @@ var hostPrefixes = []string{
 	"locale", "plural", "collation", "money/format",
 	"calendar", "Date", "Time", "NaiveDateTime", "OffsetDateTime", "DateTime", "url/host",
 	"iter", "averageable", "testing", "String", "base64", "hex", "path/host", "html/host", "http/host", "csv/host", "xml/host", "toml/host", "mail/host", "hash", "checksum",
+	"cipher/host", "key_exchange/host", "passwords/host", "signatures/host", "compress/host",
 	"Regex", "dynamic",
 }
 
 // hostLeftOut is the functions of hostPrefixes that no case holds to Go's
 // though one could, with the reason.
 var hostLeftOut = map[string]string{
-	"dynamic.Dynamic.hash":      "its number is the engine's own",
-	"http/host.parse_multipart": "it is Go's mime/multipart reader, which the Rust engine has no port of",
+	"dynamic.Dynamic.hash": "its number is the engine's own",
+	"compress/host.encode": "its bytes are the compressor's own",
 }
 
 // TestHostExport writes what the host functions of hostPrefixes answer, for
@@ -60,8 +61,9 @@ var hostLeftOut = map[string]string{
 //
 // The cases of the functions that read a time zone's rules are zoneCases's,
 // and so is where their rules come from. Those of the functions that a locale
-// is of are localeCases's, and of those that take or answer a handle
-// handleCases's.
+// is of are localeCases's, of those that take or answer a handle
+// handleCases's, of a router, a file's content and a form in parts httpCases's,
+// and of cryptography and compression cryptoCases's.
 //
 // The first line is the locale data the functions read, as an image carries
 // it, in hexadecimal: {"locales":"…"}. Every other line is one JSON object:
@@ -109,6 +111,8 @@ func TestHostExport(t *testing.T) {
 	}
 	maps.Copy(x.fixed, x.localeCases())
 	maps.Copy(x.fixed, x.handleCases())
+	maps.Copy(x.fixed, x.httpCases())
+	maps.Copy(x.fixed, x.cryptoCases())
 
 	counts := map[string]int{}
 	functions := map[string]int{}
@@ -350,7 +354,7 @@ func (x *hostExport) textOf(v any) string {
 		if !utf8.ValidString(v) {
 			return "s?"
 		}
-		return fmt.Sprintf("s%x", v)
+		return fmt.Sprintf("s%x", hostRegistered.ReplaceAllString(v, ""))
 	case rt.Bytes:
 		return fmt.Sprintf("b%x", string(v))
 	case *rt.List[any]:

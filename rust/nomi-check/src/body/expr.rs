@@ -1,0 +1,591 @@
+//! Expressions: which rule checks each kind.
+
+use nomi_syntax::ast::{Node, NodeKind, StringPart};
+use nomi_syntax::token::Pos;
+
+use crate::arena::{DeclId, TypeId};
+use crate::declare::annotation::Bare;
+use crate::diagnostic::{Matched, Problem};
+use crate::exit::Closed;
+use crate::infer::Mode;
+use crate::known::Item;
+use crate::misfit::Misfit;
+use crate::program::{LocalKind, Shape};
+use crate::types::TypeKind;
+
+use super::syntax::{argument, is_literal, starts_at};
+use super::{Boundary, Checker, Ty};
+
+impl<'a> Checker<'_, 'a> {
+    /// Checks `node` where nothing says what type it is to have.
+    pub(super) fn expr(&mut self, node: &'a Node) -> Ty {
+        let ty = self.expr_kind(node);
+        let ty = self.ranged(node, ty);
+        self.record(node, ty);
+        ty
+    }
+
+    /// Checks `node` where a `want` is asked for. The answer is what it is,
+    /// which may not be that.
+    pub(super) fn expr_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
+        let want = self.resolved(want);
+        let outer = self.body.expected.replace(want);
+        let ty = self.expr_kind_as(node, want);
+        self.body.expected = outer;
+        self.placed(node, ty, want)
+    }
+
+    /// The type of a `node` of `ty` where a `want` is asked for: what is
+    /// known of its value may prove more than its type says.
+    pub(super) fn placed(&mut self, node: &'a Node, ty: Ty, want: TypeId) -> Ty {
+        let mut ty = self.ranged(node, ty);
+        let proven = self.proven(node, ty, want);
+        ty = proven
+            .or_else(|| self.callback_passed(node, ty, want))
+            .or(ty);
+        self.record(node, ty);
+        ty
+    }
+
+    fn expr_kind(&mut self, node: &'a Node) -> Ty {
+        let pos = node.head.pos;
+        match &node.kind {
+            NodeKind::IntLit(_) => self.std(Item::Int, &[]),
+            NodeKind::FloatLit(_) => self.std(Item::Float, &[]),
+            NodeKind::DecimalLit(_) | NodeKind::PercentLit(_) => self.std(Item::Decimal, &[]),
+            NodeKind::CodepointLit(_) => self.std(Item::Codepoint, &[]),
+            NodeKind::StringLit(_) => self.std(Item::String, &[]),
+            NodeKind::StringInterp(x) => {
+                for part in &x.parts {
+                    if let StringPart::Expr(x) = part {
+                        self.expr(&x.expr);
+                    }
+                }
+                self.std(Item::String, &[])
+            }
+            NodeKind::TaggedString(x) => self.tagged(node, x, None),
+            NodeKind::ListLit(x) => self.list(node, x, None),
+            NodeKind::MapLit(x) => self.map(node, x, None),
+            NodeKind::TupleLit(x) => self.tuple(&x.items, None),
+            NodeKind::StructLit(x) => self.struct_lit(node, x, None),
+            NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
+                let found = self.reference(node, false);
+                self.instantiated(node, found)
+            }
+            NodeKind::DotVariant(x) => self.dot_variant(pos, &x.name),
+            NodeKind::SelfExpr(_) => None,
+            NodeKind::Unary(x) => self.unary(node, x, None),
+            NodeKind::Binary(x) => self.binary(node, x, None),
+            NodeKind::GroupedExpr(x) => self.expr(&x.expr),
+            NodeKind::Is(x) => {
+                let ty = self.expr(&x.value);
+                self.in_scope(None, |c| c.pattern(&x.pattern, ty));
+                self.std(Item::Bool, &[])
+            }
+            NodeKind::Ascription(x) => {
+                let ty = self.annotated(&x.ty)?;
+                let have = self.expr_as(&x.value, ty);
+                if let Some(have) = have {
+                    self.must_fit("type mismatch", &x.value, ty, have);
+                }
+                Some(ty)
+            }
+            NodeKind::If(x) => self.if_else(node, x, None),
+            NodeKind::Case(x) => self.case(x, None),
+            NodeKind::Block(x) => self.in_scope(Some(node.head.id), |c| c.statements(x, None)),
+            NodeKind::With(x) => {
+                self.with(node, x);
+                Some(self.unit())
+            }
+            NodeKind::Defer(x) => self.defer(pos, &x.call),
+            NodeKind::Dbg(x) => self.expr(x.expr.as_deref()?),
+            NodeKind::Unwrap(x) => {
+                let ty = self.expr(&x.expr);
+                self.payload(node, ty)
+            }
+            NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.never(),
+            NodeKind::ConcurrentBlock(x) => self.concurrent(x.scope.as_deref(), &x.body),
+            NodeKind::Call(x) => self.call(node, x, None),
+            NodeKind::FilePath(_) => None,
+            NodeKind::RangeLit(x) => self.range(x, None),
+            NodeKind::Lambda(x) => self.lambda(node.head.id, x, true),
+            NodeKind::Return(x) => self.returned(pos, x.value.as_deref()),
+            NodeKind::Break(x) => self.broken(pos, x.value.as_deref()),
+            NodeKind::Continue(x) => self.continued(pos, x.value.as_deref()),
+            NodeKind::TryOp(x) => {
+                let ty = self.expr(x.expr.as_deref()?);
+                self.tried(node, ty)
+            }
+            NodeKind::Then(_) | NodeKind::Tap(_) => None,
+            NodeKind::CurrentValue(_) => {
+                if self.body.old.is_none() {
+                    self.problem(pos, Problem::NothingToUpdate);
+                }
+                self.body.old.and_then(|x| self.if_known(x))
+            }
+            NodeKind::NamedArg(x) => self.expr(&x.value),
+
+            NodeKind::Binding(x) => self.binding(node, x),
+            NodeKind::PatternBinding(x) => self.pattern_binding(x),
+            NodeKind::PatternDestructure(x) => {
+                let ty = self.expr(&x.value);
+                self.binding_pattern(&x.pattern, ty, true);
+                self.asserts(pos, "assert");
+                Some(self.unit())
+            }
+            NodeKind::ExprStmt(x) => self.expr(&x.expr),
+            NodeKind::Assertion(x) => self.assertion(pos, x),
+            NodeKind::Subtests(x) => self.subtests(pos, x),
+            NodeKind::BindingElse(_) | NodeKind::ErrorNode(_) => None,
+
+            NodeKind::WildcardPattern(_)
+            | NodeKind::IdentPattern(_)
+            | NodeKind::AsPattern(_)
+            | NodeKind::OrPattern(_)
+            | NodeKind::EnumPattern(_)
+            | NodeKind::StructPattern(_)
+            | NodeKind::TuplePattern(_)
+            | NodeKind::ListPattern(_)
+            | NodeKind::MapPattern(_) => None,
+
+            NodeKind::FuncDef(_)
+            | NodeKind::OnceBinding(_)
+            | NodeKind::TestDecl(_)
+            | NodeKind::GroupSubtests(_)
+            | NodeKind::StructDef(_)
+            | NodeKind::EnumDef(_)
+            | NodeKind::TypeDef(_)
+            | NodeKind::TypeAlias(_)
+            | NodeKind::InterfaceDef(_)
+            | NodeKind::ImplBlock(_)
+            | NodeKind::ImplConformance(_)
+            | NodeKind::ImportStmt(_)
+            | NodeKind::ImportBlock(_)
+            | NodeKind::KeywordDecl(_)
+            | NodeKind::EmbedDecl(_)
+            | NodeKind::ExternFunc(_)
+            | NodeKind::ExternType(_) => {
+                self.nested(node);
+                Some(self.unit())
+            }
+        }
+    }
+
+    /// A type's name where a `Type<T>` is asked for.
+    fn type_name_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
+        if !self.is(Some(want), Item::Type) {
+            return None;
+        }
+        let env = self.body.env.clone();
+        let (module, name) = match &node.kind {
+            NodeKind::TypeIdent(x) => (None, &x.name),
+            NodeKind::FieldAccess(x) => (Some(self.path_text(&x.object)?), &x.field.kind.name),
+            _ => return None,
+        };
+        let text = self.intern(name);
+        let ty = match env.param(text).filter(|_| module.is_none()) {
+            Some(param) => self.program().types.param(param),
+            None => {
+                let decl = self.declared.type_named(&env, module.as_deref(), name)?;
+                self.program().types.named(decl, &[])
+            }
+        };
+        let known = match &node.kind {
+            NodeKind::TypeIdent(x) => self.find(&x.name).is_some(),
+            _ => true,
+        };
+        if known {
+            self.reference(node, true);
+        }
+        self.std(Item::Type, &[ty])
+    }
+
+    /// `a.b.C` as text.
+    fn path_text(&self, node: &Node) -> Option<String> {
+        match &node.kind {
+            NodeKind::Ident(x) => Some(x.name.to_string()),
+            NodeKind::TypeIdent(x) => Some(x.name.to_string()),
+            NodeKind::FieldAccess(x) => {
+                let before = self.path_text(&x.object)?;
+                Some(format!("{before}.{}", x.field.kind.name))
+            }
+            _ => None,
+        }
+    }
+
+    fn expr_kind_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
+        if let Some(ty) = self
+            .text_as(node, want)
+            .or_else(|| self.type_name_as(node, want))
+        {
+            return Some(ty);
+        }
+        if let NodeKind::RangeLit(x) = &node.kind {
+            return self.range(x, Some(want));
+        }
+        if self.program().is_subtype(want) && self.is_literal_of(node, want) {
+            return self.literal_as(node, want);
+        }
+        if self.takes_number(node, want) {
+            return self.number_as(node, want);
+        }
+        match &node.kind {
+            NodeKind::DotVariant(x) => self.dot_variant(node.head.pos, &x.name),
+            NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
+                self.reference_as(node, want)
+            }
+            NodeKind::GroupedExpr(x) => self.expr_as(&x.expr, want),
+            NodeKind::NamedArg(x) => self.expr_as(&x.value, want),
+            NodeKind::Call(x) => self.call(node, x, Some(want)),
+            NodeKind::Binary(x) => self.binary(node, x, Some(want)),
+            NodeKind::Unary(x) => self.unary(node, x, Some(want)),
+            NodeKind::Case(x) => self.case(x, Some(want)),
+            NodeKind::TryOp(x) => self.try_as(node, x.expr.as_deref()?, want),
+            NodeKind::Block(x) => {
+                self.in_scope(Some(node.head.id), |c| c.statements(x, Some(want)))
+            }
+            NodeKind::If(x) => self.if_else(node, x, Some(want)),
+            NodeKind::Dbg(x) => self.expr_as(x.expr.as_deref()?, want),
+            NodeKind::Lambda(x) => match self.kind(want).clone() {
+                TypeKind::Func(f) => self.lambda_as(&node.head, x, &f),
+                kind => {
+                    let alone = matches!(kind, TypeKind::Var(_) | TypeKind::Param(_));
+                    self.lambda(node.head.id, x, alone)
+                }
+            },
+            NodeKind::ListLit(x) => self.list(node, x, Some(want)),
+            NodeKind::MapLit(x) => self.map(node, x, Some(want)),
+            NodeKind::TupleLit(x) => self.tuple(&x.items, Some(want)),
+            NodeKind::StructLit(x) => self.struct_lit(node, x, Some(want)),
+            NodeKind::TaggedString(x) => self.tagged(node, x, Some(want)),
+            _ => self.expr_kind(node),
+        }
+    }
+
+    // Literals of a subtype.
+
+    /// Whether `node` is a literal of the type `want` is a subtype of, whose
+    /// rule the checker can hold it to.
+    fn is_literal_of(&mut self, node: &'a Node, want: TypeId) -> bool {
+        if is_literal(node) {
+            return true;
+        }
+        let base = self.base(want);
+        let Some((decl, _)) = self.named(base) else {
+            return false;
+        };
+        match self.shape_of(base) {
+            Some(Shape::Struct { .. }) => {
+                let NodeKind::StructLit(x) = &node.kind else {
+                    return false;
+                };
+                let own = |head| self.head_decl(head) == Some(decl);
+                x.spread.is_none()
+                    && x.positional.is_empty()
+                    && x.type_name.as_deref().is_none_or(own)
+            }
+            Some(Shape::Enum { .. }) => self.is_variant_of(node, decl),
+            Some(Shape::Distinct { .. }) => match &node.kind {
+                NodeKind::ListLit(x) => self.heads(x.type_name.as_deref(), decl),
+                NodeKind::MapLit(x) => self.heads(x.type_name.as_deref(), decl),
+                NodeKind::StructLit(x) => {
+                    x.fields.is_empty()
+                        && x.positional.is_empty()
+                        && x.spread.is_none()
+                        && self.heads(x.type_name.as_deref(), decl)
+                }
+                NodeKind::Call(x) => {
+                    self.built_by(&x.func) == Some((false, decl)) && self.is_constant(node)
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    fn heads(&mut self, head: Option<&'a nomi_syntax::ast::TypeExpr>, decl: DeclId) -> bool {
+        head.is_some_and(|x| self.head_decl(x) == Some(decl))
+    }
+
+    /// Whether `node` is a variant of the enum `of`, with a payload whose
+    /// text says all of it.
+    fn is_variant_of(&mut self, node: &'a Node, of: DeclId) -> bool {
+        let names = |c: &mut Self, node: &'a Node| {
+            matches!(node.kind, NodeKind::DotVariant(_))
+                || c.built_by(node).is_some_and(|(variant, decl)| {
+                    variant && c.program().decls[decl].parent == Some(of)
+                })
+        };
+        match &node.kind {
+            NodeKind::DotVariant(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
+                names(self, node)
+            }
+            NodeKind::Call(x) => {
+                names(self, &x.func) && x.args.iter().all(|x| self.is_constant(argument(x)))
+            }
+            NodeKind::StructLit(x) if x.spread.is_none() => {
+                let Some(head) = x.type_name.as_deref() else {
+                    return false;
+                };
+                if let nomi_syntax::ast::TypeKind::DotVariantType(_) = &head.kind {
+                    return true;
+                }
+                let owner = self.program().types.named(of, &[]);
+                let variant = self.pattern_variant(head, Some(owner));
+                variant.is_some_and(|x| self.program().decls[x].parent == Some(of))
+            }
+            _ => false,
+        }
+    }
+
+    fn literal_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
+        // The literal says what the call around has yet to solve.
+        let want = match self.foreign(want) {
+            true => self.opened(want, &mut Vec::new()),
+            false => want,
+        };
+        let base = self.base(want);
+        if let Some(have) = self.expr_as(node, base) {
+            if !self.fits(base, have) {
+                self.mismatch("type mismatch", node.head.pos, want, have);
+            }
+        }
+        Some(self.resolved(want))
+    }
+
+    // Fitting.
+
+    pub(super) fn fits(&mut self, want: TypeId, have: TypeId) -> bool {
+        self.attempt(Mode::Assign, want, have)
+    }
+
+    /// Reports a value of `have` where only a `want` will do.
+    pub(super) fn must_fit(
+        &mut self,
+        what: impl Into<Misfit>,
+        node: &'a Node,
+        want: TypeId,
+        have: TypeId,
+    ) {
+        if !self.fits(want, have) {
+            self.mismatch(what, starts_at(node), want, have);
+        }
+    }
+
+    pub(super) fn mismatch(
+        &mut self,
+        what: impl Into<Misfit>,
+        pos: nomi_syntax::token::Pos,
+        want: TypeId,
+        have: TypeId,
+    ) {
+        let want = self.resolved(want);
+        let have = self.resolved(have);
+        if self.is_refused(want) || self.is_refused(have) {
+            return;
+        }
+        let what = what.into();
+        self.problem(pos, Problem::Mismatch { what, want, have });
+    }
+
+    /// `with App.field = value`
+    fn with(&mut self, node: &'a Node, x: &'a nomi_syntax::ast::With) {
+        let target = &x.target.kind;
+        let name = &target.field.kind.name;
+        let written: Box<str> = format!("{}.{name}", self.written(&target.object)).into();
+        if self.app_field(&target.object, name).is_none() {
+            self.problem(target.field.head.pos, Problem::NotAnAppField { written });
+            self.expr(&x.value);
+            return;
+        }
+        let ty = self.field_access(&target.object, &target.field, false).ty;
+        let have = self.expr_wanting(&x.value, ty);
+        if let (Some(want), Some(have)) = (ty, have) {
+            if !self.fits(want, have) {
+                self.mismatch(Misfit::Replacement(written), node.head.pos, want, have);
+            }
+        }
+    }
+
+    /// The text `node` was read from, on one line.
+    pub(super) fn written(&mut self, node: &Node) -> Box<str> {
+        match &node.kind {
+            NodeKind::Ident(x) => return x.name.clone(),
+            NodeKind::TypeIdent(x) => return x.name.clone(),
+            _ => {}
+        }
+        let file = self.file();
+        let text = &self.declared.sources[file].text;
+        let mut out = String::new();
+        let (start, end) = (starts_at(node), node.head.span.end);
+        let lines = text.split_inclusive('\n').enumerate();
+        for (i, line) in lines.skip(start.line.max(1) as usize - 1) {
+            let at = i as u32 + 1;
+            if at > end.line {
+                break;
+            }
+            let from = if at == start.line {
+                start.col as usize - 1
+            } else {
+                0
+            };
+            let to = if at == end.line {
+                end.col as usize - 1
+            } else {
+                line.len()
+            };
+            out.push_str(line.get(from..to).unwrap_or_default());
+        }
+        let words: Vec<&str> = out.split_whitespace().collect();
+        words.join(" ").into()
+    }
+
+    pub(super) fn problem(&mut self, pos: nomi_syntax::token::Pos, problem: Problem) {
+        let file = self.file();
+        self.declared.report(file, pos, 0, problem);
+    }
+
+    /// Reports what is wrong with all of `node`.
+    pub(super) fn problem_over(&mut self, node: &Node, problem: Problem) {
+        let (file, end) = (self.file(), node.head.span.end);
+        self.declared.report_to(file, starts_at(node), end, problem);
+    }
+
+    pub(super) fn subtests(&mut self, pos: Pos, x: &'a nomi_syntax::ast::Subtests) -> Ty {
+        let rows = x.rows.as_deref().and_then(|x| self.expr(x));
+        let row = rows.and_then(|ty| self.row_of(x.rows.as_deref(), ty));
+        match self.body.boundary {
+            Boundary::Closed(Closed::Row) => self.problem(pos, Problem::NestedRows),
+            _ => self.asserts(pos, "subtests"),
+        }
+        self.rows(row, x.pattern.as_deref(), x.name.as_deref(), |c| {
+            c.closed_to(Closed::Row, |c| c.block(&x.body, None));
+        });
+        Some(self.unit())
+    }
+
+    /// The type of a row of a table whose rows are of `ty`.
+    pub(super) fn row_of(&mut self, rows: Option<&'a Node>, ty: TypeId) -> Ty {
+        let row = self.element_of(ty);
+        let pos = rows.map_or(Pos::default(), starts_at);
+        let ty = self.resolved(ty);
+        let problem = match row {
+            None if self.is_refused(ty) => return None,
+            None => Problem::RowsOfNothing { ty },
+            Some(row) if self.open(row) => Problem::RowsUndecided { ty },
+            Some(_) => return row,
+        };
+        self.problem(pos, problem);
+        None
+    }
+
+    /// Runs `check` over a place that nothing leaves.
+    pub(super) fn closed_to<T>(&mut self, place: Closed, check: impl FnOnce(&mut Self) -> T) -> T {
+        let boundary = std::mem::replace(&mut self.body.boundary, Boundary::Closed(place));
+        let unwinds = self.body.unwinds.take();
+        let result = check(self);
+        self.body.unwinds = unwinds;
+        self.body.boundary = boundary;
+        result
+    }
+
+    /// The bindings a pattern of a table row makes, with the block they are
+    /// seen in.
+    pub(super) fn rows(
+        &mut self,
+        row: Ty,
+        pattern: Option<&'a Node>,
+        name: Option<&'a Node>,
+        body: impl FnOnce(&mut Self),
+    ) {
+        self.in_scope(None, |c| {
+            if let Some(pattern) = pattern {
+                match &pattern.kind {
+                    NodeKind::Ident(x) => {
+                        c.define(&x.name, pattern.head.pos, LocalKind::Binding, row);
+                    }
+                    _ => c.must_match(pattern, row, Matched::Row),
+                }
+            }
+            if let Some(name) = name {
+                c.closed_to(Closed::RowName, |c| c.expr(name));
+            }
+            body(c);
+        });
+    }
+
+    /// What going over a value gives.
+    pub(super) fn element_of(&mut self, ty: TypeId) -> Ty {
+        let ty = self.base(ty);
+        for item in [Item::List, Item::Vector, Item::Set, Item::Iter] {
+            if let Some(&[item]) = self.args_of(ty, item) {
+                return Some(item);
+            }
+        }
+        let hole = self.hole();
+        let iter = self.std(Item::Iter, &[hole])?;
+        self.attempt(Mode::Assign, iter, ty)
+            .then(|| self.resolved(hole))
+    }
+
+    pub(super) fn range(&mut self, x: &'a nomi_syntax::ast::RangeLit, want: Ty) -> Ty {
+        if want.is_some_and(|x| self.program().is_subtype(x)) {
+            if let (Some(whole), Some(under)) = self.wanted_target(want) {
+                if self.is(Some(under), Item::Range) {
+                    let ty = self.range(x, Some(under))?;
+                    return Some(self.built(whole, under, ty));
+                }
+            }
+        }
+        let asked = match want {
+            Some(want) => {
+                let base = self.base(want);
+                let end = self
+                    .args_of(base, Item::Range)
+                    .and_then(|x| x.first().copied());
+                end.filter(|&x| self.concrete(Some(x)))
+            }
+            None => None,
+        };
+        let start = x.start.as_deref().and_then(|x| self.expr_wanting(x, asked));
+        let end = x.end.as_deref().and_then(|x| self.expr_wanting(x, asked));
+        let mut item = start.or(end);
+        if let (Some(start), Some(end)) = (start, end) {
+            if !self.unify(Mode::Same, start, end) {
+                item = self.subtype_join(start, end).or(item);
+            }
+        }
+        let mut item = match item {
+            Some(item) => item,
+            None => self.std(Item::Int, &[])?,
+        };
+        if asked.is_none() {
+            item = self.without_subtypes(item);
+        }
+        self.std(Item::Range, &[item])
+    }
+
+    fn annotated_bare(&mut self, written: &nomi_syntax::ast::TypeExpr) -> Ty {
+        let env = self.body.env.clone();
+        self.declared.resolve(&env, written, Bare::Allowed)
+    }
+
+    /// Reports the head of a literal, which names no type.
+    pub(super) fn unresolved(&mut self, head: &nomi_syntax::ast::TypeExpr) {
+        self.annotated_bare(head);
+    }
+
+    /// The declaration a literal's head names.
+    pub(super) fn head_decl(
+        &mut self,
+        head: &nomi_syntax::ast::TypeExpr,
+    ) -> Option<crate::arena::DeclId> {
+        let before = self.program().diagnostics.len();
+        let ty = self.annotated_bare(head);
+        self.program().diagnostics.truncate(before);
+        match ty {
+            Some(ty) => self.named(ty).map(|x| x.0),
+            None => self.dotted_head(head),
+        }
+    }
+}
