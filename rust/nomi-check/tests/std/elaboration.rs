@@ -1033,7 +1033,8 @@ impl Compared {
         on_the_call(want, have, calls);
         // Go has no type for a head that builds a value, `Set` in `Set[1]`.
         let no_type = |key: &(&str, String), line: &str| key.0 == "TypeExprTypes" && line == "null";
-        for (key, want) in want.iter().filter(|x| !no_type(x.0, x.1)) {
+        let compared = |x: &(&(&str, String), &String)| !no_type(x.0, x.1) && !is_made(&x.0 .1);
+        for (key, want) in want.iter().filter(compared) {
             let counts = self.agree.entry(key.0).or_default();
             counts.1 += 1;
             let have = have.get(key);
@@ -1099,19 +1100,22 @@ impl Compared {
     }
 }
 
-/// The form of the node an entry is about: `Call`, the part of a tree that Go
-/// writes itself, or `name` for the place of one.
-fn form_of(at: &str) -> &str {
-    let made = [
-        ("~", "impls the checker writes"),
-        (".expansion", "of Html"),
-        (".SubtypeRuleChecks", "tries of a rule"),
-        (":FuncDef/", "of a phrase"),
-        (":OnceBinding/", "of a noun or an embed"),
-    ];
+/// Whether an entry is about a tree that Go writes itself: the functions of a
+/// `derive` and the others the checker makes, what a `phrase`, a `noun` and an
+/// `embed` give, and an `Html` literal's calls. The crate writes none, and
+/// records what each is made from (`nomi_check::made`).
+fn is_made(at: &str) -> bool {
     let node = at.split_once(".nomi:").map_or(at, |x| x.1);
-    if let Some(made) = made.iter().find(|x| node.contains(x.0)) {
-        return made.1;
+    let made = ["~", ".expansion", ":FuncDef/", ":OnceBinding/"];
+    made.iter().any(|x| node.contains(x))
+}
+
+/// The form of the node an entry is about: `Call`, or `name` for the place of
+/// one.
+fn form_of(at: &str) -> &str {
+    let node = at.split_once(".nomi:").map_or(at, |x| x.1);
+    if node.contains(".SubtypeRuleChecks") {
+        return "tries of a rule";
     }
     let form = node.rsplit(':').next().unwrap_or_default();
     match form.starts_with(|x: char| x.is_ascii_digit()) {

@@ -1,41 +1,9 @@
-2 Calls std/bits.nomi impls the checker writes
-2 Calls std/bool.nomi impls the checker writes
-24 Calls std/calendar.nomi impls the checker writes
-3 Calls std/code_points.nomi impls the checker writes
-2 Calls std/compress.nomi impls the checker writes
-2 Calls std/csv.nomi impls the checker writes
-9 Calls std/decimal.nomi impls the checker writes
-8 Calls std/duration.nomi impls the checker writes
-7 Calls std/float.nomi impls the checker writes
-41 Calls std/html.nomi expansion
-10 Calls std/http.nomi expansion
-1 Calls std/instant.nomi impls the checker writes
-11 Calls std/int.nomi impls the checker writes
-2 Calls std/json.nomi impls the checker writes
-2 Calls std/lists.nomi impls the checker writes
-1 Calls std/mail.nomi expansion
-1 Calls std/mail/testing.nomi expansion
-2 Calls std/maps.nomi impls the checker writes
-14 Calls std/passwords/host.nomi impls the checker writes
-1 Calls std/pitch.nomi impls the checker writes
-2 Calls std/process.nomi impls the checker writes
-2 Calls std/random.nomi impls the checker writes
-6 Calls std/ranges.nomi impls the checker writes
-2 Calls std/sets.nomi impls the checker writes
-2 Calls std/strings.nomi impls the checker writes
-2 Calls std/vectors.nomi impls the checker writes
 1 Coercions std/storage/testing.nomi:7497:Block/0/0/1:Call
 1 Conversions std/storage/testing.nomi:7497-7524:Lambda
 1 Conversions std/storage/testing.nomi:7497:Block/0/0:Call
-1 ExpectedTypes std/actors.nomi impls the checker writes
 1 ExpectedTypes std/actors.nomi:32178:Block/0/0:IntLit
-2 ExpectedTypes std/actors/host.nomi impls the checker writes
 1 ExpectedTypes std/base64.nomi:1620-1624:TypeIdent
 1 ExpectedTypes std/base64.nomi:3141-3145:TypeIdent
-9 ExpectedTypes std/bits.nomi impls the checker writes
-15 ExpectedTypes std/bool.nomi impls the checker writes
-1 ExpectedTypes std/bytes.nomi impls the checker writes
-1 ExpectedTypes std/bytes/cursor.nomi impls the checker writes
 1 ExpectedTypes std/bytes/cursor.nomi:12645-12650:Ident
 1 ExpectedTypes std/bytes/cursor.nomi:12652-12673:StructLit
 1 ExpectedTypes std/bytes/cursor.nomi:13001-13006:Ident
@@ -46,14 +14,8 @@
 1 ExpectedTypes std/bytes/cursor.nomi:5462-5507:StructLit
 1 ExpectedTypes std/bytes/cursor.nomi:6070-6105:Call
 1 ExpectedTypes std/bytes/cursor.nomi:6107-6130:StructLit
-94 ExpectedTypes std/calendar.nomi impls the checker writes
 1 ExpectedTypes std/calendar.nomi:29130-29146:FieldAccess
 1 ExpectedTypes std/calendar.nomi:39783-39798:FieldAccess
-12 ExpectedTypes std/code_points.nomi impls the checker writes
-4 ExpectedTypes std/comparable.nomi impls the checker writes
-9 ExpectedTypes std/compress.nomi impls the checker writes
-2 ExpectedTypes std/concurrency.nomi impls the checker writes
-9 ExpectedTypes std/csv.nomi impls the checker writes
 1 ExpectedTypes std/csv.nomi:10166-10173:Ident
 1 ExpectedTypes std/csv.nomi:10175-10180:Ident
 1 ExpectedTypes std/csv.nomi:15032-15158:Case
@@ -61,9 +23,6 @@
 1 ExpectedTypes std/csv.nomi:6094-6226:Case
 1 ExpectedTypes std/csv.nomi:6148-6154:Ident
 1 ExpectedTypes std/csv.nomi:6182-6210:Call
-1 ExpectedTypes std/csv/host.nomi impls the checker writes
-39 ExpectedTypes std/decimal.nomi impls the checker writes
-33 ExpectedTypes std/duration.nomi impls the checker writes
 1 ExpectedTypes std/duration.nomi:20911-20916:Ident
 1 ExpectedTypes std/duration.nomi:20918-20922:Ident
 1 ExpectedTypes std/duration.nomi:22094-22095:IntLit
@@ -84,11 +43,8 @@
 1 ExpectedTypes std/duration.nomi:22316-22317:IntLit
 1 ExpectedTypes std/duration.nomi:22319-22320:IntLit
 1 ExpectedTypes std/duration.nomi:22322-22326:IntLit
-1 ExpectedTypes std/embed.nomi impls the checker writes
 1 ExpectedTypes std/embed.nomi:11926-11980:Call
-30 ExpectedTypes std/float.nomi impls the checker writes
 1 ExpectedTypes std/float.nomi:6119-6140:FieldAccess
-2 ExpectedTypes std/fs.nomi impls the checker writes
 1 ExpectedTypes std/fs.nomi:18079-18096:FieldAccess
 1 ExpectedTypes std/fs.nomi:22291-22302:FieldAccess
 1 ExpectedTypes std/fs.nomi:40475-40480:TypeIdent
@@ -97,15 +53,10 @@
 1 ExpectedTypes std/fs.nomi:73245-73250:TypeIdent
 1 ExpectedTypes std/fs.nomi:95584-95588:Ident
 1 ExpectedTypes std/fs.nomi:95592-95625:Call
-1 ExpectedTypes std/fs/host.nomi impls the checker writes
 1 ExpectedTypes std/fs/testing.nomi:37788-37796:Ident
 1 ExpectedTypes std/fs/testing.nomi:37798-37812:Call
 1 ExpectedTypes std/fs/testing.nomi:37969-37974:Ident
 1 ExpectedTypes std/fs/testing.nomi:37976-37990:Call
-1 ExpectedTypes std/hash.nomi impls the checker writes
-83 ExpectedTypes std/html.nomi expansion
-20 ExpectedTypes std/http.nomi expansion
-10 ExpectedTypes std/http.nomi impls the checker writes
 1 ExpectedTypes std/http.nomi:185945-185949:Ident
 1 ExpectedTypes std/http.nomi:185951-185955:Ident
 1 ExpectedTypes std/http.nomi:187777-187782:TypeIdent
@@ -115,13 +66,8 @@
 1 ExpectedTypes std/http.nomi:43830-43834:TypeIdent
 1 ExpectedTypes std/http.nomi:44072-44076:TypeIdent
 1 ExpectedTypes std/http.nomi:48969-48973:TypeIdent
-11 ExpectedTypes std/http/host.nomi impls the checker writes
 1 ExpectedTypes std/http/testing.nomi:12481-12540:Unreachable
-4 ExpectedTypes std/instant.nomi impls the checker writes
-48 ExpectedTypes std/int.nomi impls the checker writes
 1 ExpectedTypes std/int.nomi:24298-24302:TypeIdent
-3 ExpectedTypes std/io.nomi impls the checker writes
-1 ExpectedTypes std/iter.nomi impls the checker writes
 1 ExpectedTypes std/iter.nomi:20869:Block/0/0:Unreachable
 1 ExpectedTypes std/iter.nomi:59912-60067:Case
 1 ExpectedTypes std/iter.nomi:59957-59999:If
@@ -129,18 +75,11 @@
 1 ExpectedTypes std/iter.nomi:60703-60867:Case
 1 ExpectedTypes std/iter.nomi:60751-60796:If
 1 ExpectedTypes std/iter.nomi:60767:Block/0/0:Call
-2 ExpectedTypes std/jobs.nomi impls the checker writes
-1 ExpectedTypes std/jobs/testing.nomi impls the checker writes
-9 ExpectedTypes std/json.nomi impls the checker writes
 1 ExpectedTypes std/json.nomi:13586-13589:Ident
 1 ExpectedTypes std/json.nomi:13591-13596:Ident
-9 ExpectedTypes std/lists.nomi impls the checker writes
-1 ExpectedTypes std/log.nomi impls the checker writes
 1 ExpectedTypes std/log.nomi:4900-4910:FieldAccess
 1 ExpectedTypes std/log.nomi:5534-5544:FieldAccess
 1 ExpectedTypes std/log/testing.nomi:1379-1390:FieldAccess
-2 ExpectedTypes std/mail.nomi expansion
-2 ExpectedTypes std/mail.nomi impls the checker writes
 1 ExpectedTypes std/mail.nomi:21474-21482:Ident
 1 ExpectedTypes std/mail.nomi:21484-21511:TryOp
 1 ExpectedTypes std/mail.nomi:21488-21511:Call
@@ -153,60 +92,31 @@
 1 ExpectedTypes std/mail.nomi:39362-39478:If
 1 ExpectedTypes std/mail.nomi:39410-39414:Ident
 1 ExpectedTypes std/mail.nomi:39440-39466:Call
-2 ExpectedTypes std/mail/testing.nomi expansion
-2 ExpectedTypes std/mail/testing.nomi impls the checker writes
 1 ExpectedTypes std/mail/testing.nomi:16257-16258:Ident
 1 ExpectedTypes std/mail/testing.nomi:16260-16261:Ident
-9 ExpectedTypes std/maps.nomi impls the checker writes
 1 ExpectedTypes std/money.nomi:5458-5479:FieldAccess
-2 ExpectedTypes std/net.nomi impls the checker writes
 1 ExpectedTypes std/net.nomi:15162-15166:Ident
 1 ExpectedTypes std/net.nomi:15168-15172:Ident
 1 ExpectedTypes std/net.nomi:18203-18208:Ident
 1 ExpectedTypes std/net.nomi:18210-18227:Call
-63 ExpectedTypes std/passwords/host.nomi impls the checker writes
 1 ExpectedTypes std/path.nomi:10954-10963:Unary
 1 ExpectedTypes std/path.nomi:10965-10969:Ident
 1 ExpectedTypes std/path.nomi:11285-11290:Ident
 1 ExpectedTypes std/path.nomi:11292-11296:Ident
-1 ExpectedTypes std/phrase.nomi impls the checker writes
 1 ExpectedTypes std/picture.nomi:25532-25533:Ident
 1 ExpectedTypes std/picture.nomi:25535-25536:Ident
 1 ExpectedTypes std/picture.nomi:25538-25543:Ident
-3 ExpectedTypes std/pitch.nomi impls the checker writes
-10 ExpectedTypes std/process.nomi impls the checker writes
-2 ExpectedTypes std/process/host.nomi impls the checker writes
-11 ExpectedTypes std/random.nomi impls the checker writes
-28 ExpectedTypes std/ranges.nomi impls the checker writes
-1 ExpectedTypes std/results.nomi impls the checker writes
-1 ExpectedTypes std/sessions.nomi impls the checker writes
-9 ExpectedTypes std/sets.nomi impls the checker writes
-1 ExpectedTypes std/sql.nomi impls the checker writes
 1 ExpectedTypes std/sql.nomi:23507-23552:Binary
-1 ExpectedTypes std/sql/testing.nomi impls the checker writes
 1 ExpectedTypes std/sql/testing.nomi:20317-20327:ListLit
 1 ExpectedTypes std/sql/testing.nomi:20318-20326:TupleLit
 1 ExpectedTypes std/sql/testing.nomi:20319-20320:Ident
 1 ExpectedTypes std/sql/testing.nomi:20322-20325:Ident
 1 ExpectedTypes std/sql/testing.nomi:20353-20355:ListLit
-1 ExpectedTypes std/startup.nomi impls the checker writes
-1 ExpectedTypes std/storage/testing.nomi impls the checker writes
 1 ExpectedTypes std/storage/testing.nomi:11169:Block/0/0:Call
-2 ExpectedTypes std/streams.nomi impls the checker writes
-1 ExpectedTypes std/streams/host.nomi impls the checker writes
-9 ExpectedTypes std/strings.nomi impls the checker writes
 1 ExpectedTypes std/strings.nomi:40756-40786:Call
 1 ExpectedTypes std/strings.nomi:41276-41296:Call
-1 ExpectedTypes std/tasks.nomi impls the checker writes
-1 ExpectedTypes std/terminal.nomi impls the checker writes
-2 ExpectedTypes std/tls.nomi impls the checker writes
 1 ExpectedTypes std/udp.nomi:4739-4743:Ident
 1 ExpectedTypes std/udp.nomi:4745-4815:Binary
-1 ExpectedTypes std/unit.nomi impls the checker writes
-9 ExpectedTypes std/vectors.nomi impls the checker writes
-3 ExpectedTypes std/wasm.nomi impls the checker writes
-3 ExpectedTypes std/wasm/host.nomi impls the checker writes
-1 ExpectedTypes std/websocket.nomi impls the checker writes
 1 ExpectedTypes std/websocket.nomi:21618-21621:Ident
 1 ExpectedTypes std/websocket.nomi:21623-21629:Ident
 1 ExpectedTypes std/xml.nomi:10435-10440:TypeIdent
@@ -221,29 +131,6 @@
 1 ExpectedTypes std/xml.nomi:27026-27055:StringInterp
 1 ExpectedTypes std/xml.nomi:27389-27394:Ident
 1 ExpectedTypes std/xml.nomi:27396-27422:StringInterp
-1 ExpectedTypes std/xml/host.nomi impls the checker writes
-3 IrrefutablePatterns std/bits.nomi impls the checker writes
-6 IrrefutablePatterns std/bool.nomi impls the checker writes
-53 IrrefutablePatterns std/calendar.nomi impls the checker writes
-5 IrrefutablePatterns std/code_points.nomi impls the checker writes
-3 IrrefutablePatterns std/compress.nomi impls the checker writes
-3 IrrefutablePatterns std/csv.nomi impls the checker writes
-15 IrrefutablePatterns std/decimal.nomi impls the checker writes
-14 IrrefutablePatterns std/duration.nomi impls the checker writes
-12 IrrefutablePatterns std/float.nomi impls the checker writes
-2 IrrefutablePatterns std/instant.nomi impls the checker writes
-18 IrrefutablePatterns std/int.nomi impls the checker writes
-3 IrrefutablePatterns std/json.nomi impls the checker writes
-3 IrrefutablePatterns std/lists.nomi impls the checker writes
-3 IrrefutablePatterns std/maps.nomi impls the checker writes
-21 IrrefutablePatterns std/passwords/host.nomi impls the checker writes
-2 IrrefutablePatterns std/pitch.nomi impls the checker writes
-3 IrrefutablePatterns std/process.nomi impls the checker writes
-3 IrrefutablePatterns std/random.nomi impls the checker writes
-9 IrrefutablePatterns std/ranges.nomi impls the checker writes
-3 IrrefutablePatterns std/sets.nomi impls the checker writes
-3 IrrefutablePatterns std/strings.nomi impls the checker writes
-3 IrrefutablePatterns std/vectors.nomi impls the checker writes
 1 IterViews std/canvas.nomi:21663-21673:Ident
 1 IterViews std/http.nomi:128326-128331:Ident
 1 IterViews std/http.nomi:129389-129394:Ident
@@ -271,113 +158,42 @@
 1 IterViews std/results.nomi:6973-6977:Ident
 1 IterViews std/tls.nomi:19661-19681:Call
 1 IterViews std/tls.nomi:19685-19707:Call
-3 PatternTypes std/bits.nomi impls the checker writes
-6 PatternTypes std/bool.nomi impls the checker writes
-53 PatternTypes std/calendar.nomi impls the checker writes
-5 PatternTypes std/code_points.nomi impls the checker writes
-3 PatternTypes std/compress.nomi impls the checker writes
-3 PatternTypes std/csv.nomi impls the checker writes
-15 PatternTypes std/decimal.nomi impls the checker writes
-14 PatternTypes std/duration.nomi impls the checker writes
-12 PatternTypes std/float.nomi impls the checker writes
-2 PatternTypes std/instant.nomi impls the checker writes
-18 PatternTypes std/int.nomi impls the checker writes
-3 PatternTypes std/json.nomi impls the checker writes
-3 PatternTypes std/lists.nomi impls the checker writes
-3 PatternTypes std/maps.nomi impls the checker writes
-21 PatternTypes std/passwords/host.nomi impls the checker writes
-2 PatternTypes std/pitch.nomi impls the checker writes
-3 PatternTypes std/process.nomi impls the checker writes
-3 PatternTypes std/random.nomi impls the checker writes
-9 PatternTypes std/ranges.nomi impls the checker writes
-3 PatternTypes std/sets.nomi impls the checker writes
-3 PatternTypes std/strings.nomi impls the checker writes
-3 PatternTypes std/vectors.nomi impls the checker writes
-1 PatternVariants std/bits.nomi impls the checker writes
-5 PatternVariants std/bool.nomi impls the checker writes
-33 PatternVariants std/calendar.nomi impls the checker writes
-1 PatternVariants std/code_points.nomi impls the checker writes
-1 PatternVariants std/compress.nomi impls the checker writes
-1 PatternVariants std/csv.nomi impls the checker writes
-5 PatternVariants std/decimal.nomi impls the checker writes
-4 PatternVariants std/duration.nomi impls the checker writes
-4 PatternVariants std/float.nomi impls the checker writes
-6 PatternVariants std/int.nomi impls the checker writes
-1 PatternVariants std/json.nomi impls the checker writes
-1 PatternVariants std/lists.nomi impls the checker writes
-1 PatternVariants std/maps.nomi impls the checker writes
-7 PatternVariants std/passwords/host.nomi impls the checker writes
-1 PatternVariants std/process.nomi impls the checker writes
-1 PatternVariants std/random.nomi impls the checker writes
-3 PatternVariants std/ranges.nomi impls the checker writes
-1 PatternVariants std/sets.nomi impls the checker writes
-1 PatternVariants std/strings.nomi impls the checker writes
-1 PatternVariants std/vectors.nomi impls the checker writes
-2 Sites std/bits.nomi impls the checker writes
-2 Sites std/bool.nomi impls the checker writes
-24 Sites std/calendar.nomi impls the checker writes
-2 Sites std/code_points.nomi impls the checker writes
-1 Sites std/compress.nomi impls the checker writes
-2 Sites std/csv.nomi impls the checker writes
-7 Sites std/decimal.nomi impls the checker writes
-6 Sites std/duration.nomi impls the checker writes
 1 Sites std/embed.nomi:9518
-5 Sites std/float.nomi impls the checker writes
 1 Sites std/html.nomi:3014
 1 Sites std/html.nomi:3265
 1 Sites std/http.nomi:113750
-1 Sites std/instant.nomi impls the checker writes
-9 Sites std/int.nomi impls the checker writes
-2 Sites std/json.nomi impls the checker writes
 1 Sites std/jwt.nomi:15561
-2 Sites std/lists.nomi impls the checker writes
 1 Sites std/lists.nomi:11981
 1 Sites std/literals/testing.nomi:2418
 1 Sites std/literals/testing.nomi:2489
-2 Sites std/maps.nomi impls the checker writes
 1 Sites std/maps.nomi:10288
 1 Sites std/matcher.nomi:1055
 1 Sites std/parse.nomi:3002
-14 Sites std/passwords/host.nomi impls the checker writes
-1 Sites std/pitch.nomi impls the checker writes
-2 Sites std/process.nomi impls the checker writes
-2 Sites std/random.nomi impls the checker writes
-6 Sites std/ranges.nomi impls the checker writes
 1 Sites std/regex.nomi:6229
 1 Sites std/regex.nomi:6281
 1 Sites std/regex.nomi:7223
 1 Sites std/sessions.nomi:7483
-2 Sites std/sets.nomi impls the checker writes
 1 Sites std/sets.nomi:6084
 1 Sites std/storage/testing.nomi:7503
-2 Sites std/strings.nomi impls the checker writes
 1 Sites std/strings.nomi:20500
 1 Sites std/strings.nomi:42917
 1 Sites std/strings.nomi:42973
 1 Sites std/tasks.nomi:11124
 1 Sites std/tasks.nomi:18477
 1 Sites std/terminal.nomi:11760
-2 Sites std/vectors.nomi impls the checker writes
 1 Sites std/vectors.nomi:7754
-13 TypeExprTypes std/actors.nomi impls the checker writes
 1 TypeExprTypes std/actors.nomi:6602:GenericType
 1 TypeExprTypes std/actors.nomi:6608:SimpleType
-5 TypeExprTypes std/actors/host.nomi impls the checker writes
 1 TypeExprTypes std/actors/host.nomi:3262:SimpleType
 1 TypeExprTypes std/actors/host.nomi:746:GenericType
 1 TypeExprTypes std/actors/host.nomi:752:SimpleType
 1 TypeExprTypes std/angle.nomi:2133:SimpleType
 1 TypeExprTypes std/assertions.nomi:3580:SimpleType
-10 TypeExprTypes std/bits.nomi impls the checker writes
 1 TypeExprTypes std/bits.nomi:1778:SimpleType
-27 TypeExprTypes std/bool.nomi impls the checker writes
-3 TypeExprTypes std/bytes.nomi impls the checker writes
 1 TypeExprTypes std/bytes.nomi:2717:SimpleType
 1 TypeExprTypes std/bytes.nomi:33124:SimpleType
 1 TypeExprTypes std/bytes.nomi:6337:SimpleType
-3 TypeExprTypes std/bytes/cursor.nomi impls the checker writes
 1 TypeExprTypes std/bytes/cursor.nomi:1722:SimpleType
-120 TypeExprTypes std/calendar.nomi impls the checker writes
 1 TypeExprTypes std/calendar.nomi:100257:SimpleType
 1 TypeExprTypes std/calendar.nomi:101071:SimpleType
 1 TypeExprTypes std/calendar.nomi:101763:SimpleType
@@ -410,61 +226,40 @@
 1 TypeExprTypes std/calendar.nomi:98753:SimpleType
 1 TypeExprTypes std/calendar.nomi:99180:SimpleType
 1 TypeExprTypes std/calendar.nomi:99969:SimpleType
-14 TypeExprTypes std/canvas.nomi impls the checker writes
 1 TypeExprTypes std/canvas.nomi:10895:SimpleType
 1 TypeExprTypes std/canvas.nomi:20942:SimpleType
 1 TypeExprTypes std/canvas.nomi:3314:SimpleType
-2 TypeExprTypes std/cipher.nomi impls the checker writes
 1 TypeExprTypes std/cipher.nomi:7032:SimpleType
-18 TypeExprTypes std/code_points.nomi impls the checker writes
 1 TypeExprTypes std/code_points.nomi:1045:SimpleType
-4 TypeExprTypes std/collation.nomi impls the checker writes
 1 TypeExprTypes std/collation.nomi:3881:SimpleType
 1 TypeExprTypes std/collation.nomi:6103:SimpleType
 1 TypeExprTypes std/collation.nomi:6961:SimpleType
 1 TypeExprTypes std/collation.nomi:8606:SimpleType
-5 TypeExprTypes std/comparable.nomi impls the checker writes
 1 TypeExprTypes std/comparable.nomi:337:SimpleType
-14 TypeExprTypes std/compress.nomi impls the checker writes
-4 TypeExprTypes std/concurrency.nomi impls the checker writes
 1 TypeExprTypes std/concurrency.nomi:3954:SimpleType
 1 TypeExprTypes std/contains.nomi:1423:SimpleType
-14 TypeExprTypes std/csv.nomi impls the checker writes
 1 TypeExprTypes std/csv.nomi:5072:SimpleType
-2 TypeExprTypes std/csv/host.nomi impls the checker writes
-3 TypeExprTypes std/currency.nomi impls the checker writes
 1 TypeExprTypes std/currency.nomi:2881:SimpleType
 1 TypeExprTypes std/currency.nomi:5550:SimpleType
 1 TypeExprTypes std/currency.nomi:6044:SimpleType
 1 TypeExprTypes std/currency.nomi:6541:SimpleType
 1 TypeExprTypes std/currency.nomi:9673:SimpleType
-36 TypeExprTypes std/decimal.nomi impls the checker writes
 1 TypeExprTypes std/decimal.nomi:2295:SimpleType
-34 TypeExprTypes std/duration.nomi impls the checker writes
 1 TypeExprTypes std/duration.nomi:3432:SimpleType
 1 TypeExprTypes std/duration.nomi:7980:SimpleType
 1 TypeExprTypes std/duration.nomi:9240:SimpleType
-1 TypeExprTypes std/dynamic.nomi impls the checker writes
 1 TypeExprTypes std/dynamic.nomi:1133:SimpleType
-2 TypeExprTypes std/embed.nomi impls the checker writes
 1 TypeExprTypes std/embed.nomi:2375:SimpleType
 1 TypeExprTypes std/embed.nomi:6945:SimpleType
 1 TypeExprTypes std/embed.nomi:7046:SimpleType
 1 TypeExprTypes std/embed.nomi:7152:SimpleType
-25 TypeExprTypes std/float.nomi impls the checker writes
 1 TypeExprTypes std/float.nomi:1680:SimpleType
 1 TypeExprTypes std/float.nomi:21179:SimpleType
 1 TypeExprTypes std/float.nomi:21923:SimpleType
-15 TypeExprTypes std/fs.nomi impls the checker writes
 1 TypeExprTypes std/fs.nomi:65319:SimpleType
 1 TypeExprTypes std/fs.nomi:93752:SimpleType
-2 TypeExprTypes std/fs/host.nomi impls the checker writes
-1 TypeExprTypes std/fs/testing.nomi impls the checker writes
-3 TypeExprTypes std/hash.nomi impls the checker writes
 1 TypeExprTypes std/hash.nomi:10474:SimpleType
-1 TypeExprTypes std/html.nomi impls the checker writes
 1 TypeExprTypes std/html.nomi:3330:SimpleType
-41 TypeExprTypes std/http.nomi impls the checker writes
 1 TypeExprTypes std/http.nomi:10821:SimpleType
 1 TypeExprTypes std/http.nomi:109446:SimpleType
 1 TypeExprTypes std/http.nomi:113430:GenericType
@@ -547,27 +342,21 @@
 1 TypeExprTypes std/http.nomi:89774:SimpleType
 1 TypeExprTypes std/http.nomi:9028:SimpleType
 1 TypeExprTypes std/http.nomi:99994:SimpleType
-22 TypeExprTypes std/http/host.nomi impls the checker writes
 1 TypeExprTypes std/http/testing.nomi:11724:SimpleType
 1 TypeExprTypes std/http/testing.nomi:11834:SimpleType
 1 TypeExprTypes std/http/testing.nomi:4355:SimpleType
 1 TypeExprTypes std/http/testing.nomi:6298:SimpleType
 1 TypeExprTypes std/http/testing.nomi:7151:SimpleType
-11 TypeExprTypes std/instant.nomi impls the checker writes
 1 TypeExprTypes std/instant.nomi:1888:SimpleType
 1 TypeExprTypes std/instant.nomi:7916:SimpleType
-41 TypeExprTypes std/int.nomi impls the checker writes
 1 TypeExprTypes std/int.nomi:6942:SimpleType
-8 TypeExprTypes std/io.nomi impls the checker writes
 1 TypeExprTypes std/io.nomi:17204:SimpleType
 1 TypeExprTypes std/io.nomi:27657:SimpleType
 1 TypeExprTypes std/io.nomi:38278:SimpleType
 1 TypeExprTypes std/io.nomi:41412:SimpleType
-3 TypeExprTypes std/iter.nomi impls the checker writes
 1 TypeExprTypes std/iter.nomi:55620:SimpleType
 1 TypeExprTypes std/iter.nomi:55627:SimpleType
 1 TypeExprTypes std/iter.nomi:55641:SimpleType
-29 TypeExprTypes std/jobs.nomi impls the checker writes
 1 TypeExprTypes std/jobs.nomi:10737:SimpleType
 1 TypeExprTypes std/jobs.nomi:12311:SimpleType
 1 TypeExprTypes std/jobs.nomi:14164:SimpleType
@@ -575,24 +364,17 @@
 1 TypeExprTypes std/jobs.nomi:36264:SimpleType
 1 TypeExprTypes std/jobs.nomi:6807:GenericType
 1 TypeExprTypes std/jobs.nomi:6811:SimpleType
-7 TypeExprTypes std/jobs/testing.nomi impls the checker writes
 1 TypeExprTypes std/jobs/testing.nomi:3249:SimpleType
-17 TypeExprTypes std/json.nomi impls the checker writes
 1 TypeExprTypes std/json.nomi:1926:SimpleType
 1 TypeExprTypes std/json.nomi:6631:SimpleType
-2 TypeExprTypes std/jwt.nomi impls the checker writes
 1 TypeExprTypes std/jwt.nomi:3303:SimpleType
 1 TypeExprTypes std/jwt.nomi:6336:SimpleType
-3 TypeExprTypes std/key_exchange.nomi impls the checker writes
 1 TypeExprTypes std/key_exchange.nomi:3913:SimpleType
 1 TypeExprTypes std/key_exchange.nomi:6369:SimpleType
-13 TypeExprTypes std/lists.nomi impls the checker writes
 1 TypeExprTypes std/lists.nomi:14869:GenericType
 1 TypeExprTypes std/lists.nomi:14882:SimpleType
 1 TypeExprTypes std/lists.nomi:2810:GenericType
 1 TypeExprTypes std/lists.nomi:2815:SimpleType
-1 TypeExprTypes std/literals.nomi impls the checker writes
-4 TypeExprTypes std/locale.nomi impls the checker writes
 1 TypeExprTypes std/locale.nomi:12863:SimpleType
 1 TypeExprTypes std/locale.nomi:17821:SimpleType
 1 TypeExprTypes std/locale.nomi:17988:SimpleType
@@ -604,64 +386,43 @@
 1 TypeExprTypes std/locale.nomi:9764:SimpleType
 1 TypeExprTypes std/locale.nomi:9833:SimpleType
 1 TypeExprTypes std/locale.nomi:9910:SimpleType
-1 TypeExprTypes std/localize.nomi impls the checker writes
-6 TypeExprTypes std/log.nomi impls the checker writes
 1 TypeExprTypes std/log.nomi:1883:SimpleType
 1 TypeExprTypes std/log.nomi:4283:SimpleType
-1 TypeExprTypes std/log/testing.nomi impls the checker writes
-9 TypeExprTypes std/mail.nomi impls the checker writes
 1 TypeExprTypes std/mail.nomi:10905:SimpleType
 1 TypeExprTypes std/mail.nomi:4140:SimpleType
-6 TypeExprTypes std/mail/testing.nomi impls the checker writes
 1 TypeExprTypes std/mail/testing.nomi:2877:SimpleType
 1 TypeExprTypes std/mail/testing.nomi:5192:SimpleType
 1 TypeExprTypes std/mail/testing.nomi:6730:SimpleType
-18 TypeExprTypes std/maps.nomi impls the checker writes
 1 TypeExprTypes std/maps.nomi:11273:GenericType
 1 TypeExprTypes std/maps.nomi:11285:SimpleType
 1 TypeExprTypes std/maps.nomi:11288:SimpleType
 1 TypeExprTypes std/maps.nomi:1858:GenericType
 1 TypeExprTypes std/maps.nomi:1862:SimpleType
 1 TypeExprTypes std/maps.nomi:1865:SimpleType
-6 TypeExprTypes std/money.nomi impls the checker writes
 1 TypeExprTypes std/money.nomi:2633:SimpleType
-5 TypeExprTypes std/net.nomi impls the checker writes
 1 TypeExprTypes std/net.nomi:1507:SimpleType
 1 TypeExprTypes std/net.nomi:18791:SimpleType
 1 TypeExprTypes std/net.nomi:8497:SimpleType
-9 TypeExprTypes std/option.nomi impls the checker writes
 1 TypeExprTypes std/option.nomi:1850:GenericType
 1 TypeExprTypes std/option.nomi:1857:SimpleType
 1 TypeExprTypes std/passwords.nomi:24201:SimpleType
-56 TypeExprTypes std/passwords/host.nomi impls the checker writes
-5 TypeExprTypes std/phrase.nomi impls the checker writes
 1 TypeExprTypes std/phrase.nomi:17718:SimpleType
 1 TypeExprTypes std/phrase.nomi:8817:SimpleType
-15 TypeExprTypes std/picture.nomi impls the checker writes
-9 TypeExprTypes std/pitch.nomi impls the checker writes
 1 TypeExprTypes std/pitch.nomi:1772:SimpleType
-2 TypeExprTypes std/plural.nomi impls the checker writes
 1 TypeExprTypes std/plural.nomi:2127:SimpleType
-9 TypeExprTypes std/presence.nomi impls the checker writes
 1 TypeExprTypes std/presence.nomi:1846:GenericType
 1 TypeExprTypes std/presence.nomi:1855:SimpleType
-13 TypeExprTypes std/process.nomi impls the checker writes
 1 TypeExprTypes std/process.nomi:11947:SimpleType
 1 TypeExprTypes std/process.nomi:5912:SimpleType
-4 TypeExprTypes std/process/host.nomi impls the checker writes
-1 TypeExprTypes std/process/testing.nomi impls the checker writes
-16 TypeExprTypes std/random.nomi impls the checker writes
 1 TypeExprTypes std/random.nomi:3402:SimpleType
 1 TypeExprTypes std/random.nomi:5963:GenericType
 1 TypeExprTypes std/random.nomi:5973:SimpleType
-49 TypeExprTypes std/ranges.nomi impls the checker writes
 1 TypeExprTypes std/ranges.nomi:1756:GenericType
 1 TypeExprTypes std/ranges.nomi:1762:SimpleType
 1 TypeExprTypes std/ranges.nomi:7775:GenericType
 1 TypeExprTypes std/ranges.nomi:7788:SimpleType
 1 TypeExprTypes std/regex.nomi:7264:GenericType
 1 TypeExprTypes std/regex.nomi:7270:SimpleType
-17 TypeExprTypes std/results.nomi impls the checker writes
 1 TypeExprTypes std/results.nomi:1500:GenericType
 1 TypeExprTypes std/results.nomi:1507:SimpleType
 1 TypeExprTypes std/results.nomi:1510:SimpleType
@@ -669,12 +430,10 @@
 1 TypeExprTypes std/reverse.nomi:1133:SimpleType
 1 TypeExprTypes std/secret.nomi:1503:SimpleType
 1 TypeExprTypes std/secret.nomi:3486:SimpleType
-4 TypeExprTypes std/sessions.nomi impls the checker writes
 1 TypeExprTypes std/sessions.nomi:16668:SimpleType
 1 TypeExprTypes std/sessions.nomi:3052:SimpleType
 1 TypeExprTypes std/sessions.nomi:6853:GenericType
 1 TypeExprTypes std/sessions.nomi:6861:SimpleType
-13 TypeExprTypes std/sets.nomi impls the checker writes
 1 TypeExprTypes std/sets.nomi:1001:SimpleType
 1 TypeExprTypes std/sets.nomi:10826:SimpleType
 1 TypeExprTypes std/sets.nomi:1164:SimpleType
@@ -709,12 +468,9 @@
 1 TypeExprTypes std/sets.nomi:8136:SimpleType
 1 TypeExprTypes std/sets.nomi:8516:SimpleType
 1 TypeExprTypes std/sets.nomi:8536:SimpleType
-2 TypeExprTypes std/signals.nomi impls the checker writes
-4 TypeExprTypes std/signatures.nomi impls the checker writes
 1 TypeExprTypes std/signatures.nomi:2736:SimpleType
 1 TypeExprTypes std/signatures.nomi:4945:SimpleType
 1 TypeExprTypes std/signatures.nomi:9950:SimpleType
-11 TypeExprTypes std/sound.nomi impls the checker writes
 1 TypeExprTypes std/sound.nomi:1636:SimpleType
 1 TypeExprTypes std/sound.nomi:20586:SimpleType
 1 TypeExprTypes std/sound.nomi:20929:SimpleType
@@ -731,38 +487,26 @@
 1 TypeExprTypes std/sound.nomi:9179:SimpleType
 1 TypeExprTypes std/sound.nomi:9246:SimpleType
 1 TypeExprTypes std/sound.nomi:9523:SimpleType
-8 TypeExprTypes std/sql.nomi impls the checker writes
 1 TypeExprTypes std/sql.nomi:17002:SimpleType
 1 TypeExprTypes std/sql.nomi:25051:SimpleType
 1 TypeExprTypes std/sql.nomi:7000:SimpleType
-3 TypeExprTypes std/sql/testing.nomi impls the checker writes
 1 TypeExprTypes std/sql/testing.nomi:2332:SimpleType
-2 TypeExprTypes std/startup.nomi impls the checker writes
 1 TypeExprTypes std/startup.nomi:1030:SimpleType
-12 TypeExprTypes std/storage.nomi impls the checker writes
 1 TypeExprTypes std/storage.nomi:22936:SimpleType
-3 TypeExprTypes std/storage/testing.nomi impls the checker writes
 1 TypeExprTypes std/storage/testing.nomi:1723:SimpleType
-6 TypeExprTypes std/streams.nomi impls the checker writes
 1 TypeExprTypes std/streams.nomi:1699:GenericType
 1 TypeExprTypes std/streams.nomi:1706:SimpleType
 1 TypeExprTypes std/streams.nomi:6089:GenericType
 1 TypeExprTypes std/streams.nomi:6097:SimpleType
-3 TypeExprTypes std/streams/host.nomi impls the checker writes
 1 TypeExprTypes std/streams/host.nomi:538:GenericType
 1 TypeExprTypes std/streams/host.nomi:544:SimpleType
-11 TypeExprTypes std/strings.nomi impls the checker writes
 1 TypeExprTypes std/strings.nomi:3530:SimpleType
 1 TypeExprTypes std/strings.nomi:43897:SimpleType
-6 TypeExprTypes std/system.nomi impls the checker writes
 1 TypeExprTypes std/system.nomi:4351:SimpleType
 1 TypeExprTypes std/system.nomi:8648:SimpleType
-7 TypeExprTypes std/tasks.nomi impls the checker writes
 1 TypeExprTypes std/tasks.nomi:3079:GenericType
 1 TypeExprTypes std/tasks.nomi:3084:SimpleType
-5 TypeExprTypes std/terminal.nomi impls the checker writes
 1 TypeExprTypes std/terminal.nomi:6341:SimpleType
-12 TypeExprTypes std/tls.nomi impls the checker writes
 1 TypeExprTypes std/tls.nomi:1067:SimpleType
 1 TypeExprTypes std/tls.nomi:12002:SimpleType
 1 TypeExprTypes std/tls.nomi:14950:SimpleType
@@ -775,15 +519,11 @@
 1 TypeExprTypes std/tls.nomi:6089:SimpleType
 1 TypeExprTypes std/tls.nomi:7028:SimpleType
 1 TypeExprTypes std/tls.nomi:8703:SimpleType
-4 TypeExprTypes std/toml.nomi impls the checker writes
 1 TypeExprTypes std/toml.nomi:10888:SimpleType
 1 TypeExprTypes std/toml.nomi:2631:SimpleType
 1 TypeExprTypes std/toml.nomi:8553:SimpleType
-1 TypeExprTypes std/udp.nomi impls the checker writes
 1 TypeExprTypes std/udp.nomi:1408:SimpleType
 1 TypeExprTypes std/udp.nomi:2684:SimpleType
-2 TypeExprTypes std/unit.nomi impls the checker writes
-7 TypeExprTypes std/url.nomi impls the checker writes
 1 TypeExprTypes std/url.nomi:11879:SimpleType
 1 TypeExprTypes std/url.nomi:12178:SimpleType
 1 TypeExprTypes std/url.nomi:12593:SimpleType
@@ -802,9 +542,7 @@
 1 TypeExprTypes std/url.nomi:4315:SimpleType
 1 TypeExprTypes std/url.nomi:9298:SimpleType
 1 TypeExprTypes std/url.nomi:9735:SimpleType
-3 TypeExprTypes std/uuid.nomi impls the checker writes
 1 TypeExprTypes std/uuid.nomi:1753:SimpleType
-13 TypeExprTypes std/vectors.nomi impls the checker writes
 1 TypeExprTypes std/vectors.nomi:10285:GenericType
 1 TypeExprTypes std/vectors.nomi:10300:SimpleType
 1 TypeExprTypes std/vectors.nomi:10509:SimpleType
@@ -846,7 +584,6 @@
 1 TypeExprTypes std/vectors.nomi:7812:SimpleType
 1 TypeExprTypes std/vectors.nomi:990:GenericType
 1 TypeExprTypes std/vectors.nomi:997:SimpleType
-21 TypeExprTypes std/wasm.nomi impls the checker writes
 1 TypeExprTypes std/wasm.nomi:11686:GenericType
 1 TypeExprTypes std/wasm.nomi:11693:SimpleType
 1 TypeExprTypes std/wasm.nomi:13929:GenericType
@@ -854,8 +591,6 @@
 1 TypeExprTypes std/wasm.nomi:21206:SimpleType
 1 TypeExprTypes std/wasm.nomi:3987:SimpleType
 1 TypeExprTypes std/wasm.nomi:5052:SimpleType
-6 TypeExprTypes std/wasm/host.nomi impls the checker writes
-4 TypeExprTypes std/websocket.nomi impls the checker writes
 1 TypeExprTypes std/websocket.nomi:12928:SimpleType
 1 TypeExprTypes std/websocket.nomi:13394:SimpleType
 1 TypeExprTypes std/websocket.nomi:13587:SimpleType
@@ -868,6 +603,4 @@
 1 TypeExprTypes std/websocket.nomi:5591:SimpleType
 1 TypeExprTypes std/websocket.nomi:6352:SimpleType
 1 TypeExprTypes std/websocket.nomi:6951:SimpleType
-14 TypeExprTypes std/xml.nomi impls the checker writes
 1 TypeExprTypes std/xml.nomi:3418:SimpleType
-2 TypeExprTypes std/xml/host.nomi impls the checker writes
