@@ -72,7 +72,7 @@ pub(crate) fn field<'a, T: Arg<'a>>(value: &'a Value, name: &str, field: &str) -
 }
 
 /// What a distinct type named `name` wraps.
-fn wrapped<'a, T: Arg<'a>>(value: &'a Value, name: &str) -> Option<T> {
+pub(crate) fn wrapped<'a, T: Arg<'a>>(value: &'a Value, name: &str) -> Option<T> {
     let record = value.as_record()?;
     match record.fields() {
         [inner] if *record.desc().name == *name => T::read(inner),
@@ -152,6 +152,7 @@ macro_rules! answer {
 }
 
 answer! {
+    (), () => Value::Unit;
     bool, b => Value::Bool(b);
     Int, n => Value::Int(n);
     i64, n => Value::Int(n.into());

@@ -10,7 +10,7 @@
 //! walk answers when it is over, and until then gives the operation each
 //! element with its own frames ([`Native::element`]).
 
-use nomi_host::{Context, Got, Locales, Standard};
+use nomi_host::{Context, FileSystem, Got, Locales, Standard};
 use nomi_rt::{Halt, Shared, Step, Value};
 
 use crate::frame::Paused;
@@ -63,6 +63,11 @@ impl Context for Cx<'_> {
 
     fn now(&self) -> i64 {
         self.world.wall_clock()
+    }
+
+    fn files(&self) -> Shared<FileSystem> {
+        let files = self.own.replaced.files.as_ref();
+        files.unwrap_or(&self.world.files).clone()
     }
 
     fn write(&mut self, to: Standard, text: &str) {

@@ -12,6 +12,7 @@ use nomi_rt::{
     Record, SeqKind, Step, Value, Vector, OPTION, RESULT,
 };
 
+use crate::asking::{Asking, Chunks};
 use crate::capture::{run_captured, run_replayed};
 use crate::collections::{
     entries, seek, Contains, HashValue, Lexical, MapValues, Puts, Question, Sift,
@@ -23,11 +24,11 @@ use crate::iter::sequence;
 use crate::known::pipeline;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::parts::whole_payload;
-use crate::pulling::{Chunks, Pulling};
 use crate::queue;
 use crate::range::{Count, Holds, Range};
 use crate::slot;
 use crate::task::Request;
+use crate::within::run_on;
 
 /// Answers a call at `Pos` with these operands.
 pub(crate) type Intrinsic =
@@ -447,6 +448,16 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 failed: Some(Value::Bool(false)),
             })
         },
+        "fs/host.run_on" => |cx, _, args| {
+            let args = <[Value; 3]>::try_from(args).map_err(|args| refused(&args));
+            let [files, body, finish] = args?;
+            let files = match &files {
+                Value::Handle(handle) => handle.get(),
+                _ => None,
+            };
+            let files = files.ok_or_else(|| Halt::malformed("a run on no file system"))?;
+            run_on(cx, body, finish, |with| with.files = Some(files))
+        },
         "vm.hash_value" => |cx, _, args| match <[Value; 1]>::try_from(args) {
             Ok([value]) => cx.start(HashValue(Hashing::new(*hash_key(), value))),
             Err(args) => Err(refused(&args)),
@@ -461,9 +472,11 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         _ if LATER.contains(&name) => return Err(Halt::unsupported(format!("intrinsic {name}"))),
         _ => {
             return match nomi_host::find(name) {
-                Some(host) => Ok(Arc::new(move |cx, _, args| match host.call(cx, &args)? {
-                    Reply::Value(value) => Ok(Answer::Value(value)),
-                    Reply::Pull(read) => cx.start(Pulling::new(read)),
+                Some(host) => Ok(Arc::new(move |cx, pos, args| {
+                    match host.call(cx, &args)? {
+                        Reply::Value(value) => Ok(Answer::Value(value)),
+                        Reply::Ask(ask) => cx.start(Asking::new(ask, pos)),
+                    }
                 })),
                 None => Err(Halt::unsupported(format!("host {name}"))),
             }
@@ -474,7 +487,6 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
 
 /// The intrinsics still to write. Any other name is a host's.
 const LATER: &[&str] = &[
-    "fs/host.run_on",
     "http/host.answer_on",
     "http/host.recorded_on",
     "http/host.request_on",

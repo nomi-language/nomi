@@ -5,9 +5,10 @@
 //! given its arguments, and its kind says what else: nothing, the program's
 //! locale data, or the [`Context`], which is what an engine lets a host
 //! function reach of the run that calls it. That is the clock, the standard
-//! streams and the locale data. None runs Nomi code. A read of a stream whose
-//! bytes the program makes answers [`Reply::Pull`] instead, and goes on when
-//! the engine has the next chunk.
+//! streams, the file system and the locale data. None runs Nomi code. One
+//! that needs a chunk of a stream the program makes, a call of the program's
+//! or some time to pass answers [`Reply::Ask`], and goes on when the engine
+//! has what it asked for (`ask`).
 //!
 //! What each answers is what the Go function its name is bound to answers
 //! (internal/stdlibbindings/bindings.go). `tests/cases.rs` checks that
@@ -25,14 +26,19 @@
 //! `width`, and `tables` and `text_tables` are generated. `value` reads
 //! arguments and makes answers.
 //!
-//! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader` and a
-//! `Writer` are handles over a type of this crate
-//! ([`nomi_rt::Opaque`]). The first two are values: they compare and hash by
-//! their key.
+//! `streams` and `writers` are the readers and the writers, and `files` is
+//! the disk and the sandbox a test runs over. A function that can fail for a
+//! reason of the world answers an `IoError`.
+//!
+//! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader`, a
+//! `Writer`, a `File` and a `FileSystem` are handles over a type of this
+//! crate ([`nomi_rt::Opaque`]). The first two are values: they compare and
+//! hash by their key.
 //!
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
 
+mod ask;
 mod builder;
 mod bytes;
 mod calendar;
@@ -43,10 +49,12 @@ mod digest;
 mod duration;
 mod dynamic;
 mod encoding;
+mod files;
 mod gotime;
 mod hash;
 mod html;
 mod http;
+mod io_error;
 mod json;
 mod locale;
 mod path;
@@ -65,6 +73,7 @@ mod toml;
 mod url;
 mod value;
 mod width;
+mod writers;
 mod xml;
 
 use nomi_num::{float, math, trig, Decimal, Fault, Int};
@@ -74,16 +83,19 @@ use nomi_text::{codepoint, grapheme, literal, normalize};
 use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
+pub use ask::{Ask, Wants};
+pub use files::FileSystem;
 pub use nomi_locale::Data as Locales;
-pub use streams::{Buffer, Got, Pull, Reader, Standard};
+pub use streams::{Buffer, Got, Reader};
+pub use writers::Standard;
 
 use builder::Builder;
 use calendar::{zoned_move, zoned_part};
 use digest::Hasher;
 use dynamic::Dynamic;
 use regex::Pattern;
-use streams::Writer;
 use value::{Arg, Outcome};
+use writers::Writer;
 
 /// A host function, by what it is given.
 #[derive(Clone, Copy)]
@@ -101,8 +113,8 @@ pub(crate) type Acting = fn(&mut dyn Context, &[Value]) -> Result<Reply, Halt>;
 /// What a host function comes to.
 pub enum Reply {
     Value(Value),
-    /// It goes on when the program has made the next chunk of a stream.
-    Pull(Pull),
+    /// It goes on when it has what it waits for.
+    Ask(Ask),
 }
 
 /// What a host function reaches of the program that calls it.
@@ -112,6 +124,9 @@ pub trait Context {
 
     /// The time, in nanoseconds since the start of 1970 in UTC.
     fn now(&self) -> i64;
+
+    /// The file system the running call reaches.
+    fn files(&self) -> Shared<FileSystem>;
 
     fn write(&mut self, to: Standard, text: &str);
 
@@ -147,7 +162,8 @@ fn acting(name: &str) -> Option<Acting> {
             Ok(Reply::Value(now))
         });
     }
-    streams::acting(name).or_else(|| random::acting(name))
+    let elsewhere = || files::acting(name).or_else(|| random::acting(name));
+    streams::acting(name).or_else(elsewhere)
 }
 
 type Pure = fn(&[Value]) -> Result<Value, Halt>;
@@ -491,8 +507,6 @@ fn pure(name: &str) -> Option<Pure> {
         "io.Reader.from_bytes" => |a| one(a, |octets: &[u8]| Reader::held("<bytes>", octets)),
         "io.Reader.from_text" => |a| one(a, |text: &str| Reader::held("<text>", text.as_bytes())),
         "io.Reader.from_fn" => |a| one(a, |next: &Value| Reader::pulled("<fn>", next.clone())),
-        "io.Writer.flush" => |a| one(a, |w: Shared<Writer>| w.flush()),
-        "io.Writer.close" => |a| one(a, |w: Shared<Writer>| w.close()),
         "io.Writer.discard" => |a| one(a, |w: Shared<Writer>| w.discard()),
 
         "random.between_state" => |a| three(a, random::between),

@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 
-use nomi_host::{find, Context, Got, Locales, Reply, Standard};
+use nomi_host::{find, Context, FileSystem, Got, Locales, Reply, Standard};
 use nomi_num::{Decimal, Int};
 use nomi_rt::{
     hash_key, Bytes, Find, Halt, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
@@ -58,7 +58,7 @@ fn every_exported_case_agrees() {
                 case.want.clone()
             }
             Ok(Reply::Value(value)) => Ok(text(&value)),
-            Ok(Reply::Pull(_)) => Err("a read that waits".to_owned()),
+            Ok(Reply::Ask(_)) => Err("a function that waits".to_owned()),
             Err(Halt::Fault(fault)) => Err(fault.to_string()),
             Err(other) => Err(format!("{other:?}")),
         };
@@ -112,6 +112,10 @@ impl Context for Program {
 
     fn now(&self) -> i64 {
         0
+    }
+
+    fn files(&self) -> Shared<FileSystem> {
+        FileSystem::disk(None)
     }
 
     fn write(&mut self, _: Standard, _: &str) {}
