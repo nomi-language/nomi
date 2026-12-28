@@ -15,6 +15,7 @@ use crate::types::TypeKind;
 
 use super::block::{ends_in_dbg, tail, ungrouped, value_of};
 use super::cover::Covers;
+use super::names::Found;
 use super::narrow::Fact;
 use super::pattern::Binds;
 use super::ranges::Leaves;
@@ -142,6 +143,16 @@ impl<'a> Checker<'_, 'a> {
         self.problem_over(at, problem);
     }
 
+    /// Notes the local that `if name = value` hides.
+    fn note_hidden(&mut self, pattern: &Node) {
+        let NodeKind::IdentPattern(x) = &pattern.kind else {
+            return;
+        };
+        if let Some(Found::Local(local)) = self.find(&x.name) {
+            self.program().hidden.insert(local);
+        }
+    }
+
     fn then_branch(
         &mut self,
         node: &'a Node,
@@ -152,6 +163,7 @@ impl<'a> Checker<'_, 'a> {
     ) -> Ty {
         let ty = self.in_scope(None, |c| {
             if let Some(pattern) = &x.cond_pattern {
+                c.note_hidden(pattern);
                 if let (Some(true), Some(ty)) = (c.verdict(pattern, subject, Binds::Tests), subject)
                 {
                     let ty = c.resolved(ty);

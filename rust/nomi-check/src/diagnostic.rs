@@ -28,6 +28,7 @@ use crate::rules::iteration::Misplaced;
 use crate::rules::recursion::Endless;
 use crate::rules::repeats::Miswritten;
 use crate::rules::returns::Idle;
+use crate::rules::unused::Unused;
 use crate::rules::visibility::Unseen;
 use crate::types::TypeKind;
 
@@ -304,6 +305,7 @@ pub enum Problem {
         called: Option<Box<str>>,
     },
     Miswritten(Miswritten),
+    Unused(Unused),
     /// `derive` of an interface that the file does not name.
     DerivedOutOfScope {
         written: Box<str>,
@@ -731,6 +733,7 @@ impl Problem {
             Problem::Lack(x) => x.code(),
             Problem::Useless(x) => x.code(),
             Problem::Unseen(x) => x.code(),
+            Problem::Unused(x) => x.code(),
             Problem::Misstart(x) => x.code(),
             Problem::Incoherent(x) => x.code(),
             Problem::Grows(_) => "polymorphic-recursion",
@@ -888,6 +891,7 @@ impl Problem {
                  `fn main`, such as `boot server.boot(Startup.new())`; `{x}` is not one"
             ),
             Problem::Miswritten(x) => x.message(),
+            Problem::Unused(x) => x.message(program),
             Problem::DerivedOutOfScope { written, import } => {
                 format!("`{written}` is not in scope — import `{import}`")
             }

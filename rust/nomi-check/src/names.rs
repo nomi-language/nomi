@@ -18,6 +18,11 @@ pub fn is_snake_case(name: &str) -> bool {
     name.bytes().all(allowed) && name.bytes().any(|b| b.is_ascii_lowercase())
 }
 
+/// Whether a name says that nothing reads it: `_` or `_total`.
+pub fn is_discard(name: &str) -> bool {
+    name.starts_with('_') && !name.starts_with("__")
+}
+
 /// Whether `name` is as a type is named.
 pub fn is_pascal_case(name: &str) -> bool {
     name.starts_with(|x: char| x.is_ascii_uppercase())

@@ -8,15 +8,8 @@ files/internal__analysis__testdata__orphan_violator__main.nomi - internal/analys
 files/internal__analysis__testdata__orphan_violator__main.nomi + internal/analysis/testdata/orphan_violator/main.nomi:7:8: orphan impl: `Display` (declared in package "std") for `Pad` (declared in package "orphan_dep") cannot be implemented in package "." (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 files/internal__analysis__testdata__orphan_violator_nonprelude__main.nomi - internal/analysis/testdata/orphan_violator_nonprelude/main.nomi:10:8: orphan impl: `Display` (declared in package "std") for `Date` (declared in package "std") cannot be implemented in package "orphan_violator_nonprelude" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 files/internal__analysis__testdata__orphan_violator_nonprelude__main.nomi + internal/analysis/testdata/orphan_violator_nonprelude/main.nomi:10:8: orphan impl: `Display` (declared in package "std") for `Date` (declared in package "std") cannot be implemented in package "." (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
-go/cmd__nomi__repl_vm_test.go_137 + main.nomi:3:7: undefined variable 'x'
-go/cmd__nomi__repl_vm_test.go_137 + main.nomi:10:7: undefined variable 'x'
-go/cmd__nomi__repl_vm_test.go_155 + main.nomi:3:3: undefined variable 'inc'
-go/cmd__nomi__repl_vm_test.go_155 + main.nomi:3:7: undefined variable 'inc'
-go/cmd__nomi__repl_vm_test.go_361 + main.nomi:7:7: undefined variable 'k'
-go/cmd__nomi__repl_vm_test.go_374 + main.nomi:9:11: undefined variable 'k'
-go/cmd__nomi__repl_vm_test.go_374 + main.nomi:14:7: undefined variable 'k'
-go/cmd__nomi__repl_vm_test.go_374 + main.nomi:15:14: undefined variable 'k'
-go/cmd__nomi__repl_vm_test.go_374 + main.nomi:24:7: undefined variable 'k'
+go/cmd__nomi__repl_vm_test.go_137 - main.nomi:6:1: binding 'x' is never read
+go/cmd__nomi__repl_vm_test.go_155 - main.nomi:6:1: binding 'inc' is never read
 go/internal__analysis__bracket_literals_test.go_165 - main.nomi:3:12: unknown type "Some"
 go/internal__analysis__bracket_literals_test.go_165 + main.nomi:3:12: enum pattern requires an enum type, got Vector<Int>
 go/internal__analysis__builder_test.go_1544 + main.nomi:4:5: undefined variable 'thing'
@@ -47,6 +40,7 @@ go/internal__analysis__checker_test.go_5912 + main.nomi:6:12: .Post resolves onl
 go/internal__analysis__checker_test.go_6031 + main.nomi:1:6: unknown type "None"
 go/internal__analysis__checker_try_boundary_test.go_299 - main.nomi:10:9: `try` on an Option cannot propagate out of a lambda whose result is Result<Int, ?1>: the lambda must produce an Option
 go/internal__analysis__checker_try_boundary_test.go_299 + main.nomi:10:9: `try` on an Option cannot propagate out of a lambda whose result is Result<Int, _>: the lambda must produce an Option
+go/internal__analysis__checker_typed_literal_test.go_102 order
 go/internal__analysis__comparison_operands_test.go_56 + main.nomi:7:8: .Deposit requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__comparison_operands_test.go_56 + main.nomi:7:20: .Withdrawal requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__conjunction_test.go_85 - main.nomi:1:35: unknown type "Tagged"
@@ -69,9 +63,6 @@ go/internal__analysis__expected_type_seed_test.go_292 - main.nomi:2:34: argument
 go/internal__analysis__expected_type_seed_test.go_292 + main.nomi:2:34: argument 1: expected (Int) -> Int, got (_) -> String
 go/internal__analysis__field_default_test.go_360 - main.nomi:2:20: field 'items' of Box: expected List<T>, got List<Int>
 go/internal__analysis__field_default_test.go_360 + main.nomi:2:21: list element type mismatch: expected T, got Int
-go/internal__analysis__file_level_statement_test.go_15 + main.nomi:12:14: undefined variable 'x'
-go/internal__analysis__file_level_statement_test.go_15 + main.nomi:12:18: undefined variable 'a'
-go/internal__analysis__file_level_statement_test.go_15 + main.nomi:12:22: undefined variable 'b'
 go/internal__analysis__generic_distinct_test.go_27 + main.nomi:4:10: Tagged wraps (String, String), so Tagged(...) takes a (String, String); got (String, Int)
 go/internal__analysis__generic_func_ref_test.go_117 - main.nomi:5:24: type mismatch: expected (Int) -> String, got (Int) -> Int
 go/internal__analysis__generic_func_ref_test.go_117 + main.nomi:5:24: type mismatch: expected (Int) -> String, got (_) -> _
@@ -167,6 +158,7 @@ go/internal__irbuild__typealias_test.go_22 order
 go/internal__irbuild__typecycle_test.go_20 - main.nomi:28:38: unknown type "ToJson"
 go/internal__lsp__code_action_fill_test.go_220 - main.nomi:2:5: .Rect requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__lsp__code_action_fill_test.go_222 - main.nomi:2:5: .Rect requires a determinable enum type at this position; annotate the binding or qualify the variant
+go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:1:10: parameter 'p' is never read
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:13: undefined variable 'p'
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:22: undefined variable 'p'
 go/internal__lsp__program_error_files_test.go_117 - child.nomi:6:8: orphan impl: `Display` (declared in package "std") for `Bool` (declared in package "std") cannot be implemented in package "app" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package

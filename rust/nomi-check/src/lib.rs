@@ -176,6 +176,7 @@ pub mod types;
 pub mod variance;
 
 use diagnostic::{Diagnostic, Problem};
+use mispattern::Mispattern;
 
 /// Runs every stage over `sources`.
 pub fn check(sources: &source::Sources) -> program::Program {
@@ -190,11 +191,32 @@ pub fn check_bodies_of(
 ) -> program::Program {
     let mut program = program::Program::default();
     scope::run(sources, &mut program);
+    let scoped = program.diagnostics.len();
     let mut declared = declare::run(sources, &mut program);
     variance::run(sources, declared.program);
     coherence::run(&mut declared);
     let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
-    body::run(&mut declared, &files);
+    let bodies = declared.program.diagnostics.len();
+    let ends = body::run(&mut declared, &files);
+    let mut found = Found {
+        whole: declared.program.diagnostics.split_off(bodies),
+        types: Vec::new(),
+        files: Vec::new(),
+    };
+    found.types = declared.program.diagnostics.split_off(scoped);
+    let mut start = 0;
+    for (&file, end) in files.iter().zip(ends) {
+        let rest = found.whole.split_off(end - bodies - start);
+        found.files.push(OfFile {
+            file,
+            names: Vec::new(),
+            bodies: std::mem::replace(&mut found.whole, rest),
+            late: Vec::new(),
+        });
+        start = end - bodies;
+    }
+    rules::unused::unused(&mut declared, &mut found.files);
+    program.diagnostics.extend(found.in_order(sources.entry));
     // A name of the language's that means another type makes what follows
     // wrong wherever it is used.
     let reserved = |x: &Diagnostic| matches!(x.problem, Problem::ReservedName { .. });
@@ -202,4 +224,55 @@ pub fn check_bodies_of(
         program.diagnostics.retain(reserved);
     }
     program
+}
+
+/// What is wrong with a program past its names, by when it is said.
+struct Found {
+    /// What its declarations say.
+    types: Vec<Diagnostic>,
+    files: Vec<OfFile>,
+    /// What only all the bodies together show.
+    whole: Vec<Diagnostic>,
+}
+
+/// What is wrong with one file.
+pub(crate) struct OfFile {
+    pub(crate) file: arena::FileId,
+    /// What its text alone shows to be there for nothing.
+    pub(crate) names: Vec<Diagnostic>,
+    pub(crate) bodies: Vec<Diagnostic>,
+    /// What the bodies of other files show of it.
+    pub(crate) late: Vec<Diagnostic>,
+}
+
+impl Found {
+    /// The errors in the order they are said. The entry's come first, and
+    /// what its names do wrong comes before the types of the program.
+    fn in_order(self, entry: Option<arena::FileId>) -> Vec<Diagnostic> {
+        let mut out = Vec::new();
+        let mut types = self.types;
+        let (first, others): (Vec<_>, Vec<_>) =
+            self.files.into_iter().partition(|x| Some(x.file) == entry);
+        for mut of in first.into_iter().chain(others) {
+            let mut later = Vec::new();
+            let mut idle = Vec::new();
+            for x in std::mem::take(&mut of.bodies) {
+                match x.problem {
+                    // A tag and a pattern's names are looked at first.
+                    Problem::NoLiteralTag { .. }
+                    | Problem::Pattern(Mispattern::BoundTwice { .. }) => out.push(x),
+                    Problem::Idle(_) => idle.push(x),
+                    _ => later.push(x),
+                }
+            }
+            out.append(&mut of.names);
+            out.append(&mut idle);
+            out.append(&mut types);
+            out.append(&mut later);
+            out.append(&mut of.late);
+        }
+        out.append(&mut types);
+        out.extend(self.whole);
+        out
+    }
 }

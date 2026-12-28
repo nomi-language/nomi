@@ -766,6 +766,7 @@ impl Infer {
         let Some((decl, _)) = program.types.as_named(have) else {
             return Vec::new();
         };
+        program.demanded.insert((decl, interface));
         let ids = program.answers.get(&(decl, interface)).cloned();
         let mut out = Vec::new();
         for id in ids.unwrap_or_default() {
@@ -872,6 +873,7 @@ impl Infer {
         let Some((decl, _)) = program.types.as_named(ty) else {
             return false;
         };
+        program.demanded.insert((decl, interface));
         let ids = program.answers.get(&(decl, interface)).cloned();
         trying.push(ty);
         let found = ids.unwrap_or_default().into_iter().any(|id| {

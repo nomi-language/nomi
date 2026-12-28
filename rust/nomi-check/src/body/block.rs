@@ -12,12 +12,12 @@ use crate::elaborate::{Assertion as Asserted, Step};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
+use crate::names::is_discard;
 use crate::program::{LocalKind, Means, Shape};
 use crate::rules::{entry, At};
 use crate::types::TypeKind;
 
 use super::flow::{is_statement, Above};
-use super::names::is_discard;
 use super::pattern::{last_name, Binds};
 use super::syntax::starts_at;
 use super::{Boundary, Checker, Exit, Ty};

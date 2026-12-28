@@ -16,6 +16,7 @@ use crate::types::{FuncType, TypeKind};
 use super::names::Found;
 use super::pattern::FieldType;
 use super::solve::Opening;
+use super::syntax::names_in;
 use super::{Checker, Ty};
 
 /// What a name written as an expression turned out to be.
@@ -221,10 +222,25 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// Whether a statement among the declarations of the file binds `text`,
+    /// which is the error to report.
+    fn bound_by_file(&self, text: &str) -> bool {
+        let tree = self.declared.sources[self.file()].tree.iter();
+        tree.into_iter().any(|x| match &x.kind {
+            NodeKind::Binding(x) => &*x.name == text,
+            NodeKind::PatternDestructure(x) => names_in(&x.pattern).iter().any(|x| x.name == text),
+            NodeKind::PatternBinding(x) => names_in(&x.pattern).iter().any(|x| x.name == text),
+            _ => false,
+        })
+    }
+
     /// Reports a name that nothing has.
     pub(super) fn undefined(&mut self, pos: Pos, text: &str) {
         if text == "_" {
             return self.problem(pos, Problem::DiscardRead);
+        }
+        if self.bound_by_file(text) {
+            return;
         }
         let upper = text.starts_with(char::is_uppercase);
         let name = self.intern(text);

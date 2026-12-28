@@ -58,6 +58,7 @@ fn case(signature: &str) -> Case {
     let file = file.unwrap_or_else(|_| panic!("{signature} does not parse"));
     let mut program = nomi_check::check(&sources);
     let errors = program.diagnostics.iter();
+    let errors = errors.filter(|x| x.problem.code() != "unused-import");
     let errors: Vec<String> = errors.map(|x| x.problem.message(&program)).collect();
     assert_eq!(errors, Vec::<String>::new(), "{signature}");
     let name = program.names.intern("f");

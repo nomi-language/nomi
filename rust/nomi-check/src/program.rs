@@ -1,7 +1,7 @@
 //! What the checker knows of a program: one table for each kind of thing,
 //! filled a stage at a time.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use nomi_syntax::ast::{NodeId, VariantKind, Visibility};
 use nomi_syntax::token::Pos;
@@ -57,6 +57,15 @@ pub struct Program {
     pub values: HashMap<(FileId, NodeId), TypeId>,
     pub locals: Arena<LocalId, Local>,
     pub elaboration: Elaboration,
+    /// The locals that a string writes as `$name`, which is text.
+    pub(crate) in_text: HashSet<LocalId>,
+    /// The locals that an `if name = value` hides, where `==` is meant.
+    pub(crate) hidden: HashSet<LocalId>,
+    /// The subtypes that a call of the function that is their rule proves a
+    /// value of, by the file of the call.
+    pub(crate) proves: HashSet<(FileId, DeclId)>,
+    /// Each type that something asks an interface of.
+    pub(crate) demanded: HashSet<(DeclId, DeclId)>,
 
     pub diagnostics: Vec<Diagnostic>,
 }

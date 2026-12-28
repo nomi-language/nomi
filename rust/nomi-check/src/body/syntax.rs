@@ -9,10 +9,10 @@ use nomi_syntax::ast::{StringPart, TypeKind as Written};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
+use crate::names::is_discard;
 use crate::print::spelled;
 
 use super::block::{tail, ungrouped};
-use super::names::is_discard;
 
 /// Where an expression's text starts. A node's own place may be further in,
 /// as a binary expression's is at its operator.
@@ -110,7 +110,7 @@ pub(super) fn patterns_in(node: &Node) -> Vec<&Node> {
 }
 
 /// A name that a pattern binds.
-pub(super) struct Bound<'a> {
+pub(crate) struct Bound<'a> {
     pub name: &'a str,
     pub pos: Pos,
     /// Whether it stands where a value to compare with could, as a field's
@@ -125,7 +125,7 @@ pub(super) fn names_in(pattern: &Node) -> Vec<Bound<'_>> {
 }
 
 /// [`names_in`], and with `every` those of all alternatives.
-pub(super) fn names_among(pattern: &Node, every: bool) -> Vec<Bound<'_>> {
+pub(crate) fn names_among(pattern: &Node, every: bool) -> Vec<Bound<'_>> {
     let mut out = Vec::new();
     add_names(pattern, every, &mut out);
     out.retain(|x| !is_discard(x.name));

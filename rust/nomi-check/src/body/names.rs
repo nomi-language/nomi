@@ -4,7 +4,7 @@ use nomi_syntax::ast::NodeId;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, LocalId, TypeId};
-use crate::names::Name;
+use crate::names::{is_discard, Name};
 use crate::program::{Local, LocalKind, Target};
 
 use super::{Checker, Frame, Ty};
@@ -15,11 +15,6 @@ pub(super) enum Found {
     Local(LocalId),
     Decl(DeclId),
     Module(FileId),
-}
-
-/// Whether a name says that nothing reads it: `_` or `_total`.
-pub(super) fn is_discard(name: &str) -> bool {
-    name.starts_with('_') && !name.starts_with("__")
 }
 
 impl Checker<'_, '_> {

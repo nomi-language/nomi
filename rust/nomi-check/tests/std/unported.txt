@@ -135,7 +135,6 @@ parameter * of exported function * cannot cross as * does not implement *
 parameter * of exported function * has type *, which is not concrete: a host passes * values of one known type
 path-at-use
 range endpoints must have the same type, got * and *
-redundant-prelude-import
 set pattern * must be the last element
 set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
@@ -160,7 +159,5 @@ type * implements both * and *; a typed literal has one handler
 uncommitted-resource
 unknown declaration keyword *
 unreleased-resource
-unused-binding
-unused-import
 vector element type mismatch: expected *, got *
 {a: * has no field *

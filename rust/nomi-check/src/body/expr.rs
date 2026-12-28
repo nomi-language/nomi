@@ -1,7 +1,7 @@
 //! Expressions: which rule checks each kind.
 
 use nomi_syntax::ast::{Node, NodeId, NodeKind, StringPart};
-use nomi_syntax::token::Pos;
+use nomi_syntax::token::{DollarRef, Pos};
 
 use crate::arena::{DeclId, TypeId};
 use crate::coverage::Coverage;
@@ -16,6 +16,7 @@ use crate::program::{LocalKind, Shape};
 use crate::rules::repeats::Miswritten;
 use crate::types::TypeKind;
 
+use super::names::Found;
 use super::pattern::Binds;
 use super::syntax::{argument, is_literal, names_in, pattern_text, starts_at};
 use super::{Boundary, Checker, Ty};
@@ -59,12 +60,18 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::FloatLit(_) => self.std(Item::Float, &[]),
             NodeKind::DecimalLit(_) | NodeKind::PercentLit(_) => self.std(Item::Decimal, &[]),
             NodeKind::CodepointLit(_) => self.std(Item::Codepoint, &[]),
-            NodeKind::StringLit(_) => self.std(Item::String, &[]),
+            NodeKind::StringLit(x) => {
+                self.in_text(&x.dollars);
+                self.std(Item::String, &[])
+            }
             NodeKind::StringInterp(x) => {
                 for part in &x.parts {
-                    if let StringPart::Expr(x) = part {
-                        let ty = self.expr(&x.expr);
-                        self.interpolated(&x.expr, ty);
+                    match part {
+                        StringPart::Text(x) => self.in_text(&x.dollars),
+                        StringPart::Expr(x) => {
+                            let ty = self.expr(&x.expr);
+                            self.interpolated(&x.expr, ty);
+                        }
                     }
                 }
                 self.std(Item::String, &[])
@@ -197,6 +204,15 @@ impl<'a> Checker<'_, 'a> {
         if let (Some(true), true, Some(ty)) = (always, names.is_empty(), ty) {
             let (pattern, ty) = (pattern_text(pattern).into(), self.resolved(ty));
             self.problem(pos, Problem::Coverage(Coverage::AlwaysIs { pattern, ty }));
+        }
+    }
+
+    /// Notes the locals that the text of a string names after a `$`.
+    fn in_text(&mut self, dollars: &[DollarRef]) {
+        for of in dollars {
+            if let Some(Found::Local(local)) = self.find(&of.name) {
+                self.program().in_text.insert(local);
+            }
         }
     }
 

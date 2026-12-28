@@ -13,6 +13,7 @@
 //! - [`visibility`]: who sees what a declaration names.
 //! - [`entry`]: a program's `main` and `boot`, and what is only for tests.
 //! - [`repeats`]: names written twice, and what a body may not declare.
+//! - [`unused`]: imports and locals that nothing reads.
 //! - [`endless`]: a call that would go over an iterator that never ends.
 
 pub mod endless;
@@ -23,6 +24,7 @@ pub mod iteration;
 pub mod recursion;
 pub mod repeats;
 pub mod returns;
+pub mod unused;
 pub mod visibility;
 
 use nomi_syntax::ast::{

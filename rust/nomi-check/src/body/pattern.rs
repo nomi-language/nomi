@@ -335,8 +335,11 @@ impl<'a> Checker<'_, 'a> {
                     self.needs(pos, "map pattern requires a map type", ty);
                 }
                 let value = args.and_then(|x| x.get(1).copied());
+                // A key reads the names around the pattern.
                 for entry in &x.entries {
                     self.expr(&entry.key);
+                }
+                for entry in &x.entries {
                     self.pattern(&entry.pattern, value);
                 }
             }

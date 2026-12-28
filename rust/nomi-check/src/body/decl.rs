@@ -34,8 +34,9 @@ fn ends_with(block: &Block) -> Option<Pos> {
 type Wheres<'w> = &'w [(ParamId, Box<[TypeId]>)];
 
 impl<'a> Checker<'_, 'a> {
-    pub(super) fn files(&mut self, files: &[FileId]) {
+    pub(super) fn files(&mut self, files: &[FileId]) -> Vec<usize> {
         let sources = self.declared.sources;
+        let mut ends = Vec::new();
         for &file in files {
             rules::text(self.declared, file);
             for node in &sources[file].tree {
@@ -56,7 +57,9 @@ impl<'a> Checker<'_, 'a> {
             found.extend(late);
             self.value_names(file);
             rules::iterations(self.declared, file);
+            ends.push(self.program().diagnostics.len());
         }
+        ends
     }
 
     /// Checks the bodies in one declaration.

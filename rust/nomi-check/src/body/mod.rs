@@ -63,7 +63,7 @@ use crate::elaborate::{Ruled, Step, StepKind, Types, Within};
 use crate::exit::{BadExit, Closed};
 use crate::infer::{Infer, Mode, Snapshot};
 use crate::known::Item;
-use crate::names::Name;
+use crate::names::{is_discard, Name};
 use crate::program::{DeclKind, Means, Program, Use};
 use crate::range::{Family, Range};
 use crate::types::TypeKind;
@@ -73,17 +73,18 @@ use self::answers::{Answers, Mark};
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
 
-/// Checks every body of `files`.
-pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
+/// Checks every body of `files`, and gives how many errors there were after
+/// each of them.
+pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> {
     let mut checker = Checker {
         body: Body::new(Env {
             file: match declared.sources.ids().next() {
                 Some(file) => file,
-                None => return,
+                None => return Vec::new(),
             },
             scope: match declared.program.scopes.ids().next() {
                 Some(scope) => scope,
-                None => return,
+                None => return Vec::new(),
             },
             params: Vec::new(),
             interface: None,
@@ -105,12 +106,10 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
     checker.index_provided();
     checker.index_ruled();
     checker.untyped();
-    checker.files(files);
+    let ends = checker.files(files);
     checker.derived_parts(files);
     checker.missing();
-    // A tag is looked up before anything is checked.
-    let found = &mut declared.program.diagnostics;
-    found.sort_by_key(|x| !matches!(x.problem, Problem::NoLiteralTag { .. }));
+    ends
 }
 
 struct Checker<'c, 'a> {
@@ -416,7 +415,7 @@ impl<'a> Checker<'_, 'a> {
     fn undecided(&mut self, local: LocalId, destructures: bool) {
         let of = &self.program().locals[local];
         let (name, pos) = (of.name, of.pos);
-        let Some(ty) = of.ty.filter(|_| !names::is_discard(self.text(name))) else {
+        let Some(ty) = of.ty.filter(|_| !is_discard(self.text(name))) else {
             return;
         };
         let ty = self.resolved(ty);
