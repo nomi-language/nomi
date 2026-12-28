@@ -991,6 +991,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-compile"
+version = "0.0.0"
+dependencies = [
+ "nomi-build",
+ "nomi-check",
+ "nomi-format",
+ "nomi-image",
+ "nomi-locale",
+ "nomi-num",
+ "nomi-syntax",
+ "nomi-vm",
+]
+
+[[package]]
 name = "nomi-crypto"
 version = "0.0.0"
 dependencies = [
