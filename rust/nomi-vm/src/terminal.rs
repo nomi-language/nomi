@@ -1,7 +1,7 @@
 //! What each terminal makes of the elements a run gives it (rt/seqterm.go).
 
 use nomi_image::IterOp;
-use nomi_rt::{hash_key, Fault, Find, Halt, List, Map, RecordKind, Step, Value};
+use nomi_rt::{hash_key, Find, Halt, List, Map, RecordKind, Step, Value};
 
 use crate::control::Outcome;
 use crate::function;
@@ -286,12 +286,12 @@ impl Terminal {
         })
     }
 
-    /// Goes on after a fault, which a terminal that does not take it answers
-    /// with.
-    pub(crate) fn fail(&mut self, cx: &mut Cx<'_>, fault: Fault) -> Result<Took, Halt> {
+    /// Goes on after its function failed or was canceled, which a terminal
+    /// that does not take it answers with.
+    pub(crate) fn fail(&mut self, cx: &mut Cx<'_>, halt: Halt) -> Result<Took, Halt> {
         match self {
-            Terminal::Table(table) => table.fail(cx, fault),
-            _ => Err(Halt::Fault(fault)),
+            Terminal::Table(table) => table.fail(cx, halt),
+            _ => Err(halt),
         }
     }
 

@@ -5,7 +5,7 @@ use crate::testing::{Body, Build};
 
 /// The report of a program's tests.
 fn report(b: Build) -> String {
-    let run = run_tests(&[whole(b)], "", 100_000);
+    let run = run_tests(&[whole(b)], "", 100_000, Clock::Virtual);
     let status = i32::from(run.output.stdout.contains("FAIL"));
     assert_eq!(
         run.outcome,
@@ -555,7 +555,7 @@ fn one_test_the_engine_cannot_run_leaves_no_report() {
     });
     b.test("good", good, None);
     b.test("bad", bad, None);
-    let run = run_tests(&[whole(b)], "", 1000);
+    let run = run_tests(&[whole(b)], "", 1000, Clock::Virtual);
     let what = "host no.such".to_owned();
     assert_eq!(run.outcome, Outcome::Unsupported(what));
     assert_eq!(run.output.stdout, "");
@@ -578,7 +578,12 @@ fn one_report_covers_every_image_and_follows_what_main_printed() {
             main,
         }
     };
-    let run = run_tests(&[unit("a", true), unit("b", false)], "", 1000);
+    let run = run_tests(
+        &[unit("a", true), unit("b", false)],
+        "",
+        1000,
+        Clock::Virtual,
+    );
     assert_eq!(run.outcome, Outcome::Exited(0));
     let want = "main ran\nok a\nok b\ntest result: ok. 2 passed, 0 failed\n";
     assert_eq!(run.output.stdout, want);
@@ -586,7 +591,7 @@ fn one_report_covers_every_image_and_follows_what_main_printed() {
 
 #[test]
 fn an_image_with_no_test_has_no_report() {
-    let run = run_tests(&[whole(Build::new())], "", 1000);
+    let run = run_tests(&[whole(Build::new())], "", 1000, Clock::Virtual);
     let what = "the image holds no test".to_owned();
     assert_eq!(run.outcome, Outcome::MachineError(what));
 }
@@ -597,6 +602,6 @@ fn a_report_names_the_file_before_each_test() {
     let t = b.symbol("t");
     b.func(t, 0, false, |f| f.unit());
     b.test("t", t, None);
-    let run = run_tests(&[whole(b)], "a_test.nomi", 1000);
+    let run = run_tests(&[whole(b)], "a_test.nomi", 1000, Clock::Virtual);
     assert!(run.output.stdout.starts_with("ok a_test.nomi :: t\n"));
 }

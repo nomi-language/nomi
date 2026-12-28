@@ -1,9 +1,9 @@
 //! Between a host function's own types and [`Value`]: [`Arg`] reads an
 //! argument and [`Answer`] makes the result.
 
-use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 use nomi_num::{Decimal, Int, RoundingMode};
 use nomi_rt::{Bytes, Halt, Layout, List, Prelude, Record, Shared, Str, TypeDesc, Value, OPTION};
@@ -151,14 +151,14 @@ answer! {
     String, s => Value::string(s);
     &str, s => Value::string(s);
     Bytes, b => Value::Bytes(b);
-    char, c => shapes(|s| record(&s.codepoint, vec![i64::from(u32::from(c)).answer()]));
-    Ordering, order => shapes(|s| s.prelude.ordering(order));
+    char, c => record(&SHAPES.codepoint, vec![i64::from(u32::from(c)).answer()]);
+    Ordering, order => SHAPES.prelude.ordering(order);
 }
 
 impl<T: Answer> Answer for Option<T> {
     fn answer(self) -> Value {
         let value = self.map(T::answer);
-        shapes(|s| s.prelude.option(value))
+        SHAPES.prelude.option(value)
     }
 }
 
@@ -175,13 +175,7 @@ macro_rules! tuple {
         impl<$($type: Answer),+> Answer for ($($type,)+) {
             fn answer(self) -> Value {
                 let fields = vec![$(self.$at.answer()),+];
-                let desc = shapes(|s| {
-                    let mut tuples = s.tuples.borrow_mut();
-                    let desc = tuples.entry(fields.len());
-                    let desc = desc.or_insert_with_key(|&n| Shared::new(TypeDesc::tuple(n)));
-                    desc.clone()
-                });
-                record(&desc, fields)
+                record(&SHAPES.tuples[fields.len()], fields)
             }
         }
     };
@@ -201,15 +195,17 @@ impl Answer for Value {
 
 /// A struct of std with these fields, in the order it declares them.
 pub(crate) fn structure<const N: usize>(name: &'static str, fields: [(&str, Value); N]) -> Value {
-    let desc = shapes(|s| {
-        let mut structs = s.structs.borrow_mut();
+    let desc = {
+        // Nothing that holds the lock can leave the map half changed.
+        let structs = SHAPES.structs.lock();
+        let mut structs = structs.unwrap_or_else(PoisonError::into_inner);
         let desc = structs.entry(name).or_insert_with(|| {
             let fields = fields.iter().map(|&(field, _)| field.into()).collect();
             let layout = Layout { fields };
             Shared::new(TypeDesc::structure(name.into(), Str::default(), layout))
         });
         desc.clone()
-    });
+    };
     record(&desc, fields.into_iter().map(|(_, value)| value).collect())
 }
 
@@ -221,11 +217,11 @@ impl<T: Answer, E: Answer> Answer for Tried<T, E> {
         match self.0 {
             Ok(value) => {
                 let value = value.answer();
-                shapes(|s| s.prelude.ok(value))
+                SHAPES.prelude.ok(value)
             }
             Err(error) => {
                 let error = error.answer();
-                shapes(|s| s.prelude.err(error))
+                SHAPES.prelude.err(error)
             }
         }
     }
@@ -248,14 +244,17 @@ impl<T: Answer, E: Into<Halt>> Outcome for Result<T, E> {
     }
 }
 
-/// What the records a host function answers are.
+/// How many slots the longest tuple a host function answers has.
+const LONGEST_TUPLE: usize = 5;
+
+/// What the records a host function answers are. Every thread shares them.
 struct Shapes {
     prelude: Prelude,
     codepoint: Shared<TypeDesc>,
     /// Those of tuples, by length.
-    tuples: RefCell<BTreeMap<usize, Shared<TypeDesc>>>,
+    tuples: [Shared<TypeDesc>; LONGEST_TUPLE + 1],
     /// Those of [`structure`], by name.
-    structs: RefCell<BTreeMap<&'static str, Shared<TypeDesc>>>,
+    structs: Mutex<BTreeMap<&'static str, Shared<TypeDesc>>>,
 }
 
 impl Default for Shapes {
@@ -264,19 +263,13 @@ impl Default for Shapes {
         Shapes {
             prelude: Prelude::default(),
             codepoint: Shared::new(codepoint),
-            tuples: RefCell::default(),
-            structs: RefCell::default(),
+            tuples: std::array::from_fn(|n| Shared::new(TypeDesc::tuple(n))),
+            structs: Mutex::default(),
         }
     }
 }
 
-thread_local! {
-    static SHAPES: Shapes = Shapes::default();
-}
-
-fn shapes<R>(answer: impl FnOnce(&Shapes) -> R) -> R {
-    SHAPES.with(answer)
-}
+static SHAPES: LazyLock<Shapes> = LazyLock::new(Shapes::default);
 
 /// Every descriptor above has as many fields as its callers give it.
 fn record(desc: &Shared<TypeDesc>, fields: Vec<Value>) -> Value {

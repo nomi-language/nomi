@@ -6,14 +6,14 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use nomi_vm::{Outcome, Record};
+use nomi_vm::{Clock, Outcome, Record};
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let [dir] = &args[..] else {
         return refuse("usage: nomi-engine <record directory>", 2);
     };
-    let ran = Record::read(Path::new(dir)).and_then(|record| record.run(u64::MAX));
+    let ran = Record::read(Path::new(dir)).and_then(|record| record.run(u64::MAX, Clock::Real));
     let ran = match ran {
         Ok(ran) => ran,
         Err(error) => return refuse(&error, 2),

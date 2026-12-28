@@ -14,12 +14,12 @@ use nomi_num::{Decimal, Int};
 use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value};
 
 use crate::function;
-use crate::intrinsics::{self, Intrinsic};
+use crate::intrinsics::{self, Intrinsic, BLOCK_END};
 use crate::make::Plan;
-use crate::native::EmbeddedFile;
 use crate::program::Program;
 use crate::render::Parts;
 use crate::tail::Transfers;
+use crate::world::EmbeddedFile;
 
 /// One function's linked code.
 pub(crate) struct Code {
@@ -55,7 +55,11 @@ pub(crate) enum Link {
         target: Target,
         tail: bool,
     },
-    Defer(Target),
+    /// A `defer`. `block` says it is the end of a `concurrent` block.
+    Defer {
+        target: Target,
+        block: bool,
+    },
     Render(Shared<Parts>),
     /// A module-level binding, by its place among the program's.
     Binding(usize),
@@ -121,7 +125,13 @@ fn link(
             target: target(program, call)?,
             tail: tail(call),
         },
-        Instr::Defer(defer) => Link::Defer(target(program, &defer.call)?),
+        Instr::Defer(defer) => Link::Defer {
+            target: target(program, &defer.call)?,
+            block: defer
+                .call
+                .callee
+                .is_some_and(|sym| **program.symbol(sym) == *BLOCK_END),
+        },
         Instr::Store(store) => match store.kind {
             StoreKind::AppField => Link::Replace(app_field(program, store.sym)),
             StoreKind::Scope => Link::Saved,

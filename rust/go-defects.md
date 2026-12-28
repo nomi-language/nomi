@@ -96,3 +96,14 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - Two calls of `Startup.new`, or of an entry's boot, outside test code are
   reported in a random order, since `checkAppRootsWith` walks a Go map. They
   should be in the order of the text.
+
+## Tasks (`nomi-vm`)
+
+- **A deadlock's report names the wrong wait.** The first report ends the
+  `concurrent` block, whose end then waits for good too, and the second report
+  replaces the first. So it says that `main` waits for its block, and not
+  which `Task.await` stood still.
+- **A cancel does not end the wait for a `once`** that another task computes.
+  A task canceled there goes on when the value is there.
+- **Awaiting a canceled task in a test** fails with a text that says `main`
+  awaited it.

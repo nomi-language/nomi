@@ -1,34 +1,36 @@
 //! The machine: one loop over the innermost frame.
 
 use nomi_image::{Call, FuncId, Instr, Pos, Temp, Term, Todo};
-use nomi_rt::{Fault, Halt, Step, Value, OPTION, RESULT};
+use nomi_rt::{Fault, Halt, Handle, Shared, Step, Value, OPTION, RESULT};
 
 use crate::assertion::{self, Verdict};
 use crate::frame::{Activation, Deferred, End, Frame, Paused, Ready, Stack, Temps};
 use crate::link::{Link, Target};
 use crate::native::{Answer, Cx, Next};
-use crate::once::{Binding, Read};
-use crate::output::Output;
+use crate::once::Read;
 use crate::program::Program;
+use crate::schedule::place;
 use crate::scope::{Callee, Runs, Scope, Within};
-use crate::subtests::{self, RowCount};
-use crate::{arith, compare, control, function, iter, parts, render};
+use crate::task::{Due, Ended, Own, Request, Run, Task, TaskScope, Token, Wait, Who};
+use crate::world::World;
+use crate::{arith, compare, control, function, iter, parts, render, subtests};
 
 /// How many Nomi calls may be in progress (`MaxCallDepth` in rt/trap.go).
 pub(crate) const MAX_DEPTH: u32 = 100_000;
 
-/// Why a call did not answer.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Stop {
-    Halt(Halt),
-    /// It took more steps than it was allowed.
-    OverBudget,
+/// Why a run gave its worker back.
+pub(crate) enum Stopped {
+    /// It answered, or this ended it.
+    Ended(Result<Value, Halt>),
+    Parked(Wait),
+    /// It has had its turn, and does this in the next one.
+    Quota(Due),
 }
 
-/// One run of a program.
-pub(crate) struct Machine<'p> {
-    pub(crate) cx: Cx<'p>,
-    pub(crate) stack: Stack,
+/// One worker's turn with a run.
+struct Machine<'a> {
+    cx: Cx<'a>,
+    stack: &'a mut Stack,
     steps_left: u64,
 }
 
@@ -62,48 +64,73 @@ enum Taken {
     Outside(Value),
 }
 
-/// What a step comes to: the outermost call's answer once it has one, or why
-/// the innermost call cannot go on.
-type Progress = Result<Option<Value>, Halt>;
+/// What starting a call comes to.
+enum Entered {
+    /// A function runs.
+    Runs,
+    /// No frame starts for it. The top of the stack is given this.
+    Gives(Given),
+    /// The top of the stack waits, and is given Unit then.
+    Waits(Wait),
+    /// The others have their turn, and then the top is given Unit.
+    Rests,
+}
 
-impl<'p> Machine<'p> {
-    pub(crate) fn new(program: &'p Program, steps: u64) -> Machine<'p> {
-        Machine {
+/// How far a run has come.
+enum Came {
+    /// There is a next step.
+    On,
+    /// The call that was started has its answer already, or the outermost
+    /// call has.
+    Answer(Value),
+    Waits(Wait),
+    Rests,
+}
+
+/// What a step comes to, or why the innermost call cannot go on.
+type Progress = Result<Came, Halt>;
+
+impl Run {
+    /// Goes on for at most `quota` steps. Answers why it stopped, and how
+    /// many it took.
+    pub(crate) fn slice(&mut self, world: &World<'_>, quota: u64) -> (Stopped, u64) {
+        let mut machine = Machine {
             cx: Cx {
-                program,
-                bindings: vec![Binding::Unread; program.bindings()],
-                output: Output::default(),
-                captures: Vec::new(),
-                opened: 0,
-                verdict: None,
-                rows: RowCount::default(),
-                app: None,
-                boot_cleanup: Vec::new(),
-                embedded: Vec::new(),
-                walks: 0,
+                program: world.program,
+                world,
+                task: &self.task,
+                own: &mut self.own,
             },
-            stack: Stack::default(),
-            steps_left: steps,
-        }
+            stack: &mut self.stack,
+            steps_left: quota,
+        };
+        let stopped = machine.go(std::mem::replace(&mut self.due, Due::GoOn));
+        (stopped, quota - machine.steps_left)
     }
+}
 
-    /// Runs a function to its answer.
-    pub(crate) fn call(&mut self, func: FuncId, args: Vec<Value>) -> Result<Value, Stop> {
-        self.finish(Ready::Nomi(func.into(), args))
-    }
-
-    /// Runs a call to its answer.
-    pub(crate) fn finish(&mut self, call: Ready) -> Result<Value, Stop> {
-        let mut progress = self.begin(call);
+impl<'a> Machine<'a> {
+    fn go(&mut self, due: Due) -> Stopped {
+        let mut progress = match due {
+            Due::Start(call) => self.begin(call),
+            Due::GoOn => Ok(Came::On),
+            Due::Woken(Ok(answer)) => self.given(Given::Answer(answer)),
+            Due::Woken(Err(halt)) => Err(halt),
+        };
         loop {
             match progress {
-                Ok(Some(answer)) => return Ok(answer),
-                Ok(None) if self.steps_left == 0 => return Err(Stop::OverBudget),
-                Ok(None) => {
+                Ok(Came::Answer(answer)) => return Stopped::Ended(Ok(answer)),
+                Ok(Came::Waits(wait)) => return Stopped::Parked(wait),
+                Ok(Came::On) if self.steps_left == 0 => return Stopped::Quota(Due::GoOn),
+                Ok(Came::Rests) => return Stopped::Quota(Due::Woken(Ok(Value::Unit))),
+                Ok(Came::On) => {
                     self.steps_left -= 1;
                     progress = self.step();
                 }
-                Err(halt) => progress = self.fail(halt).map_err(Stop::Halt)?,
+                Err(halt) => match self.fail(halt) {
+                    Ok(next) => progress = next,
+                    Err(halt) => return Stopped::Ended(Err(halt)),
+                },
             }
         }
     }
@@ -121,26 +148,124 @@ impl<'p> Machine<'p> {
 
     /// Puts an operation that waits for a function on the stack, and the
     /// function above it.
+    ///
+    /// Every native call goes through here and `came`. Left to itself the
+    /// compiler inlines neither, and a run takes a tenth longer.
+    #[inline(always)]
     fn accept(&mut self, answer: Answer) -> Progress {
         match answer {
-            Answer::Value(value) => Ok(Some(value)),
+            Answer::Value(value) => Ok(Came::Answer(value)),
             Answer::Wait(op, callee, args) => {
                 self.stack.wait(op);
                 self.go_on(Step::Call(callee, args))
             }
+            Answer::Ask(request) => self.go_on(request.ask()),
         }
     }
 
-    /// Starts a call from the innermost Nomi call in progress. A call that no
-    /// frame starts for answers what the top of the stack is given.
-    fn enter(&mut self, callee: Callee, mut args: Vec<Value>) -> Result<Option<Given>, Halt> {
+    /// Whether the innermost call is part of a cleanup that the cancel of the
+    /// task does not stop.
+    fn shielded(&mut self) -> bool {
+        let context = self.stack.context();
+        context.is_some_and(|c| c.shielded || c.scope.shielded)
+    }
+
+    /// Stops the task here if it was canceled (`SafePoint` in rt/frame.go).
+    fn safe_point(&mut self) -> Result<(), Halt> {
+        match self.cx.task.token.is_canceled() && !self.shielded() {
+            true => Err(Halt::Canceled),
+            false => Ok(()),
+        }
+    }
+
+    fn ask(&mut self, request: Request) -> Result<Entered, Halt> {
+        let answer = match request {
+            Request::Open => {
+                let shielded = self.shielded();
+                let under = (!shielded).then_some(&self.cx.task.token);
+                Value::Handle(Handle::new(Shared::new(TaskScope::block(under))))
+            }
+            Request::Spawn {
+                scope,
+                body,
+                at,
+                discarded,
+            } => Value::Handle(Handle::new(self.spawn(scope, &body, at, discarded)?)),
+            Request::Failing => {
+                let leaving = self.stack.activation().is_some_and(|at| at.leaving);
+                let end = self.stack.context().map(|c| &c.end);
+                Value::Bool(leaving && matches!(end, Some(End::Failed(_))))
+            }
+            Request::Rest(turns) => {
+                self.steps_left = self.steps_left.saturating_sub(turns);
+                self.safe_point()?;
+                return Ok(Entered::Rests);
+            }
+            Request::Wait(mut wait, with_task) => {
+                if with_task && !self.shielded() {
+                    wait.stop = Some(self.cx.task.token.clone());
+                }
+                if wait.stop.as_ref().is_some_and(|token| token.is_canceled()) {
+                    return Err(Halt::Canceled);
+                }
+                return Ok(Entered::Waits(wait));
+            }
+        };
+        Ok(Entered::Gives(Given::Answer(answer)))
+    }
+
+    /// Queues a task that runs `body` on `scope`. It has the app fields, the
+    /// captures and the bindings being computed of this call. One whose scope
+    /// has ended is over at once (`TaskScopeSpawn` in rt/taskscope.go).
+    fn spawn(
+        &mut self,
+        scope: Shared<TaskScope>,
+        body: &Value,
+        at: Pos,
+        discarded: bool,
+    ) -> Result<Shared<Task>, Halt> {
+        let (mut callee, args) = function::call(body, Vec::new())?;
+        let mut within = self.scope().of_call(callee.within);
+        within.shielded = false;
+        callee.within = Within::Scope(within);
+        let world = self.cx.world;
+        let background = match self.cx.task.who {
+            Who::Spawned { background, .. } => background,
+            Who::Main(_) => false,
+        } || scope.draining().is_some();
+        let who = Who::Spawned { at, background };
+        let id = world.number_task();
+        let task = Shared::new(Task::new(id, who, Token::under(&scope.token)));
+        if !scope.enroll() {
+            task.settle(world, Ended::Canceled);
+            return Ok(task);
+        }
+        if discarded {
+            scope.wait_for(task.clone());
+        }
+        world.queue(Box::new(Run {
+            task: task.clone(),
+            member_of: Some(scope),
+            stack: Stack::default(),
+            own: Own {
+                verdict: None,
+                captures: self.cx.own.captures.clone(),
+                forcing: self.cx.own.forcing.clone(),
+            },
+            due: Due::Start(Ready::Nomi(callee, args)),
+        }));
+        Ok(task)
+    }
+
+    /// Starts a call from the innermost Nomi call in progress.
+    fn enter(&mut self, callee: Callee, mut args: Vec<Value>) -> Result<Entered, Halt> {
         let test = matches!(callee.runs, Runs::Test(_));
         let (func, walk) = match callee.runs {
             Runs::Func(func) | Runs::Test(func) => (func, None),
             Runs::Walk(func, walk) => (func, Some(walk)),
             Runs::Yield(walk) => {
                 let item = args.pop().unwrap_or_default();
-                return Ok(Some(match self.stack.pause(walk)? {
+                return Ok(Entered::Gives(match self.stack.pause(walk)? {
                     Some(paused) => Given::Element(paused, item),
                     None => Given::Answer(Value::Bool(false)),
                 }));
@@ -151,13 +276,15 @@ impl<'p> Machine<'p> {
                     Value::Bool(true) => paused,
                     _ => paused.stopped(),
                 });
-                return Ok(Some(Given::Answer(more)));
+                return Ok(Entered::Gives(Given::Answer(more)));
             }
-            Runs::Failed(paused, fault) => {
+            Runs::Failed(paused, halt) => {
                 self.stack.resume(paused.crossed());
-                return Err(Halt::Fault(fault));
+                return Err(halt);
             }
+            Runs::Ask(request) => return self.ask(*request),
         };
+        self.safe_point()?;
         let depth = self.stack.activation().map_or(0, |at| at.depth);
         if depth >= MAX_DEPTH {
             let text = format!("stack overflow: more than {MAX_DEPTH} nested calls");
@@ -170,7 +297,7 @@ impl<'p> Machine<'p> {
         if let Some(Frame::Nomi(at)) = self.stack.top() {
             at.test = test;
         }
-        Ok(None)
+        Ok(Entered::Runs)
     }
 
     fn activate(
@@ -192,8 +319,12 @@ impl<'p> Machine<'p> {
     /// The scope a call made now is made from.
     fn scope(&mut self) -> Scope {
         match self.stack.context() {
-            Some(context) => context.scope.clone(),
-            None => Scope::new(self.cx.app.clone()),
+            Some(context) => {
+                let mut scope = context.scope.clone();
+                scope.shielded |= context.shielded;
+                scope
+            }
+            None => Scope::new(self.cx.world.app()),
         }
     }
 
@@ -209,27 +340,34 @@ impl<'p> Machine<'p> {
         match self.run(&at)? {
             Flow::Next => self.advance(&at, None)?,
             Flow::Answer(answer) => {
-                if let Some(value) = self.accept(answer)? {
-                    self.advance(&at, Some(value))?;
-                }
+                return self.accept(answer).and_then(|came| self.came(&at, came));
             }
             Flow::Goto(block) => {
+                if block.0 as usize <= at.block {
+                    self.safe_point()?;
+                }
                 if let Some(Frame::Nomi(top)) = self.stack.top() {
                     top.block = block.0 as usize;
                     top.index = 0;
                 }
             }
-            Flow::Call(callee, args) => {
-                self.go_on(Step::Call(callee, args))?;
-            }
+            Flow::Call(callee, args) => return self.go_on(Step::Call(callee, args)),
             Flow::Cleanup(deferred) => {
-                if let Some(value) = self.clean(deferred)? {
-                    self.advance(&at, Some(value))?;
-                }
+                return self.clean(deferred).and_then(|came| self.came(&at, came));
             }
             Flow::End(end) => return self.end(&at, end),
         }
-        Ok(None)
+        Ok(Came::On)
+    }
+
+    /// Goes past a call that has its answer already.
+    #[inline(always)]
+    fn came(&mut self, at: &Activation, came: Came) -> Progress {
+        if let Came::Answer(value) = came {
+            self.advance(at, Some(value))?;
+            return Ok(Came::On);
+        }
+        Ok(came)
     }
 
     /// Writes the current instruction's answer and goes to the next one, or
@@ -239,7 +377,7 @@ impl<'p> Machine<'p> {
         if at.leaving {
             return Ok(());
         }
-        if let Some(verdict) = self.cx.verdict.take() {
+        if let Some(verdict) = self.cx.own.verdict.take() {
             return self.close(
                 at,
                 match at.test {
@@ -256,6 +394,7 @@ impl<'p> Machine<'p> {
                     let trace = &mut context.trace;
                     assertion::observe(self.cx.program, func, record, &value, trace)?;
                 }
+                (Some(Instr::RunDefer(_)), Some(context)) => context.shielded = false,
                 (instr, _) => {
                     let dst = instr.map_or(Temp::NONE, destination);
                     self.stack.write(at, dst, value)?;
@@ -279,8 +418,10 @@ impl<'p> Machine<'p> {
         loop {
             let given = match next {
                 Step::Call(callee, args) => match self.enter(callee, args)? {
-                    Some(given) => given,
-                    None => return Ok(None),
+                    Entered::Gives(given) => given,
+                    Entered::Runs => return Ok(Came::On),
+                    Entered::Waits(wait) => return Ok(Came::Waits(wait)),
+                    Entered::Rests => return Ok(Came::Rests),
                 },
                 Step::Done(value) => {
                     self.stack.pop();
@@ -289,9 +430,18 @@ impl<'p> Machine<'p> {
             };
             next = match self.give(given)? {
                 Taken::Native(next) => next,
-                Taken::Nomi => return Ok(None),
-                Taken::Outside(value) => return Ok(Some(value)),
+                Taken::Nomi => return Ok(Came::On),
+                Taken::Outside(value) => return Ok(Came::Answer(value)),
             };
+        }
+    }
+
+    /// Goes on with what the top of the stack waited for.
+    fn given(&mut self, given: Given) -> Progress {
+        match self.give(given)? {
+            Taken::Native(next) => self.go_on(next),
+            Taken::Nomi => Ok(Came::On),
+            Taken::Outside(value) => Ok(Came::Answer(value)),
         }
     }
 
@@ -328,13 +478,14 @@ impl<'p> Machine<'p> {
         if !context.deferred.is_empty() {
             let keeps_errors = match &end {
                 End::Return(value) => failed(value) == Some(true),
-                End::Fault(_) | End::Verdict(_) => true,
+                End::Failed(_) | End::Verdict(_) => true,
                 End::Tail(..) => false,
             };
             context.deferred.retain(|d| keeps_errors || !d.on_error);
             let boot = self.cx.program.code(at.func).is_ok_and(|code| code.boot);
-            if boot && !matches!(end, End::Fault(_)) {
-                self.cx.boot_cleanup.append(&mut context.deferred);
+            if boot && !matches!(end, End::Failed(_)) {
+                let mut cleanup = self.cx.world.boot_cleanup();
+                cleanup.append(&mut context.deferred);
             }
         }
         context.end = end;
@@ -349,28 +500,31 @@ impl<'p> Machine<'p> {
         let Some(context) = self.stack.context() else {
             return Err(Halt::malformed("the end of no call"));
         };
+        context.shielded = false;
         if let Some(deferred) = context.deferred.pop() {
-            self.clean(deferred)?;
-            return Ok(None);
+            return self.clean(deferred).and_then(|came| self.came(at, came));
         }
         match std::mem::replace(&mut context.end, End::Return(Value::Unit)) {
             End::Return(value) => self.answered(value),
-            End::Fault(fault) => {
+            End::Failed(halt) => {
                 self.stack.pop();
-                Err(Halt::Fault(fault))
+                Err(halt)
             }
-            End::Tail(callee, args) => self.replace(at, callee, args).map(|()| None),
+            End::Tail(callee, args) => self.replace(at, callee, args).map(|()| Came::On),
             End::Verdict(verdict) => {
-                self.cx.verdict = Some(verdict);
+                self.cx.own.verdict = Some(verdict);
                 self.answered(Value::Unit)
             }
         }
     }
 
-    /// Starts a deferred call.
+    /// Starts a deferred call. Once the task was canceled, that no longer
+    /// stops it (`invokeDeferred` in internal/vm/defer.go).
     fn clean(&mut self, deferred: Deferred) -> Progress {
+        let canceled = self.cx.task.token.is_canceled();
         if let Some(context) = self.stack.context() {
-            context.cleaning = deferred.line;
+            context.cleaning = (deferred.pos, deferred.block);
+            context.shielded = canceled;
         }
         self.begin(deferred.call)
     }
@@ -380,6 +534,7 @@ impl<'p> Machine<'p> {
         let Runs::Func(func) = callee.runs else {
             return Err(Halt::malformed("a tail call of no function"));
         };
+        self.safe_point()?;
         let image = &self.cx.program.image;
         let entry_line = if !image[func].pos.stdlib {
             None
@@ -401,66 +556,80 @@ impl<'p> Machine<'p> {
     /// on after it: a native operation that answers for a failure, or a call
     /// that has deferred others. An `Err` has ended them all.
     fn fail(&mut self, halt: Halt) -> Result<Progress, Halt> {
-        let mut fault = match halt {
-            Halt::Fault(fault) => fault,
+        let mut halt = match halt {
+            Halt::Fault(_) | Halt::Canceled => halt,
             Halt::Malformed(what) => {
                 let place = self.stack.activation().map(|at| {
                     let name = &**self.cx.program.func_name(at.func);
                     format!("{name}, block {}, instruction {}: ", at.block, at.index)
                 });
-                self.stack = Stack::default();
+                *self.stack = Stack::default();
                 return Err(Halt::Malformed(place.unwrap_or_default() + &what));
             }
             unsupported => {
-                self.stack = Stack::default();
+                *self.stack = Stack::default();
                 return Err(unsupported);
             }
         };
         loop {
             let at = match self.stack.top() {
-                None => return Err(Halt::Fault(fault)),
+                None => return Err(halt),
                 Some(Frame::Nomi(at)) => *at,
-                Some(Frame::Native(op)) => match op.fail(&mut self.cx, fault) {
+                Some(Frame::Native(op)) => match op.fail(&mut self.cx, halt) {
                     Ok(next) => return Ok(self.go_on(next)),
-                    Err(Halt::Fault(passed)) => {
+                    Err(passed @ (Halt::Fault(_) | Halt::Canceled)) => {
                         self.stack.pop();
                         self.stack.uncross();
-                        fault = passed;
+                        halt = passed;
                         continue;
                     }
                     Err(halt) => return Ok(Err(halt)),
                 },
             };
             if at.leaving {
-                self.cleanup_failed(fault);
-                return Ok(Ok(None));
+                self.cleanup_failed(halt);
+                return Ok(Ok(Came::On));
             }
-            if !self.stack.crossed() {
-                fault = self.pass(&at, fault)?;
-            }
+            halt = match halt {
+                Halt::Fault(fault) if !self.stack.crossed() => Halt::Fault(self.pass(&at, fault)?),
+                halt => halt,
+            };
             if self.stack.context().is_some_and(|c| !c.deferred.is_empty()) {
-                return Ok(self.end(&at, End::Fault(fault)));
+                return Ok(self.end(&at, End::Failed(halt)));
             }
             self.stack.pop();
         }
     }
 
-    /// Adds the fault of a deferred call to how its caller ends. A fault that
-    /// only crosses the caller keeps its text.
-    fn cleanup_failed(&mut self, fault: Fault) {
+    /// Adds how a deferred call failed to how its caller ends (`unwindDefers`
+    /// in internal/vm/defer.go). A fault that only crosses the caller keeps
+    /// its text.
+    fn cleanup_failed(&mut self, halt: Halt) {
         if self.stack.crossed() {
             return;
         }
-        if let Some(context) = self.stack.context() {
-            let cleanup = fault.of_cleanup(context.cleaning);
-            let end = std::mem::replace(&mut context.end, End::Return(Value::Unit));
-            context.end = match end {
-                End::Fault(first) => End::Fault(first.and_cleanup(&cleanup)),
-                End::Return(_) | End::Tail(..) => End::Fault(cleanup),
-                // The report is the test's own failure.
-                End::Verdict(verdict) => End::Verdict(verdict),
-            };
-        }
+        let Some(context) = self.stack.context() else {
+            return;
+        };
+        let (pos, block) = context.cleaning;
+        let end = std::mem::replace(&mut context.end, End::Return(Value::Unit));
+        context.end = match (end, halt) {
+            (End::Failed(Halt::Canceled), _) => End::Failed(Halt::Canceled),
+            // The end of a block fails with a task's fault, which is no
+            // cleanup's. One with no line yet gets its caller's.
+            (_, halt @ Halt::Fault(_)) if block => End::Failed(halt),
+            (End::Failed(Halt::Fault(first)), Halt::Fault(fault)) => {
+                let both = first.and_cleanup(&fault.of_cleanup(pos.line));
+                End::Failed(Halt::Fault(both))
+            }
+            (End::Return(_) | End::Tail(..), Halt::Fault(fault)) => {
+                End::Failed(Halt::Fault(fault.of_cleanup(pos.line)))
+            }
+            (End::Return(_) | End::Tail(..), halt) => End::Failed(halt),
+            // A failure keeps its text when a cleanup is canceled, and the
+            // report of a test's verdict is the test's own failure.
+            (end, _) => end,
+        };
     }
 
     /// Places a fault as it leaves a call (`place` and `leaving` in
@@ -468,12 +637,15 @@ impl<'p> Machine<'p> {
     fn pass(&mut self, at: &Activation, mut fault: Fault) -> Result<Fault, Halt> {
         let blocks = &self.cx.program.image[at.func].blocks;
         if blocks.get(at.block).is_some_and(|b| b.fault.is_some()) {
-            self.stack = Stack::default();
+            *self.stack = Stack::default();
             return Err(Halt::unsupported("fault edge"));
         }
         let instr = self.instr(at);
         if let (Some(Instr::RunDefer(_)), Some(context)) = (instr, self.stack.context()) {
-            fault = fault.of_cleanup(context.cleaning);
+            let (pos, block) = context.cleaning;
+            if !block {
+                fault = fault.of_cleanup(pos.line);
+            }
         }
         let site = self.site(at);
         fault.pass(
@@ -487,7 +659,7 @@ impl<'p> Machine<'p> {
         Ok(fault)
     }
 
-    fn instr(&self, at: &Activation) -> Option<&'p Instr> {
+    fn instr(&self, at: &Activation) -> Option<&'a Instr> {
         let block = self.cx.program.image[at.func].blocks.get(at.block)?;
         block.instrs.get(at.index)
     }
@@ -525,7 +697,12 @@ impl<'p> Machine<'p> {
             (_, Link::Value(value)) => value.clone(),
             (_, Link::Local(temp)) => temps.get(*temp)?.clone(),
             (_, &Link::Binding(binding)) => {
-                return self.cx.start(Read { binding }).map(Flow::Answer)
+                let read = Read {
+                    binding,
+                    at: position(instr),
+                    forces: None,
+                };
+                return self.cx.start(read).map(Flow::Answer);
             }
             (Instr::Make(make), Link::Make(plan)) => {
                 return plan.run(&mut self.cx, make, temps).map(Flow::Answer);
@@ -543,7 +720,7 @@ impl<'p> Machine<'p> {
                     }
                 };
             }
-            (Instr::Defer(defer), Link::Defer(target)) => {
+            (Instr::Defer(defer), Link::Defer { target, block }) => {
                 let mut call = ready(program, &defer.call, target, temps)?;
                 let deferred = self.stack.context();
                 let context = deferred.ok_or_else(|| Halt::malformed("a defer in no call"))?;
@@ -554,7 +731,8 @@ impl<'p> Machine<'p> {
                 }
                 context.deferred.push(Deferred {
                     id: defer.id,
-                    line: defer.call.pos.line,
+                    pos: defer.call.pos,
+                    block: *block,
                     on_error: defer.on_error,
                     call,
                 });
@@ -595,7 +773,7 @@ impl<'p> Machine<'p> {
             }
             (_, Link::Saved) => self.scope().save(),
             (_, Link::Embedded(file)) => {
-                let handle = self.cx.embed(file.clone());
+                let handle = self.cx.world.embed(file.clone());
                 Value::Int((handle as i64).into())
             }
             (Instr::Render(render), Link::Render(parts)) => {
@@ -751,13 +929,7 @@ fn failed(value: &Value) -> Option<bool> {
 /// The fault of a `todo`, whose text names its own place (`TodoError` in
 /// rt/trap.go).
 fn reached(program: &Program, todo: &Todo) -> Fault {
-    let file = &**program.str(todo.pos.file);
-    let below = std::env::current_dir().ok().and_then(|dir| {
-        let path = std::path::Path::new(file).strip_prefix(dir).ok()?;
-        path.to_str().map(str::to_owned)
-    });
-    let file = below.as_deref().unwrap_or(file);
-    let mut text = format!("todo reached at {file}:{}", todo.pos.line);
+    let mut text = format!("todo reached at {}", place(program, todo.pos));
     let reason = &**program.str(todo.reason);
     if !reason.is_empty() {
         text.push_str(": ");
@@ -796,15 +968,39 @@ mod tests {
     use nomi_image::{ArithOp, IterDomain, IterOp, ProjKind, ValShape};
 
     use super::*;
+    use crate::schedule::{MainLine, Stop};
     use crate::testing::Build;
 
     const STEPS: u64 = 20_000_000;
 
     fn answer(program: &Program, func: FuncId) -> Result<String, Stop> {
-        let mut machine = Machine::new(program, STEPS);
-        let answer = machine.call(func, Vec::new());
-        assert_eq!(machine.stack.len(), 0, "frames are left");
+        let answer = MainLine::new(program, STEPS).call(func, Vec::new());
         answer.map(|value| format!("{value:?}"))
+    }
+
+    /// Runs `func` a step at a time. Answers its value, and how many frames
+    /// the stack held at most.
+    fn stepped(program: &Program, func: FuncId) -> (String, usize) {
+        let world = World::new(program);
+        let mut run = Run {
+            task: Shared::new(Task::new(0, Who::Main("main"), Shared::default())),
+            member_of: None,
+            stack: Stack::default(),
+            own: Own::default(),
+            due: Due::Start(Ready::Nomi(func.into(), Vec::new())),
+        };
+        let mut deepest = 0;
+        loop {
+            match run.slice(&world, 1).0 {
+                Stopped::Ended(Ok(value)) => return (format!("{value:?}"), deepest),
+                Stopped::Quota(due) => {
+                    run.due = due;
+                    deepest = deepest.max(run.stack.len());
+                }
+                Stopped::Ended(Err(halt)) => panic!("{halt:?}"),
+                Stopped::Parked(_) => panic!("it waits"),
+            }
+        }
     }
 
     fn fault(program: &Program, func: FuncId) -> String {
@@ -856,15 +1052,7 @@ mod tests {
     #[test]
     fn a_tail_call_replaces_its_frame() {
         let (program, start) = counting(true, 2_000_000);
-        let mut machine = Machine::new(&program, STEPS);
-        machine.enter(start.into(), Vec::new()).unwrap();
-        let (mut deepest, mut answer) = (0, None);
-        while answer.is_none() {
-            answer = machine.step().unwrap();
-            deepest = deepest.max(machine.stack.len());
-        }
-        assert_eq!(deepest, 2);
-        assert_eq!(format!("{answer:?}"), "Some(2000000)");
+        assert_eq!(stepped(&program, start), ("2000000".to_owned(), 2));
     }
 
     #[test]
@@ -882,11 +1070,8 @@ mod tests {
     #[test]
     fn a_run_stops_at_its_budget() {
         let (program, start) = counting(true, 1000);
-        let mut machine = Machine::new(&program, 100);
-        assert_eq!(
-            machine.call(start, Vec::new()).err(),
-            Some(Stop::OverBudget)
-        );
+        let ended = MainLine::new(&program, 100).call(start, Vec::new());
+        assert_eq!(ended.err(), Some(Stop::OverBudget));
     }
 
     /// The program calls `outer` in the library at line 5, in tail position
@@ -1103,19 +1288,7 @@ mod tests {
             f.ret(count);
         });
         let program = b.program();
-        let mut machine = Machine::new(&program, u64::MAX);
-        let mut progress = machine.begin(Ready::Nomi(start.into(), Vec::new()));
-        let answer = loop {
-            match progress.unwrap() {
-                Some(answer) => break answer,
-                None => progress = machine.step(),
-            }
-            // `start`, the operation, and one call of the walk or `same`.
-            assert!(machine.stack.len() <= 3);
-        };
-        assert_eq!(
-            format!("{answer:?}"),
-            format!("{:?}", Value::Int(ELEMENTS.into()))
-        );
+        // `start`, the operation, and one call of the walk or `same`.
+        assert_eq!(stepped(&program, start), (ELEMENTS.to_string(), 3));
     }
 }

@@ -202,7 +202,7 @@ impl<At: Clone> Rendering<At> {
                 }
                 None => write!(self.out, "<iter>"),
             },
-            Value::Handle(name) => write!(self.out, "{}", short_type_name(name)),
+            Value::Handle(handle) => write!(self.out, "{}", handle.text()),
             Value::Decimal(d) => match self.leaves {
                 Leaves::Display => write!(self.out, "{d}"),
                 Leaves::Debug | Leaves::Row => write!(self.out, "{}", d.inspect()),
@@ -442,11 +442,6 @@ mod tests {
                 Prelude::default().range(int(1), Some(int(3)), true),
                 "Range{start: 1, stop: Some(3), inclusive: True}",
                 "Range{start: 1, stop: Some(3), inclusive: True}",
-            ),
-            (
-                Value::Handle("concurrency.ConcurrentScope".into()),
-                "ConcurrentScope",
-                "ConcurrentScope",
             ),
             (list([]), "[]", "[]"),
             (list([int(1), int(2), int(3)]), "[1, 2, 3]", "[1, 2, 3]"),
