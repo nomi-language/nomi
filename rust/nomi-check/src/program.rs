@@ -9,7 +9,7 @@ use nomi_syntax::token::Pos;
 use crate::arena::{Arena, DeclId, FileId, Id, ImplId, LocalId, ParamId, ScopeId, TypeId};
 use crate::diagnostic::Diagnostic;
 use crate::elaborate::Elaboration;
-use crate::known::Known;
+use crate::known::{Item, Known};
 use crate::names::{Name, Names};
 use crate::source::Sources;
 use crate::types::Types;
@@ -416,6 +416,20 @@ pub struct Function {
 }
 
 impl Program {
+    /// The type or the interface of std whose function `decl` is, and what
+    /// it is called.
+    pub(crate) fn std_function(&self, decl: DeclId) -> Option<(Item, &str)> {
+        let of = &self.decls[decl];
+        let owner = match of.holder {
+            Some(holder) => {
+                let block = &self.impls[holder];
+                block.receiver.filter(|_| block.interface.is_none())
+            }
+            None => of.parent,
+        };
+        Some((self.known.item(owner?)?, self.text(of.name)))
+    }
+
     pub fn text(&self, name: Name) -> &str {
         self.names.text(name)
     }

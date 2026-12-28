@@ -10,6 +10,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, LocalId, ParamId, TypeId};
 use crate::declare::annotation::Bare;
+use crate::declare::Part;
 use crate::diagnostic::{MissingArgument, Problem};
 use crate::elaborate::{Call, Fill, Reach, Step, Through, Types};
 use crate::infer::{Mode, Snapshot};
@@ -18,6 +19,7 @@ use crate::misfit::Misfit;
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{Meaning, Means, Shape};
+use crate::rules::iteration::Signals;
 use crate::types::{FuncType, TypeKind};
 
 use super::block::ungrouped;
@@ -562,6 +564,7 @@ impl<'a> Checker<'_, 'a> {
                 instance: Vec::new(),
                 through: None,
                 slots: in_order(args),
+                never_returns: false,
             };
             let call = Some(call);
             return Applied { ty, call };
@@ -585,7 +588,9 @@ impl<'a> Checker<'_, 'a> {
                 return self.operator_call(item, pos, &callee, [left, right], want);
             }
         }
-        let called = callee.decl.and_then(|x| self.std_function(x));
+        let called = callee
+            .decl
+            .and_then(|x| self.declared.program.std_function(x));
         let updates = matches!(called, Some((Item::Struct, "update")));
         if let Some((Item::Iter, name)) = called {
             let nodes: Vec<&'a Node> = args.iter().map(|x| argument(x.node)).collect();
@@ -690,6 +695,7 @@ impl<'a> Checker<'_, 'a> {
             instance: instance.zip(opening.vars.iter().copied()).collect(),
             through,
             slots: self.fills(&callee, args, &slots),
+            never_returns: self.never_returns(&callee, args),
         };
         let ret = self.close(&opening, ret);
         Applied {
@@ -1093,6 +1099,36 @@ impl<'a> Checker<'_, 'a> {
             (None, Some(ty)) if param.type_only => ty.into(),
             _ => param.name.clone(),
         }
+    }
+
+    /// Whether the call is an `Iter.loop` that nothing ends: its callback
+    /// holds no `break` and is no function that does.
+    fn never_returns(&mut self, callee: &Callee<'a>, args: &[Arg<'a>]) -> bool {
+        if !self.is_loop(callee) {
+            return false;
+        }
+        let args = args.iter().filter(|x| !x.piped).map(|x| x.node);
+        let mut named = args.clone().filter_map(|x| match &x.kind {
+            NodeKind::NamedArg(x) if &*x.name == "f" => Some(&*x.value),
+            _ => None,
+        });
+        let is_named = |x: &Node| matches!(x.kind, NodeKind::NamedArg(_));
+        let last = || args.clone().filter(|x| !is_named(x)).last();
+        let Some(callback) = named.next().or_else(last) else {
+            return false;
+        };
+        let pos = match &callback.kind {
+            NodeKind::Lambda(x) => return Signals::of(&x.body).breaks.is_none(),
+            NodeKind::Ident(_) => callback.head.pos,
+            NodeKind::FieldAccess(x) => x.field.head.pos,
+            _ => return true,
+        };
+        let Some(Means::Decl(decl)) = self.meaning_at(pos) else {
+            return true;
+        };
+        let part = self.declared.parts.get(&decl);
+        !matches!(part, Some(Part::Node(x)) if matches!(&x.kind, NodeKind::FuncDef(x)
+            if x.body.as_ref().is_some_and(|x| Signals::of(x).breaks.is_some())))
     }
 
     /// Whether `Iter.loop` is called, which takes its callback alone when

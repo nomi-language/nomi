@@ -84,6 +84,7 @@ known_items! {
     Phrase "std/phrase" "Phrase",
     Noun "std/phrase" "Noun",
     ConcurrentScope "std/concurrency" "ConcurrentScope",
+    Task "std/tasks" "Task",
     Duration "std/duration" "Duration",
     NonZeroInt "std/int" "NonZeroInt",
     NonNegativeInt "std/int" "NonNegativeInt",

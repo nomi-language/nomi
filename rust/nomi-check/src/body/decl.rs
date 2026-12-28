@@ -12,6 +12,7 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::program::{Field, LocalKind, Meaning, Member, Shape};
+use crate::rules;
 use crate::types::{FuncType, TypeKind};
 
 use super::syntax::starts_at;
@@ -38,6 +39,7 @@ impl<'a> Checker<'_, 'a> {
             for node in &sources[file].tree {
                 self.item(file, node);
             }
+            rules::statements(self.declared, file);
             self.conventions(file);
             let late = std::mem::take(&mut self.late);
             let mut loose = std::mem::take(&mut self.loose);
@@ -47,6 +49,7 @@ impl<'a> Checker<'_, 'a> {
             }
             found.extend(late);
             self.value_names(file);
+            rules::iterations(self.declared, file);
         }
     }
 

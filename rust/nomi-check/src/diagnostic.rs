@@ -18,6 +18,8 @@ use crate::mispattern::Mispattern;
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
+use crate::rules::exits::Useless;
+use crate::rules::iteration::Misplaced;
 use crate::types::TypeKind;
 
 #[derive(Clone, Debug)]
@@ -285,6 +287,13 @@ pub enum Problem {
     Pattern(Mispattern),
     Coverage(Coverage),
     Lack(Lack),
+    Useless(Useless),
+    Misplaced(Misplaced),
+    /// `name` would go to the end of `source`, which has none.
+    EndlessIterator {
+        name: Box<str>,
+        source: Box<str>,
+    },
     /// A field that some variants of an enum have.
     NotEveryVariant {
         name: Name,
@@ -688,6 +697,8 @@ impl Problem {
             Problem::Pattern(x) => x.code(),
             Problem::Coverage(x) => x.code(),
             Problem::Lack(x) => x.code(),
+            Problem::Useless(x) => x.code(),
+            Problem::EndlessIterator { .. } => "infinite-iterator",
             Problem::MissingField { .. } => "missing-field",
             Problem::ArgumentCount { code: true, .. } | Problem::CheckCount { .. } => {
                 "argument-count"
@@ -827,6 +838,12 @@ impl Problem {
             Problem::Pattern(x) => x.message(program),
             Problem::Coverage(x) => x.message(program),
             Problem::Lack(x) => x.message(program),
+            Problem::Useless(x) => x.message(),
+            Problem::Misplaced(x) => x.message(),
+            Problem::EndlessIterator { name, source } => format!(
+                "`{name}` of an infinite iterator (`{source}`) never finishes; limit it with \
+                 `Iter.take` or `Iter.take_while`"
+            ),
             Problem::NotEveryVariant {
                 name,
                 owner,

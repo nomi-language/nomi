@@ -37,6 +37,20 @@ macro_rules! steps {
             $($kind($record),)*
         }
 
+        /// What a step decides.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+        pub(crate) enum StepKind {
+            $($kind,)*
+        }
+
+        impl Step {
+            pub fn kind(&self) -> StepKind {
+                match self {
+                    $(Step::$kind(_) => StepKind::$kind,)*
+                }
+            }
+        }
+
         /// What the body stage decided, one table for each kind of step.
         #[derive(Default)]
         pub struct Elaboration {
@@ -241,6 +255,9 @@ pub struct Call {
     /// What fills each parameter. The arguments are worked out as they are
     /// written, and then the defaults in the order of the parameters.
     pub slots: Vec<Fill>,
+    /// Whether it is a loop that nothing ends, so that nothing after it
+    /// runs.
+    pub never_returns: bool,
 }
 
 /// What fills a parameter.

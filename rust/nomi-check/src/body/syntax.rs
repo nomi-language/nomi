@@ -16,7 +16,7 @@ use super::names::is_discard;
 
 /// Where an expression's text starts. A node's own place may be further in,
 /// as a binary expression's is at its operator.
-pub(super) fn starts_at(node: &Node) -> Pos {
+pub(crate) fn starts_at(node: &Node) -> Pos {
     match &node.kind {
         NodeKind::Call(x) => starts_at(&x.func),
         NodeKind::Unwrap(x) => starts_at(&x.expr),
@@ -30,7 +30,7 @@ pub(super) fn starts_at(node: &Node) -> Pos {
 
 /// The expressions right below `node` that are evaluated whenever it is. A
 /// branch, a lambda's body and the right side of an `and` are not.
-pub(super) fn operands(node: &Node) -> Vec<&Node> {
+pub(crate) fn operands(node: &Node) -> Vec<&Node> {
     match &node.kind {
         NodeKind::Ascription(x) => vec![&x.value],
         NodeKind::Assertion(x) => x.expr.as_deref().into_iter().collect(),

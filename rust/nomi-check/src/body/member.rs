@@ -963,6 +963,7 @@ impl<'a> Checker<'_, 'a> {
             instance,
             through,
             slots: slots.collect(),
+            never_returns: false,
         };
         self.note(node.head.id, Step::Reference(call));
     }

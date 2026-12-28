@@ -256,6 +256,7 @@ impl<'a> Checker<'_, 'a> {
             instance: Vec::new(),
             through: Some(through),
             slots: in_order(&args.map(|x| *x)),
+            never_returns: false,
         });
         Applied { ty, call }
     }
@@ -888,6 +889,7 @@ impl<'a> Checker<'_, 'a> {
             instance: Vec::new(),
             through: None,
             slots: vec![Fill::Piped],
+            never_returns: false,
         };
         self.note(stage.head.id, Step::Call(call));
     }

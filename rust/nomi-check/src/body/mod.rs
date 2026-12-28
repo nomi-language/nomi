@@ -45,12 +45,11 @@ mod record;
 mod regex;
 mod select;
 mod solve;
-mod syntax;
+pub(crate) mod syntax;
 mod undetermined;
 mod unwrap;
 
 use std::collections::{HashMap, HashSet};
-use std::mem::Discriminant;
 
 use nomi_syntax::ast::{Node, NodeId, NodeKind};
 use nomi_syntax::token::Pos;
@@ -59,7 +58,7 @@ use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
 use crate::declare::annotation::Env;
 use crate::declare::Declaring;
 use crate::diagnostic::{Diagnostic, Problem, Undecided};
-use crate::elaborate::{Ruled, Step, Types, Within};
+use crate::elaborate::{Ruled, Step, StepKind, Types, Within};
 use crate::exit::{BadExit, Closed};
 use crate::infer::{Infer, Mode, Snapshot};
 use crate::known::Item;
@@ -225,7 +224,7 @@ struct Body<'a> {
     values: Answers<NodeId, TypeId>,
     uses: Answers<Pos, Use>,
     /// What was decided beside them, one of each kind about a node.
-    steps: Answers<(NodeId, Discriminant<Step>), Step>,
+    steps: Answers<(NodeId, StepKind), Step>,
     /// What each number was found to be.
     ranges: HashMap<NodeId, (Family, Range)>,
     /// The values that an interface's function is called for.
@@ -527,7 +526,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Notes what was decided about `node`.
     fn note(&mut self, node: NodeId, step: Step) {
-        let key = (node, std::mem::discriminant(&step));
+        let key = (node, step.kind());
         self.body.steps.set(key, step);
     }
 

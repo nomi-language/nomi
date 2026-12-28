@@ -1,14 +1,16 @@
 //! `if` and `case`.
 
-use nomi_syntax::ast::{Block, Case, CaseBranch, If, Node, NodeId, NodeKind};
+use nomi_syntax::ast::{Case, CaseBranch, If, Node, NodeId, NodeKind};
 
 use crate::arena::{LocalId, TypeId};
 use crate::coverage::Coverage;
 use crate::diagnostic::Problem;
+use crate::elaborate::{Step, StepKind};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::program::{DeclKind, Means, Shape};
+use crate::rules::exits::leaves;
 use crate::types::TypeKind;
 
 use super::block::{ends_in_dbg, tail, ungrouped, value_of};
@@ -16,7 +18,7 @@ use super::cover::Covers;
 use super::narrow::Fact;
 use super::pattern::Binds;
 use super::ranges::Leaves;
-use super::syntax::{holds_number, holds_unnamed, operands, starts_at, Unnamed};
+use super::syntax::{holds_number, holds_unnamed, starts_at, Unnamed};
 use super::{Checker, Narrowed, Ty};
 
 /// What is known where none of the arms before one was taken. An arm with a
@@ -50,22 +52,13 @@ fn links(node: &Node) -> Vec<NodeId> {
 }
 
 impl<'a> Checker<'_, 'a> {
-    /// Whether `node` always ends in a `return`, a `break` or a `continue`.
+    /// Whether `node` always leaves the block it is in.
     pub(super) fn leaves(&self, node: &Node) -> bool {
-        let any = |x: &Block| x.stmts.iter().any(|x| self.leaves(x));
-        let itself = match &node.kind {
-            NodeKind::Return(_) | NodeKind::Break(_) | NodeKind::Continue(_) => true,
-            NodeKind::ConcurrentBlock(x) => any(&x.body.kind),
-            NodeKind::Block(x) => any(x),
-            NodeKind::If(x) => {
-                any(&x.then.kind) && x.otherwise.as_deref().is_some_and(|x| self.leaves(x))
-            }
-            NodeKind::Case(x) => {
-                !x.branches.is_empty() && x.branches.iter().all(|x| self.leaves(&x.kind.body))
-            }
-            _ => false,
+        let never = |id| {
+            let call = self.body.steps.get((id, StepKind::Call));
+            matches!(call, Some(Step::Call(x)) if x.never_returns)
         };
-        itself || operands(node).into_iter().any(|x| self.leaves(x))
+        leaves(node, false, &never).any()
     }
 
     pub(super) fn if_else(&mut self, node: &'a Node, x: &'a If, want: Ty) -> Ty {
