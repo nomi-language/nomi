@@ -52,6 +52,15 @@ pub struct Arena<I, T> {
     id: PhantomData<fn() -> I>,
 }
 
+impl<I, T: Clone> Clone for Arena<I, T> {
+    fn clone(&self) -> Self {
+        Arena {
+            items: self.items.clone(),
+            id: PhantomData,
+        }
+    }
+}
+
 impl<I, T> Default for Arena<I, T> {
     fn default() -> Arena<I, T> {
         Arena {

@@ -266,7 +266,9 @@ impl<'a> Writer<'a> {
                 return None;
             };
             let first = program.types.as_func(function.ty)?.params.first();
-            first.copied().filter(|&x| self.receiver_params(x).is_some())
+            first
+                .copied()
+                .filter(|&x| self.receiver_params(x).is_some())
         })
     }
 

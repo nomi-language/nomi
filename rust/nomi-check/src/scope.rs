@@ -72,6 +72,7 @@ pub fn run(sources: &Sources, program: &mut Program) {
             stage.blocks(file, scope, node.view());
         }
     }
+    stage.reserved_names(prelude);
     stage.impls();
 }
 
@@ -531,8 +532,10 @@ impl<'a> Scoping<'a> {
     fn hold(&mut self, id: ImplId, owner: Option<DeclId>, decl: DeclId) {
         self.program.decls[decl].holder = Some(id);
         self.program.impls[id].items.push(decl);
-        if let Some(owner) = owner {
-            let name = self.program.decls[decl].name;
+        let Decl {
+            name, visibility, ..
+        } = self.program.decls[decl];
+        if let Some(owner) = owner.filter(|_| visibility == Visibility::Public) {
             self.program.members.entry((owner, name)).or_insert(decl);
         }
     }
@@ -557,6 +560,9 @@ impl<'a> Scoping<'a> {
     }
 
     fn impls(&mut self) {
+        for file in self.sources.ids() {
+            self.conversions_over_subtypes(file);
+        }
         for (id, interface, receiver) in std::mem::take(&mut self.written) {
             let file = self.program.impls[id].file;
             let scope = self.program.files[file].scope;
@@ -564,8 +570,10 @@ impl<'a> Scoping<'a> {
             let Some(interface) = interface else {
                 let owner = self.program.impls[id].receiver;
                 for item in self.program.impls[id].items.clone() {
-                    if let Some(owner) = owner {
-                        let name = self.program.decls[item].name;
+                    let Decl {
+                        name, visibility, ..
+                    } = self.program.decls[item];
+                    if let Some(owner) = owner.filter(|_| visibility == Visibility::Public) {
                         self.program.members.entry((owner, name)).or_insert(item);
                     }
                 }
@@ -604,11 +612,14 @@ impl<'a> Scoping<'a> {
                 name: self.program.decls[decl].name,
             },
             None => {
-                let (module, name) = head_name(ty)?;
-                Problem::UndefinedInterface {
-                    name: module
-                        .map_or(name.clone(), |m| format!("{m}.{name}"))
-                        .into(),
+                let (module, text) = head_name(ty)?;
+                let name = self.program.names.intern(&text);
+                // A function's name, or one from an import that failed.
+                if module.is_none() && self.program.lookup(scope, name).is_some() {
+                    Problem::NotAnInterface { name }
+                } else {
+                    let name = module.map_or(text.clone(), |m| format!("{m}.{text}"));
+                    Problem::UndefinedInterface { name: name.into() }
                 }
             }
         };
@@ -679,11 +690,56 @@ impl<'a> Scoping<'a> {
                 let visibility = self.program.decls[ty].visibility;
                 self.made(id, Some(ty), "option_from", visibility);
             } else {
-                let interface = self.program.known.get(Item::OptionFrom);
-                let origin = ImplOrigin::OptionFrom;
-                let id = self.add_impl(file, origin, &node.head, Some(ty), interface);
-                self.made(id, None, "option_from", Visibility::Internal);
+                self.conversion(file, node, ty);
             }
+        }
+    }
+
+    /// `impl OptionFrom` of a `type` whose values a rule can refuse.
+    fn conversion(&mut self, file: FileId, node: &Node, ty: DeclId) {
+        let interface = self.program.known.get(Item::OptionFrom);
+        let origin = ImplOrigin::OptionFrom;
+        let id = self.add_impl(file, origin, &node.head, Some(ty), interface);
+        self.made(id, None, "option_from", Visibility::Internal);
+    }
+
+    /// The conversions into each `type` of `file` that has no rule of its own
+    /// and is over a subtype. Only the names it resolves to say which are.
+    fn conversions_over_subtypes(&mut self, file: FileId) {
+        let scope = self.program.files[file].scope;
+        for (node, ty) in self.types_of(file) {
+            let NodeKind::TypeDef(x) = &node.kind else {
+                continue;
+            };
+            let over = x.inner_type_expr.as_deref();
+            let over = over.filter(|_| !x.subtype && x.rule.is_none());
+            if over.is_some_and(|over| self.names_subtype(scope, over, 0)) {
+                self.conversion(file, node, ty);
+            }
+        }
+    }
+
+    /// Whether `ty` names a subtype, itself or through aliases, or joins
+    /// one to others.
+    fn names_subtype(&self, scope: ScopeId, ty: &TypeExpr, depth: usize) -> bool {
+        if let TypeKind::ConjunctionType(x) = &ty.kind {
+            let mut members = x.members.iter();
+            return members.any(|x| self.names_subtype(scope, x, depth));
+        }
+        let Some(decl) = self.type_named(scope, ty) else {
+            return false;
+        };
+        let of = &self.program.decls[decl];
+        let tree = &self.sources[of.file].tree;
+        let node = tree.iter().find(|x| Some(x.head.id) == of.node);
+        match node.map(|x| &x.kind) {
+            Some(NodeKind::TypeDef(x)) => x.subtype,
+            // An alias on a cycle is reported where it is resolved.
+            Some(NodeKind::TypeAlias(x)) if depth < 32 => {
+                let target = x.target_type_expr.as_deref();
+                target.is_some_and(|x| self.names_subtype(of.scope, x, depth + 1))
+            }
+            _ => false,
         }
     }
 
@@ -1267,6 +1323,33 @@ impl<'a> Scoping<'a> {
     }
 
     /// Gives the prelude's scope each name its file re-exports.
+    /// Takes back the names of the prelude, which mean the same in every
+    /// file. A type with one is refused, and a variant with one is written
+    /// with its enum's name.
+    fn reserved_names(&mut self, prelude: ScopeId) {
+        let reserved = &self.program.scopes[prelude].names;
+        let taken = self.program.decls.iter().filter(|(_, x)| {
+            let kind = x.kind == DeclKind::Variant || x.kind.is_type();
+            kind && x.kind != DeclKind::HostType
+                && self.sources[x.file].package() != "std"
+                && reserved.contains_key(&x.name)
+        });
+        let taken: Vec<(DeclId, Decl)> = taken.map(|(id, x)| (id, x.clone())).collect();
+        for (id, decl) in taken {
+            let names = &mut self.program.scopes[decl.scope].names;
+            if names
+                .get(&decl.name)
+                .is_some_and(|x| x.target == Target::Decl(id))
+            {
+                names.remove(&decl.name);
+            }
+            let (name, kind) = (decl.name, decl.kind);
+            if kind.is_type() {
+                self.report(decl.file, decl.pos, 0, Problem::ReservedName { name, kind });
+            }
+        }
+    }
+
     fn fill_prelude(&mut self, prelude: ScopeId) {
         let Some(file) = self.sources.find(PRELUDE) else {
             return;

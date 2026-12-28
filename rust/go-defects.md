@@ -133,6 +133,15 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - Two calls of `Startup.new`, or of an entry's boot, outside test code are
   reported in a random order, since `checkAppRootsWith` walks a Go map. They
   should be in the order of the text.
+- **A `Debug` the checker writes for a generic type loses its bound** in a file
+  that does not import `Debug`. `std/actors` is one: `Actor<T>` gets
+  `impl Debug for Actor<T>` with a plain `T`, where the same type in a file
+  that imports `Debug` gets `T: Debug`. `buildTypeParamsWithFA` looks the
+  bound's name up in the file and leaves out one it does not find. The bound
+  should not depend on the file's imports. (`nomi-check` copies it.)
+- **Of the types on a cycle, only one has the error.** For `type A B end` and
+  `type B A end` it is `B`, the later. For aliases each one on the cycle has
+  it. The two should agree. (`nomi-check` copies it.)
 
 ## Tasks (`nomi-vm`)
 

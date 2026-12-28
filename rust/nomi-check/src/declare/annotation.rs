@@ -10,7 +10,7 @@ use crate::names::Name;
 use crate::program::{DeclKind, Shape};
 use crate::types::{FuncType, TypeKind};
 
-use super::Declaring;
+use super::{Declaring, Demand};
 
 /// Where an annotation stands: the names it sees and the type parameters.
 #[derive(Clone)]
@@ -97,9 +97,10 @@ impl Declaring<'_> {
                 bare,
             ),
             Written::QualifiedType(x) => {
-                let (name, args) = match &x.member.kind {
-                    Written::SimpleType(m) => (&m.name, None),
-                    Written::GenericType(m) => (&m.name, Some(&m.params[..])),
+                let (name, args, pos) = match &x.member.kind {
+                    Written::SimpleType(m) => (&m.name, None, pos),
+                    // An error about `shapes.Bag<Int>` is at `Bag`, as in Go.
+                    Written::GenericType(m) => (&m.name, Some(&m.params[..]), x.member.head.pos),
                     _ => return None,
                 };
                 // `Json.Error` is one name, and `json.Json` a name in a module.
@@ -223,6 +224,12 @@ impl Declaring<'_> {
     }
 
     /// `decl` with `args`, or with its defaults for those left out.
+    /// Whether an alias on a cycle is being worked out.
+    fn on_cycle(&self) -> bool {
+        let last = self.working.last();
+        last.is_some_and(|x| matches!(x, Demand::Over(decl) if self.cyclic.contains(decl)))
+    }
+
     fn instance(
         &mut self,
         file: FileId,
@@ -236,6 +243,8 @@ impl Declaring<'_> {
             self.demand(decl);
             let target = match self.program.type_decl(decl).map(|x| &x.shape) {
                 Some(&Shape::Alias { target }) => target,
+                // An alias on a cycle has its own error.
+                _ if self.cyclic.contains(&decl) && self.on_cycle() => return None,
                 _ => {
                     let name = head.whole();
                     let width = name.len();
@@ -269,6 +278,9 @@ impl Declaring<'_> {
             return Some(self.program.types.named(decl, &[]));
         }
         let mut args = args.unwrap_or_default();
+        for i in args.len()..params.len() {
+            self.demand_default(decl, i);
+        }
         let defaults = params.iter().map(|&x| self.program.types.params[x].default);
         let defaults: Vec<Option<TypeId>> = defaults.collect();
         let required = defaults.iter().filter(|x| x.is_none()).count();

@@ -7,12 +7,11 @@ use nomi_syntax::ast::{
 use crate::arena::{DeclId, ParamId, TypeId};
 use crate::diagnostic::Problem;
 use crate::known::Item;
-use crate::names::Name;
 use crate::program::{DeclKind, Field, Meaning, Member, Shape, TypeDecl, Untyped, Variant};
 use crate::types::{FuncType, TypeKind};
 
 use super::annotation::{Bare, Env};
-use super::{Asked, Declaring, Part};
+use super::{Declaring, Demand, Part};
 
 /// Whether `ty` writes several values, `(Int, Int)` after a name.
 fn is_parts(ty: &TypeExpr) -> bool {
@@ -30,10 +29,15 @@ impl<'a> Declaring<'a> {
     /// Any other type is left for [`Declaring::type_body`].
     pub(super) fn demand(&mut self, decl: DeclId) {
         let kind = self.program.decls[decl].kind;
-        if !matches!(kind, DeclKind::Alias | DeclKind::Distinct) || self.asked.contains_key(&decl) {
+        if !matches!(kind, DeclKind::Alias | DeclKind::Distinct) {
             return;
         }
-        self.asked.insert(decl, Asked::Working);
+        if !self.start(Demand::Over(decl)) {
+            if kind == DeclKind::Alias {
+                self.alias_cycle(&self.cycle(Demand::Over(decl)));
+            }
+            return;
+        }
         let env = self.env(decl);
         let shape = match self.node(decl).map(|x| &x.kind) {
             Some(NodeKind::TypeAlias(x)) => {
@@ -68,36 +72,49 @@ impl<'a> Declaring<'a> {
         if let Some(shape) = shape {
             self.set_shape(decl, shape);
         }
-        self.asked.insert(decl, Asked::Done);
+        self.working.pop();
     }
 
-    /// Refuses each alias and each `type` that is written over itself, so
-    /// that following one always ends.
+    /// Reports each alias on a cycle, from its own place on it.
+    fn alias_cycle(&mut self, cycle: &[Demand]) {
+        let decls = cycle.iter().filter_map(|x| match x {
+            Demand::Over(decl) => Some(*decl),
+            Demand::Default(..) => None,
+        });
+        let decls: Vec<DeclId> = decls.collect();
+        for (at, &decl) in decls.iter().enumerate() {
+            if !self.cyclic.insert(decl) {
+                continue;
+            }
+            let round = decls[at..].iter().chain(&decls[..=at]);
+            let path = round.map(|&x| self.program.decls[x].name).collect();
+            let (file, pos) = (self.program.decls[decl].file, self.program.decls[decl].pos);
+            self.report(file, pos, 0, Problem::AliasCycle { path });
+        }
+    }
+
+    /// Reports each `type` over itself. As in Go, the one that closes a cycle
+    /// has the error, and is then over nothing.
     pub(super) fn break_cycles(&mut self, types: &[DeclId]) {
-        for &decl in types {
-            let kind = self.program.decls[decl].kind;
-            if !matches!(kind, DeclKind::Alias | DeclKind::Distinct) {
+        for (at, &decl) in types.iter().enumerate() {
+            if self.program.decls[decl].kind != DeclKind::Distinct {
                 continue;
             }
             let mut path = vec![decl];
-            if !self.reaches_itself(decl, decl, &mut path, &mut Vec::new()) {
+            let mut seen = types[at + 1..].to_vec();
+            if !self.reaches_itself(decl, decl, &mut path, &mut seen) {
                 continue;
             }
             path.push(decl);
-            let path: Vec<Name> = path.iter().map(|&x| self.program.decls[x].name).collect();
-            let problem = if kind == DeclKind::Alias {
-                Problem::AliasCycle { path }
-            } else {
-                Problem::TypeCycle { path }
-            };
+            let path = path.iter().map(|&x| self.program.decls[x].name).collect();
             let (file, pos) = (self.program.decls[decl].file, self.program.decls[decl].pos);
-            self.report(file, pos, 0, problem);
+            self.report(file, pos, 0, Problem::TypeCycle { path });
             self.set_shape(decl, Shape::Unknown);
         }
     }
 
-    /// Whether what `at` is written over leads to `decl`, with the way there
-    /// in `path`.
+    /// Whether what `at` is over leads to `decl`, by a path through none of
+    /// `seen`.
     fn reaches_itself(
         &self,
         at: DeclId,

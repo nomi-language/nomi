@@ -5,6 +5,7 @@
 //! syntax itself walks the tree here.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use nomi_syntax::ast::Node;
 use nomi_syntax::diagnostic::Failure;
@@ -37,9 +38,11 @@ impl Source {
     }
 }
 
-#[derive(Default)]
+/// The files, which a clone shares: a program's own are added to a clone of
+/// std's.
+#[derive(Clone, Default)]
 pub struct Sources {
-    files: Arena<FileId, Source>,
+    files: Arena<FileId, Arc<Source>>,
     modules: HashMap<Box<str>, FileId>,
 }
 
@@ -47,11 +50,11 @@ impl Sources {
     /// Parses `text` and adds it as `module`.
     pub fn add(&mut self, module: &str, text: &str) -> Result<FileId, Failure> {
         let tree = parse_file(&lex(text.as_bytes()))?.nodes;
-        let id = self.files.push(Source {
+        let id = self.files.push(Arc::new(Source {
             module: module.into(),
             text: text.into(),
             tree,
-        });
+        }));
         self.modules.insert(module.into(), id);
         Ok(id)
     }

@@ -183,6 +183,11 @@ impl Canonical<'_> {
         });
         if !bare {
             self.out.push_str(&self.sources[of.file].module);
+            // A block's own type is told from others of its name by its place.
+            if of.scope != self.program.files[of.file].scope {
+                let place = format!("#{}:{}", of.pos.line, of.pos.col);
+                self.out.push_str(&place);
+            }
             self.out.push_str("::");
         }
         self.out.push_str(self.program.text(of.name));

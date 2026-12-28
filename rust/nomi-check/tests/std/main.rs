@@ -5,13 +5,17 @@
 //! requires the same rows. Without the variable it checks nothing and says
 //! so.
 
+mod errors;
+mod infer;
 mod json;
+mod programs;
 mod rows;
 mod tables;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 use std::time::Instant;
 
 use nomi_check::program::Program;
@@ -43,9 +47,18 @@ fn add_modules(sources: &mut Sources, dir: &Path, module: &str) {
     }
 }
 
+/// The standard library's files, parsed once for every test.
+fn std_sources() -> Sources {
+    static STD: LazyLock<Sources> = LazyLock::new(|| {
+        let mut sources = Sources::default();
+        add_modules(&mut sources, &std_dir(), "std");
+        sources
+    });
+    STD.clone()
+}
+
 fn check() -> (Sources, Program) {
-    let mut sources = Sources::default();
-    add_modules(&mut sources, &std_dir(), "std");
+    let sources = std_sources();
     let started = Instant::now();
     let program = nomi_check::check(&sources);
     println!(

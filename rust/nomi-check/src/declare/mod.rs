@@ -40,7 +40,9 @@ pub fn run(sources: &Sources, program: &mut Program) {
         parts: HashMap::new(),
         params: HashMap::new(),
         wheres: HashMap::new(),
-        asked: HashMap::new(),
+        asked: HashSet::new(),
+        working: Vec::new(),
+        cyclic: HashSet::new(),
     };
     stage.index();
     let types = stage.types();
@@ -68,11 +70,13 @@ enum Part<'a> {
     Method(&'a Syntax<InterfaceMethod>),
 }
 
-/// How far a declaration worked out on demand is.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Asked {
-    Working,
-    Done,
+/// What is worked out when something first asks for it.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Demand {
+    /// What an alias or a `type` is over.
+    Over(DeclId),
+    /// The default of a type's parameter, by its place.
+    Default(DeclId, usize),
 }
 
 struct Declaring<'a> {
@@ -83,7 +87,13 @@ struct Declaring<'a> {
     params: HashMap<DeclId, Vec<ParamId>>,
     /// What each type's `where` asks of its parameters.
     wheres: HashMap<DeclId, Wheres>,
-    asked: HashMap<DeclId, Asked>,
+    /// Everything asked for so far.
+    asked: HashSet<Demand>,
+    /// What is being worked out, each for the one before it. Asking for one
+    /// of these again is a cycle.
+    working: Vec<Demand>,
+    /// The aliases on a cycle, which stand for nothing.
+    cyclic: HashSet<DeclId>,
 }
 
 /// The type parameters and the `where` of a type's declaration, and what an
@@ -265,7 +275,9 @@ impl<'a> Declaring<'a> {
             self.program.set_meaning(decl, meaning);
         }
         for &decl in types {
-            self.default_args(decl);
+            for i in 0..self.own_params(decl).len() {
+                self.demand_default(decl, i);
+            }
         }
         for &decl in types {
             let Some(generics) = self.generics(decl) else {
@@ -285,29 +297,95 @@ impl<'a> Declaring<'a> {
         }
     }
 
-    /// The types a parameter stands for when an annotation leaves it out.
-    fn default_args(&mut self, decl: DeclId) {
-        let Some(generics) = self.generics(decl) else {
+    /// Starts on `demand`. False when it was asked for before, whether it is
+    /// finished or one of those being worked out.
+    fn start(&mut self, demand: Demand) -> bool {
+        let new = self.asked.insert(demand);
+        if new {
+            self.working.push(demand);
+        }
+        new
+    }
+
+    /// The demands from `demand` to the one being worked out, when `demand` is
+    /// among them: a cycle.
+    fn cycle(&self, demand: Demand) -> Vec<Demand> {
+        let at = self.working.iter().position(|&x| x == demand);
+        at.map_or(Vec::new(), |at| self.working[at..].to_vec())
+    }
+
+    /// The type a parameter stands for when an annotation leaves it out.
+    fn demand_default(&mut self, decl: DeclId, i: usize) {
+        let generics = self.generics(decl);
+        let Some(written) = generics.as_ref().and_then(|x| x.params.get(i)) else {
             return;
         };
+        let Some(default) = &written.default else {
+            return;
+        };
+        let demand = Demand::Default(decl, i);
+        if !self.start(demand) {
+            let cycle = self.cycle(demand);
+            if !cycle.is_empty() {
+                let unknown = self.unknown();
+                let param = self.own_params(decl)[i];
+                self.program.types.params[param].default = Some(unknown);
+                self.endless_defaults(&cycle);
+            }
+            return;
+        }
         let env = self.outer_env(decl);
-        let params = self.own_params(decl).to_vec();
-        for (written, param) in generics.params.iter().zip(params) {
-            let Some(default) = &written.default else {
-                continue;
-            };
-            let text = spelled(default);
-            let mut words = text.split(|c: char| !c.is_alphanumeric() && c != '_');
-            if let Some(named) =
-                words.find(|word| generics.params.iter().any(|x| *x.name == **word))
-            {
+        let param = self.own_params(decl)[i];
+        let text = spelled(default);
+        let own = generics.as_ref().map_or(&[][..], |x| x.params);
+        let mut words = text.split(|c: char| !c.is_alphanumeric() && c != '_');
+        let ty = match words.find(|word| own.iter().any(|x| *x.name == **word)) {
+            Some(named) => {
                 let name = self.program.names.intern(named);
                 let problem = Problem::DefaultNamesParam { name };
                 self.report(env.file, written.pos, 0, problem);
+                None
+            }
+            None => self.resolve(&env, default, Bare::Filled),
+        };
+        // An endless default already stands for nothing.
+        if self.program.types.params[param].default.is_none() {
+            let ty = ty.unwrap_or_else(|| self.unknown());
+            self.program.types.params[param].default = Some(ty);
+        }
+        self.working.pop();
+    }
+
+    /// Reports the defaults on a cycle, `<T = Box>` on `Box` itself. As in Go,
+    /// those of the last type on it have the error.
+    fn endless_defaults(&mut self, cycle: &[Demand]) {
+        let decls = cycle.iter().filter_map(|x| match x {
+            Demand::Default(decl, _) => Some(*decl),
+            Demand::Over(_) => None,
+        });
+        let last = decls.max();
+        for (at, &demand) in cycle.iter().enumerate() {
+            let Demand::Default(decl, i) = demand else {
+                continue;
+            };
+            if Some(decl) != last {
                 continue;
             }
-            let ty = self.resolve(&env, default, Bare::Filled);
-            self.program.types.params[param].default = ty;
+            let after = cycle[at + 1..].iter().chain(&cycle[..at]);
+            let mut others = after.filter_map(|x| match x {
+                Demand::Default(other, _) if *other != decl => Some(*other),
+                _ => None,
+            });
+            let through = others.next().map(|x| self.program.decls[x].name);
+            let param = self.own_params(decl)[i];
+            let of = &self.program.types.params[param];
+            let problem = Problem::EndlessDefault {
+                owner: self.program.decls[decl].name,
+                param: of.name,
+                through,
+            };
+            let pos = of.pos;
+            self.report(self.program.decls[decl].file, pos, 0, problem);
         }
     }
 
@@ -393,7 +471,7 @@ impl<'a> Declaring<'a> {
             }
         });
         for decl in named {
-            if self.asked.contains_key(&decl) {
+            if self.asked.contains(&Demand::Over(decl)) {
                 continue;
             }
             self.demand(decl);

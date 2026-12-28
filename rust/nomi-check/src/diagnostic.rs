@@ -8,7 +8,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{FileId, TypeId};
 use crate::names::Name;
-use crate::program::Program;
+use crate::program::{DeclKind, Program};
 
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
@@ -25,6 +25,11 @@ pub enum Problem {
     AlreadyDefined {
         name: Name,
         prior: &'static str,
+    },
+    /// A type with the name of one every file starts with.
+    ReservedName {
+        name: Name,
+        kind: DeclKind,
     },
     /// An import whose module's name a declaration already took.
     ImportNameTaken {
@@ -147,6 +152,13 @@ pub enum Problem {
         function: Name,
         host: bool,
     },
+    /// `struct Box<T = Box>`, or two types whose defaults name each other.
+    EndlessDefault {
+        owner: Name,
+        param: Name,
+        /// The type whose default leads back to this one.
+        through: Option<Name>,
+    },
     /// Aliases that name one another, from this one round to it.
     AliasCycle {
         path: Vec<Name>,
@@ -161,6 +173,7 @@ pub enum Problem {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Missing {
     Std,
+    /// The program's own, in the directory the path names.
     Program,
 }
 
@@ -168,6 +181,7 @@ impl Problem {
     /// The code a tool recognizes the error by. Most errors have none.
     pub fn code(&self) -> &'static str {
         match self {
+            Problem::ReservedName { .. } => "reserved-name",
             Problem::UnknownType { .. } => "unknown-type",
             Problem::TypeArgCount { .. } => "type-argument-count",
             _ => "",
@@ -189,6 +203,20 @@ impl Problem {
                 text(name),
                 prior
             ),
+            Problem::ReservedName { name, kind } => {
+                let name = text(name);
+                let (a, what, renamed) = match kind {
+                    DeclKind::Struct => ("a", "struct", format!("struct My{name}")),
+                    DeclKind::Enum => ("an", "enum", format!("enum My{name}")),
+                    DeclKind::Interface => ("an", "interface", format!("interface My{name}")),
+                    DeclKind::Alias => ("a", "typealias", format!("typealias My{name} ...")),
+                    _ => ("a", "distinct type", format!("type My{name} ...")),
+                };
+                format!(
+                    "type name '{name}' is reserved by the language and cannot be redeclared as \
+                     {a} {what}; pick a different name (e.g. `{renamed}`)"
+                )
+            }
             Problem::ImportNameTaken {
                 name,
                 prior,
@@ -213,8 +241,11 @@ impl Problem {
                     format!("no module `{path}`: the standard library has no {file}.nomi")
                 }
                 Missing::Program => {
-                    let leaf = path.rsplit("::").next().unwrap_or(path);
-                    format!("no module `{path}`: no file {leaf}.nomi")
+                    let (dir, leaf) = match path.rsplit_once("::") {
+                        Some((dir, leaf)) => (dir.replace("::", "/") + "/", leaf),
+                        None => ("this file's directory".to_string(), &**path),
+                    };
+                    format!("no module `{path}`: no file {leaf}.nomi in {dir}")
                 }
             },
             Problem::NoExportedName { module, name } => {
@@ -369,6 +400,25 @@ impl Problem {
                      function, and '{0}' is {what}",
                     text(function)
                 )
+            }
+            Problem::EndlessDefault {
+                owner,
+                param,
+                through,
+            } => {
+                let (owner, param) = (text(owner), text(param));
+                match through {
+                    None => format!(
+                        "`{owner}`'s default for `{param}` names `{owner}` itself, which would \
+                         never end; write the argument where `{owner}` is used"
+                    ),
+                    Some(other) => format!(
+                        "`{owner}`'s default for `{param}` names `{0}`, whose default names \
+                         `{owner}` again, which would never end; write the argument where `{0}` \
+                         is used",
+                        text(other)
+                    ),
+                }
             }
             Problem::AliasCycle { path } => {
                 self.cycle(program, "typealias", "refers to itself", path)

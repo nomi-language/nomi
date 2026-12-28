@@ -4,8 +4,8 @@ use std::collections::HashSet;
 
 use nomi_check::arena::{DeclId, FileId, ImplId, ParamId, ScopeId, TypeId};
 use nomi_check::program::{
-    Binding, Decl, DeclKind, Field, Impl, ImplOrigin, Meaning, Member, Program, Shape, Target, TypeDecl,
-    Variant,
+    Binding, Decl, DeclKind, Field, Impl, ImplOrigin, Meaning, Member, Program, Shape, Target,
+    TypeDecl, Variant,
 };
 use nomi_check::source::Sources;
 use nomi_check::types::TypeKind;
@@ -214,6 +214,11 @@ impl<'a> Writer<'a> {
         let mut rows = Vec::new();
         let decls = self.program.decls.iter().filter(|(_, x)| x.file == file);
         for (decl, of) in decls {
+            // Go has no row for an alias in a block.
+            let local = of.scope != self.program.files[file].scope;
+            if local && of.kind == DeclKind::Alias {
+                continue;
+            }
             rows.extend(self.decl_row(decl, of));
         }
         for x in &self.program.files[file].imported {
@@ -454,10 +459,26 @@ impl<'a> Writer<'a> {
                 return out.done();
             }
             Shape::Alias { target } if ty.params.is_empty() => {
-                if let TypeKind::Func(f) = program.types.kind(*target) {
-                    let params = f.params.iter().map(|&x| text(&self.ty(x)));
-                    out.put("Params", list(params));
-                    out.put_text("Return", &self.ty(f.ret));
+                let types = |items: &[TypeId]| list(items.iter().map(|&x| text(&self.ty(x))));
+                match program.types.kind(*target) {
+                    TypeKind::Func(f) => {
+                        out.put("Params", types(&f.params));
+                        out.put_text("Return", &self.ty(f.ret));
+                    }
+                    TypeKind::Tuple(items) => {
+                        out.put("Elems", types(items));
+                    }
+                    TypeKind::Conjunction(items) => {
+                        out.put("Members", types(items));
+                    }
+                    TypeKind::Named(target, args) if args.is_empty() => {
+                        let of = &program.decls[*target];
+                        return match program.type_decl(*target) {
+                            Some(ty) => self.definition(*target, of, ty),
+                            None => out.done(),
+                        };
+                    }
+                    _ => {}
                 }
                 return out.done();
             }
