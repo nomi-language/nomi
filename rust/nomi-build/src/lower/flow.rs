@@ -326,7 +326,7 @@ impl Builder<'_> {
         let stop = match &e.kind {
             ExprKind::Continue => false,
             ExprKind::Break(None) => true,
-            ExprKind::Break(Some(value)) if signal != Signal::None => {
+            ExprKind::Break(Some(value)) => {
                 let returns = self.frame().returns;
                 let v = self.want(value, returns)?;
                 match self.is(v.ty, &Type::Never) {
@@ -338,11 +338,11 @@ impl Builder<'_> {
             _ => return gap("a `break` or `continue` outside a callback"),
         };
         match (signal, stop) {
-            (Signal::None, _) => return gap("a `break` or `continue` outside a callback"),
             (Signal::Reduce(acc), false) => self.give_back(e.pos, Some(acc), Ctl::None),
             (Signal::Reduce(acc), true) => self.give_back(e.pos, Some(acc), Ctl::EmitStop),
-            (Signal::Plain, false) => self.give_back(e.pos, None, Ctl::Skip),
-            (Signal::Plain, true) => self.give_back(e.pos, None, Ctl::Stop),
+            // A function may signal for what calls it.
+            (Signal::Plain | Signal::None, false) => self.give_back(e.pos, None, Ctl::Skip),
+            (Signal::Plain | Signal::None, true) => self.give_back(e.pos, None, Ctl::Stop),
         }
         Ok(())
     }

@@ -341,8 +341,9 @@ fn roots(world: &World) -> Vec<Item> {
             via: None,
         };
         let entry = &*world.tables().file(decl.file).module == world.entry();
-        let first = decl.boot || &*decl.name == "main" && decl.params.is_empty();
-        if entry && first && decl.home == Home::Module {
+        let boots = decl.boot && (entry || world.startups() > 0);
+        let main = entry && &*decl.name == "main" && decl.params.is_empty();
+        if (boots || main) && decl.home == Home::Module {
             out.push(Item::Ended(func));
         }
         let defaults = world.defaults(func).into_iter();

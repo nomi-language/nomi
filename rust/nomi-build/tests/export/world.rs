@@ -1095,6 +1095,8 @@ impl Checker for World<'_> {
             "Debug" | "Equatable" | "Hashable" | "Comparable" | "Display" => {
                 Ok(Reached::Structural)
             }
+            // Its functions are the language's, for each struct.
+            "Struct" => Ok(Reached::Structural),
             name => gap(format!("no impl of {name} found")),
         }
     }
@@ -1285,7 +1287,7 @@ fn owner(node: &Json) -> String {
 }
 
 /// The name a written type ends in: `ToJson` for `json.ToJson`.
-fn last_name<'b>(node: &'b Json) -> &'b str {
+pub fn last_name<'b>(node: &'b Json) -> &'b str {
     match node.node() {
         "QualifiedType" => last_name(node.get("Member")),
         _ => node.text("Name"),

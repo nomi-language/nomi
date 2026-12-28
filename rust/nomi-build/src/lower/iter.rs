@@ -6,7 +6,7 @@ use nomi_image::*;
 use super::exits;
 use super::{Builder, Def, Instance, Signal, Val};
 use crate::body::{self, Arg, Expr, ExprKind};
-use crate::input::{gap, Home, Point, Result, Ty, Type};
+use crate::input::{gap, Code, Home, Point, Result, Ty, Type};
 
 /// Each function, what it is, and whether its callback can stop it.
 const OPS: &[(&str, IterOp, bool)] = &[
@@ -70,6 +70,18 @@ fn signals(e: &Expr) -> Option<&std::rc::Rc<body::Lambda>> {
 }
 
 impl Builder<'_> {
+    /// Whether `e` names a function of which that is so.
+    fn named_signals(&self, e: &Expr) -> Result<bool> {
+        match &e.kind {
+            ExprKind::Func(body::Callee::Fn(of, _)) if !self.tables.func(*of).host => {
+                let body = self.checker.body(&Code::Function(*of))?;
+                Ok(exits::block_signals(&body.block))
+            }
+            ExprKind::Group(inner) => self.named_signals(inner),
+            _ => Ok(false),
+        }
+    }
+
     pub(super) fn iterate(
         &mut self,
         e: &Expr,
@@ -91,6 +103,7 @@ impl Builder<'_> {
             let Some(Arg::Value(value)) = c.args.get(i) else {
                 return gap("an argument with no parameter");
             };
+            sig |= stops && self.named_signals(value)?;
             let mut v = match signals(value) {
                 Some(l) if stops => {
                     sig = true;

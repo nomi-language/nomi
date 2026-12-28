@@ -487,7 +487,7 @@ impl Builder<'_> {
 
     /// `base` with the fields replaced. `old` in a field's value reads what
     /// `base` holds there.
-    fn merge(&mut self, at: Point, base: Val, fields: &[(Str, Expr)]) -> Result<Val> {
+    pub(super) fn merge(&mut self, at: Point, base: Val, fields: &[(Str, Expr)]) -> Result<Val> {
         let (mut names, mut ops) = (Vec::new(), vec![base.t]);
         for (name, value) in fields {
             let Some(want) = self.field_type(base.ty, name) else {

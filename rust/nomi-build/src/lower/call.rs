@@ -437,6 +437,13 @@ impl Builder<'_> {
     /// A call the language answers by the parts of the type.
     fn structural(&mut self, e: &Expr, c: &body::Call, method: FnId) -> Result<Val> {
         let name = self.tables.func(method).name.clone();
+        if let ("update", [Arg::Value(base), Arg::Value(with)]) = (&*name, c.args.as_slice()) {
+            let ExprKind::Record(fields) = &with.kind else {
+                return gap("a struct updated with a record made elsewhere");
+            };
+            let base = self.lower(base)?;
+            return self.merge(e.pos, base, fields);
+        }
         let raw = self.raw_held(c, &*name != "equal?")?;
         match (&*name, raw.as_slice()) {
             ("to_string", &[Some(v)]) => match c.args.first() {

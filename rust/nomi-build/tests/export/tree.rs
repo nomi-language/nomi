@@ -9,7 +9,7 @@ use nomi_build::input::*;
 
 use super::json::Json;
 use super::source::{made, point, split_file, Source, MADE_POINT};
-use super::world::{At, TestCase, World};
+use super::world::{last_name, At, TestCase, World};
 
 struct Reader<'w, 'a> {
     world: &'w World<'a>,
@@ -453,6 +453,43 @@ impl<'w, 'a> Reader<'w, 'a> {
             shown: None,
             kind,
         })
+    }
+
+    /// The variant of the enum `ty` that a literal is named for, and what it
+    /// holds: `Json.Obj{"a" => 1}`.
+    fn variant_named(&self, node: &Json, ty: Ty) -> Option<(TypeId, Str, Ty)> {
+        let t = self.tables();
+        let kind = self.kind(ty);
+        let Type::Named(id, args) = &*kind else {
+            return None;
+        };
+        let decl = t.decl(*id);
+        let Shape::Enum(all) = &decl.shape else {
+            return None;
+        };
+        let name = last_name(node.get("TypeName"));
+        let found = all.iter().find(|v| &*v.name == name)?;
+        let Payload::Value { ty, .. } = &found.payload else {
+            return None;
+        };
+        let args: Vec<_> = decl.params.iter().cloned().zip(args.iter().copied()).collect();
+        Some((*id, found.name.clone(), t.plain(t.substitute(*ty, &args))))
+    }
+
+    fn variant_literal(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
+        let Some((id, name, held)) = self.variant_named(node, ty) else {
+            return gap("a literal named for no variant");
+        };
+        let place = self.source.place(node);
+        let value = Expr {
+            pos: place.pos,
+            span: place.span,
+            ty: held,
+            steps: Vec::new(),
+            shown: None,
+            kind: self.form(node, held)?,
+        };
+        Ok(ExprKind::Make(Box::new(Make::Variant(id, name, vec![value]))))
     }
 
     /// The record of the fields of the struct `ty`.
@@ -1105,6 +1142,9 @@ impl<'w, 'a> Reader<'w, 'a> {
             "FieldAccess" => return self.field(node, ty),
             "TupleLit" => ExprKind::Tuple(self.exprs(node.list("Items"))?),
             "StructLit" => return self.struct_lit(node, ty),
+            "ListLit" | "MapLit" if self.variant_named(node, ty).is_some() => {
+                return self.variant_literal(node, ty);
+            }
             "ListLit" => return self.sequence(node, ty),
             "MapLit" => {
                 let mut entries = Vec::new();
