@@ -346,8 +346,9 @@ cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
 
 ### From the command
 
-`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine. Without the
-variable nothing changes. `nomi run` checks and lowers the program as it does
+`NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine, and `nomi
+build` write an executable with the engine in it. Without the variable nothing
+changes. `nomi run` checks and lowers the program as it does
 without it, writes the image to a file and runs `nomi-engine run <image>
 [args]` with its own standard streams, environment and working directory
 (`internal/rustengine`). On a Unix system the engine takes the place of the
@@ -379,8 +380,8 @@ child processes, and the VM's own tests run on the engine too:
 NOMI_ENGINE=rust NOMI_ENGINE_BIN=<checkout>/rust/target/release/nomi-engine go test ./cmd/nomi -run '^TestSignals_' -count=1
 ```
 
-One of them runs a built executable, which has the VM in it whatever the
-variable says. On Windows a Ctrl-C ends the engine without a cleanup.
+One of them runs a built executable, which then has the engine in it. On
+Windows a Ctrl-C ends the engine without a cleanup.
 
 `nomi test` writes one image for each test file, with a manifest that names
 the file and its working directory, and starts `nomi-engine test <directory>`,
@@ -396,9 +397,26 @@ The other cases run, and the command exits with 1.
 `--format json`, and a run with a case the compiler could not lower, which an
 image cannot hold.
 
+`nomi build` copies the engine's binary and appends the image and the trailer
+that it appends to `nomi-vm`. At its start the engine looks for that trailer at
+the end of its own file (`rust/nomi-vm/src/attached.rs`). When there is one, it
+runs the program as `nomi-engine run` does and every argument is the program's.
+The file needs neither `nomi` nor `nomi-engine` where it runs. The image, with
+the files the program embeds, is read into memory at the start.
+
+`nomi build` refuses `--web`, `--no-vm`, a `--target` other than the machine's
+own, and a program that uses `std::compiler` or `std::wasm`. `nomi build-vm` is
+refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
+
+On macOS the linker signs the engine's binary ad hoc, as Go's does `nomi-vm`.
+The appended bytes are not under the signature. The system runs the file all the
+same, and `codesign --verify` rejects it, with either engine.
+
 `TestRustEngine_` (`cmd/nomi/engine_test.go`) holds what the command hands the
 engine to what the program does in process, with the test binary standing in
-for the engine.
+for the engine. For `nomi build` a `nomi-vm` stands in, which reads the same
+trailer, and the executable must be the one `nomi build` writes without the
+variable.
 
 ### Numbers
 

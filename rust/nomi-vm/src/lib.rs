@@ -202,12 +202,14 @@
 //! what they print (docs/contributing/harnesses.md, "The interpreter").
 //! `nomi-engine` runs one of them, or the program of an image over the
 //! process's own streams, as `nomi run` has it do, or the tests of the images
-//! a manifest lists (`manifest.rs`), as `nomi test` does.
+//! a manifest lists (`manifest.rs`), as `nomi test` does. An executable that
+//! `nomi build` made of it finds its program in itself (`attached.rs`).
 
 mod again;
 mod arith;
 mod asking;
 mod assertion;
+mod attached;
 mod capture;
 mod collections;
 mod compare;
@@ -257,6 +259,7 @@ mod types;
 mod within;
 mod world;
 
+pub use attached::attached_image;
 pub use drive::Pumped;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
