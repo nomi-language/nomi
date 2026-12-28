@@ -39,7 +39,7 @@
 //!
 //! `connection` is a connection, which a pipe in memory, a socket or a Unix
 //! socket carries, and `sockets` dials and listens, over the standard
-//! library's own sockets, whose buffers `rustix` sizes. A read or a write that cannot go on rests the
+//! library's own sockets, whose options `socket2` sets. A read or a write that cannot go on rests the
 //! engine's worker for a fifth of a millisecond at most and is tried again, so
 //! other tasks run between. What only waits by blocking (a name to look up, a
 //! connection to open) runs on a thread of its own.

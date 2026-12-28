@@ -26,7 +26,7 @@ use crate::http1::{
 };
 use crate::io_error::{Did, IoError};
 use crate::reply::{drop_header, has_word, value};
-use crate::sockets::{dial, Refusal};
+use crate::sockets::{dial, Dialing, Refusal};
 use crate::streams::{locked, Chunks, Reader, Stage};
 use crate::tls::{self, Broke, Shaking, TlsConfig};
 use crate::url::Url;
@@ -633,7 +633,7 @@ impl Send {
                     "" => ("tcp", format!("{host}:{port}")),
                     path => ("unix", path.to_owned()),
                 };
-                let away = Away::start(move || dial(network, &address, DIALS))?;
+                let away = Away::start(move || dial(network, &address, &Dialing::within(DIALS)))?;
                 Go::On(At::Dials(away))
             }
             At::Dials(away) => match away.came()? {

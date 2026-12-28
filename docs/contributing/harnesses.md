@@ -332,10 +332,11 @@ with the run's status. For a record the engine does not run it prints the
 reason to stderr and exits 3.
 
 The crates have no `unsafe` code. What the standard library has no call for
-comes from others: `signal-hook` hears signals, `rustix` reads the
-machine's name and a file system's size and sizes a socket's buffers, and
-`getrandom` has the system's random bytes. The first two are built on Unix
-systems alone. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
+comes from others. `signal-hook` hears signals. `rustix` reads the machine's
+name and a file system's size, sets a file's times and locks a file. `nix` has
+the names of users and the network interfaces. These three are built on Unix
+systems alone. `socket2` makes a socket and has its options. `getrandom` has
+the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
 elsewhere. Only `getrandom` is built for WebAssembly. After a change to any of
 them, build the engine for a WASI host too:
