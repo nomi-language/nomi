@@ -1,7 +1,8 @@
 //! What a subtype's values also are, and the types `and` makes.
 
-use crate::arena::TypeId;
-use crate::program::{DeclKind, Program, Shape};
+use crate::arena::{DeclId, ParamId, TypeId};
+use crate::known::Item;
+use crate::program::{DeclKind, Meaning, Program, Shape};
 use crate::types::TypeKind;
 
 impl Program {
@@ -27,6 +28,67 @@ impl Program {
         parents
             .map(|x| self.types.substitute(x, &params, &args))
             .collect()
+    }
+
+    /// The first function of `interface` whose impl makes a value of the type
+    /// it is for: its result names `self`, and it has no default, or one that
+    /// is the host's, that writes `self(x)`, or that may call another of its
+    /// kind. A subtype has no impl of such an interface, since its base's
+    /// makes a value that no rule of the subtype has checked.
+    pub fn maker_of(&mut self, interface: DeclId) -> Option<DeclId> {
+        self.maker(interface, &mut Vec::new())
+    }
+
+    fn maker(&mut self, interface: DeclId, seen: &mut Vec<DeclId>) -> Option<DeclId> {
+        if seen.contains(&interface) {
+            return None;
+        }
+        seen.push(interface);
+        let Shape::Interface {
+            self_param,
+            members,
+        } = self.type_decl(interface)?.shape.clone()
+        else {
+            return None;
+        };
+        members.into_iter().find(|&of| {
+            let Meaning::Member(member) = self.meaning(of).clone() else {
+                return false;
+            };
+            if !member
+                .ret
+                .is_some_and(|x| self.types.mentions(x, self_param))
+            {
+                return false;
+            }
+            !member.has_default
+                || member.host
+                || member.builds_self
+                || member.self_bounds.iter().any(|&x| {
+                    let of = self.as_interface(x).map(|x| x.0);
+                    of.is_some_and(|x| self.maker(x, seen).is_some())
+                })
+        })
+    }
+
+    /// Whether what `param` stands for is made by an impl: a bound of its
+    /// own, or one of `wheres`, is an interface with a maker.
+    pub fn is_made(&mut self, param: ParamId, wheres: &[(ParamId, Box<[TypeId]>)]) -> bool {
+        let mut bounds = self.types.params[param].bounds.clone();
+        let more = wheres.iter().filter(|x| x.0 == param);
+        bounds.extend(more.flat_map(|x| x.1.iter().copied()));
+        bounds.into_iter().any(|bound| {
+            let of = self.as_interface(bound).map(|x| x.0);
+            of.is_some_and(|x| self.maker_of(x).is_some())
+        })
+    }
+
+    /// Whether `ty` is a subtype that its base's impl of `interface` does not
+    /// serve. `FromJson` reads the base and checks the subtype's rules.
+    pub fn lacks_impl(&mut self, ty: TypeId, interface: DeclId) -> bool {
+        self.is_subtype(ty)
+            && !self.known.is(interface, Item::FromJson)
+            && self.maker_of(interface).is_some()
     }
 
     pub fn is_subtype(&self, ty: TypeId) -> bool {
@@ -66,6 +128,51 @@ impl Program {
             next += 1;
         }
         out
+    }
+
+    /// The types whose rules a value of `ty` is held to when it is made of a
+    /// `ty` without them: each once, and after those it is over.
+    pub fn rules_of(&mut self, ty: TypeId) -> Vec<TypeId> {
+        let mut out = Vec::new();
+        self.add_rules(ty, &mut Vec::new(), &mut out);
+        out
+    }
+
+    fn add_rules(&mut self, ty: TypeId, seen: &mut Vec<TypeId>, out: &mut Vec<TypeId>) {
+        if seen.contains(&ty) {
+            return;
+        }
+        seen.push(ty);
+        let named = self
+            .types
+            .as_named(ty)
+            .map(|(decl, args)| (decl, args.to_vec()));
+        let of = named.and_then(|(decl, args)| Some((self.type_decl(decl)?.clone(), args)));
+        if let Some((of, args)) = &of {
+            if let Shape::Distinct {
+                inner: Some(inner), ..
+            } = of.shape
+            {
+                let inner = match args.len() == of.params.len() {
+                    true => self.types.substitute(inner, &of.params, args),
+                    false => inner,
+                };
+                self.add_rules(inner, seen, out);
+            }
+        }
+        for parent in self.parents(ty) {
+            self.add_rules(parent, seen, out);
+        }
+        if self.is_ruled(ty) {
+            out.push(ty);
+        }
+    }
+
+    /// Whether `ty`'s declaration has a rule of its own.
+    pub fn is_ruled(&self, ty: TypeId) -> bool {
+        let decl = self.types.as_named(ty).map(|x| x.0);
+        let of = decl.and_then(|x| self.type_decl(x));
+        of.is_some_and(|x| x.shape.rule().is_some())
     }
 
     /// The type whose values those of `a` and `b` both are, when they differ

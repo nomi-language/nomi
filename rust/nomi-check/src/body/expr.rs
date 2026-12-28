@@ -1,19 +1,23 @@
 //! Expressions: which rule checks each kind.
 
-use nomi_syntax::ast::{Node, NodeKind, StringPart};
+use nomi_syntax::ast::{Node, NodeId, NodeKind, StringPart};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
+use crate::coverage::Coverage;
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{Matched, Problem};
+use crate::elaborate::{Display, Place, Rows, Step};
 use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::program::{LocalKind, Shape};
+use crate::rules::repeats::Miswritten;
 use crate::types::TypeKind;
 
-use super::syntax::{argument, is_literal, starts_at};
+use super::pattern::Binds;
+use super::syntax::{argument, is_literal, names_in, pattern_text, starts_at};
 use super::{Boundary, Checker, Ty};
 
 impl<'a> Checker<'_, 'a> {
@@ -44,6 +48,7 @@ impl<'a> Checker<'_, 'a> {
             .or_else(|| self.callback_passed(node, ty, want))
             .or(ty);
         self.record(node, ty);
+        self.note(node.head.id, Step::Place(Place::of(want)));
         ty
     }
 
@@ -58,7 +63,8 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::StringInterp(x) => {
                 for part in &x.parts {
                     if let StringPart::Expr(x) = part {
-                        self.expr(&x.expr);
+                        let ty = self.expr(&x.expr);
+                        self.interpolated(&x.expr, ty);
                     }
                 }
                 self.std(Item::String, &[])
@@ -79,7 +85,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::GroupedExpr(x) => self.expr(&x.expr),
             NodeKind::Is(x) => {
                 let ty = self.expr(&x.value);
-                self.in_scope(None, |c| c.pattern(&x.pattern, ty));
+                self.in_scope(None, |c| c.is_match(pos, &x.pattern, ty));
                 self.std(Item::Bool, &[])
             }
             NodeKind::Ascription(x) => {
@@ -91,14 +97,18 @@ impl<'a> Checker<'_, 'a> {
                 Some(ty)
             }
             NodeKind::If(x) => self.if_else(node, x, None),
-            NodeKind::Case(x) => self.case(x, None),
+            NodeKind::Case(x) => self.case(node, x, None),
             NodeKind::Block(x) => self.in_scope(Some(node.head.id), |c| c.statements(x, None)),
             NodeKind::With(x) => {
                 self.with(node, x);
                 Some(self.unit())
             }
             NodeKind::Defer(x) => self.defer(pos, &x.call),
-            NodeKind::Dbg(x) => self.expr(x.expr.as_deref()?),
+            NodeKind::Dbg(x) => {
+                let ty = self.expr(x.expr.as_deref()?);
+                self.shows(node, ty);
+                ty
+            }
             NodeKind::Unwrap(x) => {
                 let ty = self.expr(&x.expr);
                 self.payload(node, ty)
@@ -126,16 +136,18 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::NamedArg(x) => self.expr(&x.value),
 
             NodeKind::Binding(x) => self.binding(node, x),
-            NodeKind::PatternBinding(x) => self.pattern_binding(x),
+            NodeKind::PatternBinding(x) => self.pattern_binding(node, x),
             NodeKind::PatternDestructure(x) => {
                 let ty = self.expr(&x.value);
+                self.shadows_once(&x.pattern);
                 self.binding_pattern(&x.pattern, ty, true);
+                self.note_assertion(node.head.id, ty);
                 self.asserts(pos, "assert");
                 Some(self.unit())
             }
             NodeKind::ExprStmt(x) => self.expr(&x.expr),
-            NodeKind::Assertion(x) => self.assertion(pos, x),
-            NodeKind::Subtests(x) => self.subtests(pos, x),
+            NodeKind::Assertion(x) => self.assertion(node, x),
+            NodeKind::Subtests(x) => self.subtests(node, x),
             NodeKind::BindingElse(_) | NodeKind::ErrorNode(_) => None,
 
             NodeKind::WildcardPattern(_)
@@ -165,9 +177,33 @@ impl<'a> Checker<'_, 'a> {
             | NodeKind::EmbedDecl(_)
             | NodeKind::ExternFunc(_)
             | NodeKind::ExternType(_) => {
+                if let Some(what) = Miswritten::of_body(node) {
+                    self.problem(node.head.pos, Problem::Miswritten(what));
+                }
                 self.nested(node);
                 Some(self.unit())
             }
+        }
+    }
+
+    /// Checks the pattern of `value is pattern`, a value of `ty`.
+    fn is_match(&mut self, pos: Pos, pattern: &'a Node, ty: Ty) {
+        let names = names_in(pattern);
+        for of in &names {
+            let name = self.intern(of.name);
+            self.problem(of.pos, Problem::Coverage(Coverage::IsBinds { name }));
+        }
+        let always = self.verdict(pattern, ty, Binds::Always);
+        if let (Some(true), true, Some(ty)) = (always, names.is_empty(), ty) {
+            let (pattern, ty) = (pattern_text(pattern).into(), self.resolved(ty));
+            self.problem(pos, Problem::Coverage(Coverage::AlwaysIs { pattern, ty }));
+        }
+    }
+
+    /// Notes that an interpolation shows `node`, a value of `ty`.
+    pub(super) fn interpolated(&mut self, node: &Node, ty: Ty) {
+        if let Some(ty) = ty {
+            self.note(node.head.id, Step::Shown(Display::of(ty)));
         }
     }
 
@@ -239,13 +275,17 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Call(x) => self.call(node, x, Some(want)),
             NodeKind::Binary(x) => self.binary(node, x, Some(want)),
             NodeKind::Unary(x) => self.unary(node, x, Some(want)),
-            NodeKind::Case(x) => self.case(x, Some(want)),
+            NodeKind::Case(x) => self.case(node, x, Some(want)),
             NodeKind::TryOp(x) => self.try_as(node, x.expr.as_deref()?, want),
             NodeKind::Block(x) => {
                 self.in_scope(Some(node.head.id), |c| c.statements(x, Some(want)))
             }
             NodeKind::If(x) => self.if_else(node, x, Some(want)),
-            NodeKind::Dbg(x) => self.expr_as(x.expr.as_deref()?, want),
+            NodeKind::Dbg(x) => {
+                let ty = self.expr_as(x.expr.as_deref()?, want);
+                self.shows(node, ty);
+                ty
+            }
             NodeKind::Lambda(x) => match self.kind(want).clone() {
                 TypeKind::Func(f) => self.lambda_as(&node.head, x, &f),
                 kind => {
@@ -398,7 +438,11 @@ impl<'a> Checker<'_, 'a> {
             self.expr(&x.value);
             return;
         }
-        let ty = self.field_access(&target.object, &target.field, false).ty;
+        let ty = {
+            let at = x.target.head.id;
+            self.field_access(at, &target.object, &target.field, false)
+        };
+        let ty = ty.ty;
         let have = self.expr_wanting(&x.value, ty);
         if let (Some(want), Some(have)) = (ty, have) {
             if !self.fits(want, have) {
@@ -451,9 +495,11 @@ impl<'a> Checker<'_, 'a> {
         self.declared.report_to(file, starts_at(node), end, problem);
     }
 
-    pub(super) fn subtests(&mut self, pos: Pos, x: &'a nomi_syntax::ast::Subtests) -> Ty {
+    pub(super) fn subtests(&mut self, node: &Node, x: &'a nomi_syntax::ast::Subtests) -> Ty {
+        let (at, pos) = (node.head.id, node.head.pos);
         let rows = x.rows.as_deref().and_then(|x| self.expr(x));
-        let row = rows.and_then(|ty| self.row_of(x.rows.as_deref(), ty));
+        let row = rows.and_then(|ty| self.row_of(at, x.rows.as_deref(), ty));
+        self.note_assertion(at, rows);
         match self.body.boundary {
             Boundary::Closed(Closed::Row) => self.problem(pos, Problem::NestedRows),
             _ => self.asserts(pos, "subtests"),
@@ -464,8 +510,9 @@ impl<'a> Checker<'_, 'a> {
         Some(self.unit())
     }
 
-    /// The type of a row of a table whose rows are of `ty`.
-    pub(super) fn row_of(&mut self, rows: Option<&'a Node>, ty: TypeId) -> Ty {
+    /// The type of a row of the table of the `subtests` at `at`, a value of
+    /// `ty`.
+    pub(super) fn row_of(&mut self, at: NodeId, rows: Option<&'a Node>, ty: TypeId) -> Ty {
         let row = self.element_of(ty);
         let pos = rows.map_or(Pos::default(), starts_at);
         let ty = self.resolved(ty);
@@ -473,7 +520,11 @@ impl<'a> Checker<'_, 'a> {
             None if self.is_refused(ty) => return None,
             None => Problem::RowsOfNothing { ty },
             Some(row) if self.open(row) => Problem::RowsUndecided { ty },
-            Some(_) => return row,
+            Some(row) => {
+                let walk = None;
+                self.note(at, Step::Rows(Rows { ty, row, walk }));
+                return Some(row);
+            }
         };
         self.problem(pos, problem);
         None
@@ -508,7 +559,13 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             if let Some(name) = name {
-                c.closed_to(Closed::RowName, |c| c.expr(name));
+                c.closed_to(Closed::RowName, |c| {
+                    let text = c.std(Item::String, &[]);
+                    c.expr(name);
+                    if let Some(text) = text {
+                        c.note(name.head.id, Step::Place(Place::of(text)));
+                    }
+                });
             }
             body(c);
         });

@@ -9,11 +9,14 @@ use nomi_syntax::ast::{StringPart, TypeKind as Written};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
+use crate::print::spelled;
+
 use super::block::{tail, ungrouped};
+use super::names::is_discard;
 
 /// Where an expression's text starts. A node's own place may be further in,
 /// as a binary expression's is at its operator.
-pub(super) fn starts_at(node: &Node) -> Pos {
+pub(crate) fn starts_at(node: &Node) -> Pos {
     match &node.kind {
         NodeKind::Call(x) => starts_at(&x.func),
         NodeKind::Unwrap(x) => starts_at(&x.expr),
@@ -27,7 +30,7 @@ pub(super) fn starts_at(node: &Node) -> Pos {
 
 /// The expressions right below `node` that are evaluated whenever it is. A
 /// branch, a lambda's body and the right side of an `and` are not.
-pub(super) fn operands(node: &Node) -> Vec<&Node> {
+pub(crate) fn operands(node: &Node) -> Vec<&Node> {
     match &node.kind {
         NodeKind::Ascription(x) => vec![&x.value],
         NodeKind::Assertion(x) => x.expr.as_deref().into_iter().collect(),
@@ -82,6 +85,162 @@ pub(super) fn operands(node: &Node) -> Vec<&Node> {
         NodeKind::Unwrap(x) => vec![&x.expr],
         NodeKind::With(x) => vec![&x.value],
         _ => Vec::new(),
+    }
+}
+
+/// The patterns right below `node`, a pattern.
+pub(super) fn patterns_in(node: &Node) -> Vec<&Node> {
+    match &node.kind {
+        NodeKind::AsPattern(x) => vec![&x.pattern],
+        NodeKind::OrPattern(x) => x.alternatives.iter().collect(),
+        NodeKind::EnumPattern(x) => x.payload.as_deref().into_iter().collect(),
+        NodeKind::StructPattern(x) => {
+            let parts = x.fields.iter();
+            parts.filter_map(|x| x.pattern.as_deref()).collect()
+        }
+        NodeKind::TuplePattern(x) => x.patterns.iter().collect(),
+        NodeKind::ListPattern(x) => {
+            let rest = x.tail_spread.as_deref();
+            x.heads.iter().chain(rest).chain(&x.tails).collect()
+        }
+        NodeKind::MapPattern(x) => x.entries.iter().map(|x| &*x.pattern).collect(),
+        NodeKind::Binary(x) => vec![&x.right],
+        _ => Vec::new(),
+    }
+}
+
+/// A name that a pattern binds.
+pub(super) struct Bound<'a> {
+    pub name: &'a str,
+    pub pos: Pos,
+    /// Whether it stands where a value to compare with could, as a field's
+    /// name and the one after an `as` do not.
+    pub alone: bool,
+}
+
+/// The names `pattern` binds, but for `_`. The first alternative of an `or`
+/// stands for the others.
+pub(super) fn names_in(pattern: &Node) -> Vec<Bound<'_>> {
+    names_among(pattern, false)
+}
+
+/// [`names_in`], and with `every` those of all alternatives.
+pub(super) fn names_among(pattern: &Node, every: bool) -> Vec<Bound<'_>> {
+    let mut out = Vec::new();
+    add_names(pattern, every, &mut out);
+    out.retain(|x| !is_discard(x.name));
+    out
+}
+
+fn add_names<'a>(pattern: &'a Node, every: bool, out: &mut Vec<Bound<'a>>) {
+    let pos = pattern.head.pos;
+    let mut add = |name, pos, alone| out.push(Bound { name, pos, alone });
+    match &pattern.kind {
+        NodeKind::IdentPattern(x) => add(&x.name, pos, true),
+        NodeKind::EnumPattern(x) if x.payload.is_none() && !x.binding.is_empty() => {
+            add(&x.binding, Pos::new(pos.line, x.binding_col), true);
+        }
+        NodeKind::OrPattern(x) if !every => {
+            if let Some(first) = x.alternatives.first() {
+                add_names(first, every, out);
+            }
+        }
+        NodeKind::StructPattern(x) => {
+            for part in &x.fields {
+                match &part.pattern {
+                    Some(pattern) => add_names(pattern, every, out),
+                    None => out.push(Bound {
+                        name: &part.binding,
+                        pos: part.binding_pos,
+                        alone: false,
+                    }),
+                }
+            }
+        }
+        _ => patterns_in(pattern)
+            .iter()
+            .for_each(|x| add_names(x, every, out)),
+    }
+    if let NodeKind::AsPattern(x) = &pattern.kind {
+        out.push(Bound {
+            name: &x.name,
+            pos: x.name_pos,
+            alone: false,
+        });
+    }
+}
+
+/// `pattern` as a message shows it.
+pub(super) fn pattern_text(pattern: &Node) -> String {
+    let list = |all: &[Node]| {
+        let all: Vec<String> = all.iter().map(pattern_text).collect();
+        all.join(", ")
+    };
+    let headed = |head: Option<&TypeExpr>| head.map(spelled).unwrap_or_default();
+    match &pattern.kind {
+        NodeKind::IdentPattern(x) => x.name.to_string(),
+        NodeKind::AsPattern(x) => format!("{} as {}", pattern_text(&x.pattern), x.name),
+        NodeKind::OrPattern(x) => {
+            let each = x.alternatives.iter().map(|x| match &x.kind {
+                NodeKind::AsPattern(_) => format!("({})", pattern_text(x)),
+                _ => pattern_text(x),
+            });
+            each.collect::<Vec<_>>().join(" or ")
+        }
+        NodeKind::IntLit(x) => x.lexeme.to_string(),
+        NodeKind::FloatLit(x) => x.lexeme.to_string(),
+        NodeKind::DecimalLit(x) => x.lexeme.to_string(),
+        NodeKind::PercentLit(x) => x.lexeme.to_string(),
+        NodeKind::CodepointLit(x) => format!("'{}'", x.lexeme),
+        NodeKind::StringLit(x) if x.raw => format!("`{}`", x.value),
+        NodeKind::StringLit(x) => format!("{:?}", x.value),
+        NodeKind::Binary(x) => {
+            let (left, right) = (pattern_text(&x.left), pattern_text(&x.right));
+            format!("{left} {} {right}", x.op.0)
+        }
+        NodeKind::EnumPattern(x) => {
+            let head = spelled(&x.variant);
+            match x.payload.as_deref() {
+                Some(payload) => match &payload.kind {
+                    NodeKind::TuplePattern(x) if x.flat => format!("{head}({})", list(&x.patterns)),
+                    _ => format!("{head}({})", pattern_text(payload)),
+                },
+                None if !x.binding.is_empty() => format!("{head}({})", x.binding),
+                None => head,
+            }
+        }
+        NodeKind::StructPattern(x) => {
+            let fields = x.fields.iter().map(|x| match &x.pattern {
+                Some(pattern) => format!("{}: {}", x.name, pattern_text(pattern)),
+                None if x.binding.is_empty() || x.binding == x.name => format!("{}:", x.name),
+                None => format!("{}: {}", x.name, x.binding),
+            });
+            let mut fields: Vec<String> = fields.collect();
+            if x.rest {
+                fields.push("..".to_string());
+            }
+            format!(
+                "{}{{{}}}",
+                headed(x.type_name.as_deref()),
+                fields.join(", ")
+            )
+        }
+        NodeKind::TuplePattern(x) => format!("({})", list(&x.patterns)),
+        NodeKind::ListPattern(x) => {
+            let mut items: Vec<String> = x.heads.iter().map(pattern_text).collect();
+            if let Some(rest) = &x.tail_spread {
+                let name = if x.bare_rest {
+                    String::new()
+                } else {
+                    pattern_text(rest)
+                };
+                items.push(format!("..{name}"));
+            }
+            items.extend(x.tails.iter().map(pattern_text));
+            format!("{}[{}]", headed(x.type_name.as_deref()), items.join(", "))
+        }
+        NodeKind::MapPattern(x) => format!("{}{{..}}", headed(x.type_name.as_deref())),
+        _ => "_".to_string(),
     }
 }
 

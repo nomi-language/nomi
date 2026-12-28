@@ -126,7 +126,7 @@ impl<'a> Checker<'_, 'a> {
         literal
             && !matches!(self.kind(param), TypeKind::Param(_))
             && !self.params_of(param).is_empty()
-            && self.reads_literals(param)
+            && self.reads_literals(param).is_some()
     }
 
     /// Whether the argument `i` is a number that takes its type from the
@@ -442,7 +442,8 @@ impl<'a> Checker<'_, 'a> {
         matches!(node.kind, NodeKind::DotVariant(_)) || self.built_by(node).is_some()
     }
 
-    /// Whether `node` names a variant or the constructor of a `type`, and
+    /// Whether `node` names a variant or the constructor of a type over
+    /// another, and
     /// which.
     pub(super) fn built_by(&mut self, node: &'a Node) -> Option<(bool, crate::arena::DeclId)> {
         let found = match &node.kind {
@@ -454,7 +455,11 @@ impl<'a> Checker<'_, 'a> {
         };
         match self.program().meaning(decl) {
             Meaning::Variant(_) => Some((true, decl)),
-            Meaning::Type(x) if matches!(x.shape, Shape::Distinct { .. }) => Some((false, decl)),
+            Meaning::Type(x)
+                if matches!(x.shape, Shape::Distinct { .. } | Shape::Subtype { .. }) =>
+            {
+                Some((false, decl))
+            }
             _ => None,
         }
     }

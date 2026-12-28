@@ -4,8 +4,9 @@ use nomi_syntax::ast::{ListLit, MapLit, Node, NodeKind, Spread, StringPart, Tagg
 use nomi_syntax::ast::{TypeExpr, TypeKind as Written};
 use nomi_syntax::token::Pos;
 
-use crate::arena::TypeId;
+use crate::arena::{DeclId, ImplId, TypeId};
 use crate::diagnostic::{Diagnostic, Problem};
+use crate::elaborate::{self, Display, Place, Step, Tagged};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -395,15 +396,9 @@ impl<'a> Checker<'_, 'a> {
 
     /// Runs `check`, and leaves nothing it found.
     pub(super) fn quietly<T>(&mut self, check: impl FnOnce(&mut Self) -> T) -> T {
-        let problems = self.program().diagnostics.len();
-        let before = self.body.infer.snapshot();
-        let values = self.body.values.mark();
-        let uses = self.body.uses.mark();
+        let before = self.point();
         let result = check(self);
-        self.body.infer.rollback(before);
-        self.body.values.back_to(values);
-        self.body.uses.back_to(uses);
-        self.program().diagnostics.truncate(problems);
+        self.back_to(before);
         result
     }
 
@@ -584,7 +579,7 @@ impl<'a> Checker<'_, 'a> {
             let Some(ty) = self.expr_as(&spread.head, want) else {
                 continue;
             };
-            let Some(given) = self.spread_item(ty) else {
+            let Some(given) = self.spread_item(spread, ty) else {
                 self.not_spreadable(spread, kind, ty);
                 return None;
             };
@@ -595,14 +590,16 @@ impl<'a> Checker<'_, 'a> {
         Some(item)
     }
 
-    /// What a value that is spread gives.
-    fn spread_item(&mut self, ty: TypeId) -> Ty {
-        if let Some(under) = self.under(ty) {
-            if self.sequence_of(under).is_some() {
-                return self.element_of(under);
-            }
-        }
-        self.element_of(ty)
+    /// What a value of `ty` that is spread gives.
+    fn spread_item(&mut self, spread: &'a Spread, ty: TypeId) -> Ty {
+        let base = self.base(ty);
+        let inner = self.inner_of(base).map(|x| self.base(x));
+        let own = inner.filter(|&x| self.sequence_of(x).is_some());
+        let item = self.element_of(own.unwrap_or(ty))?;
+        let (own, walk) = (own.is_some(), None);
+        let step = elaborate::Spread { item, own, walk };
+        self.note(spread.head.head.id, Step::Spread(step));
+        Some(item)
     }
 
     fn not_spreadable(&mut self, spread: &'a Spread, kind: Item, ty: TypeId) {
@@ -627,7 +624,7 @@ impl<'a> Checker<'_, 'a> {
                 }
                 None => self.expr(&spread.head),
             };
-            let given = ty.and_then(|ty| self.spread_item(ty));
+            let given = ty.and_then(|ty| self.spread_item(spread, ty));
             let Some(given) = given else {
                 if let Some(ty) = ty {
                     self.not_spreadable(spread, kind, ty);
@@ -817,6 +814,16 @@ impl<'a> Checker<'_, 'a> {
                 self.body.old = old;
                 return None;
             };
+            let base = ty.map(|ty| self.base(ty));
+            if base.is_some_and(|x| self.inner_of(x).is_some()) {
+                let item = self
+                    .program()
+                    .types
+                    .intern(TypeKind::Tuple([key, value].into()));
+                let (own, walk) = (true, None);
+                let step = elaborate::Spread { item, own, walk };
+                self.note(spread.head.head.id, Step::Spread(step));
+            }
             have = match have {
                 None => Some((key, value)),
                 Some((k, v)) => {
@@ -878,11 +885,10 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::StringInterp(x) => &x.parts,
             _ => return None,
         };
-        if !self.reads_literals(want) {
-            return None;
-        }
+        let read = self.reads_literals(want)?;
         self.slots(parts);
         let (decl, args) = self.named(want)?;
+        self.note_tagged(node, parts, (Item::CheckedLiteral, decl), read, None);
         if args.is_empty() {
             return Some(want);
         }
@@ -894,13 +900,46 @@ impl<'a> Checker<'_, 'a> {
         Some(self.checked_literal(&text, ty, Some(want)))
     }
 
-    /// Whether a string written where a `ty` is asked for is checked as one.
-    pub(super) fn reads_literals(&mut self, ty: TypeId) -> bool {
+    /// The impl by which a string written where a `ty` is asked for is
+    /// checked as one, and what its slots take.
+    pub(super) fn reads_literals(&mut self, ty: TypeId) -> Option<(ImplId, Ty)> {
         if self.is(Some(ty), Item::String) || self.named(ty).is_none() {
-            return false;
+            return None;
         }
-        let of = self.known(Item::CheckedLiteral);
-        of.is_some_and(|of| !self.impls_for(of, ty).is_empty())
+        let of = self.known(Item::CheckedLiteral)?;
+        let (by, args) = self.impls_for(of, ty).into_iter().next()?;
+        Some((by, args.first().copied().flatten()))
+    }
+
+    /// Notes that `node`, a string with `parts`, is read by `tag`'s impl `by`
+    /// of `interface`, each slot of which takes a `slot`. `error` is what
+    /// refuses one read when the program is compiled.
+    fn note_tagged(
+        &mut self,
+        node: &Node,
+        parts: &'a [StringPart],
+        (interface, tag): (Item, DeclId),
+        (by, slot): (ImplId, Ty),
+        error: Ty,
+    ) {
+        let checked = interface == Item::CheckedLiteral;
+        let error = match checked {
+            true => self.std(Item::LiteralError, &[]),
+            false => error,
+        };
+        let step = Tagged {
+            tag,
+            by,
+            checked,
+            slot,
+            failure: error.map(Display::of),
+        };
+        self.note(node.head.id, Step::Tagged(step));
+        for part in parts {
+            if let (StringPart::Expr(x), Some(slot)) = (part, slot) {
+                self.note(x.expr.head.id, Step::Place(Place::of(slot)));
+            }
+        }
     }
 
     fn slots(&mut self, parts: &'a [StringPart]) {
@@ -952,10 +991,14 @@ impl<'a> Checker<'_, 'a> {
                 continue;
             };
             let found = self.impls_for(interface, whole);
-            let Some([_, result]) = found.first().map(Vec::as_slice) else {
+            let Some((by, [slot, result])) = found.first().map(|x| (x.0, &x.1[..])) else {
                 continue;
             };
+            let of = self.named(whole).map_or(tag, |x| x.0);
             let mut ty = (*result)?;
+            let error = self.args_of(ty, Item::Result).map(|x| x[1]);
+            let error = error.filter(|_| fixed);
+            self.note_tagged(node, &x.parts, (item, of), (by, *slot), error);
             if checked {
                 return Some(self.checked_literal(&statics(&x.parts), ty, want));
             }
@@ -1015,12 +1058,12 @@ impl<'a> Checker<'_, 'a> {
         self.program().types.intern(TypeKind::Record(fields))
     }
 
-    /// The arguments of each impl of `interface` for `ty`.
+    /// Each impl of `interface` for `ty`, with the interface's arguments.
     pub(super) fn impls_for(
         &mut self,
         interface: crate::arena::DeclId,
         ty: TypeId,
-    ) -> Vec<Vec<Ty>> {
+    ) -> Vec<(ImplId, Vec<Ty>)> {
         let ty = self.resolved(ty);
         let infer = &mut self.body.infer;
         let found = infer.answers(self.declared.program, interface, ty);
@@ -1031,7 +1074,7 @@ impl<'a> Checker<'_, 'a> {
             let args = answer.args.iter();
             let args = args.map(|x| x.map(|x| self.resolved(x))).collect();
             self.body.infer.rollback(before);
-            out.push(args);
+            out.push((answer.by, args));
         }
         out
     }

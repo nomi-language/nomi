@@ -19,19 +19,13 @@ pub struct Source {
     /// The module's key, `std/jobs/testing`: its path from the package's
     /// root with the package's name before it.
     pub module: Box<str>,
+    /// The package the module belongs to. The program's own has no name here.
+    pub package: Box<str>,
     pub text: Box<str>,
     pub tree: Vec<Node>,
 }
 
 impl Source {
-    /// The package the module belongs to. A module without a `/` is the
-    /// program's own, whose package has no name here.
-    pub fn package(&self) -> &str {
-        self.module
-            .split_once('/')
-            .map_or("", |(package, _)| package)
-    }
-
     /// The module's last segment, which names the module in its own file.
     pub fn short_name(&self) -> &str {
         self.module.rsplit('/').next().unwrap_or_default()
@@ -44,14 +38,17 @@ impl Source {
 pub struct Sources {
     files: Arena<FileId, Arc<Source>>,
     modules: HashMap<Box<str>, FileId>,
+    /// The file a run starts at.
+    pub entry: Option<FileId>,
 }
 
 impl Sources {
-    /// Parses `text` and adds it as `module`.
-    pub fn add(&mut self, module: &str, text: &str) -> Result<FileId, Failure> {
+    /// Parses `text` and adds it as `module` of `package`.
+    pub fn add(&mut self, package: &str, module: &str, text: &str) -> Result<FileId, Failure> {
         let tree = parse_file(&lex(text.as_bytes()))?.nodes;
         let id = self.files.push(Arc::new(Source {
             module: module.into(),
+            package: package.into(),
             text: text.into(),
             tree,
         }));
@@ -71,7 +68,7 @@ impl Sources {
     /// another by its path inside std.
     pub fn import(&self, from: FileId, path: &[&str]) -> Option<FileId> {
         let key = path.join("/");
-        if self[from].package() == "std" && path.first() != Some(&"std") {
+        if &*self[from].package == "std" && path.first() != Some(&"std") {
             return self.find(&format!("std/{key}"));
         }
         self.find(&key)

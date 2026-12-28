@@ -709,8 +709,9 @@ NOMI_FORMAT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.tom
 
 ### The checker
 
-The crate `nomi-check` holds the checker's stages for names, imports,
-declarations and bodies. Its design is in its crate doc.
+The crate `nomi-check` holds the checker: names, imports, declarations, bodies,
+the records a builder reads, and most of the errors. Its design is in its crate
+doc.
 `rust/nomi-check/tests/std` compares it with the tree `TestCheckExport` writes
 (`vmhost/checkexport_test.go`), whose `README.md` describes each file.
 
@@ -726,7 +727,17 @@ expression. The rows that differ are listed in
 checker writes as syntax and the crate does not. `NOMI_CHECK_SHOW_BODIES=<file>`
 writes the differing rows.
 
-`programs_have_gos_errors` checks every other program of the export and
+`std_elaboration_agrees_with_go` compares the records for the builder, one table
+at a time, with the Go checker's: each call's callee, instance and arguments,
+each operator's impl, each conversion, and so on. A row is keyed by its table
+and its node. `rust/nomi-check/tests/std/elaboration.txt` says of each table how
+many rows disagree in each file, and `program_elaboration.txt` beside it the
+same for the other programs both sides accept. Each row gives the reason, which
+is most often an impl that Go writes as syntax. The tables compared are those
+in the test's `TABLES`, which the Go builder reads. `NOMI_CHECK_SHOW_ELABORATION=<file>`
+writes the differing rows.
+
+`programs_agree_with_go` checks every other program of the export and
 requires Go's errors with the same text and position, in the same order. The
 kinds of error the crate never reports are listed in
 `rust/nomi-check/tests/std/unported.txt`, and are left out. Each other error
@@ -735,12 +746,13 @@ The test skips a program that Go's parser refuses, and one whose files find
 each other through a package. `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every
 difference, those of the unported kinds too.
 
-The three lists are held exactly: a test fails when a listed row starts to
+The five lists are held exactly: a test fails when a listed row starts to
 agree and when another stops. Both fixes are a run with `NOMI_CHECK_WRITE=1`,
 which writes the lists again.
 
 A change to scopes, imports, derives, impls, or the types of declarations and
-expressions is made in the crate too. Without the variable these tests check nothing and
+expressions, what the checker records for a builder, or an error's text or place
+is made in the crate too. Without the variable these tests check nothing and
 say so. Both paths are absolute:
 
 ```sh

@@ -12,13 +12,14 @@
 use nomi_syntax::ast::{Node, NodeKind};
 
 use crate::arena::{ParamId, TypeId};
+use crate::elaborate::Types;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::types::{Param, TypeKind};
 
-use super::answers::Mark;
 use super::block::ungrouped;
 use super::syntax::{argument, is_lambda};
+use super::Marks;
 use super::{Checker, Ty};
 
 pub(super) struct Opening {
@@ -31,8 +32,10 @@ pub(super) struct Opening {
     /// Which parameters are part of what a lambda among the arguments
     /// returns.
     pub returned: Vec<bool>,
+    /// Which parameters a type argument says.
+    pub written: Vec<bool>,
     /// What the body had found before this.
-    mark: Mark,
+    marks: Marks,
 }
 
 /// Whether `node` is made of names, literals and calls of names alone, so
@@ -73,9 +76,10 @@ impl<'a> Checker<'_, 'a> {
             params: params.to_vec(),
             said: vec![false; vars.len()],
             returned: vec![false; vars.len()],
+            written: vec![false; vars.len()],
             vars,
             met: Vec::new(),
-            mark: self.body.values.mark(),
+            marks: self.marks(),
         }
     }
 
@@ -359,7 +363,7 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         if !pairs.is_empty() {
-            for node in self.body.values.since(of.mark) {
+            for node in self.body.values.since(of.marks.values) {
                 let Some(&ty) = self.body.values.get(node) else {
                     continue;
                 };
@@ -367,6 +371,13 @@ impl<'a> Checker<'_, 'a> {
                     let ty = self.swap(ty, &pairs);
                     self.body.values.set(node, ty);
                 }
+            }
+            for at in self.body.steps.since(of.marks.steps) {
+                let Some(mut step) = self.body.steps.get(at).cloned() else {
+                    continue;
+                };
+                step.types(&mut |ty| self.swap(ty, &pairs));
+                self.body.steps.set(at, step);
             }
         }
         self.body.infer.leave_open(self.declared.program, &of.vars);

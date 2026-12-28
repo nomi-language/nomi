@@ -6,7 +6,7 @@ use crate::std_sources;
 /// The errors in `text`, each as its line, its column and its message.
 fn errors(text: &str) -> Vec<String> {
     let mut sources = std_sources();
-    let added = sources.add("main", text);
+    let added = sources.add("", "main", text);
     assert!(added.is_ok(), "{text} does not parse");
     let program = nomi_check::check(&sources);
     let errors = program.diagnostics.iter().map(|x| {

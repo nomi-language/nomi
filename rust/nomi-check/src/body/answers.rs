@@ -12,7 +12,7 @@ pub(super) struct Answers<K, V> {
 }
 
 /// A point to go back to.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub(super) struct Mark(usize);
 
 impl<K: Copy + Eq + Hash, V> Default for Answers<K, V> {
