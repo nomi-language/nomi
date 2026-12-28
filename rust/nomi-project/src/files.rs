@@ -1,15 +1,12 @@
-//! Where a program's package is, the file a run starts in, and what a
-//! directory of a package holds.
+//! Where a program's package is, the file that an entry point names, and what
+//! a directory holds.
 
-use std::fs::File;
-use std::io::Read;
+use std::fs::{self, File};
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
-use crate::manifest::{self, Manifest};
+use crate::manifest;
 use crate::paths::{absolute, below, names};
-use crate::problem::Problem;
-use crate::workspace::{self, Workspace};
-use crate::Settings;
 
 /// The directory that the imports of `file` are looked up from: the nearest
 /// one above it with a `nomi.toml`, else the nearest with a `main.nomi`, else
@@ -33,41 +30,9 @@ pub fn root_of(file: &Path, bound: Option<&Path>) -> PathBuf {
     found.unwrap_or(&dir).to_path_buf()
 }
 
-/// The file that a run of `path` starts in: the file itself, or the one entry
-/// point of the package in the directory.
-pub fn entry_of(path: &Path, settings: &Settings) -> Result<PathBuf, Problem> {
-    if !path.is_dir() {
-        return Ok(path.to_path_buf());
-    }
-    let shown = path.display();
-    let refused = |why: String| Err(Problem::Other(why));
-    if path.join(workspace::FILE).is_file() {
-        let members = Workspace::of(path, settings)?.map_or(Vec::new(), |x| x.members);
-        let members: Vec<_> = members.iter().map(|x| x.display().to_string()).collect();
-        let members = listed(&members);
-        return refused(format!("{shown} is a workspace's root, which is not a package; name a member's directory or program: {members}"));
-    }
-    let Some(manifest) = Manifest::load(path, settings)? else {
-        return refused(format!(
-            "{shown} is not a package (it has no nomi.toml), so it has no entry point to run"
-        ));
-    };
-    let entries = manifest.entry_points.iter();
-    let entries: Vec<_> = entries.map(|x| entry_file(path, x)).collect();
-    match &entries[..] {
-        [one] => Ok(one.clone()),
-        [] => refused(format!("{shown} lists no entry point in its nomi.toml; add the file with the program's fn main to entry_points")),
-        all => {
-            let names: Vec<_> = all.iter().map(|x| x.display().to_string()).collect();
-            let (count, all, first) = (names.len(), listed(&names), &names[0]);
-            refused(format!("{shown}'s nomi.toml lists {count} entry points, {all}; name the one to run, such as `nomi run {first}`"))
-        }
-    }
-}
-
 /// The file that `entry`, an entry point of the package at `root`, names: one
 /// of Nomi, or a script that starts with `#!`.
-fn entry_file(root: &Path, entry: &str) -> PathBuf {
+pub fn entry_file(root: &Path, entry: &str) -> PathBuf {
     let file = below(&absolute(root), entry);
     let nomi = below(&absolute(root), &format!("{entry}.nomi"));
     match entry.ends_with(".nomi") || !nomi.exists() && is_script(&file) {
@@ -76,18 +41,53 @@ fn entry_file(root: &Path, entry: &str) -> PathBuf {
     }
 }
 
-fn is_script(path: &Path) -> bool {
-    let mut start = [0; 2];
-    let read = File::open(path).and_then(|mut x| x.read_exact(&mut start));
-    read.is_ok() && start == *b"#!"
+/// Whether `path` is a file that starts with `#!`.
+pub fn is_script(path: &Path) -> bool {
+    starts_with(path, b"#!")
 }
 
-fn listed(names: &[String]) -> String {
-    match names {
-        [] => String::new(),
-        [one] => one.clone(),
-        [more @ .., last] => format!("{} and {last}", more.join(", ")),
+/// Whether `path` is a file that starts with these bytes.
+pub fn starts_with(path: &Path, bytes: &[u8]) -> bool {
+    let mut start = vec![0; bytes.len()];
+    let read = path.is_file() && {
+        let file = File::open(path);
+        file.and_then(|mut x| x.read_exact(&mut start)).is_ok()
+    };
+    read && start == bytes
+}
+
+/// `path` from the root of its file system, each `..` taken out by its text.
+pub fn whole(path: &Path) -> PathBuf {
+    absolute(path)
+}
+
+/// Each `.nomi` file below the directory `dir`, a directory's in the place of
+/// its name. A link is a file, whatever it leads to. No directory that is
+/// named in `skipped` is read.
+pub fn nomi_files(dir: &Path, skipped: &[&str]) -> io::Result<Vec<PathBuf>> {
+    let mut out = Vec::new();
+    // Go's walk reads no link, not even the one it is given.
+    if fs::symlink_metadata(dir)?.is_dir() {
+        add_nomi_files(dir, skipped, &mut out)?;
     }
+    Ok(out)
+}
+
+fn add_nomi_files(dir: &Path, skipped: &[&str], out: &mut Vec<PathBuf>) -> io::Result<()> {
+    let mut entries = fs::read_dir(dir)?.collect::<io::Result<Vec<_>>>()?;
+    entries.sort_by_key(|x| x.file_name());
+    for entry in entries {
+        let name = entry.file_name();
+        let path = below(dir, &name.to_string_lossy());
+        if entry.file_type()?.is_dir() {
+            if !skipped.iter().any(|x| name == *x) {
+                add_nomi_files(&path, skipped, out)?;
+            }
+        } else if name.to_string_lossy().ends_with(".nomi") {
+            out.push(path);
+        }
+    }
+    Ok(())
 }
 
 /// What a directory of a package holds, each by its name and in order.

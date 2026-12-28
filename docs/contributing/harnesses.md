@@ -1030,15 +1030,6 @@ It answers the builder from the checker's tables and the syntax, and decides
 nothing. What neither says is a named gap, and the function that needs it is
 left out of the image.
 
-The binary `nomi-rs` is for these checks, and is not a user's command. It exits
-with 2 when there is no image:
-
-```sh
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- run <path> [args]
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- test <file.nomi>
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- build <path> <image>
-```
-
 `records_run_the_same` (`rust/nomi-compile/tests/records/main.rs`) compiles the
 program of each record of `TestIRImage_Export` from its sources, runs it on the
 Rust engine, and requires the record's transcript and exit status. The sources
@@ -1055,6 +1046,39 @@ The image of a program that lists locales carries the data that those reach, and
 the test requires the bytes that Go's image carries. Any other image carries
 every locale's data. `nomi build` cuts the data to what the program calls, which
 `nomi-rs build` does not.
+
+### The Rust command
+
+The binary `nomi-rs` does what `nomi` does for `run`, `test`, `fmt` and `build`,
+with no Go. The commands are `nomi_compile::command`, and the binary only calls
+it. It is not a user's command. It refuses the other commands of `nomi`, and
+each flag it does not do, by name. It exits with 1 where `nomi` does, and with 3
+when the program needs something that the Rust compiler or engine lacks.
+
+```sh
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- test tests/02-testing
+```
+
+`nomi-rs build` attaches the image to the engine binary, `nomi-engine`. It takes
+the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
+`PATH`. `--image` writes the image alone.
+
+`commands_do_the_same` (`rust/nomi-compile/tests/commands/main.rs`) runs each
+command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
+requires the same standard output, standard error and exit status, and the same
+files left behind. `differ.txt` lists the lines that differ, each with its
+reason, and the test fails when that list is another. `programs.rs` holds the
+small programs that the lines name. A new flag or message gets a line. Both
+paths are absolute, and without `NOMI_GO` the test checks nothing:
+
+```sh
+go build -o <go nomi> ./cmd/nomi
+cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine
+NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test commands -- --nocapture
+```
+
+`NOMI_BUILD_ONLY=<text>` runs only the lines that hold the text, and prints what
+both sides did for each that differs.
 
 ## Golden files
 

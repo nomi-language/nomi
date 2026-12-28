@@ -29,17 +29,29 @@ pub struct Loaded {
     pub sources: Sources,
     /// Where each file that is not std's was read from.
     pub paths: BTreeMap<FileId, PathBuf>,
-    /// Its own package, first, and the ones it depends on.
-    pub project: Project,
+    /// The directory of its own package.
+    pub root: PathBuf,
+    /// The manifest of its own package, when that has one.
+    pub manifest: Option<Arc<Manifest>>,
 }
 
-/// Reads the program that starts in the file at `path`, or in the entry point
-/// of the package that is there, and adds it to `std`.
-pub fn program(std: &Sources, path: &Path) -> Result<Loaded, Unread> {
+/// The program that is the module `module` of std, whose tests are run.
+pub fn std_module(std: &Sources, module: &str) -> Loaded {
+    let mut sources = std.clone();
+    sources.entry = sources.find(module);
+    Loaded {
+        sources,
+        paths: BTreeMap::new(),
+        root: PathBuf::new(),
+        manifest: None,
+    }
+}
+
+/// Reads the program that starts in the file at `entry`, and adds it to `std`.
+pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
     let settings = Settings::of_command(locale_data);
     let of_project = |x: nomi_project::Problem| Unread::Disk(x.to_string());
-    let entry = files::entry_of(path, &settings).map_err(of_project)?;
-    let entry = std::path::absolute(&entry).map_err(|e| disk(&entry, e))?;
+    let entry = files::whole(entry);
     let root = files::root_of(&entry, None);
     let project = Project::load(&root, &settings).map_err(of_project)?;
     let mut sources = std.clone();
@@ -79,7 +91,8 @@ pub fn program(std: &Sources, path: &Path) -> Result<Loaded, Unread> {
     Ok(Loaded {
         sources,
         paths,
-        project,
+        manifest: project.own().manifest.clone(),
+        root,
     })
 }
 

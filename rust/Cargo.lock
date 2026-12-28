@@ -1004,7 +1004,10 @@ dependencies = [
  "nomi-num",
  "nomi-phrase",
  "nomi-project",
+ "nomi-regex",
+ "nomi-report",
  "nomi-syntax",
+ "nomi-text",
  "nomi-vm",
 ]
 
