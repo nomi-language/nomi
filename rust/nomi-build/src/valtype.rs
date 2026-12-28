@@ -81,7 +81,7 @@ impl Builder<'_> {
             Type::String => ValTypeId::STRING,
             Type::Bytes => ValTypeId::BYTES,
             Type::Decimal => ValTypeId::DECIMAL,
-            Type::Param(_) | Type::Open | Type::Both(_) => ValTypeId::ANY,
+            Type::Param(_) | Type::Open | Type::Both(_) | Type::Meet(_) => ValTypeId::ANY,
             Type::List(t) => composite(self, ValKind::List, &[*t]),
             Type::Map(k, v) => composite(self, ValKind::Map, &[*k, *v]),
             Type::Set(t) => composite(self, ValKind::Set, &[*t]),
@@ -303,7 +303,7 @@ fn spell(t: &Tables, ty: Ty, args: &dyn Fn(&TypeDecl) -> bool) -> String {
         Type::Func(params, result) => {
             format!("({}) -> {}", list(params), spell(t, *result, args))
         }
-        Type::Both(items) => {
+        Type::Both(items) | Type::Meet(items) => {
             let items: Vec<_> = items.iter().map(|&i| spell(t, i, args)).collect();
             items.join(" and ")
         }

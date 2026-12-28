@@ -182,7 +182,7 @@ internal/irbuild/structupdatevalue_test.go:13 2/3
 internal/irbuild/substtyped_test.go:194 4/8
 internal/irbuild/substtyped_test.go:216 9/10
 internal/irbuild/substtyped_test.go:27 1/4
-internal/irbuild/subtyperead_test.go:23 5/76
+internal/irbuild/subtyperead_test.go:23 77/78
 internal/irbuild/testdata/block_local_debug_tests.nomi 0/2
 internal/irbuild/testdata/debug_erased.nomi 12/13
 internal/irbuild/testdata/debug_iter_sources.nomi 6/12
@@ -298,7 +298,6 @@ spec:L11212 42/43
 spec:L11811 3/7
 spec:L1595 0/1
 spec:L1862 0/1
-spec:L2748 7/13
 spec:L4097 0/2
 spec:L5528 2/4
 spec:L5897 1/2
@@ -593,7 +592,6 @@ vmhost/opaque_variant_test.go:19 15/16
 vmhost/optionfrom_resolved_test.go:176 3/4
 vmhost/or_pattern_test.go:15 20/21
 vmhost/owner_functions_test.go:88 14/17
-vmhost/pattern_narrowing_test.go:174 15/18
 vmhost/piped_call_form_test.go:193 1/2
 vmhost/pure_decoders_test.go:23 48/49
 vmhost/replay_test.go:342 11/12

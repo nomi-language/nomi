@@ -396,10 +396,9 @@ impl Builder<'_> {
     pub(crate) fn crossings(&self, func: FnId) -> Result<Vec<Option<Item>>> {
         let of = |name: &str, ty: Ty| {
             let func = self.checker.std_function("std/json", name)?;
-            let args = vec![("T".into(), self.plain(ty))];
             Ok(Some(Item::Function(Instance {
                 func,
-                args,
+                args: self.standing(func, &[("T".into(), ty)]),
                 via: None,
             })))
         };

@@ -61,6 +61,10 @@ pub(super) enum Target {
     Structural(FnId, Ty),
 }
 
+/// The interfaces of std's that read a subtype: by its base's impl, and then
+/// by its rules.
+const READERS: [&str; 2] = ["FromJson", "ParseFields"];
+
 /// A call before it is made.
 pub(super) struct Out {
     form: CalleeForm,
@@ -140,13 +144,52 @@ impl Builder<'_> {
         })
     }
 
-    /// Whether `v` has the rules of the subtype `ty`.
-    pub(super) fn has_rules(&mut self, at: Point, ty: Ty, v: Val) -> Result<Temp> {
+    /// Whether `v` has the rules of the subtype `ty`, the check of the number
+    /// `n` that is made here.
+    pub(super) fn has_rules(&mut self, at: Point, n: usize, ty: Ty, v: Val) -> Result<Temp> {
         let rules = self.option_from(ty)?;
-        let v = self.held(at, &format!("%subtype{}.{}.0", at.line, at.col), v);
+        let v = self.held(at, &format!("%subtype{}.{}.{n}", at.line, at.col), v);
         let answer = self.call_instance(Point { col: 0, ..at }, rules, &[v]);
         let (some, _) = self.outcomes(answer.ty)?;
         self.variant_test(at, answer, &some)
+    }
+
+    /// What a call that reads a value of the subtype `ty` answers, where the
+    /// one for its base answers `v`: a value that breaks a rule is a read
+    /// that fails.
+    pub(super) fn narrow(&mut self, at: Point, ty: Ty, v: Val) -> Result<Val> {
+        let rules = self.tables.rules(ty);
+        if rules.is_empty() {
+            return Ok(v);
+        }
+        let (good, _) = self.outcomes(v.ty)?;
+        let slot = self.slot(at, v.ty);
+        let done = self.block(at, "subtype read");
+        let broken = self.block(at, "subtype rule broken");
+        let test = self.variant_test(at, v, &good)?;
+        let made = self.block(at, "subtype read made a value");
+        let none = self.block(at, "subtype read made none");
+        self.branch(at, test, made, none);
+        self.enter(none);
+        self.copy_to(at, slot, v.t);
+        self.jump(at, done);
+
+        self.enter(made);
+        let value = self.success(at, v, &good)?;
+        for (n, rule) in rules.into_iter().enumerate() {
+            let holds = self.has_rules(at, n, rule, value)?;
+            let next = self.block(at, "subtype rule holds");
+            self.branch(at, holds, next, broken);
+            self.enter(next);
+        }
+        self.copy_to(at, slot, v.t);
+        self.jump(at, done);
+
+        self.enter(broken);
+        let slot = Val { t: slot, ty: v.ty };
+        self.not_read(at, slot, ty, value, done)?;
+        self.enter(done);
+        Ok(slot)
     }
 
     /// `v`, by a `name` that a debugger shows.
@@ -217,27 +260,50 @@ impl Builder<'_> {
         }
     }
 
-    /// Whether `func` reads a value of a subtype `args` gives it, by the rule
-    /// its types erased leave out.
-    fn reads_subtype(&self, func: FnId, args: &[(Str, Ty)]) -> bool {
+    /// What the parameters of `func` stand for in a call from here. A subtype
+    /// is its base, but for a parameter whose values `func` reads, which
+    /// have its rules.
+    pub(super) fn standing(&self, func: FnId, args: &[(Str, Ty)]) -> Vec<(Str, Ty)> {
         let decl = self.tables.func(func);
-        args.iter()
-            .any(|(name, ty)| decl.reads.contains(name) && self.tables.plain(*ty) != *ty)
+        let one = |(name, ty): &(Str, Ty)| {
+            let ty = match decl.reads.contains(name) {
+                true => self.tables.substitute(*ty, &self.args),
+                false => self.plain(*ty),
+            };
+            (name.clone(), ty)
+        };
+        args.iter().map(one).collect()
+    }
+
+    /// Whether `method`, an interface's function, reads values of its type
+    /// by the rules of the subtypes in it.
+    fn reads_rules(&self, method: FnId) -> bool {
+        let decl = self.tables.func(method);
+        matches!(decl.home, Home::Interface(id)
+            if self.std_file(decl.file) && READERS.contains(&&*self.tables.decl(id).name))
+    }
+
+    /// `found`, the function that reads a `ty`. One of std's reads by the
+    /// rules in it, and any other is for the type without them.
+    pub(super) fn by_rules(&self, mut found: Instance, ty: Ty) -> Instance {
+        let decl = self.tables.func(found.func);
+        let std = self.std_file(decl.file);
+        for (name, arg) in &mut found.args {
+            match std {
+                true if &**name == "self" => *arg = ty,
+                true => {}
+                false => *arg = self.tables.plain(*arg),
+            }
+        }
+        found
     }
 
     /// The function `callee` names for this instance.
     pub(super) fn target(&mut self, callee: &Callee) -> Result<Target> {
-        let plain = |b: &Self, args: &[(Str, Ty)]| -> Vec<(Str, Ty)> {
-            let one = |(name, ty): &(Str, Ty)| (name.clone(), b.plain(*ty));
-            args.iter().map(one).collect()
-        };
         match callee {
-            Callee::Fn(func, args) if self.reads_subtype(*func, args) => {
-                gap("a subtype read through a type parameter")
-            }
             Callee::Fn(func, args) => Ok(Target::Fn(Instance {
                 func: *func,
-                args: plain(self, args),
+                args: self.standing(*func, args),
                 via: None,
             })),
             Callee::Method {
@@ -246,10 +312,14 @@ impl Builder<'_> {
                 ty,
                 by,
             } => {
-                let ty = self.plain(*ty);
-                let mut args = plain(self, args);
+                let full = match self.reads_rules(*method) {
+                    true => self.tables.substitute(*ty, &self.args),
+                    false => self.plain(*ty),
+                };
+                let ty = self.tables.base(full);
+                let mut args = self.standing(*method, args);
                 Ok(match self.checker.reached(*method, &args, ty)? {
-                    Reached::Fn(of) => Target::Fn(of),
+                    Reached::Fn(of) => Target::Fn(self.by_rules(of, full)),
                     Reached::Structural => Target::Structural(*method, ty),
                     Reached::Dispatched => {
                         args.insert(0, ("self".into(), ty));
@@ -292,7 +362,13 @@ impl Builder<'_> {
             Callee::Method { .. } => false,
         };
         self.frame().early = shows && before;
-        let v = self.call_of(e, c)?;
+        let mut v = self.call_of(e, c)?;
+        if let Callee::Method { method, ty, .. } = &c.callee {
+            if self.reads_rules(*method) {
+                let ty = self.tables.substitute(*ty, &self.args);
+                v = self.narrow(e.pos, ty, v)?;
+            }
+        }
         if shows && !before {
             self.record_arguments(c, v.ty, true);
         }

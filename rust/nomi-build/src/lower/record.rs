@@ -78,7 +78,15 @@ impl Builder<'_> {
             let parsed = self.block(at, "field parsed");
             self.branch(at, test, parsed, failed);
             self.enter(parsed);
-            parts.push(self.success(at, read, &ok)?.t);
+            let value = self.success(at, read, &ok)?;
+            let rules = self.tables.rules(ty);
+            for (n, rule) in rules.iter().enumerate() {
+                let holds = self.has_rules(at, i * rules.len() + n, *rule, value)?;
+                let next = self.block(at, "field's rule holds");
+                self.branch(at, holds, next, failed);
+                self.enter(next);
+            }
+            parts.push(value.t);
         }
         let (_, ty) = self.variant(returns, "Some")?;
         let made = self.record_of(at, ty, fields, parts);
@@ -221,7 +229,8 @@ impl Builder<'_> {
         };
         let option = self.instance_type(self.tables.func(missing).result, &of(json.ty));
         let mut parts = Vec::new();
-        for (i, &(ref name, ty)) in fields.iter().enumerate() {
+        for (i, &(ref name, full)) in fields.iter().enumerate() {
+            let ty = self.tables.plain(full);
             let key = self.text_at(at, name);
             let found = self.host(at, "Map.get", vec![object.t, key], option);
             let (some, _) = self.variant(option, "Some")?;
@@ -234,19 +243,20 @@ impl Builder<'_> {
 
             self.enter(missing);
             let given = Val { t: part, ty };
-            self.missing_field(at, &exit, name, given, of(ty), next)?;
+            self.missing_field(at, &exit, name, given, of(full), next)?;
 
             self.enter(present);
             let v = self.success(at, found, &some)?;
             let path = format!("{path}.{i}");
-            let read = match &*self.tables.kind(ty) {
+            let read = match &*self.tables.kind(self.tables.base(full)) {
                 Type::Record(inner) => {
                     let of = self.result_of(returns, ty)?;
                     self.record_from_json(at, v, inner, of, &path)?
                 }
                 _ => {
                     let name = format!("%json{}.{}{path}", at.line, at.col);
-                    self.by_type(at, "FromJson", "from_json", ty, &name, v)?
+                    let read = self.by_type(at, "FromJson", "from_json", full, &name, v)?;
+                    self.narrow(Point { col: 0, ..at }, full, read)?
                 }
             };
             let test = self.variant_test(at, read, &good)?;
@@ -350,6 +360,30 @@ impl Builder<'_> {
         Ok(())
     }
 
+    /// Leaves with what a read that fails answers, in `slot`, where `value`
+    /// breaks a rule of the subtype `ty`: None, or the error that says so.
+    pub(super) fn not_read(
+        &mut self,
+        at: Point,
+        slot: Val,
+        ty: Ty,
+        value: Val,
+        done: BlockId,
+    ) -> Result<()> {
+        if self.is_option(slot.ty) {
+            let none = self.variant_of_value(at, slot.ty, "None", &[])?;
+            self.copy_to(at, slot.t, none.t);
+            self.jump(at, done);
+            return Ok(());
+        }
+        let value = self.held(at, &format!("%subtypegot{}.{}", at.line, at.col), value);
+        let got = self.debug(Point { col: 0, ..at }, value)?;
+        let expected = spelled(self.tables, ty, true);
+        let expected = self.text_at(at, &expected);
+        let (_, error) = self.variant(slot.ty, "Err")?;
+        self.fail_read(at, &Exit { slot, error, done }, &[], expected, got.t)
+    }
+
     /// The call of what `ty`'s impl of `interface` has for `method`, on the
     /// value `v` a debugger shows as `name`.
     fn by_type(
@@ -361,9 +395,11 @@ impl Builder<'_> {
         name: &str,
         v: Val,
     ) -> Result<Val> {
-        let Some(of) = self.checker.shown(interface, &[], method, ty)? else {
+        let base = self.tables.base(ty);
+        let Some(of) = self.checker.shown(interface, &[], method, base)? else {
             return gap(format!("{interface}.{method} by the parts of a type"));
         };
+        let of = self.by_rules(of, ty);
         let v = self.held(at, name, v);
         Ok(self.call_instance(Point { col: 0, ..at }, of, &[v]))
     }

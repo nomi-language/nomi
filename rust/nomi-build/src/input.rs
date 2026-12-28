@@ -71,6 +71,9 @@ pub enum Type {
     Dyn(TypeId, Box<[Ty]>),
     /// A value of each interface named.
     Both(Box<[Ty]>),
+    /// A value that has the rules of each of these subtypes, which narrow one
+    /// type.
+    Meet(Box<[Ty]>),
     Func(Box<[Ty]>, Ty),
     Tuple(Box<[Ty]>),
     /// Its fields sorted by name.
@@ -79,6 +82,26 @@ pub enum Type {
     Param(Str),
     /// Left open: nothing in the program settles it, so no value has it.
     Open,
+}
+
+impl Type {
+    /// The types it is written with, in order.
+    pub fn parts(&self) -> Vec<Ty> {
+        match self {
+            Type::List(t) | Type::Set(t) | Type::Vector(t) | Type::Range(t) | Type::Seq(t) => {
+                vec![*t]
+            }
+            Type::Map(k, v) => vec![*k, *v],
+            Type::Named(_, items)
+            | Type::Dyn(_, items)
+            | Type::Both(items)
+            | Type::Meet(items)
+            | Type::Tuple(items) => items.to_vec(),
+            Type::Func(params, result) => params.iter().chain([result]).copied().collect(),
+            Type::Record(fields) => fields.iter().map(|&(_, t)| t).collect(),
+            _ => Vec::new(),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -387,6 +410,7 @@ impl Tables {
             Type::Named(decl, args) => Type::Named(*decl, all(args)),
             Type::Dyn(decl, args) => Type::Dyn(*decl, all(args)),
             Type::Both(items) => Type::Both(all(items)),
+            Type::Meet(items) => Type::Meet(all(items)),
             Type::Func(params, result) => {
                 let params = all(params);
                 Type::Func(params, one(*result, &mut all))
@@ -433,23 +457,42 @@ impl Tables {
         if let Some(&plain) = self.types.borrow().plain.get(&ty) {
             return plain;
         }
-        let plain = self.rebuild(ty, &mut |made| {
-            if let Type::Named(decl, args) = &made {
-                let decl = self.decl(*decl);
-                if let Shape::Subtype(base) = decl.shape {
-                    let args: Vec<_> = decl
-                        .params
-                        .iter()
-                        .cloned()
-                        .zip(args.iter().copied())
-                        .collect();
-                    return self.plain(self.substitute(base, &args));
-                }
-            }
-            self.ty(made)
+        let plain = self.rebuild(ty, &mut |made| match self.narrowed(&made) {
+            Some(base) => self.plain(base),
+            None => self.ty(made),
         });
         self.types.borrow_mut().plain.insert(ty, plain);
         plain
+    }
+
+    /// The type a subtype narrows.
+    fn narrowed(&self, ty: &Type) -> Option<Ty> {
+        match ty {
+            Type::Meet(items) => items.first().copied(),
+            Type::Named(id, args) => match self.decl(*id).shape {
+                Shape::Subtype(base) => Some(self.substitute(base, &self.args_of(*id, args))),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// `ty`, or the type its values are of when it is a subtype. The types in
+    /// it stay as they are.
+    pub fn base(&self, mut ty: Ty) -> Ty {
+        while let Some(base) = self.narrowed(&self.kind(ty)) {
+            ty = base;
+        }
+        ty
+    }
+
+    /// The subtypes whose rules a value of `ty` has: itself, or each it is
+    /// an intersection of. None for another type.
+    pub fn rules(&self, ty: Ty) -> Vec<Ty> {
+        match &*self.kind(ty) {
+            Type::Meet(items) => items.iter().flat_map(|&t| self.rules(t)).collect(),
+            kind => self.narrowed(kind).map(|_| ty).into_iter().collect(),
+        }
     }
 
     /// The fields of a struct type with its arguments in place.

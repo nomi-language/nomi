@@ -2465,11 +2465,15 @@ impl<'w, 'a> Reader<'w, 'a> {
                 if self.names.contains_key(local) {
                     Callee::Value(Rc::new(ExprBox(self.expr(func)?)))
                 } else {
-                    let id = self.world.function(callee.text("Decl"))?;
+                    let mut id = self.world.function(callee.text("Decl"))?;
                     let of = match callee.text("For") {
                         "" => None,
                         text => Some(self.typed(text)?),
                     };
+                    // `Port.from_json(json)` is a call of the interface's.
+                    if of.is_some_and(|ty| !self.tables().rules(ty).is_empty()) {
+                        id = self.world.of_reader(id)?.unwrap_or(id);
+                    }
                     if let Home::Interface(_) = self.tables().func(id).home {
                         let me = match (of, self.settled_self(name)) {
                             (Some(ty), _) => ty,

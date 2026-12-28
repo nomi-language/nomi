@@ -295,8 +295,11 @@ impl Builder<'_> {
             }
             PatternKind::Record(fields) => self.fields(at, fields, v, next),
             PatternKind::Rule(ty, inner) => {
-                let ok = self.has_rules(at, *ty, v)?;
-                self.pass(at, ok, next);
+                let ty = self.tables.substitute(*ty, &self.args);
+                for (n, rule) in self.tables.rules(ty).into_iter().enumerate() {
+                    let ok = self.has_rules(at, n, rule, v)?;
+                    self.pass(at, ok, next);
+                }
                 self.pattern(inner, v, next)
             }
             PatternKind::Wrapper(inner) => {
