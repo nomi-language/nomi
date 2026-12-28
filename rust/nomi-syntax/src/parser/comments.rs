@@ -262,6 +262,16 @@ impl<K> Commented for Syntax<K> {
     }
 }
 
+/// The comments alone, for a list whose items are not all of one type.
+impl Commented for ItemComments {
+    fn around(&mut self) -> &mut ItemComments {
+        self
+    }
+    fn has_trailing(&self) -> bool {
+        !self.trailing.is_empty()
+    }
+}
+
 macro_rules! commented {
     ($($record:ident)*) => {
         $(impl Commented for $record {

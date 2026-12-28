@@ -689,20 +689,29 @@ impl<'t> Parser<'t> {
             };
             return self.type_node(ty, first.pos);
         }
-        let mut names = vec![first];
-        while self.at(T::Dot) && self.peek_at(1).kind == T::TypeIdent {
-            names.push(self.peek_at(1));
+        self.dotted_type(first, false)
+    }
+
+    /// Reads the `.Name`s after `first`, or with `any_name` the `.name`s too,
+    /// and answers the type they name.
+    pub(super) fn dotted_type(&mut self, first: &Token, any_name: bool) -> TypeExpr {
+        let mut names: Vec<&str> = Vec::new();
+        let (mut last, mut last_pos) = (&*first.text, first.pos);
+        while self.at(T::Dot) {
+            let name = self.peek_at(1);
+            if name.kind != T::TypeIdent && !(any_name && name.kind == T::Ident) {
+                break;
+            }
+            names.push(last);
+            (last, last_pos) = (&*name.text, name.pos);
             self.pos += 2;
         }
-        let last = names.pop().unwrap_or(first);
-        let name = (&*last.text).into();
-        let member = self.type_node(SimpleType { name }, last.pos);
+        let member = self.type_node(SimpleType { name: last.into() }, last_pos);
         if names.is_empty() {
             return member;
         }
-        let module: Vec<&str> = names.iter().map(|t| &*t.text).collect();
         let ty = QualifiedType {
-            module: module.join(".").into(),
+            module: names.join(".").into(),
             path: paths::segments(first),
             member: Box::new(member),
         };
