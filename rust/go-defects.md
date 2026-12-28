@@ -271,7 +271,36 @@ Add an entry whenever a port copies behavior that looks like a defect.
 
 ## The language server
 
-No crate copies these yet. `TestLSPExport` writes them as the Go server answers.
+`TestLSPExport` writes what the Go server answers. `nomi-lsp` copies these two:
+
+- **An outline shows names no source has.** The detail of a function that takes
+  a parameter apart, `fn sum((a, b): (Int, Int))`, is `(__destr_1_8: (Int, Int))`,
+  and a phrase's result is `phrase$.Phrase`. It should show the pattern and
+  `Phrase`.
+- **The link of `std::http::testing` opens `std/testing.nomi`,** as does that of
+  each `testing` module of std. `importLinkTarget`
+  (`internal/lsp/document_link.go`) looks a module up by one segment of the
+  path. It should look up the whole path, `http/testing`.
+
+It answers these four rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
+rows of the export that differ for it:
+
+- **An outline and a file's links hold what the compiler makes.** The `impl` of
+  a derive, and the imports that a `phrase`, a `noun` or an `embed` stands for,
+  are listed at lines past two billion. An editor has nowhere to go for them.
+- **Some errors have an empty range:** a parse error where the text ends, or
+  at a string, a comment or a line break, and a typed literal whose tag is not in
+  scope. An editor underlines nothing, or one character of its own choice. The
+  range should be the token's.
+- **An error where the text ends may be over the first word of the file,** as
+  "expected type name after 'struct'" is. The parser gives it no place. It
+  should be over the last word.
+- **A `workspace/symbol` in a file that is not open has byte columns** where the
+  protocol counts UTF-16 units, so a name after a character outside ASCII is
+  placed too far right. The export's projects have every file open and do not
+  show it.
+
+No crate has a place for the rest yet:
 
 - **Renaming a local also edits another file** of the project that has the same
   name at the same line and column. `matchesIdentity`
@@ -288,17 +317,9 @@ No crate copies these yet. `TestLSPExport` writes them as the Go server answers.
   looks back through the text for a `(` and the word before it. In the doc
   comment `The hour (0 to 23)` of `std/calendar.nomi` it shows the signature of
   `hour`. It should read the tokens, and answer in an example's code only.
-- **Some errors have an empty range:** a parse error where the text ends, or
-  at a string, a comment or a line break, and a typed literal whose tag is not in
-  scope. An editor underlines nothing, or one character of its own choice. The
-  range should be the token's.
 - **"Pattern match" on a call that answers a `Bool` writes `.False(value)` and
   `.True(value)`.** Those variants hold nothing. The checker accepts them, as
   "The checker" below says.
-- **A `workspace/symbol` in a file that is not open has byte columns** where the
-  protocol counts UTF-16 units, so a name after a character outside ASCII is
-  placed too far right. The export's projects have every file open and do not
-  show it.
 - **A hover's cost grows with the square of the file.** `hoverdoc.SyntaxAt` walks
   the whole file, and for each lambda a call is given `TokenAt` looks at every
   token. A hover in `std/calendar.nomi`, of 112 KB, takes about 40 ms.
@@ -497,3 +518,21 @@ No crate copies these yet. `TestLSPExport` writes them as the Go server answers.
   `[effects.self]` holds no module to anything, both without an error. The Go
   TOML decoder answers no error for a map that is given another type. Each
   should be refused at its line, as `package = "x"` is. (`Walk::value`)
+- **`nomi fetch` does not see that a file in the package cache changed.** It
+  holds the cache's list of a repository's sums to `nomi.lock`, and never the
+  files to the list, so it succeeds with a source file edited, removed or added
+  there. It should hold the files to the list, or the guide should say that it
+  does not. (`cache::look`)
+- **A list of sums that is damaged is not fetched again.** When a repository's
+  `+files` in the cache is empty, `nomi fetch` says "SECURITY ERROR", and when
+  it has another text, that a line is no sum. Both stay until
+  `nomi cache clean packages`. A list that is missing is fetched again, and
+  these should be too. (`cache::look`)
+- **`nomi outdated` of a release lists the compiler's own repository.** A
+  release takes the first-party libraries at its version, and `nomi update` and
+  `nomi add` leave them there, so the later release it names cannot be taken.
+  It should be left out. (`edit::outdated`)
+- **`nomi update` with no `nomi.lock` calls a project's own entry added.** It
+  prints `<package> v1.0.0 (added: an updated package requires it)` for a
+  package that `nomi.toml` names, since the lock did not have it. Only one that
+  a dependency brought should have the note. (`Command::update`)

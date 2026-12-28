@@ -1,0 +1,571 @@
+//! What the server answers, against what the Go server does.
+//!
+//! `NOMI_LSP_CASES` names a tree that `TestLSPExport` (`internal/lsp`) wrote.
+//! Each of its programs is opened in a server of its own, and each question
+//! the server takes is asked. `tests/differs.txt` lists the rows whose answer
+//! is another, each with the reason, and the test fails when others are.
+//! `NOMI_LSP_UPDATE=1` writes the list instead. An export with fewer programs
+//! is held to the lines of its own.
+//!
+//! The parser's errors are held to Go's this way too. What the checker says is
+//! `nomi-check`'s, and its own tests hold it. Here it is only counted.
+
+use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{channel, Receiver};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use nomi_lsp::library::Library;
+use nomi_lsp::position::{Lines, Position};
+use nomi_lsp::rpc;
+use nomi_lsp::server::Server;
+use nomi_lsp::uri;
+use nomi_syntax::token::Pos;
+use serde_json::{json, Value};
+
+type Failed = Box<dyn std::error::Error + Send + Sync>;
+
+/// The kinds of row that hold a request's answer, each with its method.
+const REQUESTS: [(&str, &str); 5] = [
+    ("symbols", "textDocument/documentSymbol"),
+    ("lenses", "textDocument/codeLens"),
+    ("links", "textDocument/documentLink"),
+    ("formatting", "textDocument/formatting"),
+    ("workspace_symbols", "workspace/symbol"),
+];
+
+/// How long an answer may take. Only a server that says nothing takes it.
+const LIMIT: Duration = Duration::from_secs(120);
+
+#[test]
+fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
+    let Some(export) = std::env::var_os("NOMI_LSP_CASES") else {
+        return Ok(());
+    };
+    let mut programs = Vec::new();
+    find(Path::new(&export), &mut programs)?;
+    let library = Arc::new(Library::load().map_err(|x| x.to_string())?);
+    let temp = std::env::temp_dir().join(format!("nomi-lsp-export-{}", std::process::id()));
+    let next = AtomicUsize::new(0);
+    let found = Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(4, |x| x.get()) {
+            scope.spawn(|| loop {
+                let n = next.fetch_add(1, Ordering::Relaxed);
+                let Some(program) = programs.get(n) else {
+                    return;
+                };
+                let ran = run(program, &temp.join(n.to_string()), &library);
+                let ran = ran.map_err(|why| format!("{}: {why}", program.display()));
+                found.lock().unwrap().push(ran);
+            });
+        }
+    });
+    _ = fs::remove_dir_all(&temp);
+    let found = found.into_inner()?;
+    let found: Vec<Ran> = found.into_iter().collect::<Result<_, _>>()?;
+
+    let mut counts = BTreeMap::<(&str, &str), usize>::new();
+    for row in found.iter().flat_map(|x| &x.rows) {
+        *counts.entry((row.kind, &row.why)).or_default() += 1;
+    }
+    println!("{} programs", found.len());
+    for ((kind, why), n) in counts {
+        println!(
+            "{n:6} {kind}: {}",
+            if why.is_empty() { "the same" } else { why }
+        );
+    }
+    let differs = found
+        .iter()
+        .flat_map(|x| x.rows.iter().map(move |y| (x, y)));
+    let differs = differs.filter(|x| !x.1.why.is_empty() && x.1.kind != CHECKER);
+    let lines = differs.map(|(x, y)| format!("{} {}: {}", x.id, y.name, y.why));
+    let ids: BTreeSet<&str> = found.iter().map(|x| &*x.id).collect();
+    hold(lines.collect(), &ids)
+}
+
+/// Holds the list to `lines`, which are of the programs `ids`.
+fn hold(lines: BTreeSet<String>, ids: &BTreeSet<&str>) -> Result<(), Failed> {
+    let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/differs.txt");
+    let had = fs::read_to_string(&list).unwrap_or_default();
+    let had = had.lines().map(String::from);
+    let is_run = |x: &String| ids.contains(x.split(' ').next().unwrap_or_default());
+    let (mut had, others): (BTreeSet<_>, BTreeSet<_>) = had.partition(is_run);
+    if std::env::var_os("NOMI_LSP_UPDATE").is_some() {
+        let all = others.union(&lines).map(|x| format!("{x}\n"));
+        fs::write(&list, all.collect::<String>())?;
+        had = lines.clone();
+    }
+    let gone = had.difference(&lines).map(|x| format!("- {x}"));
+    let new = lines.difference(&had).map(|x| format!("+ {x}"));
+    let changed: Vec<String> = gone.chain(new).collect();
+    match changed.is_empty() {
+        true => Ok(()),
+        false => Err(format!("{}:\n{}", list.display(), changed.join("\n")).into()),
+    }
+}
+
+/// The directories of the export's programs.
+fn find(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), Failed> {
+    if dir.join("program.json").is_file() {
+        out.push(dir.to_path_buf());
+    }
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            find(&entry.path(), out)?;
+        }
+    }
+    Ok(())
+}
+
+/// What came of a program's rows.
+struct Ran {
+    id: String,
+    rows: Vec<Row>,
+}
+
+struct Row {
+    kind: &'static str,
+    /// What names it in the list, after the program.
+    name: String,
+    /// Why the answer is another than Go's, or "" when it is the same.
+    why: String,
+}
+
+/// The rows of what the checker says, which are counted alone.
+const CHECKER: &str = "diagnostics of the checker";
+
+fn repository() -> PathBuf {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    root.canonicalize().unwrap_or(root)
+}
+
+fn run(dir: &Path, temp: &Path, library: &Arc<Library>) -> Result<Ran, Failed> {
+    let program: Value = serde_json::from_str(&fs::read_to_string(dir.join("program.json"))?)?;
+    let text = |x: &Value| x.as_str().unwrap_or_default().to_string();
+    let base = text(&program["base"]);
+    let root = match base.is_empty() {
+        true => temp.to_path_buf(),
+        false => repository().join(&base).canonicalize()?,
+    };
+    if base.is_empty() {
+        fs::create_dir_all(temp)?;
+        for (path, text) in program["files"].as_object().into_iter().flatten() {
+            let path = temp.join(path);
+            path.parent().map_or(Ok(()), fs::create_dir_all)?;
+            fs::write(path, text.as_str().unwrap_or_default())?;
+        }
+    }
+    let of_go = |kind: &str| -> Result<Vec<Value>, Failed> {
+        let path = dir.join(format!("{kind}.jsonl"));
+        if !path.exists() {
+            return Ok(Vec::new());
+        }
+        let rows = fs::read_to_string(path)?;
+        let rows = rows.lines().map(serde_json::from_str);
+        Ok(rows.collect::<Result<_, _>>()?)
+    };
+
+    // The documents the client has open.
+    let main = text(&program["document"]);
+    let mut open: BTreeMap<String, String> = BTreeMap::new();
+    for (path, text) in program["open"].as_object().into_iter().flatten() {
+        open.insert(path.clone(), text.as_str().unwrap_or_default().to_string());
+    }
+    let mut named: Vec<String> = Some(main.clone()).into_iter().collect();
+    if program["all"] == json!(true) {
+        sources(&root, &root, &mut named)?;
+    }
+    for path in named.into_iter().filter(|x| !x.is_empty()) {
+        let read = || fs::read_to_string(root.join(&path));
+        if let Entry::Vacant(place) = open.entry(path.clone()) {
+            place.insert(read()?);
+        }
+    }
+    if let (Some(text), Some(sum)) = (open.get(&main), program["sha256"].as_str()) {
+        let own = nomi_crypto::sha256(text.as_bytes()).into_iter();
+        if own.map(|x| format!("{x:02x}")).collect::<String>() != sum {
+            return Err("the export is of another source tree".into());
+        }
+    }
+
+    let (out, messages) = channel();
+    let mut client = Client {
+        server: Server::new(library.clone(), out),
+        messages,
+        kept: Vec::new(),
+        names: Names {
+            root: root.clone(),
+            document: main.clone(),
+            open,
+        },
+    };
+    let folder = root.join(text(&program["folder"]));
+    let publish = json!({"relatedInformation": program["no_related"] != json!(true)});
+    client.ask(
+        "initialize",
+        json!({
+            "rootUri": uri::of(&folder),
+            "capabilities": {"textDocument": {"publishDiagnostics": publish}},
+        }),
+    )?;
+    let searches = of_go("workspace_symbols")?;
+    if !searches.is_empty() {
+        // The server reads the folder, which only these rows need.
+        client.tell("initialized", json!({}));
+    }
+    for (path, text) in &client.names.open.clone() {
+        let document = json!({"uri": uri::of(&root.join(path)), "text": text});
+        client.tell("textDocument/didOpen", json!({"textDocument": document}));
+    }
+
+    let mut out = Ran {
+        id: text(&program["id"]),
+        rows: Vec::new(),
+    };
+    for (kind, method) in REQUESTS {
+        for row in of_go(kind)? {
+            let path = row["at"].as_str().unwrap_or(&main).to_string();
+            let document = json!({"uri": uri::of(&root.join(&path))});
+            let params = json!({"textDocument": document, "query": row["query"]});
+            let answer = client.ask(method, params)?;
+            let own = client.names.answer(kind, &path, &answer);
+            let why = match own == row["answer"] {
+                true => String::new(),
+                false => why(kind, &own, &row["answer"]),
+            };
+            let at = row["at"].as_str().or(row["query"].as_str());
+            let name = at.map_or(kind.to_string(), |x| format!("{kind} {x:?}"));
+            out.rows.push(Row { kind, name, why });
+        }
+    }
+    for row in of_go("diagnostics")? {
+        let path = row["at"].as_str().unwrap_or(&main).to_string();
+        if !path.ends_with(".nomi") {
+            continue;
+        }
+        let answer = client.published(&uri::of(&root.join(&path)))?;
+        let own = client.names.answer("diagnostics", &path, &answer);
+        let of = |x: &Value, is_parsed: bool| {
+            let all = x.as_array().into_iter().flatten();
+            let is = |x: &&Value| x["source"] == "nomi" && x["severity"] == 1;
+            let mut out: Vec<_> = all.filter(|x| is(x) == is_parsed).cloned().collect();
+            out.sort_by_key(Value::to_string);
+            Value::Array(out)
+        };
+        for (kind, is_parsed) in [("diagnostics", true), (CHECKER, false)] {
+            let (own, of_go) = (of(&own, is_parsed), of(&row["answer"], is_parsed));
+            let why = match own == of_go {
+                true => String::new(),
+                false => why(kind, &own, &of_go),
+            };
+            let name = match row["at"].as_str() {
+                Some(at) => format!("{kind} {at:?}"),
+                None => kind.to_string(),
+            };
+            out.rows.push(Row { kind, name, why });
+        }
+    }
+    Ok(out)
+}
+
+/// Every file of Nomi below `dir`, by its path from `root`.
+fn sources(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), Failed> {
+    for entry in fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            sources(root, &path, out)?;
+        } else if path.extension().is_some_and(|x| x == "nomi") {
+            out.push(path.strip_prefix(root)?.to_string_lossy().into_owned());
+        }
+    }
+    Ok(())
+}
+
+/// Why an answer is another than Go's.
+fn why(kind: &str, own: &Value, of_go: &Value) -> String {
+    if kind == CHECKER {
+        return why_checker(own, of_go);
+    }
+    if *own == written_only(of_go) {
+        return "Go has what it makes for a declaration, on a line the file does not have".into();
+    }
+    if kind == "diagnostics" {
+        if let Some(why) = why_errors(own, of_go) {
+            return why;
+        }
+    }
+    if std::env::var_os("NOMI_LSP_SHOW").is_some() {
+        println!("{kind}\n  own {own}\n  go  {of_go}");
+    }
+    "another answer".to_string()
+}
+
+/// What a difference in what the checker says is of. Go's is `CHECKER` too when
+/// it is of a `dbg` or a `todo`, or in a manifest.
+fn why_checker(own: &Value, of_go: &Value) -> String {
+    if std::env::var("NOMI_LSP_SHOW").is_ok_and(|x| x == "checker") {
+        println!("{CHECKER}\n  own {own}\n  go  {of_go}");
+    }
+    let texts = |all: &Value, field: &str| -> BTreeSet<String> {
+        let all = all.as_array().into_iter().flatten();
+        all.map(|x| format!("{} {}", x["message"], x[field]))
+            .collect()
+    };
+    let of_tools = ["nomi-dbg", "nomi-todo"];
+    let is_tools = |x: &&Value| x["source"].as_str().is_some_and(|x| of_tools.contains(&x));
+    let left = of_go.as_array().into_iter().flatten();
+    let left: Value = left.filter(|x| !is_tools(x)).cloned().collect();
+    if *own == left {
+        return "no warning of a dbg or a todo".into();
+    }
+    if texts(own, "") != texts(of_go, "") {
+        return "another set of messages".into();
+    }
+    for field in ["range", "related", "severity", "code"] {
+        if texts(own, field) != texts(of_go, field) {
+            return format!("another {field}");
+        }
+    }
+    "another".into()
+}
+
+/// The codes of the errors that come from lowering a program, and from running
+/// its typed literals and the rules of its subtypes.
+const LATER: [&str; 5] = [
+    "invalid-literal",
+    "literal-breaks-rule",
+    "effect-not-allowed",
+    "effect-not-declared",
+    "not-supported-yet",
+];
+
+/// Why the errors under the parser's name are others than Go's, when each
+/// difference is one that is known.
+fn why_errors(own: &Value, of_go: &Value) -> Option<String> {
+    let mut own = own.as_array()?.clone();
+    let mut why = BTreeSet::new();
+    for error in of_go.as_array()? {
+        let ends = error["range"].as_str().and_then(|x| x.split_once('-'))?;
+        let is_empty = ends.0 == ends.1;
+        // Where Go shows what it knows no place for.
+        let is_first = ends.0 == "1:1";
+        let same = own.iter().position(|x| x == error).or_else(|| {
+            let is_it = |x: &Value| x["message"] == error["message"] && x["code"] == error["code"];
+            own.iter().position(|x| (is_empty || is_first) && is_it(x))
+        });
+        match (same, error["code"].as_str()) {
+            (Some(at), _) if own[at] == *error => _ = own.remove(at),
+            (Some(at), _) => {
+                own.remove(at);
+                why.insert(match is_empty {
+                    true => "Go's range is empty",
+                    false => "Go shows an error at the end of the text over its first word",
+                });
+            }
+            (None, Some(code)) if LATER.contains(&code) => {
+                why.insert("Go lowers the program and runs what its literals stand for too");
+            }
+            (None, _) => return None,
+        }
+    }
+    let why: Vec<&str> = why.into_iter().collect();
+    own.is_empty().then(|| why.join("; "))
+}
+
+/// Go's answer without the parts that no text is at. Go gives what it makes
+/// for a `derive` or a `phrase` a line past every file's end.
+fn written_only(answer: &Value) -> Value {
+    let is_written = |x: &&Value| {
+        let place = x["range"].as_str().or(x[0].as_str());
+        let line = place.and_then(|x| x.split(':').next()?.parse::<u32>().ok());
+        line.is_none_or(|x| x < 1 << 30)
+    };
+    let Some(items) = answer.as_array() else {
+        return answer.clone();
+    };
+    items.iter().filter(is_written).cloned().collect()
+}
+
+struct Client {
+    server: Server,
+    messages: Receiver<Value>,
+    kept: Vec<Value>,
+    names: Names,
+}
+
+impl Client {
+    fn tell(&mut self, method: &str, params: Value) {
+        self.server.handle(rpc::notification(method, params));
+    }
+
+    fn ask(&mut self, method: &str, params: Value) -> Result<Value, Failed> {
+        self.server.handle(rpc::request("asked", method, params));
+        let said = self.next(|x| x["id"] == "asked")?;
+        match said.get("error") {
+            Some(error) => Err(format!("{method}: {error}").into()),
+            None => Ok(said["result"].clone()),
+        }
+    }
+
+    /// What is first published for `uri`.
+    fn published(&mut self, uri: &str) -> Result<Value, Failed> {
+        let is_it = |x: &Value| {
+            x["method"] == "textDocument/publishDiagnostics" && x["params"]["uri"] == uri
+        };
+        Ok(self.next(is_it)?["params"]["diagnostics"].clone())
+    }
+
+    fn next(&mut self, is_it: impl Fn(&Value) -> bool) -> Result<Value, Failed> {
+        if let Some(at) = self.kept.iter().position(&is_it) {
+            return Ok(self.kept.remove(at));
+        }
+        loop {
+            let message = self.messages.recv_timeout(LIMIT)?;
+            if is_it(&message) {
+                return Ok(message);
+            }
+            self.kept.push(message);
+        }
+    }
+}
+
+/// Writes an answer as the export does: a place in bytes and from 1, and a
+/// file by its path in the project.
+struct Names {
+    root: PathBuf,
+    /// The file whose places are written without it.
+    document: String,
+    open: BTreeMap<String, String>,
+}
+
+impl Names {
+    fn answer(&self, kind: &str, path: &str, answer: &Value) -> Value {
+        let Some(items) = answer.as_array() else {
+            return Value::Null;
+        };
+        let text = self.text(path);
+        let lines = Lines::new(&text);
+        let range = |x: &Value| Value::from(written(&lines, x));
+        let symbol = |x: &Value| {
+            let uri = x["location"]["uri"].as_str().unwrap_or_default();
+            let file = self.file(uri);
+            let text = self.text(&file);
+            let at = written(&Lines::new(&text), &x["location"]["range"]);
+            json!({"name": x["name"], "kind": x["kind"], "at": format!("{file}:{at}")})
+        };
+        let one = |x: &Value| match kind {
+            "symbols" => outlined(x, &range),
+            "lenses" => {
+                let mut arguments = x["command"]["arguments"].clone();
+                arguments[0] = self.file(arguments[0].as_str().unwrap_or_default()).into();
+                json!({
+                    "range": range(&x["range"]),
+                    "title": x["command"]["title"],
+                    "command": x["command"]["command"],
+                    "arguments": arguments,
+                })
+            }
+            "links" => {
+                let target = x["target"].as_str().unwrap_or_default();
+                json!([range(&x["range"]), self.file(target)])
+            }
+            "formatting" => {
+                let range = written(&lines, &x["range"]);
+                let place = match path == self.document {
+                    true => range,
+                    false => format!("{path}:{range}"),
+                };
+                json!([place, x["newText"]])
+            }
+            "workspace_symbols" => symbol(x),
+            _ => {
+                let mut out = x.clone();
+                out["range"] = range(&x["range"]);
+                let message = x["message"].as_str().unwrap_or_default();
+                let root = format!("{}/", self.root.display());
+                out["message"] = message.replace(&root, "").into();
+                if let Some(related) = x["relatedInformation"].as_array() {
+                    out["related"] = related.iter().map(|x| self.related(path, x)).collect();
+                    out.as_object_mut().map(|x| x.remove("relatedInformation"));
+                }
+                out
+            }
+        };
+        items.iter().map(one).collect()
+    }
+
+    fn related(&self, path: &str, x: &Value) -> Value {
+        let location = &x["location"];
+        let file = self.file(location["uri"].as_str().unwrap_or_default());
+        let text = match file.strip_prefix("<std>/") {
+            Some(name) => fs::read_to_string(repository().join("std").join(name)),
+            None => Ok(self.text(&file)),
+        };
+        let text = text.unwrap_or_default();
+        let at = written(&Lines::new(&text), &location["range"]);
+        let place = match file == path {
+            true => at,
+            false => format!("{file}:{at}"),
+        };
+        json!([place, x["message"]])
+    }
+
+    fn text(&self, path: &str) -> String {
+        let read = || fs::read_to_string(self.root.join(path)).unwrap_or_default();
+        self.open.get(path).cloned().unwrap_or_else(read)
+    }
+
+    /// What the export calls the file at `uri`.
+    fn file(&self, uri: &str) -> String {
+        let path = uri::path(uri).unwrap_or_default();
+        let repository = repository();
+        for (root, name) in [
+            (&self.root, ""),
+            (&repository.join("std"), "<std>/"),
+            (&repository, "<root>/"),
+        ] {
+            if let Ok(below) = path.strip_prefix(root) {
+                return format!("{name}{}", below.display());
+            }
+        }
+        path.display().to_string()
+    }
+}
+
+fn outlined(symbol: &Value, range: &impl Fn(&Value) -> Value) -> Value {
+    let mut out = HashMap::from([
+        ("name", symbol["name"].clone()),
+        ("kind", symbol["kind"].clone()),
+        ("at", range(&symbol["selectionRange"])),
+        ("range", range(&symbol["range"])),
+    ]);
+    if symbol["detail"].as_str().is_some_and(|x| !x.is_empty()) {
+        out.insert("detail", symbol["detail"].clone());
+    }
+    if let Some(parts) = symbol["children"].as_array() {
+        let parts = parts.iter().map(|x| outlined(x, range)).collect();
+        out.insert("children", parts);
+    }
+    json!(out)
+}
+
+/// `12:8-12:13`
+fn written(lines: &Lines, range: &Value) -> String {
+    let place = |x: &Value| {
+        let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
+        let at = Position {
+            line: number(&x["line"]),
+            character: number(&x["character"]),
+        };
+        let Pos { line, col } = lines.pos(at);
+        format!("{line}:{col}")
+    };
+    format!("{}-{}", place(&range["start"]), place(&range["end"]))
+}

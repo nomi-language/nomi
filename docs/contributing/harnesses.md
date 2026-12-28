@@ -935,9 +935,8 @@ NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml
 
 ### The language server
 
-No crate answers an editor yet. `TestLSPExport` (`internal/lsp/lspexport_test.go`)
-writes what the Go language server answers, so that one can be compared with it
-answer by answer. The `README.md` it writes describes every file and field, and
+`TestLSPExport` (`internal/lsp/lspexport_test.go`) writes what the Go language
+server answers, so that the Rust one can be compared with it answer by answer. The `README.md` it writes describes every file and field, and
 `index.json` counts each program's rows.
 
 The programs are every tracked `.nomi` file and the project each is in, the
@@ -965,6 +964,38 @@ path is absolute:
 ```sh
 NOMI_LSP_EXPORT=<empty dir> go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v -timeout 60m
 NOMI_LSP_EXPORT=<empty dir> NOMI_LSP_EXPORT_ONLY=quick go test ./internal/lsp -run '^TestLSPExport$' -count=1 -v
+```
+
+### The Rust language server
+
+The crate `nomi-lsp` holds the language server. Its design is in its crate doc.
+It publishes diagnostics and answers for outlines, workspace symbols, lenses,
+links and formatting. It says what it answers when it starts, and an editor
+asks for nothing else.
+
+`rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
+`rust/nomi-lsp/tests/export.rs` opens each program of a `TestLSPExport` tree in
+a server and asks every question the server takes. It fails when a row differs
+that `rust/nomi-lsp/tests/differs.txt` does not list, or when a listed one
+agrees. `NOMI_LSP_UPDATE=1` writes the list, and `NOMI_LSP_SHOW=1` prints both
+answers of a row whose reason is not known. An export of fewer programs is held
+to the lines of its own.
+
+The parser's errors are held this way too. What the checker reports is only
+counted: "The checker" above holds it. The export must be of the same source
+tree, and the test says when it is not. Without its variable it checks nothing.
+The path is absolute:
+
+```sh
+NOMI_LSP_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test export -- --nocapture
+```
+
+`what_an_edit_costs` measures the time from an edit to its diagnostics in a
+generated project. It prints the times and holds them to nothing:
+
+```sh
+NOMI_GENPROJECT_DIR=<empty dir> NOMI_GENPROJECT_LINES=50000 go test ./internal/projectgen -run '^TestWriteGeneratedProject$' -count=1 -v
+NOMI_LSP_PROJECT=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test session what_an_edit_costs -- --nocapture
 ```
 
 ### Cryptography and compression
@@ -1058,7 +1089,7 @@ NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release -
 
 The crate `nomi-project` finds the package a file is in, reads `nomi.toml`,
 `nomi-workspace.toml` and `nomi.lock`, and answers the packages a program needs
-and the file each import names. Its crate doc says how. It reads the package
+and the file each import names. Its crate doc says how. A load reads the package
 cache and fetches nothing.
 
 `TestProjectExport` (`internal/analysis/project_export_test.go`) writes what the
@@ -1073,6 +1104,37 @@ project in `madeProjects`. Without its variable each test checks nothing:
 NOMI_PROJECT_EXPORT=<empty dir> go test ./internal/analysis -run '^TestProjectExport$' -count=1
 NOMI_PROJECT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-project
 ```
+
+### Package commands
+
+`nomi-project`'s module `packages` is `nomi fetch`, `add`, `remove`, `update`
+and `outdated`. Its module doc says how a package is fetched and how `nomi.toml`
+is edited.
+
+`TestPackagesExport` (`cmd/nomi/packages_export_test.go`) runs those commands on
+projects it makes and writes what each printed, its exit status, every file of
+the project and of the package cache after it, and each request with its answer.
+`commands_do_the_same` (`rust/nomi-project/tests/packages.rs`) runs the same
+commands with the recorded answers and requires all of it to be equal, requests
+included. `DIFFERS` there lists what differs, each with its reason, and an entry
+that has come to be the same fails the test. What `add` and `update` say of a
+dependency's effects comes from the checker, so of that text only the names of
+the entries are compared.
+
+Nothing asks another machine: the export has a server of its own, and `git` is a
+script that both sides run, which allows no protocol but `file`. The script logs
+its arguments, and the logs are compared too. A new case is a step in the export,
+and a new way to write a manifest is a text in `layoutCases`. Without its
+variable each test checks nothing:
+
+```sh
+NOMI_PACKAGES_EXPORT=<empty dir> go test ./cmd/nomi -run '^TestPackagesExport$' -count=1 -timeout 30m
+NOMI_PACKAGES_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-project
+```
+
+The git repository of the export is read where it was made, so the directory
+stays until the Rust test has run. The log of `git` is a file there too, so two
+runs at one time over one directory fail.
 
 ### Source to image
 
