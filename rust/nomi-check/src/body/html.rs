@@ -200,7 +200,10 @@ impl<'a> Checker<'_, 'a> {
     fn is_shown(&mut self, ty: TypeId) -> bool {
         let known = matches!(
             self.kind(ty),
-            TypeKind::Named(..) | TypeKind::Intersection(_) | TypeKind::Func(_) | TypeKind::Record(_)
+            TypeKind::Named(..)
+                | TypeKind::Intersection(_)
+                | TypeKind::Func(_)
+                | TypeKind::Record(_)
         );
         if !known || self.is_never(ty) || self.program().as_interface(ty).is_some() {
             return false;

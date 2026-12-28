@@ -562,7 +562,9 @@ fn std_bodies_agree_with_go() {
             let count = agree.entry(kind.to_string()).or_default();
             count.1 += 1;
             match got.get(at) {
-                Some(have) if agrees(&name, &aliases, &selves, own.as_deref(), row, have) => count.0 += 1,
+                Some(have) if agrees(&name, &aliases, &selves, own.as_deref(), row, have) => {
+                    count.0 += 1
+                }
                 have => {
                     *differ.entry(listed(at)).or_default() += 1;
                     let (want_ty, have_ty) = (&row.ty, have.map(|x| &x.ty));

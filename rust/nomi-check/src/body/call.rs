@@ -83,7 +83,7 @@ impl<'a> Checker<'_, 'a> {
     /// What `func` calls, and the type of the name that says so.
     pub(super) fn callee(&mut self, func: &'a Node, count: usize) -> Option<Callee> {
         if let NodeKind::DotVariant(x) = &func.kind {
-            let ty = self.dot_variant(func.head.pos, &x.name, true);
+            let ty = self.dot_variant(func.head.pos, &x.name);
             self.record(func, ty);
             let whole = self.body.expected.map(|x| self.base(x))?;
             let variant = self.variant_named(whole, &x.name)?;
@@ -170,7 +170,7 @@ impl<'a> Checker<'_, 'a> {
                     _ => None,
                 };
                 interface = Some((of, qualifier));
-                self.member_type_of(of, &x)?
+                self.member_signature(of, &x)?
             }
             Meaning::Variant(x) => {
                 builds = true;
@@ -225,17 +225,6 @@ impl<'a> Checker<'_, 'a> {
             builds,
             site: None,
         })
-    }
-
-    fn member_type_of(&mut self, interface: DeclId, member: &crate::program::Member) -> Ty {
-        let of = self.program().type_decl(interface)?.clone();
-        let Shape::Interface { self_param, .. } = of.shape else {
-            return None;
-        };
-        let args = self.program().types.params_of(&of.params);
-        let receiver = self.program().types.param(self_param);
-        self.declared
-            .member_type(interface, member, receiver, &args)
     }
 
     /// Which parameter each argument is for. The last positional argument is
@@ -317,6 +306,13 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         }
+        let mut own = args.to_vec();
+        if let [head, rest @ ..] = &mut own[..] {
+            if head.piped && head.checked.is_none() && !callee.builds {
+                head.checked = Some(self.pipe_head(&callee, head.node, rest, want));
+            }
+        }
+        let args = &own[..];
         let selected = self.select(pos, &mut callee, args, want);
         if !selected {
             for arg in args.iter().filter(|x| x.checked.is_none()) {
@@ -334,6 +330,7 @@ impl<'a> Checker<'_, 'a> {
             let nodes: Vec<&'a Node> = args.iter().map(|x| argument(x.node)).collect();
             self.note_callbacks(name.to_string().as_str(), &nodes);
         }
+        let want = want.filter(|_| !self.is_of_same(&callee, args));
         let slots = self.place(&callee, args);
         self.count(pos, &callee, args.len());
         let mut opening = self.opening(&callee.params);
@@ -360,6 +357,7 @@ impl<'a> Checker<'_, 'a> {
                 continue;
             };
             let have = match arg.checked {
+                Some(ty) if arg.piped => ty,
                 Some(ty) => {
                     let asked = self.asked_by(&opening, param, arg.node);
                     self.placed(argument(arg.node), ty, asked)
@@ -382,7 +380,7 @@ impl<'a> Checker<'_, 'a> {
             let Some(mut have) = have else {
                 continue;
             };
-            if seed.any() {
+            if seed.any() && !arg.piped {
                 have = self.proven_by_seed(&opening, arg.node, param, have, &seed.given);
             }
             if !self.meet(&mut opening, param, have, arg.node) {
@@ -392,8 +390,71 @@ impl<'a> Checker<'_, 'a> {
             }
             self.learn(&opening, &callee);
         }
-        self.settle(&mut opening, &callee, &params, ret, want);
+        self.settle(&mut opening, &callee, ret, want);
         Some(self.close(&opening, ret))
+    }
+
+    /// Whether an interface's function is called for a value whose type is
+    /// that interface: `Iter.to_list(numbers)` for an `Iter<Int>`. The value
+    /// then says what the interface's parameters are, and the call's place
+    /// nothing.
+    fn is_of_same(&mut self, callee: &Callee, args: &[Arg<'a>]) -> bool {
+        let (Some((interface, _)), Some(first)) = (callee.interface, args.first()) else {
+            return false;
+        };
+        let of = self.program().type_decl(interface);
+        if of.is_none_or(|x| x.params.is_empty()) {
+            return false;
+        }
+        let ty = match (first.checked, &first.node.kind) {
+            (Some(ty), _) => ty,
+            (None, NodeKind::ListLit(_) | NodeKind::MapLit(_) | NodeKind::TupleLit(_)) => None,
+            (None, _) => self.peek(first.node, None),
+        };
+        let Some(ty) = ty.map(|x| self.resolved(x)) else {
+            return false;
+        };
+        let is = |c: &mut Self, ty| {
+            c.program()
+                .as_interface(ty)
+                .is_some_and(|x| x.0 == interface)
+        };
+        if let TypeKind::Param(param) = *self.kind(ty) {
+            let bounds = self.program().types.params[param].bounds.clone();
+            return bounds.into_iter().any(|x| is(self, x));
+        }
+        is(self, ty)
+    }
+
+    /// The type of the value a pipe passes, which is checked before the call
+    /// is: for what the call's place makes of its parameter when it cannot
+    /// say by itself, or else for the parameter as it is declared.
+    fn pipe_head(&mut self, callee: &Callee, node: &'a Node, rest: &[Arg<'a>], want: Ty) -> Ty {
+        let Some(&declared) = callee.ty.params.first() else {
+            return self.expr(node);
+        };
+        let opening = self.opening(&callee.params);
+        let param = self.open_type(&opening, declared);
+        if let Some(want) = want.filter(|&x| needs_type(node) && self.concrete(Some(x))) {
+            let ret = self.open_type(&opening, callee.ty.ret);
+            let mut exact = Vec::new();
+            self.exact_parts(ret, false, &mut exact);
+            let wanted = !self.seeded(node, param, Some(want)).is_empty()
+                || exact.iter().any(|&x| self.any_var(param, &[x]));
+            if let Some(given) = self.trial(&opening, want, ret).filter(|_| wanted) {
+                let before = self.body.infer.snapshot();
+                self.fill_in(&opening, param, &given);
+                let asked = self.resolved(param);
+                let known = !self.any_var(asked, &opening.vars);
+                self.body.infer.rollback(before);
+                if known {
+                    return self.expr_as(node, asked);
+                }
+            }
+        }
+        let asked = self.asked(&opening, param);
+        let asked = self.piped_literal(callee, node, rest).unwrap_or(asked);
+        self.expr_as(node, asked)
     }
 
     fn note_returned(
@@ -515,14 +576,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Solves what the arguments left open, by the call's qualifier, its
     /// bounds and what its place asks for.
-    fn settle(
-        &mut self,
-        opening: &mut Opening,
-        callee: &Callee,
-        params: &[TypeId],
-        ret: TypeId,
-        want: Ty,
-    ) {
+    fn settle(&mut self, opening: &mut Opening, callee: &Callee, ret: TypeId, want: Ty) {
         if let Some((interface, Some(qualifier))) = callee.interface {
             let shape = self.program().type_decl(interface).map(|x| x.shape.clone());
             if let Some(Shape::Interface { self_param, .. }) = shape {
@@ -534,11 +588,11 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         }
-        self.solve_bounds(opening);
+        self.solve_bounds(opening, &callee.ty.wheres);
         let Some(want) = want.filter(|&x| !self.foreign(x)) else {
             return;
         };
-        self.widen(opening, params, ret, want);
+        self.widen(opening, ret, want);
         let vars = opening.vars.clone();
         if self.any_var(ret, &vars) {
             let ret = self.resolved(ret);
@@ -555,8 +609,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Makes a parameter the wider type its place asks for, when each
     /// argument is one too.
-    fn widen(&mut self, opening: &mut Opening, params: &[TypeId], ret: TypeId, want: TypeId) {
-        let _ = params;
+    fn widen(&mut self, opening: &mut Opening, ret: TypeId, want: TypeId) {
         if !self.concrete(Some(want)) {
             return;
         }
@@ -598,7 +651,7 @@ impl<'a> Checker<'_, 'a> {
         }
         for (declared, have) in opening.met.clone() {
             let declared = self.reopened(declared, &pairs);
-            if self.open(declared) || !self.would(Mode::Assign, declared, have) {
+            if self.open(declared) || !self.assignable(declared, have) {
                 self.body.infer.rollback(before);
                 return;
             }
@@ -652,10 +705,10 @@ impl<'a> Checker<'_, 'a> {
         // `{reply: n, new_state: n}` is read as the struct that is asked for
         // even where the call around has yet to solve what is in it.
         let mut asked = want;
-        if !self.open(want) && self.foreign(want) && self.holds_struct_type(want) {
-            if nodes.iter().any(|x| holds_unnamed(argument(x), Unnamed::Struct)) {
-                asked = self.opened(want, &mut Vec::new());
-            }
+        let record = |x: &&Node| holds_unnamed(argument(x), Unnamed::Struct);
+        let partly = !self.open(want) && self.foreign(want) && self.holds_struct_type(want);
+        if partly && nodes.iter().any(record) {
+            asked = self.opened(want, &mut Vec::new());
         }
         if asked != want || self.concrete(Some(want)) {
             let takes = callee.builds

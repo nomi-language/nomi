@@ -190,12 +190,14 @@ impl<'a> Checker<'_, 'a> {
             }
             (false, true) => {
                 let left = self.expr(&x.left);
-                let asked = left.and_then(|ty| self.literal_operand(interface_of(x.op.0)?, &x.right, ty, true));
+                let asked = left
+                    .and_then(|ty| self.literal_operand(interface_of(x.op.0)?, &x.right, ty, true));
                 return (left, self.expr_wanting(&x.right, asked));
             }
             (true, false) => {
                 let right = self.expr(&x.right);
-                let asked = right.and_then(|ty| self.literal_operand(interface_of(x.op.0)?, &x.left, ty, false));
+                let asked = right
+                    .and_then(|ty| self.literal_operand(interface_of(x.op.0)?, &x.left, ty, false));
                 return (self.expr_wanting(&x.left, asked), right);
             }
             (false, false) => {}

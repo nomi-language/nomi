@@ -294,7 +294,8 @@ impl Reader<'_> {
                 } else if is_space(c) {
                     self.at.offset += 1;
                 } else {
-                    let message = format!("an end tag has no attributes: write `</{}>`", self.end_tag);
+                    let message =
+                        format!("an end tag has no attributes: write `</{}>`", self.end_tag);
                     self.fault(self.at, message);
                     self.skip_tag(text);
                     self.close();
@@ -385,8 +386,9 @@ impl Reader<'_> {
                 _ if is_space(c) => self.in_tag(true),
                 b'>' => self.start_tag_ends(false),
                 b'"' | b'\'' | b'<' | b'=' | b'`' => {
-                    let message =
-                        format!("unexpected `{shown}` in an unquoted attribute value; quote the value");
+                    let message = format!(
+                        "unexpected `{shown}` in an unquoted attribute value; quote the value"
+                    );
                     self.fault(self.at, message);
                     self.at.offset += 1;
                 }
@@ -435,7 +437,11 @@ impl Reader<'_> {
                 }
             }
             State::Doctype => {
-                let next = if c == b'>' { State::Text } else { State::Doctype };
+                let next = if c == b'>' {
+                    State::Text
+                } else {
+                    State::Doctype
+                };
                 self.go(next);
             }
         }
@@ -578,8 +584,9 @@ impl Reader<'_> {
             State::BeforeValue => match self.refused(&name) {
                 Some(message) => return self.no_slot(at, message),
                 None if name == "style" || is_url(&self.tag, &name) => {
-                    let message =
-                        format!("quote `{name}`'s value to put a slot in it: `{name}=\"${{...}}\"`");
+                    let message = format!(
+                        "quote `{name}`'s value to put a slot in it: `{name}=\"${{...}}\"`"
+                    );
                     return self.no_slot(at, message);
                 }
                 None if !self.spaced => {
@@ -606,7 +613,11 @@ impl Reader<'_> {
                 }
             }
             State::Raw => {
-                let language = if self.raw == "style" { "CSS" } else { "JavaScript" };
+                let language = if self.raw == "style" {
+                    "CSS"
+                } else {
+                    "JavaScript"
+                };
                 let message = format!(
                     "a slot in a `<{}>` element would be {language}; pass the value in a `data-` \
                      attribute",

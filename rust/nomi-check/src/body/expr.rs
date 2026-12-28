@@ -68,7 +68,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
                 self.reference(node, false).ty
             }
-            NodeKind::DotVariant(x) => self.dot_variant(pos, &x.name, false),
+            NodeKind::DotVariant(x) => self.dot_variant(pos, &x.name),
             NodeKind::SelfExpr(_) => None,
             NodeKind::Unary(x) => self.unary(node, x, None),
             NodeKind::Binary(x) => self.binary(node, x, None),
@@ -166,8 +166,53 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// A type's name where a `Type<T>` is asked for.
+    fn type_name_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
+        if !self.is(Some(want), Item::Type) {
+            return None;
+        }
+        let env = self.body.env.clone();
+        let (module, name) = match &node.kind {
+            NodeKind::TypeIdent(x) => (None, &x.name),
+            NodeKind::FieldAccess(x) => (Some(self.path_text(&x.object)?), &x.field.kind.name),
+            _ => return None,
+        };
+        let text = self.intern(name);
+        let ty = match env.param(text).filter(|_| module.is_none()) {
+            Some(param) => self.program().types.param(param),
+            None => {
+                let decl = self.declared.type_named(&env, module.as_deref(), name)?;
+                self.program().types.named(decl, &[])
+            }
+        };
+        let known = match &node.kind {
+            NodeKind::TypeIdent(x) => self.find(&x.name).is_some(),
+            _ => true,
+        };
+        if known {
+            self.reference(node, true);
+        }
+        self.std(Item::Type, &[ty])
+    }
+
+    /// `a.b.C` as text.
+    fn path_text(&self, node: &Node) -> Option<String> {
+        match &node.kind {
+            NodeKind::Ident(x) => Some(x.name.to_string()),
+            NodeKind::TypeIdent(x) => Some(x.name.to_string()),
+            NodeKind::FieldAccess(x) => {
+                let before = self.path_text(&x.object)?;
+                Some(format!("{before}.{}", x.field.kind.name))
+            }
+            _ => None,
+        }
+    }
+
     fn expr_kind_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
-        if let Some(ty) = self.text_as(node, want) {
+        if let Some(ty) = self
+            .text_as(node, want)
+            .or_else(|| self.type_name_as(node, want))
+        {
             return Some(ty);
         }
         if let NodeKind::RangeLit(x) = &node.kind {
@@ -180,7 +225,7 @@ impl<'a> Checker<'_, 'a> {
             return self.number_as(node, want);
         }
         match &node.kind {
-            NodeKind::DotVariant(x) => self.dot_variant(node.head.pos, &x.name, false),
+            NodeKind::DotVariant(x) => self.dot_variant(node.head.pos, &x.name),
             NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
                 self.reference_as(node, want)
             }

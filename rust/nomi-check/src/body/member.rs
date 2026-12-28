@@ -216,7 +216,11 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// An interface's function as it declares it.
-    pub(super) fn member_signature(&mut self, interface: DeclId, member: &crate::program::Member) -> Ty {
+    pub(super) fn member_signature(
+        &mut self,
+        interface: DeclId,
+        member: &crate::program::Member,
+    ) -> Ty {
         let of = self.program().type_decl(interface)?.clone();
         let Shape::Interface { self_param, .. } = of.shape else {
             return None;
@@ -523,7 +527,7 @@ impl<'a> Checker<'_, 'a> {
     // `.Variant`.
 
     /// `.Name`, whose enum is what its place asks for.
-    pub(super) fn dot_variant(&mut self, pos: Pos, text: &str, callee: bool) -> Ty {
+    pub(super) fn dot_variant(&mut self, pos: Pos, text: &str) -> Ty {
         let name = self.intern(text);
         let whole = self.body.expected.map(|x| self.base(x));
         let whole = whole.filter(|&x| matches!(self.shape_of(x), Some(Shape::Enum { .. })));
@@ -538,7 +542,6 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         self.used(pos.right(1), Means::Decl(variant), None);
-        let _ = callee;
         match self.payload_of(variant, whole) {
             Some(payload) => Some(self.program().types.func(&[payload], whole)),
             None => Some(whole),
@@ -563,6 +566,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let params = self.type_params_of(decl, found.owner);
         let have = self.shorter(decl, have, asked.params.len());
+        let wheres = have.wheres.clone();
         let ty = self.program().types.intern(TypeKind::Func(have));
         if params.is_empty() {
             return Some(ty);
@@ -572,7 +576,7 @@ impl<'a> Checker<'_, 'a> {
         let opening = self.opening(&params);
         let ty = self.open_type(&opening, ty);
         self.attempt(Mode::Assign, want, ty);
-        self.solve_bounds(&opening);
+        self.solve_bounds(&opening, &wheres);
         Some(self.close(&opening, ty))
     }
 

@@ -52,7 +52,7 @@ use crate::declare::Declaring;
 use crate::infer::{Infer, Mode};
 use crate::known::Item;
 use crate::names::Name;
-use crate::program::{Means, Program, Use};
+use crate::program::{Means, Program, Shape, Use};
 use crate::range::{Family, Range};
 use crate::types::TypeKind;
 
@@ -414,8 +414,17 @@ impl<'a> Checker<'_, 'a> {
     /// Whether `have` is a value for `want` without solving anything.
     fn assignable(&mut self, want: TypeId, have: TypeId) -> bool {
         let (want, have) = (self.resolved(want), self.resolved(have));
-        want == have
-            || (!self.open(want) && !self.open(have) && self.would(Mode::Assign, want, have))
+        if want == have {
+            return true;
+        }
+        let of = self.named(want).and_then(|x| self.program().type_decl(x.0));
+        let holds = of.is_some_and(|x| matches!(x.shape, Shape::Enum { .. }));
+        let same = holds || self.without_subtypes(want) == self.without_subtypes(have);
+        let func = |_: &Program, kind: &TypeKind| matches!(kind, TypeKind::Func(_));
+        same && !self.any_part(want, func)
+            && !self.open(want)
+            && !self.open(have)
+            && self.would(Mode::Assign, want, have)
     }
 
     /// The type a value of `ty` has with each subtype in it as its base.

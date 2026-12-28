@@ -243,7 +243,10 @@ impl<'a> Checker<'_, 'a> {
         let Some(decl) = self.head_decl(head) else {
             // They are the language's where nothing imports them, as in std.
             let name = super::pattern::last_name(head);
-            let is = |x: &Item| self.known(*x).is_some_and(|x| self.text(self.name_of(x)) == name);
+            let is = |x: &Item| {
+                self.known(*x)
+                    .is_some_and(|x| self.text(self.name_of(x)) == name)
+            };
             return all.into_iter().find(is);
         };
         let found = all.into_iter().find(|&x| self.known(x) == Some(decl));
@@ -367,7 +370,7 @@ impl<'a> Checker<'_, 'a> {
         } else if let Some(item) = item.filter(|&x| !self.unsolved(Some(x))) {
             self.spread_as(x, kind, item)
         } else {
-            self.spread(x, kind, item)
+            self.spread(x, kind)
         }?;
         self.std(kind, &[item])
     }
@@ -521,8 +524,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// `[..base, item]` where nothing says what the element is: what is
     /// spread first, then the items.
-    fn spread(&mut self, x: &'a ListLit, kind: Item, item: Ty) -> Ty {
-        let _ = item;
+    fn spread(&mut self, x: &'a ListLit, kind: Item) -> Ty {
         let mut joined: Ty = None;
         for spread in &x.spreads {
             let ty = match joined.filter(|&x| !self.open(x)) {

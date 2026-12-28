@@ -158,9 +158,46 @@ impl<'a> Checker<'_, 'a> {
     /// Whether the other arguments say by themselves that the argument `i`
     /// holds numbers of a type of their own.
     fn others_fix(&mut self, of: &[Slot<'a>], i: usize) -> bool {
-        let Some(target) = of[i].1 else {
-            return false;
-        };
+        self.said_by_others(of, i).is_some_and(|target| {
+            self.holds_number_type(target) && self.without_subtypes(target) == target
+        })
+    }
+
+    /// What a literal that a pipe passes is, by the call's other arguments.
+    pub(super) fn piped_literal(
+        &mut self,
+        callee: &Callee,
+        node: &'a Node,
+        rest: &[Arg<'a>],
+    ) -> Ty {
+        let &own = callee.ty.params.first()?;
+        let read = self.is_read_literal(node, own);
+        if callee.params.is_empty() || !read && !holds_number(node) {
+            return None;
+        }
+        let slots = self.place(callee, rest);
+        let mut of: Vec<Slot<'a>> = vec![(node, Some(own))];
+        let mut at = 0;
+        for (arg, slot) in rest.iter().zip(slots) {
+            let slot = match arg.name() {
+                Some(_) => slot,
+                None => {
+                    at += 1;
+                    Some(at)
+                }
+            };
+            let param = slot.and_then(|x| callee.ty.params.get(x)).copied();
+            of.push((argument(arg.node), param));
+        }
+        let ty = self.said_by_others(&of, 0)?;
+        let fixed = self.holds_number_type(ty) && self.without_subtypes(ty) == ty;
+        (read || fixed).then_some(ty)
+    }
+
+    /// The parameter's type for argument `i` once those that the others say
+    /// by themselves are solved.
+    fn said_by_others(&mut self, of: &[Slot<'a>], i: usize) -> Ty {
+        let target = of[i].1?;
         let mut params = Vec::new();
         for param in of.iter().filter_map(|x| x.1) {
             params.extend(self.params_of(param));
@@ -178,9 +215,9 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         let target = self.open_type(&opening, target);
-        let target = self.resolved(target);
+        let target = self.asked(&opening, target);
         self.body.infer.rollback(before);
-        said && self.holds_number_type(target) && self.without_subtypes(target) == target
+        said.then_some(target)
     }
 
     // What an argument is before any is checked.
@@ -191,9 +228,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Call(x) => {
                 let mut args = x.args.iter();
                 self.solvable(x).is_some()
-                    && args.all(|x| {
-                        !matches!(x.kind, NodeKind::NamedArg(_)) && self.typed_alone(x)
-                    })
+                    && args.all(|x| !matches!(x.kind, NodeKind::NamedArg(_)) && self.typed_alone(x))
             }
             _ => self.own_type(node).is_some(),
         }

@@ -25,7 +25,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn struct_lit(&mut self, node: &'a Node, x: &'a StructLit, want: Ty) -> Ty {
         let Some(head) = x.type_name.as_deref() else {
             if let Some(base) = &x.spread {
-                return self.update(node, x, base);
+                return self.update(x, base);
             }
             return self.unnamed_struct(node, x, want);
         };
@@ -303,7 +303,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// `{..base, x: 1}`, which is what its base is. A value may read `old`.
-    fn update(&mut self, node: &'a Node, x: &'a StructLit, base: &'a Node) -> Ty {
+    fn update(&mut self, x: &'a StructLit, base: &'a Node) -> Ty {
         let ty = self.expr(base);
         let whole = ty.map(|ty| self.base(ty));
         let fields = whole.and_then(|whole| {
@@ -341,7 +341,6 @@ impl<'a> Checker<'_, 'a> {
                 self.used_field(written.pos, field);
             }
         }
-        let _ = node;
         whole
     }
 }

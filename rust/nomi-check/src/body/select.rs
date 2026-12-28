@@ -46,10 +46,8 @@ impl<'a> Checker<'_, 'a> {
         let Some((interface, qualifier)) = callee.interface else {
             return true;
         };
-        let (Some(member), Some(of)) = (
-            callee.decl,
-            self.program().type_decl(interface).cloned(),
-        ) else {
+        let (Some(member), Some(of)) = (callee.decl, self.program().type_decl(interface).cloned())
+        else {
             return true;
         };
         let item = self.declared.program.known.item(interface);
@@ -60,7 +58,8 @@ impl<'a> Checker<'_, 'a> {
             return true;
         }
         let types = self.types_alone(callee, args);
-        let is_self = |c: &Self, ty: TypeId| matches!(c.kind(ty), TypeKind::Param(x) if *x == self_param);
+        let is_self =
+            |c: &Self, ty: TypeId| matches!(c.kind(ty), TypeKind::Param(x) if *x == self_param);
         let at = callee.ty.params.iter().position(|&x| is_self(self, x));
         let known = |c: &mut Self, ty: Ty| {
             let ty = c.resolved(ty?);
@@ -190,7 +189,9 @@ impl<'a> Checker<'_, 'a> {
             return Some(best);
         }
         let want = want.filter(|&x| !self.open(x))?;
-        let mut by_result = fits.into_iter().filter(|&i| self.could_be(want, all[i].ret));
+        let mut by_result = fits
+            .into_iter()
+            .filter(|&i| self.could_be(want, all[i].ret));
         by_result.next().filter(|_| by_result.next().is_none())
     }
 
@@ -208,7 +209,10 @@ impl<'a> Checker<'_, 'a> {
             return;
         };
         let mut open = Vec::new();
-        let ty = self.program().types.intern(TypeKind::Func(callee.ty.clone()));
+        let ty = self
+            .program()
+            .types
+            .intern(TypeKind::Func(callee.ty.clone()));
         let ty = self.opened(ty, &mut open);
         let TypeKind::Func(f) = self.kind(ty).clone() else {
             return;

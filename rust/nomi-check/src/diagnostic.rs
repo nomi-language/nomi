@@ -226,11 +226,18 @@ pub enum Problem {
         ty: TypeId,
     },
     NotAStage,
-    NoImplFits { name: Name, receiver: TypeId },
+    NoImplFits {
+        name: Name,
+        receiver: TypeId,
+    },
     /// What is wrong with the markup of an `Html` literal.
-    BadTemplate { message: Box<str> },
+    BadTemplate {
+        message: Box<str>,
+    },
     /// An `Option` of an `Option` where a page shows its value.
-    NestedOptionSlot { ty: TypeId },
+    NestedOptionSlot {
+        ty: TypeId,
+    },
 }
 
 /// Which files a module was looked for among.

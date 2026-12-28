@@ -144,8 +144,6 @@
 35 expr std/http.nomi expansion
 10 expr std/http.nomi impls the checker writes
 1 expr std/http.nomi:119000-119008:FieldAccess
-1 expr std/http.nomi:152441-152512:Lambda
-1 expr std/http.nomi:152441:Block/0/0:Call
 11 expr std/http/host.nomi impls the checker writes
 1 expr std/http/testing.nomi:12308-12321:Call
 10 expr std/instant.nomi impls the checker writes
@@ -156,10 +154,6 @@
 1 expr std/iter.nomi impls the checker writes
 1 expr std/iter.nomi:25337:Block/0/0/2:FieldAccess
 1 expr std/iter.nomi:25978-25986:FieldAccess
-1 expr std/iter.nomi:63802-63817:Call
-1 expr std/iter.nomi:63821-63825:TypeIdent
-1 expr std/iter.nomi:64819-64852:Call
-1 expr std/iter.nomi:64856-64860:TypeIdent
 2 expr std/jobs.nomi impls the checker writes
 1 expr std/jobs.nomi:30209-30224:FieldAccess
 1 expr std/jobs.nomi:39455-39471:FieldAccess
@@ -213,7 +207,6 @@
 1 expr std/sql.nomi:4705-4721:FieldAccess
 1 expr std/sql.nomi:4947-4950:TypeIdent
 1 expr std/sql/testing.nomi impls the checker writes
-1 expr std/sql/testing.nomi:12021-12150:Binary
 1 expr std/sql/testing.nomi:1969-1978:FieldAccess
 1 expr std/sql/testing.nomi:34407-34416:FieldAccess
 1 expr std/sql/testing.nomi:35228-35237:FieldAccess
@@ -250,8 +243,6 @@
 1 expr std/terminal.nomi:11760-11767:Call
 2 expr std/tls.nomi impls the checker writes
 1 expr std/tls.nomi:20376:Block/0/0/0/1/0:FieldAccess
-1 expr std/tls.nomi:21859-21926:Binary
-1 expr std/type.nomi:707-710:TypeIdent
 1 expr std/unit.nomi impls the checker writes
 1 expr std/url.nomi:27092-27096:TypeIdent
 8 expr std/uuid.nomi SubtypeLiterals

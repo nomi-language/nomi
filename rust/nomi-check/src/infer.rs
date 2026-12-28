@@ -785,12 +785,7 @@ impl Infer {
         })
     }
 
-    fn parts_do(
-        &mut self,
-        program: &mut Program,
-        parts: Needs,
-        trying: &mut Vec<TypeId>,
-    ) -> bool {
+    fn parts_do(&mut self, program: &mut Program, parts: Needs, trying: &mut Vec<TypeId>) -> bool {
         let Needs::Each(parts) = parts else {
             return false;
         };

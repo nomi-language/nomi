@@ -320,12 +320,15 @@ impl<'a> Checker<'_, 'a> {
 
     /// Solves the arguments of the interfaces that solved parameters
     /// implement: `T: Iter<E>` as a `List<Int>` says `E`.
-    pub(super) fn solve_bounds(&mut self, of: &Opening) {
+    pub(super) fn solve_bounds(&mut self, of: &Opening, wheres: &[(ParamId, Box<[TypeId]>)]) {
         for (i, &param) in of.params.iter().enumerate() {
             if !self.is_solved(of.vars[i]) {
                 continue;
             }
-            let bounds = self.program().types.params[param].bounds.clone();
+            let mut bounds = self.program().types.params[param].bounds.clone();
+            for (_, also) in wheres.iter().filter(|x| x.0 == param) {
+                bounds.extend(also.iter().copied());
+            }
             for bound in bounds {
                 let bound = self.open_type(of, bound);
                 if self.open(bound) {
