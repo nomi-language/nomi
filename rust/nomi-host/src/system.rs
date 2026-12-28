@@ -11,8 +11,10 @@ use std::io::ErrorKind;
 use nomi_num::Int;
 use nomi_rt::{Halt, Value};
 use nomi_text::quote::quote;
+use nomi_zones::civil::Offset;
 use nomi_zones::Zone;
 
+use crate::connection::wall_clock;
 use crate::io_error::{reply, Did, IoError};
 use crate::path;
 use crate::value::{Answer, Tried};
@@ -141,6 +143,18 @@ fn said(error: &std::io::Error) -> String {
     let mut chars = text.chars();
     let first = chars.next().map(|c| c.to_ascii_lowercase());
     first.into_iter().chain(chars).collect()
+}
+
+/// The time on this machine's clocks, which is that of UTC when its zone is not
+/// known.
+pub(crate) fn local_time() -> Offset {
+    let nanos = wall_clock();
+    let name = local_zone().ok().and_then(Result::ok);
+    let zone = name.and_then(|name| Zone::load(&name));
+    Offset {
+        instant: nanos.into(),
+        seconds: zone.map_or(0, |zone| zone.at(nanos.div_euclid(1_000_000_000)).offset),
+    }
 }
 
 /// `calendar.local_zone_raw`: the database's name of the zone the machine is

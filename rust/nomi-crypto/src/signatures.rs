@@ -82,7 +82,7 @@ impl KeyKind {
 }
 
 #[derive(Clone, Copy)]
-enum Hash {
+pub(crate) enum Hash {
     Sha256,
     Sha384,
     Sha512,
@@ -109,17 +109,17 @@ macro_rules! with_hash {
 }
 
 impl Hash {
-    fn size(self) -> usize {
+    pub(crate) fn size(self) -> usize {
         with_hash!(self, D => D::output_size())
     }
 
-    fn digest(self, message: &[u8]) -> Vec<u8> {
+    pub(crate) fn digest(self, message: &[u8]) -> Vec<u8> {
         with_hash!(self, D => D::digest(message).to_vec())
     }
 }
 
 #[derive(Clone, Copy)]
-enum Form {
+pub(crate) enum Form {
     /// Ed25519, over the message itself.
     Ed25519,
     /// ECDSA's r and s, each the size of the curve's order.
@@ -143,14 +143,16 @@ const fn scheme(name: &'static str, kind: KeyKind, form: Form) -> Scheme {
     Scheme { name, kind, form }
 }
 
+pub(crate) const ECDSA_SHA256_DER: Scheme = scheme(
+    "EcdsaSha256Der",
+    KeyKind::EcdsaP256,
+    Form::Der(Hash::Sha256),
+);
+
 const SCHEMES: [Scheme; 13] = [
     scheme("Ed25519", KeyKind::Ed25519, Form::Ed25519),
     scheme("EcdsaSha256", KeyKind::EcdsaP256, Form::Fixed(Hash::Sha256)),
-    scheme(
-        "EcdsaSha256Der",
-        KeyKind::EcdsaP256,
-        Form::Der(Hash::Sha256),
-    ),
+    ECDSA_SHA256_DER,
     scheme("EcdsaSha384", KeyKind::EcdsaP384, Form::Fixed(Hash::Sha384)),
     scheme(
         "EcdsaSha384Der",
@@ -392,21 +394,21 @@ fn public(der: &[u8]) -> Result<PublicKey, String> {
 
 const NOT_A_CURVE: &str = "signatures: X25519 is not an ECDSA curve";
 
-fn kind_of_private(key: &PrivateKey) -> Result<KeyKind, String> {
+pub(crate) fn kind_of_private(key: &PrivateKey) -> Result<KeyKind, String> {
     match key {
         PrivateKey::Ed25519(_) => Ok(KeyKind::Ed25519),
         PrivateKey::Ecdsa { curve, .. } => KeyKind::of(*curve).ok_or_else(|| NOT_A_CURVE.into()),
         PrivateKey::Rsa(_) => Ok(KeyKind::Rsa),
-        PrivateKey::Unsupported(refusal) => Err(refusal.clone()),
+        PrivateKey::Unsupported(other) => Err(other.private()),
     }
 }
 
-fn kind_of_public(key: &PublicKey) -> Result<KeyKind, String> {
+pub(crate) fn kind_of_public(key: &PublicKey) -> Result<KeyKind, String> {
     match key {
         PublicKey::Ed25519(_) => Ok(KeyKind::Ed25519),
         PublicKey::Ecdsa { curve, .. } => KeyKind::of(*curve).ok_or_else(|| NOT_A_CURVE.into()),
         PublicKey::Rsa { .. } => Ok(KeyKind::Rsa),
-        PublicKey::Unsupported(refusal) => Err(refusal.clone()),
+        PublicKey::Unsupported(other) => Err(other.public()),
     }
 }
 
@@ -464,33 +466,59 @@ pub fn is_valid(
     signature: &[u8],
 ) -> Result<bool, String> {
     let key = public(der)?;
-    let valid = match (&key, scheme.form) {
-        _ if kind_of_public(&key)? != scheme.kind => None,
-        (PublicKey::Ed25519(raw), Form::Ed25519) => verify_ed25519(raw, message, signature),
-        (PublicKey::Ecdsa { curve, point }, Form::Fixed(hash)) => {
-            verify_ecdsa(*curve, point, &hash.digest(message), signature)
-        }
-        (PublicKey::Ecdsa { curve, point }, Form::Der(hash)) => {
-            fixed_from_der(signature, point.len() / 2)
-                .and_then(|fixed| verify_ecdsa(*curve, point, &hash.digest(message), &fixed))
-        }
-        (PublicKey::Rsa { n, e }, Form::Pkcs1(hash)) => public_rsa(n, *e).ok().and_then(|key| {
-            let padding = with_hash!(hash, D => Pkcs1v15Sign::new::<D>());
-            key.verify(padding, &hash.digest(message), signature).ok()
-        }),
-        (PublicKey::Rsa { n, e }, Form::Pss(hash)) => public_rsa(n, *e).ok().and_then(|key| {
+    Ok(kind_of_public(&key)? == scheme.kind
+        && verify(&key, scheme.form, false, message, signature).is_ok())
+}
+
+/// Checks a signature of a form its key makes. A PSS one has a salt of the
+/// hash's size when `exact`, and of any size otherwise. The refusal is what
+/// Go's `crypto/x509` says of a certificate's signature.
+pub(crate) fn verify(
+    key: &PublicKey,
+    form: Form,
+    exact: bool,
+    message: &[u8],
+    signature: &[u8],
+) -> Result<(), String> {
+    let (valid, refusal) = match (key, form) {
+        (PublicKey::Ed25519(raw), Form::Ed25519) => (
+            verify_ed25519(raw, message, signature),
+            "x509: Ed25519 verification failure",
+        ),
+        (PublicKey::Ecdsa { curve, point }, Form::Fixed(hash) | Form::Der(hash)) => {
+            let fixed = match form {
+                Form::Der(_) => fixed_from_der(signature, point.len() / 2),
+                _ => Some(signature.to_vec()),
+            };
             let digest = hash.digest(message);
-            // The salt may have any length, which the padding tells.
-            with_hash!(hash, D => key.verify(
-                Pss::<D> { blinded: false, digest: D::new(), salt_len: None },
-                &digest,
-                signature,
-            ))
-            .ok()
-        }),
-        _ => None,
+            (
+                fixed.and_then(|fixed| verify_ecdsa(*curve, point, &digest, &fixed)),
+                "x509: ECDSA verification failure",
+            )
+        }
+        (PublicKey::Rsa { n, e }, Form::Pkcs1(hash) | Form::Pss(hash)) => {
+            let (key, digest) = (public_rsa(n, *e)?, hash.digest(message));
+            let valid = with_hash!(hash, D => match form {
+                Form::Pss(_) => key.verify(
+                    // A salt of no given length has the one the padding tells.
+                    Pss::<D> {
+                        blinded: false,
+                        digest: D::new(),
+                        salt_len: exact.then(|| hash.size()),
+                    },
+                    &digest,
+                    signature,
+                ),
+                _ => key.verify(Pkcs1v15Sign::new::<D>(), &digest, signature),
+            });
+            (valid.ok(), "crypto/rsa: verification error")
+        }
+        _ => (
+            None,
+            "x509: cannot verify signature: algorithm unimplemented",
+        ),
     };
-    Ok(valid.is_some())
+    valid.ok_or_else(|| refusal.into())
 }
 
 /// `host.encrypt`: `plaintext` encrypted to an RSA public key with `label`
