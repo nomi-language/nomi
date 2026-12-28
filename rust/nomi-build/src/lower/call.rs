@@ -100,6 +100,16 @@ impl Out {
     }
 }
 
+/// When an argument is made what its parameter takes.
+enum Turn {
+    /// Where it is worked out.
+    Now,
+    /// There, for a function of std's ([`Builder::given`]).
+    Std,
+    /// After every argument is worked out.
+    Last,
+}
+
 impl Builder<'_> {
     pub(super) fn emit_call(&mut self, at: Point, out: Out, args: Vec<Temp>, ty: Ty) -> Val {
         let dst = self.temp(ty);
@@ -481,22 +491,18 @@ impl Builder<'_> {
         // A collection given to a function called by its type's name is viewed
         // as a sequence after the others are there.
         let late = c.through == Through::Type;
+        let std = self.std_file(decl.file);
         let shared = names::shared(&self.tables.file(decl.file).module);
         let mut vals = self.arguments(c, &types, |ty| match ty {
-            Type::Seq(_) => late,
-            Type::Func(..) => shared,
-            _ => false,
+            Type::Seq(_) if late => Turn::Last,
+            Type::Func(..) if shared => Turn::Last,
+            Type::Func(..) if std && late => Turn::Std,
+            _ => Turn::Now,
         })?;
         for ((val, arg), &ty) in vals.iter_mut().zip(&c.args).zip(&types) {
-            let (Some(v), Arg::Value(value)) = (&mut *val, arg) else {
-                continue;
-            };
-            // std's take a function that is one of theirs as it is.
-            let func = shared && matches!(&*self.tables.kind(v.ty), Type::Func(..));
-            *v = match func && self.same_value(v.ty, ty)? {
-                true => Val { ty, ..*v },
-                false => self.convert(value, *v, ty)?,
-            };
+            if let (Some(v), Arg::Value(value)) = (&mut *val, arg) {
+                *v = self.given(value, *v, ty, std)?;
+            }
         }
         let out = match by {
             Some(by) => {
@@ -801,22 +807,36 @@ impl Builder<'_> {
         self.tables.plain(self.tables.substitute(ty, &of.args))
     }
 
-    /// The written arguments of `c`, each as what its parameter takes, but for
-    /// one of a type `late` names.
+    /// The value `v` of `e`, given to a function that takes a `ty` there.
+    /// std's take a function that is one of theirs as it is.
+    fn given(&mut self, e: &Expr, v: Val, ty: Ty, std: bool) -> Result<Val> {
+        let func = std && matches!(&*self.tables.kind(v.ty), Type::Func(..));
+        match func && self.same_value(v.ty, ty)? {
+            true => Ok(Val { ty, ..v }),
+            false => self.convert(e, v, ty),
+        }
+    }
+
+    /// The written arguments of `c`, each as what its parameter takes, when
+    /// `turn` says so.
     fn arguments(
         &mut self,
         c: &body::Call,
         types: &[Ty],
-        late: impl Fn(&Type) -> bool,
+        turn: impl Fn(&Type) -> Turn,
     ) -> Result<Vec<Option<Val>>> {
         let mut out = vec![None; c.args.len()];
         for &i in &c.order {
             let (Some(Arg::Value(value)), Some(&ty)) = (c.args.get(i), types.get(i)) else {
                 return gap("an argument with no parameter");
             };
-            out[i] = Some(match late(&self.tables.kind(ty)) {
-                true => self.typed(value, ty)?,
-                false => self.want(value, ty)?,
+            out[i] = Some(match turn(&self.tables.kind(ty)) {
+                Turn::Now => self.want(value, ty)?,
+                Turn::Std => {
+                    let v = self.typed(value, ty)?;
+                    self.given(value, v, ty, true)?
+                }
+                Turn::Last => self.typed(value, ty)?,
             });
         }
         Ok(out)
@@ -839,7 +859,7 @@ impl Builder<'_> {
             tail,
             crosses: false,
         };
-        let mut args = self.arguments(c, params, |_| false)?;
+        let mut args = self.arguments(c, params, |_| Turn::Now)?;
         for (i, arg) in c.args.iter().enumerate() {
             let (Arg::Own, Some(&ty)) = (arg, params.get(i)) else {
                 continue;

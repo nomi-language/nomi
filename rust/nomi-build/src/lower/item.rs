@@ -379,7 +379,8 @@ impl Builder<'_> {
             let entry = &*self.tables.file(decl.file).module == self.checker.entry();
             let boots = decl.boot && (entry || startups > 0);
             let main = entry && &*decl.name == "main" && decl.params.is_empty();
-            if (boots || main) && decl.home == Home::Module {
+            let ends = self.ends_with(of.func).is_some();
+            if (boots || main) && ends && decl.home == Home::Module {
                 out.push(Item::Ended(of.func));
             }
             // A host that calls the program answers its `host fn`s in JSON.

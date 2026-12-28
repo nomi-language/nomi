@@ -1324,7 +1324,11 @@ impl<'w, 'a> Reader<'w, 'a> {
             kind => Expr { kind, ..value },
         };
         let value = match value.kind {
-            ExprKind::Record(fields) => return Ok(ExprKind::Make(Box::new(make(fields, left)))),
+            ExprKind::Record(fields) => {
+                let left = all.iter().filter(|f| fields.iter().all(|(n, _)| n != *f));
+                let left = left.cloned().collect();
+                return Ok(ExprKind::Make(Box::new(make(fields, left))));
+            }
             _ => value,
         };
         let pos = value.pos;

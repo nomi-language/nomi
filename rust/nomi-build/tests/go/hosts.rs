@@ -39,12 +39,13 @@ fn a_host_is_told_what_it_answers() -> Result<(), String> {
     assert_eq!(
         all,
         [
-            "mirror mirror(p: Point by export_result, times: Int by export_result) \
-             Point by export_argument "
+            "mirror mirror(p: Point by json.export_result<Point>, \
+             times: Int by json.export_result<Int>) Point by json.export_argument<Point> "
                 .to_string(),
-            "note note(text: String by export_result)  ".into(),
+            "note note(text: String by json.export_result<String>)  ".into(),
             format!("apply apply(n: Int, f: (Int) -> Int) Int {refused}"),
-            "helpers/util.shout shout(text: String by export_result) String by export_argument "
+            "helpers/util.shout shout(text: String by json.export_result<String>) \
+             String by json.export_argument<String> "
                 .into(),
         ]
     );
