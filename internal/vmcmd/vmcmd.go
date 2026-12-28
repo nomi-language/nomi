@@ -52,8 +52,15 @@ func Load(absPath string, stderr io.Writer, stdin io.Reader) *vmhost.Program {
 }
 
 // RunLoaded runs a loaded program's main as `nomi run` does, and answers
-// the exit status. A program that draws is refused (vmhost.Program.CheckRun).
+// the exit status.
 func RunLoaded(ctx context.Context, p *vmhost.Program, absPath string, stdout, stderr io.Writer, args []string, handleSignals bool) int {
+	return RunWith(p, absPath, stderr, func() error { return p.Run(ctx, stdout, args, handleSignals) })
+}
+
+// RunWith is RunLoaded with run in the place of the program's own Run. A
+// program with no main, and one that draws (vmhost.Program.CheckRun), is
+// refused.
+func RunWith(p *vmhost.Program, absPath string, stderr io.Writer, run func() error) int {
 	if err := p.RequireMain("run"); err != nil {
 		fmt.Fprintf(stderr, "nomi run: %v\n", err)
 		return 1
@@ -62,7 +69,7 @@ func RunLoaded(ctx context.Context, p *vmhost.Program, absPath string, stdout, s
 		refused.Write(stderr)
 		return 1
 	}
-	if err := p.Run(ctx, stdout, args, handleSignals); err != nil {
+	if err := run(); err != nil {
 		if blocked, ok := vmhost.IsBlocked(err); ok {
 			blocked.Write(stderr, vmhost.DisplayPath(absPath))
 			return 1
@@ -103,43 +110,77 @@ type Tester struct {
 // run accounted for. A file that fails to load accounts for none.
 func (t *Tester) File(file string, opts vmhost.TestOptions) int {
 	label := func(name string) string { return vmhost.TestName(file, name) }
-	if _, _, std, err := frontend.StdlibFile(file); err != nil {
-		t.Rep.FailFile(file, err)
-		return 0
-	} else if std {
-		// A stdlib module's cases are built in the module's own scope
-		// against the cached stdlib lowering.
-		p, err := vmhost.LoadStdlib(file)
-		if err != nil {
-			t.Rep.FailFile(file, err)
-			return 0
-		}
-		return t.test(p, file, opts, label)
-	}
-	// A relative path a test's std/fs call takes is under its package root
-	// (vmhost.TestDir), wherever `nomi test` runs.
-	loadOpts := append(t.loadOptions(), vmhost.WithFileSystem(vmhost.DiskFilesAt(vmhost.TestDir(file))))
-	// A file kept in the artifact cache is tested without its files being
-	// checked or lowered again (Run's reason).
-	cache := vmhost.OpenCache(file)
-	// A file whose every selected case a stored pass of the kept program
-	// answers is not loaded at all.
-	if n, ok := t.counted(func() bool {
-		return t.Reaching == nil && cache.TestUnchanged(t.Rep, file, opts, label, t.Runs, t.Timeout, loadOpts...)
-	}); ok {
-		return n
-	}
-	if p, ok := cache.Program(loadOpts...); ok {
-		p.UseStoredPasses(cache, t.Runs)
-		return t.test(p, file, opts, label)
-	}
-	p, err := vmhost.Load(file, append(loadOpts, vmhost.WithCache(cache))...)
+	f, err := openTests(file, t.loadOptions())
 	if err != nil {
 		t.Rep.FailFile(file, err)
 		return 0
 	}
-	p.UseStoredPasses(cache, t.Runs)
+	// A file whose every selected case a stored pass of the kept program
+	// answers is not loaded at all.
+	if n, ok := t.counted(func() bool {
+		return !f.std && t.Reaching == nil && f.cache.TestUnchanged(t.Rep, file, opts, label, t.Runs, t.Timeout, f.opts...)
+	}); ok {
+		return n
+	}
+	p, err := f.load()
+	if err != nil {
+		t.Rep.FailFile(file, err)
+		return 0
+	}
+	if !f.std {
+		p.UseStoredPasses(f.cache, t.Runs)
+	}
 	return t.test(p, file, opts, label)
+}
+
+// LoadTests is the program of a test file's cases as `nomi test` runs it,
+// with its error output and warnings to stderr, and the directory a relative
+// path of its std/fs calls is under, "" for the working directory.
+func LoadTests(file string, stderr io.Writer) (*vmhost.Program, string, error) {
+	f, err := openTests(file, (&Tester{Stderr: stderr}).loadOptions())
+	if err != nil {
+		return nil, "", err
+	}
+	p, err := f.load()
+	return p, f.dir, err
+}
+
+// testFile is how a test file's cases are loaded.
+type testFile struct {
+	path string
+	// std says the file is a stdlib module, which no cache keeps.
+	std   bool
+	cache *vmhost.Cache
+	opts  []vmhost.Option
+	// dir is the directory a relative path is under, "" for the working
+	// directory.
+	dir string
+}
+
+func openTests(file string, opts []vmhost.Option) (testFile, error) {
+	_, _, std, err := frontend.StdlibFile(file)
+	if err != nil || std {
+		return testFile{path: file, std: std}, err
+	}
+	// A relative path a test's std/fs call takes is under its package root
+	// (vmhost.TestDir), wherever `nomi test` runs.
+	dir := vmhost.TestDir(file)
+	return testFile{path: file, cache: vmhost.OpenCache(file), dir: dir,
+		opts: append(opts, vmhost.WithFileSystem(vmhost.DiskFilesAt(dir)))}, nil
+}
+
+func (f testFile) load() (*vmhost.Program, error) {
+	if f.std {
+		// A stdlib module's cases are built in the module's own scope
+		// against the cached stdlib lowering.
+		return vmhost.LoadStdlib(f.path)
+	}
+	// A file kept in the artifact cache is tested without its files being
+	// checked or lowered again (Run's reason).
+	if p, ok := f.cache.Program(f.opts...); ok {
+		return p, nil
+	}
+	return vmhost.Load(f.path, append(f.opts, vmhost.WithCache(f.cache))...)
 }
 
 func (t *Tester) loadOptions() []vmhost.Option {

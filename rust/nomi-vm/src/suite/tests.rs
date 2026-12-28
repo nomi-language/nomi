@@ -5,7 +5,7 @@ use crate::testing::{Body, Build};
 
 /// The report of a program's tests.
 fn report(b: Build) -> String {
-    let run = run_tests(&[whole(b)], "", 100_000, Clock::Virtual);
+    let run = run_tests(&[whole(b)], None, 100_000, Clock::Virtual);
     let status = i32::from(run.output.stdout.contains("FAIL"));
     assert_eq!(
         run.outcome,
@@ -21,6 +21,7 @@ fn whole(b: Build) -> Unit {
     Unit {
         program: b.program(),
         main: false,
+        label: String::new(),
         files: FileSystem::disk(None),
         display: None,
     }
@@ -557,7 +558,7 @@ fn one_test_the_engine_cannot_run_leaves_no_report() {
     });
     b.test("good", good, None);
     b.test("bad", bad, None);
-    let run = run_tests(&[whole(b)], "", 1000, Clock::Virtual);
+    let run = run_tests(&[whole(b)], None, 1000, Clock::Virtual);
     let what = "host no.such".to_owned();
     assert_eq!(run.outcome, Outcome::Unsupported(what));
     assert_eq!(run.output.stdout, "");
@@ -578,13 +579,14 @@ fn one_report_covers_every_image_and_follows_what_main_printed() {
         Unit {
             program: b.program(),
             main,
+            label: String::new(),
             files: FileSystem::disk(None),
             display: None,
         }
     };
     let run = run_tests(
         &[unit("a", true), unit("b", false)],
-        "",
+        None,
         1000,
         Clock::Virtual,
     );
@@ -595,17 +597,52 @@ fn one_report_covers_every_image_and_follows_what_main_printed() {
 
 #[test]
 fn an_image_with_no_test_has_no_report() {
-    let run = run_tests(&[whole(Build::new())], "", 1000, Clock::Virtual);
+    let run = run_tests(&[whole(Build::new())], None, 1000, Clock::Virtual);
     let what = "the image holds no test".to_owned();
     assert_eq!(run.outcome, Outcome::MachineError(what));
 }
 
 #[test]
-fn a_report_names_the_file_before_each_test() {
-    let mut b = Build::new();
-    let t = b.symbol("t");
-    b.func(t, 0, false, |f| f.unit());
-    b.test("t", t, None);
-    let run = run_tests(&[whole(b)], "a_test.nomi", 1000, Clock::Virtual);
-    assert!(run.output.stdout.starts_with("ok a_test.nomi :: t\n"));
+fn a_report_names_each_images_file_before_its_tests() {
+    let unit = |label: &str| {
+        let mut b = Build::new();
+        let t = b.symbol("t");
+        b.func(t, 0, false, |f| f.unit());
+        b.test("t", t, None);
+        Unit {
+            label: label.to_owned(),
+            ..whole(b)
+        }
+    };
+    let units = [unit("a_test.nomi"), unit("b_test.nomi")];
+    let run = run_tests(&units, None, 1000, Clock::Virtual);
+    let want = "ok a_test.nomi :: t\nok b_test.nomi :: t\n";
+    assert!(run.output.stdout.starts_with(want));
+}
+
+/// One that waits and one that computes. The first of the two is over in
+/// time.
+#[test]
+fn a_test_that_runs_past_its_limit_stops_the_run() {
+    for waits in [true, false] {
+        let mut b = Build::new();
+        let [quick, slow] = ["quick", "slow"].map(|n| b.symbol(n));
+        b.func(quick, 0, false, |f| f.unit());
+        b.func(slow, 0, false, |f| {
+            if waits {
+                let hour = f.int(3_600_000_000_000);
+                let hour = f.duration(hour);
+                f.intrinsic("timer.sleep", &[hour]);
+                f.unit();
+            } else {
+                f.tail(slow, &[]);
+            }
+        });
+        b.test("quick", quick, None);
+        b.test("slow", slow, None);
+        let limit = Some(Duration::from_millis(20));
+        let run = run_tests(&[whole(b)], limit, u64::MAX, Clock::Real);
+        let what = "a test that runs past its time limit: slow".to_owned();
+        assert_eq!(run.outcome, Outcome::Unsupported(what));
+    }
 }

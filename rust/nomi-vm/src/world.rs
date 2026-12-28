@@ -1,6 +1,6 @@
 //! What every task of a program's run reaches and none owns.
 
-use std::io::Read;
+use std::io::{Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -24,15 +24,28 @@ pub struct Host {
     pub files: Shared<FileSystem>,
     /// What it draws on.
     pub display: Option<Shared<Display>>,
+    /// The arguments its boot is given.
+    pub args: Vec<String>,
+    /// Takes what it prints as it prints it. Without it the text is held for
+    /// the end of the run.
+    pub streams: Option<Streams>,
 }
 
-/// No input, the disk, and nothing to draw on.
+/// A standard output and a standard error.
+pub struct Streams {
+    pub out: Box<dyn Write + Send>,
+    pub err: Box<dyn Write + Send>,
+}
+
+/// No input, the disk, nothing to draw on and no arguments.
 impl Default for Host {
     fn default() -> Host {
         Host {
             input: Box::new(std::io::empty()),
             files: FileSystem::disk(None),
             display: None,
+            args: Vec::new(),
+            streams: None,
         }
     }
 }
@@ -42,6 +55,9 @@ pub(crate) struct World<'p> {
     /// The module-level bindings, by their place among the program's.
     pub(crate) bindings: Vec<Cell>,
     output: Mutex<Output>,
+    streams: Mutex<Option<Streams>>,
+    /// The arguments its boot is given.
+    pub(crate) args: Vec<String>,
     /// The program's standard input, which no task reads in the middle of
     /// another's read.
     input: Mutex<Buffer>,
@@ -87,6 +103,12 @@ pub(crate) fn since_1970() -> i64 {
     }
 }
 
+/// Writes text a reader sees at once. A program is not told when no one can
+/// read what it prints.
+fn write(to: &mut Box<dyn Write + Send>, text: &str) {
+    let _ = to.write_all(text.as_bytes()).and_then(|()| to.flush());
+}
+
 /// Locks state that no holder of the lock leaves half changed, so what a
 /// thread that panicked left there is still good.
 pub(crate) fn locked<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -99,6 +121,8 @@ impl<'p> World<'p> {
             program,
             bindings: (0..program.bindings()).map(|_| Cell::default()).collect(),
             output: Mutex::default(),
+            streams: Mutex::default(),
+            args: Vec::new(),
             input: Mutex::new(Buffer::standard_text("")),
             files: FileSystem::disk(None),
             display: None,
@@ -117,10 +141,28 @@ impl<'p> World<'p> {
         self.input = Mutex::new(Buffer::standard_input(host.input));
         self.files = host.files;
         self.display = host.display;
+        self.args = host.args;
+        self.streams = Mutex::new(host.streams);
     }
 
     pub(crate) fn output(&self) -> MutexGuard<'_, Output> {
         locked(&self.output)
+    }
+
+    /// Writes to the program's standard output, past every capture.
+    pub(crate) fn print(&self, text: &str) {
+        match &mut *locked(&self.streams) {
+            Some(streams) => write(&mut streams.out, text),
+            None => self.output().stdout.push_str(text),
+        }
+    }
+
+    /// Writes to its standard error, past every capture.
+    pub(crate) fn eprint(&self, text: &str) {
+        match &mut *locked(&self.streams) {
+            Some(streams) => write(&mut streams.err, text),
+            None => self.output().stderr.push_str(text),
+        }
     }
 
     pub(crate) fn input(&self) -> MutexGuard<'_, Buffer> {
@@ -164,7 +206,7 @@ impl<'p> World<'p> {
     pub(crate) fn report(&self, what: &str, panicked: bool, message: &str) {
         let how = if panicked { "panicked" } else { "trapped" };
         let text = format!("nomi: {what} {how}: {message}\n");
-        self.output().stderr.push_str(&text);
+        self.eprint(&text);
     }
 
     /// Starts a virtual clock at the date Go's starts at (testing/synctest),

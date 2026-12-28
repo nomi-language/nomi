@@ -75,6 +75,12 @@
 // `--web --open` does (vm_cmd.go); NOMI_BROWSER names the command that
 // opens the page, or `none`.
 //
+// # The Rust engine
+//
+// Under NOMI_ENGINE=rust, `nomi run` and `nomi test` load their programs as
+// they do without it and hand the images to nomi-engine in the place of this
+// process's VM (engine.go, internal/rustengine). What the engine has no part in is refused.
+//
 // # REPL
 //
 // `nomi` with no arguments keeps one live VM and links each input into it,

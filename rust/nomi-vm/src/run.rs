@@ -47,7 +47,7 @@ pub fn run_on(program: &Program, steps: u64, clock: Clock, host: Host) -> Ran {
     line.world.surround(host);
     let outcome = match run_main(program, &mut line) {
         Ok(ending) => {
-            line.world.output().stderr.push_str(&ending.report);
+            line.world.eprint(&ending.report);
             Outcome::Exited(ending.status)
         }
         Err(stop) => ended(stop),
@@ -60,10 +60,20 @@ pub fn run_on(program: &Program, steps: u64, clock: Clock, host: Host) -> Ran {
 pub(crate) fn ended(stop: Stop) -> Outcome {
     match stop {
         Stop::OverBudget => Outcome::OverBudget,
-        Stop::Halt(Halt::Unsupported(what)) => Outcome::Unsupported(what),
-        Stop::Halt(Halt::Malformed(what)) => Outcome::MachineError(what),
-        Stop::Halt(Halt::Fault(fault)) => Outcome::MachineError(fault.to_string()),
-        Stop::Halt(Halt::Canceled) => Outcome::MachineError("a canceled main line".to_owned()),
+        Stop::OverTime => Outcome::Unsupported("a time limit that is reached".to_owned()),
+        Stop::Halt(halt) => halt.into(),
+    }
+}
+
+/// The outcome of a run, or of a load, that this stopped.
+impl From<Halt> for Outcome {
+    fn from(halt: Halt) -> Outcome {
+        match halt {
+            Halt::Unsupported(what) => Outcome::Unsupported(what),
+            Halt::Malformed(what) => Outcome::MachineError(what),
+            Halt::Fault(fault) => Outcome::MachineError(fault.to_string()),
+            Halt::Canceled => Outcome::MachineError("a canceled main line".to_owned()),
+        }
     }
 }
 
@@ -176,8 +186,8 @@ pub(crate) fn boot(
     Ok(Ok(()))
 }
 
-/// What the boot is given: the process's environment, no arguments, and the
-/// scope the program's tasks run on.
+/// What the boot is given: the process's environment, the program's arguments,
+/// and the scope its tasks run on.
 fn startup(line: &MainLine<'_>) -> Result<Value, Halt> {
     let mut env = Map::default();
     for (name, value) in std::env::vars_os() {
@@ -189,7 +199,8 @@ fn startup(line: &MainLine<'_>) -> Result<Value, Halt> {
             Step::Call(never, _) => match never {},
         };
     }
-    let args = Value::List(List::EMPTY);
+    let args = line.world.args.iter().map(|arg| Value::string(&**arg));
+    let args = Value::List(List::onto(args, List::EMPTY));
     let scope = line.world.scope_value();
     Ok(line.world.program.prelude.startup(env, args, scope))
 }
@@ -259,10 +270,14 @@ pub(crate) fn clean_up(line: &mut MainLine<'_>) -> Result<Option<String>, Stop> 
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write;
+    use std::sync::{Arc, Mutex};
+
     use nomi_image::{Temp, ValShape};
 
     use super::*;
     use crate::testing::{Body, Build};
+    use crate::world::Streams;
 
     fn outcome(program: &Program) -> (Outcome, String, String) {
         let ran = run(program, 10_000, Clock::Virtual);
@@ -493,5 +508,70 @@ mod tests {
         let want =
             "Ok(Some(first))\nOk(Some(own))\n\nOk(Some(second))\nOk(Some(third))\nOk(None)\n";
         assert_eq!(ran.output.stdout, want);
+    }
+
+    /// Takes what is written to it.
+    #[derive(Clone, Default)]
+    struct Taken(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Taken {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_program_writes_to_the_streams_it_is_given_and_nothing_is_held() {
+        let program = booted(true, |f| {
+            let text = f.text("main");
+            f.intrinsic("io.print", &[text]);
+            f.intrinsic("io.eprint", &[text]);
+            f.unit();
+        });
+        let [out, err] = [Taken::default(), Taken::default()];
+        let streams = Streams {
+            out: Box::new(out.clone()),
+            err: Box::new(err.clone()),
+        };
+        let host = Host {
+            streams: Some(streams),
+            ..Host::default()
+        };
+        let ran = run_on(&program, 10_000, Clock::Virtual, host);
+        assert_eq!(ran.outcome, Outcome::Exited(1));
+        assert_eq!(ran.output, Output::default());
+        let text = |taken: &Taken| String::from_utf8(taken.0.lock().unwrap().clone()).unwrap();
+        assert_eq!(text(&out), "main\nsecond\nfirst\n");
+        assert!(text(&err).starts_with("main\nline 7: deferred cleanup failed"));
+    }
+
+    #[test]
+    fn a_boot_is_given_the_programs_arguments() {
+        let mut b = Build::new();
+        let [app, boot, main] = ["m.App", "boot", "main"].map(|n| b.symbol(n));
+        b.func(boot, 1, false, |f| {
+            let args = f.field(Temp(1), "args");
+            for i in 0..2 {
+                let arg = f.elem(args, i);
+                f.intrinsic("io.print", &[arg]);
+            }
+            let name = f.text("app");
+            let app = f.structure(app, &["name"], &[name]);
+            let ok = f.ok(app);
+            f.ret(ok);
+        });
+        b.boot(boot);
+        b.func(main, 0, false, |f| f.unit());
+        let host = Host {
+            args: vec!["one".to_owned(), "--two".to_owned()],
+            ..Host::default()
+        };
+        let ran = run_on(&b.program(), 10_000, Clock::Virtual, host);
+        assert_eq!(ran.output.stdout, "one\n--two\n");
     }
 }

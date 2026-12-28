@@ -600,11 +600,7 @@ func (p *Program) moduleCases(mod int, out io.Writer, opts TestOptions, passes *
 		}
 		c, ok := retained[tc.FullName()]
 		if !ok {
-			outcomes[i].blocked = &Blocked{
-				Reasons: []string{p.testNotRetained(tc.FullName())},
-				diags:   p.declineDiagnostics([]string{"test body: " + tc.FullName()}),
-				rest:    []string{},
-			}
+			outcomes[i].blocked = p.blockedTest(tc.FullName())
 			continue
 		}
 		reach := m.ReachCase(c, sums)
@@ -730,6 +726,16 @@ func (p *Program) reasons(found []vm.Unretained) []string {
 
 func (p *Program) notRetained(name string, impl ir.ImplFunc) string {
 	return vm.Unretained{Kind: vm.NotRetained, Name: name}.Reason() + ": " + p.decline(name, impl)
+}
+
+// blockedTest is the *Blocked for a test case whose body the lowering
+// declined.
+func (p *Program) blockedTest(name string) *Blocked {
+	return &Blocked{
+		Reasons: []string{p.testNotRetained(name)},
+		diags:   p.declineDiagnostics([]string{"test body: " + name}),
+		rest:    []string{},
+	}
 }
 
 func (p *Program) testNotRetained(name string) string {
