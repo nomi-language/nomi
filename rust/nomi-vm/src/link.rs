@@ -23,7 +23,7 @@ use nomi_image::{
     ValKind, ValTypeId,
 };
 use nomi_num::{Decimal, Int};
-use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value};
+use nomi_rt::{Halt, List, Record, Shared, Str, TypeDesc, Value, Values};
 
 use crate::again::{self, Move};
 use crate::arith::Quick;
@@ -713,7 +713,7 @@ fn reference(program: &Program, func: &Func, r: &Ref) -> Result<Link, Halt> {
             if r.keeps {
                 return Ok(Link::Keeping(body));
             }
-            function::value(program, body, false, Vec::new(), None).map(Link::Value)
+            function::value(program, body, false, Values::None, None).map(Link::Value)
         }
         RefKind::Once => program
             .binding(r.sym)

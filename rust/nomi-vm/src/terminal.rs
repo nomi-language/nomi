@@ -357,13 +357,9 @@ impl Terminal {
                 (None, _) => all,
             }),
             Terminal::Find { held, found, .. } => prelude.option(found.then_some(held)),
-            Terminal::Partition { parts, .. } => {
-                nomi_rt::tuple(parts.into_iter().map(list).collect())
-            }
+            Terminal::Partition { parts, .. } => nomi_rt::tuple(parts.map(list)),
             Terminal::Reduce { state, .. } => state.value,
-            Terminal::MapReduce { state, outs, .. } => {
-                nomi_rt::tuple(vec![state.value, list(outs)])
-            }
+            Terminal::MapReduce { state, outs, .. } => nomi_rt::tuple([state.value, list(outs)]),
             Terminal::Table(table) => {
                 table.over(cx);
                 Value::Unit

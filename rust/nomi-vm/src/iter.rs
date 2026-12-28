@@ -6,7 +6,7 @@
 //! (`terminal.rs`).
 
 use nomi_image::{FuncId, Iter, IterDomain, IterOp};
-use nomi_rt::{members, Elements, Fault, Halt, List, Seq, SeqKind, Shared, Step, Value};
+use nomi_rt::{members, Elements, Fault, Halt, List, Seq, SeqKind, Shared, Step, Value, Values};
 
 use crate::frame::{Paused, Temps};
 use crate::known::{pipeline, Known};
@@ -111,7 +111,7 @@ pub(crate) fn length(value: &Value) -> Option<usize> {
     }
 }
 
-pub(crate) fn sequence(kind: SeqKind, signals: bool, operands: Vec<Value>) -> Value {
+pub(crate) fn sequence(kind: SeqKind, signals: bool, operands: Values) -> Value {
     Value::Seq(Shared::new(Seq {
         kind,
         signals,

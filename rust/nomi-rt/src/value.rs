@@ -11,6 +11,7 @@ use crate::handle::Handle;
 use crate::list::List;
 use crate::map::Map;
 use crate::seq::Seq;
+use crate::values::Values;
 use crate::vector::Vector;
 use crate::Shared;
 
@@ -131,7 +132,7 @@ pub struct Function {
     /// value cannot hold itself, so the call gives it.
     pub recursive: bool,
     /// What the body takes last.
-    pub captures: Vec<Value>,
+    pub captures: Values,
     /// The app fields its body reads, when it keeps the ones in force where
     /// it was made.
     pub app: Option<Shared<Record>>,
@@ -145,13 +146,14 @@ pub struct Function {
 pub struct Record {
     desc: Shared<TypeDesc>,
     tag: usize,
-    fields: Vec<Value>,
+    fields: Values,
 }
 
 impl Record {
     /// A record that is no enum's, from one value for each field, or `None`
     /// when they do not fit `desc`.
-    pub fn new(desc: Shared<TypeDesc>, fields: Vec<Value>) -> Option<Record> {
+    pub fn new(desc: Shared<TypeDesc>, fields: impl Into<Values>) -> Option<Record> {
+        let fields = fields.into();
         let fits = desc.kind != RecordKind::Enum && desc.layout.fields.len() == fields.len();
         fits.then_some(Record {
             desc,
@@ -162,7 +164,12 @@ impl Record {
 
     /// The variant `tag` of an enum, or `None` when `desc` has no such
     /// variant or it carries another number of fields.
-    pub fn variant(desc: Shared<TypeDesc>, tag: usize, fields: Vec<Value>) -> Option<Record> {
+    pub fn variant(
+        desc: Shared<TypeDesc>,
+        tag: usize,
+        fields: impl Into<Values>,
+    ) -> Option<Record> {
+        let fields = fields.into();
         let fits = desc
             .variants
             .get(tag)
@@ -406,34 +413,55 @@ impl fmt::Debug for Value {
 /// Frees values one at a time. Left to itself Rust frees a nested value
 /// inside the call that frees its holder, and a list of a million elements
 /// would take a million nested calls.
-pub(crate) fn release(mut pending: Vec<Value>) {
-    while let Some(value) = pending.pop() {
+pub(crate) fn release(values: impl IntoIterator<Item = Value>) {
+    let mut freeing = Freeing::default();
+    freeing.add(values);
+    while let Some(value) = freeing.next.take().or_else(|| freeing.rest.pop()) {
         match value {
             Value::List(xs) => {
                 if let Some((head, tail)) = xs.into_last_cell() {
-                    pending.push(head);
-                    pending.push(Value::List(tail));
+                    freeing.add([Value::List(tail), head]);
                 }
             }
-            Value::Vector(xs) => pending.extend(xs.into_last_items().unwrap_or_default()),
-            Value::Map(m) => pending.extend(m.into_last_parts().unwrap_or_default()),
+            Value::Vector(xs) => freeing.add(xs.into_last_items().unwrap_or_default()),
+            Value::Map(m) => freeing.add(m.into_last_parts().unwrap_or_default()),
             Value::Record(r) => {
                 if let Some(mut r) = Shared::into_inner(r) {
-                    pending.append(&mut r.fields);
+                    freeing.add(std::mem::take(&mut r.fields));
                 }
             }
             Value::Function(f) => {
                 if let Some(mut f) = Shared::into_inner(f) {
-                    pending.append(&mut f.take_values());
+                    freeing.add(f.take_values());
                 }
             }
             Value::Seq(s) => {
                 if let Some(mut s) = Shared::into_inner(s) {
-                    pending.append(&mut s.operands);
+                    freeing.add(std::mem::take(&mut s.operands));
                 }
             }
-            Value::Handle(h) => pending.append(&mut h.into_last_values()),
+            Value::Handle(h) => freeing.add(h.into_last_values()),
             _ => {}
+        }
+    }
+}
+
+/// The values still to free. One waits outside the list, so that a chain of
+/// values, each with one more to free, needs no memory for it.
+#[derive(Default)]
+struct Freeing {
+    next: Option<Value>,
+    rest: Vec<Value>,
+}
+
+impl Freeing {
+    fn add(&mut self, values: impl IntoIterator<Item = Value>) {
+        for value in values {
+            match value.owns_more() {
+                true if self.next.is_none() => self.next = Some(value),
+                true => self.rest.push(value),
+                false => {}
+            }
         }
     }
 }
@@ -443,10 +471,9 @@ impl Function {
         self.app.is_some() || !self.captures.is_empty()
     }
 
-    fn take_values(&mut self) -> Vec<Value> {
-        let mut values = std::mem::take(&mut self.captures);
-        values.extend(self.app.take().map(Value::Record));
-        values
+    fn take_values(&mut self) -> impl Iterator<Item = Value> {
+        let app = self.app.take().map(Value::Record);
+        std::mem::take(&mut self.captures).into_iter().chain(app)
     }
 }
 
@@ -537,7 +564,7 @@ mod tests {
         let mut value = Value::Unit;
         for _ in 0..1_000_000 {
             let mut wrap = Function::default();
-            wrap.captures.push(value);
+            wrap.captures = [value].into();
             value = Value::Function(Shared::new(wrap));
         }
         drop(value);

@@ -109,7 +109,7 @@ impl List {
 impl Drop for Cell {
     fn drop(&mut self) {
         if self.head.owns_more() || self.tail.is_last_holder() {
-            release(vec![
+            release([
                 std::mem::take(&mut self.head),
                 Value::List(std::mem::take(&mut self.tail)),
             ]);

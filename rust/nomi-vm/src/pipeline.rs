@@ -205,16 +205,15 @@ impl Node {
     /// `flat_map`'s function answered.
     fn new(value: &Value, to: Option<Place>) -> Result<Node, Halt> {
         let (stage, inputs) = match value {
-            Value::List(xs) => (Stage::Elements(Elements::List(xs.clone())), Vec::new()),
+            Value::List(xs) => (
+                Stage::Elements(Elements::List(xs.clone())),
+                Default::default(),
+            ),
             _ => opened(pipeline(value)?)?,
         };
-        let mut inputs = inputs.into_iter().map(Input::Later);
         Ok(Node {
             to,
-            inputs: [
-                inputs.next().unwrap_or_default(),
-                inputs.next().unwrap_or_default(),
-            ],
+            inputs,
             finished: matches!(stage, Stage::Take(n) if n <= 0),
             stage,
         })
@@ -222,27 +221,27 @@ impl Node {
 }
 
 /// What a stage starts from, and the sequences it is over.
-fn opened(seq: &Seq) -> Result<(Stage, Vec<Value>), Halt> {
+fn opened(seq: &Seq) -> Result<(Stage, [Input; 2]), Halt> {
     let malformed = || Halt::malformed(format!("{:?} of {:?}", seq.kind, seq.operands));
     let unit = Value::default;
+    let over = |source: &Value| [Input::Later(source.clone()), Input::None];
+    let none = <[Input; 2]>::default;
     Ok(match (seq.kind, &seq.operands[..]) {
         (SeqKind::Elements, [items]) => {
             let items = Elements::of(items).ok_or_else(malformed)?;
-            (Stage::Elements(items), Vec::new())
+            (Stage::Elements(items), none())
         }
-        (SeqKind::Entries, [Value::Map(map)]) => (Stage::Entries(map.clone(), 0), Vec::new()),
+        (SeqKind::Entries, [Value::Map(map)]) => (Stage::Entries(map.clone(), 0), none()),
         (SeqKind::Members, [Value::Record(set)]) => {
             let items = members(set).ok_or_else(malformed)?;
-            (Stage::Members(items.clone(), 0), Vec::new())
+            (Stage::Members(items.clone(), 0), none())
         }
-        (SeqKind::Octets, [Value::Bytes(octets)]) => (Stage::Octets(octets.clone(), 0), Vec::new()),
-        (SeqKind::Graphemes, [Value::String(text)]) => {
-            (Stage::Graphemes(text.clone(), 0), Vec::new())
-        }
+        (SeqKind::Octets, [Value::Bytes(octets)]) => (Stage::Octets(octets.clone(), 0), none()),
+        (SeqKind::Graphemes, [Value::String(text)]) => (Stage::Graphemes(text.clone(), 0), none()),
         (SeqKind::From, [start @ Value::Int(next)]) => {
             let range = Range::from(start.clone());
             let (next, stop) = (next.clone(), None);
-            (Stage::Ints { next, stop, range }, Vec::new())
+            (Stage::Ints { next, stop, range }, none())
         }
         (SeqKind::IntRange, [range]) => {
             let range = Range::of(range)?;
@@ -254,21 +253,21 @@ fn opened(seq: &Seq) -> Result<(Stage, Vec<Value>), Halt> {
             let Value::Int(next) = range.start.clone() else {
                 return Err(malformed());
             };
-            (Stage::Ints { next, stop, range }, Vec::new())
+            (Stage::Ints { next, stop, range }, none())
         }
         (SeqKind::CodepointRange, [range]) => {
             let range = Range::of(range)?;
             let next = range.start.clone();
-            (Stage::Codepoints { next, range }, Vec::new())
+            (Stage::Codepoints { next, range }, none())
         }
         (SeqKind::Range, [range, compare, next, ..]) => {
             let walk = Walk::new(Range::of(range)?, compare.clone(), next.clone());
-            (Stage::Range(walk), Vec::new())
+            (Stage::Range(walk), none())
         }
         (SeqKind::StepBy, [range, by, compare, step]) => {
             let [by, compare, step] = [by, compare, step].map(Value::clone);
             let steps = Steps::new(Range::of(range)?, by, compare, step);
-            (Stage::StepBy(steps), Vec::new())
+            (Stage::StepBy(steps), none())
         }
         (SeqKind::User, [source, each_while, ..]) => {
             let stage = Stage::User {
@@ -276,44 +275,40 @@ fn opened(seq: &Seq) -> Result<(Stage, Vec<Value>), Halt> {
                 each_while: each_while.clone(),
                 walk: None,
             };
-            (stage, Vec::new())
+            (stage, none())
         }
-        (SeqKind::Repeat, [value]) => (Stage::Repeat(value.clone()), Vec::new()),
+        (SeqKind::Repeat, [value]) => (Stage::Repeat(value.clone()), none()),
         (SeqKind::Iterate, [state, step]) => {
             let [state, step] = [state, step].map(Value::clone);
-            (Stage::Iterate { state, step }, Vec::new())
+            (Stage::Iterate { state, step }, none())
         }
-        (SeqKind::WithIndex, [source]) => (Stage::WithIndex(0), vec![source.clone()]),
+        (SeqKind::WithIndex, [source]) => (Stage::WithIndex(0), over(source)),
         (SeqKind::Cycle, [source]) => {
             let source = source.clone();
-            let inputs = vec![source.clone()];
+            let inputs = over(&source);
             (Stage::Cycle { source, any: false }, inputs)
         }
         (SeqKind::Concat, [first, second]) => {
-            let inputs = vec![first.clone(), second.clone()];
+            let inputs = [first, second].map(|s| Input::Later(s.clone()));
             (Stage::Concat { second: false }, inputs)
         }
         (SeqKind::Zip, [left, right]) => {
-            let inputs = vec![left.clone(), right.clone()];
+            let inputs = [left, right].map(|s| Input::Later(s.clone()));
             (Stage::Zip { left: unit() }, inputs)
         }
-        (SeqKind::Take, [source, Value::Int(n)]) => {
-            (Stage::Take(n.saturated()), vec![source.clone()])
-        }
-        (SeqKind::Drop, [source, Value::Int(n)]) => {
-            (Stage::Drop(n.saturated()), vec![source.clone()])
-        }
+        (SeqKind::Take, [source, Value::Int(n)]) => (Stage::Take(n.saturated()), over(source)),
+        (SeqKind::Drop, [source, Value::Int(n)]) => (Stage::Drop(n.saturated()), over(source)),
         (SeqKind::Chunks, [source, Value::Int(n)]) => {
             let (size, items) = (n.saturated().max(1) as usize, Vec::new());
-            (Stage::Chunks { size, items }, vec![source.clone()])
+            (Stage::Chunks { size, items }, over(source))
         }
         (SeqKind::Windows, [source, Value::Int(n)]) => {
             let (size, items) = (n.saturated().max(1) as usize, VecDeque::new());
-            (Stage::Windows { size, items }, vec![source.clone()])
+            (Stage::Windows { size, items }, over(source))
         }
         (SeqKind::Scan, [source, state, function]) => {
             let [state, function] = [state, function].map(Value::clone);
-            (Stage::Scan { function, state }, vec![source.clone()])
+            (Stage::Scan { function, state }, over(source))
         }
         (kind, [source, function]) => {
             let (function, held) = (function.clone(), unit());
@@ -339,7 +334,7 @@ fn opened(seq: &Seq) -> Result<(Stage, Vec<Value>), Halt> {
                 },
                 _ => return Err(malformed()),
             };
-            (stage, vec![source.clone()])
+            (stage, over(source))
         }
         _ => return Err(malformed()),
     })
@@ -577,7 +572,7 @@ impl Pipeline {
             Stage::Entries(map, next) => {
                 let entry = map.entry(*next);
                 *next += 1;
-                entry.map(|(key, value)| tuple(vec![key.clone(), value.clone()]))
+                entry.map(|(key, value)| tuple([key.clone(), value.clone()]))
             }
             Stage::Members(items, next) => {
                 let member = items.entry(*next);
@@ -718,7 +713,7 @@ impl Pipeline {
             Stage::WithIndex(next) => {
                 let index = Value::Int((*next).into());
                 *next += 1;
-                Turn::Item(at, tuple(vec![index, item]))
+                Turn::Item(at, tuple([index, item]))
             }
             Stage::Cycle { any, .. } => {
                 *any = true;
@@ -745,7 +740,7 @@ impl Pipeline {
                 *left = item;
                 self.input(at, 1)?
             }
-            Stage::Zip { left } => Turn::Item(at, tuple(vec![std::mem::take(left), item])),
+            Stage::Zip { left } => Turn::Item(at, tuple([std::mem::take(left), item])),
             _ => return Err(wrong("source over another")),
         })
     }

@@ -8,7 +8,7 @@
 //! segment off, whole, and hands it to that operation with the element.
 
 use nomi_image::{FuncId, Pos, Temp};
-use nomi_rt::{Halt, List, Record, Shared, Value, Vector};
+use nomi_rt::{Halt, List, Record, Shared, Value, Values, Vector};
 
 use crate::again::Move;
 use crate::assertion::{Trace, Verdict};
@@ -218,7 +218,7 @@ pub(crate) struct Entry {
 pub(crate) enum Ready {
     Nomi(Callee, Vec<Value>),
     /// One the engine answers itself.
-    Native(Intrinsic, Pos, Vec<Value>),
+    Native(Intrinsic, Pos, Values),
 }
 
 /// A call a `defer` registered (internal/vm/defer.go).
@@ -628,8 +628,9 @@ impl Temps<'_> {
         self.field(operand, at)
     }
 
-    pub(crate) fn all(&mut self, operands: &[Temp]) -> Result<Vec<Value>, Halt> {
-        operands.iter().map(|&t| self.take(t)).collect()
+    #[inline]
+    pub(crate) fn all(&mut self, operands: &[Temp]) -> Result<Values, Halt> {
+        Values::build(operands.len(), |at| self.take(operands[at]))
     }
 
     /// Writes a step's answer. `Temp::NONE` is one that nothing reads.

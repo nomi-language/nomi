@@ -3,7 +3,7 @@
 use std::cmp::Ordering;
 
 use crate::desc::{Layout, TypeDesc, VariantDesc};
-use crate::{Map, Record, Shared, Str, Value};
+use crate::{Map, Record, Shared, Str, Value, Values};
 
 /// The run-time names of std's types.
 pub const OPTION: &str = "option.Option";
@@ -118,17 +118,17 @@ impl Default for Prelude {
 impl Prelude {
     pub fn option(&self, value: Option<Value>) -> Value {
         match value {
-            Some(v) => variant(&self.option, 0, vec![v]),
-            None => variant(&self.option, 1, vec![]),
+            Some(v) => variant(&self.option, 0, [v]),
+            None => variant(&self.option, 1, []),
         }
     }
 
     pub fn ok(&self, value: Value) -> Value {
-        variant(&self.result, 0, vec![value])
+        variant(&self.result, 0, [value])
     }
 
     pub fn err(&self, value: Value) -> Value {
-        variant(&self.result, 1, vec![value])
+        variant(&self.result, 1, [value])
     }
 
     pub fn ordering(&self, order: Ordering) -> Value {
@@ -137,26 +137,26 @@ impl Prelude {
             Ordering::Equal => 1,
             Ordering::Greater => 2,
         };
-        variant(&self.ordering, tag, vec![])
+        variant(&self.ordering, tag, [])
     }
 
     /// The Set of a Map's keys.
     pub fn set(&self, members: Map) -> Value {
-        structure(&self.set, vec![Value::Map(members)])
+        structure(&self.set, [Value::Map(members)])
     }
 
     pub fn range(&self, start: Value, stop: Option<Value>, inclusive: bool) -> Value {
         let stop = self.option(stop);
-        structure(&self.range, vec![start, stop, Value::Bool(inclusive)])
+        structure(&self.range, [start, stop, Value::Bool(inclusive)])
     }
 
     pub fn startup(&self, env: Map, args: Value, scope: Value) -> Value {
-        structure(&self.startup, vec![Value::Map(env), args, scope])
+        structure(&self.startup, [Value::Map(env), args, scope])
     }
 
     /// A struct of std's `assertions`, from its fields in the order it
     /// declares them.
-    pub fn reported(&self, of: Reported, fields: Vec<Value>) -> Value {
+    pub fn reported(&self, of: Reported, fields: impl Into<Values>) -> Value {
         structure(&self.reported[of as usize], fields)
     }
 }
@@ -169,17 +169,18 @@ pub fn members(record: &Record) -> Option<&Map> {
 }
 
 /// A tuple of these values.
-pub fn tuple(slots: Vec<Value>) -> Value {
+pub fn tuple(slots: impl Into<Values>) -> Value {
+    let slots = slots.into();
     Record::new(TypeDesc::tuple(slots.len()), slots).map_or(Value::Unit, Value::from)
 }
 
 /// The structs and variants above fit by the way `Prelude::default` declares
 /// them.
-fn structure(desc: &Shared<TypeDesc>, fields: Vec<Value>) -> Value {
+fn structure(desc: &Shared<TypeDesc>, fields: impl Into<Values>) -> Value {
     Record::new(desc.clone(), fields).map_or(Value::Unit, Value::from)
 }
 
-fn variant(desc: &Shared<TypeDesc>, tag: usize, fields: Vec<Value>) -> Value {
+fn variant(desc: &Shared<TypeDesc>, tag: usize, fields: impl Into<Values>) -> Value {
     Record::variant(desc.clone(), tag, fields).map_or(Value::Unit, Value::from)
 }
 

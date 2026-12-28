@@ -2,7 +2,7 @@
 //! each call and return ([`Machine::run`]).
 
 use nomi_image::{Assert, FuncId, Instr, Pos, Term, Todo};
-use nomi_rt::{Body, Fault, Halt, Handle, Shared, Step, Value, OPTION, RESULT};
+use nomi_rt::{Body, Fault, Halt, Handle, Shared, Step, Value, Values, OPTION, RESULT};
 
 use crate::assertion::{self, Verdict};
 use crate::frame::{
@@ -864,7 +864,7 @@ impl<'a> Machine<'a> {
                     }
                     Link::Keeping(body) => {
                         let scope = at.caller();
-                        function::value(program, *body, false, Vec::new(), Some(&scope))?
+                        function::value(program, *body, false, Values::None, Some(&scope))?
                     }
                     Link::Concat(parts) => {
                         let mut out = String::new();
