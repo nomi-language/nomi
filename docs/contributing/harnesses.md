@@ -488,6 +488,27 @@ NOMI_REGEX_CASES=<that file> cargo test --release --manifest-path rust/Cargo.tom
 
 Each of the last two takes a minute or so.
 
+### The compiler's exports
+
+`TestCheckExport` (`vmhost/checkexport_test.go`) writes what the Go checker and
+IR builder answer for every program the repository holds: std's modules, the
+tracked `.nomi` files, the spec's and the tour's blocks, and the programs Go
+tests hold as strings, about half of which are rejected. A checker or a builder
+in Rust is compared with it a part at a time, since each part of a program is a
+file of its own: the diagnostics in order, the declarations, what each name
+means and each expression's type, the checker's records for the builder, the
+checked syntax tree, and the lowered functions, one by one, with their
+temporaries and blocks renumbered. Rows name a node by its file, bytes and
+type. The `README.md` it writes gives every format, and `index.json` the counts.
+A std module an image links and no file holds fails the test, as does a type or
+an instruction part it cannot spell.
+
+```sh
+NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -v -timeout 30m
+```
+
+It takes about a minute and writes 1.4 GB. Two runs give the same tree.
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the

@@ -86,3 +86,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
   subtests failed" and none of the inner rows.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
   only the assertion. (In the Go runner; check the Rust runner when fixing.)
+
+## The checker
+
+- Two calls of `Startup.new`, or of an entry's boot, outside test code are
+  reported in a random order, since `checkAppRootsWith` walks a Go map. They
+  should be in the order of the text.
