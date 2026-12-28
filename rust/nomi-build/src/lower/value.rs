@@ -1088,7 +1088,6 @@ impl Builder<'_> {
             ExprKind::Return(_) | ExprKind::Break(_) | ExprKind::Continue => {
                 gap("a jump where a value is wanted")
             }
-            ExprKind::Missing(why) => Err(why.clone()),
         }
     }
 

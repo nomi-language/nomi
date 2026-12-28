@@ -1,0 +1,359 @@
+//! Each function the Go builder makes of a program, against the one this
+//! crate makes of what the Go checker says of it.
+//!
+//! `NOMI_CHECK_CASES` names a directory `TestCheckExport` (`vmhost`) wrote;
+//! without it the test does nothing. `tests/not_yet.txt` lists the programs
+//! that do not agree whole, each with how many of its functions do. The test
+//! fails when a count is another, so a function that starts or stops
+//! agreeing shows. `NOMI_BUILD_UPDATE=1` writes the list again.
+//!
+//! `NOMI_BUILD_SHOW` names a directory for what differs: both texts of the
+//! functions that were built and are not the same, and why the others were
+//! not. `NOMI_BUILD_ONLY` keeps the programs whose id holds it.
+
+mod export;
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fmt::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+
+use nomi_build::input::{Checker, FnId, Gap, Home, Str, Ty};
+use nomi_build::lower::{Builder, Instance};
+use nomi_build::{names, text};
+
+use export::json::parse;
+use export::source::{read, Source, Std, Text, Texts};
+use export::world::World;
+
+const POPULATIONS: [&str; 6] = ["std", "files", "embedded", "tour", "spec", "go"];
+
+/// How one program came out.
+#[derive(Default)]
+struct Outcome {
+    id: String,
+    functions: usize,
+    agree: usize,
+    /// Why a function was not built, and how many it stands for.
+    gaps: Vec<(String, String, usize)>,
+    /// The functions that differ: name, expected and made.
+    differ: Vec<(String, String, String)>,
+}
+
+/// A function with those it makes values of, which are lowered with it.
+struct Expected {
+    name: String,
+    text: String,
+    nested: Vec<(String, String)>,
+}
+
+/// The functions of an image in the export's form.
+fn expected(image: &str) -> Vec<Expected> {
+    let mut found: Vec<(String, String)> = Vec::new();
+    let mut open = false;
+    for line in image.lines() {
+        if let Some(rest) = line.strip_prefix("func ") {
+            found.push((function_name(rest).to_string(), String::new()));
+            open = true;
+        } else if !line.starts_with(' ') {
+            open = false;
+        }
+        if open {
+            if let Some((_, text)) = found.last_mut() {
+                text.push_str(&placed(line));
+                text.push('\n');
+            }
+        }
+    }
+    let mut out: Vec<Expected> = Vec::new();
+    for (name, text) in found {
+        match out.last_mut() {
+            Some(outer) if name.starts_with(&format!("{}/", outer.name)) => {
+                outer.nested.push((name, text));
+            }
+            _ => out.push(Expected {
+                name,
+                text,
+                nested: Vec::new(),
+            }),
+        }
+    }
+    out
+}
+
+/// `@"main.main"/1` from what follows `func `.
+fn function_name(rest: &str) -> &str {
+    let bytes = rest.as_bytes();
+    let mut i = if rest.starts_with('@') { 2 } else { 1 };
+    while i < bytes.len() && bytes[i] != b'"' {
+        i += if bytes[i] == b'\\' { 2 } else { 1 };
+    }
+    let end = rest[i..].find(' ').map_or(rest.len(), |n| i + n);
+    &rest[..end]
+}
+
+/// `line` with the places no text holds written `@~`: which made-up line one
+/// has is a number of the checker's.
+fn placed(line: &str) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(at) = rest.find('@') {
+        let (before, from) = rest.split_at(at);
+        let digits = |c: char| c.is_ascii_digit() || c == ':' || c == '-';
+        let end = 1 + from[1..].find(|c| !digits(c)).unwrap_or(from.len() - 1);
+        out.push_str(before);
+        match end > 1 && from[end..].starts_with('~') {
+            true => {
+                out.push_str("@~");
+                rest = &from[end + 1..];
+            }
+            false => {
+                out.push_str(&from[..end]);
+                rest = &from[end..];
+            }
+        }
+    }
+    out + rest
+}
+
+struct Export {
+    dir: PathBuf,
+    root: PathBuf,
+    std: &'static Std,
+}
+
+impl Export {
+    fn program(&self, dir: &Path) -> Result<Option<Outcome>, String> {
+        let manifest = read(&dir.join("manifest.json"))?;
+        let manifest = parse(&manifest)?;
+        if !manifest.flag("lowered") {
+            return Ok(None);
+        }
+        let id = manifest.text("id").to_string();
+        let want = expected(&read(&dir.join("image.txt"))?);
+        let functions = want.iter().map(|e| 1 + e.nested.len()).sum();
+        let mut out = Outcome {
+            id,
+            functions,
+            ..Outcome::default()
+        };
+        let is_std = manifest.text("population") == "std";
+        let texts;
+        let own;
+        let user: &Source = match is_std {
+            true => self.std.module(manifest.text("entry"))?,
+            false => {
+                let mut files = HashMap::new();
+                for f in manifest.list("files") {
+                    let name = f.text("name");
+                    let kept = dir.join("src").join(name);
+                    let path = match kept.exists() {
+                        true => kept,
+                        false => self.root.join(name),
+                    };
+                    let origin = f.text("origin").to_string();
+                    files.insert(name.to_string(), Text::new(&read(&path)?, origin, false));
+                }
+                texts = Texts::read(dir)?;
+                own = Source::parse(&texts, files)?;
+                &own
+            }
+        };
+        self.compare(user, want, &mut out);
+        Ok(Some(out))
+    }
+
+    fn compare<'a>(&self, user: &'a Source<'a>, want: Vec<Expected>, out: &mut Outcome) {
+        let mut wanted: HashMap<String, Vec<Expected>> = HashMap::new();
+        for e in want {
+            wanted.entry(e.name.clone()).or_default().push(e);
+        }
+        let world = match World::new(user, self.std) {
+            Ok(world) => world,
+            Err(Gap(why)) => return lost(wanted, &why, out),
+        };
+        let mut builder = Builder::new(&world);
+        let roots = world.functions().into_iter();
+        let mut work: Vec<Instance> = roots.filter_map(|f| root(&world, f)).collect();
+        let mut seen: HashSet<Instance> = work.iter().cloned().collect();
+        let mut at = 0;
+        while let Some(instance) = work.get(at).cloned() {
+            at += 1;
+            let decl = world.tables().func(instance.func);
+            let link = names::link(world.tables(), &decl, &instance.args);
+            let name = format!("@{}", text::quote(&link));
+            if decl.host || !wanted.contains_key(&name) {
+                continue;
+            }
+            let made = builder
+                .function(&instance)
+                .map(|f| text::functions(&builder.pool.image, f));
+            for next in std::mem::take(&mut builder.reached) {
+                if seen.insert(next.clone()) {
+                    work.push(next);
+                }
+            }
+            let Some(expected) = wanted.get_mut(&name).and_then(Vec::pop) else {
+                continue;
+            };
+            match made {
+                Ok(made) => check(expected, made, out),
+                Err(Gap(why)) => {
+                    let n = 1 + expected.nested.len();
+                    out.gaps.push((why, expected.name, n));
+                }
+            }
+        }
+        lost(wanted, "not reached", out);
+    }
+}
+
+/// The instance of a function the program lowers whether or not anything
+/// calls it: one with no type parameters around it.
+fn root(world: &World, func: FnId) -> Option<Instance> {
+    world.read_function(func).ok()?;
+    let decl = world.tables().func(func);
+    let holder = match decl.home {
+        Home::Impl(id) => world.read_impl(id).ok()?.type_params.len(),
+        Home::Interface(_) => 1,
+        _ => 0,
+    };
+    let args: Vec<(Str, Ty)> = Vec::new();
+    (holder + decl.type_params.len() == 0).then_some(Instance { func, args })
+}
+
+fn lost(wanted: HashMap<String, Vec<Expected>>, why: &str, out: &mut Outcome) {
+    for e in wanted.into_values().flatten() {
+        out.gaps.push((why.to_string(), e.name, 1 + e.nested.len()));
+    }
+}
+
+fn check(want: Expected, made: Vec<(String, String)>, out: &mut Outcome) {
+    let mut made: HashMap<String, String> = made.into_iter().collect();
+    let all = std::iter::once((want.name, want.text)).chain(want.nested);
+    for (name, want) in all {
+        match made.remove(&name) {
+            Some(text) if text == want => out.agree += 1,
+            text => out.differ.push((name, want, text.unwrap_or_default())),
+        }
+    }
+}
+
+fn programs(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let only = std::env::var("NOMI_BUILD_ONLY").unwrap_or_default();
+    let mut out = Vec::new();
+    for population in POPULATIONS {
+        let at = dir.join(population);
+        let entries = std::fs::read_dir(&at).map_err(|e| format!("{}: {e}", at.display()))?;
+        for entry in entries {
+            let path = entry.map_err(|e| e.to_string())?.path();
+            if format!(
+                "{population}/{}",
+                path.file_name().unwrap_or_default().to_string_lossy()
+            )
+            .contains(&only)
+            {
+                out.push(path);
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+fn show(dir: &Path, outcomes: &[Outcome]) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let mut gaps: BTreeMap<&str, (usize, usize, &str, &str)> = BTreeMap::new();
+    let (mut differ, mut summary) = (String::new(), String::new());
+    for o in outcomes {
+        for (why, name, n) in &o.gaps {
+            let entry = gaps.entry(why).or_insert((0, 0, &o.id, name));
+            entry.0 += n;
+            entry.1 += 1;
+        }
+        for (name, want, made) in &o.differ {
+            let _ = writeln!(differ, "=== {} {name}\n{want}--- made\n{made}", o.id);
+        }
+    }
+    let mut gaps: Vec<_> = gaps.into_iter().collect();
+    gaps.sort_by_key(|(_, (n, ..))| std::cmp::Reverse(*n));
+    for (why, (n, calls, id, name)) in gaps {
+        let _ = writeln!(summary, "{n} {calls} {why}  [{id} {name}]");
+    }
+    std::fs::write(dir.join("gaps.txt"), summary)?;
+    std::fs::write(dir.join("differ.txt"), differ)
+}
+
+#[test]
+fn functions_match_go() -> Result<(), String> {
+    let Some(dir) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
+        return Ok(());
+    };
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = here.join("../..");
+    let std: &'static Std = Box::leak(Box::new(Std::new(dir.clone(), root.clone())));
+    let export = Export { dir, root, std };
+    let programs = programs(&export.dir)?;
+    let next = AtomicUsize::new(0);
+    let done = Mutex::new((Vec::new(), Vec::new()));
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    std::thread::scope(|s| {
+        for _ in 0..threads {
+            let work = || {
+                while let Some(dir) = programs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let outcome = export.program(dir);
+                    let Ok(mut done) = done.lock() else { return };
+                    match outcome {
+                        Ok(outcome) => done.0.extend(outcome),
+                        Err(why) => done.1.push(format!("{}: {why}", dir.display())),
+                    }
+                }
+            };
+            let _ = std::thread::Builder::new()
+                .stack_size(256 << 20)
+                .spawn_scoped(s, work);
+        }
+    });
+    let (mut outcomes, broken) = done.into_inner().map_err(|e| e.to_string())?;
+    if !broken.is_empty() {
+        return Err(broken.join("\n"));
+    }
+    outcomes.sort_by(|a, b| a.id.cmp(&b.id));
+    if let Some(dir) = std::env::var_os("NOMI_BUILD_SHOW") {
+        show(Path::new(&dir), &outcomes).map_err(|e| e.to_string())?;
+    }
+    let sum = |f: fn(&Outcome) -> usize| outcomes.iter().map(f).sum::<usize>();
+    let functions = sum(|o| o.functions);
+    let whole = outcomes.iter().filter(|o| o.agree == o.functions).count();
+    println!(
+        "functions agreeing: {} of {functions}; programs: {whole} of {}; differing: {}",
+        sum(|o| o.agree),
+        outcomes.len(),
+        sum(|o| o.differ.len()),
+    );
+    if std::env::var_os("NOMI_BUILD_ONLY").is_some() {
+        return Ok(());
+    }
+    let mut now = String::new();
+    for o in outcomes.iter().filter(|o| o.agree != o.functions) {
+        let _ = writeln!(now, "{} {}/{}", o.id, o.agree, o.functions);
+    }
+    let list = here.join("tests/not_yet.txt");
+    if std::env::var_os("NOMI_BUILD_UPDATE").is_some() {
+        return std::fs::write(&list, now).map_err(|e| e.to_string());
+    }
+    let had = read(&list)?;
+    let had: HashSet<&str> = had.lines().collect();
+    let now: HashSet<&str> = now.lines().collect();
+    let mut changed: Vec<String> = had.difference(&now).map(|l| format!("- {l}")).collect();
+    changed.extend(now.difference(&had).map(|l| format!("+ {l}")));
+    changed.sort_by(|a, b| a[2..].cmp(&b[2..]));
+    match changed.is_empty() {
+        true => Ok(()),
+        false => Err(format!(
+            "tests/not_yet.txt is not what agrees now:\n{}",
+            changed.join("\n")
+        )),
+    }
+}

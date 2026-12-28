@@ -764,7 +764,6 @@ impl Builder<'_> {
         match &s.kind {
             crate::body::StmtKind::Expr(e) => self.statement(e),
             crate::body::StmtKind::Nothing => Ok(()),
-            crate::body::StmtKind::Missing(why) => Err(why.clone()),
             crate::body::StmtKind::Bind(b) => self.binding(s.pos, b),
             crate::body::StmtKind::Match(m) => self.match_binding(s.pos, m),
             crate::body::StmtKind::Func(local, lambda) => {

@@ -10,7 +10,7 @@
 
 use std::rc::Rc;
 
-use crate::input::{FileId, FnId, Gap, OnceId, Point, Span, Str, Ty, TypeId};
+use crate::input::{FileId, FnId, OnceId, Point, Span, Str, Ty, TypeId};
 
 /// A name the body binds: a parameter, a binding or a pattern's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -78,8 +78,6 @@ pub enum StmtKind {
     },
     /// `fn name(...)` inside a body.
     Func(LocalId, Rc<Lambda>),
-    /// What no builder lowers yet, such as a test's `subtests`.
-    Missing(Gap),
     /// A declaration, which does nothing when it is reached.
     Nothing,
 }
@@ -213,8 +211,6 @@ pub enum ExprKind {
     Return(Option<Box<Expr>>),
     Break(Option<Box<Expr>>),
     Continue,
-    /// What the reader of the checker's answers does not carry over yet.
-    Missing(Gap),
 }
 
 #[derive(Clone, Debug)]
@@ -336,14 +332,12 @@ pub enum PatternKind {
     Prefix(Expr, Str, Box<Pattern>),
     Or(Vec<Pattern>),
     As(Box<Pattern>, LocalId),
-    Missing(Gap),
 }
 
 /// `fn a, b -> …`, or a function a body declares.
 #[derive(Clone, Debug)]
 pub struct Lambda {
     pub pos: Point,
-    pub mark: Option<Point>,
     pub params: Vec<BodyParam>,
     pub param_types: Vec<Ty>,
     pub result: Ty,

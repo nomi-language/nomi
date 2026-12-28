@@ -208,7 +208,6 @@ impl Builder<'_> {
         match &p.kind {
             PatternKind::Any | PatternKind::Name(None) => Ok(()),
             PatternKind::Name(Some(local)) => self.bind(at, *local, v),
-            PatternKind::Missing(why) => Err(why.clone()),
             PatternKind::As(inner, local) => {
                 self.pattern(inner, v, next)?;
                 self.bind(at, *local, v)
@@ -606,7 +605,7 @@ impl Builder<'_> {
 fn binds(p: &Pattern) -> bool {
     let any = |list: &[(Str, Pattern)]| list.iter().any(|(_, p)| binds(p));
     match &p.kind {
-        PatternKind::Any | PatternKind::Literal(_) | PatternKind::Missing(_) => false,
+        PatternKind::Any | PatternKind::Literal(_) => false,
         PatternKind::Name(local) => local.is_some(),
         PatternKind::As(..) => true,
         PatternKind::Variant {

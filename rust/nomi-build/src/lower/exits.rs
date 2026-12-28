@@ -160,7 +160,7 @@ fn stmt_value(s: &Stmt) -> Option<&Expr> {
         StmtKind::Match(m) => Some(&m.value),
         StmtKind::Defer { call, .. } => Some(call),
         StmtKind::With { value, .. } => Some(value),
-        StmtKind::Func(..) | StmtKind::Missing(_) | StmtKind::Nothing => None,
+        StmtKind::Func(..) | StmtKind::Nothing => None,
     }
 }
 

@@ -23,7 +23,7 @@ pub fn link(t: &Tables, func: &FnDecl, args: &[(Str, Ty)]) -> String {
     let mut out = format!("{module}.{}", func.path);
     if let Home::Impl(id) = func.home {
         let imp = t.implementation(id);
-        if imp.interface.is_some() && !imp.path.is_empty() {
+        {
             let receiver = t.plain(t.substitute(imp.receiver, args));
             let holder = of(&imp.type_params, args);
             let mut at = String::new();
@@ -35,8 +35,7 @@ pub fn link(t: &Tables, func: &FnDecl, args: &[(Str, Ty)]) -> String {
                 keys(t, &holder, &mut at);
             }
             if !at.is_empty() {
-                let name = func.path.strip_prefix(&*imp.path).unwrap_or(&func.path);
-                out = format!("{module}.{}[{at}]{name}", imp.path);
+                out = format!("{module}.{}[{at}].{}", imp.path, func.name);
             }
         }
     }
