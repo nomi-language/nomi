@@ -103,6 +103,7 @@ fn write(on: Standard, octets: &[u8]) {
 }
 
 fn refuse(message: &str, status: u8) -> ExitCode {
-    eprintln!("nomi-engine: {message}");
+    let line = format!("nomi-engine: {message}\n");
+    write(Standard::Error, line.as_bytes());
     ExitCode::from(status)
 }
