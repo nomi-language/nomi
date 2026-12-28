@@ -276,10 +276,16 @@ fn after(block: &mut Steps, needs: &[Places], places: usize) -> Places {
 
 /// Marks the last reads of a function's cells, and of the fields that its
 /// updates replace. Answers the cells that are read before anything writes
-/// them, which are parameters'.
-pub(crate) fn mark(program: &Program, blocks: &mut [Steps], cells: usize) -> Vec<usize> {
+/// them, which are parameters'. With `in_order` each step stays where the
+/// function has it.
+pub(crate) fn mark(
+    program: &Program,
+    blocks: &mut [Steps],
+    cells: usize,
+    in_order: bool,
+) -> Vec<usize> {
     let fields = Fields::new(blocks, cells);
-    for block in &mut *blocks {
+    for block in blocks.iter_mut().filter(|_| !in_order) {
         fields.sink(program, &mut block.steps);
     }
     let needed_from = |block: &mut Steps, needs: &[Places], marks: bool| {

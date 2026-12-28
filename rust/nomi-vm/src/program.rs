@@ -11,6 +11,7 @@ use nomi_image::{
 };
 use nomi_rt::{Bytes, Halt, Prelude, Record, RecordKind, Shared, Str, TypeDesc, Value};
 
+use crate::debug::Marks;
 use crate::link::Code;
 use crate::phrases;
 use crate::render::Parts;
@@ -66,6 +67,8 @@ pub struct Program {
     phrases: OnceLock<PhraseTables>,
     /// What each embedded file holds, by its SHA-256.
     embedded: HashMap<Str, Bytes>,
+    /// The statements, when the program is debugged.
+    marks: Option<Marks>,
 }
 
 impl Program {
@@ -121,6 +124,7 @@ impl Program {
             read_locales: Program::carried_locales,
             phrases: OnceLock::new(),
             embedded: HashMap::new(),
+            marks: None,
         };
         let modules = std::mem::take(&mut program.image.modules);
         let entry = program.image.entry.map(|ModuleId(i)| i as usize);
@@ -144,6 +148,17 @@ impl Program {
         program.boots = boots.filter_map(|&sym| program.resolve(sym).ok()).collect();
         program.image.modules = modules;
         Ok(program)
+    }
+
+    /// The program with its functions to be linked for a debugger.
+    pub(crate) fn debugged(mut self) -> Program {
+        self.marks = Some(Marks::of(&self));
+        self.code = self.image.funcs.iter().map(|_| OnceLock::new()).collect();
+        self
+    }
+
+    pub(crate) fn all_marks(&self) -> Option<&Marks> {
+        self.marks.as_ref()
     }
 
     pub(crate) fn locales(&self) -> Result<&Locales, Halt> {

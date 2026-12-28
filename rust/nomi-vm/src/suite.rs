@@ -6,11 +6,10 @@
 //! engine cannot go on for another reason there is no report, since what it
 //! has would be a part of one.
 
-use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
-use nomi_host::{Display, FileSystem};
+use nomi_host::{Display, FileSystem, Standard};
 use nomi_image::{FuncId, Pos, TestCase, TestGroup};
 use nomi_report::{Case, EarlyReturnFailure, Failure, Reporter};
 use nomi_rt::{Halt, Shared, Value, Values};
@@ -91,7 +90,10 @@ pub fn run_tests(
         };
         let world = World::new(unit.program.clone(), steps, pace, host);
         let line = MainLine::new(Shared::new(world));
-        let drive = Drive::start(line.world.clone(), run_unit(line, pace.clock, limit, unit));
+        let drive = Drive::start(
+            line.world.clone(),
+            run_unit(line, pace.clock, limit, unit.main, None),
+        );
         drive.finish(pace.workers);
         match drive.take().unwrap_or_else(|| Err(Stop::unended())) {
             Ok(image) => {
@@ -128,34 +130,60 @@ struct Cases {
     blocked: Option<String>,
 }
 
-fn run_unit(
+async fn run_unit(
     mut line: MainLine,
     clock: Clock,
     limit: Option<Duration>,
-    unit: &Unit,
-) -> impl Future<Output = Result<Cases, Stop>> + Send + 'static {
-    let main = unit.main;
-    async move {
-        if main {
-            let ending = run_main(&mut line).await?;
-            if ending.status != 0 || !ending.report.is_empty() {
-                // The report would not say so.
-                let what = format!("main failed before its tests: {}", ending.report.trim_end());
-                return Err(Stop::Halt(Halt::malformed(what)));
-            }
+    main: bool,
+    only: Option<Vec<String>>,
+) -> Result<Cases, Stop> {
+    if main {
+        let ending = run_main(&mut line).await?;
+        if ending.status != 0 || !ending.report.is_empty() {
+            // The report would not say so.
+            let what = format!("main failed before its tests: {}", ending.report.trim_end());
+            return Err(Stop::Halt(Halt::malformed(what)));
         }
-        let program = line.world.program.clone();
-        let mut ran = Cases {
-            cases: Vec::new(),
-            blocked: None,
-        };
-        for test in program.tests() {
-            let (case, blocked) = run_case(&mut line, clock, limit, test).await?;
-            ran.blocked = ran.blocked.or(blocked);
-            ran.cases.push(case);
-        }
-        Ok(ran)
     }
+    let program = line.world.program.clone();
+    let mut ran = Cases {
+        cases: Vec::new(),
+        blocked: None,
+    };
+    for test in program.tests() {
+        let name = &**program.str(test.name);
+        if only
+            .as_ref()
+            .is_some_and(|only| !only.iter().any(|n| n == name))
+        {
+            continue;
+        }
+        let (case, blocked) = run_case(&mut line, clock, limit, test).await?;
+        ran.blocked = ran.blocked.or(blocked);
+        ran.cases.push(case);
+    }
+    Ok(ran)
+}
+
+/// Runs the tests of one image that `only` names, or all, and writes their
+/// report as output of the program.
+pub(crate) async fn run_to_report(
+    line: MainLine,
+    clock: Clock,
+    main: bool,
+    only: Option<Vec<String>>,
+) -> Outcome {
+    let world = line.world.clone();
+    let ran = match run_unit(line, clock, None, main, only).await {
+        Ok(ran) => ran,
+        Err(stop) => return ended(stop),
+    };
+    let mut report = Vec::new();
+    let mut reporter = Reporter::new(&mut report, false);
+    reporter.cases("", &ran.cases);
+    let status = reporter.summary();
+    world.write(Standard::Output, &report);
+    Outcome::Exited(status.into())
 }
 
 /// Runs one test for at most `limit`, and answers what blocked it, when

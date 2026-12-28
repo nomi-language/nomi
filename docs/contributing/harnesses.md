@@ -385,6 +385,28 @@ A terminal is asked about only under `nomi-engine run`, whose standard streams
 are the process's own, so no record has one. The rest of `std::terminal` is
 held by the unit test of `terminal.rs`.
 
+### Debugging
+
+`rust/nomi-vm/src/debug.rs` runs a program under a debugger, through a Rust
+API (`Debugger` and `DebugSession`). `nomi dap` does not use it. It debugs on
+the VM whatever `NOMI_ENGINE` says.
+
+`TestDebug_Export` (`internal/vm/debugexport_test.go`) runs a list of scripts
+on the VM. A script is a program and what a user does to it: sets breakpoints,
+steps, starts a call again, goes back. The test writes each program's image,
+its script, and the stops, stacks and variables the VM showed.
+`rust/nomi-vm/tests/debugging.rs` runs the same scripts on the Rust engine and
+requires the same text. `listed` in that file holds the lines that differ,
+each with what the VM shows and what the engine shows. Without its variable
+each test checks nothing. Both paths are absolute:
+
+```sh
+NOMI_EXPORT_DEBUG=<empty dir> go test ./internal/vm -run '^TestDebug_Export$' -count=1
+NOMI_DEBUG_SCRIPTS=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --test debugging -- --nocapture
+```
+
+`NOMI_DEBUG_SEEN=<dir>` has the Rust test write what it saw there too.
+
 ### From the command
 
 `NOMI_ENGINE=rust` has `nomi run` and `nomi test` run on the engine, and `nomi

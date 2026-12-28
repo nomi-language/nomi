@@ -8,6 +8,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use nomi_host::{Buffer, Display, FileSystem, Standard};
 use nomi_rt::{Fault, Halt, Handle, Record, Shared, Str, Value};
 
+use crate::debug::Debug;
 use crate::frame::{Deferred, WalkId};
 use crate::once::Cell;
 use crate::output::Sink;
@@ -60,6 +61,8 @@ pub(crate) struct World {
     pub(crate) stops_on_signals: bool,
     pub(crate) stopping: Mutex<Stopping>,
     pub(crate) program: Shared<Program>,
+    /// What debugs it.
+    pub(crate) debug: Option<Shared<Debug>>,
     /// The module-level bindings, by their place among the program's.
     pub(crate) bindings: Vec<Cell>,
     output: Mutex<Sink>,
@@ -193,6 +196,7 @@ impl World {
             stopping: Mutex::default(),
             bindings: (0..program.bindings()).map(|_| Cell::default()).collect(),
             program,
+            debug: None,
             output: Mutex::new(host.output.unwrap_or_else(|| Box::new(|_, _| {}))),
             answers: Mutex::default(),
             args: host.args,
@@ -213,9 +217,34 @@ impl World {
         }
     }
 
-    /// Writes to a standard stream, whole.
+    /// A world for the same program to run in again from its start, with what
+    /// is left of this one's input, and its output, files, display and date.
+    /// This one keeps none of the first two.
+    pub(crate) fn again(&self, steps: u64, pace: Pace) -> World {
+        let nothing = Buffer::standard_input(Box::new(std::io::empty()));
+        let output = std::mem::replace(&mut *locked(&self.output), Box::new(|_, _| {}));
+        let host = Host {
+            input: Box::new(std::io::empty()),
+            files: self.files.clone(),
+            display: self.display.clone(),
+            args: self.args.clone(),
+            output: Some(output),
+            standard: self.standard,
+            stops_on_signals: self.stops_on_signals,
+        };
+        World {
+            input: Mutex::new(std::mem::replace(&mut *self.input(), nothing)),
+            date: Mutex::new(*locked(&self.date)),
+            debug: self.debug.clone(),
+            ..World::new(self.program.clone(), steps, pace, host)
+        }
+    }
+
+    /// Writes to a standard stream, whole. The run of a debugged program that
+    /// only repeats what one before it did writes nothing.
     pub(crate) fn write(&self, to: Standard, octets: &[u8]) {
-        if !octets.is_empty() {
+        let repeats = self.debug.as_ref().is_some_and(|debug| debug.replays());
+        if !octets.is_empty() && !repeats {
             (*locked(&self.output))(to, octets);
         }
     }
@@ -412,6 +441,9 @@ impl World {
 
     pub(crate) fn set_clock(&self, clock: Clock) {
         *locked(&self.date) = start_of(clock);
+        if let Some(debug) = &self.debug {
+            debug.clock_starts();
+        }
         self.schedule(|scheduler| scheduler.set_clock(clock));
     }
 
@@ -433,7 +465,10 @@ impl World {
     }
 
     /// Queues a run behind those that can go on.
-    pub(crate) fn queue(&self, run: Box<Run>) {
+    pub(crate) fn queue(&self, mut run: Box<Run>) {
+        if let Some(debug) = &self.debug {
+            debug.adopt(&mut run);
+        }
         let late = self.schedule(|scheduler| scheduler.queue(run));
         drop(late);
     }

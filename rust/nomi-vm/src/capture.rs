@@ -40,9 +40,37 @@ enum Input {
     Case(Rows),
     /// The rest of a text.
     Text(Buffer),
-    /// The lines of a replay's script still to read, the next one last, each
-    /// with its indentation.
-    Script(Vec<(String, String)>),
+    Script(Script),
+}
+
+/// A replay's script.
+struct Script {
+    /// As a replay compares it.
+    text: String,
+    /// The input lines still to read, the next one last, each with its
+    /// indentation.
+    left: Vec<(String, String)>,
+}
+
+/// What an `io.capture` or an `io.replay` in progress holds so far, as a
+/// debugger shows it (`CaptureView` in rt/capture.go).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CaptureView {
+    pub output: String,
+    pub errors: String,
+    /// With the line of output that is not over yet.
+    pub transcript: String,
+    pub replay: Option<ReplayView>,
+}
+
+/// What a replay in progress has of its script.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReplayView {
+    /// The input lines that were read, and those still to come.
+    pub read: Vec<String>,
+    pub unread: Vec<String>,
+    /// Where the transcript differs from the script already.
+    pub diverged: Option<String>,
 }
 
 /// How many rows of `subtests` tables a test case has run to their end. The
@@ -82,7 +110,7 @@ impl Capture {
     fn read_line(&mut self) -> Result<Got, Halt> {
         let (indent, line) = match &mut self.input {
             Input::Case(_) => return Ok(Got::End),
-            Input::Script(lines) => match lines.pop() {
+            Input::Script(script) => match script.left.pop() {
                 Some((indent, line)) => (indent, line.into_bytes()),
                 None => return Ok(Got::End),
             },
@@ -101,6 +129,40 @@ impl Capture {
             }
         }
         Ok(Got::Octets(line))
+    }
+
+    /// What it holds, unless it is a test case's.
+    fn view(&self) -> Option<CaptureView> {
+        let text = |octets: &[u8]| String::from_utf8_lossy(octets).into_owned();
+        let (over, line) = (text(&self.transcript), text(&self.line));
+        let transcript = over.clone() + &text(&escaped(&self.line));
+        let mut view = CaptureView {
+            output: text(&self.out),
+            errors: text(&self.errors),
+            transcript,
+            replay: None,
+        };
+        match &self.input {
+            Input::Case(_) => return None,
+            Input::Text(_) => {}
+            Input::Script(script) => {
+                let unread = script.left.iter().rev().map(|(_, line)| line.clone());
+                let mut read: Vec<String> = script
+                    .text
+                    .lines()
+                    .filter_map(input_line)
+                    .map(|(_, line)| line)
+                    .collect();
+                read.truncate(read.len() - script.left.len());
+                view.transcript = replay_text(&view.transcript);
+                view.replay = Some(ReplayView {
+                    read,
+                    unread: unread.collect(),
+                    diverged: divergence(&script.text, &over, &line),
+                });
+            }
+        }
+        Some(view)
     }
 
     fn end_line(&mut self) {
@@ -136,7 +198,7 @@ impl Captures {
         let line = escaped(&std::mem::take(&mut capture.line));
         capture.transcript.extend(line);
         let (unread, rows) = match &capture.input {
-            Input::Script(lines) => (lines.len(), 0),
+            Input::Script(script) => (script.left.len(), 0),
             Input::Text(_) => (0, 0),
             Input::Case(rows) => (0, rows.ran),
         };
@@ -153,6 +215,23 @@ impl Captures {
     fn innermost(&self, wanted: impl Fn(&Input) -> bool) -> Option<MutexGuard<'_, Capture>> {
         let mut captures = self.0.iter().rev().map(|c| locked(c));
         captures.find(|c| c.open && wanted(&c.input))
+    }
+
+    /// The calls of `io.capture` and `io.replay` that are open, the outermost
+    /// first.
+    pub(crate) fn calls(&self) -> Vec<(&Shared<Mutex<Capture>>, CaptureView)> {
+        let open = self.0.iter().filter_map(|capture| {
+            let held = locked(capture);
+            let view = held.view().filter(|_| held.open)?;
+            Some((capture, view))
+        });
+        open.collect()
+    }
+
+    /// Whether one of them answers what reads standard input.
+    pub(crate) fn answer_reads(&self) -> bool {
+        self.innermost(|input| !matches!(input, Input::Case(_)))
+            .is_some()
     }
 
     /// Whether something has the place of the standard streams.
@@ -311,6 +390,54 @@ fn replay_text(text: &str) -> String {
     lines.join("\n") + "\n"
 }
 
+/// The output that a script's line stands for: [`escaped`] undone.
+fn unescaped(line: &str) -> String {
+    let rest = line.trim_start_matches(blank);
+    let (indent, slashed) = (&line[..line.len() - rest.len()], rest.strip_prefix('\\'));
+    match slashed {
+        Some(kept) if !indent.is_empty() && marked(kept.trim_start_matches('\\').as_bytes()) => {
+            format!("{indent}{kept}")
+        }
+        _ => line.to_owned(),
+    }
+}
+
+/// Where a transcript differs from its script already: the lines that are
+/// over, or the line of output that is not (`Divergence` in rt/capture.go).
+fn divergence(script: &str, over: &str, line: &str) -> Option<String> {
+    let want: Vec<&str> = script.lines().collect();
+    let says = |at: usize, line: &str, what: &str| {
+        Some(match want.get(at) {
+            Some(want) => format!(
+                "line {} of the script is {want:?}, and the transcript {what} {line:?}",
+                at + 1
+            ),
+            None => format!(
+                "the script ends after line {}, and the transcript {what} {line:?}",
+                want.len()
+            ),
+        })
+    };
+    let mut lines = 0;
+    for (at, line) in over.lines().map(trim_end).enumerate() {
+        if want.get(at) != Some(&line) {
+            return says(at, line, "has");
+        }
+        lines += 1;
+    }
+    if line.is_empty() {
+        return None;
+    }
+    let line = trim_end(line);
+    let goes_on = want
+        .get(lines)
+        .is_some_and(|want| input_line(want).is_none() && unescaped(want).starts_with(line));
+    match goes_on {
+        true => None,
+        false => says(lines, line, "has begun"),
+    }
+}
+
 /// `run_captured(input, run, finish)` or `run_replayed(script, run, finish)`
 /// in progress: `run` runs in a capture, and `finish` makes the answer of
 /// what it answered and printed, outside it.
@@ -350,12 +477,15 @@ pub(crate) fn run_replayed(
     finish: Value,
 ) -> Result<Answer, Halt> {
     let script = replay_text(script);
-    let lines = script.lines().rev().filter_map(input_line).collect();
+    let input = Script {
+        left: script.lines().rev().filter_map(input_line).collect(),
+        text: script.clone(),
+    };
     cx.start(Capturing {
         run,
         finish,
         script: Some(script),
-        phase: Phase::Opening(Input::Script(lines)),
+        phase: Phase::Opening(Input::Script(input)),
     })
 }
 
@@ -385,6 +515,13 @@ impl Native for Capturing {
                 ask(&self.finish, args)
             }
             Phase::Finishing => Ok(Step::Done(answer)),
+        }
+    }
+
+    fn capture(&self) -> Option<&Shared<Mutex<Capture>>> {
+        match &self.phase {
+            Phase::Running(capture) => Some(capture),
+            _ => None,
         }
     }
 

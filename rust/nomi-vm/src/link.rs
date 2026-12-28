@@ -12,6 +12,11 @@
 //! comparison or a match that only the block's branch reads is not stepped
 //! either: the branch asks it ([`Test`]).
 //!
+//! In a program that is debugged (`debug.rs`) each instruction is stepped and
+//! each temporary has a cell. The last reads are marked, and a step before one
+//! keeps the value that it takes for the debugger to show. Another step stands
+//! before each statement.
+//!
 //! A function links when it first runs. An instruction the engine does not
 //! run links to the reason, and the run stops when it reaches it, so a
 //! program that never does runs to its end.
@@ -31,6 +36,7 @@ use nomi_rt::{
 use crate::again::{self, Move};
 use crate::arith::Quick;
 use crate::compare;
+use crate::debug;
 use crate::fold::Folding;
 use crate::function;
 use crate::intrinsics::{self, Intrinsic, BLOCK_END};
@@ -58,6 +64,18 @@ pub(crate) struct Code {
     /// Some path reads a cell that nothing on it wrote. The compiler makes no
     /// such function, and the cells of others hold anything when they start.
     pub(crate) reads_unwritten: bool,
+    /// Where a debugger reads each temporary. Without one it is empty.
+    pub(crate) seen: Vec<Seen>,
+    /// The cell that has the app fields the function started with, when it
+    /// replaces any and is debugged.
+    pub(crate) app: Option<usize>,
+}
+
+/// Where a debugger reads a temporary.
+pub(crate) struct Seen {
+    pub(crate) operand: Temp,
+    /// The cell that has its value from when a step takes it on.
+    pub(crate) kept: Option<usize>,
 }
 
 /// The cells that a frame looks at when it ends, to free what they hold. A
@@ -213,12 +231,23 @@ pub(crate) enum Link {
     Unreachable(Str),
     /// The run stops here.
     Stop(Box<Halt>),
+    /// A statement starts here, the one of this number in the program. Only a
+    /// program that is debugged has this step and the next three.
+    Mark(u32),
+    /// The next step takes the value out of this cell, or a part out of the
+    /// value.
+    Keep(Temp),
+    /// The step before made this value of a pipeline's stage.
+    Tap(Temp),
+    /// `main` is about to return this.
+    Leaves(Temp),
 }
 
 impl Code {
     pub(crate) fn link(program: &Program, id: FuncId) -> Result<Code, Halt> {
         let func = &program.image[id];
         let transfers = Transfers::new(func);
+        let marks = program.all_marks().map(|marks| marks.first(id));
         let block = |(b, block): (usize, &Block)| {
             let step = |(i, instr): (usize, &Instr)| {
                 let tail = |call: &Call| transfers.at(call, BlockId(b as u32), i);
@@ -230,8 +259,12 @@ impl Code {
                     at: i as u32,
                 })
             };
+            let steps = block.instrs.iter().enumerate().filter_map(step);
             Steps {
-                steps: block.instrs.iter().enumerate().filter_map(step).collect(),
+                steps: match marks {
+                    Some(first) => debug::marked(program, id, first, BlockId(b as u32), steps),
+                    None => steps.collect(),
+                },
                 exit: match block.term.as_ref() {
                     Some(Term::Jump(jump)) => Exit::Jump(jump.target),
                     Some(Term::Branch(b)) => Exit::Branch(Test::Is(b.cond), b.if_true, b.if_false),
@@ -247,11 +280,21 @@ impl Code {
         let types = func.types.iter();
         let types = types.map(|&ty| (only_value(program, ty), is_scalar(program, ty)));
         let params: Vec<Temp> = func.params.iter().map(|p| p.temp).collect();
-        let mut code = Folding::new(types.collect(), &params, blocks).fold();
+        let mut folding = Folding::new(types.collect(), &params, blocks, marks.is_some());
+        let mut seen = Vec::new();
+        if marks.is_some() {
+            seen.extend((0..folding.temps()).map(|temp| folding.operand(Temp(temp as u32))));
+        }
+        let mut code = folding.fold();
         code.boot = program.is_boot(id);
         code.stdlib = func.pos.stdlib;
+        if marks.is_some() {
+            live::mark(program, &mut code.blocks, code.cells, true);
+            debug::keep(program, func, &mut code, seen);
+            return Ok(code);
+        }
         if func.blocks.iter().all(|block| block.fault.is_none()) {
-            let needed = live::mark(program, &mut code.blocks, code.cells);
+            let needed = live::mark(program, &mut code.blocks, code.cells, false);
             code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
             code.blocks.iter_mut().for_each(Steps::ask_at_the_end);
             code.settle_loops(id);
@@ -403,6 +446,14 @@ impl Link {
         )
     }
 
+    /// The record that it takes a field out of.
+    pub(crate) fn takes_part_of(&self) -> Option<Temp> {
+        match self {
+            Link::Proj(reading, true) => Some(reading.proj.subj),
+            _ => None,
+        }
+    }
+
     /// What it makes a tuple of.
     pub(crate) fn slots(&self) -> Option<&[Temp]> {
         match self {
@@ -435,6 +486,9 @@ impl Link {
             | Link::Render(src, _)
             | Link::Replace(_, src)
             | Link::Restore(src)
+            | Link::Keep(src)
+            | Link::Tap(src)
+            | Link::Leaves(src)
             | Link::Record(src) => see(src),
             Link::Arith(
                 _,
@@ -546,6 +600,7 @@ impl Link {
             | Link::NoMatch
             | Link::Todo(_)
             | Link::Unreachable(_)
+            | Link::Mark(_)
             | Link::Stop(_) => {}
         }
     }
@@ -562,7 +617,7 @@ fn only_value(program: &Program, ty: Option<nomi_image::ValTypeId>) -> Option<Va
 }
 
 /// Whether a value of the type is all in the cell it is in, or is an Int.
-fn is_scalar(program: &Program, ty: Option<nomi_image::ValTypeId>) -> bool {
+pub(crate) fn is_scalar(program: &Program, ty: Option<nomi_image::ValTypeId>) -> bool {
     ty.is_some_and(|ty| {
         matches!(
             program.image[ty].kind,
@@ -635,7 +690,7 @@ fn link(
 }
 
 /// Where an instruction writes its answer.
-fn destination(instr: &Instr) -> Temp {
+pub(crate) fn destination(instr: &Instr) -> Temp {
     macro_rules! dst {
         ($($kind:ident)*; none: $($none:ident)*) => {
             match instr {
@@ -705,7 +760,12 @@ fn target(program: &Program, call: &Call) -> Result<Target, Halt> {
         (_, Some(sym)) => sym,
     };
     if call.crosses {
-        return intrinsics::find(program.symbol(sym)).map(Target::Native);
+        let name = program.symbol(sym);
+        let native = intrinsics::find(name)?;
+        return Ok(Target::Native(match program.all_marks() {
+            Some(_) => debug::recorded(name, native),
+            None => native,
+        }));
     }
     match call.form {
         CalleeForm::Direct => program.resolve(sym).map(Target::Direct),
