@@ -15,7 +15,9 @@
 //! the cell or the constant each operand reads (`fold.rs`). An operand that
 //! nothing reads after is marked (`live.rs`), and the step takes its value out
 //! of the cell. That is what lets a collection change in place: a `Map.put`
-//! of a map that no one else holds copies nothing.
+//! of a map that no one else holds copies nothing. A field that an update
+//! replaces is taken out of its record the same way, so
+//! `{..p, m: Map.put(p.m, k, v)}` copies nothing either.
 //!
 //! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps
 //! the function on top of it, one instruction after another. A Nomi call is a

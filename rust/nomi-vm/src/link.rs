@@ -145,7 +145,8 @@ pub(crate) enum Link {
     Concat(Box<[Temp]>),
     /// With its subject's static type.
     Match(Box<(Match, Option<ValTypeId>)>),
-    Proj(Box<Proj>),
+    /// With whether it is the last read of a field that an update replaces.
+    Proj(Box<Proj>, bool),
     Make(Box<Plan>),
     Function(Box<FuncValue>),
     /// A function as a value that keeps the app fields in force.
@@ -213,7 +214,7 @@ impl Code {
         let mut code = Folding::new(only.collect(), &params, blocks).fold();
         code.boot = program.is_boot(id);
         if func.blocks.iter().all(|block| block.fault.is_none()) {
-            live::mark(&mut code.blocks, code.cells);
+            live::mark(program, &mut code.blocks, code.cells);
         }
         Ok(code)
     }
@@ -326,7 +327,7 @@ impl Link {
                 } = &mut m.0;
                 [subj, arg].into_iter().for_each(see);
             }
-            Link::Proj(proj) => {
+            Link::Proj(proj, _) => {
                 let Proj {
                     pos: _,
                     dst: _,
@@ -454,7 +455,7 @@ fn link(
         Instr::Not(not) => Link::Not(not.val),
         Instr::Concat(Concat { parts, .. }) => Link::Concat(parts.to_vec().into()),
         Instr::Match(m) => Link::Match(Box::new((m.clone(), program.temp_type(func, m.subj)))),
-        Instr::Proj(proj) => Link::Proj(Box::new(proj.clone())),
+        Instr::Proj(proj) => Link::Proj(Box::new(proj.clone()), false),
         Instr::Make(make) => match Plan::new(program, func, make)? {
             Plan::Value(value) => Link::Value(value),
             Plan::Itself(operand) => Link::Move(operand),

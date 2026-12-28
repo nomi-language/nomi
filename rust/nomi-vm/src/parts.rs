@@ -21,14 +21,17 @@ enum Part {
     Made(Value),
 }
 
-/// Reads the part of the subject that `proj` names.
+/// Reads the part of the subject that `proj` names. `takes` says that nothing
+/// reads that field of it again.
 #[inline]
 pub(crate) fn project(
     program: &Program,
     proj: &Proj,
+    takes: bool,
     temps: &mut Temps<'_>,
 ) -> Result<Value, Halt> {
     match part(program, proj, temps)? {
+        Part::Field(at) if takes => temps.take_field(proj.subj, at),
         Part::Field(at) => temps.field(proj.subj, at),
         Part::Made(value) => Ok(value),
     }

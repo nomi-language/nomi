@@ -786,7 +786,7 @@ impl<'a> Machine<'a> {
                     Link::Arith(a) => arith::run(a, &temps)?,
                     Link::Compare(c) => now!(compare::run(cx, c, &temps)),
                     Link::Not(src) => Value::Bool(!temps.bool(*src)?),
-                    Link::Proj(proj) => parts::project(program, proj, &mut temps)?,
+                    Link::Proj(proj, takes) => parts::project(program, proj, *takes, &mut temps)?,
                     Link::Match(m) => Value::Bool(parts::matches(program, &m.0, m.1, &temps)?),
                     Link::Make(plan) => now!(plan.run(cx, &mut temps)),
                     Link::Call(calling) => match &calling.target {
@@ -1346,6 +1346,31 @@ mod tests {
         assert_eq!(failing(true, false), format!("b\na\n{cleanup}"));
         let both = format!("b\na\nline 8: unreachable: body; cleanup error: {cleanup}");
         assert_eq!(failing(false, true), both);
+    }
+
+    /// The task gives its turn away after each step, those between the read
+    /// that takes a field and the update that replaces it too.
+    #[test]
+    fn an_update_of_a_field_it_took_goes_on_in_a_later_turn() {
+        let mut b = Build::new();
+        let [ty, same, start] = ["m.P", "same", "start"].map(|n| b.symbol(n));
+        b.func(same, 1, false, |f| f.ret(Temp(1)));
+        let start = b.func(start, 0, false, |f| {
+            let ten = f.int(10);
+            let mut p = f.structure(ty, &["n"], &[ten]);
+            for _ in 0..3 {
+                let n = f.field(p, "n");
+                let n = f.call(same, &[n]);
+                let n = f.arith(ArithOp::Add, n, ten);
+                p = f.update(p, &["n"], &[n]);
+            }
+            let n = f.field(p, "n");
+            f.ret(n);
+        });
+        let program = b.program();
+        let marked = crate::testing::operands(&program, start);
+        assert_eq!(marked[0].matches("takes").count(), 3, "{marked:?}");
+        assert_eq!(stepped(&program, start), ("40".to_owned(), 2));
     }
 
     #[test]

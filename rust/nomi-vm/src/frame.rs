@@ -8,7 +8,7 @@
 //! segment off, whole, and hands it to that operation with the element.
 
 use nomi_image::{FuncId, Pos, Temp};
-use nomi_rt::{Halt, List, Value, Vector};
+use nomi_rt::{Halt, List, Record, Value, Vector};
 
 use crate::assertion::{Trace, Verdict};
 use crate::intrinsics::Intrinsic;
@@ -445,6 +445,19 @@ impl Temps<'_> {
             }
         };
         field.ok_or_else(|| Halt::malformed("a field that a record does not have"))
+    }
+
+    /// A field of the record the operand is, which nothing reads there again:
+    /// moved out of the record when nothing else holds it.
+    pub(crate) fn take_field(&mut self, operand: Temp, at: usize) -> Result<Value, Halt> {
+        if let Operand::Cell(cell) = Operand::of(operand) {
+            if let Some(Some(Value::Record(record))) = self.cells.get_mut(cell) {
+                if let Some(field) = Record::take(record, at) {
+                    return Ok(field);
+                }
+            }
+        }
+        self.field(operand, at)
     }
 
     pub(crate) fn all(&mut self, operands: &[Temp]) -> Result<Vec<Value>, Halt> {
