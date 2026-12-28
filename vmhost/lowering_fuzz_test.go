@@ -122,6 +122,28 @@ func splitInput(src string) (names []string, files map[string]string, ok bool) {
 // splitFiles is src's files, entry first. ok is false for an input that
 // names a file outside its directory.
 func splitFiles(src string) (names []string, files map[string]string, ok bool) {
+	names, files = sections(src)
+	if len(names) == 0 {
+		return []string{"main.nomi"}, map[string]string{"main.nomi": src}, true
+	}
+	if !strings.HasSuffix(names[0], ".nomi") {
+		return nil, nil, false
+	}
+	for _, name := range names {
+		if strings.HasPrefix(name, "/") || strings.Contains(name, "..") || strings.Contains(name, "//") {
+			return nil, nil, false
+		}
+		if !strings.HasSuffix(name, ".nomi") && name != "nomi.toml" && !strings.HasSuffix(name, "/nomi.toml") &&
+			!strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "go.mod") {
+			return nil, nil, false
+		}
+	}
+	return names, files, true
+}
+
+// sections is the text of each file src has a `// FILE:` line for, and
+// their names in order.
+func sections(src string) (names []string, files map[string]string) {
 	files = map[string]string{}
 	current := ""
 	var body strings.Builder
@@ -143,23 +165,8 @@ func splitFiles(src string) (names []string, files map[string]string, ok bool) {
 		}
 		body.WriteString(line)
 	}
-	if current == "" {
-		return []string{"main.nomi"}, map[string]string{"main.nomi": src}, true
-	}
 	flush()
-	if !strings.HasSuffix(names[0], ".nomi") {
-		return nil, nil, false
-	}
-	for _, name := range names {
-		if strings.HasPrefix(name, "/") || strings.Contains(name, "..") || strings.Contains(name, "//") {
-			return nil, nil, false
-		}
-		if !strings.HasSuffix(name, ".nomi") && name != "nomi.toml" && !strings.HasSuffix(name, "/nomi.toml") &&
-			!strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "go.mod") {
-			return nil, nil, false
-		}
-	}
-	return names, files, true
+	return names, files
 }
 
 const lowerReasonHint = "the lowering's reason: "

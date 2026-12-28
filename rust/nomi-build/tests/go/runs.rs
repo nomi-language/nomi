@@ -168,8 +168,8 @@ fn remake(
         let file = image.text("file");
         let own = std::fs::read(from.join(file)).map_err(|e| e.to_string())?;
         let program = image.text("program");
-        let bytes = match programs.get(program) {
-            Some(dir) => export.read(&export.dir.join(dir), |p| {
+        let bytes = match programs.get(program).map(|dir| export.dir.join(dir)) {
+            Some(dir) => export.read(&dir, |p| {
                 let world = World::new(p, export.std).map_err(|Gap(why)| why)?;
                 let made = program::image(&world).map_err(|Gap(why)| why)?;
                 if !only.is_empty() {
@@ -177,7 +177,7 @@ fn remake(
                     std::fs::write(to.join(format!("{file}.txt")), text)
                         .map_err(|e| e.to_string())?;
                 }
-                Ok::<_, String>((written(export, &made, &own)?, made.gaps))
+                Ok::<_, String>((written(export, &dir, &made, &own)?, made.gaps))
             })?,
             None => None,
         };
@@ -206,14 +206,19 @@ fn remake(
 /// The bytes of an image, with the files it carries after its code. The
 /// locales a program lists are the host's to add: they are those of `own`, the
 /// image Go made.
-fn written(export: &Export, made: &program::Made, own: &[u8]) -> Result<Vec<u8>, String> {
+fn written(
+    export: &Export,
+    dir: &Path,
+    made: &program::Made,
+    own: &[u8],
+) -> Result<Vec<u8>, String> {
     let own = nomi_image::decode(own).map_err(|e| e.to_string())?;
     let mut image = made.image.clone();
     image.strings.push(own[own.locales].into());
     image.locales = nomi_image::StrId(image.strings.len() as u32 - 1);
     let mut out = nomi_image::encode(&image);
     for file in &made.files {
-        out.extend(export.contents(&file.source)?);
+        out.extend(export.contents(dir, &file.source)?);
     }
     Ok(out)
 }

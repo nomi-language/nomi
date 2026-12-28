@@ -87,9 +87,14 @@ impl Export {
         })))
     }
 
-    /// The contents of a file named as an image names it.
-    pub fn contents(&self, name: &str) -> Result<Vec<u8>, String> {
-        let path = self.root.join(name.strip_prefix(ROOT).unwrap_or(name));
+    /// The contents of a file of the program in `dir`, named as its image
+    /// names it.
+    pub fn contents(&self, dir: &Path, name: &str) -> Result<Vec<u8>, String> {
+        let kept = dir.join("src").join(name);
+        let path = match kept.exists() {
+            true => kept,
+            false => self.root.join(name.strip_prefix(ROOT).unwrap_or(name)),
+        };
         std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
     }
 }

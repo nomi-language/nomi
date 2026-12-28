@@ -28,7 +28,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -42,7 +41,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"unicode/utf8"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -62,9 +60,21 @@ type exInput struct {
 	id, population string
 	path, src      string
 	// block is the tour block the program is of, when it has several files,
-	// and entry the one of them that is run. Its data files and the packages
-	// the tour links come from there.
+	// and entry the one of them that is run when that is not the block's own.
+	// Its data files and the packages the tour links come from there.
 	block, entry string
+}
+
+// project is the tour block the program is of, as the tour runs it.
+func (in exInput) project() (virtualproject.Project, error) {
+	src, err := tourpackages.Source(in.block)
+	if err != nil {
+		return virtualproject.Project{}, err
+	}
+	if in.entry == "" {
+		return virtualproject.FromMarkedSource(src)
+	}
+	return virtualproject.FromMarkedSourceAt(src, in.entry)
 }
 
 // files is the text's files, entry first.
@@ -76,11 +86,7 @@ func (in exInput) files() ([]string, map[string]string, error) {
 		}
 		return names, files, nil
 	}
-	src, err := tourpackages.Source(in.block)
-	if err != nil {
-		return nil, nil, err
-	}
-	project, err := virtualproject.FromMarkedSourceAt(src, in.entry)
+	project, err := in.project()
 	if err != nil {
 		return nil, nil, err
 	}
@@ -94,8 +100,8 @@ func (in exInput) files() ([]string, map[string]string, error) {
 				files[name+".nomi"] = text
 			}
 		}
-		if toml := tomlSection(src); toml != "" {
-			files["nomi.toml"] = toml
+		if _, written := sections(in.block); written["nomi.toml"] != "" {
+			files["nomi.toml"] = written["nomi.toml"]
 		}
 		for name, text := range project.DataFiles {
 			files[name] = text
@@ -238,19 +244,21 @@ func (x *checkExporter) inputs() []exInput {
 		}
 	}
 	for _, s := range tourSeeds(x.t) {
-		names, files, ok := splitFiles(s.src)
-		out = append(out, exInput{id: s.name, population: "tour", src: s.src, block: s.block, entry: names[0]})
+		in := exInput{id: s.name, population: "tour", src: s.src, block: s.block}
+		if s.block == "" {
+			out = append(out, in)
+			continue
+		}
+		out = append(out, in)
 		// The tests of its other files run each from its own file, as
 		// `nomi test` runs them.
-		for i := 1; ok && i < len(names); i++ {
-			if tests, err := frontend.SourceDeclaresTests(files[names[i]]); err != nil || !tests || !strings.HasSuffix(names[i], ".nomi") {
-				continue
-			}
-			var src strings.Builder
-			for _, name := range append([]string{names[i]}, slices.Delete(slices.Clone(names), i, i+1)...) {
-				src.WriteString("// FILE: " + name + "\n" + files[name] + "\n")
-			}
-			out = append(out, exInput{id: s.name + "/" + names[i], population: "tour", src: src.String(), block: s.block, entry: names[i]})
+		project, err := in.project()
+		if err != nil {
+			x.t.Errorf("%s: %v", in.id, err)
+			continue
+		}
+		for _, name := range project.TestFiles {
+			out = append(out, exInput{id: s.name + "/" + name, population: "tour", src: s.src, block: s.block, entry: name})
 		}
 	}
 	for _, s := range specSeeds(x.t) {
@@ -511,7 +519,6 @@ func (x *checkExporter) program(in exInput, dir string) {
 	p := x.start(in, newExKeys(x.std, x.schema, x.cleaner(dir)))
 	if in.src != "" {
 		_, p.sources, _ = in.files()
-		maps.DeleteFunc(p.sources, func(_, text string) bool { return !utf8.ValidString(text) })
 	}
 	defer func() {
 		if r := recover(); r != nil {
