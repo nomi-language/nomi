@@ -1030,12 +1030,13 @@ It answers the builder from the checker's tables and the syntax, and decides
 nothing. What neither says is a named gap, and the function that needs it is
 left out of the image.
 
-The binary `nomi-rs` is for these checks, and is not a user's command. It
-prints what is left out, and exits with 2 when there is no image:
+The binary `nomi-rs` is for these checks, and is not a user's command. It exits
+with 2 when there is no image:
 
 ```sh
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- run <file.nomi> [args]
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- build <file.nomi> <image>
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- run <path> [args]
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- test <file.nomi>
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- build <path> <image>
 ```
 
 `records_run_the_same` (`rust/nomi-compile/tests/records/main.rs`) compiles the
@@ -1050,9 +1051,10 @@ With the two exports of "The builder", and the same variables:
 NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test records -- --nocapture
 ```
 
-`nomi-rs` reads the program's own package, and no dependency of its `nomi.toml`
-and no other package of its workspace. It has no SHA-256 for embedded files. It
-carries the data of every locale in place of those a program lists.
+The image of a program that lists locales carries the data that those reach, and
+the test requires the bytes that Go's image carries. Any other image carries
+every locale's data. `nomi build` cuts the data to what the program calls, which
+`nomi-rs build` does not.
 
 ## Golden files
 
