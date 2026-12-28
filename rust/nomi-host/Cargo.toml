@@ -13,6 +13,7 @@ hmac = "0.12"
 md-5 = "0.10"
 nomi-locale = { path = "../nomi-locale" }
 nomi-num = { path = "../nomi-num" }
+nomi-phrase = { path = "../nomi-phrase" }
 nomi-regex = { path = "../nomi-regex" }
 nomi-rt = { path = "../nomi-rt" }
 nomi-text = { path = "../nomi-text" }

@@ -363,7 +363,9 @@ writes one case a line. It takes the functions from the binding table by the
 names in `hostPrefixes`, which is the list of modules the crate covers, and
 logs each one it leaves out with the reason: a type no case can hold, an
 effect, or what `hostLeftOut` says. The recorded programs of "The interpreter"
-hold those with an effect. An argument no text can hold, such as a Regex, is
+hold those with an effect. No recorded program starts one of the operating
+system's or asks for a directory of the user's, so the unit tests of
+`processes.rs` and `system.rs` hold those functions. An argument no text can hold, such as a Regex, is
 written as the call that makes it, and an answer that is one as what a
 function of its type says of it (`hosthandle_test.go`). The file's first line
 is the locale data the functions read. The cases of the functions over a

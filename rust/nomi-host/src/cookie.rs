@@ -227,7 +227,7 @@ pub(crate) fn text(parts: Vec<&str>) -> String {
         attribute("Domain=", domain.strip_prefix('.').unwrap_or(domain));
     }
     if let Some(at) = cookie.expires.filter(can_expire) {
-        attribute("Expires=", &write_date(&at));
+        attribute("Expires=", &write_date(&at, "GMT"));
     }
     match cookie.max_age {
         0 => {}

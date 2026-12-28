@@ -155,6 +155,11 @@ impl Captures {
         captures.find(|c| c.open && wanted(&c.input))
     }
 
+    /// Whether something has the place of the standard streams.
+    pub(crate) fn any(&self) -> bool {
+        self.innermost(|_| true).is_some()
+    }
+
     /// Goes to the row count of the test case in progress, when there is one.
     fn rows<T>(&self, then: impl FnOnce(&mut Rows) -> T) -> Option<T> {
         let mut case = self.innermost(|input| matches!(input, Input::Case(_)))?;

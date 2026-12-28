@@ -5,6 +5,8 @@
 //! and says what for, and whoever called the host function goes on with
 //! [`Ask::answer`] when that is there.
 
+use std::time::Duration;
+
 use nomi_rt::{Halt, Value};
 
 use crate::{Context, Reply};
@@ -20,6 +22,15 @@ pub enum Wants {
     Call(Value, Vec<Value>),
     /// That this many nanoseconds have passed. Its answer says nothing.
     Time(u64),
+}
+
+/// What an operation waits for that has to look again whether something
+/// outside the program is over. The thread rests for a moment, so that looking
+/// costs little, and then the program's other tasks go on.
+pub(crate) fn later() -> Wants {
+    const MOMENT: Duration = Duration::from_micros(200);
+    std::thread::sleep(MOMENT);
+    Wants::Time(0)
 }
 
 /// An operation, or a part of one, that has got to its end or has to wait.

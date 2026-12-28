@@ -258,4 +258,9 @@ impl<'p> World<'p> {
             embedded.len() - 1
         })
     }
+
+    /// The embedded file a handle names.
+    pub(crate) fn embedded(&self, handle: usize) -> Option<EmbeddedFile> {
+        locked(&self.embedded).get(handle).cloned()
+    }
 }

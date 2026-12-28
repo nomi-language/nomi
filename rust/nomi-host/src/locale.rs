@@ -50,6 +50,23 @@ pub(crate) fn localized(name: &str) -> Option<Localized> {
         "locale.locale_loaded_raw" => |d, a| none(a, locale::locale_loaded_raw(d)),
         "locale.locale_load_raw" => |d, a| one(a, |tag: &str| locale::locale_load_raw(d, tag)),
 
+        "phrase/format.format_raw" => |d, a| {
+            seven(
+                a,
+                |table, Locale(l), catalogs: Vec<&str>, kinds: Vec<i64>, numbers, keys, texts| {
+                    let (numbers, keys, texts): (Vec<&str>, Vec<&str>, Vec<&str>) =
+                        (numbers, keys, texts);
+                    let phrase = nomi_phrase::format_raw;
+                    phrase(d, table, l, &catalogs, &kinds, &numbers, &keys, &texts)
+                },
+            )
+        },
+        "phrase/format.noun_raw" => |d, a| {
+            two(a, |table: &str, Locale(l)| {
+                nomi_phrase::noun_raw(d, table, l)
+            })
+        },
+
         "plural.plural_cardinal_tag" => {
             |d, a| two(a, |Locale(l), n: &str| locale::plural_cardinal_tag(d, l, n))
         }

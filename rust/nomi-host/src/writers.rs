@@ -9,7 +9,7 @@ use std::sync::Mutex;
 
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
-use crate::ask::{begin, Operation, Turn, Wants};
+use crate::ask::{begin, later, Operation, Turn, Wants};
 use crate::io_error::{answered, reply, settle, Did, IoError, CLOSED};
 use crate::streams::{locked, CHUNK};
 use crate::{Context, Reply};
@@ -26,6 +26,12 @@ pub enum Standard {
 pub(crate) trait Sink: Send {
     /// Takes all of `octets`. `now` is the program's time.
     fn write(&mut self, now: i64, octets: &[u8]) -> Did<()>;
+
+    /// How the last write ended, or `None` when what it was given is still on
+    /// its way. No other write is made until then.
+    fn written(&mut self) -> Option<Did<()>> {
+        Some(Ok(()))
+    }
 
     /// Ends it, and keeps what was written.
     fn commit(&mut self) -> Did<()>;
@@ -248,7 +254,13 @@ impl Writing {
             return Ok(Turn::Done(Ok(())));
         };
         if let Some(answer) = answer {
-            let taken = answered(answer)?.map(drop);
+            let taken = match &mut sunk.to {
+                To::Sink(sink) => match sink.written() {
+                    Some(taken) => taken,
+                    None => return Ok(Turn::Wait(later())),
+                },
+                _ => answered(answer)?.map(drop),
+            };
             if let Some(ending) = &self.closing {
                 return Ok(Turn::Done(ending.clone().and(taken)));
             }
@@ -285,7 +297,11 @@ impl Writing {
                     octets.extend_from_slice(chunk);
                     Ok(())
                 }
-                To::Sink(sink) => sink.write(cx.now(), chunk),
+                To::Sink(sink) => match sink.write(cx.now(), chunk).map(|()| sink.written()) {
+                    Ok(Some(taken)) => taken,
+                    Ok(None) => return Ok(Turn::Wait(later())),
+                    Err(error) => Err(error),
+                },
                 // No write of nothing is made.
                 To::Program { .. } if chunk.is_empty() => Ok(()),
                 To::Program { write, .. } => {

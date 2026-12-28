@@ -8,13 +8,13 @@
 //! Text here is UTF-8, so what a program writes to a standard stream has to
 //! be, and octets that are not are refused as unsupported.
 
-use std::io::Read;
+use std::io::{ErrorKind, Read};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Str, Value};
 
-use crate::ask::{begin, Operation, Turn, Wants};
+use crate::ask::{begin, later, Operation, Turn, Wants};
 use crate::io_error::{answered, reply, settle, text, Did, IoError, CLOSED};
 use crate::value::Answer;
 use crate::writers::{write, Then, Writer, Writing};
@@ -27,7 +27,8 @@ pub(crate) const CHUNK: usize = 64 << 10;
 /// The most that one read answers (`readChunk` in rt/filehandle.go).
 pub(crate) const MOST: usize = 1 << 20;
 
-/// What the operating system reads for a [`Buffer`].
+/// What the operating system reads for a [`Buffer`]. A read that would wait may
+/// fail with `WouldBlock` instead, and is made again later.
 pub(crate) trait Input: Read + Send {
     fn close(&mut self) -> Did<()> {
         Ok(())
@@ -75,6 +76,8 @@ pub enum Got {
     End,
     /// The program's source is to give a chunk first.
     Ask,
+    /// The machine's has nothing yet.
+    Later,
     /// The read failed with this `io.Error`.
     Failed(Value),
 }
@@ -83,6 +86,7 @@ enum Filled {
     More,
     End,
     Ask,
+    Later,
     Failed(Value),
 }
 
@@ -135,7 +139,7 @@ impl Buffer {
                 let mut chunk = vec![0; most];
                 let read = loop {
                     match input.read(&mut chunk) {
-                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                        Err(e) if e.kind() == ErrorKind::Interrupted => {}
                         read => break read,
                     }
                 };
@@ -144,6 +148,7 @@ impl Buffer {
                         self.give((count > 0).then_some(&chunk[..count]));
                         self.fill(most)
                     }
+                    Err(error) if error.kind() == ErrorKind::WouldBlock => Ok(Filled::Later),
                     Err(error) => {
                         self.failed();
                         let error = IoError::of("read", &self.name, &error);
@@ -181,6 +186,7 @@ impl Buffer {
                 Filled::More => {}
                 Filled::End => return Ok(Got::End),
                 Filled::Ask => return Ok(Got::Ask),
+                Filled::Later => return Ok(Got::Later),
                 Filled::Failed(error) => return Ok(Got::Failed(error)),
             }
         }
@@ -202,6 +208,7 @@ impl Buffer {
                 || match self.fill(CHUNK)? {
                     Filled::More => false,
                     Filled::Ask => return Ok(Got::Ask),
+                    Filled::Later => return Ok(Got::Later),
                     Filled::Failed(error) => return Ok(Got::Failed(error)),
                     Filled::End => {
                         let rest = self.take(self.ahead);
@@ -339,6 +346,7 @@ impl Reading {
         much: Much,
         answer: Option<&Value>,
     ) -> Result<Turn<Did<Option<Vec<u8>>>>, Halt> {
+        let answer = answer.filter(|_| self.source().is_some());
         if let (Some(answer), Some(buffer)) = (answer, &mut self.buffer) {
             let wrong = || Halt::malformed(format!("a reader's source answered {answer:?}"));
             match answered(answer)? {
@@ -364,6 +372,7 @@ impl Reading {
             Got::Octets(octets) => Turn::Done(Ok(Some(octets))),
             Got::End => Turn::Done(Ok(None)),
             Got::Failed(error) => Turn::Done(Err(IoError::Made(error))),
+            Got::Later => Turn::Wait(later()),
             Got::Ask => Turn::Wait(match self.source() {
                 Some(function @ Value::Function(_)) => Wants::Call(function.clone(), Vec::new()),
                 Some(handle) => Wants::Chunk(handle.clone()),
@@ -390,9 +399,17 @@ enum Asks {
 }
 
 /// A read a program makes.
-struct ReadOp {
+pub(crate) struct ReadOp {
     reading: Reading,
     asks: Asks,
+}
+
+impl ReadOp {
+    /// `Reader.read_all`.
+    pub(crate) fn all(reader: Shared<Reader>) -> Result<Did<ReadOp>, Halt> {
+        let asks = Asks::All(Vec::new());
+        Ok(Reading::start(reader)?.map(|reading| ReadOp { reading, asks }))
+    }
 }
 
 fn read(cx: &mut dyn Context, reader: Shared<Reader>, asks: Asks) -> Result<Reply, Halt> {
@@ -592,7 +609,7 @@ mod tests {
         match got {
             Ok(Got::Octets(octets)) => Some(octets),
             Ok(Got::End) => None,
-            Ok(Got::Ask | Got::Failed(_)) | Err(_) => panic!("no octets and no end"),
+            Ok(Got::Ask | Got::Later | Got::Failed(_)) | Err(_) => panic!("no octets and no end"),
         }
     }
 

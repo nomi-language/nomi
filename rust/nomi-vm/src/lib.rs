@@ -135,6 +135,11 @@
 //! holds the input the program reads. Outside a capture the program reads the
 //! input it was started with ([`Host`]).
 //!
+//! A call may have a sandbox in the place of the program's file system, or a
+//! fake in the place of the operating system's programs (`within.rs`), and so
+//! have the tasks it starts. `phrases.rs` finds the phrases of a program, for
+//! the catalogs it loads.
+//!
 //! # How a run ends early
 //!
 //! A program's fault unwinds the frames, and each one it leaves may place it
@@ -171,6 +176,7 @@ mod native;
 mod once;
 mod output;
 mod parts;
+mod phrases;
 mod pipeline;
 mod program;
 mod queue;

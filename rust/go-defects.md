@@ -26,6 +26,10 @@ Add an entry whenever a port copies behavior that looks like a defect.
   hold that.
 - **Strings that are not UTF-8.** `Url.parse` of the path `/%ff` answers one in
   Go. The Rust function refuses. Decide whether a String may hold such bytes.
+- **A line of a message's body.** In quoted-printable text, a line feed is lost
+  when only encoded characters are between it and a lone carriage return:
+  `\ré\nb` puts `b` on the line of the `é`. Go's `mime/quotedprintable` keeps
+  the carriage return in mind through them.
 
 ## Numbers (`nomi-num`)
 

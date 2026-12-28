@@ -20,7 +20,10 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 
-use nomi_host::{find, Context, FileSystem, Got, Locales, Reply, Standard, Wants};
+use nomi_host::{
+    find, Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
+    Standard, Wants,
+};
 use nomi_num::{Decimal, Int};
 use nomi_rt::{
     hash_key, Bytes, Find, Halt, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
@@ -298,6 +301,7 @@ fn remove(dir: &std::path::Path) {
 struct Program {
     locales: Locales,
     files: Option<Shared<FileSystem>>,
+    phrases: PhraseTables,
 }
 
 impl Context for Program {
@@ -313,6 +317,22 @@ impl Context for Program {
     fn files(&self) -> Shared<FileSystem> {
         let files = self.files.clone();
         files.unwrap_or_else(|| FileSystem::disk(None))
+    }
+
+    fn processes(&self) -> Option<Shared<FakeProcesses>> {
+        None
+    }
+
+    fn embedded(&self, _: usize) -> Option<Embedded> {
+        None
+    }
+
+    fn phrases(&self) -> &PhraseTables {
+        &self.phrases
+    }
+
+    fn terminal(&self, _: i64) -> Option<bool> {
+        None
     }
 
     fn write(&mut self, _: Standard, _: &str) {}

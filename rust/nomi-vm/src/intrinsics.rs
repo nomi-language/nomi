@@ -448,16 +448,10 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 failed: Some(Value::Bool(false)),
             })
         },
-        "fs/host.run_on" => |cx, _, args| {
-            let args = <[Value; 3]>::try_from(args).map_err(|args| refused(&args));
-            let [files, body, finish] = args?;
-            let files = match &files {
-                Value::Handle(handle) => handle.get(),
-                _ => None,
-            };
-            let files = files.ok_or_else(|| Halt::malformed("a run on no file system"))?;
-            run_on(cx, body, finish, |with| with.files = Some(files))
-        },
+        "fs/host.run_on" => |cx, _, args| run_on(cx, args, |with, files| with.files = Some(files)),
+        "process/host.run_on" => {
+            |cx, _, args| run_on(cx, args, |with, fake| with.processes = Some(fake))
+        }
         "vm.hash_value" => |cx, _, args| match <[Value; 1]>::try_from(args) {
             Ok([value]) => cx.start(HashValue(Hashing::new(*hash_key(), value))),
             Err(args) => Err(refused(&args)),
@@ -491,7 +485,6 @@ const LATER: &[&str] = &[
     "http/host.recorded_on",
     "http/host.request_on",
     "http/host.run_on",
-    "process/host.run_on",
 ];
 
 /// Asks a function for its answer to one argument.
@@ -572,7 +565,7 @@ fn fault(message: String) -> Halt {
     Halt::Fault(Fault::new(message))
 }
 
-fn refused(args: &[Value]) -> Halt {
+pub(crate) fn refused(args: &[Value]) -> Halt {
     Halt::malformed(format!("an intrinsic called with {args:?}"))
 }
 

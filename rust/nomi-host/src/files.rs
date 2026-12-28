@@ -25,7 +25,7 @@ use crate::json::put;
 use crate::streams::{locked, Input, Reader, CHUNK, MOST};
 use crate::value::{wrapped, Answer};
 use crate::writers::{Sink, Writer};
-use crate::{argument, fault, random, Acting, Context, Reply};
+use crate::{argument, fault, path, random, Acting, Context, Reply};
 use memory::{Act, Memory, View};
 
 /// std::fs's `WriteMode`, in the order it declares them.
@@ -228,6 +228,19 @@ impl FileSystem {
         let backend = self.backend()?;
         backend.clock(now);
         Ok(backend)
+    }
+
+    /// Where a program that is to run in `dir` runs, or `None` for where this
+    /// one does. A sandbox is no place for one.
+    pub(crate) fn working_dir(&self, now: i64, dir: &str) -> Option<String> {
+        let asked = (!dir.is_empty()).then(|| dir.to_owned());
+        if dir.starts_with('/') || self.sandbox().is_ok() {
+            return asked;
+        }
+        match self.reach(now, &[]).and_then(|files| files.current_dir()) {
+            Ok(here) => Some(path::join(vec![&here, dir])),
+            Err(_) => asked,
+        }
     }
 
     fn sandbox(&self) -> Result<&Memory, Halt> {

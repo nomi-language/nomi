@@ -1,10 +1,12 @@
 //! Calls that run with something of the host's in the place of the program's:
-//! `std::fs::host.run_on` with a file system (internal/vm/sandbox.go).
+//! `std::fs::host.run_on` with a file system, and `std::process::host.run_on`
+//! with a fake that programs start against (internal/vm/sandbox.go).
 
-use nomi_host::FileSystem;
-use nomi_rt::{Halt, Shared, Step, Value};
+use nomi_host::{FakeProcesses, FileSystem};
+use nomi_rt::{Halt, Opaque, Shared, Step, Value};
 
 use crate::function::ask;
+use crate::intrinsics::refused;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::task::Own;
 
@@ -13,6 +15,7 @@ use crate::task::Own;
 #[derive(Clone, Default)]
 pub(crate) struct Replaced {
     pub(crate) files: Option<Shared<FileSystem>>,
+    pub(crate) processes: Option<Shared<FakeProcesses>>,
 }
 
 /// `run_on(it, body, finish)` in progress: `body` runs with it, and `finish`
@@ -31,15 +34,21 @@ enum Phase {
     Finishing,
 }
 
-/// Runs `body` with what `replace` puts in place.
-pub(crate) fn run_on(
+/// Runs `body` with what `replace` puts in place: the first argument.
+pub(crate) fn run_on<T: Opaque>(
     cx: &mut Cx<'_>,
-    body: Value,
-    finish: Value,
-    replace: impl FnOnce(&mut Replaced),
+    args: Vec<Value>,
+    replace: impl FnOnce(&mut Replaced, Shared<T>),
 ) -> Result<Answer, Halt> {
+    let args = <[Value; 3]>::try_from(args).map_err(|args| refused(&args));
+    let [it, body, finish] = args?;
+    let it = match &it {
+        Value::Handle(handle) => handle.get(),
+        _ => None,
+    };
+    let it = it.ok_or_else(|| Halt::malformed("a run on something else"))?;
     let mut with = cx.own.replaced.clone();
-    replace(&mut with);
+    replace(&mut with, it);
     let phase = Phase::Opening(with);
     cx.start(Running {
         body,
