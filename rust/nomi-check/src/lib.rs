@@ -148,6 +148,7 @@
 //! each file need ids that do not depend on the files before it. Nothing
 //! does this yet. Checking all of std takes about 130 ms.
 
+pub mod advice;
 pub mod arena;
 pub mod body;
 pub mod coherence;
@@ -176,6 +177,7 @@ pub mod rules;
 pub mod scope;
 pub mod source;
 pub mod subtype;
+mod suggest;
 mod template;
 pub mod types;
 pub mod unchosen;

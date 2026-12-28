@@ -327,13 +327,7 @@ pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile]) {
             shadows: at(|x| matches!(x, Problem::Pattern(Mispattern::ShadowsOnce { .. }))),
         };
         let rules = Rules { declared, file };
-        let error = |(pos, unused)| Diagnostic {
-            file,
-            pos,
-            end: Pos::default(),
-            problem: Problem::Unused(unused),
-            fix: None,
-        };
+        let error = |(pos, unused)| Diagnostic::new(file, pos, Problem::Unused(unused));
         let (mut names, late) = rules.unused_imports(&known);
         names.extend(rules.in_prelude());
         names.extend(rules.unread(&known));

@@ -4,20 +4,21 @@ use nomi_syntax::ast::{FilePath, Ident, Node, NodeId, NodeKind, Syntax};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
-use crate::diagnostic::{Asked, Problem, Qualifier};
+use crate::diagnostic::{Asked, Edit, Fix, Problem, Qualifier};
 use crate::elaborate::{AppRead, Call, Fill, Step, Types};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
+use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
 
 use super::names::Found;
 use super::pattern::FieldType;
 use super::solve::Opening;
 use super::syntax::{names_in, starts_at};
-use super::{Checker, Ty};
+use super::{Checker, Frame, Ty};
 
 /// What a name written as an expression turned out to be.
 #[derive(Clone, Copy, Default)]
@@ -275,7 +276,108 @@ impl<'a> Checker<'_, 'a> {
         if let Some(problem) = self.unqualified(text, false).filter(|_| upper) {
             return self.problem(pos, problem);
         }
-        self.problem(pos, Problem::UndefinedName { name, upper });
+        let (help, fix) = match upper {
+            true => (self.name_help(text), None),
+            false => self.value_help(pos, text),
+        };
+        self.problem_helped(pos, Problem::UndefinedName { name, upper }, help, fix);
+    }
+
+    /// What the type or the variant `text`, which nothing is called, was
+    /// meant to be.
+    pub(super) fn name_help(&self, text: &str) -> Option<String> {
+        let scope = self.body.env.scope;
+        let program = &*self.declared.program;
+        let named = |x: Option<DeclKind>| x.is_some_and(|x| x.is_type() || x == DeclKind::Variant);
+        let import = program.type_import(text);
+        import.or_else(|| did_you_mean(text, program.names_seen(scope, named)))
+    }
+
+    /// The same for a value, with what writes it so.
+    fn value_help(&mut self, pos: Pos, text: &str) -> (Option<String>, Option<Fix>) {
+        let end = pos.right(text.len());
+        let instead = |new: &str| {
+            let edit = Edit::new(pos, end, new.to_string());
+            Some(Fix::new(format!("Write `{new}`"), vec![edit]))
+        };
+        match text {
+            "true" | "false" => {
+                let new = if text == "true" { "True" } else { "False" };
+                let help = format!("the Bool literal is '{new}'");
+                return (Some(help), instead(new));
+            }
+            "nil" | "null" | "NULL" | "undefined" | "none" | "Nothing" => {
+                let help = "Nomi has no null: a value that may be absent is an `Option<T>`, \
+                            `None` or `Some(value)`";
+                return (Some(help.into()), instead("None"));
+            }
+            "old" => {
+                let help = "`old` is the value a field already holds only in that field's new \
+                            value inside an update, as in `{..user, visits: old + 1}`";
+                return (Some(help.into()), None);
+            }
+            _ => {}
+        }
+        let program = &*self.declared.program;
+        if let Some(import) = program.module_import(text) {
+            return (Some(import), None);
+        }
+        let named = |x: Option<DeclKind>| {
+            use DeclKind::{Function, HostFunction, Once, Variant};
+            x.is_none_or(|x| matches!(x, Function | HostFunction | Once | Variant))
+        };
+        let mut names = program.names_seen(self.body.env.scope, named);
+        names.extend(self.body.frames.iter().filter_map(|x| match x {
+            Frame::Local(name, _) => Some(program.text(*name)),
+            Frame::Block(_) => None,
+        }));
+        if let Some(base) = text.strip_suffix('?').filter(|x| names.contains(x)) {
+            let (help, fix) = tried(base, pos, end);
+            return (Some(help), Some(fix));
+        }
+        if let Some(help) = did_you_mean(text, names) {
+            return (Some(help), None);
+        }
+        self.dispatch_help(pos, text)
+    }
+
+    /// The interfaces in scope that have the function `text`, which a call
+    /// names before it.
+    fn dispatch_help(&self, pos: Pos, text: &str) -> (Option<String>, Option<Fix>) {
+        let program = &*self.declared.program;
+        let interface = |x: Option<DeclKind>| x == Some(DeclKind::Interface);
+        let mut owners = program.names_seen(self.body.env.scope, interface);
+        owners.retain(|x| {
+            let decl = program.find_type(self.body.env.scope, None, x);
+            let Some(Shape::Interface { members, .. }) =
+                decl.and_then(|x| program.type_decl(x)).map(|x| &x.shape)
+            else {
+                return false;
+            };
+            let mut names = members.iter().map(|&x| program.text(program.decls[x].name));
+            names.any(|x| x == text)
+        });
+        owners.sort_unstable();
+        owners.dedup();
+        let calls: Vec<String> = owners
+            .iter()
+            .map(|x| format!("`{x}.{text}(...)`"))
+            .collect();
+        if calls.is_empty() {
+            return (None, None);
+        }
+        let help = format!(
+            "Nomi calls an interface's function through the interface or a type: {}",
+            calls.join(" or ")
+        );
+        let fix = match owners[..] {
+            [one] => {
+                let edit = Edit::new(pos, pos, format!("{one}."));
+                Some(Fix::new(format!("Call `{one}.{text}`"), vec![edit]))
+            }
+            _ => None,
+        };
+        (Some(help), fix)
     }
 
     /// Reports a variant of this file that is written alone.
@@ -1305,4 +1407,19 @@ impl<'a> Checker<'_, 'a> {
 fn spelled_path(x: &FilePath) -> String {
     let path: Vec<&str> = x.segments.iter().map(|x| &*x.name).collect();
     path.join("::")
+}
+
+/// What to write for a read that a `?` was written after, which starts at
+/// `start` and ends with the `?` at `end`: a `try` of it.
+pub(super) fn tried(read: &str, start: Pos, end: Pos) -> (String, Fix) {
+    let help = format!("to pass up `{read}`'s failure, write `try {read}`");
+    let mark = Pos {
+        col: end.col - 1,
+        ..end
+    };
+    let edits = vec![
+        Edit::new(start, start, "try ".into()),
+        Edit::new(mark, end, String::new()),
+    ];
+    (help, Fix::new(format!("Write `try {read}`"), edits))
 }

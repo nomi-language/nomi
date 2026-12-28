@@ -81,13 +81,8 @@ impl<'a> Checker<'_, 'a> {
             }
             reported.push(ty);
             if let Some((head, _)) = self.syntax_of(node) {
-                let found = Diagnostic {
-                    file: self.file(),
-                    pos: head.span.start,
-                    end: Pos::default(),
-                    problem: Problem::UndecidedPayload { op },
-                    fix: None,
-                };
+                let problem = Problem::UndecidedPayload { op };
+                let found = Diagnostic::new(self.file(), head.span.start, problem);
                 self.loose.push(found);
             }
         }
@@ -194,13 +189,8 @@ impl<'a> Checker<'_, 'a> {
                 (at, problem)
             }
         };
-        self.late.push(Diagnostic {
-            file: self.file(),
-            pos: at.start,
-            end: at.end,
-            problem,
-            fix: None,
-        });
+        let found = Diagnostic::new(self.file(), at, problem);
+        self.late.push(found);
     }
 
     fn signature(&mut self, call: &Call) -> Option<Signature> {

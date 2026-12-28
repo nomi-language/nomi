@@ -110,10 +110,12 @@ impl<'a> Declaring<'a> {
             if !self.reaches_itself(decl, decl, &mut path, &mut seen) {
                 continue;
             }
+            let shape = self.program.type_decl(decl).map(|x| &x.shape);
+            let subtype = matches!(shape, Some(Shape::Subtype { .. }));
             path.push(decl);
             let path = path.iter().map(|&x| self.program.decls[x].name).collect();
             let (file, pos) = (self.program.decls[decl].file, self.program.decls[decl].pos);
-            self.report(file, pos, 0, Problem::TypeCycle { path });
+            self.report(file, pos, 0, Problem::TypeCycle { path, subtype });
             self.set_shape(decl, Shape::Unknown);
         }
     }

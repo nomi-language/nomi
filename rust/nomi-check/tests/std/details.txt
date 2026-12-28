@@ -1,25 +1,8 @@
-args missing [argument-type-mismatch] 64
-args missing [dropped-result] 2
-args missing [enum-field-not-in-every-variant] 2
-args missing [exposes-type] 30
-args missing [impl-of-type] 9
-args missing [internal-declaration] 9
-args missing [member-more-visible-than-type] 12
-args missing [missing-field] 27
-args missing [missing-impl-function] 11
-args missing [missing-question-mark] 16
-args missing [no-field] 9
-args missing [no-type-member] 33
-args missing [non-exhaustive-case] 16
-args missing [opaque-construction] 8
-args missing [partial-struct-pattern] 7
-args missing [private-declaration] 4
-args missing [stray-question-mark] 21
-args missing [undefined-type-or-variant] 940
-args missing [undefined-variable] 999
-args missing [unmet-bound] 32
-args missing [variant-carries-no-data] 9
-args missing [variant-pattern-needs-payload] 2
+args alone [non-exhaustive-case] 6
+args alone [{a: * has no field *] 1
+args differs [argument-type-mismatch] 3
+args differs [enum-field-not-in-every-variant] 2
+args missing [argument-type-mismatch] 2
 code alone [{a: * has no field *] 1
 code missing [argument-type-mismatch] 2
 code missing [bare-pipe-stage] 1
@@ -69,44 +52,31 @@ fix missing [bare-pipe-stage] 5
 fix missing [dropped-result] 2
 fix missing [infinite-iterator] 6
 fix missing [member-more-visible-than-type] 12
-fix missing [missing-question-mark] 16
 fix missing [no-field] 2
 fix missing [no-type-member] 5
 fix missing [partial-struct-pattern] 7
-fix missing [stray-question-mark] 21
-fix missing [undefined-variable] 9
+hints alone [* is an interface, not a struct, so a struct literal cannot build it] 1
+hints alone [type parameter * must be *] 3
+hints alone [unconditional-recursion] 16
+hints alone [undefined-variable] 2
+hints alone [unknown-type] 1
+hints differs [* cannot be resolved here: nothing at this position determines its enum] 1
+hints differs [* cannot be used in the initializer of *: a * has no function to return from] 3
+hints differs [internal-declaration] 1
+hints differs [useless-return] 1
 hints missing [* branch type mismatch: then is *, else is *] 1
-hints missing [* cannot be resolved here: nothing at this position determines its enum] 7
-hints missing [* cannot be used in a * body: a row is not a function, and each row runs to its end] 1
-hints missing [* cannot be used in a * body: a row is not a function, so there is nothing to return the * or * to] 1
-hints missing [* cannot be used in a * body: every row runs, in order] 2
-hints missing [* cannot be used in the default of field * of *: a default has no function to return from] 2
-hints missing [* cannot be used in the default of parameter *: a default has no function to return from] 4
-hints missing [* cannot be used in the initializer of *: a * has no function to return from] 10
-hints missing [* cannot be used in the name of a * row: the name is evaluated on its own, before the row runs] 3
 hints missing [* cannot be written inside another * body: each row of the outer statement is one case] 1
 hints missing [* does not implement * by *] 2
 hints missing [* does not implement *, which * self: *] 4
-hints missing [* error type mismatch: expected *, got * enclosing function returns *; convert the error before the *, for example with *] 6
 hints missing [* expects *, or *, got *] 3
 hints missing [* has no field *] 5
 hints missing [* implements * more than once, so each impl writes its type arguments in its header] 1
-hints missing [* in an * step has no next state to go on to: the step's answer is the next state] 3
 hints missing [* is a discard name, not a value] 15
-hints missing [* is a distinct type, not a struct, so a struct literal cannot build it] 2
-hints missing [* is a host type, not a struct, so a struct literal cannot build it] 1
-hints missing [* is a subtype of *, not a struct, so a struct literal cannot build it] 1
 hints missing [* is a type, not a function] 3
 hints missing [* is a type, not a value] 3
-hints missing [* is already defined in this scope as a function] 14
-hints missing [* is already defined in this scope as a once binding] 4
-hints missing [* is already defined in this scope as a type] 8
 hints missing [* is already imported on line * from another file; two imports cannot bind one name] 1
 hints missing [* is already imported on line * from std::fs::testing; two imports cannot bind one name] 1
-hints missing [* is an enum, not a struct, so a struct literal cannot build it] 1
 hints missing [* is not imported] 4
-hints missing [* is the parameter of the * stage on line *, whose body ends at the next *] 4
-hints missing [* must return * or *] 7
 hints missing [* names no file: std::io has no * below it] 1
 hints missing [* names no file: std::jobs has no * below it] 1
 hints missing [* needs two values of one type, and these are * and *] 10
@@ -117,42 +87,13 @@ hints missing [* takes a * as its first argument, but the pipe passes a *] 1
 hints missing [* takes a * as its first argument, but the pipe passes an *] 2
 hints missing [Int has no field *] 1
 hints missing [String has no field *] 2
-hints missing [a bare * has no value to update here] 7
-hints missing [a binding cannot be written at file level: a file binds a value only with *] 55
-hints missing [a destructuring binding cannot be written at file level: a file binds a value only with *] 3
 hints missing [an * test binds nothing, so its pattern cannot name *] 5
-hints missing [an * without * is a statement, so its branch must be *; this branch is a * an * to give the * a value] 1
-hints missing [an * without * is a statement, so its branch must be *; this branch is a *, which this statement drops. * in the branch, or add an *] 2
-hints missing [an * without * is a statement, so its branch must be *; this branch is an * an * to give the * a value] 1
-hints missing [an * without * is a statement, so its branch must be *; this branch is an * to make the * an *] 10
-hints missing [an * without * is a statement, so its branch must be *; this branch is an *, which this statement drops. * in the branch, or add an *] 4
-hints missing [an expression cannot be written at file level: a file holds declarations, and code runs inside a function] 229
 hints missing [argument *: expected *, got *] 1
 hints missing [argument-count] 3
 hints missing [argument-type-mismatch] 10
-hints missing [bare-pipe-stage] 6
+hints missing [bare-pipe-stage] 1
 hints missing [binary + right operand mismatch: * expects *, got *] 1
 hints missing [boot-result] 7
-hints missing [cannot infer type for parameter *] 2
-hints missing [cannot infer type for parameter d] 2
-hints missing [cannot infer type for parameter e] 1
-hints missing [cannot infer type for parameter f] 2
-hints missing [cannot infer type for parameter g] 1
-hints missing [cannot infer type for parameter k] 1
-hints missing [cannot infer type for parameter m] 2
-hints missing [cannot infer type for parameter n] 9
-hints missing [cannot infer type for parameter on] 1
-hints missing [cannot infer type for parameter params] 3
-hints missing [cannot infer type for parameter radius] 1
-hints missing [cannot infer type for parameter request] 3
-hints missing [cannot infer type for parameter s] 2
-hints missing [cannot infer type for parameter tick] 1
-hints missing [cannot infer type for parameter x] 19
-hints missing [cannot infer type for parameter xs] 3
-hints missing [cannot infer type for parameter y] 1
-hints missing [cannot infer type for parameter z] 1
-hints missing [dropped-result] 2
-hints missing [enum * is defined in terms of itself *] 2
 hints missing [enum-field-not-in-every-variant] 2
 hints missing [expected * arguments, got * the piped *] 2
 hints missing [expected * arguments, got *] 10
@@ -167,16 +108,13 @@ hints missing [file * has no member *] 10
 hints missing [impl function * takes * parameters, but interface * declares *] 2
 hints missing [impl function *: parameter * has type *, but interface * declares *] 6
 hints missing [impl function *: parameter * has type *, but it stands for *, which this block implements for *] 1
-hints missing [impl function *: parameter name * does not match interface declaration *] 4
 hints missing [impl function *: return type * does not match interface * return type *] 9
 hints missing [inherited-impl-makes-base] 1
 hints missing [interface * has no field *] 1
 hints missing [interface function * is only allowed on a default function, and * is a required function] 1
-hints missing [internal-declaration] 9
 hints missing [list element type mismatch: expected *, got *] 2
 hints missing [literal-zero-divisor] 6
 hints missing [missing-field] 2
-hints missing [missing-question-mark] 16
 hints missing [no impl of * for * by a *] 2
 hints missing [no impl of * for * by the call *] 8
 hints missing [no impl of * for * to interpolate *] 8
@@ -191,53 +129,28 @@ hints missing [no impl of * for * via subtract operator *] 3
 hints missing [no parameter named *] 20
 hints missing [no-field] 6
 hints missing [no-type-member] 8
-hints missing [non-exhaustive * on *: missing *] 2
-hints missing [non-exhaustive-case] 22
 hints missing [once-shadow] 10
 hints missing [overlapping impls: * for * is generic in its type arguments, so it covers *, which * also implements] 2
 hints missing [overlapping impls: std's * for * is generic in its type arguments, so it covers *, which this impl implements] 1
-hints missing [parameter * needs a type annotation] 7
-hints missing [partial-struct-pattern] 7
 hints missing [path-at-use] 1
 hints missing [pattern * is a *, but the value is an *] 1
-hints missing [private-declaration] 4
 hints missing [recursive-protocol] 10
 hints missing [recursive-render] 7
 hints missing [return type mismatch: expected *, got *] 8
-hints missing [stray-question-mark] 21
-hints missing [struct * is defined in terms of itself *] 13
 hints missing [struct spread * requires a struct, got *] 1
 hints missing [tag * is not in scope — a typed literal * requires * to be a type with an * block] 27
 hints missing [the collection * looks in: * does not implement *] 3
 hints missing [the element type of * is not determined: annotate it, as in * with * and * filled in, or pass a typed value] 1
-hints missing [the type argument * of * is not determined: annotate the value passed in, or give the call its type arguments, as in *] 7
-hints missing [the type argument self of * is not determined: annotate the value passed in, or give the call its type arguments, as in *] 2
 hints missing [the type of the rows of * is not determined: *] 2
-hints missing [this * does nothing: every branch returns and nothing follows it] 3
-hints missing [this lambda takes no parameters, but a * takes * parameter] 7
-hints missing [this lambda takes no parameters, but a * takes * parameters] 1
 hints missing [this pattern always matches a value of type *, so the * has nothing to test; bind it on its own line with *] 3
 hints missing [this pattern can fail to match a value of type *; add * to handle a value it does not match, or match it with * or *] 6
-hints missing [this statement cannot be written at file level: a file holds declarations, and code runs inside a function] 6
-hints missing [type * is defined in terms of itself *] 9
-hints missing [type * is defined in terms of itself] 21
 hints missing [type mismatch: expected *, got *, city: *] 1
 hints missing [type mismatch: expected *, got *] 12
 hints missing [type parameter * has no field *] 4
-hints missing [type parameter * is not used in the signature of *, so no call can determine it] 10
-hints missing [type parameter * must be *] 4
-hints missing [typealias * refers to itself *] 6
-hints missing [typealias * refers to itself] 2
 hints missing [unchecked-operand] 2
-hints missing [unconditional-recursion] 7
-hints missing [undefined-type-or-variant] 348
-hints missing [undefined-variable] 510
-hints missing [unknown-type] 340
+hints missing [undefined-variable] 2
+hints missing [unknown-type] 4
 hints missing [unmet-bound] 32
-hints missing [unreachable-code] 27
-hints missing [unused-binding] 464
-hints missing [useless-return] 8
-hints missing [useless-with] 12
 hints missing [variant * not found in enum *] 1
 related missing [* conflicts with a hand-written * block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one] 5
 related missing [* does not implement *, which * self: *] 4

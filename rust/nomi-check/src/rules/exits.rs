@@ -23,7 +23,7 @@ impl Exits {
     const RETURN: Exits = Exits(1);
     const BREAK: Exits = Exits(2);
     const CONTINUE: Exits = Exits(4);
-    const NEVER: Exits = Exits(8);
+    pub(crate) const NEVER: Exits = Exits(8);
     const TRAP: Exits = Exits(16);
 
     pub fn any(self) -> bool {

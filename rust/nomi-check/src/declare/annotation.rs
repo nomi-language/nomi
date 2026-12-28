@@ -4,11 +4,12 @@ use nomi_syntax::ast::{TypeExpr, TypeKind as Written};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, ScopeId, TypeId};
-use crate::diagnostic::{Case, Problem};
+use crate::diagnostic::{Case, Diagnostic, Problem};
 use crate::elaborate::Step;
 use crate::known::Item;
 use crate::names::{is_snake_case, Name};
 use crate::program::{DeclKind, Meaning, Means, Shape, Target};
+use crate::source::Extent;
 use crate::types::{FuncType, TypeKind};
 
 use super::{Declaring, Demand};
@@ -265,8 +266,17 @@ impl Declaring<'_> {
         let Some(decl) = self.type_named(env, head.module, &head.name) else {
             let name = head.whole();
             let width = if head.module.is_some() { 0 } else { name.len() };
+            let help = match head.module {
+                None => self.program.type_help(env.scope, &head.name),
+                Some(_) => None,
+            };
+            let mut at = Extent::from(head.pos);
+            if width > 0 {
+                at.end = head.pos.right(width);
+            }
             let problem = Problem::UnknownType { name: name.into() };
-            self.report(env.file, head.pos, width, problem);
+            let found = Diagnostic::new(env.file, at, problem).helped(help, None);
+            self.program.diagnostics.push(found);
             return None;
         };
         self.used(env.file, head.member.unwrap_or(head.pos), Means::Decl(decl));
