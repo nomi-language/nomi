@@ -213,7 +213,7 @@ impl Builder<'_> {
             ("Display", "to_string") if owner == "Decimal" && !self.std_file(self.file) => {
                 return Some(Route::Host(self.host_name(decl)))
             }
-            ("Display", "to_string") if matches!(owner, "Int" | "Float" | "String") => {
+            ("Display", "to_string") if matches!(owner, "Int" | "Float" | "String" | "Decimal") => {
                 return Some(Route::Display)
             }
             _ => {}

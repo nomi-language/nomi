@@ -209,7 +209,7 @@ impl Builder<'_> {
 
     /// Whether every value of `have` is, as the machine holds it, one of
     /// `want`.
-    fn same_value(&mut self, have: Ty, want: Ty) -> Result<bool> {
+    pub(super) fn same_value(&mut self, have: Ty, want: Ty) -> Result<bool> {
         if self.held_alike(have, want) {
             return Ok(true);
         }
@@ -240,7 +240,8 @@ impl Builder<'_> {
             (Type::Func(a, x), Type::Func(b, y)) => {
                 let pairs = b.iter().copied().zip(a.iter().copied());
                 let params = a.len() == b.len() && self.all_same(pairs, false)?;
-                Ok(params && self.same_value(*x, *y)?)
+                // One that never answers answers no value of another type.
+                Ok(params && (self.is(*x, &Type::Never) || self.same_value(*x, *y)?))
             }
             (Type::Named(a, x), Type::Named(b, y)) => {
                 let pairs = x.iter().copied().zip(y.iter().copied());

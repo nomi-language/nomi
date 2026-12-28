@@ -81,7 +81,13 @@ impl Builder<'_> {
             Type::String => ValTypeId::STRING,
             Type::Bytes => ValTypeId::BYTES,
             Type::Decimal => ValTypeId::DECIMAL,
-            Type::Param(_) | Type::Open | Type::Both(_) | Type::Meet(_) => ValTypeId::ANY,
+            Type::Param(_) | Type::Open | Type::Meet(_) => ValTypeId::ANY,
+            Type::Both(_) => {
+                let sym = self.pool.plain("dyn", &spelled(self.tables, ty, false));
+                self.pool
+                    .val_type(ValKind::Iface, Some(sym), Vec::new(), Vec::new(), None)
+                    .0
+            }
             Type::List(t) => composite(self, ValKind::List, &[*t]),
             Type::Map(k, v) => composite(self, ValKind::Map, &[*k, *v]),
             Type::Set(t) => composite(self, ValKind::Set, &[*t]),

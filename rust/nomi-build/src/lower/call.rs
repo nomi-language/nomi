@@ -481,11 +481,22 @@ impl Builder<'_> {
         // A collection given to a function called by its type's name is viewed
         // as a sequence after the others are there.
         let late = c.through == Through::Type;
-        let mut vals = self.arguments(c, &types, late)?;
+        let shared = names::shared(&self.tables.file(decl.file).module);
+        let mut vals = self.arguments(c, &types, |ty| match ty {
+            Type::Seq(_) => late,
+            Type::Func(..) => shared,
+            _ => false,
+        })?;
         for ((val, arg), &ty) in vals.iter_mut().zip(&c.args).zip(&types) {
-            if let (true, Some(v), Arg::Value(value)) = (late, &mut *val, arg) {
-                *v = self.convert(value, *v, ty)?;
-            }
+            let (Some(v), Arg::Value(value)) = (&mut *val, arg) else {
+                continue;
+            };
+            // std's take a function that is one of theirs as it is.
+            let func = shared && matches!(&*self.tables.kind(v.ty), Type::Func(..));
+            *v = match func && self.same_value(v.ty, ty)? {
+                true => Val { ty, ..*v },
+                false => self.convert(value, *v, ty)?,
+            };
         }
         let out = match by {
             Some(by) => {
@@ -774,20 +785,20 @@ impl Builder<'_> {
         self.tables.plain(self.tables.substitute(ty, &of.args))
     }
 
-    /// The written arguments of `c`, each as what its parameter takes. `late`:
-    /// a collection for a sequence is left as it is.
+    /// The written arguments of `c`, each as what its parameter takes, but for
+    /// one of a type `late` names.
     fn arguments(
         &mut self,
         c: &body::Call,
         types: &[Ty],
-        late: bool,
+        late: impl Fn(&Type) -> bool,
     ) -> Result<Vec<Option<Val>>> {
         let mut out = vec![None; c.args.len()];
         for &i in &c.order {
             let (Some(Arg::Value(value)), Some(&ty)) = (c.args.get(i), types.get(i)) else {
                 return gap("an argument with no parameter");
             };
-            out[i] = Some(match late && matches!(&*self.tables.kind(ty), Type::Seq(_)) {
+            out[i] = Some(match late(&self.tables.kind(ty)) {
                 true => self.typed(value, ty)?,
                 false => self.want(value, ty)?,
             });
@@ -812,7 +823,7 @@ impl Builder<'_> {
             tail,
             crosses: false,
         };
-        let mut args = self.arguments(c, params, false)?;
+        let mut args = self.arguments(c, params, |_| false)?;
         for (i, arg) in c.args.iter().enumerate() {
             let (Arg::Own, Some(&ty)) = (arg, params.get(i)) else {
                 continue;
