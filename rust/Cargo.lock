@@ -989,6 +989,7 @@ dependencies = [
  "nomi-num",
  "nomi-phrase",
  "nomi-syntax",
+ "nomi-text",
 ]
 
 [[package]]

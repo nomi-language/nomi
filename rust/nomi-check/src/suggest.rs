@@ -1,14 +1,8 @@
 //! What a name that nothing has was most likely meant to be: the hints that
 //! say `import …` and "did you mean".
-//!
-//! A name is close enough when its edit distance, with two letters swapped as
-//! one edit, is at most a third of the length of what was written, and at
-//! least 1. One that differs in case only is the closest. Two that are as
-//! close are no suggestion.
-
-use std::collections::HashSet;
 
 use nomi_syntax::ast::Visibility;
+use nomi_text::suggest::closest;
 
 use crate::arena::{FileId, ScopeId};
 use crate::diagnostic::article_for;
@@ -18,62 +12,12 @@ use crate::source::Sources;
 /// How many modules a hint lists for a name that several export.
 const MOST_IMPORTS: usize = 3;
 
-/// The one of `among` that `name` is close to.
-pub(crate) fn closest<'n>(name: &str, among: impl IntoIterator<Item = &'n str>) -> Option<&'n str> {
-    let limit = (name.chars().count() / 3).max(1);
-    let lower = name.to_lowercase();
-    let mut best = None;
-    let mut tied = false;
-    let mut seen = HashSet::new();
-    for x in among {
-        if x == name || x.is_empty() || !is_suggestable(x) || !seen.insert(x) {
-            continue;
-        }
-        let folded = distance(&lower, &x.to_lowercase());
-        let far = if folded == 0 { 0 } else { distance(name, x) };
-        if far > limit {
-            continue;
-        }
-        let rank = (far, folded);
-        match best {
-            Some((least, _)) if rank > least => {}
-            Some((least, _)) if rank == least => tied = true,
-            _ => (best, tied) = (Some((rank, x)), false),
-        }
-    }
-    best.filter(|_| !tied).map(|x| x.1)
-}
-
 /// "did you mean 'x'?"
 pub(crate) fn did_you_mean<'n>(
     name: &str,
     among: impl IntoIterator<Item = &'n str>,
 ) -> Option<String> {
     closest(name, among).map(|x| format!("did you mean '{x}'?"))
-}
-
-/// Whether a program could have meant `name`, which the checker did not make.
-fn is_suggestable(name: &str) -> bool {
-    let plain = |x: char| matches!(x, '_' | '.' | ':') || x.is_alphanumeric();
-    !name.starts_with('_') && name.chars().all(plain)
-}
-
-fn distance(a: &str, b: &str) -> usize {
-    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
-    let mut older = vec![0; b.len() + 1];
-    let mut old: Vec<usize> = (0..=b.len()).collect();
-    for i in 1..=a.len() {
-        let mut row = vec![i; b.len() + 1];
-        for j in 1..=b.len() {
-            let cost = usize::from(a[i - 1] != b[j - 1]);
-            row[j] = (old[j] + 1).min(row[j - 1] + 1).min(old[j - 1] + cost);
-            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                row[j] = row[j].min(older[j - 2] + 1);
-            }
-        }
-        (older, old) = (old, row);
-    }
-    old[b.len()]
 }
 
 /// The names that other languages give a function, with Nomi's for it.

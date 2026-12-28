@@ -206,14 +206,18 @@ impl Unworded {
                                                      gives with `:nomi:noun count=...`"
                 .to_string()],
             Unworded::GenderedNoun { .. } => {
-                vec!["declare nouns in a project whose `[i18n].source_locale` is a language \
+                vec![
+                    "declare nouns in a project whose `[i18n].source_locale` is a language \
                       without grammatical gender, such as English"
-                    .to_string()]
+                        .to_string(),
+                ]
             }
             Unworded::Stray { .. } => {
-                vec!["a catalog holds the translations of its Nomi file's `phrase` and `noun` \
+                vec![
+                    "a catalog holds the translations of its Nomi file's `phrase` and `noun` \
                       declarations; remove the entry, or declare it"
-                    .to_string()]
+                        .to_string(),
+                ]
             }
             Unworded::Text { hints, .. } => hints.clone(),
             Unworded::Returns { .. } | Unworded::Renamed { .. } | Unworded::NotStds { .. } => {
@@ -293,12 +297,14 @@ impl Found {
         let name = format!("{}.{}", sources[file].short_name(), x.name);
         let of = of(sources, file, locales, &name, text.unwrap_or_default());
         let phrase = of.phrase();
-        let takes: Vec<Takes> = x.params.iter().map(|x| takes(x, phrase.uses(&x.name))).collect();
+        let takes: Vec<Takes> = x
+            .params
+            .iter()
+            .map(|x| takes(x, phrase.uses(&x.name)))
+            .collect();
         let program = &mut *declared.program;
         let types = match decl.map(|x| program.meaning(x)) {
-            Some(Meaning::Function(of)) => {
-                program.types.as_func(of.ty).map(|x| x.params.to_vec())
-            }
+            Some(Meaning::Function(of)) => program.types.as_func(of.ty).map(|x| x.params.to_vec()),
             _ => None,
         };
         let params = x.params.iter().zip(types.unwrap_or_default());
@@ -330,10 +336,14 @@ impl Found {
             self.say(x.name_pos, what);
             return None;
         };
-        let data = sources.locale_data.as_deref();
+        let data = sources.locale_data;
         let read = Some(&params[..]).filter(|_| !noun);
         if let Some(data) = data {
-            if noun && !nomi_locale::grammar(data, &locales.source).genders.is_empty() {
+            if noun
+                && !nomi_locale::grammar(data, &locales.source)
+                    .genders
+                    .is_empty()
+            {
                 let (name, language) = (name_of(), locales.language.clone());
                 self.say(node.head.pos, Unworded::GenderedNoun { name, language });
             }
@@ -534,7 +544,7 @@ fn noun_or_other(x: &Param) -> Written {
 /// given any: what does not fit, by the file it is said of.
 pub(crate) fn agreement(sources: &Sources) -> BTreeMap<FileId, Vec<Diagnostic>> {
     let mut out: BTreeMap<FileId, Vec<Diagnostic>> = BTreeMap::new();
-    let Some(data) = sources.locale_data.as_deref() else {
+    let Some(data) = sources.locale_data else {
         return out;
     };
     let english = Locales::default();
@@ -543,7 +553,10 @@ pub(crate) fn agreement(sources: &Sources) -> BTreeMap<FileId, Vec<Diagnostic>> 
     let mut all: Vec<Word> = Vec::new();
     for file in files {
         let locales = sources.package(file).map_or(&english, |x| &x.locales);
-        for x in words(sources, file).into_iter().filter(|x| x.body.is_some()) {
+        for x in words(sources, file)
+            .into_iter()
+            .filter(|x| x.body.is_some())
+        {
             let name = format!("{}.{}", sources[file].short_name(), x.name);
             all.push((file, locales, x, name));
         }

@@ -3,11 +3,12 @@
 //! A path starts with the name an import binds, and what follows is below
 //! what the import names.
 
+use nomi_text::suggest::closest;
+
 use crate::arena::{FileId, ScopeId};
 use crate::diagnostic::{joined, Edit, Fix};
 use crate::program::{Program, Target};
 use crate::source::Sources;
-use crate::suggest::closest;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unreached {

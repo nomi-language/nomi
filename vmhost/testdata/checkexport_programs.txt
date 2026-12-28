@@ -816,3 +816,9 @@ locales = ["fr", "en"]
 [bonjour]
 source = 'Bonjour {$nom}'
 text = 'Hello {$name}'
+
+=== an unknown type before a type with too many arguments
+struct A
+    b: B
+    c: List<Int, Int>
+end

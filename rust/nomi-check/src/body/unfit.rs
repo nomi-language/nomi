@@ -203,8 +203,8 @@ impl<'a> Checker<'_, 'a> {
     /// What says why no value of `have` is a `want`, whatever it is.
     pub(super) fn unlike_type(&mut self, want: TypeId, have: TypeId) -> Option<String> {
         let (want, have) = (self.resolved(want), self.resolved(have));
-        if let TypeKind::Conjunction(members) = self.kind(want) {
-            return self.unlike_each(want, &members.to_vec(), have);
+        if let TypeKind::Conjunction(members) = self.kind(want).clone() {
+            return self.unlike_each(want, &members, have);
         }
         if self.program().as_interface(want).is_none() {
             return self.unlike_value(want, have);

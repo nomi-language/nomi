@@ -71,9 +71,7 @@ impl Declared<'_> {
     /// Whether `locale` has a translation of the text there is now.
     pub fn is_translated(&self, locale: &str, noun: bool) -> bool {
         let mut entries = self.entries();
-        entries.any(|(tag, x)| {
-            tag == locale && (noun || x.text.is_some()) && self.is_current(x)
-        })
+        entries.any(|(tag, x)| tag == locale && (noun || x.text.is_some()) && self.is_current(x))
     }
 
     fn name(&self) -> &str {

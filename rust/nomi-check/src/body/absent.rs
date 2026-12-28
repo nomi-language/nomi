@@ -266,7 +266,7 @@ impl<'a> Checker<'_, 'a> {
         let key = self.intern(name);
         match self.program().members.contains_key(&(decl, key)) {
             true => {
-                let calls = calls(&[of.clone()], name, object);
+                let calls = calls(std::slice::from_ref(&of), name, object);
                 format!("`{of}` declares `fn {name}`; call it as {calls}")
             }
             false => format!(

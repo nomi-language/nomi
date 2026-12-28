@@ -234,18 +234,23 @@ fn package(manifest: &str, dir: &Path) -> Package {
         let found = lines.find(|x| x.0.trim() == key);
         found.map_or("", |x| x.1.trim())
     };
+    let source = match value("source_locale").trim_matches('"') {
+        "" => "en",
+        tag => tag,
+    };
+    let data = crate::locale_data();
     let tags = |key: &str, partial: bool| -> Vec<Locale> {
         let tags = value(key).split('"').skip(1).step_by(2);
-        let tags = tags.filter(|x| *x != "en");
+        let tags = tags.filter(|x| *x != source);
         tags.map(|tag| Locale {
             tag: tag.into(),
             partial,
-            above: tag
-                .split_once('-')
-                .map(|x| x.0.into())
+            above: nomi_locale::locale_fallbacks(data, tag)
                 .into_iter()
+                .filter(|x| x != tag)
+                .map(String::into)
                 .collect(),
-            gendered: !matches!(tag, "tr" | "fi" | "hu" | "ja"),
+            gendered: !nomi_locale::grammar(data, tag).genders.is_empty(),
         })
         .collect()
     };
@@ -254,6 +259,8 @@ fn package(manifest: &str, dir: &Path) -> Package {
     Package {
         name: value("name").trim_matches('"').into(),
         locales: Locales {
+            source: source.into(),
+            language: nomi_phrase::language_name(source).into(),
             listed,
             ..Locales::default()
         },

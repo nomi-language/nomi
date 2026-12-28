@@ -118,7 +118,7 @@ impl<'a> Checker<'_, 'a> {
                     if let Some((part, site)) = site {
                         let (op, ty) = (site.by, x.receiver);
                         self.lack(site.pos, Lack::Compared { op, ty, part });
-                        let fix = self.to_lists(at);
+                        let fix = self.listed_fix(at);
                         if let Some(last) = self.program().diagnostics.last_mut() {
                             last.fix = fix;
                         }
@@ -810,7 +810,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The edit that makes a list of each `Iter` that the comparison `at` has
     /// beside a list or another `Iter`.
-    fn to_lists(&mut self, at: NodeId) -> Option<Fix> {
+    fn listed_fix(&mut self, at: NodeId) -> Option<Fix> {
         let (_, shape) = self.syntax_of(at)?;
         let x = cast::<ast::Binary>(shape)?;
         let mut edits = Vec::new();

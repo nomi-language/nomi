@@ -284,7 +284,8 @@ pub fn check_bodies_of(
     }
     let mut disagreeing = rules::keywords::agreement(sources);
     for of in &mut found.files {
-        of.late.extend(disagreeing.remove(&of.file).into_iter().flatten());
+        of.late
+            .extend(disagreeing.remove(&of.file).into_iter().flatten());
     }
     rules::asides::asides(&mut declared, &files);
     program.diagnostics = found.in_order(sources.entry);

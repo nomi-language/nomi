@@ -47,10 +47,13 @@ pub fn rendered(
         None => (&*sources[x.file].text, path(x.file)),
         Some(locale) => {
             let file = path(x.file);
-            let inside = format!("{}.nomi", sources[x.file].module);
+            let inside = format!("{}.nomi", sources.in_package(x.file));
             let root = file.strip_suffix(&*inside).unwrap_or_default();
             let text = sources.catalog_text(x.file, locale).unwrap_or_default();
-            (text, root.to_string() + &sources.catalog_path(x.file, locale))
+            (
+                text,
+                root.to_string() + &sources.catalog_path(x.file, locale),
+            )
         }
     };
     let text = text.and_then(|line| whole.split('\n').nth(line));

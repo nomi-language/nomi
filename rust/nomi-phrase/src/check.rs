@@ -539,7 +539,7 @@ impl<'a> Checker<'a> {
                 return self.say(span, what, hint);
             }
             "count" => {
-                if !whole.is_some_and(|n| n >= 0) {
+                if whole.is_none_or(|n| n < 0) {
                     self.wrong(
                         span,
                         format!(
