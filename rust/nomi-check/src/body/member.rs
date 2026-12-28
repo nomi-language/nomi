@@ -210,6 +210,18 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             Some(Found::Decl(decl)) => {
+                if let Some(interface) = self.interface_of(decl).filter(|_| callee) {
+                    if self.is_beside(decl) {
+                        return self.declaration(pos, decl, callee);
+                    }
+                    if let Some(own) = self.sibling(name) {
+                        return self.declaration(pos, own, callee);
+                    }
+                    if !self.ambiguous_sibling(pos, name) {
+                        self.bare_dispatch(pos, name, interface);
+                    }
+                    return Reference::default();
+                }
                 self.needs_enum(pos, decl, false);
                 self.declaration(pos, decl, callee)
             }
@@ -221,7 +233,7 @@ impl<'a> Checker<'_, 'a> {
                 if let Some(decl) = self.sibling(name) {
                     return self.declaration(pos, decl, callee);
                 }
-                if callee && self.ambiguous_sibling(pos, name) || self.bare_dispatch(pos, name) {
+                if callee && self.ambiguous_sibling(pos, name) {
                     return Reference::default();
                 }
                 if name == "todo" {
@@ -357,23 +369,38 @@ impl<'a> Checker<'_, 'a> {
         true
     }
 
-    /// Reports `speak(dog)`, for a function that this file writes for an
-    /// interface.
-    fn bare_dispatch(&mut self, pos: Pos, name: &str) -> bool {
-        let file = self.file();
-        let name = self.intern(name);
+    /// Whether `decl` is written for the type that this body's function is.
+    fn is_beside(&self, decl: DeclId) -> bool {
         let program = &*self.declared.program;
-        let found = program.impls.iter().find_map(|(_, x)| {
-            let has = x.items.iter().any(|&x| program.decls[x].name == name);
-            let written = x.file == file && x.origin == ImplOrigin::Block && has;
-            x.interface.filter(|_| written)
-        });
-        let Some(interface) = found else {
-            return false;
-        };
-        let interface = self.name_of(interface);
+        let receiver = |x: DeclId| program.impls[program.decls[x].holder?].receiver;
+        let own = self.body.function.and_then(receiver);
+        own.is_some() && own == receiver(decl)
+    }
+
+    /// The interface that the function `decl` is written for in this file, or
+    /// is a default of. One that is imported is called by its name.
+    fn interface_of(&self, decl: DeclId) -> Option<DeclId> {
+        let program = &*self.declared.program;
+        let of = &program.decls[decl];
+        let scope = program.module_scope(self.file());
+        let own = scope.names.get(&of.name).filter(|x| !x.imported);
+        own.filter(|x| x.target == Target::Decl(decl))?;
+        match of.kind {
+            DeclKind::Member => of.parent,
+            _ => {
+                let holder = &program.impls[of.holder?];
+                holder
+                    .interface
+                    .filter(|_| holder.origin == ImplOrigin::Block)
+            }
+        }
+    }
+
+    /// Reports `speak(dog)`, for a function of `interface` that the file has
+    /// in an impl.
+    fn bare_dispatch(&mut self, pos: Pos, name: &str, interface: DeclId) {
+        let (name, interface) = (self.intern(name), self.name_of(interface));
         self.misshapen(pos, Misshapen::BareDispatch { interface, name });
-        true
     }
 
     /// `decl` as a value, or as what is called.
@@ -547,6 +574,7 @@ impl<'a> Checker<'_, 'a> {
                     }
                     return Owner::Module(file);
                 }
+                self.unreached(x);
             }
             _ => {}
         }
@@ -570,10 +598,17 @@ impl<'a> Checker<'_, 'a> {
 
     /// The file a path written in an expression names.
     fn path_file(&self, x: &FilePath) -> Option<FileId> {
-        let path: Vec<&str> = x.segments.iter().map(|x| &*x.name).collect();
-        match self.find(&path.join("::")) {
+        match self.find(&spelled_path(x)) {
             Some(Found::Module(file)) => Some(file),
-            _ => self.declared.sources.import(self.file(), &path),
+            _ => None,
+        }
+    }
+
+    /// Reports a path that names no file.
+    pub(super) fn unreached(&mut self, x: &FilePath) {
+        if let Some(first) = x.segments.first() {
+            let env = self.type_env();
+            self.declared.unreached(&env, first.pos, &spelled_path(x));
         }
     }
 
@@ -1239,4 +1274,9 @@ impl<'a> Checker<'_, 'a> {
             _ => Vec::new(),
         }
     }
+}
+
+fn spelled_path(x: &FilePath) -> String {
+    let path: Vec<&str> = x.segments.iter().map(|x| &*x.name).collect();
+    path.join("::")
 }

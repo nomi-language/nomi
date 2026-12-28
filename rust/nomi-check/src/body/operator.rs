@@ -12,10 +12,11 @@ use crate::lack::{Asks, Lack};
 use crate::misfit::Misfit;
 use crate::misshapen::Misshapen;
 use crate::names::Name;
-use crate::program::Means;
+use crate::program::{Means, Shape};
 use crate::range::Family;
 use crate::rational::Rational;
 use crate::types::{FuncType, TypeKind};
+use crate::unchosen::Why;
 
 use super::block::ungrouped;
 use super::call::{in_order, Applied, Arg, Callee};
@@ -23,7 +24,7 @@ use super::literal::{literal_form, literals_take};
 use super::member::Owner;
 use super::ranges::literal_range;
 use super::syntax::{
-    holds_number, is_collection_name, is_number, is_number_literal, needs_type, starts_at,
+    argument, holds_number, is_collection_name, is_number, is_number_literal, needs_type, starts_at,
 };
 use super::{Checker, Ty};
 
@@ -155,7 +156,7 @@ impl<'a> Checker<'_, 'a> {
             "|>" => self.pipe(&x.left, &x.right, want),
             "in" => self.contains(node, x),
             "==" | "!=" | "<" | ">" | "<=" | ">=" => {
-                let (left, right) = self.compared(x);
+                let (left, right) = self.compared(node.head.pos, x);
                 if let (Some(left), Some(right)) = (left, right) {
                     self.compares(node, x.op.0, left, right);
                     let (left, right) = (self.without_subtypes(left), self.without_subtypes(right));
@@ -473,6 +474,21 @@ impl<'a> Checker<'_, 'a> {
                 fit = fits;
             }
         }
+        if let (Some(function), [(operand, ..), _, ..]) =
+            (self.operator_function(interface), &fit[..])
+        {
+            let mut types = fit.iter().flat_map(|x| [x.0, x.1]).chain([right]);
+            if !types.any(|x| self.open(x)) {
+                let why = match fit.iter().all(|x| x.0 == *operand) {
+                    true => Why::ByResult,
+                    false => Why::ByArgument,
+                };
+                let at = fit.iter().map(|x| (x.2, vec![x.0, x.1])).collect();
+                let used = self.function_name(interface, function);
+                self.unchosen(of.call.map_or(of.pos, starts_at), used, left, at, why);
+                return (None, None);
+            }
+        }
         match fit.first() {
             Some(&(operand, out, by)) => {
                 self.right_operand(of, operand, right);
@@ -492,6 +508,14 @@ impl<'a> Checker<'_, 'a> {
                 self.no_operator(pos, interface, left, (written, verb));
                 (Some(left), None)
             }
+        }
+    }
+
+    /// The one function of an operator's `interface`.
+    fn operator_function(&self, interface: DeclId) -> Option<Name> {
+        match &self.declared.program.type_decl(interface)?.shape {
+            Shape::Interface { members, .. } => Some(self.name_of(*members.first()?)),
+            _ => None,
         }
     }
 
@@ -669,9 +693,10 @@ impl<'a> Checker<'_, 'a> {
         self.uses_operator(node, interface, receiver, &[], None);
     }
 
-    fn compared(&mut self, x: &'a Binary) -> (Ty, Ty) {
+    fn compared(&mut self, pos: Pos, x: &'a Binary) -> (Ty, Ty) {
         let outer = self.body.expected.take();
         let types = match (needs_type(&x.left), needs_type(&x.right)) {
+            (true, true) if self.neither_names_enum(pos, x) => (None, None),
             (true, false) => {
                 let right = self.expr(&x.right);
                 (self.against(&x.left, right), right)
@@ -684,6 +709,32 @@ impl<'a> Checker<'_, 'a> {
         };
         self.body.expected = outer;
         types
+    }
+
+    /// Reports a comparison of two sides that each take their enum from the
+    /// other, one of them a `.Variant`.
+    fn neither_names_enum(&mut self, pos: Pos, x: &'a Binary) -> bool {
+        let named = |node: &'a Node| match &ungrouped(node).kind {
+            NodeKind::DotVariant(x) => Some(&*x.name),
+            NodeKind::Call(x) => match &x.func.kind {
+                NodeKind::DotVariant(x) => Some(&*x.name),
+                _ => None,
+            },
+            _ => None,
+        };
+        let (Some(name), Some(_)) = (named(&x.left), named(&x.right)) else {
+            return false;
+        };
+        let (op, name) = (x.op.0, self.intern(name));
+        self.problem(pos, Problem::NeitherNamesEnum { op, name });
+        for node in [&x.left, &x.right] {
+            if let NodeKind::Call(x) = &ungrouped(node).kind {
+                for arg in &x.args {
+                    self.expr(argument(arg));
+                }
+            }
+        }
+        true
     }
 
     fn compared_numbers(&mut self, x: &'a Binary) -> (Ty, Ty) {

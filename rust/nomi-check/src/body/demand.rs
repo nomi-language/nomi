@@ -21,8 +21,10 @@ use crate::elaborate::{Call, Step};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack};
-use crate::program::{ImplOrigin, Meaning, Shape};
+use crate::program::{ImplOrigin, Meaning, Shape, Untyped};
+use crate::rules::decls::Misdeclared;
 use crate::types::TypeKind;
+use crate::unchosen::Why;
 use crate::unguaranteed::Subject;
 
 use super::guarantee::Use;
@@ -161,6 +163,7 @@ impl<'a> Checker<'_, 'a> {
         for of in found {
             let whole = of.ty == ty;
             if whole && site.tests {
+                self.lack(site.pos, site.end, Lack::Collection { ty, interface });
                 continue;
             }
             let lack = match &asks {
@@ -331,11 +334,11 @@ impl<'a> Checker<'_, 'a> {
         ty: TypeId,
         (bound, asked): (TypeId, TypeId),
     ) -> bool {
-        let Some((interface, _)) = self.program().as_interface(asked) else {
+        let Some((interface, args)) = self.program().as_interface(asked) else {
             return true;
         };
         if self.meets(ty, asked) {
-            return true;
+            return !self.leaves_open(at, ty, interface, &args);
         }
         let found = self.lacking(ty, interface, true);
         let Some(site) = self.site(at) else {
@@ -376,6 +379,27 @@ impl<'a> Checker<'_, 'a> {
         });
         self.lack(site.start, site.end, lack);
         false
+    }
+
+    /// Reports a bound that leaves the interface's `args` open for a type
+    /// with several impls.
+    fn leaves_open(&mut self, at: NodeId, ty: TypeId, interface: DeclId, args: &[TypeId]) -> bool {
+        let args: Vec<TypeId> = args.iter().map(|&x| self.resolved(x)).collect();
+        if self.open(ty) || self.has_params(ty) || !args.iter().any(|&x| self.open(x)) {
+            return false;
+        }
+        let base = self.base(ty);
+        let infer = &mut self.body.infer;
+        let found = infer.answers(self.declared.program, interface, base);
+        let shown = |args: Vec<Option<TypeId>>| args.into_iter().flatten().collect();
+        let impls: Vec<_> = found.into_iter().map(|x| (x.by, shown(x.args))).collect();
+        let site = self.site(at).filter(|_| impls.len() > 1);
+        let Some(site) = site else {
+            return false;
+        };
+        let used = self.text(self.name_of(interface)).into();
+        self.unchosen(site.start, used, ty, impls, Why::OfBound);
+        true
     }
 
     /// Every type that keeps `ty` from implementing `interface`: itself, or
@@ -528,6 +552,12 @@ impl<'a> Checker<'_, 'a> {
             }
             let own = self.program().decls[decl].file == of.file;
             self.body.env.file = of.file;
+            let hashes = self.program().known.is(interface, Item::Hashable);
+            if hashes && self.program().says_equality(decl) {
+                let (ty, pos) = (self.name_of(decl), of.pos);
+                self.problem(pos, Problem::HashOfOwnEquality { ty });
+                continue;
+            }
             let head = self.program().head(id).map(|x| x.params.clone());
             self.body.env.params.clear();
             let head = head.unwrap_or_default();
@@ -535,6 +565,9 @@ impl<'a> Checker<'_, 'a> {
             let shown = self.program().display(receiver);
             let name = self.name_of(interface);
             self.body.derive = Some(format!("derive {} for {shown}", self.text(name)));
+            if self.program().known.is(interface, Item::FromJson) && self.unwritten(decl) {
+                continue;
+            }
             for part in self.program().parts_of(receiver) {
                 let found = self.lacking(part.ty, interface, false);
                 let pos = match own {
@@ -559,6 +592,33 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         }
+    }
+
+    /// Reports the fields of `ty` that write no type, which a `from_json`
+    /// made from the fields reads them by.
+    fn unwritten(&mut self, ty: DeclId) -> bool {
+        let program = self.program();
+        let of = |x: &Untyped| x.decl == ty || program.decls[x.decl].parent == Some(ty);
+        let fields: Vec<Untyped> = program.untyped.iter().copied().filter(of).collect();
+        let mut found = false;
+        for field in fields {
+            let Some((name, pos)) = self.field_at(field) else {
+                continue;
+            };
+            let name = match field.decl == ty {
+                true => name.to_string(),
+                false => format!("{}.{name}", self.text(self.name_of(field.decl))),
+            };
+            let text = self.default_of(field.decl, field.slot);
+            let what = Misdeclared::UnwrittenField {
+                ty: self.text(self.name_of(ty)).into(),
+                field: name.into(),
+                text: text.map(|x| self.written(x)).unwrap_or_default(),
+            };
+            self.problem(pos, Problem::Misdeclared(what.into()));
+            found = true;
+        }
+        found
     }
 
     /// Reports `lack`, or keeps it for the end when it is of an impl, which

@@ -113,6 +113,9 @@ pub(super) type Called<'a> = Result<Callee<'a>, Option<&'a Node>>;
 
 impl<'a> Checker<'_, 'a> {
     pub(super) fn call(&mut self, node: &'a Node, x: &'a ast::Call, want: Ty) -> Ty {
+        if let NodeKind::SelfExpr(_) = &x.func.kind {
+            return self.self_call(x);
+        }
         let callee = self.callee(&x.func, x.args.len());
         let args = x.args.iter();
         let args: Vec<Arg<'a>> = args

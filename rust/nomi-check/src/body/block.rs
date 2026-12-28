@@ -291,7 +291,11 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    pub(super) fn defer(&mut self, pos: Pos, call: &'a Node) -> Ty {
+    pub(super) fn defer(&mut self, pos: Pos, x: &'a nomi_syntax::ast::Defer) -> Ty {
+        let call = &*x.call;
+        if x.on_error {
+            self.fails(pos);
+        }
         if !matches!(call.kind, NodeKind::Call(_)) {
             self.problem(pos, Problem::DeferWithoutCall);
         }
@@ -303,6 +307,23 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         Some(self.unit())
+    }
+
+    /// Reports a `defer on error` at `pos` in a function that cannot fail.
+    fn fails(&mut self, pos: Pos) {
+        let within = matches!(self.body.boundary, Boundary::Function(_));
+        if !within || self.body.unwinds.is_some() {
+            return;
+        }
+        let (Some(function), Some(ty)) = (self.body.function, self.body.ret) else {
+            return;
+        };
+        let ty = self.resolved(ty);
+        let is_param = matches!(self.kind(ty), TypeKind::Param(_));
+        if !is_param && !self.is_refused(ty) && self.held(ty).is_none() {
+            let function = self.name_of(function);
+            self.problem(pos, Problem::DeferCannotFail { function, ty });
+        }
     }
 
     /// `concurrent scope … end`, whose name is the scope tasks start in.
@@ -435,7 +456,9 @@ impl<'a> Checker<'_, 'a> {
         }
         if let Some(value) = value {
             let ty = self.expr(value);
-            if let (Some(want), Some(have)) = (self.body.break_ty, ty) {
+            if self.body.no_state && self.body.break_ty.is_some() {
+                self.without_state(value, ty, false);
+            } else if let (Some(want), Some(have)) = (self.body.break_ty, ty) {
                 // What the callback returns may be of a type parameter that
                 // nothing has solved, which any value will do for.
                 if self.foreign(want) || self.unify(Mode::Assign, want, have) {
@@ -452,6 +475,21 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         self.never()
+    }
+
+    /// Reports a value of `ty` at `node`, which an `Iter.loop` without a
+    /// state would end with, or go on with.
+    pub(super) fn without_state(&mut self, node: &'a Node, ty: Ty, ends: bool) -> bool {
+        let Some(ty) = ty.map(|x| self.resolved(x)) else {
+            return true;
+        };
+        let nothing = self.is_unit(ty) || self.is_never(ty) || self.is_refused(ty);
+        if !nothing && !self.open(ty) {
+            let at = starts_at(node);
+            self.problem(at, Problem::LoopWithoutState { ends, ty });
+            return false;
+        }
+        true
     }
 
     /// The type a value taking the place of `pattern`'s payload has.

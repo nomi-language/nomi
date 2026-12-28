@@ -50,6 +50,23 @@ pub enum Misdeclared {
         target: Box<str>,
         interface: Option<Box<str>>,
     },
+    /// The field or the parameter `name`, whose type its default `text`
+    /// does not tell.
+    Untold {
+        what: &'static str,
+        name: Box<str>,
+        text: Box<str>,
+        /// What it does tell.
+        ty: Option<TypeId>,
+        /// Whether the default reads the type it is to give.
+        depends: bool,
+    },
+    /// `derive FromJson` for a field with no type written.
+    UnwrittenField {
+        ty: Box<str>,
+        field: Box<str>,
+        text: Box<str>,
+    },
     /// An impl of an interface that the language answers.
     BuiltIn {
         distinct: bool,
@@ -181,6 +198,21 @@ impl Misdeclared {
                      of `{target}`'s declaration"
                 ),
             },
+            Misdeclared::Untold {
+                what,
+                text,
+                depends,
+                ..
+            } => {
+                let on = match depends {
+                    true => ": it depends on a type that comes from this default",
+                    false => "",
+                };
+                format!("can't tell this {what}'s type from `{text}`{on}")
+            }
+            Misdeclared::UnwrittenField { ty, field, .. } => {
+                format!("`derive FromJson for {ty}` needs field '{field}' to have a written type")
+            }
             Misdeclared::BuiltIn {
                 distinct: false,
                 receiver,
@@ -269,6 +301,24 @@ impl Misdeclared {
     pub(crate) fn hints(&self, program: &Program) -> Vec<String> {
         let shown = |ty: &TypeId| program.display(*ty);
         let hint = match self {
+            Misdeclared::Untold {
+                name,
+                text,
+                depends: true,
+                ..
+            } => format!("write its type: `{name}: T = {text}`"),
+            Misdeclared::Untold { name, text, ty, .. } => {
+                let shown = ty.map_or("T".into(), |x| program.display(x));
+                let which = match ty {
+                    None => ", with its type for `T`",
+                    Some(_) => ", with the type for each `_`",
+                };
+                format!("write `{name}: {shown} = {text}`{which}")
+            }
+            Misdeclared::UnwrittenField { field, text, .. } => {
+                let field = field.rsplit('.').next().unwrap_or_default();
+                format!("write its type: `{field}: T = {text}`")
+            }
             Misdeclared::EmbedsEnum { name, inner, outer } => format!(
                 "to hold a `{inner}` in `{outer}`, declare a variant whose payload is the enum: \
                  `{name} {name}`"

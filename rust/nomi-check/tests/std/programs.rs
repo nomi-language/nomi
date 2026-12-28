@@ -148,12 +148,14 @@ fn package(manifest: &str) -> Package {
         })
         .collect()
     };
-    let mut locales = Locales::default();
-    locales.listed = tags("locales", false);
-    locales.listed.extend(tags("partial_locales", true));
+    let mut listed = tags("locales", false);
+    listed.extend(tags("partial_locales", true));
     Package {
         name: value("name").trim_matches('"').into(),
-        locales,
+        locales: Locales {
+            listed,
+            ..Locales::default()
+        },
     }
 }
 

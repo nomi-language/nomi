@@ -101,7 +101,7 @@ fn branches(node: &Node) -> Option<Vec<Branch<'_>>> {
 
 /// The one value a number literal is, as a number of `family`. The inner
 /// range is unknown for a float that is no number.
-pub(super) fn literal_range(node: &Node, family: Family) -> Option<Range> {
+pub(crate) fn literal_range(node: &Node, family: Family) -> Option<Range> {
     let node = ungrouped(node);
     if let NodeKind::Unary(x) = &node.kind {
         if x.op.0 != "-" || matches!(ungrouped(&x.right).kind, NodeKind::Unary(_)) {

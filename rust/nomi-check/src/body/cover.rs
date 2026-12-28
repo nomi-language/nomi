@@ -261,7 +261,7 @@ impl<'a> Checker<'_, 'a> {
             return Cover::Misfit;
         };
         if let Written::SelfType(_) = &x.variant.kind {
-            let inner = self.inner_of(ty).or_else(|| self.self_inner());
+            let inner = self.self_inner();
             return Cover::Built(0, vec![under(self, inner)]);
         }
         if self.is_unit(ty) {

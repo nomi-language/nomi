@@ -52,7 +52,7 @@ pub(super) fn kind_name(kind: Item) -> &'static str {
 
 /// The type a number literal has where nothing asks for another, or none for
 /// whole numbers alone: `1 + 2.5` is a `Float`.
-pub(super) fn literal_form(node: &Node) -> Option<Item> {
+pub(crate) fn literal_form(node: &Node) -> Option<Item> {
     fn rank(node: &Node) -> u8 {
         match &node.kind {
             NodeKind::FloatLit(_) => 1,
@@ -171,6 +171,22 @@ impl<'a> Checker<'_, 'a> {
                 let written = self.written(node);
                 self.problem(node.head.pos, Problem::ByteRange { written });
             }
+        }
+        let written = || self.declared.sources[self.file()].written(literal).into();
+        let misfit = match &literal.kind {
+            NodeKind::IntLit(x) if self.is(Some(ty), Item::Float) => {
+                let exact = Rational::from(x.value.clone());
+                let nearest = Rational::from_f64(exact.to_f64());
+                (nearest != Some(exact)).then(|| Problem::InexactFloat { written: written() })
+            }
+            NodeKind::FloatLit(x) if self.is(Some(ty), Item::Decimal) => {
+                let exponent = x.lexeme.contains(['e', 'E']);
+                exponent.then(|| Problem::DecimalExponent { written: written() })
+            }
+            _ => None,
+        };
+        if let Some(misfit) = misfit {
+            self.problem(literal.head.pos, misfit);
         }
         Some(ty)
     }

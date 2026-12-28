@@ -298,12 +298,33 @@ impl Declaring<'_> {
         let name = self.program.names.intern(path);
         let found = self.program.lookup(env.scope, name).map(|x| x.target);
         let Some(Target::Module(file)) = found else {
+            self.unreached(env, pos, path);
             return;
         };
         let mut at = pos;
         for segment in path.split("::") {
             self.used(env.file, at, Means::Module(file));
             at = at.right(segment.len() + 2);
+        }
+    }
+
+    /// Reports the `path` written at `pos`, which names no file, once.
+    pub(crate) fn unreached(&mut self, env: &Env, pos: Pos, path: &str) {
+        let seen = (env.file, env.scope);
+        let Some(what) = self.program.unreached(self.sources, seen, path) else {
+            return;
+        };
+        let mut told = self.program.diagnostics.iter();
+        if told.any(|x| {
+            x.file == env.file && x.pos == pos && matches!(x.problem, Problem::Unreached(_))
+        }) {
+            return;
+        }
+        let end = pos.right(path.len());
+        let fix = what.fix(pos, end);
+        self.report_to(env.file, pos, end, Problem::Unreached(what));
+        if let Some(last) = self.program.diagnostics.last_mut() {
+            last.fix = fix;
         }
     }
 

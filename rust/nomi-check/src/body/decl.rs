@@ -13,8 +13,9 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::names::Name;
-use crate::program::{Field, ImplOrigin, LocalKind, Meaning, Member, Shape};
+use crate::program::{Field, ImplOrigin, LocalKind, Meaning, Member, Shape, Untyped};
 use crate::rules;
+use crate::rules::decls::Misdeclared;
 use crate::rules::onces::Cyclic;
 use crate::rules::resources::Closer;
 use crate::types::{FuncType, TypeKind};
@@ -76,6 +77,9 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::FuncDef(x) => {
                 if let (Some(decl), Some(body)) = (decl, &x.body) {
                     self.function(decl, &x.params, body);
+                }
+                if let (Some(decl), true) = (decl, x.export) {
+                    rules::exports::export(self.declared, file, decl, x);
                 }
                 self.attached_to(file, node, decl, &x.attached_tests);
             }
@@ -283,7 +287,7 @@ impl<'a> Checker<'_, 'a> {
         body: impl FnOnce(&mut Self) -> Ty,
         pos: Pos,
     ) {
-        self.params(params, &ty.params);
+        self.params(decl, params, &ty.params);
         self.body.boundary = Boundary::Function(decl);
         self.body.ret = Some(ty.ret).filter(|&x| *self.kind(x) != TypeKind::Unknown);
         if let (Some(have), Some(want)) = (body(self), self.body.ret) {
@@ -294,7 +298,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Defines a function's parameters and checks their defaults.
-    fn params(&mut self, params: &'a [Param], types: &[TypeId]) {
+    fn params(&mut self, decl: DeclId, params: &'a [Param], types: &[TypeId]) {
         let known = |c: &Self, i: usize| {
             let ty = types.get(i).copied();
             ty.filter(|&x| *c.kind(x) != TypeKind::Unknown)
@@ -313,6 +317,11 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         for (i, param) in params.iter().enumerate() {
+            if let Some(default) = &param.default {
+                if self.untold((decl, i), ("parameter", &param.name, param.pos), default) {
+                    continue;
+                }
+            }
             if let (Some(default), Some(ty)) = (&param.default, known(self, i)) {
                 let label = self.param_label(param);
                 let place = Closed::Param(label.clone());
@@ -353,7 +362,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         };
         let env = self.function_env(decl, &[of.unnamed, of.params].concat());
-        self.in_body(env, |c| c.params(params, &ty.params));
+        self.in_body(env, |c| c.params(decl, params, &ty.params));
     }
 
     /// The body an interface gives one of its functions.
@@ -384,7 +393,7 @@ impl<'a> Checker<'_, 'a> {
             wheres: Box::default(),
         };
         let Some(body) = body else {
-            self.in_body(env, |c| c.params(params, &ty.params));
+            self.in_body(env, |c| c.params(decl, params, &ty.params));
             return;
         };
         let on_self = self.self_bounds(interface, self_param, &member);
@@ -509,25 +518,74 @@ impl<'a> Checker<'_, 'a> {
 
     /// Types what the declaration stage left to a value: `once`s, and
     /// parameters and fields with a default alone.
+    ///
+    /// A default may read what takes its type from another, so those that
+    /// have none are tried again while one is found.
     pub(super) fn untyped(&mut self) {
-        for left in self.program().untyped.clone() {
-            if let Meaning::Once(_) = self.program().meaning(left.decl) {
-                self.once_type(left.decl);
-                continue;
-            }
-            let Some(default) = self.default_of(left.decl, left.slot) else {
-                continue;
-            };
-            let env = self.declared.outer_env(left.decl);
-            let ty = self.in_body(env, |c| {
-                c.params_before(left.decl, left.slot);
-                let ty = c.expr(default);
-                ty.map(|ty| c.closed(ty))
-            });
-            if let Some(ty) = ty {
-                self.fill_default(left.decl, left.slot, ty);
+        let mut left = self.program().untyped.clone();
+        loop {
+            let count = left.len();
+            left.retain(|&x| !self.type_default(x));
+            if left.is_empty() || left.len() == count {
+                break;
             }
         }
+        self.untold = left;
+    }
+
+    /// Gives the place `of` the type of its value. False when the value
+    /// alone has none.
+    fn type_default(&mut self, of: Untyped) -> bool {
+        if let Meaning::Once(_) = self.program().meaning(of.decl) {
+            self.once_type(of.decl);
+            return true;
+        }
+        let Some(default) = self.default_of(of.decl, of.slot) else {
+            return true;
+        };
+        let env = self.declared.outer_env(of.decl);
+        let before = self.program().diagnostics.len();
+        let ty = self.in_body(env, |c| {
+            c.params_before(of.decl, of.slot);
+            let ty = c.expr(default).map(|x| c.resolved(x));
+            ty.filter(|&x| !c.open(x))
+        });
+        // The declaration's own check says what is wrong with the value.
+        self.program().diagnostics.truncate(before);
+        if let Some(ty) = ty {
+            self.fill_default(of.decl, of.slot, ty);
+        }
+        ty.is_some()
+    }
+
+    /// Reports the place at `slot` of `decl`, a `what` at `pos`, when its
+    /// `default` alone does not tell its type.
+    fn untold(
+        &mut self,
+        (decl, slot): (DeclId, usize),
+        (what, name, pos): (&'static str, &str, Pos),
+        default: &'a Node,
+    ) -> bool {
+        if !self.untold.contains(&Untyped { decl, slot }) {
+            return false;
+        }
+        let before = self.program().diagnostics.len();
+        let ty = self.expr(default);
+        let told = self.program().diagnostics.len() > before;
+        self.program().diagnostics.truncate(before);
+        let depends = ty.is_none() && !told;
+        let ty = ty.map(|x| self.resolved(x));
+        let text = self.written(default);
+        let name = name.into();
+        let what = Misdeclared::Untold {
+            what,
+            name,
+            text,
+            ty,
+            depends,
+        };
+        self.problem(pos, Problem::Misdeclared(what.into()));
+        true
     }
 
     /// Works out what releases and commits the values of each type.
@@ -620,19 +678,29 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn default_of(&self, decl: DeclId, slot: usize) -> Option<&'a Node> {
+    pub(super) fn default_of(&self, decl: DeclId, slot: usize) -> Option<&'a Node> {
         if let Some(params) = self.written_params(decl) {
             return params.get(slot)?.default.as_deref();
         }
-        let field = match self.declared.parts.get(&decl)? {
+        self.written_field(decl, slot)?.kind.default.as_deref()
+    }
+
+    /// The field at `slot` of a struct or of a variant, as written.
+    fn written_field(&self, decl: DeclId, slot: usize) -> Option<&'a Syntax<StructField>> {
+        match self.declared.parts.get(&decl)? {
             Part::Node(node) => match &node.kind {
-                NodeKind::StructDef(x) => x.fields.get(slot)?,
-                _ => return None,
+                NodeKind::StructDef(x) => x.fields.get(slot),
+                _ => None,
             },
-            Part::Variant(x) => x.kind.fields.get(slot)?,
-            Part::Method(_) => return None,
-        };
-        field.kind.default.as_deref()
+            Part::Variant(x) => x.kind.fields.get(slot),
+            Part::Method(_) => None,
+        }
+    }
+
+    /// The name and the place of a field.
+    pub(super) fn field_at(&self, of: Untyped) -> Option<(&'a str, Pos)> {
+        let field = self.written_field(of.decl, of.slot)?;
+        Some((&field.kind.name, field.head.pos))
     }
 
     /// Gives a parameter or a field of `decl` its default's type.
@@ -699,8 +767,12 @@ impl<'a> Checker<'_, 'a> {
         let shown: Box<str> = shown.into();
         let env = self.declared.env(owner);
         self.in_body(env, |c| {
-            for (written, field) in fields.iter().zip(of) {
+            for (slot, (written, field)) in fields.iter().zip(of).enumerate() {
                 if let Some(default) = &written.kind.default {
+                    let place = ("field", &*written.kind.name, written.head.pos);
+                    if c.untold((decl, slot), place, default) {
+                        continue;
+                    }
                     let (name, owner) = (field.name, shown.clone());
                     let place = Closed::Field {
                         name,
@@ -745,17 +817,5 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         });
-    }
-
-    /// What the type around this body is over, which a `self(x)` pattern
-    /// takes apart.
-    pub(super) fn self_inner(&mut self) -> Ty {
-        let function = self.body.function?;
-        let holder = self.program().decls[function].holder?;
-        let receiver = self.program().impls[holder].receiver?;
-        let params = self.program().type_decl(receiver)?.params.clone();
-        let args = self.program().types.params_of(&params);
-        let whole = self.program().types.named(receiver, &args);
-        self.inner_of(whole)
     }
 }

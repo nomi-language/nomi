@@ -14,6 +14,7 @@
 //! - [`entry`]: a program's `main` and `boot`, and what is only for tests.
 //! - [`apps`]: the application that code runs under.
 //! - [`repeats`]: names written twice, and what a body may not declare.
+//! - [`keys`]: a constant that a map or a set has twice.
 //! - [`unused`]: imports and locals that nothing reads.
 //! - [`tasks`]: tasks that nothing awaits, and what leaves the block that
 //!   owns it.
@@ -21,6 +22,7 @@
 //! - [`decls`]: what a declaration or an impl may not be.
 //! - [`tests`]: how tests are named, and their tables.
 //! - [`keywords`]: a `phrase`, a `noun` or an `embed` that lacks its text.
+//! - [`exports`]: what a host calls.
 //! - [`endless`]: a call that would go over an iterator that never ends.
 
 pub mod apps;
@@ -28,8 +30,10 @@ pub mod decls;
 pub mod endless;
 pub mod entry;
 pub mod exits;
+pub mod exports;
 pub mod instances;
 pub mod iteration;
+pub mod keys;
 pub mod keywords;
 pub mod literals;
 pub mod onces;
@@ -92,7 +96,9 @@ pub(crate) fn tests(declared: &mut Declaring<'_>, file: FileId) {
 
 /// Reports the names that `file` writes twice.
 pub(crate) fn repeats(declared: &mut Declaring<'_>, file: FileId) {
-    Rules { declared, file }.repeats();
+    let mut rules = Rules { declared, file };
+    rules.repeats();
+    rules.repeated_keys();
 }
 
 /// Reports what `file` names and does not see, and its declarations that

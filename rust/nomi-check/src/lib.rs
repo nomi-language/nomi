@@ -176,8 +176,10 @@ pub mod source;
 pub mod subtype;
 mod template;
 pub mod types;
+pub mod unchosen;
 pub mod unguaranteed;
 pub mod unproven;
+pub mod unreached;
 pub mod variance;
 
 use diagnostic::{Diagnostic, Problem};
@@ -223,6 +225,8 @@ pub fn check_bodies_of(
         });
         start = end - bodies;
     }
+    rules::exports::names(&mut declared, sources);
+    let twice = std::mem::take(&mut declared.program.diagnostics);
     rules::unused::unused(&mut declared, &mut found.files);
     let mut walks = rules::apps::Walks::default();
     let mut arcs = rules::onces::Arcs::default();
@@ -233,6 +237,8 @@ pub fn check_bodies_of(
             rules::tasks::tasks(&mut declared, of.file);
         }
         of.late.append(&mut declared.program.diagnostics);
+        of.late
+            .extend(twice.iter().filter(|x| x.file == of.file).cloned());
     }
     program.diagnostics = found.in_order(sources.entry);
     // A name of the language's that means another type makes what follows
@@ -280,6 +286,7 @@ impl Found {
                 match x.problem {
                     // A tag and a pattern's names are looked at first.
                     Problem::NoLiteralTag { .. }
+                    | Problem::Unreached(_)
                     | Problem::Pattern(Mispattern::BoundTwice { .. }) => out.push(x),
                     Problem::Idle(_) => idle.push(x),
                     _ => later.push(x),

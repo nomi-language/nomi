@@ -26,8 +26,10 @@ use crate::rules::apps::Unbooted;
 use crate::rules::decls::Misdeclared;
 use crate::rules::entry::Misstart;
 use crate::rules::exits::Useless;
+use crate::rules::exports::Uncallable;
 use crate::rules::instances::Growth;
 use crate::rules::iteration::Misplaced;
+use crate::rules::keys::Repeated;
 use crate::rules::keywords::Unworded;
 use crate::rules::onces::Cyclic;
 use crate::rules::recursion::Endless;
@@ -39,7 +41,9 @@ use crate::rules::tests::Mistested;
 use crate::rules::unused::Unused;
 use crate::rules::visibility::Unseen;
 use crate::types::TypeKind;
+use crate::unchosen::Unchosen;
 use crate::unproven::Unproven;
+use crate::unreached::Unreached;
 
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
@@ -373,6 +377,14 @@ pub enum Problem {
     Pattern(Mispattern),
     Coverage(Coverage),
     Lack(Lack),
+    /// A path at a use that names no file.
+    Unreached(Unreached),
+    /// A constant that a map or a set has twice.
+    Repeated(Repeated),
+    /// A use that none of a type's impls answers, or several do.
+    Unchosen(Unchosen),
+    /// An exported function that a host cannot call.
+    Uncallable(Uncallable),
     Useless(Useless),
     Unseen(Box<Unseen>),
     Misstart(Misstart),
@@ -496,6 +508,38 @@ pub enum Problem {
         written: Box<str>,
     },
     SignedByte,
+    /// `1e3` for a `Decimal`.
+    DecimalExponent {
+        written: Box<str>,
+    },
+    /// A whole number that no `Float` is.
+    InexactFloat {
+        written: Box<str>,
+    },
+    /// `'a'..=122`
+    UnlikeEndpoints {
+        start: TypeId,
+        end: TypeId,
+    },
+    /// `defer on error` in `function`, whose result has no failure.
+    DeferCannotFail {
+        function: Name,
+        ty: TypeId,
+    },
+    /// `.A == .B`
+    NeitherNamesEnum {
+        op: &'static str,
+        name: Name,
+    },
+    /// What a stateless `Iter.loop` cannot carry.
+    LoopWithoutState {
+        ends: bool,
+        ty: TypeId,
+    },
+    /// `derive Hashable` for a type that says itself what is equal.
+    HashOfOwnEquality {
+        ty: Name,
+    },
     NotAssertable {
         what: &'static str,
         ty: TypeId,
@@ -689,10 +733,6 @@ pub enum Problem {
     NotAStage {
         name: Option<Box<str>>,
     },
-    NoImplFits {
-        name: Name,
-        receiver: TypeId,
-    },
     /// What is wrong with the markup of an `Html` literal.
     BadTemplate {
         message: Box<str>,
@@ -826,6 +866,9 @@ impl Problem {
             Problem::Pattern(x) => x.code(),
             Problem::Coverage(x) => x.code(),
             Problem::Lack(x) => x.code(),
+            Problem::Unreached(x) => x.code(),
+            Problem::DeferCannotFail { .. } => "defer-on-error-cannot-fail",
+            Problem::HashOfOwnEquality { .. } => "derive-hashable-own-equatable",
             Problem::Useless(x) => x.code(),
             Problem::Unseen(x) => x.code(),
             Problem::Unused(x) => x.code(),
@@ -882,6 +925,12 @@ impl Problem {
             Problem::Unworded(x) => x.hints(),
             Problem::Astray(x) => x.hints(),
             Problem::Lack(x) => x.hints(),
+            Problem::Uncallable(x) => x.hints(program),
+            Problem::LoopWithoutState { .. } => vec![
+                "to end with a value, give the loop a state, as in `Iter.loop(0, fn n -> …)` with \
+                 `break n`; or write `break` alone"
+                    .into(),
+            ],
             Problem::BareReceiver {
                 name,
                 params,
@@ -1037,6 +1086,10 @@ impl Problem {
             Problem::Pattern(x) => x.message(program),
             Problem::Coverage(x) => x.message(program),
             Problem::Lack(x) => x.message(program),
+            Problem::Uncallable(x) => x.message(program),
+            Problem::Repeated(x) => x.message(),
+            Problem::Unreached(x) => x.message(),
+            Problem::Unchosen(x) => x.message(program),
             Problem::Useless(x) => x.message(),
             Problem::Unseen(x) => x.message(program),
             Problem::Misstart(x) => x.message().into(),
@@ -1208,6 +1261,42 @@ impl Problem {
                 )
             }
             Problem::NothingToUpdate => "a bare `..` has no value to update here".to_string(),
+            Problem::DecimalExponent { written } => {
+                format!("`{written}` is not a Decimal: an exponent is not allowed in a Decimal")
+            }
+            Problem::InexactFloat { written } => format!(
+                "`{written}` is not a Float: a Float holds every whole number up to 2^53 and \
+                 only some past it, and not this one"
+            ),
+            Problem::UnlikeEndpoints { start, end } => {
+                let (start, end) = program.display_both(*start, *end);
+                format!("range endpoints must have the same type, got {start} and {end}")
+            }
+            Problem::DeferCannotFail { function, ty } => format!(
+                "`defer on error` runs only when `{}` fails, and it returns {}, which carries \
+                 no failure; write `defer`",
+                text(function),
+                program.display(*ty)
+            ),
+            Problem::NeitherNamesEnum { op, name } => {
+                let name = text(name);
+                format!(
+                    "neither operand of `{op}` names its enum; qualify one variant with the \
+                     enum's name (write `E.{name}` for `.{name}`)"
+                )
+            }
+            Problem::LoopWithoutState { ends: true, ty } => format!(
+                "a stateless `Iter.loop` has state Unit, so its callback cannot end in {}",
+                program.display(*ty)
+            ),
+            Problem::LoopWithoutState { ends: false, ty } => format!(
+                "a stateless `Iter.loop` returns Unit, so `break` cannot give it {}",
+                program.display(*ty)
+            ),
+            Problem::HashOfOwnEquality { ty } => format!(
+                "`{}` has its own `Equatable`, so it cannot derive `Hashable`",
+                text(ty)
+            ),
             Problem::ByteRange { written } => {
                 format!("`{written}` does not fit in a Byte (0 to 255)")
             }
@@ -1568,11 +1657,6 @@ impl Problem {
                          `case`, `then`)"
                     .to_string(),
             },
-            Problem::NoImplFits { name, receiver } => format!(
-                "no impl of {} for {} takes these arguments",
-                text(name),
-                program.display(*receiver)
-            ),
             Problem::BadTemplate { message } => message.to_string(),
             Problem::NestedOptionSlot { ty } => {
                 format!("this slot does not show an `{}`", program.display(*ty))

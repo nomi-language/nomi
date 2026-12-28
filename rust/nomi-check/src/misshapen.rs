@@ -1,6 +1,7 @@
 //! What an expression or a pattern may not be written as.
 
 use crate::arena::TypeId;
+use crate::diagnostic::joined;
 use crate::misfit::with_article;
 use crate::program::Program;
 
@@ -51,6 +52,25 @@ pub enum Misshapen {
         name: Box<str>,
         map: bool,
         of: Headed,
+    },
+    /// `self(...)` in no default body, but one of the type `owner`.
+    SelfOutsideDefault {
+        owner: Option<Box<str>>,
+    },
+    SelfNeedsBound {
+        function: Box<str>,
+    },
+    SelfTakesOne {
+        inner: TypeId,
+        got: usize,
+    },
+    SelfTakes {
+        inner: TypeId,
+        have: TypeId,
+    },
+    /// `self(p)` for a value of another type.
+    SelfTakesApart {
+        ty: TypeId,
     },
     /// `self.get(x)`, outside an interface's signatures.
     SelfAsQualifier,
@@ -250,6 +270,30 @@ impl Misshapen {
                     ),
                 }
             }
+            Misshapen::SelfOutsideDefault { .. } => {
+                "`self(...)` only appears in an interface's default function".into()
+            }
+            Misshapen::SelfNeedsBound { .. } => {
+                "`self(...)` needs `where self: Distinct<T>` on this function".into()
+            }
+            Misshapen::SelfTakesOne { inner, got } => {
+                let inner = shown(inner);
+                format!(
+                    "`self` wraps {inner}, so self(...) takes one argument, {}; got {got}",
+                    with_article(&inner)
+                )
+            }
+            Misshapen::SelfTakes { inner, have } => {
+                let (inner, have) = program.display_both(*inner, *have);
+                format!(
+                    "`self` wraps {inner}, so self(...) takes {}; got {have}",
+                    with_article(&inner)
+                )
+            }
+            Misshapen::SelfTakesApart { ty } => format!(
+                "`self(...)` takes apart a value of type `self`, got {}",
+                shown(ty)
+            ),
             Misshapen::SelfAsQualifier => {
                 "`self` is an interface type placeholder, not an expression qualifier; use a bare \
                  same-owner call or qualify with the concrete type"
@@ -308,9 +352,7 @@ impl Misshapen {
             Misshapen::NothingToStartFrom { owner, fields } => {
                 let quoted: Vec<String> = fields.iter().map(|x| format!("'{x}'")).collect();
                 let what = match &quoted[..] {
-                    [first @ .., last] if !first.is_empty() => {
-                        format!("fields {} and {last} have no default", first.join(", "))
-                    }
+                    [_, _, ..] => format!("fields {} have no default", joined(&quoted)),
                     _ => format!("field {} has no default", quoted.join("")),
                 };
                 format!("a missing key leaves `..` no {owner} to update, and {what}")
@@ -388,6 +430,13 @@ impl Misshapen {
 
     pub(crate) fn hints(&self) -> Vec<String> {
         let hint = match self {
+            Misshapen::SelfOutsideDefault { owner: Some(owner) } => {
+                format!("write the type's name: `{owner}(...)`")
+            }
+            Misshapen::SelfNeedsBound { function } => format!(
+                "with T the type every implementor wraps: `fn {function}(...) where self: \
+                 Distinct<T>`"
+            ),
             Misshapen::LambdaStage { .. } => "`then` applies a lambda to the piped value; a \
                                               named function, called as `|> f()`, is the other \
                                               way to write the step"

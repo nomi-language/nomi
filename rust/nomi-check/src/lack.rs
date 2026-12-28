@@ -53,6 +53,8 @@ pub enum Lack {
         interface: DeclId,
         by: Box<str>,
     },
+    /// What an `in` looks in.
+    Collection { ty: TypeId, interface: DeclId },
     /// A function where `Display` is asked for.
     Function { ty: TypeId, asks: Option<Asks> },
     /// A record or a function where `Comparable` is asked for.
@@ -159,6 +161,11 @@ impl Lack {
             }
             Lack::Receiver { ty, interface, by } => format!(
                 "{} does not implement {} (required by `{by}`)",
+                program.display(*ty),
+                name(interface)
+            ),
+            Lack::Collection { ty, interface } => format!(
+                "the collection `in` looks in: {} does not implement {}",
                 program.display(*ty),
                 name(interface)
             ),

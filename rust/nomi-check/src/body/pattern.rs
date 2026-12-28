@@ -423,6 +423,7 @@ impl<'a> Checker<'_, 'a> {
                         [only] => self.payload_of(only, ty),
                         _ => return found.push(pos),
                     },
+                    _ if matches!(x.variant.kind, Written::SelfType(_)) => self.self_inner(),
                     _ => return,
                 };
                 if let Some(payload) = payload {
@@ -661,8 +662,7 @@ impl<'a> Checker<'_, 'a> {
             None => {}
         };
         if let Written::SelfType(_) = &x.variant.kind {
-            let inner = whole.and_then(|ty| self.inner_of(ty));
-            let inner = inner.or_else(|| self.self_inner());
+            let inner = self.self_taken(node.head.pos, whole);
             return bind(self, inner);
         }
         let variant = self.pattern_variant(&x.variant, whole);

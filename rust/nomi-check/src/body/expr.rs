@@ -88,7 +88,7 @@ impl<'a> Checker<'_, 'a> {
                 self.instantiated(node, found)
             }
             NodeKind::DotVariant(x) => self.dot_variant(pos, &x.name),
-            NodeKind::SelfExpr(_) => None,
+            NodeKind::SelfExpr(_) => self.self_value(pos),
             NodeKind::Unary(x) => self.unary(node, x, None),
             NodeKind::Binary(x) => self.binary(node, x, None),
             NodeKind::GroupedExpr(x) => self.expr(&x.expr),
@@ -112,7 +112,7 @@ impl<'a> Checker<'_, 'a> {
                 self.with(node, x);
                 Some(self.unit())
             }
-            NodeKind::Defer(x) => self.defer(pos, &x.call),
+            NodeKind::Defer(x) => self.defer(pos, x),
             NodeKind::Dbg(x) => {
                 let Some(shown) = x.expr.as_deref() else {
                     self.misshapen(pos, Misshapen::DbgOfNothing);
@@ -130,7 +130,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::ConcurrentBlock(x) => self.concurrent(pos, x.scope.as_deref(), &x.body),
             NodeKind::Call(x) => self.call(node, x, None),
             NodeKind::FilePath(_) => None,
-            NodeKind::RangeLit(x) => self.range(x, None),
+            NodeKind::RangeLit(x) => self.range(pos, x, None),
             NodeKind::Lambda(x) => self.lambda(node.head.id, x, true),
             NodeKind::Return(x) => self.returned(pos, x.value.as_deref()),
             NodeKind::Break(x) => self.broken(pos, x.value.as_deref()),
@@ -266,7 +266,7 @@ impl<'a> Checker<'_, 'a> {
             return Some(ty);
         }
         if let NodeKind::RangeLit(x) = &node.kind {
-            return self.range(x, Some(want));
+            return self.range(node.head.pos, x, Some(want));
         }
         if self.program().is_subtype(want) && self.is_literal_of(node, want) {
             return self.literal_as(node, want);
@@ -612,11 +612,11 @@ impl<'a> Checker<'_, 'a> {
             .then(|| self.resolved(hole))
     }
 
-    pub(super) fn range(&mut self, x: &'a nomi_syntax::ast::RangeLit, want: Ty) -> Ty {
+    pub(super) fn range(&mut self, pos: Pos, x: &'a nomi_syntax::ast::RangeLit, want: Ty) -> Ty {
         if want.is_some_and(|x| self.program().is_subtype(x)) {
             if let (Some(whole), Some(under)) = self.wanted_target(want) {
                 if self.is(Some(under), Item::Range) {
-                    let ty = self.range(x, Some(under))?;
+                    let ty = self.range(pos, x, Some(under))?;
                     return Some(self.built(whole, under, ty));
                 }
             }
@@ -636,7 +636,12 @@ impl<'a> Checker<'_, 'a> {
         let mut item = start.or(end);
         if let (Some(start), Some(end)) = (start, end) {
             if !self.unify(Mode::Same, start, end) {
-                item = self.subtype_join(start, end).or(item);
+                let joined = self.subtype_join(start, end);
+                if joined.is_none() && !self.is_refused(start) && !self.is_refused(end) {
+                    let (start, end) = (self.resolved(start), self.resolved(end));
+                    self.problem(pos, Problem::UnlikeEndpoints { start, end });
+                }
+                item = joined.or(item);
             }
         }
         let mut item = match item {

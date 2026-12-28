@@ -89,8 +89,8 @@ files TypeExprTypes missing impls the checker writes 2373
 files TypeExprTypes missing of a noun or an embed 38
 files TypeExprTypes missing of a phrase 78
 go Calls alone Call 3
-go Calls differs Call 8
-go Calls missing Call 12
+go Calls differs Call 15
+go Calls missing Call 10
 go Calls missing impls the checker writes 2619
 go Calls missing of Html 8
 go Calls missing of a noun or an embed 57
@@ -125,21 +125,20 @@ go ExpectedTypes alone TryOp 1
 go ExpectedTypes alone TupleLit 1
 go ExpectedTypes alone Unary 3
 go ExpectedTypes differs Call 4
-go ExpectedTypes differs Ident 2
+go ExpectedTypes differs Ident 4
 go ExpectedTypes differs IntLit 28
 go ExpectedTypes differs Lambda 1
 go ExpectedTypes differs ListLit 6
 go ExpectedTypes differs PercentLit 1
 go ExpectedTypes differs TupleLit 1
 go ExpectedTypes differs Unary 1
-go ExpectedTypes missing Binary 6
+go ExpectedTypes missing Binary 1
 go ExpectedTypes missing Block 13
-go ExpectedTypes missing Call 5
+go ExpectedTypes missing Call 4
 go ExpectedTypes missing Case 5
-go ExpectedTypes missing DecimalLit 2
 go ExpectedTypes missing FieldAccess 4
 go ExpectedTypes missing GroupedExpr 7
-go ExpectedTypes missing Ident 35
+go ExpectedTypes missing Ident 29
 go ExpectedTypes missing If 8
 go ExpectedTypes missing IntLit 2
 go ExpectedTypes missing ListLit 16
@@ -154,12 +153,9 @@ go ExpectedTypes missing of a noun or an embed 226
 go ExpectedTypes missing of a phrase 202
 go ExpectedTypes missing tries of a rule 200
 go HoleDisplays differs ListLit 2
-go HoleDisplays missing Ident 3
 go HoleDisplays missing impls the checker writes 9
 go IrrefutablePatterns alone StructPattern 1
 go IrrefutablePatterns differs ListPattern 1
-go IrrefutablePatterns missing DecimalLit 2
-go IrrefutablePatterns missing WildcardPattern 2
 go IrrefutablePatterns missing impls the checker writes 3752
 go IterViews alone Call 10
 go IterViews alone CurrentValue 1
@@ -170,14 +166,11 @@ go IterViews missing Ident 8
 go Operators alone Binary 1
 go Operators differs Binary 16
 go Operators differs Dbg 2
-go Operators missing Binary 9
 go PatternTypes differs TuplePattern 7
-go PatternTypes missing DecimalLit 2
-go PatternTypes missing WildcardPattern 2
 go PatternTypes missing impls the checker writes 3752
 go PatternVariants missing impls the checker writes 1381
-go Sites alone name 116
-go Sites differs name 30
+go Sites alone name 120
+go Sites differs name 24
 go Sites missing impls the checker writes 2306
 go Sites missing name 175
 go SubtypeLiterals alone Call 28
@@ -212,14 +205,12 @@ spec Conversions missing Lambda 1
 spec ExpectedTypes alone CurrentValue 2
 spec ExpectedTypes alone IntLit 4
 spec ExpectedTypes alone StructLit 3
-spec ExpectedTypes missing Binary 1
 spec ExpectedTypes missing Block 1
 spec ExpectedTypes missing impls the checker writes 194
 spec ExpectedTypes missing of Html 31
 spec ExpectedTypes missing tries of a rule 5
 spec IrrefutablePatterns missing impls the checker writes 68
 spec IterViews alone Ident 4
-spec Operators missing Binary 1
 spec PatternTypes missing impls the checker writes 68
 spec PatternVariants missing impls the checker writes 24
 spec Sites alone name 2

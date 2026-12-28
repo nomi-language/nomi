@@ -33,7 +33,7 @@ mod flow;
 mod guarantee;
 mod html;
 mod lambda;
-mod literal;
+pub(crate) mod literal;
 mod member;
 mod names;
 mod narrow;
@@ -42,7 +42,7 @@ mod order;
 mod passing;
 mod pattern;
 mod peers;
-mod ranges;
+pub(crate) mod ranges;
 mod reach;
 mod record;
 mod regex;
@@ -50,6 +50,7 @@ mod ruled;
 mod select;
 mod solve;
 pub(crate) mod syntax;
+mod this;
 mod undetermined;
 mod unwrap;
 
@@ -108,6 +109,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> 
         probing: false,
         late: Vec::new(),
         loose: Vec::new(),
+        untold: Vec::new(),
         unmet: Vec::new(),
     };
     checker.index_provided();
@@ -152,6 +154,8 @@ struct Checker<'c, 'a> {
     /// The unwraps of no known type, which are errors in a file without any
     /// other.
     loose: Vec<Diagnostic>,
+    /// The places whose type their default does not tell.
+    untold: Vec<crate::program::Untyped>,
     /// The types that lack an impl, each time one is asked for.
     unmet: Vec<Diagnostic>,
 }
@@ -303,6 +307,8 @@ struct Body<'a> {
     elseless: Vec<(NodeId, bool)>,
     /// The `if` that is a whole statement.
     statement_if: Option<NodeId>,
+    /// Whether `break_ty` is of an `Iter.loop` without a state.
+    no_state: bool,
     /// The callback of an `Iter.loop` without a state.
     stateless: Option<NodeId>,
 }
@@ -342,6 +348,7 @@ impl Body<'_> {
             stage_params: Vec::new(),
             elseless: Vec::new(),
             statement_if: None,
+            no_state: false,
             stateless: None,
         }
     }

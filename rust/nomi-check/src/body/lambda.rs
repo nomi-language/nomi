@@ -298,10 +298,11 @@ impl<'a> Checker<'_, 'a> {
         self.in_scope(None, |c| {
             let mut open = Vec::new();
             let mut params = Vec::new();
+            let is_state = |x: &TypeId| matches!(c.kind(*x), TypeKind::Param(_));
+            let no_state = c.body.stateless == Some(id)
+                && x.params.is_empty()
+                && matches!(&*want.params, [state] if is_state(state) && *state == want.ret);
             if x.params.is_empty() && !want.params.is_empty() {
-                let is_state = |x: &TypeId| matches!(c.kind(*x), TypeKind::Param(_));
-                let no_state = c.body.stateless == Some(id)
-                    && matches!(&*want.params, [state] if is_state(state) && *state == want.ret);
                 if !no_state {
                     let ty = c.program().types.intern(TypeKind::Func(want.clone()));
                     let count = want.params.len();
@@ -344,9 +345,20 @@ impl<'a> Checker<'_, 'a> {
             let break_ty = c.body.break_ty.replace(ret);
             let tail = c.tail_want(Some(ret), &x.body.kind);
             let problems = c.program().diagnostics.len();
+            let outer = std::mem::replace(&mut c.body.no_state, no_state);
             let ty = c.lambda_body(&x.body, Some(ret), tail);
             c.body.break_ty = break_ty;
-            let ty = c.result_or_unit(ty, problems)?;
+            c.body.no_state = outer;
+            let mut ty = c.result_or_unit(ty, problems)?;
+            if let (true, Some(last)) = (no_state, x.body.kind.stmts.last()) {
+                let last = match &last.kind {
+                    NodeKind::ExprStmt(x) => &x.expr,
+                    _ => last,
+                };
+                if !c.without_state(last, Some(ty), true) {
+                    ty = c.unit();
+                }
+            }
             c.close_result(ret, ty);
             Some(c.lambda_type(x, &params, ty))
         })

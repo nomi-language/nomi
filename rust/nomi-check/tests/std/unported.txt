@@ -1,49 +1,20 @@
-* for * has impls at * and *, and none takes *
-* for * has impls at * and *; only the result's type tells them apart, and nothing here expects one: annotate the result
-* for * has impls at * and *; the argument's type does not choose one: annotate it
 * implements * at * and *, and the call's arguments do not choose one for this bound: annotate them
 * is already defined in this scope as a binding
-* is not a *: a * holds every whole number up to * and only some past it, and not this one
-* is not a *: an exponent is not allowed in a *
-* is not imported
-* names no file: std::io has no * below it
-* names no file: std::jobs has no * below it
 * needs * by *, and nothing names the type its * stands for
-* needs * on this function
-* needs field * to have a written type
-* only appears in an interface's default function
-* takes apart a value of type *, got *
-* wraps *, so * takes a *; got *
 Int does not implement * by * — only structs, named or anonymous, satisfy *
 Pair wraps *, got *
-a stateless * has state *, so its callback cannot end in *
-a stateless * returns *, so * cannot give it *
-bare-name dispatch is not supported: * is an interface function *; qualify the call as * or *
 binary + operands must use a left-hand type that implements *, got *
-can't tell this field's type from *
 can't tell this field's type from *: it depends on a type that comes from this default
-can't tell this parameter's type from *
 cannot unify * with *
-defer-on-error-cannot-fail
-derive-hashable-own-equatable
 en: * is a *, which does not implement *
 en: * is not a parameter of *
 en: * is not a plural category in *
 en: this * is not closed
-exported function * cannot be generic: a host calls it with * values of one known type
-exported function * is already exported by *: a host calls exported functions by name, so each name is exported once
-key * is given twice in this map literal; the later entry would replace the earlier
-neither operand of * names its enum; qualify one variant with the enum's name * for *
 no impl of * for * by parameter * of *
 overlapping impls: * for * is generic in its type arguments, so it covers * and *, which * also implements
-parameter * of exported function * cannot cross as * does not implement *
-parameter * of exported function * has type *, which is not concrete: a host passes * values of one known type
-path-at-use
-range endpoints must have the same type, got * and *
 set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
 the * pattern * matches no file
-the collection * looks in: * does not implement *
 this value is a *, and * does not require * of its implementors
 vector element type mismatch: expected *, got *
 {a: * has no field *
