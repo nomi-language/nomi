@@ -108,6 +108,10 @@ impl Context for Cx<'_> {
         self.program.phrases()
     }
 
+    fn is_canceled(&self) -> bool {
+        self.own.token.is_canceled()
+    }
+
     fn tasks(&self) -> (u64, u64) {
         self.world.tasks.counts()
     }

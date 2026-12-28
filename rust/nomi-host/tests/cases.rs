@@ -337,6 +337,10 @@ impl Context for Program {
         &self.phrases
     }
 
+    fn is_canceled(&self) -> bool {
+        false
+    }
+
     fn tasks(&self) -> (u64, u64) {
         (0, 0)
     }

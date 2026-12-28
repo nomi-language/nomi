@@ -108,6 +108,7 @@ impl Scope {
     pub(crate) fn of_call(self, within: Within, kept: Option<Shared<Record>>) -> Scope {
         let mut scope = match within {
             Within::Caller => self,
+            Within::Shielded => self.shielded_when(true),
             Within::Scope(scope) => Scope {
                 shielded: scope.shielded || self.shielded,
                 ..scope
@@ -125,13 +126,19 @@ impl Scope {
 pub(crate) enum Within {
     /// Its caller's.
     Caller,
+    /// Its caller's, in a call that no cancel of the task stops.
+    Shielded,
     Scope(Scope),
 }
 
 impl Within {
     /// Whether the cancel of the task does not stop the call.
     pub(crate) fn shielded(&self) -> bool {
-        matches!(self, Within::Scope(scope) if scope.shielded)
+        match self {
+            Within::Caller => false,
+            Within::Shielded => true,
+            Within::Scope(scope) => scope.shielded,
+        }
     }
 }
 

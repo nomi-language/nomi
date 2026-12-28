@@ -23,6 +23,9 @@ pub enum Wants {
     Call(Value, Vec<Value>),
     /// That this many nanoseconds have passed. Its answer says nothing.
     Time(u64),
+    /// This [`Wants::Call`] or [`Wants::Time`], which a cancel of the task does
+    /// not end.
+    Whole(Box<Wants>),
 }
 
 /// What an operation waits for that has to look again whether something
@@ -45,6 +48,12 @@ pub(crate) trait Operation: Send {
     /// Goes on until it is over or has to wait. `answer` is `None` the first
     /// time, and then what it waited for.
     fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt>;
+
+    /// Goes on after what it waited for failed with a fault or was canceled,
+    /// which most operations do by failing with it.
+    fn fail(&mut self, _: &mut dyn Context, halt: Halt) -> Result<Turn<Value>, Halt> {
+        Err(halt)
+    }
 }
 
 /// A host function that waits.
@@ -119,12 +128,23 @@ impl Ask {
 
     /// Goes on with what it waited for.
     pub fn answer(mut self, cx: &mut dyn Context, answer: &Value) -> Result<Reply, Halt> {
-        Ok(match self.op.go(cx, Some(answer))? {
+        let turn = self.op.go(cx, Some(answer))?;
+        Ok(self.turned(turn))
+    }
+
+    /// Goes on after what it waited for failed.
+    pub fn fail(mut self, cx: &mut dyn Context, halt: Halt) -> Result<Reply, Halt> {
+        let turn = self.op.fail(cx, halt)?;
+        Ok(self.turned(turn))
+    }
+
+    fn turned(mut self, turn: Turn<Value>) -> Reply {
+        match turn {
             Turn::Done(value) => Reply::Value(value),
             Turn::Wait(wants) => {
                 self.wants = wants;
                 Reply::Ask(self)
             }
-        })
+        }
     }
 }

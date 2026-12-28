@@ -68,8 +68,9 @@ pub(crate) fn sleep(cx: &mut Cx<'_>, at: Pos, time: &Value) -> Result<Answer, Ha
     })
 }
 
-/// Waits for this many nanoseconds. The answer says nothing.
-pub(crate) fn rest(cx: &Cx<'_>, at: Pos, time: u64) -> Next {
+/// Waits for this many nanoseconds, or, unless the wait is `whole`, until the
+/// task is canceled. The answer says nothing.
+pub(crate) fn rest(cx: &Cx<'_>, at: Pos, time: u64, whole: bool) -> Next {
     let wait = Wait {
         on: None,
         until: Some(cx.world.now().saturating_add(time)),
@@ -77,7 +78,10 @@ pub(crate) fn rest(cx: &Cx<'_>, at: Pos, time: u64) -> Next {
         what: What::Time,
         at,
     };
-    wait.ask_with_task()
+    match whole {
+        true => wait.ask(),
+        false => wait.ask_with_task(),
+    }
 }
 
 /// `ConcurrentScope.flush`: the tasks that run now have all ended.
