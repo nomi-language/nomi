@@ -923,12 +923,11 @@ impl<'a> Checker<'_, 'a> {
                     self.not_spreadable(spread, Item::Map, ty);
                 }
                 let unknown = self.program().types.unknown();
-                let old = self.body.old.replace(Old::of(unknown, false));
                 for entry in &x.entries {
-                    self.expr(&entry.key);
-                    self.expr(&entry.value);
+                    let old = || Old::of(unknown, false, &entry.value);
+                    self.updating(old(), |c| c.expr(&entry.key));
+                    self.updating(old(), |c| c.expr(&entry.value));
                 }
-                self.body.old = old;
                 return None;
             };
             let base = ty.map(|ty| self.base(ty));
@@ -971,15 +970,14 @@ impl<'a> Checker<'_, 'a> {
                 None => self.entry(key, &entry.key, "map spread key type mismatch", &mut keys),
             };
             self.updates_with(&entry.value);
-            let old = self.body.old.replace(Old::of(value, true));
-            value = match asked {
-                Some((_, value)) => self.entry_as(value, &entry.value),
+            let old = Old::of(value, true, &entry.value);
+            value = self.updating(old, |c| match asked {
+                Some((_, value)) => c.entry_as(value, &entry.value),
                 None => {
                     let what = "map spread value type mismatch";
-                    self.entry(value, &entry.value, what, &mut values)
+                    c.entry(value, &entry.value, what, &mut values)
                 }
-            };
-            self.body.old = old;
+            });
         }
         if keys.len() > 1 || values.len() > 1 {
             key = self.narrow_literals(key, &keys);

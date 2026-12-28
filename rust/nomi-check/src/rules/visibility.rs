@@ -60,7 +60,7 @@ pub(crate) fn word(level: Visibility) -> &'static str {
 }
 
 /// More for a level that more files see.
-fn rank(level: Visibility) -> u8 {
+pub(super) fn rank(level: Visibility) -> u8 {
     match level {
         Visibility::Private => 0,
         Visibility::Internal => 1,

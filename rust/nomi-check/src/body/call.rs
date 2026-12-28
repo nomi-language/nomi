@@ -5,6 +5,7 @@
 //! value is the first argument. So one rule places the arguments and one
 //! solves the type parameters, whatever is called and however.
 
+use super::aside::Patch;
 use nomi_syntax::ast::{self, Node, NodeId, NodeKind, Param, TypeExpr};
 use nomi_syntax::token::Pos;
 
@@ -136,7 +137,11 @@ impl<'a> Checker<'_, 'a> {
             &args,
             want,
         );
-        self.called(node, found)
+        let ty = self.called(node, found);
+        if let Some(first) = x.args.first() {
+            self.plainer(x, first, x.args.len(), ty);
+        }
+        ty
     }
 
     /// Notes the call that `node` is, and gives its type.
@@ -630,14 +635,20 @@ impl<'a> Checker<'_, 'a> {
             let nodes: Vec<&'a Node> = args.iter().map(|x| argument(x.node)).collect();
             self.note_callbacks(name.to_string().as_str(), &nodes);
         }
-        let patch = self.body.patch;
+        let patch = self.body.patch.clone();
         if updates {
             let literals = args.iter().map(|x| argument(x.node));
             let mut patches = literals.filter(|x| match &x.kind {
                 NodeKind::StructLit(x) => x.type_name.is_none() && x.spread.is_none(),
                 _ => false,
             });
-            self.body.patch = patches.next().map(|x| x.head.id);
+            self.body.patch = patches.next().map(|x| {
+                let at = x.head.id;
+                let mut nodes = args.iter().filter(|x| !x.piped).map(|x| argument(x.node));
+                let of = nodes.find(|x| x.head.id != at);
+                let of = of.and_then(|x| self.read_path(x));
+                Patch { at, of }
+            });
         }
         let want = want.filter(|_| !self.is_of_same(&callee, args));
         let slots = self.place(&callee, args);

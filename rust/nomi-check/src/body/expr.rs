@@ -1,7 +1,8 @@
 //! Expressions: which rule checks each kind.
 
+use super::aside::Quoted;
 use nomi_syntax::ast::{Is, Node, NodeId, NodeKind, StringPart};
-use nomi_syntax::token::{DollarRef, Pos};
+use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::coverage::Coverage;
@@ -19,7 +20,6 @@ use crate::rules::tests::Mistested;
 use crate::types::TypeKind;
 
 use super::instead::Compared;
-use super::names::Found;
 use super::pattern::Binds;
 use super::syntax::{argument, is_literal, names_in, path_text, pattern_text};
 use super::{Boundary, Checker, Ty};
@@ -72,19 +72,24 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::DecimalLit(_) | NodeKind::PercentLit(_) => self.std(Item::Decimal, &[]),
             NodeKind::CodepointLit(_) => self.std(Item::Codepoint, &[]),
             NodeKind::StringLit(x) => {
-                self.in_text(&x.dollars);
+                let source = &x.source;
+                let dollars: Vec<_> = x.dollars.iter().collect();
+                self.in_text(Quoted { source, pos }, &dollars);
                 self.std(Item::String, &[])
             }
             NodeKind::StringInterp(x) => {
+                let mut dollars = Vec::new();
                 for part in &x.parts {
                     match part {
-                        StringPart::Text(x) => self.in_text(&x.dollars),
+                        StringPart::Text(x) => dollars.extend(&x.dollars),
                         StringPart::Expr(x) => {
                             let ty = self.expr(&x.expr);
                             self.interpolated(&x.expr, ty);
                         }
                     }
                 }
+                let source = &x.source;
+                self.in_text(Quoted { source, pos }, &dollars);
                 self.std(Item::String, &[])
             }
             NodeKind::TaggedString(x) => self.tagged(node, x, None),
@@ -108,6 +113,7 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::Ascription(x) => {
                 let ty = self.annotated(&x.ty)?;
+                self.same_type(node, &x.value, &x.ty, ty);
                 let have = self.expr_as(&x.value, ty);
                 if let Some(have) = have {
                     let before = self.program().diagnostics.len();
@@ -160,7 +166,8 @@ impl<'a> Checker<'_, 'a> {
                 if self.body.old.is_none() {
                     self.problem(pos, Problem::NothingToUpdate);
                 }
-                self.body.old.and_then(|x| self.if_known(x.ty))
+                let old = self.body.old.as_ref().map(|x| x.ty);
+                old.and_then(|x| self.if_known(x))
             }
             NodeKind::NamedArg(x) => self.expr(&x.value),
 
@@ -260,15 +267,6 @@ impl<'a> Checker<'_, 'a> {
         if let (Some(true), true, Some(ty)) = (always, names.is_empty(), ty) {
             let (pattern, ty) = (pattern_text(pattern).into(), self.resolved(ty));
             self.problem(pos, Problem::Coverage(Coverage::AlwaysIs { pattern, ty }));
-        }
-    }
-
-    /// Notes the locals that the text of a string names after a `$`.
-    fn in_text(&mut self, dollars: &[DollarRef]) {
-        for of in dollars {
-            if let Some(Found::Local(local)) = self.find(&of.name) {
-                self.program().in_text.insert(local);
-            }
         }
     }
 

@@ -423,7 +423,7 @@ impl<'a> Checker<'_, 'a> {
     /// The fields to change in a `Partial<of>`.
     fn patch(&mut self, node: &'a Node, x: &'a StructLit, of: TypeId) -> Ty {
         let declared = self.fields_of(of).unwrap_or_default();
-        let reads_old = self.body.patch == Some(node.head.id);
+        let patch = self.body.patch.clone().filter(|x| x.at == node.head.id);
         let mut fields = Vec::new();
         for written in &x.fields {
             let name = self.intern(&written.name);
@@ -433,13 +433,15 @@ impl<'a> Checker<'_, 'a> {
                 self.problem(written.pos, Problem::NoLiteralField { owner, name });
                 continue;
             };
-            let old = self.body.old;
-            if reads_old {
-                self.updates_with(&written.value);
-                self.body.old = Some(Old::of(field.ty, false));
-            }
-            let have = self.expr_as(&written.value, field.ty);
-            self.body.old = old;
+            let have = match &patch {
+                Some(patch) => {
+                    self.updates_with(&written.value);
+                    let old = Old::of(field.ty, false, &written.value);
+                    let old = old.read(patch.of.as_ref(), name);
+                    self.updating(old, |c| c.expr_as(&written.value, field.ty))
+                }
+                None => self.expr_as(&written.value, field.ty),
+            };
             if !is_punned(written) {
                 self.used_field(written.pos, field);
             }
@@ -480,6 +482,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// `{..base, x: 1}`, which is what its base is. A value may read `old`.
     fn update(&mut self, node: &'a Node, x: &'a StructLit, base: &'a Node) -> Ty {
+        let path = self.updated(node, x.spread_pos, base);
         let ty = self.expr(base);
         let whole = ty.map(|ty| self.base(ty));
         let fields = whole.and_then(|whole| {
@@ -491,9 +494,10 @@ impl<'a> Checker<'_, 'a> {
         });
         let Some(fields) = fields else {
             let unknown = self.program().types.unknown();
-            let old = self.body.old.replace(Old::of(unknown, false));
-            self.values_of(&x.fields);
-            self.body.old = old;
+            for written in &x.fields {
+                let old = Old::of(unknown, false, &written.value);
+                self.updating(old, |c| c.expr(&written.value));
+            }
             let ty = whole.filter(|&x| !self.is_refused(x))?;
             if self.is(Some(ty), Item::Map) {
                 if x.fields.is_empty() {
@@ -526,7 +530,7 @@ impl<'a> Checker<'_, 'a> {
             self.refuse_update(node, whole);
         }
         let bare = matches!(base.kind, NodeKind::CurrentValue(_));
-        let missing = bare && self.body.old.is_some_and(|x| x.missing);
+        let missing = bare && self.body.old.as_ref().is_some_and(|x| x.missing);
         let shown = whole.map_or_else(|| "".into(), |x| self.shown(x));
         for written in &x.fields {
             let name = self.intern(&written.name);
@@ -537,9 +541,8 @@ impl<'a> Checker<'_, 'a> {
                 continue;
             };
             self.updates_with(&written.value);
-            let old = self.body.old.replace(Old::of(field.ty, missing));
-            let have = self.expr_as(&written.value, field.ty);
-            self.body.old = old;
+            let old = Old::of(field.ty, missing, &written.value).read(path.as_ref(), name);
+            let have = self.updating(old, |c| c.expr_as(&written.value, field.ty));
             if let Some(have) = have {
                 let owner = shown.clone();
                 let what = Misfit::Field { name, owner };

@@ -1,5 +1,6 @@
 Programs that TestCheckExport checks beside the ones the repository holds:
-errors whose Go tests put their source together, which no file has whole.
+errors whose Go tests put their source together, which no file has whole, and
+advice on programs that are accepted.
 Each starts at a line `=== name`.
 
 === call form of a subtype given what the program computes
@@ -401,4 +402,161 @@ fn main() -> Unit
   holds: (String, Codepoint) -> Bool = String.contains?
   io.inspect(within("abc", "b"))
   io.inspect(holds("abc", 'b'))
+end
+
+=== an update that spells what its field holds already
+struct Geo
+  lat: Int
+  lng: Int
+end
+
+struct Address
+  city: String
+  geo: Geo
+end
+
+struct User
+  name: String
+  address: Address
+end
+
+fn moved(ada: User) -> User
+  {..ada, address: {..ada.address, city: "NYC"}}
+end
+
+fn deeper(ada: User) -> User
+  {..ada, address: {.., geo: {..ada.address.geo, lat: 1}}}
+end
+
+fn patched(ada: User) -> User
+  Struct.update(ada, {address: {..ada.address, city: "NYC"}})
+end
+
+
+=== a value that an update reads by its path
+struct Address
+  city: String
+  street: String
+end
+
+struct User
+  name: String
+  visits: Int
+  address: Address
+end
+
+fn seen(ada: User) -> User
+  {..ada, visits: ada.visits + 1, name: String.uppercase(ada.name)}
+end
+
+fn renamed(ada: User) -> User
+  {..ada, address: {.., street: "${ada.address.street}!", city: ada.name}}
+end
+
+fn patched(ada: User) -> User
+  Struct.update(ada, {visits: ada.visits + 1})
+end
+
+fn within_a_branch(ada: User, moves: Bool) -> User
+  {
+    ..ada,
+    address:
+      if moves then
+        {..ada.address, city: "NYC"}
+      else
+        {.., city: "LA"}
+      end,
+  }
+end
+
+fn other(ada: User, bob: User) -> User
+  {..ada, visits: bob.visits + 1}
+end
+
+=== a call that a subtype has without the Option
+fn first(names: NonEmptyList<String>) -> String
+  must List.first(names)
+end
+
+fn length(names: NonEmptyList<String>) -> Int
+  String.length((must List.first(names)))
+end
+
+fn piped(names: NonEmptyList<String>) -> Option<String>
+  names |> List.first()
+end
+
+=== a string that writes a value after a dollar
+once limit: Int = 3
+
+fn shown(name: String, count: Int) -> String
+  one = "hello $name"
+  two = "$count of $limit for ${name} and $count"
+  three = """
+    $name has $other
+    """
+  tick = "`$name`"
+  "${one}${two}${three}${tick}${count}"
+end
+
+=== a type parameter that an interface value stands for
+interface Named
+  fn name(value: self) -> String
+  fn same?(value: self, other: self) -> Bool
+end
+
+struct Label
+  text: String
+
+  fn show<T>(label: Label, value: T) -> String where T: Named
+    "${label.text}${T.name(value)}"
+  end
+end
+
+fn alone<T>(value: T) -> String where T: Named // a comment
+  T.name(value)
+end
+
+fn one_of_two<T, U>(value: T, others: List<U>) -> Int where T: Named, U: Named
+  String.length(value |> T.name()) + List.length(others)
+end
+
+fn last_of_two<U, T>(others: List<U>, value: T) -> Int where U: Named, T: Named
+  String.length(T.name(value)) + List.length(others)
+end
+
+fn compares?<T>(value: T) -> Bool where T: Named
+  T.same?(value, value)
+end
+
+fn returned<T>(value: T) -> T where T: Named
+  value
+end
+
+fn explicit<T>(value: T) -> String where T: Named
+  T.name(value)
+end
+
+fn calls(label: Label) -> Int
+  String.length(Label.show(label, label)) + String.length(explicit<Label>(label))
+end
+
+impl Named for Label
+  fn name(value: Label) -> String
+    value.text
+  end
+
+  fn same?(value: Label, other: Label) -> Bool
+    value.text == other.text
+  end
+end
+
+=== an ascription that says nothing
+fn known(x: Int) -> (Int, Float)
+  a = x as Int
+  b = 1 as Int
+  c = 1.5 as Float
+  d = (x) as Int
+  e = [1] as List<Int>
+  (a + b + d + List.length(e), c)
 end

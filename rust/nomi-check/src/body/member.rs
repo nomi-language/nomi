@@ -178,6 +178,7 @@ impl<'a> Checker<'_, 'a> {
                 self.name(pos, &x.name, callee)
             }
             NodeKind::FieldAccess(x) => {
+                self.restates(node, x);
                 self.field_access(node.head.id, &x.object, &x.field, callee)
             }
             _ => Reference::default(),
@@ -187,9 +188,9 @@ impl<'a> Checker<'_, 'a> {
     fn name(&mut self, pos: Pos, name: &str, callee: bool) -> Reference {
         let found = self.find(name);
         if name == "old" && self.body.old.is_some() && !matches!(found, Some(Found::Local(_))) {
-            let old = self.body.old;
-            let ty = old.and_then(|x| self.if_known(x.ty));
-            if let (Some(ty), true) = (ty, old.is_some_and(|x| x.missing)) {
+            let old = self.body.old.as_ref().map(|x| (x.ty, x.missing));
+            let ty = old.and_then(|x| self.if_known(x.0));
+            if let (Some(ty), true) = (ty, old.is_some_and(|x| x.1)) {
                 let under = self.base(ty);
                 if self.sequence_of(under).is_none() && !self.is(Some(under), Item::Map) {
                     let ty = self.resolved(ty);

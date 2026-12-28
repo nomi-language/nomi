@@ -19,6 +19,7 @@
 
 mod absent;
 mod answers;
+mod aside;
 mod block;
 mod call;
 mod conform;
@@ -80,6 +81,7 @@ use crate::rules::Site;
 use crate::types::TypeKind;
 
 use self::answers::{Answers, Mark};
+use self::aside::{Patch, ReadPath};
 
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
@@ -236,16 +238,31 @@ struct Point {
 }
 
 /// The value a field or a key of an update holds.
-#[derive(Clone, Copy)]
 struct Old {
     ty: TypeId,
     /// Whether it may hold none, as a key a map may lack.
     missing: bool,
+    /// The new value.
+    at: NodeId,
+    /// What reads the old one, when the update is of a value that a path
+    /// reads.
+    path: Option<ReadPath>,
 }
 
 impl Old {
-    fn of(ty: TypeId, missing: bool) -> Old {
-        Old { ty, missing }
+    fn of(ty: TypeId, missing: bool, value: &Node) -> Old {
+        Old {
+            ty,
+            missing,
+            at: value.head.id,
+            path: None,
+        }
+    }
+
+    /// The same for the field `name` of what `whole` reads.
+    fn read(mut self, whole: Option<&ReadPath>, name: Name) -> Old {
+        self.path = whole.map(|x| x.field(name));
+        self
     }
 }
 
@@ -292,7 +309,7 @@ struct Body<'a> {
     old: Option<Old>,
     /// The changes that a call of `Struct.update` writes, whose values may
     /// read `old`.
-    patch: Option<NodeId>,
+    patch: Option<Patch>,
     /// The braces without a `..` that an update gives a field or a key.
     whole_new: HashSet<NodeId>,
     narrowed: Vec<Narrowed>,

@@ -166,6 +166,7 @@
 
 pub mod advice;
 pub mod arena;
+pub mod aside;
 pub mod body;
 pub mod coherence;
 pub mod conformance;
@@ -190,6 +191,7 @@ pub mod rational;
 pub mod reach;
 pub mod refusal;
 pub mod related;
+pub mod render;
 pub mod rules;
 pub mod scope;
 pub mod source;
@@ -268,6 +270,7 @@ pub fn check_bodies_of(
         of.late
             .extend(twice.iter().filter(|x| x.file == of.file).cloned());
     }
+    rules::asides::asides(&mut declared, &files);
     program.diagnostics = found.in_order(sources.entry);
     whole_tokens(sources, &mut program.diagnostics);
     // A derive that nothing can write leaves out what others use, and a name

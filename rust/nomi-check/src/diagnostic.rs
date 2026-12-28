@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
+use crate::aside::Aside;
 use crate::coherence::Incoherence;
 use crate::conformance::Nonconforming;
 use crate::coverage::Coverage;
@@ -121,6 +122,17 @@ impl Diagnostic {
         out.extend(self.help.iter().cloned());
         out
     }
+}
+
+/// How much a diagnostic matters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Severity {
+    /// The program is refused.
+    Error,
+    /// The program likely does not do what it is meant to.
+    Warning,
+    /// There is a shorter way to write it, which an editor shows.
+    Hint,
 }
 
 /// A change of the text that a tool offers for a problem.
@@ -670,6 +682,8 @@ pub enum Problem {
         ty: TypeId,
     },
     BadExit(BadExit),
+    /// No error: something to say of a program that is right.
+    Aside(Box<Aside>),
     /// A name bound to a value whose type nothing decides.
     Undecided {
         name: Name,
@@ -1008,6 +1022,7 @@ impl Problem {
             Problem::HashOfOwnEquality { .. } => "derive-hashable-own-equatable",
             Problem::Useless(x) => x.code(),
             Problem::Unseen(x) => x.code(),
+            Problem::Aside(x) => x.code(),
             Problem::Unused(x) => x.code(),
             Problem::Astray(x) => x.code(),
             Problem::Unclosed(x) => x.code(),
@@ -1036,6 +1051,13 @@ impl Problem {
             Problem::UncheckedOperand { .. } => "unchecked-operand",
             Problem::NoField { code: true, .. } => "no-field",
             _ => "",
+        }
+    }
+
+    pub fn severity(&self) -> Severity {
+        match self {
+            Problem::Aside(x) => x.severity(),
+            _ => Severity::Error,
         }
     }
 
@@ -1498,6 +1520,7 @@ impl Problem {
                 program.display(*ty)
             ),
             Problem::BadExit(x) => x.message(program),
+            Problem::Aside(x) => x.message(program),
             Problem::Undecided { name, how } => {
                 let name = text(name);
                 match how {

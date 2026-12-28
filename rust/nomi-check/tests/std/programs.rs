@@ -1,5 +1,8 @@
 //! Holds what the checker reports over every program of the export.
 //!
+//! A program that both sides accept has its warnings and hints compared in
+//! the same way, as errors of the kind that their code names.
+//!
 //! A kind of error is one rule of Go's: its code, or its text with the
 //! names, the types and the numbers left out. `unported.txt` lists the kinds
 //! the crate never reports, and those are left out of the comparison. For
@@ -9,8 +12,8 @@
 //! are Go's in another order.
 //!
 //! `details.txt` counts what differs in the errors that agree: where one
-//! ends, its code, its arguments, its hints, the fix it offers and the other
-//! places it names, by the kind of error.
+//! ends, its code, its arguments, its hints, the fix it offers, the other
+//! places it names and what `nomi check` prints of it, by the kind of error.
 //!
 //! `program_elaboration.txt` counts the records that differ from Go's in the
 //! programs both sides accept: by population, by table, by whether Go has it
@@ -34,8 +37,9 @@ use std::thread;
 use std::time::Instant;
 
 use nomi_check::arena::FileId;
-use nomi_check::diagnostic::Diagnostic;
+use nomi_check::diagnostic::{Diagnostic, Severity};
 use nomi_check::program::Program;
+use nomi_check::render::rendered;
 use nomi_check::source::{Locale, Locales, Package, Sources};
 
 use crate::elaboration::{all_keys, compared, Compared, Keys};
@@ -143,7 +147,9 @@ fn details_of(row: &Json) -> Details {
     let end = |x: &Json| format!("{}:{}", x.text("end_line"), x.text("end_col"));
     out.insert("end", end(row));
     out.insert("code", row.text("code").to_string());
+    out.insert("severity", row.text("severity").to_string());
     out.insert("args", texts("args"));
+    out.insert("shown", row.text("shown").to_string());
     out.insert("hints", texts("hints"));
     let related = row.items("related").iter().map(|x| {
         let (line, col) = (x.text("line"), x.text("col"));
@@ -167,7 +173,12 @@ fn details_of(row: &Json) -> Details {
 }
 
 /// What the crate says beside the message.
-fn details_in(program: &Program, files: &BTreeMap<FileId, String>, x: &Diagnostic) -> Details {
+fn details_in(
+    sources: &Sources,
+    program: &Program,
+    files: &BTreeMap<FileId, String>,
+    x: &Diagnostic,
+) -> Details {
     let mut out = Details::new();
     let related = x.related.iter().map(|x| {
         let (start, end) = (x.pos, x.end);
@@ -181,7 +192,15 @@ fn details_in(program: &Program, files: &BTreeMap<FileId, String>, x: &Diagnosti
     out.insert("related", related.collect::<Vec<_>>().join("\n"));
     out.insert("end", format!("{}:{}", x.end.line, x.end.col));
     out.insert("code", x.problem.code().to_string());
+    let severity = match x.problem.severity() {
+        Severity::Error => "error",
+        Severity::Warning => "warning",
+        Severity::Hint => "hint",
+    };
+    out.insert("severity", severity.to_string());
     out.insert("args", x.problem.args(program).join("\n"));
+    let path = |x| files.get(&x).cloned().unwrap_or_else(|| "std".into());
+    out.insert("shown", rendered(sources, program, x, &path));
     out.insert("hints", x.hints(program).join("\n"));
     if let Some(fix) = &x.fix {
         let mut text = fix.title.clone();
@@ -342,11 +361,15 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
     let mut want = Vec::new();
     // Records are exported for a program with no error of any kind.
     let mut accepted = true;
+    // Warnings are exported for a program that runs.
+    let mut runs = true;
     for row in read("diagnostics.jsonl").lines() {
-        if field(row, "phase") != "check" || field(row, "severity") != "error" {
+        let is_error = field(row, "severity") == "error";
+        runs &= !is_error;
+        if is_error && field(row, "phase") != "check" {
             continue;
         }
-        accepted = false;
+        accepted &= !is_error;
         let part = |name: &str| field(row, name);
         let message = part("message");
         if !of_the_checker(&part("file"), &message) {
@@ -367,7 +390,9 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
     // them reaches of the program's is not seen here.
     let program = nomi_check::check_bodies_of(&sources, |x| files.contains_key(&x));
     let mut got = Vec::new();
-    for x in &program.diagnostics {
+    let runs = runs && program.diagnostics.is_empty();
+    let warnings = program.warnings.iter().filter(|_| runs);
+    for x in program.diagnostics.iter().chain(warnings) {
         let file = files.get(&x.file).map_or("std", String::as_str);
         let message = x.problem.message(&program);
         if message.starts_with("no module `") {
@@ -376,12 +401,12 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         got.push(Error {
             text: format!("{file}:{}:{}: {message}", x.pos.line, x.pos.col),
             kind: kind(x.problem.code(), &message),
-            details: details_in(&program, &files, x),
+            details: details_in(&sources, &program, &files, x),
         });
     }
     let mut records = Compared::default();
     let mut given = (0, Vec::new());
-    if accepted && got.is_empty() {
+    if accepted && program.diagnostics.is_empty() {
         given = given::compared(&program, &files, &read("given.jsonl"));
         let rows = dir.join("elaboration.jsonl");
         records = compared(&sources, &program, (&files, std_keys), &rows);
@@ -490,6 +515,14 @@ impl Found {
                     } else {
                         ""
                     };
+                    // What is printed of an error differs with its parts.
+                    let printed = |x: &Error| {
+                        let hints = x.details.get("hints").cloned();
+                        (hints, x.details.get("related").cloned())
+                    };
+                    if field == "shown" && printed(error) != printed(mine) {
+                        continue;
+                    }
                     if want != have {
                         out.push(Differs {
                             name,

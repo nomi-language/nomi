@@ -3,6 +3,7 @@
 use crate::arena::TypeId;
 use crate::diagnostic::joined;
 use crate::misfit::with_article;
+use crate::names::Name;
 use crate::program::Program;
 
 /// What the name before a bracket or brace literal is.
@@ -103,6 +104,11 @@ pub enum Misshapen {
         what: &'static str,
         base: Option<Box<str>>,
     },
+    /// `..path` in the new value of `field`, which holds that already.
+    HeldAlready {
+        path: Box<str>,
+        field: Name,
+    },
     /// An update of what a key may not hold, whose `fields` it does not give.
     NothingToStartFrom {
         owner: Box<str>,
@@ -191,6 +197,7 @@ impl Misshapen {
         match self {
             Misshapen::LambdaStage { .. } => "lambda-pipe-stage",
             Misshapen::ScopeNotNamed => "concurrent-needs-scope",
+            Misshapen::HeldAlready { .. } => "redundant-nested-spread",
             Misshapen::NamedLiteral { .. } => "named-collection-literal",
             _ => "",
         }
@@ -357,6 +364,10 @@ impl Misshapen {
                 };
                 format!("a missing key leaves `..` no {owner} to update, and {what}")
             }
+            Misshapen::HeldAlready { path, field } => {
+                let field = program.text(*field);
+                format!("`..{path}` is the value `{field}` already holds here: write `..`")
+            }
             Misshapen::NoOld { ty } => {
                 format!("a missing key leaves `old` no {} to read", shown(ty))
             }
@@ -456,6 +467,9 @@ impl Misshapen {
                                                      whole value from the fields written and the \
                                                      field defaults; write the other fields, or \
                                                      give them defaults"
+                .to_string(),
+            Misshapen::HeldAlready { .. } => "a bare `..` at a field of an update stands for the \
+                                              value the field already holds"
                 .to_string(),
             Misshapen::NoOld { .. } => "the map may lack the key, and only a collection has a \
                                         value to start from there, the empty one; to give a \

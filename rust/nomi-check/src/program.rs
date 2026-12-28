@@ -7,12 +7,14 @@ use nomi_syntax::ast::{NodeId, VariantKind, Visibility};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, DeclId, FileId, Id, ImplId, LocalId, ParamId, ScopeId, TypeId};
-use crate::diagnostic::Diagnostic;
+use crate::aside::Aside;
+use crate::diagnostic::{Diagnostic, Fix, Problem};
 use crate::elaborate::Elaboration;
 use crate::known::{Item, Known};
 use crate::made::{Given, Made, Tried};
 use crate::names::{Name, Names};
 use crate::rules::resources::Closing;
+use crate::source::Extent;
 use crate::source::Sources;
 use crate::types::Types;
 use crate::variance::Variance;
@@ -91,6 +93,12 @@ pub struct Program {
     pub(crate) demanded: HashSet<(DeclId, DeclId)>,
 
     pub diagnostics: Vec<Diagnostic>,
+    /// What is said beside the errors, by where it is said.
+    pub(crate) asides: HashMap<(FileId, Pos), Diagnostic>,
+    /// The same in the order a check prints it: what a run says too, by
+    /// file, and then the rest, by the files' paths. Only the first is said
+    /// of another package's files.
+    pub warnings: Vec<Diagnostic>,
 }
 
 /// What a name written in the text stands for.
@@ -450,6 +458,20 @@ pub struct Function {
 }
 
 impl Program {
+    /// Notes `what`, which is no error, once for a place.
+    pub(crate) fn aside(
+        &mut self,
+        file: FileId,
+        at: impl Into<Extent>,
+        what: Aside,
+        help: Option<String>,
+        fix: Option<Fix>,
+    ) {
+        let found = Diagnostic::new(file, at, Problem::Aside(Box::new(what)));
+        let found = found.helped(help, fix);
+        self.asides.insert((file, found.pos), found);
+    }
+
     /// The type or the interface of std whose function `decl` is, and what
     /// it is called.
     pub(crate) fn std_function(&self, decl: DeclId) -> Option<(Item, &str)> {

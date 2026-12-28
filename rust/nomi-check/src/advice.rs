@@ -414,6 +414,7 @@ impl Problem {
                 _ => return Vec::new(),
             },
             Problem::Nonconforming(x) => return of_impl(program, x),
+            Problem::Aside(x) => return x.hint().into_iter().collect(),
             _ => return Vec::new(),
         };
         vec![one]

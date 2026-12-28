@@ -24,9 +24,11 @@
 //! - [`tests`]: how tests are named, and their tables.
 //! - [`keywords`]: a `phrase`, a `noun` or an `embed` that lacks its text.
 //! - [`exports`]: what a host calls.
+//! - [`asides`]: what is said of a program that is right.
 //! - [`endless`]: a call that would go over an iterator that never ends.
 
 pub mod apps;
+pub mod asides;
 pub mod decls;
 pub mod derives;
 pub mod embeds;

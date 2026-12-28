@@ -1180,6 +1180,8 @@ impl<'a> Checker<'_, 'a> {
             &args,
             want,
         );
-        self.called(stage, found)
+        let ty = self.called(stage, found);
+        self.plainer(x, left, args.len(), ty);
+        ty
     }
 }
