@@ -68,6 +68,7 @@ impl Checker<'_, '_> {
             | Step::Item(_)
             | Step::AppRead(_)
             | Step::Target(_)
+            | Step::Written(_)
             | Step::Fallback(_) => {}
         }
         true

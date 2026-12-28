@@ -73,6 +73,9 @@ steps! {
     operators: Operator(Through),
     /// Every function named as a value, by the name.
     references: Reference(Call),
+    /// The type that each type expression names where it is written, noted as
+    /// it is resolved.
+    types: Written(TypeId),
     /// Every expression whose place asks for a type.
     places: Place(Place),
     /// Every pattern.

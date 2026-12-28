@@ -237,9 +237,10 @@ impl<'a> Declaring<'a> {
         let name = self.program.decls[interface].name;
         let name = Some(self.program.text(name));
         let written = x.interfaces.iter().find(|x| known(x).as_deref() == name);
-        let place = written.map(|x| x.head.pos);
-        if let Some(pos) = place {
-            self.used(of.file, pos, Means::Decl(interface));
+        if let Some(written) = written {
+            let ty = self.program.types.named(interface, &[]);
+            self.names_type(of.file, written, ty);
+            self.used(of.file, written.head.pos, Means::Decl(interface));
         }
         if let Some(receiver) = x.receiver.as_deref() {
             self.used(of.file, receiver.head.pos, Means::Decl(decl));

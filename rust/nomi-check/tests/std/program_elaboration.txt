@@ -5,6 +5,8 @@ embedded PatternTypes missing impls the checker writes 7
 embedded PatternVariants missing impls the checker writes 3
 embedded Sites differs name 1
 embedded Sites missing impls the checker writes 5
+embedded TypeExprTypes alone SimpleType 5
+embedded TypeExprTypes missing impls the checker writes 13
 files Calls differs Binary 1
 files Calls differs Call 2
 files Calls missing impls the checker writes 921
@@ -78,6 +80,15 @@ files SubtypeLiterals alone StructLit 1
 files TargetStructs alone StructLit 7
 files TargetStructs missing StructLit 2
 files TupleItems missing impls the checker writes 4
+files TypeExprTypes alone QualifiedType 3
+files TypeExprTypes alone SimpleType 539
+files TypeExprTypes missing GenericType 28
+files TypeExprTypes missing QualifiedType 14
+files TypeExprTypes missing SelfType 3
+files TypeExprTypes missing SimpleType 413
+files TypeExprTypes missing impls the checker writes 2373
+files TypeExprTypes missing of a noun or an embed 38
+files TypeExprTypes missing of a phrase 78
 go Calls alone Call 3
 go Calls differs Call 11
 go Calls missing Call 12
@@ -183,6 +194,16 @@ go SubtypeLiterals missing ListLit 1
 go SubtypeLiterals missing TupleLit 1
 go TargetStructs alone StructLit 40
 go TargetStructs missing StructLit 4
+go TypeExprTypes alone QualifiedType 2
+go TypeExprTypes alone SelfType 14
+go TypeExprTypes alone SimpleType 648
+go TypeExprTypes missing GenericType 50
+go TypeExprTypes missing QualifiedType 6
+go TypeExprTypes missing SelfType 1
+go TypeExprTypes missing SimpleType 670
+go TypeExprTypes missing impls the checker writes 12225
+go TypeExprTypes missing of a noun or an embed 114
+go TypeExprTypes missing of a phrase 64
 spec Calls missing Call 1
 spec Calls missing impls the checker writes 47
 spec Calls missing of Html 15
@@ -210,6 +231,11 @@ spec Sites missing impls the checker writes 43
 spec Sites missing name 5
 spec SubtypeLiterals alone IntLit 1
 spec TargetStructs alone StructLit 2
+spec TypeExprTypes alone SelfType 2
+spec TypeExprTypes alone SimpleType 1
+spec TypeExprTypes missing QualifiedType 1
+spec TypeExprTypes missing SimpleType 17
+spec TypeExprTypes missing impls the checker writes 192
 tour Calls missing impls the checker writes 101
 tour Calls missing of Html 20
 tour Calls missing of a noun or an embed 3
@@ -241,3 +267,10 @@ tour Sites alone name 6
 tour Sites differs name 9
 tour Sites missing impls the checker writes 87
 tour Sites missing name 1
+tour TypeExprTypes alone SimpleType 133
+tour TypeExprTypes missing GenericType 6
+tour TypeExprTypes missing QualifiedType 15
+tour TypeExprTypes missing SimpleType 447
+tour TypeExprTypes missing impls the checker writes 328
+tour TypeExprTypes missing of a noun or an embed 6
+tour TypeExprTypes missing of a phrase 16

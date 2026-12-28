@@ -69,6 +69,7 @@ const TABLES: &[&str] = &[
     "SubtypePatterns",
     "TargetStructs",
     "TupleItems",
+    "TypeExprTypes",
     "TypedLiterals",
     "UnwrapFailures",
 ];
@@ -283,6 +284,9 @@ struct Syntax {
     tests: HashMap<(FileId, NodeId), String>,
     /// The call that each argument is the only one of, by their keys.
     calls: HashMap<(FileId, NodeId), NodeId>,
+    /// The literal that each name with an owner or a module is the head of,
+    /// and the names' keys inside the literal's.
+    built: HashMap<(FileId, NodeId), (NodeId, &'static str)>,
     /// The function that each `tap f` names.
     taps: HashMap<(FileId, NodeId), NodeId>,
 }
@@ -351,6 +355,15 @@ fn syntax(writer: &Writer<'_>) -> Syntax {
                 if let (Some(head), Some(named)) = (head, named) {
                     out.heads.insert((file, head.id), named.head.id);
                 }
+                let built = cast::<ast::StructLit>(shape).and_then(|x| x.type_name.as_deref());
+                if let (Some(head), Some(ast::TypeKind::QualifiedType(x))) =
+                    (head, built.map(|x| &x.kind))
+                {
+                    let id = built.map_or(head.id, |x| x.head.id);
+                    out.built.insert((file, id), (head.id, "/0:QualifiedType"));
+                    let member = (head.id, "/0/0:SimpleType");
+                    out.built.insert((file, x.member.head.id), member);
+                }
                 true
             });
         }
@@ -362,6 +375,18 @@ impl Records<'_, '_> {
     fn key(&self, file: FileId, node: NodeId) -> Option<&str> {
         let of = self.keys.iter().find_map(|x| x.get(&file));
         of?.get(&node).map(String::as_str)
+    }
+
+    /// The key of what is at `path` in a node, where the two start at one
+    /// place.
+    fn inside(&self, file: FileId, node: NodeId, path: &str) -> String {
+        let whole = self.key(file, node).unwrap_or_default();
+        let whole = match whole.rsplit_once(':') {
+            // One that is itself inside a node that starts where it does.
+            Some((of, _)) if of.rsplit(':').next().is_some_and(|x| x.contains('/')) => of,
+            _ => whole,
+        };
+        format!("{whole}{path}")
     }
 
     fn decl(&self, decl: DeclId) -> String {
@@ -588,16 +613,8 @@ impl Records<'_, '_> {
                 let name = program.text(program.decls[variant].name);
                 // A name with an owner starts where its pattern does, and Go
                 // finds the pattern first.
-                let whole = self.key(file, at.1).unwrap_or_default();
-                let whole = match whole.rsplit_once(':') {
-                    // One inside a node that it shares its place with.
-                    Some((path, _)) if path.rsplit(':').next().is_some_and(|x| x.contains('/')) => {
-                        path
-                    }
-                    _ => whole,
-                };
                 let key = match key.ends_with(":QualifiedType") {
-                    true => format!("{whole}/0:QualifiedType"),
+                    true => self.inside(file, at.1, "/0:QualifiedType"),
                     false => key.to_string(),
                 };
                 out.insert(("PatternVariants", key), name.to_string());
@@ -746,6 +763,18 @@ impl Records<'_, '_> {
         self.table(out, "DefaultedRefs", file, &of.references, |x| {
             self.defaults(x)
         });
+        for (at, ty) in of.types.iter().filter(|x| x.0 .0 == file) {
+            let key = match self.syntax.built.get(at) {
+                Some(&(whole, path)) => Some(self.inside(file, whole, path)),
+                // Go's impl has the name that a `derive` writes, first.
+                None => self
+                    .key(file, at.1)
+                    .map(|x| x.trim_end_matches("#2").to_string()),
+            };
+            if let Some(key) = key {
+                out.insert(("TypeExprTypes", key), self.ty(*ty));
+            }
+        }
         self.table(out, "TargetStructs", file, &of.targets, |x| {
             Some(self.ty(*x))
         });
@@ -980,7 +1009,9 @@ fn says_more(line: &str) -> bool {
 impl Compared {
     fn add(&mut self, want: &mut Lines, (have, calls): &(Lines, OnlyIn)) {
         on_the_call(want, have, calls);
-        for (key, want) in &*want {
+        // Go has no type for a head that builds a value, `Set` in `Set[1]`.
+        let no_type = |key: &(&str, String), line: &str| key.0 == "TypeExprTypes" && line == "null";
+        for (key, want) in want.iter().filter(|x| !no_type(x.0, x.1)) {
             let counts = self.agree.entry(key.0).or_default();
             counts.1 += 1;
             let have = have.get(key);

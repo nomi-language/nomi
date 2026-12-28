@@ -5,6 +5,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, ScopeId, TypeId};
 use crate::diagnostic::Problem;
+use crate::elaborate::Step;
 use crate::known::Item;
 use crate::names::Name;
 use crate::program::{DeclKind, Means, Shape, Target};
@@ -78,6 +79,26 @@ impl Head<'_> {
 impl Declaring<'_> {
     /// The type `ty` names. Absent after an error, which is reported.
     pub(crate) fn resolve(&mut self, env: &Env, ty: &TypeExpr, bare: Bare) -> Option<TypeId> {
+        let found = self.type_of(env, ty, bare);
+        if let Some(found) = found {
+            self.names_type(env.file, ty, found);
+        }
+        found
+    }
+
+    /// Notes the type that `written` names, and the name after a module.
+    pub(super) fn names_type(&mut self, file: FileId, written: &TypeExpr, ty: TypeId) {
+        let mut note = |x: &TypeExpr| {
+            let step = Step::Written(ty);
+            self.program.elaboration.note((file, x.head.id), step);
+        };
+        note(written);
+        if let Written::QualifiedType(x) = &written.kind {
+            note(&x.member);
+        }
+    }
+
+    fn type_of(&mut self, env: &Env, ty: &TypeExpr, bare: Bare) -> Option<TypeId> {
         let pos = ty.head.pos;
         match &ty.kind {
             Written::SimpleType(x) => self.resolve_named(
