@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::body::{Body, Site};
+use crate::body::{Body, Embedded, Site};
 
 pub type Str = Rc<str>;
 
@@ -90,6 +90,11 @@ pub struct TypeDecl {
     pub module: Str,
     pub params: Vec<Str>,
     pub shape: Shape,
+    /// The types it narrows, in the order written: a subtype's parents, and
+    /// what a `type` wraps, or each member of the intersection it wraps.
+    pub parents: Vec<Ty>,
+    /// It is declared with a rule of its own ([`Code::Rule`]).
+    pub rule: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -114,6 +119,9 @@ pub enum Shape {
 pub struct Field {
     pub name: Str,
     pub ty: Ty,
+    /// Its type as written. Absent when its default says the type.
+    pub written: Option<Str>,
+    pub default: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -129,10 +137,56 @@ pub enum Payload {
     Value {
         ty: Ty,
         spread: bool,
+        /// The type as written.
+        written: Str,
     },
     Fields(Vec<Field>),
     /// `embeds Circle`: a value of the type itself.
     Embedded(Ty),
+}
+
+/// What a function or a `once` does that the checker made, where no text
+/// says it. With the type it is for, this is all the builder is told.
+#[derive(Clone, Debug)]
+pub enum Made {
+    /// `Comparable.compare` of a type that derives it.
+    Compare,
+    /// `ToJson.to_json` of a type that derives it.
+    ToJson(Rename),
+    /// `FromJson.from_json` of a type that derives it.
+    FromJson(Rename),
+    /// `Variants.variants` of an enum that derives it.
+    Variants,
+    /// `Debug.inspect` of a type that shows no more than its name.
+    NameOnly,
+    /// `option_from` of a type with a rule in its chain.
+    OptionFrom,
+    /// What a `phrase` declares. Each argument is the function of std/phrase
+    /// that takes the parameter in its place.
+    Phrase {
+        name: Str,
+        table: Str,
+        arguments: Vec<Str>,
+    },
+    /// What a `noun` names.
+    Noun { name: Str, table: Str },
+    /// What an `embed` names: the files, and the directories its patterns
+    /// start in that do not exist.
+    Embed {
+        files: Vec<Embedded>,
+        missing: Vec<Str>,
+    },
+}
+
+/// How a derive spells the names of fields: its `rename_all`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Rename {
+    #[default]
+    Snake,
+    Camel,
+    Pascal,
+    Kebab,
+    ScreamingSnake,
 }
 
 #[derive(Clone, Debug)]
@@ -158,6 +212,8 @@ pub struct FnDecl {
     pub export: bool,
     /// Where the type it answers is written, or its name.
     pub answers: Point,
+    /// No text holds it: this says what it does, and it has no tree.
+    pub made: Option<Made>,
 }
 
 #[derive(Clone, Debug)]
@@ -203,6 +259,8 @@ pub struct Once {
     pub file: FileId,
     pub pos: Point,
     pub ty: Ty,
+    /// As [`FnDecl::made`].
+    pub made: Option<Made>,
 }
 
 #[derive(Clone, Debug)]
@@ -400,6 +458,9 @@ pub enum Code {
     /// The default of a field of a struct, or of the variant named.
     FieldDefault(TypeId, Option<Str>, Str),
     Once(OnceId),
+    /// The rule a type is declared with: a function of its first parent's
+    /// value, or of its own for a struct.
+    Rule(TypeId),
     /// A test, by its place among the program's.
     Test(u32),
     /// What a group of tests gives its `boot`, for one row of its table.
@@ -476,7 +537,7 @@ pub trait Checker {
     /// The checked tree of `code`, with every step the text leaves out
     /// written in it. Its types may name the type parameters around it. The
     /// parameters of a default's body are its function's, and its block is
-    /// the default alone.
+    /// the default alone. It is never asked for what [`Made`] describes.
     fn body(&self, code: &Code) -> Result<Rc<Body>>;
 
     /// How many functions check the literals and the rules of subtypes, which
@@ -495,6 +556,13 @@ pub trait Checker {
     /// The function `name` of `module`, one of std's that no code calls: the
     /// language itself does.
     fn std_function(&self, module: &str, name: &str) -> Result<FnId>;
+
+    /// The type or the interface `name` of `module`, one of std's that the
+    /// language itself uses.
+    fn std_type(&self, module: &str, name: &str) -> Result<TypeId>;
+
+    /// The `option_from` that checks the rules of `ty`.
+    fn option_from(&self, ty: TypeId) -> Result<FnId>;
 
     /// The functions of `interface`.
     fn methods(&self, interface: TypeId) -> Result<Vec<FnId>>;

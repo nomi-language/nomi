@@ -170,7 +170,7 @@ impl Builder<'_> {
                     .map(|v| {
                         let (form, fields, spread) = match &v.payload {
                             Payload::None => (VariantForm::Bare, Vec::new(), false),
-                            Payload::Value { ty, spread } => {
+                            Payload::Value { ty, spread, .. } => {
                                 (VariantForm::Positional, vec![field(self, "", *ty)], *spread)
                             }
                             Payload::Fields(fields) => {

@@ -74,7 +74,7 @@ impl Builder<'_> {
     fn named_signals(&self, e: &Expr) -> Result<bool> {
         match &e.kind {
             ExprKind::Func(body::Callee::Fn(of, _)) if !self.tables.func(*of).host => {
-                let body = self.checker.body(&Code::Function(*of))?;
+                let body = self.code(&Code::Function(*of))?;
                 Ok(exits::block_signals(&body.block))
             }
             ExprKind::Group(inner) | ExprKind::Outer(_, inner) => self.named_signals(inner),

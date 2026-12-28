@@ -12,6 +12,7 @@ use crate::body::{self, Arg, Expr, Part};
 use crate::input::{
     gap, Code, FileId, FnDecl, FnId, Home, OnceId, Point, Reached, Result, Str, Ty, Type, TypeId,
 };
+use crate::made;
 use crate::names::{self, keys};
 use crate::text::val_type;
 use crate::valtype::{short, spelled};
@@ -618,9 +619,29 @@ impl Builder<'_> {
         Ok(self.built(func))
     }
 
+    /// The body of `code`: the checker's, or the one that is made here.
+    pub(super) fn code(&self, code: &Code) -> Result<Rc<body::Body>> {
+        match code {
+            Code::Function(id) => {
+                let decl = self.tables.func(*id);
+                if let Some(of) = &decl.made {
+                    return made::function(self.checker, &decl, of).map(Rc::new);
+                }
+            }
+            Code::Once(id) => {
+                let once = self.tables.once(*id);
+                if let Some(of) = &once.made {
+                    return made::once(self.checker, &once, of).map(Rc::new);
+                }
+            }
+            _ => {}
+        }
+        self.checker.body(code)
+    }
+
     /// Reads `code` and goes on in it.
     fn enter_code(&mut self, code: &Code, args: &[(Str, Ty)]) -> Result<Rc<body::Body>> {
-        let body = self.checker.body(code)?;
+        let body = self.code(code)?;
         self.args = args.to_vec();
         self.file = body.file;
         self.body = Some(Rc::clone(&body));
@@ -642,6 +663,7 @@ impl Builder<'_> {
             boot: false,
             export: false,
             answers: pos,
+            made: None,
         }
     }
 
@@ -890,7 +912,7 @@ impl Builder<'_> {
     ) -> Result<Val> {
         let variant: Option<Str> = variant.map(Into::into);
         let code = Code::FieldDefault(id, variant.clone(), field.clone());
-        let body = self.checker.body(&code)?;
+        let body = self.code(&code)?;
         let shared = names::shared(&self.tables.decl(id).module);
         if body.file != self.file && !shared {
             let sym = self.symbol(Item::FieldDefault(

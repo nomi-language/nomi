@@ -1130,7 +1130,8 @@ func (k *exKeys) tree(f *exFile) []string {
 // assertion on the name shows), a table of subtests and a typed literal. What a
 // `must` shows of its operand is a row of its own, under `must`, and so are
 // the text around a literal an assertion's report leaves out, under `before`
-// and `after`, and the table a phrase's literal is lowered to, under `phrase`.
+// and `after`, and what a `phrase`, a `noun` and an `embed` declare, under
+// `made`.
 // The body of a test has what a runner is told of it, under `cases`.
 func (k *exKeys) texts(f *exFile) []string {
 	out := k.cases(f)
@@ -1255,14 +1256,13 @@ func (k *exKeys) texts(f *exFile) []string {
 	visit := func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncDef:
-			ast.Inspect(n, func(in ast.Node) bool {
-				if lit, ok := in.(*ast.StringLit); ok {
-					if table, ok := analysis.PhraseTableText(f.fa, n, lit); ok {
-						put(lit, "phrase", func() string { return table })
-					}
-				}
-				return true
-			})
+			if n.Expansion != nil {
+				out = append(out, k.made(f, n, n.Expansion.Keyword, n.Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.Call), n))
+			}
+		case *ast.OnceBinding:
+			if n.Expansion != nil {
+				out = append(out, k.made(f, n, n.Expansion.Keyword, n.Value.(*ast.Call), nil))
+			}
 		case *ast.Dbg:
 			write(n.Expr)
 		case *ast.TryOp:
@@ -1335,6 +1335,63 @@ func (k *exKeys) texts(f *exFile) []string {
 		ast.Inspect(n, visit)
 	}
 	return out
+}
+
+// made is the row of what decl, a declaration keyword expanded into, holds:
+// the name and the table of a phrase, with the function of std/phrase that
+// takes each of its parameters, or of a noun, and the files of an embed with
+// the directories it names that do not exist. call is the call it was
+// expanded into, and fn the function of a phrase.
+func (k *exKeys) made(f *exFile, decl ast.Node, keyword string, call *ast.Call, fn *ast.FuncDef) string {
+	key, _ := k.node(decl)
+	r := k.row(f, "texts")
+	r.Reset()
+	r.put0("at", key)
+	r.put("made", keyword)
+	texts := func(name string, items []ast.Node, text func(ast.Node) string) {
+		r.name(name)
+		r.WriteByte('[')
+		for i, item := range items {
+			if i > 0 {
+				r.WriteByte(',')
+			}
+			r.text(text(item))
+		}
+		r.WriteByte(']')
+	}
+	literal := func(n ast.Node) string { return n.(*ast.StringLit).Value }
+	if files, ok := call.Args[0].(*ast.EmbeddedFiles); ok {
+		r.name("files")
+		r.WriteByte('[')
+		for i, file := range files.Files {
+			if i > 0 {
+				r.WriteByte(',')
+			}
+			r.WriteByte('{')
+			r.put("Path", file.Path)
+			r.put("Source", file.Source)
+			r.name("Size")
+			r.WriteString(strconv.FormatInt(file.Size, 10))
+			r.put("Sum", file.Sum)
+			r.WriteByte('}')
+		}
+		r.WriteByte(']')
+		texts("missing", call.Args[1].(*ast.ListLit).Items, literal)
+	} else {
+		table := call.Args[1].(*ast.StringLit)
+		r.put("name", literal(call.Args[0]))
+		if fn == nil {
+			r.put("table", table.Value)
+		} else {
+			typed, _ := analysis.PhraseTableText(f.fa, fn, table)
+			r.put("table", typed)
+			texts("arguments", call.Args[2].(*ast.ListLit).Items, func(n ast.Node) string {
+				return n.(*ast.Call).Func.(*ast.FieldAccess).Field.Name
+			})
+		}
+	}
+	r.WriteByte('}')
+	return r.String()
 }
 
 // cases is a row for each body a test of f runs, by the body's key: the name a

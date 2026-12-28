@@ -71,6 +71,13 @@ pub fn default<'a>(world: &World<'a>, at: At<'a>, decl: &FnDecl, slot: usize) ->
     Ok(r.done(at, params, block))
 }
 
+/// The rule a type is declared with.
+pub fn rule<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
+    let mut r = Reader::new(world, at);
+    let block = r.alone(at.node)?;
+    Ok(r.done(at, Vec::new(), block))
+}
+
 /// What a `once` works out.
 pub fn once<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
@@ -391,7 +398,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             block,
             before: Vec::new(),
             scopes: self.scopes,
-            made: at.node.flag("AutoSynth") || at.node.has("Expansion"),
+            made: false,
         }
     }
 
@@ -1158,10 +1165,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                         None => gap("a string literal of another type with no tree"),
                     };
                 }
-                ExprKind::Text(match self.source.phrases.get(node.text("at")) {
-                    Some(table) => table.str().into(),
-                    None => node.text("Value").into(),
-                })
+                ExprKind::Text(node.text("Value").into())
             }
             "StringInterp" => {
                 let mut parts = Vec::new();
@@ -1241,15 +1245,6 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             "Ascription" => ExprKind::Ascribe(self.boxed(node.get("Value"))?),
             "CurrentValue" => ExprKind::Old,
-            "EmbeddedFiles" => {
-                let file = |f: &Json| Embedded {
-                    path: f.text("Path").into(),
-                    source: f.text("Source").into(),
-                    size: f.int("Size"),
-                    sum: f.text("Sum").into(),
-                };
-                ExprKind::Embedded(node.list("Files").iter().map(file).collect())
-            }
             "ConcurrentBlock" => {
                 let name = node.get("Scope");
                 let written = (!name.is_null()).then(|| self.source.place(name).pos);
@@ -1279,19 +1274,6 @@ impl<'w, 'a> Reader<'w, 'a> {
                 ExprKind::Group(self.boxed(node.get("expansion"))?)
             }
             "TaggedString" => return self.literal(node, ty),
-            "SubtypeParentCheck" => {
-                let subtype = matches!(self.record("SubtypeParents", node), Some(Json::Bool(true)));
-                let name = if subtype { "Subtype" } else { "Plain" };
-                ExprKind::Group(self.boxed(node.get(name))?)
-            }
-            "SubtypeRule" => ExprKind::Rule(
-                self.boxed(node.get("Rule"))?,
-                self.boxed(node.get("Value"))?,
-            ),
-            "UncheckedSubtype" => {
-                let value = self.expr(node.get("Value"))?;
-                self.made(ty, vec![value])?
-            }
             other => return gap(format!("an expression: {other}")),
         })
     }

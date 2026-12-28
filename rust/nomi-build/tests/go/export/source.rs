@@ -114,8 +114,8 @@ pub struct Source<'a> {
     pub texts: Rows<'a>,
     /// What a failed `must` shows of the value it is before.
     pub musts: Rows<'a>,
-    /// The table the literal of a phrase is.
-    pub phrases: Rows<'a>,
+    /// What a `phrase`, a `noun` and an `embed` declare, by the declaration.
+    pub made: Rows<'a>,
     /// The text of an assertion around an operand too long to show in it.
     pub arounds: Rows<'a>,
     /// The cases of a test's body, in the order a run reports them.
@@ -174,8 +174,8 @@ impl<'a> Source<'a> {
                     ("texts", _) if row.has("must") => {
                         out.musts.insert(key(&row), taken(row, "must"));
                     }
-                    ("texts", _) if row.has("phrase") => {
-                        out.phrases.insert(key(&row), taken(row, "phrase"));
+                    ("texts", _) if row.has("made") => {
+                        out.made.insert(key(&row), row);
                     }
                     ("texts", _) if row.has("cases") => {
                         out.cases.insert(key(&row), taken(row, "cases"));
