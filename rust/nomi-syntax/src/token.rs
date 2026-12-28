@@ -263,6 +263,11 @@ impl<'s> Token<'s> {
         self.extra.as_ref().map_or(&[], |x| &x.dollars)
     }
 
+    /// How many bytes of indentation a multi-line string lost.
+    pub fn indent(&self) -> u32 {
+        self.extra.as_ref().map_or(0, |x| x.indent)
+    }
+
     /// The string as written (see [`Extra::source`]), or "".
     pub fn source(&self) -> &str {
         self.extra.as_ref().map_or("", |x| &x.source)
