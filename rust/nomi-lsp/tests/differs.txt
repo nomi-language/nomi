@@ -24,7 +24,6 @@ broken/cmd/nomi/testdata/types/shop/api/orders.nomi/6-line links: Go has what it
 broken/cmd/nomi/testdata/types/shop/api/orders.nomi/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
 broken/internal/dap/testdata/tuples.nomi/3-grown diagnostics: Go's range is empty
 broken/internal/dap/testdata/tuples.nomi/4-grown diagnostics: Go's range is empty
-broken/internal/dap/testdata/tuples.nomi/5-grown diagnostics: another answer
 broken/internal/irbuild/testdata/check_project.nomi/1-grown diagnostics: Go's range is empty
 broken/internal/irbuild/testdata/derivejson/models.nomi/1-line links: Go has what it makes for a declaration, on a line the file does not have
 broken/internal/irbuild/testdata/derivejson/models.nomi/1-line symbols: Go has what it makes for a declaration, on a line the file does not have
@@ -39,11 +38,7 @@ broken/internal/irbuild/testdata/derivejson/models.nomi/6-grown symbols: Go has 
 broken/internal/irbuild/testdata/derivejson/models.nomi/6-line links: Go has what it makes for a declaration, on a line the file does not have
 broken/internal/irbuild/testdata/derivejson/models.nomi/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
 broken/internal/irbuild/testdata/foreignstd/checks.nomi/3-grown diagnostics: Go's range is empty
-broken/internal/irbuild/testdata/int_sub_past_64.nomi/4-grown diagnostics: another answer
-broken/internal/irbuild/testdata/maps.nomi/1-grown diagnostics: another answer
-broken/internal/irbuild/testdata/maps.nomi/2-grown diagnostics: another answer
 broken/internal/irbuild/testdata/maps.nomi/3-grown diagnostics: Go's range is empty
-broken/internal/irbuild/testdata/pipes.nomi/3-grown diagnostics: another answer
 broken/internal/irbuild/testdata/sibimpl_cycle/decls.nomi/5-grown diagnostics: Go's range is empty
 broken/internal/irbuild/testdata/siblingcompare_alias/main.nomi/1-grown diagnostics: Go's range is empty
 broken/internal/irbuild/testdata/siblingcompare_alias/main.nomi/3-grown diagnostics: Go's range is empty
@@ -52,7 +47,7 @@ broken/internal/irbuild/testdata/siblingcompare_alias/main.nomi/5-grown diagnost
 broken/internal/irbuild/testdata/stdenum_json.nomi/5-grown diagnostics: Go's range is empty
 broken/lib/sql/postgres/types_test.nomi/1-grown diagnostics: Go's range is empty
 broken/lib/sql/postgres/types_test.nomi/2-grown diagnostics: Go's range is empty
-broken/lib/sql/postgres/types_test.nomi/3-line diagnostics: Go lowers the program and runs its typed literals too
+broken/lib/sql/postgres/types_test.nomi/3-line diagnostics: Go lowers the program and runs what its literals stand for too
 broken/std/averageable.nomi/1-grown diagnostics: Go's range is empty
 broken/std/averageable.nomi/3-grown diagnostics: Go's range is empty
 broken/std/averageable.nomi/4-grown diagnostics: Go's range is empty
@@ -111,7 +106,7 @@ broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/5-line
 broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/6-grown symbols: Go has what it makes for a declaration, on a line the file does not have
 broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
 broken/tests/13-iterators-and-pipes/reader_iter_test.nomi/2-grown diagnostics: Go's range is empty
-broken/tests/15-app-and-defer/effects/clocks.nomi/5-grown diagnostics: another answer
+broken/tests/15-app-and-defer/effects/clocks.nomi/5-grown diagnostics: Go shows an error at the end of the text over its first word
 broken/tests/19-locales/app_locale/app_locale_test.nomi/2-grown diagnostics: Go's range is empty
 broken/tests/19-locales/app_locale/app_locale_test.nomi/4-grown diagnostics: Go's range is empty
 broken/tests/exercism/all-your-base/all_your_base.nomi/1-grown diagnostics: Go's range is empty
@@ -138,12 +133,12 @@ broken/tour/app-fields.md/L13/3-grown diagnostics: Go's range is empty
 broken/tour/background-work.md/L77/3-grown diagnostics: Go's range is empty
 broken/tour/bindings-and-expressions.md/L538/1-grown diagnostics: Go's range is empty
 broken/tour/bindings-and-expressions.md/L538/4-grown diagnostics: Go's range is empty
-broken/tour/cheat-sheet.md/L605/1-line diagnostics: Go lowers the program and runs its typed literals too
+broken/tour/cheat-sheet.md/L605/1-line diagnostics: Go lowers the program and runs what its literals stand for too
 broken/tour/cheat-sheet.md/L605/2-grown diagnostics: Go's range is empty
 broken/tour/cheat-sheet.md/L605/3-grown diagnostics: Go's range is empty
 broken/tour/collections.md/L420/4-grown diagnostics: Go's range is empty
 broken/tour/collections.md/L420/5-grown diagnostics: Go's range is empty
-broken/tour/dates-and-times.md/L233/2-line diagnostics: Go lowers the program and runs its typed literals too
+broken/tour/dates-and-times.md/L233/2-line diagnostics: Go lowers the program and runs what its literals stand for too
 broken/tour/dates-and-times.md/L233/3-grown diagnostics: Go's range is empty
 broken/tour/dates-and-times.md/L233/3-line diagnostics: Go's range is empty
 broken/tour/from-ruby.md/L81/3-grown diagnostics: Go's range is empty
@@ -188,7 +183,7 @@ broken/tour/interfaces-and-dispatch.md/L692/5-grown symbols: Go has what it make
 broken/tour/interfaces-and-dispatch.md/L692/5-line symbols: Go has what it makes for a declaration, on a line the file does not have
 broken/tour/interfaces-and-dispatch.md/L692/6-grown symbols: Go has what it makes for a declaration, on a line the file does not have
 broken/tour/interfaces-and-dispatch.md/L692/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/tour/interfaces-and-dispatch.md/L73/1-grown diagnostics: another answer
+broken/tour/interfaces-and-dispatch.md/L73/1-grown diagnostics: Go shows an error at the end of the text over its first word
 broken/tour/interfaces-and-dispatch.md/L73/2-grown diagnostics: Go's range is empty
 broken/tour/interfaces-and-dispatch.md/L73/2-line diagnostics: Go's range is empty
 broken/tour/interfaces-and-dispatch.md/L73/3-grown diagnostics: Go's range is empty
@@ -204,19 +199,18 @@ broken/tour/money.md/L352/3-grown diagnostics: Go's range is empty
 broken/tour/pattern-matching.md/L436/1-grown diagnostics: Go's range is empty
 broken/tour/pattern-matching.md/L436/4-grown diagnostics: Go's range is empty
 broken/tour/pattern-matching.md/L436/5-grown diagnostics: Go's range is empty
-broken/tour/pictures-animation-and-sound.md/L370/4-line diagnostics: Go lowers the program and runs its typed literals too
+broken/tour/pictures-animation-and-sound.md/L370/4-line diagnostics: Go lowers the program and runs what its literals stand for too
 broken/tour/pipes.md/L283/3-grown diagnostics: Go's range is empty
 broken/tour/scalars-and-strings.md/L118/3-grown diagnostics: Go's range is empty
 broken/tour/scalars-and-strings.md/L118/3-line diagnostics: Go's range is empty
-broken/tour/structs-enums-distinct.md/L65/1-grown diagnostics: another answer
+broken/tour/structs-enums-distinct.md/L65/1-grown diagnostics: Go shows an error at the end of the text over its first word
 broken/tour/testing.md/L163/3-grown diagnostics: Go's range is empty
 broken/tour/testing.md/L163/4-grown diagnostics: Go's range is empty
 broken/tour/translating-text.md/L79/3-grown diagnostics: Go's range is empty
-broken/tour/translating-text.md/L79/5-grown diagnostics: another answer
 broken/tour/validated-types-and-subtypes.md/L130/2-grown diagnostics: Go's range is empty
 broken/tour/validated-types-and-subtypes.md/L130/4-grown diagnostics: Go's range is empty
-broken/tour/validated-types-and-subtypes.md/L130/6-grown diagnostics: another answer
-broken/tour/validated-types-and-subtypes.md/L130/6-line diagnostics: another answer
+broken/tour/validated-types-and-subtypes.md/L130/6-grown diagnostics: Go lowers the program and runs what its literals stand for too
+broken/tour/validated-types-and-subtypes.md/L130/6-line diagnostics: Go lowers the program and runs what its literals stand for too
 edits/00-before symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
 edits/01-body-edit-leaf/after symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
 edits/01-body-edit-leaf/undone symbols "billing/price1.nomi": Go has what it makes for a declaration, on a line the file does not have
@@ -275,7 +269,7 @@ files/internal/irbuild/testdata/siblingcompare_alias/widget.nomi symbols: Go has
 files/internal/irbuild/testdata/std_type_impls/lib.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/internal/irbuild/testdata/struct_spread.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/internal/irbuild/testdata/struct_spread_deep.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
-files/internal/irbuild/testdata/subtype_literal.nomi diagnostics: another answer
+files/internal/irbuild/testdata/subtype_literal.nomi diagnostics: Go lowers the program and runs what its literals stand for too
 files/lib/image/image.nomi links: Go has what it makes for a declaration, on a line the file does not have
 files/lib/image/image.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/lib/image/image_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
