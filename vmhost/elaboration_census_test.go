@@ -7,9 +7,11 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -519,35 +521,152 @@ func irbuildFixtureSeeds(t *testing.T) []loweringSeed {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sort.Strings(files)
-	fset := token.NewFileSet()
-	for _, f := range files {
-		file, err := parser.ParseFile(fset, f, nil, 0)
-		if err != nil {
-			t.Fatalf("parse %s: %v", f, err)
+	for _, g := range goTestStrings(t, files) {
+		texts := []string{g.src}
+		for _, name := range slices.Sorted(maps.Keys(g.files)) {
+			texts = append(texts, g.files[name])
 		}
-		ast.Inspect(file, func(n ast.Node) bool {
-			lit, ok := n.(*ast.BasicLit)
-			if !ok || lit.Kind != token.STRING {
-				return true
-			}
-			s, err := strconv.Unquote(lit.Value)
-			if err != nil || (!topLevelMain.MatchString(s) && !topLevelTest.MatchString(s)) {
-				return true
+		for _, s := range texts {
+			if !topLevelMain.MatchString(s) && !topLevelTest.MatchString(s) {
+				continue
 			}
 			if strings.HasPrefix(strings.TrimSpace(s), "// FILE:") {
 				if _, _, ok := splitInput(s); !ok {
-					return true
+					continue
 				}
 			}
-			seeds = append(seeds, loweringSeed{
-				name: fmt.Sprintf("irbuild/%s:%d", filepath.Base(f), fset.Position(lit.Pos()).Line),
-				src:  s,
-			})
+			seeds = append(seeds, loweringSeed{name: fmt.Sprintf("irbuild/%s:%d", filepath.Base(g.file), g.line), src: s})
+		}
+	}
+	return seeds
+}
+
+// goString is one string a Go test file writes: a literal, or a `+` of
+// literals and of the constants and variables the file declares as such at
+// its top level. files is set for a map from file names to texts, a
+// project a test writes, with src the text beside it in the same call, or
+// "". A map whose keys are no file's names is a table of cases, each a string
+// of its own.
+type goString struct {
+	file  string
+	line  int
+	src   string
+	files map[string]string
+}
+
+// goTestStrings is every string the Go files write, by file and position. A
+// `+` with a part that is computed yields each of its literals alone.
+func goTestStrings(t *testing.T, paths []string) []goString {
+	paths = slices.Clone(paths)
+	sort.Strings(paths)
+	var out []goString
+	fset := token.NewFileSet()
+	for _, path := range paths {
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+		named := map[string]ast.Expr{}
+		for _, d := range file.Decls {
+			if g, ok := d.(*ast.GenDecl); ok {
+				for _, s := range g.Specs {
+					if v, ok := s.(*ast.ValueSpec); ok && len(v.Names) == len(v.Values) {
+						for i, n := range v.Names {
+							named[n.Name] = v.Values[i]
+						}
+					}
+				}
+			}
+		}
+		var value func(e ast.Expr, depth int) (string, bool)
+		value = func(e ast.Expr, depth int) (string, bool) {
+			switch e := e.(type) {
+			case *ast.BasicLit:
+				if e.Kind == token.STRING {
+					s, err := strconv.Unquote(e.Value)
+					return s, err == nil
+				}
+			case *ast.ParenExpr:
+				return value(e.X, depth)
+			case *ast.BinaryExpr:
+				l, lok := value(e.X, depth)
+				r, rok := value(e.Y, depth)
+				return l + r, lok && rok && e.Op == token.ADD
+			case *ast.Ident:
+				if of := named[e.Name]; of != nil && depth < 4 {
+					return value(of, depth+1)
+				}
+			}
+			return "", false
+		}
+		stringMap := func(e ast.Expr) map[string]string {
+			lit, ok := e.(*ast.CompositeLit)
+			if !ok {
+				return nil
+			}
+			m, ok := lit.Type.(*ast.MapType)
+			if !ok {
+				return nil
+			}
+			if k, ok := m.Key.(*ast.Ident); !ok || k.Name != "string" {
+				return nil
+			}
+			if v, ok := m.Value.(*ast.Ident); !ok || v.Name != "string" {
+				return nil
+			}
+			files := map[string]string{}
+			for _, el := range lit.Elts {
+				kv, ok := el.(*ast.KeyValueExpr)
+				if !ok {
+					return nil
+				}
+				k, kok := value(kv.Key, 0)
+				v, vok := value(kv.Value, 0)
+				if !kok || !vok || !fuzzFileMarker.MatchString("// FILE: "+k) {
+					return nil
+				}
+				files[k] = v
+			}
+			return files
+		}
+		// beside is the text passed beside each map, and taken those texts'
+		// expressions, which the map's goString holds.
+		beside, taken := map[ast.Expr]string{}, map[ast.Expr]bool{}
+		ast.Inspect(file, func(n ast.Node) bool {
+			add := func(src string, files map[string]string) {
+				out = append(out, goString{file: path, line: fset.Position(n.Pos()).Line, src: src, files: files})
+			}
+			switch n := n.(type) {
+			case *ast.ImportSpec:
+				return false
+			case *ast.CallExpr:
+				for _, m := range n.Args {
+					if stringMap(m) == nil {
+						continue
+					}
+					for _, a := range n.Args {
+						if s, ok := value(a, 0); ok && strings.Contains(s, "\n") {
+							beside[m], taken[a] = s, true
+						}
+					}
+				}
+			case *ast.CompositeLit:
+				if files := stringMap(n); len(files) > 0 {
+					add(beside[n], files)
+					return false
+				}
+			case *ast.BasicLit, *ast.BinaryExpr:
+				if s, ok := value(n.(ast.Expr), 0); ok {
+					if !taken[n.(ast.Expr)] {
+						add(s, nil)
+					}
+					return false
+				}
+			}
 			return true
 		})
 	}
-	return seeds
+	return out
 }
 
 // elabBundleDir is a testdata directory as one input, entry first.
