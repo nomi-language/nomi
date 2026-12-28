@@ -1,8 +1,11 @@
-//! A reader of JSON, for a record's manifest.
+//! JSON, which a record's manifest and a debugger's protocol are written in.
 
-/// A JSON value. An object keeps its members in order.
+use std::fmt::{self, Write as _};
+
+/// A JSON value. An object keeps its members in order. It writes itself on
+/// one line.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Json {
+pub enum Json {
     Null,
     Bool(bool),
     Number(f64),
@@ -15,7 +18,13 @@ pub(crate) enum Json {
 const MAX_NESTING: usize = 64;
 
 impl Json {
-    pub(crate) fn parse(text: &str) -> Result<Json, String> {
+    /// An object of these members, in their order.
+    pub fn object<const N: usize>(members: [(&str, Json); N]) -> Json {
+        let members = members.into_iter();
+        Json::Object(members.map(|(name, v)| (name.to_owned(), v)).collect())
+    }
+
+    pub fn parse(text: &str) -> Result<Json, String> {
         let mut reader = Reader { text, at: 0 };
         let value = reader.value(0)?;
         reader.space();
@@ -25,35 +34,35 @@ impl Json {
         }
     }
 
-    pub(crate) fn get(&self, name: &str) -> Option<&Json> {
+    pub fn get(&self, name: &str) -> Option<&Json> {
         match self {
             Json::Object(members) => members.iter().find(|m| m.0 == name).map(|m| &m.1),
             _ => None,
         }
     }
 
-    pub(crate) fn str(&self) -> Option<&str> {
+    pub fn str(&self) -> Option<&str> {
         match self {
             Json::String(text) => Some(text),
             _ => None,
         }
     }
 
-    pub(crate) fn bool(&self) -> Option<bool> {
+    pub fn bool(&self) -> Option<bool> {
         match self {
             Json::Bool(b) => Some(*b),
             _ => None,
         }
     }
 
-    pub(crate) fn items(&self) -> Option<&[Json]> {
+    pub fn items(&self) -> Option<&[Json]> {
         match self {
             Json::Array(items) => Some(items),
             _ => None,
         }
     }
 
-    pub(crate) fn members(&self) -> Option<&[(String, Json)]> {
+    pub fn members(&self) -> Option<&[(String, Json)]> {
         match self {
             Json::Object(members) => Some(members),
             _ => None,
@@ -61,12 +70,95 @@ impl Json {
     }
 
     /// A number that is a whole one.
-    pub(crate) fn int(&self) -> Option<i32> {
+    pub fn int(&self) -> Option<i32> {
         match self {
             Json::Number(n) if f64::from(*n as i32) == *n => Some(*n as i32),
             _ => None,
         }
     }
+}
+
+impl From<&str> for Json {
+    fn from(text: &str) -> Json {
+        Json::String(text.to_owned())
+    }
+}
+
+impl From<String> for Json {
+    fn from(text: String) -> Json {
+        Json::String(text)
+    }
+}
+
+impl From<bool> for Json {
+    fn from(b: bool) -> Json {
+        Json::Bool(b)
+    }
+}
+
+impl From<i32> for Json {
+    fn from(n: i32) -> Json {
+        Json::Number(n.into())
+    }
+}
+
+/// Exact up to 2 to the 53rd, and nothing that is counted here is more.
+impl From<usize> for Json {
+    fn from(n: usize) -> Json {
+        Json::Number(n as f64)
+    }
+}
+
+impl<T: Into<Json>> From<Option<T>> for Json {
+    fn from(value: Option<T>) -> Json {
+        value.map_or(Json::Null, Into::into)
+    }
+}
+
+impl<T: Into<Json>> FromIterator<T> for Json {
+    fn from_iter<I: IntoIterator<Item = T>>(items: I) -> Json {
+        Json::Array(items.into_iter().map(Into::into).collect())
+    }
+}
+
+impl fmt::Display for Json {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Json::Null => f.write_str("null"),
+            Json::Bool(b) => write!(f, "{b}"),
+            Json::Number(n) => write!(f, "{n}"),
+            Json::String(text) => quoted(f, text),
+            Json::Array(items) => {
+                f.write_char('[')?;
+                for (i, item) in items.iter().enumerate() {
+                    f.write_str(if i == 0 { "" } else { "," })?;
+                    write!(f, "{item}")?;
+                }
+                f.write_char(']')
+            }
+            Json::Object(members) => {
+                f.write_char('{')?;
+                for (i, (name, value)) in members.iter().enumerate() {
+                    f.write_str(if i == 0 { "" } else { "," })?;
+                    quoted(f, name)?;
+                    write!(f, ":{value}")?;
+                }
+                f.write_char('}')
+            }
+        }
+    }
+}
+
+fn quoted(f: &mut fmt::Formatter<'_>, text: &str) -> fmt::Result {
+    f.write_char('"')?;
+    for c in text.chars() {
+        match c {
+            '"' | '\\' => write!(f, "\\{c}")?,
+            '\0'..='\x1f' => write!(f, "\\u{:04x}", c as u32)?,
+            c => f.write_char(c)?,
+        }
+    }
+    f.write_char('"')
 }
 
 struct Reader<'a> {
@@ -225,6 +317,20 @@ mod tests {
         let all = [Json::Null, Json::Bool(true), Json::Number(-1.5)];
         assert_eq!(json.get("all"), Some(&Json::Array(all.to_vec())));
         assert_eq!(json.get("none"), None);
+    }
+
+    #[test]
+    fn what_is_written_reads_the_same_and_is_one_line() {
+        let all = [Json::Null, true.into(), 5.into(), Json::Number(-1.5)];
+        let json = Json::object([
+            ("text", "a\"\\\n\u{1}é😀".into()),
+            ("all", all.into_iter().collect()),
+            ("none", Json::object([])),
+        ]);
+        let text = json.to_string();
+        let want = r#"{"text":"a\"\\\u000a\u0001é😀","all":[null,true,5,-1.5],"none":{}}"#;
+        assert_eq!(text, want);
+        assert_eq!(Json::parse(&text), Ok(json));
     }
 
     #[test]

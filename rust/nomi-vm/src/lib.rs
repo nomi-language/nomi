@@ -172,6 +172,67 @@
 //! that leave a value out. A program with no debugger is linked as if there
 //! were none.
 //!
+//! # The debugger's protocol
+//!
+//! `nomi-engine debug <image> [args]` has another process drive the debugger
+//! ([`debug_over`], `debug/wire.rs`). `nomi dap` does under `NOMI_ENGINE=rust`
+//! (internal/rustengine). The program's standard input, output and error are
+//! the process's. The driver sends requests on file descriptor 3 and reads
+//! answers and events on 4, a JSON object to a line. The process ends when the
+//! program does, or when 3 has no writer left, which is how a driver that ends
+//! takes the program with it. To end the program sooner, end the process.
+//!
+//! A request has an `id`, which its answer repeats, and in `do` what to do:
+//! `{"id":7,"do":"stack","thread":1}`. The answer has `ok`, an object, or
+//! `error`, a text: `{"id":7,"ok":{"frames":[..]}}`. Requests are done in the
+//! order they come, between two statements of the program.
+//!
+//! | `do` | With | Answers |
+//! |---|---|---|
+//! | `breakpoints` | `file`, `at`: a list of `line` and `asks` | `lines`: for each the line it stops at, or null |
+//! | `functions` | `at`: a list of `name` and `asks` | `functions`: for each its `functions`, `pos` and `similar` names |
+//! | `exceptions` | `faults`, `assertions`, `main_errors`, `task_failures` | |
+//! | `skip` | `library`: steps pass through the standard library | |
+//! | `start` | for tests `tests`, with a `label` and, for some of them, `only`: their names | |
+//! | `pause` | | |
+//! | `resume` | `how`: `continue`, or `in`, `over` or `out` with a `thread`, or `into` with a `target` | |
+//! | `back`, `reverse` | `thread` | |
+//! | `restart` | `frame` | `name`: the function's |
+//! | `threads` | | `threads`: `id` and `name` |
+//! | `stack` | `thread` | `frames`: `id`, `name`, `pos`, `replaced` and `native`, the innermost first |
+//! | `variables`, `pipeline` | `frame` | `variables`: `name`, `type`, `value`, and `text` and `bound` or null |
+//! | `children` | `ref`, `from`, `count` | `children`: `name` and `value` |
+//! | `captured` | `frame` | `captured`: `label`, `site`, `output`, `errors`, `transcript`, and `replay` or null |
+//! | `read` | `frame`, `path`, `as` | `type` and `value`, or a null `value` |
+//! | `targets` | `frame` | `targets`: `id`, `label`, `pos` |
+//! | `decide` | `stops`, `text` | nothing, not even an answer |
+//!
+//! A `pos` has `file`, `line`, `col`, `end_line` and `end_col`, or is null. A
+//! `value` has `type`, `text` and how many `parts` it has, and a `ref` to ask
+//! for them by when it has any. A frame's `id`, a `ref` and a target's `id` are
+//! good until the program goes on. `read` reads a name or a path of fields,
+//! `account.owner.name`, and a null `value` is its answer to anything else. The
+//! `text` it answers is the whole value `as` a `row` of a failed test's report,
+//! or the `characters` of a String, and without `as` the short text that every
+//! other `value` has.
+//!
+//! An event has its name in `event`:
+//!
+//! | `event` | With | Says |
+//! |---|---|---|
+//! | `stopped` | `reason`, `text`, `thread`, `pos`, `at_line`, `functions` | the program stopped, as [`Stop`] describes |
+//! | `arrived` | `breakpoint`, `run`, `replays` | the program came to a breakpoint that asks |
+//! | `wrote` | `to`: `stdout` or `stderr`, `bytes` | so many bytes follow on that stream |
+//! | `reads` | | the program waits for its standard input |
+//! | `ended` | `status`, `error` or null | the program is over, or the engine says why it could not go on |
+//!
+//! A breakpoint with a number in `asks` has the driver decide each time the
+//! program comes to it: a condition, a count, a line to log. `arrived` names the
+//! breakpoint by that number, and the program waits for a `decide`. Until then a
+//! `read` with no `frame` reads the names there, and any other request waits. A
+//! `wrote` stands among the other events where the program wrote, so a driver
+//! that reads the bytes as it is told of them has them in order with the stops.
+//!
 //! # Tests
 //!
 //! `suite.rs` runs each test on a main line of its own: its group's boot, its
@@ -279,11 +340,12 @@ mod world;
 pub use attached::attached_image;
 pub use capture::{CaptureView, ReplayView};
 pub use debug::{
-    Arrival, Breakpoint, Captured, Child, DebugSession, DebugThread, Debugged, Debuggee, Debugger,
-    Decides, Exceptions, FrameId, FunctionBreakpoint, Hit, Inspected, Named, Position, Reason,
-    Resume, StackFrame, StepTarget, Stop, TargetId, Variable,
+    debug_over, Arrival, Breakpoint, Captured, Child, DebugSession, DebugThread, Debugged,
+    Debuggee, Debugger, Decides, Exceptions, FrameId, FunctionBreakpoint, Hit, Inspected, Named,
+    Position, Reason, Resume, StackFrame, StepTarget, Stop, TargetId, Variable, Wires,
 };
 pub use drive::Pumped;
+pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
 pub use output::{Output, Sink};

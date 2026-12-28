@@ -55,6 +55,7 @@ mod targets;
 #[cfg(test)]
 mod tests;
 mod travel;
+mod wire;
 
 pub use frames::{FrameId, Position, StackFrame, Variable};
 pub use inspect::{Child, Inspected};
@@ -63,6 +64,7 @@ pub(crate) use pipes::Tap;
 pub use session::{Captured, DebugSession, DebugThread, Debugged, Debuggee, Resume};
 pub use targets::{StepTarget, TargetId};
 pub(crate) use travel::recorded;
+pub use wire::{debug_over, Wires};
 
 use frames::{variables, Defined, Point};
 use marks::{base, shown_name};

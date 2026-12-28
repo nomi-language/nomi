@@ -39,6 +39,20 @@ pub enum Outcome {
     OverBudget,
 }
 
+impl Outcome {
+    /// The status that a process which ran the program ends with, and what the
+    /// engine says when it did not run the program to its end: 3 for what it
+    /// does not run yet, and 2 for what it could not.
+    pub fn end(&self) -> (i32, Option<String>) {
+        match self {
+            Outcome::Exited(status) => (*status, None),
+            Outcome::Unsupported(what) => (3, Some(format!("unsupported: {what}"))),
+            Outcome::MachineError(what) => (2, Some(format!("machine error: {what}"))),
+            Outcome::OverBudget => (2, Some("over budget".to_owned())),
+        }
+    }
+}
+
 /// Runs a program for at most `steps` instructions: its boot, its `main`, the
 /// end of its tasks, and then what the boot deferred.
 pub fn run(program: &Shared<Program>, steps: u64, pace: impl Into<Pace>) -> Ran {
