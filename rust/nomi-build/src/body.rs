@@ -382,8 +382,11 @@ pub enum PatternKind {
         /// The pattern of `..`, `Any` for a bare one.
         rest: Option<Box<Pattern>>,
         tails: Vec<Pattern>,
-        vector: bool,
     },
+    /// The elements a set has, and the pattern of the others.
+    Set(Vec<Expr>, Option<Box<Pattern>>),
+    /// What a map has at each key, and the `Option` a lookup in it answers.
+    Map(Ty, Vec<(Expr, Pattern)>),
     /// `"text" <> rest`
     Prefix(Expr, Str, Box<Pattern>),
     Or(Vec<Pattern>),

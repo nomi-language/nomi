@@ -88,6 +88,10 @@ impl Builder<'_> {
         if self.same_value(v.ty, ty)? {
             return Ok(self.relabel(at, v, ty));
         }
+        // One of a variant alone, where what else it may be is ruled out.
+        if let Some(of) = self.embedding(ty, v.ty)? {
+            return Ok(self.payload_value(at, v, &of, None, ty));
+        }
         match (&*have, &*want) {
             (Type::Func(..), Type::Func(..)) => self.widened(at, v, ty),
             (_, Type::Seq(elem)) => self.view(at, v, *elem),

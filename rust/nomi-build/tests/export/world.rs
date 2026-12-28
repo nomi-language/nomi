@@ -626,7 +626,7 @@ impl<'a> World<'a> {
                         spread: v.flag("WrittenAsParts"),
                     },
                     "VariantStruct" => Payload::Fields(fields(v)?),
-                    "VariantEmbedded" => Payload::Embedded(ty()?),
+                    "VariantEmbedded" => Payload::Embedded(self.ty(source, v.text("Embedded"))?),
                     other => return gap(format!("a variant of kind {other}")),
                 };
                 variants.push(Variant {
@@ -1306,6 +1306,11 @@ impl<'t> TypeText<'_, '_, 't> {
         }
         if self.eat("partial ") {
             return self.ty();
+        }
+        if self.eat("partial<") {
+            let ty = self.ty()?;
+            self.eat(">");
+            return Ok(ty);
         }
         if self.eat("alias ") {
             self.word(&['=']);

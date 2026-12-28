@@ -239,10 +239,16 @@ impl Builder<'_> {
                     .iter()
                     .find(|v| v.name == *name)
                     .map(|v| &v.payload);
-                let Some(&Payload::Value { ty: want, .. }) = payload else {
+                let Some(&(Payload::Value { ty: want, .. } | Payload::Embedded(want))) = payload
+                else {
                     return gap("a variant made with values it does not hold");
                 };
                 let want = self.part(ty, want);
+                if matches!(payload, Some(Payload::Embedded(_))) {
+                    let of = self.variant_of(*decl, name)?;
+                    let v = self.embedded_value(e.pos, args, want)?;
+                    return Ok(self.embed_make(e.pos, ty, &of, v));
+                }
                 let arg = self.packed(e.pos, args, want)?;
                 Ok(self.variant_make(e.pos, ty, *decl, name, vec![arg]))
             }
@@ -256,6 +262,19 @@ impl Builder<'_> {
                 let inner = self.packed(e.pos, args, want)?;
                 Ok(self.wrap(e.pos, ty, *decl, inner))
             }
+        }
+    }
+
+    /// What a variant that embeds a `want` is made with: one, or what one
+    /// wraps.
+    fn embedded_value(&mut self, at: Point, args: &[Expr], want: Ty) -> Result<Val> {
+        let own = |one: &Expr| self.plain(one.ty) == want;
+        match self.inner_type(want) {
+            Some((decl, inner)) if !matches!(args, [one] if own(one)) => {
+                let inner = self.packed(at, args, inner)?;
+                Ok(self.wrap(at, want, decl, inner))
+            }
+            _ => self.packed(at, args, want),
         }
     }
 
@@ -716,8 +735,17 @@ impl Builder<'_> {
         spreads: &[(usize, Expr)],
     ) -> Result<Val> {
         let kind = self.tables.kind(ty);
-        let Type::Map(k, v) = &*kind else {
-            return gap("a map literal of no Map");
+        let (k, v) = match &*kind {
+            Type::Map(k, v) => (k, v),
+            Type::Named(decl, _) => {
+                let Some((_, inner)) = self.inner_type(ty) else {
+                    return gap("a map literal of no Map");
+                };
+                let v = self.map(at, inner, entries, spreads)?;
+                let v = self.wrap(at, ty, *decl, v);
+                return Ok(Val { steady: false, ..v });
+            }
+            _ => return gap("a map literal of no Map"),
         };
         if entries.is_empty() && spreads.is_empty() {
             return self.empty(at, ty);

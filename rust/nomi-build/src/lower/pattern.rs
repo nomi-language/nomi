@@ -277,7 +277,8 @@ impl Builder<'_> {
                 }
                 Ok(())
             }
-            _ if p.always && !binds(p) => Ok(()),
+            PatternKind::Variant { .. } | PatternKind::Struct(..) if p.always && !binds(p) => Ok(()),
+            PatternKind::Record(_) if p.always && !binds(p) => Ok(()),
             PatternKind::Struct(_, fields) => {
                 let v = match self.inner_type(v.ty) {
                     Some((_, inner)) => self.inner(at, v, inner),
@@ -301,15 +302,23 @@ impl Builder<'_> {
                 whole,
             } => {
                 if self.is(v.ty, &Type::Bool) {
-                    if whole.is_some() || payload.is_some() {
-                        return gap("a pattern that names `True` or `False` as a value");
-                    }
                     let ok = self.matches(at, v.t, MatchKind::Variant, |b, m| {
                         m.sym = Some(b.pool.plain("std/bool", "Bool"));
                         m.text = b.pool.str(variant);
                     });
                     self.pass(at, ok, next);
-                    return Ok(());
+                    // `True` and `False` are types of their own there.
+                    let named = payload.as_ref().filter(|p| binds(p));
+                    return match named.map(|p| (p, self.tables.kind(p.ty))) {
+                        Some((p, kind)) => {
+                            let Type::Named(decl, _) = &*kind else {
+                                return gap("a pattern that names `True` or `False` as a Bool");
+                            };
+                            let v = self.marker(at, p.ty, *decl);
+                            self.pattern(p, v, next)
+                        }
+                        None => Ok(()),
+                    };
                 }
                 let of = self.variant_of(*decl, variant)?;
                 if !p.always {
@@ -338,8 +347,11 @@ impl Builder<'_> {
                 heads,
                 rest,
                 tails,
-                vector,
-            } => self.sequence_pattern(at, heads, rest.as_deref(), tails, *vector, v, next),
+            } => self.sequence_pattern(at, heads, rest.as_deref(), tails, v, next),
+            PatternKind::Set(elements, rest) => {
+                self.set_pattern(at, elements, rest.as_deref(), v, next)
+            }
+            PatternKind::Map(found, entries) => self.map_pattern(at, *found, entries, v, next),
         }
     }
 
@@ -449,20 +461,83 @@ impl Builder<'_> {
         Ok(())
     }
 
-    #[allow(clippy::too_many_arguments)]
+    /// A key the map has none for goes on to `next`, as what it has does when
+    /// the entry's pattern does not match it.
+    fn map_pattern(
+        &mut self,
+        at: Point,
+        found: Ty,
+        entries: &[(Expr, Pattern)],
+        v: Val,
+        next: Option<BlockId>,
+    ) -> Result<()> {
+        let kind = self.tables.kind(v.ty);
+        let Type::Map(_, had) = &*kind else {
+            return gap("a map's pattern over no Map");
+        };
+        let option = self.plain(found);
+        for (key, part) in entries {
+            let k = self.lower(key)?;
+            let got = self.host(key.pos, "Map.get", vec![v.t, k.t], option);
+            let (some, _) = self.outcomes(option)?;
+            let ok = self.variant_test(at, got, &some)?;
+            self.pass(at, ok, next);
+            let value = self.payload_value(at, got, &some, None, *had);
+            self.pattern(part, value, next)?;
+        }
+        Ok(())
+    }
+
+    /// Without a rest, nothing may be left once its elements are taken out.
+    fn set_pattern(
+        &mut self,
+        at: Point,
+        elements: &[Expr],
+        rest: Option<&Pattern>,
+        v: Val,
+        next: Option<BlockId>,
+    ) -> Result<()> {
+        let kind = self.tables.kind(v.ty);
+        let Type::Set(elem) = &*kind else {
+            return gap("a set's pattern over no Set");
+        };
+        let named = rest.filter(|p| binds(p));
+        let mut left = v;
+        for e in elements {
+            let item = self.want(e, *elem)?;
+            let bool = self.bool();
+            let ok = self.host(e.pos, "Set.contains?", vec![v.t, item.t], bool);
+            self.pass(e.pos, ok.t, next);
+            if named.is_some() || rest.is_none() {
+                left = self.host(e.pos, "Set.remove", vec![left.t, item.t], v.ty);
+            }
+        }
+        match (rest, named) {
+            (None, _) => {
+                let int = self.tables.ty(Type::Int);
+                let size = self.host(at, "Set.size", vec![left.t], int);
+                let zero = self.int_const(at, 0);
+                self.literal(at, size.t, zero.t, next);
+                Ok(())
+            }
+            (_, Some(rest)) => self.pattern(rest, left, next),
+            _ => Ok(()),
+        }
+    }
+
     fn sequence_pattern(
         &mut self,
         at: Point,
         heads: &[Pattern],
         rest: Option<&Pattern>,
         tails: &[Pattern],
-        vector: bool,
         v: Val,
         next: Option<BlockId>,
     ) -> Result<()> {
         let kind = self.tables.kind(v.ty);
-        let elem = match &*kind {
-            Type::List(t) | Type::Vector(t) => *t,
+        let (elem, vector) = match &*kind {
+            Type::List(t) => (*t, false),
+            Type::Vector(t) => (*t, true),
             _ => return gap("a sequence's pattern over a type that wraps it"),
         };
         let fixed = heads.len() + tails.len();
@@ -693,5 +768,7 @@ fn binds(p: &Pattern) -> bool {
         PatternKind::List {
             heads, rest, tails, ..
         } => heads.iter().chain(tails).chain(rest.as_deref()).any(binds),
+        PatternKind::Set(_, rest) => rest.as_deref().is_some_and(binds),
+        PatternKind::Map(_, entries) => entries.iter().any(|(_, p)| binds(p)),
     }
 }

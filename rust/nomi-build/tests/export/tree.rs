@@ -305,7 +305,11 @@ impl<'w, 'a> Reader<'w, 'a> {
         let start = self.source.place(node).offset;
         let key = start.map(|start| {
             let (file, _) = split_file(node.text("at"));
-            format!("{file}:{start}-{}", start + node.text("Name").len())
+            let len = match node.node() {
+                "TryOp" => "try".len(),
+                _ => node.text("Name").len(),
+            };
+            format!("{file}:{start}-{}", start + len)
         });
         let by_place = key.and_then(|k| self.source.table("Sites", &k));
         by_place.or_else(|| self.record("Sites", node))
@@ -1395,11 +1399,39 @@ impl<'w, 'a> Reader<'w, 'a> {
             let base = self.expr(node.get("Spread"))?;
             return Ok(ExprKind::Update(Box::new(Update { base, fields })));
         }
+        self.struct_of(node, ty, fields)
+    }
+
+    /// The type a `ty` holds as its declaration has it, for these arguments.
+    fn held(&self, ty: Ty, part: Ty) -> Ty {
+        match &*self.kind(ty) {
+            Type::Named(decl, args) => {
+                let t = self.tables();
+                t.substitute(part, &t.args_of(*decl, args))
+            }
+            _ => part,
+        }
+    }
+
+    /// A literal of these fields. One of a type that wraps a struct makes the
+    /// struct, and so does one of a variant that embeds it.
+    fn struct_of(&self, node: &Json, ty: Ty, fields: Vec<(Str, Expr)>) -> Result<ExprKind> {
         let (decl, shape) = match &*self.kind(ty) {
             Type::Record(_) => return Ok(ExprKind::Record(fields)),
             Type::Map(..) => return Ok(ExprKind::Map(Vec::new(), Vec::new())),
             Type::Named(decl, _) => (*decl, self.tables().decl(*decl).shape.clone()),
             _ => return gap("a struct literal of no struct"),
+        };
+        let inside = |inner: Ty, fields| -> Result<Vec<Expr>> {
+            let ty = self.held(ty, inner);
+            Ok(vec![Expr {
+                pos: self.source.place(node).pos,
+                span: None,
+                ty,
+                steps: Vec::new(),
+                shown: None,
+                kind: self.struct_of(node, ty, fields)?,
+            }])
         };
         let left = |all: &[Field]| -> Vec<Str> {
             let written = |f: &&Field| !fields.iter().any(|(n, _)| *n == f.name);
@@ -1416,13 +1448,18 @@ impl<'w, 'a> Reader<'w, 'a> {
                     name = name.get("Member");
                 }
                 let name = name.text("Name");
-                let found = variants.iter().find(|v| &*v.name == name);
-                let Some(Payload::Fields(all)) = found.map(|v| &v.payload) else {
-                    return gap("a literal of a variant with no fields");
-                };
-                let left = left(all);
-                Make::VariantFields(decl, name.into(), fields, left)
+                match variants.iter().find(|v| &*v.name == name).map(|v| &v.payload) {
+                    Some(Payload::Fields(all)) => {
+                        let left = left(all);
+                        Make::VariantFields(decl, name.into(), fields, left)
+                    }
+                    Some(&(Payload::Embedded(own) | Payload::Value { ty: own, .. })) => {
+                        Make::Variant(decl, name.into(), inside(own, fields)?)
+                    }
+                    _ => return gap("a literal of a variant with no fields"),
+                }
             }
+            Shape::Wrapper(Some(inner)) => Make::Wrapper(decl, inside(inner, fields)?),
             _ => return gap("a struct literal of no struct"),
         })))
     }
@@ -2055,6 +2092,91 @@ impl<'w, 'a> Reader<'w, 'a> {
         })
     }
 
+    /// A pattern in brackets or braces. A name before them is of a type that
+    /// wraps the collection, of a variant that holds it, or of a subtype.
+    fn collection(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<PatternKind> {
+        let place = self.source.place(node);
+        if let Type::Named(decl, _) = &*self.kind(ty) {
+            let shape = self.tables().decl(*decl).shape.clone();
+            let own = match &shape {
+                Shape::Wrapper(Some(inner)) => (None, *inner),
+                Shape::Enum(variants) => {
+                    let name = self.variant_name(node.get("TypeName"))?;
+                    let found = variants.iter().find(|v| v.name == name);
+                    match found.map(|v| &v.payload) {
+                        Some(&(Payload::Value { ty, .. } | Payload::Embedded(ty))) => {
+                            (Some(name), ty)
+                        }
+                        _ => return gap("the parts of a variant that holds none"),
+                    }
+                }
+                _ => return gap("a collection's pattern over no collection"),
+            };
+            let inner = self.held(ty, own.1);
+            // A variant's value is what the type it embeds holds.
+            let inner = match (&own.0, &*self.kind(inner)) {
+                (Some(_), Type::Named(decl, _)) => match self.tables().decl(*decl).shape {
+                    Shape::Wrapper(Some(part)) => self.held(inner, part),
+                    _ => inner,
+                },
+                _ => inner,
+            };
+            let inside = Box::new(Pattern {
+                pos: place.pos,
+                ty: inner,
+                always: false,
+                kind: self.collection(node, inner)?,
+            });
+            return Ok(match own.0 {
+                None => PatternKind::Wrapper(*decl, inside),
+                Some(variant) => PatternKind::Variant {
+                    decl: *decl,
+                    variant,
+                    payload: Some(inside),
+                    fields: None,
+                    whole: None,
+                },
+            });
+        }
+        if node.node() == "MapPattern" {
+            let mut entries = Vec::new();
+            for e in node.list("Entries") {
+                let key = self.expr(e.get("Key"))?;
+                entries.push((key, self.pattern(e.get("Pattern"))?));
+            }
+            let option = self.typed("std/option::Option<Int>")?;
+            let found = match (&*self.kind(option), &*self.kind(ty)) {
+                (Type::Named(decl, _), Type::Map(_, had)) => Type::Named(*decl, vec![*had].into()),
+                _ => return gap("a map's pattern over no Map"),
+            };
+            return Ok(PatternKind::Map(self.tables().ty(found), entries));
+        }
+        let set = matches!(&*self.kind(ty), Type::Set(_));
+        let (heads, elements) = match set {
+            true => (Vec::new(), self.exprs(node.list("Heads"))?),
+            false => (self.patterns(node.list("Heads"))?, Vec::new()),
+        };
+        let rest = match node.get("TailSpread") {
+            Json::Null if node.flag("BareRest") => Some(Box::new(Pattern {
+                pos: place.pos,
+                ty,
+                always: true,
+                kind: PatternKind::Any,
+            })),
+            Json::Null => None,
+            rest => Some(Box::new(self.pattern(rest)?)),
+        };
+        Ok(match &*self.kind(ty) {
+            Type::Set(_) => PatternKind::Set(elements, rest),
+            Type::List(_) | Type::Vector(_) => PatternKind::List {
+                heads,
+                rest,
+                tails: self.patterns(node.list("Tails"))?,
+            },
+            _ => return gap("a collection's pattern over no collection"),
+        })
+    }
+
     fn pattern_kind(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<PatternKind> {
         let place = self.source.place(node);
         Ok(match node.node() {
@@ -2064,21 +2186,34 @@ impl<'w, 'a> Reader<'w, 'a> {
                     .kind
             }
             "IntLit" | "FloatLit" | "DecimalLit" | "PercentLit" | "StringLit" | "CodepointLit" => {
-                if node.node() == "CodepointLit" {
-                    return gap("a codepoint pattern");
-                }
-                let kind = match node.node() {
-                    "StringLit" => ExprKind::Text(node.text("Value").into()),
-                    _ => self.number(node, ty)?,
+                let literal = |ty, kind| {
+                    PatternKind::Literal(Expr {
+                        pos: place.pos,
+                        span: place.span,
+                        ty,
+                        steps: Vec::new(),
+                        shown: None,
+                        kind,
+                    })
                 };
-                PatternKind::Literal(Expr {
-                    pos: place.pos,
-                    span: place.span,
-                    ty,
-                    steps: Vec::new(),
-            shown: None,
-                    kind,
-                })
+                match (node.node(), &*self.kind(ty)) {
+                    ("CodepointLit", Type::Named(decl, _)) => {
+                        let ty = self.tables().ty(Type::Int);
+                        let kind = literal(ty, ExprKind::Int(node.int("Value")));
+                        PatternKind::Wrapper(
+                            *decl,
+                            Box::new(Pattern {
+                                pos: place.pos,
+                                ty,
+                                always: false,
+                                kind,
+                            }),
+                        )
+                    }
+                    ("CodepointLit", _) => return gap("a codepoint pattern of another type"),
+                    ("StringLit", _) => literal(ty, ExprKind::Text(node.text("Value").into())),
+                    _ => literal(ty, self.number(node, ty)?),
+                }
             }
             "Binary" => {
                 let left = node.get("Left");
@@ -2109,30 +2244,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let local = self.bind(node, ".Name", at, node.text("Name"))?;
                 PatternKind::As(Box::new(inner), local)
             }
-            "ListPattern" => {
-                let vector = matches!(&*self.kind(ty), Type::Vector(_));
-                if !vector && !matches!(&*self.kind(ty), Type::List(_)) {
-                    return gap("a sequence pattern over no List or Vector");
-                }
-                let heads = self.patterns(node.list("Heads"))?;
-                let rest = match node.get("TailSpread") {
-                    Json::Null if node.flag("BareRest") => Some(Box::new(Pattern {
-                        pos: place.pos,
-                        ty,
-                        always: true,
-                        kind: PatternKind::Any,
-                    })),
-                    Json::Null => None,
-                    rest => Some(Box::new(self.pattern(rest)?)),
-                };
-                let tails = self.patterns(node.list("Tails"))?;
-                PatternKind::List {
-                    heads,
-                    rest,
-                    tails,
-                    vector,
-                }
-            }
+            "ListPattern" | "MapPattern" => return self.collection(node, ty),
             "StructPattern" => {
                 let fields = self.field_patterns(node)?;
                 match &*self.kind(ty) {
@@ -2183,9 +2295,6 @@ impl<'w, 'a> Reader<'w, 'a> {
     }
 
     fn enum_pattern(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<PatternKind> {
-        if self.record("SubtypePatterns", node).is_some() {
-            return gap("a pattern that names a subtype");
-        }
         let place = self.source.place(node);
         let named = match node.text("Binding") {
             "" => None,
@@ -2209,6 +2318,10 @@ impl<'w, 'a> Reader<'w, 'a> {
             Json::Null => None,
             payload => Some(self.pattern(payload)?),
         };
+        if self.record("SubtypePatterns", node).is_some() {
+            let inner = named.or(payload).map(|p| p.kind);
+            return Ok(inner.unwrap_or(PatternKind::Any));
+        }
         let decl = match &*self.kind(ty) {
             Type::Bool => TypeId(u32::MAX),
             Type::Named(decl, _) => *decl,
