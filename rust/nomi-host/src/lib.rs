@@ -85,6 +85,9 @@
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
 
+// `files/ofd.rs` alone allows it.
+#![deny(unsafe_code)]
+
 mod ask;
 mod bodies;
 mod builder;

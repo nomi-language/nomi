@@ -14,6 +14,7 @@ corpus/02-testing/assertion_pipe_test.nomi report
 corpus/02-testing/assertion_rendering_test.nomi report
 corpus/02-testing/assertion_unwrap_test.nomi report
 corpus/02-testing/attached_tests_test.nomi report
+corpus/02-testing/fs_disk_test.nomi report
 corpus/02-testing/fs_sandbox_test.nomi report
 corpus/02-testing/group_subtests_test.nomi report
 corpus/02-testing/io_capture_test.nomi report
@@ -755,6 +756,7 @@ stdlib/dynamic report
 stdlib/embed report
 stdlib/float report
 stdlib/fs report
+stdlib/fs/testing report
 stdlib/hash report
 stdlib/hex report
 stdlib/html report
