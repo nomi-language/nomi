@@ -167,6 +167,7 @@ corpus/14-modules-and-packaging/block_imports_test.nomi report
 corpus/14-modules-and-packaging/cross_file_modules/cross_file_modules_test.nomi report
 corpus/14-modules-and-packaging/derives_for_tests/todos_test.nomi report
 corpus/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi report
+corpus/14-modules-and-packaging/embedded_files/embedded_files_test.nomi report
 corpus/14-modules-and-packaging/explicit_item_imports/explicit_item_imports_test.nomi report
 corpus/14-modules-and-packaging/file_import_display/main.nomi
 corpus/14-modules-and-packaging/imported_typealias/imported_typealias_test.nomi report
@@ -235,13 +236,20 @@ corpus/18-json-and-dynamic/json_enum_derive_test.nomi report
 corpus/18-json-and-dynamic/json_test.nomi report
 corpus/19-locales/app_locale/app_locale_test.nomi report
 corpus/19-locales/app_locale/main.nomi
+corpus/19-locales/collation_cjk/order_test.nomi report
 corpus/19-locales/collation_test.nomi report
 corpus/19-locales/date_format_test.nomi report
 corpus/19-locales/list_format_test.nomi report
+corpus/19-locales/listed_locales/main.nomi
+corpus/19-locales/listed_locales/main_test.nomi report
 corpus/19-locales/locale_test.nomi report
 corpus/19-locales/money_test.nomi report
 corpus/19-locales/number_format_test.nomi report
 corpus/19-locales/plural_test.nomi report
+corpus/19-locales/shop/cart_test.nomi report
+corpus/19-locales/shop/loaded_catalog_test.nomi report
+corpus/19-locales/shop/locale_load_test.nomi report
+corpus/19-locales/shop/order_test.nomi report
 corpus/20-data-access/csv_test.nomi report
 corpus/20-data-access/http_middleware_test.nomi report
 corpus/20-data-access/jwt_algorithms_test.nomi report
@@ -966,6 +974,7 @@ tour/book/what-you-own.md:L13382
 tour/book/what-you-own.md:L13430 report
 tour/book/what-you-own.md:L13510 report
 tour/book/what-you-own.md:L19 report
+tour/building-and-shipping.md:L42
 tour/cheat-sheet.md:L138 report
 tour/cheat-sheet.md:L226 report
 tour/cheat-sheet.md:L343 report
@@ -1361,6 +1370,10 @@ tour/testing.md:L516 report
 tour/testing.md:L563 report
 tour/testing.md:L69 report
 tour/testing.md:L84 report
+tour/translating-text.md:L240
+tour/translating-text.md:L393
+tour/translating-text.md:L469
+tour/translating-text.md:L79
 tour/typed-literals.md:L107
 tour/typed-literals.md:L161
 tour/typed-literals.md:L24

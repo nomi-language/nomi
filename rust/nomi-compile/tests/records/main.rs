@@ -14,6 +14,7 @@ use nomi_build::input::Gap;
 use nomi_check::arena::FileId;
 use nomi_check::source::Sources;
 use nomi_compile::{compile, load, Refused};
+use nomi_project::{Manifest, Settings};
 use nomi_syntax::token::Pos;
 
 use json::parse;
@@ -30,12 +31,16 @@ const ROOT: &str = "<root>";
 
 static STD: LazyLock<Sources> = LazyLock::new(|| nomi_compile::std::sources().unwrap_or_default());
 
+/// Those of the compiler's own loader, for the manifests alone.
+static SETTINGS: LazyLock<Settings> =
+    LazyLock::new(|| Settings::of_command(nomi_compile::std::locale_data));
+
 #[test]
 fn records_run_the_same() -> Result<(), String> {
     let Some(exports) = Exports::named() else {
         return Ok(());
     };
-    let came = exports.run(|dir, _| made(dir))?;
+    let came = exports.run(made)?;
     let why: Vec<(&str, String)> = came
         .iter()
         .filter_map(|x| Some((&*x.id, reason(x)?)))
@@ -84,19 +89,31 @@ fn reason(came: &Came) -> Option<String> {
     )
 }
 
-/// Compiles the exported program in `dir`.
-fn made(dir: &Path) -> Result<Made, String> {
-    let (sources, names) = program(dir)?;
-    let made = compile(&sources, &names, ROOT).map_err(|why| match why {
+/// Compiles the exported program in `dir`, whose image from Go is `own`. One
+/// that lists locales carries the same data as Go's, and the others' is left
+/// out of both.
+fn made(dir: &Path, own: &[u8]) -> Result<Made, String> {
+    let (sources, names, manifest) = program(dir)?;
+    let mut made = compile(&sources, &names, ROOT).map_err(|why| match why {
         Refused::Checker(lines) => format!("the checker refuses it: {}", lines.join("\n")),
         Refused::Builder(Gap(why)) => why,
     })?;
+    if manifest.as_ref().is_some_and(|x| x.locales.is_some()) {
+        let carried = nomi_compile::std::locales_of(manifest.as_ref());
+        let own = nomi_image::decode(own).map_err(|e| e.to_string())?;
+        if own.strings.get(own.locales.0 as usize).map(|x| &x[..]) != Some(&carried[..]) {
+            return Err("the image carries other locale data than Go's".into());
+        }
+        made.carry(carried);
+    }
     Ok((made.bytes()?, made.gaps))
 }
 
-/// The files of the exported program in `dir`, and what an image calls each
-/// of its own.
-fn program(dir: &Path) -> Result<(Sources, BTreeMap<FileId, String>), String> {
+/// The files of an exported program, what an image calls each of its own, and
+/// the manifest of its own package.
+type Exported = (Sources, BTreeMap<FileId, String>, Option<Manifest>);
+
+fn program(dir: &Path) -> Result<Exported, String> {
     let manifest = read(&dir.join("manifest.json"))?;
     let manifest = parse(&manifest)?;
     let mut sources = STD.clone();
@@ -104,7 +121,7 @@ fn program(dir: &Path) -> Result<(Sources, BTreeMap<FileId, String>), String> {
     if manifest.text("population") == "std" {
         let module = manifest.text("entry").trim_end_matches(".nomi");
         sources.entry = sources.find(module);
-        return Ok((sources, names));
+        return Ok((sources, names, None));
     }
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     // Each package's directory, and the files of it.
@@ -136,8 +153,11 @@ fn program(dir: &Path) -> Result<(Sources, BTreeMap<FileId, String>), String> {
     for name in names.values_mut() {
         name.insert_str(0, prefix);
     }
+    let mut own = None;
     for (package, (root, files)) in &packages {
-        load::describe(&mut sources, package, root, files);
+        let manifest = Manifest::load(root, &SETTINGS).map_err(|x| x.to_string())?;
+        load::describe(&mut sources, package, root, manifest.as_ref(), files);
+        own = own.or(manifest.filter(|_| package.is_empty()));
     }
-    Ok((sources, names))
+    Ok((sources, names, own))
 }

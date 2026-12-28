@@ -404,3 +404,11 @@ Add an entry whenever a port copies behavior that looks like a defect.
   `Bag`, `Bag.sum([1, 2, 3], 2)` is "not supported yet". The list is given to
   the default's function as a List, where it takes an `Iter`. The call should
   run. (`nomi-build` makes the list an `Iter` first, and runs it.)
+
+## Projects (`nomi-project`)
+
+- **A value where `nomi.toml` takes a table of free keys is read as nothing.**
+  `dependencies = "x"` is a package with no dependencies, and `modules = 3` in
+  `[effects.self]` holds no module to anything, both without an error. The Go
+  TOML decoder answers no error for a map that is given another type. Each
+  should be refused at its line, as `package = "x"` is. (`Walk::value`)
