@@ -1,7 +1,7 @@
 //! Struct literals and updates.
 
-use nomi_syntax::ast::{Node, NodeKind, StructFieldVal, StructLit, TypeExpr};
 use nomi_syntax::ast::TypeKind as Written;
+use nomi_syntax::ast::{Node, NodeKind, StructFieldVal, StructLit, TypeExpr};
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;

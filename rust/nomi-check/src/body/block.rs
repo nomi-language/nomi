@@ -1,12 +1,14 @@
 //! Blocks and statements.
 
-use nomi_syntax::ast::{Assertion, Binding, Block, Node, NodeKind, PatternBinding, Syntax, TestDecl};
+use nomi_syntax::ast::{
+    Assertion, Binding, Block, Node, NodeKind, PatternBinding, Syntax, TestDecl,
+};
 use nomi_syntax::token::Pos;
 
 use crate::declare::annotation::Bare;
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::program::{LocalKind, Means, Shape};
+use crate::program::{LocalKind, Shape};
 use crate::types::TypeKind;
 
 use super::{Boundary, Checker, Exit, Ty};
@@ -258,9 +260,10 @@ impl<'a> Checker<'_, 'a> {
     fn fallback(&mut self, pattern: &'a Node, ty: super::TypeId) -> Ty {
         let ty = self.base(ty);
         let (variant, payload) = match &pattern.kind {
-            NodeKind::EnumPattern(x) if x.payload.is_some() || !x.binding.is_empty() => {
-                (self.pattern_variant(&x.variant, Some(ty))?, x.payload.as_deref())
-            }
+            NodeKind::EnumPattern(x) if x.payload.is_some() || !x.binding.is_empty() => (
+                self.pattern_variant(&x.variant, Some(ty))?,
+                x.payload.as_deref(),
+            ),
             NodeKind::StructPattern(x) => {
                 let head = x.type_name.as_deref()?;
                 let variant = self.pattern_variant(head, Some(ty))?;
@@ -359,10 +362,6 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn shape_of(&mut self, ty: super::TypeId) -> Option<Shape> {
         let (decl, _) = self.named(ty)?;
         Some(self.program().type_decl(decl)?.shape.clone())
-    }
-
-    pub(super) fn note_module(&mut self, pos: Pos, file: super::FileId) {
-        self.used(pos, Means::Module(file), None);
     }
 
     pub(super) fn func_of(&mut self, ty: Ty) -> Option<crate::types::FuncType> {

@@ -102,7 +102,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn binary(&mut self, node: &'a Node, x: &'a Binary, want: Ty) -> Ty {
         let pos = node.head.pos;
         match x.op.0 {
-            "|>" => self.pipe(node, &x.left, &x.right, want),
+            "|>" => self.pipe(&x.left, &x.right, want),
             "in" => self.contains(pos, x),
             "==" | "!=" | "<" | ">" | "<=" | ">=" => {
                 let (left, right) = self.compared(x);
@@ -269,11 +269,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The arguments of `interface` that a type parameter or an interface
     /// says for itself.
-    fn arguments_of(
-        &mut self,
-        interface: crate::arena::DeclId,
-        ty: TypeId,
-    ) -> Option<Vec<TypeId>> {
+    fn arguments_of(&mut self, interface: crate::arena::DeclId, ty: TypeId) -> Option<Vec<TypeId>> {
         let bounds = match self.kind(ty) {
             &TypeKind::Param(param) => self.program().types.params[param].bounds.clone(),
             _ => vec![ty],
@@ -340,7 +336,13 @@ impl<'a> Checker<'_, 'a> {
             }
             None => {
                 let interface = self.name_of(interface);
-                self.problem(pos, Problem::NoOperator { interface, ty: left });
+                self.problem(
+                    pos,
+                    Problem::NoOperator {
+                        interface,
+                        ty: left,
+                    },
+                );
                 Some(left)
             }
         }
@@ -431,14 +433,14 @@ impl<'a> Checker<'_, 'a> {
     // The pipe.
 
     /// `left |> stage`
-    fn pipe(&mut self, node: &'a Node, left: &'a Node, stage: &'a Node, want: Ty) -> Ty {
+    fn pipe(&mut self, left: &'a Node, stage: &'a Node, want: Ty) -> Ty {
         match &stage.kind {
             NodeKind::Unwrap(x) => {
-                let ty = self.pipe(node, left, &x.expr, None);
+                let ty = self.pipe(left, &x.expr, None);
                 return self.payload(stage, ty);
             }
             NodeKind::Unary(x) if x.op.0 == "not" => {
-                let ty = self.pipe(node, left, &x.right, None);
+                let ty = self.pipe(left, &x.right, None);
                 let bool = self.std(Item::Bool, &[]);
                 self.record(stage, bool);
                 self.must_be_bool("`not`", stage.head.pos, ty?);
@@ -507,12 +509,7 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn stage_lambda(
-        &mut self,
-        x: &'a nomi_syntax::ast::Lambda,
-        given: Ty,
-        want: Ty,
-    ) -> Ty {
+    fn stage_lambda(&mut self, x: &'a nomi_syntax::ast::Lambda, given: Ty, want: Ty) -> Ty {
         let of = self.stage_type(given, want);
         self.lambda_as(x, &of)
     }

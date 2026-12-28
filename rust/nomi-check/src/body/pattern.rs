@@ -1,7 +1,7 @@
 //! Patterns: what each takes apart, and the names it binds.
 
-use nomi_syntax::ast::{EnumPattern, ListPattern, Node, NodeKind, StructPattern, TypeExpr};
 use nomi_syntax::ast::TypeKind as Written;
+use nomi_syntax::ast::{EnumPattern, ListPattern, Node, NodeKind, StructPattern, TypeExpr};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
@@ -190,7 +190,10 @@ impl<'a> Checker<'_, 'a> {
             | NodeKind::DecimalLit(_)
             | NodeKind::PercentLit(_) => {
                 if let Some(ty) = whole.filter(|&x| self.takes_number(pattern, x)) {
-                    self.record(pattern, Some(ty));
+                    let own = super::literal::literal_form(pattern);
+                    if self.number_item(ty) != own {
+                        self.record(pattern, Some(ty));
+                    }
                 } else {
                     self.literal_pattern(pattern, whole);
                 }

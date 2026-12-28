@@ -62,7 +62,8 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Binary(x) => {
                 self.leaves(&x.left)
                     || !matches!(x.op.0, "and" | "or" | "|>") && self.leaves(&x.right)
-                    || x.op.0 == "|>" && matches!(x.right.kind, NodeKind::Case(_) | NodeKind::If(_))
+                    || x.op.0 == "|>"
+                        && matches!(x.right.kind, NodeKind::Case(_) | NodeKind::If(_))
                         && self.leaves(&x.right)
             }
             _ => false,
@@ -172,7 +173,13 @@ impl<'a> Checker<'_, 'a> {
         let (Some(have), Some(next)) = (then, other) else {
             return then;
         };
-        self.join(want, have, next, value_of(otherwise), "if/else branch type mismatch")
+        self.join(
+            want,
+            have,
+            next,
+            value_of(otherwise),
+            "if/else branch type mismatch",
+        )
     }
 
     /// A block reached without a node of its own being typed.
@@ -250,8 +257,7 @@ impl<'a> Checker<'_, 'a> {
         if says_nothing && self.holds_number_type(have) && holds_number(value) {
             return Some(self.without_subtypes(have));
         }
-        let open =
-            want.is_some_and(|x| self.foreign(x) && !self.open(x)) && !self.open(have);
+        let open = want.is_some_and(|x| self.foreign(x) && !self.open(x)) && !self.open(have);
         if want.is_some() && !open {
             return want;
         }
@@ -271,10 +277,9 @@ impl<'a> Checker<'_, 'a> {
             }
             _ => false,
         });
-        if !of_enum
-            && !(of_struct && holds_unnamed(value, Unnamed::Struct))
-            && !(of_seq && holds_unnamed(value, Unnamed::Collection))
-        {
+        let reads_struct = of_struct && holds_unnamed(value, Unnamed::Struct);
+        let reads_seq = of_seq && holds_unnamed(value, Unnamed::Collection);
+        if !(of_enum || reads_struct || reads_seq) {
             return want;
         }
         let have = self.without_subtypes(have);

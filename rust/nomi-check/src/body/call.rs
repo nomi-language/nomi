@@ -221,7 +221,8 @@ impl<'a> Checker<'_, 'a> {
         };
         let args = self.program().types.params_of(&of.params);
         let receiver = self.program().types.param(self_param);
-        self.declared.member_type(interface, member, receiver, &args)
+        self.declared
+            .member_type(interface, member, receiver, &args)
     }
 
     /// Which parameter each argument is for. The last positional argument is
@@ -384,8 +385,10 @@ impl<'a> Checker<'_, 'a> {
             let have = match arg.checked {
                 Some(ty) => ty,
                 None => {
-                    if seed.any() && self.wants_seed(arg.node, param, want) {
-                        self.fill_in(&opening, param, &seed.given);
+                    if seed.any() {
+                        for part in self.seeded(arg.node, param, want) {
+                            self.fill_in(&opening, part, &seed.given);
+                        }
                     }
                     let asked = self.asked(&opening, param);
                     let node = if callee.params.is_empty() {
@@ -708,15 +711,30 @@ impl<'a> Checker<'_, 'a> {
         self.names_function(node)
     }
 
-    /// Whether the parameters `param` names are to be what the call's place
-    /// says before `node` is checked.
-    fn wants_seed(&mut self, node: &'a Node, param: TypeId, want: Ty) -> bool {
+    /// The parts of `param` whose type parameters are to be what the call's
+    /// place says before `node` is checked. A lambda that writes no types is
+    /// told its parameters, and what it returns only when its last expression
+    /// cannot say.
+    fn seeded(&mut self, node: &'a Node, param: TypeId, want: Ty) -> Vec<TypeId> {
         let node = ungrouped(argument(node));
         if want.is_some_and(|x| self.literal_takes(node, x)) {
-            return true;
+            return vec![param];
         }
         let bare = matches!(self.kind(param), TypeKind::Var(_));
-        match &node.kind {
+        let all = match &node.kind {
+            NodeKind::Lambda(x) => {
+                let (takes, tail) = (takes_params(x), tail_needs_type(&x.body.kind));
+                let TypeKind::Func(f) = self.kind(param).clone() else {
+                    return if takes || tail {
+                        vec![param]
+                    } else {
+                        Vec::new()
+                    };
+                };
+                let mut parts = if takes { f.params.to_vec() } else { Vec::new() };
+                parts.extend(tail.then_some(f.ret));
+                return parts;
+            }
             NodeKind::ListLit(x)
                 if x.type_name.is_none()
                     && !x.items.is_empty()
@@ -726,16 +744,17 @@ impl<'a> Checker<'_, 'a> {
                 false
             }
             NodeKind::MapLit(x)
-                if x.type_name.is_none()
-                    && !x.entries.is_empty()
-                    && !bare
-                    && !needs_type(node) =>
+                if x.type_name.is_none() && !x.entries.is_empty() && !bare && !needs_type(node) =>
             {
                 false
             }
             NodeKind::If(_) | NodeKind::Case(_) => bare || needs_type(node),
-            NodeKind::Lambda(x) => takes_params(x) || tail_needs_type(&x.body.kind),
             _ => needs_type(node) || self.takes_type(node),
+        };
+        if all {
+            vec![param]
+        } else {
+            Vec::new()
         }
     }
 
@@ -813,9 +832,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let last_named = args.iter().rposition(|x| x.name().is_some());
         let late = |i: usize| {
-            args[i].name().is_none()
-                && last_named.is_some_and(|x| i < x)
-                && is_lambda(args[i].node)
+            args[i].name().is_none() && last_named.is_some_and(|x| i < x) && is_lambda(args[i].node)
         };
         let (late, mut order): (Vec<usize>, Vec<usize>) = all.into_iter().partition(|&i| late(i));
         order.extend(late);

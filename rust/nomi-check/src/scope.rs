@@ -21,8 +21,8 @@ use crate::diagnostic::{Diagnostic, Missing, Problem};
 use crate::known::{Item, ITEMS};
 use crate::names::Name;
 use crate::program::{
-    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means,
-    ModuleImport, Program, Target, Use,
+    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means, ModuleImport,
+    Program, Target, Use,
 };
 use crate::source::Sources;
 

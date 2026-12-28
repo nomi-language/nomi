@@ -7,7 +7,7 @@ use crate::declare::annotation::Bare;
 use crate::diagnostic::Problem;
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::program::{DeclKind, LocalKind, Shape};
+use crate::program::{LocalKind, Shape};
 use crate::types::TypeKind;
 
 use super::syntax::is_literal;
@@ -333,7 +333,9 @@ impl<'a> Checker<'_, 'a> {
         let asked = match want {
             Some(want) => {
                 let base = self.base(want);
-                let end = self.args_of(base, Item::Range).and_then(|x| x.first().copied());
+                let end = self
+                    .args_of(base, Item::Range)
+                    .and_then(|x| x.first().copied());
                 end.filter(|&x| self.concrete(Some(x)))
             }
             None => None,
@@ -354,14 +356,6 @@ impl<'a> Checker<'_, 'a> {
             item = self.without_subtypes(item);
         }
         self.std(Item::Range, &[item])
-    }
-
-    /// Whether `decl` is one of the types a `Name{…}` or a `Name(…)` builds.
-    pub(super) fn builds(&self, decl: crate::arena::DeclId) -> bool {
-        matches!(
-            self.declared.program.decls[decl].kind,
-            DeclKind::Struct | DeclKind::Distinct
-        )
     }
 
     fn annotated_bare(&mut self, written: &nomi_syntax::ast::TypeExpr) -> Ty {

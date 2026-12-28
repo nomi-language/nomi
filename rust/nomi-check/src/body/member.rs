@@ -9,7 +9,7 @@ use crate::diagnostic::Problem;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::names::Name;
-use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
+use crate::program::{ImplOrigin, Meaning, Means, Shape, Target};
 use crate::types::{FuncType, TypeKind};
 
 use super::names::Found;
@@ -203,18 +203,15 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// An interface's function as it declares it.
-    fn member_signature(
-        &mut self,
-        interface: DeclId,
-        member: &crate::program::Member,
-    ) -> Ty {
+    fn member_signature(&mut self, interface: DeclId, member: &crate::program::Member) -> Ty {
         let of = self.program().type_decl(interface)?.clone();
         let Shape::Interface { self_param, .. } = of.shape else {
             return None;
         };
         let args = self.program().types.params_of(&of.params);
         let receiver = self.program().types.param(self_param);
-        self.declared.member_type(interface, member, receiver, &args)
+        self.declared
+            .member_type(interface, member, receiver, &args)
     }
 
     /// `ty`, which speaks of the parameters of `variant`'s enum, with a hole
@@ -622,9 +619,5 @@ impl<'a> Checker<'_, 'a> {
             Meaning::Type(x) => x.params,
             _ => Vec::new(),
         }
-    }
-
-    pub(super) fn is_variant(&self, decl: DeclId) -> bool {
-        self.declared.program.decls[decl].kind == DeclKind::Variant
     }
 }

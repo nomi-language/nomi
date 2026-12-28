@@ -116,7 +116,10 @@ impl<'a> Keys<'_, 'a> {
             let (start, end) = (at(head.span.start)?, at(head.span.end)?);
             return Some(format!("{start}-{end}"));
         }
-        head.pos.is_known().then(|| at(head.pos))?.map(|x| x.to_string())
+        head.pos
+            .is_known()
+            .then(|| at(head.pos))?
+            .map(|x| x.to_string())
     }
 
     /// Keys a node and those under it. `path` is where it is under a node the
@@ -207,11 +210,6 @@ impl Writer<'_> {
         })
     }
 
-    fn text_at(&self, file: FileId, pos: Pos) -> &str {
-        let start = self.offset(file, pos).unwrap_or_default();
-        &self.sources[file].text[start..]
-    }
-
     fn row(&self, kind: &str, name: &str, at: String, loose: String, ty: Option<TypeId>) -> Row {
         Row {
             means: format!("{kind} {name} {at}"),
@@ -244,7 +242,13 @@ impl Writer<'_> {
             Means::Module(file) => {
                 let module = &self.sources[file].module;
                 let name = module.rsplit('/').next().unwrap_or(module);
-                self.row("SymbolModule", name, self.file_name(file), String::new(), ty)
+                self.row(
+                    "SymbolModule",
+                    name,
+                    self.file_name(file),
+                    String::new(),
+                    ty,
+                )
             }
             Means::Directory(name) => {
                 let name = program.text(name);
@@ -279,10 +283,14 @@ impl Writer<'_> {
                 self.loose(pos),
                 ty,
             ),
-            Means::Wildcard => {
-                self.row("SymbolBinding", "_", String::new(), String::new(), ty)
-            }
-            Means::Old => self.row("SymbolCurrentValue", "old", String::new(), String::new(), ty),
+            Means::Wildcard => self.row("SymbolBinding", "_", String::new(), String::new(), ty),
+            Means::Old => self.row(
+                "SymbolCurrentValue",
+                "old",
+                String::new(),
+                String::new(),
+                ty,
+            ),
         }
     }
 
@@ -314,6 +322,10 @@ impl Writer<'_> {
             };
             let at = self.position(file, program.decls[decl].pos);
             out.insert(format!("ref {at}"), self.means(Means::Decl(decl), None));
+            for &param in program.type_decl(decl).map_or(&[][..], |x| &x.params) {
+                let at = self.position(file, program.types.params[param].pos);
+                out.insert(format!("ref {at}"), self.means(Means::Param(param), None));
+            }
         }
         self.defined(file, &mut out);
         out
@@ -361,13 +373,24 @@ impl Writer<'_> {
         for (_, param) in program.types.params.iter().filter(|x| x.1.file == file) {
             let name = program.text(param.name);
             // A `derive`'s parameters are at the `derive`.
-            if self.text_at(file, param.pos).starts_with(name) {
+            let at = self.position(file, param.pos);
+            let written = at.rsplit_once(':').and_then(|x| x.1.split_once('-'));
+            let written = written.and_then(|(from, to)| {
+                let (from, to) = (from.parse::<usize>().ok()?, to.parse::<usize>().ok()?);
+                self.sources[file].text.get(from..to)
+            });
+            if written == Some(name) {
                 def(param.pos, "SymbolType", name, Some(format!("'{name}")));
             }
         }
         for (_, local) in program.locals.iter().filter(|x| x.1.file == file) {
             let ty = self.type_text(local.ty);
-            def(local.pos, local_kind(local.kind), program.text(local.name), ty);
+            def(
+                local.pos,
+                local_kind(local.kind),
+                program.text(local.name),
+                ty,
+            );
         }
     }
 }
@@ -380,11 +403,15 @@ fn local_kind(kind: LocalKind) -> &'static str {
 }
 
 /// Whether `have` says what Go's `want` does. `at` is the row's own place,
-/// and `own` is that place as a line and a column.
-fn agrees(file: &str, own: Option<&str>, want: &Row, have: &Row) -> bool {
+/// `own` is that place as a line and a column, and `aliases` are the names
+/// the file's imports give modules.
+fn agrees(file: &str, aliases: &[String], own: Option<&str>, want: &Row, have: &Row) -> bool {
     let named = |x: &Row| {
         let mut parts = x.means.splitn(3, ' ');
-        (parts.next().map(str::to_string), parts.next().map(str::to_string))
+        (
+            parts.next().map(str::to_string),
+            parts.next().map(str::to_string),
+        )
     };
     let at = want.means.splitn(3, ' ').nth(2).unwrap_or_default();
     let nowhere = at.strip_prefix("?:").is_some_and(|x| {
@@ -392,11 +419,12 @@ fn agrees(file: &str, own: Option<&str>, want: &Row, have: &Row) -> bool {
         Some(at) == own || line.is_some_and(|x| x >= MADE_LINES)
     });
     let module = want.means.starts_with("SymbolModule ");
-    if module && at != file {
+    if module && at != file && !at.is_empty() {
         return have.means.starts_with("SymbolModule ") && have.means.ends_with(&format!(" {at}"));
     }
     let place = if nowhere || module {
-        named(want) == named(have)
+        let alias = |name: &Option<String>| name.as_ref().is_some_and(|x| aliases.contains(x));
+        named(want) == named(have) || module && alias(&named(want).1)
     } else if at.starts_with("?:") {
         want.means == have.loose
     } else {
@@ -407,6 +435,56 @@ fn agrees(file: &str, own: Option<&str>, want: &Row, have: &Row) -> bool {
 
 /// The first line of what the Go checker makes up.
 const MADE_LINES: i64 = 1 << 30;
+
+/// Whether `have`, a name Go has no row for, is one the Go checker leaves
+/// out though its text has it: a name of the prelude in an annotation or a
+/// pattern, a parameter of a host function in a type's body, and the type
+/// parameters of a subtype and what bounds them (rust/go-defects.md).
+fn go_omits(writer: &Writer<'_>, file: FileId, at: &str, have: &Row) -> bool {
+    let program = writer.program;
+    let line: &str = &writer.sources[file].text;
+    let start = at.split_once(".nomi:").and_then(|x| x.1.split('-').next());
+    let start = start
+        .and_then(|x| x.parse::<usize>().ok())
+        .unwrap_or_default();
+    let line = &line[line[..start].rfind('\n').map_or(0, |x| x + 1)..];
+    let line = line.lines().next().unwrap_or_default().trim_start();
+    if line.contains("subtype ") && line.contains('<') {
+        return true;
+    }
+    if at.starts_with("def ") {
+        let before = &writer.sources[file].text[..start];
+        let host = before
+            .rfind("fn ")
+            .is_some_and(|x| before[..x].ends_with("host "));
+        return have.means.starts_with("SymbolParam ") && host;
+    }
+    let name = have.means.split(' ').nth(1).unwrap_or_default();
+    let Some(name) = program.names.find(name) else {
+        return false;
+    };
+    let bound = |scope| program.scopes[scope].names.contains_key(&name);
+    at.starts_with("ref ")
+        && program.prelude.is_some_and(bound)
+        && !bound(program.files[file].scope)
+}
+
+/// What the checked-in list calls a row. Go keys what its checker made, a
+/// `derive`'s functions and the calls a literal of a subtype becomes, under
+/// what it was made for, and the list counts those by file.
+fn listed(at: &str) -> String {
+    let Some((file, node)) = at.split_once(".nomi:") else {
+        return at.to_string();
+    };
+    if node.starts_with('~') {
+        return format!("{file}.nomi impls the checker writes");
+    }
+    let field = node.split_once('.').map(|x| x.1);
+    match field.and_then(|x| x.split(['/', ':', '#']).next()) {
+        Some(field) => format!("{file}.nomi {field}"),
+        None => at.to_string(),
+    }
+}
 
 /// Every row agrees but the ones `bodies.txt` lists, each of which still
 /// differs. `NOMI_CHECK_WRITE=1` writes the list again, and
@@ -426,21 +504,24 @@ fn std_bodies_agree_with_go() {
         shown.push(format!("error {at}: {}", x.problem.message(&program)));
     }
     let mut agree: BTreeMap<String, (usize, usize)> = BTreeMap::new();
-    let mut differ = BTreeSet::new();
+    let mut differ: BTreeMap<String, usize> = BTreeMap::new();
+    let mut omitted = 0;
     for file in sources.ids() {
         let dir = sources[file].module.replace('/', "__");
         let want = expected(&cases.join("std").join(dir).join("bodies.jsonl"));
         let got = writer.bodies(file, &keys(&writer, file));
         let name = writer.file_name(file);
+        let aliases = program.files[file].modules.iter();
+        let aliases: Vec<String> = aliases.map(|x| program.text(x.bound).to_string()).collect();
         for (at, row) in &want {
             let own = writer.line_of(file, at);
             let kind = at.split(' ').next().unwrap_or_default();
             let count = agree.entry(kind.to_string()).or_default();
             count.1 += 1;
             match got.get(at) {
-                Some(have) if agrees(&name, own.as_deref(), row, have) => count.0 += 1,
+                Some(have) if agrees(&name, &aliases, own.as_deref(), row, have) => count.0 += 1,
                 have => {
-                    differ.insert(at.clone());
+                    *differ.entry(listed(at)).or_default() += 1;
                     let (want_ty, have_ty) = (&row.ty, have.map(|x| &x.ty));
                     let means = have.map(|x| if want.is_empty() { "" } else { &*x.means });
                     shown.push(format!(
@@ -451,24 +532,30 @@ fn std_bodies_agree_with_go() {
             }
         }
         for (at, row) in got.iter().filter(|x| !want.contains_key(x.0)) {
-            differ.insert(format!("+ {at}"));
+            if go_omits(&writer, file, at, row) {
+                omitted += 1;
+                continue;
+            }
+            *differ.entry(format!("+ {}", listed(at))).or_default() += 1;
             shown.push(format!("+ {at}\n    Rust {} {:?}", row.means, row.ty));
         }
     }
     for (kind, (agree, total)) in &agree {
         println!("{kind}: {agree} of {total} agree");
     }
+    println!("{omitted} names Go leaves out");
     if let Some(path) = std::env::var_os("NOMI_CHECK_SHOW_BODIES") {
         fs::write(path, shown.join("\n")).expect("the differences are written");
     }
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/std/bodies.txt");
+    let list = differ.iter().map(|(at, n)| format!("{n} {at}\n"));
+    let list: String = list.collect();
     if std::env::var_os("NOMI_CHECK_WRITE").is_some() {
-        let list: String = differ.iter().map(|x| format!("{x}\n")).collect();
-        fs::write(&path, list).expect("the list is written");
+        fs::write(&path, &list).expect("the list is written");
     }
     let listed = fs::read_to_string(&path).expect("the list of differences");
     let listed: BTreeSet<&str> = listed.lines().collect();
-    let now: BTreeSet<&str> = differ.iter().map(|x| &**x).collect();
+    let now: BTreeSet<&str> = list.lines().collect();
     let started: Vec<_> = listed.difference(&now).take(20).collect();
     let stopped: Vec<_> = now.difference(&listed).take(20).collect();
     assert!(

@@ -106,14 +106,6 @@ enum Frame {
     Block(ScopeId),
 }
 
-/// What leaves a body by `try`.
-struct Unwind {
-    /// `Option` or `Result`.
-    from: Item,
-    error: Ty,
-    pos: Pos,
-}
-
 /// What leaves a body by `return`, or by a `break` with a value.
 struct Exit {
     ty: Ty,
@@ -144,8 +136,9 @@ struct Body {
     /// What the function returns, when that is known.
     ret: Ty,
     boundary: Boundary,
-    /// Collected for a lambda, whose result they are part of.
-    unwinds: Option<Vec<Unwind>>,
+    /// The error each `try` leaves with, collected for a lambda, whose
+    /// result they are part of.
+    unwinds: Option<Vec<TypeId>>,
     exits: Option<Vec<Exit>>,
     /// What a `break` in the callback of an `Iter` function gives.
     break_ty: Ty,
@@ -294,10 +287,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The arguments of `ty` when it is std's `item`.
     fn args_of(&self, ty: TypeId, item: Item) -> Option<&[TypeId]> {
-        let ty = self
-            .body
-            .infer
-            .head(self.declared.program, ty);
+        let ty = self.body.infer.head(self.declared.program, ty);
         let (decl, args) = self.declared.program.types.as_named(ty)?;
         self.declared.program.known.is(decl, item).then_some(args)
     }
@@ -381,7 +371,8 @@ impl<'a> Checker<'_, 'a> {
     /// Whether `have` is a value for `want` without solving anything.
     fn assignable(&mut self, want: TypeId, have: TypeId) -> bool {
         let (want, have) = (self.resolved(want), self.resolved(have));
-        want == have || (!self.open(want) && !self.open(have) && self.would(Mode::Assign, want, have))
+        want == have
+            || (!self.open(want) && !self.open(have) && self.would(Mode::Assign, want, have))
     }
 
     /// The type a value of `ty` has with each subtype in it as its base.
@@ -410,7 +401,9 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.resolved(ty);
         let program = &*self.declared.program;
         let mut found = false;
-        program.types.walk(ty, &mut |kind| found |= test(program, kind));
+        program
+            .types
+            .walk(ty, &mut |kind| found |= test(program, kind));
         found
     }
 
@@ -428,7 +421,8 @@ impl<'a> Checker<'_, 'a> {
     fn subtype_join(&mut self, have: TypeId, next: TypeId) -> Ty {
         let (have, next) = (self.resolved(have), self.resolved(next));
         let joined = self.program().join_subtypes(have, next)?;
-        let fits = self.attempt(Mode::Assign, joined, have) && self.attempt(Mode::Assign, joined, next);
+        let fits =
+            self.attempt(Mode::Assign, joined, have) && self.attempt(Mode::Assign, joined, next);
         fits.then_some(joined)
     }
 

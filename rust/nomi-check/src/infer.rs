@@ -195,7 +195,11 @@ impl Infer {
                 let of = program.as_interface(bound);
                 of.is_none_or(|x| self.implements(program, int, x.0, &mut Vec::new()))
             });
-            let closed = if fits { int } else { known(program, Item::Unit) };
+            let closed = if fits {
+                int
+            } else {
+                known(program, Item::Unit)
+            };
             self.solve(var, closed);
         }
     }
@@ -705,7 +709,12 @@ impl Infer {
 
     /// The impls of `interface` that are for `have`, each with new variables
     /// for its type parameters.
-    pub(crate) fn answers(&mut self, program: &mut Program, interface: DeclId, have: TypeId) -> Vec<Answer> {
+    pub(crate) fn answers(
+        &mut self,
+        program: &mut Program,
+        interface: DeclId,
+        have: TypeId,
+    ) -> Vec<Answer> {
         let Some((decl, _)) = program.types.as_named(have) else {
             return Vec::new();
         };

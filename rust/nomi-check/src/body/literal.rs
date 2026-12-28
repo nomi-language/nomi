@@ -7,7 +7,7 @@ use nomi_syntax::token::Pos;
 use crate::arena::TypeId;
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::program::{DeclKind, Meaning, Means, Shape};
+use crate::program::{DeclKind, Means, Shape};
 use crate::types::TypeKind;
 
 use super::names::Found;
@@ -138,11 +138,13 @@ impl<'a> Checker<'_, 'a> {
         };
         if let Some(variant) = self.pattern_variant(head, subject) {
             let owner = self.program().decls[variant].parent?;
+            self.pattern_head(head, Some(variant));
             let whole = self.fresh(owner, want)?;
             let under = self.payload_of(variant, whole)?;
             return Some(Target { whole, under });
         }
         let decl = self.head_decl(head)?;
+        self.pattern_head(head, None);
         let whole = self.fresh(decl, want)?;
         let under = self.under(whole)?;
         Some(Target { whole, under })
@@ -216,13 +218,17 @@ impl<'a> Checker<'_, 'a> {
 
     /// Whether `head` is std's own name for a list, a vector, a set or a
     /// map.
-    fn std_head(&mut self, head: &TypeExpr) -> Option<Item> {
+    fn std_head(&mut self, head: &'a TypeExpr) -> Option<Item> {
         if !super::syntax::is_collection_name(head) {
             return None;
         }
         let decl = self.head_decl(head)?;
         let all = [Item::List, Item::Vector, Item::Set, Item::Map];
-        all.into_iter().find(|&x| self.known(x) == Some(decl))
+        let found = all.into_iter().find(|&x| self.known(x) == Some(decl));
+        if found.is_some() {
+            self.pattern_head(head, None);
+        }
+        found
     }
 
     fn sequence_of(&self, ty: TypeId) -> Option<Item> {
@@ -325,7 +331,9 @@ impl<'a> Checker<'_, 'a> {
     fn sequence(&mut self, x: &'a ListLit, kind: Item, want: Ty) -> Ty {
         let args = want.and_then(|ty| {
             let ty = self.resolved(ty);
-            let args = self.args_of(ty, kind).or_else(|| self.args_of(ty, Item::Iter));
+            let args = self
+                .args_of(ty, kind)
+                .or_else(|| self.args_of(ty, Item::Iter));
             args.map(<[TypeId]>::to_vec)
         });
         let item = args.and_then(|x| x.first().copied());
@@ -726,7 +734,11 @@ impl<'a> Checker<'_, 'a> {
     /// `Tag"…"`
     pub(super) fn tagged(&mut self, node: &'a Node, x: &'a TaggedString, want: Ty) -> Ty {
         self.slots(&x.parts);
-        let start = node.head.pos.col.saturating_sub(x.tag.chars().count() as u32);
+        let start = node
+            .head
+            .pos
+            .col
+            .saturating_sub(x.tag.chars().count() as u32);
         let at = Pos::new(node.head.pos.line, start.max(1));
         let Some(Found::Decl(tag)) = self.find(&x.tag) else {
             if !matches!(self.find(&x.tag), Some(Found::Module(_))) {
@@ -837,13 +849,5 @@ impl<'a> Checker<'_, 'a> {
             out.push(args);
         }
         out
-    }
-
-    /// Whether `ty` is a declaration's function.
-    pub(super) fn is_function(&mut self, decl: crate::arena::DeclId) -> bool {
-        matches!(
-            self.program().meaning(decl),
-            Meaning::Function(_) | Meaning::Member(_)
-        )
     }
 }

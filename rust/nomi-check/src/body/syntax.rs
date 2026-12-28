@@ -39,9 +39,7 @@ pub(super) fn is_number(node: &Node) -> bool {
         | NodeKind::PercentLit(_) => true,
         NodeKind::GroupedExpr(x) => is_number(&x.expr),
         NodeKind::Unary(x) => x.op.0 == "-" && is_number(&x.right),
-        NodeKind::Binary(x) => {
-            is_arithmetic(x.op.0) && is_number(&x.left) && is_number(&x.right)
-        }
+        NodeKind::Binary(x) => is_arithmetic(x.op.0) && is_number(&x.left) && is_number(&x.right),
         _ => false,
     }
 }

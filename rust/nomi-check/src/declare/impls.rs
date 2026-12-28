@@ -6,7 +6,7 @@ use nomi_syntax::ast::{Node, NodeKind, TypeExpr, TypeKind as Written};
 use crate::arena::{DeclId, Id, ImplId, ParamId, TypeId};
 use crate::infer::{Infer, Mode};
 use crate::known::Item;
-use crate::program::{Impl, Means, Function, ImplHead, ImplOrigin, Meaning, Shape};
+use crate::program::{Function, Impl, ImplHead, ImplOrigin, Meaning, Means, Shape};
 use crate::scope::head_name;
 use crate::types::{FuncType, TypeKind};
 
@@ -234,6 +234,9 @@ impl<'a> Declaring<'a> {
         }
         if let Some(receiver) = x.receiver.as_deref() {
             self.used(of.file, receiver.head.pos, Means::Decl(decl));
+            if let Written::QualifiedType(x) = &receiver.kind {
+                self.used(of.file, x.member.head.pos, Means::Decl(decl));
+            }
             for (arg, &param) in written_args(receiver).iter().zip(params) {
                 self.used(of.file, arg.head.pos, Means::Param(param));
             }

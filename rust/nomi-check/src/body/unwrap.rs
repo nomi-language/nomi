@@ -7,7 +7,7 @@ use crate::diagnostic::Problem;
 use crate::infer::Mode;
 use crate::known::Item;
 
-use super::{Boundary, Checker, Ty, Unwind};
+use super::{Boundary, Checker, Ty};
 
 impl<'a> Checker<'_, 'a> {
     /// What an `Option` or a `Result` holds.
@@ -55,7 +55,7 @@ impl<'a> Checker<'_, 'a> {
         let value = args.first().copied()?;
         let error = args.get(1).copied();
         if let Some(unwinds) = &mut self.body.unwinds {
-            unwinds.push(Unwind { from, error, pos });
+            unwinds.extend(error);
             return Some(value);
         }
         if self.body.boundary == Boundary::Function {

@@ -191,9 +191,10 @@ impl<'a> Checker<'_, 'a> {
             ty.filter(|&x| *c.kind(x) != TypeKind::Unknown)
         };
         for (i, param) in params.iter().enumerate() {
-            if param.destructure.is_none() && !param.type_only {
+            if param.destructure.is_none() {
+                let name = if param.type_only { "_" } else { &param.name };
                 let ty = known(self, i);
-                self.define(&param.name, param.pos, LocalKind::Param, ty);
+                self.define(name, param.pos, LocalKind::Param, ty);
             }
         }
         for (i, param) in params.iter().enumerate() {
@@ -202,13 +203,8 @@ impl<'a> Checker<'_, 'a> {
                 self.pattern(pattern, ty);
             }
         }
-        self.defaults(params, types);
-    }
-
-    fn defaults(&mut self, params: &'a [Param], types: &[TypeId]) {
-        for (param, &ty) in params.iter().zip(types) {
-            let known = *self.kind(ty) != TypeKind::Unknown;
-            if let (Some(default), true) = (&param.default, known) {
+        for (i, param) in params.iter().enumerate() {
+            if let (Some(default), Some(ty)) = (&param.default, known(self, i)) {
                 self.default_value(default, ty);
             }
         }
@@ -230,7 +226,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         };
         let env = self.function_env(decl, &of.params);
-        self.in_body(env, |c| c.defaults(params, &ty.params));
+        self.in_body(env, |c| c.params(params, &ty.params));
     }
 
     /// The body an interface gives one of its functions.
@@ -285,7 +281,10 @@ impl<'a> Checker<'_, 'a> {
         self_param: ParamId,
         member: &Member,
     ) -> Vec<(ParamId, Box<[TypeId]>)> {
-        let params = self.program().type_decl(interface).map(|x| x.params.clone());
+        let params = self
+            .program()
+            .type_decl(interface)
+            .map(|x| x.params.clone());
         let args = self.program().types.params_of(&params.unwrap_or_default());
         let own = self.program().types.named(interface, &args);
         let mut bounds = vec![own];

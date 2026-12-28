@@ -10,7 +10,7 @@ use crate::program::LocalKind;
 use crate::types::{FuncType, TypeKind};
 
 use super::block::{ends_in_dbg, tail, value_of};
-use super::{Boundary, Checker, Exit, Ty, Unwind};
+use super::{Boundary, Checker, Exit, Ty};
 
 /// Whether `node` is a struct literal, or an `if` or a `case` of them.
 fn holds_struct(node: &Node) -> bool {
@@ -101,9 +101,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Makes the error a lambda's result holds the one its `try`s leave with.
-    fn unwound(&mut self, ty: Ty, unwinds: Vec<Unwind>) {
-        let errors = unwinds.iter().filter_map(|x| x.error);
-        let errors: Vec<TypeId> = errors.collect();
+    fn unwound(&mut self, ty: Ty, errors: Vec<TypeId>) {
         let args = ty.and_then(|ty| self.args_of(ty, Item::Result));
         let (Some(&[_, error]), Some((&first, rest))) = (args, errors.split_first()) else {
             return;
