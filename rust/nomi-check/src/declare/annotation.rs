@@ -222,9 +222,20 @@ impl Declaring<'_> {
     }
 
     fn resolve_all(&mut self, env: &Env, types: &[TypeExpr], bare: Bare) -> Option<Vec<TypeId>> {
-        let all = types.iter().map(|x| self.resolve(env, x, bare));
-        // Each is read, whatever is wrong with the one before it.
-        all.collect::<Vec<_>>().into_iter().collect()
+        let mut all = Some(Vec::new());
+        for x in types {
+            // What follows one that is refused is read for its names alone.
+            let before = self.program.diagnostics.len();
+            let ty = self.resolve(env, x, bare);
+            if all.is_none() {
+                self.program.diagnostics.truncate(before);
+            }
+            all = all.zip(ty).map(|(mut all, ty)| {
+                all.push(ty);
+                all
+            });
+        }
+        all
     }
 
     /// Whether each of `types` names a type. Reports every one that does not.
