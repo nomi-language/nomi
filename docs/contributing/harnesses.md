@@ -869,8 +869,12 @@ at a time, with the Go checker's: each call's callee, instance and arguments,
 each operator's impl, each conversion, and so on. A row is keyed by its table
 and its node. `rust/nomi-check/tests/std/elaboration.txt` says of each table how
 many rows disagree in each file, and `program_elaboration.txt` beside it the
-same for the other programs both sides accept. Each row gives the reason, which
-is most often an impl that Go writes as syntax. The tables compared are those
+same for the other programs both sides accept. The crate writes no syntax for a
+derived impl, an `option_from`, a phrase, a noun or an `embed`, so what Go
+records inside the syntax it writes for one is left out by rule: a row whose
+node is under something the checker made. So is a row the crate has beyond Go's
+that only repeats what another row says (`Recorded::implied`). The tables
+compared are those
 in the test's `TABLES`, which the Go builder reads. `NOMI_CHECK_SHOW_ELABORATION=<file>`
 writes the differing rows.
 
@@ -879,13 +883,23 @@ requires Go's errors with the same text and position, in the same order. The
 kinds of error the crate never reports are listed in
 `rust/nomi-check/tests/std/unported.txt`, and are left out. Each other error
 that one side alone reports is listed in `rust/nomi-check/tests/std/programs.txt`.
+`details.txt` counts, for the errors that do agree, where one side ends, codes,
+gives arguments, hints, a fix or a related place otherwise, and
+`NOMI_CHECK_SHOW_DETAILS=<file>` writes both sides of each. `given.txt` lists
+what differs in what a `phrase`, a `noun`, an `embed` and a `host fn` stand
+for, which the export has in `given.jsonl`.
 The test skips a program that Go's parser refuses, and one whose files find
 each other through a package. `NOMI_CHECK_SHOW_PROGRAMS=<file>` writes every
 difference, those of the unported kinds too.
 
-The five lists are held exactly: a test fails when a listed row starts to
+The lists are held exactly: a test fails when a listed row starts to
 agree and when another stops. Both fixes are a run with `NOMI_CHECK_WRITE=1`,
 which writes the lists again.
+
+The export takes from the Go tests only the programs whose whole source is one
+string. `vmhost/testdata/checkexport_programs.txt` holds programs for the forms
+none of those has, and is where to add one. `NOMI_CHECK_EXPORT_ONLY=<regexp>`
+exports the programs whose name it matches.
 
 A change to scopes, imports, derives, impls, or the types of declarations and
 expressions, what the checker records for a builder, or an error's text or place

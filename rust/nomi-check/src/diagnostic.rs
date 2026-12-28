@@ -42,6 +42,7 @@ use crate::rules::tasks::Astray;
 use crate::rules::tests::Mistested;
 use crate::rules::unused::Unused;
 use crate::rules::visibility::Unseen;
+use crate::source::Extent;
 use crate::types::TypeKind;
 use crate::unchosen::Unchosen;
 use crate::unproven::Unproven;
@@ -54,8 +55,46 @@ pub struct Diagnostic {
     /// One past the last byte, or unknown when only the start is.
     pub end: Pos,
     pub problem: Problem,
+    /// What to do about it that only the place says, a line each: the names
+    /// near one that nothing has. [`Diagnostic::hints`] has the rest too.
+    pub help: Vec<String>,
     /// An edit that makes it right.
     pub fix: Option<Fix>,
+}
+
+impl Diagnostic {
+    pub(crate) fn new(file: FileId, at: impl Into<Extent>, problem: Problem) -> Diagnostic {
+        let at = at.into();
+        let fix = problem.renamed().map(|(old, new)| {
+            let mut fix = Fix::new(
+                format!("Rename to `{new}`"),
+                vec![Edit::new(at.start, at.start.right(old.len()), new)],
+            );
+            fix.rename = true;
+            fix
+        });
+        Diagnostic {
+            file,
+            pos: at.start,
+            end: at.end,
+            problem,
+            help: Vec::new(),
+            fix,
+        }
+    }
+
+    pub(crate) fn helped(mut self, help: Option<String>, fix: Option<Fix>) -> Diagnostic {
+        self.help.extend(help);
+        self.fix = fix.or(self.fix);
+        self
+    }
+
+    /// What to do about it, a line each.
+    pub fn hints(&self, program: &Program) -> Vec<String> {
+        let mut out = self.problem.hints(program);
+        out.extend(self.help.iter().cloned());
+        out
+    }
 }
 
 /// A change of the text that a tool offers for a problem.
@@ -242,6 +281,8 @@ pub enum Problem {
     /// A lambda's, which nothing around it says the type of.
     UntypedParam {
         name: Name,
+        /// Whether it is in an item of a list, whose other items could say.
+        in_item: bool,
     },
     WhereNamesUnknown {
         context: Box<str>,
@@ -298,6 +339,7 @@ pub enum Problem {
     /// Types defined over one another, from this one round to it.
     TypeCycle {
         path: Vec<Name>,
+        subtype: bool,
     },
     /// A value of `have` where only a `want` will do.
     Mismatch {
@@ -661,6 +703,8 @@ pub enum Problem {
     /// A statement outside any function.
     LooseStatement {
         what: &'static str,
+        /// The name that a binding gives its value.
+        name: Option<Box<str>>,
     },
     LooseWith,
     /// `x = todo`
@@ -904,63 +948,6 @@ impl Problem {
             Problem::UncheckedOperand { .. } => "unchecked-operand",
             Problem::NoField { code: true, .. } => "no-field",
             _ => "",
-        }
-    }
-
-    /// What it names, for code that acts on one kind of problem.
-    pub fn args(&self, program: &Program) -> Vec<String> {
-        match self {
-            Problem::UnknownType { name } | Problem::TypeArgCount { name, .. } => {
-                vec![name.to_string()]
-            }
-            Problem::Astray(x) => x.args(),
-            Problem::Lack(Lack::Unknowable(x)) => x.args(program),
-            Problem::Mistested(x) => x.args(),
-            Problem::Unworded(x) => x.args(),
-            Problem::Underivable(x) => x.args(),
-            _ => Vec::new(),
-        }
-    }
-
-    /// What to do about it, a line each.
-    pub fn hints(&self, program: &Program) -> Vec<String> {
-        match self {
-            Problem::Misdeclared(x) => x.hints(program),
-            Problem::Mistested(x) => x.hints(),
-            Problem::Misshapen(x) => x.hints(),
-            Problem::Unproven(x) => x.hints(program),
-            Problem::Unworded(x) => x.hints(),
-            Problem::Unembedded(x) => x.hints(),
-            Problem::Astray(x) => x.hints(),
-            Problem::Lack(x) => x.hints(),
-            Problem::Uncallable(x) => x.hints(program),
-            Problem::LoopWithoutState { .. } => vec![
-                "to end with a value, give the loop a state, as in `Iter.loop(0, fn n -> …)` with \
-                 `break n`; or write `break` alone"
-                    .into(),
-            ],
-            Problem::BareReceiver {
-                name,
-                params,
-                interface,
-            } => {
-                let params: Vec<&str> = params.iter().map(|x| program.text(*x)).collect();
-                let of = interface.as_ref();
-                let of = of.map_or(String::new(), |x| format!("{x} for "));
-                vec![format!(
-                    "an impl block of a generic type names its type parameters: write `impl \
-                     {of}{name}<{}>`",
-                    params.join(", ")
-                )]
-            }
-            Problem::UnsaidParam { name, function, .. } => {
-                let (name, function) = (program.text(*name), program.text(*function));
-                vec![format!(
-                    "use `{name}` in the signature of `{function}`, or declare the function's own \
-                     type parameter (`fn {function}<{name}>(...)`)"
-                )]
-            }
-            _ => Vec::new(),
         }
     }
 
@@ -1511,7 +1498,7 @@ impl Problem {
                      statement"
                 )
             }
-            Problem::LooseStatement { what } => {
+            Problem::LooseStatement { what, .. } => {
                 let rule = match what.ends_with("binding") {
                     true => "a file binds a value only with `once`",
                     false => "a file holds declarations, and code runs inside a function",
@@ -1841,7 +1828,7 @@ impl Problem {
             Problem::ParamNeedsType { name } => {
                 format!("parameter '{}' needs a type annotation", text(name))
             }
-            Problem::UntypedParam { name } => {
+            Problem::UntypedParam { name, .. } => {
                 format!("cannot infer type for parameter {}", text(name))
             }
             Problem::WhereNamesUnknown { context, name } => format!(
@@ -1923,7 +1910,7 @@ impl Problem {
             Problem::AliasCycle { path } => {
                 self.cycle(program, "typealias", "refers to itself", path)
             }
-            Problem::TypeCycle { path } => {
+            Problem::TypeCycle { path, .. } => {
                 self.cycle(program, "type", "is defined in terms of itself", path)
             }
         }

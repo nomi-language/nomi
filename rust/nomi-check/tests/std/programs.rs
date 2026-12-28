@@ -171,7 +171,7 @@ fn details_in(program: &Program, x: &Diagnostic) -> Details {
     out.insert("end", format!("{}:{}", x.end.line, x.end.col));
     out.insert("code", x.problem.code().to_string());
     out.insert("args", x.problem.args(program).join("\n"));
-    out.insert("hints", x.problem.hints(program).join("\n"));
+    out.insert("hints", x.hints(program).join("\n"));
     if let Some(fix) = &x.fix {
         let mut text = fix.title.clone();
         for x in &fix.edits {

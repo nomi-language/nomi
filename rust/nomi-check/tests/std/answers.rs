@@ -3,7 +3,7 @@
 
 use nomi_check::arena::{DeclId, TypeId};
 use nomi_check::known::Item;
-use nomi_check::program::{DeclKind, Meaning, Program};
+use nomi_check::program::{DeclKind, ImplOrigin, Meaning, Program};
 use nomi_check::reach::Runs;
 
 use crate::std_sources;
@@ -236,6 +236,21 @@ fn the_arguments_of_an_interface_name_its_impls() {
             ("Turns", true)
         ]
     );
+}
+
+#[test]
+fn every_impl_that_no_text_writes_says_what_it_does() {
+    let case = Case::new();
+    let program = &case.program;
+    let mut made = 0;
+    for id in program.impls.ids() {
+        let of = &program.impls[id];
+        let written = matches!(of.origin, ImplOrigin::Block | ImplOrigin::TypeBody);
+        let has = program.made.contains_key(&id);
+        assert_eq!(has, !written, "{:?} at {:?}", of.origin, of.pos);
+        made += usize::from(has);
+    }
+    assert!(made > 100, "{made} impls that no text writes");
 }
 
 #[test]

@@ -106,7 +106,9 @@ pub(crate) fn with_article(name: &str) -> String {
 impl Misfit {
     pub(crate) fn code(&self) -> &'static str {
         match self {
-            Misfit::Argument(_) | Misfit::NamedArgument(_) => "argument-type-mismatch",
+            Misfit::Argument(_) | Misfit::NamedArgument(_) | Misfit::Membership(_) => {
+                "argument-type-mismatch"
+            }
             _ => "",
         }
     }

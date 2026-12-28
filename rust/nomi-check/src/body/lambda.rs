@@ -187,7 +187,8 @@ impl<'a> Checker<'_, 'a> {
                 let says_none = param.type_annotation.is_none() && param.default.is_none();
                 if ty.is_none() && says_none && param.destructure.is_none() && alone {
                     let name = c.intern(&param.name);
-                    c.problem(param.pos, Problem::UntypedParam { name });
+                    let in_item = c.body.peers.contains_key(&id);
+                    c.problem(param.pos, Problem::UntypedParam { name, in_item });
                     unknown = true;
                 }
                 params.push(ty.unwrap_or_else(|| c.hole()));

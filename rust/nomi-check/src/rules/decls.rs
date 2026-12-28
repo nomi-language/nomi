@@ -457,13 +457,9 @@ pub(crate) fn decls(sources: &Sources, program: &mut Program, file: FileId) {
             _ => {}
         }
     }
-    let diagnostics = out.into_iter().map(|(pos, what)| Diagnostic {
-        file,
-        pos,
-        end: Pos::default(),
-        problem: Problem::Misdeclared(Box::new(what)),
-        fix: None,
-    });
+    let diagnostics = out
+        .into_iter()
+        .map(|(pos, what)| Diagnostic::new(file, pos, Problem::Misdeclared(Box::new(what))));
     program.diagnostics.extend(diagnostics);
 }
 

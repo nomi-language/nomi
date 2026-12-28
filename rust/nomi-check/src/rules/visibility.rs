@@ -50,7 +50,7 @@ pub enum Unseen {
     },
 }
 
-fn word(level: Visibility) -> &'static str {
+pub(crate) fn word(level: Visibility) -> &'static str {
     match level {
         Visibility::Public => "public",
         Visibility::Internal => "internal",

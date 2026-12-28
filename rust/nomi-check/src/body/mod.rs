@@ -46,6 +46,7 @@ pub(crate) mod ranges;
 mod reach;
 mod record;
 mod regex;
+mod remedy;
 mod ruled;
 mod select;
 mod solve;
@@ -473,13 +474,7 @@ impl<'a> Checker<'_, 'a> {
             (false, true) if self.wholly_open(ty) => Undecided::Destructured,
             _ => return,
         };
-        let found = Diagnostic {
-            file: self.file(),
-            pos,
-            end: Pos::default(),
-            problem: Problem::Undecided { name, how },
-            fix: None,
-        };
+        let found = Diagnostic::new(self.file(), pos, Problem::Undecided { name, how });
         if !self
             .late
             .iter()

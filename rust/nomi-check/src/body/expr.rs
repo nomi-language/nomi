@@ -6,7 +6,7 @@ use nomi_syntax::token::{DollarRef, Pos};
 use crate::arena::{DeclId, TypeId};
 use crate::coverage::Coverage;
 use crate::declare::annotation::Bare;
-use crate::diagnostic::{Edit, Fix, Matched, Problem};
+use crate::diagnostic::{Diagnostic, Edit, Fix, Matched, Problem};
 use crate::elaborate::{Display, Place, Rows, Step};
 use crate::exit::Closed;
 use crate::infer::Mode;
@@ -486,6 +486,18 @@ impl<'a> Checker<'_, 'a> {
         self.declared.report_to(file, at.start, at.end, problem);
     }
 
+    /// [`Checker::problem`], with what only this place says to do about it.
+    pub(super) fn problem_helped(
+        &mut self,
+        at: impl Into<Extent>,
+        problem: Problem,
+        help: Option<String>,
+        fix: Option<Fix>,
+    ) {
+        let found = Diagnostic::new(self.file(), at, problem).helped(help, fix);
+        self.program().diagnostics.push(found);
+    }
+
     pub(super) fn misshapen(&mut self, at: impl Into<Extent>, what: Misshapen) {
         self.problem(at, Problem::Misshapen(what));
     }
@@ -499,11 +511,8 @@ impl<'a> Checker<'_, 'a> {
         title: String,
         (start, end, text): (Pos, Pos, String),
     ) {
-        self.misshapen(at, what);
         let fix = Fix::new(title, vec![Edit::new(start, end, text)]);
-        if let Some(last) = self.program().diagnostics.last_mut() {
-            last.fix = Some(fix);
-        }
+        self.problem_helped(at, Problem::Misshapen(what), None, Some(fix));
     }
 
     /// The name of `node`, when it is one.

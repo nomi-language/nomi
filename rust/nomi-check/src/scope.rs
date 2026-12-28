@@ -26,7 +26,7 @@ use crate::program::{
     Program, Target, Use,
 };
 use crate::rules::decls;
-use crate::source::Sources;
+use crate::source::{Extent, Sources};
 
 /// The interfaces `derive` can write an impl of, and the function it writes
 /// for those that need one a caller can name.
@@ -204,18 +204,12 @@ struct Written<'a> {
 
 impl<'a> Scoping<'a> {
     fn report(&mut self, file: FileId, pos: Pos, width: usize, problem: Problem) {
-        let end = if width == 0 {
-            Pos::default()
-        } else {
-            pos.right(width)
-        };
-        self.program.diagnostics.push(Diagnostic {
-            file,
-            pos,
-            end,
-            problem,
-            fix: None,
-        });
+        let mut at = Extent::from(pos);
+        if width > 0 {
+            at.end = pos.right(width);
+        }
+        let found = Diagnostic::new(file, at, problem);
+        self.program.diagnostics.push(found);
     }
 
     // Declarations.
@@ -992,17 +986,14 @@ impl<'a> Scoping<'a> {
         let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
             return;
         };
-        let end = last.head.pos.right(name_of(last).len());
-        self.program.diagnostics.push(Diagnostic {
-            file,
-            pos: first.head.pos,
-            end,
-            problem: Problem::NoSuchModule {
-                path: path.join("::").into(),
-                missing,
-            },
-            fix: None,
-        });
+        let at = Extent {
+            start: first.head.pos,
+            end: last.head.pos.right(name_of(last).len()),
+        };
+        let path = path.join("::").into();
+        let problem = Problem::NoSuchModule { path, missing };
+        let found = Diagnostic::new(file, at, problem);
+        self.program.diagnostics.push(found);
     }
 
     /// `import std::jobs`, which binds the module's own name or its alias.

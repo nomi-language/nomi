@@ -29,7 +29,7 @@ use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::print::spelled;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape, TypeDecl, Use};
-use crate::source::Sources;
+use crate::source::{Extent, Sources};
 use crate::types::{Param, TypeKind};
 
 use annotation::{Bare, Env};
@@ -142,13 +142,8 @@ impl<'a> Declaring<'a> {
     }
 
     pub(crate) fn report_to(&mut self, file: FileId, pos: Pos, end: Pos, problem: Problem) {
-        self.program.diagnostics.push(Diagnostic {
-            file,
-            pos,
-            end,
-            problem,
-            fix: None,
-        });
+        let found = Diagnostic::new(file, Extent { start: pos, end }, problem);
+        self.program.diagnostics.push(found);
     }
 
     /// Notes what the name at `pos` stands for.

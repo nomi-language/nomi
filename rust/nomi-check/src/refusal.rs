@@ -71,7 +71,7 @@ impl Over {
 impl Refusal {
     pub(crate) fn code(&self) -> &'static str {
         match self {
-            Refusal::NoData { .. } => "variant-carries-no-data",
+            Refusal::NoData { .. } | Refusal::NoBraces { .. } => "variant-carries-no-data",
             Refusal::Opaque { .. } => "opaque-construction",
             Refusal::Elements { .. } | Refusal::TakesRecord { .. } => "argument-count",
             _ => "",
