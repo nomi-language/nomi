@@ -340,6 +340,11 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **An operator that a `Map` or a `List` lacks** gets the hint to write an
   `impl Subtract<Rhs, Out> for Map`, which a program may not write, since std
   declares both. It should say that only std can. (`nomi-check` says so.)
+- **A path below a directory of std is said to have no directory.** After
+  `import std`, `std::html::nosuch.x()` is refused with "there is no directory
+  std/html/", which std has. Go lists no directory of std's when it writes
+  this error (`reachError`, `internal/analysis/file_paths.go`). The error
+  should say that `std::html` has no `nosuch.nomi`.
 
 ## Tasks (`nomi-vm`)
 
