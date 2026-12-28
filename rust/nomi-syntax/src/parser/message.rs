@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::keyword::keyword;
+use crate::lexer::text_is_value;
 
 /// `t` as a message names it.
 pub(super) fn shown(t: &Token) -> String {
@@ -61,7 +62,7 @@ pub(super) fn problem(t: &Token) -> ParseError {
 }
 
 /// Whether `kind` is an operator that stands between two operands only.
-fn is_binary_only(kind: T) -> bool {
+pub(super) fn is_binary_only(kind: T) -> bool {
     matches!(
         kind,
         T::EqEq
@@ -167,5 +168,41 @@ impl<'t> Parser<'t> {
                 T::Newline | T::BlankLine | T::Comment | T::DocComment | T::TestPrompt
             )
         })
+    }
+
+    /// The source text of the tokens from `from` up to `to`, or `fallback`
+    /// when it is over several lines or holds an escape.
+    pub(super) fn tokens_text(&self, from: usize, to: usize, fallback: &str) -> String {
+        let mut out = String::new();
+        let mut end_col = 0;
+        let to = to.min(self.tokens.len());
+        for t in self.tokens.get(from..to).unwrap_or(&[]) {
+            let end = match t.end {
+                Some(end) => end,
+                None if text_is_value(t.kind) => return fallback.into(),
+                None => t.pos.right(t.text.len()),
+            };
+            if t.pos.line != self.tokens[from].pos.line || end.line > t.pos.line {
+                return fallback.into();
+            }
+            if end_col > 0 {
+                out.extend((end_col..t.pos.col).map(|_| ' '));
+            }
+            let width = (end.col - t.pos.col) as usize;
+            if width == t.text.len() {
+                out.push_str(&t.text);
+            } else if t.kind == T::StringLit && width == t.text.len() + 2 {
+                out.push('"');
+                out.push_str(&t.text);
+                out.push('"');
+            } else {
+                return fallback.into();
+            }
+            end_col = end.col;
+        }
+        if out.is_empty() {
+            return fallback.into();
+        }
+        out
     }
 }

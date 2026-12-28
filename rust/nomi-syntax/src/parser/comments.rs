@@ -40,15 +40,26 @@ impl Parser<'_> {
     /// after it.
     pub(super) fn attach_trivia(&mut self, node: &mut Node, leading: Vec<Trivia>) {
         add_leading(node, leading);
-        let t = self.peek();
-        if t.kind != T::Comment {
-            return;
+        if let Some(t) = self.trailing_comment(node.head.pos.line) {
+            node.head.comments_mut().trailing.push(t);
         }
-        let first = node.head.pos.line;
-        let last = self.previous().map_or(0, |t| t.finish().line).max(first);
-        if t.pos.line == first || t.pos.line == last {
+    }
+
+    /// Reads the comment after something that starts on `line`, on that line
+    /// or on its last one.
+    pub(super) fn trailing_comment(&mut self, line: u32) -> Option<Trivia> {
+        let last = self.previous().map_or(0, |t| t.finish().line).max(line);
+        self.comment_on_line(line)
+            .or_else(|| self.comment_on_line(last))
+    }
+
+    /// Passes over line ends, blank lines and comments.
+    pub(super) fn skip_newlines(&mut self) {
+        while matches!(
+            self.kind(),
+            T::Newline | T::Semicolon | T::BlankLine | T::Comment
+        ) {
             self.pos += 1;
-            node.head.comments_mut().trailing.push(comment(t));
         }
     }
 
@@ -230,7 +241,7 @@ impl Parser<'_> {
 }
 
 /// Puts `comments` above `node`.
-pub(super) fn add_leading(node: &mut Node, comments: Vec<Trivia>) {
+pub(super) fn add_leading<K>(node: &mut Syntax<K>, comments: Vec<Trivia>) {
     if !comments.is_empty() {
         node.head.comments_mut().leading.extend(comments);
     }
@@ -287,6 +298,14 @@ enum Place {
 }
 
 impl ListComments {
+    /// The comments of a list with `pending` before its first item.
+    pub(super) fn after(pending: Vec<Trivia>) -> ListComments {
+        ListComments {
+            pending,
+            ..ListComments::default()
+        }
+    }
+
     /// Notes that `item` was read and will be the list's item `index`.
     pub(super) fn item(&mut self, index: usize, item: &mut impl Commented) {
         self.last = Some(index);

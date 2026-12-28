@@ -26,6 +26,7 @@ mod expr;
 mod flow;
 mod literal;
 mod message;
+mod params;
 mod paths;
 mod pattern;
 mod pipe;
