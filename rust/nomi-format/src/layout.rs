@@ -9,7 +9,7 @@
 
 use std::collections::HashSet;
 
-use nomi_host::find;
+use nomi_host::{find, HostFn};
 use nomi_rt::Value;
 use nomi_syntax::ast::NodeId;
 
@@ -21,9 +21,12 @@ pub(crate) fn text_width(s: &str) -> isize {
     if s.is_ascii() {
         return s.len() as isize;
     }
-    let width = find("strings.String.display_width").map(|f| f(&[Value::string(s)]));
+    let width = match find("strings.String.display_width") {
+        Some(HostFn::Pure(width)) => width(&[Value::string(s)]).ok(),
+        _ => None,
+    };
     match width {
-        Some(Ok(Value::Int(n))) => n.as_i64().map_or(0, |n| n as isize),
+        Some(Value::Int(n)) => n.as_i64().map_or(0, |n| n as isize),
         _ => s.chars().count() as isize,
     }
 }

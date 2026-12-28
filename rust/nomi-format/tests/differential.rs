@@ -12,10 +12,6 @@ use std::time::Instant;
 
 use nomi_format::format;
 
-/// The deepest input has more frames than a test thread's stack holds in a
-/// debug build.
-const STACK: usize = 256 << 20;
-
 /// One input: its population, its name and its files' path without the
 /// extension.
 struct Input {
@@ -86,9 +82,7 @@ fn formats_agree() {
         println!("skipped: NOMI_FORMAT_CASES names no directory of cases");
         return;
     };
-    let compare = move || compare(&inputs(Path::new(&dir)));
-    let thread = std::thread::Builder::new().stack_size(STACK).spawn(compare);
-    let differ = thread.expect("a thread").join().expect("no panic");
+    let differ = compare(&inputs(Path::new(&dir)));
     assert_eq!(differ, 0, "inputs differ");
 }
 

@@ -5,13 +5,17 @@
 //! ([`emit`] and the modules beside it), and lays the document out
 //! ([`layout`], [`align`]).
 //!
-//! * A [`doc::Doc`] says where a line may break, and [`layout`] decides. The
-//!   emitters choose between two forms of a construct only by asking
-//!   whether one fits.
+//! * A [`doc::Doc`] says where a line may break, and [`layout`] decides. An
+//!   emitter chooses between two forms of a construct by whether one fits,
+//!   and for a few by the lines the author gave it.
 //! * Every bracketed list is a [`list::List`], and every body of statements
 //!   is written by [`emit::statement_sequence`].
 //! * A comment is on the node the parser put it on. Where the grammar has no
 //!   place for one, the layout holds it until its line can end in it.
+//!
+//! The parser limits how deep a text nests, but not how long a chain is, and
+//! each link of one is a call deeper here. A chain of some 4,000 operators or
+//! `else if`s overflows a stack of 8 MB.
 //!
 //! The Go formatter (`internal/format`) is the specification: the layout is
 //! the language owner's, and `tests/differential.rs` compares the two.
