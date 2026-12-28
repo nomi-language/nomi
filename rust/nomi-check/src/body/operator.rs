@@ -196,10 +196,10 @@ impl<'a> Checker<'_, 'a> {
 
     fn arithmetic(&mut self, node: &'a Node, x: &'a Binary, want: Ty) -> Ty {
         let (left, right) = self.operands(node, x, want);
-        let (Some(left), Some(right)) = (left, right) else {
+        let (Some(have), Some(right)) = (left, right) else {
             return left;
         };
-        let (mut left, mut right) = (self.base(left), self.base(right));
+        let (mut left, mut right) = (self.base(have), self.base(right));
         if left != right {
             let has_subtype = |c: &mut Self, ty| c.without_subtypes(ty) != ty;
             if has_subtype(self, left) || has_subtype(self, right) {
@@ -216,6 +216,8 @@ impl<'a> Checker<'_, 'a> {
         };
         let (ty, through) = self.operator(&of, left, right, want);
         if let Some(through) = through {
+            let receiver = have;
+            let through = Through { receiver, ..through };
             self.note(node.head.id, Step::Operator(through));
         }
         ty

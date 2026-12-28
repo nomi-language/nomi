@@ -6,7 +6,12 @@
 //!
 //! What Go repeats is left out of a line: the symbol and the file of a
 //! callee, its names in std and the type that qualifies it all follow from
-//! its declaration.
+//! its declaration. The call Go writes of a subtype's `option_from` for a
+//! literal is left out too: the literal's own entry names the function.
+//!
+//! Go's place of an argument has the type its parameter is declared with, `T`
+//! where the crate has what `T` is in the call, so a type parameter in one
+//! stands for any type in the other.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -15,7 +20,7 @@ use std::path::{Path, PathBuf};
 use nomi_check::arena::{DeclId, FileId, ImplId, TypeId};
 use nomi_check::elaborate::{Call, Display, Fill, Form, Reach, Table, Through};
 use nomi_check::program::{DeclKind, Shape};
-use nomi_syntax::ast::NodeId;
+use nomi_syntax::ast::{NodeId, NodeKind};
 
 use super::bodies::{keys, listed};
 use super::json::Json;
@@ -106,6 +111,9 @@ fn expected(path: &Path) -> Lines {
             continue;
         };
         let row = Json::read(row);
+        if row.text("at").contains(".SubtypeLiterals") {
+            continue;
+        }
         let value = row.get("value").expect("a value");
         out.insert((table, row.text("at").to_string()), go_line(table, value));
     }
@@ -129,8 +137,28 @@ impl Records<'_, '_> {
         if let (DeclKind::Variant, Some(parent)) = (of.kind, of.parent) {
             return format!("{}.{}", self.decl(parent), program.text(of.name));
         }
-        let key = of.node.and_then(|x| self.key(of.file, x));
-        key.map_or_else(|| self.writer.decl_at(decl), str::to_string)
+        if let Some(key) = of.node.and_then(|x| self.key(of.file, x)) {
+            return key.to_string();
+        }
+        match of.holder {
+            Some(block) => self.writer.function_key(block, decl),
+            None => self.member(decl).unwrap_or_default(),
+        }
+    }
+
+    /// An interface's function, which is no node of its own to `keys`.
+    fn member(&self, decl: DeclId) -> Option<String> {
+        let of = &self.writer.program.decls[decl];
+        let tree = &self.writer.sources[of.file].tree;
+        let mut found = tree.iter().filter_map(|x| match &x.kind {
+            NodeKind::InterfaceDef(x) => x.methods.iter().find(|x| Some(x.head.id) == of.node),
+            _ => None,
+        });
+        let span = found.next()?.head.span;
+        let name = self.writer.file_name(of.file);
+        let start = self.writer.offset(of.file, span.start)?;
+        let end = self.writer.offset(of.file, span.end)?;
+        Some(format!("{name}:{start}-{end}:InterfaceMethod"))
     }
 
     fn block(&self, id: ImplId) -> String {
@@ -288,6 +316,35 @@ impl Records<'_, '_> {
     }
 }
 
+/// Whether `ty` is `declared` with a type for each type parameter in it.
+fn is_instance(declared: &str, ty: &str) -> bool {
+    let Some(at) = declared.find('\'') else {
+        return declared == ty;
+    };
+    let (Some(ty), rest) = (ty.strip_prefix(&declared[..at]), &declared[at + 1..]) else {
+        return false;
+    };
+    let is_name = |x: char| x.is_alphanumeric() || x == '_';
+    let rest = rest.trim_start_matches(is_name);
+    let mut depth = 0;
+    let ends = ty.char_indices().map(|x| x.0).skip(1).chain([ty.len()]);
+    let mut from = 0;
+    for end in ends {
+        for x in ty[from..end].chars() {
+            depth += match x {
+                '<' | '(' | '{' => 1,
+                '>' | ')' | '}' => -1,
+                _ => 0,
+            };
+        }
+        from = end;
+        if depth <= 0 && is_instance(rest, &ty[end..]) {
+            return true;
+        }
+    }
+    false
+}
+
 /// How the two sides of some programs compare.
 #[derive(Default)]
 struct Compared {
@@ -304,7 +361,11 @@ impl Compared {
             let counts = self.agree.entry(key.0).or_default();
             counts.1 += 1;
             let have = have.get(key);
-            if have == Some(want) {
+            let agrees = match key.0 {
+                "ExpectedTypes" => have.is_some_and(|x| is_instance(want, x)),
+                _ => have == Some(want),
+            };
+            if agrees {
                 counts.0 += 1;
                 continue;
             }

@@ -166,6 +166,21 @@ impl<'a> Writer<'a> {
         }
     }
 
+    /// The key of a function that the checker made for an impl.
+    pub fn function_key(&self, id: ImplId, function: DeclId) -> String {
+        let of = &self.program.impls[id];
+        let params = match of.origin {
+            ImplOrigin::Derive | ImplOrigin::NameOnlyDebug => {
+                self.program.head(id).map_or(0, |x| x.params.len())
+            }
+            _ => 0,
+        };
+        let before = 1 + usize::from(of.interface.is_some()) + params;
+        let at = of.items.iter().position(|x| *x == function);
+        let at = before + at.unwrap_or_default();
+        format!("{}/{at}:FuncDef", self.made_key(id))
+    }
+
     /// Which type each function is for, and which interface.
     fn function_keys(&self, id: ImplId, of: &Impl, receiver: &str) -> Vec<String> {
         let program = self.program;
@@ -178,16 +193,9 @@ impl<'a> Writer<'a> {
             _ if of.origin == ImplOrigin::OptionFrom => format!("OptionFrom<base({receiver})>"),
             _ => program.text(program.decls[x].name).to_string(),
         });
-        let params = match of.origin {
-            ImplOrigin::Derive | ImplOrigin::NameOnlyDebug => {
-                program.head(id).map_or(0, |x| x.params.len())
-            }
-            _ => 0,
-        };
-        let first = 1 + usize::from(interface.is_some()) + params;
-        for (i, &item) in of.items.iter().enumerate() {
+        for &item in &of.items {
             let (key, host) = match program.decls[item].node {
-                None => (format!("{}/{}:FuncDef", self.made_key(id), first + i), ""),
+                None => (self.function_key(id, item), ""),
                 Some(node) => match self.item_node(of, node) {
                     Some(x) if matches!(x.kind, NodeKind::FuncDef(_)) => {
                         (self.node_key(of.file, x), "")
