@@ -43,8 +43,40 @@ fn precedence(origin: ImplOrigin) -> u8 {
 impl Program {
     /// What runs when `member`, a function of an interface, is called for a
     /// value of `ty`. `args` are the interface's arguments, or its first
-    /// ones. No type may hold a parameter. None when the type has no impl.
+    /// ones, and may have a subtype's base for the subtype. No type may hold
+    /// a parameter. None when the type has no impl, or two that differ in the
+    /// subtype.
     pub fn answer(&mut self, member: DeclId, args: &[TypeId], ty: TypeId) -> Option<Runs> {
+        self.answer_exactly(member, args, ty).or_else(|| {
+            let args = self.unerased(member, args, ty)?;
+            self.answer_exactly(member, &args, ty)
+        })
+    }
+
+    /// The arguments that the one impl for `ty` has of the interface of
+    /// `member` which are `args` once each subtype is its base.
+    fn unerased(&mut self, member: DeclId, args: &[TypeId], ty: TypeId) -> Option<Vec<TypeId>> {
+        let interface = self.decls[member].parent?;
+        let receiver = self.subtype_base(ty);
+        let args: Vec<_> = args.iter().map(|&x| self.erased(x)).collect();
+        let mut infer = Infer::default();
+        let mut found = Vec::new();
+        for mut impl_ in infer.candidates(self, interface, receiver) {
+            let Some(own) = impl_.args.iter().copied().collect::<Option<Vec<_>>>() else {
+                continue;
+            };
+            impl_.args = own.iter().map(|&x| Some(self.erased(x))).collect();
+            let taken = infer.take_answer(self, Mode::Same, &impl_, &args);
+            if taken.is_ok() {
+                let own = own.iter().take(args.len());
+                found.push(own.map(|&x| infer.resolved(self, x)).collect());
+            }
+        }
+        // Of two, the base does not say which.
+        found.pop().filter(|_| found.is_empty())
+    }
+
+    fn answer_exactly(&mut self, member: DeclId, args: &[TypeId], ty: TypeId) -> Option<Runs> {
         let interface = self.decls[member].parent?;
         let of = self.type_decl(interface)?;
         let Shape::Interface { self_param, .. } = of.shape else {

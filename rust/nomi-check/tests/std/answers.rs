@@ -78,6 +78,24 @@ fn ruled(a: Even<String>, b: Digit, c: Span, d: Int) -> Unit
     Unit
 end
 
+impl Turns<List<Digit>> for Box<String>
+    fn turn(_x: Box<String>) -> List<Digit>
+        []
+    end
+end
+
+impl Turns<List<Small>> for Box<Float>
+    fn turn(_x: Box<Float>) -> List<Small>
+        []
+    end
+end
+
+impl Turns<Vector<Digit>> for Box<Float>
+    fn turn(_x: Box<Float>) -> Vector<Digit>
+        []
+    end
+end
+
 fn types(
     a: Box<Bool>,
     b: Box<Int>,
@@ -87,9 +105,23 @@ fn types(
     f: Box<Pair>,
     g: Int,
     h: String,
+    i: Box<String>,
+    j: Box<Float>,
+    k: List<Int>,
+    l: List<Small>,
+    m: Vector<Int>,
 ) -> Unit
-    _ = (a, b, c, d, e, f, g, h)
+    _ = (a, b, c, d, e, f, g, h, i, j, k, l, m)
     Unit
+end
+";
+
+/// A second impl for `Box<Float>`, which differs from the first in the subtype.
+const SECOND: &str = "
+impl Turns<List<Digit>> for Box<Float>
+    fn turn(_x: Box<Float>) -> List<Digit>
+        []
+    end
 end
 ";
 
@@ -101,19 +133,24 @@ struct Case {
 
 impl Case {
     fn new() -> Case {
+        let (case, errors) = Case::of(DECLARATIONS);
+        assert_eq!(errors, [""; 0]);
+        case
+    }
+
+    fn of(text: &str) -> (Case, Vec<String>) {
         let mut sources = std_sources();
-        let file = sources.add("", "main", DECLARATIONS);
+        let file = sources.add("", "main", text);
         let file = file.unwrap_or_else(|_| panic!("the declarations do not parse"));
         let program = nomi_check::check(&sources);
         let errors = program.diagnostics.iter().filter(|x| x.file == file);
         let errors: Vec<String> = errors.map(|x| x.problem.message(&program)).collect();
-        assert_eq!(errors, [""; 0]);
         let mut case = Case {
             program,
             types: Vec::new(),
         };
         case.types = case.params("types");
-        case
+        (case, errors)
     }
 
     /// The types of the parameters of the function `name`.
@@ -177,7 +214,9 @@ fn an_instance_reaches_the_function_that_runs() {
     let equal = known(&case, Item::Equatable, "equal?");
     let turns = case.find("Turns");
     let (turn, twice) = (case.member(turns, "turn"), case.member(turns, "twice"));
-    let [bools, ints, pair, tuple, held, of_pair, int, string] = case.types[..] else {
+    let [bools, ints, pair, tuple, held, of_pair, int, string, texts, floats, list, smalls, vector] =
+        case.types[..]
+    else {
         panic!("`types` takes others");
     };
     for (member, args, ty, want) in [
@@ -193,11 +232,37 @@ fn an_instance_reaches_the_function_that_runs() {
         (turn, &[int], ints, "None"),
         // The two impls differ in what is left out.
         (turn, &[], bools, "None"),
+        // The argument is the base of what the impl has.
+        (turn, &[list], texts, "own"),
+        (
+            twice,
+            &[list],
+            texts,
+            "default self=Box<String> T=List<Digit>",
+        ),
+        (turn, &[int], texts, "None"),
+        (turn, &[vector], floats, "own"),
+        (turn, &[list], floats, "own"),
+        (turn, &[smalls], floats, "own"),
     ] {
         let name = case.program.text(case.program.decls[member].name);
         let what = format!("{name} of {}", case.program.display(ty));
         assert_eq!(case.answer(member, args, ty), want, "{what}");
     }
+}
+
+#[test]
+fn two_impls_that_differ_in_a_subtype_leave_no_answer_for_its_base() {
+    let (mut case, errors) = Case::of(&(DECLARATIONS.to_string() + SECOND));
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(
+        errors[0].starts_with("duplicate impl: `Turns<"),
+        "{errors:?}"
+    );
+    let turn = case.member(case.find("Turns"), "turn");
+    let (floats, list, smalls) = (case.types[9], case.types[10], case.types[11]);
+    assert_eq!(case.answer(turn, &[smalls], floats), "own");
+    assert_eq!(case.answer(turn, &[list], floats), "None");
 }
 
 #[test]

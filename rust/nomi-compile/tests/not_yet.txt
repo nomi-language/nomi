@@ -1,15 +1,3 @@
 corpus/02-testing/fs_disk_test.nomi report: unsupported: a lock on a part of a file of the disk
-corpus/14-modules-and-packaging/cross_file_enum_cycle/cross_file_enum_cycle_test.nomi report: the checker refuses it: <root>/tests/14-modules-and-packaging/cross_file_enum_cycle/cross_file_enum_cycle_test.nomi:4:5: no module `cross_file_enum_cycle::ast`:
-corpus/14-modules-and-packaging/directory_imports/directory_imports_test.nomi report: the checker refuses it: <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi:10:5: no module `db`: no file db.nomi in this file's
-corpus/17-typed-literals/html_templates_test.nomi report: an attribute that an `Html` literal may leave out
 stdlib/fs/testing report: unsupported: a lock on a part of a file of the disk
-stdlib/html report: an attribute that an `Html` literal may leave out
 stdlib/system report: unsupported: host system/host.memory
-tour/cheat-sheet.md:L472: the checker refuses it: main.nomi:3:5: no module `demo`: no file demo.nomi in this file's directory
-tour/databases.md:L219: the checker refuses it: main.nomi:4:5: no module `sqlite`: no file sqlite.nomi in this file's directory
-tour/databases.md:L47: the checker refuses it: main.nomi:4:5: no module `sqlite`: no file sqlite.nomi in this file's directory
-tour/databases.md:L493 report: the checker refuses it: tour_packages/sqlkit/inputs.nomi:13:5: no module `migrate`: no file migrate.nomi in this file's directory
-tour/jobs.md:L20: the checker refuses it: main.nomi:7:5: no module `sqlite`: no file sqlite.nomi in this file's directory
-tour/modules-and-imports.md:L174: the checker refuses it: main.nomi:3:5: no module `db`: no file db.nomi in this file's directory
-tour/modules-and-imports.md:L509: the checker refuses it: app/main.nomi:3:5: no module `shared`: no file shared.nomi in this file's directory
-tour/play-demo.md:L75 report: the checker refuses it: main.nomi:3:5: no module `play`: no file play.nomi in this file's directory

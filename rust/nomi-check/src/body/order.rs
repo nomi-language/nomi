@@ -279,7 +279,7 @@ impl<'a> Checker<'_, 'a> {
                 }
                 _ => None,
             },
-            Found::Module(_) => None,
+            Found::Module(_) | Found::Directory | Found::Unresolved => None,
         }
     }
 
@@ -329,7 +329,7 @@ impl<'a> Checker<'_, 'a> {
             _ => return None,
         };
         match owner {
-            Found::Local(_) => None,
+            Found::Local(_) | Found::Directory | Found::Unresolved => None,
             Found::Module(file) => {
                 let scope = self.program().module_scope(file);
                 let found = scope.names.get(&name).and_then(|x| x.target.decl());

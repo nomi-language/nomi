@@ -6,7 +6,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
-use crate::elaborate::Step;
+use crate::elaborate::{Attribute, HtmlSlot, Step};
 use crate::known::Item;
 use crate::program::{Means, Target};
 use crate::template::{self, At, Context};
@@ -105,7 +105,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let slots: Vec<_> = places.slots.iter().copied().zip(contexts).collect();
         let mut found = Vec::new();
-        for &(slot, context) in &slots {
+        for (slot, context) in &slots {
             found.push(self.slot_function(slot, context));
         }
         let end = node.head.span.end;
@@ -115,8 +115,12 @@ impl<'a> Checker<'_, 'a> {
             Pos::new(end.line, end.col - 1)
         };
         self.built_by_std(node.head.pos, at, "assemble");
-        for (&(slot, _), (name, checked)) in slots.iter().zip(found) {
-            self.html_slot(slot, &name, checked);
+        for ((slot, context), (name, checked)) in slots.into_iter().zip(found) {
+            let attribute = match context {
+                Context::OptionalAttribute(x) => Some(x),
+                _ => None,
+            };
+            self.html_slot(slot, &name, checked, attribute);
         }
         Some(whole)
     }
@@ -147,7 +151,7 @@ impl<'a> Checker<'_, 'a> {
     /// The function that writes the value of `slot`, and the slot's type
     /// when that is what decided. An `Option` has its value written or
     /// nothing, and other text any value that has a `Display`.
-    fn slot_function(&mut self, slot: &'a Node, context: Context) -> (String, Option<Ty>) {
+    fn slot_function(&mut self, slot: &'a Node, context: &Context) -> (String, Option<Ty>) {
         let name = match context {
             Context::Text => "slot_text",
             Context::PlainText => "slot_rcdata",
@@ -157,11 +161,11 @@ impl<'a> Checker<'_, 'a> {
             Context::UrlQuery => "slot_url_query",
             Context::UrlFragment => "slot_url_fragment",
             Context::Css => "slot_css",
-            Context::OptionalAttribute => "slot_optional_attribute",
+            Context::OptionalAttribute(_) => "slot_optional_attribute",
         };
         if matches!(
             context,
-            Context::UrlStart | Context::Css | Context::OptionalAttribute
+            Context::UrlStart | Context::Css | Context::OptionalAttribute(_)
         ) {
             return (name.to_string(), None);
         }
@@ -170,7 +174,7 @@ impl<'a> Checker<'_, 'a> {
         if let Some(found) = ty {
             let found = self.resolved(found);
             let inner = self.args_of(found, Item::Option).map(|x| x[0]);
-            if context == Context::Text {
+            if *context == Context::Text {
                 if self.is_shown(found) {
                     name.push_str("_display");
                 }
@@ -223,7 +227,15 @@ impl<'a> Checker<'_, 'a> {
             && self.has(ty, Item::Display)
     }
 
-    fn html_slot(&mut self, slot: &'a Node, name: &str, checked: Option<Ty>) {
+    /// Notes the call of `name` that writes the value of `slot`, or the
+    /// `attribute` that the value may leave out.
+    fn html_slot(
+        &mut self,
+        slot: &'a Node,
+        name: &str,
+        checked: Option<Ty>,
+        attribute: Option<Attribute>,
+    ) {
         let start = starts_at(slot);
         let at = Pos::new(start.line, start.col.saturating_sub(2).max(1));
         let own = self.beside_html();
@@ -234,8 +246,9 @@ impl<'a> Checker<'_, 'a> {
             }
             return;
         };
-        // An attribute left out is passed its name first.
-        if let [_, value] = *callee.ty.params {
+        // The attribute's name comes first, and is no value of the literal's.
+        if let (Some(_), [_, value]) = (&attribute, &*callee.ty.params) {
+            let value = *value;
             callee.ty.params = [value].into();
             callee.names.truncate(1);
         }
@@ -246,8 +259,8 @@ impl<'a> Checker<'_, 'a> {
         };
         let at = (slot.head.id, at);
         let found = self.apply(at, &[], Ok(callee), &[arg], None);
-        if let Some(call) = found.call {
-            self.note(slot.head.id, Step::Slot(call));
+        if let Some(by) = found.call {
+            self.note(slot.head.id, Step::Slot(HtmlSlot { by, attribute }));
         }
     }
 }

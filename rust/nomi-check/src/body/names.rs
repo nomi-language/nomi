@@ -15,6 +15,9 @@ pub(super) enum Found {
     Local(LocalId),
     Decl(DeclId),
     Module(FileId),
+    Directory,
+    /// What an import could not find, which has the error.
+    Unresolved,
 }
 
 impl Checker<'_, '_> {
@@ -26,7 +29,8 @@ impl Checker<'_, '_> {
         let target = |target| match target {
             Target::Decl(decl) => Some(Found::Decl(decl)),
             Target::Module(file) => Some(Found::Module(file)),
-            Target::Unresolved => None,
+            Target::Directory(_) => Some(Found::Directory),
+            Target::Unresolved => Some(Found::Unresolved),
         };
         for frame in self.body.frames.iter().rev() {
             match *frame {

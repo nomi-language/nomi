@@ -164,8 +164,10 @@ corpus/13-iterators-and-pipes/tuples_of_display_test.nomi report
 corpus/14-modules-and-packaging/block_import_alias_test.nomi report
 corpus/14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi report
 corpus/14-modules-and-packaging/block_imports_test.nomi report
+corpus/14-modules-and-packaging/cross_file_enum_cycle/cross_file_enum_cycle_test.nomi report
 corpus/14-modules-and-packaging/cross_file_modules/cross_file_modules_test.nomi report
 corpus/14-modules-and-packaging/derives_for_tests/todos_test.nomi report
+corpus/14-modules-and-packaging/directory_imports/directory_imports_test.nomi report
 corpus/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi report
 corpus/14-modules-and-packaging/embedded_files/embedded_files_test.nomi report
 corpus/14-modules-and-packaging/explicit_item_imports/explicit_item_imports_test.nomi report
@@ -223,6 +225,7 @@ corpus/16-concurrency/task_scope/app.nomi
 corpus/16-concurrency/task_scope/task_scope_test.nomi report
 corpus/16-concurrency/unobserved_failure_test.nomi report
 corpus/17-typed-literals/fragments_test.nomi report
+corpus/17-typed-literals/html_templates_test.nomi report
 corpus/17-typed-literals/toml_literal_test.nomi report
 corpus/17-typed-literals/url_slots_test.nomi report
 corpus/17-typed-literals/without_slots_test.nomi report
@@ -754,6 +757,7 @@ stdlib/float report
 stdlib/fs report
 stdlib/hash report
 stdlib/hex report
+stdlib/html report
 stdlib/http report
 stdlib/http/testing report
 stdlib/instant report
@@ -979,6 +983,7 @@ tour/cheat-sheet.md:L138 report
 tour/cheat-sheet.md:L226 report
 tour/cheat-sheet.md:L343 report
 tour/cheat-sheet.md:L430 report
+tour/cheat-sheet.md:L472
 tour/cheat-sheet.md:L48 report
 tour/cheat-sheet.md:L536 report
 tour/cheat-sheet.md:L605 report
@@ -1002,6 +1007,9 @@ tour/concurrency.md:L407
 tour/concurrency.md:L511
 tour/databases.md:L130
 tour/databases.md:L163
+tour/databases.md:L219
+tour/databases.md:L47
+tour/databases.md:L493 report
 tour/dates-and-times.md:L109
 tour/dates-and-times.md:L151
 tour/dates-and-times.md:L175
@@ -1225,6 +1233,7 @@ tour/iteration-and-loops.md:L263
 tour/iteration-and-loops.md:L292
 tour/iteration-and-loops.md:L340
 tour/jobs.md:L128 report
+tour/jobs.md:L20
 tour/json-and-dynamic.md:L151
 tour/json-and-dynamic.md:L17
 tour/json-and-dynamic.md:L221
@@ -1283,9 +1292,11 @@ tour/locales-and-formatting.md:L486
 tour/locales-and-formatting.md:L525
 tour/locales-and-formatting.md:L550
 tour/modules-and-imports.md:L126
+tour/modules-and-imports.md:L174
 tour/modules-and-imports.md:L20
 tour/modules-and-imports.md:L245
 tour/modules-and-imports.md:L360
+tour/modules-and-imports.md:L509
 tour/modules-and-imports.md:L563
 tour/modules-and-imports.md:L588
 tour/modules-and-imports.md:L748
@@ -1318,6 +1329,7 @@ tour/pipes.md:L267 report
 tour/pipes.md:L283
 tour/pipes.md:L58
 tour/pipes.md:L79
+tour/play-demo.md:L75 report
 tour/runtime-failures.md:L85
 tour/scalars-and-strings.md:L118
 tour/scalars-and-strings.md:L161
