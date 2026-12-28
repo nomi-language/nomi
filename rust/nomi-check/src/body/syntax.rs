@@ -102,6 +102,11 @@ pub(super) fn is_lambda(node: &Node) -> bool {
     matches!(ungrouped(argument(node)).kind, NodeKind::Lambda(_))
 }
 
+/// Whether `node` is a lambda without parameters.
+pub(super) fn takes_nothing(node: &Node) -> bool {
+    matches!(&argument(node).kind, NodeKind::Lambda(x) if x.params.is_empty())
+}
+
 /// The operators an interface of std stands for.
 pub(super) fn is_arithmetic(op: &str) -> bool {
     matches!(

@@ -4,6 +4,8 @@
 //! Its code, its arguments and its text are worked out here and nowhere else,
 //! so a stage never formats a message and no code recognizes one by its text.
 
+use std::fmt::Write as _;
+
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
@@ -293,6 +295,15 @@ pub enum Problem {
         least: usize,
         most: usize,
         got: usize,
+        /// The first parameter that has none, when it can be named.
+        missing: Option<Box<str>>,
+        /// Whether a pipe passes one of them.
+        piped: bool,
+    },
+    MissingArgument(MissingArgument),
+    /// A name for a parameter that has its value.
+    FilledTwice {
+        name: Name,
     },
     /// `[..x]` or `{..x, a: 1}`, where `x` cannot be spread.
     NotSpreadable {
@@ -368,6 +379,26 @@ pub enum Problem {
     NestedOptionSlot {
         ty: TypeId,
     },
+}
+
+/// The first parameter of a call that no argument is for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MissingArgument {
+    /// Its place counted from 1, when it has no name.
+    pub at: Option<usize>,
+    /// Its name, or else how it is written.
+    pub text: Box<str>,
+    /// One before it with a default, which an argument without a name is for.
+    pub skipped: Option<Box<str>>,
+}
+
+impl MissingArgument {
+    pub(crate) fn label(&self) -> Box<str> {
+        match self.at {
+            Some(at) => format!("argument {at}, `{}`", self.text).into(),
+            None => format!("'{}'", self.text).into(),
+        }
+    }
 }
 
 /// What the place of a `.Variant` asks for.
@@ -674,12 +705,40 @@ impl Problem {
             Problem::NoVariant { owner, name } => {
                 format!("no variant '{}' on enum {}", text(name), text(owner))
             }
-            Problem::ArgumentCount { least, most, got } if least == most => {
+            Problem::ArgumentCount {
+                least,
+                most,
+                got,
+                missing,
+                piped,
+            } => {
                 let s = if *most == 1 { "" } else { "s" };
-                format!("expected {most} argument{s}, got {got}")
+                let takes = match least == most {
+                    true => format!("{most} argument{s}"),
+                    false => format!("{least} to {most} arguments"),
+                };
+                let missing = missing.as_ref().map(|x| format!(": missing {x}"));
+                let tail = match piped {
+                    true => " (counting the piped value)".to_string(),
+                    false => missing.unwrap_or_default(),
+                };
+                format!("expected {takes}, got {got}{tail}")
             }
-            Problem::ArgumentCount { least, most, got } => {
-                format!("expected {least} to {most} arguments, got {got}")
+            Problem::MissingArgument(x) if x.at.is_some() => format!("missing {}", x.label()),
+            Problem::MissingArgument(x) => {
+                let name = &x.text;
+                let mut out = format!("missing argument for parameter '{name}'");
+                if let Some(skipped) = &x.skipped {
+                    let _ = write!(
+                        out,
+                        "; positional arguments fill parameters in order and cannot skip the \
+                         defaulted '{skipped}', so pass this one by name ({name}: ...)"
+                    );
+                }
+                out
+            }
+            Problem::FilledTwice { name } => {
+                format!("parameter '{}' already has a value", text(name))
             }
             Problem::NotSpreadable { into, ty } => {
                 let ty = program.display(*ty);

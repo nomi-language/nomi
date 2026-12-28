@@ -3,7 +3,7 @@
 //! A constructor is called as any function is ([`super::call`]). What is here
 //! is only its own: how its arguments may be written, and who may call it.
 
-use nomi_syntax::ast::{Node, NodeKind, StructLit};
+use nomi_syntax::ast::{Node, NodeKind, StructLit, VariantKind};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
@@ -21,12 +21,22 @@ use super::solve::Opening;
 use super::syntax::{argument, starts_at};
 use super::{Checker, Ty};
 
+/// What comes of a call that builds a value.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Building {
+    Can,
+    /// It is an error, which has been reported.
+    Refused,
+    /// What it would hold was refused, so nothing can be said of the call.
+    Unknown,
+}
+
 impl<'a> Checker<'_, 'a> {
-    /// Whether `callee` cannot build what it names from `args`, which are then
-    /// checked and refused. A type over a tuple is made to take its elements.
-    pub(super) fn refused(&mut self, callee: &mut Callee<'a>, args: &[Arg<'a>]) -> bool {
+    /// Whether `callee` can build what it names from `args`, which are checked
+    /// when it cannot. A type over a tuple is made to take its elements.
+    pub(super) fn may_build(&mut self, callee: &mut Callee<'a>, args: &[Arg<'a>]) -> Building {
         let (Some(decl), Some(func)) = (callee.decl, callee.func) else {
-            return false;
+            return Building::Can;
         };
         let site = site_of(func);
         let piped = args.first().is_some_and(|x| x.piped);
@@ -38,6 +48,10 @@ impl<'a> Checker<'_, 'a> {
             let owner = owner.map_or("", |x| self.text(self.name_of(x)));
             let full: Box<str> = format!("{owner}.{label}").into();
             if variant.data.is_none() && variant.fields.is_empty() {
+                if variant.kind != VariantKind::Bare {
+                    self.arguments(args);
+                    return Building::Unknown;
+                }
                 let label = match &func.kind {
                     NodeKind::DotVariant(_) => format!(".{label}").into(),
                     NodeKind::FieldAccess(_) => full,
@@ -66,7 +80,7 @@ impl<'a> Checker<'_, 'a> {
             };
             if self.refuse_opaque(at, whole) {
                 self.arguments(args);
-                return true;
+                return Building::Refused;
             }
         }
         if callee.ty.params.is_empty() {
@@ -84,7 +98,7 @@ impl<'a> Checker<'_, 'a> {
             for arg in args {
                 self.expr(argument(arg.node));
             }
-            return true;
+            return Building::Refused;
         }
         if piped && args.len() > 1 && (record || over) {
             let more = args.len() - 1;
@@ -103,7 +117,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let Some(of) = of.filter(|_| over) else {
             self.take_elements(callee, args.len());
-            return false;
+            return Building::Can;
         };
         let held = self.under_type(callee.ty.params[0]);
         let over = self.over(of);
@@ -112,7 +126,7 @@ impl<'a> Checker<'_, 'a> {
                 if args.len() == items.len() {
                     callee.names = vec![None; items.len()];
                     callee.ty.params = items;
-                    return false;
+                    return Building::Can;
                 }
                 let refusal = Refusal::Elements {
                     whole: self.name_of(of),
@@ -135,7 +149,7 @@ impl<'a> Checker<'_, 'a> {
             };
             return self.refuse_call(site, args, refusal);
         }
-        false
+        Building::Can
     }
 
     /// `Point(1, 2)`, for a variant that holds a tuple.
@@ -171,10 +185,10 @@ impl<'a> Checker<'_, 'a> {
         Over { subtype, types }
     }
 
-    fn refuse_call(&mut self, at: Pos, args: &[Arg<'a>], refusal: Refusal) -> bool {
+    fn refuse_call(&mut self, at: Pos, args: &[Arg<'a>], refusal: Refusal) -> Building {
         self.arguments(args);
         self.problem(at, Problem::Refused(refusal));
-        true
+        Building::Refused
     }
 
     /// Checks the arguments of a call that takes none of them. As in Go,
@@ -286,6 +300,19 @@ impl<'a> Checker<'_, 'a> {
     /// The names of the fields a literal writes.
     pub(super) fn written_fields(&mut self, x: &StructLit) -> Vec<Name> {
         x.fields.iter().map(|x| self.intern(&x.name)).collect()
+    }
+
+    /// Whether `ty` is a type that was refused, of which nothing can be said.
+    pub(super) fn is_refused(&mut self, ty: TypeId) -> bool {
+        let ty = self.base(ty);
+        match *self.kind(ty) {
+            TypeKind::Unknown => true,
+            TypeKind::Named(decl, _) => {
+                let of = self.program().type_decl(decl);
+                of.is_none_or(|x| matches!(x.shape, Shape::Unknown))
+            }
+            _ => false,
+        }
     }
 
     /// `ty`, unless it is of a declaration that was refused.

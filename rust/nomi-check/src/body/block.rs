@@ -144,6 +144,7 @@ impl<'a> Checker<'_, 'a> {
             None => self.expr(&x.value),
         };
         let local = self.define(&x.name, node.head.pos, LocalKind::Binding, ty);
+        self.bind_function(local, &x.value);
         if declared.is_none() {
             self.bind_range(local, ty, &x.value);
         }

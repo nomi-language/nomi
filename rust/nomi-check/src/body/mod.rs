@@ -86,6 +86,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) {
         provided: HashMap::new(),
         rules: HashMap::new(),
         ruled: HashMap::new(),
+        functions: HashMap::new(),
         probing: false,
     };
     checker.index_provided();
@@ -115,6 +116,8 @@ struct Checker<'c, 'a> {
     rules: HashMap<DeclId, (Range, bool)>,
     /// The subtypes that each function is the rule of.
     ruled: HashMap<DeclId, Vec<DeclId>>,
+    /// The locals bound to a function by name, or to a lambda.
+    functions: HashMap<LocalId, call::Written<'a>>,
     /// Whether a literal is being checked to see what it is by itself.
     probing: bool,
 }

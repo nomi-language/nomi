@@ -25,14 +25,6 @@ embedded/tests__15-app-and-defer__app_root_identity_test.nomi_6 - main.nomi:7:7:
 embedded/tests__15-app-and-defer__app_root_identity_test.nomi_6 + main.nomi:7:7: missing field 'env' of Startup
 embedded/tests__15-app-and-defer__app_root_identity_test.nomi_6 + main.nomi:7:7: missing field 'scope' of Startup
 files/tests__04-scalars-and-text__byte_literals_test.nomi + tests/04-scalars-and-text/byte_literals_test.nomi:49:20: equality type mismatch: Option<Byte> vs Option<Int>
-files/tests__09-functions-and-control-flow__call_semantics_test.nomi + tests/09-functions-and-control-flow/call_semantics_test.nomi:115:15: no parameter named 'y'
-files/tests__09-functions-and-control-flow__call_semantics_test.nomi + tests/09-functions-and-control-flow/call_semantics_test.nomi:119:14: no parameter named 'b'
-files/tests__09-functions-and-control-flow__call_semantics_test.nomi + tests/09-functions-and-control-flow/call_semantics_test.nomi:121:14: no parameter named 'x'
-files/tests__09-functions-and-control-flow__call_semantics_test.nomi + tests/09-functions-and-control-flow/call_semantics_test.nomi:121:20: no parameter named 'y'
-files/tests__09-functions-and-control-flow__call_semantics_test.nomi + tests/09-functions-and-control-flow/call_semantics_test.nomi:122:14: no parameter named 'y'
-files/tests__09-functions-and-control-flow__call_semantics_test.nomi + tests/09-functions-and-control-flow/call_semantics_test.nomi:122:20: no parameter named 'x'
-files/tests__09-functions-and-control-flow__call_semantics_test.nomi + tests/09-functions-and-control-flow/call_semantics_test.nomi:123:17: no parameter named 'y'
-files/tests__09-functions-and-control-flow__call_semantics_test.nomi + tests/09-functions-and-control-flow/call_semantics_test.nomi:125:22: no parameter named '_label'
 files/tests__10-generics-and-type-wrappers__lambda_struct_result_test.nomi + tests/10-generics-and-type-wrappers/lambda_struct_result_test.nomi:77:44: case branch type mismatch: expected Turn<Reply<R, List<Int>>>, got Turn<Reply<Int, List<Int>>>
 files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:58:31: type mismatch: expected Few<String, Int>, got Map<_, _>
 files/tests__10-generics-and-type-wrappers__subtype_joins_test.nomi + tests/10-generics-and-type-wrappers/subtype_joins_test.nomi:31:31: if/else branch type mismatch: then is List<_>, else is NonEmptyList<String>
@@ -59,23 +51,10 @@ go/cmd__nomi__repl_vm_test.go_374 + main.nomi:15:14: undefined variable 'k'
 go/cmd__nomi__repl_vm_test.go_374 + main.nomi:24:7: undefined variable 'k'
 go/internal__analysis__args_first_inference_test.go_108 - main.nomi:2:14: type mismatch: expected Int, got String
 go/internal__analysis__args_first_inference_test.go_108 + main.nomi:2:23: type mismatch: expected Int, got String
-go/internal__analysis__arity_position_test.go_135 - main.nomi:3:12: expected 1 argument, got 2
-go/internal__analysis__arity_position_test.go_135 + main.nomi:3:8: expected 1 argument, got 2
-go/internal__analysis__arity_position_test.go_138 - main.nomi:3:7: expected 1 argument, got 0: missing 'a'
-go/internal__analysis__arity_position_test.go_138 + main.nomi:3:8: expected 1 argument, got 0
-go/internal__analysis__arity_position_test.go_141 - main.nomi:7:7: expected 1 to 2 arguments, got 0
-go/internal__analysis__arity_position_test.go_141 + main.nomi:7:8: expected 1 to 2 arguments, got 0
-go/internal__analysis__arity_position_test.go_145 - main.nomi:6:7: expected 2 to 3 arguments, got 1: missing 'c'
-go/internal__analysis__arity_position_test.go_145 + main.nomi:6:13: expected 2 to 3 arguments, got 1
-go/internal__analysis__arity_position_test.go_148 - main.nomi:6:7: expected 1 argument, got 0: missing argument 1, `(a, b): (Int, Int)`
-go/internal__analysis__arity_position_test.go_148 + main.nomi:6:10: expected 1 argument, got 0
-go/internal__analysis__arity_position_test.go_151 - main.nomi:2:3: expected 2 arguments, got 1
-go/internal__analysis__arity_position_test.go_151 + main.nomi:2:4: expected 2 arguments, got 1
 go/internal__analysis__arity_position_test.go_157 - main.nomi:4:27: testing.check expects 1 argument, got 2
-go/internal__analysis__arity_position_test.go_157 + main.nomi:4:20: expected 1 argument, got 2
+go/internal__analysis__arity_position_test.go_157 + main.nomi:4:27: expected 1 argument, got 2
 go/internal__analysis__arity_position_test.go_157 + main.nomi:4:21: undefined variable 'true'
 go/internal__analysis__arity_position_test.go_157 + main.nomi:4:27: undefined variable 'false'
-go/internal__analysis__bare_variant_call_test.go_142 + main.nomi:15:12: variant Shape.Circle carries no data; write Shape.Circle without parentheses
 go/internal__analysis__bare_variant_call_test.go_60 - main.nomi:8:7: variant Shape.Dot carries no data; write Shape.Dot without braces
 go/internal__analysis__bare_variant_call_test.go_60 - main.nomi:9:14: variant .Dot carries no data; write .Dot without braces
 go/internal__analysis__bare_variant_call_test.go_60 - main.nomi:11:7: variant Shape.Dot carries no data; write Shape.Dot without braces
@@ -104,18 +83,6 @@ go/internal__analysis__checker_test.go_2450 + main.nomi:3:12: Pair wraps (Int, S
 go/internal__analysis__checker_test.go_2472 + main.nomi:3:12: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got (Int, Int)
 go/internal__analysis__checker_test.go_2554 + main.nomi:3:12: map key type mismatch: expected String, got Int
 go/internal__analysis__checker_test.go_2567 + main.nomi:3:19: map value type mismatch: expected Int, got String
-go/internal__analysis__checker_test.go_3213 - main.nomi:5:5: expected 2 arguments, got 1: missing 'y'
-go/internal__analysis__checker_test.go_3213 + main.nomi:5:8: expected 2 arguments, got 1
-go/internal__analysis__checker_test.go_3228 - main.nomi:5:17: expected 2 arguments, got 3 (counting the piped value)
-go/internal__analysis__checker_test.go_3228 + main.nomi:5:13: expected 2 arguments, got 3
-go/internal__analysis__checker_test.go_3232 - main.nomi:5:33: expected 2 arguments, got 3
-go/internal__analysis__checker_test.go_3232 + main.nomi:5:26: expected 2 arguments, got 3
-go/internal__analysis__checker_test.go_3236 - main.nomi:5:17: expected 1 to 2 arguments, got 3 (counting the piped value)
-go/internal__analysis__checker_test.go_3236 + main.nomi:5:13: expected 1 to 2 arguments, got 3
-go/internal__analysis__checker_test.go_3258 - main.nomi:5:15: expected 2 arguments, got 3
-go/internal__analysis__checker_test.go_3258 + main.nomi:5:8: expected 2 arguments, got 3
-go/internal__analysis__checker_test.go_3302 - main.nomi:5:5: expected 1 to 2 arguments, got 0: missing '_name'
-go/internal__analysis__checker_test.go_3302 + main.nomi:5:10: expected 1 to 2 arguments, got 0
 go/internal__analysis__checker_test.go_348 + main.nomi:6:10: `True` is a type, not a value
 go/internal__analysis__checker_test.go_348 + main.nomi:6:18: `True` is a type, not a value
 go/internal__analysis__checker_test.go_348 + main.nomi:7:15: `True` is a type, not a value
@@ -208,7 +175,6 @@ go/internal__analysis__file_level_statement_test.go_15 + main.nomi:12:18: undefi
 go/internal__analysis__file_level_statement_test.go_15 + main.nomi:12:22: undefined variable 'b'
 go/internal__analysis__generic_arg_head_test.go_53 - main.nomi:16:13: argument 1: expected Vector<T>, got UserId
 go/internal__analysis__generic_arg_head_test.go_53 + main.nomi:16:19: argument 1: expected Vector<T>, got UserId
-go/internal__analysis__generic_chain_literal_test.go_165 + main.nomi:2:31: argument 1: expected List<T>, got S2<T>
 go/internal__analysis__generic_distinct_test.go_27 + main.nomi:4:10: Tagged wraps (String, String), so Tagged(...) takes a (String, String); got (String, Int)
 go/internal__analysis__generic_func_ref_test.go_117 - main.nomi:5:24: type mismatch: expected (Int) -> String, got (Int) -> Int
 go/internal__analysis__generic_func_ref_test.go_117 + main.nomi:5:24: type mismatch: expected (Int) -> String, got (_) -> _
@@ -282,14 +248,8 @@ go/internal__analysis__lambda_arg_diagnostic_test.go_39 + main.nomi:4:63: undefi
 go/internal__analysis__lambda_no_params_test.go_36 + main.nomi:6:12: argument 1: expected (T) -> T, got (Unit) -> Int
 go/internal__analysis__literal_handler_population_test.go_181 order
 go/internal__analysis__literal_pattern_check_test.go_98 + main.nomi:2:8: pattern "q" is a String, but the value is an Int
-go/internal__analysis__map_pattern_key_test.go_47 - main.nomi:3:23: expected 1 argument, got 3
-go/internal__analysis__map_pattern_key_test.go_47 + main.nomi:3:19: expected 1 argument, got 3
-go/internal__analysis__map_pattern_key_test.go_67 - main.nomi:2:21: expected 1 argument, got 3
-go/internal__analysis__map_pattern_key_test.go_67 + main.nomi:2:17: expected 1 argument, got 3
-go/internal__analysis__map_pattern_key_test.go_67 + main.nomi:2:17: expected 1 argument, got 3
-go/internal__analysis__map_pattern_key_test.go_92 - main.nomi:2:21: expected 1 argument, got 3
+go/internal__analysis__map_pattern_key_test.go_67 + main.nomi:2:21: expected 1 argument, got 3
 go/internal__analysis__map_pattern_key_test.go_92 - main.nomi:2:4: map key type mismatch: expected Int, got String
-go/internal__analysis__map_pattern_key_test.go_92 + main.nomi:2:17: expected 1 argument, got 3
 go/internal__analysis__map_pattern_key_test.go_92 + main.nomi:2:17: map key type mismatch: expected Int, got String
 go/internal__analysis__membership_hint_test.go_45 + main.nomi:5:12: type 'Map' has no member 'has_key'
 go/internal__analysis__mismatch_position_test.go_42 + main.nomi:4:16: list element type mismatch: expected Int, got String
@@ -299,10 +259,20 @@ go/internal__analysis__mismatch_position_test.go_54 + main.nomi:3:29: unknown ty
 go/internal__analysis__missing_impl_home_test.go_150 order
 go/internal__analysis__missing_impl_identity_test.go_491 order
 go/internal__analysis__missing_import_test.go_174 + main.nomi:4:5: undefined variable 'nosuchname'
-go/internal__analysis__named_arg_function_value_test.go_141 + main.nomi:16:17: no parameter named 'port'
-go/internal__analysis__named_arg_function_value_test.go_141 + main.nomi:16:26: no parameter named 'host'
 go/internal__analysis__named_arg_function_value_test.go_82 + main.nomi:3:18: no parameter named 'port'
 go/internal__analysis__named_arg_function_value_test.go_82 + main.nomi:3:27: no parameter named 'host'
+go/internal__analysis__nameless_defaults_test.go_13 + main.nomi:14:7: expected 2 arguments, got 1
+go/internal__analysis__nameless_defaults_test.go_13 + main.nomi:19:7: expected 2 arguments, got 1
+go/internal__analysis__nameless_defaults_test.go_13 + main.nomi:21:16: expected 2 arguments, got 1
+go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:17:14: expected 2 arguments, got 1 (counting the piped value)
+go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:18:27: expected 2 arguments, got 1
+go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:19:14: expected 2 arguments, got 1 (counting the piped value)
+go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:20:7: expected 2 arguments, got 1
+go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:22:7: expected 2 arguments, got 1
+go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:23:7: expected 2 arguments, got 1
+go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:27:7: expected 2 arguments, got 1
+go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:30:7: expected 2 arguments, got 1
+go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:31:7: expected 2 arguments, got 1
 go/internal__analysis__narrowing_test.go_24 + main.nomi:22:20: argument 1: expected Tag, got Shape
 go/internal__analysis__nonlitctor_test.go_201 - main.nomi:12:7: P expects an anonymous struct literal {...} matching its fields, got (Int, String)
 go/internal__analysis__nonlitctor_test.go_201 + main.nomi:12:10: P expects an anonymous struct literal {...} matching its fields, got (Int, String)
@@ -310,7 +280,6 @@ go/internal__analysis__nonlitctor_test.go_323 - main.nomi:11:5: return type mism
 go/internal__analysis__nonlitctor_test.go_323 + main.nomi:11:9: field 'v' of Box: expected Int, got String
 go/internal__analysis__nonlitctor_test.go_370 order
 go/internal__analysis__nonstruct_literal_test.go_20 + main.nomi:4:9: type mismatch: expected Int, got {}
-go/internal__analysis__occurs_typevar_test.go_11 - main.nomi:2:14: expected 2 arguments, got 1: missing 'from'
 go/internal__analysis__occurs_typevar_test.go_11 - main.nomi:2:24: argument 1: expected (S) -> S, got (Int, (Int, Int), ?) -> (PositiveInt, Int)
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:55: destructuring parameter needs a type annotation
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:24: argument 1: expected (S) -> S, got (Int, _) -> (PositiveInt, Int)
@@ -319,7 +288,6 @@ go/internal__analysis__opaque_project_test.go_300 - main.nomi:4:7: constructor o
 go/internal__analysis__opaque_project_test.go_429 - main.nomi:4:14: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
 go/internal__analysis__opaque_project_test.go_453 - main.nomi:4:14: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
 go/internal__analysis__open_literal_test.go_45 order
-go/internal__analysis__open_literal_test.go_90 + main.nomi:2:20: equality type mismatch: Wee<T> vs List<_>
 go/internal__analysis__operator_bound_call_test.go_14 + main.nomi:2:14: argument 2: expected T, got Int
 go/internal__analysis__operator_bound_call_test.go_16 - main.nomi:2:3: type parameter T cannot use `Add.add` without an Add bound
 go/internal__analysis__operator_bound_call_test.go_16 + main.nomi:2:10: type parameter T cannot use `+` without an Add bound
@@ -337,11 +305,11 @@ go/internal__analysis__pipe_then_stage_test.go_25 + main.nomi:5:43: undefined va
 go/internal__analysis__program_order_test.go_28 order
 go/internal__analysis__qualified_interface_test.go_179 - main.nomi:22:19: argument 1: expected calendar.DateParts, got Q
 go/internal__analysis__qualified_interface_test.go_179 + main.nomi:22:19: argument 1: expected DateParts, got Q
-go/internal__analysis__resources_identity_test.go_85 + main.nomi:9:5: variant Opened.Got carries no data; write Opened.Got without parentheses
 go/internal__analysis__scoped_values_test.go_246 + main.nomi:2:7: undefined type or variant 'Services'
 go/internal__analysis__scoped_values_test.go_784 + main.nomi:2:7: undefined type or variant 'Point'
 go/internal__analysis__scoped_values_test.go_790 + main.nomi:2:7: undefined type or variant 'App'
 go/internal__analysis__scoped_values_test.go_790 + main.nomi:3:7: undefined type or variant 'App'
+go/internal__analysis__skipped_default_test.go_76 + main.nomi:17:5: missing argument for parameter 'key'; positional arguments fill parameters in order and cannot skip the defaulted 'direction', so pass this one by name (key: ...)
 go/internal__analysis__skipped_default_test.go_76 + main.nomi:17:23: argument 2: expected Direction, got (T) -> Int
 go/internal__analysis__stored_facts_test.go_363 - main.nomi:6:9: `changes.Changes` is a type, not a value
 go/internal__analysis__stored_facts_test.go_363 + main.nomi:6:17: `Changes` is a type, not a value
@@ -351,35 +319,15 @@ go/internal__analysis__struct_lit_validation_test.go_241 - main.nomi:5:14: missi
 go/internal__analysis__struct_lit_validation_test.go_241 + main.nomi:5:8: missing field 'inner' of Shape.Wrap
 go/internal__analysis__subtype_check_test.go_147 order
 go/internal__analysis__subtype_check_test.go_149 order
-go/internal__analysis__subtype_check_test.go_163 + main.nomi:3:9: `Local` is a type, not a function
-go/internal__analysis__subtype_check_test.go_235 + main.nomi:2:20: comparison type mismatch: Meters vs Float
-go/internal__analysis__subtype_check_test.go_235 + main.nomi:5:20: comparison type mismatch: Meters vs Float
-go/internal__analysis__subtype_check_test.go_235 + main.nomi:9:17: type mismatch: expected Height, got Float
-go/internal__analysis__subtype_check_test.go_235 + main.nomi:10:16: Height wraps Meters, so Height(...) takes a Meters; got Float
-go/internal__analysis__subtype_check_test.go_237 + main.nomi:9:15: type mismatch: expected Ring, got Int
-go/internal__analysis__subtype_check_test.go_307 + main.nomi:2:20: comparison type mismatch: Tagged vs Int
-go/internal__analysis__subtype_check_test.go_308 + main.nomi:2:20: comparison type mismatch: Twice vs Int
-go/internal__analysis__subtype_check_test.go_309 + main.nomi:2:20: comparison type mismatch: CycA vs Int
-go/internal__analysis__subtype_check_test.go_309 + main.nomi:5:20: comparison type mismatch: CycA vs Int
-go/internal__analysis__subtype_check_test.go_86 + main.nomi:3:9: `Locals` is a type, not a function
 go/internal__analysis__subtype_named_lit_test.go_162 + main.nomi:2:13: list element type mismatch: expected Int, got String
 go/internal__analysis__subtype_rule_call_test.go_159 + main.nomi:2:10: type mismatch: expected (SmallEvenPositive) -> Bool, got (Int) -> Bool
 go/internal__analysis__tail_position_test.go_307 + main.nomi:2:8: undefined type or variant 'App'
 go/internal__analysis__task_lifetime_positions_test.go_35 order
-go/internal__analysis__task_lifetime_variant_test.go_103 - main.nomi:7:4: return type mismatch: expected Job, got Unit
-go/internal__analysis__task_lifetime_variant_test.go_103 + main.nomi:9:13: variant Job.Holding carries no data; write Job.Holding without parentheses
-go/internal__analysis__task_lifetime_variant_test.go_159 - main.nomi:5:4: return type mismatch: expected Later, got Unit
-go/internal__analysis__task_lifetime_variant_test.go_159 + main.nomi:7:9: variant .Run carries no data; write .Run without parentheses
-go/internal__analysis__task_lifetime_variant_test.go_47 - main.nomi:7:4: return type mismatch: expected Job, got Unit
-go/internal__analysis__task_lifetime_variant_test.go_47 + main.nomi:10:9: variant Job.Holding carries no data; write Job.Holding without parentheses
-go/internal__analysis__task_lifetime_variant_test.go_53 - main.nomi:7:4: return type mismatch: expected Job, got Unit
-go/internal__analysis__task_lifetime_variant_test.go_53 + main.nomi:10:9: variant .Holding carries no data; write .Holding without parentheses
 go/internal__analysis__todo_test.go_18 + main.nomi:48:19: a pipe stage is a call: write `todo()`
 go/internal__analysis__todo_test.go_88 + main.nomi:2:14: a pipe stage is a call: write `todo()`
 go/internal__analysis__type_arg_count_test.go_106 order
 go/internal__analysis__type_arg_count_test.go_116 - main.nomi:2:9: unknown type "Two"
 go/internal__analysis__type_arg_count_test.go_93 order
-go/internal__analysis__type_cycle_test.go_45 + main.nomi:5:20: comparison type mismatch: P<T> vs Int
 go/internal__analysis__type_cycle_test.go_58 - main.nomi:5:6: type 'B' is defined in terms of itself (B → W.b → B)
 go/internal__analysis__type_method_identity_test.go_240 - main.nomi:8:24: argument 1: expected beta.Error, got alpha.Error
 go/internal__analysis__type_method_identity_test.go_240 + main.nomi:8:24: argument 1: expected Error, got Error
@@ -388,11 +336,6 @@ go/internal__analysis__type_prefixed_list_lit_test.go_40 - main.nomi:2:19: .Arr 
 go/internal__analysis__type_qualified_debug_test.go_135 - main.nomi:16:7: type 'P' impl 'Debug' and 'Show', which each declare 'inspect' — type-qualified 'P.inspect(...)' is ambiguous; qualify by interface, e.g. 'Debug.inspect(...)'
 go/internal__analysis__unit_pattern_test.go_46 - main.nomi:3:5: pattern Unit is a Unit, but the value is an Int
 go/internal__analysis__unit_pattern_test.go_53 - main.nomi:3:8: pattern Unit is a Unit, but the value is a String
-go/internal__analysis__unknown_type_cascade_test.go_129 + main.nomi:2:20: comparison type mismatch: Port vs Int
-go/internal__analysis__unknown_type_cascade_test.go_178 + main.nomi:10:9: `Id` is a type, not a function
-go/internal__analysis__unknown_type_cascade_test.go_178 + main.nomi:12:14: `Id` is a type, not a function
-go/internal__analysis__unknown_type_cascade_test.go_196 + main.nomi:8:20: comparison type mismatch: Port vs Int
-go/internal__analysis__unknown_type_cascade_test.go_196 + main.nomi:14:17: field 'port' of S: expected Port, got Int
 go/internal__analysis__unknown_type_cascade_test.go_277 + main.nomi:7:16: _ has no field 'bar'
 go/internal__analysis__unreachable_arms_test.go_15 - main.nomi:16:8: type mismatch: expected (Int) -> Bool, got Bool
 go/internal__analysis__unreachable_arms_test.go_15 - main.nomi:20:8: type mismatch: expected (Int) -> Bool, got Bool
@@ -428,22 +371,15 @@ go/internal__analysis__written_impl_route_test.go_157 order
 go/internal__analysis__zero_sized_payload_test.go_16 - main.nomi:20:12: type mismatch: expected Int, got Signal
 go/internal__analysis__zero_sized_payload_test.go_16 + main.nomi:20:23: type mismatch: expected Int, got Signal
 go/internal__frontend__interface_position_test.go_157 + main.nomi:24:25: argument 2: expected Display, got Measure<Bare>
+go/internal__irbuild__boundcalliface_test.go_55 + main.nomi:42:5: missing argument for parameter 'key'; positional arguments fill parameters in order and cannot skip the defaulted 'direction', so pass this one by name (key: ...)
 go/internal__irbuild__boundcalliface_test.go_55 + main.nomi:42:23: argument 2: expected Direction, got (T) -> String
 go/internal__irbuild__branchjoin_test.go_11 + main.nomi:26:45: if/else branch type mismatch: then is Range<Int>, else is List<Int>
 go/internal__irbuild__branchjoin_test.go_11 + main.nomi:29:15: case branch type mismatch: expected List<Int>, got Range<Int>
-go/internal__irbuild__capturedlambdaplan_test.go_14 + main.nomi:14:17: no parameter named 'y'
-go/internal__irbuild__capturedlambdaplan_test.go_14 + main.nomi:14:23: no parameter named 'x'
-go/internal__irbuild__capturedlambdaplan_test.go_14 + main.nomi:26:28: no parameter named 'b'
-go/internal__irbuild__capturedlambdaplan_test.go_14 + main.nomi:26:34: no parameter named 'a'
 go/internal__irbuild__defaulttypeargs_test.go_87 - main.nomi:33:19: .Empty requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__irbuild__defaulttypeargs_test.go_87 + main.nomi:33:19: .Empty resolves only to enum variants, but the expected type at this position is _
 go/internal__irbuild__dotvariant_generic_test.go_83 + main.nomi:40:40: field 'value' type mismatch: expected T, got Int
 go/internal__irbuild__fieldaccess_test.go_38 - main.nomi:8:5: 'W' has no field 'r'
 go/internal__irbuild__inheriteddefaultsource_test.go_56 + main.nomi:7:9: undefined type or variant 'App'
-go/internal__irbuild__irlambdadefault_test.go_59 + main.nomi:9:13: no parameter named 'a'
-go/internal__irbuild__irlambdadefault_test.go_59 + main.nomi:10:13: no parameter named 'c'
-go/internal__irbuild__irlambdadefault_test.go_59 + main.nomi:10:26: no parameter named 'a'
-go/internal__irbuild__irlambdadefault_test.go_86 + main.nomi:8:13: no parameter named 'c'
 go/internal__irbuild__irstructuralequal_test.go_49 + main.nomi:26:41: argument 2: expected Option<Circle>, got Option<Shape>
 go/internal__irbuild__irstructuralequal_test.go_49 + main.nomi:27:41: argument 2: expected Option<Circle>, got Option<Shape>
 go/internal__irbuild__literaloperand_test.go_14 + main.nomi:41:43: `+` needs two values of one type, and these are Vector<(String, (Int) -> Page)> and Vector<(String, (Int) -> Reply)>
@@ -478,15 +414,9 @@ go/internal__lsp__code_action_fill_test.go_294 order
 go/internal__lsp__code_action_fill_test.go_339 order
 go/internal__lsp__code_action_pipe_stage_test.go_79 - main.nomi:6:19: a pipe stage is a call: write the variant through its enum, as in `Enum.North()`
 go/internal__lsp__code_action_pipe_stage_test.go_79 + main.nomi:6:19: a pipe stage is a call, such as `f()`, or a keyword stage (`dbg`, `if`, `case`, `then`)
-go/internal__lsp__diagnostic_span_test.go_113 - main.nomi:2:9: expected 3 arguments, got 1: missing 'scale'
-go/internal__lsp__diagnostic_span_test.go_113 - main.nomi:3:26: expected 1 argument, got 2
-go/internal__lsp__diagnostic_span_test.go_113 + main.nomi:2:22: expected 3 arguments, got 1
-go/internal__lsp__diagnostic_span_test.go_113 + main.nomi:3:20: expected 1 argument, got 2
 go/internal__lsp__lowering_member_test.go_297 order
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:13: undefined variable 'p'
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:22: undefined variable 'p'
-go/internal__lsp__subtype_test.go_107 + main.nomi:2:20: comparison type mismatch: Pos vs Int
-go/internal__lsp__subtype_test.go_53 + main.nomi:2:20: comparison type mismatch: Positive vs Float
 go/internal__lsp__typing_test.go_951 order
 go/vmhost__app_inputs_test.go_68 order
 go/vmhost__app_inputs_test.go_95 order
@@ -537,7 +467,6 @@ go/vmhost__embeds_join_test.go_16 + main.nomi:39:33: map value type mismatch: ex
 go/vmhost__embeds_join_test.go_16 + main.nomi:40:29: list element type mismatch: expected (Int, Circle), got (Int, Shape)
 go/vmhost__embeds_join_test.go_16 + main.nomi:41:26: list element type mismatch: expected (Int, Circle), got (Int, Shape)
 go/vmhost__faults_test.go_78 + main.nomi:8:9: field 'radius' is not in every variant of Shape: Rect has none
-go/vmhost__generic_chain_test.go_96 + main.nomi:2:31: argument 1: expected List<T>, got Over<T>
 go/vmhost__internal_std_test.go_52 - main.nomi:4:18: type 'Currency' has no member 'iso'
 go/vmhost__literal_position_expected_test.go_109 order
 go/vmhost__literal_position_expected_test.go_149 order
@@ -545,26 +474,21 @@ go/vmhost__literals_test.go_207 order
 go/vmhost__literals_test.go_216 order
 go/vmhost__literals_test.go_221 order
 go/vmhost__literals_test.go_230 order
-go/vmhost__lowering_reproducers_test.go_364 + main.nomi:5:17: no parameter named 'y'
-go/vmhost__lowering_reproducers_test.go_364 + main.nomi:5:23: no parameter named 'x'
 go/vmhost__missing_impl_home_test.go_215 order
 go/vmhost__money_image_test.go_105 order
 go/vmhost__money_image_test.go_148 order
 go/vmhost__money_image_test.go_176 order
 go/vmhost__money_image_test.go_91 order
+go/vmhost__name_routing_test.go_10 + main.nomi:32:32: missing argument for parameter 'f'; positional arguments fill parameters in order and cannot skip the defaulted 'factor', so pass this one by name (f: ...)
 go/vmhost__name_routing_test.go_10 + main.nomi:32:44: argument 2: expected Int, got (Int) -> Int
 go/vmhost__open_literal_elems_test.go_54 + main.nomi:35:26: list element type mismatch: expected List<Circle>, got List<Shape>
 go/vmhost__open_literal_elems_test.go_54 + main.nomi:36:29: list element type mismatch: expected Set<Circle>, got Set<Shape>
-go/vmhost__open_literal_test.go_46 + main.nomi:6:20: equality type mismatch: Some1<T> vs List<_>
-go/vmhost__open_literal_test.go_46 + main.nomi:18:19: `Wee` is a type, not a function
-go/vmhost__optionfrom_resolved_test.go_176 + main.nomi:11:34: no parameter named 'value'
+go/vmhost__open_literal_test.go_46 - main.nomi:20:24: type mismatch: expected Some1<String>, got List<String>
 go/vmhost__own_function_wins_test.go_81 order
 go/vmhost__programstd_test.go_82 - main.nomi:4:58: tag 'Sql' is not in scope — a typed literal `Sql"..."` requires `Sql` to be a type with an `impl Literal for Sql` block
 go/vmhost__seeded_hash_test.go_143 order
 go/vmhost__std_call_widened_param_test.go_19 + main.nomi:46:36: argument 2: expected Iter<Circle>, got List<Shape>
 go/vmhost__subtype_checks_test.go_1074 + main.nomi:2:23: unknown type "Score"
-go/vmhost__subtype_checks_test.go_1077 + main.nomi:2:42: argument 1: Unique does not implement Iter
-go/vmhost__subtype_checks_test.go_1077 + main.nomi:2:62: argument 1: expected List<T>, got Unique
 go/vmhost__subtype_checks_test.go_1114 + main.nomi:2:25: unknown type "Loud"
 go/vmhost__subtype_checks_test.go_1114 + main.nomi:2:35: 'Shown' has no field 'x'
 go/vmhost__subtype_checks_test.go_591 - main.nomi:9:9: unknown type "Named"

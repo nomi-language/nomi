@@ -223,8 +223,6 @@ manifest
 map pattern requires a map type, got *
 map pattern with type prefix * requires a map-distinct scrutinee, got *
 member-more-visible-than-type
-missing argument for parameter *
-missing argument for parameter *; positional arguments fill parameters in order and cannot skip the defaulted *, so pass this one by name *
 missing-impl-function
 missing-question-mark
 missing-translation
@@ -279,7 +277,6 @@ orphan impl: * in package * for the type parameter * cannot be implemented in pa
 overlapping impls: * for * is generic in its type arguments, so it covers * and *, which * also implements
 overlapping impls: * for * is generic in its type arguments, so it covers *, which * also implements
 overlapping impls: std's * for * is generic in its type arguments, so it covers *, which this impl implements
-parameter * already has a value
 parameter * is declared twice in *
 parameter * is declared twice in this lambda
 parameter * needs a name

@@ -5,12 +5,13 @@
 //! value is the first argument. So one rule places the arguments and one
 //! solves the type parameters, whatever is called and however.
 
-use nomi_syntax::ast::{Call, Node, NodeKind, TypeExpr};
+use nomi_syntax::ast::{Call, Node, NodeKind, Param, TypeExpr};
 use nomi_syntax::token::Pos;
 
-use crate::arena::{DeclId, ParamId, TypeId};
+use crate::arena::{DeclId, LocalId, ParamId, TypeId};
 use crate::declare::annotation::Bare;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{MissingArgument, Problem};
+use crate::print::spelled;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -19,20 +20,36 @@ use crate::program::{Meaning, Means, Shape};
 use crate::types::{FuncType, TypeKind};
 
 use super::block::ungrouped;
+use super::construct::Building;
 use super::member::Owner;
 use super::select::site_of;
 use super::solve::Opening;
 use super::syntax::{
-    argument, holds_number, holds_unnamed, is_collection_name, is_lambda, needs_type,
+    argument, takes_nothing, holds_number, holds_unnamed, is_collection_name, is_lambda, needs_type,
     starts_at, tail_needs_type, takes_params, Unnamed,
 };
 use super::{Checker, Ty};
+
+/// What is known of the parameters of what is called, beside their types.
+#[derive(Clone, Copy)]
+pub(super) enum Written<'a> {
+    /// As its declaration writes them, or the lambda a local is bound to.
+    As(&'a [Param]),
+    /// None: it is a value that some function made or was given.
+    Value,
+    /// None: it is another name of a declared function, whose defaults it
+    /// keeps.
+    Copy,
+    /// The checker's own, or a constructor's.
+    Untold,
+}
 
 pub(super) struct Callee<'a> {
     /// What a call solves.
     pub params: Vec<ParamId>,
     pub ty: FuncType,
     pub names: Vec<Option<Name>>,
+    pub written: Written<'a>,
     pub decl: Option<DeclId>,
     /// The interface of an interface's function, with the type that
     /// qualifies the call when one does.
@@ -88,12 +105,59 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn callee(&mut self, func: &'a Node, count: usize) -> Called<'a> {
         let before = self.program().diagnostics.len();
         if let Some(mut callee) = self.callee_at(func, count) {
+            if callee.decl.is_none() {
+                callee.written = self.written_value(func);
+                if let Written::As(params) = callee.written {
+                    callee.names = self.names_of(params);
+                }
+            }
             callee.site = Some(site_of(func));
             callee.func = Some(func);
             return Ok(callee);
         }
         let reported = self.program().diagnostics.len() > before;
         Err((!reported).then_some(func))
+    }
+
+    /// What is known of the parameters of `func`, which names no function.
+    fn written_value(&mut self, func: &'a Node) -> Written<'a> {
+        match &func.kind {
+            NodeKind::GroupedExpr(_) if is_lambda(func) => Written::Untold,
+            NodeKind::Ident(_) => {
+                let local = self.local_read(func);
+                let written = local.and_then(|x| self.functions.get(&x));
+                written.copied().unwrap_or(Written::Value)
+            }
+            _ => Written::Value,
+        }
+    }
+
+    /// Notes the function that a local is bound to.
+    pub(super) fn bind_function(&mut self, local: LocalId, value: &'a Node) {
+        let written = match &value.kind {
+            NodeKind::Lambda(x) => Written::As(&x.params),
+            _ => {
+                let value = ungrouped(value);
+                let read = self.local_read(value);
+                let copied = match self.meaning_at(site_of(value)) {
+                    Some(Means::Decl(decl)) => self.written_params(decl).is_some(),
+                    _ => read.is_some_and(|x| self.functions.contains_key(&x)),
+                };
+                if !copied {
+                    return;
+                }
+                Written::Copy
+            }
+        };
+        self.functions.insert(local, written);
+    }
+
+    fn names_of(&mut self, params: &[Param]) -> Vec<Option<Name>> {
+        let names = params.iter().map(|x| {
+            let named = x.destructure.is_none() && !x.type_only;
+            named.then(|| self.program().names.intern(&x.name))
+        });
+        names.collect()
     }
 
     /// Reports a call of `func`, which is known and is no function.
@@ -107,6 +171,9 @@ impl<'a> Checker<'_, 'a> {
             _ => false,
         };
         if names_type {
+            if self.is_refused(ty) {
+                return;
+            }
             let name = self.written(func);
             let interface = self.program().as_interface(ty).is_some();
             return self.problem(at, Problem::TypeNotCallable { name, interface });
@@ -175,6 +242,7 @@ impl<'a> Checker<'_, 'a> {
         Some(Callee {
             params: Vec::new(),
             names: vec![None; f.params.len()],
+            written: Written::Value,
             ty: f,
             decl: None,
             interface: None,
@@ -241,21 +309,16 @@ impl<'a> Checker<'_, 'a> {
             Meaning::Unknown => return None,
         };
         let f = self.program().types.as_func(ty)?.clone();
-        let names = match self.written_params(decl) {
-            Some(written) => {
-                let names = written.iter();
-                let names = names.map(|x| {
-                    let named = x.destructure.is_none() && !x.type_only;
-                    named.then(|| self.program().names.intern(&x.name))
-                });
-                names.collect()
-            }
+        let written = self.written_params(decl);
+        let names = match written {
+            Some(written) => self.names_of(written),
             None => vec![None; f.params.len()],
         };
         Some(Callee {
             params,
             ty: f,
             names,
+            written: written.map_or(Written::Untold, Written::As),
             decl: Some(decl),
             interface,
             whole: None,
@@ -337,11 +400,17 @@ impl<'a> Checker<'_, 'a> {
                 return None;
             }
         };
-        if callee.builds && self.refused(&mut callee, args) {
-            let opening = self.opening(&callee.params);
-            let ret = self.open_type(&opening, callee.ty.ret);
-            self.whole(&opening, &callee, ret);
-            return Some(self.close(&opening, ret));
+        if callee.builds {
+            match self.may_build(&mut callee, args) {
+                Building::Can => {}
+                Building::Refused => {
+                    let opening = self.opening(&callee.params);
+                    let ret = self.open_type(&opening, callee.ty.ret);
+                    self.whole(&opening, &callee, ret);
+                    return Some(self.close(&opening, ret));
+                }
+                Building::Unknown => return None,
+            }
         }
         let mut own = args.to_vec();
         if let [head, rest @ ..] = &mut own[..] {
@@ -378,7 +447,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let want = want.filter(|_| !self.is_of_same(&callee, args));
         let slots = self.place(&callee, args);
-        self.count(pos, &callee, args.len());
+        self.count(&callee, args, &slots);
         let mut opening = self.opening(&callee.params);
         let params = callee.ty.params.iter();
         let params: Vec<TypeId> = params.map(|&x| self.open_type(&opening, x)).collect();
@@ -397,7 +466,8 @@ impl<'a> Checker<'_, 'a> {
         for i in order {
             let arg = args[i];
             let Some(&param) = slots[i].and_then(|x| params.get(x)) else {
-                if let Some(name) = arg.name() {
+                let told = !matches!(callee.written, Written::Untold);
+                if let Some(name) = arg.name().filter(|_| told) {
                     let name = self.intern(name);
                     self.problem(arg.node.head.pos, Problem::NoParameter { name });
                 }
@@ -697,15 +767,97 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Reports a call with too few or too many arguments.
-    fn count(&mut self, pos: Pos, callee: &Callee<'a>, got: usize) {
-        let most = callee.ty.params.len();
+    /// Holds a call to the number of its parameters, and to one argument for
+    /// each.
+    fn count(&mut self, callee: &Callee<'a>, args: &[Arg<'a>], slots: &[Option<usize>]) {
+        let Some(func) = callee.func else {
+            return;
+        };
+        let (most, got) = (callee.ty.params.len(), args.len());
+        let piped = args.first().is_some_and(|x| x.piped);
         let mut least = most - (callee.ty.defaults as usize).min(most);
-        if self.is_loop(callee) && got == 1 {
+        let no_state = self.is_loop(callee) && matches!(args, [x] if takes_nothing(x.node));
+        if no_state {
             least = least.min(1);
         }
-        if got < least || got > most {
-            self.problem(pos, Problem::ArgumentCount { least, most, got });
+        if matches!(callee.written, Written::Value) {
+            least = most;
         }
+        let missing = self.first_missing(callee, args, slots, no_state);
+        let few = got < least;
+        // Of a pipe's call whose parameters have names, the missing one is
+        // named and the count left out.
+        let told = piped && matches!(callee.written, Written::As(_));
+        if got > most || few && !told {
+            let at = args.get(most).map_or(func, |x| x.node);
+            let missing = missing.as_ref().filter(|_| few);
+            let problem = Problem::ArgumentCount {
+                least,
+                most,
+                got,
+                missing: missing.map(|x| x.label()),
+                piped,
+            };
+            self.problem(starts_at(at), problem);
+        }
+        let mut filled = vec![false; most];
+        let positional = args.iter().zip(slots).filter(|(x, _)| x.name().is_none());
+        for slot in positional.filter_map(|(_, slot)| *slot) {
+            if let Some(filled) = filled.get_mut(slot) {
+                *filled = true;
+            }
+        }
+        for (arg, slot) in args.iter().zip(slots) {
+            let (Some(name), Some(slot)) = (arg.name(), *slot) else {
+                continue;
+            };
+            if std::mem::replace(&mut filled[slot], true) {
+                let name = self.intern(name);
+                self.problem(arg.node.head.pos, Problem::FilledTwice { name });
+            }
+        }
+        if let Some(missing) = missing.filter(|_| piped || got >= least && got <= most) {
+            self.problem(starts_at(func), Problem::MissingArgument(missing));
+        }
+    }
+
+    /// The first parameter without a default that no argument is for.
+    fn first_missing(
+        &mut self,
+        callee: &Callee<'a>,
+        args: &[Arg<'a>],
+        slots: &[Option<usize>],
+        no_state: bool,
+    ) -> Option<MissingArgument> {
+        let Written::As(params) = callee.written else {
+            return None;
+        };
+        if params.len() != callee.ty.params.len() {
+            return None;
+        }
+        let is_for = |slot: usize| slots.iter().position(|x| *x == Some(slot));
+        let missing = |(i, x): &(usize, &Param)| {
+            is_for(*i).is_none() && x.default.is_none() && !(no_state && *i == 0)
+        };
+        let (at, param) = params.iter().enumerate().find(missing)?;
+        let written = param.type_annotation.as_deref().map(spelled);
+        let text = match (&param.destructure, written) {
+            (Some(pattern), Some(ty)) => format!("{}: {ty}", self.written(pattern)).into(),
+            (Some(pattern), None) => self.written(pattern),
+            (None, Some(ty)) if param.type_only => ty.into(),
+            _ => param.name.clone(),
+        };
+        let named = param.destructure.is_none() && !param.type_only;
+        let mut before = params[..at].iter().enumerate();
+        let skipped = before.find(|(i, x)| {
+            let arg = is_for(*i).and_then(|x| args.get(x));
+            x.default.is_some() && arg.is_some_and(|x| x.name().is_none())
+        });
+        Some(MissingArgument {
+            at: (!named).then_some(at + 1),
+            text,
+            skipped: skipped.filter(|_| named).map(|x| x.1.name.clone()),
+        })
     }
 
     /// Whether `Iter.loop` is called, which takes its callback alone when

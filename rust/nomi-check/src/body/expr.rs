@@ -372,6 +372,9 @@ impl<'a> Checker<'_, 'a> {
     ) {
         let want = self.resolved(want);
         let have = self.resolved(have);
+        if self.is_refused(want) || self.is_refused(have) {
+            return;
+        }
         let what = what.into();
         self.problem(pos, Problem::Mismatch { what, want, have });
     }
