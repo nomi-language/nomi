@@ -82,19 +82,9 @@ impl Session {
         let (kept, sink) = Output::kept();
         host.output.get_or_insert(sink);
         let world = Shared::new(World::new(program, steps, pace, host));
-        let mut line = MainLine::new(world.clone());
-        let script = async move {
-            match run_main(&mut line).await {
-                Ok(ending) => {
-                    let report = ending.report.as_bytes();
-                    line.world.write(Standard::Error, report);
-                    Outcome::Exited(ending.status)
-                }
-                Err(stop) => ended(stop),
-            }
-        };
+        let line = MainLine::new(world.clone());
         Session {
-            drive: Drive::start(world, script),
+            drive: Drive::start(world, run_whole_program(line)),
             kept,
         }
     }
@@ -120,6 +110,18 @@ impl Session {
         let outcome = self.drive.take()?;
         let output = std::mem::take(&mut *locked(&self.kept));
         Some(Ran { outcome, output })
+    }
+}
+
+/// Runs a program from its boot to its end, and writes how it failed.
+pub(crate) async fn run_whole_program(mut line: MainLine) -> Outcome {
+    match run_main(&mut line).await {
+        Ok(ending) => {
+            let report = ending.report.as_bytes();
+            line.world.write(Standard::Error, report);
+            Outcome::Exited(ending.status)
+        }
+        Err(stop) => ended(stop),
     }
 }
 

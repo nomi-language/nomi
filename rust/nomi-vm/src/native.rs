@@ -49,6 +49,17 @@ pub(crate) trait Native: Send {
     fn paused(&mut self) -> Vec<Paused> {
         Vec::new()
     }
+
+    /// Those walks, for a debugger to look at.
+    fn walks(&self) -> Vec<&Paused> {
+        Vec::new()
+    }
+
+    /// Which `Iter` operation called the function above it, as a debugger
+    /// names it. Without an answer the program's own instruction says.
+    fn called(&self) -> Option<&'static str> {
+        None
+    }
 }
 
 /// What native code reaches of a run: everything but the frame stack.

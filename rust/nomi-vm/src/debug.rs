@@ -1,0 +1,684 @@
+//! A program under a debugger (internal/vm/debug.go): where it stops, and
+//! what it looks like there.
+//!
+//! [`Debugger::new`] prepares a program. Its functions are then linked with a
+//! step before each statement the compiler marked, and with none of what
+//! would hide a name: each temporary keeps a cell of its own and the last
+//! value written there (`fold.rs`), no read takes a value out of its cell and
+//! no tuple is left out. So a program that is debugged copies a collection
+//! where the same program changes it in place. A program that is not debugged
+//! has none of these steps, and the machine asks nothing for it.
+//!
+//! At a statement the machine asks whether the debugger watches it, which two
+//! loads answer. Only then does it ask whether to stop. A run that stops goes
+//! back to the head of the queue with what it does next, and the pump that
+//! ran it ends. All of the program is then data that nobody works on, and a
+//! [`DebugSession`] reads the stacks out of it (`debug/frames.rs`).
+//!
+//! A fault, a failed assertion and an `Err` that `main` returns stop where
+//! they arise, before anything unwinds. The run goes on by failing.
+
+use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard};
+
+use nomi_image::{BlockId, FuncId, Instr, StmtKind};
+use nomi_report::{format_assertion_failure, AssertionFailure};
+use nomi_rt::{Fault, Shared, Value, RESULT};
+
+use crate::failure;
+use crate::frame::{Ready, Seen, Stack};
+use crate::link::{Link, Step};
+use crate::machine::placed;
+use crate::parts::whole_payload;
+use crate::program::Program;
+use crate::scope::Runs;
+use crate::task::{Due, Run, Who};
+use crate::world::locked;
+
+mod frames;
+mod inspect;
+mod marks;
+mod session;
+#[cfg(test)]
+mod tests;
+
+pub use frames::{FrameId, Position, StackFrame, Variable};
+pub use inspect::{Child, Inspected};
+pub(crate) use marks::{Mark, Marks};
+pub use session::{DebugSession, DebugThread, Debugged, Debuggee, Resume};
+
+use frames::{variables, Defined, Point};
+use inspect::row_text;
+use marks::{base, shown_name};
+
+/// Why a program stopped.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reason {
+    Breakpoint,
+    Step,
+    Pause,
+    /// The program fails here, as `todo` or an overflow has it do.
+    Fault,
+    /// An `assert`, a `refute` or a `testing.check` failed.
+    Assertion,
+    /// `main` is returning an `Err`.
+    MainError,
+    /// The code that waits for a task is given the task's fault, which
+    /// stopped the task before.
+    TaskFailure,
+}
+
+/// One stop of a program.
+#[derive(Clone, Debug)]
+pub struct Stop {
+    pub reason: Reason,
+    pub thread: u32,
+    pub pos: Position,
+    /// What the fault, the report or the `Err` says, or what a breakpoint
+    /// had to say as it stopped.
+    pub text: String,
+    /// The report of a failed assertion.
+    pub assertion: Option<Box<AssertionFailure>>,
+    /// Whether a breakpoint of the line stopped it, and which of the
+    /// functions' did, by their places in the list that was given.
+    pub at_line: bool,
+    pub functions: Vec<usize>,
+}
+
+/// Which failures stop the program.
+#[derive(Clone, Copy, Debug)]
+pub struct Exceptions {
+    pub faults: bool,
+    pub assertions: bool,
+    pub main_errors: bool,
+    pub task_failures: bool,
+}
+
+impl Default for Exceptions {
+    fn default() -> Exceptions {
+        Exceptions {
+            faults: true,
+            assertions: true,
+            main_errors: true,
+            task_failures: false,
+        }
+    }
+}
+
+/// What a breakpoint decides when the program comes to it.
+#[derive(Clone, Debug, Default)]
+pub struct Hit {
+    pub stops: bool,
+    /// Goes with the stop.
+    pub text: String,
+}
+
+/// Decides whether a breakpoint stops, from the names that can be read there:
+/// a condition, a count, or a line to log. It must not call the debugger.
+pub type Decides = Shared<dyn Fn(&[Variable]) -> Hit + Send + Sync>;
+
+/// A breakpoint of a line.
+#[derive(Clone)]
+pub struct Breakpoint {
+    pub line: i32,
+    /// Without one it always stops.
+    pub decides: Option<Decides>,
+}
+
+impl From<i32> for Breakpoint {
+    fn from(line: i32) -> Breakpoint {
+        let decides = None;
+        Breakpoint { line, decides }
+    }
+}
+
+/// A breakpoint of a function, which stops at the first statement of each
+/// call. The name is as source code or a stack spells it: `Account.deposit`,
+/// `Option.map<Int>` for one instance, `bank.transact` with its file's name,
+/// `Display.to_string` for every impl.
+#[derive(Clone)]
+pub struct FunctionBreakpoint {
+    pub name: String,
+    pub decides: Option<Decides>,
+}
+
+impl From<&str> for FunctionBreakpoint {
+    fn from(name: &str) -> FunctionBreakpoint {
+        FunctionBreakpoint {
+            name: name.to_owned(),
+            decides: None,
+        }
+    }
+}
+
+/// What the name of a function breakpoint is of.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Named {
+    /// The functions it stops in, as a stack names them.
+    pub functions: Vec<String>,
+    /// The first statement of the first.
+    pub pos: Option<Position>,
+    /// When there is none, the names that are close to it.
+    pub similar: Vec<String>,
+}
+
+/// What a client sets of a program that is debugged. A copy is another handle
+/// of the same, so one thread can pause what another one runs.
+#[derive(Clone)]
+pub struct Debugger(Shared<Debug>);
+
+pub(crate) struct Debug {
+    pub(crate) program: Shared<Program>,
+    /// Whether every statement is watched.
+    all: AtomicBool,
+    /// Whether each statement is, by its number.
+    watched: Vec<AtomicBool>,
+    state: Mutex<State>,
+    defined: Mutex<HashMap<FuncId, Shared<Defined>>>,
+}
+
+#[derive(Default)]
+struct State {
+    /// The breakpoints of each file, as they were asked for.
+    lines: BTreeMap<String, Vec<Breakpoint>>,
+    functions: Vec<FunctionBreakpoint>,
+    /// Those of lines, by the statement they stop at.
+    at: HashMap<u32, Vec<Option<Decides>>>,
+    /// Those of functions, each with its place in the list.
+    entries: HashMap<FuncId, Vec<(usize, Option<Decides>)>>,
+    exceptions: Exceptions,
+    /// A step does not end in the standard library.
+    skips_library: bool,
+    pause: bool,
+    step: Option<Stepping>,
+    halted: Option<Halted>,
+    /// How many times the program went on after a stop.
+    resumed: u64,
+    /// How many threads were numbered.
+    threads: u32,
+}
+
+/// A step in progress.
+struct Stepping {
+    thread: u32,
+    ends: Ends,
+}
+
+/// Where a step ends.
+#[derive(Clone, Copy)]
+pub(crate) enum Ends {
+    /// At the next statement.
+    Anywhere,
+    /// At the next one of a call that so many are in progress in at most.
+    Within(usize),
+}
+
+/// Where the program is stopped.
+struct Halted {
+    stop: Stop,
+    /// `None` in a task that waits.
+    point: Option<Point>,
+}
+
+/// What a debugger keeps of a line of calls beside its frames. The main line
+/// has one for all its calls.
+pub(crate) struct Thread {
+    pub(crate) id: u32,
+    pub(crate) name: String,
+    /// The fault that stopped it last, as that last left a call. Every call
+    /// it leaves hears of it again.
+    fault: Option<Fault>,
+    /// It has stopped for what it does next.
+    told: bool,
+}
+
+/// Puts a step before each statement of a block that starts at one of its
+/// instructions, and in `main` one before each return. `first` is the number
+/// of the function's first statement.
+pub(crate) fn marked(
+    program: &Program,
+    func: FuncId,
+    first: u32,
+    block: BlockId,
+    steps: impl Iterator<Item = Step>,
+) -> Vec<Step> {
+    let body = &program.image[func];
+    let blocks = &body.blocks;
+    let before: usize = blocks[..block.0 as usize]
+        .iter()
+        .map(|b| b.stmts.len())
+        .sum();
+    let block = &blocks[block.0 as usize];
+    let place = |link: Link, at: u32| Step {
+        link,
+        dst: nomi_image::Temp::NONE,
+        at,
+    };
+    let numbered = block.stmts.iter().enumerate();
+    let mut marks = numbered
+        .map(|(i, mark)| (mark.index, first + (before + i) as u32))
+        .peekable();
+    let is_main = body.params.is_empty() && **program.func_name(func) == *"main";
+    let mut out = Vec::new();
+    for step in steps {
+        while let Some((at, number)) = marks.next_if(|(at, _)| *at <= step.at) {
+            out.push(place(Link::Mark(number), at));
+        }
+        if let (Link::Try(t), true) = (&step.link, is_main) {
+            out.push(place(Link::Leaves(t.src), step.at));
+        }
+        out.push(step);
+    }
+    out.extend(marks.map(|(at, number)| place(Link::Mark(number), at)));
+    if let (Some(nomi_image::Term::Return(ret)), true) = (&block.term, is_main) {
+        let end = block.instrs.len() as u32;
+        out.extend(ret.has_val.then(|| place(Link::Leaves(ret.val), end)));
+    }
+    out
+}
+
+impl Stop {
+    fn new(reason: Reason, text: String) -> Stop {
+        Stop {
+            reason,
+            thread: 0,
+            pos: Position::default(),
+            text,
+            assertion: None,
+            at_line: false,
+            functions: Vec::new(),
+        }
+    }
+}
+
+impl Debugger {
+    /// Prepares a program. It runs in a [`DebugSession`], again and again.
+    pub fn new(program: Program) -> Debugger {
+        let program = Shared::new(program.debugged());
+        let marks = program.all_marks().map_or(0, |marks| marks.marks.len());
+        Debugger(Shared::new(Debug {
+            program,
+            all: AtomicBool::new(false),
+            watched: (0..marks).map(|_| AtomicBool::new(false)).collect(),
+            state: Mutex::default(),
+            defined: Mutex::default(),
+        }))
+    }
+
+    /// Puts these in the place of the breakpoints of a file. Answers for each
+    /// the line it stops at: its own, or the next where a statement starts,
+    /// or none.
+    pub fn set_breakpoints(&self, file: &str, breakpoints: Vec<Breakpoint>) -> Vec<Option<i32>> {
+        let program = &*self.0.program;
+        let landing = |b: &Breakpoint| program.all_marks()?.landing(program, file, b.line);
+        let lines = breakpoints.iter().map(|b| Some(landing(b)?.1)).collect();
+        self.0.change(|state| {
+            state.lines.insert(file.to_owned(), breakpoints);
+        });
+        lines
+    }
+
+    /// Puts these in the place of the breakpoints of functions, and answers
+    /// what each names.
+    pub fn set_function_breakpoints(&self, breakpoints: Vec<FunctionBreakpoint>) -> Vec<Named> {
+        let program = &*self.0.program;
+        let Some(marks) = program.all_marks() else {
+            return Vec::new();
+        };
+        let named = breakpoints.iter().map(|breakpoint| {
+            let mut pos = None;
+            let mut functions = Vec::new();
+            for named in marks.called(&breakpoint.name) {
+                let first = marks.get(named.first);
+                pos = pos.or(first.map(|mark| Position::of(program, mark.pos)));
+                functions.push(named.shown.clone());
+            }
+            let similar = match functions.is_empty() {
+                true => marks.similar(&breakpoint.name),
+                false => Vec::new(),
+            };
+            Named {
+                functions,
+                pos,
+                similar,
+            }
+        });
+        let named = named.collect();
+        self.0.change(|state| state.functions = breakpoints);
+        named
+    }
+
+    pub fn set_exceptions(&self, exceptions: Exceptions) {
+        self.0.change(|state| state.exceptions = exceptions);
+    }
+
+    /// Has a step pass through the standard library, or not. A breakpoint or
+    /// a failure there stops all the same.
+    pub fn skip_library(&self, skips: bool) {
+        self.0.change(|state| state.skips_library = skips);
+    }
+
+    /// Stops the program at the next statement it comes to, or in what it
+    /// waits for. A program that is stopped takes no notice.
+    pub fn pause(&self) {
+        self.0.change(|state| state.pause = state.halted.is_none());
+    }
+}
+
+impl Debug {
+    fn state(&self) -> MutexGuard<'_, State> {
+        locked(&self.state)
+    }
+
+    /// Changes what stops the program, and then what is watched.
+    fn change(&self, change: impl FnOnce(&mut State)) {
+        let mut state = self.state();
+        change(&mut state);
+        let Some(marks) = self.program.all_marks() else {
+            return;
+        };
+        let state = &mut *state;
+        state.at.clear();
+        state.entries.clear();
+        for (file, breakpoints) in &state.lines {
+            for breakpoint in breakpoints {
+                let Some(place) = marks.landing(&self.program, file, breakpoint.line) else {
+                    continue;
+                };
+                for (number, mark) in marks.marks.iter().enumerate() {
+                    if mark.starts_line && (mark.pos.file, mark.pos.line) == place {
+                        let at = state.at.entry(number as u32).or_default();
+                        at.push(breakpoint.decides.clone());
+                    }
+                }
+            }
+        }
+        for (i, breakpoint) in state.functions.iter().enumerate() {
+            for named in marks.called(&breakpoint.name) {
+                let entries = state.entries.entry(named.func).or_default();
+                entries.push((i, breakpoint.decides.clone()));
+            }
+        }
+        for watched in &self.watched {
+            watched.store(false, Ordering::Relaxed);
+        }
+        let entered = state.entries.keys();
+        let entered = entered.flat_map(|&func| marks.of_function(func));
+        for number in entered.chain(state.at.keys().map(|&n| n as usize)) {
+            self.watched[number].store(true, Ordering::Relaxed);
+        }
+        self.watch(state);
+    }
+
+    /// Watches every statement while a pause or a step may end at any.
+    fn watch(&self, state: &State) {
+        let all = state.pause || state.step.is_some();
+        self.all.store(all, Ordering::Relaxed);
+    }
+
+    /// Whether the program may stop at a statement.
+    #[inline(always)]
+    pub(crate) fn watches(&self, number: u32) -> bool {
+        let watched = self.watched.get(number as usize);
+        self.all.load(Ordering::Relaxed) || watched.is_some_and(|w| w.load(Ordering::Relaxed))
+    }
+
+    fn defined(&self, func: FuncId) -> Shared<Defined> {
+        let mut defined = locked(&self.defined);
+        let new = || Shared::new(Defined::of(&self.program.image[func]));
+        defined.entry(func).or_insert_with(new).clone()
+    }
+
+    /// Whether the run stops at the statement `number`, which the innermost
+    /// call is at. `entered` says that the call has come to none before.
+    pub(crate) fn reaches(&self, number: u32, entered: bool, thread: u32, stack: &Stack) -> bool {
+        let Some(mark) = self.program.all_marks().and_then(|marks| marks.get(number)) else {
+            return false;
+        };
+        let point = Point {
+            pos: mark.pos,
+            block: mark.block.0,
+            index: mark.index,
+        };
+        let mut state = self.state();
+        let mut hit = None;
+        if !state.pause {
+            let lines = state.at.get(&number).cloned().unwrap_or_default();
+            let entries = state.entries.get(&mark.func).filter(|_| entered);
+            let entries = entries.cloned().unwrap_or_default();
+            if !lines.is_empty() || !entries.is_empty() {
+                // What decides may take its time.
+                drop(state);
+                hit = self.decided(&lines, &entries, mark, point, stack);
+                state = self.state();
+            }
+        }
+        let stop = if std::mem::take(&mut state.pause) {
+            Some(Stop::new(Reason::Pause, String::new()))
+        } else {
+            hit.or_else(|| {
+                let ends = state.step_ends(mark, thread, stack);
+                ends.then(|| Stop::new(Reason::Step, String::new()))
+            })
+        };
+        let stops = stop.is_some();
+        if let Some(stop) = stop {
+            self.halt(&mut state, stop, thread, Some(point));
+        }
+        stops
+    }
+
+    /// Asks the breakpoints of a statement whether they stop.
+    fn decided(
+        &self,
+        lines: &[Option<Decides>],
+        entries: &[(usize, Option<Decides>)],
+        mark: &Mark,
+        point: Point,
+        stack: &Stack,
+    ) -> Option<Stop> {
+        let mut names = None;
+        let mut stop = Stop::new(Reason::Breakpoint, String::new());
+        let mut stops = |decides: &Option<Decides>| {
+            let Some(decides) = decides else {
+                return true;
+            };
+            let names = names.get_or_insert_with(|| match stack.seen().first() {
+                Some(Seen::Nomi(_, cells)) => {
+                    let defined = self.defined(mark.func);
+                    variables(&self.program, &defined, mark.func, cells, point)
+                }
+                _ => Vec::new(),
+            });
+            let hit = decides(names);
+            if hit.stops && stop.text.is_empty() {
+                stop.text = hit.text;
+            }
+            hit.stops
+        };
+        let hits = lines.iter().filter(|decides| stops(decides)).count();
+        let entries = entries.iter().filter(|(_, decides)| stops(decides));
+        let functions: Vec<usize> = entries.map(|(i, _)| *i).collect();
+        stop.at_line = hits > 0;
+        stop.functions = functions;
+        (stop.at_line || !stop.functions.is_empty()).then_some(stop)
+    }
+
+    fn halt(&self, state: &mut State, mut stop: Stop, thread: u32, point: Option<Point>) {
+        stop.thread = thread;
+        if let Some(point) = point {
+            stop.pos = Position::of(&self.program, point.pos);
+        }
+        state.step = None;
+        state.halted = Some(Halted { stop, point });
+        self.watch(state);
+    }
+
+    /// Stops the innermost call for a failure.
+    fn fails(&self, stop: Stop, thread: u32, stack: &Stack) -> bool {
+        let seen = stack.seen();
+        let at = seen.iter().find_map(|seen| match seen {
+            Seen::Nomi(at, _) => Some(*at),
+            _ => None,
+        });
+        if let Some(at) = at {
+            let point = Point::of(&self.program, at);
+            self.halt(&mut self.state(), stop, thread, Some(point));
+        }
+        at.is_some()
+    }
+
+    /// Whether the run stops for a fault that is about to unwind it.
+    pub(crate) fn faults(&self, thread: &mut Thread, stack: &Stack, fault: &Fault) -> bool {
+        if thread.fault.as_ref() == Some(fault) {
+            return false;
+        }
+        thread.fault = Some(fault.clone());
+        let mut elsewhere = fault.clone();
+        elsewhere.pass(i32::MAX, false, false);
+        // Only the fault of a task that was waited for has its place already.
+        let (reason, stops) = {
+            let exceptions = self.state().exceptions;
+            match elsewhere == *fault {
+                true => (Reason::TaskFailure, exceptions.task_failures),
+                false => (Reason::Fault, exceptions.faults),
+            }
+        };
+        stops
+            && self.fails(
+                Stop::new(reason, self.reported(stack, fault)),
+                thread.id,
+                stack,
+            )
+    }
+
+    /// The text a fault will have when it has left every call.
+    fn reported(&self, stack: &Stack, fault: &Fault) -> String {
+        let mut fault = fault.clone();
+        for seen in stack.seen() {
+            if let Seen::Nomi(at, _) = seen {
+                placed(&self.program, at, &mut fault);
+            }
+        }
+        fault.to_string()
+    }
+
+    /// Whether the run stops for a failed assertion, which the innermost
+    /// call's instruction made.
+    pub(crate) fn asserts(
+        &self,
+        thread: &mut Thread,
+        stack: &Stack,
+        failure: &AssertionFailure,
+    ) -> bool {
+        if std::mem::take(&mut thread.told) || !self.state().exceptions.assertions {
+            return false;
+        }
+        let seen = stack.seen();
+        let Some(Seen::Nomi(at, _)) = seen.first() else {
+            return false;
+        };
+        let point = Point::of(&self.program, at);
+        let instr = self.program.instr(at.func, point.block, point.index);
+        if !matches!(instr, Some(Instr::Assert(_))) {
+            return false;
+        }
+        let mut stop = Stop::new(Reason::Assertion, format_assertion_failure(failure));
+        stop.assertion = Some(Box::new(failure.clone()));
+        thread.told = self.fails(stop, thread.id, stack);
+        thread.told
+    }
+
+    /// Whether the run stops for what `main`, the innermost call, returns.
+    /// `cleaned` says that what it deferred has run.
+    pub(crate) fn returns(
+        &self,
+        thread: &mut Thread,
+        stack: &Stack,
+        value: &Value,
+        cleaned: bool,
+    ) -> bool {
+        if std::mem::take(&mut thread.told) || !self.state().exceptions.main_errors {
+            return false;
+        }
+        let seen = stack.seen();
+        let [Seen::Nomi(at, _)] = seen[..] else {
+            return false;
+        };
+        let is_main = shown_name(&self.program, at.func) == "main"
+            && self.program.image[at.func].params.is_empty();
+        if !is_main || at.test || at.defers() {
+            return false;
+        }
+        let error = value.as_variant();
+        let error = error.filter(|record| record.variant_of(RESULT) == Some("Err"));
+        let Some(payload) = error.and_then(|record| whole_payload(record)) else {
+            return false;
+        };
+        if failure::is_failure(&payload) {
+            return false;
+        }
+        let stop = Stop::new(Reason::MainError, row_text(&payload));
+        let stops = self.fails(stop, thread.id, stack);
+        thread.told = stops && cleaned;
+        stops
+    }
+
+    /// Numbers a run that starts, and names it.
+    pub(crate) fn adopt(&self, run: &mut Run) {
+        let program = &self.program;
+        let name = match (&run.task.who, &run.due) {
+            (Who::Spawned { at, .. }, _) if at.line > 0 => {
+                format!("task at {}:{}", base(program.str(at.file)), at.line)
+            }
+            (Who::Spawned { .. }, _) => "task".to_owned(),
+            (_, Due::Start(Ready::Nomi(callee, _))) => match &callee.runs {
+                Runs::Func(func) | Runs::Test(func) => shown_name(program, *func),
+                _ => String::new(),
+            },
+            _ => String::new(),
+        };
+        let thread = run.own.thread.get_or_insert_with(|| {
+            let mut state = self.state();
+            state.threads += 1;
+            Box::new(Thread {
+                id: state.threads,
+                name: String::new(),
+                fault: None,
+                told: false,
+            })
+        });
+        thread.name = name;
+    }
+
+    /// Gives up the step of a run that ended.
+    pub(crate) fn ends(&self, thread: &Thread) {
+        let mut state = self.state();
+        state.step = state.step.take().filter(|step| step.thread != thread.id);
+        self.watch(&state);
+    }
+}
+
+impl State {
+    fn step_ends(&self, mark: &Mark, thread: u32, stack: &Stack) -> bool {
+        let Some(step) = self.step.as_ref().filter(|step| step.thread == thread) else {
+            return false;
+        };
+        let ends = match step.ends {
+            Ends::Anywhere => true,
+            // A pipeline is one statement.
+            Ends::Within(depth) => mark.kind != StmtKind::Stage && stack.is_within(depth),
+        };
+        ends && !(self.skips_library && mark.pos.stdlib)
+    }
+}
+
+impl Thread {
+    /// Keeps a fault as it leaves a call, to know it again.
+    pub(crate) fn passes(&mut self, fault: &Fault) {
+        if self.fault.is_some() {
+            self.fault = Some(fault.clone());
+        }
+    }
+}

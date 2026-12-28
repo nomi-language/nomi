@@ -215,6 +215,7 @@ mod collections;
 mod compare;
 mod concurrency;
 mod control;
+mod debug;
 mod drive;
 mod failure;
 mod fold;
@@ -260,6 +261,11 @@ mod within;
 mod world;
 
 pub use attached::attached_image;
+pub use debug::{
+    Breakpoint, Child, DebugSession, DebugThread, Debugged, Debuggee, Debugger, Decides,
+    Exceptions, FrameId, FunctionBreakpoint, Hit, Inspected, Named, Position, Reason, Resume,
+    StackFrame, Stop, Variable,
+};
 pub use drive::Pumped;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;

@@ -12,6 +12,10 @@
 //! comparison or a match that only the block's branch reads is not stepped
 //! either: the branch asks it ([`Test`]).
 //!
+//! In a program that is debugged (`debug.rs`) none of that is done: each
+//! temporary has a cell that keeps its value, and a step stands before each
+//! statement.
+//!
 //! A function links when it first runs. An instruction the engine does not
 //! run links to the reason, and the run stops when it reaches it, so a
 //! program that never does runs to its end.
@@ -28,6 +32,7 @@ use nomi_rt::{Halt, List, Record, RecordKind, Shared, Str, TypeDesc, Value, Valu
 use crate::again::{self, Move};
 use crate::arith::Quick;
 use crate::compare;
+use crate::debug;
 use crate::fold::Folding;
 use crate::function;
 use crate::intrinsics::{self, Intrinsic, BLOCK_END};
@@ -55,6 +60,9 @@ pub(crate) struct Code {
     /// Some path reads a cell that nothing on it wrote. The compiler makes no
     /// such function, and the cells of others hold anything when they start.
     pub(crate) reads_unwritten: bool,
+    /// The operand that reads each temporary, for a debugger. Without one it
+    /// is empty.
+    pub(crate) seen: Vec<Temp>,
 }
 
 /// The cells that a frame looks at when it ends, to free what they hold. A
@@ -210,12 +218,18 @@ pub(crate) enum Link {
     Unreachable(Str),
     /// The run stops here.
     Stop(Box<Halt>),
+    /// A statement starts here, the one of this number in the program. Only a
+    /// program that is debugged has this step and the next.
+    Mark(u32),
+    /// `main` is about to return this.
+    Leaves(Temp),
 }
 
 impl Code {
     pub(crate) fn link(program: &Program, id: FuncId) -> Result<Code, Halt> {
         let func = &program.image[id];
         let transfers = Transfers::new(func);
+        let marks = program.all_marks().map(|marks| marks.first(id));
         let block = |(b, block): (usize, &Block)| {
             let step = |(i, instr): (usize, &Instr)| {
                 let tail = |call: &Call| transfers.at(call, BlockId(b as u32), i);
@@ -227,8 +241,12 @@ impl Code {
                     at: i as u32,
                 })
             };
+            let steps = block.instrs.iter().enumerate().filter_map(step);
             Steps {
-                steps: block.instrs.iter().enumerate().filter_map(step).collect(),
+                steps: match marks {
+                    Some(first) => debug::marked(program, id, first, BlockId(b as u32), steps),
+                    None => steps.collect(),
+                },
                 exit: match block.term.as_ref() {
                     Some(Term::Jump(jump)) => Exit::Jump(jump.target),
                     Some(Term::Branch(b)) => Exit::Branch(Test::Is(b.cond), b.if_true, b.if_false),
@@ -244,9 +262,18 @@ impl Code {
         let types = func.types.iter();
         let types = types.map(|&ty| (only_value(program, ty), is_scalar(program, ty)));
         let params: Vec<Temp> = func.params.iter().map(|p| p.temp).collect();
-        let mut code = Folding::new(types.collect(), &params, blocks).fold();
+        let mut folding = Folding::new(types.collect(), &params, blocks, marks.is_some());
+        let mut seen = Vec::new();
+        if marks.is_some() {
+            seen.extend((0..folding.temps()).map(|temp| folding.operand(Temp(temp as u32))));
+        }
+        let mut code = folding.fold();
         code.boot = program.is_boot(id);
         code.stdlib = func.pos.stdlib;
+        if marks.is_some() {
+            code.seen = seen;
+            return Ok(code);
+        }
         if func.blocks.iter().all(|block| block.fault.is_none()) {
             let needed = live::mark(program, &mut code.blocks, code.cells);
             code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
@@ -432,6 +459,7 @@ impl Link {
             | Link::Render(src, _)
             | Link::Replace(_, src)
             | Link::Restore(src)
+            | Link::Leaves(src)
             | Link::Record(src) => see(src),
             Link::Arith(
                 _,
@@ -543,6 +571,7 @@ impl Link {
             | Link::NoMatch
             | Link::Todo(_)
             | Link::Unreachable(_)
+            | Link::Mark(_)
             | Link::Stop(_) => {}
         }
     }
@@ -632,7 +661,7 @@ fn link(
 }
 
 /// Where an instruction writes its answer.
-fn destination(instr: &Instr) -> Temp {
+pub(crate) fn destination(instr: &Instr) -> Temp {
     macro_rules! dst {
         ($($kind:ident)*; none: $($none:ident)*) => {
             match instr {

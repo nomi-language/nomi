@@ -19,7 +19,7 @@ use crate::terminal::{Made, Terminal, Took};
 
 /// What an operation does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Does {
+pub(crate) enum Does {
     /// Sees a collection as a sequence, which its domain says how.
     View,
     /// Answers a sequence.
@@ -34,11 +34,15 @@ enum Does {
     Asks,
 }
 
+/// What a collection or a user's type is seen as a sequence by, which a program
+/// has no name for.
+pub(crate) const VIEW: &str = "(source view)";
+
 /// Every operation, by the name a program calls it.
-fn operation(op: IterOp) -> (&'static str, Does) {
+pub(crate) fn operation(op: IterOp) -> (&'static str, Does) {
     use Does::{Asks, Makes, MayStop, TakesAll, TakesAllUnlessBroken, View};
     match op {
-        IterOp::View => ("(source view)", View),
+        IterOp::View => (VIEW, View),
         IterOp::From => ("from", Makes(SeqKind::From)),
         IterOp::Repeat => ("repeat", Makes(SeqKind::Repeat)),
         IterOp::Iterate => ("iterate", Makes(SeqKind::Iterate)),
@@ -375,6 +379,20 @@ impl Native for Drive {
 
     fn paused(&mut self) -> Vec<Paused> {
         self.run.paused()
+    }
+
+    fn walks(&self) -> Vec<&Paused> {
+        self.run.walks()
+    }
+
+    fn called(&self) -> Option<&'static str> {
+        match self.phase {
+            Phase::Ending(_) | Phase::Counting(_) => Some(VIEW),
+            Phase::Running | Phase::Stopping => self.run.called(),
+            // The instruction names a table of subtests.
+            Phase::Taking if matches!(self.terminal, Some(Terminal::Table(_))) => None,
+            Phase::Taking | Phase::Sorting(_) => Some(operation(self.op).0),
+        }
     }
 }
 

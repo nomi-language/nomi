@@ -23,6 +23,7 @@ use nomi_rt::{
 use crate::control::{decided, Outcome};
 use crate::frame::Paused;
 use crate::function;
+use crate::iter::VIEW;
 use crate::known::pipeline;
 use crate::native::Cx;
 use crate::range::{Along, Range, Steps, Walk};
@@ -434,6 +435,35 @@ impl Pipeline {
     pub(crate) fn paused(&mut self) -> Vec<Paused> {
         self.close_all();
         self.closing.drain(..).map(|c| c.walk).collect()
+    }
+
+    /// The walks that wait, for a debugger.
+    pub(crate) fn walks(&self) -> Vec<&Paused> {
+        let walks = self.nodes.iter().flatten().filter_map(|n| match &n.stage {
+            Stage::User { walk, .. } => walk.as_ref(),
+            _ => None,
+        });
+        walks.collect()
+    }
+
+    /// Which operation's function it waits for, for a debugger.
+    pub(crate) fn called(&self) -> Option<&'static str> {
+        let Some(at) = self.waiting else {
+            // A walk that ends.
+            return Some(VIEW);
+        };
+        Some(match &self.nodes.get(at)?.as_ref()?.stage {
+            Stage::Map(_) => "map",
+            Stage::Filter { .. } => "filter",
+            Stage::TakeWhile { .. } => "take_while",
+            Stage::DropWhile { .. } => "drop_while",
+            Stage::ChunkBy { .. } => "chunk_by",
+            Stage::FlatMap { .. } => "flat_map",
+            Stage::Scan { .. } => "scan",
+            Stage::Iterate { .. } => "iterate",
+            Stage::User { .. } | Stage::Range(_) | Stage::StepBy(_) => VIEW,
+            _ => return None,
+        })
     }
 
     fn close_all(&mut self) {

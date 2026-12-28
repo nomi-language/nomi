@@ -240,6 +240,22 @@ impl Scheduler {
         }
     }
 
+    /// Puts a run that a debugger stopped where the next turn is its own.
+    pub(crate) fn halt(&mut self, run: Box<Run>) -> Option<Box<Run>> {
+        if run.era != self.era {
+            return Some(run);
+        }
+        self.ready.push_front(run);
+        None
+    }
+
+    /// Every run that no worker is in the middle of, and what it waits for.
+    pub(crate) fn runs(&self) -> impl Iterator<Item = (&Run, Option<&Wait>)> {
+        let ready = self.ready.iter().map(|run| (&**run, None));
+        let parked = self.parked.values();
+        ready.chain(parked.map(|(run, wait)| (&**run, Some(wait))))
+    }
+
     /// The era that is now, in which what is queued must be.
     pub(crate) fn era(&self) -> u64 {
         self.era
@@ -567,6 +583,7 @@ impl MainLine {
         signals::release(&self.world);
         self.world.set_clock(clock);
         self.task = main_task(Who::Test);
+        self.own.thread = None;
     }
 
     /// Has what runs from now on stopped after this long. The runs from before

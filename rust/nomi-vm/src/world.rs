@@ -8,6 +8,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use nomi_host::{Buffer, Display, FileSystem, Standard};
 use nomi_rt::{Fault, Halt, Handle, Record, Shared, Str, Value};
 
+use crate::debug::Debug;
 use crate::frame::{Deferred, WalkId};
 use crate::once::Cell;
 use crate::output::Sink;
@@ -55,6 +56,8 @@ pub(crate) struct World {
     pub(crate) stops_on_signals: bool,
     pub(crate) stopping: Mutex<Stopping>,
     pub(crate) program: Shared<Program>,
+    /// What debugs it.
+    pub(crate) debug: Option<Shared<Debug>>,
     /// The module-level bindings, by their place among the program's.
     pub(crate) bindings: Vec<Cell>,
     output: Mutex<Sink>,
@@ -161,6 +164,7 @@ impl World {
             stopping: Mutex::default(),
             bindings: (0..program.bindings()).map(|_| Cell::default()).collect(),
             program,
+            debug: None,
             output: Mutex::new(host.output.unwrap_or_else(|| Box::new(|_, _| {}))),
             answers: Mutex::default(),
             args: host.args,
@@ -400,7 +404,10 @@ impl World {
     }
 
     /// Queues a run behind those that can go on.
-    pub(crate) fn queue(&self, run: Box<Run>) {
+    pub(crate) fn queue(&self, mut run: Box<Run>) {
+        if let Some(debug) = &self.debug {
+            debug.adopt(&mut run);
+        }
         let late = self.schedule(|scheduler| scheduler.queue(run));
         drop(late);
     }

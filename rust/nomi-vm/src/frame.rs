@@ -18,6 +18,23 @@ use crate::make::wrong_kind;
 use crate::native::Native;
 use crate::scope::{Callee, Scope};
 
+/// One frame of a stack that a debugger looks at.
+pub(crate) enum Seen<'a> {
+    /// A call and its cells.
+    Nomi(&'a Activation, &'a [Option<Value>]),
+    Native(&'a dyn Native),
+    /// The frames before this were a paused walk's, down to where the last
+    /// operation started it.
+    Walk,
+}
+
+/// What is still to be seen of a stack.
+enum Looks<'a> {
+    Segment(&'a Segment),
+    Frame(Seen<'a>),
+    Op(&'a dyn Native),
+}
+
 /// Tells the walks of one run apart.
 pub(crate) type WalkId = u64;
 
@@ -108,6 +125,10 @@ pub(crate) struct Activation {
     pub(crate) leaving: bool,
     /// It is a test's body, or a row's of a `subtests` statement.
     pub(crate) test: bool,
+    /// A tail call left no frame for its caller.
+    pub(crate) replaced: bool,
+    /// It has come to its first statement, in a program that is debugged.
+    pub(crate) begun: bool,
     pub(crate) scope: Scope,
     /// What few calls hold.
     rest: Option<Box<Rest>>,
@@ -175,7 +196,16 @@ impl Activation {
         self.index = 0;
         self.entry_line = line;
         self.leaving = false;
+        self.replaced = true;
+        self.begun = false;
         self.rest = None;
+    }
+
+    /// The deferred call that ran last, and whether it ended a `concurrent`
+    /// block.
+    pub(crate) fn cleaning(&self) -> (Pos, bool) {
+        let rest = self.rest.as_ref();
+        rest.map_or_else(Default::default, |rest| rest.cleaning)
     }
 }
 
@@ -283,6 +313,60 @@ impl Stack {
     #[cfg(test)]
     pub(crate) fn len(&self) -> usize {
         self.segments().map(|s| s.frames.len()).sum()
+    }
+
+    /// The frames as a debugger shows them, the innermost first. The walks an
+    /// operation has paused stand below it: they gave it the elements that the
+    /// function above it is called with.
+    pub(crate) fn seen(&self) -> Vec<Seen<'_>> {
+        let mut seen = Vec::new();
+        let mut left: Vec<Looks<'_>> = self.below.iter().map(Looks::Segment).collect();
+        left.push(Looks::Segment(&self.top));
+        while let Some(next) = left.pop() {
+            match next {
+                Looks::Segment(segment) => {
+                    let mut end = segment.used;
+                    let mut frames = Vec::new();
+                    for frame in segment.frames.iter().rev() {
+                        frames.push(match frame {
+                            Frame::Nomi(at) => {
+                                let cells = segment.cells.get(at.base..end).unwrap_or_default();
+                                end = at.base;
+                                Looks::Frame(Seen::Nomi(at, cells))
+                            }
+                            Frame::Native(op) => Looks::Op(&**op),
+                        });
+                    }
+                    left.extend(frames.into_iter().rev());
+                }
+                Looks::Frame(frame) => seen.push(frame),
+                Looks::Op(op) => {
+                    seen.push(Seen::Native(op));
+                    for walk in op.walks() {
+                        left.push(Looks::Frame(Seen::Walk));
+                        left.extend(walk.0.iter().map(Looks::Segment));
+                    }
+                }
+            }
+        }
+        seen
+    }
+
+    /// How many Nomi calls are in progress, those of paused walks counted.
+    pub(crate) fn depth(&self) -> usize {
+        let is_call = |seen: &&Seen<'_>| matches!(seen, Seen::Nomi(..));
+        self.seen().iter().filter(is_call).count()
+    }
+
+    /// Whether they are at most so many, which most often the innermost
+    /// denies at once.
+    pub(crate) fn is_within(&self, most: usize) -> bool {
+        let mut frames = self.segments().flat_map(|s| s.frames.iter().rev());
+        let innermost = frames.find_map(|frame| match frame {
+            Frame::Nomi(at) => Some(at.depth as usize),
+            Frame::Native(_) => None,
+        });
+        innermost.is_none_or(|depth| depth <= most) && self.depth() <= most
     }
 
     /// Starts a walk: the next frames are its own, and so are the cells from
@@ -401,6 +485,8 @@ impl Stack {
             entry_line: entry.entry_line,
             leaving: false,
             test: entry.test,
+            replaced: false,
+            begun: false,
             scope,
             rest: None,
             base,
