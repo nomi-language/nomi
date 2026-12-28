@@ -47,6 +47,8 @@ known_items! {
     ToJson "std/json" "ToJson",
     FromJson "std/json" "FromJson",
     Variants "std/variants" "Variants",
+    Struct "std/structs" "Struct",
+    DistinctInterface "std/structs" "Distinct",
     OptionFrom "std/convert" "OptionFrom",
 }
 

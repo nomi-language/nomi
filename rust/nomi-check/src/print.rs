@@ -6,6 +6,8 @@
 
 use std::fmt::Write;
 
+use nomi_syntax::ast::{TypeExpr, TypeKind as syntax};
+
 use crate::arena::{DeclId, ParamId, TypeId};
 use crate::known::Item;
 use crate::program::{DeclKind, Program};
@@ -35,6 +37,18 @@ impl Program {
             params: Vec::new(),
         };
         printer.ty(ty);
+        printer.out
+    }
+
+    /// The declaration itself, `std/option::Option`, as its name's type.
+    pub fn declared(&self, sources: &Sources, decl: DeclId) -> String {
+        let mut printer = Canonical {
+            program: self,
+            sources,
+            out: String::new(),
+            params: Vec::new(),
+        };
+        printer.named(decl, &[]);
         printer.out
     }
 
@@ -225,9 +239,39 @@ impl Canonical<'_> {
                 self.out.push(')');
             }
             TypeKind::Intersection(items) => {
-                let names: Vec<String> = items.iter().map(|&x| program.display(x)).collect();
-                self.out.push_str(&names.join(" and "));
+                self.out.push_str("\0intersection::");
+                self.out.push_str(&program.display(ty));
+                self.args('<', items, '>');
             }
         }
+    }
+}
+
+/// A type annotation as written, on one line.
+pub fn spelled(ty: &TypeExpr) -> String {
+    let list = |items: &[TypeExpr], separator: &str| {
+        let items: Vec<String> = items.iter().map(spelled).collect();
+        items.join(separator)
+    };
+    match &ty.kind {
+        syntax::SimpleType(x) => x.name.to_string(),
+        syntax::GenericType(x) => format!("{}<{}>", x.name, list(&x.params, ", ")),
+        syntax::QualifiedType(x) => format!("{}.{}", x.module, spelled(&x.member)),
+        syntax::FuncType(x) => {
+            let ret = x.ret.as_ref();
+            let ret = ret.map_or(String::new(), |ret| format!(" -> {}", spelled(ret)));
+            format!("({}){ret}", list(&x.params, ", "))
+        }
+        syntax::ConjunctionType(x) => list(&x.members, " and "),
+        syntax::SelfType(_) => "self".to_string(),
+        syntax::AnonStructType(x) => {
+            let fields = x.fields.iter().map(|field| {
+                let ty = field.kind.type_annotation.as_ref();
+                let ty = ty.map_or(String::new(), |ty| spelled(ty));
+                format!("{}: {ty}", field.kind.name)
+            });
+            format!("{{{}}}", fields.collect::<Vec<_>>().join(", "))
+        }
+        syntax::DotVariantType(x) => format!(".{}", x.name),
     }
 }

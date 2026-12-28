@@ -121,6 +121,40 @@ pub enum Problem {
     EmbedsInterface {
         name: Name,
     },
+    /// `<A, B = A>`
+    DefaultNamesParam {
+        name: Name,
+    },
+    /// `fn f<T = Int>`
+    FunctionParamDefault {
+        name: Name,
+    },
+    /// A parameter that takes its argument apart, whose pattern names no type.
+    PatternNeedsType {
+        shape: &'static str,
+    },
+    /// One whose pattern names a generic type.
+    PatternNeedsArgs {
+        shape: &'static str,
+    },
+    /// A default for a parameter of an interface's function without a body.
+    DefaultWithoutBody {
+        function: Name,
+        host: bool,
+    },
+    /// `where self` on an interface's function without a body.
+    WhereSelfWithoutBody {
+        function: Name,
+        host: bool,
+    },
+    /// Aliases that name one another, from this one round to it.
+    AliasCycle {
+        path: Vec<Name>,
+    },
+    /// Types defined over one another, from this one round to it.
+    TypeCycle {
+        path: Vec<Name>,
+    },
 }
 
 /// Which files a module was looked for among.
@@ -298,7 +332,61 @@ impl Problem {
                      interface-typed payload use a single-payload variant: `Name {name}`"
                 )
             }
+            Problem::DefaultNamesParam { name } => format!(
+                "a type parameter's default can't name a type parameter (`{}`)",
+                text(name)
+            ),
+            Problem::FunctionParamDefault { name } => format!(
+                "a function's type parameter can't have a default; a call infers `{}`",
+                text(name)
+            ),
+            Problem::PatternNeedsType { shape } => {
+                format!("{shape} parameter needs a type annotation")
+            }
+            Problem::PatternNeedsArgs { shape } => format!(
+                "generic {shape} parameter needs a type annotation to pin its type arguments"
+            ),
+            Problem::DefaultWithoutBody { function, host } => {
+                let what = if *host {
+                    "a host-backed (`extern`) default"
+                } else {
+                    "a required function"
+                };
+                format!(
+                    "interface function '{}': a default parameter value is only allowed on a \
+                     default function with a Nomi body, not on {what}",
+                    text(function)
+                )
+            }
+            Problem::WhereSelfWithoutBody { function, host } => {
+                let what = if *host {
+                    "a host-backed function"
+                } else {
+                    "a required function"
+                };
+                format!(
+                    "interface function '{0}': `where self` is only allowed on a default \
+                     function, and '{0}' is {what}",
+                    text(function)
+                )
+            }
+            Problem::AliasCycle { path } => {
+                self.cycle(program, "typealias", "refers to itself", path)
+            }
+            Problem::TypeCycle { path } => {
+                self.cycle(program, "type", "is defined in terms of itself", path)
+            }
         }
+    }
+
+    fn cycle(&self, program: &Program, what: &str, says: &str, path: &[Name]) -> String {
+        let names: Vec<&str> = path.iter().map(|&x| program.text(x)).collect();
+        let first = names.first().copied().unwrap_or_default();
+        let mut out = format!("{what} '{first}' {says}");
+        if names.len() > 2 {
+            out.push_str(&format!(" ({})", names.join(" → ")));
+        }
+        out
     }
 }
 

@@ -12,6 +12,7 @@ use crate::known::Known;
 use crate::names::{Name, Names};
 use crate::source::Sources;
 use crate::types::Types;
+use crate::variance::Variance;
 
 #[derive(Default)]
 pub struct Program {
@@ -28,6 +29,8 @@ pub struct Program {
     /// The scope of the blocks that declare or import something.
     pub blocks: HashMap<(FileId, NodeId), ScopeId>,
     pub impls: Arena<ImplId, Impl>,
+    /// The impls of an interface for a type, by the type and the interface.
+    pub answers: HashMap<(DeclId, DeclId), Vec<ImplId>>,
     /// The names every file outside std starts with.
     pub prelude: Option<ScopeId>,
     pub known: Known,
@@ -39,13 +42,32 @@ pub struct Program {
     /// What each impl answers for, by its [`ImplId`].
     pub heads: Vec<Option<ImplHead>>,
 
+    /// How each generic type's parameters vary.
+    pub variances: HashMap<DeclId, Vec<Variance>>,
+    /// What takes its type from a value, for the stage that types values.
+    pub untyped: Vec<Untyped>,
+
     pub diagnostics: Vec<Diagnostic>,
+}
+
+/// A place whose type is that of the value written there: a parameter or a
+/// field with a default and no annotation, or a `once`. Its type is
+/// [`TypeKind::Unknown`] until the value has one.
+///
+/// [`TypeKind::Unknown`]: crate::types::TypeKind::Unknown
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Untyped {
+    pub decl: DeclId,
+    /// Which parameter or field of `decl`. A `once` has one place.
+    pub slot: usize,
 }
 
 /// One declaration, as far as the text alone says it.
 #[derive(Clone, Debug)]
 pub struct Decl {
     pub file: FileId,
+    /// The names its text sees, before its own parameters.
+    pub scope: ScopeId,
     pub name: Name,
     pub pos: Pos,
     pub kind: DeclKind,
@@ -205,10 +227,9 @@ pub struct ImplHead {
     pub params: Vec<ParamId>,
     pub receiver: TypeId,
     /// The interface's arguments: as written, or worked out from the
-    /// functions' signatures.
-    pub args: Vec<TypeId>,
-    /// Whether an argument could not be worked out.
-    pub open: bool,
+    /// functions' signatures. One is absent when no signature says it, so
+    /// that the impl answers for any.
+    pub args: Vec<Option<TypeId>>,
     /// Whether the impl writes the arguments.
     pub written: bool,
 }
@@ -234,6 +255,8 @@ pub struct TypeDecl {
 
 #[derive(Clone, Debug)]
 pub enum Shape {
+    /// Not worked out: the declaration was refused, or its stage has not run.
+    Unknown,
     Struct {
         fields: Vec<Field>,
         /// The `where` rule's lambda.
@@ -245,6 +268,9 @@ pub enum Shape {
     /// `type Name = Inner`. Without an inner type it has one value.
     Distinct {
         inner: Option<TypeId>,
+        /// Whether the inner type writes several values, `type Size(Int,
+        /// Int)`, which `inner` holds as a tuple.
+        written_as_parts: bool,
         rule: Option<NodeId>,
     },
     /// `subtype Name = Parent and …`
@@ -261,6 +287,18 @@ pub enum Shape {
         self_param: ParamId,
         members: Vec<DeclId>,
     },
+}
+
+impl Shape {
+    /// The `where` rule its values satisfy.
+    pub fn rule(&self) -> Option<NodeId> {
+        match self {
+            Shape::Struct { rule, .. }
+            | Shape::Distinct { rule, .. }
+            | Shape::Subtype { rule, .. } => *rule,
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -288,6 +326,8 @@ pub struct Variant {
 /// A function an interface declares.
 #[derive(Clone, Debug)]
 pub struct Member {
+    /// The function's own type parameters.
+    pub type_params: Vec<ParamId>,
     pub params: Vec<TypeId>,
     pub param_names: Vec<Option<Name>>,
     /// Absent when none is written.
@@ -304,6 +344,7 @@ pub struct Member {
 
 #[derive(Clone, Debug)]
 pub struct Function {
+    /// What a call works out: its impl's type parameters, then its own.
     pub params: Vec<ParamId>,
     pub ty: TypeId,
 }
@@ -331,6 +372,19 @@ impl Program {
             at = scope.parent;
         }
         None
+    }
+
+    /// The type `name` stands for in `scope`, or in the module `scope` binds
+    /// to `module`.
+    pub fn find_type(&self, scope: ScopeId, module: Option<&str>, name: &str) -> Option<DeclId> {
+        let name = self.names.find(name)?;
+        let Some(module) = module else {
+            return self.lookup_decl(scope, name);
+        };
+        match self.lookup(scope, self.names.find(module)?)?.target {
+            Target::Module(file) => self.module_scope(file).names.get(&name)?.target.decl(),
+            _ => None,
+        }
     }
 
     /// The declaration `name` stands for.

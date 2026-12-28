@@ -1,17 +1,19 @@
 //! The scope stage: which declaration each name of each file stands for.
 //!
-//! It runs in four steps, each over every file before the next. A file's own
+//! It runs in steps, each over every file before the next. A file's own
 //! declarations depend on its text alone. A `pub import` gives a file names
 //! that others may import, so those are bound next, until none is left. Then
-//! come the other imports, and last the impls, whose interface and type may
-//! both be imported.
+//! come the other imports, the names that blocks declare and import for
+//! themselves, and last the impls, whose interface and type may both be
+//! imported.
 //!
 //! A name an import cannot resolve is bound to [`Target::Unresolved`]: the
 //! import has the error, and the uses of the name get none.
 
 use nomi_syntax::ast::{
-    Head, ImportStmt, Node, NodeId, NodeKind, TypeExpr, TypeKind, VariantKind, Visibility,
+    Block, Head, ImportStmt, Node, NodeId, NodeKind, TypeExpr, TypeKind, VariantKind, Visibility,
 };
+use nomi_syntax::shape::{cast, walk, Field, View};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ImplId, ScopeId};
@@ -64,6 +66,12 @@ pub fn run(sources: &Sources, program: &mut Program) {
             }
         }
     }
+    for file in sources.ids() {
+        let scope = stage.program.files[file].scope;
+        for node in &sources[file].tree {
+            stage.blocks(file, scope, node.view());
+        }
+    }
     stage.impls();
 }
 
@@ -108,6 +116,18 @@ impl Import<'_> {
             n => path[..n.min(path.len())].join("::"),
         }
     }
+}
+
+/// Whether a block's statement declares a name for the block.
+fn declares_in_block(stmt: &Node) -> bool {
+    matches!(
+        stmt.kind,
+        NodeKind::FuncDef(_)
+            | NodeKind::StructDef(_)
+            | NodeKind::EnumDef(_)
+            | NodeKind::TypeDef(_)
+            | NodeKind::TypeAlias(_)
+    )
 }
 
 /// The text of a name in an import.
@@ -231,19 +251,19 @@ impl<'a> Scoping<'a> {
             NodeKind::StructDef(x) => {
                 let kind = DeclKind::Struct;
                 let ty = self.bind(file, scope, written(&x.name, kind, x.visibility, x.opaque));
-                self.body(file, node, ty, &x.items);
+                self.body(file, scope, node, ty, &x.items);
             }
             NodeKind::TypeDef(x) => {
                 let kind = DeclKind::Distinct;
                 let ty = self.bind(file, scope, written(&x.name, kind, x.visibility, x.opaque));
                 self.dotted(file, scope, ty);
-                self.body(file, node, ty, &x.items);
+                self.body(file, scope, node, ty, &x.items);
             }
             NodeKind::ExternType(x) => {
                 let kind = DeclKind::HostType;
                 let ty = self.bind(file, scope, written(&x.name, kind, x.visibility, false));
                 self.dotted(file, scope, ty);
-                self.body(file, node, ty, &x.items);
+                self.body(file, scope, node, ty, &x.items);
             }
             NodeKind::TypeAlias(x) => {
                 let kind = DeclKind::Alias;
@@ -257,6 +277,7 @@ impl<'a> Scoping<'a> {
                 for variant in &x.variants {
                     let decl = self.add(
                         file,
+                        scope,
                         Written {
                             head: &variant.head,
                             name: &variant.kind.name,
@@ -276,7 +297,7 @@ impl<'a> Scoping<'a> {
                         self.put(scope, name, decl);
                     }
                 }
-                self.body(file, node, ty, &x.items);
+                self.body(file, scope, node, ty, &x.items);
             }
             NodeKind::InterfaceDef(x) => {
                 let kind = DeclKind::Interface;
@@ -284,6 +305,7 @@ impl<'a> Scoping<'a> {
                 for method in &x.methods {
                     let decl = self.add(
                         file,
+                        scope,
                         Written {
                             head: &method.head,
                             name: &method.kind.name,
@@ -306,17 +328,44 @@ impl<'a> Scoping<'a> {
                     return;
                 };
                 let id = self.add_impl(file, ImplOrigin::Block, &node.head, None, None);
-                self.items(file, id, None, &x.items);
+                self.items(file, scope, id, None, &x.items);
                 self.written.push((id, x.interface.as_deref(), receiver));
             }
             _ => {}
         }
     }
 
-    fn add(&mut self, file: FileId, written: Written<'_>) -> DeclId {
+    /// Gives each block in `view` that declares or imports something a scope
+    /// of its own, inside the one around it.
+    fn blocks(&mut self, file: FileId, scope: ScopeId, view: View<'a>) {
+        walk(view, &mut |head, shape| {
+            let (Some(head), Some(block)) = (head, cast::<Block>(shape)) else {
+                return true;
+            };
+            if !block.stmts.iter().any(declares_in_block) && imports(&block.stmts).next().is_none()
+            {
+                return true;
+            }
+            let inner = self.program.add_scope(Some(scope));
+            self.program.blocks.insert((file, head.id), inner);
+            for stmt in block.stmts.iter().filter(|x| declares_in_block(x)) {
+                self.declare(file, inner, stmt);
+            }
+            for import in imports(&block.stmts) {
+                self.import(file, inner, import);
+            }
+            for stmt in &block.stmts {
+                self.blocks(file, inner, stmt.view());
+            }
+            false
+        });
+    }
+
+    fn add(&mut self, file: FileId, scope: ScopeId, written: Written<'_>) -> DeclId {
         let name = self.program.names.intern(written.name);
         self.program.decls.push(Decl {
             file,
+            scope,
             name,
             pos: written.head.pos,
             kind: written.kind,
@@ -331,7 +380,7 @@ impl<'a> Scoping<'a> {
     /// Adds a declaration and gives it its name in `scope`, unless another
     /// declaration has it.
     fn bind(&mut self, file: FileId, scope: ScopeId, written: Written<'_>) -> DeclId {
-        let decl = self.add(file, written);
+        let decl = self.add(file, scope, written);
         let Decl { name, pos, .. } = self.program.decls[decl];
         if !self.redeclares(file, scope, name, pos) {
             self.put(scope, name, decl);
@@ -432,15 +481,29 @@ impl<'a> Scoping<'a> {
     }
 
     /// The functions in a type's own declaration.
-    fn body(&mut self, file: FileId, node: &'a Node, ty: DeclId, items: &'a [Node]) {
+    fn body(
+        &mut self,
+        file: FileId,
+        scope: ScopeId,
+        node: &'a Node,
+        ty: DeclId,
+        items: &'a [Node],
+    ) {
         if items.is_empty() {
             return;
         }
         let id = self.add_impl(file, ImplOrigin::TypeBody, &node.head, Some(ty), None);
-        self.items(file, id, Some(ty), items);
+        self.items(file, scope, id, Some(ty), items);
     }
 
-    fn items(&mut self, file: FileId, id: ImplId, owner: Option<DeclId>, items: &'a [Node]) {
+    fn items(
+        &mut self,
+        file: FileId,
+        scope: ScopeId,
+        id: ImplId,
+        owner: Option<DeclId>,
+        items: &'a [Node],
+    ) {
         for item in items {
             let (name, kind, visibility): (&str, _, _) = match &item.kind {
                 NodeKind::FuncDef(x) => (&x.name, DeclKind::Function, x.visibility),
@@ -450,6 +513,7 @@ impl<'a> Scoping<'a> {
             };
             let decl = self.add(
                 file,
+                scope,
                 Written {
                     head: &item.head,
                     name,
@@ -479,6 +543,7 @@ impl<'a> Scoping<'a> {
         let Impl { file, pos, .. } = self.program.impls[id];
         let decl = self.program.decls.push(Decl {
             file,
+            scope: self.program.files[file].scope,
             name,
             pos,
             kind: DeclKind::Function,
@@ -513,6 +578,11 @@ impl<'a> Scoping<'a> {
         }
         for id in self.program.impls.ids().collect::<Vec<_>>() {
             self.take_visibility(id);
+            let of = &self.program.impls[id];
+            if let (Some(receiver), Some(interface)) = (of.receiver, of.interface) {
+                let answers = self.program.answers.entry((receiver, interface));
+                answers.or_default().push(id);
+            }
         }
         for file in self.sources.ids() {
             self.bind_defaults(file);
@@ -520,20 +590,9 @@ impl<'a> Scoping<'a> {
     }
 
     /// The declaration a type annotation's head names in `scope`.
-    fn type_named(&mut self, scope: ScopeId, ty: &TypeExpr) -> Option<DeclId> {
+    fn type_named(&self, scope: ScopeId, ty: &TypeExpr) -> Option<DeclId> {
         let (module, name) = head_name(ty)?;
-        let name = self.program.names.intern(&name);
-        let Some(module) = module else {
-            return self.program.lookup_decl(scope, name);
-        };
-        let module = self.program.names.intern(module);
-        match self.program.lookup(scope, module)?.target {
-            Target::Module(file) => {
-                let scope = self.program.files[file].scope;
-                self.program.lookup_decl(scope, name)
-            }
-            _ => None,
-        }
+        self.program.find_type(scope, module, &name)
     }
 
     fn interface_named(&mut self, id: ImplId, scope: ScopeId, ty: &TypeExpr) -> Option<DeclId> {

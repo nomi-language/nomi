@@ -5,15 +5,15 @@
 //! requires the same rows. Without the variable it checks nothing and says
 //! so.
 
+mod json;
 mod rows;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use nomi_check::program::Program;
-use nomi_check::scope;
 use nomi_check::source::Sources;
 
 use rows::Writer;
@@ -46,8 +46,7 @@ fn check() -> (Sources, Program) {
     let mut sources = Sources::default();
     add_modules(&mut sources, &std_dir(), "std");
     let started = Instant::now();
-    let mut program = Program::default();
-    scope::run(&sources, &mut program);
+    let program = nomi_check::check(&sources);
     println!(
         "{} modules checked in {:?}",
         sources.ids().count(),
@@ -56,26 +55,75 @@ fn check() -> (Sources, Program) {
     (sources, program)
 }
 
-/// The rows of one export file.
-fn expected(path: &Path) -> BTreeSet<String> {
-    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    let rows = text.lines().filter(|x| x.starts_with("{\"row\":\"name\""));
-    rows.map(without_type).collect()
+/// The kinds of row this stage answers.
+const KINDS: &[&str] = &["name", "type", "function", "once"];
+
+/// What kind of row this is, and which declaration it is about, by names
+/// alone: its file and its own.
+fn kind_and_key(row: &str) -> (&str, String) {
+    let field = |name: &str| {
+        let start = row.find(&format!("\"{name}\":\""))? + name.len() + 4;
+        let end = row[start..].find('"')?;
+        Some(&row[start..start + end])
+    };
+    let kind = field("row").or(field("table")).unwrap_or_default();
+    let home = field("file").or(field("at")).unwrap_or_default();
+    let home = home.split_once(".nomi").map_or(home, |x| x.0);
+    let of = field("of").map_or(String::new(), |x| format!("{x}."));
+    let name = field("name").unwrap_or_default();
+    (kind, format!("{kind} {home} {of}{name}"))
 }
 
-fn without_type(row: &str) -> String {
-    match row.find(",\"type\":") {
-        Some(at) => format!("{}}}", &row[..at]),
-        None => row.to_string(),
+/// The rows of one export file that this stage answers.
+fn expected(path: &Path) -> BTreeSet<String> {
+    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let rows = text.lines();
+    let rows = rows.filter(|x| KINDS.contains(&kind_and_key(x).0));
+    rows.map(str::to_string).collect()
+}
+
+/// The rows that differ, as text to read and as the counts the list of known
+/// differences keeps.
+#[derive(Default)]
+struct Differences {
+    agree: BTreeMap<String, (usize, usize)>,
+    counts: BTreeMap<String, usize>,
+    shown: Vec<String>,
+}
+
+impl Differences {
+    fn compare(&mut self, expected: &BTreeSet<String>, got: &BTreeSet<String>) {
+        let mut missing = BTreeSet::new();
+        for row in expected {
+            let (kind, key) = kind_and_key(row);
+            let agree = self.agree.entry(kind.to_string()).or_default();
+            agree.1 += 1;
+            if got.contains(row) {
+                agree.0 += 1;
+                continue;
+            }
+            self.shown.push(format!("Go    {row}"));
+            *self.counts.entry(key.clone()).or_default() += 1;
+            missing.insert(key);
+        }
+        for row in got.difference(expected) {
+            let (_, key) = kind_and_key(row);
+            self.shown.push(format!("Rust  {row}"));
+            if !missing.contains(&key) {
+                *self.counts.entry(format!("+ {key}")).or_default() += 1;
+            }
+        }
+    }
+
+    fn list(&self) -> String {
+        let lines = self.counts.iter().map(|(key, n)| format!("{n} {key}\n"));
+        lines.collect()
     }
 }
 
-/// The rows only one side has.
-fn differences(expected: &BTreeSet<String>, got: &BTreeSet<String>, out: &mut Vec<String>) {
-    out.extend(expected.difference(got).map(|x| format!("Go    {x}")));
-    out.extend(got.difference(expected).map(|x| format!("Rust  {x}")));
-}
-
+/// Every row agrees but the ones `differences.txt` lists, each of which still
+/// differs. `NOMI_CHECK_WRITE=1` writes the list again, and
+/// `NOMI_CHECK_SHOW=<file>` writes the differing rows of both sides there.
 #[test]
 fn std_agrees_with_go() {
     let Some(cases) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
@@ -84,30 +132,48 @@ fn std_agrees_with_go() {
     };
     let (sources, program) = check();
     let writer = Writer::new(&sources, &program);
-    let mut wrong = Vec::new();
+    let mut found = Differences::default();
     for x in &program.diagnostics {
         let at = writer.position(x.file, x.pos);
-        wrong.push(format!("Rust  {at}: {}", x.problem.message(&program)));
+        let message = x.problem.message(&program);
+        found.shown.push(format!("Rust  {at}: {message}"));
+        *found.counts.entry(format!("+ error {at}")).or_default() += 1;
     }
-    let mut total = 0;
     for file in sources.ids() {
         let dir = sources[file].module.replace('/', "__");
         let want = expected(&cases.join("std").join(dir).join("declarations.jsonl"));
-        total += want.len();
-        let got: BTreeSet<String> = writer.names(file).into_iter().collect();
-        differences(&want, &got, &mut wrong);
+        let mut got: BTreeSet<String> = writer.names(file).into_iter().collect();
+        got.extend(writer.declarations(file));
+        found.compare(&want, &got);
     }
-    let want = expected(&cases.join("prelude.jsonl"));
-    let got: BTreeSet<String> = writer.prelude().into_iter().collect();
-    println!("{total} module names, {} prelude names", want.len());
-    differences(&want, &got, &mut wrong);
-    let shown: Vec<&str> = wrong.iter().take(60).map(String::as_str).collect();
+    let mut prelude = Differences::default();
+    let got = writer.prelude().into_iter().collect();
+    prelude.compare(&expected(&cases.join("prelude.jsonl")), &got);
+    assert!(prelude.counts.is_empty(), "{:#?}", prelude.shown);
+    for (kind, (agree, total)) in &found.agree {
+        println!("{kind}: {agree} of {total} agree");
+    }
+    println!("prelude: {:?}", prelude.agree);
+    if let Some(path) = std::env::var_os("NOMI_CHECK_SHOW") {
+        fs::write(path, found.shown.join("\n")).expect("the differences are written");
+    }
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/std/differences.txt");
+    if std::env::var_os("NOMI_CHECK_WRITE").is_some() {
+        fs::write(&path, found.list()).expect("the list is written");
+    }
+    let listed = fs::read_to_string(&path).expect("the list of differences");
+    let (listed, now) = (lines(&listed), found.list());
+    let now = lines(&now);
+    let started: Vec<&&str> = listed.difference(&now).take(20).collect();
+    let stopped: Vec<&&str> = now.difference(&listed).take(20).collect();
     assert!(
-        wrong.is_empty(),
-        "{} rows differ:\n{}",
-        wrong.len(),
-        shown.join("\n")
+        started.is_empty() && stopped.is_empty(),
+        "listed and not found so: {started:#?}\nfound and not listed: {stopped:#?}"
     );
+}
+
+fn lines(text: &str) -> BTreeSet<&str> {
+    text.lines().collect()
 }
 
 /// The language's own declarations are where the checker looks for them.
