@@ -1045,6 +1045,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-dap"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-compile",
+ "nomi-host",
+ "nomi-lsp",
+ "nomi-project",
+ "nomi-report",
+ "nomi-syntax",
+ "nomi-text",
+ "nomi-vm",
+ "serde_json",
+]
+
+[[package]]
 name = "nomi-format"
 version = "0.0.0"
 dependencies = [

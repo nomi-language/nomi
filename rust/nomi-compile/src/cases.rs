@@ -42,6 +42,32 @@ pub fn listed(tree: &[Node]) -> Vec<(String, Place)> {
     tests.into_iter().map(|x| (x.name, x.at)).collect()
 }
 
+/// The tests that are on `line`, or on the next one, or else those of the
+/// group that starts there.
+pub fn on_line(all: Vec<(String, Place)>, line: i64) -> Vec<(String, Place)> {
+    for line in [line, line.saturating_add(1)] {
+        let is_on =
+            |x: &&(String, Place)| i64::from(x.1.line) <= line && line <= i64::from(x.1.through);
+        let of_group = |x: &&(String, Place)| x.1.groups.iter().any(|x| i64::from(*x) == line);
+        for found in [
+            all.iter().filter(is_on).cloned().collect::<Vec<_>>(),
+            all.iter().filter(of_group).cloned().collect(),
+        ] {
+            if !found.is_empty() {
+                return found;
+            }
+        }
+    }
+    Vec::new()
+}
+
+/// The line nearest to `line` that a test or a group starts on.
+pub fn nearest(all: &[(String, Place)], line: i64) -> Option<u32> {
+    let places = all.iter();
+    let lines = places.flat_map(|x| std::iter::once(x.1.line).chain(x.1.groups.iter().copied()));
+    lines.min_by_key(|&x| (i64::from(x).abs_diff(line), x))
+}
+
 /// Whether `tree` declares a test.
 pub fn declares(tree: &[Node]) -> bool {
     use nomi_syntax::shape::{cast, walk, Field};
