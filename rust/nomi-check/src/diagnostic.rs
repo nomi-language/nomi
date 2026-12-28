@@ -970,11 +970,10 @@ impl Problem {
                 "unary - operand must be numeric, got {}",
                 program.display(*ty)
             ),
-            Problem::UnlikeOperands { op, left, right } => format!(
-                "`{op}` needs two values of one type, and these are {} and {}",
-                program.display(*left),
-                program.display(*right)
-            ),
+            Problem::UnlikeOperands { op, left, right } => {
+                let (left, right) = program.display_both(*left, *right);
+                format!("`{op}` needs two values of one type, and these are {left} and {right}")
+            }
             Problem::NoOperatorFits {
                 interface,
                 op,

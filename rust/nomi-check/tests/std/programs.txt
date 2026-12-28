@@ -81,8 +81,6 @@ go/internal__analysis__generic_func_ref_test.go_72 + main.nomi:6:3: return type 
 go/internal__analysis__generic_func_ref_test.go_79 + main.nomi:8:3: return type mismatch: expected Unit, got List<_>
 go/internal__analysis__generic_func_ref_test.go_88 + main.nomi:3:5: argument 1: expected self, got Int
 go/internal__analysis__generic_func_ref_test.go_88 + main.nomi:3:3: return type mismatch: expected Unit, got String
-go/internal__analysis__host_type_identity_test.go_134 - main.nomi:9:8: argument 1: expected alpha.Handle, got beta.Handle
-go/internal__analysis__host_type_identity_test.go_134 + main.nomi:9:8: argument 1: expected Handle, got Handle
 go/internal__analysis__impl_block_test.go_478 - main.nomi:5:12: `self` is a type only in an interface's signatures
 go/internal__analysis__impl_receiver_instance_test.go_31 - main.nomi:19:14: argument 1: expected Opt, got Option<Int>
 go/internal__analysis__impl_receiver_instance_test.go_31 + main.nomi:19:19: argument 1: expected String, got Int
@@ -138,8 +136,6 @@ go/internal__analysis__testing_check_identity_test.go_77 - main.nomi:4:28: testi
 go/internal__analysis__testing_check_identity_test.go_78 - main.nomi:4:28: testing.check expects Bool, Result, Option, or Assertable, got Int
 go/internal__analysis__type_arg_count_test.go_116 - main.nomi:2:9: unknown type "Two"
 go/internal__analysis__type_cycle_test.go_58 - main.nomi:5:6: type 'B' is defined in terms of itself (B → W.b → B)
-go/internal__analysis__type_method_identity_test.go_240 - main.nomi:8:24: argument 1: expected beta.Error, got alpha.Error
-go/internal__analysis__type_method_identity_test.go_240 + main.nomi:8:24: argument 1: expected Error, got Error
 go/internal__analysis__type_name_value_test.go_251 - main.nomi:4:31: constructor of opaque type 'Secret' is private to `secret.nomi` — use an exported constructor function
 go/internal__analysis__type_prefixed_list_lit_test.go_40 - main.nomi:2:19: .Arr resolves only to enum variants, but the expected type at this position is List<Int>
 go/internal__analysis__type_qualified_debug_test.go_135 - main.nomi:16:7: type 'P' impl 'Debug' and 'Show', which each declare 'inspect' — type-qualified 'P.inspect(...)' is ambiguous; qualify by interface, e.g. 'Debug.inspect(...)'
@@ -158,8 +154,6 @@ go/internal__irbuild__operimpl_test.go_247 - main.nomi:1:17: unknown type "Score
 go/internal__irbuild__operimpl_test.go_251 - main.nomi:1:17: unknown type "Score"
 go/internal__irbuild__operimpl_test.go_255 - main.nomi:1:17: unknown type "Score"
 go/internal__irbuild__operimpl_test.go_260 - main.nomi:1:17: unknown type "Score"
-go/internal__irbuild__sortdirection_test.go_40 - main.nomi:11:31: argument 2: expected std/comparable.Direction, got main.Direction
-go/internal__irbuild__sortdirection_test.go_40 + main.nomi:11:31: argument 2: expected Direction, got Direction
 go/internal__irbuild__structlitchecked_test.go_66 + main.nomi:3:5: {a: Int} has no field 'b'
 go/internal__irbuild__typealias_test.go_21 order
 go/internal__irbuild__typealias_test.go_22 order

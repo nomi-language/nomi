@@ -203,6 +203,7 @@ impl<'a> Scoping<'a> {
         let parent = (source.package() != "std").then_some(prelude);
         let scope = self.program.add_scope(parent);
         self.program.files.push(FileScope {
+            module: source.module.clone(),
             scope,
             modules: Vec::new(),
             imported: Vec::new(),

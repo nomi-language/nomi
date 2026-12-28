@@ -221,6 +221,8 @@ impl Target {
 
 /// A file's own scope and what it imports.
 pub struct FileScope {
+    /// The module's key, `std/iter`.
+    pub module: Box<str>,
     pub scope: ScopeId,
     /// The imports that bind a module's name.
     pub modules: Vec<ModuleImport>,

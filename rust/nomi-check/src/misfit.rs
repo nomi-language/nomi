@@ -117,7 +117,7 @@ impl Misfit {
     }
 
     pub(crate) fn message(&self, program: &Program, want: TypeId, have: TypeId) -> String {
-        let (want, have) = (program.display(want), program.display(have));
+        let (want, have) = program.display_both(want, have);
         let expected = |what: &str| format!("{what}: expected {want}, got {have}");
         let text = |name: &Name| program.text(*name);
         match self {
