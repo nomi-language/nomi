@@ -51,7 +51,11 @@ impl Checker<'_, '_> {
             Step::Rows(x) => x.walk = self.walk_of(x.row, x.ty),
             Step::Spread(x) => {
                 let file = self.file();
-                let source = self.program().values.get(&(file, at)).copied();
+                let mut source = self.program().values.get(&(file, at)).copied();
+                if x.own {
+                    let whole = source.map(|x| self.base(x));
+                    source = whole.and_then(|x| self.inner_of(x));
+                }
                 x.walk = source.and_then(|source| self.walk_of(x.item, source));
             }
             Step::Ruled(x) => {

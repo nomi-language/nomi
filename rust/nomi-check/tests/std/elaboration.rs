@@ -22,6 +22,7 @@ use nomi_check::elaborate::{
     Call, Display, Enters, Fill, Form, Held, Pattern, Place, Reach, Table, Tagged, Through, Walk,
     Walks, Within,
 };
+use nomi_check::known::Item;
 use nomi_check::program::{DeclKind, Program, Shape};
 use nomi_check::source::Sources;
 use nomi_syntax::ast::{self, Node, NodeId, NodeKind};
@@ -49,18 +50,23 @@ struct Recorded {
     ///   type's;
     /// * the struct that a literal builds, which is its type;
     /// * the type before the parts of a literal of a collection, `Set` in
-    ///   `Set[1]`.
+    ///   `Set[1]`, and of a pattern;
+    /// * how the rows of a group are walked, which their type says;
+    /// * that the value of a `type` over a type with a rule keeps the rule,
+    ///   at each call of `Smallest(Smaller(3))`: Go says it at one of them.
     implied: HashSet<(&'static str, String)>,
     calls: OnlyIn,
     /// The keys of the nodes that a file has as it is written, and where a
     /// declaration starts, for `Sites`.
     written: HashSet<String>,
     starts: HashSet<String>,
+    /// The type of each value, and whether it has none because it leaves.
+    values: HashMap<String, (String, bool)>,
     /// What each `try` is over. Go asks for a `Result<T, Int>` there, whatever
     /// the error is and of an `Option` too, so only the `T` is compared.
     tries: HashSet<String>,
     /// The type before the parts of a pattern, which is the pattern's.
-    heads: BTreeMap<String, String>,
+    heads: BTreeMap<String, Vec<String>>,
 }
 
 pub type Keys = HashMap<FileId, HashMap<NodeId, String>>;
@@ -399,6 +405,7 @@ fn syntax(writer: &Writer<'_>) -> Syntax {
                     out.tries.insert((file, x.head.id));
                 }
                 let list = cast::<ast::ListLit>(shape).and_then(|x| x.type_name.as_deref());
+                let list = list.or_else(|| cast::<ast::MapLit>(shape)?.type_name.as_deref());
                 if let Some(x) = list {
                     out.lists.insert((file, x.head.id));
                     if let ast::TypeKind::QualifiedType(x) = &x.kind {
@@ -596,7 +603,7 @@ impl Records<'_, '_> {
                 "Parts"
             }
             Form::Impl(block) => {
-                let display = program.known.get(nomi_check::known::Item::Display);
+                let display = program.known.get(Item::Display);
                 let member = display.and_then(|x| self.first_member(x));
                 if let (Some(block), Some(member)) = (*block, member) {
                     method = self.decl(program.runs(block, member));
@@ -917,12 +924,22 @@ impl Records<'_, '_> {
         for (at, x) in patterns.filter(|x| x.0 .0 == file) {
             let head = self.syntax.heads.get(at).and_then(|&x| self.key(file, x));
             let Some(head) = head else { continue };
-            let ty = match (x.variant, x.subtype) {
-                (Some(variant), _) => program.text(program.decls[variant].name).to_string(),
-                (None, Some((subtype, _))) => self.ty(subtype),
-                (None, None) => self.ty(x.ty),
+            let mut names = match x.variant {
+                Some(variant) => vec![program.text(program.decls[variant].name).to_string()],
+                None => Vec::new(),
             };
-            out.heads.insert(head.to_string(), ty);
+            // A subtype's value is one of each type it narrows.
+            let mut next = Some(x.subtype.map_or(x.ty, |x| x.0)).filter(|_| names.is_empty());
+            while let Some(ty) = next {
+                names.push(self.ty(ty));
+                let decl = program.types.as_named(ty).map(|x| x.0);
+                next = match decl.and_then(|x| program.type_decl(x)).map(|x| &x.shape) {
+                    Some(Shape::Subtype { parents, .. }) => parents.first().copied(),
+                    _ => None,
+                };
+            }
+            out.implied.insert(("TypeExprTypes", head.to_string()));
+            out.heads.insert(head.to_string(), names);
         }
     }
 
@@ -935,6 +952,14 @@ impl Records<'_, '_> {
                 out.implied.extend(key(at).map(|x| ("ExpectedTypes", x)));
             }
         }
+        for (at, &ty) in program.values.iter().filter(|x| x.0 .0 == file) {
+            let leaves = {
+                let decl = program.types.as_named(ty).map(|x| x.0);
+                decl.is_some_and(|x| program.known.is(x, Item::Infallible))
+            };
+            let value = (self.ty(ty), leaves);
+            out.values.extend(key(at).map(|x| (x, value)));
+        }
         for at in self.syntax.tries.iter().filter(|x| x.0 == file) {
             out.tries.extend(key(at));
         }
@@ -944,6 +969,12 @@ impl Records<'_, '_> {
         for (at, x) in of.targets.iter().filter(|x| x.0 .0 == file) {
             if program.values.get(at) == Some(x) {
                 out.implied.extend(key(at).map(|x| ("TargetStructs", x)));
+            }
+        }
+        for (at, rows) in self.syntax.rows.iter().filter(|x| x.0 .0 == file) {
+            if key(at).is_some_and(|x| x.ends_with(":GroupSubtests")) {
+                out.implied
+                    .extend(key(&(file, *rows)).map(|x| ("IterViews", x)));
             }
         }
         for &at in self.syntax.lists.iter().filter(|x| x.0 == file) {
@@ -957,6 +988,12 @@ impl Records<'_, '_> {
                     DeclKind::Struct | DeclKind::Distinct | DeclKind::Variant
                 )
             });
+            if builds && x.decl.is_some() {
+                let args = self.syntax.calls.iter().filter(|x| x.1 == &at.1);
+                let args = args.map(|x| *x.0).filter(|x| x.0 == file);
+                let rules = args.chain([*at]).filter_map(|x| key(&x));
+                out.implied.extend(rules.map(|x| ("SubtypeLiterals", x)));
+            }
             let site = self.syntax.sites.get(at).filter(|_| builds);
             if let Some(start) = site.and_then(|x| self.writer.offset(file, *x)) {
                 let at = format!("{}:{start}", self.writer.file_name(file));
@@ -1153,12 +1190,20 @@ impl Compared {
             counts.1 += 1;
             let have = have.get(key);
             let head = of.heads.get(&key.1);
+            let value = of.values.get(&key.1);
+            let says_nothing = value.is_some_and(|x| x.1 || x.0 == *want);
+            if key.0 == "ExpectedTypes" && have.is_none() && says_nothing {
+                counts.0 += 1;
+                continue;
+            }
             let tried = of.tries.contains(&key.1);
             if tried && key.0 == "Conversions" && want.is_empty() {
                 continue;
             }
             let agrees = match key.0 {
-                "TypeExprTypes" if have.is_none() => head.is_some_and(|x| is_named(want, x)),
+                "TypeExprTypes" if have.is_none() => {
+                    head.is_some_and(|x| x.iter().any(|x| is_named(want, x)))
+                }
                 "Sites" => have.is_some_and(|x| same_site(want, x)),
                 "ExpectedTypes" if tried => have.is_some_and(|x| agrees(held(want), held(x))),
                 "ExpectedTypes" | "Calls" => have.is_some_and(|x| agrees(want, x)),
