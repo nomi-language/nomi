@@ -63,6 +63,9 @@ pub(crate) struct Code {
     pub(crate) reads_unwritten: bool,
     /// Where a debugger reads each temporary. Without one it is empty.
     pub(crate) seen: Vec<Seen>,
+    /// The cell that has the app fields the function started with, when it
+    /// replaces any and is debugged.
+    pub(crate) app: Option<usize>,
 }
 
 /// Where a debugger reads a temporary.
@@ -226,11 +229,13 @@ pub(crate) enum Link {
     /// The run stops here.
     Stop(Box<Halt>),
     /// A statement starts here, the one of this number in the program. Only a
-    /// program that is debugged has this step and the next two.
+    /// program that is debugged has this step and the next three.
     Mark(u32),
     /// The next step takes the value out of this cell, or a part out of the
     /// value.
     Keep(Temp),
+    /// The step before made this value of a pipeline's stage.
+    Tap(Temp),
     /// `main` is about to return this.
     Leaves(Temp),
 }
@@ -479,6 +484,7 @@ impl Link {
             | Link::Replace(_, src)
             | Link::Restore(src)
             | Link::Keep(src)
+            | Link::Tap(src)
             | Link::Leaves(src)
             | Link::Record(src) => see(src),
             Link::Arith(

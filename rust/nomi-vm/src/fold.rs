@@ -285,6 +285,7 @@ impl Folding {
             stdlib: false,
             reads_unwritten: true,
             seen: Vec::new(),
+            app: None,
         }
     }
 }

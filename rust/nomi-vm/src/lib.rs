@@ -273,10 +273,11 @@ mod within;
 mod world;
 
 pub use attached::attached_image;
+pub use capture::{CaptureView, ReplayView};
 pub use debug::{
-    Breakpoint, Child, DebugSession, DebugThread, Debugged, Debuggee, Debugger, Decides,
+    Breakpoint, Captured, Child, DebugSession, DebugThread, Debugged, Debuggee, Debugger, Decides,
     Exceptions, FrameId, FunctionBreakpoint, Hit, Inspected, Named, Position, Reason, Resume,
-    StackFrame, Stop, Variable,
+    StackFrame, StepTarget, Stop, TargetId, Variable,
 };
 pub use drive::Pumped;
 pub use manifest::run_listed_tests;

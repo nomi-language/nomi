@@ -270,7 +270,8 @@ impl Defined {
 }
 
 /// How a name reads whose value was too large to keep.
-const GIVEN_AWAY: &str = "not kept: it holds a large Map, which its last use changed or passed on";
+pub(super) const GIVEN_AWAY: &str =
+    "not kept: it holds a large Map, which its last use changed or passed on";
 
 /// The value of a temporary in a call, when it has one. The value that stands
 /// for one that was given away is `Skip` (`kept` in `debug.rs`).

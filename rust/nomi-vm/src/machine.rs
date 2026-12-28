@@ -1039,6 +1039,12 @@ impl<'a> Machine<'a> {
                         Value::Unit
                     }
                     &Link::Keep(from) => debug::kept(temps.peek(step.dst), temps.peek(from)),
+                    &Link::Tap(stage) => {
+                        if let Some(debug) = &cx.world.debug {
+                            debug.taps(temps.peek(stage));
+                        }
+                        Value::Unit
+                    }
                     &Link::Leaves(value) => {
                         let value = temps.get(value)?.clone();
                         at.index += 1;

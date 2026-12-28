@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use nomi_vm::{
-    Clock, DebugSession, Debugged, Debuggee, Debugger, Exceptions, Host, Inspected, Outcome,
-    Position, Program, Pumped, Resume, Stop,
+    Clock, DebugSession, Debugged, Debuggee, Debugger, Exceptions, FrameId, Host, Inspected,
+    Outcome, Position, Program, Pumped, Resume, Stop, Variable,
 };
 
 /// More steps than any script's program takes.
@@ -244,6 +244,52 @@ impl Script {
                 });
                 self.go_on(Resume::Continue);
             }
+            "restart" => {
+                let frame = self.frame(rest);
+                match self.session().restart(frame) {
+                    Ok(name) => {
+                        writeln!(self.seen, "restarted: {name}").unwrap();
+                        self.next();
+                    }
+                    Err(why) => writeln!(self.seen, "refused: {why}").unwrap(),
+                }
+            }
+            "targets" => {
+                let frame = self.frame("0");
+                for target in self.session().targets(frame) {
+                    let at = shown(&target.pos);
+                    writeln!(self.seen, "target: {} at {at}", target.label).unwrap();
+                }
+            }
+            "into" => {
+                let frame = self.frame("0");
+                let targets = self.session().targets(frame);
+                self.go_on(Resume::Into(targets[rest.parse::<usize>().unwrap()].id));
+            }
+            "pipeline" => {
+                let frame = self.frame(rest);
+                for stage in self.session().pipeline(frame) {
+                    self.variable(&stage);
+                }
+            }
+            "captured" => {
+                let frame = self.frame(rest);
+                for captured in self.session().captured(frame) {
+                    let site = captured.site.as_ref().map_or("none".into(), shown);
+                    let view = captured.view;
+                    writeln!(
+                        self.seen,
+                        "captured: {} at {site}: {:?} {:?} {:?}",
+                        captured.label, view.output, view.errors, view.transcript
+                    )
+                    .unwrap();
+                    if let Some(replay) = view.replay {
+                        let [read, unread] = [replay.read, replay.unread].map(|l| list(&l));
+                        let diverged = replay.diverged.unwrap_or_default();
+                        writeln!(self.seen, "  read {read}, to come {unread}, {diverged}").unwrap();
+                    }
+                }
+            }
             "threads" => {
                 for thread in self.session().threads() {
                     writeln!(self.seen, "thread: {}", thread.name).unwrap();
@@ -253,12 +299,18 @@ impl Script {
         }
     }
 
+    /// A frame of the thread that stopped last.
+    fn frame(&mut self, at: &str) -> FrameId {
+        let thread = self.thread;
+        self.session().stack(thread)[at.parse::<usize>().unwrap()].id
+    }
+
     fn session(&mut self) -> &mut DebugSession {
         self.session.as_mut().unwrap()
     }
 
     fn go_on(&mut self, how: Resume) {
-        self.session().go_on(how);
+        assert!(self.session().go_on(how));
         self.next();
     }
 
@@ -301,8 +353,7 @@ impl Script {
         if !stop.text.is_empty() {
             writeln!(self.seen, "text: {}", stop.text).unwrap();
         }
-        let session = self.session.as_ref().unwrap();
-        for frame in session.stack(stop.thread) {
+        for frame in self.session().stack(stop.thread) {
             let kind = match (frame.native, frame.replaced) {
                 (true, _) => " native",
                 (_, true) => " tail",
@@ -315,19 +366,23 @@ impl Script {
                 shown(&frame.pos)
             )
             .unwrap();
-            for v in session.variables(frame.id) {
-                let bound = v.bound.as_ref().map_or("none".into(), shown);
-                let value = v.value.type_name();
-                let text = v.text.unwrap_or_else(|| v.value.text());
-                writeln!(
-                    self.seen,
-                    "  {}: {} = ({value}) {text}, bound at {bound}",
-                    v.name, v.ty
-                )
-                .unwrap();
-                parts(&mut self.seen, &v.value, 2);
+            for v in self.session().variables(frame.id) {
+                self.variable(&v);
             }
         }
+    }
+
+    fn variable(&mut self, v: &Variable) {
+        let bound = v.bound.as_ref().map_or("none".into(), shown);
+        let value = v.value.type_name();
+        let text = v.text.clone().unwrap_or_else(|| v.value.text());
+        writeln!(
+            self.seen,
+            "  {}: {} = ({value}) {text}, bound at {bound}",
+            v.name, v.ty
+        )
+        .unwrap();
+        parts(&mut self.seen, &v.value, 2);
     }
 }
 

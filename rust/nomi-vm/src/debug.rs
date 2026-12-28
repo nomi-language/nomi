@@ -22,7 +22,7 @@
 //! A fault, a failed assertion and an `Err` that `main` returns stop where
 //! they arise, before anything unwinds. The run goes on by failing.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -45,17 +45,24 @@ use crate::world::locked;
 mod frames;
 mod inspect;
 mod marks;
+mod pipes;
+mod restart;
 mod session;
+mod targets;
 #[cfg(test)]
 mod tests;
 
 pub use frames::{FrameId, Position, StackFrame, Variable};
 pub use inspect::{Child, Inspected};
 pub(crate) use marks::{Mark, Marks};
-pub use session::{DebugSession, DebugThread, Debugged, Debuggee, Resume};
+pub(crate) use pipes::Tap;
+pub use session::{Captured, DebugSession, DebugThread, Debugged, Debuggee, Resume};
+pub use targets::{StepTarget, TargetId};
 
 use frames::{variables, Defined, Point};
 use marks::{base, shown_name};
+use pipes::Taps;
+use targets::Entering;
 
 /// Why a program stopped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +79,8 @@ pub enum Reason {
     /// The code that waits for a task is given the task's fault, which
     /// stopped the task before.
     TaskFailure,
+    /// A call starts again, as [`DebugSession::restart`] has it do.
+    Restart,
 }
 
 impl fmt::Display for Reason {
@@ -84,6 +93,7 @@ impl fmt::Display for Reason {
             Reason::Assertion => "assertion",
             Reason::MainError => "error",
             Reason::TaskFailure => "task failure",
+            Reason::Restart => "restart",
         })
     }
 }
@@ -195,6 +205,7 @@ pub(crate) struct Debug {
     watched: Vec<AtomicBool>,
     state: Mutex<State>,
     defined: Mutex<HashMap<FuncId, Shared<Defined>>>,
+    taps: Mutex<Taps>,
 }
 
 #[derive(Default)]
@@ -225,12 +236,15 @@ struct Stepping {
 }
 
 /// Where a step ends.
-#[derive(Clone, Copy)]
-pub(crate) enum Ends {
+enum Ends {
     /// At the next statement.
     Anywhere,
     /// At the next one of a call that so many are in progress in at most.
     Within(usize),
+    /// Where one of the statement's calls starts.
+    Entered(Entering),
+    /// Where the call that starts again does.
+    Restarted,
 }
 
 /// Where the program is stopped.
@@ -301,39 +315,64 @@ pub(crate) fn marked(
 /// that uses it last.
 const KEPT: usize = 100;
 
-/// Has each step that takes a named value, or a part of one, come after one
-/// that keeps the value in a cell of its own. `seen` holds the operand that
-/// reads each temporary.
+/// Has each step that takes a value the debugger shows, or a part of one, come
+/// after one that keeps the value in a cell of its own. It shows names,
+/// parameters and the stages of pipelines. `seen` holds the operand that reads
+/// each temporary.
 pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Temp>) {
     let unkept = seen.into_iter().map(|operand| Read {
         operand,
         kept: None,
     });
     code.seen = unkept.collect();
-    // By the cell of each name: where its value is kept, which a scalar's
-    // need not be, since it is not taken.
+    // By the cell of each name, parameter and stage: where its value is kept,
+    // which a scalar's need not be, since it is not taken.
     let mut kept: HashMap<usize, Option<usize>> = HashMap::new();
-    for var in func.vars.iter() {
-        let at = var.temp.0 as usize;
-        let Some(read) = code.seen.get_mut(at) else {
+    let new_cell = |code: &mut Code| {
+        code.cells += 1;
+        code.frees.others.push(code.cells as u32 - 1);
+        code.cells - 1
+    };
+    let named = func.vars.iter().map(|var| var.temp);
+    let given = func.params.iter().map(|param| param.temp);
+    let stages = func.pipes.iter().flat_map(|pipe| pipe.stages.iter());
+    let stages: Vec<Temp> = stages.map(|stage| stage.temp).collect();
+    let mut tapped = HashSet::new();
+    let looked_at = named.chain(given).map(|temp| (temp, false));
+    for (temp, stage) in looked_at.chain(stages.into_iter().map(|temp| (temp, true))) {
+        let at = temp.0 as usize;
+        let Some(read) = code.seen.get(at) else {
             continue;
         };
         let Operand::Cell(cell) = Operand::of(read.operand) else {
             continue;
         };
         let ty = func.types.get(at).copied().flatten();
-        read.kept = *kept.entry(cell).or_insert_with(|| {
-            (!is_scalar(program, ty)).then(|| {
-                code.cells += 1;
-                code.frees.others.push(code.cells as u32 - 1);
-                code.cells - 1
-            })
-        });
+        let own = !is_scalar(program, ty);
+        let of = *kept
+            .entry(cell)
+            .or_insert_with(|| own.then(|| new_cell(code)));
+        code.seen[at].kept = of;
+        if stage && own {
+            tapped.insert(cell);
+        }
+    }
+    let mut steps = code.blocks.iter().flat_map(|block| &block.steps);
+    if steps.any(|step| matches!(step.link, Link::Replace(..))) {
+        let app = new_cell(code);
+        code.app = Some(app);
+        if let Some(first) = code.blocks.first_mut() {
+            let saves = Step {
+                link: Link::Save,
+                dst: Temp(app as u32),
+                at: 0,
+            };
+            first.steps.insert(0, saves);
+        }
     }
     for block in &mut code.blocks {
         let mut steps = Vec::new();
         for mut step in std::mem::take(&mut block.steps) {
-            let mut taken = step.link.takes_part_of().and_then(cell);
             let mut keep = |of: usize| {
                 if let Some(&Some(kept)) = kept.get(&of) {
                     steps.push(Step {
@@ -343,7 +382,8 @@ pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Te
                     });
                 }
             };
-            taken.take().into_iter().for_each(&mut keep);
+            let taken = step.link.takes_part_of().and_then(cell);
+            taken.into_iter().for_each(&mut keep);
             step.link.operands(&mut |operand| {
                 let Operand::Last(of) = Operand::of(*operand) else {
                     return;
@@ -353,7 +393,15 @@ pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Te
                     _ => keep(of),
                 }
             });
+            let made = (step.dst, step.at);
             steps.push(step);
+            if made.0 != Temp::NONE && tapped.contains(&(made.0 .0 as usize)) {
+                steps.push(Step {
+                    link: Link::Tap(made.0),
+                    dst: Temp::NONE,
+                    at: made.1 + 1,
+                });
+            }
         }
         block.steps = steps;
     }
@@ -417,6 +465,7 @@ impl Debugger {
             watched: (0..marks).map(|_| AtomicBool::new(false)).collect(),
             state: Mutex::default(),
             defined: Mutex::default(),
+            taps: Mutex::default(),
         }))
     }
 
@@ -571,10 +620,7 @@ impl Debug {
         let stop = if std::mem::take(&mut state.pause) {
             Some(Stop::new(Reason::Pause, String::new()))
         } else {
-            hit.or_else(|| {
-                let ends = state.step_ends(mark, thread, stack);
-                ends.then(|| Stop::new(Reason::Step, String::new()))
-            })
+            hit.or_else(|| state.step_ends(mark, entered, thread, stack))
         };
         let stops = stop.is_some();
         if let Some(stop) = stop {
@@ -776,16 +822,28 @@ impl Debug {
 }
 
 impl State {
-    fn step_ends(&self, mark: &Mark, thread: u32, stack: &Stack) -> bool {
-        let Some(step) = self.step.as_ref().filter(|step| step.thread == thread) else {
-            return false;
-        };
-        let ends = match step.ends {
-            Ends::Anywhere => true,
+    fn step_ends(
+        &mut self,
+        mark: &Mark,
+        entered: bool,
+        thread: u32,
+        stack: &Stack,
+    ) -> Option<Stop> {
+        let step = self.step.as_mut().filter(|step| step.thread == thread)?;
+        let skipped = self.skips_library && mark.pos.stdlib;
+        let (reason, text) = match &mut step.ends {
+            Ends::Restarted => (Reason::Restart, String::new()),
+            Ends::Entered(entering) => {
+                (Reason::Step, entering.ends(mark, entered, skipped, stack)?)
+            }
+            _ if skipped => return None,
             // A pipeline is one statement.
-            Ends::Within(depth) => mark.kind != StmtKind::Stage && stack.is_within(depth),
+            Ends::Within(depth) if mark.kind == StmtKind::Stage || !stack.is_within(*depth) => {
+                return None;
+            }
+            Ends::Anywhere | Ends::Within(_) => (Reason::Step, String::new()),
         };
-        ends && !(self.skips_library && mark.pos.stdlib)
+        Some(Stop::new(reason, text))
     }
 }
 

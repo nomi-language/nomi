@@ -51,6 +51,11 @@ pub(crate) fn shown_name(program: &Program, func: FuncId) -> String {
     }
 }
 
+/// How source code names a function: `Option.map`.
+pub(crate) fn source_name(program: &Program, func: FuncId) -> String {
+    spellings(program, &program.image[func]).0
+}
+
 /// The last part of a file's path.
 pub(crate) fn base(file: &str) -> &str {
     file.rsplit(['/', '\\']).next().unwrap_or(file)

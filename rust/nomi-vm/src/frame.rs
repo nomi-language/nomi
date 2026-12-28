@@ -201,6 +201,16 @@ impl Activation {
         self.rest = None;
     }
 
+    /// Goes back to the start of its function, for a debugger. Its cells and
+    /// its app fields are the caller's to change.
+    pub(crate) fn start_again(&mut self) {
+        self.block = 0;
+        self.index = 0;
+        self.leaving = false;
+        self.begun = false;
+        self.rest = None;
+    }
+
     /// The deferred call that ran last, and whether it ended a `concurrent`
     /// block.
     pub(crate) fn cleaning(&self) -> (Pos, bool) {
@@ -367,6 +377,13 @@ impl Stack {
             Frame::Native(_) => None,
         });
         innermost.is_none_or(|depth| depth <= most) && self.depth() <= most
+    }
+
+    /// Whether so many calls stand on top, with no operation between them.
+    pub(crate) fn ends_in_calls(&self, count: usize) -> bool {
+        let frames = &self.top.frames;
+        let last = frames.len().checked_sub(count).map(|at| &frames[at..]);
+        last.is_some_and(|last| last.iter().all(|f| matches!(f, Frame::Nomi(_))))
     }
 
     /// Starts a walk: the next frames are its own, and so are the cells from

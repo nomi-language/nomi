@@ -256,6 +256,12 @@ impl Scheduler {
         ready.chain(parked.map(|(run, wait)| (&**run, Some(wait))))
     }
 
+    /// The run that `is_it` finds among those that can go on.
+    pub(crate) fn run_mut(&mut self, is_it: impl Fn(&Run) -> bool) -> Option<&mut Run> {
+        let mut ready = self.ready.iter_mut().map(|run| &mut **run);
+        ready.find(|run| is_it(run))
+    }
+
     /// The era that is now, in which what is queued must be.
     pub(crate) fn era(&self) -> u64 {
         self.era

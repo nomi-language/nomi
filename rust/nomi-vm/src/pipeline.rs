@@ -16,11 +16,12 @@ use std::collections::VecDeque;
 
 use nomi_num::Int;
 use nomi_rt::{
-    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Seq, SeqKind, Stack,
-    Step, Str, Value,
+    graphemes, members, tuple, Bytes, Elements, Equality, Halt, List, Map, Seq, SeqKind, Shared,
+    Stack, Step, Str, Value,
 };
 
 use crate::control::{decided, Outcome};
+use crate::debug::{Debug, Tap};
 use crate::frame::Paused;
 use crate::function;
 use crate::iter::VIEW;
@@ -56,6 +57,8 @@ pub(crate) struct Pipeline {
     turns: u64,
     /// The next turn, while the machine sees whether the task goes on.
     resting: Option<Turn>,
+    /// What debugs the program.
+    debug: Option<Shared<Debug>>,
 }
 
 /// How many turns a run has before its task may stop, and another go on.
@@ -81,6 +84,8 @@ pub(crate) struct Node {
     /// It gives no element after the last one it gave.
     finished: bool,
     stage: Stage,
+    /// Notes its elements for a debugger.
+    tap: Option<Shared<Tap>>,
 }
 
 #[derive(Default)]
@@ -220,6 +225,7 @@ impl Node {
             inputs,
             finished: matches!(stage, Stage::Take(n) if n <= 0),
             stage,
+            tap: None,
         })
     }
 }
@@ -356,6 +362,7 @@ impl Pipeline {
             failing: None,
             turns: 0,
             resting: None,
+            debug: None,
         }
     }
 
@@ -365,6 +372,7 @@ impl Pipeline {
             Input::Open(at) => at,
             Input::Later(seq) => {
                 self.nodes = std::mem::take(&mut cx.nodes);
+                self.debug = cx.world.debug.clone();
                 self.open(&seq, None)?
             }
             Input::None => return Ok(Out::End(true)),
@@ -478,7 +486,12 @@ impl Pipeline {
     }
 
     fn open(&mut self, seq: &Value, to: Option<Place>) -> Result<usize, Halt> {
-        let node = Some(Node::new(seq, to)?);
+        let mut node = Node::new(seq, to)?;
+        if let Some(debug) = &self.debug {
+            node.tap = debug.tap(seq);
+            node.tap.iter().for_each(|tap| tap.starts());
+        }
+        let node = Some(node);
         Ok(match self.free.pop() {
             Some(at) => {
                 self.nodes[at] = node;
@@ -563,7 +576,12 @@ impl Pipeline {
     }
 
     fn go(&mut self, cx: &mut Cx<'_>, mut turn: Turn) -> Result<Out, Halt> {
+        let debugged = self.debug.is_some();
         loop {
+            if let (true, Turn::Item(at, item)) = (debugged, &turn) {
+                let tap = self.node(*at)?.tap.as_ref();
+                tap.into_iter().for_each(|tap| tap.gives(item));
+            }
             self.turns += 1;
             if self.turns >= REST {
                 self.resting = Some(turn);

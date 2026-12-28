@@ -10,11 +10,14 @@
 //! walk answers when it is over, and until then gives the operation each
 //! element with its own frames ([`Native::element`]).
 
+use std::sync::Mutex;
+
 use nomi_host::{
     Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
 };
 use nomi_rt::{Halt, Handle, Shared, Step, Value};
 
+use crate::capture::Capture;
 use crate::frame::Paused;
 use crate::pipeline::Node;
 use crate::program::Program;
@@ -53,6 +56,11 @@ pub(crate) trait Native: Send {
     /// Those walks, for a debugger to look at.
     fn walks(&self) -> Vec<&Paused> {
         Vec::new()
+    }
+
+    /// The capture that the function above it writes to, when it opened one.
+    fn capture(&self) -> Option<&Shared<Mutex<Capture>>> {
+        None
     }
 
     /// Which `Iter` operation called the function above it, as a debugger

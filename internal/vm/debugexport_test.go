@@ -307,6 +307,99 @@ fn main()
 end
 `
 
+// Calls whose arguments are changed, and one with a deferred call.
+const againSrc = `import std::io
+
+fn grown(items: Vector<Int>, by: Int) -> Vector<Int>
+    more = Vector.push(items, by)
+    by = by + 1
+    Vector.push(more, by)
+end
+
+fn guarded(n: Int) -> Int
+    defer io.print("left ${n}")
+    small = part(n)
+    small
+end
+
+fn part(n: Int) -> Int
+    half = n / 2
+    half
+end
+
+fn main()
+    grew = grown(grown(Vector[0], 1), 5)
+    mapped = Iter.to_list(Iter.map([1, 2], fn n -> part(n)))
+    kept = guarded(8)
+    io.print("${grew} ${mapped} ${kept}")
+end
+`
+
+const capturedSrc = `import std::io
+
+fn ask(question: String) -> String
+    io.write("${question}? ")
+    answer = io.read_line() |> Result.with_default(None) |> Option.with_default("")
+    io.print("so ${answer}")
+    answer
+end
+
+fn main()
+    inner = fn ->
+        io.eprint("careful")
+        first = ask("name")
+        nested = io.capture("x\ny", fn ->
+            io.write("in")
+            ask("deep")
+        end)
+        io.write(nested.output)
+        ask("${first} age")
+    end
+    replayed = io.replay("name?\n    > Ada\nso Ada\nindeep? so x\nAda ag", inner)
+    io.print(replayed.unread)
+end
+`
+
+const pipesSrc = `import std::io
+
+fn main()
+    total = [3, 1, 2]
+        |> Iter.map(fn n -> n * 2)
+        |> Iter.filter(fn n -> n > 2)
+        |> Iter.to_list()
+        |> Iter.sort()
+    many = 1..=150
+        |> Iter.map(fn n -> n + 1)
+        |> Iter.sum()
+    unused = [1] |> Iter.map(fn n -> n)
+    last = Iter.count(unused)
+    io.print("${total} ${many} ${last}")
+end
+`
+
+const intoSrc = `import std::io
+
+fn twice(n: Int) -> Int
+    n * 2
+end
+
+fn both(f: (Int) -> Int, n: Int) -> Int
+    done = f(n) + twice(n)
+    done
+end
+
+fn main()
+    f = fn k: Int -> k + 1
+    y = f(2) + Option.with_default(Option.map(Some(1), fn x -> x + 1), 0)
+    z = twice(twice(y)) + both(twice, 3)
+    a = both(fn n -> n - 1, both(f, 1))
+    s = Iter.sum(Iter.map([1, 2], twice))
+    e = y > 100 and twice(1) > 0
+    b = if e then 1 else twice(y)
+    io.print("${y} ${z} ${a} ${s} ${b}")
+end
+`
+
 var exportedDebugs = []exportedDebug{
 	{"step", stepSrc, "run\nbreak 9\ngo\nover\nin\nover\nout\ncontinue"},
 	{"landing", stepSrc, "run\nbreak 7 2 5 99\ngo\ncontinue\ncontinue\ncontinue"},
@@ -340,6 +433,17 @@ var exportedDebugs = []exportedDebug{
 	{"tasks", twoTasksSrc, "run\nbreak 15\ngo\nover"},
 	{"task-fault", taskTrapSrc, "run\nstops faults tasks\ngo\ncontinue\ncontinue"},
 	{"actor", actorSrc, "run\nbreak 7 16 20\ngo\nover\ncontinue\nover\nfinish"},
+	{"restart", againSrc, "run\nbreak 6\ngo\nrestart 0\ncontinue\nrestart 1\ncontinue\ncontinue\nrestart 0\nfinish"},
+	{"restart-in-a-callback", againSrc, "run\nbreak 17\ngo\nrestart 0\ncontinue\nrestart 1\nrestart 2\nfinish"},
+	{"restart-deferred", againSrc, "run\nbreak 12\ngo\nrestart 0\nrestart 1\nbreak 17\nrestart 0\nfinish"},
+	{"restart-tail-calls", tailSrc, "run\nbreak 5\ngo\nrestart 0\nrestart 1\nfinish"},
+	{"restart-fault", trapSrc, "run\ngo\nrestart 0\ncontinue\nfinish"},
+	{"restart-main-error", mainErrSrc, "run\ngo\nrestart 0\ncontinue"},
+	{"captured", capturedSrc, "run\nbreak 6 7 12 20\ngo\ncaptured 0\ncontinue\ncaptured 0\ncaptured 1\ncontinue\ncaptured 0\ncaptured 2\ncaptured 3\ncaptured 4\ncontinue\ncaptured 0\ncontinue\ncaptured 0\ncaptured 1\ncontinue\ncontinue\ncaptured 0\nfinish"},
+	{"pipeline", pipesSrc, "run\nbreak 4 5 6 9 10 12 13 14\ngo\npipeline 0\ncontinue\npipeline 0\ncontinue\npipeline 0\ncontinue\npipeline 0\npipeline 2\nbreak 9 12 13 14\ncontinue\npipeline 0\ncontinue\npipeline 0\ncontinue\npipeline 0\ncontinue\npipeline 0\nfinish"},
+	{"pipeline-of-a-user", stagesSrc, "run\nbreak 25 32 35\ngo\nfinish"},
+	{"targets", intoSrc, "run\nskip\nbreak 14 15 16 17 18\ngo\ntargets\ninto 1\ntargets\ncontinue\ntargets\ninto 1\ncontinue\ntargets\ninto 2\ncontinue\ncontinue\ntargets\ninto 0\ncontinue\ntargets\ninto 0\ntargets\nfinish"},
+	{"targets-in-the-library", intoSrc, "run\nbreak 14\ngo\ntargets\ninto 1\nfinish"},
 }
 
 // debugScript runs one script and writes what it sees.
@@ -425,13 +529,18 @@ func debugImage(t *testing.T, source string, tests bool) []byte {
 //	continue, in, over, out
 //	finish                 nothing stops the program any more
 //	threads                the threads that are live
+//	restart <n>            frame n of the stack starts again
+//	targets                the calls of the statement that a step can go into
+//	into <n>               step into the nth of them
+//	pipeline <n>           the stages of the pipeline that frame n is in
+//	captured <n>           the captures that frame n is in
 func (s *debugScript) do(line string) {
 	s.t.Helper()
 	action, rest, _ := strings.Cut(line, " ")
 	args := strings.Fields(rest)
 	fmt.Fprintf(&s.seen, "> %s\n", line)
 	switch action {
-	case "continue", "in", "over", "out", "finish":
+	case "continue", "in", "over", "out", "finish", "restart", "targets", "into", "pipeline", "captured":
 		if s.thread == 0 {
 			s.t.Fatalf("the program is over:\n%s", s.seen.String())
 		}
@@ -493,6 +602,45 @@ func (s *debugScript) do(line string) {
 	case "out":
 		s.d.StepOut(s.thread)
 		s.next()
+	case "restart":
+		if name, err := s.d.RestartFrame(s.frame(rest)); err != nil {
+			fmt.Fprintf(&s.seen, "refused: %v\n", err)
+		} else {
+			fmt.Fprintf(&s.seen, "restarted: %s\n", name)
+			s.next()
+		}
+	case "targets":
+		for _, target := range s.targets() {
+			fmt.Fprintf(&s.seen, "target: %s at %s\n", target.Label, shownPos(target.Pos))
+		}
+	case "into":
+		targets, n := s.targets(), s.number(rest)
+		if n >= len(targets) {
+			s.t.Fatalf("no target %d:\n%s", n, s.seen.String())
+		}
+		if err := s.d.StepInto(s.thread, targets[n].ID); err != nil {
+			s.t.Fatal(err)
+		}
+		s.next()
+	case "pipeline":
+		stages, err := s.d.Pipeline(s.frame(rest))
+		if err != nil {
+			s.t.Fatal(err)
+		}
+		for _, stage := range stages {
+			s.variable(stage)
+		}
+	case "captured":
+		captured, err := s.d.Captured(s.frame(rest))
+		if err != nil {
+			s.t.Fatal(err)
+		}
+		for _, c := range captured {
+			fmt.Fprintf(&s.seen, "captured: %s at %s: %q %q %q\n", c.Label, shownPos(c.Site), c.Output, c.Errors, c.Transcript)
+			if c.Replay {
+				fmt.Fprintf(&s.seen, "  read %q, to come %q, %s\n", c.Read, c.Unread, c.Diverged)
+			}
+		}
 	case "threads":
 		for _, th := range s.d.Threads() {
 			fmt.Fprintf(&s.seen, "thread: %s\n", th.Name)
@@ -506,6 +654,38 @@ func (s *debugScript) do(line string) {
 	default:
 		s.t.Fatalf("no action %q", line)
 	}
+}
+
+func (s *debugScript) number(text string) int {
+	s.t.Helper()
+	n, err := strconv.Atoi(text)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return n
+}
+
+// frame is a frame of the thread that stopped last.
+func (s *debugScript) frame(at string) int {
+	s.t.Helper()
+	frames, err := s.d.Stack(s.thread)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	n := s.number(at)
+	if n >= len(frames) {
+		s.t.Fatalf("no frame %d:\n%s", n, s.seen.String())
+	}
+	return frames[n].ID
+}
+
+func (s *debugScript) targets() []vm.StepTarget {
+	s.t.Helper()
+	targets, err := s.d.StepInTargets(s.frame("0"))
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return targets
 }
 
 // next waits for the next stop, or the end, and writes it.
@@ -554,10 +734,18 @@ func (s *debugScript) show(st vm.Stop) {
 			s.t.Fatal(err)
 		}
 		for _, v := range vars {
-			fmt.Fprintf(&s.seen, "  %s: %s = (%s) %s, bound at %s\n", v.Name, v.Type, v.Value.Type(), v.Value.Text(), shownPos(v.Decl))
-			s.parts(v.Value, 2)
+			s.variable(v)
 		}
 	}
+}
+
+func (s *debugScript) variable(v vm.Variable) {
+	text := v.Text
+	if text == "" {
+		text = v.Value.Text()
+	}
+	fmt.Fprintf(&s.seen, "  %s: %s = (%s) %s, bound at %s\n", v.Name, v.Type, v.Value.Type(), text, shownPos(v.Decl))
+	s.parts(v.Value, 2)
 }
 
 // parts writes the first parts of a value, and theirs.

@@ -319,3 +319,63 @@ fn a_program_that_is_not_debugged_has_no_step_for_it() {
     // `main` has three statements and `double` two.
     assert_eq!(steps(&debugger(doubling()).0.program), 5);
 }
+
+#[test]
+fn a_call_starts_again_with_its_arguments() {
+    let debugger = debugger(doubling());
+    debugger.set_breakpoints("", vec![3.into()]);
+    let mut session = start(&debugger);
+    let first = stop(&mut session);
+    let frame = |session: &DebugSession, at: usize| session.stack(first.thread)[at].id;
+    let inner = frame(&session, 0);
+    // `n` was read for the last time.
+    assert_eq!(session.restart(inner).as_deref(), Ok("double"));
+    let again = stop(&mut session);
+    assert_eq!(again.reason, Reason::Restart);
+    assert_eq!(
+        seen(&session, &again),
+        ("double:2 main:12".into(), "n = 1".into())
+    );
+    assert_eq!(
+        session.restart(inner).unwrap_err(),
+        "no such frame; the program resumed"
+    );
+    let outer = frame(&session, 1);
+    assert_eq!(session.restart(outer).as_deref(), Ok("main"));
+    let again = stop(&mut session);
+    assert_eq!(seen(&session, &again), ("main:11".into(), String::new()));
+    debugger.set_breakpoints("", Vec::new());
+    session.go_on(Resume::Continue);
+    assert_eq!(end(&mut session), (Outcome::Exited(0), "end\n".to_owned()));
+}
+
+#[test]
+fn a_step_goes_into_a_target_of_its_statement_only() {
+    let debugger = debugger(doubling());
+    debugger.set_breakpoints("", vec![12.into()]);
+    let mut session = start(&debugger);
+    let first = stop(&mut session);
+    let frame = session.stack(first.thread)[0].id;
+    let targets = session.targets(frame);
+    let labels: Vec<&str> = targets.iter().map(|target| &*target.label).collect();
+    assert_eq!(labels, ["double"]);
+    assert!(session.go_on(Resume::Into(targets[0].id)));
+    let entered = stop(&mut session);
+    assert_eq!(seen(&session, &entered).0, "double:2 main:12");
+    assert!(!session.go_on(Resume::Into(targets[0].id)));
+    assert!(session.stopped().is_some());
+}
+
+#[test]
+fn a_name_is_read_without_the_compiler() {
+    let debugger = debugger(doubling());
+    debugger.set_breakpoints("", vec![13.into()]);
+    let mut session = start(&debugger);
+    let stop = stop(&mut session);
+    let frame = session.stack(stop.thread)[0].id;
+    let read = |path: &str| session.read(frame, path).map(|value| value.text());
+    assert_eq!(read(" y ").as_deref(), Some("2"));
+    for path in ["z", "y.x", "y + 1", "", "y."] {
+        assert_eq!(read(path), None, "{path}");
+    }
+}
