@@ -444,6 +444,9 @@ impl<'a> Reader<'_, 'a> {
             let Some((decl, writes)) = found.and_then(|x| Some((x.by.decl?, x))) else {
                 return gap("a slot of an `Html` literal the checker did not record");
             };
+            if let Some(attribute) = &writes.attribute {
+                pending.truncate(attribute.starts);
+            }
             if !pending.is_empty() {
                 let text = std::mem::take(&mut pending);
                 items.push(bare(at, string, ExprKind::Text(text.into())));
@@ -456,8 +459,10 @@ impl<'a> Reader<'_, 'a> {
             };
             let callee = self.callee(decl, &writes.by)?;
             let ty = self.answers(&callee).unwrap_or(ty);
-            let name = writes.attribute.as_deref();
-            let name = name.map(|x| bare(pos, string, ExprKind::Text(x.into())));
+            let name = writes
+                .attribute
+                .map(|x| ExprKind::Text(x.name.as_ref().into()));
+            let name = name.map(|x| bare(pos, string, x));
             let mut args = Vec::from_iter(name);
             args.push(self.expr(slot)?);
             items.push(bare(pos, ty, called(callee, args)));

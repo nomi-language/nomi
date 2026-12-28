@@ -6,7 +6,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
-use crate::elaborate::{HtmlSlot, Step};
+use crate::elaborate::{Attribute, HtmlSlot, Step};
 use crate::known::Item;
 use crate::program::{Means, Target};
 use crate::template::{self, At, Context};
@@ -117,7 +117,7 @@ impl<'a> Checker<'_, 'a> {
         self.built_by_std(node.head.pos, at, "assemble");
         for ((slot, context), (name, checked)) in slots.into_iter().zip(found) {
             let attribute = match context {
-                Context::OptionalAttribute(name) => Some(name),
+                Context::OptionalAttribute(x) => Some(x),
                 _ => None,
             };
             self.html_slot(slot, &name, checked, attribute);
@@ -234,7 +234,7 @@ impl<'a> Checker<'_, 'a> {
         slot: &'a Node,
         name: &str,
         checked: Option<Ty>,
-        attribute: Option<Box<str>>,
+        attribute: Option<Attribute>,
     ) {
         let start = starts_at(slot);
         let at = Pos::new(start.line, start.col.saturating_sub(2).max(1));

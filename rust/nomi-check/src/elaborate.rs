@@ -305,11 +305,20 @@ impl Types for Call {
 /// What writes one slot of an `Html` literal.
 #[derive(Clone, Debug)]
 pub struct HtmlSlot {
-    /// The call of the slot's value, or, for an attribute that the value may
-    /// leave out, of the attribute's name and then the value.
+    /// The call of the slot's value, or of the name of `attribute` and then
+    /// the value.
     pub by: Call,
-    /// That attribute's name.
-    pub attribute: Option<Box<str>>,
+    /// The attribute that the value writes or leaves out.
+    pub attribute: Option<Attribute>,
+}
+
+/// An attribute that a slot writes whole, `checked=${on}`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Attribute {
+    pub name: Box<str>,
+    /// Where it starts, with the space before it, in the text before the
+    /// slot. The literal's own text ends there.
+    pub starts: usize,
 }
 
 impl Types for HtmlSlot {

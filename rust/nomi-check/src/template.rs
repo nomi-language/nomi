@@ -8,6 +8,8 @@
 
 use std::fmt::Write;
 
+use crate::elaborate::Attribute;
+
 /// The elements of HTML.
 const HTML: &str = "\
     a abbr address area article aside audio b base bdi bdo blockquote body br button canvas \
@@ -57,9 +59,8 @@ pub(crate) enum Context {
     UrlQuery,
     UrlFragment,
     Css,
-    /// A whole value without quotes, which may leave out its attribute, of
-    /// this name.
-    OptionalAttribute(Box<str>),
+    /// A whole value without quotes, which may leave its attribute out.
+    OptionalAttribute(Attribute),
 }
 
 /// A place in a template's text.
@@ -127,8 +128,10 @@ struct Reader<'t> {
     /// Whether the attribute's name is written in this part, with space
     /// before it.
     spaced: bool,
-    /// Whether space is before the reader, between attributes.
-    in_space: bool,
+    /// Where the attribute starts in this part, with the space before it.
+    attribute_at: usize,
+    /// Where the space before the reader starts, between attributes.
+    space: Option<usize>,
     /// The attribute's value so far, with a NUL for each slot.
     value: String,
     /// The element whose text is being read as text alone.
@@ -154,7 +157,8 @@ pub(crate) fn read(parts: &[String], line: &dyn Fn(At) -> u32) -> Result<Vec<Con
         end_tag: String::new(),
         attribute: String::new(),
         spaced: false,
-        in_space: false,
+        attribute_at: 0,
+        space: None,
         value: String::new(),
         raw: String::new(),
         begun: false,
@@ -163,7 +167,7 @@ pub(crate) fn read(parts: &[String], line: &dyn Fn(At) -> u32) -> Result<Vec<Con
     };
     for (i, part) in parts.iter().enumerate() {
         reader.at = At { part: i, offset: 0 };
-        reader.in_space = false;
+        reader.space = None;
         reader.spaced = false;
         while let Some(&c) = part.as_bytes().get(reader.at.offset) {
             reader.step(part, c);
@@ -210,7 +214,7 @@ impl Reader<'_> {
 
     /// Goes back among a tag's attributes, with or without space there.
     fn in_tag(&mut self, space: bool) {
-        self.in_space = space;
+        self.space = space.then_some(self.at.offset);
         self.go(State::InTag);
     }
 
@@ -304,7 +308,7 @@ impl Reader<'_> {
             }
             State::InTag | State::AfterAttributeName => match c {
                 _ if is_space(c) => {
-                    self.in_space = true;
+                    self.space.get_or_insert(self.at.offset);
                     self.at.offset += 1;
                 }
                 b'>' => self.start_tag_ends(false),
@@ -319,7 +323,7 @@ impl Reader<'_> {
                     self.at.offset += 1;
                 }
                 _ => {
-                    if self.state == State::InTag && !self.in_space && !self.spaced {
+                    if self.state == State::InTag && self.space.is_none() && !self.spaced {
                         let name = String::from_utf8_lossy(rest(text, self.at.offset)).into_owned();
                         let ends = |x: char| {
                             x.is_ascii() && (is_space(x as u8) || matches!(x, '=' | '>' | '/'))
@@ -331,21 +335,22 @@ impl Reader<'_> {
                         self.fault(self.at, message);
                     }
                     self.attribute.clear();
-                    self.spaced = self.in_space;
-                    self.in_space = false;
+                    let space = self.space.take();
+                    self.spaced = space.is_some();
+                    self.attribute_at = space.unwrap_or_default();
                     self.state = State::AttributeName;
                 }
             },
             State::AttributeName => match c {
                 _ if is_space(c) => {
-                    self.in_space = true;
+                    self.space.get_or_insert(self.at.offset);
                     self.go(State::AfterAttributeName);
                 }
                 b'=' => self.go(State::BeforeValue),
                 b'>' | b'/' => {
                     // `<input disabled/>` needs no space before the `/`.
                     self.state = State::InTag;
-                    self.in_space = false;
+                    self.space = None;
                     self.spaced = true;
                 }
                 b'"' | b'\'' | b'<' => {
@@ -415,7 +420,7 @@ impl Reader<'_> {
                 _ => {
                     self.fault(self.at, "a `/` in a tag is followed by `>`".to_string());
                     self.state = State::InTag;
-                    self.in_space = false;
+                    self.space = None;
                     self.spaced = true;
                 }
             },
@@ -599,7 +604,10 @@ impl Reader<'_> {
                 }
                 None => {
                     self.state = State::AfterOptional;
-                    Context::OptionalAttribute(self.attribute.as_str().into())
+                    Context::OptionalAttribute(Attribute {
+                        name: self.attribute.as_str().into(),
+                        starts: self.attribute_at,
+                    })
                 }
             },
             State::Quoted(_) => {
