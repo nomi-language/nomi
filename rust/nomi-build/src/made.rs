@@ -10,11 +10,7 @@ use crate::body::*;
 use crate::input::*;
 
 /// Where all of it is.
-const HERE: Point = Point {
-    line: 1,
-    col: 1,
-    made: true,
-};
+const HERE: Point = Point::MADE;
 
 const JSON: &str = "std/json";
 const PHRASE: &str = "std/phrase";
@@ -54,7 +50,7 @@ pub fn function(checker: &dyn Checker, decl: &FnDecl, made: &Made) -> Result<Bod
         params.push(local);
     }
     let answers = decl.result;
-    let mut stmts = match (made, &*params, result) {
+    let stmts = match (made, &*params, result) {
         (Made::Compare, &[a, b], _) => m.compare(a, b)?,
         (Made::ToJson(rename), &[value], _) => m.to_json(value, *rename)?,
         (Made::FromJson(rename), &[json], Some(ty)) => {
@@ -95,7 +91,6 @@ pub fn function(checker: &dyn Checker, decl: &FnDecl, made: &Made) -> Result<Bod
             pattern: None,
         })
         .collect();
-    end(&mut stmts);
     let made = !matches!(made, Made::OptionFrom);
     Ok(m.done(decl.file, params, stmts, scopes, made))
 }
@@ -214,25 +209,6 @@ fn option_or_result(t: &Tables, ty: Ty) -> Option<Ty> {
     }
 }
 
-/// Marks the calls after which nothing is left to do.
-fn end(block: &mut [Stmt]) {
-    fn mark(e: &mut Expr) {
-        match &mut e.kind {
-            ExprKind::Call(c) => c.tail = true,
-            ExprKind::Block(b) => end(&mut b.stmts),
-            ExprKind::Case(c) => c.arms.iter_mut().for_each(|a| mark(&mut a.body)),
-            ExprKind::If(i) => {
-                mark(&mut i.then);
-                i.otherwise.iter_mut().for_each(mark);
-            }
-            _ => {}
-        }
-    }
-    if let Some(StmtKind::Expr(e)) = block.last_mut().map(|s| &mut s.kind) {
-        mark(e);
-    }
-}
-
 /// `first_name` as a derive spells it.
 fn renamed(name: &str, rename: Rename) -> String {
     let upper = |s: &str, all: bool| -> String {
@@ -282,6 +258,7 @@ impl<'c> Maker<'c> {
             block: Block { pos: HERE, stmts },
             before: Vec::new(),
             scopes,
+            in_comment: false,
             made,
         }
     }
@@ -351,13 +328,11 @@ impl<'c> Maker<'c> {
             callee,
             order: (0..args.len()).collect(),
             args: args.into_iter().map(Arg::Value).collect(),
-            tail: false,
             never: false,
             by_name: false,
             of_module,
             member: false,
             through,
-            unread: false,
         };
         expr(ty, ExprKind::Call(Box::new(call)))
     }

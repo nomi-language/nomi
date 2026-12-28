@@ -281,7 +281,7 @@ impl Builder<'_> {
                     return Ok(self.unit_const(at));
                 }
                 let args = convert(self)?;
-                Ok(self.host_call(at, &name, args, result, c.tail))
+                Ok(self.host_call(at, &name, args, result, self.is_tail(c)))
             }
             (Route::Order(name), _) => {
                 let mut args = convert(self)?;
@@ -289,7 +289,7 @@ impl Builder<'_> {
                     return gap("the order of a collection of nothing");
                 };
                 args.push(self.comparator(at, elem)?);
-                Ok(self.host_call(at, &name, args, result, c.tail))
+                Ok(self.host_call(at, &name, args, result, self.is_tail(c)))
             }
             (Route::Concat, Some((_, l))) if vals.len() == 2 => {
                 let pos = self.pos(at);
@@ -300,13 +300,14 @@ impl Builder<'_> {
                 self.compared(at, body::CompareOp::Eq, l, vals[1].1)
             }
             (Route::Hash, Some((_, v))) => {
-                Ok(self.host_call(at, "vm.hash_value", vec![v.t], result, c.tail))
+                Ok(self.host_call(at, "vm.hash_value", vec![v.t], result, self.is_tail(c)))
             }
             (Route::Display, Some((pos, v))) => self.display(pos, v),
             (Route::Debug, Some((_, v))) => {
                 let v = self.debug(at, v)?;
+                let tail = self.is_tail(c);
                 if let Some(Instr::Call(call)) = self.here().instrs.last_mut() {
-                    call.tail = c.tail;
+                    call.tail = tail;
                 }
                 Ok(v)
             }
@@ -334,7 +335,7 @@ impl Builder<'_> {
                 let pos = self.pos(at);
                 let shape = self.text_const(pos, &shape).t;
                 let args = vec![vals[1].1.t, shape, re.t];
-                Ok(self.host_call(at, "strings.capture_shape", args, result, c.tail))
+                Ok(self.host_call(at, "strings.capture_shape", args, result, self.is_tail(c)))
             }
             (Route::Step, _) => {
                 let mut args = convert(self)?;
@@ -348,7 +349,7 @@ impl Builder<'_> {
                 let ty = self.tables.ty(Type::Func([elem, step].into(), next));
                 let sym = self.callee(of);
                 args.push(self.reference_to(at, RefKind::Func, sym, ty));
-                Ok(self.host_call(at, "Range.step_by", args, result, c.tail))
+                Ok(self.host_call(at, "Range.step_by", args, result, self.is_tail(c)))
             }
             (Route::Within, _) => {
                 let mut args = convert(self)?;
@@ -362,7 +363,7 @@ impl Builder<'_> {
                         "Range.contains?"
                     }
                 };
-                Ok(self.host_call(at, name, args, result, c.tail))
+                Ok(self.host_call(at, name, args, result, self.is_tail(c)))
             }
             _ => gap("a call of one of std's own with no value"),
         }

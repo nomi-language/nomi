@@ -283,6 +283,15 @@ pub struct Point {
     pub made: bool,
 }
 
+impl Point {
+    /// Where the code is that no text holds.
+    pub const MADE: Point = Point {
+        line: 1,
+        col: 1,
+        made: true,
+    };
+}
+
 /// What the text of a node covers.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Span {

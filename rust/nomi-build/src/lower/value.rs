@@ -1236,7 +1236,7 @@ impl Builder<'_> {
                 let bool = self.bool();
                 Ok(self.host(at, "vm.when_rule", vec![rule.t, v.t], bool))
             }
-            ExprKind::Group(inner) => self.lower(inner),
+            ExprKind::Group(inner) | ExprKind::Tagged(inner) => self.lower(inner),
             ExprKind::Block(block) => self.block_value(block, None),
             ExprKind::If(_) | ExprKind::Case(_) => self.found_region(e, false),
             ExprKind::Lambda(lambda) => self.lambda(lambda),

@@ -364,9 +364,7 @@ impl Builder<'_> {
         let Some(of) = self.checker.shown(interface, &[], method, ty)? else {
             return gap(format!("{interface}.{method} by the parts of a type"));
         };
-        let v = self.bound(at, name, v);
-        let decl = self.name_pos(name, at);
-        self.show(name, v.t, v.ty, at, decl);
+        let v = self.held(at, name, v);
         Ok(self.call_instance(Point { col: 0, ..at }, of, &[v]))
     }
 

@@ -1,6 +1,7 @@
 //! What a program is made of: its functions, and those the builder adds for
 //! a default, a `once`, a literal and a failure's text.
 
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use nomi_image::*;
@@ -8,7 +9,7 @@ use nomi_image::*;
 use super::call::Out;
 use super::exits::{self, Node};
 use super::{Builder, Instance, Place, Scope, Val};
-use crate::body::{self, Arg, Expr, Part};
+use crate::body::{self, Arg, Check, Expr, Part};
 use crate::input::{
     gap, Code, FileId, FnDecl, FnId, Home, OnceId, Point, Reached, Result, Str, Ty, Type, TypeId,
 };
@@ -644,6 +645,17 @@ impl Builder<'_> {
         let body = self.code(code)?;
         self.args = args.to_vec();
         self.file = body.file;
+        self.last = match code {
+            // Go does not look in an interface's default, in a test of a
+            // comment, or in the value of a parameter or a field.
+            Code::Function(id) => match self.tables.func(*id).home {
+                Home::Interface(_) => HashSet::new(),
+                _ => exits::last_calls(&body, true),
+            },
+            Code::Test(_) if body.in_comment => HashSet::new(),
+            Code::Once(_) | Code::Test(_) | Code::Startup(_) => exits::last_calls(&body, false),
+            _ => HashSet::new(),
+        };
         self.body = Some(Rc::clone(&body));
         Ok(body)
     }
@@ -734,7 +746,16 @@ impl Builder<'_> {
         self.args.clear();
         self.file = site.body.file;
         self.body = Some(Rc::clone(&site.body));
-        let reads = self.plain(site.reads);
+        let (reads, rules) = match site.check {
+            Check::Reads(ty) => (self.plain(ty), None),
+            Check::Rules(ty) => {
+                let rules = self.option_from(ty)?;
+                let Some(value) = self.tables.func(rules.func).params.first().cloned() else {
+                    return gap("a type's rules, tried on no value");
+                };
+                (self.instance_type(value.ty, &rules), Some(rules))
+            }
+        };
         self.open(site.pos, "fn", reads);
         let mut v = match &site.value {
             Some(value) => self.lower(value)?,
@@ -746,9 +767,8 @@ impl Builder<'_> {
         while let Some((_, inner)) = self.inner_type(v.ty).filter(|_| v.ty != reads) {
             v = self.inner(site.pos, v, inner);
         }
-        if let Some(check) = &site.check {
-            self.frame().looked = Some(v);
-            v = self.lower(check)?;
+        if let Some(rules) = rules {
+            v = self.call_instance(Point::MADE, rules, &[v]);
         }
         self.give_back(site.pos, Some(v.t), Ctl::None);
         Ok(self.close())
@@ -764,6 +784,7 @@ impl Builder<'_> {
         ty: Ty,
     ) -> Result<Val> {
         let outer = (self.args.clone(), self.file, self.body.clone());
+        let last = std::mem::take(&mut self.last);
         let body = self.enter_code(code, args)?;
         let mut places = std::mem::take(&mut self.frame().places);
         // What it declares is its own body's.
@@ -782,6 +803,7 @@ impl Builder<'_> {
         };
         std::mem::swap(&mut self.frame().places, &mut places);
         (self.args, self.file, self.body) = outer;
+        self.last = last;
         (self.generics, self.instancing) = (generics, instancing);
         made
     }

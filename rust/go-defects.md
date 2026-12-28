@@ -322,3 +322,12 @@ Add an entry whenever a port copies behavior that looks like a defect.
   calls a function of std and leaves out a default before an argument it gives,
   the report shows none of the arguments. The same call of a program's own
   function shows them all, as both should. (`nomi-build` copies it, in `call`.)
+- **Some last calls keep the frame of the function that makes them.** A call
+  that a function answers the answer of gives back the function's frame first,
+  so that a function can go on by calling itself for as long as it likes.
+  `MarkTailCalls` does not look inside a `concurrent` block, what `assert` and
+  `testing.check` are given, the value of a `break`, a tagged text, the
+  condition of an arm, a test in a comment, or an interface's default, so a
+  function written in one keeps every frame, and one that calls itself there
+  can run out of stack. All of them should give it back.
+  (`nomi-build` copies it, in `last_calls`.)

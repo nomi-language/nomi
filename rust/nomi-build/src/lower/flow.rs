@@ -282,6 +282,11 @@ impl Builder<'_> {
         Ok(())
     }
 
+    /// Whether nothing is left to do after `c`.
+    pub(super) fn is_tail(&self, c: &crate::body::Call) -> bool {
+        self.last.contains(&std::ptr::from_ref(c))
+    }
+
     /// `return value`
     pub(super) fn leave(&mut self, e: &Expr) -> Result<()> {
         if let Some(around) = self.frame().loops {
@@ -828,6 +833,17 @@ impl Builder<'_> {
     }
 
     fn binding(&mut self, at: Point, b: &Bind) -> Result<()> {
+        let unread = match b.local {
+            Some(_) => None,
+            None => exits::unread_call(&b.value).map(std::ptr::from_ref),
+        };
+        let outer = std::mem::replace(&mut self.unread, unread);
+        let bound = self.bound_value(at, b);
+        self.unread = outer;
+        bound
+    }
+
+    fn bound_value(&mut self, at: Point, b: &Bind) -> Result<()> {
         let ty = self.plain(b.ty);
         let region = matches!(
             b.value.kind,

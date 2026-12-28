@@ -125,6 +125,38 @@ impl Builder<'_> {
         Ok(self.call_instance(at, of, &vals))
     }
 
+    /// The function that answers `Some` of a value that has the rules of the
+    /// type `ty`.
+    pub(super) fn option_from(&self, ty: Ty) -> Result<Instance> {
+        let ty = self.tables.substitute(ty, &self.args);
+        let Type::Named(id, args) = &*self.tables.kind(ty) else {
+            return gap("the rules of a type of the language");
+        };
+        let args: Vec<Ty> = args.iter().map(|&a| self.tables.plain(a)).collect();
+        Ok(Instance {
+            func: self.checker.option_from(*id)?,
+            args: self.tables.args_of(*id, &args),
+            via: None,
+        })
+    }
+
+    /// Whether `v` has the rules of the subtype `ty`.
+    pub(super) fn has_rules(&mut self, at: Point, ty: Ty, v: Val) -> Result<Temp> {
+        let rules = self.option_from(ty)?;
+        let v = self.held(at, &format!("%subtype{}.{}.0", at.line, at.col), v);
+        let answer = self.call_instance(Point { col: 0, ..at }, rules, &[v]);
+        let (some, _) = self.outcomes(answer.ty)?;
+        self.variant_test(at, answer, &some)
+    }
+
+    /// `v`, by a `name` that a debugger shows.
+    pub(super) fn held(&mut self, at: Point, name: &str, v: Val) -> Val {
+        let v = self.bound(at, name, v);
+        let decl = self.name_pos(name, at);
+        self.show(name, v.t, v.ty, at, decl);
+        v
+    }
+
     /// Calls `of`, the host's or one with a body.
     pub(super) fn call_instance(&mut self, at: Point, of: Instance, vals: &[Val]) -> Val {
         let decl = self.tables.func(of.func);
@@ -360,28 +392,41 @@ impl Builder<'_> {
         let out = match by {
             Some(by) => {
                 self.fill(e.pos, c, &target, Some(by), &types, &mut vals)?;
-                self.dispatched(&target, None, by, c.tail)?
+                self.dispatched(&target, None, by, self.is_tail(c))?
             }
             None => {
                 self.fill(e.pos, c, &target, None, &types, &mut vals)?;
                 match decl.host {
                     true => {
-                        let name = match c.unread {
+                        let name = match self.starts_unread(&decl, c) {
                             true => "vm.task_start".into(),
                             false => self.host_name(&decl),
                         };
                         Out {
                             crosses: true,
-                            ..Out::direct(self.pool.plain("host", &name), c.tail)
+                            ..Out::direct(self.pool.plain("host", &name), self.is_tail(c))
                         }
                     }
-                    false => Out::direct(self.callee(target), c.tail),
+                    false => Out::direct(self.callee(target), self.is_tail(c)),
                 }
             }
         };
         self.record_early(c, early, result);
         let args = vals.iter().flatten().map(|v| v.t).collect();
         Ok(self.emit_call(e.pos, out, args, result))
+    }
+
+    /// Whether `c` starts a task that answers nothing, and nothing reads the
+    /// task.
+    fn starts_unread(&self, decl: &FnDecl, c: &body::Call) -> bool {
+        let unit = |e: &Expr| match &*self.tables.kind(e.ty) {
+            Type::Func(_, result) => self.is(*result, &Type::Unit),
+            _ => false,
+        };
+        self.unread == Some(std::ptr::from_ref(c))
+            && &*self.tables.file(decl.file).module == "std/tasks"
+            && self.host_name(decl) == "Task.spawn"
+            && matches!(&c.args[..], [_, Arg::Value(work)] if unit(work))
     }
 
     /// A call of an interface's function that the value at `by` chooses, or
@@ -601,7 +646,7 @@ impl Builder<'_> {
             Some(Arg::Value(value)) if &*name == "to_string" => value.pos,
             _ => e.pos,
         };
-        self.by_language(at, &name, ty, &raw, e.ty, c.tail)
+        self.by_language(at, &name, ty, &raw, e.ty, self.is_tail(c))
     }
 
     /// What the language has for an interface's function `method` at a `ty`
@@ -671,7 +716,7 @@ impl Builder<'_> {
         }
         self.record_early(c, early, *result);
         let args = args.iter().flatten().map(|v| v.t).collect();
-        let out = out(f.t, c.tail);
+        let out = out(f.t, self.is_tail(c));
         Ok(self.emit_call(e.pos, out, args, *result))
     }
 
@@ -699,7 +744,7 @@ impl Builder<'_> {
         let sym = self.pool.plain("host", &format!("io.{}", decl.name));
         let out = Out {
             crosses: true,
-            ..Out::direct(sym, c.tail)
+            ..Out::direct(sym, self.is_tail(c))
         };
         Ok(Some(self.emit_call(e.pos, out, vec![text.t], unit)))
     }

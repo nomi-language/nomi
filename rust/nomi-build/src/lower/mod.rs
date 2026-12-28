@@ -180,6 +180,10 @@ pub struct Builder<'c> {
     /// The generic functions of the body, and those being made, at their
     /// types.
     generics: HashMap<LocalId, Rc<Lambda>>,
+    /// The calls of `body` after which nothing is left to do, and the one
+    /// whose answer the statement being lowered drops.
+    last: HashSet<*const crate::body::Call>,
+    unread: Option<*const crate::body::Call>,
     instancing: Vec<(LocalId, Vec<(Str, Ty)>)>,
     pub(crate) file: FileId,
     /// The functions being built, the one a lambda is in before it.
@@ -212,6 +216,8 @@ impl<'c> Builder<'c> {
             args: Vec::new(),
             body: None,
             generics: HashMap::new(),
+            last: HashSet::new(),
+            unread: None,
             instancing: Vec::new(),
             file: FileId(0),
             frames: Vec::new(),

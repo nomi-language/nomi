@@ -8,7 +8,7 @@ use nomi_build::body::*;
 use nomi_build::input::*;
 
 use super::json::Json;
-use super::source::{made, point, split_file, Source, MADE_POINT};
+use super::source::{made, point, split_file, Source};
 use super::world::{last_name, At, TestCase, World};
 
 struct Reader<'w, 'a> {
@@ -83,7 +83,7 @@ pub fn once<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
     for seen in &mut r.scopes {
         seen.alone = seen.name.is_none();
-        seen.name = seen.name.map(|_| MADE_POINT);
+        seen.name = seen.name.map(|_| Point::MADE);
     }
     let block = match at.node.get("Body") {
         Json::Null => match at.node.get("Value") {
@@ -136,7 +136,11 @@ pub fn test<'a>(world: &World<'a>, case: &TestCase<'a>) -> Result<Body> {
     }
     let block = r.block(case.body)?;
     let body = r.done(at, Vec::new(), block);
-    Ok(Body { before, ..body })
+    Ok(Body {
+        before,
+        in_comment: case.in_comment,
+        ..body
+    })
 }
 
 /// Where a [`Site`] is written.
@@ -239,29 +243,18 @@ pub fn site<'a>(world: &World<'a>, of: &SiteOf<'a>) -> Result<Site> {
     };
     let mut r = Reader::new(world, at);
     let pos = of.source.place(of.node).pos;
-    let check = match of.step.text("Check") {
-        "" => None,
-        key => match of.source.node(key) {
-            Some(call) => Some(call),
-            None => return gap("a check with no tree"),
-        },
+    let check = match of.kind {
+        SiteKind::Literal => Check::Reads(world.checked(r.typed(of.step.text("Type"))?)?),
+        SiteKind::Check => Check::Rules(r.typed(of.step.text("Type"))?),
+        SiteKind::Rule => Check::Rules(world.type_over(at, r.typed(of.step.text("Arg"))?)?),
     };
-    let read = check.and_then(|call| call.list("Args").first());
-    let reads = match read {
-        Some(read) => r.ty(read)?,
-        None => r.typed(of.step.text("Type"))?,
+    let reads = match check {
+        Check::Reads(ty) => ty,
+        Check::Rules(ty) => world.checked(ty)?,
     };
     let value = match of.kind {
         SiteKind::Rule => None,
         _ => Some(r.site_value(of, reads)?),
-    };
-    let check = match (of.kind, check, read) {
-        (SiteKind::Literal, ..) => None,
-        (_, Some(call), Some(read)) => {
-            r.looked = read.text("at");
-            Some(r.expr(call)?)
-        }
-        _ => return gap("a check of no value"),
     };
     let name = match of.kind {
         SiteKind::Rule => format!("subtype rule of {}", of.node.text("Name")),
@@ -276,7 +269,6 @@ pub fn site<'a>(world: &World<'a>, of: &SiteOf<'a>) -> Result<Site> {
         name: name.into(),
         pos,
         value,
-        reads,
         check,
         body: Rc::new(r.done(at, Vec::new(), block)),
     })
@@ -348,7 +340,7 @@ pub fn value<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
     // No function is around it, so its text ends no name.
     for seen in &mut r.scopes {
-        seen.name = seen.name.map(|_| MADE_POINT);
+        seen.name = seen.name.map(|_| Point::MADE);
     }
     let block = r.alone(at.node)?;
     // No function is around what it holds.
@@ -398,6 +390,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             block,
             before: Vec::new(),
             scopes: self.scopes,
+            in_comment: false,
             made: false,
         }
     }
@@ -630,7 +623,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         self.locals.push(Local {
             name: name.into(),
             ty,
-            pos: written.unwrap_or(MADE_POINT),
+            pos: written.unwrap_or(Point::MADE),
         });
         self.names.insert(key, id);
         if let Some(shared) = &mut self.shared {
@@ -1271,7 +1264,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             // The checker writes the call an `Html` literal is.
             "TaggedString" if node.has("expansion") => {
-                ExprKind::Group(self.boxed(node.get("expansion"))?)
+                ExprKind::Tagged(self.boxed(node.get("expansion"))?)
             }
             "TaggedString" => return self.literal(node, ty),
             other => return gap(format!("an expression: {other}")),
@@ -1434,7 +1427,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             self.locals.push(Local {
                 name: format!("arg{i}").into(),
                 ty,
-                pos: MADE_POINT,
+                pos: Point::MADE,
             });
             params.push(id);
             args.push(bare(ty, ExprKind::Local(id)));
@@ -1485,13 +1478,11 @@ impl<'w, 'a> Reader<'w, 'a> {
                 callee,
                 args,
                 order,
-                tail: false,
                 never: false,
                 by_name: false,
                 of_module: false,
                 member: false,
                 through: Through::Name,
-                unread: false,
             })))
         })
     }
@@ -1968,13 +1959,11 @@ impl<'w, 'a> Reader<'w, 'a> {
                     callee,
                     args: vec![Arg::Value(value)],
                     order: vec![0],
-                    tail: false,
                     never: false,
                     by_name: false,
                     of_module: false,
                     member: false,
-                    through: Through::Name,
-                    unread: false,
+                    through: Through::Unnamed,
                 })))
             }
             other => gap(format!("the operator {other}")),
@@ -2204,7 +2193,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 self.locals.push(Local {
                     name: "tapped".into(),
                     ty: piped.ty,
-                    pos: MADE_POINT,
+                    pos: Point::MADE,
                 });
                 let held = Expr {
                     kind: ExprKind::Local(id),
@@ -2270,13 +2259,11 @@ impl<'w, 'a> Reader<'w, 'a> {
             callee: Callee::Value(Rc::new(ExprBox(self.expr(func)?))),
             args: vec![Arg::Value(value)],
             order: vec![0],
-            tail: false,
             never,
             by_name: false,
             of_module: false,
             member: false,
-            through: Through::Name,
-            unread: false,
+            through: Through::Unnamed,
         })))
     }
 
@@ -2412,13 +2399,11 @@ impl<'w, 'a> Reader<'w, 'a> {
                 callee: Callee::Value(Rc::new(ExprBox(value))),
                 order: (0..args.len()).collect(),
                 args,
-                tail: node.flag("IsTailCall"),
                 never: record.flag("NeverReturns"),
                 by_name: false,
                 of_module: false,
                 member: false,
                 through: Through::Name,
-                unread: record.flag("Unawaited"),
             })));
         }
         let open = self.tables().ty(Type::Open);
@@ -2514,7 +2499,6 @@ impl<'w, 'a> Reader<'w, 'a> {
             callee,
             args,
             order,
-            tail: node.flag("IsTailCall"),
             never: record.flag("NeverReturns"),
             by_name: node.list("Args").iter().any(|a| a.node() == "NamedArg"),
             member: false,
@@ -2524,7 +2508,6 @@ impl<'w, 'a> Reader<'w, 'a> {
                 _ => Through::Name,
             },
             of_module: func.node() == "FieldAccess" && func.get("Object").node() == "Ident",
-            unread: record.flag("Unawaited"),
         })))
     }
 
@@ -2598,15 +2581,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         let pos = self.source.place(node).pos;
         let rule = self.record("SubtypePatterns", node);
         let rule = match rule.filter(|r| r.flag("Tests")) {
-            Some(record) => {
-                let id = LocalId(self.locals.len() as u32);
-                self.locals.push(Local {
-                    name: format!("%subtype{}.{}.0", pos.line, pos.col).into(),
-                    ty,
-                    pos,
-                });
-                Some((id, self.world.rule(self.typed(record.text("Subtype"))?)?))
-            }
+            Some(record) => Some(self.typed(record.text("Subtype"))?),
             None => None,
         };
         let of = |kind| Pattern {
@@ -2626,7 +2601,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             false => of(self.pattern_kind(node, ty)?),
         };
         Ok(match rule {
-            Some((id, callee)) => of(PatternKind::Rule(id, callee, Box::new(inside))),
+            Some(subtype) => of(PatternKind::Rule(subtype, Box::new(inside))),
             None => Pattern { always, ..inside },
         })
     }
@@ -2649,7 +2624,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             _ => PatternKind::Name(local),
         };
         Ok(Pattern {
-            pos: at.unwrap_or(MADE_POINT),
+            pos: at.unwrap_or(Point::MADE),
             ty: match local {
                 Some(id) => self.locals[id.0 as usize].ty,
                 None => self.tables().ty(Type::Open),

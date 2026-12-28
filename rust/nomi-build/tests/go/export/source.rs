@@ -268,7 +268,7 @@ pub fn point(node: &Json, prefix: &str) -> Option<Point> {
     let line = node.int(&format!("{prefix}Line"));
     let col = node.int(&format!("{prefix}Col"));
     (line > 0 && col > 0).then(|| match made(line) {
-        true => MADE_POINT,
+        true => Point::MADE,
         false => Point {
             line: line as i32,
             col: col as i32,
@@ -276,12 +276,6 @@ pub fn point(node: &Json, prefix: &str) -> Option<Point> {
         },
     })
 }
-
-pub const MADE_POINT: Point = Point {
-    line: 1,
-    col: 1,
-    made: true,
-};
 
 impl Source<'_> {
     pub fn text_of(&self, key: &str) -> Option<&Text> {
@@ -304,7 +298,7 @@ impl Source<'_> {
                 end: text.point(end?),
             })
         });
-        let pos = point(node, "").or(start).unwrap_or(MADE_POINT);
+        let pos = point(node, "").or(start).unwrap_or(Point::MADE);
         Place {
             pos,
             start,

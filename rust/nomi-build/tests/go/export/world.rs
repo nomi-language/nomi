@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use nomi_build::body::{Body, Callee, Embedded, Site};
+use nomi_build::body::{Body, Embedded, Site};
 use nomi_build::input::*;
 
 use super::json::Json;
@@ -29,6 +29,8 @@ pub struct TestCase<'a> {
     /// The table of the group, and the row this one is of.
     pub row: Option<(&'a Json<'a>, &'a Json<'a>)>,
     pub context: Option<&'a Json<'a>>,
+    /// It is in the comment of a declaration.
+    pub in_comment: bool,
     /// Its place among the cases of its body, and that of what its group
     /// gives the `boot` among the startups.
     pub nth: usize,
@@ -320,15 +322,38 @@ impl<'a> World<'a> {
         }
     }
 
-    /// The function that tests the rule of `ty`, `option_from`, with what
-    /// the type's parameters stand for.
-    pub fn rule(&self, ty: Ty) -> Result<Callee> {
+    /// The type a check of the rules of `ty` reads.
+    pub fn checked(&self, ty: Ty) -> Result<Ty> {
         let kind = self.tables.kind(ty);
-        let Type::Named(decl, args) = &*kind else {
+        let Type::Named(id, args) = &*kind else {
             return gap("a rule of a type of the language");
         };
-        let func = self.option_from(*decl)?;
-        Ok(Callee::Fn(func, self.tables.args_of(*decl, args)))
+        let func = self.tables.func(self.option_from(*id)?);
+        let args = self.tables.args_of(*id, args);
+        match func.params.first() {
+            Some(value) => Ok(self.tables.substitute(value.ty, &args)),
+            None => gap("a rule of no value"),
+        }
+    }
+
+    /// The type declared at `at` at the arguments its rules read an `arg` at.
+    pub fn type_over(&self, at: At<'a>, arg: Ty) -> Result<Ty> {
+        let file = at.source.files.get(split_file(at.node.text("at")).0);
+        let origin = file.map_or("", |f| &f.origin);
+        let id = self.type_id(&format!("{origin}::{}", at.node.text("Name")))?;
+        let func = self.tables.func(self.option_from(id)?);
+        let mut found = Vec::new();
+        let fits = func.params.first().is_some_and(|value| {
+            let (own, arg) = (self.tables.plain(value.ty), self.tables.plain(arg));
+            self.unify(own, arg, &mut found)
+        });
+        let of = |p: &Str| found.iter().find(|(n, _)| n == p).map(|x| x.1);
+        let params = self.tables.decl(id).params.clone();
+        let args: Option<Vec<Ty>> = params.iter().map(of).collect();
+        match args.filter(|_| fits) {
+            Some(args) => Ok(self.tables.ty(Type::Named(id, args.into()))),
+            None => gap("a rule tried on a value of another type"),
+        }
     }
 
     /// The type a written one is.
@@ -1334,6 +1359,7 @@ fn cases<'a>(source: &'a Source<'a>, entry: &str) -> (Vec<TestCase<'a>>, Vec<Tes
             out.push(TestCase {
                 source,
                 body: test.get("Body"),
+                in_comment: true,
                 setups: Vec::new(),
                 row: None,
                 context: None,
@@ -1356,6 +1382,7 @@ fn cases<'a>(source: &'a Source<'a>, entry: &str) -> (Vec<TestCase<'a>>, Vec<Tes
                 let group = TestCase {
                     source,
                     body: node,
+                    in_comment: false,
                     setups: Vec::new(),
                     row: None,
                     context: None,
