@@ -281,8 +281,8 @@ impl Build<'_> {
         layout.fields.iter().map(operand).collect()
     }
 
-    fn record(&self, desc: TypeDesc) -> Plan {
-        record(Shared::new(desc), 0, self.make.ops.to_vec())
+    fn record(&self, desc: impl Into<Shared<TypeDesc>>) -> Plan {
+        record(desc.into(), 0, self.make.ops.to_vec())
     }
 
     fn embedded(&self, embedded: SymbolId) -> Result<Plan, Halt> {

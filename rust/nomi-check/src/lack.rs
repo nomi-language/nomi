@@ -1,0 +1,209 @@
+//! What is said of a type that does not implement what is asked of it.
+
+use crate::arena::{DeclId, TypeId};
+use crate::known::Item;
+use crate::misfit::article;
+use crate::names::Name;
+use crate::program::Program;
+use crate::types::TypeKind;
+
+/// What asks for an interface.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Asks {
+    /// A call of the interface's function, as it is written.
+    Call(Box<str>),
+    /// What a type parameter is bounded by.
+    Bound,
+    Interpolation,
+    /// `<`, and what it does, or the operator's function as it is called.
+    Operator {
+        verb: &'static str,
+        op: Box<str>,
+    },
+    /// `in`
+    Membership,
+    Derive {
+        interface: Name,
+        ty: Name,
+        part: Box<str>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub enum Lack {
+    /// No impl of `interface` for `ty`, a declared type or one whose parts
+    /// have none.
+    Impl {
+        interface: DeclId,
+        ty: TypeId,
+        asks: Asks,
+    },
+    /// The type that `param` is, with what a bound asks of it.
+    Bound {
+        ty: TypeId,
+        param: Name,
+        /// The interface as the bound writes it, and about `ty`.
+        bound: TypeId,
+        asked: TypeId,
+    },
+    /// The type a function of `interface`, written as `by`, is called for.
+    Receiver {
+        ty: TypeId,
+        interface: DeclId,
+        by: Box<str>,
+    },
+    /// A function where `Display` is asked for.
+    Function { ty: TypeId, asks: Option<Asks> },
+    /// A record or a function where `Comparable` is asked for.
+    Order { ty: TypeId, asks: Option<Asks> },
+    /// A subtype whose base's impl makes a value of the base.
+    MakesBase {
+        ty: TypeId,
+        base: TypeId,
+        interface: DeclId,
+        /// The function that makes it.
+        maker: Name,
+        by: Box<str>,
+    },
+    /// Two values that `op` cannot compare, as `part` has no equality.
+    Compared {
+        op: Box<str>,
+        ty: TypeId,
+        part: TypeId,
+    },
+}
+
+impl Asks {
+    fn clause(&self, program: &Program) -> String {
+        match self {
+            Asks::Call(by) => format!("required by the call `{by}`"),
+            Asks::Bound => "required by a `where` bound".to_string(),
+            Asks::Interpolation => "required to interpolate it".to_string(),
+            Asks::Operator { verb, op } => format!("required via {verb} operator `{op}`"),
+            Asks::Membership => "required via membership test `in`".to_string(),
+            Asks::Derive {
+                interface,
+                ty,
+                part,
+            } => format!(
+                "required via `derive {} for {}`, field `{part}`",
+                program.text(*interface),
+                program.text(*ty)
+            ),
+        }
+    }
+}
+
+impl Lack {
+    pub(crate) fn code(&self) -> &'static str {
+        match self {
+            Lack::Bound { .. } => "unmet-bound",
+            Lack::MakesBase { .. } => "inherited-impl-makes-base",
+            _ => "",
+        }
+    }
+
+    pub(crate) fn message(&self, program: &Program) -> String {
+        let name = |x: &DeclId| program.text(program.decls[*x].name);
+        let because = |asks: &Option<Asks>| {
+            let asks = asks.as_ref();
+            asks.map_or(String::new(), |x| format!(" ({})", x.clause(program)))
+        };
+        match self {
+            Lack::Impl {
+                interface,
+                ty,
+                asks,
+            } => {
+                let kind = match program.types.kind(*ty) {
+                    TypeKind::Record(_) => "anonymous struct",
+                    TypeKind::Tuple(_) => "tuple",
+                    _ => "",
+                };
+                let (ty, interface) = program.display_lacking(*ty, *interface);
+                let text = format!(
+                    "no impl of `{interface}` for `{ty}` ({})",
+                    asks.clause(program)
+                );
+                match asks {
+                    Asks::Operator { .. } if !kind.is_empty() => {
+                        format!("{text}; {kind} types cannot implement `{interface}`")
+                    }
+                    _ => text,
+                }
+            }
+            Lack::Bound {
+                ty,
+                param,
+                bound,
+                asked,
+            } => {
+                let shown = |bound| program.display_bound(*ty, bound);
+                let ((ty, asked), (_, bound)) = (shown(*asked), shown(*bound));
+                let param = program.text(*param);
+                format!("{ty} does not implement {asked} (required by `where {param}: {bound}`)")
+            }
+            Lack::Receiver { ty, interface, by } => format!(
+                "{} does not implement {} (required by `{by}`)",
+                program.display(*ty),
+                name(interface)
+            ),
+            Lack::Function { ty, asks } => format!(
+                "no impl of `Display` for `{}`; a function value has no `Display`{}",
+                program.display(*ty),
+                because(asks)
+            ),
+            Lack::Order { ty, asks } => {
+                let kind = match program.types.kind(*ty) {
+                    TypeKind::Func(_) => "function",
+                    _ => "anonymous struct",
+                };
+                format!(
+                    "no impl of `Comparable` for `{}`{}; {kind} types cannot implement \
+                     `Comparable`",
+                    program.display(*ty),
+                    because(asks)
+                )
+            }
+            Lack::MakesBase {
+                ty,
+                base,
+                interface,
+                maker,
+                by,
+            } => {
+                let (ty, base) = (program.display(*ty), program.display(*base));
+                let (interface, maker) = (name(interface), program.text(*maker));
+                format!(
+                    "{ty} has no impl of {interface} (required by {by}): {ty} is a subtype of \
+                     {base}, and {base}'s `{interface}.{maker}` makes {} {base} that {ty}'s \
+                     rule has not checked",
+                    article(&base)
+                )
+            }
+            Lack::Compared { op, ty, part } => {
+                let is_iter = program
+                    .types
+                    .as_named(*part)
+                    .is_some_and(|x| program.known.is(x.0, Item::Iter));
+                let what = match program.types.kind(*part) {
+                    TypeKind::Func(_) => "a function value",
+                    _ if is_iter => "an Iter",
+                    _ => "a handle to running state",
+                };
+                let holds = match part == ty {
+                    true => String::new(),
+                    false => format!("it holds `{}`, and ", program.display(*part)),
+                };
+                let fix = match is_iter {
+                    true => "; collect it into a list with `Iter.to_list` to compare its elements",
+                    false => "",
+                };
+                format!(
+                    "`{op}` cannot compare `{}`: {holds}{what} has no equality{fix}",
+                    program.display(*ty)
+                )
+            }
+        }
+    }
+}

@@ -40,6 +40,7 @@ arg!(f64, Value::Float(x) => *x);
 arg!(u8, Value::Byte(b) => *b);
 arg!(&'a Decimal, Value::Decimal(d) => d);
 arg!(&'a str, Value::String(s) => s);
+arg!(&'a Str, Value::String(s) => s);
 arg!(&'a [u8], Value::Bytes(b) => b);
 
 /// Any value, for a function that reads it itself.
@@ -195,7 +196,7 @@ macro_rules! tuple {
         impl<$($type: Answer),+> Answer for ($($type,)+) {
             fn answer(self) -> Value {
                 let fields = vec![$(self.$at.answer()),+];
-                record(&SHAPES.tuples[fields.len()], fields)
+                nomi_rt::tuple(fields)
             }
         }
     };
@@ -304,15 +305,10 @@ impl<T: Answer, E: Into<Halt>> Outcome for Result<T, E> {
     }
 }
 
-/// How many slots the longest tuple a host function answers has.
-const LONGEST_TUPLE: usize = 8;
-
 /// What the records a host function answers are. Every thread shares them.
 struct Shapes {
     prelude: Prelude,
     codepoint: Shared<TypeDesc>,
-    /// Those of tuples, by length.
-    tuples: [Shared<TypeDesc>; LONGEST_TUPLE + 1],
     /// The other types of std, by name.
     named: Mutex<BTreeMap<&'static str, Shared<TypeDesc>>>,
 }
@@ -332,7 +328,6 @@ impl Default for Shapes {
         Shapes {
             prelude: Prelude::default(),
             codepoint: Shared::new(codepoint),
-            tuples: std::array::from_fn(|n| Shared::new(TypeDesc::tuple(n))),
             named: Mutex::default(),
         }
     }

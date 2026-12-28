@@ -529,24 +529,9 @@ impl<'a> Checker<'_, 'a> {
             _ => return None,
         };
         match self.meaning_at(pos)? {
-            Means::Decl(decl) => self.std_function(decl),
+            Means::Decl(decl) => self.declared.program.std_function(decl),
             _ => None,
         }
-    }
-
-    /// The type or the interface of std whose function `decl` is, and what
-    /// it is called.
-    pub(super) fn std_function(&self, decl: DeclId) -> Option<(Item, &str)> {
-        let program = &*self.declared.program;
-        let of = &program.decls[decl];
-        let owner = match of.holder {
-            Some(holder) => {
-                let block = &program.impls[holder];
-                block.receiver.filter(|_| block.interface.is_none())
-            }
-            None => of.parent,
-        };
-        Some((program.known.item(owner?)?, program.text(of.name)))
     }
 
     fn call_range(

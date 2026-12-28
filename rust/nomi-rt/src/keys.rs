@@ -8,7 +8,7 @@ use nomi_num::{BigInt, Int};
 use nomi_text::hash::{self, HashKey};
 
 use crate::desc::{short_type_name, RecordKind, VariantShape};
-use crate::equal::embedded;
+use crate::equal::{embedded, equal_scalars};
 use crate::hash::hash_decimal;
 use crate::stack::Stack;
 use crate::{Elements, Equality, Halt, Map, Record, Step, Value};
@@ -86,7 +86,7 @@ impl Hashing {
         answer: Option<Value>,
     ) -> Result<Step<u64, H::Body>, Halt> {
         match answer {
-            Some(Value::Int(n)) => self.done.push(self.int(&n)),
+            Some(Value::Int(n)) => self.done.push(int(&self.key, &n)),
             Some(other) => {
                 let what = format!("a Hashable impl answered {other:?}");
                 return Err(Halt::malformed(what));
@@ -156,15 +156,10 @@ impl Hashing {
 
     /// Hashes a value that is no record, leaving its parts pending.
     fn leaf(&mut self, value: &Value) {
+        if let Some(h) = scalar(&self.key, value) {
+            return self.done.push(h);
+        }
         let h = match value {
-            Value::Unit => hash::UNIT,
-            Value::Bool(b) => self.head("Bool", if *b { "True" } else { "False" }),
-            Value::Int(n) => self.int(n),
-            Value::Float(x) => hash::float(*x),
-            Value::Byte(b) => u64::from(*b),
-            Value::Decimal(d) => hash_decimal(&self.key, d),
-            Value::String(s) => self.text(s),
-            Value::Bytes(octets) => self.key.string(octets),
             Value::List(xs) => {
                 self.pending
                     .push(Pending::Elements(Elements::List(xs.clone())));
@@ -189,27 +184,14 @@ impl Hashing {
                 }
                 None => 0,
             },
-            Value::Record(_) | Value::Function(_) | Value::Seq(_) | Value::Signal(_) => 0,
+            _ => 0,
         };
         self.done.push(h);
     }
 
-    fn int(&self, n: &Int) -> u64 {
-        match n.as_big() {
-            None => hash::int(n.saturated()),
-            Some(z) => self.big(z, n.is_negative()),
-        }
-    }
-
-    fn big(&self, z: &BigInt, negative: bool) -> u64 {
-        let seed = if negative { !BIG_SEED } else { BIG_SEED };
-        z.iter_u64_digits()
-            .fold(seed, |h, word| self.key.mix(h, word))
-    }
-
     /// An enum's name and a variant's.
     fn head(&self, short: &str, variant: &str) -> u64 {
-        self.key.mix(self.text(short), self.text(variant))
+        head(&self.key, short, variant)
     }
 
     /// Hashes a record by its shape, leaving its parts pending.
@@ -266,6 +248,38 @@ impl Hashing {
     }
 }
 
+/// The hash of a value with no parts, or `None` for one of another kind.
+fn scalar(key: &HashKey, value: &Value) -> Option<u64> {
+    Some(match value {
+        Value::Unit => hash::UNIT,
+        Value::Bool(b) => head(key, "Bool", if *b { "True" } else { "False" }),
+        Value::Int(n) => int(key, n),
+        Value::Float(x) => hash::float(*x),
+        Value::Byte(b) => u64::from(*b),
+        Value::Decimal(d) => hash_decimal(key, d),
+        Value::String(s) => key.string(s.as_bytes()),
+        Value::Bytes(octets) => key.string(octets),
+        _ => return None,
+    })
+}
+
+fn int(key: &HashKey, n: &Int) -> u64 {
+    match n.as_big() {
+        None => hash::int(n.saturated()),
+        Some(z) => big(key, z, n.is_negative()),
+    }
+}
+
+fn big(key: &HashKey, z: &BigInt, negative: bool) -> u64 {
+    let seed = if negative { !BIG_SEED } else { BIG_SEED };
+    z.iter_u64_digits().fold(seed, |h, word| key.mix(h, word))
+}
+
+fn head(key: &HashKey, short: &str, variant: &str) -> u64 {
+    let text = |text: &str| key.string(text.as_bytes());
+    key.mix(text(short), text(variant))
+}
+
 /// Where a key is in a Map.
 #[derive(Clone, Copy, Debug)]
 pub struct Found {
@@ -280,7 +294,8 @@ impl Found {
     }
 }
 
-/// One search for a key in a Map.
+/// One search for a key in a Map. A key with no parts, a number or a text, is
+/// hashed and compared without a walk.
 pub struct Find {
     map: Map,
     key: Value,
@@ -289,6 +304,7 @@ pub struct Find {
 
 enum State {
     Hashing(Hashing),
+    Hashed(u64),
     /// Asking whether the key at this position equals the one sought.
     Comparing {
         hash: u64,
@@ -299,11 +315,11 @@ enum State {
 
 impl Find {
     pub fn new(hash_key: HashKey, map: Map, key: Value) -> Find {
-        Find {
-            map,
-            state: State::Hashing(Hashing::new(hash_key, key.clone())),
-            key,
-        }
+        let state = match scalar(&hash_key, &key) {
+            Some(hash) => State::Hashed(hash),
+            None => State::Hashing(Hashing::new(hash_key, key.clone())),
+        };
+        Find { map, key, state }
     }
 
     /// Goes on until the answer is known or an impl must run. `answer` is
@@ -314,7 +330,8 @@ impl Find {
         mut answer: Option<Value>,
     ) -> Result<Step<Found, H::Body>, Halt> {
         loop {
-            let (hash, next) = match &mut self.state {
+            let (hash, mut next) = match &mut self.state {
+                State::Hashed(hash) => (*hash, self.map.last_of(*hash)),
                 State::Hashing(walk) => match walk.step(hooks, answer.take())? {
                     Step::Done(hash) => (hash, self.map.last_of(hash)),
                     Step::Call(body, args) => return Ok(Step::Call(body, args)),
@@ -328,8 +345,16 @@ impl Find {
                     Step::Call(body, args) => return Ok(Step::Call(body, args)),
                 },
             };
-            let Some((at, (held, _))) = next.and_then(|at| Some((at, self.map.entry(at)?))) else {
-                return Ok(Step::Done(Found { hash, at: None }));
+            let (at, held) = loop {
+                let entry = next.and_then(|at| Some((at, self.map.entry(at)?.0)));
+                let Some((at, held)) = entry else {
+                    return Ok(Step::Done(Found { hash, at: None }));
+                };
+                match equal_scalars(held, &self.key) {
+                    Some(true) => return Ok(Step::Done(Found { hash, at: Some(at) })),
+                    Some(false) => next = self.map.before(at),
+                    None => break (at, held),
+                }
             };
             let walk = Equality::new(held.clone(), self.key.clone());
             self.state = State::Comparing { hash, at, walk };
@@ -392,8 +417,8 @@ mod tests {
         entries.fold(Map::default(), |map, (k, v)| put(&map, k, v))
     }
 
-    fn record(desc: TypeDesc, fields: Vec<Value>) -> Value {
-        Record::new(Shared::new(desc), fields).unwrap().into()
+    fn record(desc: impl Into<Shared<TypeDesc>>, fields: Vec<Value>) -> Value {
+        Record::new(desc.into(), fields).unwrap().into()
     }
 
     /// The folds, written out.
@@ -553,6 +578,24 @@ mod tests {
             format!("{:?}", rest.iter().collect::<Vec<_>>()),
             "[(-0, 3)]"
         );
+    }
+
+    /// An Int's hash is the number itself, and here a text and a tuple are
+    /// put under the same one.
+    #[test]
+    fn a_key_with_no_parts_is_told_from_others_of_its_hash() {
+        let mut m = Map::default();
+        let tuple = record(TypeDesc::tuple(1), vec![int(7)]);
+        for k in [Value::string("seven"), int(7), tuple] {
+            m.put(None, 7, k, Value::Unit);
+        }
+        let found = |k| match Find::new(key(), m.clone(), k).step(&(), None) {
+            Ok(Step::Done(found)) => found.position(),
+            other => panic!("no hook was given, and got {other:?}"),
+        };
+        assert_eq!(found(int(7)), Some(1));
+        assert_eq!(found(int(8)), None);
+        assert_eq!(found(Value::string("seven")), None);
     }
 
     /// Keys of one hash that are not equal are told apart, and one of them

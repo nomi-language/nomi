@@ -14,16 +14,23 @@
 //! reaches, a constant's value, the descriptor of the record it builds, and
 //! the cell or the constant each operand reads (`fold.rs`). An operand that
 //! nothing reads after is marked (`live.rs`), and the step takes its value out
-//! of the cell. That is what lets a collection change in place: a `Map.put`
-//! of a map that no one else holds copies nothing.
+//! of the cell. That is what lets a collection change in place: a `Map.put` of
+//! a map that no one else holds copies nothing. A field that an update
+//! replaces is taken out of its record the same way, so `{..p, m: Map.put(p.m,
+//! k, v)}` copies nothing either. A comparison or a match that only a branch
+//! reads is the branch's own question, and no step.
 //!
 //! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps
 //! the function on top of it, one instruction after another. A Nomi call is a
 //! frame, never a Rust call: the same loop goes on with whichever function a
-//! call or a return leaves on top, and ends when the run waits, is over or
-//! has had its turn. A call's arguments go straight onto the stack's cells,
-//! where they are its parameters. A call that nothing follows replaces its
-//! frame (`tail.rs`).
+//! call or a return leaves on top, and ends when the run waits, is over or has
+//! had its turn. The loop resolves a function's code and cells when it comes
+//! to it, and puts there the answer that the function waited for. A call's
+//! arguments go straight onto the stack's cells, where they are its
+//! parameters. A frame's other cells hold whatever the calls before it left
+//! there that needs no freeing, and `live.rs` says which functions could read
+//! one before writing it. A call that nothing follows turns its caller's frame
+//! into its own (`tail.rs`).
 //!
 //! # Functions as values, and app fields
 //!

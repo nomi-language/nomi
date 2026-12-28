@@ -20,6 +20,7 @@ use crate::arena::{DeclId, FileId, ImplId, ScopeId};
 use crate::diagnostic::{Diagnostic, Missing, Problem};
 use crate::known::{Item, ITEMS};
 use crate::names::Name;
+use crate::print::spelled;
 use crate::program::{
     Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means, ModuleImport,
     Program, Target, Use,
@@ -79,8 +80,8 @@ pub fn run(sources: &Sources, program: &mut Program) {
 /// An import, alone or in a block of them.
 #[derive(Clone, Copy)]
 pub struct Import<'s> {
-    head: &'s Head,
-    stmt: &'s ImportStmt,
+    pub(crate) head: &'s Head,
+    pub(crate) stmt: &'s ImportStmt,
 }
 
 /// The imports among `nodes`, in order.
@@ -128,11 +129,12 @@ fn declares_in_block(stmt: &Node) -> bool {
             | NodeKind::EnumDef(_)
             | NodeKind::TypeDef(_)
             | NodeKind::TypeAlias(_)
+            | NodeKind::InterfaceDef(_)
     )
 }
 
 /// The text of a name in an import.
-fn name_of(node: &Node) -> &str {
+pub(crate) fn name_of(node: &Node) -> &str {
     match &node.kind {
         NodeKind::Ident(x) => &x.name,
         NodeKind::TypeIdent(x) => &x.name,
@@ -200,7 +202,7 @@ impl<'a> Scoping<'a> {
 
     fn declare_file(&mut self, file: FileId, prelude: ScopeId) {
         let source = &self.sources[file];
-        let parent = (source.package() != "std").then_some(prelude);
+        let parent = (&*source.package != "std").then_some(prelude);
         let scope = self.program.add_scope(parent);
         self.program.files.push(FileScope {
             module: source.module.clone(),
@@ -668,6 +670,7 @@ impl<'a> Scoping<'a> {
                 let Some(&(item, function)) = derived else {
                     continue;
                 };
+                self.derived_in_scope(file, scope, item, interface);
                 let interface = self.program.known.get(item);
                 let id = self.add_impl(file, ImplOrigin::Derive, &node.head, receiver, interface);
                 if let Some(function) = function {
@@ -713,6 +716,30 @@ impl<'a> Scoping<'a> {
                 self.conversion(file, node, ty);
             }
         }
+    }
+
+    /// Reports an interface that a `derive` names and the file does not see.
+    /// Every type has a `Debug`, so its name needs no import.
+    fn derived_in_scope(&mut self, file: FileId, scope: ScopeId, item: Item, written: &TypeExpr) {
+        let qualified = head_name(written).is_some_and(|x| x.0.is_some());
+        let name = self.program.names.find(known_name(item));
+        let seen = match qualified {
+            true => self.type_named(scope, written).is_some(),
+            false => name.is_some_and(|x| self.program.lookup(scope, x).is_some()),
+        };
+        if seen || item == Item::Debug && !qualified {
+            return;
+        }
+        let module = ITEMS.iter().find(|x| x.0 == item).map_or("", |x| x.1);
+        let mut import = module.replace('/', "::");
+        if !qualified {
+            import = format!("{import}.{}", known_name(item));
+        }
+        let problem = Problem::DerivedOutOfScope {
+            written: spelled(written).into(),
+            import: import.into(),
+        };
+        self.report(file, written.head.pos, 0, problem);
     }
 
     /// `impl OptionFrom` of a `type` whose values a rule can refuse.
@@ -912,7 +939,7 @@ impl<'a> Scoping<'a> {
     }
 
     fn no_module(&mut self, file: FileId, import: Import<'_>, path: &[&str]) {
-        let std = self.sources[file].package() == "std" || path.first() == Some(&"std");
+        let std = &*self.sources[file].package == "std" || path.first() == Some(&"std");
         let missing = if std { Missing::Std } else { Missing::Program };
         let nodes = &import.stmt.module_path[..path.len()];
         let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
@@ -1379,7 +1406,7 @@ impl<'a> Scoping<'a> {
         let taken = self.program.decls.iter().filter(|(_, x)| {
             let kind = x.kind == DeclKind::Variant || x.kind.is_type();
             kind && x.kind != DeclKind::HostType
-                && self.sources[x.file].package() != "std"
+                && &*self.sources[x.file].package != "std"
                 && reserved.contains_key(&x.name)
         });
         let taken: Vec<(DeclId, Decl)> = taken.map(|(id, x)| (id, x.clone())).collect();

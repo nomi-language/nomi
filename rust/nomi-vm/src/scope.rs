@@ -6,7 +6,7 @@
 //! was made, and a test can replace one for the rest of a function.
 
 use nomi_image::FuncId;
-use nomi_rt::{Body, Function, Halt, Record, Shared, Value};
+use nomi_rt::{Function, Halt, Record, Shared, Value};
 
 use crate::frame::{Paused, WalkId};
 use crate::task::Request;
@@ -92,8 +92,19 @@ impl Scope {
         Ok(())
     }
 
+    /// Turns into the scope of a call that takes its place, of a boot or of a
+    /// function that kept these app fields.
+    #[inline(always)]
+    pub(crate) fn become_call(&mut self, kept: Option<Shared<Record>>, boot: bool) {
+        if kept.is_some() {
+            self.app = kept;
+        }
+        self.keeps &= !boot;
+    }
+
     /// The scope of a call made from this one, of a function that kept these
     /// app fields.
+    #[inline(always)]
     pub(crate) fn of_call(self, within: Within, kept: Option<Shared<Record>>) -> Scope {
         let mut scope = match within {
             Within::Caller => self,
@@ -148,18 +159,6 @@ pub(crate) enum Runs {
     Failed(Box<(Paused, Halt)>),
     /// No function: the machine itself answers.
     Ask(Box<Request>),
-}
-
-impl Runs {
-    /// Whether it is a function of the program's, which can take its
-    /// caller's place.
-    pub(crate) fn is_function(&self) -> bool {
-        match self {
-            Runs::Func(_) => true,
-            Runs::Value(f) => matches!(f.body, Body::Func(_)),
-            _ => false,
-        }
-    }
 }
 
 impl From<Runs> for Callee {

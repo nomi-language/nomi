@@ -1,20 +1,33 @@
 //! `if` and `case`.
 
-use nomi_syntax::ast::{Block, Case, CaseBranch, If, Node, NodeId, NodeKind};
+use nomi_syntax::ast::{Case, CaseBranch, If, Node, NodeId, NodeKind};
 
 use crate::arena::{LocalId, TypeId};
+use crate::coverage::Coverage;
 use crate::diagnostic::Problem;
+use crate::elaborate::{Step, StepKind};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::program::{DeclKind, Means, Shape};
+use crate::rules::exits::leaves;
 use crate::types::TypeKind;
 
 use super::block::{ends_in_dbg, tail, ungrouped, value_of};
+use super::cover::Covers;
 use super::narrow::Fact;
+use super::pattern::Binds;
 use super::ranges::Leaves;
-use super::syntax::{holds_number, holds_unnamed, operands, starts_at, Unnamed};
+use super::syntax::{holds_number, holds_unnamed, starts_at, Unnamed};
 use super::{Checker, Narrowed, Ty};
+
+/// What is known where none of the arms before one was taken. An arm with a
+/// guard says nothing: the guard may be what failed.
+#[derive(Default)]
+pub(super) struct Above<'a> {
+    pub facts: Vec<Fact>,
+    pub covers: Covers<'a>,
+}
 
 /// Whether an `if` and the `else if`s after it end without an `else`.
 fn lacks_else(x: &If) -> bool {
@@ -39,22 +52,14 @@ fn links(node: &Node) -> Vec<NodeId> {
 }
 
 impl<'a> Checker<'_, 'a> {
-    /// Whether `node` always ends in a `return`, a `break` or a `continue`.
+    /// Whether `node` always leaves the block it is in by a jump. A loop that
+    /// never ends has a type of its own, which the block's value keeps.
     pub(super) fn leaves(&self, node: &Node) -> bool {
-        let any = |x: &Block| x.stmts.iter().any(|x| self.leaves(x));
-        let itself = match &node.kind {
-            NodeKind::Return(_) | NodeKind::Break(_) | NodeKind::Continue(_) => true,
-            NodeKind::ConcurrentBlock(x) => any(&x.body.kind),
-            NodeKind::Block(x) => any(x),
-            NodeKind::If(x) => {
-                any(&x.then.kind) && x.otherwise.as_deref().is_some_and(|x| self.leaves(x))
-            }
-            NodeKind::Case(x) => {
-                !x.branches.is_empty() && x.branches.iter().all(|x| self.leaves(&x.kind.body))
-            }
-            _ => false,
+        let never = |id| {
+            let call = self.body.steps.get((id, StepKind::Call));
+            matches!(call, Some(Step::Call(x)) if x.never_returns)
         };
-        itself || operands(node).into_iter().any(|x| self.leaves(x))
+        leaves(node, false, &never).jumps()
     }
 
     pub(super) fn if_else(&mut self, node: &'a Node, x: &'a If, want: Ty) -> Ty {
@@ -147,7 +152,12 @@ impl<'a> Checker<'_, 'a> {
     ) -> Ty {
         let ty = self.in_scope(None, |c| {
             if let Some(pattern) = &x.cond_pattern {
-                c.binding_pattern(pattern, subject, false);
+                if let (Some(true), Some(ty)) = (c.verdict(pattern, subject, Binds::Tests), subject)
+                {
+                    let ty = c.resolved(ty);
+                    let what = Coverage::NothingToTest { ty };
+                    c.problem(starts_at(pattern), Problem::Coverage(what));
+                }
                 if let Some(cond) = cond {
                     c.narrow_embedded(cond, subject, pattern);
                 }
@@ -333,16 +343,32 @@ impl<'a> Checker<'_, 'a> {
         want
     }
 
-    pub(super) fn case(&mut self, x: &'a Case, want: Ty) -> Ty {
+    pub(super) fn case(&mut self, node: &'a Node, x: &'a Case, want: Ty) -> Ty {
         let subject = match &x.value {
             Some(value) => self.expr(value),
             None => None,
         };
-        self.arms(x, x.value.as_deref(), subject, want)
+        self.arms(node, x, x.value.as_deref(), subject, want)
+    }
+
+    /// Reports the values that no arm of `node` is for.
+    fn has_every_arm(&mut self, node: &'a Node, x: &'a Case, has_value: bool, subject: Ty) {
+        let whole = x.branches.iter().filter(|x| x.kind.guard.is_none());
+        if has_value {
+            let covers = whole.map(|x| self.cover(&x.kind.pattern, subject));
+            let covers = covers.collect();
+            return self.covered(node.head.pos, "case", &covers, subject);
+        }
+        let mut whole = whole.map(|x| &x.kind.pattern.kind);
+        if !whole.any(|x| matches!(x, NodeKind::WildcardPattern(_))) {
+            let what = Coverage::NeedsRest { place: "case" };
+            self.problem(node.head.pos, Problem::Coverage(what));
+        }
     }
 
     pub(super) fn arms(
         &mut self,
+        node: &'a Node,
         x: &'a Case,
         value: Option<&'a Node>,
         subject: Ty,
@@ -351,7 +377,8 @@ impl<'a> Checker<'_, 'a> {
         let mut result: Ty = None;
         let mut widened = false;
         let mut arms = Vec::new();
-        let mut above = Vec::new();
+        let mut above = Above::default();
+        self.has_every_arm(node, x, value.is_some(), subject);
         for branch in &x.branches {
             let asked = self.after_arms(want, result, &branch.kind.body);
             let ty = self.arm(&branch.kind, value, subject, asked, &mut above);
@@ -397,14 +424,14 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// An arm over `value`, or one whose pattern is a condition. `above` is
-    /// what the arms before it prove by not being taken.
+    /// what the arms before it say by not being taken.
     pub(super) fn arm(
         &mut self,
         arm: &'a CaseBranch,
         value: Option<&'a Node>,
         subject: Ty,
         want: Ty,
-        above: &mut Vec<Fact>,
+        above: &mut Above<'a>,
     ) -> Ty {
         let proves = |c: &mut Self, truth| match value {
             Some(value) => c.pattern_facts(value, &arm.pattern, truth),
@@ -412,20 +439,21 @@ impl<'a> Checker<'_, 'a> {
         };
         self.in_scope(None, |c| {
             match value {
-                Some(_) => c.binding_pattern(&arm.pattern, subject, false),
+                Some(_) => c.arm_pattern(arm, subject, above),
                 None => c.in_scope(None, |c| {
-                    c.narrow(above);
+                    c.narrow(&above.facts);
                     c.condition(&arm.pattern);
                 }),
             }
-            let facts = c.facts_where(above.clone(), |c| proves(c, true));
+            let facts = c.facts_where(above.facts.clone(), |c| proves(c, true));
             if let (NodeKind::AsPattern(x), Some(_)) = (&arm.pattern.kind, value) {
                 if let Some(&local) = c.locals.get(&(c.file(), x.name_pos)) {
                     c.bind_facts(local, &facts);
                 }
             }
             if arm.guard.is_none() {
-                *above = c.facts_where(std::mem::take(above), |c| proves(c, false));
+                let facts = std::mem::take(&mut above.facts);
+                above.facts = c.facts_where(facts, |c| proves(c, false));
             }
             if let Some(value) = value {
                 c.narrow_embedded(value, subject, &arm.pattern);
@@ -438,6 +466,18 @@ impl<'a> Checker<'_, 'a> {
             }
             c.expr_wanting(&arm.body, want)
         })
+    }
+
+    /// Checks the pattern of an arm that runs where none of `above` matched.
+    fn arm_pattern(&mut self, arm: &'a CaseBranch, subject: Ty, above: &mut Above<'a>) {
+        if self.verdict(&arm.pattern, subject, Binds::Tests).is_none() {
+            return;
+        }
+        let cover = self.cover(&arm.pattern, subject);
+        let runs = self.reached_by(&arm.pattern, &cover, subject, &above.covers);
+        if runs && arm.guard.is_none() {
+            above.covers.push(cover);
+        }
     }
 
     fn condition(&mut self, node: &'a Node) {

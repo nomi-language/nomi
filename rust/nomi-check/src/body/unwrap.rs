@@ -4,6 +4,7 @@ use nomi_syntax::ast::Node;
 
 use crate::arena::TypeId;
 use crate::diagnostic::Problem;
+use crate::elaborate::{Display, Step, Through, Try};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -26,7 +27,14 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn payload(&mut self, node: &'a Node, ty: Ty) -> Ty {
         let ty = ty?;
         match self.held(ty) {
-            Some((_, args)) => args.first().copied(),
+            Some((of, args)) => {
+                if let (Item::Result, Some(&error)) = (of, args.get(1)) {
+                    self.note(node.head.id, Step::Failure(Display::of(error)));
+                }
+                let value = args.first().copied()?;
+                self.body.unwraps.insert(node.head.id, ("must", value));
+                Some(value)
+            }
             None => {
                 let ty = self.resolved(ty);
                 self.problem(node.head.pos, Problem::NothingToUnwrap { what: "must", ty });
@@ -54,36 +62,63 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         let value = args.first().copied()?;
+        self.body.unwraps.insert(node.head.id, ("try", value));
         let error = args.get(1).copied();
         if self.cannot_leave(pos, "try") {
             return Some(value);
         }
+        let mut converts = None;
         if let Some(unwinds) = &mut self.body.unwinds {
             unwinds.push(Unwind { pos, from, error });
+            self.note_try(node, ty, None);
             return Some(value);
         }
-        if self.body.boundary == Boundary::Function {
-            self.leaves_with(pos, from, error);
+        if let Boundary::Function(_) = self.body.boundary {
+            converts = self.leaves_with(pos, from, error);
         }
+        self.note_try(node, ty, converts);
         Some(value)
     }
 
+    fn note_try(&mut self, node: &Node, ty: TypeId, converts: Option<Through>) {
+        if let Some(within) = self.within() {
+            let step = Try {
+                ty,
+                converts,
+                within,
+            };
+            self.note(node.head.id, Step::Try(step));
+        }
+    }
+
     /// Reports a `try` whose function does not return what it leaves with.
-    fn leaves_with(&mut self, pos: nomi_syntax::token::Pos, from: Item, error: Ty) {
-        let Some(ret) = self.body.ret else {
-            return;
-        };
+    /// Gives the use of `From` that makes its error the function's.
+    fn leaves_with(
+        &mut self,
+        pos: nomi_syntax::token::Pos,
+        from: Item,
+        error: Ty,
+    ) -> Option<Through> {
+        let ret = self.body.ret?;
         let returned = self.held(ret);
         let Some((into, args)) = returned.filter(|x| x.0 == from) else {
             let ty = self.resolved(ret);
             self.problem(pos, Problem::TryCannotLeave { from, ty });
-            return;
+            return None;
         };
         let (Item::Result, Some(have), Some(&want)) = (into, error, args.get(1)) else {
-            return;
+            return None;
         };
-        if self.attempt(Mode::Assign, want, have) || self.converts(want, have) {
-            return;
+        if self.attempt(Mode::Assign, want, have) {
+            return None;
+        }
+        if self.converts(want, have) {
+            return Some(Through {
+                interface: self.known(Item::From)?,
+                receiver: want,
+                args: vec![have],
+                reach: None,
+            });
         }
         let returned = self.resolved(ret);
         let (to, of) = (self.resolved(want), self.resolved(have));
@@ -92,6 +127,7 @@ impl<'a> Checker<'_, 'a> {
             converts: self.could_convert(to, of),
         };
         self.mismatch(what, pos, want, have);
+        None
     }
 
     /// Whether a program may write `impl From<have> for want`: one of the two
@@ -102,7 +138,7 @@ impl<'a> Checker<'_, 'a> {
                 return false;
             };
             let file = self.program().decls[decl].file;
-            self.declared.sources[file].package() != "std"
+            &*self.declared.sources[file].package != "std"
         })
     }
 
@@ -112,7 +148,7 @@ impl<'a> Checker<'_, 'a> {
             return false;
         };
         let found = self.impls_for(from, want);
-        let mut found = found.into_iter().filter_map(|x| x.first().copied()?);
+        let mut found = found.into_iter().filter_map(|x| x.1.first().copied()?);
         found.any(|x| self.would(Mode::Assign, x, have))
     }
 }

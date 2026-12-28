@@ -204,6 +204,16 @@ impl Types {
         self.intern(new)
     }
 
+    /// Whether `param` is a part of `ty`.
+    pub fn mentions(&mut self, ty: TypeId, param: ParamId) -> bool {
+        let mut found = false;
+        self.map(ty, &mut |types, part| {
+            found |= matches!(types.kind(part), TypeKind::Param(x) if *x == param);
+            (found || !types.has_params(part)).then_some(part)
+        });
+        found
+    }
+
     /// `ty` with `args` in place of `params`.
     pub fn substitute(&mut self, ty: TypeId, params: &[ParamId], args: &[TypeId]) -> TypeId {
         if params.is_empty() {

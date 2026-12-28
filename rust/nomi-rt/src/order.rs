@@ -11,6 +11,7 @@ use crate::Value;
 ///
 /// Every other type is ordered by its `Comparable` impl, whose answer
 /// [`rank`] reads.
+#[inline]
 pub fn order(a: &Value, b: &Value) -> Option<Ordering> {
     match (a, b) {
         (Value::Int(a), Value::Int(b)) => Some(a.cmp(b)),

@@ -1,19 +1,24 @@
 //! Blocks and statements.
 
 use nomi_syntax::ast::{
-    Assertion, Binding, Block, Node, NodeKind, PatternBinding, Syntax, TestDecl,
+    Assertion, Binding, Block, Node, NodeId, NodeKind, PatternBinding, Syntax, TestDecl,
 };
 use nomi_syntax::token::Pos;
 
+use crate::coverage::Coverage;
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{Matched, Problem, Undecided};
+use crate::elaborate::{Assertion as Asserted, Step};
 use crate::infer::Mode;
 use crate::known::Item;
-use crate::program::{LocalKind, Shape};
+use crate::misfit::Misfit;
+use crate::program::{LocalKind, Means, Shape};
+use crate::rules::{entry, At};
 use crate::types::TypeKind;
 
-use super::flow::is_statement;
+use super::flow::{is_statement, Above};
 use super::names::is_discard;
+use super::pattern::{last_name, Binds};
 use super::syntax::starts_at;
 use super::{Boundary, Checker, Exit, Ty};
 
@@ -200,18 +205,36 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    pub(super) fn pattern_binding(&mut self, x: &'a PatternBinding) -> Ty {
+    pub(super) fn pattern_binding(&mut self, node: &Node, x: &'a PatternBinding) -> Ty {
+        let pos = node.head.pos;
         let ty = self.expr(&x.value);
         if let Some(otherwise) = &x.otherwise {
-            let mut above = Vec::new();
+            let mut above = Above::default();
+            let mut always = None;
             self.in_scope(None, |c| {
-                c.pattern(&x.pattern, ty);
-                above = c.pattern_facts(&x.value, &x.pattern, false);
+                always = c.verdict(&x.pattern, ty, Binds::Either);
+                above.facts = c.pattern_facts(&x.value, &x.pattern, false);
             });
+            let at = otherwise.head.pos;
+            if always == Some(true) {
+                self.problem(at, Problem::Coverage(Coverage::NothingToElse));
+            }
+            let cover = self.cover(&x.pattern, ty);
+            if otherwise.kind.block.is_none() {
+                let arms = otherwise.kind.arms.iter();
+                let arms = arms.filter(|x| x.kind.guard.is_none());
+                let arms = arms.map(|x| self.cover(&x.kind.pattern, ty));
+                let covers = [cover.clone()].into_iter().chain(arms).collect();
+                self.covered(at, "`else`", &covers, ty);
+            }
+            if always == Some(false) {
+                above.covers.push(cover);
+            }
             let payload = ty.and_then(|ty| self.fallback(&x.pattern, ty));
+            self.note(node.head.id, Step::Fallback(payload));
             if let Some(block) = &otherwise.kind.block {
                 let given = self.in_scope(None, |c| {
-                    c.narrow(&above);
+                    c.narrow(&above.facts);
                     c.block(block, payload)
                 });
                 let at = match block.kind.stmts.last() {
@@ -221,22 +244,44 @@ impl<'a> Checker<'_, 'a> {
                         _ => last.head.pos,
                     },
                 };
-                self.stands_in(at, payload, given);
+                self.stands_in(at, &x.pattern, payload, given);
             }
             for arm in &otherwise.kind.arms {
                 let given = self.arm(&arm.kind, Some(&x.value), ty, payload, &mut above);
-                self.stands_in(starts_at(&arm.kind.body), payload, given);
+                self.stands_in(starts_at(&arm.kind.body), &x.pattern, payload, given);
             }
         }
-        self.binding_pattern(&x.pattern, ty, true);
+        let before = self.program().diagnostics.len();
+        let always = self.verdict(&x.pattern, ty, Binds::Destructures);
+        if x.otherwise.is_some() {
+            // What is wrong with it was said above.
+            self.program().diagnostics.truncate(before);
+        } else if let (Some(false), Some(ty)) = (always, ty) {
+            let ty = self.resolved(ty);
+            self.problem(pos, Problem::Coverage(Coverage::MayFail { ty }));
+        }
         Some(self.unit())
     }
 
-    /// Reports what a path through the `else` of a pattern binding gives when
-    /// there is no `payload` for it to stand in for.
-    fn stands_in(&mut self, pos: Pos, payload: Ty, given: Ty) {
-        if payload.is_none() && given.is_some_and(|x| !self.is_never(x)) {
-            self.problem(pos, Problem::NoFallback);
+    /// Checks what a path through the `else` of a binding of `pattern` gives,
+    /// which stands in for its `payload`.
+    fn stands_in(&mut self, pos: Pos, pattern: &'a Node, payload: Ty, given: Ty) {
+        let Some(given) = given.filter(|&x| !self.is_never(x)) else {
+            return;
+        };
+        let head = match &pattern.kind {
+            NodeKind::EnumPattern(x) => Some(&*x.variant),
+            NodeKind::StructPattern(x) => x.type_name.as_deref(),
+            _ => None,
+        };
+        match (payload, head) {
+            (Some(want), Some(head)) => {
+                if !self.unify(Mode::Assign, want, given) {
+                    let variant = self.intern(last_name(head));
+                    self.mismatch(Misfit::Fallback(variant), pos, want, given);
+                }
+            }
+            _ => self.problem(pos, Problem::NoFallback),
         }
     }
 
@@ -273,13 +318,22 @@ impl<'a> Checker<'_, 'a> {
         })
     }
 
-    pub(super) fn assertion(&mut self, pos: Pos, x: &'a Assertion) -> Ty {
+    pub(super) fn assertion(&mut self, node: &Node, x: &'a Assertion) -> Ty {
         let ty = self.expr(x.expr.as_deref()?);
-        self.asserted(pos, x, ty)
+        self.asserted(node, x, ty)
     }
 
-    /// What an assertion written at `pos` about a value of `ty` gives.
-    pub(super) fn asserted(&mut self, pos: Pos, x: &Assertion, ty: Ty) -> Ty {
+    /// Notes that `at` asserts something of a value of `ty`.
+    pub(super) fn note_assertion(&mut self, at: NodeId, ty: Ty) {
+        if let (Some(ty), Some(within)) = (ty, self.within()) {
+            self.note(at, Step::Assertion(Asserted { ty, within }));
+        }
+    }
+
+    /// What the assertion `node` about a value of `ty` gives.
+    pub(super) fn asserted(&mut self, node: &Node, x: &Assertion, ty: Ty) -> Ty {
+        let pos = node.head.pos;
+        self.note_assertion(node.head.id, ty);
         let what = if x.refute { "`refute`" } else { "`assert`" };
         let gives = self.assertable(pos, what, ty);
         self.asserts(pos, what.trim_matches('`'));
@@ -403,18 +457,19 @@ impl<'a> Checker<'_, 'a> {
             _ => return None,
         };
         let held = self.payload_of(variant, ty)?;
-        let mut found = Vec::new();
-        if let Some(payload) = payload {
-            self.refutable(payload, Some(held), &mut found);
-        }
-        found.is_empty().then_some(held)
+        let always = payload.is_none_or(|x| self.always(x, Some(held)));
+        always.then_some(held)
     }
 
     // Tests.
 
     /// A test or a group. `context` is what the group's `setup` gives.
-    pub(super) fn test(&mut self, x: &'a TestDecl, context: super::TypeId) {
-        let boundary = std::mem::replace(&mut self.body.boundary, Boundary::Test);
+    pub(super) fn test(&mut self, at: NodeId, x: &'a TestDecl, context: super::TypeId) {
+        let own = match x.group {
+            true => Boundary::Setup(at),
+            false => Boundary::Test(at),
+        };
+        let boundary = std::mem::replace(&mut self.body.boundary, own);
         self.in_scope(None, |c| {
             if !x.group {
                 if let Some(pattern) = &x.context_pattern {
@@ -427,9 +482,9 @@ impl<'a> Checker<'_, 'a> {
             }
             match &x.subtests {
                 Some(rows) => {
-                    let of = &rows.kind;
+                    let (rows_at, of) = (rows.head.id, &rows.kind);
                     let rows = c.expr(&of.rows);
-                    let rows = rows.and_then(|x| c.row_of(Some(&of.rows), x));
+                    let rows = rows.and_then(|x| c.row_of(rows_at, Some(&of.rows), x));
                     c.rows(rows, of.pattern.as_deref(), of.name.as_deref(), |c| {
                         c.group(x)
                     });
@@ -449,7 +504,7 @@ impl<'a> Checker<'_, 'a> {
             };
         }
         if let Some(boot) = &x.boot {
-            self.test_boot(boot);
+            self.test_boot(boot, x.boot_pos);
         }
         let mut context = self.unit();
         if let Some(setup) = &x.setup {
@@ -462,24 +517,35 @@ impl<'a> Checker<'_, 'a> {
         }
         for stmt in x.body.iter().flat_map(|x| &x.kind.stmts) {
             if let NodeKind::TestDecl(child) = &stmt.kind {
-                self.test(child, context);
+                self.test(stmt.head.id, child, context);
             }
         }
     }
 
-    /// `boot` of a group: a value of the program's app, or a function that
-    /// makes it from a `Startup`.
-    fn test_boot(&mut self, boot: &'a Node) {
-        let startup = self.std(Item::Startup, &[]);
-        match (&boot.kind, startup) {
-            (NodeKind::Lambda(x), Some(startup)) if !x.params.is_empty() => {
-                let hole = self.hole();
-                let want = self.program().types.func(&[startup], hole);
-                self.expr_as(boot, want);
-            }
-            _ => {
-                self.expr(boot);
-            }
+    /// `boot` of a group: a call of an entry's.
+    fn test_boot(&mut self, boot: &'a Node, pos: Pos) {
+        let NodeKind::Call(call) = &boot.kind else {
+            self.problem(pos, Problem::GroupBoot { called: None });
+            self.expr(boot);
+            return;
+        };
+        self.expr(boot);
+        let named = At::node(&call.func);
+        let used = named.name_pos().map(|x| (self.file(), x));
+        let done = &self.declared.program.uses;
+        let used = used.and_then(|x| self.body.uses.get(x.1).or(done.get(&x)));
+        let decl = used.and_then(|x| match x.means {
+            Means::Decl(decl) => Some(decl),
+            _ => None,
+        });
+        let is = decl.is_some_and(|decl| {
+            let program = &self.declared.program;
+            let tree = &self.declared.sources[program.decls[decl].file].tree;
+            entry::is_entry_boot(program, tree, decl)
+        });
+        if !is {
+            let called = Some(named.name_text().into());
+            self.problem(pos, Problem::GroupBoot { called });
         }
     }
 
