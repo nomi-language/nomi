@@ -9,7 +9,7 @@ use nomi_image::*;
 use super::call::Out;
 use super::exits::{self, Node};
 use super::{Builder, Instance, Place, Scope, Val};
-use crate::body::{self, Arg, Check, Expr, Part};
+use crate::body::{self, Arg, Callee, Check, Expr, ExprKind, Part};
 use crate::input::{
     Code, FileId, FnDecl, FnId, Home, Made, OnceId, Point, Reached, Result, Str, Ty, Type, TypeId, gap,
 };
@@ -1257,15 +1257,27 @@ impl Builder<'_> {
         let returns = self.plain(f.result);
         self.open(e.pos, "fn", returns);
         let locals = self.body.clone();
-        let host = match &f.value.kind {
-            body::ExprKind::Call(c) => match &c.callee {
-                body::Callee::Fn(func, _) => {
+        // One of the language's or the host's is shown by its own name,
+        // whatever the file calls it.
+        let (host, name) = match &f.value.kind {
+            ExprKind::Assert(_) => (false, "testing.check".into()),
+            ExprKind::Call(c) => match &c.callee {
+                Callee::Fn(func, _) => {
                     let decl = self.tables.func(*func);
-                    decl.host && decl.home == Home::Module
+                    match decl.host && decl.home == Home::Module {
+                        true => (true, self.host_name(&decl).into()),
+                        false => (false, f.name.clone()),
+                    }
                 }
-                _ => false,
+                _ => (false, f.name.clone()),
             },
-            _ => false,
+            // `self`, for a type an interface's default does not name.
+            _ => match &*self.tables.kind(returns) {
+                Type::Named(id, _) if f.name.is_empty() => {
+                    (false, self.tables.decl(*id).name.clone())
+                }
+                _ => (false, f.name.clone()),
+            },
         };
         let mut types = Vec::new();
         for &id in &f.params {
@@ -1274,18 +1286,18 @@ impl Builder<'_> {
                 return gap("a parameter the body does not list");
             };
             let ty = self.plain(local.ty);
-            let name = match host && f.params.len() == 1 {
+            let param = match host && f.params.len() == 1 {
                 true => "value".into(),
                 false => local.name.clone(),
             };
-            let (_, t) = self.param(&name, ty);
+            let (_, t) = self.param(&param, ty);
             self.frame().places.insert(id, Place::Temp(t, ty));
             types.push(ty);
         }
         let v = self.want(&f.value, returns)?;
         self.give_back(e.pos, Some(v.t), Ctl::None);
         let func = self.close();
-        let name = self.pool.str(&f.name);
+        let name = self.pool.str(&name);
         let body = self.built(Func { name, ..func });
         let ty = self.tables.ty(Type::Func(types.into(), returns));
         Ok(self.closure(e.pos, body, ty, Vec::new(), false))
