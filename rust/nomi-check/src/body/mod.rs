@@ -36,6 +36,7 @@ mod order;
 mod pattern;
 mod peers;
 mod ranges;
+mod reach;
 mod record;
 mod regex;
 mod select;
@@ -44,6 +45,7 @@ mod syntax;
 mod unwrap;
 
 use std::collections::{HashMap, HashSet};
+use std::mem::Discriminant;
 
 use nomi_syntax::ast::{Node, NodeId};
 use nomi_syntax::token::Pos;
@@ -52,15 +54,16 @@ use crate::arena::{DeclId, FileId, LocalId, ParamId, ScopeId, TypeId};
 use crate::declare::annotation::Env;
 use crate::declare::Declaring;
 use crate::diagnostic::{Diagnostic, Problem, Undecided};
+use crate::elaborate::{Step, Types};
 use crate::exit::{BadExit, Closed};
-use crate::infer::{Infer, Mode};
+use crate::infer::{Infer, Mode, Snapshot};
 use crate::known::Item;
 use crate::names::Name;
 use crate::program::{DeclKind, Means, Program, Use};
 use crate::range::{Family, Range};
 use crate::types::TypeKind;
 
-use self::answers::Answers;
+use self::answers::{Answers, Mark};
 
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
@@ -179,6 +182,22 @@ struct Narrowed {
     proof: Option<ranges::Proof>,
 }
 
+/// How much a body had found at some point.
+#[derive(Clone, Copy)]
+struct Marks {
+    values: Mark,
+    uses: Mark,
+    steps: Mark,
+}
+
+/// A point that a trial goes back to.
+#[derive(Clone, Copy)]
+struct Point {
+    marks: Marks,
+    infer: Snapshot,
+    problems: usize,
+}
+
 /// What is known while one body is checked.
 struct Body<'a> {
     infer: Infer,
@@ -187,6 +206,8 @@ struct Body<'a> {
     /// The type of each expression.
     values: Answers<NodeId, TypeId>,
     uses: Answers<Pos, Use>,
+    /// What was decided beside them, one of each kind about a node.
+    steps: Answers<(NodeId, Discriminant<Step>), Step>,
     /// What each number was found to be.
     ranges: HashMap<NodeId, (Family, Range)>,
     /// The callbacks of `Iter`'s functions.
@@ -243,6 +264,7 @@ impl Body<'_> {
             frames: Vec::new(),
             values: Answers::default(),
             uses: Answers::default(),
+            steps: Answers::default(),
             ranges: HashMap::new(),
             callbacks: HashMap::new(),
             peers: HashMap::new(),
@@ -277,6 +299,7 @@ impl<'a> Body<'a> {
         self.frames = std::mem::take(&mut other.frames);
         self.values = std::mem::take(&mut other.values);
         self.uses = std::mem::take(&mut other.uses);
+        self.steps = std::mem::take(&mut other.steps);
         self.ranges = std::mem::take(&mut other.ranges);
         self.callbacks = std::mem::take(&mut other.callbacks);
         self.tested = std::mem::take(&mut other.tested);
@@ -326,6 +349,11 @@ impl<'a> Checker<'_, 'a> {
         for (pos, mut used) in std::mem::take(&mut self.body.uses).into_found() {
             used.ty = used.ty.map(|ty| self.closed(ty));
             self.program().uses.insert((file, pos), used);
+        }
+        for ((node, _), mut step) in std::mem::take(&mut self.body.steps).into_found() {
+            step.types(&mut |ty| self.closed(ty));
+            self.decide(&mut step);
+            self.program().elaboration.note((file, node), step);
         }
         for local in std::mem::take(&mut self.body.defined) {
             if let Some(ty) = self.program().locals[local].ty {
@@ -431,6 +459,38 @@ impl<'a> Checker<'_, 'a> {
             _ => return,
         };
         self.problem(pos, Problem::BadExit(bad));
+    }
+
+    /// Notes what was decided about `node`.
+    fn note(&mut self, node: NodeId, step: Step) {
+        let key = (node, std::mem::discriminant(&step));
+        self.body.steps.set(key, step);
+    }
+
+    fn marks(&self) -> Marks {
+        Marks {
+            values: self.body.values.mark(),
+            uses: self.body.uses.mark(),
+            steps: self.body.steps.mark(),
+        }
+    }
+
+    /// Where the check is now, for [`Checker::back_to`].
+    fn point(&mut self) -> Point {
+        Point {
+            marks: self.marks(),
+            infer: self.body.infer.snapshot(),
+            problems: self.program().diagnostics.len(),
+        }
+    }
+
+    /// Takes back all that was found after `point`.
+    fn back_to(&mut self, point: Point) {
+        self.body.infer.rollback(point.infer);
+        self.body.values.back_to(point.marks.values);
+        self.body.uses.back_to(point.marks.uses);
+        self.body.steps.back_to(point.marks.steps);
+        self.program().diagnostics.truncate(point.problems);
     }
 
     fn record(&mut self, node: &Node, ty: Ty) {

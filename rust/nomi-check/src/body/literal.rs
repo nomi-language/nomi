@@ -4,7 +4,7 @@ use nomi_syntax::ast::{ListLit, MapLit, Node, NodeKind, Spread, StringPart, Tagg
 use nomi_syntax::ast::{TypeExpr, TypeKind as Written};
 use nomi_syntax::token::Pos;
 
-use crate::arena::TypeId;
+use crate::arena::{ImplId, TypeId};
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::infer::Mode;
 use crate::known::Item;
@@ -395,15 +395,9 @@ impl<'a> Checker<'_, 'a> {
 
     /// Runs `check`, and leaves nothing it found.
     pub(super) fn quietly<T>(&mut self, check: impl FnOnce(&mut Self) -> T) -> T {
-        let problems = self.program().diagnostics.len();
-        let before = self.body.infer.snapshot();
-        let values = self.body.values.mark();
-        let uses = self.body.uses.mark();
+        let before = self.point();
         let result = check(self);
-        self.body.infer.rollback(before);
-        self.body.values.back_to(values);
-        self.body.uses.back_to(uses);
-        self.program().diagnostics.truncate(problems);
+        self.back_to(before);
         result
     }
 
@@ -952,7 +946,7 @@ impl<'a> Checker<'_, 'a> {
                 continue;
             };
             let found = self.impls_for(interface, whole);
-            let Some([_, result]) = found.first().map(Vec::as_slice) else {
+            let Some([_, result]) = found.first().map(|x| &x.1[..]) else {
                 continue;
             };
             let mut ty = (*result)?;
@@ -1015,12 +1009,12 @@ impl<'a> Checker<'_, 'a> {
         self.program().types.intern(TypeKind::Record(fields))
     }
 
-    /// The arguments of each impl of `interface` for `ty`.
+    /// Each impl of `interface` for `ty`, with the interface's arguments.
     pub(super) fn impls_for(
         &mut self,
         interface: crate::arena::DeclId,
         ty: TypeId,
-    ) -> Vec<Vec<Ty>> {
+    ) -> Vec<(ImplId, Vec<Ty>)> {
         let ty = self.resolved(ty);
         let infer = &mut self.body.infer;
         let found = infer.answers(self.declared.program, interface, ty);
@@ -1031,7 +1025,7 @@ impl<'a> Checker<'_, 'a> {
             let args = answer.args.iter();
             let args = args.map(|x| x.map(|x| self.resolved(x))).collect();
             self.body.infer.rollback(before);
-            out.push(args);
+            out.push((answer.by, args));
         }
         out
     }

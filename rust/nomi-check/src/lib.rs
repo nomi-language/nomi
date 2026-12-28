@@ -129,6 +129,7 @@ pub mod arena;
 pub mod body;
 pub mod declare;
 pub mod diagnostic;
+pub mod elaborate;
 pub mod exit;
 pub mod infer;
 pub mod known;

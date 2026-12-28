@@ -159,7 +159,7 @@ impl<'a> Writer<'a> {
         tree.iter().find(|x| x.head.id == of.node)
     }
 
-    fn block_key(&self, id: ImplId, of: &Impl) -> String {
+    pub fn block_key(&self, id: ImplId, of: &Impl) -> String {
         match (of.origin, self.block_node(of)) {
             (ImplOrigin::Block, Some(node)) => self.node_key(of.file, node),
             _ => format!("{}:ImplBlock", self.made_key(id)),

@@ -6,6 +6,7 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, TypeId};
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{Matched, Problem};
+use crate::elaborate::{Display, Step};
 use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
@@ -44,6 +45,7 @@ impl<'a> Checker<'_, 'a> {
             .or_else(|| self.callback_passed(node, ty, want))
             .or(ty);
         self.record(node, ty);
+        self.note(node.head.id, Step::Place(want));
         ty
     }
 
@@ -58,7 +60,8 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::StringInterp(x) => {
                 for part in &x.parts {
                     if let StringPart::Expr(x) = part {
-                        self.expr(&x.expr);
+                        let ty = self.expr(&x.expr);
+                        self.interpolated(&x.expr, ty);
                     }
                 }
                 self.std(Item::String, &[])
@@ -98,7 +101,11 @@ impl<'a> Checker<'_, 'a> {
                 Some(self.unit())
             }
             NodeKind::Defer(x) => self.defer(pos, &x.call),
-            NodeKind::Dbg(x) => self.expr(x.expr.as_deref()?),
+            NodeKind::Dbg(x) => {
+                let ty = self.expr(x.expr.as_deref()?);
+                self.shows(node, ty);
+                ty
+            }
             NodeKind::Unwrap(x) => {
                 let ty = self.expr(&x.expr);
                 self.payload(node, ty)
@@ -168,6 +175,13 @@ impl<'a> Checker<'_, 'a> {
                 self.nested(node);
                 Some(self.unit())
             }
+        }
+    }
+
+    /// Notes that an interpolation shows `node`, a value of `ty`.
+    pub(super) fn interpolated(&mut self, node: &Node, ty: Ty) {
+        if let Some(ty) = ty {
+            self.note(node.head.id, Step::Shown(Display::of(ty)));
         }
     }
 
@@ -245,7 +259,11 @@ impl<'a> Checker<'_, 'a> {
                 self.in_scope(Some(node.head.id), |c| c.statements(x, Some(want)))
             }
             NodeKind::If(x) => self.if_else(node, x, Some(want)),
-            NodeKind::Dbg(x) => self.expr_as(x.expr.as_deref()?, want),
+            NodeKind::Dbg(x) => {
+                let ty = self.expr_as(x.expr.as_deref()?, want);
+                self.shows(node, ty);
+                ty
+            }
             NodeKind::Lambda(x) => match self.kind(want).clone() {
                 TypeKind::Func(f) => self.lambda_as(&node.head, x, &f),
                 kind => {

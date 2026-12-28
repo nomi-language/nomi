@@ -10,7 +10,7 @@
 //! called. A later argument of the call may widen it: `pair(circle, shape)`
 //! solves `T` as `Circle` and then as the `Shape` that embeds it.
 
-use crate::arena::{DeclId, Id, ParamId, TypeId, VarId};
+use crate::arena::{DeclId, Id, ImplId, ParamId, TypeId, VarId};
 use crate::known::Item;
 use crate::program::{Meaning, Program, Shape};
 use crate::types::TypeKind;
@@ -752,6 +752,7 @@ impl Infer {
             self.rollback(before);
             if is_for {
                 out.push(Answer {
+                    by: id,
                     receiver,
                     have,
                     args,
@@ -868,6 +869,7 @@ impl Infer {
 
 /// An impl that is for the type asked about.
 pub(crate) struct Answer {
+    pub(crate) by: ImplId,
     pub(crate) receiver: TypeId,
     pub(crate) have: TypeId,
     pub(crate) args: Vec<Option<TypeId>>,

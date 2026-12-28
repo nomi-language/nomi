@@ -6,6 +6,7 @@
 //! so.
 
 mod bodies;
+mod elaboration;
 mod errors;
 mod infer;
 mod json;

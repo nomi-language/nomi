@@ -4,6 +4,7 @@ use nomi_syntax::ast::Node;
 
 use crate::arena::TypeId;
 use crate::diagnostic::Problem;
+use crate::elaborate::{Display, Step};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -26,7 +27,12 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn payload(&mut self, node: &'a Node, ty: Ty) -> Ty {
         let ty = ty?;
         match self.held(ty) {
-            Some((_, args)) => args.first().copied(),
+            Some((of, args)) => {
+                if let (Item::Result, Some(&error)) = (of, args.get(1)) {
+                    self.note(node.head.id, Step::Failure(Display::of(error)));
+                }
+                args.first().copied()
+            }
             None => {
                 let ty = self.resolved(ty);
                 self.problem(node.head.pos, Problem::NothingToUnwrap { what: "must", ty });
@@ -112,7 +118,7 @@ impl<'a> Checker<'_, 'a> {
             return false;
         };
         let found = self.impls_for(from, want);
-        let mut found = found.into_iter().filter_map(|x| x.first().copied()?);
+        let mut found = found.into_iter().filter_map(|x| x.1.first().copied()?);
         found.any(|x| self.would(Mode::Assign, x, have))
     }
 }

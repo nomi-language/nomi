@@ -8,6 +8,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, DeclId, FileId, Id, ImplId, LocalId, ParamId, ScopeId, TypeId};
 use crate::diagnostic::Diagnostic;
+use crate::elaborate::Elaboration;
 use crate::known::Known;
 use crate::names::{Name, Names};
 use crate::source::Sources;
@@ -55,6 +56,7 @@ pub struct Program {
     /// The type of each expression.
     pub values: HashMap<(FileId, NodeId), TypeId>,
     pub locals: Arena<LocalId, Local>,
+    pub elaboration: Elaboration,
 
     pub diagnostics: Vec<Diagnostic>,
 }

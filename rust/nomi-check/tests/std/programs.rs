@@ -311,7 +311,7 @@ fn report(found: &Found, unported: &BTreeSet<&str>, differences: &[String], star
 }
 
 /// Requires the lines of a checked-in list to be `now`.
-fn held<'n>(path: &str, now: impl Iterator<Item = &'n str>) {
+pub fn held<'n>(path: &str, now: impl Iterator<Item = &'n str>) {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
     let now: Vec<&str> = now.collect();
     if std::env::var_os("NOMI_CHECK_WRITE").is_some() {
