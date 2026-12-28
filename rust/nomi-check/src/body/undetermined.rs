@@ -85,6 +85,7 @@ impl<'a> Checker<'_, 'a> {
                     pos: head.span.start,
                     end: Pos::default(),
                     problem: Problem::UndecidedPayload { op },
+                    fix: None,
                 };
                 self.loose.push(found);
             }
@@ -197,6 +198,7 @@ impl<'a> Checker<'_, 'a> {
             pos,
             end: Pos::default(),
             problem,
+            fix: None,
         });
     }
 

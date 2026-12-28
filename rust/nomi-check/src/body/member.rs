@@ -612,6 +612,11 @@ impl<'a> Checker<'_, 'a> {
         let whole = self.program().types.named(decl, &[]);
         let fields = self.fields_of(whole).unwrap_or_default();
         if let Some(&field) = fields.iter().find(|x| x.name == name) {
+            if !self.program().apps.contains(&decl) {
+                let app = self.written(object);
+                self.problem(pos, Problem::NoApp { app, field: name });
+                return Reference::default();
+            }
             self.used_field(pos, field);
             let step = AppRead {
                 app: decl,

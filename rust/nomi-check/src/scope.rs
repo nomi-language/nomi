@@ -195,6 +195,7 @@ impl<'a> Scoping<'a> {
             pos,
             end,
             problem,
+            fix: None,
         });
     }
 
@@ -954,6 +955,7 @@ impl<'a> Scoping<'a> {
                 path: path.join("::").into(),
                 missing,
             },
+            fix: None,
         });
     }
 

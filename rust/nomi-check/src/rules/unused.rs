@@ -332,6 +332,7 @@ pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile]) {
             pos,
             end: Pos::default(),
             problem: Problem::Unused(unused),
+            fix: None,
         };
         let (mut names, late) = rules.unused_imports(&known);
         names.extend(rules.in_prelude());

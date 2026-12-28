@@ -21,12 +21,14 @@ use crate::mispattern::Mispattern;
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
+use crate::rules::apps::Unbooted;
 use crate::rules::entry::Misstart;
 use crate::rules::exits::Useless;
 use crate::rules::instances::Growth;
 use crate::rules::iteration::Misplaced;
 use crate::rules::recursion::Endless;
 use crate::rules::repeats::Miswritten;
+use crate::rules::resources::Unclosed;
 use crate::rules::returns::Idle;
 use crate::rules::tasks::Astray;
 use crate::rules::unused::Unused;
@@ -40,6 +42,42 @@ pub struct Diagnostic {
     /// One past the last byte, or unknown when only the start is.
     pub end: Pos,
     pub problem: Problem,
+    /// An edit that makes it right.
+    pub fix: Option<Fix>,
+}
+
+/// A change of the text that a tool offers for a problem.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fix {
+    pub title: String,
+    pub edits: Vec<Edit>,
+    /// Whether the one edit is of a name that is written elsewhere too.
+    pub rename: bool,
+}
+
+/// The text between two places replaced.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Edit {
+    pub start: Pos,
+    pub end: Pos,
+    pub text: String,
+}
+
+impl Fix {
+    pub(crate) fn new(title: String, edits: Vec<Edit>) -> Fix {
+        let rename = false;
+        Fix {
+            title,
+            edits,
+            rename,
+        }
+    }
+}
+
+impl Edit {
+    pub(crate) fn new(start: Pos, end: Pos, text: String) -> Edit {
+        Edit { start, end, text }
+    }
 }
 
 /// How a name must be written.
@@ -301,6 +339,12 @@ pub enum Problem {
     Useless(Useless),
     Unseen(Box<Unseen>),
     Misstart(Misstart),
+    Unbooted(Unbooted),
+    /// `Settings.port`, of a struct that no `boot` gives.
+    NoApp {
+        app: Box<str>,
+        field: Name,
+    },
     /// A group's `boot` that is no call of an entry's.
     GroupBoot {
         called: Option<Box<str>>,
@@ -308,6 +352,7 @@ pub enum Problem {
     Miswritten(Miswritten),
     Unused(Unused),
     Astray(Astray),
+    Unclosed(Unclosed),
     /// `derive` of an interface that the file does not name.
     DerivedOutOfScope {
         written: Box<str>,
@@ -737,6 +782,7 @@ impl Problem {
             Problem::Unseen(x) => x.code(),
             Problem::Unused(x) => x.code(),
             Problem::Astray(x) => x.code(),
+            Problem::Unclosed(x) => x.code(),
             Problem::Misstart(x) => x.code(),
             Problem::Incoherent(x) => x.code(),
             Problem::Grows(_) => "polymorphic-recursion",
@@ -898,6 +944,12 @@ impl Problem {
             Problem::Useless(x) => x.message(),
             Problem::Unseen(x) => x.message(program),
             Problem::Misstart(x) => x.message().into(),
+            Problem::Unbooted(x) => x.message(program),
+            Problem::NoApp { app, field } => format!(
+                "`{app}.{}` reads an application field only when an entry boot returns `{app}`, \
+                 and no `fn boot` in this project does; check the entry file that boots it",
+                text(field)
+            ),
             Problem::GroupBoot { called: None } => "`boot` in a `group` calls an entry's boot, \
                                                     such as `boot server.boot(Startup.new())`"
                 .into(),
@@ -908,6 +960,7 @@ impl Problem {
             Problem::Miswritten(x) => x.message(),
             Problem::Unused(x) => x.message(program),
             Problem::Astray(x) => x.message(program),
+            Problem::Unclosed(x) => x.message(),
             Problem::DerivedOutOfScope { written, import } => {
                 format!("`{written}` is not in scope — import `{import}`")
             }

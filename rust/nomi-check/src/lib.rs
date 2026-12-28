@@ -197,6 +197,7 @@ pub fn check_bodies_of(
     coherence::run(&mut declared);
     let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
     let bodies = declared.program.diagnostics.len();
+    rules::apps::apps(&mut declared);
     let ends = body::run(&mut declared, &files);
     let mut found = Found {
         whole: declared.program.diagnostics.split_off(bodies),
@@ -218,9 +219,12 @@ pub fn check_bodies_of(
         start = end - bodies;
     }
     rules::unused::unused(&mut declared, &mut found.files);
-    let mut entry = found.files.iter_mut();
-    if let Some(of) = entry.find(|x| Some(x.file) == sources.entry) {
-        rules::tasks::tasks(&mut declared, of.file);
+    let mut walks = rules::apps::Walks::default();
+    for of in &mut found.files {
+        rules::apps::roots(&mut declared, of.file, &mut walks);
+        if Some(of.file) == sources.entry {
+            rules::tasks::tasks(&mut declared, of.file);
+        }
         of.late.append(&mut declared.program.diagnostics);
     }
     program.diagnostics = found.in_order(sources.entry);

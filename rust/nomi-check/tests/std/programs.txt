@@ -10,6 +10,7 @@ files/internal__analysis__testdata__orphan_violator_nonprelude__main.nomi - inte
 files/internal__analysis__testdata__orphan_violator_nonprelude__main.nomi + internal/analysis/testdata/orphan_violator_nonprelude/main.nomi:10:8: orphan impl: `Display` (declared in package "std") for `Date` (declared in package "std") cannot be implemented in package "." (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/cmd__nomi__repl_vm_test.go_137 - main.nomi:6:1: binding 'x' is never read
 go/cmd__nomi__repl_vm_test.go_155 - main.nomi:6:1: binding 'inc' is never read
+go/internal__analysis__app_fields_recursion_test.go_93 - main.nomi:23:1: this test has no boot, but code it runs reads `App.n` (main.nomi:20)
 go/internal__analysis__bracket_literals_test.go_165 - main.nomi:3:12: unknown type "Some"
 go/internal__analysis__bracket_literals_test.go_165 + main.nomi:3:12: enum pattern requires an enum type, got Vector<Int>
 go/internal__analysis__builder_test.go_1544 + main.nomi:4:5: undefined variable 'thing'

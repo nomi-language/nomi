@@ -474,6 +474,7 @@ impl<'a> Checker<'_, 'a> {
             pos,
             end,
             problem: Problem::Lack(lack),
+            fix: None,
         };
         match kept {
             true => self.unmet.push(found),

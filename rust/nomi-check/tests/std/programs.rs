@@ -116,6 +116,15 @@ struct Error {
     kind: String,
 }
 
+/// Whether an error is one a checker finds. The export also holds what the
+/// command says of the host functions that it has no table for, which is of no
+/// file, and of the package's manifest.
+fn of_the_checker(file: &str, message: &str) -> bool {
+    let host = file.is_empty() && message.starts_with("nomi: no host table answers");
+    let manifest = file.ends_with("nomi.toml") || message.contains("not declared in nomi.toml");
+    !host && !manifest
+}
+
 /// What a program came to.
 enum Checked {
     /// Its files import each other in a way only the loader can follow, or
@@ -151,12 +160,18 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         return Checked::Skipped;
     }
     let mut want = Vec::new();
+    // Records are exported for a program with no error of any kind.
+    let mut accepted = true;
     for row in read("diagnostics.jsonl").lines() {
         if field(row, "phase") != "check" || field(row, "severity") != "error" {
             continue;
         }
+        accepted = false;
         let part = |name: &str| field(row, name);
         let message = part("message");
+        if !of_the_checker(&part("file"), &message) {
+            continue;
+        }
         want.push(Error {
             text: format!(
                 "{}:{}:{}: {message}",
@@ -167,6 +182,8 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
             kind: kind(&part("code"), &message),
         });
     }
+    // Std's bodies are checked once, by a test of their own. So what one of
+    // them reaches of the program's is not seen here.
     let program = nomi_check::check_bodies_of(&sources, |x| files.contains_key(&x));
     let mut got = Vec::new();
     for x in &program.diagnostics {
@@ -181,7 +198,7 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         });
     }
     let mut records = Compared::default();
-    if want.is_empty() && got.is_empty() {
+    if accepted && got.is_empty() {
         let rows = dir.join("elaboration.jsonl");
         records = compared(&sources, &program, (&files, std_keys), &rows);
     }

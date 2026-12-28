@@ -11,6 +11,7 @@ use crate::diagnostic::Diagnostic;
 use crate::elaborate::Elaboration;
 use crate::known::{Item, Known};
 use crate::names::{Name, Names};
+use crate::rules::resources::Closing;
 use crate::source::Sources;
 use crate::types::Types;
 use crate::variance::Variance;
@@ -64,6 +65,11 @@ pub struct Program {
     /// The subtypes that a call of the function that is their rule proves a
     /// value of, by the file of the call.
     pub(crate) proves: HashSet<(FileId, DeclId)>,
+    /// The structs that the `boot` of an entry gives, whose fields code reads
+    /// by the type's name.
+    pub apps: HashSet<DeclId>,
+    /// The types whose values a body gives back, with what does it.
+    pub closing: HashMap<DeclId, Closing>,
     /// Each type that something asks an interface of.
     pub(crate) demanded: HashSet<(DeclId, DeclId)>,
 

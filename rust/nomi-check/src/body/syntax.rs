@@ -170,6 +170,19 @@ fn add_names<'a>(pattern: &'a Node, every: bool, out: &mut Vec<Bound<'a>>) {
     }
 }
 
+/// `a.b.C` as text.
+pub(super) fn path_text(node: &Node) -> Option<String> {
+    match &node.kind {
+        NodeKind::Ident(x) => Some(x.name.to_string()),
+        NodeKind::TypeIdent(x) => Some(x.name.to_string()),
+        NodeKind::FieldAccess(x) => {
+            let before = path_text(&x.object)?;
+            Some(format!("{before}.{}", x.field.kind.name))
+        }
+        _ => None,
+    }
+}
+
 /// `pattern` as a message shows it.
 pub(super) fn pattern_text(pattern: &Node) -> String {
     let list = |all: &[Node]| {

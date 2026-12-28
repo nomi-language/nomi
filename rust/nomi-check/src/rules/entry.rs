@@ -83,14 +83,24 @@ pub(crate) fn is_entry_boot(program: &Program, tree: &[Node], decl: DeclId) -> b
     named && of.holder.is_none() && function_of(tree, "main").is_some()
 }
 
+/// The `boot` of an entry.
+pub(super) struct Boot {
+    pub decl: DeclId,
+    pub pos: Pos,
+    /// The struct it gives, which is the program's application.
+    pub app: Option<DeclId>,
+    /// What is wrong with its signature.
+    wrong: Option<(Pos, Misstart)>,
+}
+
 impl<'a> Rules<'_, 'a> {
     pub(super) fn starts(&mut self) {
         let tree = self.tree();
         let main = function_of(tree, "main");
         if let Some((node, boot)) = function_of(tree, "boot") {
-            let found = match main {
-                None => Some((node.head.pos, Misstart::BootElsewhere)),
-                Some(_) => self.boot(node, boot),
+            let found = match (main, self.boot(node, boot)) {
+                (None, _) => Some((node.head.pos, Misstart::BootElsewhere)),
+                (Some(_), boot) => boot.and_then(|x| x.wrong),
             };
             if let Some((pos, what)) = found {
                 self.report(pos, Problem::Misstart(what));
@@ -126,38 +136,67 @@ impl<'a> Rules<'_, 'a> {
         args.first().copied().filter(|_| is)
     }
 
-    fn boot(&self, node: &Node, x: &FuncDef) -> Option<(Pos, Misstart)> {
-        let program = self.program();
-        let decl = self.declared.by_node.get(&(self.file, node.head.id))?;
-        let Meaning::Function(of) = program.meaning(*decl) else {
+    /// The `boot` of this file, when the file is an entry.
+    pub(super) fn entry_boot(&self) -> Option<Boot> {
+        let tree = self.tree();
+        function_of(tree, "main")?;
+        let (node, boot) = function_of(tree, "boot")?;
+        self.boot(node, boot)
+    }
+
+    /// The type of the value that the `boot` `decl` makes.
+    pub(super) fn booted(&self, decl: DeclId) -> Option<TypeId> {
+        let Meaning::Function(of) = self.program().meaning(decl) else {
             return None;
         };
-        let of = program.types.as_func(of.ty)?;
-        let startup = |ty: TypeId| {
-            let decl = program.types.as_named(ty).map(|x| x.0);
-            decl.is_some_and(|x| program.known.is(x, Item::Startup))
-        };
-        let takes = match (&of.params[..], &x.params[..]) {
-            (&[ty], [param]) => startup(ty) && param.default.is_none(),
-            _ => false,
-        };
-        if !takes || !x.type_params.is_empty() {
-            return Some((node.head.pos, Misstart::BootTakes));
-        }
-        let app = self.of_result(of.ret);
-        let is_app = app.is_some_and(|app| match program.types.kind(app) {
+        let ret = self.program().types.as_func(of.ty)?.ret;
+        let app = self.of_result(ret).unwrap_or(ret);
+        self.is_app(app).then_some(app)
+    }
+
+    fn is_app(&self, ty: TypeId) -> bool {
+        let program = self.program();
+        match program.types.kind(ty) {
             TypeKind::Record(_) => true,
             TypeKind::Named(decl, _) => {
                 let of = program.type_decl(*decl).map(|x| &x.shape);
                 matches!(of, Some(Shape::Struct { .. }))
             }
             _ => false,
-        });
-        let at = x
-            .return_type_expr
-            .as_ref()
-            .map_or(node.head.pos, |x| x.head.pos);
-        (!is_app).then_some((at, Misstart::BootReturns))
+        }
+    }
+
+    fn boot(&self, node: &Node, x: &FuncDef) -> Option<Boot> {
+        let program = self.program();
+        let decl = *self.declared.by_node.get(&(self.file, node.head.id))?;
+        let Meaning::Function(of) = program.meaning(decl) else {
+            return None;
+        };
+        let of = program.types.as_func(of.ty)?;
+        let pos = node.head.pos;
+        let mut boot = Boot {
+            decl,
+            pos,
+            app: None,
+            wrong: None,
+        };
+        let takes = match (&of.params[..], &x.params[..]) {
+            (&[ty], [param]) => program.is_item(ty, Item::Startup) && param.default.is_none(),
+            _ => false,
+        };
+        if !takes || !x.type_params.is_empty() {
+            boot.wrong = Some((pos, Misstart::BootTakes));
+            return Some(boot);
+        }
+        // One that gives the struct bare still says what the program reads.
+        let app = self.booted(decl);
+        let named = app.and_then(|x| program.types.as_named(x));
+        boot.app = named.filter(|x| x.1.is_empty()).map(|x| x.0);
+        if app.is_none() || self.of_result(of.ret).is_none() {
+            let at = x.return_type_expr.as_ref().map_or(pos, |x| x.head.pos);
+            boot.wrong = Some((at, Misstart::BootReturns));
+        }
+        Some(boot)
     }
 
     /// Reports the uses outside tests of what is for tests.
@@ -186,6 +225,7 @@ impl<'a> Rules<'_, 'a> {
             named.extend(at.name_pos());
         });
         // A name after a dot is a name of its own too.
+        named.sort();
         named.dedup();
         for pos in named {
             let Some(Means::Decl(decl)) = self.means(pos).filter(|_| !called.contains(&pos)) else {

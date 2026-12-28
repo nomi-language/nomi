@@ -12,11 +12,12 @@ use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
-use crate::program::{Field, LocalKind, Meaning, Member, Shape};
+use crate::program::{Field, ImplOrigin, LocalKind, Meaning, Member, Shape};
 use crate::rules;
+use crate::rules::resources::Closer;
 use crate::types::{FuncType, TypeKind};
 
-use super::syntax::starts_at;
+use super::syntax::{path_text, starts_at};
 use super::{Body, Boundary, Checker, Frame, Ty};
 
 /// Where what a block ends with starts, when it is on one line.
@@ -43,6 +44,7 @@ impl<'a> Checker<'_, 'a> {
                 self.item(file, node);
             }
             rules::statements(self.declared, file);
+            rules::resources(self.declared, file);
             rules::starts(self.declared, file);
             rules::repeats(self.declared, file);
             rules::visibility(self.declared, file);
@@ -491,6 +493,76 @@ impl<'a> Checker<'_, 'a> {
                 self.fill_default(left.decl, left.slot, ty);
             }
         }
+    }
+
+    /// Works out what releases and commits the values of each type.
+    pub(super) fn closings(&mut self) {
+        let mut found: Vec<(DeclId, bool, Closer)> = Vec::new();
+        for id in self.program().impls.ids().collect::<Vec<_>>() {
+            let program = self.program();
+            let of = &program.impls[id];
+            let (Some(ty), Some(interface)) = (of.receiver, of.interface) else {
+                continue;
+            };
+            let commits = program.known.is(interface, Item::Commit);
+            let closes = commits || program.known.is(interface, Item::Release);
+            if closes && of.origin == ImplOrigin::Block {
+                for own in of.items.clone() {
+                    found.push((ty, commits, self.closer(ty, own)));
+                }
+            }
+        }
+        for (ty, commits, closer) in found {
+            let closing = self.program().closing.entry(ty).or_default();
+            match commits {
+                true => closing.commit = Some(closer),
+                false => closing.release = Some(closer),
+            }
+        }
+    }
+
+    /// `own`, a function that gives back values of `ty`, with the call its
+    /// body is.
+    fn closer(&mut self, ty: DeclId, own: DeclId) -> Closer {
+        let program = self.program();
+        let itself = (program.decls[ty].name, program.decls[own].name);
+        let itself = [itself.0, itself.1].map(|x| program.text(x).to_string());
+        let mut closer = Closer {
+            own,
+            calls: None,
+            text: itself.join(".").into(),
+            bare: false,
+        };
+        let Some(&Part::Node(node)) = self.declared.parts.get(&own) else {
+            return closer;
+        };
+        let NodeKind::FuncDef(of) = &node.kind else {
+            return closer;
+        };
+        let stmts = of.body.as_ref().map(|x| &x.kind.stmts[..]);
+        let Some([stmt]) = stmts else {
+            return closer;
+        };
+        let call = match &stmt.kind {
+            NodeKind::ExprStmt(x) => &x.expr,
+            _ => stmt,
+        };
+        let NodeKind::Call(call) = &call.kind else {
+            return closer;
+        };
+        if let Some(text) = path_text(&call.func) {
+            closer.bare = matches!(call.func.kind, NodeKind::Ident(_));
+            closer.text = text.into();
+        }
+        let env = self.declared.outer_env(own);
+        closer.calls = self.in_body(env, |c| {
+            let before = c.point();
+            let callee = c.callee(&call.func, call.args.len());
+            let decl = callee.ok().and_then(|x| x.decl);
+            c.back_to(before);
+            decl
+        });
+        closer
     }
 
     /// Defines the parameters before the one at `slot`, which its default may

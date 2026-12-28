@@ -12,12 +12,15 @@
 //! - [`returns`]: a `return` that changes nothing.
 //! - [`visibility`]: who sees what a declaration names.
 //! - [`entry`]: a program's `main` and `boot`, and what is only for tests.
+//! - [`apps`]: the application that code runs under.
 //! - [`repeats`]: names written twice, and what a body may not declare.
 //! - [`unused`]: imports and locals that nothing reads.
 //! - [`tasks`]: tasks that nothing awaits, and what leaves the block that
 //!   owns it.
+//! - [`resources`]: what a body acquires and does not give back.
 //! - [`endless`]: a call that would go over an iterator that never ends.
 
+pub mod apps;
 pub mod endless;
 pub mod entry;
 pub mod exits;
@@ -25,20 +28,22 @@ pub mod instances;
 pub mod iteration;
 pub mod recursion;
 pub mod repeats;
+pub mod resources;
 pub mod returns;
 pub mod tasks;
 pub mod unused;
 pub mod visibility;
 
 use nomi_syntax::ast::{
-    Binary, Call as WrittenCall, FieldAccess, FuncDef, Head, Ident, Node, NodeKind, TypeIdent,
+    Binary, Block, Call as WrittenCall, FieldAccess, FuncDef, Head, Ident, Node, NodeKind, Syntax,
+    TypeIdent,
 };
 use nomi_syntax::shape::{cast, walk, Field, Shape};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
 use crate::declare::{Declaring, Part};
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Fix, Problem};
 use crate::elaborate::{Call, Fill};
 use crate::known::Item;
 use crate::program::{Means, Program};
@@ -65,6 +70,11 @@ pub(crate) fn statements(declared: &mut Declaring<'_>, file: FileId) {
 /// Reports what `file` does wrong as the entry of a program.
 pub(crate) fn starts(declared: &mut Declaring<'_>, file: FileId) {
     Rules { declared, file }.starts();
+}
+
+/// Reports what the bodies of `file` acquire and do not give back.
+pub(crate) fn resources(declared: &mut Declaring<'_>, file: FileId) {
+    Rules { declared, file }.resources();
 }
 
 /// Reports the names that `file` writes twice.
@@ -122,13 +132,18 @@ impl<'a> At<'a> {
         });
     }
 
+    /// Where it is, or nowhere for a record.
+    fn pos(self) -> Pos {
+        self.head.map(|x| x.pos).unwrap_or_default()
+    }
+
     /// Where the name that this is, or the last of a dotted one, is written.
     pub(crate) fn name_pos(self) -> Option<Pos> {
         if let Some(x) = cast::<FieldAccess>(self.shape) {
             return Some(x.field.head.pos);
         }
-        cast::<Ident>(self.shape)?;
-        self.head.map(|x| x.pos)
+        let named = cast::<Ident>(self.shape).is_some() || cast::<TypeIdent>(self.shape).is_some();
+        self.head.filter(|_| named).map(|x| x.pos)
     }
 
     /// A name with what stands before its dots, as a message writes what is
@@ -144,6 +159,32 @@ impl<'a> At<'a> {
             Some(x) => format!("{}.{}", At::node(&x.object).name_text(), x.field.kind.name),
             None => "?".into(),
         }
+    }
+}
+
+fn at_block(block: &Syntax<Block>) -> At<'_> {
+    At {
+        head: Some(&block.head),
+        shape: &block.kind,
+    }
+}
+
+/// Calls `visit` with `at` and each node and record below it, and passes over
+/// what one holds when it answers false.
+fn walk_at<'a>(at: At<'a>, visit: &mut dyn FnMut(At<'a>) -> bool) {
+    if visit(at) {
+        at.below(&mut |x| walk_at(x, visit));
+    }
+}
+
+/// Calls `visit` with every node and record of `tree`, each before what it
+/// holds.
+fn every<'a>(tree: &'a [Node], visit: &mut dyn FnMut(At<'a>)) {
+    for node in tree {
+        walk(node.view(), &mut |head, shape| {
+            visit(At { head, shape });
+            true
+        });
     }
 }
 
@@ -230,6 +271,13 @@ impl<'a> Rules<'_, 'a> {
         self.declared.report(self.file, pos, 0, problem);
     }
 
+    fn report_fix(&mut self, pos: Pos, problem: Problem, fix: Option<Fix>) {
+        self.report(pos, problem);
+        if let Some(last) = self.declared.program.diagnostics.last_mut() {
+            last.fix = fix;
+        }
+    }
+
     fn tree(&self) -> &'a [Node] {
         let sources = self.declared.sources;
         &sources[self.file].tree
@@ -269,14 +317,7 @@ impl<'a> Rules<'_, 'a> {
         }
     }
 
-    /// Calls `visit` with every node and record of the file, each before
-    /// what it holds.
     fn every(&self, visit: &mut dyn FnMut(At<'a>)) {
-        for node in self.tree() {
-            walk(node.view(), &mut |head, shape| {
-                visit(At { head, shape });
-                true
-            });
-        }
+        every(self.tree(), visit);
     }
 }

@@ -108,6 +108,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> 
     checker.index_provided();
     checker.index_ruled();
     checker.untyped();
+    checker.closings();
     let ends = checker.files(files);
     checker.derived_parts(files);
     checker.missing();
@@ -442,6 +443,7 @@ impl<'a> Checker<'_, 'a> {
             pos,
             end: Pos::default(),
             problem: Problem::Undecided { name, how },
+            fix: None,
         };
         if !self
             .late

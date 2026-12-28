@@ -146,6 +146,7 @@ impl<'a> Declaring<'a> {
             pos,
             end,
             problem,
+            fix: None,
         });
     }
 

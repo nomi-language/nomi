@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use nomi_syntax::ast::{
     Binary, Binding, Block, Break, Case, ConcurrentBlock, ExprStmt, FieldAccess, FuncDef,
     GroupSubtests, GroupedExpr, Ident, If, Lambda, ListLit, Node, NodeId, NodeKind, OnceBinding,
-    PatternBinding, Return, StructLit, Subtests, Syntax, TupleLit,
+    PatternBinding, Return, StructLit, Subtests, TupleLit,
 };
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
@@ -33,7 +33,7 @@ use crate::types::{each_part, TypeKind};
 
 use super::entry::is_entry_boot;
 use super::exits::{block_leaves, leaves};
-use super::{bare, passed, At, Rules, Site};
+use super::{at_block, bare, passed, walk_at, At, Rules, Site};
 
 /// What is wrong with a task or a scope.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -686,13 +686,13 @@ impl<'a> Tasks<'_, 'a> {
             let carried = self.carried(at, &owned);
             let (what, captured, pos) = match carried {
                 Some((x, at)) if x.captured => (x.what, Some(x.name), at),
-                Some((x, _)) => (x.what, None, position(at)),
+                Some((x, _)) => (x.what, None, at.pos()),
                 None => {
                     let ty = self.type_of(at);
                     if !ty.is_some_and(|x| self.holds_task(x, false)) {
                         continue;
                     }
-                    (Owned::Task, None, position(at))
+                    (Owned::Task, None, at.pos())
                 }
             };
             found = true;
@@ -849,7 +849,7 @@ impl<'a> Tasks<'_, 'a> {
             } else {
                 None
             };
-            found = carried.map(|x| (x, position(part)));
+            found = carried.map(|x| (x, part.pos()));
             found.is_none()
         });
         found
@@ -1089,25 +1089,6 @@ fn is_region(at: At<'_>) -> bool {
         || cast::<FuncDef>(at.shape).is_some()
 }
 
-fn at_block(block: &Syntax<Block>) -> At<'_> {
-    At {
-        head: Some(&block.head),
-        shape: &block.kind,
-    }
-}
-
-fn position(at: At<'_>) -> Pos {
-    at.head.map_or(Pos::default(), |x| x.pos)
-}
-
-/// Calls `visit` with `at` and each node and record below it, and passes over
-/// what one holds when it answers false.
-fn walk_at<'a>(at: At<'a>, visit: &mut dyn FnMut(At<'a>) -> bool) {
-    if visit(at) {
-        at.below(&mut |x| walk_at(x, visit));
-    }
-}
-
 /// What a part of a region settles on every path through it that reaches its
 /// end.
 #[derive(Clone, Default)]
@@ -1157,12 +1138,12 @@ struct Branch {
 
 impl<'a> Settling<'_, '_, 'a> {
     fn walk(&mut self, at: At<'a>, settling: bool, used: &Use) -> Settled {
-        let line = position(at).line;
+        let line = at.pos().line;
         if cast::<FuncDef>(at.shape).is_some() {
             return Settled::default();
         }
         if cast::<Ident>(at.shape).is_some() {
-            return self.name(position(at), settling, used);
+            return self.name(at.pos(), settling, used);
         }
         if let Some(x) = cast::<FieldAccess>(at.shape) {
             return self.walk(At::node(&x.object), settling, used);
@@ -1256,7 +1237,7 @@ impl<'a> Settling<'_, '_, 'a> {
         for x in below {
             let of = self.walk(x, settling, used);
             match is_later(at, x) {
-                true => self.sometimes(&of, position(x).line, "where it may not run"),
+                true => self.sometimes(&of, x.pos().line, "where it may not run"),
                 false => settled = settled.with(of),
             }
         }

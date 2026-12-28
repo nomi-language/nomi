@@ -18,7 +18,7 @@ use crate::types::TypeKind;
 
 use super::names::Found;
 use super::pattern::Binds;
-use super::syntax::{argument, is_literal, names_in, pattern_text, starts_at};
+use super::syntax::{argument, is_literal, names_in, path_text, pattern_text, starts_at};
 use super::{Boundary, Checker, Ty};
 
 impl<'a> Checker<'_, 'a> {
@@ -231,7 +231,7 @@ impl<'a> Checker<'_, 'a> {
         let env = self.body.env.clone();
         let (module, name) = match &node.kind {
             NodeKind::TypeIdent(x) => (None, &x.name),
-            NodeKind::FieldAccess(x) => (Some(self.path_text(&x.object)?), &x.field.kind.name),
+            NodeKind::FieldAccess(x) => (Some(path_text(&x.object)?), &x.field.kind.name),
             _ => return None,
         };
         let text = self.intern(name);
@@ -250,19 +250,6 @@ impl<'a> Checker<'_, 'a> {
             self.reference(node, true);
         }
         self.std(Item::Type, &[ty])
-    }
-
-    /// `a.b.C` as text.
-    fn path_text(&self, node: &Node) -> Option<String> {
-        match &node.kind {
-            NodeKind::Ident(x) => Some(x.name.to_string()),
-            NodeKind::TypeIdent(x) => Some(x.name.to_string()),
-            NodeKind::FieldAccess(x) => {
-                let before = self.path_text(&x.object)?;
-                Some(format!("{before}.{}", x.field.kind.name))
-            }
-            _ => None,
-        }
     }
 
     fn expr_kind_as(&mut self, node: &'a Node, want: TypeId) -> Ty {

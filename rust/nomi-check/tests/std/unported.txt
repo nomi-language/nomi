@@ -34,7 +34,6 @@
 * needs field * to have a written type
 * only appears in an interface's default function
 * passes its input on unchanged, so its lambda must return *; got *
-* reads an application field only when an entry boot returns *, and no * in this project does; check the entry file that boots it
 * requires an expression unless it is used as a pipe stage
 * takes a function, but * is an *
 * takes apart a value of type *, got *
@@ -85,7 +84,6 @@ cyclic * binding: * depends on itself: it reads *, which calls *, which calls *,
 cyclic * binding: * depends on itself: it reads *, which reads *
 defer-on-error-cannot-fail
 derive-hashable-own-equatable
-discarded-resource
 duplicate-test-name
 en: * is a *, which does not implement *
 en: * is not a parameter of *
@@ -99,33 +97,11 @@ interface-value-self
 key * is given twice in this map literal; the later entry would replace the earlier
 lambda-pipe-stage
 literal-of-open-type
-main has a * but is not declared in *; add * to *, or move * to an entry file or to a tool under *
-manifest
 missing-translation
 named-collection-literal
 neither operand of * names its enum; qualify one variant with the enum's name * for *
 no impl of * for * by parameter * of *
 no value is both * and * is an *, and * does not implement *
-nomi: no host table answers * declaration: - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - answer * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - apply * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - escape * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - greet * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - head * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - lookup * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - make * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - pad * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - print * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - shout * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declaration: - value * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - * - * - * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - * - * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - * - note * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - * - stamp * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - add * - apply * - lookup * - mirror * - note * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - add * - lookup * - mirror * - note * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - apply * - give * - id * - * - pair * - * - step * - wrap * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
-nomi: no host table answers * declarations: - repeat * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
 once * has no type annotation and its value depends on its own type * a * — annotate it *
 once * has no type annotation and its value depends on its own type * b * — annotate it *
 overlapping impls: * for * is generic in its type arguments, so it covers * and *, which * also implements
@@ -149,13 +125,9 @@ the * pattern * starts with *
 the collection * looks in: * does not implement *
 the name of a * row must be a *, got *
 the rest of a vector pattern is a name or nothing: * or *
-this program has no boot, but code it runs reads *
-this test has no boot, but code it runs reads *
 this value holds values of *, and * does not require * of *
 this value is a *, and * does not require * of its implementors
 type * implements both * and *; a typed literal has one handler
-uncommitted-resource
 unknown declaration keyword *
-unreleased-resource
 vector element type mismatch: expected *, got *
 {a: * has no field *
