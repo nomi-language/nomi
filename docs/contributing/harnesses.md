@@ -495,6 +495,37 @@ NOMI_REGEX_CASES=<that file> cargo test --release --manifest-path rust/Cargo.tom
 
 Each of the last two takes a minute or so.
 
+### Phrases
+
+The crate `nomi-phrase` answers the host functions of `std::phrase::format`:
+it writes a phrase and a noun in a locale, and checks a catalog loaded while a
+program runs. It does the work of `internal/mf2`, `internal/catalog`,
+`internal/catalogcheck` and `internal/stdphraseformat`, without what only the
+compiler and the editors use: the position of a problem, its hint, and any
+problem of an entry after the first. `nomi-locale` writes the numbers, amounts
+and dates and picks the plural categories. A change to one of those packages
+that a running program can see is made in the crate too.
+
+`TestPhraseExport` (`internal/stdphraseformat/phraseexport_test.go`) writes what
+the Go functions answer: for each form of the message syntax and of a catalog,
+and texts a change or two away from each; for each function with each kind of
+value and each option; for the messages and catalogs written in the
+repository's sources, tests and documents; and for numbers, dates, nouns and
+plural variants over a spread of locales, with the plural rules, genders and
+cases of every locale. `rust/nomi-phrase/tests/cases.rs` requires every answer
+and every reason's text to agree, and prints how many cases of each function it
+checked. Without its variable each of these tests checks nothing and says so.
+
+The languages' English names (`rust/nomi-phrase/src/names.rs`) are written by
+`TestLanguageNamesTable` from `internal/catalogcheck/langnames.go`. Write them
+again when that file changes. Every path is absolute:
+
+```sh
+NOMI_PHRASE_TABLES=<checkout>/rust/nomi-phrase/src/names.rs go test ./internal/catalogcheck -run '^TestLanguageNamesTable$' -count=1
+NOMI_PHRASE_EXPORT=<file> go test ./internal/stdphraseformat -run '^TestPhraseExport$' -count=1 -v
+NOMI_PHRASE_CASES=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-phrase -- --nocapture
+```
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
