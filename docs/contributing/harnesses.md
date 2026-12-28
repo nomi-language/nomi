@@ -453,6 +453,31 @@ NOMI_LOCALE_EXPORT=<file> go test ./internal/stdlocale -run '^TestLocaleExport$'
 NOMI_LOCALE_CASES=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-locale -- --nocapture
 ```
 
+### Syntax
+
+The crate `nomi-syntax` holds the lexer, the tree and the parser. `TestSyntaxExport`
+(`internal/parser/syntax_export_test.go`) writes, for each input, the tokens,
+the trees and the errors the Go front end answers, from `ParseFile`,
+`ParseAll` and `ParseResilient`. The inputs are every tracked `.nomi` file,
+the code blocks of the spec, the tour and the other docs, the saved inputs of
+the fuzz targets, and the string literals in the lexer's and the parser's
+tests, which are most of the malformed ones. It writes the trees by
+reflection, so a new node type or field is in them at once.
+
+`rust/nomi-syntax/tests/differential.rs` requires the same tokens, trees and
+errors, with hints and fixes. It also holds the crate's node types to the
+structs `internal/ast` declares, field by field. A field only a later stage
+fills in is listed there in `LEFT_OUT`, and such a type in `NOT_HERE`. It
+prints how many inputs it compared, and the first difference of each of the
+first ten that differ. Without its variable each of these tests checks nothing
+and says so. A change to the lexer, the parser or a node type is made in the
+crate too. Both paths are absolute:
+
+```sh
+NOMI_SYNTAX_EXPORT=<empty dir> go test ./internal/parser -run '^TestSyntaxExport$' -count=1 -v
+NOMI_SYNTAX_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-syntax --test differential -- --nocapture
+```
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the

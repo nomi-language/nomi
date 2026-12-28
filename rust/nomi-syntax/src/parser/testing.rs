@@ -101,7 +101,11 @@ impl<'t> Parser<'t> {
                 return fail(word.pos, SUBTESTS_ALONE);
             }
             let was_first = std::mem::replace(&mut is_first, false);
-            let name = if word.kind == T::Ident { &*word.text } else { "" };
+            let name = if word.kind == T::Ident {
+                &*word.text
+            } else {
+                ""
+            };
             let example = match name {
                 "subtests" if self.at_group_subtests() => {
                     if in_rows {
@@ -141,10 +145,7 @@ impl<'t> Parser<'t> {
                 _ => group.setup.is_some(),
             };
             if is_repeated {
-                return fail(
-                    word.pos,
-                    format!("a `group` has at most one `{name}` line"),
-                );
+                return fail(word.pos, format!("a `group` has at most one `{name}` line"));
             }
             self.pos += 1;
             if self.peek().pos.line != word.pos.line || !can_start_operand(self.kind()) {

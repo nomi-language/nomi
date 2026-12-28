@@ -178,7 +178,9 @@ impl<'t> Parser<'t> {
         let word_text = &word.text;
         let grouped = format!("`{word_text} ({head} {stages})`");
         let hint = if word.kind == T::Then {
-            format!("write {grouped} to pipe the branch; an `if` with no `else` has no value to pipe")
+            format!(
+                "write {grouped} to pipe the branch; an `if` with no `else` has no value to pipe"
+            )
         } else {
             let mut whole = self.tokens_text(start, pipe_at, "if ... else ...");
             if node.kind.cond.is_none() {
@@ -520,8 +522,7 @@ impl<'t> Parser<'t> {
             on_pos = on.pos;
             self.pos += 2;
             if matches!(self.kind(), T::Eof | T::Newline) {
-                return self
-                    .error_on_line(error.pos.line, "expected call after `defer on error`");
+                return self.error_on_line(error.pos.line, "expected call after `defer on error`");
             }
         }
         self.skip_newlines();

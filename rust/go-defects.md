@@ -85,3 +85,11 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **The end of a multi-line string inside `${...}`** is recorded at the last
   byte of its closing delimiter, where every other token's end is one past
   it.
+- **Two parse errors have no position:** `expected ')' after arguments` and
+  `expected type annotation`, where the text ends too soon. `nomi check`
+  prints them without a file or a line.
+- **A literal as a parameter,** `fn f(1)`, gets its line as its column, so the
+  error about it points at the wrong place.
+- **A string where a name goes** is refused as a keyword when its value is
+  one: the field `"fn": Int` answers that `fn` is a keyword. It should say
+  that a field's name is not a string.

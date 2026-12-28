@@ -112,10 +112,7 @@ impl<'t> Parser<'t> {
             return fail(word.pos, "a `host fn` is supplied by the host and cannot be exported; an `export fn` has a body");
         }
         if !self.at(T::Fn) {
-            return fail(
-                word.pos,
-                "`export` marks a function: `export fn name(...)`",
-            );
+            return fail(word.pos, "`export` marks a function: `export fn name(...)`");
         }
         let mut func = self.func_def(Visibility::Internal)?;
         if let NodeKind::FuncDef(def) = &mut func.kind {
@@ -226,15 +223,11 @@ impl<'t> Parser<'t> {
                 T::SelfKw => "self",
                 T::TypeIdent | T::Ident => &*t.text,
                 _ => {
-                    return self.error_on_line(
-                        line,
-                        "expected a type variable name in `where` clause",
-                    )
+                    return self
+                        .error_on_line(line, "expected a type variable name in `where` clause")
                 }
             };
             self.pos += 1;
-            // Go reads the comma after a name as a doubled one here.
-            self.doubled_comma()?;
             if !self.accept(T::Colon) {
                 return self.error_on_line(
                     line,
@@ -485,16 +478,10 @@ impl<'t> Parser<'t> {
             };
             let t = self.peek();
             if t.is_word("field") {
-                return fail(
-                    t.pos,
-                    format!("`field` items are not allowed in an {noun}"),
-                );
+                return fail(t.pos, format!("`field` items are not allowed in an {noun}"));
             }
             if self.at_conformance() {
-                return fail(
-                    t.pos,
-                    format!("an {noun} holds no nested conformance line"),
-                );
+                return fail(t.pos, format!("an {noun} holds no nested conformance line"));
             }
             if t.kind == T::Test || self.at_group_start() {
                 return fail(t.pos, "tests are declarations outside impl blocks");
@@ -525,12 +512,7 @@ impl<'t> Parser<'t> {
 
     /// Reads a function or a `once` in the body `noun` names, with what
     /// stands above it.
-    pub(super) fn body_item(
-        &mut self,
-        above: Above,
-        takes_pub: bool,
-        noun: &str,
-    ) -> Parsed<Node> {
+    pub(super) fn body_item(&mut self, above: Above, takes_pub: bool, noun: &str) -> Parsed<Node> {
         let t = self.peek();
         let start = self.pos;
         let modifier = self.visibility_modifier();
@@ -638,16 +620,16 @@ impl<'t> Parser<'t> {
         let mut options = None;
         if self.accept(T::With) {
             if self.at_end() {
-                return fail(
-                    word.pos,
-                    "expected derive options expression after `with`",
-                );
+                return fail(word.pos, "expected derive options expression after `with`");
             }
             options = Some(Box::new(self.expr(1)?));
         }
         let where_clauses = self.where_after_header()?;
         if self.at(T::LBrace) {
-            return fail(self.peek().pos, "a `derive` declaration has no body — the impl is synthesized structurally");
+            return fail(
+                self.peek().pos,
+                "a `derive` declaration has no body — the impl is synthesized structurally",
+            );
         }
         let conformance = ImplConformance {
             attached_tests: Vec::new(),
@@ -750,7 +732,13 @@ impl<'t> Parser<'t> {
             decl.body_col = body_col;
             decl.body_tag = t.tag().into();
             if !t.tag().is_empty() && matches!(keyword, "phrase" | "noun") {
-                return fail(at_tag, format!("a `{keyword}` body is MessageFormat 2 text and takes no tag: remove `{}`", t.tag()));
+                return fail(
+                    at_tag,
+                    format!(
+                        "a `{keyword}` body is MessageFormat 2 text and takes no tag: remove `{}`",
+                        t.tag()
+                    ),
+                );
             }
         }
         if !self.at_line_break() {
@@ -794,13 +782,9 @@ impl<'t> Parser<'t> {
         Some((body, if triple { t.indent() + 1 } else { 0 }))
     }
 
-    fn embed_decl(
-        &mut self,
-        word: &Token,
-        name: &Token,
-        visibility: Visibility,
-    ) -> Parsed<Node> {
-        const SHAPE: &str = "it is `embed name `pattern``, with one or more file patterns between the backticks";
+    fn embed_decl(&mut self, word: &Token, name: &Token, visibility: Visibility) -> Parsed<Node> {
+        const SHAPE: &str =
+            "it is `embed name `pattern``, with one or more file patterns between the backticks";
         let t = self.peek();
         if self.at_line_break() {
             return fail(
@@ -813,14 +797,28 @@ impl<'t> Parser<'t> {
             return fail(t.pos, format!("an `embed` takes no parameters: {SHAPE}"));
         }
         if t.kind == T::Arrow {
-            return fail(t.pos, format!("an `embed` is an `embed.Files`, so it is written with no `->` type: {SHAPE}"));
+            return fail(
+                t.pos,
+                format!(
+                    "an `embed` is an `embed.Files`, so it is written with no `->` type: {SHAPE}"
+                ),
+            );
         }
         if matches!(t.kind, T::RawTaggedStringLit | T::RawTaggedTripleStringLit) {
-            return fail(at_tag, format!("an `embed` body is a list of file patterns and takes no tag: remove `{}`", t.tag()));
+            return fail(
+                at_tag,
+                format!(
+                    "an `embed` body is a list of file patterns and takes no tag: remove `{}`",
+                    t.tag()
+                ),
+            );
         }
         let body = self.raw_body();
         if body.is_none() && literal::is_any_string(t.kind) {
-            return fail(at_tag, "the patterns of an `embed` are a raw string: write them between backticks");
+            return fail(
+                at_tag,
+                "the patterns of an `embed` are a raw string: write them between backticks",
+            );
         }
         let (Some((body, body_col)), true) = (body, self.at_line_break()) else {
             return message::unexpected_in(
@@ -872,7 +870,10 @@ fn embed_patterns(body: &Syntax<StringLit>, body_col: u32) -> Parsed<Vec<EmbedPa
             };
             let width = pattern.len() + 2;
             if rest[width..].starts_with(|c| !is_space(c)) {
-                return fail(pos, "a quoted `embed` pattern ends at its closing `\"`: put a space after it");
+                return fail(
+                    pos,
+                    "a quoted `embed` pattern ends at its closing `\"`: put a space after it",
+                );
             }
             if pattern.is_empty() {
                 return fail(pos, "an `embed` pattern is empty");

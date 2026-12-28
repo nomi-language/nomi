@@ -109,12 +109,7 @@ impl<'t> Parser<'t> {
 
     /// Reads `try` or `must` and the stage it is in front of. `try` stands
     /// after that stage in the tree, as a stage of its own.
-    fn failing_stage(
-        &mut self,
-        left: Node,
-        pipe: &Token,
-        leading: Vec<Trivia>,
-    ) -> Parsed<Node> {
+    fn failing_stage(&mut self, left: Node, pipe: &Token, leading: Vec<Trivia>) -> Parsed<Node> {
         let start = self.pos;
         let keyword = self.next();
         let next = self.peek();

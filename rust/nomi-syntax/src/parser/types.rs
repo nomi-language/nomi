@@ -6,11 +6,7 @@ use super::*;
 /// `ty` as a message writes it, on one line.
 pub(super) fn spelling(ty: &TypeExpr) -> String {
     let list = |types: &[TypeExpr], between: &str| {
-        types
-            .iter()
-            .map(spelling)
-            .collect::<Vec<_>>()
-            .join(between)
+        types.iter().map(spelling).collect::<Vec<_>>().join(between)
     };
     match &ty.kind {
         TypeKind::SimpleType(t) => t.name.to_string(),
@@ -267,12 +263,7 @@ impl Parser<'_> {
             let (trailing, separated) = self.field_decl_end();
             fields.push(self.field_decl(name, Some(ty), None, leading, trailing));
             let next = self.peek();
-            if !separated
-                && !matches!(
-                    next.kind,
-                    T::Eof | T::RBrace | T::Comment | T::BlankLine
-                )
-            {
+            if !separated && !matches!(next.kind, T::Eof | T::RBrace | T::Comment | T::BlankLine) {
                 return fail(
                     next.pos,
                     format!(
@@ -283,10 +274,7 @@ impl Parser<'_> {
             }
         }
         if !self.accept(T::RBrace) {
-            return fail(
-                open.pos,
-                "expected '}' to close anonymous struct type",
-            );
+            return fail(open.pos, "expected '}' to close anonymous struct type");
         }
         if fields.is_empty() {
             return fail(open.pos, literal::EMPTY_ANON_STRUCT);

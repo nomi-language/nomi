@@ -181,7 +181,10 @@ impl<'t> Parser<'t> {
             return fail(rule.pos, "a struct's `when` rule comes after every field");
         }
         if t.kind == T::TypeIdent {
-            return fail(t.pos, "variants are not allowed in a struct body — variants belong in an enum body");
+            return fail(
+                t.pos,
+                "variants are not allowed in a struct body — variants belong in an enum body",
+            );
         }
         if t.kind != T::Ident {
             if t.kind == T::When || before_colon {
@@ -252,7 +255,10 @@ impl<'t> Parser<'t> {
             let t = p.peek();
             if t.kind != T::TypeIdent && !t.is_word("embeds") {
                 if t.kind == T::Ident && p.peek_at(1).kind == T::Colon {
-                    return fail(t.pos, "fields are not allowed in an enum body — fields belong in a struct body");
+                    return fail(
+                        t.pos,
+                        "fields are not allowed in an enum body — fields belong in a struct body",
+                    );
                 }
                 let got = message::shown(t);
                 return fail(
@@ -336,13 +342,7 @@ impl<'t> Parser<'t> {
             variant.embedded_type_expr = Some(Box::new(ty));
         } else {
             match self.kind() {
-                T::Eof
-                | T::RBrace
-                | T::Newline
-                | T::Semicolon
-                | T::Comma
-                | T::Comment
-                | T::Eq => {}
+                T::Eof | T::RBrace | T::Newline | T::Semicolon | T::Comma | T::Comment | T::Eq => {}
                 T::LBrace => {
                     variant.kind = VariantKind::Struct;
                     self.pos += 1;
@@ -406,8 +406,7 @@ impl<'t> Parser<'t> {
             }
         }
         let mut inner = None;
-        if self.goes_on_line()
-            && matches!(next.kind, T::TypeIdent | T::Ident | T::LParen | T::Hash)
+        if self.goes_on_line() && matches!(next.kind, T::TypeIdent | T::Ident | T::LParen | T::Hash)
         {
             inner = Some(self.type_annotation()?);
         }
@@ -426,13 +425,21 @@ impl<'t> Parser<'t> {
             header.push_str(&spelling(inner));
             if next.kind == T::Where && self.goes_on_line() {
                 if type_params.is_empty() {
-                    return fail(next.pos, format!("`where` bounds a type parameter, and `{keyword} {name}` declares none"));
+                    return fail(
+                        next.pos,
+                        format!(
+                            "`where` bounds a type parameter, and `{keyword} {name}` declares none"
+                        ),
+                    );
                 }
                 where_clauses = self.where_clause()?;
                 header.push_str(&where_text(&where_clauses));
             }
         } else if subtype {
-            return fail(name_pos, format!("`subtype {name}` names the type it narrows: `subtype {name} Int end`"));
+            return fail(
+                name_pos,
+                format!("`subtype {name}` names the type it narrows: `subtype {name} Int end`"),
+            );
         } else if let Some(first) = type_params.first() {
             return fail(first.pos, format!("zero-sized `type {name}` takes no type parameters: it has no value for them to describe"));
         }
@@ -527,14 +534,23 @@ impl<'t> Parser<'t> {
         let mut where_clauses = Vec::new();
         if self.at(T::Where) && self.goes_on_line() {
             if type_params.is_empty() {
-                return fail(self.peek().pos, format!("`where` bounds a type parameter, and `typealias {name}` declares none"));
+                return fail(
+                    self.peek().pos,
+                    format!(
+                        "`where` bounds a type parameter, and `typealias {name}` declares none"
+                    ),
+                );
             }
             where_clauses = self.where_clause()?;
         }
         if self.at(T::When) && self.goes_on_line() {
             return fail(self.peek().pos, format!("a typealias has no rule, since it is its target under another name: for the values of {target} that satisfy a rule, declare `subtype {name} {target}` with a `when` rule as the first line of its body"));
         }
-        let target = if bounds.len() == 1 { bounds.pop() } else { None };
+        let target = if bounds.len() == 1 {
+            bounds.pop()
+        } else {
+            None
+        };
         let alias = TypeAlias {
             attached_tests: Vec::new(),
             name: name.into(),
@@ -653,7 +669,10 @@ impl<'t> Parser<'t> {
         }
         fail(
             self.peek().pos,
-            format!("{}'s `when` rule goes inside its body, {place}", kind.article),
+            format!(
+                "{}'s `when` rule goes inside its body, {place}",
+                kind.article
+            ),
         )
     }
 
@@ -716,10 +735,7 @@ impl<'t> Parser<'t> {
         };
         fail(
             t.pos,
-            format!(
-                "{article}'s body holds {holds}, got {}",
-                message::shown(t)
-            ),
+            format!("{article}'s body holds {holds}, got {}", message::shown(t)),
         )
     }
 

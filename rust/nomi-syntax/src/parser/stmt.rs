@@ -46,9 +46,10 @@ impl<'t> Parser<'t> {
             return Ok(());
         }
         let is_word = !name.text.is_empty()
-            && name.text.char_indices().all(|(i, c)| {
-                c == '_' || c.is_alphabetic() || i > 0 && c.is_numeric()
-            });
+            && name
+                .text
+                .char_indices()
+                .all(|(i, c)| c == '_' || c.is_alphabetic() || i > 0 && c.is_numeric());
         match &*name.text {
             "derive" => fail(name.pos, "`@derive` is not supported; declare a derived conformance with `derive Iface for Type`"),
             "impl" => fail(name.pos, "`@impl` is not supported; write implementation functions inside `impl Interface for Type` blocks"),

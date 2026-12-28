@@ -14,12 +14,11 @@ impl<'t> Parser<'t> {
         let line = t.pos.line;
         if t.kind == T::Hash {
             if ends_statement(n1, line) || n1.kind == T::Ident && n2.kind != T::Dot {
-                return Err(ParseError::new(
-                    t.pos,
-                    "a Nomi comment starts with `//`, not `#`",
-                )
-                .fix(Fix::replace("Write `//`", t.pos, t.pos.right(1), "//"))
-                .into());
+                return Err(
+                    ParseError::new(t.pos, "a Nomi comment starts with `//`, not `#`")
+                        .fix(Fix::replace("Write `//`", t.pos, t.pos.right(1), "//"))
+                        .into(),
+                );
             }
             return Ok(());
         }
@@ -52,10 +51,7 @@ impl<'t> Parser<'t> {
             .fix(Fix::replace("Write `=`", n1.pos, end, "="))
             .into());
         }
-        if matches!(n1.kind, T::Plus | T::Minus)
-            && n2.kind == n1.kind
-            && t.touches(n1)
-            && same_line
+        if matches!(n1.kind, T::Plus | T::Minus) && n2.kind == n1.kind && t.touches(n1) && same_line
         {
             let after = self.peek_at(3);
             if ends_statement(after, line) || after.kind == T::RBrace {

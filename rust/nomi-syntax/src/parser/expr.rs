@@ -284,9 +284,7 @@ impl<'t> Parser<'t> {
             }
             T::Not if on_line && next.kind == T::In => {
                 Err(ParseError::new(op.pos, "`not in` is not an operator")
-                    .hint(
-                        "to test that a collection does not hold a value, write `not x in xs`",
-                    )
+                    .hint("to test that a collection does not hold a value, write `not x in xs`")
                     .into())
             }
             _ => Ok(()),
@@ -316,7 +314,7 @@ impl<'t> Parser<'t> {
         let dot = self.next();
         let name = self.peek();
         match name.kind {
-            T::Int | T::Float => return self.numbered_field(left, dot),
+            T::Int | T::Float => self.numbered_field(left, dot),
             T::LBrace if dot.touches(name) => fail(dot.pos, "a field name follows `.` after a value; `{` starts a struct literal of its own, written where a value starts"),
             T::Ident | T::TypeIdent => {
                 self.pos += 1;
@@ -571,7 +569,9 @@ impl<'t> Parser<'t> {
                 let op = if shifts { SHIFT_RIGHT } else { &t.text };
                 (
                     format!("an `is` test's pattern ends before `{op}`"),
-                    format!("to use the test's value, put the test in parentheses: `(x is P) {op} ...`"),
+                    format!(
+                        "to use the test's value, put the test in parentheses: `(x is P) {op} ...`"
+                    ),
                 )
             }
             _ => return Ok(()),
@@ -579,12 +579,7 @@ impl<'t> Parser<'t> {
         Err(ParseError::new(t.pos, message).hint(hint).into())
     }
 
-    fn membership(
-        &mut self,
-        left: Node,
-        leading: Vec<Trivia>,
-        stop_at_pipe: bool,
-    ) -> Parsed<Node> {
+    fn membership(&mut self, left: Node, leading: Vec<Trivia>, stop_at_pipe: bool) -> Parsed<Node> {
         let op = self.peek();
         if is_comparison(&left) {
             return Err(
@@ -605,14 +600,11 @@ impl<'t> Parser<'t> {
             T::In => ParseError::new(t.pos, "`in` does not chain with another `in`")
                 .hint("join two tests with `and`: `x in xs and x in ys`"),
             T::Gt if self.at_shift_right(self.pos) => return Ok(()),
-            T::EqEq | T::BangEq | T::Lt | T::Gt | T::LtEq | T::GtEq | T::Is => ParseError::new(
-                t.pos,
-                format!("`in` does not chain with `{}`", t.text),
-            )
-            .hint(format!(
-                "put the test in parentheses: `(x in xs) {} ...`",
-                t.text
-            )),
+            T::EqEq | T::BangEq | T::Lt | T::Gt | T::LtEq | T::GtEq | T::Is => {
+                ParseError::new(t.pos, format!("`in` does not chain with `{}`", t.text)).hint(
+                    format!("put the test in parentheses: `(x in xs) {} ...`", t.text),
+                )
+            }
             _ => return Ok(()),
         };
         Err(e.into())
@@ -670,10 +662,8 @@ impl<'t> Parser<'t> {
         let Some(before) = self.previous().filter(|_| open.kind == T::LBracket) else {
             return Ok(());
         };
-        if !matches!(
-            before.kind,
-            T::Ident | T::SelfKw | T::RParen | T::RBracket
-        ) || before.finish() != open.pos
+        if !matches!(before.kind, T::Ident | T::SelfKw | T::RParen | T::RBracket)
+            || before.finish() != open.pos
         {
             return Ok(());
         }

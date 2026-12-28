@@ -77,12 +77,7 @@ pub struct Edit {
 
 impl Fix {
     /// The fix that writes `text` over the source from `start` to `end`.
-    pub fn replace(
-        title: impl Into<String>,
-        start: Pos,
-        end: Pos,
-        text: impl Into<String>,
-    ) -> Fix {
+    pub fn replace(title: impl Into<String>, start: Pos, end: Pos, text: impl Into<String>) -> Fix {
         Fix {
             title: title.into(),
             edits: vec![Edit {

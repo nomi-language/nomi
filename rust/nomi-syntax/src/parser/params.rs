@@ -103,10 +103,7 @@ impl<'t> Parser<'t> {
         list.close(&mut params);
         self.skip_breaks_before(T::Gt);
         if !self.accept(T::Gt) {
-            return fail(
-                self.peek().pos,
-                "expected '>' to close type parameters",
-            );
+            return fail(self.peek().pos, "expected '>' to close type parameters");
         }
         Ok(params)
     }
@@ -314,10 +311,7 @@ impl<'t> Parser<'t> {
                     T::Arrow => break,
                     T::Comma => self.pos += 1,
                     T::Eof => {
-                        return fail(
-                            keyword.pos,
-                            "unterminated lambda parameters (missing '->')",
-                        )
+                        return fail(keyword.pos, "unterminated lambda parameters (missing '->')")
                     }
                     _ => {
                         return fail(
@@ -351,11 +345,7 @@ impl<'t> Parser<'t> {
 
     /// Reads a lambda's body on the line of its `->`, and answers it with
     /// where it ends.
-    fn lambda_line(
-        &mut self,
-        keyword: &Token,
-        stop_at_pipe: bool,
-    ) -> Parsed<(Syntax<Block>, Pos)> {
+    fn lambda_line(&mut self, keyword: &Token, stop_at_pipe: bool) -> Parsed<(Syntax<Block>, Pos)> {
         let start = self.pos;
         let stmt = if self.at(T::Underscore) && self.peek_at(1).kind == T::Eq {
             self.name_binding(stop_at_pipe)

@@ -1,7 +1,15 @@
-//! Nomi's syntax: the lexer, and the tokens it yields.
+//! Nomi's syntax: the lexer, the tokens, the tree and the parser.
 //!
 //! * [`lexer::lex`] turns a source text into [`token::Token`]s, comments and
 //!   the line ends that end a statement included.
+//! * [`parser`] turns the tokens into the tree, or into the errors.
+//! * [`ast`] declares the tree. Each node is a [`ast::Syntax`]: a head every
+//!   node has (its id, position, span and comments) and a kind with fields of
+//!   its own. A place that holds one kind of node is typed as that kind.
+//! * [`shape`] walks a tree without naming its types. The declarations in
+//!   [`ast`] generate the walk, so it reaches every field.
+//! * [`diagnostic`] is what the parser reports: an error with its code, hints
+//!   and fix.
 //! * [`precedence`] is the one table of the operators' binding levels.
 //! * [`keyword`] holds the reserved and the contextual words.
 //!

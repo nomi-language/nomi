@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use nomi_syntax::ast::{declared, Head, ItemComments, Trivia, TriviaKind};
 use nomi_syntax::diagnostic::{Failure, ParseError};
@@ -144,6 +145,26 @@ fn quoted(s: &str) -> String {
     format!("\"{escaped}\"")
 }
 
+/// Prints how long lexing and parsing every tracked file takes, for the same
+/// files the Go test times.
+#[test]
+fn time_files() {
+    let Some(inputs) = cases() else { return };
+    let files = inputs.iter().filter(|x| x.population == "file");
+    let sources: Vec<Vec<u8>> = files.map(|x| x.read("src")).collect();
+    let bytes: usize = sources.iter().map(Vec::len).sum();
+    let start = Instant::now();
+    let accepted = sources
+        .iter()
+        .filter(|source| parse_file(&lex(source)).is_ok())
+        .count();
+    println!(
+        "{} files, {bytes} bytes, {accepted} accepted: {:?}",
+        sources.len(),
+        start.elapsed()
+    );
+}
+
 /// Parses on a thread of its own: a debug build needs more stack for the
 /// deepest nesting the parser reads than a test's thread has.
 #[test]
@@ -151,7 +172,11 @@ fn trees_and_errors_agree() {
     let Some(inputs) = cases() else { return };
     let compared = std::thread::Builder::new()
         .stack_size(64 << 20)
-        .spawn(move || compare("syntax", &inputs, "syntax", |source| dump_syntax(&lex(source))))
+        .spawn(move || {
+            compare("syntax", &inputs, "syntax", |source| {
+                dump_syntax(&lex(source))
+            })
+        })
         .expect("a thread");
     assert!(compared.join().is_ok(), "syntax differs");
 }
@@ -210,6 +235,116 @@ fn go_name(field: &str) -> String {
     stem.split('_')
         .map(|word| word[..1].to_uppercase() + &word[1..])
         .collect()
+}
+
+/// The fields of Go's types that these types leave out, those of any type
+/// under "". A stage after the parser fills them in, but for three: an
+/// attached test's kind is always "test", an integer of any size is one
+/// value here, and a qualified type has its module's position as its own.
+const LEFT_OUT: &[(&str, &[&str])] = &[
+    (
+        "",
+        &[
+            "Decorators",
+            "DefinitionFile",
+            "Definition",
+            "DefinitionSpan",
+        ],
+    ),
+    ("", &["Expansion", "ImplIface", "ShapeHead"]),
+    ("Assertion", &["Check"]),
+    ("AttachedTest", &["Kind"]),
+    ("Binary", &["Wrapping"]),
+    ("Call", &["InferredDispatchTarget", "IsTailCall"]),
+    ("FuncDef", &["AutoSynth"]),
+    ("ImplBlock", &["SynthOrigin", "TypeBody", "pending"]),
+    ("IntLit", &["Big"]),
+    ("ListLit", &["Kind", "EmbedsEnum"]),
+    ("ListPattern", &["Kind"]),
+    ("StructLit", &["EmptyMap"]),
+    ("TaggedString", &["expansion", "template"]),
+];
+
+/// The structs of Go's package that are no type of the tree here.
+const NOT_HERE: &[&str] = &[
+    // What later stages add to the tree.
+    "Decorator",
+    "EmbeddedFile",
+    "EmbeddedFiles",
+    "Expansion",
+    "SubtypeBaseType",
+    "SubtypeParentCheck",
+    "SubtypeRule",
+    "UncheckedSubtype",
+    "implPending",
+    // What a node's head holds, and the leaves the dump writes by hand.
+    "DollarRef",
+    "ItemComments",
+    "Span",
+    "SpanCarrier",
+    "Trivia",
+    "TriviaCarrier",
+    // The walks' own.
+    "childField",
+    "field",
+    "inspector",
+    "operandRule",
+    "stepCell",
+];
+
+/// Requires each type to have the fields Go's has, in Go's order.
+#[test]
+fn types_agree() {
+    let Some(dir) = std::env::var_os("NOMI_SYNTAX_CASES") else {
+        println!("skipped: NOMI_SYNTAX_CASES names no directory of cases");
+        return;
+    };
+    let schema = fs::read_to_string(Path::new(&dir).join("schema.txt")).expect("schema.txt");
+    let here: BTreeMap<&str, Vec<String>> = declared()
+        .map(|(name, fields)| {
+            let fields = fields.iter().map(|f| go_name(f));
+            (*name, fields.filter(|f| !f.is_empty()).collect())
+        })
+        .collect();
+    let mut seen = BTreeSet::new();
+    let mut wrong = Vec::new();
+    for line in schema.lines() {
+        let mut words = line.split(' ');
+        let name = words.next().unwrap_or_default();
+        seen.insert(name);
+        let words: Vec<&str> = words.collect();
+        let mut fields = Vec::new();
+        let mut i = 0;
+        while let Some(word) = words.get(i) {
+            i += 1;
+            let pair = word.strip_suffix("Line").filter(|stem| {
+                words.get(i).and_then(|next| next.strip_suffix("Col")) == Some(stem)
+            });
+            i += usize::from(pair.is_some());
+            let field = pair.unwrap_or(word);
+            if (name, field, pair.is_some()) != ("QualifiedType", "Module", true) {
+                fields.push(field);
+            }
+        }
+        let out: Vec<&str> = LEFT_OUT
+            .iter()
+            .filter(|(kind, _)| kind.is_empty() || *kind == name)
+            .flat_map(|(_, fields)| fields.iter().copied())
+            .collect();
+        fields.retain(|f| !f.is_empty() && !out.contains(f));
+        match here.get(name) {
+            None if NOT_HERE.contains(&name) => {}
+            None => wrong.push(format!("{name} is missing")),
+            Some(ours) if *ours != fields => {
+                wrong.push(format!("{name}\n  Go   {fields:?}\n  Rust {ours:?}"));
+            }
+            Some(_) => {}
+        }
+    }
+    let extra = here.keys().filter(|name| !seen.contains(*name));
+    wrong.extend(extra.map(|name| format!("Go declares no {name}")));
+    println!("types: {} of {} differ", wrong.len(), seen.len());
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 struct Dump(String);

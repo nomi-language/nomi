@@ -290,10 +290,7 @@ impl<'t> Parser<'t> {
                 break;
             }
             if !self.accept(T::Comma) {
-                return fail(
-                    self.peek().pos,
-                    "expected ',' or ')' in tuple pattern",
-                );
+                return fail(self.peek().pos, "expected ',' or ')' in tuple pattern");
             }
         }
         list.close(&mut patterns);
@@ -403,10 +400,7 @@ impl<'t> Parser<'t> {
             let end = self.pos;
             self.list_separators(&mut list)?;
             if !self.comma_since(end) && !self.at_end() && !self.at(T::RBrace) {
-                return fail(
-                    self.peek().pos,
-                    "expected `,` or `}` after the map entry",
-                );
+                return fail(self.peek().pos, "expected `,` or `}` after the map entry");
             }
         }
         if !self.accept(T::RBrace) {
@@ -457,12 +451,7 @@ impl<'t> Parser<'t> {
                     Some((index, _)) => {
                         self.soft_error(
                             ParseError::new(t.pos, "a struct pattern takes one `..`").fix(
-                                Fix::replace(
-                                    "Drop the second `..`",
-                                    t.pos,
-                                    t.pos.right(2),
-                                    "",
-                                ),
+                                Fix::replace("Drop the second `..`", t.pos, t.pos.right(2), ""),
                             ),
                         );
                         index
@@ -490,10 +479,7 @@ impl<'t> Parser<'t> {
             } else {
                 if let Some((_, at)) = rest {
                     if !std::mem::replace(&mut is_misplaced, true) {
-                        self.soft_error(ParseError::new(
-                            at,
-                            "`..` goes last in a struct pattern",
-                        ));
+                        self.soft_error(ParseError::new(at, "`..` goes last in a struct pattern"));
                     }
                 }
                 fields.push(self.field_pattern(&head)?);
@@ -620,7 +606,10 @@ impl<'t> Parser<'t> {
                 return fail(open.pos, "expected ']' in list pattern");
             }
             if is_rest && !is_name {
-                return fail(dots.pos, "a list pattern's `..` takes a name or nothing when elements follow it");
+                return fail(
+                    dots.pos,
+                    "a list pattern's `..` takes a name or nothing when elements follow it",
+                );
             }
             if !self.accept(T::Comma) {
                 return fail(self.peek().pos, "expected ',' or ']' in list pattern");

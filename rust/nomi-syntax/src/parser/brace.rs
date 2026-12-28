@@ -95,9 +95,7 @@ fn find(tokens: &[Token]) -> Option<(ParseError, u32)> {
 fn ends_line(rest: &[Token], line: u32) -> bool {
     match rest.iter().find(|t| t.kind != T::Comment) {
         None => true,
-        Some(t) => {
-            matches!(t.kind, T::Newline | T::BlankLine | T::Eof) || t.pos.line > line
-        }
+        Some(t) => matches!(t.kind, T::Newline | T::BlankLine | T::Eof) || t.pos.line > line,
     }
 }
 

@@ -59,7 +59,10 @@ fn no_file_re_export(import: &ImportStmt, at: Pos) -> Parsed<()> {
     } else {
         format!("list the items to re-export, as in `pub import {path}.{{name, Type}}`, or have importers import `{path}` directly")
     };
-    let message = format!("`{}` is a file, and a file cannot be re-exported", name_of(last));
+    let message = format!(
+        "`{}` is a file, and a file cannot be re-exported",
+        name_of(last)
+    );
     Err(ParseError::new(at, message).hint(hint).into())
 }
 
@@ -174,7 +177,13 @@ impl<'t> Parser<'t> {
         let segments: Vec<Node> = if first.kind == T::Path {
             paths::segments(first)
                 .into_iter()
-                .map(|s| self.segment(s.name.starts_with(|c: char| c.is_ascii_uppercase()), &s.name, s.pos))
+                .map(|s| {
+                    self.segment(
+                        s.name.starts_with(|c: char| c.is_ascii_uppercase()),
+                        &s.name,
+                        s.pos,
+                    )
+                })
                 .collect()
         } else {
             vec![self.name_node(first)]
@@ -293,7 +302,10 @@ impl<'t> Parser<'t> {
                 out.parent = Some(t.pos);
                 self.pos += 1;
                 if self.at(T::As) {
-                    return fail(self.peek().pos, "`self` in an import list is a marker, not a name; it cannot be aliased");
+                    return fail(
+                        self.peek().pos,
+                        "`self` in an import list is a marker, not a name; it cannot be aliased",
+                    );
                 }
             } else {
                 let mut name = self.dotted_import_name(prefix, open, pos)?;
@@ -475,6 +487,9 @@ impl<'t> Parser<'t> {
 /// by `::`. A lowercase name after a `.` counts, and so does all before it.
 fn file_segments(path: &[Node], written: usize) -> usize {
     let is_type = |segment: &&Node| matches!(segment.kind, NodeKind::TypeIdent(_));
-    let types = path[written.min(path.len())..].iter().rev().take_while(is_type);
+    let types = path[written.min(path.len())..]
+        .iter()
+        .rev()
+        .take_while(is_type);
     path.len() - types.count()
 }

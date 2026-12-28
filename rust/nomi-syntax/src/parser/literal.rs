@@ -170,10 +170,7 @@ struct Update {
 
 impl Update {
     fn missing_comma<X>(&self, at: &Token) -> Parsed<X> {
-        fail(
-            at.pos,
-            format!("expected `,` or `}}` after {}", self.label),
-        )
+        fail(at.pos, format!("expected `,` or `}}` after {}", self.label))
     }
 }
 
@@ -348,7 +345,12 @@ impl<'t> Parser<'t> {
 
     /// The node for the literal `t`, with `sign` in front, written at `pos`.
     pub(super) fn literal(&mut self, t: &Token, sign: &str, pos: Pos) -> Parsed<Node> {
-        let invalid = |what: &str| fail(t.pos, format!("invalid {what} {}", quote(t.text.as_bytes())));
+        let invalid = |what: &str| {
+            fail(
+                t.pos,
+                format!("invalid {what} {}", quote(t.text.as_bytes())),
+            )
+        };
         let lexeme: Text = format!("{sign}{}", t.text).into();
         let kind: NodeKind = match t.kind {
             T::Int => match read_int(&t.text) {
@@ -503,10 +505,7 @@ impl<'t> Parser<'t> {
             _ => operand,
         };
         if value.head.id != pipe.head.id {
-            let edits = vec![
-                edit(start, start, "(".into()),
-                edit(end, end, ")".into()),
-            ];
+            let edits = vec![edit(start, start, "(".into()), edit(end, end, ")".into())];
             return e.fix(fix("Put the `dbg`'s operand in parentheses", edits));
         }
         let before = first.checked_sub(2).map(|i| self.tokens[i].kind);
@@ -529,10 +528,7 @@ impl<'t> Parser<'t> {
             }
         };
         let edits = vec![edit(keyword.pos, start, open.into()), edit(end, end, stage)];
-        e.fix(fix(
-            "Write `|> dbg` as the pipeline's last stage",
-            edits,
-        ))
+        e.fix(fix("Write `|> dbg` as the pipeline's last stage", edits))
     }
 
     /// Reads the reason after `todo` or `unreachable`, when there is one on
@@ -552,7 +548,9 @@ impl<'t> Parser<'t> {
         if is_string_start(next.kind) || is_tagged_string(next.kind) {
             return fail(
                 next.pos,
-                format!("{what} reason is a plain string literal: it cannot interpolate or carry a tag"),
+                format!(
+                    "{what} reason is a plain string literal: it cannot interpolate or carry a tag"
+                ),
             );
         }
         Ok(None)
@@ -964,10 +962,7 @@ impl<'t> Parser<'t> {
             let end = self.pos;
             self.list_separators(&mut list)?;
             if !self.comma_since(end) && !self.at_end() && !self.at(T::RBrace) {
-                return fail(
-                    self.peek().pos,
-                    "expected `,` or `}` after the map entry",
-                );
+                return fail(self.peek().pos, "expected `,` or `}` after the map entry");
             }
         }
         if !self.accept(T::RBrace) {
@@ -1296,13 +1291,7 @@ impl<'t> Parser<'t> {
     pub(super) fn bare_field_ends(&self) -> bool {
         matches!(
             self.kind(),
-            T::Comma
-                | T::RBrace
-                | T::Newline
-                | T::Semicolon
-                | T::Comment
-                | T::BlankLine
-                | T::Eof
+            T::Comma | T::RBrace | T::Newline | T::Semicolon | T::Comment | T::BlankLine | T::Eof
         )
     }
 

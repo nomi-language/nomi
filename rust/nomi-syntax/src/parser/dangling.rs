@@ -122,7 +122,8 @@ fn targets(nodes: &Vec<Node>) -> Vec<Target> {
 /// node around the comment, the one that ends last before it, or else the
 /// one that starts first after it, or else that innermost node.
 fn nearest(targets: &[Target], at: Pos) -> Option<(NodeId, Side)> {
-    let best = |of: &mut dyn Iterator<Item = &Target>, better: &dyn Fn(&Target, &Target) -> bool| {
+    let best = |of: &mut dyn Iterator<Item = &Target>,
+                better: &dyn Fn(&Target, &Target) -> bool| {
         of.copied()
             .reduce(|best, t| if better(&t, &best) { t } else { best })
     };
@@ -141,10 +142,7 @@ fn nearest(targets: &[Target], at: Pos) -> Option<(NodeId, Side)> {
         })
     };
     let before = best(
-        &mut targets
-            .iter()
-            .filter(inside)
-            .filter(|t| t.span.end <= at),
+        &mut targets.iter().filter(inside).filter(|t| t.span.end <= at),
         &|a, b| {
             let key = |t: &Target| (std::cmp::Reverse(t.span.end), t.span.start, t.depth);
             key(a) < key(b)
@@ -154,10 +152,7 @@ fn nearest(targets: &[Target], at: Pos) -> Option<(NodeId, Side)> {
         return Some((t.id, Side::After));
     }
     let after = best(
-        &mut targets
-            .iter()
-            .filter(inside)
-            .filter(|t| at < t.span.start),
+        &mut targets.iter().filter(inside).filter(|t| at < t.span.start),
         &|a, b| {
             let key = |t: &Target| (t.span.start, std::cmp::Reverse(t.span.end), t.depth);
             key(a) < key(b)

@@ -45,6 +45,8 @@ use crate::token::TokenKind as T;
 use crate::token::{Pos, Token};
 
 /// How deep expressions, types and patterns nest before the parser gives up.
+/// Reading that deep takes up to 1 MB of stack in a release build and 8 MB
+/// in a debug one.
 pub const MAX_NESTING: u32 = 256;
 
 /// How many errors [`parse_all`] reports.

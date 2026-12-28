@@ -480,7 +480,9 @@ pub(super) fn asserts(node: &Node) -> bool {
         NodeKind::TupleLit(n) => asserts_any(&n.items),
         NodeKind::MapLit(n) => {
             n.spreads.iter().any(|s| asserts(&s.head))
-                || n.entries.iter().any(|e| asserts(&e.key) || asserts(&e.value))
+                || n.entries
+                    .iter()
+                    .any(|e| asserts(&e.key) || asserts(&e.value))
         }
         NodeKind::StructLit(n) => n.fields.iter().any(|f| asserts(&f.value)),
         NodeKind::If(n) => asserts_opt(&n.cond) || block(&n.then) || asserts_opt(&n.otherwise),

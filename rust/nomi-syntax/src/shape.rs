@@ -156,4 +156,3 @@ pub fn cast<T: Shape>(shape: &dyn Shape) -> Option<&T> {
 pub fn cast_mut<T: Shape>(shape: &mut dyn Shape) -> Option<&mut T> {
     (shape as &mut dyn Any).downcast_mut()
 }
-

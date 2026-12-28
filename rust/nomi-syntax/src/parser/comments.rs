@@ -140,7 +140,8 @@ impl Parser<'_> {
         let (same, own) = self.boundary_comments();
         if let Some(t) = same {
             if list.pending.is_empty() && list.last.is_some() && !list.last_has_trailing {
-                list.later.extend(list.last.map(|i| (i, Place::Trailing, t)));
+                list.later
+                    .extend(list.last.map(|i| (i, Place::Trailing, t)));
                 list.last_has_trailing = true;
             } else {
                 list.pending.push(t);
@@ -338,8 +339,7 @@ impl ListComments {
     pub(super) fn bare_item(&mut self) {
         if let Some(last) = self.last {
             let pending = self.pending.drain(..);
-            self.later
-                .extend(pending.map(|t| (last, Place::After, t)));
+            self.later.extend(pending.map(|t| (last, Place::After, t)));
         }
     }
 

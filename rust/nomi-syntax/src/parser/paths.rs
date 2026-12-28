@@ -69,7 +69,8 @@ pub(super) fn is_import_segment(t: &Token) -> bool {
         T::Ident | T::TypeIdent | T::DotDot => true,
         T::Comment | T::DocComment | T::TestPrompt => false,
         _ => {
-            t.text.starts_with(|c: char| c == '_' || c.is_ascii_alphabetic())
+            t.text
+                .starts_with(|c: char| c == '_' || c.is_ascii_alphabetic())
                 && t.text
                     .bytes()
                     .all(|b| b == b'_' || b.is_ascii_alphanumeric())
@@ -137,7 +138,10 @@ fn note_uses_in(stmts: &mut [Node]) {
         }
     };
     for stmt in stmts.iter() {
-        if matches!(stmt.kind, NodeKind::ImportStmt(_) | NodeKind::ImportBlock(_)) {
+        if matches!(
+            stmt.kind,
+            NodeKind::ImportStmt(_) | NodeKind::ImportBlock(_)
+        ) {
             continue;
         }
         walk(stmt.view(), &mut |_, shape| {
@@ -180,7 +184,7 @@ fn imports_of(stmts: &mut [Node]) -> impl Iterator<Item = &mut ImportStmt> {
 fn binding_of(import: &ImportStmt) -> Option<Text> {
     let last = import.module_path.last()?;
     let is_file = matches!(last.kind, NodeKind::Ident(_));
-    if !import.names.is_empty() && !(import.include_parent && is_file) {
+    if !(import.names.is_empty() || import.include_parent && is_file) {
         return None;
     }
     match &import.module_alias.as_deref().unwrap_or(last).kind {
