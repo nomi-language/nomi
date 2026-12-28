@@ -1,7 +1,6 @@
 package dap
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,7 +16,6 @@ import (
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/vm"
-	"github.com/nomi-language/nomi/std"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -75,9 +73,10 @@ type session struct {
 	// path is the program's file, absolute.
 	path string
 	test bool
-	p    *program
+	p    *vmhost.Program
+	prog target
 	// d is nil for a launch without debugging (noDebug).
-	d  *debugger
+	d  debugger
 	io *programIO
 
 	mu      sync.Mutex
@@ -101,8 +100,6 @@ type session struct {
 	nextBP int
 	// exceptions are each thread's last exception stop, for exceptionInfo.
 	exceptions map[int]vm.Stop
-	// cache holds the expressions compiled for evaluation (evaluate.go).
-	cache compileCache
 	// restartMu is held while a restartFrame, stepBack or reverseContinue
 	// request answers, so the stop it leads to is reported after the
 	// response.
@@ -238,13 +235,13 @@ func (s *Server) prepare(args launchArgs) (*session, error) {
 			return nil, err
 		}
 	}
-	if !args.NoDebug {
-		sess.d = vm.NewDebugger()
+	if s.Engine == nil {
+		sess.runOnVM()
+	} else if err := sess.runOnEngine(s.Engine); err != nil {
+		return nil, err
+	}
+	if sess.d != nil {
 		sess.d.SetExceptionFilters(vm.ExceptionFilters{Traps: true, Assertions: true, MainErrors: true})
-		if sess.justMyCode() {
-			sess.d.SetSkipFiles(std.IsSourcePath)
-		}
-		sess.p.SetDebugger(sess.d)
 	}
 	return sess, nil
 }
@@ -439,79 +436,18 @@ func (sess *session) start() {
 	}
 	sess.mu.Unlock()
 	go func() {
-		for {
-			var pass *vm.Pass
-			if sess.d != nil {
-				pass = sess.d.StartPass()
-			}
-			code := sess.run(pass)
-			if pass != nil && pass.Abandoned() {
-				// A step back or reverse continue abandoned this run of the
-				// program and planned the replay that runs next.
-				if sess.d.Planned() {
-					continue
-				}
-				return
-			}
+		if code, ended := sess.prog.Run(); ended {
 			sess.finish(code)
-			return
 		}
 	}()
 }
 
-// run runs the program as `nomi run` or `nomi test` would, and answers its
-// exit status. On a debug machine it is one pass over the program
-// (vm.Pass): what a replay of recorded history writes is dropped.
-func (sess *session) run(pass *vm.Pass) int {
-	out, errOut := sess.io.stdout(), sess.io.stderr()
-	if pass != nil {
-		out, errOut = pass.Gate(out), pass.Gate(errOut)
-	}
-	// The program's own stderr (`io.eprint`) is gated as its stdout is.
-	sess.p.SetErrorOutput(errOut)
-	if !sess.test {
-		err := sess.p.Run(context.Background(), out, sess.args.Args, false)
-		if err == nil {
-			return 0
-		}
-		if blocked, ok := vmhost.IsBlocked(err); ok {
-			blocked.Write(errOut, vmhost.DisplayPath(sess.path))
-			return 1
-		}
-		vmhost.WriteFailure(errOut, err)
-		return vmhost.ExitCode(err)
-	}
-	if restore, err := vmhost.DefaultTestEnv(); err == nil {
-		defer restore()
-	}
-	format := vmhost.TestFormatText
-	if sess.args.Format != "" {
-		format, _ = vmhost.ParseTestFormat(sess.args.Format)
-	}
-	rep := vmhost.NewTestReportFormat(out, format)
-	// A case's own output is in its record; in json mode the output stream
-	// carries only records, so output from outside every case goes to the
-	// error stream, as `nomi test --format json` sends it.
-	caseOut := out
-	if format == vmhost.TestFormatJSON {
-		caseOut = errOut
-	}
-	// Each case's output reaches the console as the case writes it, so a
-	// stopped case shows what it has printed so far, and the text report
-	// does not print it again under the case's line. It goes to the
-	// program's output in json mode too, where a test runner finds the
-	// records among other lines; the records still carry it.
-	sess.p.StreamTestOutput(out)
-	opts := vmhost.TestOptions{}
+// selected are the cases a test launch runs: the ones its line names, or all.
+func (sess *session) selected() vmhost.TestOptions {
 	if sess.args.Line > 0 {
-		opts = vmhost.TestOptions{Line: int(sess.args.Line), LineSet: true}
+		return vmhost.TestOptions{Line: int(sess.args.Line), LineSet: true}
 	}
-	label := func(name string) string { return vmhost.TestName(sess.path, name) }
-	sess.p.Test(caseOut, rep, sess.path, opts, label)
-	if rep.Summary() {
-		return 1
-	}
-	return 0
+	return vmhost.TestOptions{}
 }
 
 // finish reports the program's end.
@@ -528,7 +464,7 @@ func (sess *session) finish(code int) {
 	sess.s.send(&godap.TerminatedEvent{Event: event("terminated")})
 }
 
-// kill stops the program for good (vm.Debugger.Kill) and closes its terminal.
+// kill stops the program for good and closes its terminal.
 func (sess *session) kill() {
 	sess.mu.Lock()
 	if sess.killed {
@@ -537,9 +473,7 @@ func (sess *session) kill() {
 	}
 	sess.killed = true
 	sess.mu.Unlock()
-	if sess.d != nil {
-		sess.d.Kill()
-	}
+	sess.prog.Kill()
 	sess.io.close()
 }
 

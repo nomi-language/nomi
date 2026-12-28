@@ -221,7 +221,7 @@
 //! | `event` | With | Says |
 //! |---|---|---|
 //! | `stopped` | `reason`, `text`, `thread`, `pos`, `at_line`, `functions` | the program stopped, as [`Stop`] describes |
-//! | `arrived` | `breakpoint`, `run`, `replays` | the program came to a breakpoint that asks |
+//! | `arrived` | `breakpoint`, `pos`, `run`, `replays` | the program came to a breakpoint that asks |
 //! | `wrote` | `to`: `stdout` or `stderr`, `bytes` | so many bytes follow on that stream |
 //! | `reads` | | the program waits for its standard input |
 //! | `ended` | `status`, `error` or null | the program is over, or the engine says why it could not go on |

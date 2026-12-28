@@ -242,6 +242,21 @@ func TestSession_TheDebugConsoleHasNoInput(t *testing.T) {
 	h.check("console_input")
 }
 
+// A launch without debugging runs past a breakpoint and a trap, and answers
+// what a debugger is asked for with none.
+func TestSession_WithoutDebugging(t *testing.T) {
+	h := newHarness(t)
+	config := runConfig("failures.nomi")
+	config["noDebug"] = true
+	h.start(false, config)
+	h.breakAt("failures.nomi", 9)
+	h.configure()
+	h.wait("terminated")
+	h.request("threads", nil)
+	h.disconnect()
+	h.check("no_debug")
+}
+
 // Step in passes through the standard library to the user's lambda, unless
 // justMyCode is false.
 func TestSession_JustMyCode(t *testing.T) {

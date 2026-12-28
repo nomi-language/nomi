@@ -1,7 +1,8 @@
 // Package dap is `nomi dap`: a Debug Adapter Protocol server over stdio that
-// runs a Nomi program in process on a debug machine (internal/vm package
-// doc, "Debug machines") and lets an editor set breakpoints, step, step
-// back, and read the stack and locals.
+// runs a Nomi program under a debugger and lets an editor set breakpoints,
+// step, step back, and read the stack and locals. The program runs in process
+// on a debug machine (internal/vm package doc, "Debug machines"), or on the
+// Rust engine ("The two engines").
 //
 // A session is one launch. It loads the program with vmhost: `mode: "run"`
 // runs `main` of a file (or of a project's single entry point), `mode:
@@ -18,6 +19,31 @@
 // The message types are github.com/google/go-dap's. protocol.go adds the
 // parts its v0.12.0 lacks.
 //
+// # The two engines
+//
+// A session holds its program as a target and the debugger over it as a
+// debugger (target.go), and everything else in the package is written once
+// over the two. onvm.go is the VM's: vm.Debugger's own methods, with its values
+// and scopes. onengine.go is the Rust engine's, which `nomi dap` uses under
+// NOMI_ENGINE=rust ([Server.Engine]). It starts `nomi-engine debug` on the
+// program's image and speaks the engine's protocol
+// (internal/rustengine.Debugging). The two debuggers number threads, frames
+// and targets alike and give the same reasons for a stop, so the engine's
+// answers become vm.Stop, vm.StackFrame and the rest.
+//
+// What a breakpoint decides (breakpoints.go) is decided here on both. The
+// engine asks when the program comes to a breakpoint with a condition, a hit
+// count or a log message, and waits. It evaluates a variable or a path of
+// fields on one, and no other expression. Such an expression is refused with a
+// message that says so (beyondEngine). The names in a breakpoint's expression
+// are looked up when the program comes to it, and not when it is set. A test
+// launch with `format: "json"` is refused, and so is a test file with a case
+// that the VM cannot run.
+//
+// TestTheRustEngineHoldsTheSameConversations runs this package's tests on the
+// engine that NOMI_ENGINE_BIN names. onlyOnTheVM lists the ones it does not
+// pass, with the reason.
+//
 // # What the debugger reads
 //
 // The IR builder records each function's variables (name, temporary, Nomi
@@ -30,11 +56,11 @@
 // items by the ordinals that read them (`first` through `twentieth`), so a
 // watch or hover that is a variable or a path of names on one (`p.x`,
 // `nested.second.first`) follows those children with nothing compiled
-// (readPath, evaluate.go).
+// (readPath, onvm.go).
 //
 // # Evaluation
 //
-// Any other watch, hover or debug-console text, `pair.0` included, is
+// On the VM any other watch, hover or debug-console text, `pair.0` included, is
 // checked and lowered by vmhost as a function appended to the frame's file,
 // whose parameters are the frame's variables it names at their recorded
 // types, and accepted or rejected as Nomi. It runs on a view of the stopped
@@ -48,7 +74,8 @@
 // # Step back
 //
 // Step back and reverse continue replay the program rather than restore a
-// saved state (internal/vm's debugtravel.go). A debug machine counts the
+// saved state (internal/vm's debugtravel.go, and rust/nomi-vm's
+// src/debug/travel.rs, which works as it does). A debug machine counts the
 // statements it runs and records each crossing out of the machine whose
 // result a replay cannot compute (input, the clock, randomness, timers,
 // files, std/compiler's hosts) with its result and statement. Going back

@@ -183,7 +183,11 @@ func TestTravel_ARecordingMismatchIsAnInternalError(t *testing.T) {
 	h.srv.mu.Lock()
 	sess := h.srv.sess
 	h.srv.mu.Unlock()
-	sess.d.RenameCrossingForTest(0, "io.write")
+	d, onVM := sess.d.(vmDebugger)
+	if !onVM {
+		t.Fatal("only the VM's recording can be changed from here")
+	}
+	d.RenameCrossingForTest(0, "io.write")
 	h.do("stepBack", thread)
 	thread = h.stopped()
 	h.request("exceptionInfo", map[string]any{"threadId": thread})

@@ -231,6 +231,7 @@ impl Wire {
             "arrived",
             [
                 ("breakpoint", breakpoint.into()),
+                ("pos", place(arrival.pos)),
                 ("run", run.into()),
                 ("replays", arrival.replays.into()),
             ],
@@ -763,7 +764,9 @@ mod tests {
         driver.ask(r#"{"do":"breakpoints","file":"","at":[{"line":3,"asks":7},{"line":99}]}"#);
         assert_eq!(driver.hears(), r#"{"id":null,"ok":{"lines":[3,null]}}"#);
         driver.does(r#"{"do":"start"}"#);
-        let arrived = r#"{"event":"arrived","breakpoint":7,"run":1,"replays":false}"#;
+        let pos = r#"{"file":"","line":3,"col":0,"end_line":0,"end_col":0}"#;
+        let arrived =
+            format!(r#"{{"event":"arrived","breakpoint":7,"pos":{pos},"run":1,"replays":false}}"#);
         assert_eq!(driver.hears(), arrived);
         // This one waits until it is decided.
         driver.ask(r#"{"id":1,"do":"threads"}"#);

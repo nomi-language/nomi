@@ -160,6 +160,7 @@ pub struct Hit {
 /// What a breakpoint decides from.
 #[derive(Clone, Copy, Debug)]
 pub struct Arrival<'a> {
+    pub pos: &'a Position,
     /// The names that can be read there.
     pub names: &'a [Variable],
     /// Which run of the program this is. Going back runs it again, and a
@@ -745,6 +746,7 @@ impl Debug {
         stack: &Stack,
     ) -> Option<Stop> {
         let mut names = None;
+        let pos = Position::of(&self.program, point.pos);
         let mut stop = Stop::new(Reason::Breakpoint, String::new());
         let mut stops = |decides: &Option<Decides>| {
             let Some(decides) = decides else {
@@ -758,6 +760,7 @@ impl Debug {
                 _ => Vec::new(),
             });
             let hit = decides(&Arrival {
+                pos: &pos,
                 names,
                 run: self.travel.run(),
                 replays: self.travel.replays(),
