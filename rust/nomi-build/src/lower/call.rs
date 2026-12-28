@@ -294,9 +294,9 @@ impl Builder<'_> {
         // What an interface's function reaches is called as any other is, and
         // the same one written with its type's name, `Range.contains?`, is
         // the host's.
-        let route = match (&c.callee, &decl.home, &*decl.name) {
-            (Callee::Fn(..), Home::Impl(_), "contains?") => route.or_else(|| self.within(&decl)),
-            (Callee::Method { .. }, Home::Impl(_), "compare" | "to_string") => {
+        let route = match (c.of_interface, &decl.home, &*decl.name) {
+            (false, Home::Impl(_), "contains?") => route.or_else(|| self.within(&decl)),
+            (true, Home::Impl(_), "compare" | "to_string") => {
                 route.filter(|r| !matches!(r, Route::Order(_) | Route::Debug))
             }
             _ => route,
@@ -486,17 +486,29 @@ impl Builder<'_> {
         let Type::Func(params, result) = &*kind else {
             return gap("a call of a value that is no function");
         };
-        let args = self.arguments(c, params)?;
-        self.record_early(c, early, *result);
-        let args = args.iter().flatten().map(|v| v.t).collect();
-        let out = Out {
+        let out = |func: Temp, tail| Out {
             form: CalleeForm::Indirect,
             callee: None,
-            func: f.t,
+            func,
             key_at: -1,
-            tail: c.tail,
+            tail,
             crosses: false,
         };
+        let mut args = self.arguments(c, params)?;
+        for (i, arg) in c.args.iter().enumerate() {
+            let (Arg::Own, Some(&ty)) = (arg, params.get(i)) else {
+                continue;
+            };
+            let all = self.frame_ref().supplied.get(&f.t);
+            let Some(made) = all.and_then(|all| all.get(i).copied().flatten()) else {
+                return gap("a default of a lambda made elsewhere");
+            };
+            let before = args.iter().take(i).flatten().map(|v| v.t).collect();
+            args[i] = Some(self.emit_call(e.pos, out(made, false), before, ty));
+        }
+        self.record_early(c, early, *result);
+        let args = args.iter().flatten().map(|v| v.t).collect();
+        let out = out(f.t, c.tail);
         Ok(self.emit_call(e.pos, out, args, *result))
     }
 

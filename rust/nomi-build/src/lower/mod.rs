@@ -139,6 +139,9 @@ struct Frame {
     spine: tests::Spine,
     /// What the stages of the pipe a name is bound to answered.
     staged: HashMap<LocalId, Vec<(Str, Temp)>>,
+    /// The functions that make what a call of a lambda leaves out, by the
+    /// temporary that holds the lambda.
+    supplied: HashMap<Temp, Vec<Option<Temp>>>,
     /// Where the setup being lowered answers.
     answer: Option<tests::Answer>,
 }
@@ -440,6 +443,7 @@ impl<'c> Builder<'c> {
             within: None,
             spine: tests::Spine::default(),
             staged: HashMap::new(),
+            supplied: HashMap::new(),
             answer: None,
         });
         self.block(at, "entry");
@@ -588,6 +592,9 @@ impl<'c> Builder<'c> {
             src: v.t,
             sym,
         }));
+        if let Some(all) = self.frame_ref().supplied.get(&v.t).cloned() {
+            self.frame().supplied.insert(dst, all);
+        }
         self.frame().places.insert(id, Place::Temp(dst, v.ty));
         let decl = self.name_pos(&local.name, local.pos);
         self.show(&local.name, dst, v.ty, at, decl);

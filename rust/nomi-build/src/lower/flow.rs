@@ -1027,7 +1027,18 @@ impl Builder<'_> {
     // --- functions in a body -----------------------------------------------
 
     pub(super) fn lambda(&mut self, lambda: &Rc<Lambda>) -> Result<Val> {
-        self.lambda_with(lambda, Signal::None)
+        let mut supplied = Vec::new();
+        for made in &lambda.defaults {
+            supplied.push(match made {
+                Some(made) => Some(self.lambda(made)?.t),
+                None => None,
+            });
+        }
+        let v = self.lambda_with(lambda, Signal::None)?;
+        if supplied.iter().any(Option::is_some) {
+            self.frame().supplied.insert(v.t, supplied);
+        }
+        Ok(v)
     }
 
     /// `signal`: how a `break` or a `continue` in it tells what calls it.

@@ -402,6 +402,9 @@ pub struct Lambda {
     pub inside: Point,
     /// The name it is declared with, when its own body reads it.
     pub itself: Option<LocalId>,
+    /// What a parameter is when a call leaves it out: a function of the
+    /// parameters before it.
+    pub defaults: Vec<Option<Rc<Lambda>>>,
 }
 
 #[derive(Clone, Debug)]
@@ -420,12 +423,16 @@ pub struct Call {
     pub by_name: bool,
     /// The function is written with its module, `io.capture`.
     pub of_module: bool,
+    /// The function is written with an interface's name, `Iter.map`.
+    pub of_interface: bool,
     /// Nothing reads the task it starts.
     pub unread: bool,
 }
 
 #[derive(Clone, Debug)]
 pub enum Arg {
+    /// What the lambda that is called has for it.
+    Own,
     Value(Expr),
     /// The call leaves the parameter out, and it stands for nothing: the
     /// state of an `Iter.loop` that has none.

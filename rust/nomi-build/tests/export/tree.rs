@@ -31,6 +31,9 @@ struct Reader<'w, 'a> {
     bound: HashMap<LocalId, &'a Json<'a>>,
     /// The names the statements that follow assert bare.
     asserted: Vec<&'a str>,
+    /// What a call through a name for a function leaves to its defaults,
+    /// while that function is read.
+    filling: Option<&'a Json<'a>>,
 }
 
 /// The body of the function `at` declares.
@@ -62,6 +65,9 @@ pub fn default<'a>(world: &World<'a>, at: At<'a>, decl: &FnDecl, slot: usize) ->
 /// What a `once` works out.
 pub fn once<'a>(world: &World<'a>, at: At<'a>) -> Result<Body> {
     let mut r = Reader::new(world, at);
+    for seen in &mut r.scopes {
+        seen.name = seen.name.map(|_| MADE_POINT);
+    }
     if let Some(first) = r.scopes.first_mut() {
         first.alone = at.node.get("Value").node() == "Block";
     }
@@ -190,6 +196,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             testing: false,
             bound: HashMap::new(),
             asserted: Vec::new(),
+            filling: None,
         };
         r.scopes_in(at.node, false);
         r
@@ -617,6 +624,22 @@ impl<'w, 'a> Reader<'w, 'a> {
                 inside = self.source.place(body).pos;
             }
         }
+        let mut defaults = Vec::new();
+        for (i, param) in node.list("Params").iter().enumerate() {
+            defaults.push(match (param.get("Default"), types.get(i)) {
+                (Json::Null, _) | (_, None) => None,
+                (value, Some(&ty)) => Some(Rc::new(Lambda {
+                    pos: place.pos,
+                    params: params.iter().take(i).cloned().collect(),
+                    param_types: types.iter().take(i).copied().collect(),
+                    result: ty,
+                    block: self.alone(value)?,
+                    inside,
+                    itself: None,
+                    defaults: Vec::new(),
+                })),
+            });
+        }
         Ok(Lambda {
             pos: place.pos,
             params,
@@ -625,6 +648,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             block: self.block(body)?,
             inside,
             itself: None,
+            defaults,
         })
     }
 
@@ -1082,7 +1106,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         callee: Callee,
     ) -> Result<ExprKind> {
         let decl = self.tables().func(func);
-        let filled = self.record("DefaultedRefs", whole);
+        let filled = self.filling.take().or_else(|| self.record("DefaultedRefs", whole));
         let from: Vec<(usize, FnId)> = filled.map_or(Ok(Vec::new()), |f| self.filled(f))?;
         if filled.is_none() && !decl.host && matches!(decl.home, Home::Module | Home::Body) {
             return Ok(ExprKind::Func(callee));
@@ -1109,6 +1133,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 never: false,
                 by_name: false,
                 of_module: false,
+                of_interface: false,
                 unread: false,
             })))
         })
@@ -1731,6 +1756,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             never,
             by_name: false,
             of_module: false,
+            of_interface: false,
             unread: false,
         })))
     }
@@ -1800,6 +1826,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 },
                 "SlotDefault" => match defaults.iter().find(|(slot, _)| *slot == i) {
                     Some(&(_, from)) => Arg::Default(from),
+                    None if kind == "CalleeValue" => Arg::Own,
                     None => return gap("a default the checker did not record"),
                 },
                 "SlotNone" => Arg::Nothing,
@@ -1830,6 +1857,37 @@ impl<'w, 'a> Reader<'w, 'a> {
             "FieldAccess" => func.get("Field"),
             _ => func,
         };
+        let copied = self.record("CallDefaults", at).filter(|r| !r.text("Ref").is_empty());
+        if let (Some(filled), Some(from)) = (copied, copied.and_then(|r| self.source.node(r.text("Ref")))) {
+            // The function the name stands for, of what the call gives it.
+            args.retain(|a| matches!(a, Arg::Value(_)));
+            let ty = self.ty(func)?;
+            let Type::Func(types, result) = &*self.kind(ty) else {
+                return gap("a call of a name for no function");
+            };
+            let given = types.iter().take(args.len()).copied().collect();
+            let ty = self.tables().ty(Type::Func(given, *result));
+            self.filling = Some(filled);
+            let value = Expr {
+                pos: self.source.place(from).pos,
+                span: None,
+                ty,
+                steps: Vec::new(),
+                shown: None,
+                kind: self.form(from, ty)?,
+            };
+            return Ok(ExprKind::Call(Box::new(Call {
+                callee: Callee::Value(Rc::new(ExprBox(value))),
+                order: (0..args.len()).collect(),
+                args,
+                tail: node.flag("IsTailCall"),
+                never: record.flag("NeverReturns"),
+                by_name: false,
+                of_module: false,
+                of_interface: false,
+                unread: record.flag("Unawaited"),
+            })));
+        }
         let callee = match kind {
             "CalleeVariant" => {
                 let Type::Named(decl, _) = &*self.kind(ty) else {
@@ -1902,6 +1960,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             tail: node.flag("IsTailCall"),
             never: record.flag("NeverReturns"),
             by_name: node.list("Args").iter().any(|a| a.node() == "NamedArg"),
+            of_interface: record.get("Callee").get("Qualifier").text("Kind") == "QualInterface",
             of_module: func.node() == "FieldAccess" && func.get("Object").node() == "Ident",
             unread: record.flag("Unawaited"),
         })))
