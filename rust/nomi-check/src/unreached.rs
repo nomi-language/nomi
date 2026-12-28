@@ -3,10 +3,12 @@
 //! A path starts with the name an import binds, and what follows is below
 //! what the import names.
 
+use nomi_text::suggest::closest;
+
 use crate::arena::{FileId, ScopeId};
-use crate::diagnostic::{Edit, Fix, Missing};
+use crate::diagnostic::{joined, Edit, Fix, Missing};
 use crate::program::{Program, Target};
-use crate::source::{Reached, Sources};
+use crate::source::{Listing, Reached, Sources};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unreached {
@@ -21,6 +23,8 @@ pub enum Unreached {
         rest: Box<str>,
         is_file: bool,
     },
+    /// It names a file, where a value is needed.
+    File { path: Box<str> },
     /// It names a directory, where a file is needed or a `value`.
     Directory { path: Box<str>, value: bool },
     /// It names `dir`, or what is below it, which is another package's root.
@@ -65,6 +69,7 @@ impl Unreached {
                      `{bound}`"
                 )
             }
+            Unreached::File { path } => format!("`{path}` is a file, not a value"),
             Unreached::Directory { path, value } => {
                 let what = if *value { "value" } else { "file" };
                 format!("`{path}` is a directory, not a {what}")
@@ -88,6 +93,77 @@ impl Unreached {
                 let below = if *below_file { " below it" } else { "" };
                 format!("`{path}` names no file: {import} has no {leaf}.nomi{below}")
             }
+        }
+    }
+
+    /// What to write for `member` of the file that the path is meant to
+    /// reach.
+    fn help(&self, member: &str) -> Option<String> {
+        let (path, bound, rest) = match self {
+            Unreached::NotImported { path } => (path, "", ""),
+            Unreached::BoundAs {
+                path, bound, rest, ..
+            } => (path, &**bound, &**rest),
+            _ => return None,
+        };
+        if !rest.is_empty() {
+            return Some(format!("write `{bound}{rest}.{member}`"));
+        }
+        let (above, file) = path.rsplit_once("::")?;
+        let keep = format!("import its directory (`import {above}`) and keep `{path}.{member}`");
+        let dir = above.rsplit("::").next().unwrap_or(above);
+        Some(if !bound.is_empty() {
+            format!("write `{bound}.{member}`, or {keep}")
+        } else if dir == above {
+            format!("import the file (`import {path}`) and write `{file}.{member}`, or {keep}")
+        } else {
+            format!(
+                "import the file (`import {path}`) and write `{file}.{member}`, or a directory \
+                 above it (`import {above}`) and write `{dir}::{file}.{member}`"
+            )
+        })
+    }
+
+    /// What to write for a path of `from` that is `below` the name `bound`,
+    /// which `import` binds.
+    fn reached_help(
+        &self,
+        program: &Program,
+        sources: &Sources,
+        from: FileId,
+        (bound, below): (&str, &str),
+        import: &str,
+    ) -> Option<String> {
+        let listing = |path: &str| {
+            let path: Vec<&str> = path.split("::").collect();
+            program.listing(sources, from, &path)
+        };
+        match self {
+            Unreached::Directory { path, .. } => {
+                Some(match listing(&format!("{import}::{below}")).files.first() {
+                    Some(file) => format!("name a file in it, as in `{path}::{file}.name`"),
+                    None => "a path at a use names a .nomi file".into(),
+                })
+            }
+            Unreached::OtherPackage { dir: None, .. } => Some(
+                "a package is reached by its own name: add it with `nomi add` and import it by \
+                 that name"
+                    .into(),
+            ),
+            Unreached::NoFile {
+                import: place,
+                leaf,
+                below_file,
+                ..
+            } => {
+                let spelled = match below.rsplit_once("::") {
+                    Some((parent, _)) => format!("{bound}::{parent}"),
+                    None => bound.to_string(),
+                };
+                let place = (&**place, *below_file);
+                Some(held(&listing(place.0), leaf, &spelled, place))
+            }
+            _ => None,
         }
     }
 
@@ -153,8 +229,9 @@ impl Program {
         &self,
         sources: &Sources,
         (file, scope): (FileId, ScopeId),
-        path: &str,
-    ) -> Option<Unreached> {
+        (path, member): (&str, &str),
+    ) -> Option<(Unreached, Option<String>)> {
+        let member = if member.is_empty() { "name" } else { member };
         let (head, below) = path.split_once("::")?;
         let imports = &self.files[file].modules;
         let name = self.names.find(head);
@@ -170,7 +247,9 @@ impl Program {
                     _ => return None,
                 };
                 let is_file = matches!(at, Target::Module(_));
-                return Some(below_import(sources, file, path, (&import, is_file), below));
+                let what = below_import(sources, file, path, (&import, is_file), below);
+                let help = what.reached_help(self, sources, file, (head, below), &import);
+                return Some((what, help));
             }
             _ => {}
         }
@@ -179,15 +258,48 @@ impl Program {
             rest.is_some_and(|x| x.is_empty() || x.starts_with("::"))
         };
         let Some(import) = imports.iter().find(starts) else {
-            return Some(Unreached::NotImported { path: path.into() });
+            let what = Unreached::NotImported { path: path.into() };
+            let help = what.help(member);
+            return Some((what, help));
         };
         let segments: Vec<&str> = import.spelled.split("::").collect();
-        Some(Unreached::BoundAs {
+        let what = Unreached::BoundAs {
             path: path.into(),
             import: import.spelled.clone(),
             bound: self.text(import.bound).into(),
             rest: path[import.spelled.len()..].into(),
-            is_file: sources.import(file, &segments).is_some(),
-        })
+            is_file: !matches!(sources.reach(file, &segments), Reached::Directory(_)),
+        };
+        let help = what.help(member);
+        Some((what, help))
+    }
+}
+
+/// The most files that a hint lists.
+const MOST_FILES: usize = 6;
+
+/// What `listing` holds, at `place`, which `leaf` is none of. The file names
+/// what is there with `spelled` before it. `below_file` says that `place` is a
+/// file, whose directory has its name.
+fn held(listing: &Listing, leaf: &str, spelled: &str, (place, below_file): (&str, bool)) -> String {
+    let Listing { files, directories } = listing;
+    let all = files.iter().chain(directories).map(|x| &**x);
+    if let Some(x) = closest(leaf, all) {
+        return format!("did you mean `{spelled}::{x}`?");
+    }
+    let files = files.iter().filter(|x| !x.ends_with("_test"));
+    let files = files.map(|x| format!("`{spelled}::{x}`"));
+    let directories = directories.iter();
+    let directories = directories.map(|x| format!("the directory `{spelled}::{x}`"));
+    let mut all: Vec<String> = files.chain(directories).collect();
+    if all.len() > MOST_FILES {
+        all.truncate(MOST_FILES);
+        all.push("more".into());
+    }
+    match (below_file, &all[..]) {
+        (true, []) => format!("no file is below {place}"),
+        (true, all) => format!("{place} has {} below it", joined(all)),
+        (false, []) => format!("{place} holds no .nomi file"),
+        (false, all) => format!("{place} holds {}", joined(all)),
     }
 }

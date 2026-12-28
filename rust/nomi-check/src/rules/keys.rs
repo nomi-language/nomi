@@ -12,11 +12,11 @@ use nomi_syntax::shape::cast;
 use crate::arena::{DeclId, TypeId};
 use crate::body::literal::literal_form;
 use crate::body::ranges::literal_range;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::Item;
 use crate::program::{Meaning, Shape};
 use crate::range::{Family, Range};
-use crate::source::starts_at;
+use crate::related::Beside;
 
 use super::{bare, every, Rules};
 
@@ -89,22 +89,24 @@ impl<'a> Rules<'_, 'a> {
             } else {
                 return;
             };
-            let mut seen: Vec<Constant> = Vec::new();
+            let mut seen: Vec<(Constant, &Node)> = Vec::new();
             for key in keys {
                 let Some(constant) = self.constant(key) else {
                     continue;
                 };
-                if !seen.contains(&constant) {
-                    seen.push(constant);
+                let Some(&(_, first)) = seen.iter().find(|x| x.0 == constant) else {
+                    seen.push((constant, key));
                     continue;
-                }
+                };
                 let written = self.declared.sources[self.file].written(bare(key));
-                let key = (starts_at(key), written.into());
-                found.push((collection, key));
+                found.push((collection, written.into(), key, first));
             }
         });
-        for (collection, (pos, key)) in found {
-            self.report(pos, Problem::Repeated(Repeated { collection, key }));
+        for (collection, key, at, first) in found {
+            let problem = Problem::Repeated(Repeated { collection, key });
+            let found = Diagnostic::new(self.file, at, problem);
+            let found = found.beside(self.file, first, Beside::FirstGiven);
+            self.declared.program.diagnostics.push(found);
         }
     }
 

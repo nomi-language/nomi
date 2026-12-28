@@ -14,32 +14,40 @@
 //!   the reason each other one is refused.
 //!
 //! The compiler asks the rest. [`Catalog`] reads the translations of a file,
-//! and [`Declared`] makes the table that a program carries for a declaration.
+//! and [`Declared`] checks a declaration with its translations and makes the
+//! table that a program carries for it. A check needs the plural rules, the
+//! genders and the cases of the locale a text is in, so a compiler has the
+//! [`Data`] of every locale and not a program's cut of it.
 //!
 //! `message` reads and prints a message, `check` holds one to its phrase and
-//! its locale, `format` writes one, `catalog` reads the TOML of a catalog, and
-//! `load` checks its entries. Numbers, dates, amounts and plural categories
+//! its locale, `format` writes one, `catalog` reads the TOML of a catalog,
+//! `entry` holds an entry to its declaration, and `load` reads a whole catalog
+//! for a program that runs. Numbers, dates, amounts and plural categories
 //! are nomi-locale's.
 //!
-//! A check stops at the first problem of an entry, the only one a rejection
-//! gives. The compiler reports them all, with where each is and a hint.
+//! A check answers every [`Problem`], with where it is and what to do about
+//! it, as a compiler reports them. A rejection gives the first one's message.
+//! Reading a message stops at the first thing wrong with how it is written.
 //!
 //! [`Data`]: nomi_locale::Data
 
 mod catalog;
 mod check;
 mod declared;
+mod entry;
 mod format;
 mod json;
 mod language;
 mod load;
 mod message;
 mod names;
+mod problem;
 mod table;
 
 pub use catalog::Catalog;
-pub use declared::{Declared, Phrase, Use};
+pub use declared::{Declared, Disagreement, Phrase, Use};
 pub use format::{format_raw, noun_raw};
 pub use language::language_name;
 pub use load::{load_raw, Tables};
+pub use problem::{Problem, Span};
 pub use table::{Kind, Param};

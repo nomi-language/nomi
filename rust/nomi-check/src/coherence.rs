@@ -11,11 +11,13 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ImplId, TypeId};
 use crate::declare::Declaring;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::Item;
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, Impl, ImplHead, ImplOrigin, Means, Program, Shape};
+use crate::related::Beside;
+use crate::scope::dependencies_first;
 use crate::source::Sources;
 use crate::types::{each_part, TypeKind, Types};
 
@@ -68,7 +70,14 @@ pub enum Incoherence {
     },
     /// An impl that is one of several of its interface and does not write its
     /// arguments.
-    Unwritten { interface: DeclId, ty: DeclId },
+    Unwritten {
+        interface: DeclId,
+        ty: DeclId,
+        /// The interface as the header would name it, and the type as it
+        /// does.
+        header: TypeId,
+        written: Box<str>,
+    },
     /// An impl for any argument, beside one that it covers.
     Covers {
         impl_of: TypeId,
@@ -238,7 +247,7 @@ impl Incoherence {
                  file declares — `impl Name` gives an interface its own functions in the file \
                  that declares it, and a type's functions are written in its declaration"
             ),
-            Incoherence::Unwritten { interface, ty } => {
+            Incoherence::Unwritten { interface, ty, .. } => {
                 let name = |x: &DeclId| program.text(program.decls[*x].name);
                 format!(
                     "`{}` implements `{}` more than once, so each impl writes its type \
@@ -277,6 +286,21 @@ impl Incoherence {
                  \"{file}\" — merge its functions into one block"
             ),
         }
+    }
+}
+
+impl Incoherence {
+    pub(crate) fn help(&self, program: &Program) -> Option<String> {
+        Some(match self {
+            Incoherence::Unwritten {
+                header, written, ..
+            } => format!("write `impl {} for {written}`", program.display(*header)),
+            Incoherence::Covers { .. } => "a receiver implements an interface either once, \
+                                           generic in its type arguments, or once per distinct \
+                                           concrete argument list"
+                .into(),
+            _ => return None,
+        })
     }
 }
 
@@ -542,8 +566,14 @@ impl<'a> Coherence<'_, 'a> {
         let Some(&at) = group.iter().max_by_key(|x| score(x)) else {
             return;
         };
-        let (file, pos) = (self.block(at).file, self.pos(self.block(at)));
-        self.report(file, pos, what);
+        let place = |x: ImplId| (self.block(x).file, self.pos(self.block(x)));
+        let (file, pos) = place(at);
+        let mut found = Diagnostic::new(file, pos, Problem::Incoherent(Box::new(what)));
+        let others = group.iter().filter(|&&x| x != at).map(|&x| place(x));
+        if let Some((file, pos)) = others.into_iter().find(|x| !self.sources().is_std(x.0)) {
+            found = found.beside(file, pos, Beside::OtherImpl);
+        }
+        self.declared.program.diagnostics.push(found);
     }
 
     /// A type with the name of its module before it, unless the entry
@@ -601,6 +631,7 @@ impl<'a> Coherence<'_, 'a> {
             });
             own.extend(functions.map(|x| (ty, x)));
         }
+        let files = dependencies_first(self.sources());
         let mut groups: BTreeMap<_, Vec<DeclId>> = BTreeMap::new();
         for &(ty, function) in &own {
             let key = (self.name_of(ty), self.name_of(function), ty);
@@ -610,7 +641,10 @@ impl<'a> Coherence<'_, 'a> {
         for ((.., ty), group) in groups {
             // One the checker made has no place of its own.
             let first = group.iter().filter(|&&x| program.decls[x].node.is_some());
-            let first = first.min_by_key(|&&x| program.decls[x].pos);
+            let first = first.min_by_key(|&&x| {
+                let of = &program.decls[x];
+                (of.pos, files.iter().position(|&y| y == of.file))
+            });
             let Some(first) = first.filter(|_| group.len() > 1) else {
                 continue;
             };
@@ -757,7 +791,7 @@ impl<'a> Coherence<'_, 'a> {
             let of = block.receiver.map(|x| &self.program().decls[x]);
             let local = of.filter(|x| x.file == file).map(|x| x.kind);
             let name = block.receiver.map(|x| self.name_of(x));
-            let name = match (name, crate::scope::head_name(written)) {
+            let name: Box<str> = match (name, crate::scope::head_name(written)) {
                 (Some(name), _) => name.into(),
                 (None, Some((_, name))) => name.into(),
                 (None, None) => continue,
@@ -765,6 +799,9 @@ impl<'a> Coherence<'_, 'a> {
             let written = spelled(written).into();
             match local {
                 Some(DeclKind::Interface) => {}
+                _ if self.is_alias_of(file, &name) => {
+                    types.push((file, pos, Incoherence::OfType { ty: name, written }))
+                }
                 Some(_) => types.push((file, pos, Incoherence::OfType { ty: name, written })),
                 None => {
                     let file_name = self.module(file);
@@ -824,7 +861,14 @@ impl<'a> Coherence<'_, 'a> {
             return;
         }
         if !head.written {
-            self.report(file, block.pos, Incoherence::Unwritten { interface, ty });
+            let written = receiver_of(node).map(spelled).unwrap_or_default();
+            let what = Incoherence::Unwritten {
+                interface,
+                ty,
+                header: impl_of,
+                written: written.into(),
+            };
+            self.report(file, block.pos, what);
             return;
         }
         let types = &self.program().types;
@@ -858,6 +902,7 @@ impl<'a> Coherence<'_, 'a> {
                 continue;
             };
             let receiver = block.receiver.or_else(|| self.namesake(&block));
+            let receiver = receiver.map(|x| self.stands_for(x));
             let Some((ty_package, why)) = self.stray(id, &block, interface, receiver) else {
                 continue;
             };
@@ -895,12 +940,40 @@ impl<'a> Coherence<'_, 'a> {
         }
     }
 
+    /// Whether `file` declares a typealias of this name.
+    fn is_alias_of(&self, file: FileId, name: &str) -> bool {
+        let program = self.program();
+        let found = program.names.find(name);
+        let found = found.and_then(|x| program.module_scope(file).names.get(&x)?.target.decl());
+        found.is_some_and(|x| {
+            let of = &program.decls[x];
+            of.kind == DeclKind::Alias && of.file == file
+        })
+    }
+
     /// The type of std with the name of one that nothing declares where
     /// `block` writes it.
     fn namesake(&self, block: &Impl) -> Option<DeclId> {
         let program = self.program();
         let written = receiver_of(self.node(block)?)?;
-        let name = program.names.find(&crate::scope::head_name(written)?.1)?;
+        self.std_named(program.names.find(&crate::scope::head_name(written)?.1)?)
+    }
+
+    /// The type of std with the name of the host type `decl`, when it is one
+    /// the language is built on: a declaration of another with that name does
+    /// not count, as in Go. Or `decl`.
+    fn stands_for(&self, decl: DeclId) -> DeclId {
+        let of = &self.program().decls[decl];
+        let is_host = of.kind == DeclKind::HostType;
+        let std = is_host.then(|| self.std_named(of.name)).flatten();
+        let item = std.and_then(|x| self.program().known.item(x));
+        let of_the_language =
+            item.is_some_and(|x| PRIMITIVES.contains(&x) || matches!(x, Item::True | Item::False));
+        std.filter(|_| of_the_language).unwrap_or(decl)
+    }
+
+    fn std_named(&self, name: Name) -> Option<DeclId> {
+        let program = self.program();
         let mut std = self
             .sources()
             .ids()

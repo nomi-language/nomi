@@ -7,18 +7,17 @@ use crate::arena::TypeId;
 use crate::coherence::Incoherence;
 use crate::conformance::{Nonconforming, Nonconformity};
 use crate::coverage::Coverage;
-use crate::diagnostic::{Asked, Case, Problem};
+use crate::diagnostic::{Case, Problem};
 use crate::exit::{BadExit, Closed};
 use crate::lack::Lack;
 use crate::misfit::Misfit;
 use crate::mispattern::Mispattern;
 use crate::names::Name;
 use crate::program::{LocalKind, Program, Shape};
-use crate::refusal::Refusal;
+use crate::refusal::{Over, Refusal};
 use crate::rules::entry::Misstart;
 use crate::rules::exits::{Above, Exits, Useless};
 use crate::rules::iteration::Misplaced;
-use crate::rules::recursion::Endless;
 use crate::rules::returns::Idle;
 use crate::rules::unused::Unused;
 use crate::rules::visibility::Unseen;
@@ -49,7 +48,9 @@ impl Problem {
             Problem::UnknownType { name } | Problem::TypeArgCount { name, .. } => {
                 vec![name.to_string()]
             }
-            Problem::UndefinedName { name, .. } | Problem::MissingField { name, .. } => {
+            Problem::UndefinedName { name, .. }
+            | Problem::MissingField { name, .. }
+            | Problem::HashOfOwnEquality { ty: name } => {
                 vec![text(name)]
             }
             Problem::Mismatch {
@@ -152,7 +153,7 @@ impl Problem {
             Problem::Unworded(x) => return x.hints(),
             Problem::Unembedded(x) => return x.hints(),
             Problem::Astray(x) => return x.hints(),
-            Problem::Lack(x) => return x.hints(),
+            Problem::Lack(x) => return x.hints(program),
             Problem::Uncallable(x) => return x.hints(program),
             Problem::Unused(x) => return of_unused(x),
             Problem::Pattern(x) => return of_pattern(program, x),
@@ -217,6 +218,7 @@ impl Problem {
             Problem::NameCase {
                 what: "type parameter",
                 case: Case::Pascal,
+                of_function: true,
                 ..
             } => "a type parameter is a type name, so it starts with an uppercase letter, such as \
                   `T`"
@@ -251,7 +253,7 @@ impl Problem {
                     vec!["_"; *count].join(", ")
                 ),
             },
-            Problem::NotAStage { name: Some(_) } => {
+            Problem::NotAStage { .. } | Problem::VariantStage { .. } => {
                 "the pipe passes its value as the first argument of the call after `|>`; a name \
                  without parentheses is a function reference"
                     .into()
@@ -264,11 +266,8 @@ impl Problem {
             Problem::LostResult { .. } => {
                 "end its body with `Unit`, or discard the value there with `_ = ...`".into()
             }
-            Problem::VariantWithoutEnum {
-                name,
-                place: Asked::Open,
-            } => format!("qualify the variant with its enum: `Enum.{}`", text(name)),
-            Problem::UndecidedArguments { of, open, .. } => {
+            Problem::UndecidedArguments { of, open, .. }
+            | Problem::UndecidedItems { of, open, .. } => {
                 let names: Vec<String> = open.iter().map(|x| text(x).to_string()).collect();
                 let them = if names.len() == 1 { "it" } else { "them" };
                 format!(
@@ -344,6 +343,9 @@ impl Problem {
                     false => "remove it".into(),
                 }
             }
+            Problem::Idle(Idle::Return { alone: true, .. }) => {
+                "remove it; if the function isn't written yet, write `todo` instead".into()
+            }
             Problem::Idle(Idle::Return { .. }) => "remove it".into(),
             Problem::Idle(Idle::Branches(what)) => format!(
                 "remove the `{what}`; keep what it tests only if evaluating that has an effect \
@@ -354,10 +356,37 @@ impl Problem {
                  Iter.filter(keep)`"
                     .into()
             }
-            Problem::Endless(Endless::Cycle(_)) => {
-                "give one of them a path that returns without the call, or change an argument on \
-                 the way"
-                    .into()
+            Problem::Endless(x) => return x.help().into_iter().collect(),
+            Problem::Incoherent(x) => return x.help(program).into_iter().collect(),
+            Problem::NestedRows => "combine the two row lists into one, as in `subtests pairs, \
+                                    (a, b)`, or write the inner rows as a test of their own"
+                .into(),
+            Problem::RowsUndecided { .. } => {
+                "give the rows a type, as in `rows: List<Int> = []`".into()
+            }
+            Problem::UncheckedOperand {
+                op,
+                shifts,
+                want,
+                operand,
+            } => {
+                return operand
+                    .help(program, op, *shifts, *want)
+                    .into_iter()
+                    .collect()
+            }
+            Problem::UnlikeFields { .. } => {
+                "match the variant in a `case` and read the field there".into()
+            }
+            Problem::NotEveryVariant { .. } => {
+                "match the value with `case` to read a field only some variants have".into()
+            }
+            Problem::Refused(Refusal::Elements { whole, .. }) => {
+                let whole = text(whole);
+                format!(
+                    "build it from the elements, `{whole}(a, b)`, or from a tuple, `{whole}((a, \
+                     b))`"
+                )
             }
             Problem::BadExit(BadExit::From { what, place }) => of_exit(program, what, place),
             Problem::Misstart(Misstart::MainReturns) => {
@@ -370,12 +399,24 @@ impl Problem {
                         .into()
                 }
                 Unseen::Name { name, home, .. } if &**home == "std" => {
-                    format!("`{}` is not part of std's public surface", text(name))
+                    let name = text(name);
+                    let hint = format!("`{name}` is not part of std's public surface");
+                    match program.home_in_std(name) {
+                        Some(home) => {
+                            let page = home.replace("::", "/");
+                            format!(
+                                "{hint}; the public `{name}` is in `std::{home}`, \
+                                 https://nomi-lang.org/reference/{page}/"
+                            )
+                        }
+                        None => hint,
+                    }
                 }
                 Unseen::Name { .. } => "write `pub` to name it from other packages".into(),
                 _ => return Vec::new(),
             },
             Problem::Nonconforming(x) => return of_impl(program, x),
+            Problem::Aside(x) => return x.hint().into_iter().collect(),
             _ => return Vec::new(),
         };
         vec![one]
@@ -491,11 +532,40 @@ fn of_exit(program: &Program, what: &str, place: &Closed) -> String {
 }
 
 /// How an interface asks for the function that an impl writes otherwise.
+/// What to do about a default whose `where self` lists the `missing`, for a
+/// type that is `over` others when it is a distinct one.
+fn unmet(program: &Program, of: &Nonconforming, missing: &[TypeId], over: &Option<Over>) -> String {
+    let (ty, write) = (&of.ty, program.text(of.function));
+    let write = format!("write `fn {write}` in this impl");
+    let is_distinct = |x: &&TypeId| {
+        let of = program.types.as_named(**x);
+        of.is_some_and(|x| program.known.is(x.0, crate::known::Item::DistinctInterface))
+    };
+    let (distinct, others): (Vec<_>, Vec<_>) = missing.iter().partition(is_distinct);
+    let others = others.into_iter().map(|&x| program.display(x));
+    let others = others.collect::<Vec<_>>().join(" and ");
+    let Some(&&distinct) = distinct.last() else {
+        return format!("implement {others} for {ty}, or {write}");
+    };
+    let what = match over {
+        None => "is not a distinct type".to_string(),
+        Some(x) if x.types.is_empty() => "wraps nothing".to_string(),
+        Some(x) => x.shown(program).1,
+    };
+    let more = match others.is_empty() {
+        true => String::new(),
+        false => format!(" (implementing {others} alone is not enough)"),
+    };
+    let distinct = program.display(distinct);
+    format!("`{ty}` {what}, so it is not a {distinct}; {write}{more}")
+}
+
 fn of_impl(program: &Program, x: &Nonconforming) -> Vec<String> {
     match &x.how {
         Nonconformity::Renamed { want, .. } => {
             vec![format!("rename it '{}'", program.text(*want))]
         }
+        Nonconformity::Unmet { missing, over, .. } => vec![unmet(program, x, missing, over)],
         _ => Vec::new(),
     }
 }

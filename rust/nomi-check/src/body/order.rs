@@ -40,7 +40,8 @@ impl<'a> Checker<'_, 'a> {
         let late = |i: usize| {
             args[i].name().is_none() && last_named.is_some_and(|x| i < x) && is_lambda(args[i].node)
         };
-        let is_patch = |i: usize| self.body.patch == Some(argument(args[i].node).head.id);
+        let patch = self.body.patch.as_ref().map(|x| x.at);
+        let is_patch = |i: usize| patch == Some(argument(args[i].node).head.id);
         let (patches, all): (Vec<usize>, Vec<usize>) = all.into_iter().partition(|&i| is_patch(i));
         let (late, mut order): (Vec<usize>, Vec<usize>) = all.into_iter().partition(|&i| late(i));
         order.extend(late);
@@ -279,7 +280,7 @@ impl<'a> Checker<'_, 'a> {
                 }
                 _ => None,
             },
-            Found::Module(_) | Found::Directory | Found::Unresolved => None,
+            Found::Module(_) | Found::Directory(_) | Found::Unresolved => None,
         }
     }
 
@@ -329,7 +330,7 @@ impl<'a> Checker<'_, 'a> {
             _ => return None,
         };
         match owner {
-            Found::Local(_) | Found::Directory | Found::Unresolved => None,
+            Found::Local(_) | Found::Directory(_) | Found::Unresolved => None,
             Found::Module(file) => {
                 let scope = self.program().module_scope(file);
                 let found = scope.names.get(&name).and_then(|x| x.target.decl());

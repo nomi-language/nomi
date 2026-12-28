@@ -171,6 +171,7 @@ impl Declaring<'_> {
                 what: "type parameter",
                 name: x.name.clone(),
                 case: Case::Pascal,
+                of_function: true,
             };
             self.report(file, x.pos, 0, problem);
         }

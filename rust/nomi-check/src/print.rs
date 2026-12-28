@@ -172,6 +172,15 @@ impl Program {
         }
     }
 
+    /// The name `ty` is declared by, without its arguments, or the whole of a
+    /// type that has none.
+    pub(crate) fn display_decl(&self, ty: TypeId) -> String {
+        match self.types.as_named(ty) {
+            Some((decl, _)) => self.text(self.decls[decl].name).to_string(),
+            None => self.display(ty),
+        }
+    }
+
     fn write_module(&self, decl: DeclId, qualified: &[DeclId], out: &mut String) {
         if qualified.contains(&decl) {
             out.push_str(&self.files[self.decls[decl].file].module);

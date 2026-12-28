@@ -3,6 +3,7 @@
 use crate::arena::{DeclId, TypeId};
 use crate::names::Name;
 use crate::program::Program;
+use crate::refusal::Over;
 
 /// What an impl of `interface` for a type written as `ty` does wrong.
 #[derive(Clone, Debug)]
@@ -57,6 +58,8 @@ pub enum Nonconformity {
     Unmet {
         missing: Vec<TypeId>,
         asked: Vec<TypeId>,
+        /// What the type is over, when it is a distinct one.
+        over: Option<Over>,
     },
     /// It takes a default that makes or reads its `self`, which the type
     /// does not let it.
@@ -159,7 +162,7 @@ impl Nonconforming {
                      it{there}"
                 )
             }
-            Nonconformity::Unmet { missing, asked } => format!(
+            Nonconformity::Unmet { missing, asked, .. } => format!(
                 "`{ty}` does not implement {}, which `{interface}.{function}`'s default \
                  requires (`where self: {}`)",
                 all(missing),

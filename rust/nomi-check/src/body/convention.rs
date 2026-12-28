@@ -159,7 +159,12 @@ impl<'a> Checker<'_, 'a> {
 
     fn miscased(&mut self, file: FileId, pos: Pos, name: &str, what: &'static str, case: Case) {
         let name = name.into();
-        let problem = Problem::NameCase { what, name, case };
+        let problem = Problem::NameCase {
+            what,
+            name,
+            case,
+            of_function: false,
+        };
         self.declared.report(file, pos, 0, problem);
     }
 

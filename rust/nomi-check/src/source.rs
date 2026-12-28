@@ -4,11 +4,12 @@
 //! fills names syntax by a file and a node's id, and a stage that needs the
 //! syntax itself walks the tree here.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+use nomi_locale::Data;
 use nomi_phrase::Catalog;
-use nomi_syntax::ast::{Head, Node, NodeKind};
+use nomi_syntax::ast::{Head, Node, NodeKind, Spread};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_file;
@@ -32,8 +33,13 @@ pub struct Source {
 impl Source {
     /// The text that the expression `node` was read from, on one line.
     pub(crate) fn written(&self, node: &Node) -> String {
+        let text = self.between(starts_at(node), node.head.span.end);
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    /// The text from `start` to `end`.
+    pub(crate) fn between(&self, start: Pos, end: Pos) -> String {
         let mut out = String::new();
-        let (start, end) = (starts_at(node), node.head.span.end);
         let lines = self.text.split_inclusive('\n').enumerate();
         for (i, line) in lines.skip(start.line.max(1) as usize - 1) {
             let at = i as u32 + 1;
@@ -50,7 +56,7 @@ impl Source {
             };
             out.push_str(line.get(from..to).unwrap_or_default());
         }
-        out.split_whitespace().collect::<Vec<_>>().join(" ")
+        out
     }
 
     /// The module's last segment, which names the module in its own file.
@@ -131,6 +137,12 @@ pub struct Locale {
     pub gendered: bool,
 }
 
+/// A catalog, and the text it is read from.
+struct Translations {
+    catalog: Catalog,
+    text: Box<str>,
+}
+
 impl Default for Locales {
     fn default() -> Self {
         Locales {
@@ -152,7 +164,11 @@ pub struct Sources {
     /// What the files of a package call the others, by the package.
     names: HashMap<Box<str>, HashMap<Box<str>, Box<str>>>,
     /// The translations of a file for a locale.
-    catalogs: HashMap<(FileId, Box<str>), Arc<Catalog>>,
+    catalogs: HashMap<(FileId, Box<str>), Arc<Translations>>,
+    /// The packages in the program's own directory, beside its own.
+    held: HashSet<Box<str>>,
+    /// What is known of every locale.
+    pub(crate) locale_data: Option<&'static Data>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
 }
@@ -186,8 +202,35 @@ impl Sources {
 
     /// Adds `text`, the catalog of `file` for `locale`.
     pub fn add_catalog(&mut self, file: FileId, locale: &str, text: &str) {
-        let catalog = Arc::new(Catalog::read(text));
+        let catalog = Arc::new(Translations {
+            catalog: Catalog::read(text),
+            text: text.into(),
+        });
         self.catalogs.insert((file, locale.into()), catalog);
+    }
+
+    /// Says that `package` is in the program's own directory, so that what is
+    /// said of the program's files beside its errors is said of its files too.
+    pub fn hold(&mut self, package: &str) {
+        self.held.insert(package.into());
+    }
+
+    /// Whether `file` is in the program's own directory.
+    pub(crate) fn is_held(&self, file: FileId) -> bool {
+        let package = &self[file].package;
+        package.is_empty() || self.held.contains(package)
+    }
+
+    /// Gives what is known of every locale: its plural rules, and the genders
+    /// and the cases of its nouns. What the texts of phrases, nouns and
+    /// catalogs say is checked only with it.
+    pub fn set_locale_data(&mut self, data: &'static Data) {
+        self.locale_data = Some(data);
+    }
+
+    /// Whether `file` is one of the standard library's.
+    pub fn is_std(&self, file: FileId) -> bool {
+        &*self[file].package == "std"
     }
 
     /// What is known of the package `file` is in.
@@ -196,7 +239,28 @@ impl Sources {
     }
 
     pub(crate) fn catalog(&self, file: FileId, locale: &str) -> Option<&Catalog> {
-        self.catalogs.get(&(file, locale.into())).map(|x| &**x)
+        self.catalogs
+            .get(&(file, locale.into()))
+            .map(|x| &x.catalog)
+    }
+
+    /// The text of the catalog of `file` for `locale`.
+    pub fn catalog_text(&self, file: FileId, locale: &str) -> Option<&str> {
+        self.catalogs.get(&(file, locale.into())).map(|x| &*x.text)
+    }
+
+    /// Where the catalog of `file` for `locale` is, from the package's root.
+    pub fn catalog_path(&self, file: FileId, locale: &str) -> String {
+        let english = Locales::default();
+        let locales = self.package(file).map_or(&english, |x| &x.locales);
+        format!("{}/{locale}/{}.toml", locales.dir, self.in_package(file))
+    }
+
+    /// Where `file` is, from its package's root and without its extension.
+    pub(crate) fn in_package(&self, file: FileId) -> &str {
+        let file = &self[file];
+        let inside = file.module.strip_prefix(&*file.package);
+        inside.unwrap_or(&file.module).trim_start_matches('/')
     }
 
     pub fn ids(&self) -> impl Iterator<Item = FileId> {
@@ -306,6 +370,52 @@ impl Sources {
         known.then_some(Directory::Own)
     }
 
+    /// What the directory that `path` names in an import in `from` holds that
+    /// an import can name. Nothing when it is none.
+    pub(crate) fn listing(&self, from: FileId, path: &[&str]) -> Listing {
+        let (package, below) = self.led(from, path);
+        let folder = self.packages.get(package).and_then(|x| x.files.as_ref());
+        let mut out = Listing::default();
+        if let Some(folder) = folder {
+            for x in folder.entries(&below.join("/")).unwrap_or_default() {
+                let mut all = below.to_vec();
+                all.push(&x.name);
+                match (x.kind, x.name.strip_suffix(".nomi")) {
+                    (EntryKind::Directory, _) => {
+                        let is_own = self.directory(package, &all) == Some(Directory::Own);
+                        if is_own && !x.name.starts_with('.') {
+                            out.directories.push(x.name);
+                        }
+                    }
+                    (_, Some(name)) => out.files.push(name.into()),
+                    _ => {}
+                }
+            }
+        } else {
+            let inside = key(package, below) + "/";
+            for (module, file) in &self.modules {
+                let name = module.strip_prefix(&*inside);
+                let Some(name) = name.filter(|_| &*self[*file].package == package) else {
+                    continue;
+                };
+                match name.split_once('/') {
+                    Some((name, _)) => out.directories.push(name.into()),
+                    None => out.files.push(name.into()),
+                }
+            }
+        }
+        for names in [&mut out.files, &mut out.directories] {
+            names.sort_unstable();
+            names.dedup();
+        }
+        out
+    }
+
+    /// What follows the name of a package in `path`, of an import in `from`.
+    pub(crate) fn below_root<'p>(&self, from: FileId, path: &'p [&'p str]) -> &'p [&'p str] {
+        self.led(from, path).1
+    }
+
     /// Whether `path`, of an import in `from`, is a directory's, beside a
     /// file of its name or not.
     pub(crate) fn is_directory(&self, from: FileId, path: &[&str]) -> bool {
@@ -322,6 +432,15 @@ impl Sources {
         let found = above.find(|x| self.directory(package, x) == Some(Directory::Package));
         found.map(|x| x.join("/"))
     }
+}
+
+/// The names in a directory that an import can name, in order.
+#[derive(Default)]
+pub(crate) struct Listing {
+    /// Its Nomi files, without their extension.
+    pub(crate) files: Vec<Box<str>>,
+    /// The directories that are no package's root.
+    pub(crate) directories: Vec<Box<str>>,
 }
 
 /// Whose a directory is.
@@ -373,11 +492,30 @@ impl From<Pos> for Extent {
     }
 }
 
+impl Extent {
+    /// The name `name`, which starts at `pos`.
+    pub(crate) fn of_name(pos: Pos, name: &str) -> Extent {
+        Extent {
+            start: pos,
+            end: pos.right(name.len()),
+        }
+    }
+}
+
 impl From<&Head> for Extent {
     fn from(head: &Head) -> Extent {
         Extent {
             start: head.pos,
             end: head.span.end,
+        }
+    }
+}
+
+impl From<&Spread> for Extent {
+    fn from(spread: &Spread) -> Extent {
+        Extent {
+            start: spread.pos,
+            end: spread.head.head.span.end,
         }
     }
 }
@@ -389,6 +527,11 @@ impl From<&Node> for Extent {
             end: node.head.span.end,
         }
     }
+}
+
+/// The place `count` columns before `pos` on its line.
+pub(crate) fn before(pos: Pos, count: u32) -> Pos {
+    Pos::new(pos.line, pos.col.saturating_sub(count))
 }
 
 /// Where an expression's text starts. A node's own place may be further in,

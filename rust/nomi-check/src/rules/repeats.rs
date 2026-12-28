@@ -1,6 +1,6 @@
 //! Names that one declaration, literal or pattern writes twice.
 
-use std::collections::HashSet;
+use std::collections::hash_map::{Entry, HashMap};
 
 use nomi_syntax::ast::{
     EnumDef, ExternFunc, FuncDef, ImplBlock, InterfaceDef, Lambda, Node, NodeKind, Param,
@@ -9,8 +9,10 @@ use nomi_syntax::ast::{
 use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::print::spelled;
+use crate::related::Beside;
+use crate::source::Extent;
 
 use super::Rules;
 
@@ -88,21 +90,28 @@ fn place(ty: Option<&TypeExpr>, kind: &str) -> Box<str> {
     format!("{name} {kind}").into()
 }
 
-/// The names after the first of each.
-fn again<'n>(names: Vec<(&'n str, Pos)>) -> impl Iterator<Item = (Box<str>, Pos)> + 'n {
-    let mut seen = HashSet::new();
+/// The names after the first of each, with where that one is.
+fn again<'n>(names: Vec<(&'n str, Pos)>) -> impl Iterator<Item = (Box<str>, Pos, Pos)> + 'n {
+    let mut seen = HashMap::new();
     let names = names.into_iter().filter(|x| !matches!(x.0, "" | "_"));
-    let names = names.filter(move |x| !seen.insert(x.0));
-    names.map(|(name, pos)| (name.into(), pos))
+    names.filter_map(move |(name, pos)| match seen.entry(name) {
+        Entry::Vacant(x) => {
+            x.insert(pos);
+            None
+        }
+        Entry::Occupied(x) => Some((name.into(), pos, *x.get())),
+    })
 }
 
 impl Rules<'_, '_> {
     pub(super) fn repeats(&mut self) {
         let mut found = Vec::new();
         let mut twice = |kind, place: String, names| {
-            for (name, pos) in again(names) {
+            for (name, pos, first) in again(names) {
+                let first = Extent::of_name(first, &name);
                 let place = (&*place).into();
-                found.push((pos, Miswritten::Declared { kind, name, place }));
+                let what = Miswritten::Declared { kind, name, place };
+                found.push((pos, what, Some(first)));
             }
         };
         let mut given = Vec::new();
@@ -157,12 +166,16 @@ impl Rules<'_, '_> {
                 given.extend(again(names).map(|x| (x, Box::clone(&place))));
             }
         });
-        for ((name, pos), place) in given {
-            found.push((pos, Miswritten::Given { name, place }));
+        for ((name, pos, _), place) in given {
+            found.push((pos, Miswritten::Given { name, place }, None));
         }
         found.sort_by_key(|x| x.0);
-        for (pos, what) in found {
-            self.report(pos, Problem::Miswritten(what));
+        for (pos, what, first) in found {
+            let mut found = Diagnostic::new(self.file, pos, Problem::Miswritten(what));
+            if let Some(first) = first {
+                found = found.beside(self.file, first, Beside::First);
+            }
+            self.declared.program.diagnostics.push(found);
         }
     }
 }

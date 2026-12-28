@@ -850,8 +850,8 @@ NOMI_FORMAT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.tom
 ### The checker
 
 The crate `nomi-check` holds the checker: names, imports, declarations, bodies,
-the records a builder reads, and most of the errors. Its design is in its crate
-doc.
+the records a builder reads, and most of the errors, warnings and hints, with
+what each looks like when `nomi check` prints it. Its design is in its crate doc.
 `rust/nomi-check/tests/std` compares it with the tree `TestCheckExport` writes
 (`vmhost/checkexport_test.go`), whose `README.md` describes each file.
 
@@ -882,12 +882,14 @@ in the test's `TABLES`, which the Go builder reads. `NOMI_CHECK_SHOW_ELABORATION
 writes the differing rows.
 
 `programs_agree_with_go` checks every other program of the export and
-requires Go's errors with the same text and position, in the same order. The
-kinds of error the crate never reports are listed in
+requires Go's errors, warnings and hints with the same text and position, in
+the same order. A catalog's errors are compared with the others. The kinds the
+crate never reports are listed in
 `rust/nomi-check/tests/std/unported.txt`, and are left out. Each other error
 that one side alone reports is listed in `rust/nomi-check/tests/std/programs.txt`.
 `details.txt` counts, for the errors that do agree, where one side ends, codes,
-gives arguments, hints, a fix or a related place otherwise, and
+grades, gives arguments, hints, a fix or a related place otherwise, or prints
+something else (`shown`), and
 `NOMI_CHECK_SHOW_DETAILS=<file>` writes both sides of each. `given.txt` lists
 what differs in what a `phrase`, a `noun`, an `embed` and a `host fn` stand
 for, which the export has in `given.jsonl`.
@@ -901,7 +903,9 @@ which writes the lists again.
 
 The export takes from the Go tests only the programs whose whole source is one
 string. `vmhost/testdata/checkexport_programs.txt` holds programs for the forms
-none of those has, and is where to add one. `NOMI_CHECK_EXPORT_ONLY=<regexp>`
+none of those has, and is where to add one. A program of several files has a
+`// FILE:` line before each, which may be its `nomi.toml` or a catalog.
+`NOMI_CHECK_EXPORT_ONLY=<regexp>`
 exports the programs whose name it matches.
 
 A change to scopes, imports, derives, impls, or the types of declarations and

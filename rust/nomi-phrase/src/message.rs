@@ -5,29 +5,33 @@ use std::fmt::{self, Display, Write};
 
 use nomi_text::codepoint::{is_decimal_digit, is_letter, is_mark, is_other_symbol};
 
+use crate::problem::{At, Problem, Span};
+
 /// A message: its declarations, and then the one pattern it has or, when it
 /// has selectors, the variants they choose from.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Message {
     pub declarations: Vec<Declaration>,
     /// The variables of `.match`.
-    pub selectors: Vec<String>,
-    pub variants: Vec<Variant>,
+    pub selectors: Vec<At<String>>,
+    pub variants: Vec<At<Variant>>,
     pub pattern: Pattern,
+    /// All of its text.
+    pub span: Span,
 }
 
 /// `.input {$name ...}`, or `.local $name = {...}`.
 #[derive(Clone, Debug)]
 pub(crate) struct Declaration {
     pub local: bool,
-    pub name: String,
-    pub value: Expression,
+    pub name: At<String>,
+    pub value: At<Expression>,
 }
 
 /// One arm of a `.match`. A key that is `None` is `*`.
 #[derive(Clone, Debug)]
 pub(crate) struct Variant {
-    pub keys: Vec<Option<String>>,
+    pub keys: Vec<At<Option<String>>>,
     pub pattern: Pattern,
 }
 
@@ -36,7 +40,7 @@ pub(crate) type Pattern = Vec<Part>;
 #[derive(Clone, Debug)]
 pub(crate) enum Part {
     Text(String),
-    Expression(Expression),
+    Expression(At<Expression>),
     /// It is written as nothing.
     Markup(Markup),
 }
@@ -44,8 +48,8 @@ pub(crate) enum Part {
 /// `{operand :function @attributes}`. It has an operand, a function or both.
 #[derive(Clone, Debug)]
 pub(crate) struct Expression {
-    pub operand: Option<Operand>,
-    pub function: Option<Function>,
+    pub operand: Option<At<Operand>>,
+    pub function: Option<At<Function>>,
     attributes: Vec<Attribute>,
 }
 
@@ -59,7 +63,7 @@ pub(crate) enum Operand {
 #[derive(Clone, Debug)]
 pub(crate) struct Function {
     pub name: String,
-    pub options: Vec<(String, Operand)>,
+    pub options: Vec<(At<String>, At<Operand>)>,
 }
 
 /// `@name` or `@name=literal`, which Nomi reads nothing from.
@@ -70,7 +74,7 @@ type Attribute = (String, Option<String>);
 pub(crate) struct Markup {
     form: MarkupForm,
     name: String,
-    pub options: Vec<(String, Operand)>,
+    pub options: Vec<(At<String>, At<Operand>)>,
     attributes: Vec<Attribute>,
 }
 
@@ -84,7 +88,8 @@ enum MarkupForm {
 impl Function {
     pub fn option(&self, name: &str) -> Option<&Operand> {
         let mut options = self.options.iter();
-        options.find(|(key, _)| key == name).map(|(_, value)| value)
+        let found = options.find(|(key, _)| key.is == name);
+        found.map(|(_, value)| &value.is)
     }
 
     /// The value of an option that is given a literal.
@@ -98,16 +103,18 @@ impl Function {
 
 impl Message {
     /// Reads a message. The error is the first thing wrong with it.
-    pub fn read(text: &str) -> Result<Message, String> {
+    pub fn read(text: &str) -> Read<Message> {
         let mut reader = Reader { text, at: 0 };
         reader.space();
-        if reader.sees(".") || reader.sees("{{") {
-            return reader.complex();
-        }
-        Ok(Message {
-            pattern: reader.pattern(false)?,
-            ..Message::default()
-        })
+        let mut message = match reader.sees(".") || reader.sees("{{") {
+            true => reader.complex()?,
+            false => Message {
+                pattern: reader.pattern(false)?,
+                ..Message::default()
+            },
+        };
+        message.span = Span::new(0, text.len());
+        Ok(message)
     }
 
     /// Whether two texts are one message, but for layout, quoting and the
@@ -115,14 +122,16 @@ impl Message {
     pub fn same(a: &str, b: &str) -> bool {
         let sorted = |text| {
             let mut message = Message::read(text).ok()?;
-            message.declarations.sort_by(|a, b| a.name.cmp(&b.name));
+            message
+                .declarations
+                .sort_by(|a, b| a.name.is.cmp(&b.name.is));
             Some(message.to_string())
         };
         a == b || sorted(a).is_some_and(|a| Some(a) == sorted(b))
     }
 
     /// Every expression, in the order of the text.
-    pub fn expressions(&self) -> impl Iterator<Item = &Expression> {
+    pub fn expressions(&self) -> impl Iterator<Item = &At<Expression>> {
         let variants = self.variants.iter().map(|variant| &variant.pattern);
         let parts = [&self.pattern].into_iter().chain(variants).flatten();
         let placeholders = parts.filter_map(|part| match part {
@@ -140,11 +149,7 @@ struct Reader<'a> {
     at: usize,
 }
 
-type Read<T> = Result<T, String>;
-
-fn wrong<T>(why: impl Into<String>) -> Read<T> {
-    Err(why.into())
-}
+type Read<T> = Result<T, Problem>;
 
 const ESCAPES: &str = "`\\` escapes only `\\`, `{`, `|` and `}`";
 
@@ -173,11 +178,26 @@ impl<'a> Reader<'a> {
         found
     }
 
+    /// Says that what comes next is wrong.
+    fn wrong<T>(&self, why: impl Into<String>) -> Read<T> {
+        self.wrong_in(self.at, self.at + 1, why)
+    }
+
+    fn wrong_in<T>(&self, start: usize, end: usize, why: impl Into<String>) -> Read<T> {
+        Err(Problem::new(Span::within(self.text.len(), start, end), why))
+    }
+
+    /// `is`, which was read from `start` on.
+    fn since<T>(&self, start: usize, is: T) -> At<T> {
+        let span = Span::new(start, self.at);
+        At { is, span }
+    }
+
     fn expect(&mut self, prefix: &str, why: &str) -> Read<()> {
         if self.eat(prefix) {
             Ok(())
         } else {
-            wrong(why)
+            self.wrong(why)
         }
     }
 
@@ -204,20 +224,22 @@ impl<'a> Reader<'a> {
                 message.pattern = self.quoted_pattern()?;
                 self.space();
                 if !self.rest().is_empty() {
-                    return wrong("unexpected text after the message's `}}`");
+                    return self.wrong("unexpected text after the message's `}}`");
                 }
                 return Ok(message);
-            } else if self.eat(".") {
+            } else if self.sees(".") {
+                let start = self.at;
+                self.at += 1;
                 let name = self.name()?;
-                return wrong(format!(
+                return self.wrong_in(start, self.at, format!(
                     "unknown keyword `.{name}`: a message declares with `.input` and `.local` and selects with `.match`"
                 ));
             } else if self.rest().is_empty() {
-                return wrong(
+                return self.wrong(
                     "a message with declarations ends with a pattern in `{{...}}` or a `.match`",
                 );
             } else {
-                return wrong("expected `.input`, `.local`, `.match` or `{{`");
+                return self.wrong("expected `.input`, `.local`, `.match` or `{{`");
             }
         }
     }
@@ -225,32 +247,46 @@ impl<'a> Reader<'a> {
     fn input(&mut self) -> Read<Declaration> {
         self.space();
         if !self.sees("{") {
-            return wrong(
+            return self.wrong(
                 "`.input` is followed by an expression of a variable: `.input {$name :function}`",
             );
         }
         let value = self.expression()?;
-        let Some(Operand::Variable(name)) = &value.operand else {
-            return wrong("`.input` declares a variable: its expression starts with `$name`");
+        let name = value.operand.as_ref().and_then(|x| match &x.is {
+            Operand::Variable(name) => Some(At {
+                is: name.clone(),
+                span: x.span,
+            }),
+            Operand::Literal(_) => None,
+        });
+        let Some(name) = name else {
+            let Span { start, end } = value.span;
+            return self.wrong_in(
+                start,
+                end,
+                "`.input` declares a variable: its expression starts with `$name`",
+            );
         };
         Ok(Declaration {
             local: false,
-            name: name.clone(),
+            name,
             value,
         })
     }
 
     fn local(&mut self) -> Read<Declaration> {
         if !self.space() {
-            return wrong("expected a space after `.local`");
+            return self.wrong("expected a space after `.local`");
         }
+        let start = self.at;
         self.expect("$", "`.local` declares a variable: `.local $name = {...}`")?;
         let name = self.name()?;
+        let name = self.since(start, name);
         self.space();
-        self.expect("=", &format!("expected `=` after `.local ${name}`"))?;
+        self.expect("=", &format!("expected `=` after `.local ${}`", name.is))?;
         self.space();
         if !self.sees("{") {
-            return wrong("expected an expression in `{...}` after `=`");
+            return self.wrong("expected an expression in `{...}` after `=`");
         }
         Ok(Declaration {
             local: true,
@@ -262,49 +298,59 @@ impl<'a> Reader<'a> {
     fn matcher(&mut self, message: &mut Message) -> Read<()> {
         loop {
             let apart = self.space();
-            if !self.eat("$") {
+            if !self.sees("$") {
                 break;
             }
             if !apart {
-                return wrong("expected a space before the selector");
+                return self.wrong("expected a space before the selector");
             }
-            message.selectors.push(self.name()?);
+            let start = self.at;
+            self.at += 1;
+            let name = self.name()?;
+            message.selectors.push(self.since(start, name));
         }
         if message.selectors.is_empty() {
-            return wrong("`.match` is followed by the variables it selects on: `.match $count`");
+            return self
+                .wrong("`.match` is followed by the variables it selects on: `.match $count`");
         }
         while !self.rest().is_empty() {
             message.variants.push(self.variant()?);
             self.space();
         }
         if message.variants.is_empty() {
-            return wrong("a `.match` has at least one variant: `* {{...}}`");
+            return self.wrong("a `.match` has at least one variant: `* {{...}}`");
         }
         Ok(())
     }
 
-    fn variant(&mut self) -> Read<Variant> {
+    fn variant(&mut self) -> Read<At<Variant>> {
+        let from = self.at;
         let mut keys = Vec::new();
         while !self.sees("{{") && !self.rest().is_empty() {
             let before = self.text[..self.at].chars().next_back();
             if !keys.is_empty() && !before.is_some_and(is_space) {
-                return wrong("expected a space between keys");
+                return self.wrong("expected a space between keys");
             }
-            keys.push(if self.eat("*") {
+            let start = self.at;
+            let key = if self.eat("*") {
                 None
+            } else if let Some(key) = self.literal()? {
+                Some(key)
             } else {
-                let key = self.literal()?;
-                Some(key.ok_or("expected a key: `*`, a name, a number or a `|quoted|` literal")?)
-            });
+                return self.wrong("expected a key: `*`, a name, a number or a `|quoted|` literal");
+            };
+            keys.push(self.since(start, key));
             self.space();
         }
         if keys.is_empty() {
-            return wrong("a variant starts with its keys: `one {{...}}`");
+            return self.wrong_in(
+                self.at,
+                self.at + 2,
+                "a variant starts with its keys: `one {{...}}`",
+            );
         }
-        Ok(Variant {
-            keys,
-            pattern: self.quoted_pattern()?,
-        })
+        let pattern = self.quoted_pattern()?;
+        Ok(self.since(from, Variant { keys, pattern }))
     }
 
     fn quoted_pattern(&mut self) -> Read<Pattern> {
@@ -336,7 +382,7 @@ impl<'a> Reader<'a> {
                         Part::Expression(self.expression()?)
                     });
                 }
-                '}' => return wrong("unexpected `}`: write `\\}` to mean the character"),
+                '}' => return self.wrong("unexpected `}`: write `\\}` to mean the character"),
                 _ => {
                     text.push(c);
                     self.next();
@@ -350,9 +396,12 @@ impl<'a> Reader<'a> {
     }
 
     fn escape(&mut self) -> Read<char> {
+        let start = self.at;
         self.next();
-        let escaped = self.next().filter(|c| matches!(c, '\\' | '{' | '|' | '}'));
-        escaped.ok_or_else(|| ESCAPES.to_string())
+        match self.next() {
+            Some(c @ ('\\' | '{' | '|' | '}')) => Ok(c),
+            _ => self.wrong_in(start, start + 2, ESCAPES),
+        }
     }
 
     fn markup(&mut self) -> Read<Markup> {
@@ -370,7 +419,7 @@ impl<'a> Reader<'a> {
                 break;
             }
             if !apart {
-                return wrong("expected a space before an option");
+                return self.wrong("expected a space before an option");
             }
             options.push(self.option()?);
         }
@@ -388,19 +437,23 @@ impl<'a> Reader<'a> {
         })
     }
 
-    fn expression(&mut self) -> Read<Expression> {
+    fn expression(&mut self) -> Read<At<Expression>> {
+        let start = self.at;
         self.next();
         self.space();
         let operand = if self.sees(":") {
             None
         } else {
             let operand = self.operand()?;
-            Some(operand.ok_or("expected `$name`, a literal or `:function` in the expression")?)
+            if operand.is_none() {
+                return self.wrong("expected `$name`, a literal or `:function` in the expression");
+            }
+            operand
         };
         let apart = self.space();
         let function = if self.sees(":") {
             if operand.is_some() && !apart {
-                return wrong("expected a space before the function");
+                return self.wrong("expected a space before the function");
             }
             Some(self.function()?)
         } else {
@@ -409,14 +462,15 @@ impl<'a> Reader<'a> {
         let attributes = self.attributes()?;
         self.space();
         if self.rest().is_empty() {
-            return wrong("this `{` is not closed");
+            return self.wrong_in(start, start + 1, "this `{` is not closed");
         }
         self.expect("}", "expected `}` to close the expression")?;
-        Ok(Expression {
+        let is = Expression {
             operand,
             function,
             attributes,
-        })
+        };
+        Ok(self.since(start, is))
     }
 
     fn attributes(&mut self) -> Read<Vec<Attribute>> {
@@ -434,7 +488,10 @@ impl<'a> Reader<'a> {
             let value = if self.eat("=") {
                 self.space();
                 let value = self.literal()?;
-                Some(value.ok_or("an attribute's value is a literal")?)
+                if value.is_none() {
+                    return self.wrong("an attribute's value is a literal");
+                }
+                value
             } else {
                 self.at = before;
                 None
@@ -443,7 +500,8 @@ impl<'a> Reader<'a> {
         }
     }
 
-    fn function(&mut self) -> Read<Function> {
+    fn function(&mut self) -> Read<At<Function>> {
+        let start = self.at;
         self.next();
         let name = self.identifier()?;
         let mut options = Vec::new();
@@ -452,28 +510,36 @@ impl<'a> Reader<'a> {
             let apart = self.space();
             if !apart || self.sees("}") || self.sees("@") || self.rest().is_empty() {
                 self.at = before;
-                return Ok(Function { name, options });
+                return Ok(self.since(start, Function { name, options }));
             }
             options.push(self.option()?);
         }
     }
 
-    fn option(&mut self) -> Read<(String, Operand)> {
+    fn option(&mut self) -> Read<(At<String>, At<Operand>)> {
+        let start = self.at;
         let name = self.identifier()?;
+        let name = self.since(start, name);
         self.space();
-        self.expect("=", &format!("expected `=` after the option name `{name}`"))?;
+        self.expect(
+            "=",
+            &format!("expected `=` after the option name `{}`", name.is),
+        )?;
         self.space();
-        let value = self.operand()?;
-        let value = value.ok_or("an option's value is a literal or a `$variable`")?;
-        Ok((name, value))
+        match self.operand()? {
+            Some(value) => Ok((name, value)),
+            None => self.wrong("an option's value is a literal or a `$variable`"),
+        }
     }
 
     /// Reads a variable or a literal, when one starts here.
-    fn operand(&mut self) -> Read<Option<Operand>> {
-        if self.eat("$") {
-            return Ok(Some(Operand::Variable(self.name()?)));
-        }
-        Ok(self.literal()?.map(Operand::Literal))
+    fn operand(&mut self) -> Read<Option<At<Operand>>> {
+        let start = self.at;
+        let operand = match self.eat("$") {
+            true => Some(Operand::Variable(self.name()?)),
+            false => self.literal()?.map(Operand::Literal),
+        };
+        Ok(operand.map(|x| self.since(start, x)))
     }
 
     /// `name` or `namespace:name`.
@@ -488,7 +554,7 @@ impl<'a> Reader<'a> {
     fn name(&mut self) -> Read<String> {
         let rest = self.rest();
         if !rest.starts_with(starts_name) {
-            return wrong("expected a name");
+            return self.wrong("expected a name");
         }
         let end = rest.find(|c| !is_in_name(c)).unwrap_or(rest.len());
         self.at += end;
@@ -497,11 +563,14 @@ impl<'a> Reader<'a> {
 
     /// Reads a literal, quoted or not, when one starts here.
     fn literal(&mut self) -> Read<Option<String>> {
+        let start = self.at;
         if self.eat("|") {
             let mut text = String::new();
             loop {
                 match self.peek() {
-                    None => return wrong("this `|` literal is not closed"),
+                    None => {
+                        return self.wrong_in(start, start + 1, "this `|` literal is not closed")
+                    }
                     Some('\\') => text.push(self.escape()?),
                     Some(c) => {
                         self.next();
@@ -515,9 +584,11 @@ impl<'a> Reader<'a> {
         }
         let rest = self.rest();
         if rest.starts_with(|c: char| c == '-' || c.is_ascii_digit()) {
-            let end = number_end(rest).ok_or(
-                "a number literal is `-?digits[.digits][e±digits]`; quote other text as `|...|`",
-            )?;
+            let Some(end) = number_end(rest) else {
+                return self.wrong(
+                    "a number literal is `-?digits[.digits][e±digits]`; quote other text as `|...|`",
+                );
+            };
             self.at += end;
             return Ok(Some(rest[..end].to_string()));
         }
@@ -595,10 +666,10 @@ impl Display for Message {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         for declaration in &self.declarations {
             match declaration.local {
-                true => write!(f, ".local ${} = ", declaration.name)?,
+                true => write!(f, ".local ${} = ", declaration.name.is)?,
                 false => f.write_str(".input ")?,
             }
-            writeln!(f, "{}", declaration.value)?;
+            writeln!(f, "{}", declaration.value.is)?;
         }
         if self.selectors.is_empty() {
             // Text that starts as a declaration or with a space reads as part
@@ -613,12 +684,12 @@ impl Display for Message {
         }
         f.write_str(".match")?;
         for selector in &self.selectors {
-            write!(f, " ${selector}")?;
+            write!(f, " ${}", selector.is)?;
         }
         for variant in &self.variants {
             f.write_char('\n')?;
             for key in &variant.keys {
-                match key {
+                match &key.is {
                     None => f.write_str("* ")?,
                     Some(key) => write!(f, "{} ", literal_text(key))?,
                 }
@@ -683,9 +754,9 @@ impl Display for Operand {
     }
 }
 
-fn show_options(f: &mut fmt::Formatter, options: &[(String, Operand)]) -> fmt::Result {
+fn show_options(f: &mut fmt::Formatter, options: &[(At<String>, At<Operand>)]) -> fmt::Result {
     for (name, value) in options {
-        write!(f, " {name}={value}")?;
+        write!(f, " {}={}", name.is, value.is)?;
     }
     Ok(())
 }
@@ -751,17 +822,20 @@ mod tests {
     #[test]
     fn a_wrong_message_says_the_first_thing_wrong() {
         let brace = "unexpected `}`: write `\\}` to mean the character";
-        for (text, why) in [
-            ("{$name", "this `{` is not closed"),
-            ("a } b", brace),
-            (".match $n * {{a}", brace),
+        for (text, start, end, why) in [
+            ("{$name", 0, 1, "this `{` is not closed"),
+            ("a } b", 2, 3, brace),
+            (".match $n * {{a}", 15, 16, brace),
+            (r"a \n", 2, 4, ESCAPES),
             (
                 ".match $n",
+                8,
+                9,
                 "a `.match` has at least one variant: `* {{...}}`",
             ),
         ] {
             let read = Message::read(text).map(|m| m.to_string());
-            assert_eq!(read, Err(why.into()));
+            assert_eq!(read, Err(Problem::new(Span::new(start, end), why)));
         }
     }
 

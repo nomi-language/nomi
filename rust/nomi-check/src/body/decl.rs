@@ -1,5 +1,6 @@
 //! What has a body: functions, `once`s, defaults, rules and tests.
 
+use super::unfit::Place;
 use nomi_syntax::ast::{AttachedTest, Block, Node, NodeKind, Param, StructField, Syntax};
 use nomi_syntax::token::Pos;
 
@@ -7,7 +8,7 @@ use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::coherence;
 use crate::declare::annotation::Env;
 use crate::declare::Part;
-use crate::diagnostic::{Matched, Problem};
+use crate::diagnostic::{Diagnostic, Matched, Problem};
 use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
@@ -22,17 +23,25 @@ use crate::types::{FuncType, TypeKind};
 
 use super::syntax::path_text;
 use super::{Body, Boundary, Checker, Frame, Ty};
+use crate::related::Beside;
 use crate::source::Extent;
 
-/// What a block ends with, when it is on one line.
-fn ends_with(block: &Block) -> Option<Extent> {
-    let last = block.stmts.last()?;
+/// Where a block's value is said not to fit, and the value: at `whole` when
+/// the value is on several lines or there is none.
+fn ends_with(block: &Block, whole: Pos) -> Place<'_> {
+    let Some(last) = block.stmts.last() else {
+        return Extent::from(whole).into();
+    };
     let last = match &last.kind {
         NodeKind::ExprStmt(x) => &x.expr,
         _ => last,
     };
     let at = Extent::from(last);
-    (at.start.line == at.end.line).then_some(at)
+    let at = match at.start.line == at.end.line {
+        true => at,
+        false => whole.into(),
+    };
+    (at, last).into()
 }
 
 /// What a `where` asks of some type parameters.
@@ -48,9 +57,13 @@ impl<'a> Checker<'_, 'a> {
             for node in &sources[file].tree {
                 self.item(file, node);
             }
+            for node in &sources[file].tree {
+                self.rule_of(file, node);
+            }
             rules::statements(self.declared, file);
             rules::resources(self.declared, file);
             rules::starts(self.declared, file);
+            rules::keywords::catalogs(self.declared, file);
             rules::repeats(self.declared, file);
             rules::tests(self.declared, file);
             rules::visibility(self.declared, file);
@@ -101,7 +114,6 @@ impl<'a> Checker<'_, 'a> {
                 if let Some(decl) = decl {
                     self.takes_made_name(file, node, &x.items);
                     self.field_defaults(decl, decl, &x.fields);
-                    self.rule(decl, x.rule.as_deref());
                 }
                 self.attached(file, node, &x.attached_tests);
                 self.items(file, &x.items);
@@ -120,9 +132,6 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::TypeDef(x) => {
                 self.narrows(file, node, x);
                 self.takes_made_name(file, node, &x.items);
-                if let Some(decl) = decl {
-                    self.rule(decl, x.rule.as_deref());
-                }
                 self.attached(file, node, &x.attached_tests);
                 self.items(file, &x.items);
             }
@@ -184,6 +193,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn nested(&mut self, node: &'a Node) {
         let file = self.file();
         self.item(file, node);
+        self.rule_of(file, node);
     }
 
     /// The tests written above a declaration.
@@ -276,7 +286,7 @@ impl<'a> Checker<'_, 'a> {
         self.with_bounds(&ty.wheres.clone(), |c| {
             c.in_named(decl, env, |c| {
                 let at = c.program().decls[decl].pos;
-                let at = ends_with(&body.kind).unwrap_or(at.into());
+                let at = ends_with(&body.kind, at);
                 c.signature_and_body(decl, params, &ty, |c| c.returning_block(body), at);
             });
         });
@@ -290,14 +300,29 @@ impl<'a> Checker<'_, 'a> {
         params: &'a [Param],
         ty: &FuncType,
         body: impl FnOnce(&mut Self) -> Ty,
-        at: Extent,
+        at: Place<'a>,
     ) {
         self.params(decl, params, &ty.params);
         self.body.boundary = Boundary::Function(decl);
         self.body.ret = Some(ty.ret).filter(|&x| *self.kind(x) != TypeKind::Unknown);
         if let (Some(have), Some(want)) = (body(self), self.body.ret) {
             if !self.assignable(want, have) && !self.fits(want, have) {
-                self.mismatch("return type mismatch", at, want, have);
+                let (want, have) = (self.resolved(want), self.resolved(have));
+                if self.is_refused(want) || self.is_refused(have) {
+                    return;
+                }
+                let what = Misfit::from("return type mismatch");
+                let problem = Problem::Mismatch {
+                    what: what.clone(),
+                    want,
+                    have,
+                };
+                let mut found = Diagnostic::new(self.file(), at.at, problem);
+                found.help = self.unfit(&what, at.node, want, have);
+                if let Some(ret) = self.declared.written_return(decl) {
+                    found = found.beside(self.file(), Extent::from(&ret.head), Beside::Returns);
+                }
+                self.program().diagnostics.push(found);
             }
         }
     }
@@ -411,10 +436,9 @@ impl<'a> Checker<'_, 'a> {
                     _ => c.expr(body),
                 };
                 let at = match &body.kind {
-                    NodeKind::Block(x) => ends_with(x),
-                    _ => Some(Extent::from(body)),
+                    NodeKind::Block(x) => ends_with(x, c.program().decls[decl].pos),
+                    _ => body.into(),
                 };
-                let at = at.unwrap_or(c.program().decls[decl].pos.into());
                 c.signature_and_body(decl, params, &ty, check, at);
             });
         });
@@ -790,9 +814,16 @@ impl<'a> Checker<'_, 'a> {
         });
     }
 
-    /// The rule of a type, a function from what it is over to a `Bool`.
-    fn rule(&mut self, decl: DeclId, rule: Option<&'a Node>) {
-        let Some(rule) = rule else {
+    /// The rule of the type `node` declares, a function from what it is over
+    /// to a `Bool`. A file's are checked after its declarations.
+    fn rule_of(&mut self, file: FileId, node: &'a Node) {
+        let rule = match &node.kind {
+            NodeKind::StructDef(x) => &x.rule,
+            NodeKind::TypeDef(x) => &x.rule,
+            _ => return,
+        };
+        let decl = self.declared.by_node.get(&(file, node.head.id)).copied();
+        let (Some(rule), Some(decl)) = (rule.as_deref(), decl) else {
             return;
         };
         let Some(of) = self.program().type_decl(decl).cloned() else {
@@ -811,6 +842,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let env = self.declared.env(decl);
         self.in_body(env, |c| {
+            c.body.ruled = Some(decl);
             // Nothing is known of the value a rule over an unknown type reads.
             let (Some(over), Some(bool)) = (over, c.std(Item::Bool, &[])) else {
                 return;

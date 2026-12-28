@@ -13,10 +13,11 @@ use nomi_syntax::ast::{EmbedDecl, EmbedPattern, Node};
 use nomi_syntax::token::Pos;
 
 use crate::arena::FileId;
+use crate::aside::Aside;
 use crate::declare::Declaring;
 use crate::diagnostic::Problem;
 use crate::made::{Embedded, Given};
-use crate::source::{Entry, EntryKind, Folder};
+use crate::source::{Entry, EntryKind, Extent, Folder};
 
 /// Why an `embed` holds nothing.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -246,7 +247,7 @@ pub(crate) fn embeds(declared: &mut Declaring<'_>, file: FileId, node: &Node, x:
     let source = &declared.sources[file];
     let folder = declared.sources.package(file).and_then(|x| x.files.clone());
     let mut found = BTreeMap::new();
-    let mut missing = Vec::new();
+    let (mut missing, mut absent) = (Vec::new(), Vec::new());
     match &folder {
         None => wrong.push(((start, keyword), Unembedded::NoFolder { name: name() })),
         Some(folder) => {
@@ -264,7 +265,10 @@ pub(crate) fn embeds(declared: &mut Declaring<'_>, file: FileId, node: &Node, x:
                     Ok(Matched::Files(files)) => {
                         found.extend(files.into_iter().map(|x| (x, ())));
                     }
-                    Ok(Matched::Missing(base)) => missing.push(base),
+                    Ok(Matched::Missing(base)) => {
+                        absent.push((pattern, end, base.clone()));
+                        missing.push(base);
+                    }
                     Err(what) => wrong.push(((pattern.pos, end), what)),
                 }
             }
@@ -287,6 +291,17 @@ pub(crate) fn embeds(declared: &mut Declaring<'_>, file: FileId, node: &Node, x:
                 }
             }
         }
+    }
+    for (pattern, end, base) in absent {
+        let what = Aside::NoBase {
+            pattern: pattern.text.clone(),
+            base,
+            name: name(),
+            some: !files.is_empty(),
+        };
+        let start = pattern.pos;
+        let at = Extent { start, end };
+        declared.program.aside(file, at, what, None, None);
     }
     missing.sort();
     missing.dedup();

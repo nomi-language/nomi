@@ -13,14 +13,16 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, ParamId, TypeId};
 use crate::conformance::{Nonconforming, Nonconformity};
 use crate::declare::annotation::Env;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::elaborate::{Implements, Step};
 use crate::infer::Mode;
+use crate::program::DeclKind;
 use crate::program::{Function, ImplHead, Meaning, Member, Shape};
 use crate::scope::head_name;
 use crate::types::TypeKind;
 
 use super::Checker;
+use crate::related::Beside;
 use crate::source::Extent;
 
 /// The impl that is checked.
@@ -131,7 +133,25 @@ impl<'a> Checker<'_, 'a> {
             function: self.program().decls[decl].name,
             how,
         };
-        self.problem(at, Problem::Nonconforming(Box::new(what)));
+        let beside = match what.how {
+            Nonconformity::Renamed { .. } => Some(Beside::Asked(what.function)),
+            Nonconformity::Missing | Nonconformity::Unmet { .. } | Nonconformity::Closed { .. } => {
+                Some(Beside::LeftOut(what.function))
+            }
+            _ => None,
+        };
+        let program = &*self.declared.program;
+        let member = program.members.get(&(of.interface, what.function));
+        let member = member.map(|&x| &program.decls[x]);
+        let member =
+            member.filter(|x| x.file == self.file() || !self.declared.sources.is_std(x.file));
+        let place = member.map(|x| (x.file, x.pos));
+        let name = self.text(what.function).to_string();
+        let mut found = Diagnostic::new(self.file(), at, Problem::Nonconforming(Box::new(what)));
+        if let (Some(beside), Some((file, pos))) = (beside, place) {
+            found = found.beside(file, Extent::of_name(pos, &name), beside);
+        }
+        self.program().diagnostics.push(found);
     }
 
     /// The same, with the function that the interface asks for.
@@ -376,7 +396,14 @@ impl<'a> Checker<'_, 'a> {
             !self.meets(receiver, about)
         });
         if !missing.is_empty() {
-            return Some(Nonconformity::Unmet { missing, asked });
+            let decl = self.named(receiver).map(|x| x.0);
+            let decl = decl.filter(|&x| self.program().decls[x].kind == DeclKind::Distinct);
+            let over = decl.map(|x| self.over(x));
+            return Some(Nonconformity::Unmet {
+                missing,
+                asked,
+                over,
+            });
         }
         let (builds, takes_apart) = (member.builds_self, member.takes_self_apart);
         let decl = self.named(receiver).map(|x| x.0);

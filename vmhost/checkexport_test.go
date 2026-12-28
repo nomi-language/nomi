@@ -67,6 +67,9 @@ type exInput struct {
 	// and entry the one of them that is run when that is not the block's own.
 	// Its data files and the packages the tour links come from there.
 	block, entry string
+	// own says that the text is one of checkexport_programs.txt, whose files
+	// may be of any kind.
+	own bool
 	// hosts says that the host that loads the program answers its own `host
 	// fn`s.
 	hosts bool
@@ -132,7 +135,9 @@ func (in exInput) project() (virtualproject.Project, error) {
 func (in exInput) files() ([]string, map[string]string, error) {
 	if in.block == "" {
 		names, files, ok := splitFiles(in.src)
-		if !ok {
+		if !ok && in.own {
+			names, files = sections(in.src)
+		} else if !ok {
 			return nil, nil, errors.New("not a program's files")
 		}
 		return names, files, nil
@@ -351,7 +356,7 @@ func (x *checkExporter) ownPrograms() []exInput {
 	var out []exInput
 	for _, section := range strings.Split(string(text), "\n=== ")[1:] {
 		title, src, _ := strings.Cut(section, "\n")
-		out = append(out, exInput{id: name + "#" + strings.ReplaceAll(title, " ", "_"), population: "go", src: src})
+		out = append(out, exInput{id: name + "#" + strings.ReplaceAll(title, " ", "_"), population: "go", src: src, own: true})
 	}
 	return out
 }
@@ -852,6 +857,8 @@ type exDiagnostic struct {
 	Hints    []string    `json:"hints,omitempty"`
 	Related  []exRelated `json:"related,omitempty"`
 	Fix      *exFix      `json:"fix,omitempty"`
+	// Shown is what `nomi check` prints of it, without color.
+	Shown string `json:"shown"`
 }
 
 type exRelated struct {
@@ -933,6 +940,7 @@ func (p *exProgram) diagnose(phase string, err error) {
 				row.Fix.Markers = append(row.Fix.Markers, exMarker{m.Line, m.Col})
 			}
 		}
+		row.Shown = shown(d, name, p.k.clean)
 		var text bytes.Buffer
 		enc := json.NewEncoder(&text)
 		enc.SetEscapeHTML(false)
@@ -943,6 +951,18 @@ func (p *exProgram) diagnose(phase string, err error) {
 		p.counts["diagnostics_"+row.Severity]++
 		p.add("diagnostics", []string{strings.TrimSuffix(text.String(), "\n")})
 	}
+}
+
+// shown is d as `nomi check` prints it, each file by the name a row gives it.
+func shown(d Diagnostic, name, clean func(string) string) string {
+	d.Path = name(d.Path)
+	d.Related = slices.Clone(d.Related)
+	for i := range d.Related {
+		d.Related[i].Path = name(d.Related[i].Path)
+	}
+	var text strings.Builder
+	Diagnostics{d}.Render(&text)
+	return clean(text.String())
 }
 
 // --- writing -------------------------------------------------------------------
