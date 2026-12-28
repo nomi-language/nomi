@@ -24,6 +24,40 @@ pub fn currency_check(data: &Data, code: &str, digits: i64) -> i64 {
     }
 }
 
+/// Why `text` is no custom currency's, `PTS:0`, in the words `nomi` has for a
+/// manifest's.
+pub fn custom_currency_problem(data: &Data, text: &str) -> Option<String> {
+    let (code, digits) = match text.split_once(':') {
+        Some((code, digits)) => (code, Some(digits)),
+        None => (text, None),
+    };
+    let iso = || format!("`{code}` is an ISO 4217 currency, which is not a custom one");
+    if currency_check(data, code, 0) == 1 {
+        return Some(format!(
+            "`{code}` is not a currency code: a code is 1 to 12 of A-Z and 0-9, starting with a letter"
+        ));
+    }
+    let Some(digits) = digits else {
+        return Some(match data.currencies.contains_key(code) {
+            true => iso(),
+            false => format!(
+                "`{code}` names no minor digits: write the code, a colon and the digits, as {code}:2"
+            ),
+        });
+    };
+    let count = currency_digits_of(data, text);
+    if count < 0 {
+        return Some(format!(
+            "`{digits}` is not a count of minor digits: write a whole number from 0 to 18, as {code}:2"
+        ));
+    }
+    match currency_check(data, code, count) {
+        2 => Some(iso()),
+        3 => Some(format!("a currency has 0 to 18 minor digits, not {count}")),
+        _ => None,
+    }
+}
+
 /// The minor digits of a currency's text: those after a custom one's `:`, or
 /// -1 when they are no whole number, or an ISO code's.
 pub fn currency_digits_of(data: &Data, text: &str) -> i64 {

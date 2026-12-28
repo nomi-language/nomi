@@ -73,3 +73,8 @@ pub mod signatures;
 pub mod x509;
 
 pub use rand_core;
+
+/// The SHA-256 of `octets`.
+pub fn sha256(octets: &[u8]) -> Vec<u8> {
+    signatures::Hash::Sha256.digest(octets)
+}

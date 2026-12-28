@@ -5,4 +5,6 @@ mod compare;
 mod copies;
 mod export;
 mod hosts;
+mod json;
+mod records;
 mod runs;

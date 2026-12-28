@@ -44,8 +44,8 @@
 //! for the subtype ([`input::FnDecl::reads`]), and what the base's impl reads
 //! is then held to the rules.
 //!
-//! The Go checker's export supplies this now (`tests/go/export`). `nomi-check`
-//! can supply it by implementing the trait.
+//! `nomi-compile` answers from the tables of `nomi-check`. The tests here
+//! answer from the Go checker's export (`tests/go/export`).
 //!
 //! # A function, a block, a temporary
 //!

@@ -4,10 +4,10 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use json::parse;
-use source::{read, Source, Std, Text, Texts};
+use crate::json::parse;
+use crate::records::read;
+use source::{Source, Std, Text, Texts};
 
-pub mod json;
 pub mod source;
 pub mod tree;
 pub mod world;
@@ -101,27 +101,3 @@ impl Export {
 
 /// How an image a record holds names the repository.
 const ROOT: &str = "<root>/";
-
-/// Runs `work` on each of `items`, on every core, with room for deep code.
-pub fn each<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::sync::Mutex;
-    let next = AtomicUsize::new(0);
-    let done = Mutex::new(Vec::new());
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
-    std::thread::scope(|s| {
-        for _ in 0..threads {
-            let run = || {
-                while let Some(item) = items.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let made = work(item);
-                    let Ok(mut done) = done.lock() else { return };
-                    done.push(made);
-                }
-            };
-            let _ = std::thread::Builder::new()
-                .stack_size(256 << 20)
-                .spawn_scoped(s, run);
-        }
-    });
-    done.into_inner().unwrap_or_default()
-}

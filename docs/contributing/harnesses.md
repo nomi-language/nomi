@@ -957,7 +957,9 @@ program is right. It takes each record of `TestIRImage_Export`
 (`internal/vm`), makes the images of the record's program from the checker's
 export, runs them on the Rust engine, and requires the record's transcript and
 exit status. `rust/nomi-build/tests/runs.txt` lists the records that pass, and
-the test fails when another does or one of them does not.
+the test fails when another does or one of them does not. What finds a record's
+program, makes its images and runs it is `rust/nomi-build/tests/go/records.rs`,
+which "Source to image" uses as well.
 
 `functions_match_go` (`rust/nomi-build/tests/go/compare.rs`) says where a
 difference is. It builds each program of the export from its entry, and every
@@ -999,6 +1001,64 @@ NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1
 NOMI_EXPORT_IMAGES=<another empty dir> go test ./internal/vm -run '^TestIRImage_Export$' -count=1 -timeout 30m
 NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test go -- --nocapture
 ```
+
+### Project loading
+
+The crate `nomi-project` finds the package a file is in, reads `nomi.toml`,
+`nomi-workspace.toml` and `nomi.lock`, and answers the packages a program needs
+and the file each import names. Its crate doc says how. It reads the package
+cache and fetches nothing.
+
+`TestProjectExport` (`internal/analysis/project_export_test.go`) writes what the
+Go loader answers for every package and workspace tracked in the repository, and
+for the projects it makes: dependencies on the disk and in a package cache,
+workspaces, and manifests with an error in them. `projects_load_the_same`
+(`rust/nomi-project/tests/projects.rs`) requires the same answers, and the same
+errors but for the words of a TOML parser's. A new check of a manifest gets a
+project in `madeProjects`. Without its variable each test checks nothing:
+
+```sh
+NOMI_PROJECT_EXPORT=<empty dir> go test ./internal/analysis -run '^TestProjectExport$' -count=1
+NOMI_PROJECT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-project
+```
+
+### Source to image
+
+The crate `nomi-compile` makes an image from a program's sources with no Go: it
+parses them (`nomi-syntax`), checks them (`nomi-check`) and lowers them
+(`nomi-build`). Its crate doc says how. The crate holds the sources of `std/`,
+which its `build.rs` lists, and the locale data, so a change to `std/` is a
+change to the crate.
+
+It answers the builder from the checker's tables and the syntax, and decides
+nothing. What neither says is a named gap, and the function that needs it is
+left out of the image.
+
+The binary `nomi-rs` is for these checks, and is not a user's command. It exits
+with 2 when there is no image:
+
+```sh
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- run <path> [args]
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- test <file.nomi>
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- build <path> <image>
+```
+
+`records_run_the_same` (`rust/nomi-compile/tests/records/main.rs`) compiles the
+program of each record of `TestIRImage_Export` from its sources, runs it on the
+Rust engine, and requires the record's transcript and exit status. The sources
+are those `TestCheckExport` names. `rust/nomi-compile/tests/runs.txt` lists the
+records that pass, and `not_yet.txt` the others, each with its reason. The test
+fails when either is another, and prints how many records have each reason.
+With the two exports of "The builder", and the same variables:
+
+```sh
+NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test records -- --nocapture
+```
+
+The image of a program that lists locales carries the data that those reach, and
+the test requires the bytes that Go's image carries. Any other image carries
+every locale's data. `nomi build` cuts the data to what the program calls, which
+`nomi-rs build` does not.
 
 ## Golden files
 

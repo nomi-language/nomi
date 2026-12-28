@@ -8,7 +8,8 @@ use std::sync::{Mutex, OnceLock};
 
 use nomi_build::input::{Point, Span};
 
-use super::json::{parse, Json};
+use crate::json::{parse, Json};
+use crate::records::read;
 
 /// The lines a node the checker made stands on.
 const MADE: i64 = 1 << 30;
@@ -56,10 +57,6 @@ const TABLES: &[&str] = &[
     "TypedLiterals",
     "UnwrapFailures",
 ];
-
-pub fn read(path: &Path) -> Result<String, String> {
-    std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
-}
 
 impl Texts {
     pub fn read(dir: &Path) -> Result<Texts, String> {

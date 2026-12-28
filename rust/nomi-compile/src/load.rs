@@ -1,0 +1,217 @@
+//! Reads a program's files from disk: the file it starts in, and each file
+//! that its imports lead to, in its own package and in the ones it depends on
+//! (`nomi-project` finds them).
+
+use std::collections::{BTreeMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use nomi_check::arena::FileId;
+use nomi_check::source::{Entry, EntryKind, Folder, Locale, Locales, Package, Sources, Stamp};
+use nomi_project::{files, Manifest, Project, Settings, Target};
+use nomi_syntax::ast::{ImportStmt, NodeKind};
+use nomi_syntax::diagnostic::Failure;
+use nomi_syntax::shape::{cast, walk, Field};
+
+use crate::std::locale_data;
+
+/// Why a program's files are not read.
+pub enum Unread {
+    /// The file at the path does not parse.
+    Refused(PathBuf, Failure),
+    /// The project is not one that loads, or a file is not read.
+    Disk(String),
+}
+
+/// A program's files, with std's.
+pub struct Loaded {
+    pub sources: Sources,
+    /// Where each file that is not std's was read from.
+    pub paths: BTreeMap<FileId, PathBuf>,
+    /// Its own package, first, and the ones it depends on.
+    pub project: Project,
+}
+
+/// Reads the program that starts in the file at `path`, or in the entry point
+/// of the package that is there, and adds it to `std`.
+pub fn program(std: &Sources, path: &Path) -> Result<Loaded, Unread> {
+    let settings = Settings::of_command(locale_data);
+    let of_project = |x: nomi_project::Problem| Unread::Disk(x.to_string());
+    let entry = files::entry_of(path, &settings).map_err(of_project)?;
+    let entry = std::path::absolute(&entry).map_err(|e| disk(&entry, e))?;
+    let root = files::root_of(&entry, None);
+    let project = Project::load(&root, &settings).map_err(of_project)?;
+    let mut sources = std.clone();
+    let mut paths = BTreeMap::new();
+    let mut read = vec![Vec::new(); project.packages.len()];
+    let mut seen = HashSet::new();
+    let module = entry.with_extension("");
+    let module = module.strip_prefix(&root).unwrap_or(&module);
+    let module = module.iter().map(|x| x.to_string_lossy().into_owned());
+    let start = Target {
+        package: 0,
+        path: module.collect(),
+        is_named: false,
+    };
+    let mut work = vec![(start, entry)];
+    while let Some((target, path)) = work.pop() {
+        let module = project.key(&target);
+        if !seen.insert(module.clone()) {
+            continue;
+        }
+        let text = fs::read_to_string(&path).map_err(|e| disk(&path, e))?;
+        let key = &project.packages[target.package].key;
+        let added = sources.add(key, &module, &text);
+        let file = added.map_err(|why| Unread::Refused(path.clone(), why))?;
+        sources.entry.get_or_insert(file);
+        paths.insert(file, path);
+        read[target.package].push(file);
+        work.extend(imported(&sources, file, &project, target.package));
+    }
+    for (package, files) in project.packages.iter().zip(&read) {
+        let manifest = package.manifest.as_deref();
+        describe(&mut sources, &package.key, &package.root, manifest, files);
+    }
+    Ok(Loaded {
+        sources,
+        paths,
+        project,
+    })
+}
+
+fn disk(path: &Path, why: std::io::Error) -> Unread {
+    Unread::Disk(format!("{}: {why}", path.display()))
+}
+
+/// The files that the imports of `file`, in the package at `from`, lead to:
+/// what each path names, and what is used below the name it binds. A path's
+/// last names can be declarations of the module that the ones before them
+/// name.
+fn imported(
+    sources: &Sources,
+    file: FileId,
+    project: &Project,
+    from: usize,
+) -> Vec<(Target, PathBuf)> {
+    let mut out = Vec::new();
+    for node in &sources[file].tree {
+        walk(node.view(), &mut |_, shape| {
+            let Some(import) = cast::<ImportStmt>(shape) else {
+                return true;
+            };
+            let names = import.module_path.iter().map(|node| match &node.kind {
+                NodeKind::Ident(x) => &*x.name,
+                NodeKind::TypeIdent(x) => &*x.name,
+                _ => "",
+            });
+            let names: Vec<&str> = names.collect();
+            let find = |path: &[&str]| {
+                let target = project.target(from, path)?;
+                let file = project.file(&target)?;
+                Some((target, file))
+            };
+            let least = (import.file_segments as usize).max(1);
+            out.extend((least..=names.len()).rev().find_map(|n| find(&names[..n])));
+            for used in &import.path_uses {
+                let below = [&names[..], &used.split("::").collect::<Vec<_>>()].concat();
+                out.extend(find(&below));
+            }
+            true
+        });
+    }
+    out
+}
+
+/// Says what the package at `root` is, whose files are `files`, and adds
+/// their catalogs.
+pub fn describe(
+    sources: &mut Sources,
+    package: &str,
+    root: &Path,
+    manifest: Option<&Manifest>,
+    files: &[FileId],
+) {
+    let locales = manifest.map(locales).unwrap_or_default();
+    for &file in files {
+        for locale in &locales.listed {
+            let module = &sources[file].module;
+            let module = module.strip_prefix(package).unwrap_or(module);
+            let module = module.trim_start_matches('/');
+            let path = root.join(&*locales.dir).join(&*locale.tag);
+            if let Ok(text) = fs::read_to_string(path.join(format!("{module}.toml"))) {
+                sources.add_catalog(file, &locale.tag, &text);
+            }
+        }
+    }
+    let of = Package {
+        name: manifest.map_or("", |x| &x.name).into(),
+        locales,
+        files: Some(Arc::new(Disk(root.to_path_buf()))),
+    };
+    sources.describe(package, of);
+}
+
+/// The locales that the checker reads a package's phrases in.
+fn locales(manifest: &Manifest) -> Locales {
+    let mut out = Locales {
+        source: (&*manifest.source_locale).into(),
+        language: nomi_phrase::language_name(&manifest.source_locale).into(),
+        listed: Vec::new(),
+        dir: (&*manifest.catalogs).into(),
+    };
+    let whole = manifest.locales.iter().flatten().map(|tag| (tag, false));
+    let partial = manifest.partial_locales.iter().map(|tag| (tag, true));
+    for (tag, partial) in whole.chain(partial) {
+        if *tag == manifest.source_locale {
+            continue;
+        }
+        let data = locale_data();
+        let above = nomi_locale::locale_fallbacks(data, tag).into_iter();
+        out.listed.push(Locale {
+            partial,
+            above: above.filter(|x| x != tag).map(String::into).collect(),
+            gendered: !nomi_locale::grammar(data, tag).genders.is_empty(),
+            tag: (&**tag).into(),
+        });
+    }
+    out
+}
+
+/// A package's directory.
+struct Disk(PathBuf);
+
+impl Folder for Disk {
+    fn entries(&self, path: &str) -> Option<Vec<Entry>> {
+        let mut out = Vec::new();
+        for entry in fs::read_dir(self.0.join(path)).ok()? {
+            let entry = entry.ok()?;
+            let kind = entry.file_type().ok()?;
+            let kind = match () {
+                () if kind.is_symlink() => EntryKind::Link,
+                () if kind.is_dir() => EntryKind::Directory,
+                () if kind.is_file() => EntryKind::File,
+                () => EntryKind::Other,
+            };
+            let name = entry.file_name().to_str()?.into();
+            out.push(Entry { name, kind });
+        }
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        Some(out)
+    }
+
+    fn stamp(&self, path: &str) -> Result<Stamp, String> {
+        let held = fs::read(self.0.join(path)).map_err(|x| x.to_string())?;
+        let sum = nomi_crypto::sha256(&held)
+            .into_iter()
+            .map(|x| format!("{x:02x}"));
+        Ok(Stamp {
+            size: held.len() as u64,
+            sum: sum.collect::<String>().into(),
+        })
+    }
+
+    fn source(&self, path: &str) -> String {
+        self.0.join(path).display().to_string()
+    }
+}
