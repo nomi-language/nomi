@@ -266,7 +266,7 @@ impl Builder<'_> {
             Type::Func(params, _) => params.first().copied(),
             _ => None,
         };
-        let mut sig = false;
+        let sig;
         let (seed, f) = match lambda(callback) {
             Some(l) => {
                 let Some(&ty) = l.param_types.first() else {
@@ -399,12 +399,7 @@ impl Builder<'_> {
     }
 
     /// A function an impl has, as a value.
-    fn reference(
-        &mut self,
-        at: Point,
-        of: Instance,
-        ty: Ty,
-    ) -> Result<Temp> {
+    fn reference(&mut self, at: Point, of: Instance, ty: Ty) -> Result<Temp> {
         if self.tables.func(of.func).host {
             return gap("a host function used as a value");
         }

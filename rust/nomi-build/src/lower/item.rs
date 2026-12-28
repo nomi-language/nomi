@@ -5,11 +5,13 @@ use std::rc::Rc;
 
 use nomi_image::*;
 
-use super::exits::{self, Node};
 use super::call::Out;
+use super::exits::{self, Node};
 use super::{Builder, Def, Instance, Place, Scope, Val};
 use crate::body::{self, Arg, Expr, Part};
-use crate::input::{FnId, gap, Code, FileId, FnDecl, Home, ImplId, OnceId, Point, Result, Str, Ty, Type, TypeId};
+use crate::input::{
+    gap, Code, FileId, FnDecl, FnId, Home, ImplId, OnceId, Point, Result, Str, Ty, Type, TypeId,
+};
 use crate::names::{self, keys};
 use crate::valtype::spelled;
 
@@ -349,13 +351,7 @@ impl Builder<'_> {
     }
 
     /// A function that answers one value and has no statement.
-    fn answer(
-        &mut self,
-        decl: &FnDecl,
-        body: &body::Body,
-        ty: Ty,
-        held: bool,
-    ) -> Result<Func> {
+    fn answer(&mut self, decl: &FnDecl, body: &body::Body, ty: Ty, held: bool) -> Result<Func> {
         let at = decl.pos;
         self.open(decl.pos, "fn", ty);
         self.params(decl, body)?;
@@ -483,7 +479,8 @@ impl Builder<'_> {
     /// is the function of an interface `target` answers for.
     fn args_for(&self, from: FnId, target: &Instance) -> Vec<(Str, Ty)> {
         let (t, own) = (self.tables, self.tables.func(target.func));
-        let (Home::Interface(id), Home::Impl(imp)) = (t.func(from).home.clone(), own.home.clone()) else {
+        let (Home::Interface(id), Home::Impl(imp)) = (t.func(from).home.clone(), own.home.clone())
+        else {
             return target.args.clone();
         };
         let imp = t.implementation(imp);
@@ -491,7 +488,10 @@ impl Builder<'_> {
         let mut out = vec![("self".into(), fits(imp.receiver))];
         let of = &t.decl(id).params;
         out.extend(of.iter().cloned().zip(imp.args.iter().map(|&a| fits(a))));
-        let given = own.type_params.iter().map(|p| fits(t.ty(Type::Param(p.clone()))));
+        let given = own
+            .type_params
+            .iter()
+            .map(|p| fits(t.ty(Type::Param(p.clone()))));
         out.extend(t.func(from).type_params.iter().cloned().zip(given));
         out
     }
@@ -541,7 +541,11 @@ impl Builder<'_> {
         vals: &mut [Option<Val>],
     ) -> Result<()> {
         let left = |a: &Arg| matches!(a, Arg::Default(_));
-        let filled = c.args.iter().zip(&*vals).all(|(a, v)| !left(a) || v.is_some());
+        let filled = c
+            .args
+            .iter()
+            .zip(&*vals)
+            .all(|(a, v)| !left(a) || v.is_some());
         if filled {
             return Ok(());
         }
@@ -563,7 +567,7 @@ impl Builder<'_> {
             let module = &self.tables.file(self.tables.func(target.func).file).module;
             let shared = names::shared(module);
             let bare = target.args.is_empty();
-            let early = shared && !bare || gap && !(shared && bare);
+            let early = !bare && shared || gap && !shared;
             // What a report shows of an operand is its value before this.
             let moved = self.frame().watch.clone();
             for v in vals.iter_mut().flatten() {
@@ -617,15 +621,23 @@ impl Builder<'_> {
         let body = self.checker.body(&code)?;
         let shared = names::shared(&self.tables.decl(id).module);
         if body.file != self.file && !shared {
-            let sym = self.symbol(Item::FieldDefault(id, args.to_vec(), variant, field.clone()));
+            let sym = self.symbol(Item::FieldDefault(
+                id,
+                args.to_vec(),
+                variant,
+                field.clone(),
+            ));
             let v = self.emit_call(at, super::call::Out::direct(sym, false), Vec::new(), ty);
             return Ok(self.copy(at, v));
         }
         let empty = match exits::split(&body.block).1 {
-            Node::Expr(e) if shared => match &e.kind {
-                body::ExprKind::Make(_) | body::ExprKind::Text(_) | body::ExprKind::List(_) | body::ExprKind::Map(..) => true,
-                _ => false,
-            },
+            Node::Expr(e) if shared => matches!(
+                e.kind,
+                body::ExprKind::Make(_)
+                    | body::ExprKind::Text(_)
+                    | body::ExprKind::List(_)
+                    | body::ExprKind::Map(..)
+            ),
             _ => false,
         };
         let v = self.value_of(&code, args, &[], ty)?;
@@ -725,7 +737,7 @@ impl Builder<'_> {
         Ok(self.close())
     }
 
-    pub(super) fn typed_literal(&mut self, e: &Expr, l: &Rc<body::Literal>) -> Result<Val> {
+    pub(super) fn typed_literal(&mut self, l: &Rc<body::Literal>) -> Result<Val> {
         let at = l.at;
         let fixed = !l.parts.iter().any(|p| matches!(p, Part::Hole(_)));
         if let Some(name) = &l.checked {

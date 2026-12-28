@@ -96,7 +96,9 @@ impl Builder<'_> {
     /// A list of the path, the handle and the size of each file.
     fn embedded_files(&mut self, at: Point, files: &[body::Embedded]) -> Val {
         let (pos, int) = (self.pos(at), self.tables.ty(Type::Int));
-        let item = self.tables.ty(Type::Tuple([self.string(), int, int].into()));
+        let item = self
+            .tables
+            .ty(Type::Tuple([self.string(), int, int].into()));
         let mut items = Vec::new();
         for f in files {
             let path = self.text_const(pos, &f.path);
@@ -682,7 +684,8 @@ impl Builder<'_> {
                 next = *index;
             }
             let v = self.spread(value, ty, name)?;
-            let last = next == s.items.len() && s.spreads.last().is_some_and(|l| std::ptr::eq(&l.1, value));
+            let last = next == s.items.len()
+                && s.spreads.last().is_some_and(|l| std::ptr::eq(&l.1, value));
             parts.push(match last {
                 true => v,
                 false if list => v,
@@ -941,7 +944,7 @@ impl Builder<'_> {
         let dst = self.temp(ty, Def::Held);
         let (rhs, join) = self.begin(at, and, l.pos, r.pos, dst, lhs.t);
         if super::exits::leaving_operand(r).is_some() {
-            self.into_result(dst, |b| b.arm(rhs, join, r, Sig::of(ty)))?;
+            self.with_result(dst, |b| b.arm(rhs, join, r, Sig::of(ty)))?;
         } else {
             self.enter(rhs);
             let v = self.lower(r)?;
@@ -1246,7 +1249,7 @@ impl Builder<'_> {
             ExprKind::Func(callee) => self.func_ref(e, callee),
             ExprKind::Forward(f) => self.forwarder(e, f),
             ExprKind::Outer(name, value) => self.outer(self.frames.len() - 1, name, value),
-            ExprKind::Literal(l) => self.typed_literal(e, l),
+            ExprKind::Literal(l) => self.typed_literal(l),
             ExprKind::Rule(rule, value) => {
                 let rule = self.lower(rule)?;
                 let v = self.lower(value)?;
@@ -1366,7 +1369,12 @@ impl Builder<'_> {
                 let ty = self.plain(e.ty);
                 let v = self.want(value, ty)?;
                 let want = self.val(ty);
-                let own = self.frame_ref().types.get(v.t.0 as usize).cloned().flatten();
+                let own = self
+                    .frame_ref()
+                    .types
+                    .get(v.t.0 as usize)
+                    .cloned()
+                    .flatten();
                 let v = match own {
                     Some(own) if own != want => self.relabel(e.pos, v, ty),
                     _ => v,
@@ -1478,7 +1486,10 @@ impl Builder<'_> {
     /// Whether both are instances of one type, tuples of one length, or records
     /// of the same fields.
     fn alike(&self, made: Ty, wanted: Ty) -> bool {
-        match (&*self.tables.kind(self.plain(made)), &*self.tables.kind(wanted)) {
+        match (
+            &*self.tables.kind(self.plain(made)),
+            &*self.tables.kind(wanted),
+        ) {
             (Type::Named(a, _), Type::Named(b, _)) => a == b,
             (Type::Tuple(a), Type::Tuple(b)) => a.len() == b.len(),
             (Type::Record(a), Type::Record(b)) => {
@@ -1678,7 +1689,9 @@ impl Builder<'_> {
                     Shape::Wrapper(inner) => inner.iter().copied().collect(),
                     _ => Vec::new(),
                 };
-                of.into_iter().map(|p| t.plain(t.substitute(p, &inside))).collect()
+                of.into_iter()
+                    .map(|p| t.plain(t.substitute(p, &inside)))
+                    .collect()
             }
             _ => Vec::new(),
         };
@@ -1732,9 +1745,7 @@ impl Builder<'_> {
             true => Ok(self.render(at, v, RenderKind::Debug, false)),
             false => {
                 let own = match &*self.tables.kind(v.ty) {
-                    Type::Named(..) | Type::Range(_) => {
-                        self.shown_by(at, v, "Debug", "inspect")?
-                    }
+                    Type::Named(..) | Type::Range(_) => self.shown_by(at, v, "Debug", "inspect")?,
                     _ => None,
                 };
                 match own {

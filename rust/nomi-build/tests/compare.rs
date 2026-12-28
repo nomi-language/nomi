@@ -1,11 +1,12 @@
 //! Each function the Go builder makes of a program, against the one this
-//! crate makes of what the Go checker says of it.
+//! crate makes of what the Go checker says of it, and each dispatch row.
 //!
 //! `NOMI_CHECK_CASES` names a directory `TestCheckExport` (`vmhost`) wrote;
 //! without it the test does nothing. `tests/not_yet.txt` lists the programs
-//! that do not agree whole, each with how many of its functions do. The test
-//! fails when a count is another, so a function that starts or stops
-//! agreeing shows. `NOMI_BUILD_UPDATE=1` writes the list again.
+//! that do not agree whole, each with how many of its functions do, and those
+//! with a row this crate does not make. The test fails when a count is
+//! another, so a function that starts or stops agreeing shows. Functions of
+//! the image that no other function or row names are counted apart. `NOMI_BUILD_UPDATE=1` writes the list again.
 //!
 //! `NOMI_BUILD_SHOW` names a directory for what differs: both texts of the
 //! functions that were built and are not the same, and why the others were
@@ -142,7 +143,9 @@ fn placed(line: &str) -> String {
     let of: Vec<_> = of.map(|(at, name)| at + name.len()).collect();
     for from in of.into_iter().rev() {
         let place = |c: char| c.is_ascii_digit() || c == '.';
-        let end = line[from..].find(|c| !place(c)).map_or(line.len(), |n| from + n);
+        let end = line[from..]
+            .find(|c| !place(c))
+            .map_or(line.len(), |n| from + n);
         if line[from..end].find('.').is_some_and(|n| n > 7) {
             line.replace_range(from..end, "~");
         }
@@ -378,7 +381,11 @@ fn idle(image: &str, lost: &HashMap<String, Vec<Expected>>) -> HashSet<String> {
     let mut idle: HashSet<String> = lost.keys().cloned().collect();
     let mut names: HashMap<&str, Vec<String>> = HashMap::new();
     let mut within = None;
-    let mut work: Vec<String> = lost.keys().filter(|n| n.starts_with("site/")).cloned().collect();
+    let mut work: Vec<String> = lost
+        .keys()
+        .filter(|n| n.starts_with("site/"))
+        .cloned()
+        .collect();
     // Go makes a generic function of an interface's for each impl at every
     // type std's own code calls it at, whether or not the program has that
     // code. Such a row reaches nothing when no call names its method.
@@ -403,7 +410,9 @@ fn idle(image: &str, lost: &HashMap<String, Vec<Expected>>) -> HashSet<String> {
             within = None;
         }
         let found = named(line).into_iter().map(outer);
-        let found = found.filter(|name| lost.contains_key(*name)).map(String::from);
+        let found = found
+            .filter(|name| lost.contains_key(*name))
+            .map(String::from);
         match within {
             Some(name) => names.entry(name).or_default().extend(found),
             None => work.extend(found),
@@ -563,7 +572,10 @@ fn functions_match_go() -> Result<(), String> {
     }
     let sum = |f: fn(&Outcome) -> usize| outcomes.iter().map(f).sum::<usize>();
     let functions = sum(|o| o.functions);
-    let whole = outcomes.iter().filter(|o| o.agree + o.idle == o.functions).count();
+    let whole = outcomes
+        .iter()
+        .filter(|o| o.agree + o.idle == o.functions)
+        .count();
     println!(
         "functions agreeing: {} of {functions}; programs: {whole} of {}; differing: {}; nothing reaches: {}",
         sum(|o| o.agree),
@@ -572,13 +584,23 @@ fn functions_match_go() -> Result<(), String> {
         sum(|o| o.idle),
     );
     let rows = sum(|o| o.rows);
-    println!("dispatch rows made: {} of {rows}", rows - sum(|o| o.rowless.len()));
+    println!(
+        "dispatch rows made: {} of {rows}",
+        rows - sum(|o| o.rowless.len())
+    );
     if std::env::var_os("NOMI_BUILD_ONLY").is_some() {
         return Ok(());
     }
     let mut now = String::new();
-    for o in outcomes.iter().filter(|o| o.agree + o.idle != o.functions) {
-        let _ = writeln!(now, "{} {}/{}", o.id, o.agree, o.functions - o.idle);
+    for o in &outcomes {
+        let functions = o.functions - o.idle;
+        if o.agree != functions {
+            let _ = writeln!(now, "{} {}/{functions}", o.id, o.agree);
+        }
+        if !o.rowless.is_empty() {
+            let made = o.rows - o.rowless.len();
+            let _ = writeln!(now, "{} rows {made}/{}", o.id, o.rows);
+        }
     }
     let list = here.join("tests/not_yet.txt");
     if std::env::var_os("NOMI_BUILD_UPDATE").is_some() {

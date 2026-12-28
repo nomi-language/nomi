@@ -95,7 +95,7 @@ pub enum StmtKind {
     Expr(Expr),
     Bind(Bind),
     /// `pattern = value`, with the block or the arms of its `else`.
-    Match(MatchBind),
+    Match(Box<MatchBind>),
     /// `defer call`, `defer on Err call`
     Defer {
         call: Expr,

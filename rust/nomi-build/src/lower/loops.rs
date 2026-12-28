@@ -236,10 +236,10 @@ impl super::Builder<'_> {
                     }
                     _ => {}
                 }
-                self.into_result(tail, |b| b.region(e, Sig::of(around.ty)))?;
+                self.with_result(tail, |b| b.region(e, Sig::of(around.ty)))?;
             }
             ExprKind::Case(_) => {
-                self.into_result(tail, |b| b.region(e, Sig::of(around.ty)))?;
+                self.with_result(tail, |b| b.region(e, Sig::of(around.ty)))?;
             }
             _ => {
                 let v = self.want(e, around.ty)?;

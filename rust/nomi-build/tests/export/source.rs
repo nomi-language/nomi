@@ -15,7 +15,6 @@ const MADE: i64 = 1 << 30;
 
 /// The text of the files a [`Source`] borrows from.
 pub struct Texts {
-    pub dir: PathBuf,
     rows: Vec<String>,
 }
 
@@ -69,7 +68,6 @@ impl Texts {
             .iter()
             .map(|part| read(&dir.join(format!("{part}.jsonl"))));
         Ok(Texts {
-            dir: dir.to_path_buf(),
             rows: rows.collect::<Result<_, _>>()?,
         })
     }

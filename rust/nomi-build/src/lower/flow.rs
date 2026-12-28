@@ -12,7 +12,7 @@ use nomi_image::{StmtKind, *};
 use super::exits::{self, Node};
 use super::{Builder, Def, Frame, Place, Scope, Signal, Val};
 use crate::body::{Bind, Block, *};
-use crate::input::{Home, Str, gap, FnDecl, Point, Result, Ty, Type};
+use crate::input::{gap, FnDecl, Home, Point, Result, Str, Ty, Type};
 
 /// What the arms of a region answer.
 #[derive(Clone, Copy)]
@@ -615,7 +615,7 @@ impl Builder<'_> {
     }
 
     /// Lowers a region whose value goes to `result`.
-    pub(super) fn into_result<T>(
+    pub(super) fn with_result<T>(
         &mut self,
         result: Temp,
         inside: impl FnOnce(&mut Self) -> Result<T>,
@@ -633,14 +633,14 @@ impl Builder<'_> {
             return self.block_slot(block, ty);
         }
         let slot = self.slot(e.pos, ty);
-        self.into_result(slot, |b| b.region(e, Sig::of(ty)))?;
+        self.with_result(slot, |b| b.region(e, Sig::of(ty)))?;
         self.still(slot, ty)
     }
 
     /// A block used for its value, whose slot is declared first.
     pub(super) fn block_slot(&mut self, block: &Block, ty: Ty) -> Result<Val> {
         let slot = self.slot(block.pos, ty);
-        self.into_result(slot, |b| b.block_into(block, ty))?;
+        self.with_result(slot, |b| b.block_into(block, ty))?;
         self.still(slot, ty)
     }
 
@@ -665,7 +665,7 @@ impl Builder<'_> {
         let mut index = self.here().instrs.len();
         let ty = self.plain(e.ty);
         let result = self.temp(ty, Def::Held);
-        self.into_result(result, |b| b.region(e, Sig::of(ty)))?;
+        self.with_result(result, |b| b.region(e, Sig::of(ty)))?;
         let v = self.still(result, ty)?;
         if statement {
             if let Some(&at) = self.frame().prefix.get(&from) {
@@ -766,9 +766,7 @@ impl Builder<'_> {
     fn statement(&mut self, e: &Expr) -> Result<()> {
         let v = match &e.kind {
             ExprKind::If(i)
-                if self.frame().loops.is_some()
-                    && i.otherwise.is_none()
-                    && self.is_guard_of(i) =>
+                if self.frame().loops.is_some() && i.otherwise.is_none() && self.is_guard_of(i) =>
             {
                 return self.loop_guard(e, i)
             }
@@ -793,8 +791,7 @@ impl Builder<'_> {
 
     /// `if test … return value end`, whose code after it is what runs when
     /// the test fails.
-    fn is_guard(&mut self, i: &If) -> bool {
-        let signals = true;
+    fn is_guard(&self, i: &If) -> bool {
         if i.otherwise.is_some() || !matches!(i.cond, Cond::Holds(_)) {
             return false;
         }
@@ -805,11 +802,10 @@ impl Builder<'_> {
         let Node::Expr(end) = end else {
             return false;
         };
-        match end.kind {
-            ExprKind::Return(_) => true,
-            ExprKind::Break(_) | ExprKind::Continue => signals,
-            _ => false,
-        }
+        matches!(
+            end.kind,
+            ExprKind::Return(_) | ExprKind::Break(_) | ExprKind::Continue
+        )
     }
 
     fn guard(&mut self, e: &Expr, i: &If) -> Result<()> {
@@ -924,7 +920,7 @@ impl Builder<'_> {
         self.enter(matched);
         self.copy_to(m.pattern.pos, slot, read.t);
         self.jump(m.pattern.pos, join);
-        self.into_result(slot, |b| {
+        self.with_result(slot, |b| {
             b.otherwise(*els, otherwise, v, failed, join, Sig::of(read.ty))
         })?;
         self.enter(join);

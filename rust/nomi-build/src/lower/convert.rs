@@ -345,10 +345,9 @@ impl Builder<'_> {
         if takes.len() != given.len() {
             return gap("a function of other parameters");
         }
-        if takes == given && matches!(&*self.tables.kind(*wanted), Type::Dyn(..) | Type::Both(_)) {
-            if self.boxed(*answers, *wanted)?.is_none() {
-                return Ok(v);
-            }
+        let held = matches!(&*self.tables.kind(*wanted), Type::Dyn(..) | Type::Both(_));
+        if held && takes == given && self.boxed(*answers, *wanted)?.is_none() {
+            return Ok(v);
         }
         self.open(at, "widen", *wanted);
         let mut params = Vec::new();
@@ -439,8 +438,10 @@ impl Builder<'_> {
                     _ => gap("a value of a host type made again"),
                 }
             }
-            (Type::Named(..), Type::Named(..)) => gap(format!("a declared conversion of {} to {}", crate::valtype::spelled(self.tables, v.ty, true), crate::valtype::spelled(self.tables, ty, true))),
-            _ => gap(format!("a conversion at {}:{} {} of {} to {}", at.line, at.col, self.frames.len(), crate::valtype::spelled(self.tables, v.ty, true), crate::valtype::spelled(self.tables, ty, true))),
+            _ => {
+                let of = |ty| crate::valtype::spelled(self.tables, ty, true);
+                gap(format!("a conversion of {} to {}", of(v.ty), of(ty)))
+            }
         }
     }
 

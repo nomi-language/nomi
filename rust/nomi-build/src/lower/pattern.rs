@@ -135,7 +135,9 @@ impl Builder<'_> {
         ty: Ty,
     ) -> Val {
         match &*self.tables.kind(ty) {
-            Type::Unit if !self.of_prelude(subj.ty) && !self.outcome(subj.ty) => self.unit_const(at),
+            Type::Unit if !self.of_prelude(subj.ty) && !self.outcome(subj.ty) => {
+                self.unit_const(at)
+            }
             Type::Named(decl, _) if self.is_marker(ty) => self.marker(at, ty, *decl),
             _ => self.payload_part(at, subj, v, field, ty),
         }
@@ -277,7 +279,9 @@ impl Builder<'_> {
                 }
                 Ok(())
             }
-            PatternKind::Variant { .. } | PatternKind::Struct(..) if p.always && !binds(p) => Ok(()),
+            PatternKind::Variant { .. } | PatternKind::Struct(..) if p.always && !binds(p) => {
+                Ok(())
+            }
             PatternKind::Record(_) if p.always && !binds(p) => Ok(()),
             PatternKind::Struct(_, fields) => {
                 let v = match self.inner_type(v.ty) {
@@ -359,11 +363,9 @@ impl Builder<'_> {
                     None => Ok(()),
                 }
             }
-            PatternKind::List {
-                heads,
-                rest,
-                tails,
-            } => self.sequence_pattern(at, heads, rest.as_deref(), tails, v, next),
+            PatternKind::List { heads, rest, tails } => {
+                self.sequence_pattern(at, heads, rest.as_deref(), tails, v, next)
+            }
             PatternKind::Set(elements, rest) => {
                 self.set_pattern(at, elements, rest.as_deref(), v, next)
             }

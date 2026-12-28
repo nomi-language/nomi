@@ -183,8 +183,9 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
             // A function in a type's body that declares the type's parameter
             // again hides it: nothing says what the receiver's stands for.
             // One a `derive` made has the impl's among its own.
-            let hidden =
-                !shared && imp.interface.is_none() && (func.type_params.iter().any(|p| again(&p)) || unsolved(t, args));
+            let hidden = !shared
+                && imp.interface.is_none()
+                && (func.type_params.iter().any(|p| again(&p)) || unsolved(t, args));
             let own = match imp.interface {
                 Some(_) => {
                     let rest = func.type_params.iter().filter(|p| !again(p));
@@ -247,9 +248,9 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
                 after(format!("{module}.{}[{at}].{}", imp.path, func.name), &own)
             });
             let place = beside.as_ref().map_or(func.file, |imp| imp.file);
-            let shown = me
-                .first()
-                .map_or(String::new(), |&t_| named_in(t, t.plain(t_), &t.file(place).module));
+            let shown = me.first().map_or(String::new(), |&t_| {
+                named_in(t, t.plain(t_), &t.file(place).module)
+            });
             let mut all = me;
             all.extend(&own);
             Names {
@@ -259,7 +260,10 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
             }
         }
         _ => {
-            let shown: Vec<_> = own.iter().map(|&o| named_in(t, t.plain(o), module)).collect();
+            let shown: Vec<_> = own
+                .iter()
+                .map(|&o| named_in(t, t.plain(o), module))
+                .collect();
             Names {
                 link: after(path, &own),
                 name: match shared && !own.is_empty() {
@@ -289,7 +293,9 @@ pub fn default(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], slot: usize) -> St
         }
     }
     let shown = args.iter().filter(|(name, _)| &**name != "self");
-    let shown: Vec<_> = shown.map(|&(_, ty)| named_in(t, t.plain(ty), module)).collect();
+    let shown: Vec<_> = shown
+        .map(|&(_, ty)| named_in(t, t.plain(ty), module))
+        .collect();
     if !shown.is_empty() {
         let _ = write!(out, "<{}>", shown.join(", "));
     }

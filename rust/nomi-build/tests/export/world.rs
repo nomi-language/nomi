@@ -59,11 +59,7 @@ pub struct World<'a> {
 }
 
 impl<'a> World<'a> {
-    pub fn new(
-        user: &'a Source<'a>,
-        std: &'static Std,
-        entry: &str,
-    ) -> Result<World<'a>> {
+    pub fn new(user: &'a Source<'a>, std: &'static Std, entry: &str) -> Result<World<'a>> {
         let (tests, startups) = cases(user, entry);
         let entry = user.files.get(entry).map_or("", |f| &f.origin).to_string();
         let mut world = World {
@@ -800,22 +796,13 @@ impl<'a> World<'a> {
         for (id, at) in nodes {
             let block = at.node.text("at");
             let row = at.source.impls.iter().find(|i| i.text("Block") == block);
-            let Some(row) = row.filter(|r| r.text("Origin").starts_with("std")) else {
-                continue;
-            };
-            if !self.read_impl(id)?.type_params.is_empty() {
+            let of_std = row.is_some_and(|r| r.text("Origin").starts_with("std"));
+            if !of_std || !self.read_impl(id)?.type_params.is_empty() {
                 continue;
             }
-            let own = |name: &str| at.node.list("Items").iter().any(|i| i.text("Name") == name);
-            for name in self.method_names(row.text("Origin"), row.text("Interface")) {
-                let func = self.interface_function(at, name)?;
-                let has = !self.fn_node(func)?.node.get("Body").is_null();
-                self.read_function(func)?;
-                let generic = !self.tables.func(func).type_params.is_empty();
-                if !own(name) && !generic && (has || name == "hash") {
-                    out.push((id, func));
-                }
-            }
+            let left = self.unwritten(at)?.into_iter();
+            let left = left.filter(|(f, has)| *has || &*self.tables.func(*f).name == "hash");
+            out.extend(left.map(|(func, _)| (id, func)));
         }
         Ok(out)
     }
@@ -831,20 +818,32 @@ impl<'a> World<'a> {
     ) -> Result<()> {
         let block = at.node.text("at");
         let row = at.source.impls.iter().find(|i| i.text("Block") == block);
-        let Some(row) = row.filter(|r| !r.text("Origin").starts_with("std")) else {
-            return Ok(());
+        if row.is_some_and(|r| !r.text("Origin").starts_with("std")) {
+            let left = self.unwritten(at)?.into_iter().filter(|(_, has)| *has);
+            out.extend(left.map(|(func, _)| self.inherited(func, id, ty, args)));
+        }
+        Ok(())
+    }
+
+    /// The functions of its interface that an impl has none of written, but
+    /// for one with type parameters, and whether the interface has a body for
+    /// it.
+    fn unwritten(&self, at: At<'a>) -> Result<Vec<(FnId, bool)>> {
+        let mut out = Vec::new();
+        let block = at.node.text("at");
+        let Some(row) = at.source.impls.iter().find(|i| i.text("Block") == block) else {
+            return Ok(out);
         };
         let own = |name: &str| at.node.list("Items").iter().any(|i| i.text("Name") == name);
         for name in self.method_names(row.text("Origin"), row.text("Interface")) {
             let func = self.interface_function(at, name)?;
             let has = !self.fn_node(func)?.node.get("Body").is_null();
             self.read_function(func)?;
-            let decl = self.tables.func(func);
-            if has && !own(name) && decl.type_params.is_empty() {
-                out.push(self.inherited(func, id, ty, args));
+            if !own(name) && self.tables.func(func).type_params.is_empty() {
+                out.push((func, has));
             }
         }
-        Ok(())
+        Ok(out)
     }
 
     /// Adds every function of the impl `id` at `args`, for a `ty`, but for
@@ -1200,13 +1199,7 @@ impl Checker for World<'_> {
         Ok(out)
     }
 
-    fn shown(
-        &self,
-        interface: &str,
-        of: &[Ty],
-        method: &str,
-        ty: Ty,
-    ) -> Result<Option<Instance>> {
+    fn shown(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Option<Instance>> {
         for ty in [ty, self.tables.plain(ty)] {
             match self.method(interface, of, method, ty)? {
                 Found::Fn(found) => return Ok(Some(found)),
@@ -1251,7 +1244,10 @@ fn cases<'a>(source: &'a Source<'a>, entry: &str) -> (Vec<TestCase<'a>>, Vec<Tes
         }
         attached(node, &mut out);
         match node.node() {
-            "ImplBlock" => node.list("Items").iter().for_each(|i| attached(i, &mut out)),
+            "ImplBlock" => node
+                .list("Items")
+                .iter()
+                .for_each(|i| attached(i, &mut out)),
             "TestDecl" => {
                 let group = TestCase {
                     source,
@@ -1294,7 +1290,11 @@ fn in_group<'a>(
     }
     let values: Vec<_> = match rows.is_null() {
         true => vec![inner.row],
-        false => table.list("Items").iter().map(|v| Some((rows, v))).collect(),
+        false => table
+            .list("Items")
+            .iter()
+            .map(|v| Some((rows, v)))
+            .collect(),
     };
     for row in values {
         let inner = TestCase {

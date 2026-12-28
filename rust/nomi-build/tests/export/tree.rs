@@ -100,7 +100,10 @@ pub fn test<'a>(world: &World<'a>, case: &TestCase<'a>) -> Result<Body> {
         let shown = r.scopes.len();
         // Its own names are seen where the tests are.
         match setup.node() {
-            "Block" => setup.fields().iter().for_each(|(_, part)| r.scopes_in(part, true)),
+            "Block" => setup
+                .fields()
+                .iter()
+                .for_each(|(_, part)| r.scopes_in(part, true)),
             _ => r.scopes_in(setup, false),
         }
         for seen in r.scopes.iter_mut().skip(shown) {
@@ -151,7 +154,10 @@ pub fn sites<'a>(world: &World<'a>) -> Vec<SiteOf<'a>> {
     let source = world.user;
     let mut literals = Vec::new();
     let mut rules = Vec::new();
-    for (table, out) in [("SubtypeLiterals", &mut literals), ("SubtypeRuleChecks", &mut rules)] {
+    for (table, out) in [
+        ("SubtypeLiterals", &mut literals),
+        ("SubtypeRuleChecks", &mut rules),
+    ] {
         for (key, row) in source.rows(table) {
             if let Some(node) = source.inner_node(key) {
                 let at = source.place(node);
@@ -371,7 +377,10 @@ impl<'w, 'a> Reader<'w, 'a> {
                 true => String::new(),
                 false => format!("<'{}>", interface.params.join(", '")),
             };
-            self.own = Some(format!("dyn {}::{}{args}", interface.module, interface.name));
+            self.own = Some(format!(
+                "dyn {}::{}{args}",
+                interface.module, interface.name
+            ));
         }
         self
     }
@@ -437,7 +446,10 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             reads = self.record_of(reads);
             ExprKind::Record(fields)
-        } else if node.node() == "Call" && node.list("Args").len() > 1 && matches!(&*base, Type::Tuple(_)) {
+        } else if node.node() == "Call"
+            && node.list("Args").len() > 1
+            && matches!(&*base, Type::Tuple(_))
+        {
             ExprKind::Tuple(self.exprs(node.list("Args"))?)
         } else {
             let ty = self.ty(node)?;
@@ -474,7 +486,12 @@ impl<'w, 'a> Reader<'w, 'a> {
         let Payload::Value { ty, .. } = &found.payload else {
             return None;
         };
-        let args: Vec<_> = decl.params.iter().cloned().zip(args.iter().copied()).collect();
+        let args: Vec<_> = decl
+            .params
+            .iter()
+            .cloned()
+            .zip(args.iter().copied())
+            .collect();
         Some((*id, found.name.clone(), t.plain(t.substitute(*ty, &args))))
     }
 
@@ -491,7 +508,11 @@ impl<'w, 'a> Reader<'w, 'a> {
             shown: None,
             kind: self.form(node, held)?,
         };
-        Ok(ExprKind::Make(Box::new(Make::Variant(id, name, vec![value]))))
+        Ok(ExprKind::Make(Box::new(Make::Variant(
+            id,
+            name,
+            vec![value],
+        ))))
     }
 
     /// The record of the fields of the struct `ty`.
@@ -505,7 +526,12 @@ impl<'w, 'a> Reader<'w, 'a> {
         let Shape::Struct(fields) = &decl.shape else {
             return ty;
         };
-        let args: Vec<_> = decl.params.iter().cloned().zip(args.iter().copied()).collect();
+        let args: Vec<_> = decl
+            .params
+            .iter()
+            .cloned()
+            .zip(args.iter().copied())
+            .collect();
         let field = |f: &Field| (f.name.clone(), t.plain(t.substitute(f.ty, &args)));
         let mut fields: Vec<_> = fields.iter().map(field).collect();
         fields.sort_by(|a, b| a.0.cmp(&b.0));
@@ -724,12 +750,12 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let falls_back = self
                     .record("BindingFallbacks", node)
                     .is_some_and(|v| !v.is_null());
-                StmtKind::Match(MatchBind {
+                StmtKind::Match(Box::new(MatchBind {
                     pattern: self.pattern(node.get("Pattern"))?,
                     value,
                     otherwise,
                     falls_back,
-                })
+                }))
             }
             "Defer" => StmtKind::Defer {
                 call: self.expr(node.get("Call"))?,
@@ -770,7 +796,9 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             "StructDef" | "EnumDef" | "TypeDef" | "TypeAlias" | "ImplBlock" | "ImportStmt"
             | "ImportBlock" | "InterfaceDef" => StmtKind::Nothing,
-            other => match self.found(node).is_some() || matches!(other, "Return" | "Break" | "Assertion") {
+            other => match self.found(node).is_some()
+                || matches!(other, "Return" | "Break" | "Assertion")
+            {
                 true => StmtKind::Expr(self.expr(node)?),
                 false => return gap(format!("a statement: {other}")),
             },
@@ -1073,7 +1101,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: None,
                     ty,
                     steps: Vec::new(),
-            shown: None,
+                    shown: None,
                     kind,
                 };
                 ExprKind::Outer(node.text("Name").into(), Box::new(value))
@@ -1090,7 +1118,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: None,
                     ty: self.tables().ty(Type::Int),
                     steps: Vec::new(),
-            shown: None,
+                    shown: None,
                     kind: ExprKind::Int(node.int("Value")),
                 };
                 ExprKind::Make(Box::new(Make::Wrapper(*decl, vec![value])))
@@ -1395,10 +1423,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         let kind = make(self, args)?;
         Ok(ExprKind::Forward(Rc::new(Forward {
             name: spelled(whole).into(),
-            bare: matches!(
-                whole.get("Object").node(),
-                "Null" | "Ident" | "TypeIdent"
-            ),
+            bare: matches!(whole.get("Object").node(), "Null" | "Ident" | "TypeIdent"),
             params,
             result: *result,
             value: bare(*result, kind),
@@ -1415,7 +1440,10 @@ impl<'w, 'a> Reader<'w, 'a> {
         callee: Callee,
     ) -> Result<ExprKind> {
         let decl = self.tables().func(func);
-        let filled = self.filling.take().or_else(|| self.record("DefaultedRefs", whole));
+        let filled = self
+            .filling
+            .take()
+            .or_else(|| self.record("DefaultedRefs", whole));
         let from: Vec<(usize, FnId)> = filled.map_or(Ok(Vec::new()), |f| self.filled(f))?;
         if filled.is_none() && !decl.host && matches!(decl.home, Home::Module | Home::Body) {
             return Ok(ExprKind::Func(callee));
@@ -1524,11 +1552,7 @@ impl<'w, 'a> Reader<'w, 'a> {
     /// A name used as a value, found at `name` and typed at `whole`.
     fn name(&mut self, whole: &'a Json<'a>, name: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let Some(means) = self.meaning(name) else {
-            return gap(format!(
-                "a name the checker did not record {} {}",
-                name.text("Name"),
-                name.node()
-            ));
+            return gap("a name the checker did not record");
         };
         let at = means.text("at");
         match means.text("kind") {
@@ -1537,7 +1561,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     self.read.insert(id);
                     Ok(ExprKind::Local(id))
                 }
-                None => gap(format!("a name bound outside the function: {} {}", name.text("Name"), if at.is_empty() { "nowhere" } else { "" })),
+                None => gap("a name bound outside the function"),
             },
             "SymbolFunction" => {
                 if let Some(&id) = self.names.get(at) {
@@ -1760,7 +1784,11 @@ impl<'w, 'a> Reader<'w, 'a> {
                     name = name.get("Member");
                 }
                 let name = name.text("Name");
-                match variants.iter().find(|v| &*v.name == name).map(|v| &v.payload) {
+                match variants
+                    .iter()
+                    .find(|v| &*v.name == name)
+                    .map(|v| &v.payload)
+                {
                     Some(Payload::Fields(all)) => {
                         let left = left(all);
                         Make::VariantFields(decl, name.into(), fields, left)
@@ -2043,7 +2071,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: at.span,
                     ty,
                     steps: Vec::new(),
-            shown: None,
+                    shown: None,
                     kind,
                 });
             }
@@ -2062,7 +2090,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let held = Expr {
                     kind: ExprKind::Local(id),
                     steps: Vec::new(),
-            shown: None,
+                    shown: None,
                     ..piped.clone()
                 };
                 let kind = self.applied(right, func, held)?;
@@ -2071,7 +2099,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: at.span,
                     ty: self.tables().ty(Type::Unit),
                     steps: Vec::new(),
-            shown: None,
+                    shown: None,
                     kind,
                 };
                 ExprKind::Tap(Box::new(piped), id, Box::new(call))
@@ -2088,9 +2116,12 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let inner = self.pipe_stage(node, right.get("Expr"), piped, ty)?;
                 ExprKind::Must(Box::new(inner), self.must_text(right))
             }
-            "Unary" if right.text("Op") == "not" => {
-                ExprKind::Not(Box::new(self.pipe_stage(node, right.get("Right"), piped, ty)?))
-            }
+            "Unary" if right.text("Op") == "not" => ExprKind::Not(Box::new(self.pipe_stage(
+                node,
+                right.get("Right"),
+                piped,
+                ty,
+            )?)),
             "Case" => {
                 let arms = self.arms(right.list("Branches"), true)?;
                 ExprKind::Case(Box::new(Case {
@@ -2113,7 +2144,9 @@ impl<'w, 'a> Reader<'w, 'a> {
 
     /// The function `func` of the stage `at`, called with `value`.
     fn applied(&mut self, at: &'a Json<'a>, func: &'a Json<'a>, value: Expr) -> Result<ExprKind> {
-        let never = self.record("Calls", at).is_some_and(|r| r.flag("NeverReturns"));
+        let never = self
+            .record("Calls", at)
+            .is_some_and(|r| r.flag("NeverReturns"));
         Ok(ExprKind::Call(Box::new(Call {
             callee: Callee::Value(Rc::new(ExprBox(self.expr(func)?))),
             args: vec![Arg::Value(value)],
@@ -2224,8 +2257,13 @@ impl<'w, 'a> Reader<'w, 'a> {
             "FieldAccess" => func.get("Field"),
             _ => func,
         };
-        let copied = self.record("CallDefaults", at).filter(|r| !r.text("Ref").is_empty());
-        if let (Some(filled), Some(from)) = (copied, copied.and_then(|r| self.source.inner_node(r.text("Ref")))) {
+        let copied = self
+            .record("CallDefaults", at)
+            .filter(|r| !r.text("Ref").is_empty());
+        if let (Some(filled), Some(from)) = (
+            copied,
+            copied.and_then(|r| self.source.inner_node(r.text("Ref"))),
+        ) {
             // The function the name stands for, of what the call gives it.
             args.retain(|a| matches!(a, Arg::Value(_)));
             let ty = self.ty(func)?;
@@ -2276,11 +2314,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     let make = |fields, left| Make::VariantFields(*decl, name, fields, left);
                     return self.of_record(values.remove(0), &all, make);
                 }
-                return Ok(ExprKind::Make(Box::new(Make::Variant(
-                    *decl,
-                    name,
-                    values,
-                ))));
+                return Ok(ExprKind::Make(Box::new(Make::Variant(*decl, name, values))));
             }
             "CalleeConstructor" => {
                 let values = values()?;
@@ -2588,7 +2622,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                     span: place.span,
                     ty: self.tables().ty(Type::String),
                     steps: Vec::new(),
-            shown: None,
+                    shown: None,
                     kind: ExprKind::Text(text.clone()),
                 };
                 let rest = self.pattern(node.get("Right"))?;

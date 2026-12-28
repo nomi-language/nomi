@@ -18,7 +18,7 @@ use crate::body::{
     self, Arg, AssertMatch, Assertion, Before, Bind, Block, Body, Defined, Expr, ExprKind, Form,
     Keyword, Otherwise, Setup, Stmt,
 };
-use crate::input::{gap, Point, Result, Str, Ty, Type};
+use crate::input::{gap, Point, Result, Ty, Type};
 
 /// The values of the operands of the assertion being lowered.
 #[derive(Clone, Default)]
@@ -80,7 +80,9 @@ impl Builder<'_> {
         };
         let pos = match (&e.kind, e.span) {
             (body::ExprKind::Interp(_), Some(s)) => self.span(s.start, s.end),
-            (body::ExprKind::Text(_), Some(s)) if s.end.line > s.start.line => self.span(s.start, s.end),
+            (body::ExprKind::Text(_), Some(s)) if s.end.line > s.start.line => {
+                self.span(s.start, s.end)
+            }
             _ => self.pos(e.pos),
         };
         let text = self.pool.str(&shown.text);
@@ -541,7 +543,8 @@ impl Builder<'_> {
                 return Ok(());
             }
             self.test_stmt(s, tail && i + 1 == stmts.len())?;
-            let ends = matches!(&s.kind, body::StmtKind::Expr(e) if matches!(e.kind, ExprKind::Return(_)));
+            let ends =
+                matches!(&s.kind, body::StmtKind::Expr(e) if matches!(e.kind, ExprKind::Return(_)));
             if ends {
                 return Ok(());
             }
@@ -685,11 +688,15 @@ fn piped(stage: &Expr) -> Option<&Expr> {
     if let ExprKind::Piped(value, ..) = &stage.kind {
         return Some(value);
     }
-    exits::operands(stage).into_iter().find_map(|e| match &e.kind {
-        ExprKind::Piped(value, ..) => Some(&**value),
-        ExprKind::Call(_) if matches!(stage.kind, ExprKind::Must(..) | ExprKind::Not(_)) => piped(e),
-        _ => None,
-    })
+    exits::operands(stage)
+        .into_iter()
+        .find_map(|e| match &e.kind {
+            ExprKind::Piped(value, ..) => Some(&**value),
+            ExprKind::Call(_) if matches!(stage.kind, ExprKind::Must(..) | ExprKind::Not(_)) => {
+                piped(e)
+            }
+            _ => None,
+        })
 }
 
 /// Whether each way through an `else` ends in a `return` or a jump.

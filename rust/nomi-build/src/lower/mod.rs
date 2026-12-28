@@ -12,14 +12,14 @@ mod routes;
 mod tests;
 mod value;
 
-use std::collections::HashMap;
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use nomi_image::*;
 
 use crate::body::{Body, LocalId, Seen};
-use crate::input::{gap, Checker, FileId, Point, Result, Span, Str, Tables, Ty, Type};
+use crate::input::{gap, Checker, FileId, Point, Result, Str, Tables, Ty, Type};
 use crate::pool::Pool;
 use crate::valtype::shown_type;
 
@@ -619,12 +619,11 @@ pub fn discarded(name: &str) -> bool {
 /// The first instruction that writes each temporary.
 fn defs(blocks: &[Block], temps: usize) -> List<Option<InstrId>> {
     let mut out = vec![None; temps];
-    let mut id = 0;
-    for instr in blocks.iter().flat_map(|b| b.instrs.iter()) {
+    let instrs = blocks.iter().flat_map(|b| b.instrs.iter());
+    for (id, instr) in instrs.enumerate() {
         if let Some(def) = written(instr).and_then(|t| out.get_mut(t.0 as usize)) {
-            def.get_or_insert(InstrId(id));
+            def.get_or_insert(InstrId(id as u32));
         }
-        id += 1;
     }
     List::from(out)
 }

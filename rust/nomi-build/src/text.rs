@@ -152,9 +152,8 @@ fn write_type(image: &Image, ty: ValTypeId, out: &mut String) {
     }
 }
 
-/// The text of `func`, then of each function it makes a value of. Each is
-/// with its name.
-/// `name` is what a function with no symbol of its own is called.
+/// The name and the text of `func`, then of each function it makes a value
+/// of. `name` is what `func` is called when it has no symbol of its own.
 pub fn functions(image: &Image, func: FuncId, name: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let name = match image[func].sym {

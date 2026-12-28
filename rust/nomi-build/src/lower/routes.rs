@@ -6,9 +6,9 @@
 
 use nomi_image::*;
 
-use super::{Def, Builder, Val};
+use super::{Builder, Def, Val};
 use crate::body::{self, Arg, Callee, Expr, ExprKind};
-use crate::input::{gap, FnDecl, Home, Point, Result, Shape, Str, Ty, Type};
+use crate::input::{gap, FnDecl, Home, Point, Result, Str, Ty, Type};
 use crate::names;
 
 /// The functions of collections the host has, by the type and the name.
@@ -188,9 +188,6 @@ impl Builder<'_> {
             ("String", "Add", "add") => return Some(Route::Concat),
             ("List", "Add", "add") => return Some(Route::Host("List.concat".into())),
             ("Iter", _, _) => return super::iter::known(name).then_some(Route::Iter),
-            ("Decimal", _, "to_string") => {
-                return Some(Route::Host("decimal.Decimal.to_string".into()))
-            }
             (_, "Equatable", "equal?") if collection => return Some(Route::Equal),
             ("Set", "Iter", "each_while?" | "known_count") | ("Bytes", _, "each_while?") => {
                 return Some(Route::Iter)
@@ -314,7 +311,9 @@ impl Builder<'_> {
             (Route::Equal, Some((_, l))) if vals.len() == 2 => {
                 self.compared(at, body::CompareOp::Eq, l, vals[1].1)
             }
-            (Route::Hash, Some((_, v))) => Ok(self.host_call(at, "vm.hash_value", vec![v.t], result, c.tail)),
+            (Route::Hash, Some((_, v))) => {
+                Ok(self.host_call(at, "vm.hash_value", vec![v.t], result, c.tail))
+            }
             (Route::Display, Some((pos, v))) => self.display(pos, v),
             (Route::Debug, Some((_, v))) => {
                 let v = self.debug(at, v)?;
@@ -494,7 +493,8 @@ impl Builder<'_> {
             let decided = self.block(at, "tuple compare decided");
             let not_less = self.block(at, "tuple compare not less");
             let next = self.block(at, "tuple compare next");
-            let rank = |b: &mut Self, op| b.compare(at, op, ValShape::Variant, c.t, Temp::NONE, true);
+            let rank =
+                |b: &mut Self, op| b.compare(at, op, ValShape::Variant, c.t, Temp::NONE, true);
             let less = rank(self, body::CompareOp::Lt);
             self.branch(at, less.t, decided, not_less);
             self.enter(decided);
@@ -532,8 +532,18 @@ impl Builder<'_> {
         };
         let decl = self.tables.func(*func);
         let shared = crate::names::shared(&self.tables.file(decl.file).module);
-        let shows = decl.home == Home::Module && matches!(&*decl.name, "print" | "eprint" | "write" | "ewrite" | "inspect");
-        if shows || !decl.host || !shared || !f.bare || !given.is_empty() && decl.home != Home::Module || c.order.len() != c.args.len() {
+        let shows = decl.home == Home::Module
+            && matches!(
+                &*decl.name,
+                "print" | "eprint" | "write" | "ewrite" | "inspect"
+            );
+        if shows
+            || !decl.host
+            || !shared
+            || !f.bare
+            || !given.is_empty() && decl.home != Home::Module
+            || c.order.len() != c.args.len()
+        {
             return Ok(None);
         }
         let mut params = Vec::new();

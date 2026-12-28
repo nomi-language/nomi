@@ -266,7 +266,10 @@ impl Builder<'_> {
                 let Callee::Method { args, .. } = &c.callee else {
                     return gap("a sequence's function by another name");
                 };
-                let mut args: Vec<_> = args.iter().map(|(n, t)| (n.clone(), self.plain(*t))).collect();
+                let mut args: Vec<_> = args
+                    .iter()
+                    .map(|(n, t)| (n.clone(), self.plain(*t)))
+                    .collect();
                 args.push(("self".into(), ty));
                 let of = |t: Ty| self.tables.plain(self.tables.substitute(t, &args));
                 let types: Vec<Ty> = decl.params.iter().map(|p| of(p.ty)).collect();
@@ -295,9 +298,13 @@ impl Builder<'_> {
         let result = self.instance_type(decl.result, &target);
         let route = self.route(&decl);
         // A walk of the program's own values, which the machine makes.
-        if let (Home::Impl(id), "each_while?", true) = (&decl.home, &*decl.name, c.through == Through::Interface) {
+        if let (Home::Impl(id), "each_while?", true) =
+            (&decl.home, &*decl.name, c.through == Through::Interface)
+        {
             let interface = self.tables.implementation(*id).interface.clone();
-            if interface.as_deref() == Some("Iter") && !names::shared(&self.tables.file(decl.file).module) {
+            if interface.as_deref() == Some("Iter")
+                && !names::shared(&self.tables.file(decl.file).module)
+            {
                 return self.iterate(e, c, &decl.name, &types, result);
             }
         }
@@ -310,7 +317,12 @@ impl Builder<'_> {
                 if names::shared(&self.tables.file(decl.file).module)
                     && matches!(
                         self.tables.kind(types[0]).as_ref(),
-                        Type::Int | Type::Float | Type::Decimal | Type::String | Type::Bool | Type::Byte
+                        Type::Int
+                            | Type::Float
+                            | Type::Decimal
+                            | Type::String
+                            | Type::Bool
+                            | Type::Byte
                     ) =>
             {
                 Some(Route::Equal)
@@ -342,10 +354,16 @@ impl Builder<'_> {
                 for ((arg, v), &ty) in c.args.iter().zip(&mut vals).zip(&types) {
                     if let (Arg::Value(value), Some(own)) = (arg, *v) {
                         let made = self.convert(value, own, ty)?;
-                        *v = Some(match by.is_none() && interface.is_none() && made.t != own.t && std::ptr::eq(value, last) {
-                            true if self.watching() => self.held(value.pos, made),
-                            _ => made,
-                        });
+                        *v = Some(
+                            match by.is_none()
+                                && interface.is_none()
+                                && made.t != own.t
+                                && std::ptr::eq(value, last)
+                            {
+                                true if self.watching() => self.held(value.pos, made),
+                                _ => made,
+                            },
+                        );
                     }
                 }
                 vals
@@ -360,8 +378,9 @@ impl Builder<'_> {
                 let mut vals = self.arguments(c, &types)?;
                 if let Some(Arg::Value(last)) = c.args.get(last_given(c)) {
                     let v = &mut vals[last_given(c)];
-                    let piped = c.args.iter().any(|a| matches!(a, Arg::Value(e) if matches!(e.kind, ExprKind::Piped(..))))
-                        && !names::shared(&self.tables.file(decl.file).module);
+                    let piped = c.args.iter().any(
+                        |a| matches!(a, Arg::Value(e) if matches!(e.kind, ExprKind::Piped(..))),
+                    ) && !names::shared(&self.tables.file(decl.file).module);
                     let held = self.watching() && !early && !c.by_name && !piped;
                     if let Some(own) = v.filter(|_| held) {
                         *v = Some(self.held(last.pos, own));
@@ -428,7 +447,14 @@ impl Builder<'_> {
     /// The symbol a call of an interface's function dispatches on: `of` is
     /// what the interface's parameters are, and `own` the function's. A
     /// `slot` is that of a parameter whose default it is.
-    fn method(&mut self, of: &TypeDecl, decl: &FnDecl, args: &[Ty], own: &[Ty], slot: Option<usize>) -> SymbolId {
+    fn method(
+        &mut self,
+        of: &TypeDecl,
+        decl: &FnDecl,
+        args: &[Ty],
+        own: &[Ty],
+        slot: Option<usize>,
+    ) -> SymbolId {
         let listed = |types: &[Ty]| match types.is_empty() {
             true => String::new(),
             false => format!("<{}>", names::keys(self.tables, types)),
@@ -471,7 +497,11 @@ impl Builder<'_> {
             return gap("an impl of no interface");
         };
         let interface = self.tables.decl(interface);
-        let args: Vec<Ty> = imp.args.iter().map(|&t| self.instance_type(t, of)).collect();
+        let args: Vec<Ty> = imp
+            .args
+            .iter()
+            .map(|&t| self.instance_type(t, of))
+            .collect();
         let find = |p: &Str| of.args.iter().find(|(n, _)| n == p).map(|x| x.1);
         let own: Vec<Ty> = decl.type_params.iter().filter_map(find).collect();
         // The machine asks for these three by their short names.
@@ -527,7 +557,10 @@ impl Builder<'_> {
                     // A String is its own text, which the call answers.
                     if shown.t == v.t {
                         self.redefine(shown.t, Def::Other);
-                        return Ok(Val { steady: false, ..shown });
+                        return Ok(Val {
+                            steady: false,
+                            ..shown
+                        });
                     }
                     Ok(shown)
                 }
@@ -555,12 +588,16 @@ impl Builder<'_> {
             return shared && !target.args.is_empty() && !decl.host;
         }
         match decl.home {
-            Home::Module => {
-                (shared || decl.host) && decl.type_params.is_empty() && !left
-            }
+            Home::Module => (shared || decl.host) && decl.type_params.is_empty() && !left,
             Home::Interface(_) => true,
             Home::Impl(_) if names::unsolved(self.tables, &target.args) => false,
-            Home::Impl(_) if shared && target.args.is_empty() && (left || names::anew(module, &decl.path)) => false,
+            Home::Impl(_)
+                if shared
+                    && target.args.is_empty()
+                    && (left || names::anew(module, &decl.path)) =>
+            {
+                false
+            }
             Home::Impl(_) => {
                 let collection = matches!(self.owner(decl), "List" | "Map" | "Set" | "Vector");
                 !shared || target.args.is_empty() || collection || decl.host
@@ -584,13 +621,7 @@ impl Builder<'_> {
         Ok(out)
     }
 
-    fn indirect(
-        &mut self,
-        e: &Expr,
-        c: &body::Call,
-        func: &Expr,
-        early: bool,
-    ) -> Result<Val> {
+    fn indirect(&mut self, e: &Expr, c: &body::Call, func: &Expr, early: bool) -> Result<Val> {
         let mut f = self.lower(func)?;
         if let Some((_, inner)) = self.inner_type(f.ty) {
             f = self.inner(func.pos, f, inner);
@@ -720,10 +751,7 @@ impl Builder<'_> {
         l: &Expr,
         r: &Expr,
     ) -> Result<Option<Val>> {
-        if matches!(
-            &*self.tables.kind(self.plain(l.ty)),
-            Type::Named(..)
-        ) {
+        if matches!(&*self.tables.kind(self.plain(l.ty)), Type::Named(..)) {
             return Ok(None);
         }
         let route = self.route(decl);

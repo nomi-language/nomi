@@ -1,6 +1,5 @@
 //! What the builder needs of a checker: the program's types and declarations
-//! as tables, and an answer to two questions, [`Checker::body`] and
-//! [`Checker::reached`].
+//! as tables, and the answers of [`Checker`].
 //!
 //! Everything has an id. A table is only added to, so an id is good for the
 //! whole build. A checker may fill the tables as it is asked.
@@ -455,8 +454,7 @@ pub trait Checker {
     /// The same for an interface the language itself calls, where no call is
     /// written: `Display` where a value is shown, `Comparable` in a sort.
     /// `None` when the language does it by the type's parts, and an error
-    /// when the type has no impl.
-    /// `of` holds the interface's arguments, or its first ones.
-    fn shown(&self, interface: &str, of: &[Ty], method: &str, ty: Ty)
-        -> Result<Option<Instance>>;
+    /// when the type has no impl. `of` holds the interface's arguments, or
+    /// its first ones.
+    fn shown(&self, interface: &str, of: &[Ty], method: &str, ty: Ty) -> Result<Option<Instance>>;
 }
