@@ -53,9 +53,14 @@
 //! `nomi-host`, by name. A host function that needs more than its arguments
 //! reaches the run through `nomi_host::Context`, which `Cx` implements
 //! (`native.rs`): the program's locale data, decoded once from its image
-//! (`program.rs`), the clock (`world.rs`) and the standard streams
-//! (`capture.rs`). A read of a stream whose bytes the program makes is a
-//! native operation around the host's read (`pulling.rs`).
+//! (`program.rs`), the clock and the file system (`world.rs`) and the standard
+//! streams (`capture.rs`). A host function that waits, for a function of the
+//! program that makes or takes the bytes of a stream or for some time, is a
+//! native operation around the host's (`asking.rs`).
+//!
+//! `std::fs::host.run_on` runs a function with another file system in the
+//! place of the program's (`within.rs`). What is in place is the run's own,
+//! and a task starts with what the one that started it had.
 //!
 //! # Iteration
 //!
@@ -134,7 +139,12 @@
 //! What a program prints goes to the innermost capture (`capture.rs`): a
 //! test's, or one that `io.run_captured` or `io.replay` opened, which also
 //! holds the input the program reads. Outside a capture the program reads the
-//! input it was started with ([`run_with_input`]).
+//! input it was started with ([`Host`]).
+//!
+//! A call may have a sandbox in the place of the program's file system, or a
+//! fake in the place of the operating system's programs (`within.rs`), and so
+//! have the tasks it starts. `phrases.rs` finds the phrases of a program, for
+//! the catalogs it loads.
 //!
 //! # How a run ends early
 //!
@@ -151,6 +161,7 @@
 //! `nomi-engine` runs one of them.
 
 mod arith;
+mod asking;
 mod assertion;
 mod capture;
 mod collections;
@@ -173,9 +184,9 @@ mod native;
 mod once;
 mod output;
 mod parts;
+mod phrases;
 mod pipeline;
 mod program;
-mod pulling;
 mod queue;
 mod range;
 mod record;
@@ -194,11 +205,13 @@ mod terminal;
 #[cfg(test)]
 mod testing;
 mod types;
+mod within;
 mod world;
 
 pub use output::Output;
 pub use program::Program;
 pub use record::Record;
-pub use run::{run, run_with_input, Outcome, Ran};
+pub use run::{run, run_on, Outcome, Ran};
 pub use schedule::Clock;
 pub use suite::{run_tests, Unit};
+pub use world::Host;

@@ -21,6 +21,7 @@ fn whole(b: Build) -> Unit {
     Unit {
         program: b.program(),
         main: false,
+        files: FileSystem::disk(None),
     }
 }
 
@@ -576,6 +577,7 @@ fn one_report_covers_every_image_and_follows_what_main_printed() {
         Unit {
             program: b.program(),
             main,
+            files: FileSystem::disk(None),
         }
     };
     let run = run_tests(

@@ -13,7 +13,7 @@ use crate::program::Program;
 use crate::schedule::place;
 use crate::scope::{Callee, Runs, Scope, Within};
 use crate::served::ConcurrentScope;
-use crate::task::{Due, Own, Request, Run, Starts, Wait, Who};
+use crate::task::{Due, Request, Run, Starts, Wait, Who};
 use crate::world::World;
 use crate::{arith, compare, concurrency, control, function, iter, parts, render, subtests};
 
@@ -229,12 +229,7 @@ impl<'a> Machine<'a> {
             }
         };
         world.queue(Box::new(Run {
-            own: Own {
-                token: task.token.clone(),
-                verdict: None,
-                captures: self.cx.own.captures.clone(),
-                forcing: self.cx.own.forcing.clone(),
-            },
+            own: self.cx.own.inherit(task.token.clone()),
             task,
             member_of: Some(member),
             stack: Stack::default(),
@@ -1075,8 +1070,9 @@ mod tests {
     use nomi_image::{ArithOp, IterDomain, IterOp, ProjKind, Temp, ValShape};
 
     use super::*;
+
     use crate::schedule::{MainLine, Stop};
-    use crate::task::Task;
+    use crate::task::{Own, Task};
     use crate::testing::Build;
 
     const STEPS: u64 = 20_000_000;

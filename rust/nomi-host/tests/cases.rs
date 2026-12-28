@@ -10,12 +10,20 @@
 //! A Go String may hold what is not UTF-8 and one here may not, so where the
 //! Go function answers such a String the one here has to answer that it does
 //! not support it.
+//!
+//! `TestFsExport` (internal/stdlibadapters/fsexport_test.go) writes scripts of
+//! file operations in the same way, and says how they differ. The second test
+//! runs those of the file NOMI_FS_CASES names, each on a disk's directory or a
+//! sandbox of its own.
 
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 
-use nomi_host::{find, Context, Got, Locales, Reply, Standard};
+use nomi_host::{
+    find, Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Reply,
+    Standard, Wants,
+};
 use nomi_num::{Decimal, Int};
 use nomi_rt::{
     hash_key, Bytes, Find, Halt, Layout, List, Map, Record, RecordKind, Shared, Step, Str,
@@ -58,7 +66,7 @@ fn every_exported_case_agrees() {
                 case.want.clone()
             }
             Ok(Reply::Value(value)) => Ok(text(&value)),
-            Ok(Reply::Pull(_)) => Err("a read that waits".to_owned()),
+            Ok(Reply::Ask(_)) => Err("a function that waits".to_owned()),
             Err(Halt::Fault(fault)) => Err(fault.to_string()),
             Err(other) => Err(format!("{other:?}")),
         };
@@ -98,11 +106,202 @@ fn every_exported_case_agrees() {
     assert_eq!(failures, 0, "of {total} cases, this many differ");
 }
 
+#[test]
+fn every_script_of_file_operations_agrees() {
+    let Some(path) = std::env::var_os("NOMI_FS_CASES") else {
+        println!("skipped: NOMI_FS_CASES names no file of scripts");
+        return;
+    };
+    std::env::set_var("NOMI_HASH_SEED", SEED);
+    let base = std::env::temp_dir().join(format!("nomi-files-{}", std::process::id()));
+    std::fs::create_dir_all(&base).expect("a directory for the scripts");
+    let base = base.canonicalize().expect("that directory");
+    let temp = base.join("tmp");
+    std::fs::create_dir_all(&temp).expect("a temporary directory");
+    std::env::set_var("TMPDIR", &temp);
+
+    let hex = |text: &str| -> String { text.bytes().map(|b| format!("{b:02x}")).collect() };
+    let (mut total, mut failures, mut scripts) = (0, 0, 0);
+    let mut refused: BTreeMap<String, usize> = BTreeMap::new();
+    let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
+    let mut program = Program::default();
+    let mut kept: Vec<Value> = Vec::new();
+    // The names a script has for its directories, and what they are here.
+    let mut names: Vec<(String, String)> = Vec::new();
+    let mut script = String::new();
+    let mut skipping = false;
+    let file = BufReader::new(File::open(&path).expect("the scripts"));
+    for (number, line) in file.lines().enumerate() {
+        let line = line.expect("a line of text");
+        if let Some(kind) = line.strip_prefix(r#"{"script":""#) {
+            scripts += 1;
+            script = format!("{} {scripts}", kind.trim_end_matches("\"}"));
+            (kept, skipping) = (Vec::new(), false);
+            let temp = temp.to_str().expect("a path that is text");
+            names = vec![(hex("/TMP"), hex(temp))];
+            if script.starts_with("disk") {
+                let root = base.join(scripts.to_string()).join("in/root");
+                std::fs::create_dir_all(&root).expect("the script's directory");
+                let root = root.to_str().expect("a path that is text").to_owned();
+                names.push((hex("/ROOT"), hex(&root)));
+                program.files = Some(FileSystem::disk(Some(root)));
+            }
+            continue;
+        }
+        if skipping {
+            continue;
+        }
+        let ours = names.iter().fold(line.clone(), |line, (theirs, ours)| {
+            line.replace(theirs, ours)
+        });
+        let case = Case::read(&ours).unwrap_or_else(|| panic!("line {}: {line}", number + 1));
+        let want = Case::read(&line).expect("the same line").want;
+        let args: Vec<Value> = case
+            .args
+            .iter()
+            .map(|text| match text.strip_prefix('@') {
+                Some(slot) => kept[slot.parse::<usize>().expect("a number")].clone(),
+                None => Reader::value(text).unwrap_or_else(|| panic!("line {}", number + 1)),
+            })
+            .collect();
+        let host = find(&case.name).unwrap_or_else(|| panic!("no host function {}", case.name));
+        total += 1;
+        let mut reply = host.call(&mut program, &args);
+        while let Ok(Reply::Ask(ask)) = reply {
+            let Wants::Time(nanos) = ask.wants() else {
+                panic!("line {}: it waits for a program", number + 1);
+            };
+            std::thread::sleep(std::time::Duration::from_nanos(*nanos));
+            reply = ask.answer(&mut program, &Value::Unit);
+        }
+        let got = match reply {
+            Ok(Reply::Value(value)) => Ok(kept_or_text(&case.name, &value, &mut kept)),
+            Ok(Reply::Ask(_)) => unreachable!("the loop ends at an answer"),
+            Err(Halt::Fault(fault)) => Err(fault.to_string()),
+            Err(Halt::Unsupported(what)) => {
+                *refused.entry(what.to_string()).or_default() += 1;
+                // What was to change has not.
+                skipping = want.is_ok_and(|want| want == "rresults.Result#Ok(u)");
+                continue;
+            }
+            Err(other) => Err(format!("{other:?}")),
+        };
+        let steady = |text: String| {
+            let text = names
+                .iter()
+                .fold(text, |text, (theirs, ours)| text.replace(ours, theirs));
+            match case.name.ends_with("metadata") {
+                true => steady_metadata(&text),
+                false => text,
+            }
+        };
+        let got = got.map(steady);
+        if let Some(error) = want
+            .as_ref()
+            .ok()
+            .and_then(|w| w.split("rio.Error#").nth(1))
+        {
+            let kind = error.split(['(', ')']).next().unwrap_or_default();
+            *kinds.entry(kind.to_owned()).or_default() += 1;
+        }
+        if got != want {
+            failures += 1;
+            println!(
+                "line {} ({script}): {}({}): got {}, want {}",
+                number + 1,
+                case.name,
+                readable(&case.args.join(", ")),
+                readable(&format!("{got:?}")),
+                readable(&format!("{want:?}")),
+            );
+            // What it does from here on follows from this.
+            skipping = true;
+        }
+    }
+    println!("{total} operations of {scripts} scripts, {failures} of which differ");
+    println!("  errors: {kinds:?}");
+    println!("  not supported: {refused:?}");
+    remove(&base);
+    assert!(total > 0, "the file holds no scripts");
+    assert_eq!(failures, 0, "scripts that differ");
+}
+
+/// An answer's text, or its number when it is kept: a handle, or a name made
+/// up at random.
+fn kept_or_text(name: &str, value: &Value, kept: &mut Vec<Value>) -> String {
+    let variant = |r: &&Shared<Record>| r.variant_of(RESULT).is_some();
+    let held = match value.as_variant().filter(variant) {
+        Some(record) if record.variant_of(RESULT) == Some("Err") => None,
+        Some(record) => record.payload(),
+        None => Some(value),
+    };
+    let random = name.starts_with("fs/host.make_temp");
+    match held.filter(|held| random || matches!(held, Value::Handle(_))) {
+        Some(held) => {
+            kept.push(held.clone());
+            format!("@{}", kept.len() - 1)
+        }
+        None => text(value),
+    }
+}
+
+/// `steadyMetadata` of the Go test.
+fn steady_metadata(text: &str) -> String {
+    let (ok, some) = ("rresults.Result#Ok([", "roption.Option#Some(i");
+    let Some(inner) = text.strip_prefix(ok) else {
+        return text.to_owned();
+    };
+    let link = inner.starts_with("roption.Option#Some(i2)");
+    let steady = |(n, field): (usize, &str)| {
+        let Some((value, end)) = field.strip_prefix(some).and_then(|f| f.split_once(')')) else {
+            return field.to_owned();
+        };
+        let value: u64 = value.parse().unwrap_or(0);
+        let now = matches!(n, 2 | 4..=6) && value > 1_750_000_000_000_000_000;
+        match now || n == 1 && link && value > 20 || n >= 8 {
+            true => format!("roption.Option#Some(~){end}"),
+            false => field.to_owned(),
+        }
+    };
+    let fields: Vec<String> = inner.split(',').enumerate().map(steady).collect();
+    format!("{ok}{}", fields.join(","))
+}
+
+/// A line's text with its Strings as they are, to be read by a person.
+fn readable(line: &str) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(at) = rest.find(['s', 'b']) {
+        let (before, after) = rest.split_at(at);
+        let end = after[1..].find(|c: char| !matches!(c, '0'..='9' | 'a'..='f'));
+        let end = end.map_or(after.len(), |end| end + 1);
+        out.push_str(before);
+        let starts = !before.ends_with(|c: char| c.is_alphanumeric());
+        match octets(&after[1..end]).filter(|o| starts && !o.is_empty() && end % 2 == 1) {
+            Some(octets) => out.push_str(&format!("{:?}", String::from_utf8_lossy(&octets))),
+            None => out.push_str(&after[..end]),
+        }
+        rest = &after[end..];
+    }
+    out.push_str(rest);
+    out.chars().take(4000).collect()
+}
+
+/// Removes a directory whose own modes may forbid it.
+fn remove(dir: &std::path::Path) {
+    let mut chmod = std::process::Command::new("chmod");
+    let done = chmod.args(["-R", "u+rwx"]).arg(dir).status();
+    assert!(done.is_ok_and(|status| status.success()), "chmod");
+    std::fs::remove_dir_all(dir).expect("the scripts' directories are removed");
+}
+
 /// What the functions reach of a program: its locale data, which is what the
-/// Go functions read, and no input.
+/// Go functions read, the file system of a script, and no input.
 #[derive(Default)]
 struct Program {
     locales: Locales,
+    files: Option<Shared<FileSystem>>,
+    phrases: PhraseTables,
 }
 
 impl Context for Program {
@@ -111,7 +310,29 @@ impl Context for Program {
     }
 
     fn now(&self) -> i64 {
-        0
+        let since = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+        since.as_nanos() as i64
+    }
+
+    fn files(&self) -> Shared<FileSystem> {
+        let files = self.files.clone();
+        files.unwrap_or_else(|| FileSystem::disk(None))
+    }
+
+    fn processes(&self) -> Option<Shared<FakeProcesses>> {
+        None
+    }
+
+    fn embedded(&self, _: usize) -> Option<Embedded> {
+        None
+    }
+
+    fn phrases(&self) -> &PhraseTables {
+        &self.phrases
+    }
+
+    fn terminal(&self, _: i64) -> Option<bool> {
+        None
     }
 
     fn write(&mut self, _: Standard, _: &str) {}
@@ -300,7 +521,12 @@ fn record(name: &str, names: Option<Layout>, fields: Vec<Value>) -> Option<Value
     if let Some((name, variant)) = name.split_once('#') {
         let variant = match fields[..] {
             [] => VariantDesc::bare(variant.into()),
-            _ => VariantDesc::positional(variant.into(), false),
+            [_] => VariantDesc::positional(variant.into(), false),
+            // Their names are of no account.
+            _ => {
+                let fields = (0..fields.len()).map(|n| n.to_string().into()).collect();
+                VariantDesc::fields(variant.into(), Layout { fields })
+            }
         };
         let desc = TypeDesc::enumeration(name.into(), none, vec![variant]);
         return Record::variant(Shared::new(desc), 0, fields).map(Value::from);
@@ -334,6 +560,7 @@ fn octets(word: &str) -> Option<Vec<u8>> {
 fn text(value: &Value) -> String {
     let hex = |octets: &[u8]| -> String { octets.iter().map(|b| format!("{b:02x}")).collect() };
     match value {
+        Value::Unit => "u".to_owned(),
         Value::Bool(b) => format!("t{b}"),
         Value::Int(n) => format!("i{n}"),
         Value::Float(x) => format!("f{:016x}", x.to_bits()),

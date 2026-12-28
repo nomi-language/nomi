@@ -66,6 +66,18 @@ pub(crate) fn sleep(cx: &mut Cx<'_>, at: Pos, time: &Value) -> Result<Answer, Ha
     })
 }
 
+/// Waits for this many nanoseconds. The answer says nothing.
+pub(crate) fn rest(cx: &Cx<'_>, at: Pos, time: u64) -> Next {
+    let wait = Wait {
+        on: None,
+        until: Some(cx.world.now().saturating_add(time)),
+        stop: None,
+        what: What::Time,
+        at,
+    };
+    wait.ask_with_task()
+}
+
 /// `ConcurrentScope.flush`: the tasks that run now have all ended.
 pub(crate) fn flush(cx: &mut Cx<'_>, at: Pos, of: &Value) -> Result<Answer, Halt> {
     match scope(of)?.spawned().idle() {

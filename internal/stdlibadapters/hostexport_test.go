@@ -40,7 +40,7 @@ var hostPrefixes = []string{
 	"strings", "int", "float", "decimal", "code_points", "bytes", "duration", "angle", "json", "random", "currency",
 	"locale", "plural", "collation", "money/format",
 	"calendar", "Date", "Time", "NaiveDateTime", "OffsetDateTime", "DateTime", "url/host",
-	"iter", "averageable", "testing", "String", "base64", "hex", "path/host", "html/host", "http/host", "csv/host", "xml/host", "toml/host", "hash", "checksum",
+	"iter", "averageable", "testing", "String", "base64", "hex", "path/host", "html/host", "http/host", "csv/host", "xml/host", "toml/host", "mail/host", "hash", "checksum",
 	"Regex", "dynamic",
 }
 
@@ -322,18 +322,20 @@ func (x *hostExport) write(name string, args []any) {
 	}
 }
 
-// textOf is a value's text: a letter for its type, then an Int in base 10,
-// a Float as the hexadecimal digits of its bits, a Decimal as mantissa@scale,
-// a Byte in base 10, and a String or a Bytes as its octets in hexadecimal. A
-// record is its type's name, its variant's after a "#", and what it holds, a
-// struct's fields with their names. A list is in brackets and a Map in braces. A
-// String that is not UTF-8, which the Rust engine has none of, is "s?". An
-// argument that is a handle is the call that makes it (hostMade), and an
-// answer that is one is its type's name and what its function in
-// hostObservers answers.
+// textOf is a value's text: a letter for its type, then an Int in base 10, a
+// Float as the hexadecimal digits of its bits, a Decimal as mantissa@scale, a
+// Byte in base 10, and a String or a Bytes as its octets in hexadecimal. A
+// Unit is the letter alone. A record is its type's name, its variant's after
+// a "#", and what it holds, a struct's fields with their names. A list is in
+// brackets and a Map in braces. A String that is not UTF-8, which the Rust
+// engine has none of, is "s?". An argument that is a handle is the call that
+// makes it (hostMade), and an answer that is one is its type's name and what
+// its function in hostObservers answers.
 func (x *hostExport) textOf(v any) string {
 	joined := func(items []string) string { return strings.Join(items, ",") }
 	switch v := v.(type) {
+	case rt.Unit:
+		return "u"
 	case bool:
 		return fmt.Sprintf("t%t", v)
 	case int64, *rt.BigInt:
@@ -595,6 +597,9 @@ func (x *hostExport) hostArgs(name string, kinds []reflect.Type) func(func([]any
 		"toml/host.build":  func() []any { statics, slots := x.tomlLiteral(); return []any{statics, slots} },
 		"toml/host.decode": func() []any { return []any{x.toml()} },
 		"toml/host.quote":  func() []any { return []any{x.from(hostTOMLText, 6)} },
+
+		"mail/host.quoted_printable": func() []any { return []any{x.from(hostMailPieces, 60)} },
+		"mail/host.date":             func() []any { return []any{x.instant()} },
 
 		"hash.digest_by":       func() []any { return []any{x.algorithm(), x.longBlob()} },
 		"hash.hmac_by":         func() []any { return []any{x.algorithm(), x.longBlob(), x.longBlob()} },
@@ -1468,6 +1473,12 @@ func (x *hostExport) jsonText() any {
 var hostURLPieces = []string{
 	"a", "b", "c", "1", "/", "/", ".", "..", "&", "=", ";", "+", "%20", "%2F", "%41", "%zz", "%4", "%", "%C3%A9", "%ff", "%00", "é", " ", "漢", "?", "#", ":", "@", "~", "*", "!", "$",
 	"'", "(", ",", "[", "]", "\"", "<", "|", "\\", "{", "^", "a=b", "a=b&",
+}
+
+// hostMailPieces is what the body of a message is made of: the ends of its
+// lines, and what comes before them.
+var hostMailPieces = []string{
+	"a", "word", "a sentence of a letter, ", "=", "é", "漢", "\x00", " ", "\t", "\r", "\n", "\r\n", " \n", "\t\r\n", "\ré\n", ".", strings.Repeat("x", 74),
 }
 
 // url is a URL, or nearly.

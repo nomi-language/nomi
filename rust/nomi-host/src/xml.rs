@@ -4,12 +4,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use nomi_rt::Halt;
+use nomi_rt::{Halt, Shared, Value};
 use nomi_text::quote;
 
-use crate::class;
+use crate::incoming::{next, Incoming, Pieces, Progress, Stop, Text, MALFORMED};
 use crate::text::{column, utf8};
 use crate::text_tables::{XML_NAME, XML_NAME_START};
+use crate::value::Answer;
+use crate::{argument, class, Acting, Reply};
 
 const XML: &str = "http://www.w3.org/XML/1998/namespace";
 const XMLNS: &str = "http://www.w3.org/2000/xmlns/";
@@ -29,36 +31,45 @@ const DOCTYPE: i64 = 6;
 type Decoded = (Vec<i64>, Vec<Vec<Vec<String>>>, Vec<i64>, String);
 
 pub(crate) fn decode(data: &[u8], allow_doctype: bool) -> Result<Decoded, Halt> {
-    let text = data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(data);
-    let mut tokens = Tokens {
-        source: Source {
-            text,
-            at: 0,
-            line: 1,
-            line_start: 0,
-            closing: None,
-        },
-        allow_doctype,
-        open: Vec::new(),
-        scopes: Vec::new(),
-        seen_root: false,
-    };
+    let mut progress = Progress::new(Tokens::new(Text::held(data), allow_doctype));
     let (mut kinds, mut parts) = (Vec::new(), Vec::new());
-    let (stop, message) = loop {
-        match tokens.next() {
-            Ok(Some((kind, part))) => {
-                kinds.push(kind);
-                parts.push(part);
-            }
-            Ok(None) => break (vec![0; 3], String::new()),
-            Err(Wrong::At(at, message)) => {
-                let column = column(text, at.line, at.octet);
-                break (vec![1, at.line as i64, column as i64], utf8(message)?);
-            }
-            Err(Wrong::Halt(halt)) => return Err(halt),
+    while progress.step()? && progress.stop.is_none() {
+        if let Some((kind, part)) = progress.last.take() {
+            kinds.push(kind);
+            parts.push(part);
         }
-    };
-    Ok((kinds, parts, stop, message))
+    }
+    let stop = progress.stop.unwrap_or_default();
+    Ok((kinds, parts, stop.place(), stop.message))
+}
+
+pub(crate) fn acting(name: &str) -> Option<Acting> {
+    type Handle = Shared<Incoming<Tokens>>;
+    Some(match name {
+        "xml/host.open" => |_, a| {
+            let tokens = Tokens::new(Text::default(), argument(a, 1)?);
+            let handle = Incoming::new(argument(a, 0)?, Progress::new(tokens));
+            Ok(Reply::Value(handle.answer()))
+        },
+        "xml/host.next" => |cx, a| next(cx, argument::<Handle>(a, 0)?),
+        "xml/host.current" => |_, a| {
+            let parts = |p: &Progress<Tokens>| p.last.as_ref().map(|(_, parts)| parts.clone());
+            let parts = argument::<Handle>(a, 0)?.with(parts);
+            Ok(Reply::Value(parts.unwrap_or_default().answer()))
+        },
+        "xml/host.stopped" => |_, a| {
+            Ok(Reply::Value(
+                argument::<Handle>(a, 0)?.stop().place().answer(),
+            ))
+        },
+        "xml/host.message" => |_, a| {
+            Ok(Reply::Value(
+                argument::<Handle>(a, 0)?.stop().message.answer(),
+            ))
+        },
+        "xml/host.failure" => |_, a| argument::<Handle>(a, 0)?.failure("xml"),
+        _ => return None,
+    })
 }
 
 /// A line, and an octet of it, both from 1. Go puts what it reads again from
@@ -73,6 +84,8 @@ struct Place {
 enum Wrong {
     At(Place, Vec<u8>),
     Halt(Halt),
+    /// The token ends after what has come of the text.
+    Short,
 }
 
 impl From<Halt> for Wrong {
@@ -118,8 +131,9 @@ enum Raw {
     Directive(Vec<u8>),
 }
 
-struct Tokens<'a> {
-    source: Source<'a>,
+/// Reads the tokens of a document.
+pub(crate) struct Tokens {
+    source: Source,
     allow_doctype: bool,
     open: Vec<Name>,
     /// The namespaces each open element declares, by prefix.
@@ -127,13 +141,70 @@ struct Tokens<'a> {
     seen_root: bool,
 }
 
-impl Tokens<'_> {
+impl Pieces for Tokens {
+    const NAME: &'static str = "xml/host.Tokens";
+    type Piece = Token;
+
+    fn text(&mut self) -> &mut Text {
+        &mut self.source.text
+    }
+
+    fn at(&self) -> usize {
+        self.source.spot.at
+    }
+
+    fn read(&mut self) -> Result<Result<Option<Token>, Stop>, Halt> {
+        Ok(match self.next() {
+            Ok(Some(token)) => Ok(Some(token)),
+            Ok(None) => Err(Stop::default()),
+            Err(Wrong::Short) => Ok(None),
+            Err(Wrong::Halt(halt)) => return Err(halt),
+            Err(Wrong::At(at, message)) => Err(Stop {
+                kind: MALFORMED,
+                line: at.line,
+                column: self.source.column(at),
+                message: utf8(message)?,
+            }),
+        })
+    }
+
+    fn forget(&mut self) {
+        self.source.forget();
+    }
+
+    fn answer(piece: Option<&Token>) -> Value {
+        piece.map_or(0, |&(kind, _)| kind).answer()
+    }
+}
+
+impl Tokens {
+    fn new(text: Text, allow_doctype: bool) -> Tokens {
+        Tokens {
+            source: Source {
+                text,
+                spot: Spot {
+                    at: 0,
+                    line: 1,
+                    line_start: 0,
+                    closing: None,
+                },
+                forgotten: 0,
+                first_line: 1,
+                short: false,
+            },
+            allow_doctype,
+            open: Vec::new(),
+            scopes: Vec::new(),
+            seen_root: false,
+        }
+    }
+
     /// The next token, or nothing after the last.
     fn next(&mut self) -> Result<Option<Token>, Wrong> {
         loop {
             let place = self.source.place();
-            let first = self.source.at == 0;
-            let Some(raw) = self.source.token()? else {
+            let first = self.source.forgotten + self.source.spot.at == 0;
+            let Some(raw) = self.source.whole_token()? else {
                 let why = match self.open.last() {
                     Some(name) => {
                         let name = name.written();
@@ -290,9 +361,9 @@ fn check_declaration(prefix: &str, default: bool, namespace: &str) -> Result<(),
     Err(why)
 }
 
-/// The text left to read.
-struct Source<'a> {
-    text: &'a [u8],
+/// How far a text is read.
+#[derive(Clone)]
+struct Spot {
     at: usize,
     line: usize,
     /// Where the line began. It stays past a line end that is given back.
@@ -301,12 +372,52 @@ struct Source<'a> {
     closing: Option<Name>,
 }
 
-impl Source<'_> {
+/// The text left to read.
+struct Source {
+    text: Text,
+    spot: Spot,
+    /// How many octets before those of `text` are forgotten, and the line of
+    /// its first.
+    forgotten: usize,
+    first_line: usize,
+    /// More was asked for than has come.
+    short: bool,
+}
+
+impl Source {
     fn place(&self) -> Place {
         Place {
-            line: self.line,
-            octet: self.at + 1 - self.line_start,
+            line: self.spot.line,
+            octet: self.spot.at + 1 - self.spot.line_start,
         }
+    }
+
+    fn column(&self, at: Place) -> usize {
+        column(&self.text.octets, at.line + 1 - self.first_line, at.octet)
+    }
+
+    /// Drops the lines before the one the next token starts on.
+    fn forget(&mut self) {
+        let spot = &mut self.spot;
+        let count = spot.line_start.min(spot.at);
+        self.text.octets.drain(..count);
+        self.forgotten += count;
+        self.first_line = spot.line;
+        spot.at -= count;
+        spot.line_start -= count;
+    }
+
+    /// The next token, or nothing at the end. One that has not come whole is
+    /// read again from its start.
+    fn whole_token(&mut self) -> Result<Option<Raw>, Wrong> {
+        let start = self.spot.clone();
+        self.short = false;
+        let token = self.token();
+        if self.short {
+            self.spot = start;
+            return Err(Wrong::Short);
+        }
+        token
     }
 
     fn wrong(&self, why: impl Into<Vec<u8>>) -> Wrong {
@@ -314,11 +425,14 @@ impl Source<'_> {
     }
 
     fn take(&mut self) -> Option<u8> {
-        let &b = self.text.get(self.at)?;
-        self.at += 1;
+        let Some(&b) = self.text.octets.get(self.spot.at) else {
+            self.short |= !self.text.whole;
+            return None;
+        };
+        self.spot.at += 1;
         if b == b'\n' {
-            self.line += 1;
-            self.line_start = self.at;
+            self.spot.line += 1;
+            self.spot.line_start = self.spot.at;
         }
         Some(b)
     }
@@ -330,9 +444,9 @@ impl Source<'_> {
 
     /// Gives back `b`, the last octet taken.
     fn give_back(&mut self, b: u8) {
-        self.at -= 1;
+        self.spot.at -= 1;
         if b == b'\n' {
-            self.line -= 1;
+            self.spot.line -= 1;
         }
     }
 
@@ -346,7 +460,7 @@ impl Source<'_> {
 
     /// The next token, or nothing at the end.
     fn token(&mut self) -> Result<Option<Raw>, Wrong> {
-        if let Some(name) = self.closing.take() {
+        if let Some(name) = self.spot.closing.take() {
             return Ok(Some(Raw::End(name)));
         }
         let Some(b) = self.take() else {
@@ -392,7 +506,7 @@ impl Source<'_> {
                     if self.need()? != b'>' {
                         return Err(self.wrong("expected /> in element"));
                     }
-                    self.closing = Some(name.clone());
+                    self.spot.closing = Some(name.clone());
                     break;
                 }
                 b => self.give_back(b),
