@@ -14,6 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/compilerhosts"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/mf2"
 	"github.com/nomi-language/nomi/internal/stdformat"
@@ -94,6 +95,43 @@ func (p *Program) EngineImage() ([]byte, error) {
 		return nil, err
 	}
 	return p.withFiles(im, need)
+}
+
+// TestImage is the image another engine runs the entry's test cases from, as
+// EngineImage is for main, and how many cases it holds. It refuses the cases
+// that Test would not run: when the lists do not allow what they reach, or
+// when one of them is blocked or names a clock that is none.
+func (p *Program) TestImage() (image []byte, cases int, err error) {
+	if err := p.effectError(Roots{Tests: &TestOptions{}}); err != nil {
+		return nil, 0, err
+	}
+	plan := frontend.SelectTests(p.prog.Entry().Nodes, TestOptions{})
+	if len(plan) == 0 {
+		return nil, 0, nil
+	}
+	retained := map[string]bool{}
+	if p.entry != nil {
+		for _, c := range p.entry.Tests() {
+			retained[c.Name()] = true
+		}
+	}
+	for _, tc := range plan {
+		switch {
+		case tc.Clock == frontend.InvalidClock:
+			return nil, 0, frontend.ErrInvalidClock()
+		case !retained[tc.FullName()]:
+			return nil, 0, p.blockedTest(tc.FullName())
+		}
+	}
+	roots, boots := vm.TestRoots(p.entry)
+	if found := p.machine(io.Discard).Unretained(roots, boots); len(found) > 0 {
+		return nil, 0, p.blocked(found)
+	}
+	// Whole, since a pruned module holds no test (ir.Module.Pruned).
+	mods := p.res.IRModules()
+	im := ir.Image{Modules: mods, Entry: slices.Index(mods, p.entry), HasMain: p.HasMain()}
+	image, err = p.withFiles(im, localeNeeds(vm.ReachedCrossings(p.entry, mods, roots, boots), mods))
+	return image, len(plan), err
 }
 
 // withFiles is im encoded with the locale data need names, and its files

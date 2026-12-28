@@ -6,8 +6,10 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/nomi-language/nomi/internal/rustengine"
 	"github.com/nomi-language/nomi/internal/vmcmd"
@@ -70,4 +72,71 @@ func runFileOn(engine *rustengine.Engine, path string, args []string) int {
 		// The engine has written why.
 		return &vmhost.Exit{Code: status}
 	})
+}
+
+// beyondTheEngine names a flag of `nomi test` that the Rust engine has no
+// part in, or is "".
+func beyondTheEngine(parsed testArgs) string {
+	switch {
+	case parsed.watch:
+		return "--watch"
+	case parsed.opts.LineSet:
+		return "--line"
+	case parsed.opts.Run != nil:
+		return "--run"
+	case parsed.reaching != nil:
+		return "--reaching"
+	case parsed.format == vmhost.TestFormatJSON:
+		return "--format json"
+	case parsed.runs == vmhost.RunChanged:
+		return "--changed"
+	}
+	return ""
+}
+
+// testFilesOn runs every case of files on engine, each for at most limit when
+// it is not zero, and the engine prints the report. It reads and writes no
+// stored pass. The engine's report has no line for a file that does not load
+// or a case that cannot run, so one of either ends the command.
+func testFilesOn(engine *rustengine.Engine, files []string, limit time.Duration, rep *vmhost.TestReport, stderr io.Writer) error {
+	tests, err := rustengine.NewTests()
+	if err != nil {
+		return fmt.Errorf("nomi test: %w", err)
+	}
+	defer tests.Close()
+	for _, file := range files {
+		var image []byte
+		cases := 0
+		p, dir, err := vmcmd.LoadTests(file, stderr)
+		if err == nil {
+			image, cases, err = p.TestImage()
+		}
+		if err != nil {
+			vmhost.WriteFailLine(stderr, vmhost.DisplayPath(file), err)
+			return notOnTheEngine("test", "a run with a file whose tests cannot all run")
+		}
+		if cases == 0 {
+			continue
+		}
+		if err := tests.Add(image, vmhost.DisplayPath(file), dir); err != nil {
+			return fmt.Errorf("nomi test: %w", err)
+		}
+	}
+	if tests.Empty() {
+		rep.Summary()
+		return nil
+	}
+	status, err := engine.Test(tests, limit)
+	switch {
+	case err != nil:
+		return fmt.Errorf("nomi test: %w", err)
+	case status == 0:
+		return nil
+	case status == 1:
+		return errTestsFailed
+	}
+	// The engine has written why there is no report.
+	tests.Close()
+	os.Exit(status)
+	return nil
 }

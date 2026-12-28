@@ -77,9 +77,9 @@
 //
 // # The Rust engine
 //
-// Under NOMI_ENGINE=rust, `nomi run` loads its program as it does without it
-// and hands the image to nomi-engine in the place of this process's VM
-// (engine.go, internal/rustengine). What the engine has no part in is refused.
+// Under NOMI_ENGINE=rust, `nomi run` and `nomi test` load their programs as
+// they do without it and hand the images to nomi-engine in the place of this
+// process's VM (engine.go, internal/rustengine). What the engine has no part in is refused.
 //
 // # REPL
 //

@@ -2,6 +2,10 @@
 //! does: over this process's standard streams, environment, working directory
 //! and clock. The arguments are the program's.
 //!
+//! `nomi-engine test <directory>` runs the tests of the images that the
+//! directory's manifest lists, over the same, and prints their report as
+//! `nomi test` does.
+//!
 //! `nomi-engine <record directory>` runs one recorded program or test report,
 //! as its manifest says, and writes the transcript to stdout.
 //!
@@ -13,14 +17,15 @@ use std::io::{ErrorKind, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use nomi_vm::{run_on, Clock, Host, Outcome, Program, Ran, Record, Streams};
+use nomi_vm::{run_listed_tests, run_on, Clock, Host, Outcome, Program, Ran, Record, Streams};
 
-const USAGE: &str = "usage: nomi-engine run <image> [args]\n       nomi-engine <record directory>";
+const USAGE: &str = "usage: nomi-engine run <image> [args]\n       nomi-engine test <directory>\n       nomi-engine <record directory>";
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let ran = match &args[..] {
         [mode, image, args @ ..] if mode == "run" => run(Path::new(image), args),
+        [mode, dir] if mode == "test" => run_listed_tests(Path::new(dir)).map(tested),
         [dir] => record(Path::new(dir)),
         _ => return refuse(USAGE, 2),
     };
@@ -50,6 +55,14 @@ fn run(image: &Path, args: &[OsString]) -> Result<Outcome, String> {
         ..Host::default()
     };
     Ok(run_on(&program, u64::MAX, Clock::Real, host).outcome)
+}
+
+/// Writes what the tests' run printed. Without a report there is only what
+/// something outside every test printed.
+fn tested(ran: Ran) -> Outcome {
+    print!("{}", ran.output.stdout);
+    eprint!("{}", ran.output.stderr);
+    ran.outcome
 }
 
 fn record(dir: &Path) -> Result<Outcome, String> {

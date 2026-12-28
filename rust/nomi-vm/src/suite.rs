@@ -5,10 +5,11 @@
 //! engine could not finish would be a part of one, so there is none then.
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use nomi_host::{Display, FileSystem};
 use nomi_image::{FuncId, Pos, TestCase, TestGroup};
-use nomi_report::{report_run, Case, EarlyReturnFailure, Failure};
+use nomi_report::{case_label, report_run, Case, EarlyReturnFailure, Failure};
 use nomi_rt::{Halt, Shared, Value};
 
 use crate::assertion::Verdict;
@@ -26,6 +27,8 @@ pub struct Unit {
     pub program: Program,
     /// Its `main` runs before its tests.
     pub main: bool,
+    /// The file a report names before each of its tests, or "".
+    pub label: String,
     /// The file system it starts from.
     pub files: Shared<FileSystem>,
     /// What its `main` and its tests draw on.
@@ -33,10 +36,10 @@ pub struct Unit {
 }
 
 /// Runs the tests of `units` in order, each unit for at most `steps`
-/// instructions, and prints one report of them all. `label` is the file a
-/// report names before each test, or "". `clock` is for `main` and for each
-/// test whose group names none.
-pub fn run_tests(units: &[Unit], label: &str, steps: u64, clock: Clock) -> Ran {
+/// instructions and each test for at most `limit` of the machine's time, and
+/// prints one report of them all. `clock` is for `main` and for each test
+/// whose group names none.
+pub fn run_tests(units: &[Unit], limit: Option<Duration>, steps: u64, clock: Clock) -> Ran {
     let mut output = Output::default();
     let mut cases = Vec::new();
     for unit in units {
@@ -44,7 +47,7 @@ pub fn run_tests(units: &[Unit], label: &str, steps: u64, clock: Clock) -> Ran {
         line.world.set_clock(clock);
         line.world.files = unit.files.clone();
         line.world.display = unit.display.clone();
-        let ran = run_unit(&mut line, clock, unit, &mut cases);
+        let ran = run_unit(&mut line, clock, limit, unit, &mut cases);
         let printed = std::mem::take(&mut *line.world.output());
         output.stdout.push_str(&printed.stdout);
         output.stderr.push_str(&printed.stderr);
@@ -58,7 +61,7 @@ pub fn run_tests(units: &[Unit], label: &str, steps: u64, clock: Clock) -> Ran {
         return Ran { outcome, output };
     }
     let mut report = Vec::new();
-    let failed = report_run(&mut report, false, label, &cases);
+    let failed = report_run(&mut report, false, "", &cases);
     output.stdout.push_str(&String::from_utf8_lossy(&report));
     Ran {
         outcome: Outcome::Exited(failed.into()),
@@ -69,6 +72,7 @@ pub fn run_tests(units: &[Unit], label: &str, steps: u64, clock: Clock) -> Ran {
 fn run_unit(
     line: &mut MainLine<'_>,
     clock: Clock,
+    limit: Option<Duration>,
     unit: &Unit,
     cases: &mut Vec<Case>,
 ) -> Result<(), Stop> {
@@ -81,13 +85,21 @@ fn run_unit(
         }
     }
     for test in unit.program.tests() {
-        cases.push(run_case(line, clock, test)?);
+        let name = case_label(&unit.label, unit.program.str(test.name));
+        line.deadline = limit.map(|limit| Instant::now() + limit);
+        cases.push(match run_case(line, clock, test) {
+            Err(Stop::OverTime) => {
+                let what = format!("a test that runs past its time limit: {name}");
+                return Err(Stop::Halt(Halt::unsupported(what)));
+            }
+            ran => Case { name, ..ran? },
+        });
     }
     Ok(())
 }
 
 /// Runs one test: its group's boot, its body, the end of its tasks, and what
-/// the boot deferred.
+/// the boot deferred. The caller names the case.
 /// What it prints goes to its case, and it has the app fields of its own boot
 /// alone.
 fn run_case(line: &mut MainLine<'_>, clock: Clock, test: &TestCase) -> Result<Case, Stop> {
@@ -116,7 +128,7 @@ fn run_case(line: &mut MainLine<'_>, clock: Clock, test: &TestCase) -> Result<Ca
     };
     let printed = line.own.captures.close(&capture);
     Ok(Case {
-        name: line.world.program.str(test.name).to_string(),
+        name: String::new(),
         failure,
         output: printed.out.into_bytes(),
         rows: printed.rows,

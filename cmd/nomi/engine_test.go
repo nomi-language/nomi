@@ -1,12 +1,21 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/rustengine"
+	"github.com/nomi-language/nomi/internal/stdio"
+	"github.com/nomi-language/nomi/internal/vm"
+	"github.com/nomi-language/nomi/rt"
+	"github.com/nomi-language/nomi/vmhost"
 	"github.com/nomi-language/nomi/vmrunner"
 )
 
@@ -17,16 +26,59 @@ import (
 const standInEnv = "NOMI_TEST_STAND_IN_FOR_THE_ENGINE"
 
 func standInForTheEngine(args []string) int {
-	if len(args) < 2 || args[0] != "run" {
-		fmt.Fprintln(os.Stderr, "stand-in engine: unexpected arguments", args)
-		return 2
+	status, err := 0, error(nil)
+	switch {
+	case len(args) >= 2 && args[0] == "run":
+		var image []byte
+		if image, err = os.ReadFile(args[1]); err == nil {
+			return vmrunner.Run(image, os.Stdout, os.Stderr, os.Stdin, args[2:], true)
+		}
+	case len(args) == 2 && args[0] == "test":
+		status, err = standInTests(args[1])
+	default:
+		err = fmt.Errorf("unexpected arguments %q", args)
 	}
-	image, err := os.ReadFile(args[1])
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, "stand-in engine:", err)
 		return 2
 	}
-	return vmrunner.Run(image, os.Stdout, os.Stderr, os.Stdin, args[2:], true)
+	return status
+}
+
+// standInTests is `nomi-engine test dir`.
+func standInTests(dir string) (int, error) {
+	text, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if err != nil {
+		return 0, err
+	}
+	var manifest struct {
+		Images []rustengine.Image `json:"images"`
+		Limit  int64              `json:"case_limit_ms"`
+	}
+	if err := json.Unmarshal(text, &manifest); err != nil {
+		return 0, err
+	}
+	rep := vmhost.NewTestReport(os.Stdout)
+	for _, listed := range manifest.Images {
+		data, err := os.ReadFile(filepath.Join(dir, listed.File))
+		if err != nil {
+			return 0, err
+		}
+		im, err := ir.DecodeImage(data)
+		if err != nil {
+			return 0, err
+		}
+		entry := im.EntryModule()
+		m := vm.NewProgram(entry, im.Modules, os.Stdout).WithFiles(stdio.OSAt(listed.Cwd))
+		failures, outputs, _, rows := m.WithCaseLimit(time.Duration(manifest.Limit) * time.Millisecond).RunCases(entry.Tests())
+		for i, c := range entry.Tests() {
+			rep.Result(listed.Label+" :: "+c.Name(), failures[i], outputs[i], rt.CountCases(rows[i], failures[i]))
+		}
+	}
+	if rep.Summary() {
+		return 1, nil
+	}
+	return 0, nil
 }
 
 // engineEnv is the environment of a `nomi` that runs programs on the stand-in.
@@ -77,6 +129,66 @@ func TestRustEngine_RunsWhatNomiRunRuns(t *testing.T) {
 	}
 }
 
+func TestRustEngine_RunsWhatNomiTestRuns(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[package]\nname = \"p\"\n")
+	mustWrite(t, filepath.Join(dir, "data.txt"), "held")
+	mustWrite(t, filepath.Join(dir, "a_test.nomi"), `import std::io
+
+test "adds"
+  io.print("adding")
+  assert 1 + 1 == 2
+end
+
+test "differs"
+  text = "a"
+  assert text == "b"
+end
+`)
+	mustWrite(t, filepath.Join(dir, "sub", "b_test.nomi"), `import std::fs
+
+test "reads under its package"
+  assert try fs.read_text("data.txt") == "held"
+end
+
+test "has no other file"
+  refute fs.read_text("missing.txt")
+end
+`)
+	mustWrite(t, filepath.Join(dir, "none.nomi"), "pub fn f() -> Int\n  1\nend\n")
+	for _, tc := range []struct {
+		path, summary string
+	}{
+		{".", "test result: FAILED. 3 passed, 1 failed\n"},
+		{"sub", "test result: ok. 2 passed, 0 failed\n"},
+		{"none.nomi", "test result: ok. 0 passed, 0 failed\n"},
+	} {
+		want := runProcess(t, buildEnv(t.TempDir()), dir, "", nomiBin, "test", tc.path)
+		got := runProcess(t, engineEnv(t), dir, "", nomiBin, "test", tc.path)
+		if got != want || !strings.HasSuffix(got.stdout, tc.summary) {
+			t.Errorf("nomi test %s on the engine:\n%+v\nwant, ending %q,\n%+v", tc.path, got, tc.summary, want)
+		}
+	}
+}
+
+// A file that does not load ends the run, since the engine's report has no
+// line for it.
+func TestRustEngine_RefusesAFileThatDoesNotLoad(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, "a_test.nomi"), "test \"t\"\n  assert nothing()\nend\n")
+	got := runProcess(t, engineEnv(t), dir, "", nomiBin, "test", ".")
+	want := "nomi test: the Rust engine does not support a run with a file whose tests cannot all run; unset NOMI_ENGINE to use it\n"
+	if got.exit != 1 || got.stdout != "" || !strings.HasPrefix(got.stderr, "FAIL a_test.nomi") || !strings.HasSuffix(got.stderr, want) {
+		t.Errorf("%+v", got)
+	}
+}
+
 func TestRustEngine_RefusesInOneLine(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -92,6 +204,12 @@ func TestRustEngine_RefusesInOneLine(t *testing.T) {
 		{nil, []string{"run", "--watch", "main.nomi"}, "nomi run: the Rust engine does not support --watch; unset NOMI_ENGINE to use it"},
 		{nil, []string{"run", "--port=1", "main.nomi"}, "nomi run: the Rust engine does not support --port; unset NOMI_ENGINE to use it"},
 		{nil, []string{"run", "--profile", "main.nomi"}, "nomi run: the Rust engine does not support --profile; unset NOMI_ENGINE to use it"},
+		{nil, []string{"test", "--watch"}, "nomi test: the Rust engine does not support --watch; unset NOMI_ENGINE to use it"},
+		{nil, []string{"test", "main.nomi", "--line", "3"}, "nomi test: the Rust engine does not support --line; unset NOMI_ENGINE to use it"},
+		{nil, []string{"test", "--run", "a"}, "nomi test: the Rust engine does not support --run; unset NOMI_ENGINE to use it"},
+		{nil, []string{"test", "--reaching", "main.nomi:1"}, "nomi test: the Rust engine does not support --reaching; unset NOMI_ENGINE to use it"},
+		{nil, []string{"test", "--format", "json"}, "nomi test: the Rust engine does not support --format json; unset NOMI_ENGINE to use it"},
+		{nil, []string{"test", "--changed"}, "nomi test: the Rust engine does not support --changed; unset NOMI_ENGINE to use it"},
 		{[]string{"NOMI_ENGINE=go"}, []string{"run", "main.nomi"}, "nomi run: NOMI_ENGINE=go names no engine; use NOMI_ENGINE=rust, or leave it unset"},
 		{[]string{"NOMI_ENGINE_BIN=nomi-no-such-engine"}, []string{"run", "main.nomi"}, "nomi run: NOMI_ENGINE_BIN=nomi-no-such-engine: " + exec.ErrNotFound.Error()},
 		{[]string{"NOMI_ENGINE_BIN=", "PATH="}, []string{"run", "main.nomi"}, "nomi run: NOMI_ENGINE=rust: no " + exe("nomi-engine") + " beside nomi or on PATH; NOMI_ENGINE_BIN can name it"},

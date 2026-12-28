@@ -129,7 +129,8 @@
 //! body with the app that the boot answered, the drain of its scope, then what
 //! the boot deferred. It gives what came of them to `nomi-report`, which owns
 //! the report's text. When one test meets something the engine does not
-//! implement, the whole run is unsupported and there is no report.
+//! implement, the whole run is unsupported and there is no report. So is one
+//! with a test that runs past the time limit it was given.
 //!
 //! An assertion (`assertion.rs`) takes the rows that the instructions before
 //! it recorded, and reads the function's graph for what a String's diff
@@ -165,7 +166,8 @@
 //! `tests/records.rs` runs recorded programs and test reports and compares
 //! what they print (docs/contributing/harnesses.md, "The interpreter").
 //! `nomi-engine` runs one of them, or the program of an image over the
-//! process's own streams, as `nomi run` has it do.
+//! process's own streams, as `nomi run` has it do, or the tests of the images
+//! a manifest lists (`manifest.rs`), as `nomi test` does.
 
 mod arith;
 mod asking;
@@ -187,6 +189,7 @@ mod link;
 mod live;
 mod machine;
 mod make;
+mod manifest;
 mod native;
 mod once;
 mod output;
@@ -215,6 +218,7 @@ mod types;
 mod within;
 mod world;
 
+pub use manifest::run_listed_tests;
 pub use output::Output;
 pub use program::Program;
 pub use record::Record;

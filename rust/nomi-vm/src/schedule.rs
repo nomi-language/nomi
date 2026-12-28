@@ -223,6 +223,8 @@ pub(crate) enum Stop {
     Halt(Halt),
     /// The program took more steps than it was allowed.
     OverBudget,
+    /// The main line was not over by its deadline.
+    OverTime,
 }
 
 /// One run of a program: the calls its start and its end are made of, one
@@ -234,6 +236,8 @@ pub(crate) struct MainLine<'p> {
     task: Shared<Task>,
     /// How many steps the program's tasks may still take together.
     steps_left: u64,
+    /// When a call that is still going stops.
+    pub(crate) deadline: Option<Instant>,
 }
 
 fn main_task(who: Who) -> Shared<Task> {
@@ -248,6 +252,7 @@ impl<'p> MainLine<'p> {
             own: Own::default(),
             task: main_task(Who::Main),
             steps_left: steps,
+            deadline: None,
         }
     }
 
@@ -273,10 +278,7 @@ impl<'p> MainLine<'p> {
             due: Due::Start(call),
         }));
         loop {
-            let Some(mut run) = next(world) else {
-                let what = "the main line is neither queued nor waits";
-                return Err(Stop::Halt(Halt::malformed(what)));
-            };
+            let mut run = next(world, self.deadline)?;
             if self.steps_left == 0 {
                 return Err(Stop::OverBudget);
             }
@@ -342,10 +344,15 @@ impl<'p> MainLine<'p> {
     }
 }
 
-/// The next run to go on. There is one while the main line is queued or
-/// waits, since it is told when nothing can end its wait.
-fn next(world: &World<'_>) -> Option<Box<Run>> {
+/// The next run to go on, unless the deadline comes first. There is one while
+/// the main line is queued or waits, since it is told when nothing can end its
+/// wait.
+fn next(world: &World<'_>, deadline: Option<Instant>) -> Result<Box<Run>, Stop> {
     loop {
+        let left = deadline.map(|at| at.saturating_duration_since(Instant::now()));
+        if left.is_some_and(|left| left.is_zero()) {
+            return Err(Stop::OverTime);
+        }
         let mut scheduler = locked(&world.scheduler);
         if let Some((id, alarm)) = scheduler.over() {
             drop(scheduler);
@@ -356,11 +363,11 @@ fn next(world: &World<'_>) -> Option<Box<Run>> {
             continue;
         }
         if let Some(run) = scheduler.ready.pop_front() {
-            return Some(run);
+            return Ok(run);
         }
         if let Some(rest) = scheduler.until_next() {
             drop(scheduler);
-            std::thread::sleep(rest);
+            std::thread::sleep(left.map_or(rest, |left| rest.min(left)));
             continue;
         }
         let waits = scheduler.may_end_from_outside();
@@ -376,7 +383,11 @@ fn next(world: &World<'_>) -> Option<Box<Run>> {
         let main = parked.find(|(_, (run, _))| run.task.is_main());
         let main = main.map(|(&id, _)| id);
         drop(scheduler);
-        world.wake(main?, Err(Halt::Fault(Fault::new(report))));
+        let Some(main) = main else {
+            let what = "the main line is neither queued nor waits";
+            return Err(Stop::Halt(Halt::malformed(what)));
+        };
+        world.wake(main, Err(Halt::Fault(Fault::new(report))));
     }
 }
 

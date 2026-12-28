@@ -60,6 +60,7 @@ pub fn run_on(program: &Program, steps: u64, clock: Clock, host: Host) -> Ran {
 pub(crate) fn ended(stop: Stop) -> Outcome {
     match stop {
         Stop::OverBudget => Outcome::OverBudget,
+        Stop::OverTime => Outcome::Unsupported("a time limit that is reached".to_owned()),
         Stop::Halt(halt) => halt.into(),
     }
 }
