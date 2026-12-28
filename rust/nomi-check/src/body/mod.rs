@@ -42,7 +42,7 @@ mod narrow;
 mod operator;
 mod order;
 mod passing;
-mod pattern;
+pub(crate) mod pattern;
 mod peers;
 pub(crate) mod ranges;
 mod reach;

@@ -182,7 +182,7 @@ impl<'a> Checker<'_, 'a> {
         ty
     }
 
-    fn over(&mut self, decl: DeclId) -> Over {
+    pub(super) fn over(&mut self, decl: DeclId) -> Over {
         let shape = self.program().type_decl(decl).map(|x| x.shape.clone());
         let (subtype, types) = match shape {
             Some(Shape::Subtype { parents, .. }) => (true, parents),

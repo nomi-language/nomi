@@ -682,7 +682,7 @@ impl<'a> Checker<'_, 'a> {
                     }
                     return Owner::Module(file);
                 }
-                self.unreached(x);
+                self.unreached(x, "");
             }
             _ => {}
         }
@@ -704,6 +704,13 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    fn path_of(&self, node: &Node) -> Option<FileId> {
+        match &node.kind {
+            NodeKind::FilePath(x) => self.path_file(x),
+            _ => None,
+        }
+    }
+
     /// The file a path written in an expression names.
     fn path_file(&self, x: &FilePath) -> Option<FileId> {
         match self.find(&spelled_path(x)) {
@@ -713,10 +720,11 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Reports a path that names no file.
-    pub(super) fn unreached(&mut self, x: &FilePath) {
+    pub(super) fn unreached(&mut self, x: &FilePath, member: &str) {
         if let Some(first) = x.segments.first() {
             let env = self.type_env();
-            self.declared.unreached(&env, first.pos, &spelled_path(x));
+            let path = spelled_path(x);
+            self.declared.unreached(&env, first.pos, (&path, member));
         }
     }
 
@@ -766,6 +774,9 @@ impl<'a> Checker<'_, 'a> {
         if let NodeKind::SelfExpr(_) = &object.kind {
             self.misshapen(object.head.pos, Misshapen::SelfAsQualifier);
             return Reference::default();
+        }
+        if let (NodeKind::FilePath(x), None) = (&object.kind, self.path_of(object)) {
+            self.unreached(x, &field.kind.name);
         }
         let owner = self.owner(object);
         let pos = field.head.pos;

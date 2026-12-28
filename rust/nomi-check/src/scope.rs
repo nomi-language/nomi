@@ -1109,12 +1109,19 @@ impl<'a> Scoping<'a> {
                 if prior.target != target && target != Target::Unresolved {
                     let first = self.program.files[file].modules.iter();
                     let first = first.filter(|m| m.bound == name).map(|m| m.spelled.clone());
+                    let first: Box<str> = first.into_iter().next().unwrap_or_default();
+                    let help = self.both_modules(file, &first, &spelled, name);
                     let problem = Problem::ModuleImportedTwice {
                         name,
                         line: prior.pos.line,
-                        first: first.into_iter().next().unwrap_or_default(),
+                        first,
                     };
-                    self.report(file, pos, width, problem);
+                    let at = Extent {
+                        start: pos,
+                        end: pos.right(width),
+                    };
+                    let found = Diagnostic::new(file, at, problem).helped([help], None);
+                    self.program.diagnostics.push(found);
                     return false;
                 }
             }
@@ -1136,6 +1143,45 @@ impl<'a> Scoping<'a> {
             _ => {}
         }
         true
+    }
+
+    /// What to import for a path at a use to reach what `import path`
+    /// reaches. None when nothing above it has a name of its own.
+    fn above(&self, file: FileId, path: &str) -> Option<String> {
+        let above = match path.rsplit_once("::") {
+            Some((above, _)) => above.to_string(),
+            None => self.sources.package(file)?.name.to_string(),
+        };
+        Some(above).filter(|x| !x.is_empty() && x != "std")
+    }
+
+    /// How a file has two modules that are called `name`.
+    fn both_modules(&self, file: FileId, first: &str, second: &str, name: Name) -> String {
+        let below = |above: &str, path: &str| {
+            let last = |x: &str| x.rsplit("::").next().unwrap_or(x).to_string();
+            format!("{}::{}", last(above), last(path))
+        };
+        let instead = |above: &str, path: &str| {
+            let below = below(above, path);
+            format!("import `{above}` in place of `{path}` and write `{below}`")
+        };
+        match (self.above(file, first), self.above(file, second)) {
+            (Some(a), Some(b)) => {
+                let (one, two) = (below(&a, first), below(&b, second));
+                let both = if a == b {
+                    format!("`{a}`")
+                } else {
+                    format!("`{a}` and `{b}`")
+                };
+                format!("import {both} and write `{one}` and `{two}`")
+            }
+            (None, Some(b)) => instead(&b, second),
+            (Some(a), None) => instead(&a, first),
+            (None, None) => format!(
+                "import one under another name, as in `import {second} as other_{}`",
+                self.program.text(name)
+            ),
+        }
     }
 
     fn set(&mut self, scope: ScopeId, name: Name, pos: Pos, target: Target, seen: Visibility) {
@@ -1274,7 +1320,20 @@ impl<'a> Scoping<'a> {
             if both && prior.target != target {
                 let line = prior.pos.line;
                 let width = name_of(node).len();
-                self.report(file, pos, width, Problem::NameImportedTwice { name, line });
+                let own = name_of(node);
+                let other = match own.starts_with(char::is_uppercase) {
+                    true => format!("Other{own}"),
+                    false => format!("other_{own}"),
+                };
+                let help =
+                    format!("import one of them under another name, as in `{own} as {other}`");
+                let problem = Problem::NameImportedTwice { name, line };
+                let at = Extent {
+                    start: pos,
+                    end: pos.right(width),
+                };
+                let found = Diagnostic::new(file, at, problem).helped([help], None);
+                self.program.diagnostics.push(found);
                 return false;
             }
         } else if prior.is_some() && self.redeclares(file, scope, name, pos) {

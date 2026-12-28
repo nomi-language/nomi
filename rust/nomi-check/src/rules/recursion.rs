@@ -41,12 +41,17 @@ pub enum Endless {
     Render {
         what: Box<str>,
         through: Option<Box<str>>,
+        /// The value, where `Debug` may render it instead.
+        value: Option<Box<str>>,
     },
     /// `what` compares or hashes what `function` of `ty` is given.
     Protocol {
         what: Box<str>,
         ty: Box<str>,
         function: Box<str>,
+        interface: Box<str>,
+        /// The same for a field of each.
+        by_field: Box<str>,
     },
 }
 
@@ -79,15 +84,47 @@ impl Endless {
             Endless::Render {
                 what,
                 through: Some(through),
+                ..
             } => format!("{what} calls {through}, the function being defined, so it never returns"),
             Endless::Render { what, .. } => format!(
                 "{what} calls the function being defined with its own receiver, so it never returns"
             ),
-            Endless::Protocol { what, ty, function } => format!(
+            Endless::Protocol {
+                what, ty, function, ..
+            } => format!(
                 "`{what}` calls {ty}'s `{function}`, the function being defined, with its own \
                  arguments, so it calls itself forever"
             ),
         }
+    }
+
+    pub fn help(&self) -> Option<String> {
+        Some(match self {
+            Endless::Itself { .. } => return None,
+            Endless::Cycle(_) => {
+                "give one of them a path that returns without the call, or change an argument on \
+                 the way"
+                    .into()
+            }
+            Endless::Render { value, .. } => {
+                format!("Debug.inspect({}) renders its fields", value.as_ref()?)
+            }
+            Endless::Protocol {
+                ty,
+                interface,
+                by_field,
+                ..
+            } => {
+                let does = match &**interface {
+                    "Hashable" => "hash",
+                    _ => "compare",
+                };
+                format!(
+                    "{does} the fields instead (`{by_field}`), or write `derive {interface} for \
+                     {ty}`"
+                )
+            }
+        })
     }
 }
 
@@ -463,6 +500,15 @@ impl<'a> Walk<'_, '_, 'a> {
             (Some(Item::Hashable), "hash", 1) if compares => &[],
             _ => return Vec::new(),
         };
+        let field = |i: usize| format!("{}.field", of.params[i].name);
+        let (interface, by_field) = match interface {
+            Some(Item::Equatable) => ("Equatable", format!("{} == {}", field(0), field(1))),
+            Some(Item::Comparable) => {
+                let both = format!("Comparable.compare({}, {})", field(0), field(1));
+                ("Comparable", both)
+            }
+            _ => ("Hashable", format!("Hashable.hash({})", field(0))),
+        };
         let ty = self
             .receiver(i)
             .map_or("", |x| program.text(program.decls[x].name));
@@ -496,6 +542,8 @@ impl<'a> Walk<'_, '_, 'a> {
                 what: what.into(),
                 ty: ty.into(),
                 function: of.name.into(),
+                interface: interface.into(),
+                by_field: by_field.as_str().into(),
             };
             let (start, end) = (pos, at.head.map_or(Pos::default(), |x| x.span.end));
             found.push((Extent { start, end }, what));
@@ -508,13 +556,22 @@ impl<'a> Walk<'_, '_, 'a> {
         let display = of.name == "to_string";
         let interface = if display { "Display" } else { "Debug" };
         let through = format!("{interface}.{}({})", of.name, of.params[0].name);
+        let value = display.then(|| Box::<str>::from(&*of.params[0].name));
         let is_own = |x: &Node| self.param(i, x) == Some(0);
         let mut found = Vec::new();
         self.walk_body(i, &mut |at| {
             let mut add = |at: Extent, what: String, itself: bool| {
                 let through = (!itself).then(|| through.as_str().into());
                 let what = what.into();
-                found.push((at, Endless::Render { what, through }));
+                let value = value.clone();
+                found.push((
+                    at,
+                    Endless::Render {
+                        what,
+                        through,
+                        value,
+                    },
+                ));
             };
             if let Some(x) = cast::<StringInterp>(at.shape).filter(|_| display) {
                 for part in &x.parts {

@@ -21,6 +21,7 @@ use crate::mispattern::Mispattern;
 use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
+use crate::range::Family;
 use crate::refusal::Refusal;
 use crate::related::{Beside, Related};
 use crate::rules::apps::Unbooted;
@@ -884,6 +885,62 @@ impl Operand {
             Operand::ZeroLiteral(_) | Operand::Zero(_) => String::new(),
         };
         format!("`{op}` {verb} a {want}{told}")
+    }
+}
+
+impl Operand {
+    pub(crate) fn help(
+        &self,
+        program: &Program,
+        op: &str,
+        shifts: bool,
+        want: TypeId,
+    ) -> Option<String> {
+        let verb = if shifts { "shifts by" } else { "divides by" };
+        let name = program.display(want);
+        let item = program.types.as_named(want);
+        let item = item.and_then(|x| program.known.item(x.0));
+        // A duration's bounds are no constant that a test could name.
+        let mut families = Family::ALL.into_iter().filter(|&x| x != Family::Duration);
+        let test = families.find_map(|x| {
+            let zero = x.zero();
+            let of = [
+                (x.non_zero(), "=="),
+                (x.non_negative(), "<"),
+                (x.positive(), "<="),
+            ];
+            let of = of.into_iter().find(|x| Some(x.0) == item)?;
+            Some((of.1, zero))
+        });
+        let zero = test.map_or("0", |x| x.1);
+        let test = test.map(|x| x.0);
+        let test = |x: &str| test.map(|test| format!("{x} {test} {zero}"));
+        Some(match self {
+            Operand::Literal(_) | Operand::Known(..) => return None,
+            Operand::Zero(_) => format!("`{op}` {verb} a {name}"),
+            Operand::ZeroLiteral(x) => format!(
+                "`{op}` {verb} a {name}, and {x} is zero; a divisor computed while the program \
+                 runs is checked first (`if d == {zero} then ...`) or taken as a {name}"
+            ),
+            Operand::Named(x, _) => {
+                let x = program.text(*x);
+                match test(x) {
+                    Some(test) => {
+                        format!("check it first (`if {test} then ...`) or take a {name}")
+                    }
+                    None => {
+                        format!("check it with `{name}.option_from({x})` or take a {name}")
+                    }
+                }
+            }
+            Operand::Written(..) => match test("d") {
+                Some(test) => format!(
+                    "bind it and check it first (`d = ...`, then `if {test} then ...`), or check \
+                     it with `{name}.option_from(...)`"
+                ),
+                None => format!("check it with `{name}.option_from(...)`, an `Option<{name}>`"),
+            },
+        })
     }
 }
 

@@ -69,7 +69,14 @@ pub enum Incoherence {
     },
     /// An impl that is one of several of its interface and does not write its
     /// arguments.
-    Unwritten { interface: DeclId, ty: DeclId },
+    Unwritten {
+        interface: DeclId,
+        ty: DeclId,
+        /// The interface as the header would name it, and the type as it
+        /// does.
+        header: TypeId,
+        written: Box<str>,
+    },
     /// An impl for any argument, beside one that it covers.
     Covers {
         impl_of: TypeId,
@@ -239,7 +246,7 @@ impl Incoherence {
                  file declares — `impl Name` gives an interface its own functions in the file \
                  that declares it, and a type's functions are written in its declaration"
             ),
-            Incoherence::Unwritten { interface, ty } => {
+            Incoherence::Unwritten { interface, ty, .. } => {
                 let name = |x: &DeclId| program.text(program.decls[*x].name);
                 format!(
                     "`{}` implements `{}` more than once, so each impl writes its type \
@@ -278,6 +285,21 @@ impl Incoherence {
                  \"{file}\" — merge its functions into one block"
             ),
         }
+    }
+}
+
+impl Incoherence {
+    pub(crate) fn help(&self, program: &Program) -> Option<String> {
+        Some(match self {
+            Incoherence::Unwritten {
+                header, written, ..
+            } => format!("write `impl {} for {written}`", program.display(*header)),
+            Incoherence::Covers { .. } => "a receiver implements an interface either once, \
+                                           generic in its type arguments, or once per distinct \
+                                           concrete argument list"
+                .into(),
+            _ => return None,
+        })
     }
 }
 
@@ -831,7 +853,14 @@ impl<'a> Coherence<'_, 'a> {
             return;
         }
         if !head.written {
-            self.report(file, block.pos, Incoherence::Unwritten { interface, ty });
+            let written = receiver_of(node).map(spelled).unwrap_or_default();
+            let what = Incoherence::Unwritten {
+                interface,
+                ty,
+                header: impl_of,
+                written: written.into(),
+            };
+            self.report(file, block.pos, what);
             return;
         }
         let types = &self.program().types;

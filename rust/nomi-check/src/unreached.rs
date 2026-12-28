@@ -4,9 +4,10 @@
 //! what the import names.
 
 use crate::arena::{FileId, ScopeId};
-use crate::diagnostic::{Edit, Fix};
+use crate::diagnostic::{joined, Edit, Fix};
 use crate::program::{Program, Target};
 use crate::source::Sources;
+use crate::suggest::closest;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unreached {
@@ -66,6 +67,34 @@ impl Unreached {
         }
     }
 
+    /// What to write for `member` of the file that the path is meant to
+    /// reach.
+    fn help(&self, member: &str) -> Option<String> {
+        let (path, bound, rest) = match self {
+            Unreached::NotImported { path } => (path, "", ""),
+            Unreached::BoundAs {
+                path, bound, rest, ..
+            } => (path, &**bound, &**rest),
+            Unreached::NoFile { .. } => return None,
+        };
+        if !rest.is_empty() {
+            return Some(format!("write `{bound}{rest}.{member}`"));
+        }
+        let (above, file) = path.rsplit_once("::")?;
+        let keep = format!("import its directory (`import {above}`) and keep `{path}.{member}`");
+        let dir = above.rsplit("::").next().unwrap_or(above);
+        Some(if !bound.is_empty() {
+            format!("write `{bound}.{member}`, or {keep}")
+        } else if dir == above {
+            format!("import the file (`import {path}`) and write `{file}.{member}`, or {keep}")
+        } else {
+            format!(
+                "import the file (`import {path}`) and write `{file}.{member}`, or a directory \
+                 above it (`import {above}`) and write `{dir}::{file}.{member}`"
+            )
+        })
+    }
+
     /// The fix that writes the name the import binds, for a path from
     /// `start` to `end`.
     pub(crate) fn fix(
@@ -89,8 +118,9 @@ impl Program {
         &self,
         sources: &Sources,
         (file, scope): (FileId, ScopeId),
-        path: &str,
-    ) -> Option<Unreached> {
+        (path, member): (&str, &str),
+    ) -> Option<(Unreached, Option<String>)> {
+        let member = if member.is_empty() { "name" } else { member };
         let (head, below) = path.split_once("::")?;
         let imports = &self.files[file].modules;
         let name = self.names.find(head);
@@ -104,12 +134,15 @@ impl Program {
                     None => sources[of].module.replace('/', "::").into(),
                 };
                 let leaf = below.rsplit("::").next().unwrap_or(below);
-                return Some(Unreached::NoFile {
+                let module = &sources[of].module;
+                let help = held(sources, module, (head, below), &import);
+                let what = Unreached::NoFile {
                     path: path.into(),
                     import,
                     leaf: leaf.into(),
                     below_file: !below.contains("::"),
-                });
+                };
+                return Some((what, Some(help)));
             }
             _ => {}
         }
@@ -118,15 +151,68 @@ impl Program {
             rest.is_some_and(|x| x.is_empty() || x.starts_with("::"))
         };
         let Some(import) = imports.iter().find(starts) else {
-            return Some(Unreached::NotImported { path: path.into() });
+            let what = Unreached::NotImported { path: path.into() };
+            let help = what.help(member);
+            return Some((what, help));
         };
         let segments: Vec<&str> = import.spelled.split("::").collect();
-        Some(Unreached::BoundAs {
+        let what = Unreached::BoundAs {
             path: path.into(),
             import: import.spelled.clone(),
             bound: self.text(import.bound).into(),
             rest: path[import.spelled.len()..].into(),
             is_file: sources.import(file, &segments).is_some(),
-        })
+        };
+        let help = what.help(member);
+        Some((what, help))
+    }
+}
+
+/// The most files that a hint lists.
+const MOST_FILES: usize = 6;
+
+/// What there is where `below`, which reaches no file, looks for one below
+/// `module`, whose name in the file is `bound` and in its import `import`.
+fn held(sources: &Sources, module: &str, (bound, below): (&str, &str), import: &str) -> String {
+    let (parent, leaf) = below.rsplit_once("::").unwrap_or(("", below));
+    let within = |of: &str, by: &str| match parent {
+        "" => of.to_string(),
+        _ => format!("{of}{by}{}", parent.replace("::", by)),
+    };
+    let (dir, place, spelled) = (
+        within(module, "/") + "/",
+        within(import, "::"),
+        within(bound, "::"),
+    );
+    let (mut files, mut dirs) = (Vec::new(), Vec::new());
+    for name in sources.modules().filter_map(|x| x.strip_prefix(&*dir)) {
+        let (into, name) = match name.split_once('/') {
+            Some((name, _)) => (&mut dirs, name),
+            None => (&mut files, name),
+        };
+        if !into.contains(&name) {
+            into.push(name);
+        }
+    }
+    files.sort_unstable();
+    dirs.sort_unstable();
+    if let Some(x) = closest(leaf, files.iter().chain(&dirs).copied()) {
+        return format!("did you mean `{spelled}::{x}`?");
+    }
+    let files = files.iter().filter(|x| !x.ends_with("_test"));
+    let files = files.map(|x| format!("`{spelled}::{x}`"));
+    let dirs = dirs
+        .iter()
+        .map(|x| format!("the directory `{spelled}::{x}`"));
+    let mut all: Vec<String> = files.chain(dirs).collect();
+    if all.len() > MOST_FILES {
+        all.truncate(MOST_FILES);
+        all.push("more".into());
+    }
+    match (parent, &all[..]) {
+        ("", []) => format!("no file is below {place}"),
+        ("", all) => format!("{place} has {} below it", joined(all)),
+        (_, []) => format!("{place} holds no .nomi file"),
+        (_, all) => format!("{place} holds {}", joined(all)),
     }
 }

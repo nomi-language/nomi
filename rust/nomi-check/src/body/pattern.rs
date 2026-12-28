@@ -28,7 +28,7 @@ use super::{Checker, Ty};
 use crate::source::Extent;
 
 /// The name after any module or type.
-pub(super) fn last_name(head: &TypeExpr) -> &str {
+pub(crate) fn last_name(head: &TypeExpr) -> &str {
     match &head.kind {
         Written::SimpleType(x) => &x.name,
         Written::GenericType(x) => &x.name,
@@ -180,7 +180,8 @@ impl<'a> Checker<'_, 'a> {
                     Some(Target::Decl(decl)) => self.used(pos, Means::Decl(decl), None),
                     Some(Target::Module(file)) => {
                         let env = self.body.env.clone();
-                        self.declared.note_module(&env, pos, &x.module);
+                        self.declared
+                            .note_module(&env, pos, (&x.module, last_name(head)));
                         if variant.is_none() {
                             let member = self.intern(last_name(&x.member));
                             let scope = self.program().module_scope(file);

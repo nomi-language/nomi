@@ -173,6 +173,11 @@ impl Sources {
         Ok(id)
     }
 
+    /// The name of every file.
+    pub(crate) fn modules(&self) -> impl Iterator<Item = &str> {
+        self.modules.keys().map(|x| &**x)
+    }
+
     /// Says what the package that [`Sources::add`] was given as `package` is.
     pub fn describe(&mut self, package: &str, of: Package) {
         self.packages.insert(package.into(), of);

@@ -16,6 +16,7 @@ use crate::declare::annotation::Env;
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::elaborate::{Implements, Step};
 use crate::infer::Mode;
+use crate::program::DeclKind;
 use crate::program::{Function, ImplHead, Meaning, Member, Shape};
 use crate::scope::head_name;
 use crate::types::TypeKind;
@@ -395,7 +396,14 @@ impl<'a> Checker<'_, 'a> {
             !self.meets(receiver, about)
         });
         if !missing.is_empty() {
-            return Some(Nonconformity::Unmet { missing, asked });
+            let decl = self.named(receiver).map(|x| x.0);
+            let decl = decl.filter(|&x| self.program().decls[x].kind == DeclKind::Distinct);
+            let over = decl.map(|x| self.over(x));
+            return Some(Nonconformity::Unmet {
+                missing,
+                asked,
+                over,
+            });
         }
         let (builds, takes_apart) = (member.builds_self, member.takes_self_apart);
         let decl = self.named(receiver).map(|x| x.0);
