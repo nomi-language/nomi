@@ -217,6 +217,7 @@ impl<'a> World<'a> {
                 Home::Impl(id) => self.impl_node(id).and_then(|i| made_for(i)),
                 _ => expanded(at)?,
             };
+            let own = made.is_some();
             let id = self.tables.add_fn(FnDecl {
                 name: at.node.text("Name").into(),
                 path,
@@ -227,7 +228,7 @@ impl<'a> World<'a> {
                 type_params: Vec::new(),
                 reads: Vec::new(),
                 home: home.clone(),
-                host: at.node.node() == "ExternFunc" || at.node.flag("Extern"),
+                host: !own && (at.node.node() == "ExternFunc" || at.node.flag("Extern")),
                 boot: home == Home::Module && at.node.text("Name") == "boot",
                 export: at.node.flag("Export"),
                 answers: match at.node.get("ReturnTypeExpr") {
@@ -1084,6 +1085,10 @@ impl Checker for World<'_> {
         &self.entry
     }
 
+    fn root(&self) -> &str {
+        "<root>"
+    }
+
     fn declared(&self) -> Result<Declared> {
         let _ = self.link_std();
         let onces = self.onces();
@@ -1506,7 +1511,12 @@ fn rename(at: At, interface: &str) -> Rename {
 
 /// What a `phrase`, a `noun` or an `embed` declares.
 fn expanded(at: At) -> Result<Option<Made>> {
-    let Some(row) = at.source.made.get(at.node.text("at")) else {
+    let key = at.node.text("at");
+    if let Some(why) = at.source.hosts.get(key) {
+        let no_json = why.str().into();
+        return Ok(Some(Made::Host { no_json }));
+    }
+    let Some(row) = at.source.made.get(key) else {
         return Ok(None);
     };
     let texts = |name: &str| row.list(name).iter().map(|t| t.str().into()).collect();

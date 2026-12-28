@@ -743,10 +743,26 @@ impl Builder<'_> {
     fn structural(&mut self, e: &Expr, c: &body::Call, method: FnId, ty: Ty) -> Result<Val> {
         let name = self.tables.func(method).name.clone();
         if let ("update", [Arg::Value(base), Arg::Value(with)]) = (&*name, c.args.as_slice()) {
-            // One of the struct's own type has all of its fields.
             let ExprKind::Record(fields) = &with.kind else {
-                self.lower(base)?;
-                return self.want(with, ty);
+                let &[Some(base), Some(new)] = &*self.raw_arguments(c)? else {
+                    return gap("an update of nothing");
+                };
+                let Type::Record(fields) = &*self.tables.kind(new.ty) else {
+                    // One of the struct's own type has all of its fields.
+                    return self.convert(with, new, ty);
+                };
+                let (mut names, mut ops) = (Vec::new(), vec![base.t]);
+                for (name, has) in fields.iter() {
+                    let Some(want) = self.field_type(base.ty, name) else {
+                        return gap("an updated field its type does not declare");
+                    };
+                    let v = self.field(with.pos, new, name, *has);
+                    ops.push(self.converted(with.pos, v, want)?.t);
+                    names.push(self.pool.str(name));
+                }
+                return Ok(self.make(e.pos, base.ty, MakeKind::Update, ops, |_, m| {
+                    m.names = List::from(names)
+                }));
             };
             let base = self.lower(base)?;
             return self.merge(e.pos, base, fields);

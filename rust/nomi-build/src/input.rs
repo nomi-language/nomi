@@ -201,6 +201,9 @@ pub enum Made {
         files: Vec<Embedded>,
         missing: Vec<Str>,
     },
+    /// What a `host fn` of the program does: the host answers it. `no_json`
+    /// says why one that answers in JSON cannot, and is empty when it can.
+    Host { no_json: Str },
 }
 
 /// How a derive spells the names of fields: its `rename_all`.
@@ -229,7 +232,7 @@ pub struct FnDecl {
     /// given for one is read with its rule.
     pub reads: Vec<Str>,
     pub home: Home,
-    /// The host answers it; the program has no body to lower.
+    /// One of std's that the machine's host answers: a call of it goes there.
     pub host: bool,
     /// The one that runs first. What it defers waits for the program's end.
     pub boot: bool,
@@ -581,6 +584,10 @@ pub trait Checker {
 
     /// The module of the file the program starts in.
     fn entry(&self) -> &str;
+
+    /// The directory the program's imports are found from. An image names it
+    /// when the program reaches std/compiler.
+    fn root(&self) -> &str;
 
     fn declared(&self) -> Result<Declared>;
 

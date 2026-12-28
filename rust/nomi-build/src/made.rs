@@ -82,6 +82,8 @@ pub fn function(checker: &dyn Checker, decl: &FnDecl, made: &Made) -> Result<Bod
             }));
             vec![stmt(m.phrase(name, table, arguments, &params)?)]
         }
+        // It only makes a call, which no tree has.
+        (Made::Host { .. }, ..) => Vec::new(),
         _ => return gap("a made function of another form"),
     };
     let params = params
@@ -91,7 +93,7 @@ pub fn function(checker: &dyn Checker, decl: &FnDecl, made: &Made) -> Result<Bod
             pattern: None,
         })
         .collect();
-    let made = !matches!(made, Made::OptionFrom);
+    let made = !matches!(made, Made::OptionFrom | Made::Host { .. });
     Ok(m.done(decl.file, params, stmts, scopes, made))
 }
 

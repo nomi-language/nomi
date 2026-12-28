@@ -1130,8 +1130,9 @@ func (k *exKeys) tree(f *exFile) []string {
 // assertion on the name shows), a table of subtests and a typed literal. What a
 // `must` shows of its operand is a row of its own, under `must`, and so are
 // the text around a literal an assertion's report leaves out, under `before`
-// and `after`, and what a `phrase`, a `noun` and an `embed` declare, under
-// `made`.
+// and `after`, what a `phrase`, a `noun` and an `embed` declare, under `made`,
+// and why a `host fn` of the program cannot cross as JSON, or nothing, under
+// `host`.
 // The body of a test has what a runner is told of it, under `cases`.
 func (k *exKeys) texts(f *exFile) []string {
 	out := k.cases(f)
@@ -1259,6 +1260,10 @@ func (k *exKeys) texts(f *exFile) []string {
 			if n.Expansion != nil {
 				out = append(out, k.made(f, n, n.Expansion.Keyword, n.Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.Call), n))
 			}
+		case *ast.ExternFunc:
+			if why, ok := f.fa.HostJSONForms[n]; ok {
+				put(n, "host", func() string { return why })
+			}
 		case *ast.OnceBinding:
 			if n.Expansion != nil {
 				out = append(out, k.made(f, n, n.Expansion.Keyword, n.Value.(*ast.Call), nil))
@@ -1288,9 +1293,15 @@ func (k *exKeys) texts(f *exFile) []string {
 		case *ast.Assertion:
 			asserted(n.Expr)
 		case *ast.Call:
-			// `testing.check`
-			if fa, ok := n.Func.(*ast.FieldAccess); ok && fa.Field != nil && fa.Field.Name == "check" && len(n.Args) == 1 {
-				asserted(n.Args[0])
+			// `testing.check`, by any name.
+			if c := f.fa.CalleeOf(n.Func); c.Kind == analysis.CalleeKeyword && len(n.Args) == 1 {
+				ref := c.Ref
+				for ref.Resolved != nil && ref.Resolved != ref {
+					ref = ref.Resolved
+				}
+				if ref.Kind == analysis.SymbolAssertion {
+					asserted(n.Args[0])
+				}
 			}
 		case *ast.Binary:
 			if n.Op == "|>" {

@@ -115,6 +115,8 @@ pub struct Source<'a> {
     pub musts: Rows<'a>,
     /// What a `phrase`, a `noun` and an `embed` declare, by the declaration.
     pub made: Rows<'a>,
+    /// Why each `host fn` of the program cannot cross as JSON, or "".
+    pub hosts: Rows<'a>,
     /// The text of an assertion around an operand too long to show in it.
     pub arounds: Rows<'a>,
     /// The cases of a test's body, in the order a run reports them.
@@ -175,6 +177,9 @@ impl<'a> Source<'a> {
                     }
                     ("texts", _) if row.has("made") => {
                         out.made.insert(key(&row), row);
+                    }
+                    ("texts", _) if row.has("host") => {
+                        out.hosts.insert(key(&row), taken(row, "host"));
                     }
                     ("texts", _) if row.has("cases") => {
                         out.cases.insert(key(&row), taken(row, "cases"));

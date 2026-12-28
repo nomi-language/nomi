@@ -63,6 +63,53 @@ type exInput struct {
 	// and entry the one of them that is run when that is not the block's own.
 	// Its data files and the packages the tour links come from there.
 	block, entry string
+	// hosts says that the host that loads the program answers its own `host
+	// fn`s.
+	hosts bool
+}
+
+// exHosts is a program whose host answers its `host fn`s. One crosses as
+// JSON, one takes a function and does not, one answers nothing, and one is in
+// another file.
+const exHosts = `// FILE: main.nomi
+import std::io
+import std::json.{FromJson, ToJson}
+import helpers::util
+
+struct Point
+    x: Int
+    y: Int
+end
+
+derive ToJson for Point
+derive FromJson for Point
+
+host fn mirror(p: Point, times: Int = 2) -> Point
+
+host fn note(text: String)
+
+host fn apply(n: Int, f: (Int) -> Int) -> Int
+
+export fn flip(x: Int, y: Int) -> Int
+    p = mirror(Point{x:, y:})
+    note("flipped")
+    p.x * 10 + apply(p.y, fn n -> n + 1)
+end
+
+fn main()
+    all = ["a", "b"] |> Iter.map(util.shout) |> Iter.to_list()
+    io.print("${all} ${flip(1, 2)}")
+end
+// FILE: helpers/util.nomi
+pub host fn shout(text: String) -> String
+`
+
+// options is how a program is loaded.
+func (in exInput) options() []Option {
+	if in.hosts {
+		return []Option{WithLoaderHosts()}
+	}
+	return nil
 }
 
 // project is the tour block the program is of, as the tour runs it.
@@ -264,6 +311,7 @@ func (x *checkExporter) inputs() []exInput {
 	for _, s := range specSeeds(x.t) {
 		out = append(out, exInput{id: s.name, population: "spec", src: s.src})
 	}
+	out = append(out, exInput{id: "hosts", population: "embedded", src: exHosts, hosts: true})
 	// A text two tests write is checked once.
 	seen := map[string]bool{}
 	for _, g := range goTestStrings(x.t, goFiles) {
@@ -526,7 +574,7 @@ func (x *checkExporter) program(in exInput, dir string) {
 		}
 	}()
 	p.tests, _ = frontend.FileDeclaresTests(entry)
-	prog, err := p.analyze(entry)
+	prog, err := p.analyze(entry, in)
 	fileName := func(path string) string {
 		if rel, err := filepath.Rel(x.root, path); in.path != "" && err == nil {
 			return filepath.ToSlash(rel)
@@ -561,20 +609,27 @@ func (x *checkExporter) program(in exInput, dir string) {
 	}
 	p.records()
 	if p.accepted {
-		p.lower(prog)
+		p.lower(prog, in)
 	}
 	p.write()
 }
 
 // analyze is the program at entry as `nomi check` analyzes it, or the front
 // end's error.
-func (p *exProgram) analyze(entry string) (prog *irbuild.Program, err error) {
+func (p *exProgram) analyze(entry string, in exInput) (prog *irbuild.Program, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			prog, err = nil, fmt.Errorf("the front end panics: %v", r)
 		}
 	}()
-	return irbuild.AnalyzeFile(entry, p.x.fc)
+	fc := p.x.fc
+	if in.hosts {
+		cfg := newConfig(in.options())
+		if fc, err = cfg.frontendConfig(); err != nil {
+			return nil, err
+		}
+	}
+	return irbuild.AnalyzeFile(entry, fc)
 }
 
 // records writes every part the checker answers.
@@ -604,8 +659,8 @@ func (p *exProgram) add(part string, rows []string) {
 
 // lower lowers prog as Check does, writes its image, and reports what a check
 // reports of a lowered program.
-func (p *exProgram) lower(prog *irbuild.Program) {
-	program, err := lower(newConfig(nil), func() (*irbuild.Program, error) { return prog, nil })
+func (p *exProgram) lower(prog *irbuild.Program, in exInput) {
+	program, err := lower(newConfig(in.options()), func() (*irbuild.Program, error) { return prog, nil })
 	if err != nil {
 		p.diagnose("lower", err)
 		return

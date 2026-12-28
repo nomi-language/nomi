@@ -1320,6 +1320,10 @@ impl<'w, 'a> Reader<'w, 'a> {
         let left = left.cloned().collect();
         // One written there has its fields as written.
         let value = match value.kind {
+            ExprKind::Piped(of, ..) if matches!(of.kind, ExprKind::Record(_)) => *of,
+            kind => Expr { kind, ..value },
+        };
+        let value = match value.kind {
             ExprKind::Record(fields) => return Ok(ExprKind::Make(Box::new(make(fields, left)))),
             _ => value,
         };

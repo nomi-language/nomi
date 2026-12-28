@@ -11,7 +11,7 @@ use super::exits::{self, Node};
 use super::{Builder, Instance, Place, Scope, Val};
 use crate::body::{self, Arg, Check, Expr, Part};
 use crate::input::{
-    gap, Code, FileId, FnDecl, FnId, Home, OnceId, Point, Reached, Result, Str, Ty, Type, TypeId,
+    Code, FileId, FnDecl, FnId, Home, Made, OnceId, Point, Reached, Result, Str, Ty, Type, TypeId, gap,
 };
 use crate::made;
 use crate::names::{self, keys};
@@ -368,6 +368,8 @@ impl Builder<'_> {
         let own = self.checker.declared()?;
         let tests = self.checker.tests()?.len() as u32;
         let startups = self.checker.startups();
+        let decls = own.functions.iter().map(|of| self.tables.func(of.func));
+        let exports = decls.into_iter().any(|decl| decl.export);
         let mut out: Vec<Item> = own.onces.into_iter().map(Item::Once).collect();
         out.extend((0..tests).map(Item::Test));
         out.extend((0..startups).map(Item::Startup));
@@ -380,7 +382,9 @@ impl Builder<'_> {
             if (boots || main) && decl.home == Home::Module {
                 out.push(Item::Ended(of.func));
             }
-            if decl.export {
+            // A host that calls the program answers its `host fn`s in JSON.
+            let answers = matches!(&decl.made, Some(Made::Host { no_json }) if no_json.is_empty());
+            if decl.export || exports && answers {
                 let all = self.crossings(of.func)?;
                 out.extend(all.into_iter().flatten());
             }
@@ -392,7 +396,8 @@ impl Builder<'_> {
     }
 
     /// What turns each argument of the exported `func` from JSON, and then what
-    /// turns its answer to JSON, when it has one.
+    /// turns its answer to JSON, when it has one. For a `host fn` it is the
+    /// other way about.
     pub(crate) fn crossings(&self, func: FnId) -> Result<Vec<Option<Item>>> {
         let of = |name: &str, ty: Ty| {
             let func = self.checker.std_function("std/json", name)?;
@@ -403,13 +408,26 @@ impl Builder<'_> {
             })))
         };
         let decl = self.tables.func(func);
-        let given = decl.params.iter().map(|p| of("export_argument", p.ty));
+        let (argument, result) = match decl.made {
+            Some(Made::Host { .. }) => ("export_result", "export_argument"),
+            _ => ("export_argument", "export_result"),
+        };
+        let given = decl.params.iter().map(|p| of(argument, p.ty));
         let mut out = given.collect::<Result<Vec<_>>>()?;
         out.push(match self.plain(decl.result) == self.unit() {
             true => None,
-            false => of("export_result", decl.result)?,
+            false => of(result, decl.result)?,
         });
         Ok(out)
+    }
+
+    /// The key a host answers the program's `host fn` `decl` under.
+    pub(crate) fn project_key(&self, decl: &FnDecl) -> String {
+        let module = &self.tables.file(decl.file).module;
+        match **module == *self.checker.entry() {
+            true => decl.name.to_string(),
+            false => format!("{module}.{}", decl.name),
+        }
     }
 
     /// Whether there is code to lower for `item`: the host has a `host fn`'s.
@@ -508,6 +526,10 @@ impl Builder<'_> {
                 let imp = of.via.map(|id| self.tables.implementation(id));
                 let imp = imp.filter(|_| !self.std_file(decl.file));
                 match imp {
+                    None if matches!(decl.made, Some(Made::Host { .. })) => {
+                        let key = format!("project:{}", self.project_key(&decl));
+                        self.only_calls(decl.pos, &decl, &body, returns, |b| b.to_host(&key, false))?
+                    }
                     None => self.declared(&decl, &body, returns)?,
                     Some(imp) if imp.file == decl.file => {
                         let mut own = (*decl).clone();
@@ -849,14 +871,28 @@ impl Builder<'_> {
         returns: Ty,
     ) -> Result<Func> {
         self.file = imp.file;
-        let at = imp.pos;
+        self.only_calls(imp.pos, decl, body, returns, |b| {
+            let via = None;
+            Out::direct(b.callee(Instance { via, ..of.clone() }), true)
+        })
+    }
+
+    /// A function that gives what it takes to what `out` calls, and answers
+    /// what that does.
+    fn only_calls(
+        &mut self,
+        at: Point,
+        decl: &FnDecl,
+        body: &body::Body,
+        returns: Ty,
+        out: impl FnOnce(&mut Self) -> Out,
+    ) -> Result<Func> {
         self.open(at, "fn", returns);
         self.params(decl, body)?;
         let result = self.slot(at, returns);
         let args = self.frame().params.iter().map(|p| p.temp).collect();
-        let via = None;
-        let sym = self.callee(Instance { via, ..of.clone() });
-        let v = self.emit_call(at, super::call::Out::direct(sym, true), args, returns);
+        let out = out(self);
+        let v = self.emit_call(at, out, args, returns);
         self.copy_to(at, result, v.t);
         self.give_back(at, Some(result), Ctl::None);
         Ok(self.close())

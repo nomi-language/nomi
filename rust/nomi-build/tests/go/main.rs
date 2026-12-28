@@ -4,4 +4,5 @@
 mod compare;
 mod copies;
 mod export;
+mod hosts;
 mod runs;

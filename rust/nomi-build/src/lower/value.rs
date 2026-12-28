@@ -834,7 +834,7 @@ impl Builder<'_> {
                 next = end;
             }
             if let Some(e) = spread {
-                let v = self.want(e, ty)?;
+                let v = self.spread(e, ty, "map")?;
                 had = Some(self.merged(at, ty, had, v));
             }
         }
@@ -1308,6 +1308,22 @@ impl Builder<'_> {
             ExprKind::Block(block) => self.block_value(block, None),
             ExprKind::If(_) | ExprKind::Case(_) => self.found_region(e, false),
             ExprKind::Lambda(lambda) => self.lambda(lambda),
+            ExprKind::Not(v) | ExprKind::Negate(v) if self.is(v.ty, &Type::Never) => {
+                let v = self.lower(v)?;
+                Ok(self.relabel(at, v, self.plain(e.ty)))
+            }
+            // One whose operand never answers is not worked out.
+            ExprKind::Arith(_, l, r)
+            | ExprKind::Operator(_, _, l, r)
+            | ExprKind::Compare(_, l, r)
+                if [l, r].iter().any(|e| self.is(e.ty, &Type::Never)) =>
+            {
+                let mut v = self.lower(l)?;
+                if !self.is(l.ty, &Type::Never) {
+                    v = self.lower(r)?;
+                }
+                Ok(self.relabel(at, v, self.plain(e.ty)))
+            }
             ExprKind::Not(inner) => {
                 let v = self.lower(inner)?;
                 Ok(self.not(at, v))
