@@ -32,6 +32,8 @@ pub enum Item {
     /// The text of the error the program's `main` or `boot` answers.
     Ended(FnId),
     Test(u32),
+    /// What a load checks a subtype with.
+    Site(u32),
 }
 
 /// What an item is lowered from that its name does not say.
@@ -95,6 +97,7 @@ impl Builder<'_> {
                 (name, link, None)
             }
             Item::Test(n) => (format!("test/{}", n + 1), String::new(), None),
+            Item::Site(n) => (format!("site/{}", n + 1), String::new(), None),
             Item::Check(_, name) => (format!("check {name}"), String::new(), None),
             Item::Failure(of, _) => (of.to_string(), String::new(), None),
             Item::Ended(func) => {
@@ -170,7 +173,7 @@ impl Builder<'_> {
         let (name, link, _) = self.named(item);
         match (item, link.is_empty()) {
             // A cell has the symbol, and its function has none.
-            (Item::Test(_), _) => name,
+            (Item::Test(_) | Item::Site(_), _) => name,
             (Item::Once(_) | Item::Literal(..), _) | (_, true) => crate::text::quote(&name),
             _ => format!("@{}", crate::text::quote(&link)),
         }
@@ -252,6 +255,12 @@ impl Builder<'_> {
                 let body = self.enter_code(&Code::Test(*n), &[])?;
                 self.test(&body)?
             }
+            Item::Site(n) => {
+                let site = self.checker.site(*n)?;
+                let mut func = self.site(&site)?;
+                func.name = self.pool.str(&site.name);
+                return Ok(self.pool.func(func));
+            }
             Item::Check(file, _) => {
                 let Some(Site::Literal(literal, at, ty)) = self.sites.get(item).cloned() else {
                     return gap("a check of no literal");
@@ -279,7 +288,7 @@ impl Builder<'_> {
         func.name = self.pool.image[sym].name;
         func.sym = match item {
             Item::Once(_) | Item::Literal(..) | Item::Check(..) | Item::Test(_) => None,
-            Item::Failure(..) | Item::Ended(_) => None,
+            Item::Failure(..) | Item::Ended(_) | Item::Site(_) => None,
             _ => Some(sym),
         };
         Ok(self.pool.func(func))
@@ -338,6 +347,31 @@ impl Builder<'_> {
         }
         self.copy_to(at, result, v.t);
         self.give_back(at, Some(result), Ctl::None);
+        Ok(self.close())
+    }
+
+    fn site(&mut self, site: &body::Site) -> Result<Func> {
+        self.args.clear();
+        self.file = site.body.file;
+        self.body = Some(Rc::clone(&site.body));
+        let reads = self.plain(site.reads);
+        self.open(site.pos, "fn", reads);
+        let mut v = match &site.value {
+            Some(value) => self.lower(value)?,
+            None => Val {
+                t: self.param("value", reads).1,
+                ty: reads,
+                steady: false,
+            },
+        };
+        while let Some((_, inner)) = self.inner_type(v.ty).filter(|_| v.ty != reads) {
+            v = self.inner(site.pos, v, inner);
+        }
+        if let Some(check) = &site.check {
+            self.frame().looked = Some(v);
+            v = self.lower(check)?;
+        }
+        self.give_back(site.pos, Some(v.t), Ctl::None);
         Ok(self.close())
     }
 

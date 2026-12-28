@@ -53,6 +53,22 @@ pub struct Body {
     pub made: bool,
 }
 
+/// What a load checks a subtype with: the value of a literal, or a call of the
+/// subtype's `option_from`.
+#[derive(Clone, Debug)]
+pub struct Site {
+    pub name: Str,
+    pub pos: Point,
+    /// The literal. The declaration of a generic subtype has none, and its
+    /// check is given a value.
+    pub value: Option<Expr>,
+    /// The type the check reads, which the literal may be wrapped over.
+    pub reads: Ty,
+    /// The call, which reads the value as [`ExprKind::Looked`].
+    pub check: Option<Expr>,
+    pub body: Rc<Body>,
+}
+
 #[derive(Clone, Debug)]
 pub struct BodyParam {
     pub local: LocalId,

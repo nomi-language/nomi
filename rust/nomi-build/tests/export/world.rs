@@ -5,12 +5,12 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use nomi_build::body::{Body, Callee};
+use nomi_build::body::{Body, Callee, Site};
 use nomi_build::input::*;
 
 use super::json::Json;
 use super::source::{split_file, Source, Std};
-use super::tree;
+use super::tree::{self, SiteOf};
 
 /// A node, and the module it is in.
 #[derive(Clone, Copy)]
@@ -53,6 +53,7 @@ pub struct World<'a> {
     std: &'static Std,
     entry: String,
     tests: Vec<TestCase<'a>>,
+    sites: Vec<SiteOf<'a>>,
     state: RefCell<State<'a>>,
 }
 
@@ -64,15 +65,17 @@ impl<'a> World<'a> {
     ) -> Result<World<'a>> {
         let tests = cases(user, entry);
         let entry = user.files.get(entry).map_or("", |f| &f.origin).to_string();
-        let world = World {
+        let mut world = World {
             tables: Tables::default(),
             user,
             std,
             entry,
             tests,
+            sites: Vec::new(),
             state: RefCell::default(),
         };
         world.index(user)?;
+        world.sites = tree::sites(&world);
         Ok(world)
     }
 
@@ -1037,6 +1040,17 @@ impl Checker for World<'_> {
             }
         }
         .map(Rc::new)
+    }
+
+    fn sites(&self) -> u32 {
+        self.sites.len() as u32
+    }
+
+    fn site(&self, n: u32) -> Result<Site> {
+        match self.sites.get(n as usize) {
+            Some(of) => tree::site(self, of),
+            None => gap("a check the program has none of"),
+        }
     }
 
     fn reached(&self, method: FnId, args: &[(Str, Ty)], ty: Ty) -> Result<Reached> {

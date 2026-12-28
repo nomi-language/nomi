@@ -29,6 +29,8 @@ const TABLES: &[&str] = &[
     "CheckedLiterals",
     "BindingFallbacks",
     "CallDefaults",
+    "SubtypeLiterals",
+    "SubtypeRuleChecks",
     "TodoPlaceholders",
     "Calls",
     "Coercions",

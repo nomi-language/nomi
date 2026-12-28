@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::body::Body;
+use crate::body::{Body, Site};
 
 pub type Str = Rc<str>;
 
@@ -424,6 +424,12 @@ pub trait Checker {
     /// parameters of a default's body are its function's, and its block is
     /// the default alone.
     fn body(&self, code: &Code) -> Result<Rc<Body>>;
+
+    /// How many functions check the literals and the rules of subtypes, which
+    /// a load runs or reads.
+    fn sites(&self) -> u32;
+
+    fn site(&self, n: u32) -> Result<Site>;
 
     /// The function an interface's `method` reaches for a value of `ty`,
     /// where the interface's own parameters stand for `args`.

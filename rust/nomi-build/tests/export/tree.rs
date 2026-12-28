@@ -34,6 +34,8 @@ struct Reader<'w, 'a> {
     /// What a call through a name for a function leaves to its defaults,
     /// while that function is read.
     filling: Option<&'a Json<'a>>,
+    /// The key of the name that stands for a value lowered before.
+    looked: &'a str,
 }
 
 /// The body of the function `at` declares.
@@ -131,6 +133,146 @@ pub fn test<'a>(world: &World<'a>, case: &TestCase<'a>) -> Result<Body> {
     Ok(Body { before, ..body })
 }
 
+/// Where a [`Site`] is written.
+pub struct SiteOf<'a> {
+    source: &'a Source<'a>,
+    /// The literal, or the declaration of a generic subtype.
+    node: &'a Json<'a>,
+    /// The record of the fields of the literal, which its own rule reads.
+    record: &'a str,
+    /// The step of the literal's checks that says what is read, or the rule's.
+    step: &'a Json<'a>,
+    kind: SiteKind,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum SiteKind {
+    Literal,
+    Check,
+    Rule,
+}
+
+/// What a load checks, in the order the Go builder makes it in.
+pub fn sites<'a>(world: &World<'a>) -> Vec<SiteOf<'a>> {
+    let source = world.user;
+    let mut literals = Vec::new();
+    let mut rules = Vec::new();
+    for (table, out) in [("SubtypeLiterals", &mut literals), ("SubtypeRuleChecks", &mut rules)] {
+        for (key, row) in source.rows(table) {
+            if let Some(node) = source.inner_node(key) {
+                let at = source.place(node);
+                let span = at.span.map_or((at.pos, at.pos), |s| (s.start, s.end));
+                let (file, _) = split_file(key);
+                let order = (at.pos.line, at.pos.col, span.1.line, span.1.col);
+                out.push(((file, order), node, row));
+            }
+        }
+        out.sort_by(|a, b| a.0.cmp(&b.0));
+    }
+    let mut out = Vec::new();
+    for (_, node, row) in literals {
+        let steps = row.list("Steps");
+        let read = steps.iter().find(|s| !s.has("Check")).or(steps.first());
+        let mut add = |step: &'a Json<'a>, kind| {
+            out.push(SiteOf {
+                source,
+                node,
+                record: step.text("Record"),
+                step,
+                kind,
+            })
+        };
+        if let Some(step) = read.filter(|_| !plain_literal(world, node)) {
+            add(step, SiteKind::Literal);
+        }
+        for step in steps.iter().filter(|s| s.has("Check")) {
+            add(step, SiteKind::Check);
+        }
+    }
+    for (_, node, row) in rules {
+        if let Some(step) = row.list("Tries").first() {
+            out.push(SiteOf {
+                source,
+                node,
+                record: "",
+                step,
+                kind: SiteKind::Rule,
+            });
+        }
+    }
+    out
+}
+
+/// Whether a load reads the value of the literal `node` from the tree: a
+/// number of its own type, a String or a Bool.
+fn plain_literal(world: &World, node: &Json) -> bool {
+    let own = |want: Type| {
+        let text = world.user.types.get(node.text("at"));
+        let ty = text.and_then(|text| world.ty(world.user, text).ok());
+        let t = world.tables();
+        ty.is_none_or(|ty| *t.kind(t.plain(ty)) == want)
+    };
+    match node.node() {
+        "GroupedExpr" => plain_literal(world, node.get("Expr")),
+        "Unary" => node.text("Op") == "-" && plain_literal(world, node.get("Right")),
+        "IntLit" => own(Type::Int),
+        "FloatLit" => own(Type::Float),
+        "StringLit" => true,
+        "TypeIdent" => matches!(node.text("Name"), "True" | "False"),
+        _ => false,
+    }
+}
+
+pub fn site<'a>(world: &World<'a>, of: &SiteOf<'a>) -> Result<Site> {
+    let at = At {
+        source: of.source,
+        node: of.node,
+    };
+    let mut r = Reader::new(world, at);
+    let pos = of.source.place(of.node).pos;
+    let check = match of.step.text("Check") {
+        "" => None,
+        key => match of.source.node(key) {
+            Some(call) => Some(call),
+            None => return gap("a check with no tree"),
+        },
+    };
+    let read = check.and_then(|call| call.list("Args").first());
+    let reads = match read {
+        Some(read) => r.ty(read)?,
+        None => r.typed(of.step.text("Type"))?,
+    };
+    let value = match of.kind {
+        SiteKind::Rule => None,
+        _ => Some(r.site_value(of, reads)?),
+    };
+    let check = match (of.kind, check, read) {
+        (SiteKind::Literal, ..) => None,
+        (_, Some(call), Some(read)) => {
+            r.looked = read.text("at");
+            Some(r.expr(call)?)
+        }
+        _ => return gap("a check of no value"),
+    };
+    let name = match of.kind {
+        SiteKind::Rule => format!("subtype rule of {}", of.node.text("Name")),
+        SiteKind::Literal => format!("subtype literal at {}:{}", pos.line, pos.col),
+        SiteKind::Check => format!("subtype check at {}:{}", pos.line, pos.col),
+    };
+    let block = Block {
+        pos,
+        stmts: Vec::new(),
+    };
+    Ok(Site {
+        name: name.into(),
+        pos,
+        value,
+        reads,
+        check,
+        body: Rc::new(r.done(at, Vec::new(), block)),
+    })
+}
+
 /// Whether a `return` in `node` is for it.
 fn returns(node: &Json) -> bool {
     match node.node() {
@@ -206,6 +348,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             bound: HashMap::new(),
             asserted: Vec::new(),
             filling: None,
+            looked: "",
         };
         r.scopes_in(at.node, false);
         r
@@ -250,6 +393,42 @@ impl<'w, 'a> Reader<'w, 'a> {
             scopes: self.scopes,
             made: at.node.flag("AutoSynth") || at.node.has("Expansion"),
         }
+    }
+
+    /// The literal of a site as its check reads it: the fields' record for the
+    /// struct's own rule, and the arguments' tuple for a rule of the tuple a
+    /// call wraps.
+    fn site_value(&mut self, of: &SiteOf<'a>, reads: Ty) -> Result<Expr> {
+        let node = of.node;
+        let base = self.kind(reads);
+        let place = self.source.place(node);
+        let kind = if !of.record.is_empty() {
+            let Some(lit) = self.source.inner_node(of.record) else {
+                return gap("a checked struct with no literal");
+            };
+            let mut fields = Vec::new();
+            for f in lit.list("Fields") {
+                fields.push((f.text("Name").into(), self.expr(f.get("Value"))?));
+            }
+            ExprKind::Record(fields)
+        } else if node.node() == "Call" && node.list("Args").len() > 1 && matches!(&*base, Type::Tuple(_)) {
+            ExprKind::Tuple(self.exprs(node.list("Args"))?)
+        } else {
+            let ty = self.ty(node)?;
+            return Ok(Expr {
+                steps: Vec::new(),
+                ty,
+                ..self.expr(node)?
+            });
+        };
+        Ok(Expr {
+            pos: place.pos,
+            span: place.span,
+            ty: self.tables().plain(reads),
+            steps: Vec::new(),
+            shown: None,
+            kind,
+        })
     }
 
     /// A block of one value.
@@ -802,6 +981,7 @@ impl<'w, 'a> Reader<'w, 'a> {
     fn form(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
         let at = self.source.place(node).pos;
         Ok(match node.node() {
+            "Ident" if node.text("at") == self.looked => ExprKind::Looked,
             "Ident" => {
                 let kind = self.name(node, node, ty)?;
                 if !matches!(kind, ExprKind::Func(_) | ExprKind::Forward(_)) {

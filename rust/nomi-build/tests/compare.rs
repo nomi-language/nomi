@@ -104,7 +104,7 @@ fn untitled(line: &str) -> String {
 
 /// `@"main.main"/1` from what follows `func `.
 fn function_name(rest: &str) -> &str {
-    if rest.starts_with("test/") {
+    if rest.starts_with("test/") || rest.starts_with("site/") {
         return &rest[..rest.find(' ').unwrap_or(rest.len())];
     }
     let bytes = rest.as_bytes();
@@ -151,6 +151,12 @@ fn placed(line: &str) -> String {
         let digits = |c: char| c.is_ascii_digit() || c == ':' || c == '-';
         let end = 1 + from[1..].find(|c| !digits(c)).unwrap_or(from.len() - 1);
         out.push_str(before);
+        // One before the start of a line is one too.
+        if from[..end].contains(":-") {
+            out.push_str("@~");
+            rest = &from[end..];
+            continue;
+        }
         match end > 1 && from[end..].starts_with('~') {
             true => {
                 out.push_str("@~");
@@ -314,6 +320,7 @@ fn roots(world: &World) -> Vec<Item> {
     let _ = world.link_std();
     let mut out: Vec<Item> = world.onces().into_iter().map(Item::Once).collect();
     out.extend((0..world.tests()).map(Item::Test));
+    out.extend((0..world.sites()).map(Item::Site));
     for func in world.functions() {
         if world.read_function(func).is_err() {
             continue;
