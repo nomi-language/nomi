@@ -5,6 +5,7 @@
 //! requires the same rows. Without the variable it checks nothing and says
 //! so.
 
+mod bodies;
 mod errors;
 mod infer;
 mod json;

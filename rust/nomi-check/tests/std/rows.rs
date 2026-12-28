@@ -63,7 +63,7 @@ impl<'a> Writer<'a> {
     }
 
     /// Where `pos` is in the file's text.
-    fn offset(&self, file: FileId, pos: Pos) -> Option<usize> {
+    pub fn offset(&self, file: FileId, pos: Pos) -> Option<usize> {
         let lines = &self.lines.iter().find(|x| x.0 == file)?.1;
         let line = lines.get((pos.line as usize).checked_sub(1)?)?;
         Some(line + pos.col as usize - 1)
@@ -130,7 +130,7 @@ impl<'a> Writer<'a> {
         row.done()
     }
 
-    fn file_name(&self, file: FileId) -> String {
+    pub fn file_name(&self, file: FileId) -> String {
         format!("{}.nomi", self.sources[file].module)
     }
 
@@ -155,7 +155,7 @@ impl<'a> Writer<'a> {
     }
 
     /// The type Go gives a declaration's symbol.
-    fn decl_type(&self, decl: DeclId) -> Option<String> {
+    pub fn decl_type(&self, decl: DeclId) -> Option<String> {
         let program = self.program;
         let ty = match program.meaning(decl) {
             Meaning::Type(of) => match (&of.shape, &of.params[..]) {
