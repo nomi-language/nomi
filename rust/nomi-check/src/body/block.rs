@@ -6,11 +6,13 @@ use nomi_syntax::ast::{
 use nomi_syntax::token::Pos;
 
 use crate::declare::annotation::Bare;
+use crate::diagnostic::Problem;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::program::{LocalKind, Shape};
 use crate::types::TypeKind;
 
+use super::flow::is_statement;
 use super::{Boundary, Checker, Exit, Ty};
 
 /// The expression in any parentheses.
@@ -119,7 +121,16 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Reports a value that a statement in the middle of a block drops.
-    fn not_ignored(&mut self, _stmt: &'a Node, _ty: Ty) {}
+    fn not_ignored(&mut self, stmt: &'a Node, ty: Ty) {
+        let (NodeKind::ExprStmt(x), Some(ty)) = (&stmt.kind, ty) else {
+            return;
+        };
+        if self.is_unit(ty) || self.is_never(ty) || is_statement(&x.expr) || self.is_refused(ty) {
+            return;
+        }
+        let ty = self.resolved(ty);
+        self.problem(stmt.head.pos, Problem::Ignored { ty });
+    }
 
     pub(super) fn binding(&mut self, node: &'a Node, x: &'a Binding) -> Ty {
         let declared = match &x.type_annotation {
@@ -198,13 +209,23 @@ impl<'a> Checker<'_, 'a> {
         })
     }
 
-    pub(super) fn assertion(&mut self, x: &'a Assertion) -> Ty {
+    pub(super) fn assertion(&mut self, pos: Pos, x: &'a Assertion) -> Ty {
         let ty = self.expr(x.expr.as_deref()?);
-        self.asserted(ty)
+        self.asserted(pos, x, ty)
+    }
+
+    /// What an assertion written at `pos` about a value of `ty` gives.
+    pub(super) fn asserted(&mut self, pos: Pos, x: &Assertion, ty: Ty) -> Ty {
+        let what = if x.refute {
+            "`refute`"
+        } else {
+            "`assert`"
+        };
+        self.assertable(pos, what, ty)
     }
 
     /// What an assertion about a value of `ty` gives.
-    pub(super) fn asserted(&mut self, ty: Ty) -> Ty {
+    pub(super) fn assertable(&mut self, pos: Pos, what: &'static str, ty: Ty) -> Ty {
         let Some(ty) = ty else {
             return Some(self.unit());
         };
@@ -218,6 +239,10 @@ impl<'a> Checker<'_, 'a> {
         let assertable = self.known(Item::Assertable);
         if assertable.is_some_and(|x| self.implements(ty, x)) {
             return Some(ty);
+        }
+        if !self.is_refused(ty) {
+            let ty = self.resolved(ty);
+            self.problem(pos, Problem::NotAssertable { what, ty });
         }
         Some(self.unit())
     }

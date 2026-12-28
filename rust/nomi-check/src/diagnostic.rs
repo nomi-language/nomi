@@ -281,6 +281,45 @@ pub enum Problem {
     UndefinedType {
         name: Box<str>,
     },
+    /// A variant written without its enum, which `owners` have one of.
+    UnqualifiedVariant {
+        name: Name,
+        owners: Vec<Name>,
+        /// Whether its fields are written after it.
+        fields: bool,
+    },
+    /// A statement in the middle of a block whose value nothing takes.
+    Ignored {
+        ty: TypeId,
+    },
+    /// The branch of an `if` without an `else` that has a value.
+    Elseless {
+        ty: TypeId,
+        optional: bool,
+        /// How to drop the value, where the `if` is a statement.
+        dropped: Option<Box<str>>,
+    },
+    /// `with App.port = 1`, where that is no application's field.
+    NotAnAppField {
+        written: Box<str>,
+    },
+    /// `..` where there is nothing to update.
+    NothingToUpdate,
+    /// `300` for a `Byte`.
+    ByteRange {
+        written: Box<str>,
+    },
+    SignedByte,
+    NotAssertable {
+        what: &'static str,
+        ty: TypeId,
+    },
+    /// A name that only the body of a stage before this one sees.
+    StageParam {
+        name: Name,
+        stage: &'static str,
+        line: u32,
+    },
     MissingField {
         name: Name,
         owner: Box<str>,
@@ -301,6 +340,7 @@ pub enum Problem {
         missing: Option<Box<str>>,
         /// Whether a pipe passes one of them.
         piped: bool,
+        code: bool,
     },
     MissingArgument(MissingArgument),
     /// A name for a parameter that has its value.
@@ -500,7 +540,8 @@ impl Problem {
             Problem::Refused(refusal) => refusal.code(),
             Problem::Pattern(x) => x.code(),
             Problem::MissingField { .. } => "missing-field",
-            Problem::ArgumentCount { .. } => "argument-count",
+            Problem::ArgumentCount { code: true, .. } => "argument-count",
+            Problem::NotEveryVariant { .. } => "enum-field-not-in-every-variant",
             Problem::NotAStage { .. } => "bare-pipe-stage",
             Problem::UncheckedOperand {
                 operand: Operand::ZeroLiteral(_) | Operand::Zero(_),
@@ -675,6 +716,76 @@ impl Problem {
                 format!("`{name}` is {what}, not a function")
             }
             Problem::UndefinedType { name } => format!("undefined type {name}"),
+            Problem::UnqualifiedVariant {
+                name,
+                owners,
+                fields,
+            } => {
+                let name = text(name);
+                let spelled = if *fields { "{...}" } else { "" };
+                let uses = owners.iter().map(|x| format!("'{}.{name}{spelled}'", text(x)));
+                let uses: Vec<String> = uses.collect();
+                let quoted: Vec<String> = owners.iter().map(|x| format!("'{}'", text(x))).collect();
+                let both = if owners.len() == 2 { "both " } else { "" };
+                let told = match &uses[..] {
+                    [only] => format!("use {only}"),
+                    [rest @ .., last] => format!(
+                        "'{name}' is a variant of {both}{}, so use {} or {last}",
+                        joined(&quoted),
+                        rest.join(", ")
+                    ),
+                    [] => return format!("variant '{name}' must be qualified through its enum"),
+                };
+                format!("variant '{name}' must be qualified through its enum; {told}")
+            }
+            Problem::Ignored { ty } => format!(
+                "non-final expression has type {}, but only Unit results can be ignored — write \
+                 `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to \
+                 return it",
+                program.display(*ty)
+            ),
+            Problem::Elseless {
+                ty,
+                optional,
+                dropped,
+            } => {
+                let ty = program.display(*ty);
+                let a = match ty.starts_with(['A', 'E', 'I', 'O', 'U']) {
+                    true => "an",
+                    false => "a",
+                };
+                let tail = match (dropped, optional) {
+                    (Some(write), _) => {
+                        format!(", which this statement drops. {write}, or add an `else`")
+                    }
+                    (None, true) => format!(". Add `else None` to make the `if` {a} `{ty}`"),
+                    (None, false) => ". Add an `else` to give the `if` a value".to_string(),
+                };
+                format!(
+                    "an `if` without `else` is a statement, so its branch must be `Unit`; this \
+                     branch is {a} `{ty}`{tail}"
+                )
+            }
+            Problem::NotAnAppField { written } => format!(
+                "`with` replaces an application field, such as `MyApp.logger`; `{written}` is not \
+                 one"
+            ),
+            Problem::NothingToUpdate => "a bare `..` has no value to update here".to_string(),
+            Problem::ByteRange { written } => {
+                format!("`{written}` does not fit in a Byte (0 to 255)")
+            }
+            Problem::SignedByte => {
+                "a Byte literal has no sign: write `0` for `-0`".to_string()
+            }
+            Problem::NotAssertable { what, ty } => format!(
+                "{what} expects Bool, Result, Option, or Assertable, got {}",
+                program.display(*ty)
+            ),
+            Problem::StageParam { name, stage, line } => format!(
+                "'{}' is the parameter of the `{stage}` stage on line {line}, whose body ends at \
+                 the next `|>`",
+                text(name)
+            ),
             Problem::NoVariantField {
                 owner,
                 variant,
@@ -715,6 +826,7 @@ impl Problem {
                 got,
                 missing,
                 piped,
+                ..
             } => {
                 let s = if *most == 1 { "" } else { "s" };
                 let takes = match least == most {
@@ -748,6 +860,7 @@ impl Problem {
                 let ty = program.display(*ty);
                 let needs = match *into {
                     "struct" => "a struct".to_string(),
+                    "map" => "a map".to_string(),
                     _ => format!("an Iter of the {into}'s elements"),
                 };
                 format!("{into} spread `..` requires {needs}, got {ty}")

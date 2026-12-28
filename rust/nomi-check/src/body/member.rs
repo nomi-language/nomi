@@ -9,7 +9,7 @@ use crate::diagnostic::{Asked, Problem};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::names::Name;
-use crate::program::{ImplOrigin, Meaning, Means, Shape, Target};
+use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
 use crate::types::{FuncType, TypeKind};
 
 use super::names::Found;
@@ -195,7 +195,42 @@ impl<'a> Checker<'_, 'a> {
         }
         let upper = text.starts_with(char::is_uppercase);
         let name = self.intern(text);
+        let stage = self.body.stage_params.iter().rev().find(|x| x.0 == name);
+        if let Some(&(name, stage, line)) = stage {
+            return self.problem(pos, Problem::StageParam { name, stage, line });
+        }
+        if let Some(problem) = self.unqualified(text, false).filter(|_| upper) {
+            return self.problem(pos, problem);
+        }
         self.problem(pos, Problem::UndefinedName { name, upper });
+    }
+
+    /// What is said of a variant that is written without its enum.
+    pub(super) fn unqualified(&mut self, text: &str, fields: bool) -> Option<Problem> {
+        let name = self.program().names.find(text)?;
+        let scope = self.declared.program.files[self.file()].scope;
+        let program = &*self.declared.program;
+        let mut owners = Vec::new();
+        for binding in program.scopes[scope].names.values() {
+            let Some(decl) = binding.target.decl() else {
+                continue;
+            };
+            let of = &program.decls[decl];
+            let named = program.members.get(&(decl, name)).copied();
+            let is_variant = |x| program.decls[x].kind == DeclKind::Variant;
+            let of_enum = of.kind == DeclKind::Enum && named.is_some_and(is_variant);
+            let known = owners.iter().any(|x: &(_, _, _, DeclId)| x.3 == decl);
+            if of_enum && !known {
+                owners.push((binding.imported, of.file, of.pos, decl));
+            }
+        }
+        owners.sort_by_key(|x| (x.0, x.1, x.2));
+        let owners: Vec<Name> = owners.iter().map(|x| program.decls[x.3].name).collect();
+        (!owners.is_empty()).then_some(Problem::UnqualifiedVariant {
+            name,
+            owners,
+            fields,
+        })
     }
 
     /// The function `name` that the type or the interface around this body
@@ -417,6 +452,16 @@ impl<'a> Checker<'_, 'a> {
         let name = self.program().names.find(name)?;
         let scope = self.program().module_scope(file);
         scope.names.get(&name).map(|x| x.target)
+    }
+
+    /// Whether `object.text` reads a field of the running application.
+    pub(super) fn is_app_field(&mut self, object: &'a Node, text: &str) -> bool {
+        let Owner::Type(decl) = self.quietly(|c| c.owner(object)) else {
+            return false;
+        };
+        let whole = self.program().types.named(decl, &[]);
+        let fields = self.fields_of(whole).unwrap_or_default();
+        fields.iter().any(|x| *self.text(x.name) == *text)
     }
 
     pub(super) fn field_access(

@@ -19,12 +19,10 @@
 * cannot propagate a * out of a lambda whose result is *: the lambda must produce a * or an *
 * cannot propagate an * out of a lambda whose result is *: the lambda must produce a * or an *
 * conflicts with a hand-written * block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one
-* does not fit in a * to *
 * does not implement * by *
 * does not implement *, which * self: *
 * expects * type argument, got *
 * expects * type arguments, got *
-* expects *, or *, got *
 * for * has impls at * and *, and none takes *
 * for * has impls at * and *; only the result's type tells them apart, and nothing here expects one: annotate the result
 * for * has impls at * and *; the argument's type does not choose one: annotate it
@@ -56,7 +54,6 @@
 * is not a *: an exponent is not allowed in a *
 * is not imported
 * is not in scope — import *
-* is the parameter of the * stage on line *, whose body ends at the next *
 * matches every value of type *, so this test is always *
 * matches every value, as * does; write *
 * may be empty, and a * holds something: none of its spreads holds something, and it writes no element
@@ -72,8 +69,6 @@
 * only appears in an interface's default function
 * passes its input on unchanged, so its lambda must return *; got *
 * reads an application field only when an entry boot returns *, and no * in this project does; check the entry file that boots it
-* replacement expects *, got *
-* replaces an application field, such as * is not one
 * requires a function call
 * requires an expression unless it is used as a pipe stage
 * runs its body once per element of what it is given, which must be something * accepts, such as a *, a * or an *; got *
@@ -87,7 +82,6 @@
 * wraps *, so * takes a *; got *
 *: field * holds values of *, and * does not require * of its implementors
 Id wraps *, not a map; type-prefixed map literal requires *
-Ids element type: expected *, got *
 Int does not implement * by * — only structs, named or anonymous, satisfy *
 Kvs key type: expected *, got *
 Kvs value type: expected *, got *
@@ -96,10 +90,8 @@ Short is a subtype: a literal of it is checked when the program is compiled, so 
 a * declaration must appear at module top-level, not inside a body
 a * declaration must be at the top level
 a * lambda takes one parameter, the piped value; this one takes *
-a * literal has no sign: write * for *
 a * name must not be empty; name the group for what its tests share, such as *
 a * pattern must match every row; bind it with a name or an irrefutable pattern and match it in the body
-a bare * has no value to update here
 a binding cannot be written at file level: a file binds a value only with *
 a destructuring binding cannot be written at file level: a file binds a value only with *
 a list spread with no elements is its base value; write *
@@ -119,17 +111,11 @@ a validated struct takes no type parameters: *
 an * block must appear at module top-level, not inside a body
 an * pattern after * is empty
 an * test binds nothing, so its pattern cannot name *
-an * without * is a statement, so its branch must be *; this branch is a * an * to give the * a value
-an * without * is a statement, so its branch must be *; this branch is a *, which this statement drops. * in the branch, or add an *
-an * without * is a statement, so its branch must be *; this branch is an * an * to give the * a value
-an * without * is a statement, so its branch must be *; this branch is an * to make the * an *
-an * without * is a statement, so its branch must be *; this branch is an *, which this statement drops. * in the branch, or add an *
 an element of a set pattern is a constant the set contains, not a place to bind: * names no value; * matches the other elements
 an element of a set pattern is a constant the set contains, not a place to bind: * would bind a name; * binds the other elements, and a guard tests a value in scope *
 an expression cannot be written at file level: a file holds declarations, and code runs inside a function
 an impl's interface cannot take the subtype * as an argument: * is an * at run time, so the impl is *
 an update with nothing after * changes nothing; leave this field or key out
-argument *: expected *, got *
 bare same-owner call * is ambiguous: type * impl * and *, which each declare * — qualify by interface, *
 bare variant * in pattern position; use *
 bare-name dispatch is not supported: * is an interface function *; qualify the call as * or *
@@ -152,7 +138,6 @@ cyclic * binding: * depends on itself: it calls *, which reads *
 cyclic * binding: * depends on itself: it reads *
 cyclic * binding: * depends on itself: it reads *, which calls *, which calls *, which reads *
 cyclic * binding: * depends on itself: it reads *, which reads *
-default value for parameter * is *, expected *
 defer-on-error-cannot-fail
 derive-hashable-own-equatable
 discarded-resource
@@ -172,10 +157,7 @@ en: this * is not closed
 entry-point boot cannot be called or captured as an ordinary function; a * calls it on its * line, and a test may call it to check the * it returns
 enum * is defined in terms of itself *
 enum variant name * must be *
-enum-field-not-in-every-variant
 escapes-block
-expected * arguments, got *
-expected * arguments, got * the piped *
 expected * type *, got *
 exported function * cannot be generic: a host calls it with * values of one known type
 exported function * is already exported by *: a host calls exported functions by name, so each name is exported once
@@ -251,7 +233,6 @@ nomi: no host table answers * declarations: - apply * - give * - id * - * - pair
 nomi: no host table answers * declarations: - repeat * - * answers only the standard library's * declarations; a * program that embeds * answers its own from a host table passed with *.
 non-exhaustive * on *: missing *
 non-exhaustive-case
-non-final expression has type *, but only * results can be ignored — write * if intentional, use * to inspect it, or move it to the end to return it
 once * has no type annotation and its value depends on its own type * a * — annotate it *
 once * has no type annotation and its value depends on its own type * b * — annotate it *
 once binding name * must be *
@@ -284,7 +265,6 @@ refutable pattern in parameter; bind the parameter and use a * in the body
 set pattern * must be the last element
 set pattern * requires a type over a set, got *
 set spread * requires a set, got *
-set spread * requires an * of the set's elements, got *
 slot expression of type * does not implement * by tag *
 startup-new-outside-test
 stray-question-mark
@@ -329,7 +309,6 @@ type parameter * is not used in the signature of *, so no call can determine it
 type parameter * must be *
 uncommitted-resource
 unconditional-recursion
-undefined type *
 uninstantiated-function-value
 unknown declaration keyword *
 unmet-bound
@@ -342,8 +321,6 @@ useless-with
 variant * is declared twice in enum *
 variant * must be qualified through its enum; * is a variant of * and *, so use * or *
 variant * must be qualified through its enum; * is a variant of both * and *, so use * or *
-variant * must be qualified through its enum; use *
 vector element type mismatch: expected *, got *
 vector pattern * requires a type over a vector, got *
-vector spread * requires an * of the vector's elements, got *
 {a: * has no field *

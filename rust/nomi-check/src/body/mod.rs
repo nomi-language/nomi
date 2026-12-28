@@ -54,7 +54,7 @@ use crate::declare::Declaring;
 use crate::infer::{Infer, Mode};
 use crate::known::Item;
 use crate::names::Name;
-use crate::program::{Means, Program, Shape, Use};
+use crate::program::{DeclKind, Means, Program, Shape, Use};
 use crate::range::{Family, Range};
 use crate::types::TypeKind;
 
@@ -198,6 +198,9 @@ struct Body<'a> {
     interface: Option<(DeclId, ParamId)>,
     /// The function whose body this is.
     function: Option<DeclId>,
+    /// The parameters of the `then` and `tap` stages before the one that is
+    /// being checked, each with its stage and its line.
+    stage_params: Vec<(Name, &'static str, u32)>,
     /// `if`s without an `else` that are being checked.
     elseless: Vec<NodeId>,
     /// The `if` that is a whole statement.
@@ -229,6 +232,7 @@ impl Body<'_> {
             in_or: false,
             interface: None,
             function: None,
+            stage_params: Vec::new(),
             elseless: Vec::new(),
             statement_if: None,
         }
@@ -446,9 +450,12 @@ impl<'a> Checker<'_, 'a> {
         if want == have {
             return true;
         }
-        let of = self.named(want).and_then(|x| self.program().type_decl(x.0));
-        let holds = of.is_some_and(|x| matches!(x.shape, Shape::Enum { .. }));
-        let same = holds || self.without_subtypes(want) == self.without_subtypes(have);
+        let interface = |program: &Program, kind: &TypeKind| match kind {
+            TypeKind::Named(decl, _) => program.decls[*decl].kind == DeclKind::Interface,
+            _ => matches!(kind, TypeKind::Conjunction(_)),
+        };
+        let same = !self.any_part(want, interface)
+            || self.without_subtypes(want) == self.without_subtypes(have);
         let func = |_: &Program, kind: &TypeKind| matches!(kind, TypeKind::Func(_));
         same && !self.any_part(want, func)
             && !self.open(want)

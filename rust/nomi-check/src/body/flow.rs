@@ -3,6 +3,7 @@
 use nomi_syntax::ast::{Block, Case, CaseBranch, If, Node, NodeId, NodeKind};
 
 use crate::arena::{LocalId, TypeId};
+use crate::diagnostic::Problem;
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -12,7 +13,7 @@ use crate::types::TypeKind;
 use super::block::{ends_in_dbg, tail, ungrouped, value_of};
 use super::narrow::Fact;
 use super::ranges::Leaves;
-use super::syntax::{holds_number, holds_unnamed, operands, Unnamed};
+use super::syntax::{holds_number, holds_unnamed, operands, starts_at, Unnamed};
 use super::{Checker, Narrowed, Ty};
 
 /// Whether an `if` and the `else if`s after it end without an `else`.
@@ -90,7 +91,42 @@ impl<'a> Checker<'_, 'a> {
         if self.is_unit(ty) || self.is_never(ty) {
             return Some(unit);
         }
+        self.elseless(x, ty, dropped);
         (!dropped && self.is(Some(ty), Item::Option)).then_some(ty)
+    }
+
+    /// Reports the branch of an `if` without an `else` that has a value.
+    fn elseless(&mut self, x: &'a If, joined: TypeId, dropped: bool) {
+        let mut link = Some(x);
+        let mut found = None;
+        while let (Some(x), None) = (link, found) {
+            let last = tail(&x.then.kind).filter(|x| !is_statement(x));
+            let ty = last.and_then(|x| self.type_at(x));
+            found = last.zip(ty.filter(|&x| !self.is_unit(x) && !self.is_never(x)));
+            link = match x.otherwise.as_deref().map(|x| &x.kind) {
+                Some(NodeKind::If(next)) => Some(next),
+                _ => None,
+            };
+        }
+        let first = tail(&x.then.kind).map(|x| (x, joined));
+        let Some((at, ty)) = found.or(first) else {
+            return;
+        };
+        let ty = self.resolved(ty);
+        let optional = self.is(Some(ty), Item::Option);
+        let dropped = dropped.then(|| {
+            let text = self.written(at);
+            match starts_at(at).line == at.head.span.end.line && text.len() <= 32 {
+                true => format!("Write `_ = {text}` in the branch").into(),
+                false => "Write `_ = ...` before it in the branch".into(),
+            }
+        });
+        let problem = Problem::Elseless {
+            ty,
+            optional,
+            dropped,
+        };
+        self.problem_over(at, problem);
     }
 
     fn then_branch(

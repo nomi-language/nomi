@@ -6,7 +6,12 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::TypeId;
 use crate::infer::Mode;
+use crate::diagnostic::Problem;
 use crate::known::Item;
+use crate::misfit::Misfit;
+use crate::names::Name;
+use crate::print::spelled;
+use crate::rational::Rational;
 use crate::program::{DeclKind, Means, Shape};
 use crate::types::TypeKind;
 
@@ -14,6 +19,34 @@ use super::names::Found;
 use super::ranges::Leaves;
 use super::syntax::{holds_number, holds_unnamed, is_arithmetic, is_number, Unnamed};
 use super::{Checker, Ty};
+
+/// What is said of a part of a literal, and of what is spread in it, that is
+/// not of its element type.
+fn part_misfits(kind: Item) -> (&'static str, &'static str) {
+    match kind {
+        Item::Vector => (
+            "vector element type mismatch",
+            "vector spread element type mismatch",
+        ),
+        Item::Set => (
+            "set element type mismatch",
+            "set spread element type mismatch",
+        ),
+        _ => (
+            "list element type mismatch",
+            "list spread element type mismatch",
+        ),
+    }
+}
+
+fn kind_name(kind: Item) -> &'static str {
+    match kind {
+        Item::Vector => "vector",
+        Item::Set => "set",
+        Item::Map => "map",
+        _ => "list",
+    }
+}
 
 /// The type a number literal has where nothing asks for another, or none for
 /// whole numbers alone: `1 + 2.5` is a `Float`.
@@ -106,8 +139,23 @@ impl<'a> Checker<'_, 'a> {
     }
 
     pub(super) fn number_as(&mut self, node: &'a Node, ty: TypeId) -> Ty {
-        if let NodeKind::Unary(x) = &node.kind {
-            self.record(&x.right, Some(ty));
+        let byte = self.is(Some(ty), Item::Byte);
+        let (signed, literal) = match &node.kind {
+            NodeKind::Unary(x) => {
+                self.record(&x.right, Some(ty));
+                (true, &*x.right)
+            }
+            _ => (false, node),
+        };
+        if let (NodeKind::IntLit(x), true) = (&literal.kind, byte) {
+            let value = Rational::from(x.value.clone());
+            let zero = value == Rational::from(0);
+            if signed && zero {
+                self.problem(node.head.pos, Problem::SignedByte);
+            } else if signed || value > Rational::from(255) {
+                let written = self.written(node);
+                self.problem(node.head.pos, Problem::ByteRange { written });
+            }
         }
         Some(ty)
     }
@@ -155,7 +203,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The target of a literal under `head`: a variant, or a `type` over
     /// what is written.
-    fn target(&mut self, head: &'a TypeExpr, want: Ty) -> Option<Target> {
+    fn target(&mut self, node: &Node, head: &'a TypeExpr, want: Ty) -> Option<Target> {
         let subject = match &head.kind {
             Written::DotVariantType(_) => self.body.expected.map(|x| self.base(x)),
             Written::QualifiedType(x) => match self.find(&x.module) {
@@ -171,11 +219,25 @@ impl<'a> Checker<'_, 'a> {
             let under = self.payload_of(variant, whole)?;
             return Some(Target { whole, under });
         }
-        let decl = self.head_decl(head)?;
+        let Some(decl) = self.head_decl(head) else {
+            self.no_head(node.head.pos, head);
+            return None;
+        };
         self.pattern_head(head, None);
         let whole = self.fresh(decl, want)?;
         let under = self.under(whole)?;
         Some(Target { whole, under })
+    }
+
+    /// Reports the head of a literal that no type is called.
+    fn no_head(&mut self, pos: Pos, head: &'a TypeExpr) {
+        let name: Box<str> = spelled(head).into();
+        let problem = match &head.kind {
+            Written::DotVariantType(_) => return,
+            Written::SimpleType(_) => self.unqualified(&name, false),
+            _ => None,
+        };
+        self.problem(pos, problem.unwrap_or(Problem::UndefinedType { name }));
     }
 
     /// A type of `decl`: `want` when that is one and says all of it, and
@@ -275,10 +337,10 @@ impl<'a> Checker<'_, 'a> {
 
     // Lists, vectors and sets.
 
-    pub(super) fn list(&mut self, _node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
+    pub(super) fn list(&mut self, node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
-            let Some(target) = self.target(head, want) else {
+            let Some(target) = self.target(node, head, want) else {
                 self.sequence(x, Item::List, None);
                 return None;
             };
@@ -286,7 +348,8 @@ impl<'a> Checker<'_, 'a> {
                 self.sequence(x, Item::List, None);
                 return None;
             };
-            return self.sequence_into(x, kind, &target);
+            let owner = self.intern(super::pattern::last_name(head));
+            return self.sequence_into(x, kind, &target, owner);
         }
         let (whole, under) = self.wanted_target(want);
         let mut kind = under.and_then(|x| self.sequence_of(x));
@@ -352,7 +415,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The items of a literal under a head, each for the head's element.
-    fn sequence_into(&mut self, x: &'a ListLit, kind: Item, target: &Target) -> Ty {
+    fn sequence_into(&mut self, x: &'a ListLit, kind: Item, target: &Target, owner: Name) -> Ty {
         if !x.spreads.is_empty() {
             let ty = self.sequence(x, kind, Some(target.under))?;
             self.attempt(Mode::Assign, target.under, ty);
@@ -364,7 +427,8 @@ impl<'a> Checker<'_, 'a> {
             let have = self.expr_as(node, item);
             if let Some(have) = have {
                 if !self.unify(Mode::Assign, item, have) {
-                    self.mismatch("list element type mismatch", node.head.pos, item, have);
+                    let part = "element";
+                    self.mismatch(Misfit::Entry { owner, part }, node.head.pos, item, have);
                 }
             }
         }
@@ -382,8 +446,8 @@ impl<'a> Checker<'_, 'a> {
         let item = args.and_then(|x| x.first().copied());
         let item = if x.spreads.is_empty() {
             match item {
-                Some(item) => self.items_as(&x.items, item, "list element type mismatch"),
-                None => self.joined_items(&x.items, "list element type mismatch"),
+                Some(item) => self.items_as(&x.items, item, part_misfits(kind).0),
+                None => self.joined_items(&x.items, part_misfits(kind).0),
             }
         } else if let Some(item) = item.filter(|&x| !self.unsolved(Some(x))) {
             self.spread_as(x, kind, item)
@@ -510,7 +574,7 @@ impl<'a> Checker<'_, 'a> {
     fn spread_as(&mut self, x: &'a ListLit, kind: Item, item: TypeId) -> Ty {
         for node in &x.items {
             if let Some(ty) = self.expr_as(node, item) {
-                self.must_fit("list element type mismatch", node, item, ty);
+                self.must_fit(part_misfits(kind).0, node, item, ty);
             }
         }
         let want = self.std(kind, &[item])?;
@@ -519,11 +583,11 @@ impl<'a> Checker<'_, 'a> {
                 continue;
             };
             let Some(given) = self.spread_item(ty) else {
-                self.not_spreadable(spread, ty);
+                self.not_spreadable(spread, kind, ty);
                 return None;
             };
             if !self.attempt(Mode::Assign, item, given) {
-                self.mismatch("list spread element type mismatch", spread.pos, item, given);
+                self.mismatch(part_misfits(kind).1, spread.pos, item, given);
             }
         }
         Some(item)
@@ -539,9 +603,12 @@ impl<'a> Checker<'_, 'a> {
         self.element_of(ty)
     }
 
-    fn not_spreadable(&mut self, spread: &'a Spread, ty: TypeId) {
+    fn not_spreadable(&mut self, spread: &'a Spread, kind: Item, ty: TypeId) {
+        if self.is_refused(ty) {
+            return;
+        }
         let ty = self.resolved(ty);
-        let into = "list";
+        let into = kind_name(kind);
         self.problem(spread.pos, crate::diagnostic::Problem::NotSpreadable { into, ty });
     }
 
@@ -560,7 +627,7 @@ impl<'a> Checker<'_, 'a> {
             let given = ty.and_then(|ty| self.spread_item(ty));
             let Some(given) = given else {
                 if let Some(ty) = ty {
-                    self.not_spreadable(spread, ty);
+                    self.not_spreadable(spread, kind, ty);
                 }
                 for node in &x.items {
                     self.expr(node);
@@ -573,7 +640,7 @@ impl<'a> Checker<'_, 'a> {
                 Some(have) => match self.subtype_join(have, given) {
                     Some(joined) => Some(joined),
                     None => {
-                        self.mismatch("list spread element type mismatch", spread.pos, have, given);
+                        self.mismatch(part_misfits(kind).1, spread.pos, have, given);
                         Some(have)
                     }
                 },
@@ -582,7 +649,7 @@ impl<'a> Checker<'_, 'a> {
         let mut item = self.resolved(joined?);
         let mut found = vec![(None, item)];
         for node in &x.items {
-            item = self.entry(item, node, "list element type mismatch", &mut found);
+            item = self.entry(item, node, part_misfits(kind).0, &mut found);
         }
         if found.len() > 1 {
             item = self.narrow_literals(item, &found);
@@ -619,10 +686,10 @@ impl<'a> Checker<'_, 'a> {
 
     // Maps.
 
-    pub(super) fn map(&mut self, _node: &'a Node, x: &'a MapLit, want: Ty) -> Ty {
+    pub(super) fn map(&mut self, node: &'a Node, x: &'a MapLit, want: Ty) -> Ty {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
-            let target = self.target(head, want);
+            let target = self.target(node, head, want);
             let Some(target) = target.filter(|x| self.is(Some(x.under), Item::Map)) else {
                 self.map_of(x, None);
                 return None;
@@ -728,7 +795,7 @@ impl<'a> Checker<'_, 'a> {
             let args = under.and_then(|ty| self.args_of(ty, Item::Map).map(<[TypeId]>::to_vec));
             let Some(&[key, value]) = args.as_deref() else {
                 if let Some(ty) = ty {
-                    self.not_spreadable(spread, ty);
+                    self.not_spreadable(spread, Item::Map, ty);
                 }
                 for entry in &x.entries {
                     self.expr(&entry.key);

@@ -16,6 +16,8 @@ pub enum Misfit {
     Lacks(Box<Misfit>),
     /// What `in` looks for, or in.
     Membership(&'static str),
+    /// The right operand of an operator's function, called by name.
+    OfOperator(usize),
     /// `field 'x' of Point`
     Field {
         name: Name,
@@ -33,6 +35,10 @@ pub enum Misfit {
         owner: Name,
         part: &'static str,
     },
+    /// The default of what is named: `parameter 'x'`.
+    Default(Box<str>),
+    /// What a `with` replaces.
+    Replacement(Box<str>),
     /// Two values that are compared.
     Compared(&'static str),
     Branches,
@@ -103,7 +109,7 @@ impl Misfit {
 
     fn label(&self, program: &Program) -> String {
         match self {
-            Misfit::Argument(at) => format!("argument {at}"),
+            Misfit::Argument(at) | Misfit::OfOperator(at) => format!("argument {at}"),
             Misfit::NamedArgument(name) => format!("argument '{}'", program.text(*name)),
             Misfit::Membership(what) => what.to_string(),
             _ => String::new(),
@@ -116,9 +122,10 @@ impl Misfit {
         let text = |name: &Name| program.text(*name);
         match self {
             Misfit::At(what) => expected(what),
-            Misfit::Argument(_) | Misfit::NamedArgument(_) | Misfit::Membership(_) => {
-                expected(&self.label(program))
-            }
+            Misfit::Argument(_)
+            | Misfit::NamedArgument(_)
+            | Misfit::OfOperator(_)
+            | Misfit::Membership(_) => expected(&self.label(program)),
             Misfit::Lacks(what) => {
                 let interface = want.split('<').next().unwrap_or_default();
                 format!("{}: {have} does not implement {interface}", what.label(program))
@@ -127,6 +134,10 @@ impl Misfit {
             Misfit::VariantField(name) => expected(&format!("field '{}' type mismatch", text(name))),
             Misfit::Element { at, owner } => expected(&format!("element {at} of {}", text(owner))),
             Misfit::Entry { owner, part } => expected(&format!("{} {part} type", text(owner))),
+            Misfit::Default(of) => format!("default value for {of} is {have}, expected {want}"),
+            Misfit::Replacement(of) => {
+                format!("`{of}` replacement expects {want}, got {have}")
+            }
             Misfit::Compared(what) => format!("{what} type mismatch: {want} vs {have}"),
             Misfit::Branches => {
                 format!("if/else branch type mismatch: then is {want}, else is {have}")

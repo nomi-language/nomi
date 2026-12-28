@@ -116,6 +116,10 @@ impl<'a> Declaring<'a> {
         } else {
             pos.right(width)
         };
+        self.report_to(file, pos, end, problem);
+    }
+
+    pub(crate) fn report_to(&mut self, file: FileId, pos: Pos, end: Pos, problem: Problem) {
         self.program.diagnostics.push(Diagnostic {
             file,
             pos,

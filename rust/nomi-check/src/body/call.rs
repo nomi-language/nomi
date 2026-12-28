@@ -780,7 +780,9 @@ impl<'a> Checker<'_, 'a> {
         if no_state {
             least = least.min(1);
         }
+        let mut code = got > most || !piped;
         if matches!(callee.written, Written::Value) {
+            code &= got > most || got < least;
             least = most;
         }
         let missing = self.first_missing(callee, args, slots, no_state);
@@ -797,6 +799,7 @@ impl<'a> Checker<'_, 'a> {
                 got,
                 missing: missing.map(|x| x.label()),
                 piped,
+                code,
             };
             self.problem(starts_at(at), problem);
         }

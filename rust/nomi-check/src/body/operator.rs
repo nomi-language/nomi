@@ -18,7 +18,6 @@ use super::block::ungrouped;
 use super::call::Arg;
 use super::literal::{literal_form, literals_take};
 use super::member::Owner;
-use super::select::site_of;
 use super::ranges::literal_range;
 use super::syntax::{is_number, is_number_literal, needs_type, starts_at};
 use super::{Checker, Ty};
@@ -462,7 +461,7 @@ impl<'a> Checker<'_, 'a> {
         if !self.checks_operand(want, right) {
             if !self.unify(Mode::Assign, want, right) {
                 let what = match of.call {
-                    Some(_) => Misfit::Argument(2),
+                    Some(_) => Misfit::OfOperator(2),
                     None => Misfit::Operand {
                         op: self.written_op(of.interface),
                         interface: self.interface_name(of.interface),
@@ -644,6 +643,33 @@ impl<'a> Checker<'_, 'a> {
 
     /// `left |> stage`
     fn pipe(&mut self, left: &'a Node, stage: &'a Node, want: Ty) -> Ty {
+        let depth = self.body.stage_params.len();
+        let mut before = left;
+        while let NodeKind::Binary(x) = &before.kind {
+            if x.op.0 != "|>" {
+                break;
+            }
+            let (lambda, name) = match &x.right.kind {
+                NodeKind::Then(x) => (Some(&*x.lambda), "then"),
+                NodeKind::Tap(x) => (x.lambda.as_deref(), "tap"),
+                _ => (None, ""),
+            };
+            let bare = lambda.filter(|x| !x.kind.body.kind.end.is_known());
+            for param in bare.map_or(&[][..], |x| &x.kind.params) {
+                if param.destructure.is_none() {
+                    let param = self.intern(&param.name);
+                    let line = x.right.head.pos.line;
+                    self.body.stage_params.push((param, name, line));
+                }
+            }
+            before = &x.left;
+        }
+        let ty = self.pipe_into(left, stage, want);
+        self.body.stage_params.truncate(depth);
+        ty
+    }
+
+    fn pipe_into(&mut self, left: &'a Node, stage: &'a Node, want: Ty) -> Ty {
         match &stage.kind {
             NodeKind::Unwrap(x) => {
                 let ty = self.pipe(left, &x.expr, None);

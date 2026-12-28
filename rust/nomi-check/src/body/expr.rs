@@ -91,12 +91,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Case(x) => self.case(x, None),
             NodeKind::Block(x) => self.in_scope(Some(node.head.id), |c| c.statements(x, None)),
             NodeKind::With(x) => {
-                let target = &x.target.kind;
-                let ty = self.field_access(&target.object, &target.field, false).ty;
-                let have = self.expr_wanting(&x.value, ty);
-                if let (Some(want), Some(have)) = (ty, have) {
-                    self.must_fit("replacement type mismatch", &x.value, want, have);
-                }
+                self.with(node, x);
                 Some(self.unit())
             }
             NodeKind::Defer(x) => self.defer(&x.call),
@@ -119,7 +114,12 @@ impl<'a> Checker<'_, 'a> {
                 self.tried(node, ty)
             }
             NodeKind::Then(_) | NodeKind::Tap(_) => None,
-            NodeKind::CurrentValue(_) => self.body.old,
+            NodeKind::CurrentValue(_) => {
+                if self.body.old.is_none() {
+                    self.problem(pos, Problem::NothingToUpdate);
+                }
+                self.body.old
+            }
             NodeKind::NamedArg(x) => self.expr(&x.value),
 
             NodeKind::Binding(x) => self.binding(node, x),
@@ -130,7 +130,7 @@ impl<'a> Checker<'_, 'a> {
                 Some(self.unit())
             }
             NodeKind::ExprStmt(x) => self.expr(&x.expr),
-            NodeKind::Assertion(x) => self.assertion(x),
+            NodeKind::Assertion(x) => self.assertion(pos, x),
             NodeKind::Subtests(x) => self.subtests(x),
             NodeKind::BindingElse(_) | NodeKind::ErrorNode(_) => None,
 
@@ -306,7 +306,7 @@ impl<'a> Checker<'_, 'a> {
     /// Whether `node` is a variant of the enum `of`, with a payload whose
     /// text says all of it.
     fn is_variant_of(&mut self, node: &'a Node, of: DeclId) -> bool {
-        let mut names = |c: &mut Self, node: &'a Node| {
+        let names = |c: &mut Self, node: &'a Node| {
             matches!(node.kind, NodeKind::DotVariant(_))
                 || c.built_by(node).is_some_and(|(variant, decl)| {
                     variant && c.program().decls[decl].parent == Some(of)
@@ -379,6 +379,25 @@ impl<'a> Checker<'_, 'a> {
         self.problem(pos, Problem::Mismatch { what, want, have });
     }
 
+    /// `with App.field = value`
+    fn with(&mut self, node: &'a Node, x: &'a nomi_syntax::ast::With) {
+        let target = &x.target.kind;
+        let name = &target.field.kind.name;
+        let written: Box<str> = format!("{}.{name}", self.written(&target.object)).into();
+        if !self.is_app_field(&target.object, name) {
+            self.problem(target.field.head.pos, Problem::NotAnAppField { written });
+            self.expr(&x.value);
+            return;
+        }
+        let ty = self.field_access(&target.object, &target.field, false).ty;
+        let have = self.expr_wanting(&x.value, ty);
+        if let (Some(want), Some(have)) = (ty, have) {
+            if !self.fits(want, have) {
+                self.mismatch(Misfit::Replacement(written), node.head.pos, want, have);
+            }
+        }
+    }
+
     /// The text `node` was read from, on one line.
     pub(super) fn written(&mut self, node: &Node) -> Box<str> {
         let file = self.file();
@@ -402,6 +421,12 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn problem(&mut self, pos: nomi_syntax::token::Pos, problem: Problem) {
         let file = self.file();
         self.declared.report(file, pos, 0, problem);
+    }
+
+    /// Reports what is wrong with all of `node`.
+    pub(super) fn problem_over(&mut self, node: &Node, problem: Problem) {
+        let (file, end) = (self.file(), node.head.span.end);
+        self.declared.report_to(file, starts_at(node), end, problem);
     }
 
     /// The bindings a pattern of a table row makes, with the block they are

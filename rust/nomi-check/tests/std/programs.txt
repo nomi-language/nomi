@@ -1,26 +1,20 @@
 embedded/tests__03-tooling-and-diagnostics__type_qualified_missing_variant__type_qualified_missing_variant_test.nomi_1 - main.nomi:2:14: type 'Option' has no member 'Bogus'
 embedded/tests__03-tooling-and-diagnostics__type_qualified_missing_variant__type_qualified_missing_variant_test.nomi_1 + main.nomi:2:14: type '' has no member 'Bogus'
-embedded/tests__06-collections__spread_diagnostics_test.nomi_1 + main.nomi:6:28: list spread `..` requires an Iter of the list's elements, got Option<String>
-embedded/tests__06-collections__spread_diagnostics_test.nomi_1 + main.nomi:7:22: list spread `..` requires an Iter of the list's elements, got Int
-embedded/tests__07-structs-and-enums__field_default_types__field_default_types_test.nomi_1 - main.nomi:2:15: field 'port' of Cfg: expected Int, got String
-embedded/tests__07-structs-and-enums__field_default_types__field_default_types_test.nomi_1 + main.nomi:2:15: default value: expected Int, got String
-embedded/tests__07-structs-and-enums__field_default_types__field_default_types_test.nomi_2 - main.nomi:10:20: field 'ticker' of Cfg: expected Ticker, got NoTicker
-embedded/tests__07-structs-and-enums__field_default_types__field_default_types_test.nomi_2 + main.nomi:10:20: default value: expected Ticker, got NoTicker
-embedded/tests__07-structs-and-enums__field_default_types__field_default_types_test.nomi_3 - main.nomi:2:24: field 'since' of Status.Active: expected Int, got String
-embedded/tests__07-structs-and-enums__field_default_types__field_default_types_test.nomi_3 + main.nomi:2:24: default value: expected Int, got String
-embedded/tests__07-structs-and-enums__field_default_types__field_default_types_test.nomi_4 - main.nomi:2:10: field 'v' of Holder: expected T, got Int
-embedded/tests__07-structs-and-enums__field_default_types__field_default_types_test.nomi_4 + main.nomi:2:10: default value: expected T, got Int
 embedded/tests__07-structs-and-enums__nested_update__nested_update_test.nomi_5 + main.nomi:8:20: field 'tags' of Person: expected List<String>, got Set<String>
 embedded/tests__07-structs-and-enums__nested_update__nested_update_test.nomi_5 + main.nomi:9:21: list spread `..` requires an Iter of the list's elements, got Int
 embedded/tests__07-structs-and-enums__variant_field_defaults__variant_field_defaults_test.nomi_1 - main.nomi:6:13: missing field 'limit' of Retry.Bounded
 embedded/tests__07-structs-and-enums__variant_field_defaults__variant_field_defaults_test.nomi_1 + main.nomi:6:7: missing field 'limit' of Retry.Bounded
+embedded/tests__08-pattern-matching__variant_resolution__variant_resolution_test.nomi_2 - main.nomi:14:13: variant 'Pairs' must be qualified through its enum; use 'Container.Pairs'
+embedded/tests__08-pattern-matching__variant_resolution__variant_resolution_test.nomi_2 - main.nomi:15:14: variant 'Items' must be qualified through its enum; use 'Container.Items'
+embedded/tests__08-pattern-matching__variant_resolution__variant_resolution_test.nomi_2 - main.nomi:16:14: variant 'Position' must be qualified through its enum; use 'Shape.Position'
 embedded/tests__11-interfaces-and-impls__missing_impls__same_named_std_type_test.nomi_1 - main.nomi:7:16: type mismatch: expected Display, got Name
 embedded/tests__11-interfaces-and-impls__missing_impls__same_named_std_type_test.nomi_1 + main.nomi:7:20: type mismatch: expected Display, got Name
 embedded/tests__11-interfaces-and-impls__multiple_instantiations_test.nomi_1 + main.nomi:30:18: no impl of holds? for Box takes these arguments
 embedded/tests__11-interfaces-and-impls__multiple_instantiations_test.nomi_1 + main.nomi:30:30: .Red requires a determinable enum type at this position; annotate the binding or qualify the variant
 embedded/tests__11-interfaces-and-impls__remainder_test.nomi_1 + main.nomi:4:26: no impl of `Remainder` for `Score` (required via remainder operator ``)
 embedded/tests__11-interfaces-and-impls__same_owner_calls__same_owner_calls_test.nomi_2 + main.nomi:33:5: undefined variable 'greet'
-embedded/tests__15-app-and-defer__app_root_identity_test.nomi_4 + main.nomi:14:18: replacement type mismatch: expected String, got Int
+embedded/tests__15-app-and-defer__app_root_identity_test.nomi_4 - main.nomi:14:3: `App.tag` replacement expects String, got Int
+embedded/tests__15-app-and-defer__app_root_identity_test.nomi_4 + main.nomi:14:3: `.tag` replacement expects String, got Int
 embedded/tests__15-app-and-defer__app_root_identity_test.nomi_6 - main.nomi:7:7: constructor of opaque type 'Startup' is private to `startup.nomi` — use an exported constructor function
 embedded/tests__15-app-and-defer__app_root_identity_test.nomi_6 + main.nomi:7:7: missing field 'env' of Startup
 embedded/tests__15-app-and-defer__app_root_identity_test.nomi_6 + main.nomi:7:7: missing field 'scope' of Startup
@@ -29,8 +23,8 @@ files/tests__10-generics-and-type-wrappers__lambda_struct_result_test.nomi + tes
 files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:58:31: type mismatch: expected Few<String, Int>, got Map<_, _>
 files/tests__10-generics-and-type-wrappers__subtype_joins_test.nomi + tests/10-generics-and-type-wrappers/subtype_joins_test.nomi:31:31: if/else branch type mismatch: then is List<_>, else is NonEmptyList<String>
 files/tests__10-generics-and-type-wrappers__subtype_joins_test.nomi + tests/10-generics-and-type-wrappers/subtype_joins_test.nomi:36:18: case branch type mismatch: expected List<_>, got NonEmptyList<String>
+files/tests__14-modules-and-packaging__module_qualified_literals__module_qualified_literals_test.nomi + tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi:44:12: undefined type shapes.Bag.Items
 go/cmd__nomi__artifact_cache_test.go_754 order
-go/cmd__nomi__check_collection_hints_test.go_15 + main.nomi:6:28: argument 2: expected Set<Int>, got Int
 go/cmd__nomi__repl_files_test.go_152 order
 go/cmd__nomi__repl_files_test.go_157 order
 go/cmd__nomi__repl_files_test.go_180 order
@@ -43,6 +37,8 @@ go/cmd__nomi__repl_vm_test.go_137 + main.nomi:3:7: undefined variable 'x'
 go/cmd__nomi__repl_vm_test.go_137 + main.nomi:10:7: undefined variable 'x'
 go/cmd__nomi__repl_vm_test.go_155 + main.nomi:3:3: undefined variable 'inc'
 go/cmd__nomi__repl_vm_test.go_155 + main.nomi:3:7: undefined variable 'inc'
+go/cmd__nomi__repl_vm_test.go_350 - main.nomi:3:3: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/cmd__nomi__repl_vm_test.go_350 + main.nomi:3:0: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
 go/cmd__nomi__repl_vm_test.go_361 + main.nomi:7:7: undefined variable 'k'
 go/cmd__nomi__repl_vm_test.go_374 + main.nomi:9:11: undefined variable 'k'
 go/cmd__nomi__repl_vm_test.go_374 + main.nomi:14:7: undefined variable 'k'
@@ -67,6 +63,8 @@ go/internal__analysis__branch_join_test.go_169 order
 go/internal__analysis__branch_join_test.go_53 + main.nomi:4:29: if/else branch type mismatch: then is Range<Int>, else is List<Int>
 go/internal__analysis__branch_join_test.go_53 + main.nomi:7:14: case branch type mismatch: expected Range<Int>, got List<Int>
 go/internal__analysis__builder_test.go_1544 + main.nomi:4:5: undefined variable 'thing'
+go/internal__analysis__builder_test.go_833 - main.nomi:7:5: variant 'HttpError' must be qualified through its enum; use 'Error.HttpError{...}'
+go/internal__analysis__builder_test.go_871 - main.nomi:7:5: variant 'Circle' must be qualified through its enum; use 'Shape.Circle'
 go/internal__analysis__checker_boundary_return_test.go_174 - main.nomi:5:13: return type mismatch: boundary returns Int, got String
 go/internal__analysis__checker_boundary_return_test.go_174 + main.nomi:6:20: return type mismatch: boundary returns Int, got String
 go/internal__analysis__checker_loop_state_test.go_109 + main.nomi:6:13: argument 1: expected (S) -> S, got (Unit) -> Int
@@ -74,7 +72,8 @@ go/internal__analysis__checker_loop_state_test.go_140 - main.nomi:2:12: type mis
 go/internal__analysis__checker_loop_state_test.go_140 + main.nomi:2:21: type mismatch: expected Int, got Unit
 go/internal__analysis__checker_loop_state_test.go_86 + main.nomi:3:7: break value type mismatch: expected Unit, got Int
 go/internal__analysis__checker_loop_state_test.go_91 + main.nomi:9:18: break value type mismatch: expected Unit, got Int
-go/internal__analysis__checker_param_default_test.go_10 + main.nomi:1:15: default value: expected Int, got String
+go/internal__analysis__checker_param_default_test.go_13 - main.nomi:2:10: default value for parameter 'a' is String, expected Int
+go/internal__analysis__checker_param_default_test.go_16 - main.nomi:2:27: default value for parameter 'c' is String, expected Int
 go/internal__analysis__checker_stdlib_test.go_96 - main.nomi:3:25: type mismatch: expected Map<String, Int>, got Map<String, String>
 go/internal__analysis__checker_stdlib_test.go_96 + main.nomi:3:36: type mismatch: expected Map<String, Int>, got Map<String, String>
 go/internal__analysis__checker_stdlib_test.go_968 + main.nomi:3:21: argument 1: Range<String> does not implement Iter
@@ -93,10 +92,11 @@ go/internal__analysis__checker_test.go_4196 + main.nomi:12:10: variant Err carri
 go/internal__analysis__checker_test.go_4325 - main.nomi:2:8: anon struct field name "userName" must be snake_case
 go/internal__analysis__checker_test.go_450 - main.nomi:2:14: type mismatch: expected Int, got (?) -> Unit
 go/internal__analysis__checker_test.go_450 + main.nomi:2:14: type mismatch: expected Int, got (_) -> Unit
+go/internal__analysis__checker_test.go_4910 - main.nomi:5:9: variant 'Obj' must be qualified through its enum; use 'E.Obj'
+go/internal__analysis__checker_test.go_4922 - main.nomi:5:9: variant 'Arr' must be qualified through its enum; use 'E.Arr'
+go/internal__analysis__checker_test.go_4938 - main.nomi:5:9: variant 'Pos' must be qualified through its enum; use 'E.Pos'
 go/internal__analysis__checker_test.go_5545 - main.nomi:5:13: missing field 'inner' of Shape.Wrap
 go/internal__analysis__checker_test.go_5545 + main.nomi:5:7: missing field 'inner' of Shape.Wrap
-go/internal__analysis__checker_test.go_5781 + main.nomi:1:37: default value: expected Int, got String
-go/internal__analysis__checker_test.go_5806 + main.nomi:2:68: default value: expected String, got Int
 go/internal__analysis__checker_test.go_5912 - main.nomi:6:12: .Post requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__checker_test.go_5912 + main.nomi:6:12: .Post resolves only to enum variants, but the expected type at this position is _
 go/internal__analysis__checker_test.go_6031 + main.nomi:1:6: unknown type "None"
@@ -115,6 +115,7 @@ go/internal__analysis__conjunction_test.go_85 - main.nomi:1:35: unknown type "Ta
 go/internal__analysis__current_value_old_test.go_162 + main.nomi:2:20: undefined variable 'old'
 go/internal__analysis__current_value_old_test.go_165 + main.nomi:2:27: undefined variable 'old'
 go/internal__analysis__current_value_old_test.go_168 + main.nomi:2:32: undefined variable 'old'
+go/internal__analysis__current_value_old_test.go_168 + main.nomi:2:48: a bare `..` has no value to update here
 go/internal__analysis__current_value_old_test.go_168 + main.nomi:2:58: undefined variable 'old'
 go/internal__analysis__current_value_old_test.go_171 + main.nomi:2:32: undefined variable 'old'
 go/internal__analysis__current_value_old_test.go_174 + main.nomi:2:21: undefined variable 'old'
@@ -122,14 +123,15 @@ go/internal__analysis__decimal_check_test.go_152 + main.nomi:4:22: no impl of `R
 go/internal__analysis__declaration_shape_order_test.go_144 order
 go/internal__analysis__default_type_args_endless_test.go_55 - boxes.nomi:3:16: `Box`'s default for `T` names `Other`, whose default names `Box` again, which would never end; write the argument where `Other` is used
 go/internal__analysis__default_type_args_endless_test.go_55 + other.nomi:3:18: `Other`'s default for `U` names `Box`, whose default names `Other` again, which would never end; write the argument where `Box` is used
+go/internal__analysis__default_type_test.go_279 - main.nomi:8:18: default value for parameter 'x' is String, expected Int
 go/internal__analysis__default_type_test.go_92 + main.nomi:10:15: .Temporary requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__default_type_test.go_92 + main.nomi:10:15: .Temporary resolves only to enum variants, but the expected type at this position is _
+go/internal__analysis__deferred_bodies_test.go_24 order
 go/internal__analysis__derive_hashable_test.go_70 order
 go/internal__analysis__derive_hashable_test.go_71 order
 go/internal__analysis__derive_lowering_test.go_122 + main.nomi:6:5: undefined variable 'none'
 go/internal__analysis__derive_written_impl_test.go_100 - main.nomi:5:40: unknown type "Unit2"
 go/internal__analysis__derive_written_impl_test.go_83 - main.nomi:5:39: unknown type "Unit2"
-go/internal__analysis__diagnostic_shape_test.go_122 + main.nomi:3:61: undefined variable 'xs'
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:5:13: case branch type mismatch: expected (?) -> Unit, got (Int) -> Int
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:3:5: argument 1: expected (Int) -> Int, got (?) -> Unit
 go/internal__analysis__discard_value_test.go_43 - main.nomi:2:5: return type mismatch: expected (Int) -> Map<String, Int>, got Map<String, _>
@@ -153,26 +155,8 @@ go/internal__analysis__expected_type_seed_test.go_174 + main.nomi:2:23: type mis
 go/internal__analysis__expected_type_seed_test.go_265 + main.nomi:2:28: argument 1: expected Int, got String
 go/internal__analysis__expected_type_seed_test.go_292 - main.nomi:2:34: argument 1: expected (Int) -> Int, got (Int) -> String
 go/internal__analysis__expected_type_seed_test.go_292 + main.nomi:2:41: argument 1: expected (Int) -> Int, got (_) -> String
-go/internal__analysis__field_default_test.go_248 - main.nomi:2:15: field 'port' of Cfg: expected Int, got String
-go/internal__analysis__field_default_test.go_248 + main.nomi:2:15: default value: expected Int, got String
-go/internal__analysis__field_default_test.go_260 - main.nomi:8:18: field 'clock' of Cfg: expected Clock, got NoClock
-go/internal__analysis__field_default_test.go_260 + main.nomi:8:18: default value: expected Clock, got NoClock
-go/internal__analysis__field_default_test.go_278 - main.nomi:5:18: field 'clock' of Cfg: expected Clock, got Int
-go/internal__analysis__field_default_test.go_278 + main.nomi:5:18: default value: expected Clock, got Int
-go/internal__analysis__field_default_test.go_295 - main.nomi:2:24: field 'since' of Status.Active: expected Int, got String
-go/internal__analysis__field_default_test.go_295 + main.nomi:2:24: default value: expected Int, got String
-go/internal__analysis__field_default_test.go_310 - main.nomi:3:14: field 'v' of Local: expected Int, got String
-go/internal__analysis__field_default_test.go_310 + main.nomi:3:14: default value: expected Int, got String
-go/internal__analysis__field_default_test.go_329 - main.nomi:5:15: field 'flag' of Owner.Options: expected Int, got String
-go/internal__analysis__field_default_test.go_329 + main.nomi:5:15: default value: expected Int, got String
-go/internal__analysis__field_default_test.go_349 - main.nomi:2:10: field 'v' of Box: expected T, got Int
-go/internal__analysis__field_default_test.go_349 + main.nomi:2:10: default value: expected T, got Int
-go/internal__analysis__field_default_test.go_35 - main.nomi:2:15: field 'port' of Cfg: expected Int, got String
-go/internal__analysis__field_default_test.go_35 + main.nomi:2:15: default value: expected Int, got String
 go/internal__analysis__field_default_test.go_360 - main.nomi:2:20: field 'items' of Box: expected List<T>, got List<Int>
 go/internal__analysis__field_default_test.go_360 + main.nomi:2:21: list element type mismatch: expected T, got Int
-go/internal__analysis__field_default_test.go_873 - main.nomi:3:17: field 'data' of Cfg: expected Bytes, got Int
-go/internal__analysis__field_default_test.go_873 + main.nomi:3:17: default value: expected Bytes, got Int
 go/internal__analysis__file_level_statement_test.go_15 + main.nomi:12:14: undefined variable 'x'
 go/internal__analysis__file_level_statement_test.go_15 + main.nomi:12:18: undefined variable 'a'
 go/internal__analysis__file_level_statement_test.go_15 + main.nomi:12:22: undefined variable 'b'
@@ -186,7 +170,6 @@ go/internal__analysis__generic_func_ref_test.go_72 + main.nomi:6:3: return type 
 go/internal__analysis__generic_func_ref_test.go_79 + main.nomi:8:3: return type mismatch: expected Unit, got List<_>
 go/internal__analysis__generic_func_ref_test.go_88 + main.nomi:3:5: argument 1: expected self, got Int
 go/internal__analysis__generic_func_ref_test.go_88 + main.nomi:3:3: return type mismatch: expected Unit, got String
-go/internal__analysis__generic_operator_impl_test.go_118 + main.nomi:2:25: argument 2: expected Set<Int>, got Int
 go/internal__analysis__generic_operator_impl_test.go_228 - main.nomi:5:18: type mismatch: expected Instant, got Duration
 go/internal__analysis__generic_operator_impl_test.go_228 + main.nomi:5:43: type mismatch: expected Instant, got Duration
 go/internal__analysis__generic_operator_impl_test.go_234 - main.nomi:5:19: type mismatch: expected Duration, got Instant
@@ -225,6 +208,8 @@ go/internal__analysis__incremental_test.go_409 order
 go/internal__analysis__incremental_test.go_575 order
 go/internal__analysis__incremental_test.go_667 + main.nomi:3:25: no impl of contains? for String takes these arguments
 go/internal__analysis__incremental_test.go_676 order
+go/internal__analysis__incremental_test.go_914 - main.nomi:10:5: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__incremental_test.go_914 + main.nomi:10:0: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
 go/internal__analysis__instantiation_cycle_test.go_282 order
 go/internal__analysis__instantiation_cycle_test.go_288 order
 go/internal__analysis__instantiation_cycle_test.go_305 order
@@ -247,7 +232,6 @@ go/internal__analysis__iter_narrow_test.go_132 - main.nomi:20:11: type mismatch:
 go/internal__analysis__iter_narrow_test.go_132 + main.nomi:20:15: type mismatch: expected Sq, got Area
 go/internal__analysis__iter_narrow_test.go_65 - main.nomi:1:22: type mismatch: expected List<Int>, got Iter<Int>
 go/internal__analysis__iter_narrow_test.go_65 + main.nomi:1:29: type mismatch: expected List<Int>, got Iter<Int>
-go/internal__analysis__lambda_arg_diagnostic_test.go_39 + main.nomi:4:63: undefined variable 'xs'
 go/internal__analysis__lambda_no_params_test.go_36 + main.nomi:6:12: argument 1: expected (T) -> T, got (Unit) -> Int
 go/internal__analysis__literal_handler_population_test.go_181 order
 go/internal__analysis__literal_pattern_check_test.go_98 + main.nomi:2:8: pattern "q" is a String, but the value is an Int
@@ -255,7 +239,6 @@ go/internal__analysis__map_pattern_key_test.go_67 + main.nomi:2:21: expected 1 a
 go/internal__analysis__map_pattern_key_test.go_92 - main.nomi:2:4: map key type mismatch: expected Int, got String
 go/internal__analysis__map_pattern_key_test.go_92 + main.nomi:2:17: map key type mismatch: expected Int, got String
 go/internal__analysis__membership_hint_test.go_45 + main.nomi:5:12: type 'Map' has no member 'has_key'
-go/internal__analysis__mismatch_position_test.go_42 + main.nomi:4:16: list element type mismatch: expected Int, got String
 go/internal__analysis__mismatch_position_test.go_45 + main.nomi:4:20: map value type mismatch: expected Int, got String
 go/internal__analysis__mismatch_position_test.go_48 + main.nomi:4:13: map key type mismatch: expected String, got Int
 go/internal__analysis__mismatch_position_test.go_54 + main.nomi:3:29: unknown type "Both"
@@ -264,18 +247,6 @@ go/internal__analysis__missing_impl_identity_test.go_491 order
 go/internal__analysis__missing_import_test.go_174 + main.nomi:4:5: undefined variable 'nosuchname'
 go/internal__analysis__named_arg_function_value_test.go_82 + main.nomi:3:18: no parameter named 'port'
 go/internal__analysis__named_arg_function_value_test.go_82 + main.nomi:3:27: no parameter named 'host'
-go/internal__analysis__nameless_defaults_test.go_13 + main.nomi:14:7: expected 2 arguments, got 1
-go/internal__analysis__nameless_defaults_test.go_13 + main.nomi:19:7: expected 2 arguments, got 1
-go/internal__analysis__nameless_defaults_test.go_13 + main.nomi:21:16: expected 2 arguments, got 1
-go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:17:14: expected 2 arguments, got 1 (counting the piped value)
-go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:18:27: expected 2 arguments, got 1
-go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:19:14: expected 2 arguments, got 1 (counting the piped value)
-go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:20:7: expected 2 arguments, got 1
-go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:22:7: expected 2 arguments, got 1
-go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:23:7: expected 2 arguments, got 1
-go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:27:7: expected 2 arguments, got 1
-go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:30:7: expected 2 arguments, got 1
-go/internal__analysis__nameless_defaults_test.go_60 + main.nomi:31:7: expected 2 arguments, got 1
 go/internal__analysis__narrowing_test.go_24 + main.nomi:22:20: argument 1: expected Tag, got Shape
 go/internal__analysis__nonlitctor_test.go_201 - main.nomi:12:7: P expects an anonymous struct literal {...} matching its fields, got (Int, String)
 go/internal__analysis__nonlitctor_test.go_201 + main.nomi:12:10: P expects an anonymous struct literal {...} matching its fields, got (Int, String)
@@ -283,6 +254,9 @@ go/internal__analysis__nonlitctor_test.go_323 - main.nomi:11:5: return type mism
 go/internal__analysis__nonlitctor_test.go_323 + main.nomi:11:9: field 'v' of Box: expected Int, got String
 go/internal__analysis__nonlitctor_test.go_370 order
 go/internal__analysis__nonstruct_literal_test.go_20 + main.nomi:4:9: type mismatch: expected Int, got {}
+go/internal__analysis__number_literal_test.go_88 - main.nomi:3:5: `256` does not fit in a Byte (0 to 255)
+go/internal__analysis__number_literal_test.go_89 - main.nomi:3:5: `-2` does not fit in a Byte (0 to 255)
+go/internal__analysis__occurs_typevar_test.go_11 - main.nomi:2:30: default value for parameter 'acc' is Int, expected (Int, Int)
 go/internal__analysis__occurs_typevar_test.go_11 - main.nomi:2:24: argument 1: expected (S) -> S, got (Int, (Int, Int), ?) -> (PositiveInt, Int)
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:55: destructuring parameter needs a type annotation
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:24: argument 1: expected (S) -> S, got (Int, _) -> (PositiveInt, Int)
@@ -290,8 +264,9 @@ go/internal__analysis__opaque_build_help_test.go_156 + main.nomi:9:10: type mism
 go/internal__analysis__opaque_project_test.go_300 - main.nomi:4:7: constructor of opaque type 'Date' is private to `date.nomi` — use an exported constructor function
 go/internal__analysis__opaque_project_test.go_429 - main.nomi:4:14: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
 go/internal__analysis__opaque_project_test.go_453 - main.nomi:4:14: constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function
+go/internal__analysis__open_literal_test.go_38 + main.nomi:2:23: undefined type Short
+go/internal__analysis__open_literal_test.go_39 + main.nomi:2:23: undefined type Few
 go/internal__analysis__open_literal_test.go_45 order
-go/internal__analysis__operator_bound_call_test.go_14 + main.nomi:2:14: argument 2: expected T, got Int
 go/internal__analysis__operator_bound_call_test.go_16 - main.nomi:2:3: type parameter T cannot use `Add.add` without an Add bound
 go/internal__analysis__operator_bound_call_test.go_16 + main.nomi:2:10: type parameter T cannot use `+` without an Add bound
 go/internal__analysis__optionfrom_test.go_76 order
@@ -299,18 +274,21 @@ go/internal__analysis__or_pattern_test.go_156 + main.nomi:3:34: undefined variab
 go/internal__analysis__owner_type_params_test.go_137 + main.nomi:11:6: `Seq` expects 1 type argument, got 0
 go/internal__analysis__owner_type_params_test.go_137 + main.nomi:17:18: `Pair` expects 2 type arguments, got 0
 go/internal__analysis__owner_type_params_test.go_20 + main.nomi:17:7: type parameter 'T' has no interface bound, so 'T.to_string' has nothing to dispatch through; add a `where T: SomeInterface` bound whose interface declares 'to_string'
-go/internal__analysis__param_name_message_test.go_12 + main.nomi:11:33: default value: expected {id: Int}, got String
+go/internal__analysis__param_name_message_test.go_12 - main.nomi:11:14: default value for parameter `{id:}: {id: Int}` is String, expected {id: Int}
+go/internal__analysis__param_name_message_test.go_12 + main.nomi:11:14: default value for parameter `{id: Int}` is String, expected {id: Int}
 go/internal__analysis__percent_literal_test.go_83 - main.nomi:2:12: type mismatch: expected Int, got Decimal
 go/internal__analysis__percent_literal_test.go_83 + main.nomi:2:14: type mismatch: expected Int, got Decimal
-go/internal__analysis__pipe_tap_stage_test.go_74 + main.nomi:6:25: undefined variable 'n'
-go/internal__analysis__pipe_then_stage_test.go_25 + main.nomi:5:43: undefined variable 'xs'
 go/internal__analysis__program_order_test.go_28 order
 go/internal__analysis__qualified_interface_test.go_179 - main.nomi:22:19: argument 1: expected calendar.DateParts, got Q
 go/internal__analysis__qualified_interface_test.go_179 + main.nomi:22:19: argument 1: expected DateParts, got Q
-go/internal__analysis__scoped_values_test.go_246 + main.nomi:2:7: undefined type or variant 'Services'
-go/internal__analysis__scoped_values_test.go_784 + main.nomi:2:7: undefined type or variant 'Point'
-go/internal__analysis__scoped_values_test.go_790 + main.nomi:2:7: undefined type or variant 'App'
-go/internal__analysis__scoped_values_test.go_790 + main.nomi:3:7: undefined type or variant 'App'
+go/internal__analysis__scoped_values_test.go_246 - main.nomi:2:16: `with` replaces an application field, such as `MyApp.logger`; `Services.port` is not one
+go/internal__analysis__scoped_values_test.go_246 + main.nomi:2:16: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__scoped_values_test.go_784 - main.nomi:2:13: `with` replaces an application field, such as `MyApp.logger`; `Point.x` is not one
+go/internal__analysis__scoped_values_test.go_784 + main.nomi:2:13: `with` replaces an application field, such as `MyApp.logger`; `.x` is not one
+go/internal__analysis__scoped_values_test.go_790 - main.nomi:2:11: `with` replaces an application field, such as `MyApp.logger`; `App.n` is not one
+go/internal__analysis__scoped_values_test.go_790 - main.nomi:3:11: `with` replaces an application field, such as `MyApp.logger`; `App.n` is not one
+go/internal__analysis__scoped_values_test.go_790 + main.nomi:2:11: `with` replaces an application field, such as `MyApp.logger`; `.n` is not one
+go/internal__analysis__scoped_values_test.go_790 + main.nomi:3:11: `with` replaces an application field, such as `MyApp.logger`; `.n` is not one
 go/internal__analysis__skipped_default_test.go_76 + main.nomi:17:5: missing argument for parameter 'key'; positional arguments fill parameters in order and cannot skip the defaulted 'direction', so pass this one by name (key: ...)
 go/internal__analysis__skipped_default_test.go_76 + main.nomi:17:23: argument 2: expected Direction, got (T) -> Int
 go/internal__analysis__stored_facts_test.go_363 - main.nomi:6:9: `changes.Changes` is a type, not a value
@@ -327,8 +305,22 @@ go/internal__analysis__subtype_check_test.go_147 order
 go/internal__analysis__subtype_check_test.go_149 order
 go/internal__analysis__subtype_named_lit_test.go_162 + main.nomi:2:13: list element type mismatch: expected Int, got String
 go/internal__analysis__subtype_rule_call_test.go_159 + main.nomi:2:10: type mismatch: expected (SmallEvenPositive) -> Bool, got (Int) -> Bool
-go/internal__analysis__tail_position_test.go_307 + main.nomi:2:8: undefined type or variant 'App'
+go/internal__analysis__tail_defer_test.go_39 - main.nomi:2:3: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__tail_defer_test.go_39 + main.nomi:2:0: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__tail_position_test.go_307 - main.nomi:2:12: `with` replaces an application field, such as `MyApp.logger`; `App.logger` is not one
+go/internal__analysis__tail_position_test.go_307 + main.nomi:2:12: `with` replaces an application field, such as `MyApp.logger`; `.logger` is not one
+go/internal__analysis__tail_position_test.go_507 - main.nomi:2:3: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__tail_position_test.go_507 + main.nomi:2:0: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
 go/internal__analysis__task_lifetime_positions_test.go_35 order
+go/internal__analysis__testing_check_identity_test.go_70 - main.nomi:4:22: testing.check expects Bool, Result, Option, or Assertable, got Int
+go/internal__analysis__testing_check_identity_test.go_71 - main.nomi:4:16: testing.check expects Bool, Result, Option, or Assertable, got Int
+go/internal__analysis__testing_check_identity_test.go_72 - main.nomi:4:14: testing.check expects Bool, Result, Option, or Assertable, got Int
+go/internal__analysis__testing_check_identity_test.go_73 - main.nomi:4:14: testing.check expects Bool, Result, Option, or Assertable, got Int
+go/internal__analysis__testing_check_identity_test.go_74 - main.nomi:4:16: testing.check expects Bool, Result, Option, or Assertable, got Int
+go/internal__analysis__testing_check_identity_test.go_75 - main.nomi:4:19: testing.check expects Bool, Result, Option, or Assertable, got Int
+go/internal__analysis__testing_check_identity_test.go_76 - main.nomi:7:49: testing.check expects Bool, Result, Option, or Assertable, got Int
+go/internal__analysis__testing_check_identity_test.go_77 - main.nomi:4:28: testing.check expects Bool, Result, Option, or Assertable, got Int
+go/internal__analysis__testing_check_identity_test.go_78 - main.nomi:4:28: testing.check expects Bool, Result, Option, or Assertable, got Int
 go/internal__analysis__todo_test.go_18 + main.nomi:48:19: a pipe stage is a call: write `todo()`
 go/internal__analysis__todo_test.go_88 + main.nomi:2:14: a pipe stage is a call: write `todo()`
 go/internal__analysis__type_arg_count_test.go_106 order
@@ -346,31 +338,61 @@ go/internal__analysis__unreachable_arms_test.go_15 - main.nomi:16:8: type mismat
 go/internal__analysis__unreachable_arms_test.go_15 - main.nomi:20:8: type mismatch: expected (Int) -> Bool, got Bool
 go/internal__analysis__unreachable_arms_test.go_15 + main.nomi:16:31: type mismatch: expected (Int) -> Bool, got Bool
 go/internal__analysis__unreachable_arms_test.go_15 + main.nomi:20:13: type mismatch: expected (Int) -> Bool, got Bool
+go/internal__analysis__unreachable_bareloop_test.go_9 - main.nomi:21:3: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__unreachable_bareloop_test.go_9 + main.nomi:21:0: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__unreachable_loop_test.go_14 - main.nomi:10:3: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__unreachable_loop_test.go_14 + main.nomi:10:0: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__unreachable_loop_test.go_98 - main.nomi:3:3: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__unreachable_loop_test.go_98 + main.nomi:3:0: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
 go/internal__analysis__unsolved_render_test.go_16 - main.nomi:10:21: field 'name' of Contact: expected String, got Option<_>
 go/internal__analysis__unsolved_render_test.go_16 + main.nomi:10:25: field 'name' of Contact: expected String, got Option<_>
 go/internal__analysis__unused_bindings_test.go_143 - main.nomi:4:3: undefined variable '_total'
 go/internal__analysis__unused_bindings_test.go_162 - main.nomi:3:3: undefined variable '_value'
+go/internal__analysis__unused_expr_stmt_test.go_52 - main.nomi:7:3: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__unused_expr_stmt_test.go_52 + main.nomi:7:0: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__unused_expr_stmt_test.go_82 - main.nomi:5:3: non-final expression has type String, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__unused_expr_stmt_test.go_82 + main.nomi:5:0: non-final expression has type String, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__unused_expr_stmt_test.go_9 - main.nomi:3:3: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__analysis__unused_expr_stmt_test.go_9 + main.nomi:3:0: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
 go/internal__analysis__unused_parameters_test.go_81 - main.nomi:3:9: undefined variable '_value'
 go/internal__analysis__unused_parameters_test.go_81 + main.nomi:3:9: return type mismatch: expected Int, got self
-go/internal__analysis__useless_with_test.go_102 + main.nomi:2:10: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_106 + main.nomi:2:10: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_106 + main.nomi:3:10: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_142 + main.nomi:2:10: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_146 + main.nomi:2:10: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_146 + main.nomi:3:10: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_151 + main.nomi:4:14: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_160 + main.nomi:5:18: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_32 + main.nomi:2:10: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_35 + main.nomi:3:14: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_41 + main.nomi:5:14: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_49 + main.nomi:4:18: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_58 + main.nomi:3:14: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_63 + main.nomi:3:14: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_69 + main.nomi:4:14: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_75 + main.nomi:6:14: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_84 + main.nomi:5:14: undefined type or variant 'App'
-go/internal__analysis__useless_with_test.go_91 + main.nomi:5:18: undefined type or variant 'App'
-go/internal__analysis__variant_field_access_test.go_142 + main.nomi:17:7: field 'height' is not in every variant of Shape: Wrap, Round, Num and 2 more have none
+go/internal__analysis__useless_with_test.go_102 - main.nomi:2:14: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_102 + main.nomi:2:14: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_106 - main.nomi:2:14: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_106 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.name` is not one
+go/internal__analysis__useless_with_test.go_106 + main.nomi:2:14: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_106 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.name` is not one
+go/internal__analysis__useless_with_test.go_142 - main.nomi:2:14: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_142 + main.nomi:2:14: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_146 - main.nomi:2:14: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_146 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.name` is not one
+go/internal__analysis__useless_with_test.go_146 + main.nomi:2:14: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_146 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.name` is not one
+go/internal__analysis__useless_with_test.go_151 - main.nomi:4:18: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_151 + main.nomi:4:18: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_160 - main.nomi:5:22: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_160 + main.nomi:5:22: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_32 - main.nomi:2:14: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_32 + main.nomi:2:14: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_35 - main.nomi:3:18: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_35 + main.nomi:3:18: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_41 - main.nomi:5:18: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_41 + main.nomi:5:18: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_49 - main.nomi:4:22: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_49 + main.nomi:4:22: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_58 - main.nomi:3:18: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_58 + main.nomi:3:18: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_63 - main.nomi:3:18: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_63 + main.nomi:3:18: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_69 - main.nomi:4:18: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_69 + main.nomi:4:18: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_75 - main.nomi:6:18: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_75 + main.nomi:6:18: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_84 - main.nomi:5:18: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_84 + main.nomi:5:18: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__useless_with_test.go_91 - main.nomi:5:22: `with` replaces an application field, such as `MyApp.logger`; `App.port` is not one
+go/internal__analysis__useless_with_test.go_91 + main.nomi:5:22: `with` replaces an application field, such as `MyApp.logger`; `.port` is not one
+go/internal__analysis__variant_hint_test.go_76 - main.nomi:8:3: variant 'Origin' must be qualified through its enum; use 'A.Origin'
 go/internal__analysis__variant_named_interface_test.go_48 + main.nomi:6:7: `Debug` is an interface, not a struct, so a struct literal cannot build it
 go/internal__analysis__written_impl_route_test.go_157 order
 go/internal__analysis__zero_sized_payload_test.go_16 - main.nomi:20:12: type mismatch: expected Int, got Signal
@@ -378,6 +400,8 @@ go/internal__analysis__zero_sized_payload_test.go_16 + main.nomi:20:23: type mis
 go/internal__frontend__interface_position_test.go_157 + main.nomi:24:25: argument 2: expected Display, got Measure<Bare>
 go/internal__frontend__reserved_name_test.go_18 + units.nomi:9:13: enum pattern requires an enum type, got Unit
 go/internal__frontend__reserved_name_test.go_18 + units.nomi:10:13: enum pattern requires an enum type, got Unit
+go/internal__irbuild__attachedgenericvariant_test.go_22 + main.nomi:24:20: undefined type shapes.Bag.Items
+go/internal__irbuild__attachedgenericvariant_test.go_22 + main.nomi:25:20: undefined type shapes.Bag.Named
 go/internal__irbuild__boundcalliface_test.go_55 + main.nomi:42:5: missing argument for parameter 'key'; positional arguments fill parameters in order and cannot skip the defaulted 'direction', so pass this one by name (key: ...)
 go/internal__irbuild__boundcalliface_test.go_55 + main.nomi:42:23: argument 2: expected Direction, got (T) -> String
 go/internal__irbuild__branchjoin_test.go_11 + main.nomi:26:45: if/else branch type mismatch: then is Range<Int>, else is List<Int>
@@ -393,9 +417,12 @@ go/internal__irbuild__literaloperand_test.go_14 + main.nomi:41:43: `+` needs two
 go/internal__irbuild__literalsibling_test.go_27 order
 go/internal__irbuild__literalsibling_test.go_31 order
 go/internal__irbuild__loopshapes_test.go_13 + main.nomi:39:28: tuple parameter needs a type annotation
-go/internal__irbuild__onceappfield_test.go_39 + main.nomi:4:8: undefined type or variant 'App'
-go/internal__irbuild__onceappfield_test.go_47 + main.nomi:4:8: undefined type or variant 'App'
-go/internal__irbuild__onceappfield_test.go_59 + main.nomi:6:12: undefined type or variant 'App'
+go/internal__irbuild__onceappfield_test.go_39 - main.nomi:4:12: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/internal__irbuild__onceappfield_test.go_39 + main.nomi:4:12: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/internal__irbuild__onceappfield_test.go_47 - main.nomi:4:12: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/internal__irbuild__onceappfield_test.go_47 + main.nomi:4:12: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/internal__irbuild__onceappfield_test.go_59 - main.nomi:6:16: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/internal__irbuild__onceappfield_test.go_59 + main.nomi:6:16: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
 go/internal__irbuild__operimpl_test.go_247 - main.nomi:1:17: unknown type "Score"
 go/internal__irbuild__operimpl_test.go_251 - main.nomi:1:17: unknown type "Score"
 go/internal__irbuild__operimpl_test.go_255 - main.nomi:1:17: unknown type "Score"
@@ -403,6 +430,8 @@ go/internal__irbuild__operimpl_test.go_260 - main.nomi:1:17: unknown type "Score
 go/internal__irbuild__sortdirection_test.go_40 - main.nomi:11:31: argument 2: expected std/comparable.Direction, got main.Direction
 go/internal__irbuild__sortdirection_test.go_40 + main.nomi:11:31: argument 2: expected Direction, got Direction
 go/internal__irbuild__stdmodulequalified_test.go_40 + main.nomi:6:7: unknown type "json.Json.ShapeError"
+go/internal__irbuild__stdmodulequalified_test.go_40 + main.nomi:8:7: undefined type json.Json.Obj
+go/internal__irbuild__stdmodulequalified_test.go_40 + main.nomi:8:53: undefined type json.Json.Arr
 go/internal__irbuild__structlitchecked_test.go_48 - main.nomi:6:5: missing field 'n' of E.V
 go/internal__irbuild__structlitchecked_test.go_48 + main.nomi:6:3: missing field 'n' of E.V
 go/internal__irbuild__structlitchecked_test.go_66 + main.nomi:3:5: {a: Int} has no field 'b'
@@ -421,6 +450,12 @@ go/internal__lsp__code_action_fill_test.go_294 order
 go/internal__lsp__code_action_fill_test.go_339 order
 go/internal__lsp__code_action_pipe_stage_test.go_79 - main.nomi:6:19: a pipe stage is a call: write the variant through its enum, as in `Enum.North()`
 go/internal__lsp__code_action_pipe_stage_test.go_79 + main.nomi:6:19: a pipe stage is a call, such as `f()`, or a keyword stage (`dbg`, `if`, `case`, `then`)
+go/internal__lsp__fix_all_imports_test.go_139 - main.nomi:6:3: non-final expression has type PositiveInt, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__lsp__fix_all_imports_test.go_139 + main.nomi:6:0: non-final expression has type PositiveInt, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__lsp__fix_all_imports_test.go_150 - main.nomi:4:3: non-final expression has type PositiveInt, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__lsp__fix_all_imports_test.go_150 + main.nomi:4:0: non-final expression has type PositiveInt, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__lsp__hover_test.go_3187 - main.nomi:8:3: non-final expression has type Box<Int>, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+go/internal__lsp__hover_test.go_3187 + main.nomi:8:0: non-final expression has type Box<Int>, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
 go/internal__lsp__lowering_member_test.go_297 order
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:13: undefined variable 'p'
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:22: undefined variable 'p'
@@ -430,28 +465,42 @@ go/vmhost__app_inputs_test.go_95 order
 go/vmhost__checked_literals_test.go_14 order
 go/vmhost__checked_literals_url_test.go_57 order
 go/vmhost__checked_literals_url_test.go_60 order
-go/vmhost__closure_app_fields_test.go_103 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_103 + main.nomi:8:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_119 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_134 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_134 + main.nomi:13:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_150 + main.nomi:4:14: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_159 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_159 + main.nomi:9:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_171 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_171 + main.nomi:10:14: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_49 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_61 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_61 + main.nomi:10:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_75 + main.nomi:4:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_83 + main.nomi:3:10: undefined type or variant 'App'
-go/vmhost__closure_app_fields_test.go_93 + main.nomi:3:10: undefined type or variant 'App'
+go/vmhost__closure_app_fields_test.go_103 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_103 - main.nomi:8:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_103 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_103 + main.nomi:8:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_119 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_119 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_134 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_134 - main.nomi:13:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_134 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_134 + main.nomi:13:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_150 - main.nomi:4:18: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_150 + main.nomi:4:18: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_159 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_159 - main.nomi:9:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_159 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_159 + main.nomi:9:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_171 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_171 - main.nomi:10:18: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_171 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_171 + main.nomi:10:18: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_49 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_49 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_61 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_61 - main.nomi:10:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_61 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_61 + main.nomi:10:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_75 - main.nomi:4:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_75 + main.nomi:4:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_83 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_83 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
+go/vmhost__closure_app_fields_test.go_93 - main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `App.label` is not one
+go/vmhost__closure_app_fields_test.go_93 + main.nomi:3:14: `with` replaces an application field, such as `MyApp.logger`; `.label` is not one
 go/vmhost__codepoint_option_from_test.go_16 - main.nomi:2:19: `Codepoint.option_from` constructs the opaque type 'Codepoint', whose construction is private to `code_points.nomi` — use an exported constructor function
 go/vmhost__codepoint_option_from_test.go_17 - main.nomi:2:19: `Codepoint.option_from` constructs the opaque type 'Codepoint', whose construction is private to `code_points.nomi` — use an exported constructor function
 go/vmhost__constructor_type_args_test.go_18 + main.nomi:26:29: field 'b' of Pair: expected Int, got String
 go/vmhost__default_self_use_test.go_174 + main.nomi:3:18: type parameter self cannot use `+` without an Add bound
-go/vmhost__derive_field_default_test.go_129 - main.nomi:5:19: field 'misses' of Game: expected Int, got String
-go/vmhost__derive_field_default_test.go_129 + main.nomi:5:19: default value: expected Int, got String
 go/vmhost__derive_written_impl_test.go_91 - main.nomi:6:39: unknown type "Unit2"
 go/vmhost__display_records_test.go_49 order
 go/vmhost__display_test.go_321 order
@@ -465,15 +514,6 @@ go/vmhost__effects_bound_std_test.go_80 order
 go/vmhost__effects_bound_std_test.go_91 order
 go/vmhost__effects_shapes_test.go_200 order
 go/vmhost__embeds_distinct_test.go_119 + main.nomi:31:89: argument 1: expected Shape<Int>, got Shape<T>
-go/vmhost__embeds_join_test.go_16 + main.nomi:34:23: list element type mismatch: expected (Int, Circle), got (Int, Shape)
-go/vmhost__embeds_join_test.go_16 + main.nomi:35:20: list element type mismatch: expected List<Circle>, got List<Shape>
-go/vmhost__embeds_join_test.go_16 + main.nomi:36:23: list element type mismatch: expected Set<Circle>, got Set<Shape>
-go/vmhost__embeds_join_test.go_16 + main.nomi:37:26: list element type mismatch: expected Vector<Circle>, got Vector<Shape>
-go/vmhost__embeds_join_test.go_16 + main.nomi:38:25: list element type mismatch: expected Map<Int, Circle>, got Map<Int, Shape>
-go/vmhost__embeds_join_test.go_16 + main.nomi:39:33: map value type mismatch: expected (Int, Circle), got (Int, Shape)
-go/vmhost__embeds_join_test.go_16 + main.nomi:40:29: list element type mismatch: expected (Int, Circle), got (Int, Shape)
-go/vmhost__embeds_join_test.go_16 + main.nomi:41:26: list element type mismatch: expected (Int, Circle), got (Int, Shape)
-go/vmhost__faults_test.go_78 + main.nomi:8:9: field 'radius' is not in every variant of Shape: Rect has none
 go/vmhost__internal_std_test.go_52 - main.nomi:4:18: type 'Currency' has no member 'iso'
 go/vmhost__literal_position_expected_test.go_109 order
 go/vmhost__literal_position_expected_test.go_149 order
@@ -488,8 +528,8 @@ go/vmhost__money_image_test.go_176 order
 go/vmhost__money_image_test.go_91 order
 go/vmhost__name_routing_test.go_10 + main.nomi:32:32: missing argument for parameter 'f'; positional arguments fill parameters in order and cannot skip the defaulted 'factor', so pass this one by name (f: ...)
 go/vmhost__name_routing_test.go_10 + main.nomi:32:44: argument 2: expected Int, got (Int) -> Int
-go/vmhost__open_literal_elems_test.go_54 + main.nomi:35:26: list element type mismatch: expected List<Circle>, got List<Shape>
-go/vmhost__open_literal_elems_test.go_54 + main.nomi:36:29: list element type mismatch: expected Set<Circle>, got Set<Shape>
+go/vmhost__open_literal_test.go_32 + main.nomi:2:23: undefined type Short
+go/vmhost__open_literal_test.go_33 + main.nomi:2:23: undefined type Few
 go/vmhost__open_literal_test.go_46 - main.nomi:20:24: type mismatch: expected Some1<String>, got List<String>
 go/vmhost__own_function_wins_test.go_81 order
 go/vmhost__programstd_test.go_82 - main.nomi:4:58: tag 'Sql' is not in scope — a typed literal `Sql"..."` requires `Sql` to be a type with an `impl Literal for Sql` block

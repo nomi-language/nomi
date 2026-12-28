@@ -8,6 +8,8 @@ use crate::declare::annotation::Env;
 use crate::declare::Part;
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misfit::Misfit;
+use crate::print::spelled;
 use crate::program::{Field, LocalKind, Meaning, Member, Shape};
 use crate::types::{FuncType, TypeKind};
 
@@ -257,15 +259,24 @@ impl<'a> Checker<'_, 'a> {
         }
         for (i, param) in params.iter().enumerate() {
             if let (Some(default), Some(ty)) = (&param.default, known(self, i)) {
-                self.default_value(default, ty);
+                let label = match &param.destructure {
+                    None if !param.type_only => format!("parameter '{}'", param.name),
+                    _ => {
+                        let written = param.type_annotation.as_deref().map(spelled);
+                        format!("parameter `{}`", written.unwrap_or_default())
+                    }
+                };
+                self.default_value(default, ty, param.pos, Misfit::Default(label.into()));
             }
         }
     }
 
-    fn default_value(&mut self, default: &'a Node, ty: TypeId) {
+    fn default_value(&mut self, default: &'a Node, ty: TypeId, pos: Pos, what: Misfit) {
         let boundary = std::mem::replace(&mut self.body.boundary, Boundary::Value);
         if let Some(have) = self.expr_as(default, ty) {
-            self.must_fit("default value", default, ty, have);
+            if !self.fits(ty, have) {
+                self.mismatch(what, pos, ty, have);
+            }
         }
         self.body.boundary = boundary;
     }
@@ -525,11 +536,20 @@ impl<'a> Checker<'_, 'a> {
             },
             _ => return,
         };
+        let mut shown = self.text(self.name_of(decl)).to_string();
+        let mut holder = self.program().decls[decl].parent;
+        while let Some(of) = holder {
+            shown = format!("{}.{shown}", self.text(self.name_of(of)));
+            holder = self.program().decls[of].parent;
+        }
+        let shown: Box<str> = shown.into();
         let env = self.declared.env(owner);
         self.in_body(env, |c| {
             for (written, field) in fields.iter().zip(of) {
                 if let Some(default) = &written.kind.default {
-                    c.default_value(default, field.ty);
+                    let (name, owner) = (field.name, shown.clone());
+                    let what = Misfit::Field { name, owner };
+                    c.default_value(default, field.ty, default.head.pos, what);
                 }
             }
         });
