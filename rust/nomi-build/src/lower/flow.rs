@@ -794,7 +794,7 @@ impl Builder<'_> {
     /// `if test … return value end`, whose code after it is what runs when
     /// the test fails.
     fn is_guard(&mut self, i: &If) -> bool {
-        let signals = self.frame().signal != Signal::None;
+        let signals = true;
         if i.otherwise.is_some() || !matches!(i.cond, Cond::Holds(_)) {
             return false;
         }

@@ -77,7 +77,7 @@ impl Builder<'_> {
                 let body = self.checker.body(&Code::Function(*of))?;
                 Ok(exits::block_signals(&body.block))
             }
-            ExprKind::Group(inner) => self.named_signals(inner),
+            ExprKind::Group(inner) | ExprKind::Outer(_, inner) => self.named_signals(inner),
             _ => Ok(false),
         }
     }
@@ -284,6 +284,7 @@ impl Builder<'_> {
             }
             None => {
                 let f = self.lower(callback)?;
+                sig = self.named_signals(callback)?;
                 let Some(ty) = first(self, f.ty) else {
                     return gap("a callback that is no function");
                 };

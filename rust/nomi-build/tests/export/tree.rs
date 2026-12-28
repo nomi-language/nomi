@@ -2388,16 +2388,25 @@ impl<'w, 'a> Reader<'w, 'a> {
             }
             None => None,
         };
-        let kind = self.pattern_kind(node, ty)?;
         let of = |kind| Pattern {
             pos,
             ty,
             always,
             kind,
         };
+        // A subtype's name around a pattern of its values adds nothing but
+        // the rule.
+        let enums = node.node() == "EnumPattern";
+        let inside = match enums && self.record("SubtypePatterns", node).is_some() {
+            true => match self.enum_parts(node)? {
+                Some(inner) => Pattern { ty, ..inner },
+                None => of(PatternKind::Any),
+            },
+            false => of(self.pattern_kind(node, ty)?),
+        };
         Ok(match rule {
-            Some((id, callee)) => of(PatternKind::Rule(id, callee, Box::new(of(kind)))),
-            None => of(kind),
+            Some((id, callee)) => of(PatternKind::Rule(id, callee, Box::new(inside))),
+            None => Pattern { always, ..inside },
         })
     }
 
@@ -2631,7 +2640,9 @@ impl<'w, 'a> Reader<'w, 'a> {
         Ok(out)
     }
 
-    fn enum_pattern(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<PatternKind> {
+    /// What a pattern with a name before it has in its parentheses, or after
+    /// it.
+    fn enum_parts(&mut self, node: &'a Json<'a>) -> Result<Option<Pattern>> {
         let place = self.source.place(node);
         let named = match node.text("Binding") {
             "" => None,
@@ -2655,10 +2666,11 @@ impl<'w, 'a> Reader<'w, 'a> {
             Json::Null => None,
             payload => Some(self.pattern(payload)?),
         };
-        if self.record("SubtypePatterns", node).is_some() {
-            let inner = named.or(payload).map(|p| p.kind);
-            return Ok(inner.unwrap_or(PatternKind::Any));
-        }
+        Ok(named.or(payload))
+    }
+
+    fn enum_pattern(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<PatternKind> {
+        let inside = self.enum_parts(node)?;
         let decl = match &*self.kind(ty) {
             Type::Bool => TypeId(u32::MAX),
             Type::Named(decl, _) => *decl,
@@ -2666,7 +2678,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         };
         if decl.0 != u32::MAX {
             if let Shape::Wrapper(_) = self.tables().decl(decl).shape {
-                return match named.or(payload) {
+                return match inside {
                     Some(inner) => Ok(PatternKind::Wrapper(decl, Box::new(inner))),
                     None => Ok(PatternKind::Any),
                 };
@@ -2676,7 +2688,7 @@ impl<'w, 'a> Reader<'w, 'a> {
         Ok(PatternKind::Variant {
             decl,
             variant,
-            payload: named.or(payload).map(Box::new),
+            payload: inside.map(Box::new),
             fields: None,
             whole: None,
         })
