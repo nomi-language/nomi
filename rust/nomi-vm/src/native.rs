@@ -11,14 +11,15 @@
 //! element with its own frames ([`Native::element`]).
 
 use nomi_host::{
-    Context, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
+    Context, Display, Embedded, FakeProcesses, FileSystem, Got, Locales, PhraseTables, Standard,
 };
-use nomi_rt::{Halt, Shared, Step, Value};
+use nomi_rt::{Halt, Handle, Shared, Step, Value};
 
 use crate::frame::Paused;
 use crate::program::Program;
 use crate::scope::{Callee, Runs};
 use crate::task::{Own, Request, Task};
+use crate::within::Stops;
 use crate::world::World;
 
 /// What an operation comes to: its answer, or a function to run first.
@@ -76,6 +77,16 @@ impl Context for Cx<'_> {
 
     fn processes(&self) -> Option<Shared<FakeProcesses>> {
         self.own.replaced.processes.clone()
+    }
+
+    fn stop(&mut self, call: &Handle) {
+        if let Some(Stops(token)) = call.get().as_deref() {
+            token.cancel(self.world);
+        }
+    }
+
+    fn display(&self) -> Option<Shared<Display>> {
+        self.world.display.clone()
     }
 
     fn embedded(&self, handle: usize) -> Option<Embedded> {

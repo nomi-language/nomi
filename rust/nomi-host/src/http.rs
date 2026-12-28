@@ -6,15 +6,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use nomi_num::Int;
 use nomi_rt::{Bytes, Halt};
-use nomi_text::{codepoint, quote};
+use nomi_text::quote::quote;
 use nomi_zones::civil::Naive;
 
 use crate::digest::{sha1, sha256};
 use crate::encoding::{base64_encode, base64_padded, hex_encode};
-use crate::fault;
+use crate::router::{bad_target, Answered};
 use crate::url::Url;
 use crate::value::Tried;
-use crate::{class, gotime, html, path, text, text_tables};
+use crate::{fault, gotime, html, path, text};
 
 /// Whether `s` may name a header, a cookie or a method.
 pub(crate) fn is_token(s: &str) -> bool {
@@ -50,9 +50,9 @@ pub(crate) fn canonical_key(name: &str) -> String {
 }
 
 /// Headers by their canonical names, from a flat list of names and values.
-type Headers<'a> = BTreeMap<String, Vec<&'a str>>;
+pub(crate) type Headers<'a> = BTreeMap<String, Vec<&'a str>>;
 
-fn headers<'a>(flat: &[&'a str]) -> Headers<'a> {
+pub(crate) fn headers<'a>(flat: &[&'a str]) -> Headers<'a> {
     let mut headers = Headers::new();
     for pair in flat.chunks_exact(2) {
         headers
@@ -229,7 +229,7 @@ pub(crate) fn split_host_port(address: &str) -> Tried<Vec<String>, Vec<String>> 
     })
 }
 
-fn split_address(address: &str) -> Result<(&str, &str), &'static str> {
+pub(crate) fn split_address(address: &str) -> Result<(&str, &str), &'static str> {
     const MISSING_PORT: &str = "missing port in address";
     const TOO_MANY_COLONS: &str = "too many colons in address";
     let colon = address.rfind(':').ok_or(MISSING_PORT)?;
@@ -278,55 +278,79 @@ pub(crate) fn ws_valid_key(key: &str) -> bool {
     base64_padded(key.as_bytes()).is_some_and(|key| key.len() == 16)
 }
 
+/// The one extension of WebSockets that std speaks.
+pub(crate) const DEFLATE: &str = "permessage-deflate";
+
+/// An element of a `Sec-WebSocket-Extensions` header.
+pub(crate) struct Extension {
+    pub(crate) name: String,
+    /// Names and values, "" for one with no value.
+    pub(crate) parameters: Vec<(String, String)>,
+}
+
+/// The extensions that a header's values list, or why one is none.
+pub(crate) fn extensions<'a>(
+    values: impl Iterator<Item = &'a str>,
+) -> Result<Vec<Extension>, String> {
+    let elements = values.flat_map(|value| value.split(','));
+    let elements = elements
+        .map(str::trim)
+        .filter(|element| !element.is_empty());
+    elements.map(read_extension).collect()
+}
+
+fn read_extension(element: &str) -> Result<Extension, String> {
+    let lower = |s: &str| s.trim().chars().map(text::to_lower).collect::<String>();
+    let mut parts = element.split(';');
+    let name = lower(parts.next().unwrap_or_default());
+    if name.is_empty() {
+        let element = quote(element.as_bytes());
+        return Err(format!("an extension with no name: {element}"));
+    }
+    let parameters = parts.map(|part| {
+        let (name, value) = part.split_once('=').unwrap_or((part, ""));
+        let name = lower(name);
+        if name.is_empty() {
+            let element = quote(element.as_bytes());
+            return Err(format!("an empty parameter in {element}"));
+        }
+        Ok((name, value.trim().trim_matches('"').to_owned()))
+    });
+    let parameters = parameters.collect::<Result<_, _>>()?;
+    Ok(Extension { name, parameters })
+}
+
 /// The `Sec-WebSocket-Extensions` that answers these, or nothing when none of
 /// them is a compression the server does.
 pub(crate) fn ws_deflate_response(offers: Vec<&str>) -> &'static str {
-    let elements = offers.iter().flat_map(|offer| offer.split(','));
-    let mut elements = elements
-        .map(str::trim)
-        .filter(|element| !element.is_empty());
-    let answers = elements.try_fold(false, |found, element| {
-        // One that is no extension spoils them all.
-        read_extension(element).map(|does| found || does)
-    });
-    match answers {
-        Some(true) => "permessage-deflate; server_no_context_takeover; client_no_context_takeover",
+    match extensions(offers.into_iter()) {
+        Ok(offers) if offers.iter().any(is_served) => {
+            "permessage-deflate; server_no_context_takeover; client_no_context_takeover"
+        }
         _ => "",
     }
 }
 
-/// Whether the server does the extension one element offers, or `None` when it
-/// is no extension.
-fn read_extension(element: &str) -> Option<bool> {
-    let lower = |s: &str| s.trim().chars().map(text::to_lower).collect::<String>();
-    let mut parts = element.split(';');
-    let name = lower(parts.next()?);
-    if name.is_empty() {
-        return None;
-    }
-    let mut does = name == "permessage-deflate";
+/// Whether the server does what a client offers.
+fn is_served(offer: &Extension) -> bool {
     let mut seen = BTreeSet::new();
-    for part in parts {
-        let (name, value) = part.split_once('=').unwrap_or((part, ""));
-        let (name, value) = (lower(name), value.trim().trim_matches('"'));
-        if name.is_empty() {
-            return None;
-        }
-        // A name given twice is refused.
-        does &= match &name[..] {
-            "server_no_context_takeover" | "client_no_context_takeover" => value.is_empty(),
-            "server_max_window_bits" => value == "15",
-            "client_max_window_bits" => {
-                matches!(
-                    value,
-                    "" | "8" | "9" | "10" | "11" | "12" | "13" | "14" | "15"
-                )
-            }
-            _ => false,
-        };
-        does &= seen.insert(name);
-    }
-    Some(does)
+    let mut parameters = offer.parameters.iter();
+    offer.name == DEFLATE
+        && parameters.all(|(name, value)| {
+            let is_fine = match &**name {
+                "server_no_context_takeover" | "client_no_context_takeover" => value.is_empty(),
+                "server_max_window_bits" => value == "15",
+                "client_max_window_bits" => value.is_empty() || is_window(value),
+                _ => false,
+            };
+            // A name given twice is refused.
+            is_fine && seen.insert(name)
+        })
+}
+
+/// Whether this is the size of a window RFC 7692 allows.
+pub(crate) fn is_window(value: &str) -> bool {
+    (8..=15).any(|bits: i32| bits.to_string() == value)
 }
 
 /// The content type and the body of a form of these parts, which are lists
@@ -444,127 +468,25 @@ pub(crate) fn file_disposition(field: &str, file: &str) -> String {
     String::from_utf8_lossy(&written).into_owned()
 }
 
-/// Why Go's router refuses `pattern`, or nothing.
-pub(crate) fn check_pattern(pattern: &str) -> String {
-    if pattern.is_empty() {
-        return "invalid pattern".into();
-    }
-    match read_pattern(pattern) {
-        Ok(()) => String::new(),
-        Err((at, why)) => format!("at offset {at}: {why}"),
-    }
-}
-
-fn read_pattern(pattern: &str) -> Result<(), (usize, String)> {
-    let split = pattern.split_once([' ', '\t']);
-    let (method, rest) = split.unwrap_or(("", pattern));
-    let rest = rest.trim_start_matches([' ', '\t']);
-    if !method.is_empty() && !is_token(method) {
-        let method = quote::quote(method.as_bytes());
-        return Err((0, format!("invalid method {method}")));
-    }
-    let start = split.map_or(0, |(method, _)| method.len() + 1);
-    let Some(slash) = rest.find('/') else {
-        return Err((start, "host/path missing /".into()));
-    };
-    let (host, target) = rest.split_at(slash);
-    if let Some(at) = host.find('{') {
-        let why = "host contains '{' (missing initial '/'?)";
-        return Err((start + at, why.into()));
-    }
-    if !matches!(method, "" | "CONNECT") && target != clean_path(target) {
-        let why = "non-CONNECT pattern with unclean path can never match";
-        return Err((start + slash, why.into()));
-    }
-    let mut names = BTreeSet::new();
-    let mut segments = target[1..].split('/').peekable();
-    let mut at = pattern.len() - target.len() + 1;
-    while let Some(segment) = segments.next() {
-        let last = segments.peek().is_none();
-        read_segment(segment, last, &mut names).map_err(|why| (at, why))?;
-        at += segment.len() + 1;
-    }
-    Ok(())
-}
-
-fn read_segment<'a>(
-    segment: &'a str,
-    last: bool,
-    names: &mut BTreeSet<&'a str>,
-) -> Result<(), String> {
-    let Some(at) = segment.find('{') else {
-        return Ok(());
-    };
-    if at != 0 {
-        return Err("bad wildcard segment (must start with '{')".into());
-    }
-    let name = segment[1..]
-        .strip_suffix('}')
-        .ok_or("bad wildcard segment (must end with '}')")?;
-    if name == "$" {
-        return if last {
-            Ok(())
-        } else {
-            Err("{$} not at end".into())
-        };
-    }
-    let multi = name.strip_suffix("...");
-    if multi.is_some() && !last {
-        return Err("{...} wildcard not at end".into());
-    }
-    let name = multi.unwrap_or(name);
-    if name.is_empty() {
-        return Err("empty wildcard".into());
-    }
-    let is_letter = |c| c == '_' || codepoint::is_letter(c);
-    let is_digit = |c| class(text_tables::DIGITS, c).is_some();
-    let mut chars = name.chars();
-    let named = chars.next().is_some_and(is_letter) && chars.all(|c| is_letter(c) || is_digit(c));
-    let quoted = || quote::quote(name.as_bytes());
-    if !named {
-        return Err(format!("bad wildcard name {}", quoted()));
-    }
-    if !names.insert(name) {
-        return Err(format!("duplicate wildcard name {}", quoted()));
-    }
-    Ok(())
-}
-
-/// A path as the router wants it, which begins with a slash as `path` does.
-fn clean_path(path: &str) -> String {
-    let clean = path::clean(path);
-    if path.ends_with('/') && clean != "/" {
-        clean + "/"
-    } else {
-        clean
-    }
-}
-
-/// What `net/http` answers for a redirect: `answer`, the status, the body and
-/// its headers.
+/// What `net/http` answers for a redirect.
 pub(crate) fn answer_redirect(
     method: &str,
     target: &str,
     _headers: Vec<&str>,
     to: &str,
     status: &Int,
-) -> Vec<String> {
-    let answer = |status: i64, body: String| vec!["answer".into(), status.to_string(), body];
+) -> Result<Vec<String>, Halt> {
     let Ok(from) = Url::parse(target.as_bytes(), false) else {
-        return answer(400, "invalid request URL\n".into());
+        return Ok(bad_target());
     };
     let to = resolve(&from, to);
-    let status = status.saturated();
-    let body = match method {
-        "GET" => {
-            let (to, text) = (html::escape(&to), status_text(status));
-            format!("<a href=\"{to}\">{text}</a>.\n\n")
-        }
-        _ => String::new(),
-    };
-    let mut out = answer(status, body);
+    let mut answer = Answered::new(status.saturated());
+    if method == "GET" {
+        let (to, text) = (html::escape(&to), status_text(answer.status));
+        answer.body = format!("<a href=\"{to}\">{text}</a>.\n\n").into();
+    }
     if matches!(method, "GET" | "HEAD") {
-        out.extend(["Content-Type".into(), "text/html; charset=utf-8".into()]);
+        answer.set("Content-Type", "text/html; charset=utf-8");
     }
     let mut location = String::new();
     for b in to.bytes() {
@@ -573,8 +495,8 @@ pub(crate) fn answer_redirect(
             _ => location.push(char::from(b)),
         }
     }
-    out.extend(["Location".into(), location]);
-    out
+    answer.set("Location", location);
+    answer.flat()
 }
 
 /// Where `to` is from the page at `from`. One with a host is as it was.

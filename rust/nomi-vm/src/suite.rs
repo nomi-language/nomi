@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use nomi_host::FileSystem;
+use nomi_host::{Display, FileSystem};
 use nomi_image::{FuncId, Pos, TestCase, TestGroup};
 use nomi_report::{report_run, Case, EarlyReturnFailure, Failure};
 use nomi_rt::{Halt, Shared, Value};
@@ -28,6 +28,8 @@ pub struct Unit {
     pub main: bool,
     /// The file system it starts from.
     pub files: Shared<FileSystem>,
+    /// What its `main` and its tests draw on.
+    pub display: Option<Shared<Display>>,
 }
 
 /// Runs the tests of `units` in order, each unit for at most `steps`
@@ -41,6 +43,7 @@ pub fn run_tests(units: &[Unit], label: &str, steps: u64, clock: Clock) -> Ran {
         let mut line = MainLine::new(&unit.program, steps);
         line.world.set_clock(clock);
         line.world.files = unit.files.clone();
+        line.world.display = unit.display.clone();
         let ran = run_unit(&mut line, clock, unit, &mut cases);
         let printed = std::mem::take(&mut *line.world.output());
         output.stdout.push_str(&printed.stdout);

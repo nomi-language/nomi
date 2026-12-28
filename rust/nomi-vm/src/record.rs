@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-use nomi_host::{FileSystem, Locales};
+use nomi_host::{Display, FileSystem, Locales};
 use nomi_rt::{Halt, Shared};
 
 use crate::json::Json;
@@ -36,6 +36,8 @@ pub struct Record {
     /// The files in memory that each image starts from, or `None` when it
     /// runs over the disk.
     files: Option<Files>,
+    /// How many ticks the display it draws on is open for, when it has one.
+    ticks: Option<u64>,
     dir: PathBuf,
 }
 
@@ -101,8 +103,14 @@ impl Record {
             }
             _ => None,
         };
+        let ticks = manifest.get("display").and_then(|d| d.get("ticks"));
+        let ticks = ticks.map(|ticks| {
+            let ticks = ticks.int().and_then(|ticks| u64::try_from(ticks).ok());
+            ticks.ok_or_else(|| missing("ticks"))
+        });
         Ok(Record {
             files,
+            ticks: ticks.transpose()?,
             id: format!("{population}/{}", text(&manifest, "id")?),
             population,
             kind: text(&manifest, "kind")?,
@@ -147,6 +155,7 @@ impl Record {
                             Some(files) => files.file_system(),
                             None => FileSystem::disk(None),
                         },
+                        display: self.ticks.map(Display::idle),
                     })
                 }
                 Err(halt) => {
@@ -161,6 +170,7 @@ impl Record {
             ("program", [unit]) => {
                 let host = Host {
                     files: unit.files.clone(),
+                    display: unit.display.clone(),
                     ..Host::default()
                 };
                 Ok(run_on(&unit.program, steps, clock, host))

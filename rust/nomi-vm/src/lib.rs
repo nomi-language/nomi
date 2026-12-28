@@ -143,7 +143,8 @@
 //! What a program prints goes to the innermost capture (`capture.rs`): a
 //! test's, or one that `io.run_captured` or `io.replay` opened, which also
 //! holds the input the program reads. Outside a capture the program reads the
-//! input it was started with ([`Host`]).
+//! input it was started with ([`Host`]), and it draws on the display that was
+//! given with it.
 //!
 //! A call may have a sandbox in the place of the program's file system, or a
 //! fake in the place of the operating system's programs (`within.rs`), and so
