@@ -13,6 +13,9 @@
 //! * A comment is on the node the parser put it on. Where the grammar has no
 //!   place for one, the layout holds it until its line can end in it.
 //!
+//! [`render_node`] writes one node alone, as the report of an assertion shows
+//! an expression.
+//!
 //! The parser limits how deep a text nests, but not how long a chain is, and
 //! each link of one is a call deeper here. A chain of some 4,000 operators or
 //! `else if`s overflows a stack of 8 MB.
@@ -36,6 +39,7 @@ mod string;
 mod tree;
 mod types;
 
+use nomi_syntax::ast::Node;
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::{lex, shebang};
 use nomi_syntax::parser::{parse_file, File};
@@ -71,6 +75,12 @@ pub fn format(source: &[u8]) -> Result<Vec<u8>, Failure> {
     }
     out.extend(body);
     Ok(out)
+}
+
+/// `node` as the formatter writes it at the start of a line. A long one has
+/// more than one line.
+pub fn render_node(node: &Node) -> String {
+    layout::render(&emit::emit(node), doc::WIDTH)
 }
 
 /// `line` without the spaces and tabs at its end.
