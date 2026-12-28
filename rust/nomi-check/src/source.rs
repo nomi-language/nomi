@@ -19,7 +19,8 @@ pub struct Source {
     /// The module's key, `std/jobs/testing`: its path from the package's
     /// root with the package's name before it.
     pub module: Box<str>,
-    /// The package the module belongs to. The program's own has no name here.
+    /// The package the module belongs to. The program's own has no name here:
+    /// [`Sources::describe`] gives the one its messages say.
     pub package: Box<str>,
     pub text: Box<str>,
     pub tree: Vec<Node>,
@@ -32,12 +33,58 @@ impl Source {
     }
 }
 
+/// What a package's manifest says of it.
+#[derive(Clone, Default)]
+pub struct Package {
+    /// The name a message gives the package.
+    pub name: Box<str>,
+    pub locales: Locales,
+}
+
+/// The locales a package's phrases and nouns are read in.
+#[derive(Clone)]
+pub struct Locales {
+    /// The one its declarations are written in.
+    pub source: Box<str>,
+    /// The English name of that one's language.
+    pub language: Box<str>,
+    /// The others, which each have a catalog for each file.
+    pub listed: Vec<Locale>,
+    /// Where the catalogs are, from the package's root.
+    pub dir: Box<str>,
+}
+
+#[derive(Clone)]
+pub struct Locale {
+    pub tag: Box<str>,
+    /// Whether a phrase may be left without a translation.
+    pub partial: bool,
+    /// The locales whose texts it shows where it has none, the nearest first.
+    pub above: Vec<Box<str>>,
+    /// Whether the language's nouns have a gender.
+    pub gendered: bool,
+}
+
+impl Default for Locales {
+    fn default() -> Self {
+        Locales {
+            source: "en".into(),
+            language: "English".into(),
+            listed: Vec::new(),
+            dir: "locales".into(),
+        }
+    }
+}
+
 /// The files, which a clone shares: a program's own are added to a clone of
 /// std's.
 #[derive(Clone, Default)]
 pub struct Sources {
     files: Arena<FileId, Arc<Source>>,
     modules: HashMap<Box<str>, FileId>,
+    packages: HashMap<Box<str>, Package>,
+    /// The names in each catalog: the translations of a file for a locale.
+    catalogs: HashMap<(FileId, Box<str>), Vec<Box<str>>>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
 }
@@ -54,6 +101,28 @@ impl Sources {
         }));
         self.modules.insert(module.into(), id);
         Ok(id)
+    }
+
+    /// Says what the manifest of the package that [`Sources::add`] was given
+    /// as `package` holds.
+    pub fn describe(&mut self, package: &str, manifest: Package) {
+        self.packages.insert(package.into(), manifest);
+    }
+
+    /// Adds the catalog of `file` for `locale`, with an entry for each of
+    /// `names`.
+    pub fn add_catalog(&mut self, file: FileId, locale: &str, names: Vec<Box<str>>) {
+        self.catalogs.insert((file, locale.into()), names);
+    }
+
+    /// What is known of the package `file` is in.
+    pub fn package(&self, file: FileId) -> Option<&Package> {
+        self.packages.get(&self[file].package)
+    }
+
+    pub(crate) fn catalog(&self, file: FileId, locale: &str) -> Option<&[Box<str>]> {
+        let names = self.catalogs.get(&(file, locale.into()));
+        names.map(|x| &x[..])
     }
 
     pub fn ids(&self) -> impl Iterator<Item = FileId> {

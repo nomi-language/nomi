@@ -27,6 +27,7 @@ use crate::rules::entry::Misstart;
 use crate::rules::exits::Useless;
 use crate::rules::instances::Growth;
 use crate::rules::iteration::Misplaced;
+use crate::rules::keywords::Unworded;
 use crate::rules::recursion::Endless;
 use crate::rules::repeats::Miswritten;
 use crate::rules::resources::Unclosed;
@@ -356,6 +357,7 @@ pub enum Problem {
     Astray(Astray),
     Unclosed(Unclosed),
     Mistested(Mistested),
+    Unworded(Box<Unworded>),
     Misdeclared(Box<Misdeclared>),
     /// `derive` of an interface that the file does not name.
     DerivedOutOfScope {
@@ -788,6 +790,7 @@ impl Problem {
             Problem::Astray(x) => x.code(),
             Problem::Unclosed(x) => x.code(),
             Problem::Mistested(x) => x.code(),
+            Problem::Unworded(x) => x.code(),
             Problem::Misstart(x) => x.code(),
             Problem::Incoherent(x) => x.code(),
             Problem::Grows(_) => "polymorphic-recursion",
@@ -819,6 +822,7 @@ impl Problem {
             }
             Problem::Astray(x) => x.args(),
             Problem::Mistested(x) => x.args(),
+            Problem::Unworded(x) => x.args(),
             _ => Vec::new(),
         }
     }
@@ -828,6 +832,7 @@ impl Problem {
         match self {
             Problem::Misdeclared(x) => x.hints(program),
             Problem::Mistested(x) => x.hints(),
+            Problem::Unworded(x) => x.hints(),
             Problem::Astray(x) => x.hints(),
             _ => Vec::new(),
         }
@@ -970,6 +975,7 @@ impl Problem {
             Problem::Astray(x) => x.message(program),
             Problem::Unclosed(x) => x.message(),
             Problem::Mistested(x) => x.message(program),
+            Problem::Unworded(x) => x.message(),
             Problem::Misdeclared(x) => x.message(program),
             Problem::DerivedOutOfScope { written, import } => {
                 format!("`{written}` is not in scope — import `{import}`")

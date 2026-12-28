@@ -20,6 +20,7 @@
 //! - [`resources`]: what a body acquires and does not give back.
 //! - [`decls`]: what a declaration or an impl may not be.
 //! - [`tests`]: how tests are named, and their tables.
+//! - [`keywords`]: a `phrase`, a `noun` or an `embed` that lacks its text.
 //! - [`endless`]: a call that would go over an iterator that never ends.
 
 pub mod apps;
@@ -29,6 +30,7 @@ pub mod entry;
 pub mod exits;
 pub mod instances;
 pub mod iteration;
+pub mod keywords;
 pub mod recursion;
 pub mod repeats;
 pub mod resources;

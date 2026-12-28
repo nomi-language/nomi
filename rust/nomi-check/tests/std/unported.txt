@@ -4,7 +4,6 @@
 * for * has impls at * and *, and none takes *
 * for * has impls at * and *; only the result's type tells them apart, and nothing here expects one: annotate the result
 * for * has impls at * and *; the argument's type does not choose one: annotate it
-* has no text
 * implements * at * and *, and the call's arguments do not choose one for this bound: annotate them
 * is * signature does not determine it
 * is a *, and * does not require * of *
@@ -43,7 +42,6 @@ a stateless * has state *, so its callback cannot end in *
 a stateless * returns *, so * cannot give it *
 a struct literal names its fields; write each value as * in *
 a struct spread with no fields is its base value; write *
-an * pattern after * is empty
 an element of a set pattern is a constant the set contains, not a place to bind: * names no value; * matches the other elements
 an element of a set pattern is a constant the set contains, not a place to bind: * would bind a name; * binds the other elements, and a guard tests a value in scope *
 an update with nothing after * changes nothing; leave this field or key out
@@ -76,7 +74,6 @@ interface-value-self
 key * is given twice in this map literal; the later entry would replace the earlier
 lambda-pipe-stage
 literal-of-open-type
-missing-translation
 named-collection-literal
 neither operand of * names its enum; qualify one variant with the enum's name * for *
 no impl of * for * by parameter * of *
@@ -91,19 +88,10 @@ range endpoints must have the same type, got * and *
 set pattern * must be the last element
 set spread * requires a set, got *
 slot expression of type * does not implement * by tag *
-the * pattern * ends with *
-the * pattern * has an empty name between two *
-the * pattern * holds *
-the * pattern * is not a valid pattern: a * has no * to close its class
-the * pattern * is not a valid pattern: a * in a class does not join two characters into a range
-the * pattern * is not a valid pattern: the class * is empty
 the * pattern * matches no file
-the * pattern * names *
-the * pattern * starts with *
 the collection * looks in: * does not implement *
 the rest of a vector pattern is a name or nothing: * or *
 this value holds values of *, and * does not require * of *
 this value is a *, and * does not require * of its implementors
-unknown declaration keyword *
 vector element type mismatch: expected *, got *
 {a: * has no field *

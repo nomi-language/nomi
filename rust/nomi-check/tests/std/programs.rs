@@ -25,7 +25,8 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::Instant;
 
-use nomi_check::source::Sources;
+use nomi_check::arena::FileId;
+use nomi_check::source::{Locale, Locales, Package, Sources};
 
 use crate::elaboration::{all_keys, compared, Compared, Keys};
 use crate::lines;
@@ -125,6 +126,57 @@ fn of_the_checker(file: &str, message: &str) -> bool {
     !host && !manifest
 }
 
+/// What the text of a package's manifest says of it.
+fn package(manifest: &str) -> Package {
+    let value = |key: &str| {
+        let mut lines = manifest.lines().filter_map(|x| x.split_once('='));
+        let found = lines.find(|x| x.0.trim() == key);
+        found.map_or("", |x| x.1.trim())
+    };
+    let tags = |key: &str, partial: bool| -> Vec<Locale> {
+        let tags = value(key).split('"').skip(1).step_by(2);
+        let tags = tags.filter(|x| *x != "en");
+        tags.map(|tag| Locale {
+            tag: tag.into(),
+            partial,
+            above: tag
+                .split_once('-')
+                .map(|x| x.0.into())
+                .into_iter()
+                .collect(),
+            gendered: !matches!(tag, "tr" | "fi" | "hu" | "ja"),
+        })
+        .collect()
+    };
+    let mut locales = Locales::default();
+    locales.listed = tags("locales", false);
+    locales.listed.extend(tags("partial_locales", true));
+    Package {
+        name: value("name").trim_matches('"').into(),
+        locales,
+    }
+}
+
+/// Adds the names in each catalog of the package at `dir`.
+fn catalogs(
+    sources: &mut Sources,
+    files: &BTreeMap<FileId, String>,
+    locales: &Locales,
+    dir: &Path,
+) {
+    for &file in files.keys() {
+        for locale in &locales.listed {
+            let path = format!("{}/{}.toml", locale.tag, sources[file].module);
+            let Ok(text) = fs::read_to_string(dir.join(&*locales.dir).join(path)) else {
+                continue;
+            };
+            let heads = text.lines().filter_map(|x| x.trim().strip_prefix('['));
+            let names = heads.filter_map(|x| x.strip_suffix(']')).map(Into::into);
+            sources.add_catalog(file, &locale.tag, names.collect());
+        }
+    }
+}
+
 /// What a program came to.
 enum Checked {
     /// Its files import each other in a way only the loader can follow, or
@@ -158,6 +210,16 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
     }
     if files.is_empty() {
         return Checked::Skipped;
+    }
+    let own = std::iter::once(dir.join("src"));
+    let beside = Path::new(files.values().next().map_or("", String::as_str)).parent();
+    for dir in own.chain(beside.map(|x| root.join(x))) {
+        if let Ok(manifest) = fs::read_to_string(dir.join("nomi.toml")) {
+            let package = package(&manifest);
+            catalogs(&mut sources, &files, &package.locales, &dir);
+            sources.describe("", package);
+            break;
+        }
     }
     let mut want = Vec::new();
     // Records are exported for a program with no error of any kind.

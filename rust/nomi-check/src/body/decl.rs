@@ -155,6 +155,9 @@ impl<'a> Checker<'_, 'a> {
                     c.test(node.head.id, x, unit);
                 });
             }
+            NodeKind::KeywordDecl(_) | NodeKind::EmbedDecl(_) => {
+                rules::keywords::keywords(self.declared, file, node);
+            }
             _ => self.loose_statement(file, node),
         }
     }
