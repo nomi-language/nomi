@@ -185,7 +185,7 @@ end
 `
 	s := NewServer()
 	uri := pathToURI(filepath.Join(t.TempDir(), "main.nomi"))
-	doc := s.docs.Open(uri, src)
+	doc := openText(s, uri, src)
 	if doc.Analysis == nil || len(doc.Analysis.TypeErrors) > 0 {
 		t.Fatalf("the source does not check: %v", doc.Analysis.TypeErrors)
 	}

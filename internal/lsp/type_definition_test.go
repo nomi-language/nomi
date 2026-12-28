@@ -48,7 +48,7 @@ func TestTypeDefinition(t *testing.T) {
 	s := NewServer()
 	s.docs.SetEditorFolder(dir)
 	uri := pathToURI(filepath.Join(dir, "main.nomi"))
-	if snap := s.docs.Open(uri, src); snap.Analysis == nil || len(snap.Analysis.TypeErrors) > 0 {
+	if snap := openText(s, uri, src); snap.Analysis == nil || len(snap.Analysis.TypeErrors) > 0 {
 		t.Fatalf("main.nomi does not check: %v", snap.Analysis.TypeErrors)
 	}
 

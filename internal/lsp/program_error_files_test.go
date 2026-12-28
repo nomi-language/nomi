@@ -82,7 +82,7 @@ func TestOrphanImplInAnImportedFileIsPublishedOnThatFile(t *testing.T) {
 		if ds := publishedOrphans(t, s, mainURI); len(ds) != 0 {
 			t.Errorf("main.nomi shows child.nomi's orphan impl: %+v", ds)
 		}
-		s.docs.Open(childURI, files["child.nomi"])
+		openText(s, childURI, files["child.nomi"])
 		wantOneAt(t, "child.nomi", publishedOrphans(t, s, childURI), 6, 8)
 		if ds := publishedOrphans(t, s, mainURI); len(ds) != 0 {
 			t.Errorf("main.nomi shows child.nomi's orphan impl: %+v", ds)
@@ -123,8 +123,8 @@ func TestOrphanImplInAFileTwoEntriesReachIsPublishedOnce(t *testing.T) {
 	s, mainURI := openProject(t, files, "main.nomi")
 	dir := strings.TrimSuffix(mainURI, "main.nomi")
 	toolURI, childURI := dir+"tool.nomi", dir+"child.nomi"
-	s.docs.Open(toolURI, files["tool.nomi"])
-	s.docs.Open(childURI, files["child.nomi"])
+	openText(s, toolURI, files["tool.nomi"])
+	openText(s, childURI, files["child.nomi"])
 	for _, uri := range []string{mainURI, toolURI} {
 		if ds := publishedOrphans(t, s, uri); len(ds) != 0 {
 			t.Errorf("%s shows child.nomi's orphan impl: %+v", filepath.Base(uri), ds)
@@ -147,6 +147,6 @@ func TestOrphanImplInAnotherModuleIsPublishedOnItsFile(t *testing.T) {
 		t.Errorf("app/main.nomi shows fx/rate.nomi's orphan impl: %+v", ds)
 	}
 	rateURI := strings.TrimSuffix(mainURI, "app/main.nomi") + "fx/rate.nomi"
-	s.docs.Open(rateURI, files["fx/rate.nomi"])
+	openText(s, rateURI, files["fx/rate.nomi"])
 	wantOneAt(t, "fx/rate.nomi", publishedOrphans(t, s, rateURI), 6, 8)
 }

@@ -57,7 +57,7 @@ func TestCompletion_InsideHalfTypedFunctionBody(t *testing.T) {
 	// as a missing completion.
 	uri := "file:///a/resilient_completion.nomi"
 	s := NewServer()
-	s.docs.Open(uri, halfTypedDoc)
+	openText(s, uri, halfTypedDoc)
 	doc := s.docs.Snapshot(uri)
 	if len(doc.Errors) == 0 {
 		t.Fatal("the fixture is supposed to have a syntax error; it parsed cleanly")
@@ -77,7 +77,7 @@ func TestCompletion_InsideHalfTypedFunctionBody(t *testing.T) {
 	// should offer the same scope, not a degraded one.
 	refURI := "file:///b/resilient_completion.nomi"
 	ref := NewServer()
-	ref.docs.Open(refURI, completedDoc)
+	openText(ref, refURI, completedDoc)
 	if snap := ref.docs.Snapshot(refURI); len(snap.Errors) != 0 {
 		t.Fatalf("the reference fixture must parse cleanly, got %+v", snap.Errors)
 	}
@@ -100,7 +100,7 @@ func TestCompletion_InsideHalfTypedTestBody(t *testing.T) {
 		"end\n"
 	uri := "file:///resilient_test_body.nomi"
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	if snap := s.docs.Snapshot(uri); len(snap.Errors) == 0 {
 		t.Fatal("the fixture is supposed to have a syntax error; it parsed cleanly")
 	}
@@ -122,7 +122,7 @@ func TestDiagnostics_HalfTypedBodyReportsOnlyTheSyntaxError(t *testing.T) {
 	src := halfTypedDoc + "\nfn bad() -> Int\n  \"a string, not an Int\"\nend\n"
 	uri := "file:///resilient_diagnostics.nomi"
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	doc := s.docs.Snapshot(uri)
 
 	if len(doc.Damaged) != 1 {

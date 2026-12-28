@@ -169,7 +169,7 @@ func TestDefinition_AWrittenFunctionOfAnotherFileAnswersThatFile(t *testing.T) {
 // function has the same name at the same synthesized position.
 func TestDefinition_AWrittenFunctionInAStdDocumentAnswersTheDocument(t *testing.T) {
 	s := NewServer()
-	s.docs.Open(subtypeStdURI, subtypeStdDoc)
+	openText(s, subtypeStdURI, subtypeStdDoc)
 	wantWrittenDefinitions(t, s, subtypeStdURI, subtypeStdDoc, subtypeStdURI, subtypeStdDoc, []writtenTarget{
 		{"Positive.option_from(", "option_from", "subtype Positive", "Positive"},
 	})
@@ -204,7 +204,7 @@ func TestDefinition_ADocumentsOwnDeclarationIsNotAStdModulesOfThatNameAndPlace(t
 	})
 	t.Run("a std document", func(t *testing.T) {
 		const uri = "file:///path/to/std/zz_own.nomi"
-		s.docs.Open(uri, src)
+		openText(s, uri, src)
 		wantWrittenDefinitions(t, s, uri, src, uri, src, target)
 	})
 }
@@ -273,7 +273,7 @@ func TestRename_RefusesAWrittenFunction(t *testing.T) {
 	})
 	t.Run("a std document", func(t *testing.T) {
 		s := NewServer()
-		s.docs.Open(subtypeStdURI, subtypeStdDoc)
+		openText(s, subtypeStdURI, subtypeStdDoc)
 		check(t, s, subtypeStdURI, subtypeStdDoc, "Positive.option_from(", "option_from", "'option_from' is not written in the source: it comes with the declaration of Positive, and cannot be renamed")
 	})
 }

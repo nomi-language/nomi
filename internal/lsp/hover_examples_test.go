@@ -82,7 +82,7 @@ func TestSignatureHelp_LeavesOutExamples(t *testing.T) {
 	input := strings.Replace(manyExamplesSource, "_ = inc(1)", "_ = inc(", 1)
 	uri := "file:///signature_help_examples.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	lines := strings.Split(input, "\n")
 	line := -1
 	for i, l := range lines {

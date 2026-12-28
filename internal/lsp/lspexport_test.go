@@ -115,7 +115,10 @@ type exportProgram struct {
 	// strip takes the machine's paths out of a text.
 	strip *strings.Replacer
 	rows  map[string]*bytes.Buffer
-	count map[string]int
+	// written holds the rows written, so that a question asked twice has
+	// one.
+	written map[string]bool
+	count   map[string]int
 	// shared numbers the values of texts.jsonl, items.jsonl and
 	// signatures.jsonl, by file.
 	shared  map[string]map[string]int
@@ -310,7 +313,7 @@ func (p *exportProgram) lower(name string) {
 
 // program is the program asked in s, which has state.
 func (x *lspExport) program(s *Server, dir string, state exportState) *exportProgram {
-	p := &exportProgram{x: x, state: state, dir: dir, s: s, rows: map[string]*bytes.Buffer{}, count: map[string]int{},
+	p := &exportProgram{x: x, state: state, dir: dir, s: s, rows: map[string]*bytes.Buffer{}, written: map[string]bool{}, count: map[string]int{},
 		shared: map[string]map[string]int{}, lines: map[string]*lineIndex{}}
 	var pairs []string
 	for _, d := range [][2]string{{dir, ""}, {x.std, "<std>"}, {x.root, "<root>"}} {
@@ -352,7 +355,11 @@ func (p *exportProgram) row(kind, at string, answer any, err error, asked ...exp
 	} else {
 		field("answer", answer)
 	}
-	p.line(kind, "{"+strings.Join(fields, ",")+"}")
+	line := "{" + strings.Join(fields, ",") + "}"
+	if key := kind + line; !p.written[key] {
+		p.written[key] = true
+		p.line(kind, line)
+	}
 }
 
 // exportAsked is a part of a question beside its place.

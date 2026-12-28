@@ -36,7 +36,7 @@ func importHoverAt(t *testing.T, main string) string {
 	dir := writeProject(t, files)
 	s := NewServer()
 	uri := fileuri.FromPath(filepath.Join(dir, "app", "main.nomi"))
-	s.docs.Open(uri, text)
+	openText(s, uri, text)
 	res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
@@ -122,7 +122,7 @@ func TestHover_AnImportedNamesCompletionDetail(t *testing.T) {
 	dir := writeProject(t, map[string]string{"db/posts.nomi": "//# Posts.\n\npub fn count() -> Int\n    3\nend\n", "main.nomi": main})
 	s := NewServer()
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
-	s.docs.Open(uri, main)
+	openText(s, uri, main)
 	for _, it := range completeAt(t, s, uri, protocol.Position{Line: 3, Character: 11}) {
 		if it.Label != "posts" {
 			continue

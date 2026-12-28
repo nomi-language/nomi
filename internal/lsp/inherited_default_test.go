@@ -26,7 +26,7 @@ func inheritedDefaultProject(t *testing.T, main string) (*Server, string, string
 	})
 	s := NewServer()
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
-	s.docs.Open(uri, main)
+	openText(s, uri, main)
 	return s, uri, dir
 }
 

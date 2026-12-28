@@ -132,7 +132,7 @@ func TestSemanticTokens_ColumnsAreUTF16(t *testing.T) {
 		"end\n"
 	s := NewServer()
 	uri := pathToURI(filepath.Join(t.TempDir(), "main.nomi"))
-	doc := s.docs.Open(uri, src)
+	doc := openText(s, uri, src)
 	toks := decodeSemanticTokenData(encodeSemanticTokens(doc.Analysis, doc.Nodes, doc.Content, nil, nil))
 
 	line := strings.Split(src, "\n")[1]

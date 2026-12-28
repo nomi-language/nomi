@@ -13,7 +13,7 @@ const releaseURI = "file:///release/main.nomi"
 // every diagnostic the client holds.
 func releaseActions(t *testing.T, s *Server, src, title string) []protocol.CodeAction {
 	t.Helper()
-	s.docs.Open(releaseURI, src)
+	openText(s, releaseURI, src)
 	snap := s.docs.Snapshot(releaseURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -80,7 +80,7 @@ func TestReleaseFix_DefersTheReleaseAndCommits(t *testing.T) {
 			if got != tc.want {
 				t.Fatalf("got\n%s\nwant\n%s", got, tc.want)
 			}
-			s.docs.Open(releaseURI, got)
+			openText(s, releaseURI, got)
 			if errs := s.docs.Snapshot(releaseURI).Analysis.TypeErrors; len(errs) > 0 {
 				t.Fatalf("the fixed program has errors: %v", errs)
 			}

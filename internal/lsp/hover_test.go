@@ -110,7 +110,7 @@ end
 	uri := "file:///attached_assert_hover.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -142,7 +142,7 @@ end
 	uri := "file:///attached_impl_assert_hover.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -169,7 +169,7 @@ end
 	uri := "file:///attached_assert_boundary_hover.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -358,7 +358,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -389,7 +389,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1237,7 +1237,7 @@ func TestHover_InterfaceQualifiedCallRendersConcreteImpl(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1275,7 +1275,7 @@ func TestHover_InterfaceQualifiedCall_ExternImpl_RendersConcreteImpl(t *testing.
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1308,7 +1308,7 @@ end
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1365,7 +1365,7 @@ end
 			uri := "file:///" + strings.ReplaceAll(tc.name, " ", "_") + ".nomi"
 
 			s := NewServer()
-			s.docs.Open(uri, input)
+			openText(s, uri, input)
 			doc := s.docs.Get(uri)
 			if doc == nil {
 				t.Fatal("doc not found after Open")
@@ -1408,7 +1408,7 @@ end
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1457,7 +1457,7 @@ end
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1596,7 +1596,7 @@ end
 			input, pos := hoverMarkerPosition(t, tc.input)
 			uri := "file:///" + strings.ReplaceAll(tc.name, " ", "_") + ".nomi"
 			s := NewServer()
-			s.docs.Open(uri, input)
+			openText(s, uri, input)
 			doc := s.docs.Get(uri)
 			if doc == nil {
 				t.Fatal("doc not found after Open")
@@ -2216,8 +2216,8 @@ fn main()
 end
 `)
 	s := NewServer()
-	s.docs.Open("file:///api.nomi", apiSrc)
-	s.docs.Open("file:///main.nomi", input)
+	openText(s, "file:///api.nomi", apiSrc)
+	openText(s, "file:///main.nomi", input)
 
 	doc := s.docs.Get("file:///main.nomi")
 	if doc == nil {
@@ -2247,8 +2247,8 @@ func TestHover_SelfMarkerDrillThrough(t *testing.T) {
 	siblingURI := "file:///palette.nomi"
 
 	s := NewServer()
-	s.docs.Open(siblingURI, siblingSrc)
-	s.docs.Open(uri, "import palette.Color.{self, Red}\n")
+	openText(s, siblingURI, siblingSrc)
+	openText(s, uri, "import palette.Color.{self, Red}\n")
 
 	doc := s.docs.Get(uri)
 	if doc == nil {
@@ -2713,7 +2713,7 @@ end
 	uri := "file:///pipeline_assert.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -3147,7 +3147,7 @@ end`,
 			src, pos := definitionMarkerPosition(t, tc.src)
 			uri := "file:///struct_lit_label.nomi"
 			s := NewServer()
-			s.docs.Open(uri, src)
+			openText(s, uri, src)
 
 			if got := appFieldHover(t, s, uri, pos); got != tc.wantHover {
 				t.Errorf("hover on the field label:\ngot:  %q\nwant: %q", got, tc.wantHover)
@@ -3195,7 +3195,7 @@ fn main()
 end`
 	uri := "file:///struct_lit_two_sites.nomi"
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 
 	// Occurrence 1 of `value:` is the declaration itself, so the literals are
 	// occurrences 2 and 3.
@@ -3339,7 +3339,7 @@ end`,
 		t.Run(tc.name, func(t *testing.T) {
 			uri := "file:///variant_lit_hover.nomi"
 			s := NewServer()
-			s.docs.Open(uri, tc.src)
+			openText(s, uri, tc.src)
 
 			// Occurrence 1 of `<label>:` is the declaration, so the literal
 			// is occurrence 2.

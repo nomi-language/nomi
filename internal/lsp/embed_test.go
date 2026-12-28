@@ -76,7 +76,7 @@ func TestEmbed_APatternThatMatchesNothingIsADiagnosticAtIt(t *testing.T) {
 	s, published := recordingServer()
 	s.docs.SetEditorFolder(root)
 	uri := pathToURI(filepath.Join(root, "main.nomi"))
-	s.docs.Open(uri, files["main.nomi"])
+	openText(s, uri, files["main.nomi"])
 	s.publish(s.notify, uri)
 	var got []protocol.Diagnostic
 	for u, ds := range published() {
@@ -103,7 +103,7 @@ func TestEmbed_APatternWhoseBaseDoesNotExistIsAWarningAtIt(t *testing.T) {
 	s, published := recordingServer()
 	s.docs.SetEditorFolder(root)
 	uri := pathToURI(filepath.Join(root, "main.nomi"))
-	s.docs.Open(uri, main)
+	openText(s, uri, main)
 	s.publish(s.notify, uri)
 	var got []protocol.Diagnostic
 	for u, ds := range published() {
@@ -155,7 +155,7 @@ func TestEmbed_ALiteralPathNamingNoEmbeddedFileIsADiagnosticAtIt(t *testing.T) {
 	s, published := recordingServer()
 	s.docs.SetEditorFolder(root)
 	uri := pathToURI(filepath.Join(root, "main.nomi"))
-	s.docs.Open(uri, main)
+	openText(s, uri, main)
 	s.publish(s.notify, uri)
 	var got []protocol.Diagnostic
 	for u, ds := range published() {

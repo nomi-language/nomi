@@ -85,7 +85,7 @@ func TestLoweringMemo_AnImportedFileChangedOnDiskLowersAgain(t *testing.T) {
 	s := NewServer()
 	path := filepath.Join(dir, "main.nomi")
 	uri := pathToURI(path)
-	s.docs.Open(uri, multiMain)
+	openText(s, uri, multiMain)
 	run := func() []protocol.Diagnostic {
 		t.Helper()
 		a, latest := s.loweringAnalysis(uri, multiMain)
@@ -137,7 +137,7 @@ func TestLowering_AStoppedContextStopsTheLowering(t *testing.T) {
 	s := NewServer()
 	path := filepath.Join(dir, "main.nomi")
 	uri := pathToURI(path)
-	s.docs.Open(uri, multiMain)
+	openText(s, uri, multiMain)
 	a, _ := s.loweringAnalysis(uri, multiMain)
 	if a == nil {
 		t.Fatal("main.nomi's program is not offered")

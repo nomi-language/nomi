@@ -48,7 +48,7 @@ end
 	uri := "file:///attached_assert_definition.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -84,7 +84,7 @@ end
 	uri := "file:///attached_impl_assert_definition.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -130,7 +130,7 @@ end
 	uri := "file:///attached_bare_operator_impl_definition.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	loc := mustDefinitionLocation(t, s, uri, pos)
 	if loc.Range.Start.Line != 16 || loc.Range.Start.Character != 5 {
@@ -188,7 +188,7 @@ end
 `
 	uri := "file:///qualified_variant_definition.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	cases := []struct {
 		what      string
@@ -311,7 +311,7 @@ func TestFindDefinition_StdlibSelectiveImportResolvesToRealDefinition(t *testing
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `Result` inside the braces sits at column 21 (1-based) in the import line.
 	// Place the cursor at line 0 char 20 (zero-based) — anywhere inside `Result`.
@@ -356,7 +356,7 @@ func TestFindDefinition_StdlibDrillThroughVariantResolvesToRealDefinition(t *tes
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `Some` is at column 28 (1-based) in the import line.
 	// Place the cursor at line 0 char 27 (zero-based) — inside `Some`.
@@ -397,7 +397,7 @@ func TestFindDefinition_StdlibImportSegmentResolvesToStdlibFile(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	doc := s.docs.Get(uri)
 	if doc == nil {
@@ -465,7 +465,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `speak` in `Dog.speak(rex)` on line 19 (1-based): two leading spaces,
 	// `io.inspect(Dog.` puts `speak` at col 18 (1-based) → char 17 (0-based);
@@ -521,7 +521,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `get` in the first `get(p)` on line 11 (1-based): four leading
 	// spaces, `get` starts at col 5 (1-based) → char 4 (0-based).
@@ -564,7 +564,7 @@ derive Equatable for Point
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `Equatable` on the `derive Equatable for Point` line lives at
 	// 1-based line 8. LSP zero-based: line 7, char 10 is inside `Equatable`.
@@ -616,7 +616,7 @@ derive json.ToJson for User
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `ToJson` on the derive line: 1-based line 11, zero-based line 10;
 	// character 13 is inside `ToJson` after `derive json.`.
@@ -659,7 +659,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `Speech` in `impl Speech for Dog` is on 1-based line 9, col 6.
 	params := &protocol.DefinitionParams{
@@ -713,7 +713,7 @@ end
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `Display` on the impl header lives at 1-based line 10, col 6.
 	params := &protocol.DefinitionParams{
@@ -752,7 +752,7 @@ func TestFindDefinition_SelfMarkerDrillThroughStdlib(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `self` sits at 1-based cols 28–31; LSP 0-based char anywhere
 	// in [27, 30] hits it.
@@ -799,7 +799,7 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToConcreteImpl(t *testing.
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `to_string` in `Display.to_string(42)` sits on line 4 (1-based),
 	// cols 20–28; LSP 0-based line 3, char anywhere in [19, 27]. Use 22.
@@ -841,7 +841,7 @@ func TestFindDefinition_InterfaceQualifiedCall_ExternImpl_ResolvesToConcreteImpl
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `to_string` in `Display.to_string(3.14)` — line 4 (1-based), cols
 	// 20–28; LSP 0-based line 3, char 22.
@@ -883,7 +883,7 @@ func TestFindDefinition_InterfaceQualifiedCall_DerivedImpl_FallsBackToInterface(
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -926,7 +926,7 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToUserImpl(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `to_string` in `Display.to_string(greeter)` — LSP 0-based line 14,
 	// char 22 (within the `to_string` token).
@@ -971,7 +971,7 @@ func TestFindDefinition_InterfaceQualifiedCallGenericFallsBackToInterface(t *tes
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `show` in `Showable.show(value)` — LSP 0-based line 12, char 13
 	// (within the `show` token).
@@ -1016,7 +1016,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `head` in `List.first(...)` on line 5 (1-based): `  first = lists.` puts
 	// `head` at chars 16-20 (0-based). Click mid-token.
@@ -1062,7 +1062,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -1108,7 +1108,7 @@ func TestFindDefinition_OnStdlibImplMethodResolvesToInterfaceMethod(t *testing.T
 	}
 	uri := fileuri.FromPath(absRange)
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{

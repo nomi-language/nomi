@@ -57,7 +57,7 @@ func referencesAt(t *testing.T, src string, pos protocol.Position) []string {
 	}
 	uri := pathToURI(path)
 	server := NewServer()
-	server.docs.Open(uri, src)
+	openText(server, uri, src)
 	locs, err := ask(server, server.textDocumentReferences, &protocol.ReferenceParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos},
 		Context:                    protocol.ReferenceContext{IncludeDeclaration: true},

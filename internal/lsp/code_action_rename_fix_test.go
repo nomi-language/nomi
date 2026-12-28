@@ -13,7 +13,7 @@ import (
 // every diagnostic the client holds.
 func renameFixActions(t *testing.T, s *Server, uri, src string) []protocol.CodeAction {
 	t.Helper()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -89,7 +89,7 @@ func TestRenameFix_RenamesTheDeclarationAndItsUses(t *testing.T) {
 			if src != tc.want {
 				t.Fatalf("got\n%s\nwant\n%s", src, tc.want)
 			}
-			s.docs.Open(renameFixURI, src)
+			openText(s, renameFixURI, src)
 			if errs := s.docs.Snapshot(renameFixURI).Analysis.TypeErrors; len(errs) > 0 {
 				t.Fatalf("the renamed program has errors: %v", errs)
 			}

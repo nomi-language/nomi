@@ -38,7 +38,7 @@ func completeTriggered(t *testing.T, src, trigger string) []protocol.CompletionI
 	content, pos := splitCursor(t, src)
 	s := NewServer()
 	uri := "file:///bare_brace.nomi"
-	s.docs.Open(uri, content)
+	openText(s, uri, content)
 	params := &protocol.CompletionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},

@@ -42,7 +42,7 @@ func TestPhrases_ACatalogsDiagnosticsArePublishedOnIt(t *testing.T) {
 		cartURI := pathToURI(filepath.Join(root, "cart.nomi"))
 		catalogPath := filepath.Join(root, "locales", "pl", "cart.toml")
 		catalogURI := pathToURI(catalogPath)
-		s.docs.Open(cartURI, phraseProject()["cart.nomi"])
+		openText(s, cartURI, phraseProject()["cart.nomi"])
 		s.publish(s.notify, cartURI)
 		catalogDiagnostic(t, published()[catalogURI])
 		for _, d := range published()[cartURI] {
@@ -91,7 +91,7 @@ func TestPhrases_NavigationGoesToTheDeclarationAndItsEntries(t *testing.T) {
 	}
 
 	cartURI := pathToURI(filepath.Join(root, "cart.nomi"))
-	s.docs.Open(cartURI, files["cart.nomi"])
+	openText(s, cartURI, files["cart.nomi"])
 	impl, err := ask(s, s.textDocumentImplementation, &protocol.ImplementationParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(cartURI)},
 		Position:     protocol.Position{Line: 1, Character: 14},

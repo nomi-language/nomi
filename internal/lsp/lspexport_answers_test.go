@@ -75,6 +75,7 @@ func (p *exportProgram) askFile(name string, every int) {
 	declared := p.declarations(uri)
 	var questions, completions []exportQuestion
 	asked := map[protocol.Position]bool{}
+	last := map[token.TokenType]string{}
 	idents := 0
 	for _, tok := range lexer.Lex(p.index(uri).content) {
 		switch tok.Type {
@@ -92,9 +93,6 @@ func (p *exportProgram) askFile(name string, every int) {
 			}
 			asked[at.Position] = true
 			questions = append(questions, p.askHover(at, false), p.askDefinition(at, false))
-			if tok.Type == token.LPAREN || tok.Type == token.COMMA {
-				questions = append(questions, p.askSignature(end, false))
-			}
 			continue
 		}
 		asked[at.Position] = true
@@ -111,6 +109,11 @@ func (p *exportProgram) askFile(name string, every int) {
 				to = "Renamed"
 			}
 			questions = append(questions, p.askReferences(at, true), p.askRename(at, to), p.askCalls(at))
+			// A name the file has already, which the new one may collide with.
+			if taken := last[tok.Type]; sampled && taken != "" && taken != tok.Lexeme {
+				questions = append(questions, p.askRename(at, taken))
+			}
+			last[tok.Type] = tok.Lexeme
 		}
 		if sampled {
 			line := protocol.Range{Start: protocol.Position{Line: at.Position.Line}, End: protocol.Position{Line: at.Position.Line}}
@@ -126,6 +129,17 @@ func (p *exportProgram) askFile(name string, every int) {
 	for _, at := range p.semanticPositions(uri) {
 		if every == 1 && !asked[at.Position] {
 			questions = append(questions, p.askHover(at, false), p.askDefinition(at, false))
+		}
+	}
+	// A call's arguments start after each of these, and a string or a
+	// comment may hold them too.
+	if every == 1 {
+		for i, line := range strings.Split(p.index(uri).content, "\n") {
+			for col := range len(line) {
+				if line[col] == '(' || line[col] == ',' {
+					questions = append(questions, p.askSignature(p.at(uri, i+1, col+2), false))
+				}
+			}
 		}
 	}
 	p.askAll(questions)

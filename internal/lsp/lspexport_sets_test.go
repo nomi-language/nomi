@@ -163,10 +163,11 @@ func (x *lspExport) askSnippet(id string, questions []recordedQuestion) {
 	p := x.open(dir, state)
 	defer p.s.stopBg()
 	for _, name := range sortedNames(state.Open) {
-		p.evaluateLiterals(p.uri(name))
-		if questions[0].Kind != "file" {
-			p.askDocument(p.uri(name))
+		if slices.ContainsFunc(questions, func(q recordedQuestion) bool { return q.Kind == "file" && q.Document == name }) {
+			continue
 		}
+		p.evaluateLiterals(p.uri(name))
+		p.askDocument(p.uri(name))
 	}
 	p.publishManifests(sortedNames(state.Files))
 	var asks, completions []exportQuestion
@@ -175,7 +176,11 @@ func (x *lspExport) askSnippet(id string, questions []recordedQuestion) {
 		at := protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: q.Range.Start}
 		switch q.Kind {
 		case "file":
-			p.askFile(q.Document, 1)
+			if filepath.Ext(q.Document) == ".toml" {
+				p.askInput(uri)
+			} else {
+				p.askFile(q.Document, 1)
+			}
 		case "hover":
 			asks = append(asks, p.askHover(at, true))
 		case "definition":

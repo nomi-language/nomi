@@ -72,7 +72,7 @@ func diagnosticsOf(t *testing.T, root string) map[string][]protocol.Diagnostic {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s.docs.Open(uri, string(data))
+		openText(s, uri, string(data))
 		s.publish(s.notify, uri)
 	}
 	out := map[string][]protocol.Diagnostic{}
@@ -166,7 +166,7 @@ func TestPhrases_HoverShowsTheTextInEachLocale(t *testing.T) {
 	call := phraseHoverText(t, s, mainURI, offsetPosition(main, strings.Index(main, "cart_items")+2))
 	root := strings.TrimSuffix(uriToPath(mainURI), "main.nomi")
 	cartURI := pathToURI(filepath.Join(root, "cart.nomi"))
-	s.docs.Open(cartURI, files["cart.nomi"])
+	openText(s, cartURI, files["cart.nomi"])
 	decl := phraseHoverText(t, s, cartURI, offsetPosition(shopCart, strings.Index(shopCart, "cart_items")+2))
 	for name, text := range map[string]string{"call": call, "declaration": decl} {
 		for _, want := range []string{
@@ -442,7 +442,7 @@ func openProjectAt(t *testing.T, root, open string) (*Server, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.docs.Open(uri, string(data))
+	openText(s, uri, string(data))
 	if snap := s.docs.Snapshot(uri); snap == nil || snap.Analysis == nil {
 		t.Fatalf("%s: no analysis", open)
 	}

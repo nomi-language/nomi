@@ -925,11 +925,12 @@ project before, after and without each kind of edit. The questions go to the
 handlers once a program is checked and lowered. Two runs over one source tree
 write the same bytes.
 
-A test of `internal/lsp` asks a handler through `ask` and lexes a text through
-`lexText`, and one of `internal/completion` takes the cursor mark out of its
-source with `splitMark`. The export runs those tests with `NOMI_LSP_QUESTIONS`
-naming a directory, where each of the three then writes its question down. A
-new test that uses them is in the export with nothing more to do. `exportSkip`
+A test of `internal/lsp` asks a handler through `ask`, opens a text through
+`openText` or an `rpcClient`, and lexes one through `lexText`. A test of
+`internal/completion` takes the cursor mark out of its source with `splitMark`.
+The export runs those tests with `NOMI_LSP_QUESTIONS` naming a directory, where
+each of these then writes its question down. A new test that uses them is in
+the export with nothing more to do. `exportSkip`
 names the tests it leaves out.
 
 `NOMI_LSP_EXPORT_ONLY` keeps the programs whose id matches a regular

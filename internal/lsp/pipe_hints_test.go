@@ -347,7 +347,7 @@ func TestPipeHints_RangedRequestOnLargeFile(t *testing.T) {
 	s.docs.SetEditorFolder(dir)
 	s.docs.IndexEditorFolder(context.Background())
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
-	s.docs.Open(uri, src.String())
+	openText(s, uri, src.String())
 	before := s.docs.Snapshot(uri)
 	if before == nil || before.Analysis == nil {
 		t.Fatal("no analysis")

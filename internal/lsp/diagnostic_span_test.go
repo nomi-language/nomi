@@ -21,7 +21,7 @@ var spanURI = func() string {
 // that reads relatedInformation or one that does not.
 func publishedFor(t *testing.T, s *Server, src string, related bool) []protocol.Diagnostic {
 	t.Helper()
-	s.docs.Open(spanURI, src)
+	openText(s, spanURI, src)
 	snap := s.docs.Snapshot(spanURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")

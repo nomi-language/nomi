@@ -119,8 +119,8 @@ func TestTypedLiteral_HoverOnTag(t *testing.T) {
 	s := NewServer()
 	// Open joiner.nomi first so it's in the doc manager (its URI must
 	// match BuildProject's view).
-	s.docs.Open("file:///p/joiner.nomi", p.joinerSrc)
-	s.docs.Open(uri, p.mainSrc)
+	openText(s, "file:///p/joiner.nomi", p.joinerSrc)
+	openText(s, uri, p.mainSrc)
 
 	// Cursor on `Joiner` tag identifier — line 8 (1-based), col 9 ⇒
 	// LSP zero-based line 7, char 8.
@@ -153,8 +153,8 @@ func TestTypedLiteral_HoverOnSlotVariable(t *testing.T) {
 	uri := "file:///p/main.nomi"
 
 	s := NewServer()
-	s.docs.Open("file:///p/joiner.nomi", p.joinerSrc)
-	s.docs.Open(uri, p.mainSrc)
+	openText(s, "file:///p/joiner.nomi", p.joinerSrc)
+	openText(s, uri, p.mainSrc)
 
 	// `${name}` body in `  msg = Joiner"hi ${name}"`. The `${` starts at
 	// col 19 (after `Joiner"hi `), `name` starts at col 21. LSP zero-based
@@ -188,8 +188,8 @@ func TestTypedLiteral_GotoDefinitionOnTag(t *testing.T) {
 	uri := "file:///p/main.nomi"
 
 	s := NewServer()
-	s.docs.Open("file:///p/joiner.nomi", p.joinerSrc)
-	s.docs.Open(uri, p.mainSrc)
+	openText(s, "file:///p/joiner.nomi", p.joinerSrc)
+	openText(s, uri, p.mainSrc)
 
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{

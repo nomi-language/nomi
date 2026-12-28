@@ -87,7 +87,7 @@ func TestManifestDocument_WorkspaceCompletion(t *testing.T) {
 	s := NewServer()
 	labels := func(text string, pos protocol.Position) []string {
 		var out []string
-		for _, it := range s.manifestCompletion(uri, text, pos) {
+		for _, it := range completeManifest(s, uri, text, pos) {
 			out = append(out, it.Label+" => "+it.TextEdit.(protocol.TextEdit).NewText)
 		}
 		return out

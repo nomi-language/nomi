@@ -25,7 +25,7 @@ func TestShebangFile_PositionsAreUnshifted(t *testing.T) {
 		"    io.print(double(\"x\"))\n" +
 		"end\n"
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap == nil {
 		t.Fatal("no snapshot")

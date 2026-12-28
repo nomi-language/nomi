@@ -38,7 +38,7 @@ end
 			input, pos := hoverMarkerPosition(t, decls+tc.body)
 			uri := "file:///target_typed_hover.nomi"
 			s := NewServer()
-			s.docs.Open(uri, input)
+			openText(s, uri, input)
 			res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 				TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 					TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},

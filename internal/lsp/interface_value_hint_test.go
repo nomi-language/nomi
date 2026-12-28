@@ -14,7 +14,7 @@ func TestInterfaceValueHint_HintAndQuickFix(t *testing.T) {
 	decls := "pub interface Named\n    fn name(value: self) -> String\nend\n\n"
 	src := decls + "pub fn label<T>(value: T) -> String where T: Named\n    \"a ${T.name(value)}\"\nend\n"
 	want := decls + "pub fn label(value: Named) -> String\n    \"a ${Named.name(value)}\"\nend\n"
-	s.docs.Open(parseFixURI, src)
+	openText(s, parseFixURI, src)
 	snap := s.docs.Snapshot(parseFixURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -65,7 +65,7 @@ func TestInterfaceValueHint_HintAndQuickFix(t *testing.T) {
 	if got != want {
 		t.Fatalf("fixed:\n%s\nwant:\n%s", got, want)
 	}
-	s.docs.Open(parseFixURI, got)
+	openText(s, parseFixURI, got)
 	snap = s.docs.Snapshot(parseFixURI)
 	if errs := snap.TypeErrors(); len(errs) > 0 {
 		t.Errorf("the fixed program does not check: %v", errs)

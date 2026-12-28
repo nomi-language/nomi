@@ -26,7 +26,7 @@ end
 func TestSubtype_HoverOnALiteralNamesItsCheck(t *testing.T) {
 	input, pos := hoverMarkerPosition(t, strings.Replace(subtypeDoc, "= 2.5", "= ▮2.5", 1))
 	s := NewServer()
-	s.docs.Open("file:///test.nomi", input)
+	openText(s, "file:///test.nomi", input)
 	doc := s.docs.Get("file:///test.nomi")
 	sym := doc.Analysis.SymbolAt(pos)
 	if sym == nil {
@@ -43,7 +43,7 @@ func TestSubtype_HoverOnALiteralNamesItsCheck(t *testing.T) {
 func TestSubtype_HoverOnTheTypeShowsItsRuleAndChain(t *testing.T) {
 	input, pos := hoverMarkerPosition(t, strings.Replace(subtypeDoc, "p: Positive", "p: ▮Positive", 1))
 	s := NewServer()
-	s.docs.Open("file:///test.nomi", input)
+	openText(s, "file:///test.nomi", input)
 	doc := s.docs.Get("file:///test.nomi")
 	sym := doc.Analysis.SymbolAt(pos)
 	if sym == nil {
@@ -61,7 +61,7 @@ func TestSubtype_CompletionOffersOptionFrom(t *testing.T) {
 	src := strings.Replace(subtypeDoc, "_ = Positive.option_from(1.0)", "_ = Positive.", 1)
 	s := NewServer()
 	uri := "file:///test.nomi"
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	labels := completionLabels(t, s, uri, 9, len("    _ = Positive."))
 	if !labels["option_from"] {
 		t.Errorf("completion after `Positive.` lacks option_from: %v", labels)
@@ -84,7 +84,7 @@ func TestSubtype_CompletionOffersOptionFromOnlyOverASubtype(t *testing.T) {
 			line := strings.Count(tc.decl, "\n") + 2
 			s := NewServer()
 			uri := "file:///test.nomi"
-			s.docs.Open(uri, src)
+			openText(s, uri, src)
 			labels := completionLabels(t, s, uri, line, len("    _ = Wrap."))
 			if labels["option_from"] != tc.want {
 				t.Errorf("completion after `Wrap.` offers option_from %v, want %v: %v", labels["option_from"], tc.want, labels)
@@ -97,7 +97,7 @@ func TestSubtype_HoverOnASubtypeOfSeveralParentsShowsThemAll(t *testing.T) {
 	src := "subtype NonNeg Int\n    when fn n -> n >= 0\nend\nsubtype NonZ Int\n    when fn n -> n != 0\nend\nsubtype Pos NonNeg and NonZ\n    when fn n -> n > 0\nend\n\nfn main()\n    p: ▮Pos = 2\n    _ = p\nend\n"
 	input, pos := hoverMarkerPosition(t, src)
 	s := NewServer()
-	s.docs.Open("file:///test.nomi", input)
+	openText(s, "file:///test.nomi", input)
 	doc := s.docs.Get("file:///test.nomi")
 	sym := doc.Analysis.SymbolAt(pos)
 	if sym == nil {
@@ -125,7 +125,7 @@ end
 `
 	input, pos := hoverMarkerPosition(t, strings.Replace(src, "xs: Ascending", "xs: ▮Ascending", 1))
 	s := NewServer()
-	s.docs.Open("file:///test.nomi", input)
+	openText(s, "file:///test.nomi", input)
 	doc := s.docs.Get("file:///test.nomi")
 	sym := doc.Analysis.SymbolAt(pos)
 	if sym == nil {
@@ -169,7 +169,7 @@ func TestSubtype_HoverOnAWrittenFunctionInAStdDocument(t *testing.T) {
 	} {
 		input, pos := hoverMarkerPosition(t, strings.Replace(subtypeStdDoc, "Positive."+name+"(", "Positive.▮"+name+"(", 1))
 		s := NewServer()
-		s.docs.Open(subtypeStdURI, input)
+		openText(s, subtypeStdURI, input)
 		doc := s.docs.Get(subtypeStdURI)
 		if len(doc.Errors) > 0 || len(doc.Analysis.TypeErrors) > 0 {
 			t.Fatalf("the std document reports %v %v", doc.Errors, doc.Analysis.TypeErrors)
@@ -189,7 +189,7 @@ func TestSubtype_HoverOnAWrittenFunctionInAStdDocument(t *testing.T) {
 func TestSubtype_CompletionOffersTheWrittenFunctionsInAStdDocument(t *testing.T) {
 	src := strings.Replace(subtypeStdDoc, "    must Positive.option_from(1)", "    Positive.", 1)
 	s := NewServer()
-	s.docs.Open(subtypeStdURI, src)
+	openText(s, subtypeStdURI, src)
 	line := strings.Count(src[:strings.Index(src, "    Positive.\n")], "\n")
 	labels := completionLabels(t, s, subtypeStdURI, line, len("    Positive."))
 	if !labels["option_from"] {

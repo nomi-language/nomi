@@ -27,7 +27,7 @@ func directoryImportProject(t *testing.T, main string) (*Server, string, string)
 	})
 	s := NewServer()
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
-	s.docs.Open(uri, main)
+	openText(s, uri, main)
 	return s, uri, dir
 }
 
@@ -155,7 +155,7 @@ func TestFileImport_PathsBelowItsName(t *testing.T) {
 	})
 	s := NewServer()
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
-	s.docs.Open(uri, fileImportMain)
+	openText(s, uri, fileImportMain)
 
 	got := completionLabels(t, s, uri, 7, 15)
 	if !got["users"] || !got["roles"] || got["title"] {

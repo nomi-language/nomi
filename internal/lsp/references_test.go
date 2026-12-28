@@ -189,7 +189,7 @@ end
 
 	s := NewServer()
 	uri := fileuri.FromPath(mainFile)
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 
 	// `equal` at the call site sits on line 13; the identifier starts
 	// at column 22 ("  result = Equatable.equal?(p1, p2)"). Click inside
@@ -278,7 +278,7 @@ func TestFindReferences_InterfaceMethodIncludesImplDeclarations(t *testing.T) {
 
 	s := NewServer()
 	uri := fileuri.FromPath(mainFile)
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 
 	params := &protocol.ReferenceParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -331,7 +331,7 @@ func TestFindReferences_StdlibInterfaceMethodIncludesStdlibImplDeclarations(t *t
 	}
 	uri := fileuri.FromPath(absDiscrete)
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 
 	locs, err := ask(s, s.textDocumentReferences, &protocol.ReferenceParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{

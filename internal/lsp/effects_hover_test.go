@@ -186,7 +186,7 @@ func TestEffectHover_AProgramOpenedFromItsRecord(t *testing.T) {
 	text := storedProjectFiles["main.nomi"]
 	writer := NewServer()
 	writer.docs.SetEditorFolder(dir)
-	writer.docs.Open(uri, text)
+	openText(writer, uri, text)
 	if diags := lowerAsARun(writer, uri, text); len(diags) != 0 {
 		t.Fatalf("the entry's lowering reports %v", diags)
 	}
@@ -194,7 +194,7 @@ func TestEffectHover_AProgramOpenedFromItsRecord(t *testing.T) {
 
 	s := NewServer()
 	s.docs.SetEditorFolder(dir)
-	s.docs.Open(uri, text)
+	openText(s, uri, text)
 	if opened, _ := s.docs.StoredPrograms(); opened != 1 {
 		t.Fatalf("the server opened %d programs from records, want 1", opened)
 	}

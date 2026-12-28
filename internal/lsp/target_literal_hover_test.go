@@ -26,7 +26,7 @@ func TestHover_TargetTypedStringLiteralShowsItsType(t *testing.T) {
 			input, pos := hoverMarkerPosition(t, c.input)
 			uri := "file:///target_literal_hover_" + strings.ReplaceAll(c.name, " ", "_") + ".nomi"
 			s := NewServer()
-			s.docs.Open(uri, input)
+			openText(s, uri, input)
 			res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 				TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 					TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},

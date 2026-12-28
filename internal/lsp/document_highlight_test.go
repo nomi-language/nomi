@@ -20,7 +20,7 @@ func highlightsAt(t *testing.T, src string, line, char uint32) []string {
 	}
 	uri := pathToURI(path)
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	hs, err := ask(s, s.textDocumentDocumentHighlight, &protocol.DocumentHighlightParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},

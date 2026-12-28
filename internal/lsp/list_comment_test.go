@@ -34,7 +34,7 @@ end
 func TestListComment_HoverTokensAndCompletionInACommentedArgumentList(t *testing.T) {
 	uri := "file:///list_comment.nomi"
 	s := NewServer()
-	s.docs.Open(uri, listCommentSource)
+	openText(s, uri, listCommentSource)
 
 	// `double` on line 13 (0-based 12), column 9 (0-based 8).
 	hover, err := ask(s, s.textDocumentHover, &protocol.HoverParams{

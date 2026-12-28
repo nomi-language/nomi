@@ -14,7 +14,7 @@ const parseFixURI = "file:///parsefix/main.nomi"
 // every diagnostic the client holds.
 func parseFixActions(t *testing.T, s *Server, src, title string) []protocol.CodeAction {
 	t.Helper()
-	s.docs.Open(parseFixURI, src)
+	openText(s, parseFixURI, src)
 	snap := s.docs.Snapshot(parseFixURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -121,7 +121,7 @@ end
 			if got != tc.want {
 				t.Fatalf("got\n%s\nwant\n%s", got, tc.want)
 			}
-			s.docs.Open(parseFixURI, got)
+			openText(s, parseFixURI, got)
 			snap := s.docs.Snapshot(parseFixURI)
 			if diags := buildPublishedDiagnostics(parseFixURI, snap.Content, snap.Nodes, snap.Analysis, snap.Errors, snap.Analysis.TypeErrors); len(diags) != 0 {
 				t.Errorf("fixed program has diagnostics: %v", diags)

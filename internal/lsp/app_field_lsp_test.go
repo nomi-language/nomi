@@ -27,7 +27,7 @@ end
 `
 	uri := "file:///app_field.nomi"
 	server := NewServer()
-	server.docs.Open(uri, src)
+	openText(server, uri, src)
 	for _, name := range []string{"port", "name"} {
 		pos := appFieldCursor(t, src, "Services."+name, 1)
 		if got := appFieldHover(t, server, uri, pos); !strings.Contains(got, name) {
@@ -93,7 +93,7 @@ end
 `
 	uri := "file:///app_named.nomi"
 	server := NewServer()
-	server.docs.Open(uri, src)
+	openText(server, uri, src)
 	name := appFieldCursor(t, src, "App.port", 1)
 	owner := appOwnerCursor(t, src, "App.port", 1)
 
@@ -146,7 +146,7 @@ end
 `
 	uri := "file:///app_replace.nomi"
 	server := NewServer()
-	server.docs.Open(uri, src)
+	openText(server, uri, src)
 	want := "```nomi\nlogger: Logger\n```\n\n*app field of* `App`"
 	for idx, site := range []string{"with target", "call argument"} {
 		name := appFieldCursor(t, src, "App.logger", idx+1)
@@ -216,7 +216,7 @@ end
 	}
 	uri := pathToURI(path)
 	server := NewServer()
-	server.docs.Open(uri, src)
+	openText(server, uri, src)
 	rename := func(pos protocol.Position, newName string) *protocol.WorkspaceEdit {
 		t.Helper()
 		edit, err := ask(server, server.textDocumentRename, &protocol.RenameParams{

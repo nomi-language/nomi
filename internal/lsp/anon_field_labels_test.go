@@ -70,7 +70,7 @@ func renameAt(t *testing.T, src string, pos protocol.Position, newName string) [
 	}
 	uri := pathToURI(path)
 	server := NewServer()
-	server.docs.Open(uri, src)
+	openText(server, uri, src)
 	edit, err := ask(server, server.textDocumentRename, &protocol.RenameParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos},
 		NewName:                    newName,
@@ -181,7 +181,7 @@ func TestAnonLiteralLabels_HoverAndDefinition(t *testing.T) {
 	src := anonLabelsSrc
 	uri := "file:///anon_labels.nomi"
 	server := NewServer()
-	server.docs.Open(uri, src)
+	openText(server, uri, src)
 	for _, c := range []struct {
 		label, decl protocol.Position
 		name, hover string

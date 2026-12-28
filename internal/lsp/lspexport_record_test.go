@@ -21,10 +21,12 @@ import (
 )
 
 // The questions this package's tests ask, for TestLSPExport to ask again.
-// A test puts a request to a handler through ask, and lexes a text through
-// lexText. Both do only that, unless exportQuestionsEnv names a directory:
-// then they also write down the question, with the state of the project it
-// was asked in. TestLSPExport runs the tests so and answers the questions
+// A test puts a request to a handler through ask, opens a text through
+// openText or an rpcClient, and lexes one through lexText. They do only
+// that, unless exportQuestionsEnv names a directory: then they also write
+// down the question, with the state of the project it was asked in. A text
+// opened or lexed is a question about all of it, since many tests read what
+// it means with no request. TestLSPExport runs the tests so and answers the questions
 // itself, each on a server of its own with every document lowered, since a
 // test's own answer depends on what its server had finished.
 
@@ -36,8 +38,8 @@ const exportQuestionsEnv = "NOMI_LSP_QUESTIONS"
 type recordedQuestion struct {
 	Test  string
 	State exportState
-	// Kind is the request's row file, or "file" for a text a test lexed,
-	// which is asked about as a tracked file is.
+	// Kind is the request's row file, or "file" for a text a test opened or
+	// lexed, which is asked about as a tracked file is.
 	Kind     string
 	Document string
 	Range    protocol.Range
@@ -65,6 +67,29 @@ func lexText(src string) []token.Token {
 	return lexer.Lex(src)
 }
 
+// openText opens text in s as the document at uri, and checks it.
+func openText(s *Server, uri, text string) *analysis.Document {
+	doc := s.docs.Open(uri, text)
+	recordOpen(s, uri, text)
+	return doc
+}
+
+// recordOpen writes down that text is open in s, or is about to be, as the
+// document at uri.
+func recordOpen(s *Server, uri, text string) {
+	if dir := os.Getenv(exportQuestionsEnv); dir != "" {
+		recordIn(dir, s, uri, &text, recordedQuestion{Kind: "file"})
+	}
+}
+
+// completeManifest completes at pos in text, the manifest at uri.
+func completeManifest(s *Server, uri, text string, pos protocol.Position) []protocol.CompletionItem {
+	if dir := os.Getenv(exportQuestionsEnv); dir != "" {
+		recordIn(dir, s, uri, &text, recordedQuestion{Kind: "completion", Range: protocol.Range{Start: pos, End: pos}})
+	}
+	return s.manifestCompletion(uri, text, pos)
+}
+
 func recordRequest(dir string, s *Server, params any) {
 	var q recordedQuestion
 	doc := ""
@@ -73,7 +98,6 @@ func recordRequest(dir string, s *Server, params any) {
 		q.Range = protocol.Range{Start: p.Position, End: p.Position}
 	}
 	whole := func(kind string, d protocol.TextDocumentIdentifier) { q.Kind, doc = kind, string(d.URI) }
-	var moves []protocol.FileRename
 	switch p := params.(type) {
 	case *protocol.HoverParams:
 		at("hover", p.TextDocumentPositionParams)
@@ -128,17 +152,39 @@ func recordRequest(dir string, s *Server, params any) {
 	case *protocol.WorkspaceSymbolParams:
 		q.Kind, q.Text = "workspace_symbols", p.Query
 	case *protocol.RenameFilesParams:
-		q.Kind, moves = "file_rename", p.Files
+		q.Kind = "file_rename"
+		for _, f := range p.Files {
+			q.Moves = append(q.Moves, [2]string{f.OldURI, f.NewURI})
+		}
 	default:
 		panic(fmt.Sprintf("recordRequest does not know a request of type %T", params))
 	}
+	recordIn(dir, s, doc, nil, q)
+}
+
+// recordIn writes q down, asked of s about the document at doc, "" for
+// none, whose text is text when it is not what s has. q's moves are URIs.
+func recordIn(dir string, s *Server, doc string, text *string, q recordedQuestion) {
 	root := recordState(s, &q.State, doc)
 	name := func(uri string) string { return recordName(root, uriToPath(uri)) }
 	if doc != "" {
 		q.Document = name(doc)
 	}
-	for _, m := range moves {
-		q.Moves = append(q.Moves, [2]string{name(m.OldURI), name(m.NewURI)})
+	switch {
+	case text == nil:
+	case filepath.Ext(q.Document) == ".toml":
+		q.State.Files[q.Document] = *text
+	default:
+		q.State.Open[q.Document] = *text
+	}
+	if q.Kind == "file" && q.State.Base != "" {
+		if disk, ok := diskContent(protocol.DocumentUri(doc)); ok && disk == *text {
+			// One of the repository's files as it is, which the set files has.
+			return
+		}
+	}
+	for i, m := range q.Moves {
+		q.Moves[i] = [2]string{name(m[0]), name(m[1])}
 	}
 	recordQuestion(dir, q)
 }
@@ -207,8 +253,9 @@ func recordFiles(s *Server, root string) map[string]string {
 			return err
 		}
 		text := string(data)
-		if filepath.Ext(path) == ".toml" {
-			if edited, ok := s.contentForURI(protocol.DocumentUri(pathToURI(path))); ok {
+		// Asking for the text of another TOML file would make it an input.
+		if uri := pathToURI(path); isManifestURI(uri) || s.inputOpen(uri) {
+			if edited, ok := s.contentForURI(protocol.DocumentUri(uri)); ok {
 				text = edited
 			}
 		}

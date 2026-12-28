@@ -174,7 +174,7 @@ func TestReferences_IntoClosedFiles(t *testing.T) {
 	dir, s := crossFileProject(t)
 	libURI := fileuri.FromPath(filepath.Join(dir, "lib.nomi"))
 	src := "/// Doubles n.\npub fn double(n: Int) -> Int\n    n * 2\nend\n\npub struct Pair\n    a: Int\nend\n"
-	s.docs.Open(libURI, src)
+	openText(s, libURI, src)
 
 	locs, err := ask(s, s.textDocumentReferences, &protocol.ReferenceParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -204,7 +204,7 @@ func TestReferences_IntoClosedFiles(t *testing.T) {
 func TestRename_IntoClosedFiles(t *testing.T) {
 	dir, s := crossFileProject(t)
 	libURI := fileuri.FromPath(filepath.Join(dir, "lib.nomi"))
-	s.docs.Open(libURI, "/// Doubles n.\npub fn double(n: Int) -> Int\n    n * 2\nend\n\npub struct Pair\n    a: Int\nend\n")
+	openText(s, libURI, "/// Doubles n.\npub fn double(n: Int) -> Int\n    n * 2\nend\n\npub struct Pair\n    a: Int\nend\n")
 
 	edit, err := ask(s, s.textDocumentRename, &protocol.RenameParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -228,7 +228,7 @@ func TestRename_IntoClosedFiles(t *testing.T) {
 func TestDefinition_SelectiveImportIntoClosedFile(t *testing.T) {
 	dir, s := crossFileProject(t)
 	bURI := fileuri.FromPath(filepath.Join(dir, "b.nomi"))
-	s.docs.Open(bURI, "import lib.{double}\n\npub fn six(n: Int) -> Int\n    double(n) + double(n) + double(n)\nend\n")
+	openText(s, bURI, "import lib.{double}\n\npub fn six(n: Int) -> Int\n    double(n) + double(n) + double(n)\nend\n")
 
 	res, err := ask(s, s.textDocumentDefinition, &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -290,7 +290,7 @@ func TestClosedDiagnostics_PublishedAndRepublished(t *testing.T) {
 	}
 
 	libURI := fileuri.FromPath(filepath.Join(dir, "lib.nomi"))
-	s.docs.Open(libURI, "pub fn halve(n: Int) -> Int\n    n / 2\nend\n")
+	openText(s, libURI, "pub fn halve(n: Int) -> Int\n    n / 2\nend\n")
 	s.docs.UpdateImportEdges(libURI)
 	s.propagateAsync(libURI)
 	deadline := time.Now().Add(time.Minute)

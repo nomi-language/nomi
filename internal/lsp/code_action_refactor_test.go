@@ -39,7 +39,7 @@ func refactorSource(t *testing.T, src string) (string, protocol.Range) {
 func refactorActions(t *testing.T, s *Server, src string) ([]protocol.CodeAction, string) {
 	t.Helper()
 	clean, rng := refactorSource(t, src)
-	s.docs.Open(refactorURI, clean)
+	openText(s, refactorURI, clean)
 	snap := s.docs.Snapshot(refactorURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -92,7 +92,7 @@ func checkRefactor(t *testing.T, src, title string, kind protocol.CodeActionKind
 	if out, err := format.Format(edited); err != nil || out != edited {
 		t.Errorf("result is not nomi fmt output (err %v):\n%s\nformatted:\n%s", err, edited, out)
 	}
-	s.docs.Open(refactorURI, edited)
+	openText(s, refactorURI, edited)
 	snap := s.docs.Snapshot(refactorURI)
 	if len(snap.Errors) > 0 {
 		t.Fatalf("result does not parse: %v\n%s", snap.Errors, edited)

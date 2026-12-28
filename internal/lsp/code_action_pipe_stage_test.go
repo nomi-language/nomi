@@ -11,7 +11,7 @@ import (
 // every diagnostic the client holds.
 func pipeStageActions(t *testing.T, s *Server, uri, src string) []protocol.CodeAction {
 	t.Helper()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -67,7 +67,7 @@ func TestBarePipeStageFix_AppendsParentheses(t *testing.T) {
 	if edited != want {
 		t.Fatalf("got\n%s\nwant\n%s", edited, want)
 	}
-	s.docs.Open(pipeStageURI, edited)
+	openText(s, pipeStageURI, edited)
 	if errs := s.docs.Snapshot(pipeStageURI).Analysis.TypeErrors; len(errs) > 0 {
 		t.Fatalf("the fixed program has errors: %v", errs)
 	}
@@ -78,7 +78,7 @@ func TestBarePipeStageFix_AppendsParentheses(t *testing.T) {
 func TestBarePipeStageFix_NotOfferedForADotVariant(t *testing.T) {
 	src := "enum Dir\n    North\nend\n\nfn main()\n    d: Dir = 1 |> .North\n    _ = d\nend\n"
 	s := NewServer()
-	s.docs.Open(pipeStageURI, src)
+	openText(s, pipeStageURI, src)
 	found := false
 	for _, e := range s.docs.Snapshot(pipeStageURI).Analysis.TypeErrors {
 		found = found || strings.HasPrefix(e.Message, "a pipe stage is a call")
@@ -94,7 +94,7 @@ func TestBarePipeStageFix_NotOfferedForADotVariant(t *testing.T) {
 // thenActions returns the "Write `then`" fixes offered over every diagnostic.
 func thenActions(t *testing.T, s *Server, uri, src string) []protocol.CodeAction {
 	t.Helper()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -134,7 +134,7 @@ func TestLambdaPipeStageFix_InsertsThen(t *testing.T) {
 	if edited != want {
 		t.Fatalf("got\n%s\nwant\n%s", edited, want)
 	}
-	s.docs.Open(pipeStageURI, edited)
+	openText(s, pipeStageURI, edited)
 	if errs := s.docs.Snapshot(pipeStageURI).Analysis.TypeErrors; len(errs) > 0 {
 		t.Fatalf("the fixed program has errors: %v", errs)
 	}
@@ -144,7 +144,7 @@ func TestLambdaPipeStageFix_InsertsThen(t *testing.T) {
 func TestLambdaPipeStageFix_NotOfferedInParentheses(t *testing.T) {
 	src := "fn demo() -> Int\n    3 |> (fn n -> n + 1)\nend\n"
 	s := NewServer()
-	s.docs.Open(pipeStageURI, src)
+	openText(s, pipeStageURI, src)
 	found := false
 	for _, e := range s.docs.Snapshot(pipeStageURI).Analysis.TypeErrors {
 		found = found || strings.HasPrefix(e.Message, "a lambda is not a pipe stage")

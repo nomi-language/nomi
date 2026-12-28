@@ -19,7 +19,7 @@ func TestSignatureHelp_NamedTupleLiteral(t *testing.T) {
 		content, pos := splitCursor(t, src)
 		s := NewServer()
 		uri := "file:///sig_tuple.nomi"
-		s.docs.Open(uri, content)
+		openText(s, uri, content)
 		res, err := ask(s, s.textDocumentSignatureHelp, &protocol.SignatureHelpParams{
 			TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 				TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},

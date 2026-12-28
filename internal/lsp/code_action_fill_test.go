@@ -15,7 +15,7 @@ import (
 // diagnostic the client would hold, returning the fill fixes.
 func fillActions(t *testing.T, s *Server, uri, src string) []protocol.CodeAction {
 	t.Helper()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -74,7 +74,7 @@ func checkFill(t *testing.T, s *Server, uri, src, title string, allowed ...strin
 	if out, err := format.Format(edited); err != nil || out != edited {
 		t.Errorf("result is not nomi fmt output (err %v):\n%s\nformatted:\n%s", err, edited, out)
 	}
-	s.docs.Open(uri, edited)
+	openText(s, uri, edited)
 	snap := s.docs.Snapshot(uri)
 	if len(snap.Errors) > 0 {
 		t.Fatalf("result does not parse: %v\n%s", snap.Errors, edited)

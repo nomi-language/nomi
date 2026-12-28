@@ -37,7 +37,7 @@ func TestHover_NamedShapeLiteralHeads(t *testing.T) {
 
 		input, pos := hoverMarkerPosition(t, tc.src)
 		s := NewServer()
-		s.docs.Open("file:///heads.nomi", input)
+		openText(s, "file:///heads.nomi", input)
 		sym := s.docs.Get("file:///heads.nomi").Analysis.SymbolAt(pos)
 		if sym == nil || sym.Name != tc.want {
 			t.Errorf("%q: symbol at the head = %v, want %s", tc.src, sym, tc.want)

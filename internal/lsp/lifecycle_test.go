@@ -22,6 +22,7 @@ import (
 // rpcClient is an editor talking to a Server over the real JSON-RPC path.
 type rpcClient struct {
 	t     testing.TB
+	s     *Server
 	conn  *jsonrpc2.Conn
 	diags chan published
 	// refreshes counts the server's workspace/semanticTokens/refresh
@@ -42,7 +43,7 @@ func startRPC(t testing.TB, s *Server, root string) *rpcClient {
 	t.Helper()
 	server, client := net.Pipe()
 	go s.ServeStream(server)
-	c := &rpcClient{t: t, diags: make(chan published, 256)}
+	c := &rpcClient{t: t, s: s, diags: make(chan published, 256)}
 	c.conn = jsonrpc2.NewConn(context.Background(), jsonrpc2.NewBufferedStream(client, jsonrpc2.VSCodeObjectCodec{}),
 		jsonrpc2.HandlerWithError(func(_ context.Context, _ *jsonrpc2.Conn, req *jsonrpc2.Request) (any, error) {
 			if req.Method == string(protocol.MethodWorkspaceSemanticTokensRefresh) {
@@ -79,6 +80,9 @@ func startRPC(t testing.TB, s *Server, root string) *rpcClient {
 
 func (c *rpcClient) notify(method string, params any) {
 	c.t.Helper()
+	if open, ok := params.(protocol.DidOpenTextDocumentParams); ok {
+		recordOpen(c.s, string(open.TextDocument.URI), open.TextDocument.Text)
+	}
 	if err := c.conn.Notify(context.Background(), method, params); err != nil {
 		c.t.Fatalf("%s: %v", method, err)
 	}
@@ -511,7 +515,7 @@ func TestCompletion_StaleAnalysisMapsPositions(t *testing.T) {
 	s.snippetSupport = true
 	uri := "file:///stale.nomi"
 	old := "fn f(count: Int) -> Int\n    total = count + 1\n    total\nend\n"
-	s.docs.Open(uri, old)
+	openText(s, uri, old)
 
 	src := "// a comment\n// and another\n\nfn f(count: Int) -> Int\n    total = count + 1\n    tot" + cursorMark + "\n    total\nend\n"
 	text, pos := splitCursor(t, src)

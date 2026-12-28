@@ -358,7 +358,7 @@ func TestOperatorDiagnosticsStartAtTheOperator(t *testing.T) {
 	}, "\n")
 	uri := "file:///operator_position.nomi"
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis for the document")

@@ -28,7 +28,7 @@ end
 			input, pos := hoverMarkerPosition(t, strings.Replace(prog, "  MARK", tc.line, 1))
 			uri := "file:///map_spread_hover.nomi"
 			s := NewServer()
-			s.docs.Open(uri, input)
+			openText(s, uri, input)
 			doc := s.docs.Get(uri)
 			if doc == nil {
 				t.Fatal("doc not found after Open")
@@ -66,7 +66,7 @@ func TestCompletion_MapSpread(t *testing.T) {
 			src = strings.Replace(src, cursorMark, "", 1)
 			uri := "file:///map_spread_completion.nomi"
 			s := NewServer()
-			s.docs.Open(uri, src)
+			openText(s, uri, src)
 			labels := completionLabels(t, s, uri, 3, char)
 			want := "bonus"
 			if tc.name == "spread head" {

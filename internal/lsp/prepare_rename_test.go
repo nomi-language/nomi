@@ -59,7 +59,7 @@ func prepareRenameServer(t *testing.T) (*Server, string) {
 	s := NewServer()
 	s.docs.SetEditorFolder(dir)
 	uri := pathToURI(filepath.Join(dir, "main.nomi"))
-	snap := s.docs.Open(uri, prepareRenameMain)
+	snap := openText(s, uri, prepareRenameMain)
 	if snap.Analysis == nil || len(snap.Analysis.TypeErrors) > 0 {
 		t.Fatalf("main.nomi does not check: %v", snap.Analysis.TypeErrors)
 	}

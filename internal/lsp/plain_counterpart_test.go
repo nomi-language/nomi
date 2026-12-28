@@ -14,7 +14,7 @@ func TestPlainCounterpartHint_HintAndQuickFix(t *testing.T) {
 	s := NewServer()
 	src := "pub fn lead(names: NonEmptyList<String>) -> String\n    must List.first(names)\nend\n"
 	want := "pub fn lead(names: NonEmptyList<String>) -> String\n    NonEmptyList.first(names)\nend\n"
-	s.docs.Open(parseFixURI, src)
+	openText(s, parseFixURI, src)
 	snap := s.docs.Snapshot(parseFixURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -63,7 +63,7 @@ func TestPlainCounterpartHint_HintAndQuickFix(t *testing.T) {
 	if got != want {
 		t.Fatalf("fixed:\n%s\nwant:\n%s", got, want)
 	}
-	s.docs.Open(parseFixURI, got)
+	openText(s, parseFixURI, got)
 	snap = s.docs.Snapshot(parseFixURI)
 	if errs := snap.TypeErrors(); len(errs) > 0 {
 		t.Errorf("the fixed program does not check: %v", errs)

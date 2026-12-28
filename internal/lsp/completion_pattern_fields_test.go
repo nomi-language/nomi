@@ -79,7 +79,7 @@ func TestCompletion_StructPatternOpensOnBrace(t *testing.T) {
 	content, pos := splitCursor(t, src)
 	s := NewServer()
 	uri := "file:///pattern_brace.nomi"
-	s.docs.Open(uri, content)
+	openText(s, uri, content)
 	trigger := "{"
 	res, err := ask(s, s.textDocumentCompletion, &protocol.CompletionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{

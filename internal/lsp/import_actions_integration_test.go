@@ -101,7 +101,7 @@ func TestSelectiveInspectFixture_ServerFixAllKeepsBareImportedInspect(t *testing
 	uri := fileuri.FromPath(mustAbsPath(t, selectiveInspectFixturePath))
 
 	server := NewServer()
-	server.docs.Open(uri, content)
+	openText(server, uri, content)
 	only := []protocol.CodeActionKind{codeActionKindSourceFixAll}
 	result, err := ask(server, server.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
@@ -143,7 +143,7 @@ func TestStdMap_ServerFixAllKeepsSomeImport(t *testing.T) {
 	uri := fileuri.FromPath(mustAbsPath(t, path))
 
 	server := NewServer()
-	server.docs.Open(uri, content)
+	openText(server, uri, content)
 	only := []protocol.CodeActionKind{codeActionKindSourceFixAll}
 	result, err := ask(server, server.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},

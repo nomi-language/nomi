@@ -65,9 +65,9 @@ func anonFieldProject(t *testing.T, openRoutes bool) (s *Server, mainURI, routes
 	s = NewServer()
 	mainURI = fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	routesURI = fileuri.FromPath(filepath.Join(dir, "routes.nomi"))
-	s.docs.Open(mainURI, anonFieldMain)
+	openText(s, mainURI, anonFieldMain)
 	if openRoutes {
-		s.docs.Open(routesURI, anonFieldRoutes)
+		openText(s, routesURI, anonFieldRoutes)
 	}
 	if doc := s.docs.Snapshot(mainURI); doc == nil || len(doc.Analysis.TypeErrors) > 0 {
 		t.Fatalf("main.nomi does not check: %v", doc.Analysis.TypeErrors)

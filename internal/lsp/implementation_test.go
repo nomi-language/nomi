@@ -30,7 +30,7 @@ func TestImplementation_InterfaceName(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `interface Speech {` — Speech starts at line 0 (zero-based), col 10.
 	params := &protocol.ImplementationParams{
@@ -76,7 +76,7 @@ func TestImplementation_InterfaceMethod(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// Cursor on `speak` inside the interface body. The line reads
 	// `  fn speak(value: self) -> String` — `speak` starts at line 1
@@ -112,7 +112,7 @@ func TestImplementation_DerivedConformanceRemapsToConformanceEntry(t *testing.T)
 		"derive Hashable for Point\n" // 4  Hashable at char 7
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.ImplementationParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -146,7 +146,7 @@ func TestImplementation_DerivedConformanceAmongMultipleDerivesRemapsToEntry(t *t
 		"derive Hashable for Point\n" // 5  Hashable at char 7
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.ImplementationParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -175,7 +175,7 @@ func TestImplementation_UnrelatedSymbolReturnsNil(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.ImplementationParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -207,7 +207,7 @@ func TestImplementation_ADerivedFunctionGoesToItsDerive(t *testing.T) {
 		"end\n"
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.ImplementationParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{

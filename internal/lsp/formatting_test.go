@@ -14,7 +14,7 @@ func TestFormatting_StripsTailReturn(t *testing.T) {
 	want := "fn f(x: Int) -> Int\n    if x > 0 then return 1\n    x\nend\n"
 
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	edits, err := ask(s, s.textDocumentFormatting, &protocol.DocumentFormattingParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 	})

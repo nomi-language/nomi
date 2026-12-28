@@ -56,7 +56,7 @@ func TestDistinctStructFields_LabelsAreTheStructsFields(t *testing.T) {
 
 	uri := "file:///distinct_struct_fields.nomi"
 	server := NewServer()
-	server.docs.Open(uri, src)
+	openText(server, uri, src)
 	for i, label := range sites[1:] {
 		if got, want := appFieldHover(t, server, uri, label), "```nomi\nname: String\n```"; got != want {
 			t.Errorf("hover on label %d = %q, want %q", i, got, want)

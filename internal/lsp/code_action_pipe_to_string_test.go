@@ -24,7 +24,7 @@ const pipeToStringDecls = "type Fahrenheit Decimal end\n" +
 // the "Add `|> Display.to_string()`" fixes offered over them.
 func pipeToStringActions(t *testing.T, s *Server, uri, src string) ([]protocol.Diagnostic, []protocol.CodeAction) {
 	t.Helper()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -91,7 +91,7 @@ func TestPipeToStringFix_InsertsTheStage(t *testing.T) {
 	if edited != want {
 		t.Fatalf("got\n%s\nwant\n%s", edited, want)
 	}
-	s.docs.Open(pipeToStringURI, edited)
+	openText(s, pipeToStringURI, edited)
 	if errs := s.docs.Snapshot(pipeToStringURI).Analysis.TypeErrors; len(errs) > 0 {
 		t.Fatalf("the fixed program has errors: %v", errs)
 	}

@@ -192,7 +192,7 @@ func TestLoweringDiagnostics_AStdModuleLoweredWithTheProgram(t *testing.T) {
 	}
 	s := NewServer()
 	uri := pathToURI(path)
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	defer s.docs.Close(uri)
 	a, _ := s.loweringAnalysis(uri, src)
 	if a == nil {
@@ -276,7 +276,7 @@ func BenchmarkLoweringDiagnostics(b *testing.B) {
 		b.Logf("%s: first run: %v", rel, time.Since(start))
 		s := NewServer()
 		uri := pathToURI(path)
-		s.docs.Open(uri, src)
+		openText(s, uri, src)
 		a, _ := s.loweringAnalysis(uri, src)
 		name := filepath.Base(path)
 		b.Run("source/"+name, func(b *testing.B) {
@@ -294,7 +294,7 @@ func BenchmarkLoweringDiagnostics(b *testing.B) {
 		})
 		b.Run("analyze/"+name, func(b *testing.B) {
 			for i := range b.N {
-				s.docs.Open(uri, src+strings.Repeat("\n", i%2))
+				openText(s, uri, src+strings.Repeat("\n", i%2))
 			}
 		})
 	}

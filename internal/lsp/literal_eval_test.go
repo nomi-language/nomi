@@ -23,7 +23,7 @@ func openLiteralDoc(t testing.TB, src string) (*Server, *analysis.DocSnapshot) {
 	})
 	s := NewServer()
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 	snap := s.docs.Snapshot(uri)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("the document has no analysis")
