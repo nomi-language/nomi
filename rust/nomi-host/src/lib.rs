@@ -51,9 +51,10 @@
 //! `client` follows redirects and keeps connections, and `flight` is one of
 //! its requests. `handshake` opens a WebSocket and `websocket` carries its
 //! frames. `http` has the functions of `http/host` that open no connection,
-//! with `cookie` and the `jar` a client keeps cookies in, `mime` for headers, `sniff` for what kind of file octets
-//! are, `router` for Go's `ServeMux`, `content` for a file with its ranges,
-//! `multipart` for a form in parts and `bodies` for a limit on one.
+//! with `cookie` and the `jar` a client keeps cookies in, `mime` for headers,
+//! `sniff` for what kind of file octets are, `router` for Go's `ServeMux`,
+//! `content` for a file with its ranges, `multipart` for a form in parts, held
+//! or on its way, and `bodies` for a limit on one.
 //!
 //! `tls` is TLS over any of these connections, which makes a connection that
 //! the rest uses like the others. rustls speaks it, `nomi_crypto::x509` reads
@@ -67,9 +68,10 @@
 //! A `Regex`, a `Dynamic`, a `Hasher`, a `bytes.Builder`, a `Reader`, a
 //! `Writer`, a `File`, a `FileSystem`, a `Child`, a `Fake`, a connection, a
 //! listener, a WebSocket, a router, a server and its requests, a client and
-//! its responses, a cookie jar, and what reads the records or the tokens of a `Reader` are
-//! handles over a type of this crate ([`nomi_rt::Opaque`]). The first two are
-//! values: they compare and hash by their key.
+//! its responses, a cookie jar, a form and its parts, and what reads the
+//! records or the tokens of a `Reader` are handles over a type of this crate
+//! ([`nomi_rt::Opaque`]). The first two are values: they compare and hash by
+//! their key.
 //!
 //! Hashes are keyed by [`nomi_rt::hash_key`], the one key of the process, so
 //! `String.hash` answers what a Map hashes that String to.
@@ -297,6 +299,7 @@ fn acting(name: &str) -> Option<Acting> {
         server::acting,
         client::acting,
         jar::acting,
+        multipart::acting,
         wire::acting,
         crypto::acting,
         compress::acting,
