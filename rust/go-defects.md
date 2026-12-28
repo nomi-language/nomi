@@ -308,7 +308,6 @@ No crate copies these yet. `TestLSPExport` writes them as the Go server answers.
   std::actors lib/sql/sqlite` printed six answers: the calls are the same, and
   the way to one is another each time. It should be the same way each time.
   The export leaves it out.
-||||||| 15c9b4616
 
 ## The checker
 
