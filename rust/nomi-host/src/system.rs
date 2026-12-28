@@ -2,9 +2,8 @@
 //! `signals/host`, and the zone it is set to (internal/stdsystem,
 //! internal/stdterminal, internal/stdcalendar).
 //!
-//! The machine's name is that of a Unix system. Nothing here reads the user of
-//! the process, or the size or the mode of a terminal, so what needs one is
-//! not here or is unsupported.
+//! The machine's name and its users are those of a Unix system. Nothing here
+//! reads the size or the mode of a terminal, so what needs one is unsupported.
 
 use std::io::ErrorKind;
 
@@ -53,8 +52,11 @@ fn variable(name: &str) -> Result<Option<String>, Halt> {
     }
 }
 
+/// Something about the machine, or why it cannot be told.
+type Told<T> = Result<Result<T, String>, Halt>;
+
 /// A directory of the user's, or why there is none.
-type Place = Result<Result<String, String>, Halt>;
+type Place = Told<String>;
 
 type Variables<'a> = &'a dyn Fn(&str) -> Result<Option<String>, Halt>;
 
@@ -100,7 +102,7 @@ fn place(of: &Kind, os: &str, variable: Variables) -> Place {
 }
 
 /// A fact, or an error as std's `failure` reads one.
-fn fact(operation: &str, found: Place) -> Result<Value, Halt> {
+fn fact<T: Answer>(operation: &str, found: Told<T>) -> Result<Value, Halt> {
     if !cfg!(unix) {
         let what = format!("{operation} on this operating system");
         return Err(Halt::unsupported(what));
@@ -108,6 +110,26 @@ fn fact(operation: &str, found: Place) -> Result<Value, Halt> {
     let found = found?;
     let unavailable = |why: String| vec!["Unavailable".into(), operation.to_owned(), why];
     Ok(Tried(found.map_err(unavailable)).answer())
+}
+
+/// The user the process is of: a name and a number.
+#[cfg(unix)]
+fn user() -> Told<Vec<String>> {
+    use nix::unistd::{Uid, User};
+    let id = Uid::current();
+    Ok(match User::from_uid(id) {
+        Ok(Some(user)) => Ok(vec![user.name, id.to_string()]),
+        Ok(None) => Err(format!("user: unknown userid {id}")),
+        Err(error) => {
+            let error = said(&error.into());
+            Err(format!("user: lookup userid {id}: {error}"))
+        }
+    })
+}
+
+#[cfg(not(unix))]
+fn user() -> Told<Vec<String>> {
+    Err(Halt::unsupported("system.user on this operating system"))
 }
 
 /// The name the kernel has for the machine.
@@ -310,6 +332,7 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
         "system/host.cpu_count" | "tasks.cpu_count" => |_| Ok(cpu_count().answer()),
         "system/host.hostname" => |_| fact("system.hostname", hostname()),
         "system/host.executable" => |_| fact("system.executable", executable()),
+        "system/host.user" => |_| fact("system.user", user()),
         "system/host.home_dir" => |_| fact("system.home_dir", home(&variable)),
         "system/host.cache_dir" => |_| fact("system.cache_dir", place(&CACHE, os(), &variable)),
         "system/host.config_dir" => |_| fact("system.config_dir", place(&CONFIG, os(), &variable)),
@@ -376,6 +399,18 @@ mod tests {
         let uname = std::process::Command::new("uname").arg("-n").output();
         let uname = String::from_utf8(uname.unwrap().stdout).unwrap();
         assert_eq!(<&str>::read(&name), Some(uname.trim_end()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_user_is_the_one_that_id_prints() {
+        let user = crate::testing::Caller::default().must("system/host.user", &[]);
+        let user: Vec<&str> = Arg::read(&user).unwrap();
+        let id = |of| {
+            let id = std::process::Command::new("id").args(of).output();
+            String::from_utf8(id.unwrap().stdout).unwrap()
+        };
+        assert_eq!(user, [id(&["-un"][..]).trim_end(), id(&["-u"]).trim_end()]);
     }
 
     fn links(at: &str) -> ReadLink {
