@@ -16,6 +16,7 @@ use crate::output::Output;
 use crate::parts::whole_payload;
 use crate::program::{Failure, Program};
 use crate::schedule::{Clock, MainLine, Pace, Stop};
+use crate::signals;
 use crate::world::{locked, Host, World};
 
 /// One finished run.
@@ -154,6 +155,14 @@ pub(crate) struct Ending {
 }
 
 impl Ending {
+    fn ok() -> Ending {
+        Ending {
+            status: 0,
+            report: String::new(),
+            own: false,
+        }
+    }
+
     fn failed(report: String) -> Ending {
         Ending {
             status: 1,
@@ -166,18 +175,45 @@ impl Ending {
 /// Runs a program's boot and its `main`, shuts its scope down, and runs what
 /// the boot deferred (`entry` in internal/vm/main.go). A program
 /// that stopped where the engine cannot go on runs none of that.
+///
+/// A signal that stops the program shuts its scope down while `main` goes on
+/// (`InstallShutdownSignals` in rt/shutdown.go). Once that is done, `main` is
+/// given up where it stands.
 pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
-    let mut ending = main_run(line).await?;
-    line.drain().await?;
-    if let Some(failures) = clean_up(line).await? {
-        match &mut ending {
-            ending if ending.own => {}
-            Ending { status: 0, .. } => ending = Ending::failed(failures),
-            Ending { report, .. } => {
-                report.push_str("; cleanup error: ");
-                report.push_str(&failures);
+    let world = line.world.clone();
+    let mut ending = match boot_run(line).await? {
+        Some(failed) => Some(failed),
+        None => {
+            if world.stops_on_signals {
+                signals::hear_stops(&world).map_err(Stop::Halt)?;
             }
+            signals::unless_stopped(&world, main_run(line)).await?
         }
+    };
+    let stopped = signals::main_is_over(&world);
+    match &stopped {
+        None => line.drain().await?,
+        Some((task, _)) => {
+            if ending.is_some() {
+                line.answer_of(task).await?;
+            }
+            world.abandon_tasks();
+        }
+    }
+    let failures = clean_up(line).await?;
+    let mut ending = match (ending.take(), failures) {
+        (None, None) => Ending::ok(),
+        (None, Some(failures)) => Ending::failed(format!("nomi: {failures}")),
+        (Some(Ending { status: 0, .. }), Some(failures)) => Ending::failed(failures),
+        (Some(mut ending), Some(failures)) if !ending.own => {
+            ending.report.push_str("; cleanup error: ");
+            ending.report.push_str(&failures);
+            ending
+        }
+        (Some(ending), _) => ending,
+    };
+    if let Some((_, status)) = stopped {
+        ending.status = status;
     }
     if !ending.report.is_empty() {
         ending.report.push('\n');
@@ -185,22 +221,32 @@ pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
     Ok(ending)
 }
 
-async fn main_run(line: &mut MainLine) -> Result<Ending, Stop> {
-    let program = line.world.program.clone();
-    let faulted = |place: &str, stop| match stop {
+/// Runs a program's boot, when it has one. Answers how the program ended when
+/// that failed.
+async fn boot_run(line: &mut MainLine) -> Result<Option<Ending>, Stop> {
+    let booting = line.world.program.boot().map_err(Stop::Halt)?;
+    let Some((func, failure)) = booting else {
+        return Ok(None);
+    };
+    let startup = startup(line).map_err(Stop::Halt)?;
+    Ok(match boot(line, func, startup).await {
+        Ok(Ok(())) => None,
+        Ok(Err(result)) => Some(failed(line, error(&result)?, &failure).await?),
+        Err(stop) => Some(faulted("boot() failed: ", stop)?),
+    })
+}
+
+/// How a program ended that this stopped.
+fn faulted(place: &str, stop: Stop) -> Result<Ending, Stop> {
+    match stop {
         Stop::Halt(Halt::Fault(fault)) => Ok(Ending::failed(format!("{place}{fault}"))),
         stop => Err(stop),
-    };
-    if let Some((func, failure)) = program.boot().map_err(Stop::Halt)? {
-        let startup = startup(line).map_err(Stop::Halt)?;
-        match boot(line, func, startup).await {
-            Ok(Ok(())) => {}
-            Ok(Err(result)) => {
-                return failed(line, error(&result)?, &failure).await;
-            }
-            Err(stop) => return faulted("boot() failed: ", stop),
-        }
     }
+}
+
+/// Runs a program's `main`.
+async fn main_run(line: &mut MainLine) -> Result<Ending, Stop> {
+    let program = line.world.program.clone();
     let main = program.main().map_err(Stop::Halt)?;
     let result = match line.call(main, Vec::new()).await {
         Ok(result) => result,
@@ -208,11 +254,7 @@ async fn main_run(line: &mut MainLine) -> Result<Ending, Stop> {
     };
     let record = result.as_variant();
     if record.is_none_or(|r| r.variant_of(RESULT) != Some("Err")) {
-        return Ok(Ending {
-            status: 0,
-            report: String::new(),
-            own: false,
-        });
+        return Ok(Ending::ok());
     }
     let payload = error(&result)?;
     if failure::is_failure(&payload) {

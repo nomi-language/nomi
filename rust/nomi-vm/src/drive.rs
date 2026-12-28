@@ -55,6 +55,7 @@ impl<T: Send + 'static> Drive<T> {
         world: Shared<World>,
         script: impl Future<Output = T> + Send + 'static,
     ) -> Shared<Drive<T>> {
+        world.is_shared_as(&world);
         let drive = Shared::new(Drive {
             world,
             script: Mutex::new(Some(Box::pin(script))),
@@ -187,7 +188,8 @@ impl<T: Send + 'static> Drive<T> {
             return self.fail(Some(run.era), Stop::Halt(halt), held);
         }
         let Some(member) = run.member_of else {
-            world.answer_main(run.era, ended.map_err(Stop::of_main), run.own);
+            let ended = ended.map_err(Stop::of_main);
+            world.answer_main(run.era, Some(run.task), ended, run.own);
             return self.go_on(held);
         };
         let ended = match ended {
@@ -203,7 +205,7 @@ impl<T: Send + 'static> Drive<T> {
     /// next test may run by now.
     fn fail(&self, era: Held, stop: Stop, held: &mut Held) {
         if let Some(era) = era {
-            self.world.answer_main(era, Err(stop), Own::default());
+            self.world.answer_main(era, None, Err(stop), Own::default());
         }
         self.go_on(held);
     }
@@ -212,7 +214,8 @@ impl<T: Send + 'static> Drive<T> {
     /// on as many as `workers` of its own. This one then only waits, so a task
     /// that reads the program's input does not hold up the end.
     pub(crate) fn finish(self: &Shared<Self>, workers: usize) {
-        if workers > 1 {
+        // A signal could not stop a program whose one thread reads its input.
+        if workers > 1 || self.world.stops_on_signals {
             self.world
                 .schedule(|scheduler| scheduler.threads.starts_first(workers));
             if self.work_on_a_thread() {

@@ -1,6 +1,7 @@
 //! `nomi-engine run <image> [args]` runs a program's image as `nomi run`
 //! does: over this process's standard streams, environment, working directory
-//! and clock. The arguments are the program's.
+//! and clock. The arguments are the program's. SIGINT and SIGTERM shut the
+//! program down.
 //!
 //! `nomi-engine test <directory>` runs the tests of the images that the
 //! directory's manifest lists, over the same, and prints their report as
@@ -64,6 +65,7 @@ fn run(image: &Path, args: &[OsString]) -> Result<Outcome, String> {
         input: Box::new(std::io::stdin()),
         args: args.iter().map(|a| a.to_string_lossy().into()).collect(),
         output: Some(Box::new(write)),
+        stops_on_signals: true,
         ..Host::default()
     };
     Ok(run_on(&Arc::new(program), u64::MAX, Clock::Real, host).outcome)

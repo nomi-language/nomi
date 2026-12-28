@@ -252,6 +252,18 @@ fn read_byte(cx: &mut dyn Context) -> Result<Did<i64>, Halt> {
     })
 }
 
+/// Why the operating system sends a program none of the signals of
+/// `std::signals`, unless it does (rt/signals_other.go).
+fn no_signals() -> Option<String> {
+    let why = match std::env::consts::OS {
+        _ if cfg!(unix) => return None,
+        "wasi" => "WASI sends a program no signals",
+        "windows" => "Windows has no SIGHUP, SIGUSR1, SIGUSR2 or SIGWINCH",
+        _ => "a browser sends a program no signals",
+    };
+    Some(why.to_owned())
+}
+
 /// The number of this process. A WebAssembly program is given none, and asking
 /// the standard library for it traps. Go has 3 there (`os.Getpid`).
 pub(crate) fn process_id() -> u32 {
@@ -277,7 +289,7 @@ pub(crate) fn pure(name: &str) -> Option<Pure> {
         // This engine is in no release.
         "system/host.nomi_release" => |_| Ok(None::<String>.answer()),
         "calendar.local_zone_raw" => |_| Ok(Tried(local_zone()?).answer()),
-        "signals/host.unsupported" if cfg!(unix) => |_| Ok(None::<String>.answer()),
+        "signals/host.unsupported" => |_| Ok(no_signals().answer()),
         // Nothing here puts a terminal in a mode to leave.
         "terminal/host.leave_raw" => |_| Ok(Value::Unit),
         _ => return None,
