@@ -10,10 +10,13 @@ use std::path::Path;
 use nomi_text::quote::quote;
 
 use crate::problem::Problem;
-use crate::version::{self, compare, is_commit, is_hex, Id};
+use crate::version::{self, compare, is_commit, is_hex, Id, Release};
 
 /// The file beside the manifest, or at the workspace's root.
 pub const FILE: &str = "nomi.lock";
+
+/// The word that stands for the version of a package taken at a commit.
+const AT_COMMIT: &str = "commit";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Locked {
@@ -40,6 +43,74 @@ pub(crate) fn load(dir: &Path) -> Result<Vec<Locked>, Problem> {
         line: Some(line),
         message,
     })
+}
+
+const HEADER: &str = "\
+# nomi.lock locks each package this project fetches: its repository, its
+# directory there (. for the root), the tag (or `commit` for a package taken
+# at a commit), the commit and the hash of its files. nomi fetch, add,
+# remove and update write it; commit it.
+";
+
+/// The text of a lock that holds `packages`.
+pub(crate) fn write(mut packages: Vec<Locked>) -> String {
+    packages.sort_by(|x, y| x.id.cmp(&y.id));
+    let mut out = HEADER.to_string();
+    for x in &packages {
+        let subdir = Some(&*x.id.subdir).filter(|x| !x.is_empty());
+        let version = if is_commit(&x.version) {
+            AT_COMMIT
+        } else {
+            &x.version
+        };
+        let (repo, subdir) = (&x.id.repo, subdir.unwrap_or("."));
+        let direct = if x.direct { " direct" } else { "" };
+        let (commit, hash) = (&x.commit, &x.hash);
+        out.push_str(&format!(
+            "{repo} {subdir} {version} {commit} {hash}{direct}\n"
+        ));
+    }
+    out
+}
+
+/// What `lock` holds of `package`, at the version that it has.
+pub(crate) fn find<'l>(lock: &'l [Locked], package: &Release) -> Option<&'l Locked> {
+    let is_it = |x: &&Locked| x.id == package.id && x.version == package.version;
+    lock.iter().find(is_it)
+}
+
+/// What to say of a package that the lock does not have.
+pub(crate) fn no_entry(package: &Release, running: Option<&str>) -> String {
+    let why = match version::pinned(running, &package.id.repo) {
+        Some(running) if running == package.version => format!(
+            ": this nomi is release {running}, and takes the first-party libraries at that version"
+        ),
+        _ => String::new(),
+    };
+    format!("nomi.lock has no entry for package {package}{why}; run `nomi fetch` to add it")
+}
+
+impl Locked {
+    /// Holds a copy of the package to the lock: the hash of its files, and
+    /// the commit that its version named. A copy that is `new` is not in the
+    /// cache yet.
+    pub(crate) fn verify(&self, hash: &str, commit: &str, new: bool) -> Result<(), String> {
+        let package = Release {
+            id: self.id.clone(),
+            version: self.version.clone(),
+        };
+        let so = match new {
+            true => "So the repository's tag, the host or nomi.lock has been changed. Nothing was installed",
+            false => "These files are in the package cache, so the cache or nomi.lock has been changed",
+        };
+        if hash != self.hash {
+            return Err(format!("verifying {package}: checksum mismatch\n\tfiles:     {hash}\n\tnomi.lock: {}\n\nSECURITY ERROR\nThe files do not match the hash nomi.lock records for them. {so}", self.hash));
+        }
+        if commit != self.commit {
+            return Err(format!("verifying {package}: tag {} names commit {commit}, and nomi.lock records {}\n\nSECURITY ERROR\nThe tag has moved since nomi.lock was written. {so}", self.version, self.commit));
+        }
+        Ok(())
+    }
 }
 
 /// The version that `lock` has each repository at.
@@ -94,8 +165,7 @@ fn package(line: &str) -> Result<Locked, String> {
         subdir: subdir.to_string(),
     };
     let quoted = |x: &str| quote(x.as_bytes());
-    // The word `commit` stands for the version of a package taken at one.
-    let at_commit = version == "commit";
+    let at_commit = version == AT_COMMIT;
     if at_commit && !is_commit(commit) {
         let commit = quoted(commit);
         return Err(format!(

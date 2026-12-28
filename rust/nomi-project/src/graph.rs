@@ -15,7 +15,7 @@ use nomi_text::quote::quote;
 use crate::cache::{self, Held};
 use crate::lock::{self, Locked};
 use crate::manifest::{self, Manifest, Requirement};
-use crate::paths::{self, absolute, is_same};
+use crate::paths::{self, absolute, from_to, is_same};
 use crate::problem::{Problem, Reached};
 use crate::version::{self, compare, is_commit, Id, Release};
 use crate::workspace::Workspace;
@@ -41,13 +41,68 @@ pub(crate) struct Dependency {
 
 #[derive(Default)]
 pub(crate) struct Graph {
-    /// Each name the project's files import a package by, with its key.
+    /// The project's directory, or the workspace's for a whole one.
+    pub root: PathBuf,
+    /// Each name the project's files import a package by, with its key. Empty
+    /// for a whole workspace, whose members each have names of their own.
     pub names: BTreeMap<String, String>,
     pub dependencies: Vec<Dependency>,
     pub missing: Vec<Release>,
 }
 
-/// The packages that the one at `root` needs, whose manifest is `manifest`.
+impl Graph {
+    /// The dependency that is the package `id`.
+    pub fn find(&self, id: &Id) -> Option<&Dependency> {
+        let is_it = |x: &&Dependency| x.release.id == *id && !id.is_empty();
+        self.dependencies.iter().find(is_it)
+    }
+
+    /// The keys of the project's own dependencies that lead to the one with
+    /// `key`, in order.
+    pub fn through(&self, key: &str) -> Vec<String> {
+        let leads = |top: &str| {
+            let mut seen = HashSet::from([top]);
+            let mut work = vec![top];
+            while let Some(at) = work.pop() {
+                let next = self.dependencies.iter().find(|x| x.key == at);
+                let next = next.into_iter().flat_map(|x| x.names.values());
+                work.extend(next.map(String::as_str).filter(|x| seen.insert(x)));
+            }
+            seen.contains(key)
+        };
+        let own = self.dependencies.iter().filter(|x| x.is_direct);
+        let mut out: Vec<_> = own.map(|x| x.key.clone()).filter(|x| leads(x)).collect();
+        out.sort();
+        out
+    }
+}
+
+/// Answers the directory of a package, or None when there is no copy of it.
+pub(crate) type Find<'f> = dyn FnMut(&Release) -> Result<Option<PathBuf>, String> + 'f;
+
+/// A package whose dependencies are looked for.
+pub(crate) struct Main {
+    pub root: PathBuf,
+    /// Empty when its manifest has none, which a command that edits the
+    /// manifest lets pass.
+    pub name: String,
+    pub dependencies: Vec<Requirement>,
+}
+
+/// What a version is selected from for each repository.
+pub(crate) struct Selection<'a> {
+    /// The project, or each member of the workspace that is taken `whole`.
+    pub mains: &'a [Main],
+    pub in_workspace: bool,
+    pub whole: Option<&'a Workspace>,
+    /// The version that each repository starts at, which only a requirement
+    /// raises.
+    pub from: &'a BTreeMap<String, String>,
+    pub settings: &'a Settings,
+}
+
+/// The packages that the one at `root` needs, whose manifest is `manifest`,
+/// from the package cache.
 pub(crate) fn load(
     root: &Path,
     manifest: &Manifest,
@@ -55,56 +110,188 @@ pub(crate) fn load(
     settings: &Settings,
 ) -> Result<Graph, Problem> {
     let lock = lock::load(workspace.map_or(root, |x| &x.root))?;
-    let running = settings.release.as_deref();
-    let held = lock::versions(&lock, running);
-    let mut selected = held.clone();
-    loop {
-        let walk = Walk {
-            root,
-            manifest,
-            in_workspace: workspace.is_some(),
-            selected: &selected,
-            lock: &lock,
-            settings,
-            graph: Graph::default(),
-            taken: HashSet::new(),
-            wanted: BTreeMap::new(),
-            asked: BTreeMap::new(),
-            conflict: None,
+    let main = Main {
+        root: root.to_path_buf(),
+        name: manifest.name.clone(),
+        dependencies: manifest.dependencies.clone(),
+    };
+    let selection = Selection {
+        mains: &[main],
+        in_workspace: workspace.is_some(),
+        whole: None,
+        from: &lock::versions(&lock, settings.release.as_deref()),
+        settings,
+    };
+    selection.run(&mut |package| in_cache(package, &lock, settings))
+}
+
+/// The directory of a package in the cache. Its files are held to the hash
+/// that `nomi.lock` has for them when the settings are strict.
+fn in_cache(
+    package: &Release,
+    lock: &[Locked],
+    settings: &Settings,
+) -> Result<Option<PathBuf>, String> {
+    let is_strict = settings.is_strict;
+    let Some(cache) = &settings.cache else {
+        return match is_strict {
+            true => Err(cache::NO_CACHE.to_string()),
+            false => Ok(None),
         };
-        let Walk {
-            graph,
-            wanted,
-            asked,
-            conflict,
-            ..
-        } = walk.run()?;
-        let mut raised = false;
-        for (repo, version) in wanted {
-            let now = selected.entry(repo).or_default();
-            if compare(&version, now).is_gt() {
-                *now = version;
-                raised = true;
+    };
+    let held = cache::look(cache, package);
+    if !is_strict {
+        return Ok(match held {
+            Ok(Held::Package(copy)) => Some(copy.dir),
+            _ => None,
+        });
+    }
+    let running = settings.release.as_deref();
+    let locked = lock::find(lock, package).ok_or_else(|| lock::no_entry(package, running))?;
+    match held? {
+        Held::Package(copy) => {
+            locked.verify(&copy.hash, &copy.commit, false)?;
+            copy.usable(package).map(Some)
+        }
+        Held::Nothing | Held::Incomplete => Ok(None),
+        Held::NoDirectory => Err(no_directory(package)),
+    }
+}
+
+/// What to say of a package that its repository does not hold.
+pub(crate) fn no_directory(package: &Release) -> String {
+    let Id { repo, subdir } = &package.id;
+    let version = &package.version;
+    format!("repository {repo} has no directory {subdir} at {version}")
+}
+
+impl Selection<'_> {
+    /// The packages that the mains need, each where `find` has it.
+    pub fn run(&self, find: &mut Find) -> Result<Graph, Problem> {
+        let mut selected = self.from.clone();
+        loop {
+            let mut walks = Vec::new();
+            for main in self.mains {
+                walks.push(self.walk(main, &selected, find)?);
             }
-        }
-        if raised {
-            continue;
-        }
-        for (repo, asked) in &asked {
-            let Some(version) = held.get(repo) else {
+            let mut raised = false;
+            for (repo, version) in walks.iter().flat_map(|x| &x.wanted) {
+                let now = selected.entry(repo.clone()).or_default();
+                if compare(version, now).is_gt() {
+                    now.clone_from(version);
+                    raised = true;
+                }
+            }
+            if raised {
                 continue;
-            };
-            let version = version.clone();
-            let by = None;
-            if let Some(clash) = clash(repo, &Ask { version, by }, asked) {
+            }
+            for (repo, asked) in walks.iter().flat_map(|x| &x.asked) {
+                let Some(version) = self.from.get(repo) else {
+                    continue;
+                };
+                let version = version.clone();
+                let by = None;
+                if let Some(clash) = clash(repo, &Ask { version, by }, asked) {
+                    return Err(clash);
+                }
+            }
+            if let Some(clash) = walks.iter_mut().find_map(|x| x.conflict.take()) {
                 return Err(clash);
             }
+            return match (self.whole, walks.pop()) {
+                (Some(workspace), Some(last)) => {
+                    walks.push(last);
+                    join(workspace, self.mains, walks)
+                }
+                (None, Some(only)) => Ok(only.graph),
+                (_, None) => Ok(Graph::default()),
+            };
         }
-        return match conflict {
-            Some(clash) => Err(clash),
-            None => Ok(graph),
-        };
     }
+
+    fn walk(
+        &self,
+        main: &Main,
+        selected: &BTreeMap<String, String>,
+        find: &mut Find,
+    ) -> Result<Walked, Problem> {
+        let walk = Walk {
+            main,
+            in_workspace: self.in_workspace,
+            selected,
+            settings: self.settings,
+            find,
+            taken: HashSet::new(),
+            out: Walked::default(),
+        };
+        walk.run()
+    }
+}
+
+/// The packages of a whole workspace, whose members share one build.
+fn join(workspace: &Workspace, mains: &[Main], walks: Vec<Walked>) -> Result<Graph, Problem> {
+    let from_root = |x: &Path| from_to(&workspace.root, x);
+    let name = |main: &Main| match &*main.name {
+        "" => from_root(&main.root),
+        name => name.to_string(),
+    };
+    let mut first = BTreeMap::<&String, (String, &Ask)>::new();
+    for (main, walk) in mains.iter().zip(&walks) {
+        for (repo, ask) in &walk.asked {
+            let Some((other, with)) = first.get(repo) else {
+                first.insert(repo, (name(main), ask));
+                continue;
+            };
+            if let Some(why) = clash(repo, with, ask) {
+                let name = name(main);
+                return Err(Problem::Other(format!(
+                    "workspace members {other} and {name} cannot share one build: {why}"
+                )));
+            }
+        }
+    }
+    let place = |x: &Dependency| match &x.root {
+        Some(dir) if x.is_local => format!("from the directory {}", from_root(dir)),
+        _ => format!("fetched at {}", x.release.version),
+    };
+    let mut out = Graph {
+        root: workspace.root.clone(),
+        ..Graph::default()
+    };
+    // The member that each dependency was first found for.
+    let mut members = Vec::new();
+    for (main, walk) in mains.iter().zip(walks) {
+        for found in walk.graph.dependencies {
+            let id = &found.release.id;
+            let is_it = |x: &Dependency| match id.is_empty() {
+                true => x.is_local && x.root == found.root,
+                false => x.release.id == *id,
+            };
+            let Some(at) = out.dependencies.iter().position(is_it) else {
+                out.dependencies.push(found);
+                members.push(name(main));
+                continue;
+            };
+            let was = &mut out.dependencies[at];
+            let is_there = was.is_local == found.is_local
+                && (!found.is_local || was.root == found.root || {
+                    was.root.as_ref().zip(found.root.as_ref())
+                }
+                .is_some_and(|(x, y)| is_same(x, y)));
+            if !is_there {
+                let (other, name) = (&members[at], name(main));
+                let (was, now) = (place(was), place(&found));
+                return Err(Problem::Other(format!("workspace members {other} and {name} take {id} from two places: {other} {was}, and {name} {now}; a workspace takes each package from one place")));
+            }
+            was.is_direct |= found.is_direct;
+        }
+        for missing in walk.graph.missing {
+            if !out.missing.contains(&missing) {
+                out.missing.push(missing);
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// A repository at a version, and who asks for it. Without a name it is what
@@ -180,9 +367,9 @@ struct Written<'a> {
 }
 
 impl Locals {
-    fn of(root: &Path, manifest: &Manifest, settings: &Settings) -> Result<Locals, Problem> {
+    fn of(main: &Main, settings: &Settings) -> Result<Locals, Problem> {
         let mut out = Locals::default();
-        let own = &manifest.dependencies;
+        let (root, own) = (&*main.root, &main.dependencies);
         let named: HashSet<&Id> = own
             .iter()
             .map(|x| &x.id)
@@ -299,16 +486,21 @@ struct Step {
     top: String,
 }
 
-struct Walk<'a> {
-    root: &'a Path,
-    manifest: &'a Manifest,
+struct Walk<'a, 'f> {
+    main: &'a Main,
     in_workspace: bool,
     selected: &'a BTreeMap<String, String>,
-    lock: &'a [Locked],
     settings: &'a Settings,
-    graph: Graph,
+    find: &'a mut Find<'f>,
     /// The names that no other package may have in the program.
     taken: HashSet<String>,
+    out: Walked,
+}
+
+/// What a walk from one package finds.
+#[derive(Default)]
+struct Walked {
+    graph: Graph,
     /// The highest version that a repository is asked for at.
     wanted: BTreeMap<String, String>,
     /// The first that each repository is asked for by.
@@ -316,24 +508,28 @@ struct Walk<'a> {
     conflict: Option<Problem>,
 }
 
-impl<'a> Walk<'a> {
-    fn run(mut self) -> Result<Walk<'a>, Problem> {
-        let own = &self.manifest.dependencies;
-        let locals = Locals::of(self.root, self.manifest, self.settings)?;
+impl Walk<'_, '_> {
+    fn run(mut self) -> Result<Walked, Problem> {
+        let main = self.main;
+        let locals = Locals::of(main, self.settings)?;
+        self.out.graph.root.clone_from(&main.root);
         self.take_names();
         let mut work = VecDeque::new();
-        for entry in own {
-            let name = &self.manifest.name;
+        let name = match &*main.name {
+            "" => "this project",
+            name => name,
+        };
+        for entry in &main.dependencies {
             let by = match self.in_workspace {
                 true => format!("{name} ([dependencies] {})", entry.name),
-                false => name.clone(),
+                false => name.to_string(),
             };
             work.push_back(Step {
                 owner: None,
                 entry: entry.clone(),
                 local: locals.top.get(&entry.name).copied(),
                 by: Some(by),
-                from: self.root.to_path_buf(),
+                from: main.root.clone(),
                 top: String::new(),
             });
         }
@@ -364,38 +560,38 @@ impl<'a> Walk<'a> {
             if let Some(manifest) = &found.manifest {
                 found.names.insert(manifest.name.clone(), found.key.clone());
             }
-            let at = self.graph.dependencies.len();
+            let at = self.out.graph.dependencies.len();
             seen.insert(place, at);
             let more = follow(&step, &found, local.map(|x| &locals.all[x]), at)?;
-            self.graph.dependencies.push(found);
+            self.out.graph.dependencies.push(found);
             self.name(&step, at);
             work.extend(more);
         }
-        Ok(self)
+        Ok(self.out)
     }
 
     /// `std`, the project, and the files and directories at its root, which
     /// its own imports name, with what it calls its dependencies.
     fn take_names(&mut self) {
         self.taken.insert("std".to_string());
-        self.taken.insert(self.manifest.name.clone());
-        for (name, is_dir) in paths::names(self.root).unwrap_or_default() {
+        self.taken.insert(self.main.name.clone());
+        for (name, is_dir) in paths::names(&self.main.root).unwrap_or_default() {
             if is_dir {
                 self.taken.insert(name);
             } else if let Some(name) = name.strip_suffix(".nomi") {
                 self.taken.insert(name.to_string());
             }
         }
-        let own = self.manifest.dependencies.iter();
+        let own = self.main.dependencies.iter();
         self.taken.extend(own.map(|x| x.name.clone()));
     }
 
     /// Has the package that wrote the entry call the package at `at` by it.
     fn name(&mut self, step: &Step, at: usize) {
-        let key = self.graph.dependencies[at].key.clone();
+        let key = self.out.graph.dependencies[at].key.clone();
         let names = match step.owner {
-            Some(owner) => &mut self.graph.dependencies[owner].names,
-            None => &mut self.graph.names,
+            Some(owner) => &mut self.out.graph.dependencies[owner].names,
+            None => &mut self.out.graph.names,
         };
         names.insert(step.entry.name.clone(), key);
     }
@@ -410,14 +606,14 @@ impl<'a> Walk<'a> {
                 version: version.to_string(),
                 by: step.by.clone(),
             };
-            match self.asked.get(repo) {
-                None => _ = self.asked.insert(repo.clone(), ask),
-                Some(first) if self.conflict.is_none() => {
-                    self.conflict = clash(repo, first, &ask);
+            match self.out.asked.get(repo) {
+                None => _ = self.out.asked.insert(repo.clone(), ask),
+                Some(first) if self.out.conflict.is_none() => {
+                    self.out.conflict = clash(repo, first, &ask);
                 }
                 Some(_) => {}
             }
-            let wanted = self.wanted.entry(repo.clone()).or_default();
+            let wanted = self.out.wanted.entry(repo.clone()).or_default();
             if compare(version, wanted).is_gt() {
                 *wanted = version.to_string();
             }
@@ -438,7 +634,9 @@ impl<'a> Walk<'a> {
             }
         }
         self.taken.insert(key.clone());
-        let owner = step.owner.map(|x| self.graph.dependencies[x].key.clone());
+        let owner = step
+            .owner
+            .map(|x| self.out.graph.dependencies[x].key.clone());
         Dependency {
             key,
             release,
@@ -463,8 +661,8 @@ impl<'a> Walk<'a> {
         let id = step.entry.id.clone();
         let release = Release { id, version };
         let mut out = self.found(step, release.clone());
-        let Some(dir) = self.materialize(&release).map_err(Problem::Other)? else {
-            self.graph.missing.push(release);
+        let Some(dir) = (self.find)(&release).map_err(Problem::Other)? else {
+            self.out.graph.missing.push(release);
             return Ok(out);
         };
         let name = format!("package {release}");
@@ -478,64 +676,6 @@ impl<'a> Walk<'a> {
         out.manifest = manifest.map(Arc::new);
         out.root = Some(dir);
         Ok(out)
-    }
-
-    /// The directory of a package in the cache, or None when it is not there.
-    /// Its files are held to the hash that `nomi.lock` has for them.
-    fn materialize(&self, package: &Release) -> Result<Option<PathBuf>, String> {
-        let is_strict = self.settings.is_strict;
-        let Some(cache) = &self.settings.cache else {
-            return match is_strict {
-                true => Err("no package cache: NOMI_PACKAGE_CACHE is unset, and the environment names no home directory".to_string()),
-                false => Ok(None),
-            };
-        };
-        let held = cache::look(cache, package);
-        if !is_strict {
-            return Ok(match held {
-                Ok(Held::Package(copy)) => Some(copy.dir),
-                _ => None,
-            });
-        }
-        let is_it = |x: &&Locked| x.id == package.id && x.version == package.version;
-        let Some(locked) = self.lock.iter().find(is_it) else {
-            let running = self.settings.release.as_deref();
-            let why = match version::taken(running, &package.id.repo, "") {
-                running if running != package.version => String::new(),
-                running => format!(": this nomi is release {running}, and takes the first-party libraries at that version"),
-            };
-            return Err(format!(
-                "nomi.lock has no entry for package {package}{why}; run `nomi fetch` to add it"
-            ));
-        };
-        let copy = match held? {
-            Held::Package(copy) => copy,
-            Held::Nothing => return Ok(None),
-            Held::NoDirectory => {
-                let Id { repo, subdir } = &package.id;
-                let version = &package.version;
-                return Err(format!(
-                    "repository {repo} has no directory {subdir} at {version}"
-                ));
-            }
-        };
-        const CHANGED: &str =
-            "These files are in the package cache, so the cache or nomi.lock has been changed";
-        if copy.hash != locked.hash {
-            return Err(format!("verifying {package}: checksum mismatch\n\tfiles:     {}\n\tnomi.lock: {}\n\nSECURITY ERROR\nThe files do not match the hash nomi.lock records for them. {CHANGED}", copy.hash, locked.hash));
-        }
-        if copy.commit != locked.commit {
-            return Err(format!("verifying {package}: tag {} names commit {}, and nomi.lock records {}\n\nSECURITY ERROR\nThe tag has moved since nomi.lock was written. {CHANGED}", package.version, copy.commit, locked.commit));
-        }
-        if let Some(link) = copy.link {
-            return Err(format!("{package} holds {link}, a link: nomi installs only files and directories, so a package's directory may hold no link"));
-        }
-        if !copy.dir.join(manifest::FILE).is_file() {
-            return Err(format!(
-                "{package} has no nomi.toml, so it is not a Nomi package"
-            ));
-        }
-        Ok(Some(copy.dir))
     }
 }
 

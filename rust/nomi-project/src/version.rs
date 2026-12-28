@@ -7,7 +7,7 @@ use std::fmt;
 use nomi_text::quote::quote;
 
 /// The compiler's own repository, whose `lib/` shares the compiler's tags.
-const COMPILER: &str = "github.com/nomi-language/nomi";
+pub(crate) const COMPILER: &str = "github.com/nomi-language/nomi";
 
 /// Where a fetched package is: its repository, `host/path`, and its directory
 /// there, empty for the root.
@@ -47,12 +47,17 @@ impl fmt::Display for Release {
     }
 }
 
+/// The version a build takes `repo` at whatever tag is named, when there is
+/// one: a released nomi takes its own repository at its own release.
+pub(crate) fn pinned<'a>(running: Option<&'a str>, repo: &str) -> Option<&'a str> {
+    running.filter(|_| repo == COMPILER)
+}
+
 /// The version a build takes `repo` at when a requirement or `nomi.lock`
-/// names `version`. A released nomi takes its own repository at its own
-/// release, whatever tag is named.
+/// names `version`.
 pub(crate) fn taken<'a>(running: Option<&'a str>, repo: &str, version: &'a str) -> &'a str {
-    match running {
-        Some(running) if repo == COMPILER && !is_commit(version) => running,
+    match pinned(running, repo) {
+        Some(running) if !is_commit(version) => running,
         _ => version,
     }
 }
@@ -115,6 +120,31 @@ pub fn is_version(text: &str) -> bool {
     tag(text).is_some()
 }
 
+/// The whole version that a shorter or a longer text, `v1`, `v1.2` or
+/// `v1.2.3+more`, stands for. None for a whole one, and for another text.
+pub(crate) fn whole(text: &str) -> Option<String> {
+    let word = |x: &str| {
+        let plain = |x: u8| x.is_ascii_alphanumeric() || x == b'-';
+        !x.is_empty() && x.bytes().all(plain)
+    };
+    let whole = match text.split_once('+') {
+        Some((version, build)) if build.split('.').all(word) => version.to_string(),
+        Some(_) => return None,
+        None if text.contains('-') => return None,
+        None => match text.split('.').count() {
+            1 => format!("{text}.0.0"),
+            2 => format!("{text}.0"),
+            _ => return None,
+        },
+    };
+    is_version(&whole).then_some(whole)
+}
+
+/// Whether the tag comes before a release.
+pub(crate) fn is_prerelease(text: &str) -> bool {
+    tag(text).is_some_and(|x| !x.release)
+}
+
 /// The order of two versions. A commit, and no version, comes before each
 /// tag.
 pub(crate) fn compare(a: &str, b: &str) -> Ordering {
@@ -163,6 +193,15 @@ pub(crate) fn line(version: &str) -> &str {
         ("v0", "v0.0") => release,
         ("v0", minor) => minor,
         (major, _) => major,
+    }
+}
+
+/// Which versions make a line where `version` is.
+pub(crate) fn line_rule(version: &str) -> &'static str {
+    match line(version).split('.').collect::<Vec<_>>()[..] {
+        ["v0", _, _] => "below v0.1.0 each release is a line of its own",
+        ["v0", _] => "below v1.0.0 each minor version is a line of its own",
+        _ => "from v1.0.0 each major version is a line of its own",
     }
 }
 

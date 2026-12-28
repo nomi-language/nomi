@@ -10,7 +10,7 @@ use nomi_text::quote::quote;
 
 use crate::paths::{self, clean};
 use crate::problem::Problem;
-use crate::schema::{Document, PACKAGE};
+use crate::schema::{Document, DEPENDENCIES, PACKAGE};
 use crate::version::{self, Id};
 use crate::Settings;
 
@@ -101,11 +101,9 @@ impl Manifest {
     /// The manifest of the package at `root`, or None when it has none.
     pub fn load(root: &Path, settings: &Settings) -> Result<Option<Manifest>, Problem> {
         let path = root.join(FILE);
-        match fs::read_to_string(&path) {
-            Ok(text) => Manifest::parse(&path, &text, settings).map(Some),
-            Err(why) if why.kind() == ErrorKind::NotFound => Ok(None),
-            Err(why) => Err(Problem::Other(format!("read {}: {why}", path.display()))),
-        }
+        let text = read(&path)?;
+        text.map(|x| Manifest::parse(&path, &x, settings))
+            .transpose()
     }
 
     /// Reads `text`, which is the manifest at `path`.
@@ -115,20 +113,7 @@ impl Manifest {
         let nomi = doc.text(&["package", "nomi"]).unwrap_or_default();
         // A package for a later nomi may have keys that this one does not
         // know, so its release is looked at first.
-        let running = settings.release.as_deref();
-        if version::is_too_old(running, &nomi) {
-            let name = if name.is_empty() {
-                "with no name"
-            } else {
-                &name
-            };
-            return Err(Problem::TooOld {
-                package: format!("package {name}"),
-                needs: nomi,
-                running: running.unwrap_or_default().to_string(),
-                manifest: path.to_path_buf(),
-            });
-        }
+        refuse_older(&name, &nomi, path, settings)?;
         let mut tools = doc.keys(&["dependencies"]);
         tools.extend(Some(name.clone()).filter(|x| !x.is_empty()));
         doc.refuse_unknown(&tools)?;
@@ -139,11 +124,7 @@ impl Manifest {
             data: settings.locales,
         };
         let locales = languages.listed("locales")?;
-        if !nomi.is_empty() && !version::is_version(&nomi) {
-            let nomi = quote(nomi.as_bytes());
-            let why = format!("[package] nomi: {nomi} is not a nomi release, such as v0.2.0");
-            return Err(doc.at(&["package", "nomi"], why));
-        }
+        check_release(&doc, &nomi)?;
         let dependencies = dependencies(&doc, &name)?;
         let mut out = Manifest {
             path: path.to_path_buf(),
@@ -190,6 +171,83 @@ impl Manifest {
         tools.sort();
         [&self.entry_points[..], &tools[..]].concat()
     }
+}
+
+/// What an edit of `[dependencies]` reads of a manifest, and holds to its
+/// schema: the package's name, the release that it needs and the table.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Needs {
+    /// Empty when the manifest has none.
+    pub name: String,
+    pub dependencies: Vec<Requirement>,
+}
+
+impl Needs {
+    /// What the manifest of the package at `root` says, or None when it has
+    /// none.
+    pub fn load(root: &Path, settings: &Settings) -> Result<Option<Needs>, Problem> {
+        let path = root.join(FILE);
+        let text = read(&path)?;
+        text.map(|x| Needs::parse(&path, &x, settings)).transpose()
+    }
+
+    /// Reads `text`, which is the manifest at `path`. A problem names no line.
+    pub fn parse(path: &Path, text: &str, settings: &Settings) -> Result<Needs, Problem> {
+        let read = || {
+            let doc = Document::read(path, text, &DEPENDENCIES)?;
+            let name = doc.text(&["package", "name"]).unwrap_or_default();
+            let nomi = doc.text(&["package", "nomi"]).unwrap_or_default();
+            refuse_older(&name, &nomi, path, settings)?;
+            check_release(&doc, &nomi)?;
+            let dependencies = dependencies(&doc, &name)?;
+            Ok(Needs { name, dependencies })
+        };
+        read().map_err(|problem| match problem {
+            Problem::Manifest { path, message, .. } => Problem::Manifest {
+                path,
+                line: None,
+                message,
+            },
+            other => other,
+        })
+    }
+}
+
+/// The text of the file at `path`, or None when there is none.
+fn read(path: &Path) -> Result<Option<String>, Problem> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(why) if why.kind() == ErrorKind::NotFound => Ok(None),
+        Err(why) => Err(Problem::Other(format!("read {}: {why}", path.display()))),
+    }
+}
+
+/// Refuses a package whose source is for a later release than the running one.
+fn refuse_older(name: &str, needs: &str, path: &Path, settings: &Settings) -> Result<(), Problem> {
+    let running = settings.release.as_deref();
+    if !version::is_too_old(running, needs) {
+        return Ok(());
+    }
+    let name = if name.is_empty() {
+        "with no name"
+    } else {
+        name
+    };
+    Err(Problem::TooOld {
+        package: format!("package {name}"),
+        needs: needs.to_string(),
+        running: running.unwrap_or_default().to_string(),
+        manifest: path.to_path_buf(),
+    })
+}
+
+fn check_release(doc: &Document, nomi: &str) -> Result<(), Problem> {
+    if nomi.is_empty() || version::is_version(nomi) {
+        return Ok(());
+    }
+    let nomi = quote(nomi.as_bytes());
+    let why = format!("[package] nomi: {nomi} is not a nomi release, such as v0.2.0");
+    Err(doc.at(&["package", "nomi"], why))
 }
 
 /// The directory of the programs that `nomi tool` runs.

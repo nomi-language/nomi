@@ -29,11 +29,13 @@
 //! is no TOML is refused at the same line in other words.
 
 mod cache;
+mod disk;
 pub mod files;
 mod graph;
 mod lines;
 pub mod lock;
 pub mod manifest;
+pub mod packages;
 mod paths;
 mod problem;
 mod schema;

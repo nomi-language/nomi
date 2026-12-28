@@ -49,6 +49,39 @@ pub(crate) static WORKSPACE: Schema = Schema {
     table: table("", &[("members", Shape::Texts), ("exclude", Shape::Texts)]),
 };
 
+/// What an edit of a package's dependencies reads. A problem in the rest of
+/// the file, or a table of a dependency that is not there yet, is not in the
+/// way of the edit.
+pub(crate) static DEPENDENCIES: Schema = Schema {
+    file: crate::manifest::FILE,
+    table: table(
+        "",
+        &[
+            (
+                "package",
+                Shape::Table(table(
+                    "struct { Name string \"toml:\\\"name\\\"\"; Nomi string \"toml:\\\"nomi\\\"\" }",
+                    &[("name", Shape::Text), ("nomi", Shape::Text)],
+                )),
+            ),
+            ("dependencies", ENTRIES),
+        ],
+    ),
+};
+
+const ENTRIES: Shape = Shape::Entries(&Shape::Table(table(
+    "pkgcache.DependencyEntry",
+    &[
+        ("repo", Shape::Text),
+        ("subdir", Shape::Text),
+        ("version", Shape::Text),
+        ("commit", Shape::Text),
+        ("dir", Shape::Text),
+        ("effects", Shape::Texts),
+        ("effects_in_tests", Shape::Texts),
+    ],
+)));
+
 pub(crate) static PACKAGE: Schema = Schema {
     file: crate::manifest::FILE,
     table: table(
@@ -65,21 +98,7 @@ pub(crate) static PACKAGE: Schema = Schema {
                     ],
                 )),
             ),
-            (
-                "dependencies",
-                Shape::Entries(&Shape::Table(table(
-                    "pkgcache.DependencyEntry",
-                    &[
-                        ("repo", Shape::Text),
-                        ("subdir", Shape::Text),
-                        ("version", Shape::Text),
-                        ("commit", Shape::Text),
-                        ("dir", Shape::Text),
-                        ("effects", Shape::Texts),
-                        ("effects_in_tests", Shape::Texts),
-                    ],
-                ))),
-            ),
+            ("dependencies", ENTRIES),
             (
                 "i18n",
                 Shape::Table(table(
