@@ -84,7 +84,7 @@ pub(crate) fn look(cache: &Path, package: &Release) -> Result<Held, String> {
         _ => below(entry, subdir) != entry.path,
     };
     entries.retain(inside);
-    let dir = tree.join(subdir);
+    let dir = crate::paths::below(&tree, subdir);
     let (links, files): (Vec<_>, Vec<_>) = entries.iter().partition(|x| x.sum == "link");
     if !dir.is_dir() {
         return Ok(match files.is_empty() {

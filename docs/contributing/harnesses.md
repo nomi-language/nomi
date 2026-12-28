@@ -998,6 +998,26 @@ NOMI_EXPORT_IMAGES=<another empty dir> go test ./internal/vm -run '^TestIRImage_
 NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test go -- --nocapture
 ```
 
+### Project loading
+
+The crate `nomi-project` finds the package a file is in, reads `nomi.toml`,
+`nomi-workspace.toml` and `nomi.lock`, and answers the packages a program needs
+and the file each import names. Its crate doc says how. It reads the package
+cache and fetches nothing.
+
+`TestProjectExport` (`internal/analysis/project_export_test.go`) writes what the
+Go loader answers for every package and workspace tracked in the repository, and
+for the projects it makes: dependencies on the disk and in a package cache,
+workspaces, and manifests with an error in them. `projects_load_the_same`
+(`rust/nomi-project/tests/projects.rs`) requires the same answers, and the same
+errors but for the words of a TOML parser's. A new check of a manifest gets a
+project in `madeProjects`. Without its variable each test checks nothing:
+
+```sh
+NOMI_PROJECT_EXPORT=<empty dir> go test ./internal/analysis -run '^TestProjectExport$' -count=1
+NOMI_PROJECT_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-project
+```
+
 ### Source to image
 
 The crate `nomi-compile` makes an image from a program's sources with no Go: it

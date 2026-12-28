@@ -149,7 +149,8 @@ impl Project {
         let root = paths::absolute(root);
         let manifest = Manifest::load(&root, settings).map_err(of_this_project)?;
         let main = graph::main_package(&root, settings);
-        let main_manifest = match main == root {
+        let is_main = main == root;
+        let main_manifest = match is_main {
             true => manifest.clone(),
             false => Manifest::load(&main, settings).map_err(of_this_project)?,
         };
@@ -171,7 +172,7 @@ impl Project {
             via: String::new(),
         };
         Ok(Project {
-            packages: packages(own, &graph),
+            packages: packages(own, &graph, is_main),
             missing: graph.missing,
             workspace,
         })
@@ -238,9 +239,9 @@ impl Project {
     }
 }
 
-/// The program's packages, where `own` can be one of the graph's when it is a
-/// dependency whose tool runs.
-fn packages(mut own: Package, graph: &graph::Graph) -> Vec<Package> {
+/// The program's packages. `own` is the graph's main package, or else one of
+/// its dependencies, whose tool runs. An entry can name the main package too.
+fn packages(mut own: Package, graph: &graph::Graph, is_main: bool) -> Vec<Package> {
     let place = graph::position(graph, &own.root);
     let own_key = place.map_or("", |x| &graph.dependencies[x].key);
     let is_usable = |key: &str| {
@@ -255,7 +256,8 @@ fn packages(mut own: Package, graph: &graph::Graph) -> Vec<Package> {
         }
         out
     };
-    own.names = names(place.map_or(&graph.names, |x| &graph.dependencies[x].names));
+    let written = place.filter(|_| !is_main);
+    own.names = names(written.map_or(&graph.names, |x| &graph.dependencies[x].names));
     if let Some(manifest) = &own.manifest {
         own.names.insert(manifest.name.clone(), String::new());
     }
