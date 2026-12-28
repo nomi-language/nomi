@@ -187,7 +187,7 @@ impl FileSystem {
     /// process's working directory.
     #[cfg(unix)]
     pub fn disk(cwd: Option<String>) -> Shared<FileSystem> {
-        FileSystem::of(Some(Box::new(disk::Disk { cwd })), false)
+        FileSystem::of(Some(Box::new(disk::Disk::Whole(cwd))), false)
     }
 
     #[cfg(not(unix))]
@@ -258,6 +258,13 @@ fn escapes(path: &str) -> IoError {
         reason: "the path leads outside the directory it is confined to",
     }
 }
+
+/// The error of a temporary directory for what is confined to a directory,
+/// since the temporary one would not be in it.
+const NO_TEMP_DIR: IoError = IoError::Unsupported {
+    operation: "fs.make_temp_dir",
+    target: "fs.within",
+};
 
 /// The directory a path is in, or `None` for one without a directory part.
 fn parent_of(path: &str) -> Option<&str> {

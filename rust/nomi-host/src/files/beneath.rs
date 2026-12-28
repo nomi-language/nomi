@@ -43,6 +43,15 @@ pub(super) enum Fault {
 }
 
 impl Fault {
+    /// This one where Go's error no longer says that the path leads out
+    /// (rust/go-defects.md).
+    pub(super) fn unsaid(self) -> Fault {
+        match self {
+            Fault::Escapes => Fault::Os(Error::other("the path leads out")),
+            fault => fault,
+        }
+    }
+
     pub(super) fn is_missing(&self) -> bool {
         match self {
             Fault::Escapes => false,
@@ -404,9 +413,7 @@ impl Root {
                         Ok(info) if file_type(&info) == FileType::Directory => Ok(()),
                         Ok(_) => Err(Errno::NOTDIR.into()),
                         Err(fault) if fault.is_missing() => Err(Errno::EXIST.into()),
-                        // Go loses that it was this (rust/go-defects.md).
-                        Err(Fault::Escapes) => Err(Error::other("the path leads out").into()),
-                        Err(fault) => Err(fault.into()),
+                        Err(fault) => Err(fault.unsaid().into()),
                     }
                 }
                 _ => Ok(made?),
