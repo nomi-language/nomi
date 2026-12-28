@@ -57,7 +57,7 @@ pub fn run_tests(
         let host = Host {
             files: unit.files.clone(),
             display: unit.display.clone(),
-            output: Some(Box::new(move |on, text| locked(&to).write(on, text))),
+            output: Some(Box::new(move |on, octets| locked(&to).write(on, octets))),
             ..Host::default()
         };
         let world = World::new(unit.program.clone(), steps, pace, host);
@@ -81,10 +81,8 @@ pub fn run_tests(
             output: output(),
         };
     }
-    let mut report = Vec::new();
-    let failed = report_run(&mut report, false, "", &cases);
     let mut output = output();
-    output.stdout.push_str(&String::from_utf8_lossy(&report));
+    let failed = report_run(&mut output.stdout, false, "", &cases);
     Ran {
         outcome: Outcome::Exited(failed.into()),
         output,
@@ -158,7 +156,7 @@ async fn run_case(line: &mut MainLine, clock: Clock, test: &TestCase) -> Result<
     Ok(Case {
         name: String::new(),
         failure,
-        output: printed.out.into_bytes(),
+        output: printed.out,
         rows: printed.rows,
     })
 }

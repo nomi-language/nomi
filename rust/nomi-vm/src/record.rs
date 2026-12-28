@@ -105,9 +105,9 @@ impl Record {
     }
 
     /// The transcript it must print.
-    pub fn expected(&self) -> Result<String, String> {
+    pub fn expected(&self) -> Result<Vec<u8>, String> {
         let path = self.dir.join("expected.txt");
-        std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
+        std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
     }
 
     /// Runs it from the start, each image for at most `steps` instructions.

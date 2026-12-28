@@ -85,7 +85,8 @@ impl Session {
         let script = async move {
             match run_main(&mut line).await {
                 Ok(ending) => {
-                    line.world.write(Standard::Error, &ending.report);
+                    let report = ending.report.as_bytes();
+                    line.world.write(Standard::Error, report);
                     Outcome::Exited(ending.status)
                 }
                 Err(stop) => ended(stop),
@@ -335,11 +336,15 @@ mod tests {
     use nomi_image::{Temp, ValShape};
 
     use super::*;
-    use crate::testing::{Body, Build};
+    use crate::testing::{utf8, Body, Build};
 
     fn outcome(program: &Shared<Program>) -> (Outcome, String, String) {
         let ran = run(program, 10_000, Clock::Virtual);
-        (ran.outcome, ran.output.stdout, ran.output.stderr)
+        (
+            ran.outcome,
+            utf8(ran.output.stdout),
+            utf8(ran.output.stderr),
+        )
     }
 
     /// A boot that defers "first" and then "second", and answers an app
@@ -565,7 +570,7 @@ mod tests {
         assert_eq!(ran.outcome, Outcome::Exited(0));
         let want =
             "Ok(Some(first))\nOk(Some(own))\n\nOk(Some(second))\nOk(Some(third))\nOk(None)\n";
-        assert_eq!(ran.output.stdout, want);
+        assert_eq!(utf8(ran.output.stdout), want);
     }
 
     #[test]
@@ -585,9 +590,9 @@ mod tests {
         assert_eq!(ran.outcome, Outcome::Exited(1));
         assert_eq!(ran.output, Output::default());
         let taken = locked(&taken);
-        assert_eq!(taken.stdout, "main\nsecond\nfirst\n");
+        assert_eq!(taken.stdout, b"main\nsecond\nfirst\n");
         let report = "main\nline 7: deferred cleanup failed";
-        assert!(taken.stderr.starts_with(report));
+        assert!(taken.stderr.starts_with(report.as_bytes()));
     }
 
     #[test]
@@ -612,6 +617,6 @@ mod tests {
             ..Host::default()
         };
         let ran = run_on(&b.program(), 10_000, Clock::Virtual, host);
-        assert_eq!(ran.output.stdout, "one\n--two\n");
+        assert_eq!(ran.output.stdout, b"one\n--two\n");
     }
 }

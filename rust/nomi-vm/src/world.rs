@@ -26,7 +26,7 @@ pub struct Host {
     pub display: Option<Shared<Display>>,
     /// The arguments its boot is given.
     pub args: Vec<String>,
-    /// What takes the text it writes. Without one the run keeps it all and
+    /// What takes the bytes it writes. Without one the run keeps it all and
     /// answers it at its end ([`Ran::output`](crate::Ran::output)).
     pub output: Option<Sink>,
 }
@@ -163,10 +163,10 @@ impl World {
         }
     }
 
-    /// Writes a text to a standard stream, whole.
-    pub(crate) fn write(&self, to: Standard, text: &str) {
-        if !text.is_empty() {
-            (*locked(&self.output))(to, text);
+    /// Writes to a standard stream, whole.
+    pub(crate) fn write(&self, to: Standard, octets: &[u8]) {
+        if !octets.is_empty() {
+            (*locked(&self.output))(to, octets);
         }
     }
 
@@ -326,7 +326,7 @@ impl World {
     pub(crate) fn report(&self, what: &str, panicked: bool, message: &str) {
         let how = if panicked { "panicked" } else { "trapped" };
         let text = format!("nomi: {what} {how}: {message}\n");
-        self.write(Standard::Error, &text);
+        self.write(Standard::Error, text.as_bytes());
     }
 
     /// Starts a virtual clock at the date Go's starts at (testing/synctest),

@@ -63,10 +63,7 @@ fn run(image: &Path, args: &[OsString]) -> Result<Outcome, String> {
     let host = Host {
         input: Box::new(std::io::stdin()),
         args: args.iter().map(|a| a.to_string_lossy().into()).collect(),
-        output: Some(Box::new(|on, text| match on {
-            Standard::Output => write(std::io::stdout(), text),
-            Standard::Error => write(std::io::stderr(), text),
-        })),
+        output: Some(Box::new(write)),
         ..Host::default()
     };
     Ok(run_on(&Arc::new(program), u64::MAX, Clock::Real, host).outcome)
@@ -75,15 +72,15 @@ fn run(image: &Path, args: &[OsString]) -> Result<Outcome, String> {
 /// Writes what the tests' run printed. Without a report there is only what
 /// something outside every test printed.
 fn tested(ran: Ran) -> Outcome {
-    print!("{}", ran.output.stdout);
-    eprint!("{}", ran.output.stderr);
+    write(Standard::Output, &ran.output.stdout);
+    write(Standard::Error, &ran.output.stderr);
     ran.outcome
 }
 
 fn record(dir: &Path, pace: Pace) -> Result<Outcome, String> {
     let Ran { outcome, output } = Record::read(dir)?.run(u64::MAX, pace)?;
     if let Outcome::Exited(_) = outcome {
-        print!("{}", output.transcript());
+        write(Standard::Output, &output.transcript());
     }
     Ok(outcome)
 }
@@ -94,8 +91,12 @@ const BROKEN_PIPE: i32 = 128 + 13;
 /// Writes to one of the process's streams, for a reader to see at once. A
 /// pipe that nothing reads ends the process, as SIGPIPE ends one that Go
 /// wrote. A program is not told of another error.
-fn write(mut to: impl Write, text: &str) {
-    let wrote = to.write_all(text.as_bytes()).and_then(|()| to.flush());
+fn write(on: Standard, octets: &[u8]) {
+    let to: &mut dyn Write = match on {
+        Standard::Output => &mut std::io::stdout(),
+        Standard::Error => &mut std::io::stderr(),
+    };
+    let wrote = to.write_all(octets).and_then(|()| to.flush());
     if wrote.is_err_and(|e| e.kind() == ErrorKind::BrokenPipe) {
         std::process::exit(BROKEN_PIPE);
     }

@@ -1,20 +1,16 @@
 use nomi_image::{ArithOp, AssertKeyword, IterDomain, IterOp, SymbolId, Temp, ValShape};
 
 use super::*;
-use crate::testing::{Body, Build};
+use crate::testing::{utf8, Body, Build};
 
 /// The report of a program's tests.
 fn report(b: Build) -> String {
     let run = run_tests(&[whole(b)], None, 100_000, Clock::Virtual);
-    let status = i32::from(run.output.stdout.contains("FAIL"));
-    assert_eq!(
-        run.outcome,
-        Outcome::Exited(status),
-        "{}",
-        run.output.stdout
-    );
-    assert_eq!(run.output.stderr, "");
-    run.output.stdout
+    let printed = utf8(run.output.stdout);
+    let status = i32::from(printed.contains("FAIL"));
+    assert_eq!(run.outcome, Outcome::Exited(status), "{printed}");
+    assert_eq!(run.output.stderr, b"");
+    printed
 }
 
 fn whole(b: Build) -> Unit {
@@ -561,7 +557,29 @@ fn one_test_the_engine_cannot_run_leaves_no_report() {
     let run = run_tests(&[whole(b)], None, 1000, Clock::Virtual);
     let what = "host no.such".to_owned();
     assert_eq!(run.outcome, Outcome::Unsupported(what));
-    assert_eq!(run.output.stdout, "");
+    assert_eq!(run.output.stdout, b"");
+}
+
+/// A program may write bytes that are no text, and a report holds them as they
+/// are.
+#[test]
+fn a_test_may_print_what_is_not_utf_8() {
+    let mut b = Build::new();
+    let t = b.symbol("t");
+    b.func(t, 0, false, |f| {
+        let text = f.text("é");
+        let octets = f.intrinsic("strings.String.to_bytes", &[text]);
+        let [from, to] = [0, 1].map(|at| f.int(at));
+        let half = f.intrinsic("bytes.Bytes.slice", &[octets, from, to]);
+        let output = f.intrinsic("io.standard_output", &[]);
+        f.intrinsic("io.Writer.write", &[output, half]);
+        f.unit();
+    });
+    b.test("t", t, None);
+    let run = run_tests(&[whole(b)], None, 1000, Clock::Virtual);
+    assert_eq!(run.outcome, Outcome::Exited(0));
+    let want = b"ok t\n  \xc3\ntest result: ok. 1 passed, 0 failed\n";
+    assert_eq!(run.output.stdout, want);
 }
 
 #[test]
@@ -592,7 +610,7 @@ fn one_report_covers_every_image_and_follows_what_main_printed() {
     );
     assert_eq!(run.outcome, Outcome::Exited(0));
     let want = "main ran\nok a\nok b\ntest result: ok. 2 passed, 0 failed\n";
-    assert_eq!(run.output.stdout, want);
+    assert_eq!(utf8(run.output.stdout), want);
 }
 
 #[test]
@@ -617,7 +635,7 @@ fn a_report_names_each_images_file_before_its_tests() {
     let units = [unit("a_test.nomi"), unit("b_test.nomi")];
     let run = run_tests(&units, None, 1000, Clock::Virtual);
     let want = "ok a_test.nomi :: t\nok b_test.nomi :: t\n";
-    assert!(run.output.stdout.starts_with(want));
+    assert!(run.output.stdout.starts_with(want.as_bytes()));
 }
 
 /// One that waits and one that computes. The first of the two is over in

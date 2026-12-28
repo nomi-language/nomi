@@ -153,7 +153,8 @@ fn judge(record: &Record, pace: Pace) -> Verdict {
     Verdict::Pass
 }
 
-fn first_difference(want: &str, got: &str) -> String {
+fn first_difference(want: &[u8], got: &[u8]) -> String {
+    let [want, got] = [want, got].map(String::from_utf8_lossy);
     let mut got_lines = got.split('\n');
     for (i, want) in want.split('\n').enumerate() {
         match got_lines.next() {
