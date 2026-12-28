@@ -22,9 +22,15 @@ pub enum Item {
     FieldDefault(TypeId, Vec<(Str, Ty)>, Option<Str>, Str),
     Once(OnceId),
     /// A literal with nothing in its holes, by its name in its file.
-    Literal(FileId, Str),
-    /// The text of an error that `must` met.
-    Failure(Ty),
+    /// One in a test of a file that is no part of the program is
+    /// marked: it has no linkage name.
+    Literal(FileId, Str, bool),
+    /// What checks a literal's text, by its name in its file.
+    Check(FileId, Str),
+    /// The text of an error, by the name of what fails with it.
+    Failure(Str, Ty),
+    /// The text of the error the program's `main` or `boot` answers.
+    Ended(FnId),
     Test(u32),
 }
 
@@ -81,16 +87,22 @@ impl Builder<'_> {
                     None,
                 )
             }
-            Item::Literal(file, name) => {
+            Item::Literal(_, name, true) => (format!("literal {name}"), String::new(), None),
+            Item::Literal(file, name, false) => {
                 let module = &self.tables.file(*file).module;
                 let name = format!("literal {name}");
                 let link = format!("{module}.{name}");
                 (name, link, None)
             }
             Item::Test(n) => (format!("test/{}", n + 1), String::new(), None),
-            Item::Failure(ty) => {
-                let name = format!("`must` failure {}", spelled(self.tables, *ty, true));
-                (name, String::new(), None)
+            Item::Check(_, name) => (format!("check {name}"), String::new(), None),
+            Item::Failure(of, _) => (of.to_string(), String::new(), None),
+            Item::Ended(func) => {
+                let name = match self.tables.func(*func).boot {
+                    true => "boot failure",
+                    false => "main failure",
+                };
+                (name.to_string(), String::new(), None)
             }
         }
     }
@@ -133,6 +145,7 @@ impl Builder<'_> {
         self.rebuilding.clear();
         self.args.clear();
         self.body = None;
+        self.testing = matches!(item, Item::Test(_));
         let sym = self.symbol(item.clone());
         let mut func = match item {
             Item::Function(of) => {
@@ -183,7 +196,7 @@ impl Builder<'_> {
                 let decl = self.made_decl(once.file, once.pos, ty);
                 self.declared(&decl, &body, ty)?
             }
-            Item::Literal(file, _) => {
+            Item::Literal(file, ..) => {
                 let Some(Site::Literal(literal, at, ty)) = self.sites.get(item).cloned() else {
                     return gap("a literal of no text");
                 };
@@ -199,7 +212,23 @@ impl Builder<'_> {
                 let body = self.enter_code(&Code::Test(*n), &[])?;
                 self.test(&body)?
             }
-            Item::Failure(ty) => {
+            Item::Check(file, _) => {
+                let Some(Site::Literal(literal, at, ty)) = self.sites.get(item).cloned() else {
+                    return gap("a check of no literal");
+                };
+                self.file = *file;
+                self.check_literal(at, &literal, ty)?
+            }
+            Item::Ended(func) => {
+                self.enter_code(&Code::Function(*func), &[])?;
+                let decl = self.tables.func(*func);
+                let result = self.plain(decl.result);
+                let Some(error) = self.error_type(result) else {
+                    return gap("a program that ends with no error");
+                };
+                self.failure(error, decl.pos, decl.answers)?
+            }
+            Item::Failure(_, ty) => {
                 let Some(&Site::Failure(file, at)) = self.sites.get(item) else {
                     return gap("a failure of no `must`");
                 };
@@ -209,7 +238,8 @@ impl Builder<'_> {
         };
         func.name = self.pool.image[sym].name;
         func.sym = match item {
-            Item::Once(_) | Item::Literal(..) | Item::Failure(_) | Item::Test(_) => None,
+            Item::Once(_) | Item::Literal(..) | Item::Check(..) | Item::Test(_) => None,
+            Item::Failure(..) | Item::Ended(_) => None,
             _ => Some(sym),
         };
         Ok(self.pool.func(func))
@@ -236,6 +266,7 @@ impl Builder<'_> {
             home: Home::Module,
             host: false,
             boot: false,
+            answers: pos,
         }
     }
 
@@ -309,6 +340,12 @@ impl Builder<'_> {
         out
     }
 
+    /// Whether `file` is one of std's that is lowered once for every program,
+    /// and what is being lowered is a test it holds: that is the program's.
+    fn outside(&self, file: FileId) -> bool {
+        self.testing && names::shared(&self.tables.file(file).module)
+    }
+
     pub(super) fn std_file(&self, file: FileId) -> bool {
         self.tables.file(file).module.starts_with("std/")
     }
@@ -354,7 +391,7 @@ impl Builder<'_> {
         let program = |b: &Self, file| !b.tables.file(file).module.starts_with("std/");
         let here = |b: &Self, f| {
             let file = b.tables.func(f).file;
-            file == b.file || program(b, file) && program(b, b.file)
+            file == b.file && !b.outside(file) || program(b, file) && program(b, b.file)
         };
         let inline = |b: &Self, from| from != target.func || here(b, from);
         let first = c.args.iter().position(left).unwrap_or(0);
@@ -363,11 +400,13 @@ impl Builder<'_> {
             // default before it runs before it is used.
             let own = self.tables.func(target.func).home != Home::Module;
             let gap = c.by_name && first < super::call::last_given(c);
+            let module = &self.tables.file(self.tables.func(target.func).file).module;
+            let instance = names::shared(module) && !target.args.is_empty();
             for v in vals.iter_mut().flatten() {
                 if own && c.by_name && !gap {
                     continue;
                 }
-                if own && gap || !v.steady {
+                if own && (gap || instance) || !v.steady {
                     *v = self.held(at, *v);
                 }
             }
@@ -447,7 +486,10 @@ impl Builder<'_> {
     fn literal_target(&mut self, l: &body::Literal) -> Result<(Instance, Ty, Ty)> {
         let tag = self.plain(l.tag);
         let slot = self.plain(l.slot);
-        let made = self.wanted("Literal", &[slot], "from_fragments", tag)?;
+        let made = match l.checked {
+            None => self.wanted("Literal", &[slot], "from_fragments", tag)?,
+            Some(_) => self.literal_function(l, "build")?,
+        };
         let decl = self.tables.func(made.func);
         let of = |ty: Ty| self.tables.plain(self.tables.substitute(ty, &made.args));
         let (Some(param), result) = (decl.params.first().map(|p| of(p.ty)), of(decl.result)) else {
@@ -456,17 +498,74 @@ impl Builder<'_> {
         Ok((made, param, result))
     }
 
+    /// The function of a type that checks its literals.
+    fn literal_function(&mut self, l: &body::Literal, name: &str) -> Result<Instance> {
+        let (tag, slot) = (self.plain(l.tag), self.plain(l.slot));
+        self.wanted("CheckedLiteral", &[slot], name, tag)
+    }
+
+    /// The function that checks a literal's text. A type may check the types
+    /// of what is in its holes as well.
+    fn check_literal(&mut self, at: Point, l: &body::Literal, returns: Ty) -> Result<Func> {
+        self.open(at, "fn", returns);
+        let result = self.slot(at, returns);
+        let string = self.string();
+        let list = self.tables.ty(Type::List(string));
+        let mut texts = |b: &mut Self, of: Vec<Str>| {
+            let pos = b.pos(at);
+            let items = of.iter().map(|t| b.text_const(pos, t).t).collect();
+            b.make(at, list, false, MakeKind::List, items, |_, _| {}).t
+        };
+        let text = |p: &Part| match p {
+            Part::Text(text) => Some(text.clone()),
+            Part::Hole(_) => None,
+        };
+        let mut args = vec![texts(self, l.parts.iter().filter_map(text).collect())];
+        let mut check = self.literal_function(l, "check_type")?;
+        match check.via {
+            Some(_) => check = self.literal_function(l, "check")?,
+            None => {
+                let tag = self.plain(l.tag);
+                let of = match &*self.tables.kind(tag) {
+                    Type::Named(_, args) => args.to_vec(),
+                    _ => Vec::new(),
+                };
+                let of = of.iter().map(|&a| spelled(self.tables, a, true).into());
+                args.push(texts(self, of.collect()));
+            }
+        }
+        let sym = self.callee(check);
+        let v = self.emit_call(at, super::call::Out::direct(sym, false), args, returns);
+        self.copy_to(at, result, v.t);
+        self.give_back(at, Some(result), Ctl::None);
+        Ok(self.close())
+    }
+
     pub(super) fn typed_literal(&mut self, e: &Expr, l: &Rc<body::Literal>) -> Result<Val> {
         let at = e.pos;
         let fixed = !l.parts.iter().any(|p| matches!(p, Part::Hole(_)));
-        if !fixed || l.checked {
+        if let Some(name) = &l.checked {
+            let of = self.literal_function(l, "check")?;
+            let ty = self.plain(self.tables.func(of.func).result);
+            let item = Item::Check(self.file, name.clone());
+            self.sites
+                .insert(item.clone(), Site::Literal(Rc::clone(l), at, ty));
+            self.symbol(item);
+            if let Some(error) = self.error_type(ty) {
+                self.fails(at, format!("check {name} failure"), error);
+            }
+        }
+        if !fixed || l.checked.is_some() {
             return self.make_literal(at, l);
         }
         let (_, _, ty) = self.literal_target(l)?;
-        let item = Item::Literal(self.file, l.name.clone());
+        let item = Item::Literal(self.file, l.name.clone(), self.outside(self.file));
         self.sites
             .insert(item.clone(), Site::Literal(Rc::clone(l), at, ty));
         let v = self.cell(at, item, ty);
+        if let Some(error) = self.error_type(ty).filter(|&e| !self.is(e, &Type::String)) {
+            self.fails(at, format!("literal {} failure", l.name), error);
+        }
         let Type::Named(decl, _) = &*self.tables.kind(ty) else {
             return Ok(v);
         };
@@ -561,12 +660,28 @@ impl Builder<'_> {
         Ok(self.close())
     }
 
-    /// The text of an error `must` met.
-    pub(super) fn failed_text(&mut self, at: Point, v: Val) -> Val {
-        let item = Item::Failure(v.ty);
+    /// The function that shows what `of` fails with.
+    fn fails(&mut self, at: Point, of: String, ty: Ty) -> SymbolId {
+        let item = Item::Failure(of.into(), ty);
         let site = Site::Failure(self.file, at);
         self.sites.entry(item.clone()).or_insert(site);
-        let sym = self.symbol(item);
+        self.symbol(item)
+    }
+
+    /// The type of the error a Result of the type `ty` can hold.
+    fn error_type(&self, ty: Ty) -> Option<Ty> {
+        let Type::Named(decl, args) = &*self.tables.kind(ty) else {
+            return None;
+        };
+        let decl = self.tables.decl(*decl);
+        let result = &*decl.module == "std/results" && &*decl.name == "Result";
+        result.then(|| args.get(1).copied()).flatten()
+    }
+
+    /// The text of an error `must` met.
+    pub(super) fn failed_text(&mut self, at: Point, v: Val) -> Val {
+        let of = format!("`must` failure {}", spelled(self.tables, v.ty, true));
+        let sym = self.fails(at, of, v.ty);
         let text = self.string();
         self.emit_call(at, super::call::Out::direct(sym, false), vec![v.t], text)
     }

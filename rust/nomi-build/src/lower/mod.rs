@@ -156,6 +156,8 @@ pub struct Builder<'c> {
     pub reached: Vec<Item>,
     known: HashMap<Item, SymbolId>,
     sites: HashMap<Item, Site>,
+    /// A test is being lowered.
+    testing: bool,
     /// What the function being built stands for.
     args: Vec<(Str, Ty)>,
     body: Option<Rc<Body>>,
@@ -175,6 +177,7 @@ impl<'c> Builder<'c> {
             reached: Vec::new(),
             known: HashMap::new(),
             sites: HashMap::new(),
+            testing: false,
             args: Vec::new(),
             body: None,
             file: FileId(0),

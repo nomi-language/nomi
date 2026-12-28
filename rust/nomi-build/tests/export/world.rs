@@ -213,6 +213,10 @@ impl<'a> World<'a> {
                 home: home.clone(),
                 host: at.node.node() == "ExternFunc" || at.node.flag("Extern"),
                 boot: home == Home::Module && at.node.text("Name") == "boot",
+                answers: match at.node.get("ReturnTypeExpr") {
+                    Json::Null => at.source.place(at.node).pos,
+                    written => at.source.place(written).pos,
+                },
             });
             let keys = self.keys(at);
             let mut state = self.state.borrow_mut();
@@ -962,6 +966,26 @@ impl Checker for World<'_> {
             }
             name => gap(format!("no impl of {name} found")),
         }
+    }
+
+    fn implementors(&self, interface: TypeId) -> Result<Vec<Ty>> {
+        let wanted = self.tables.decl(interface);
+        let nodes = self.state.borrow().impl_nodes.clone();
+        let mut out = Vec::new();
+        for (id, at) in nodes {
+            let block = at.node.text("at");
+            let row = at.source.impls.iter().find(|i| i.text("Block") == block);
+            let of = |r: &&Json| {
+                r.text("Interface") == &*wanted.name && r.text("Origin") == &*wanted.module
+            };
+            if row.filter(of).is_some() {
+                let imp = self.read_impl(id)?;
+                if imp.type_params.is_empty() {
+                    out.push(imp.receiver);
+                }
+            }
+        }
+        Ok(out)
     }
 
     fn shown(

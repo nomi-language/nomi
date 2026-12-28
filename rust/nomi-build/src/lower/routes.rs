@@ -6,7 +6,7 @@
 
 use nomi_image::*;
 
-use super::{Builder, Val};
+use super::{Def, Builder, Val};
 use crate::body::{self, Arg, Callee, Expr, ExprKind};
 use crate::input::{gap, FnDecl, Home, Payload, Point, Result, Shape, Ty, Type};
 use crate::names;
@@ -363,7 +363,7 @@ impl Builder<'_> {
     /// The function that orders two values of `ty`.
     pub(super) fn comparator(&mut self, at: Point, ty: Ty) -> Result<Temp> {
         if let Type::Tuple(_) = &*self.tables.kind(ty) {
-            return gap("the order of a tuple");
+            return self.tuple_comparator(at, ty);
         }
         let of = self.wanted("Comparable", &[], "compare", ty)?;
         let decl = self.tables.func(of.func);
@@ -375,6 +375,77 @@ impl Builder<'_> {
         }
         let sym = self.callee(of);
         Ok(self.reference_to(at, sym, fn_ty))
+    }
+
+    /// A function that orders two tuples.
+    fn tuple_comparator(&mut self, at: Point, ty: Ty) -> Result<Temp> {
+        self.open(at, "entry", ty);
+        let mut param = |name: &str| Val {
+            t: self.param(name, ty).1,
+            ty,
+            steady: true,
+        };
+        let (a, b) = (param("a"), param("b"));
+        let made = self.tuple_order(at, a, b)?;
+        self.give_back(at, Some(made.t), Ctl::None);
+        let body = self.made_function("tuple compare");
+        let ty = self.tables.ty(Type::Func([ty, ty].into(), made.ty));
+        Ok(self.func_of(at, body, ty, Vec::new(), false).t)
+    }
+
+    /// The order of two tuples: that of their first items that differ. An
+    /// item after them is not compared.
+    pub(super) fn tuple_order(&mut self, at: Point, l: Val, r: Val) -> Result<Val> {
+        let kind = self.tables.kind(l.ty);
+        let Type::Tuple(parts) = &*kind else {
+            return gap("the order of no tuple");
+        };
+        let done = self.block(at, "tuple compare done");
+        let mut dst = None;
+        for (i, &part) in parts.iter().enumerate() {
+            let (a, b) = (self.item(at, l, i, part), self.item(at, r, i, part));
+            let c = match &*self.tables.kind(part) {
+                Type::Tuple(_) => self.tuple_order(at, a, b)?,
+                _ => {
+                    let of = self.wanted("Comparable", &[], "compare", part)?;
+                    let decl = self.tables.func(of.func);
+                    let result = self.plain(decl.result);
+                    match decl.host {
+                        true => {
+                            let name = self.host_name(&decl);
+                            self.host(at, &name, vec![a.t, b.t], result)
+                        }
+                        false => {
+                            let sym = self.callee(of);
+                            let out = super::call::Out::direct(sym, false);
+                            self.emit_call(at, out, vec![a.t, b.t], result)
+                        }
+                    }
+                }
+            };
+            let dst = *dst.get_or_insert_with(|| self.temp(c.ty, Def::Held));
+            if i + 1 == parts.len() {
+                self.copy_to(at, dst, c.t);
+                self.jump(at, done);
+                self.enter(done);
+                let (t, ty, steady) = (dst, c.ty, true);
+                return Ok(Val { t, ty, steady });
+            }
+            let decided = self.block(at, "tuple compare decided");
+            let not_less = self.block(at, "tuple compare not less");
+            let next = self.block(at, "tuple compare next");
+            let rank = |b: &mut Self, op| b.compare(at, op, ValShape::Variant, c.t, Temp::NONE, true);
+            let less = rank(self, body::CompareOp::Lt);
+            self.branch(at, less.t, decided, not_less);
+            self.enter(decided);
+            self.copy_to(at, dst, c.t);
+            self.jump(at, done);
+            self.enter(not_less);
+            let more = rank(self, body::CompareOp::Gt);
+            self.branch(at, more.t, decided, next);
+            self.enter(next);
+        }
+        gap("the order of an empty tuple")
     }
 
     /// The function of an impl the machine is given to call.
@@ -401,7 +472,7 @@ impl Builder<'_> {
         };
         let decl = self.tables.func(*func);
         let shared = crate::names::shared(&self.tables.file(decl.file).module);
-        if !decl.host || !shared || !f.bare || !given.is_empty() || c.order.len() != c.args.len() {
+        if !decl.host || !shared || !f.bare || !given.is_empty() && decl.home != Home::Module || c.order.len() != c.args.len() {
             return Ok(None);
         }
         let mut params = Vec::new();

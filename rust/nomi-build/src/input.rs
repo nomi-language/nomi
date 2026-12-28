@@ -148,6 +148,8 @@ pub struct FnDecl {
     pub host: bool,
     /// The one that runs first. What it defers waits for the program's end.
     pub boot: bool,
+    /// Where the type it answers is written, or its name.
+    pub answers: Point,
 }
 
 #[derive(Clone, Debug)]
@@ -426,6 +428,10 @@ pub trait Checker {
     /// The function an interface's `method` reaches for a value of `ty`,
     /// where the interface's own parameters stand for `args`.
     fn reached(&self, method: FnId, args: &[(Str, Ty)], ty: Ty) -> Result<Reached>;
+
+    /// The types of the program with an impl of `interface`, but for an impl
+    /// with parameters of its own.
+    fn implementors(&self, interface: TypeId) -> Result<Vec<Ty>>;
 
     /// The same for an interface the language itself calls, where no call is
     /// written: `Display` where a value is shown, `Comparable` in a sort.

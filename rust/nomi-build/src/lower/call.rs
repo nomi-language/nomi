@@ -225,7 +225,7 @@ impl Builder<'_> {
                 let decl = self.tables.func(*f);
                 !decl.host
                     && matches!(decl.home, Home::Module | Home::Body)
-                    && !self.std_file(decl.file)
+                    && !names::shared(&self.tables.file(decl.file).module)
             }
             Callee::Method { .. } => false,
         };
@@ -303,7 +303,22 @@ impl Builder<'_> {
                 }
                 vals
             }
-            false => self.arguments(c, &types)?,
+            false => {
+                // The Go builder evaluates these once more than it uses them.
+                let shared = names::shared(&self.tables.file(decl.file).module);
+                let generic = !decl.type_params.is_empty() && shared;
+                if generic && c.of_module && !c.by_name && decl.home == Home::Module {
+                    self.raw_arguments(c)?;
+                }
+                let mut vals = self.arguments(c, &types)?;
+                if let Some(Arg::Value(last)) = c.args.get(last_given(c)) {
+                    let v = &mut vals[last_given(c)];
+                    if let Some(own) = v.filter(|_| self.watching() && !early) {
+                        *v = Some(self.held(last.pos, own));
+                    }
+                }
+                vals
+            }
         };
         let out = match by {
             Some(by) => {
@@ -345,15 +360,20 @@ impl Builder<'_> {
         if find(&"self".into()).is_some_and(|t| matches!(&*self.tables.kind(t), Type::Both(_))) {
             return gap("a call dispatched on a value of several interfaces");
         }
-        if !decl.type_params.is_empty() {
-            return gap("a dispatched call of a generic function");
-        }
         let of: Vec<Ty> = interface.params.iter().filter_map(find).collect();
         let of = match of.is_empty() {
             true => String::new(),
             false => format!("<{}>", names::keys(self.tables, &of)),
         };
-        let link = format!("{}.{}{of}.{}", interface.module, interface.path, decl.name);
+        let own: Vec<Ty> = decl.type_params.iter().filter_map(find).collect();
+        let own = match own.is_empty() {
+            true => String::new(),
+            false => {
+                self.implementors(id, target)?;
+                format!("<{}>", names::keys(self.tables, &own))
+            }
+        };
+        let link = format!("{}.{}{of}.{}{own}", interface.module, interface.path, decl.name);
         let name = format!("{}.{}", interface.name, decl.name);
         let sym = self.pool.linked(&name, &link, None);
         Ok(Out {
@@ -361,6 +381,17 @@ impl Builder<'_> {
             key_at: by as i64,
             ..Out::direct(sym, tail)
         })
+    }
+
+    /// Reaches what each impl of an interface has for its function, whose own
+    /// types only a call says.
+    fn implementors(&mut self, interface: crate::input::TypeId, target: &Instance) -> Result<()> {
+        for ty in self.checker.implementors(interface)? {
+            if let Reached::Fn(found) = self.checker.reached(target.func, &target.args, ty)? {
+                self.callee(found);
+            }
+        }
+        Ok(())
     }
 
     /// A call the language answers by the parts of the type.

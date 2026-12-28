@@ -406,6 +406,8 @@ pub struct Call {
     pub never: bool,
     /// An argument names its parameter.
     pub by_name: bool,
+    /// The function is written with its module, `io.capture`.
+    pub of_module: bool,
     /// Nothing reads the task it starts.
     pub unread: bool,
 }
@@ -551,8 +553,9 @@ pub struct Literal {
     pub parts: Vec<Part>,
     /// Where its last hole is, or the literal.
     pub last: Point,
-    /// Its text was run by the checker, so it is made as any call is.
-    pub checked: bool,
+    /// `Url literal at 5:25`: its type has a function that checks the text
+    /// before the program runs, so where it is it is made as any call is.
+    pub checked: Option<Str>,
 }
 
 #[derive(Clone, Debug)]

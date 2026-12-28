@@ -1023,6 +1023,10 @@ impl Builder<'_> {
                 ValShape::Int | ValShape::Float | ValShape::Bool => {
                     Ok(self.compare(at, op, shape, lhs.t, rhs.t, false))
                 }
+                _ if matches!(&*self.tables.kind(lhs.ty), Type::Tuple(_)) => {
+                    let order = self.tuple_order(at, lhs, rhs)?;
+                    Ok(self.compare(at, op, ValShape::Variant, order.t, Temp::NONE, true))
+                }
                 _ => gap("the order of a type the machine has none for"),
             };
         }
@@ -1034,7 +1038,10 @@ impl Builder<'_> {
             let eq = self.equal(at, body::CompareOp::Eq, lhs, rhs)?;
             return Ok(match op {
                 body::CompareOp::Ne => self.not(at, eq),
-                _ => eq,
+                _ => Val {
+                    steady: false,
+                    ..eq
+                },
             });
         }
         self.equal(at, op, lhs, rhs)
@@ -1043,7 +1050,10 @@ impl Builder<'_> {
     fn equal(&mut self, at: Point, op: body::CompareOp, lhs: Val, rhs: Val) -> Result<Val> {
         let kind = self.tables.kind(lhs.ty);
         let shape = match &*kind {
-            Type::Unit => return Ok(self.bool_const(at, op == body::CompareOp::Eq)),
+            Type::Unit => {
+                let v = self.bool_const(at, op == body::CompareOp::Eq);
+                return Ok(Val { steady: false, ..v });
+            }
             Type::Dyn(..) | Type::Both(_) => ValShape::Iface,
             Type::Tuple(parts) => {
                 let mut acc: Option<Val> = None;

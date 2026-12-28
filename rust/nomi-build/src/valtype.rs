@@ -247,11 +247,15 @@ pub fn shown_type(t: &Tables, ty: Ty, module: &str, entry: &str) -> String {
     })
 }
 
-/// The type as Nomi writes it. A slot leaves out the arguments of a
-/// program's own generic type, which a debugger's variable shows
+/// The type as Nomi writes it. A slot leaves out the arguments of a generic
+/// type declared in the program, which a debugger's variable shows
 /// (`args`).
 pub fn spelled(t: &Tables, ty: Ty, args: bool) -> String {
-    spell(t, ty, &|decl| args || prelude(decl))
+    let kept = |d: &TypeDecl| {
+        let task = &*d.module == "std/tasks" && matches!(&*d.name, "Task" | "Outcome");
+        !names::phantom(d) && (prelude(d) || names::shared(&d.module) || task)
+    };
+    spell(t, ty, &|decl| args || kept(decl))
 }
 
 /// `args`: whether a declared type's arguments are written.

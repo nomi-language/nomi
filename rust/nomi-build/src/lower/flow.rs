@@ -779,6 +779,7 @@ impl Builder<'_> {
                     Ok(())
                 });
             }
+            ExprKind::Assert(_) => return self.lower(e).map(drop),
             _ => self.lower(e)?,
         };
         self.drop_value(e.pos, v);

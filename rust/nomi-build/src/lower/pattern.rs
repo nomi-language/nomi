@@ -135,9 +135,16 @@ impl Builder<'_> {
         ty: Ty,
     ) -> Val {
         match &*self.tables.kind(ty) {
-            Type::Unit => self.unit_const(at),
+            Type::Unit if !self.of_prelude(subj.ty) => self.unit_const(at),
             Type::Named(decl, _) if self.is_marker(ty) => self.marker(at, ty, *decl),
             _ => self.payload_part(at, subj, v, field, ty),
+        }
+    }
+
+    fn of_prelude(&self, ty: Ty) -> bool {
+        match &*self.tables.kind(ty) {
+            Type::Named(decl, _) => crate::valtype::prelude(&self.tables.decl(*decl)),
+            _ => false,
         }
     }
 

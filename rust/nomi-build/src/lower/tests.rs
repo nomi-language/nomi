@@ -398,8 +398,13 @@ impl Builder<'_> {
     fn test_body(&mut self, block: &Block, tail: bool) -> Result<()> {
         self.test_stmts(&block.stmts, tail)?;
         let last = block.stmts.last().map(|s| s.pos).filter(|p| !p.made);
-        let at = last.unwrap_or(block.pos);
+        let mut at = last.unwrap_or(block.pos);
         self.close_scope(at);
+        // The checker gives the statement a value is the line alone.
+        if let Some(body::StmtKind::Expr(e)) = block.stmts.last().map(|s| &s.kind) {
+            let kept = matches!(&e.kind, ExprKind::Assert(a) if a.keyword != Keyword::Check);
+            at.col *= i32::from(kept || last.is_none());
+        }
         self.give_back(at, None, Ctl::None);
         Ok(())
     }

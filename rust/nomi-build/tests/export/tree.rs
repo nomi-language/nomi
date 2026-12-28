@@ -85,7 +85,11 @@ pub fn test<'a>(world: &World<'a>, case: &TestCase<'a>) -> Result<Body> {
         before.push(Before::Row(r.pattern(rows.get("Pattern"))?, value, ty));
     }
     for &setup in &case.setups {
-        r.scopes_in(setup, false);
+        // Its own names are seen where the tests are.
+        match setup.node() {
+            "Block" => setup.fields().iter().for_each(|(_, part)| r.scopes_in(part, true)),
+            _ => r.scopes_in(setup, false),
+        }
         let block = match setup.node() {
             "Block" => r.block(setup)?,
             _ => r.alone(setup)?,
@@ -902,7 +906,10 @@ impl<'w, 'a> Reader<'w, 'a> {
         };
         let id = LocalId(self.locals.len() as u32);
         self.locals.push(Local {
-            name: format!("%record{}.{}", pos.line, pos.col).into(),
+            name: match pos.made {
+                true => "%record~".into(),
+                false => format!("%record{}.{}", pos.line, pos.col).into(),
+            },
             ty: value.ty,
             pos: MADE_POINT,
         });
@@ -924,12 +931,16 @@ impl<'w, 'a> Reader<'w, 'a> {
         };
         let tag = self.world.ty(self.source, record.text("Tag"))?;
         let slot = self.world.ty(self.source, record.text("Slot"))?;
-        let mut parts = Vec::new();
+        // Texts and holes take turns, with a text first and last.
+        let mut parts = vec![Part::Text("".into())];
         for part in node.list("Parts") {
-            parts.push(match part.get("Expr") {
-                Json::Null => Part::Text(part.text("Value").into()),
-                hole => Part::Hole(self.expr(hole)?),
-            });
+            match (part.get("Expr"), parts.last_mut()) {
+                (Json::Null, Some(Part::Text(before))) => {
+                    *before = format!("{before}{}", part.text("Value")).into();
+                }
+                (Json::Null, _) => parts.push(Part::Text(part.text("Value").into())),
+                (hole, _) => parts.extend([Part::Hole(self.expr(hole)?), Part::Text("".into())]),
+            }
         }
         let text = self.text(node);
         let written = node.text("Tag");
@@ -949,7 +960,8 @@ impl<'w, 'a> Reader<'w, 'a> {
             tag,
             slot,
             parts,
-            checked: matches!(self.record("CheckedLiterals", node), Some(Json::Bool(true))),
+            checked: matches!(self.record("CheckedLiterals", node), Some(Json::Bool(true)))
+                .then(|| format!("{written} literal at {}:{col}", at.line).into()),
         })))
     }
 
@@ -1035,6 +1047,7 @@ impl<'w, 'a> Reader<'w, 'a> {
                 tail: false,
                 never: false,
                 by_name: false,
+                of_module: false,
                 unread: false,
             })))
         })
@@ -1544,6 +1557,8 @@ impl<'w, 'a> Reader<'w, 'a> {
         };
         let stage = self.pipe_stage(node, right, piped, ty)?;
         let text = format!("|> {}", self.stage_text(right)).into();
+        let place = self.source.place(right);
+        let start = place.start.unwrap_or(place.pos);
         Ok(ExprKind::Pipe(Box::new(stage), text, start))
     }
 
@@ -1654,6 +1669,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             tail: false,
             never,
             by_name: false,
+            of_module: false,
             unread: false,
         })))
     }
@@ -1825,6 +1841,7 @@ impl<'w, 'a> Reader<'w, 'a> {
             tail: node.flag("IsTailCall"),
             never: record.flag("NeverReturns"),
             by_name: node.list("Args").iter().any(|a| a.node() == "NamedArg"),
+            of_module: func.node() == "FieldAccess" && func.get("Object").node() == "Ident",
             unread: record.flag("Unawaited"),
         })))
     }

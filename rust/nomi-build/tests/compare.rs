@@ -129,6 +129,16 @@ fn placed(line: &str) -> String {
             line = format!("{start}\"{name}\"{rest}");
         }
     }
+    // A name of a made value holds the made-up place it is read at.
+    let of = line.match_indices("%record");
+    let of: Vec<_> = of.map(|(at, name)| at + name.len()).collect();
+    for from in of.into_iter().rev() {
+        let place = |c: char| c.is_ascii_digit() || c == '.';
+        let end = line[from..].find(|c| !place(c)).map_or(line.len(), |n| from + n);
+        if line[from..end].find('.').is_some_and(|n| n > 7) {
+            line.replace_range(from..end, "~");
+        }
+    }
     let mut out = String::new();
     let mut rest = &*line;
     while let Some(at) = rest.find('@') {
@@ -277,6 +287,11 @@ fn roots(world: &World) -> Vec<Item> {
             args: Vec::new(),
             via: None,
         };
+        let entry = &*world.tables().file(decl.file).module == world.entry();
+        let first = decl.boot || &*decl.name == "main" && decl.params.is_empty();
+        if entry && first && decl.home == Home::Module {
+            out.push(Item::Ended(func));
+        }
         let defaults = world.defaults(func).into_iter();
         out.extend(defaults.map(|slot| Item::Default(of.clone(), slot)));
         out.push(Item::Function(of));
