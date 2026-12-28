@@ -7,6 +7,9 @@
 //! both use it. A caller that loads a program follows its imports with
 //! [`Project::target`].
 //!
+//! [`packages`] is the commands that change what a project depends on, which
+//! alone write files and ask other machines for anything.
+//!
 //! # What is read
 //!
 //! [`files::root_of`] finds the root of a file's package. `manifest` holds a
@@ -21,19 +24,21 @@
 //!
 //! # What is not done
 //!
-//! Nothing is fetched. A package that is not in the cache is in
+//! A load fetches nothing. A package that is not in the cache is in
 //! [`Project::missing`], or a problem when [`Settings::is_strict`] is set.
-//! `nomi fetch` puts it there.
+//! [`packages::fetch_locked`] puts it there before a load.
 //!
 //! The `toml` crate parses, and not a port of the Go decoder, so a text that
 //! is no TOML is refused at the same line in other words.
 
 mod cache;
+mod disk;
 pub mod files;
 mod graph;
 mod lines;
 pub mod lock;
 pub mod manifest;
+pub mod packages;
 mod paths;
 mod problem;
 mod schema;
