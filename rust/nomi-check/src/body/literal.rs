@@ -137,7 +137,18 @@ impl<'a> Checker<'_, 'a> {
             whole &= ty.is_some();
             found.extend(ty);
         }
-        whole.then(|| self.program().types.tuple(&found))
+        if !whole {
+            return None;
+        }
+        let ty = self.program().types.tuple(&found);
+        let of_subtype = want.filter(|&x| asked.is_some() && self.program().is_subtype(x));
+        if let Some(want) = of_subtype {
+            let base = self.base(want);
+            if self.fits(base, ty) {
+                return Some(self.built(want, base, ty));
+            }
+        }
+        Some(ty)
     }
 
     // What a literal builds.

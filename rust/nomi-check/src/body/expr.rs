@@ -2,7 +2,7 @@
 
 use nomi_syntax::ast::{Node, NodeKind, StringPart};
 
-use crate::arena::TypeId;
+use crate::arena::{DeclId, TypeId};
 use crate::declare::annotation::Bare;
 use crate::diagnostic::Problem;
 use crate::infer::Mode;
@@ -11,7 +11,7 @@ use crate::misfit::Misfit;
 use crate::program::{LocalKind, Shape};
 use crate::types::TypeKind;
 
-use super::syntax::{is_literal, starts_at};
+use super::syntax::{argument, is_literal, starts_at};
 use super::{Checker, Ty};
 
 impl<'a> Checker<'_, 'a> {
@@ -267,20 +267,69 @@ impl<'a> Checker<'_, 'a> {
             return true;
         }
         let base = self.base(want);
-        let shape = self.shape_of(base);
-        match (&node.kind, shape) {
-            (NodeKind::StructLit(x), Some(Shape::Struct { .. })) => {
+        let Some((decl, _)) = self.named(base) else {
+            return false;
+        };
+        match self.shape_of(base) {
+            Some(Shape::Struct { .. }) => {
+                let NodeKind::StructLit(x) = &node.kind else {
+                    return false;
+                };
+                let own = |head| self.head_decl(head) == Some(decl);
                 x.spread.is_none()
                     && x.positional.is_empty()
-                    && match x.type_name.as_deref() {
-                        None => true,
-                        Some(head) => {
-                            let head = self.head_decl(head);
-                            head.is_some() && head == self.named(base).map(|x| x.0)
-                        }
-                    }
+                    && x.type_name.as_deref().is_none_or(own)
             }
-            (NodeKind::DotVariant(_), Some(Shape::Enum { .. })) => true,
+            Some(Shape::Enum { .. }) => self.is_variant_of(node, decl),
+            Some(Shape::Distinct { .. }) => match &node.kind {
+                NodeKind::ListLit(x) => self.heads(x.type_name.as_deref(), decl),
+                NodeKind::MapLit(x) => self.heads(x.type_name.as_deref(), decl),
+                NodeKind::StructLit(x) => {
+                    x.fields.is_empty()
+                        && x.positional.is_empty()
+                        && x.spread.is_none()
+                        && self.heads(x.type_name.as_deref(), decl)
+                }
+                NodeKind::Call(x) => {
+                    self.built_by(&x.func) == Some((false, decl)) && self.is_constant(node)
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    fn heads(&mut self, head: Option<&'a nomi_syntax::ast::TypeExpr>, decl: DeclId) -> bool {
+        head.is_some_and(|x| self.head_decl(x) == Some(decl))
+    }
+
+    /// Whether `node` is a variant of the enum `of`, with a payload whose
+    /// text says all of it.
+    fn is_variant_of(&mut self, node: &'a Node, of: DeclId) -> bool {
+        let mut names = |c: &mut Self, node: &'a Node| {
+            matches!(node.kind, NodeKind::DotVariant(_))
+                || c.built_by(node).is_some_and(|(variant, decl)| {
+                    variant && c.program().decls[decl].parent == Some(of)
+                })
+        };
+        match &node.kind {
+            NodeKind::DotVariant(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
+                names(self, node)
+            }
+            NodeKind::Call(x) => {
+                names(self, &x.func) && x.args.iter().all(|x| self.is_constant(argument(x)))
+            }
+            NodeKind::StructLit(x) if x.spread.is_none() => {
+                let Some(head) = x.type_name.as_deref() else {
+                    return false;
+                };
+                if let nomi_syntax::ast::TypeKind::DotVariantType(_) = &head.kind {
+                    return true;
+                }
+                let owner = self.program().types.named(of, &[]);
+                let variant = self.pattern_variant(head, Some(owner));
+                variant.is_some_and(|x| self.program().decls[x].parent == Some(of))
+            }
             _ => false,
         }
     }

@@ -48,16 +48,8 @@ files/tests__09-functions-and-control-flow__parameter_types_from_defaults__searc
 files/tests__10-generics-and-type-wrappers__case_narrowing_test.nomi + tests/10-generics-and-type-wrappers/case_narrowing_test.nomi:84:29: expected 4 arguments, got 2
 files/tests__10-generics-and-type-wrappers__lambda_struct_result_test.nomi + tests/10-generics-and-type-wrappers/lambda_struct_result_test.nomi:77:44: case branch type mismatch: expected Turn<Reply<R, List<Int>>>, got Turn<Reply<Int, List<Int>>>
 files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:58:31: type mismatch: expected Few<String, Int>, got Map<_, _>
-files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:195:14: type mismatch: expected Asc, got (Int, Int)
-files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:248:21: type mismatch: expected SmallId, got Id
-files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:252:17: type mismatch: expected Low, got Stack
-files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:256:22: type mismatch: expected Upper, got Coord
 files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:257:23: expected 1 argument, got 2
 files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:257:24: Upper wraps Coord, so Upper(...) takes a Coord; got Int
-files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:294:53: Badge wraps SmallId, so Badge(...) takes a SmallId; got Id
-files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:327:16: type mismatch: expected Leg, got (Id, Stack)
-files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:400:27: type mismatch: expected Round, got Shape
-files/tests__10-generics-and-type-wrappers__subtype_base_forms_test.nomi + tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi:404:32: list element type mismatch: expected Round, got Shape
 files/tests__10-generics-and-type-wrappers__subtype_joins_test.nomi + tests/10-generics-and-type-wrappers/subtype_joins_test.nomi:31:31: if/else branch type mismatch: then is List<_>, else is NonEmptyList<String>
 files/tests__10-generics-and-type-wrappers__subtype_joins_test.nomi + tests/10-generics-and-type-wrappers/subtype_joins_test.nomi:36:18: case branch type mismatch: expected List<_>, got NonEmptyList<String>
 files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi + tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:32:9: undefined type or variant 'Probe'
@@ -161,7 +153,6 @@ go/internal__analysis__builder_test.go_519 - main.nomi:2:5: return type mismatch
 go/internal__analysis__builder_test.go_519 + main.nomi:1:28: return type mismatch: expected Int, got List<Int>
 go/internal__analysis__call_non_function_test.go_61 + main.nomi:25:29: return type mismatch: expected Int, got Unit
 go/internal__analysis__checked_type_literal_test.go_69 - main.nomi:2:10: unknown type "Kvs"
-go/internal__analysis__checked_type_literal_test.go_72 + main.nomi:9:15: Ends wraps Asc, so Ends(...) takes an Asc; got (Int, Int)
 go/internal__analysis__checker_boundary_return_test.go_174 - main.nomi:5:13: return type mismatch: boundary returns Int, got String
 go/internal__analysis__checker_boundary_return_test.go_174 + main.nomi:6:20: return type mismatch: boundary returns Int, got String
 go/internal__analysis__checker_loop_state_test.go_109 + main.nomi:6:13: argument 1: expected (S) -> S, got (Unit) -> Int
@@ -1169,7 +1160,6 @@ go/vmhost__display_test.go_331 + main.nomi:2:30: cannot infer type for parameter
 go/vmhost__display_test.go_331 + main.nomi:2:39: undefined variable 'sound'
 go/vmhost__display_test.go_331 + main.nomi:2:48: undefined variable 'beep'
 go/vmhost__display_test.go_592 + main.nomi:2:14: binary + right operand mismatch: Add expects Float, got Unit
-go/vmhost__distinct_collection_spread_test.go_11 + main.nomi:22:16: type mismatch: expected Few, got Ids
 go/vmhost__distinct_self_test.go_393 - main.nomi:4:13: pattern "x" is a String, but the value is a Decimal
 go/vmhost__distinct_self_test.go_444_2 order
 go/vmhost__distinct_self_test.go_448_2 order
@@ -1221,7 +1211,6 @@ go/vmhost__handle_element_test.go_48 - main.nomi:5:53: unknown type "Q"
 go/vmhost__handle_element_test.go_48 - main.nomi:5:63: unknown type "Q"
 go/vmhost__handle_element_test.go_48 - main.nomi:5:69: unknown type "P"
 go/vmhost__internal_std_test.go_52 - main.nomi:4:18: type 'Currency' has no member 'iso'
-go/vmhost__literal_parts_test.go_79 + main.nomi:73:14: type mismatch: expected Duo, got (UserId, Small)
 go/vmhost__literal_position_expected_test.go_109 order
 go/vmhost__literal_position_expected_test.go_149 order
 go/vmhost__literals_test.go_207 order
@@ -1265,68 +1254,21 @@ go/vmhost__subtype_checks_test.go_1114 + main.nomi:2:35: 'Shown' has no field 'x
 go/vmhost__subtype_checks_test.go_591 - main.nomi:9:9: unknown type "Named"
 go/vmhost__subtype_checks_test.go_620 - main.nomi:2:14: unknown type "Box"
 go/vmhost__subtype_checks_test.go_624 - main.nomi:1:9: unknown type "Named"
-go/vmhost__subtype_checks_test.go_877 + main.nomi:6:14: type mismatch: expected Asc, got (Int, Int)
 go/vmhost__subtype_collection_literals_test.go_183 + main.nomi:55:31: type mismatch: expected Few<String, Int>, got Map<_, _>
 go/vmhost__subtype_intersection_proof_test.go_68 + main.nomi:25:31: return type mismatch: expected List<Port>, got List<PositiveInt>
 go/vmhost__subtype_meet_test.go_37 + main.nomi:20:35: if/else branch type mismatch: then is List<_>, else is NonEmptyList<String>
 go/vmhost__subtype_meet_test.go_37 + main.nomi:21:41: if/else branch type mismatch: then is Vector<_>, else is NonEmptyVector<Int>
 go/vmhost__subtype_meet_test.go_37 + main.nomi:21:63: if/else branch type mismatch: then is Map<_, _>, else is NonEmptyMap<String, Int>
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:79:18: return type mismatch: expected Good, got Pair
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:100:22: type mismatch: expected Admin, got UserId
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:102:21: type mismatch: expected Root, got UserId
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:104:19: type mismatch: expected Good, got Pair
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:105:19: type mismatch: expected Good, got Pair
 go/vmhost__subtype_of_type_test.go_128 + main.nomi:106:14: expected 1 argument, got 2
 go/vmhost__subtype_of_type_test.go_128 + main.nomi:106:15: Good wraps Pair, so Good(...) takes a Pair; got Int
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:107:20: type mismatch: expected Brief, got Name
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:110:17: type mismatch: expected FewKvs, got Kvs
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:111:17: type mismatch: expected FewKvs, got Kvs
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:114:20: type mismatch: expected ShortPath, got Path
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:116:18: type mismatch: expected FewTags, got Tags
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:119:14: type mismatch: expected One, got Few
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:121:25: type mismatch: expected FewIds<String>, got Ids<String>
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:124:36: argument 1: expected FewIds<T>, got Ids<String>
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:125:23: type mismatch: expected Tight, got Ordered
+go/vmhost__subtype_of_type_test.go_128 + main.nomi:124:36: type mismatch: expected FewIds<T>, got Ids<String>
 go/vmhost__subtype_of_type_test.go_128 + main.nomi:126:15: expected 1 argument, got 2
 go/vmhost__subtype_of_type_test.go_128 + main.nomi:126:16: Tight wraps Ordered, so Tight(...) takes an Ordered; got Int
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:127:18: type mismatch: expected TwoLots, got Lots
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:129:26: field 'lead' of Team: expected Admin, got UserId
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:130:36: list element type mismatch: expected FewIds<Int>, got Ids<Int>
-go/vmhost__subtype_of_type_test.go_128 + main.nomi:132:32: type mismatch: expected Option<Admin>, got Option<UserId>
-go/vmhost__subtype_of_type_test.go_22 + main.nomi:79:18: return type mismatch: expected Good, got Pair
 go/vmhost__subtype_of_type_test.go_480 - main.nomi:5:19: unknown type "Span"
 go/vmhost__subtype_struct_literals_test.go_139 + main.nomi:136:21: type mismatch: expected Full<T>, got Box<String>
-go/vmhost__subtype_struct_literals_test.go_139 + main.nomi:138:22: type mismatch: expected Good, got Wrapped
-go/vmhost__subtype_struct_literals_test.go_139 + main.nomi:148:16: type mismatch: expected Twin, got (Point, Point)
-go/vmhost__subtype_struct_literals_test.go_228 + main.nomi:116:23: type mismatch: expected Round, got Shape
-go/vmhost__subtype_struct_literals_test.go_228 + main.nomi:118:28: type mismatch: expected Round, got Shape
-go/vmhost__subtype_struct_literals_test.go_228 + main.nomi:122:16: type mismatch: expected Round, got Shape
-go/vmhost__subtype_struct_literals_test.go_228 + main.nomi:128:15: type mismatch: expected Boxy, got Shape
-go/vmhost__subtype_struct_literals_test.go_228 + main.nomi:130:15: type mismatch: expected Boxy, got Shape
-go/vmhost__subtype_struct_literals_test.go_228 + main.nomi:134:27: type mismatch: expected Filled<Int>, got Wrap<Int>
-go/vmhost__subtype_struct_literals_test.go_228 + main.nomi:137:27: type mismatch: expected Present<Int>, got Option<Int>
-go/vmhost__subtype_struct_literals_test.go_228 + main.nomi:143:42: list element type mismatch: expected Round, got Shape
-go/vmhost__subtype_struct_literals_test.go_228 + main.nomi:145:28: type mismatch: expected Option<Round>, got Option<Shape>
 go/vmhost__subtype_struct_literals_test.go_382 - main.nomi:2:9: unknown type "Quiet"
 go/vmhost__subtype_struct_literals_test.go_394 - main.nomi:2:9: unknown type "Late"
 go/vmhost__subtype_struct_literals_test.go_399 - main.nomi:2:9: unknown type "Late"
-go/vmhost__subtype_tuple_compare_test.go_14 + main.nomi:18:14: type mismatch: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_compare_test.go_14 + main.nomi:24:16: type mismatch: expected Named, got (String, PositiveInt)
-go/vmhost__subtype_tuple_test.go_16 + main.nomi:28:17: return type mismatch: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:30:17: return type mismatch: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:37:14: type mismatch: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:40:22: argument 1: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:41:27: field 'ends' of Span: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:43:22: list element type mismatch: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:43:30: list element type mismatch: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:45:35: map value type mismatch: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:47:26: type mismatch: expected Option<Asc>, got Option<(Int, Int)>
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:49:20: field 'ends' of Span: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:50:28: field 'ends' of Span: expected Asc, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:53:16: type mismatch: expected Tight, got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:57:25: type mismatch: expected Sorted2<Float>, got (Float, Float)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:61:21: Held wraps Asc, so Held(...) takes an Asc; got (Int, Int)
-go/vmhost__subtype_tuple_test.go_52 + main.nomi:62:26: type mismatch: expected (Asc, Asc), got ((Int, Int), (Int, Int))
 go/vmhost__todo_test.go_169 + main.nomi:9:29: a pipe stage is a call: write `todo()`
 go/vmhost__todo_test.go_74 + main.nomi:49:14: a pipe stage is a call: write `todo()`
 go/vmhost__tour_lesson_test.go_493 - main.nomi:2:15: unknown type "Ship"
@@ -1349,9 +1291,6 @@ go/vmhost__universal_debug_test.go_9 + main.nomi:52:55: type 'Box' has no member
 go/vmhost__validated_embed_test.go_169 - main.nomi:2:14: unknown type "Held.Span"
 go/vmhost__validated_embed_test.go_169 - main.nomi:4:15: .Span requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/vmhost__validated_embed_test.go_169 - main.nomi:6:9: unknown type "Span"
-go/vmhost__validated_over_validated_test.go_202 + main.nomi:103:21: Root wraps Admin, so Root(...) takes an Admin; got UserId
-go/vmhost__validated_over_validated_test.go_202 + main.nomi:103:39: Chief wraps Admin, so Chief(...) takes an Admin; got UserId
-go/vmhost__validated_over_validated_test.go_202 + main.nomi:105:31: Root wraps Admin, so Root(...) takes an Admin; got UserId
 go/vmhost__valueless_interface_call_test.go_313 + main.nomi:22:29: argument 1: expected P, got U
 go/vmhost__valueless_interface_call_test.go_313 + main.nomi:32:31: argument 1: expected Money, got String
 go/vmhost__valueless_interface_call_test.go_313 + main.nomi:33:19: `Conv.conv` takes a Money as its first argument, but the pipe passes an Int

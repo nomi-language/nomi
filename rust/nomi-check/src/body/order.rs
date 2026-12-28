@@ -426,7 +426,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Whether `node` names a variant or the constructor of a `type`, and
     /// which.
-    fn built_by(&mut self, node: &'a Node) -> Option<(bool, crate::arena::DeclId)> {
+    pub(super) fn built_by(&mut self, node: &'a Node) -> Option<(bool, crate::arena::DeclId)> {
         let found = match &node.kind {
             NodeKind::TypeIdent(x) => self.find(&x.name),
             _ => self.named_value(node),
