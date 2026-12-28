@@ -29,6 +29,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::sync::Mutex;
 use std::thread;
 use std::time::Instant;
@@ -43,6 +44,7 @@ use crate::given;
 use crate::json::Json;
 use crate::lines;
 use crate::rows::Writer;
+use crate::{Row, Table};
 
 /// The string or the number `name` holds in a row of JSON.
 fn field(row: &str, name: &str) -> String {
@@ -321,14 +323,26 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         roots.insert(String::new(), src);
         files.insert(id, sources[id].module.to_string() + ".nomi");
     }
+    let mut table = Vec::new();
     for (name, dir) in &roots {
         let manifest = fs::read_to_string(dir.join("nomi.toml")).unwrap_or_default();
         let package = package(&manifest, dir);
         if name.is_empty() {
             catalogs(&mut sources, &files, &package.locales, dir);
         }
+        let own = [(name, &*package.name, name)];
+        let others = roots.keys().map(|to| (name, &**to, to));
+        for (package, name, to) in own.into_iter().chain(others) {
+            table.push(Row {
+                package: package.clone(),
+                name: name.to_string(),
+                to: to.clone(),
+                is_file: package == to || roots[to].join(format!("{name}.nomi")).is_file(),
+            });
+        }
         sources.describe(name, package);
     }
+    sources.read_imports(Arc::new(Table(table)));
     let mut want = Vec::new();
     // Records are exported for a program with no error of any kind.
     let mut accepted = true;

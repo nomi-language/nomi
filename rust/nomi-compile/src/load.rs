@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use nomi_check::arena::FileId;
-use nomi_check::source::{Entry, EntryKind, Folder, Locale, Locales, Package, Sources, Stamp};
+use nomi_check::source::{
+    Entry, EntryKind, Folder, Imports, Locale, Locales, Package, Sources, Stamp,
+};
 use nomi_project::{files, Manifest, Project, Settings, Target};
 use nomi_syntax::ast::{ImportStmt, NodeKind};
 use nomi_syntax::diagnostic::Failure;
@@ -81,17 +83,12 @@ pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
         read[target.package].push(file);
         work.extend(imported(&sources, file, &project, target.package));
     }
-    for (package, files) in project.packages.iter().zip(&read) {
-        let manifest = package.manifest.as_deref();
-        describe(&mut sources, &package.key, &package.root, manifest, files);
-        let names = package.names.iter();
-        let names = names.map(|(name, key)| ((&**name).into(), (&**key).into()));
-        sources.name_packages(&package.key, names.collect());
-    }
+    let manifest = project.own().manifest.clone();
+    describe(&mut sources, project, &read);
     Ok(Loaded {
         sources,
         paths,
-        manifest: project.own().manifest.clone(),
+        manifest,
         root,
     })
 }
@@ -139,15 +136,31 @@ fn imported(
     out
 }
 
-/// Says what the package at `root` is, whose files are `files`, and adds
-/// their catalogs.
-pub fn describe(
-    sources: &mut Sources,
-    package: &str,
-    root: &Path,
-    manifest: Option<&Manifest>,
-    files: &[FileId],
-) {
+/// Says what each package of `project` is, whose files are the ones at its
+/// place in `files`, and how their imports are read, and adds their catalogs.
+pub fn describe(sources: &mut Sources, project: Project, files: &[Vec<FileId>]) {
+    for (package, files) in project.packages.iter().zip(files) {
+        describe_package(sources, package, files);
+    }
+    sources.read_imports(Arc::new(Targets(project)));
+}
+
+/// The checker reads an import's path as [`Project::target`] does.
+struct Targets(Project);
+
+impl Imports for Targets {
+    fn target(&self, package: &str, path: &[&str]) -> Option<(&str, usize)> {
+        let packages = &self.0.packages;
+        let from = packages.iter().position(|x| x.key == package)?;
+        let target = self.0.target(from, path)?;
+        let names = path.len().checked_sub(target.path.len())?;
+        let is_named = target.is_named;
+        is_named.then(|| (&*packages[target.package].key, names))
+    }
+}
+
+fn describe_package(sources: &mut Sources, of: &nomi_project::Package, files: &[FileId]) {
+    let (package, root, manifest) = (&*of.key, &of.root, of.manifest.as_deref());
     let locales = manifest.map(locales).unwrap_or_default();
     for &file in files {
         for locale in &locales.listed {
@@ -163,7 +176,7 @@ pub fn describe(
     let of = Package {
         name: manifest.map_or("", |x| &x.name).into(),
         locales,
-        files: Some(Arc::new(Disk(root.to_path_buf()))),
+        files: Some(Arc::new(Disk(root.clone()))),
     };
     sources.describe(package, of);
 }

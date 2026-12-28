@@ -24,9 +24,30 @@ use std::sync::LazyLock;
 use std::time::Instant;
 
 use nomi_check::program::Program;
-use nomi_check::source::Sources;
+use nomi_check::source::{Imports, Sources};
 
 use rows::Writer;
+
+/// What each package of a test calls another, for a loader's answers.
+struct Table(Vec<Row>);
+
+/// In the files of `package`, `name` is the package `to`. With `is_file` the
+/// name alone is a file at the root of that one.
+struct Row {
+    package: String,
+    name: String,
+    to: String,
+    is_file: bool,
+}
+
+impl Imports for Table {
+    fn target(&self, package: &str, path: &[&str]) -> Option<(&str, usize)> {
+        let mut rows = self.0.iter().filter(|x| x.package == package);
+        let row = rows.find(|x| path.first() == Some(&&*x.name))?;
+        let is_whole = path.len() == 1 && row.is_file;
+        Some((&row.to, usize::from(!is_whole)))
+    }
+}
 
 fn std_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std")
