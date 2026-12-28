@@ -53,7 +53,8 @@ pub(crate) fn from_to(base: &Path, dir: &Path) -> String {
     let (base, dir) = (absolute(base), absolute(dir));
     let (mut up, mut down) = (base.components().peekable(), dir.components().peekable());
     while up.peek().is_some() && up.peek() == down.peek() {
-        (up.next(), down.next());
+        up.next();
+        down.next();
     }
     let up = up.map(|_| "..".to_string());
     let down = down.map(|x| x.as_os_str().to_string_lossy().into_owned());
