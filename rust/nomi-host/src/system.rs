@@ -145,7 +145,7 @@ fn said(error: &std::io::Error) -> String {
 
 /// `calendar.local_zone_raw`: the database's name of the zone the machine is
 /// set to.
-fn local_zone() -> Result<Result<String, String>, Halt> {
+pub(crate) fn local_zone() -> Result<Result<String, String>, Halt> {
     if !cfg!(unix) {
         let what = "the zone the machine is set to on this operating system";
         return Err(Halt::unsupported(what));

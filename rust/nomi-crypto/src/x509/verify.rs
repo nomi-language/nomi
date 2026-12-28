@@ -33,6 +33,11 @@ impl Pool {
         }
     }
 
+    /// Their subjects, each as DER: Go's `Subjects`.
+    pub fn subjects(&self) -> impl Iterator<Item = &[u8]> {
+        self.certificates.iter().map(|held| &held.raw_subject[..])
+    }
+
     fn contains(&self, certificate: &Certificate) -> bool {
         self.certificates
             .iter()
@@ -85,7 +90,8 @@ pub struct Check<'a> {
     pub now: Offset,
 }
 
-type Chain = Vec<Arc<Certificate>>;
+/// A certificate and each one that signs the one before.
+pub type Chain = Vec<Arc<Certificate>>;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Place {
@@ -103,7 +109,7 @@ pub fn verify(leaf: &Arc<Certificate>, check: &Check) -> Result<Vec<Chain>, Refu
     if !check.host.is_empty() {
         leaf.verify_host(check.host)?;
     }
-    let mut chains = match check.roots.contains(leaf) {
+    let chains = match check.roots.contains(leaf) {
         true => vec![vec![leaf.clone()]],
         false => build(leaf, vec![leaf.clone()], &mut 0, check)?,
     };
@@ -113,11 +119,16 @@ pub fn verify(leaf: &Arc<Certificate>, check: &Check) -> Result<Vec<Chain>, Refu
             "a certificate authority with name or policy constraints".into(),
         ));
     }
-    chains.retain(|chain| chain.iter().all(|one| one.is_for(check.usage)));
-    if chains.is_empty() {
-        return Err("x509: certificate specifies an incompatible key usage".into());
+    good_for(chains, check.usage)
+}
+
+/// Those of `chains` that are good for `usage` all the way.
+pub fn good_for(mut chains: Vec<Chain>, usage: Usage) -> Result<Vec<Chain>, Refusal> {
+    chains.retain(|chain| chain.iter().all(|one| one.is_for(usage)));
+    match chains.is_empty() {
+        true => Err("x509: certificate specifies an incompatible key usage".into()),
+        false => Ok(chains),
     }
-    Ok(chains)
 }
 
 /// Go's `buildChains`: `chain`, which ends at `child`, led on to each root.

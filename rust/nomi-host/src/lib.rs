@@ -124,6 +124,7 @@ mod testing;
 mod text;
 #[rustfmt::skip]
 mod text_tables;
+mod tls;
 mod toml;
 mod url;
 mod value;
@@ -285,6 +286,7 @@ fn acting(name: &str) -> Option<Acting> {
         canvas::acting,
         bodies::acting,
         connection::acting,
+        tls::acting,
         sockets::acting,
         websocket::acting,
         server::acting,

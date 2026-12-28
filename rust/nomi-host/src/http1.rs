@@ -420,8 +420,25 @@ fn wrong(why: &str) -> Error {
     Error::other(why.to_owned())
 }
 
+/// A record of TLS that cannot be read, and why.
+#[derive(Debug)]
+pub(crate) struct BadRecord(pub(crate) String);
+
+/// What an `io.Error` says of it.
+impl std::fmt::Display for BadRecord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "a TLS record is not valid: {}", self.0)
+    }
+}
+
+impl std::error::Error for BadRecord {}
+
 /// What Go says of an error of a body.
 pub(crate) fn says(error: &Error) -> String {
+    let record = error.get_ref().and_then(|inner| inner.downcast_ref());
+    if let Some(BadRecord(why)) = record {
+        return format!("local error: tls: {why}");
+    }
     match error.kind() {
         ErrorKind::UnexpectedEof => "unexpected EOF".to_owned(),
         ErrorKind::InvalidData => LINE_TOO_LONG.to_owned(),

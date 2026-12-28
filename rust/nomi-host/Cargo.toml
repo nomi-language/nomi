@@ -33,4 +33,11 @@ rustix = { version = "1.1", default-features = false, features = ["std", "fs", "
 # TLS, whose cipher is `ring`: a module in a browser has none.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-rustls-platform-verifier = "0.7"
+
+# What this machine trusts. macOS answers whether it trusts a certificate, which
+# Go asks it too. Elsewhere it is a list of roots.
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = { version = "3.7", default-features = false, features = ["macos-12"] }
+
+[target.'cfg(not(any(target_family = "wasm", target_os = "macos")))'.dependencies]
+rustls-native-certs = "0.8"

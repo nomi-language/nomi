@@ -2,10 +2,11 @@
 //! and what a program reads of a response (internal/stdhttp/client.go, and
 //! Go's net/http/client.go and transport.go).
 //!
-//! It speaks HTTP/1.1 to one server at a time, over TCP or a Unix socket.
-//! A body that the server compressed because Go's client asks for that is
-//! decompressed as it is read. HTTPS, HTTP/2 and a proxy are unsupported, and
-//! each is told of when a request needs it. A connection that has waited too long for
+//! It speaks HTTP/1.1 to one server at a time, over TCP or a Unix socket, and
+//! over TLS on top of either (`tls`), where it offers `http/1.1` alone. A body
+//! that the server compressed because Go's client asks for that is
+//! decompressed as it is read. HTTP/2 and a proxy are unsupported, and each is
+//! told of when a request needs it. A connection that has waited too long for
 //! its next request closes when the client is next used.
 
 use std::sync::{Mutex, OnceLock};
@@ -15,7 +16,7 @@ use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
 use crate::ask::{begin, later, Away, Operation, Turn, Wants};
-use crate::connection::{answer, Line, Wire};
+use crate::connection::{answer, wall_clock, Line, Way, Wire};
 use crate::encoding::base64_encode;
 use crate::flight::{Arriving, Flight, Lost, Rest, Shape};
 use crate::http::{canonical_key, is_token};
@@ -27,6 +28,7 @@ use crate::io_error::{Did, IoError};
 use crate::reply::{drop_header, has_word, value};
 use crate::sockets::{dial, Refusal};
 use crate::streams::{locked, Chunks, Reader, Stage};
+use crate::tls::{self, Broke, Shaking, TlsConfig};
 use crate::url::Url;
 use crate::value::{Answer, Tried};
 use crate::{argument, Acting, Context, Reply};
@@ -78,20 +80,23 @@ struct Options {
     idle_time: Option<Duration>,
     head_time: Option<Duration>,
     asks_within: Duration,
+    /// How long a handshake of TLS takes, in nanoseconds, or 0 for any time.
+    shakes: i64,
     head: usize,
     speaks_http1: bool,
 }
 
 /// A connection between two requests.
 struct Idle {
-    address: String,
+    place: String,
     line: Shared<Line>,
     since: Instant,
 }
 
 /// `http/host`'s `Client`.
 struct Client {
-    options: Options,
+    options: Shared<Options>,
+    tls: Shared<TlsConfig>,
     idle: Mutex<Vec<Idle>>,
 }
 
@@ -102,13 +107,21 @@ impl Opaque for Client {
 }
 
 impl Client {
-    /// The connection to `address` that was used last, if any still stands.
-    fn take(&self, address: &str) -> Option<Shared<Line>> {
+    fn new(options: Shared<Options>, tls: Shared<TlsConfig>) -> Shared<Client> {
+        Shared::new(Client {
+            options,
+            tls,
+            idle: Mutex::default(),
+        })
+    }
+
+    /// The connection to `place` that was used last, if any still stands.
+    fn take(&self, place: &str) -> Option<Shared<Line>> {
         let mut idle = locked(&self.idle);
         if let Some(time) = self.options.idle_time {
             idle.retain(|idle| idle.since.elapsed() < time);
         }
-        while let Some(at) = idle.iter().rposition(|idle| idle.address == address) {
+        while let Some(at) = idle.iter().rposition(|idle| idle.place == place) {
             let line = idle.remove(at).line;
             // Nothing comes on one that stands.
             let read = line.read(&mut [0; 1]);
@@ -119,14 +132,14 @@ impl Client {
         None
     }
 
-    fn keep(&self, address: &str, line: Shared<Line>) {
+    fn keep(&self, place: &str, line: Shared<Line>) {
         let mut idle = locked(&self.idle);
-        let here = idle.iter().filter(|idle| idle.address == address).count();
+        let here = idle.iter().filter(|idle| idle.place == place).count();
         if !self.options.keeps_alive || here >= self.options.idle_per_host {
             return;
         }
         idle.push(Idle {
-            address: address.to_owned(),
+            place: place.to_owned(),
             line,
             since: Instant::now(),
         });
@@ -138,9 +151,6 @@ impl Client {
     /// Why this engine does not send a request to `url`.
     fn check(&self, url: &Url) -> Result<(), Halt> {
         let unsupported = |what: &str| Err(Halt::unsupported(what));
-        if url.scheme == b"https" {
-            return unsupported("an HTTPS request, which needs TLS");
-        }
         if !self.options.speaks_http1 {
             return unsupported("a client of HTTP/2 alone");
         }
@@ -149,7 +159,10 @@ impl Client {
         }
         let (by_environment, given) = self.options.proxy;
         let is_named = || {
-            let names = ["HTTP_PROXY", "http_proxy"];
+            let names = match is_https(url) {
+                true => ["HTTPS_PROXY", "https_proxy"],
+                false => ["HTTP_PROXY", "http_proxy"],
+            };
             let mut values = names.iter().filter_map(std::env::var_os);
             values.any(|value| !value.is_empty())
         };
@@ -189,6 +202,10 @@ struct Hop {
     closes: bool,
 }
 
+fn is_https(url: &Url) -> bool {
+    url.scheme == b"https"
+}
+
 /// The first header of the name, or nothing.
 fn first<'a>(headers: &'a [String], name: &str) -> &'a str {
     value(headers, name).unwrap_or_default()
@@ -217,20 +234,26 @@ impl Hop {
         !matches!(self.content, Content::Stream(_)) && (is_safe || has_key)
     }
 
-    /// Where it goes.
-    fn address(&self) -> Result<String, Halt> {
+    /// The host and the port it goes to.
+    fn address(&self) -> Result<(String, String), Halt> {
         let (host, port) = self.url.host_and_port();
         let (host, port) = (text(host)?, text(port)?);
         let host = match host.contains(':') {
             true => format!("[{host}]"),
             false => host,
         };
-        let port = if port.is_empty() {
-            "80".to_owned()
-        } else {
-            port
+        let port = match (&*port, is_https(&self.url)) {
+            ("", true) => "443".to_owned(),
+            ("", false) => "80".to_owned(),
+            _ => port,
         };
-        Ok(format!("{host}:{port}"))
+        Ok((host, port))
+    }
+
+    /// Which connections can carry it.
+    fn place(&self) -> Result<String, Halt> {
+        let (host, port) = self.address()?;
+        Ok(format!("{}://{host}:{port}", text(&self.url.scheme)?))
     }
 
     /// Why it is not sent, if it is not. `own` is where the program sent its
@@ -288,6 +311,20 @@ fn shares(here: &Url, there: &Url) -> bool {
     here == there || is_under()
 }
 
+/// What a handshake that failed is to a program: `errorParts` of
+/// internal/stdhttp.
+fn unshaken(broke: &Broke) -> Parts {
+    match broke {
+        Broke::NotTls { starts, .. } if starts == b"HTTP/" => {
+            let why = "http: server gave HTTP response to HTTPS client";
+            parts(["Protocol", why])
+        }
+        Broke::Verification { .. } | Broke::NotTls { .. } => parts(["Tls", &broke.text()]),
+        broke if broke.is_late() => too_late(),
+        broke => parts(["Protocol", &broke.text()]),
+    }
+}
+
 /// `send`: a request, those its redirects ask for, and the response at the
 /// end of them.
 struct Send {
@@ -312,6 +349,7 @@ struct Send {
 enum At {
     Starts,
     Dials(Away<Result<Wire, Refusal>>),
+    Shakes(Box<Shaking>),
     /// The first chunk of the body is to come, which says whether there is one.
     Looks(Shared<Line>, bool, Chunks),
     Flies(Flight, bool),
@@ -433,12 +471,26 @@ impl Send {
         })
     }
 
+    /// The handshake over a connection that is open.
+    fn shake(&self, line: Shared<Line>) -> Result<At, Halt> {
+        let client = &self.client;
+        if client.options.shakes > 0 {
+            let until = wall_clock().saturating_add(client.options.shakes);
+            line.until(Way::Read, until);
+            line.until(Way::Write, until);
+        }
+        let (host, _) = self.hop.address()?;
+        let protocols = client.tls.http_protocols();
+        let shaking = Shaking::client(line, &client.tls, &host, protocols)?;
+        Ok(At::Shakes(Box::new(shaking)))
+    }
+
     /// What comes after the head of a response.
     fn arrived(
         &mut self,
         flight: Flight,
         response: crate::http1::Response,
-        address: String,
+        place: String,
     ) -> Result<Go, Halt> {
         let (status, head) = (response.status, &response.head);
         let mut headers = flat(&head.headers)?;
@@ -462,8 +514,9 @@ impl Send {
             closes: head.closes,
             url: text(&self.hop.url.format())?,
             read: OnceLock::new(),
+            tls: tls::state(&flight.line),
             client: self.client.clone(),
-            address,
+            place,
             arriving: Mutex::new(Some(flight.arrive(&response, is_zipped))),
             trailers: Mutex::default(),
             headers,
@@ -569,12 +622,12 @@ impl Send {
                     return Ok(Go::Done(Err(why)));
                 }
                 self.client.check(&self.hop.url)?;
-                let address = self.hop.address()?;
-                if let Some(line) = self.client.take(&address) {
+                if let Some(line) = self.client.take(&self.hop.place()?) {
                     return self.over(line, true);
                 }
+                let (host, port) = self.hop.address()?;
                 let (network, address) = match &*self.client.options.unix_socket {
-                    "" => ("tcp", address),
+                    "" => ("tcp", format!("{host}:{port}")),
                     path => ("unix", path.to_owned()),
                 };
                 let away = Away::start(move || dial(network, &address, DIALS))?;
@@ -582,8 +635,23 @@ impl Send {
             }
             At::Dials(away) => match away.came()? {
                 None => Go::Wait(At::Dials(away), later()),
+                Some(Ok(wire)) if is_https(&self.hop.url) => {
+                    Go::On(self.shake(Line::new(wire, None))?)
+                }
                 Some(Ok(wire)) => self.over(Line::new(wire, None), false)?,
                 Some(Err(refusal)) => Go::Done(Err(self.failed(refusal)?)),
+            },
+            At::Shakes(mut shaking) => match shaking.go(cx, answer)? {
+                Turn::Wait(wants) => Go::Wait(At::Shakes(shaking), wants),
+                Turn::Done(Ok(line)) => {
+                    line.until(Way::Read, 0);
+                    line.until(Way::Write, 0);
+                    self.over(line, false)?
+                }
+                Turn::Done(Err(broke)) => {
+                    shaking.under().close();
+                    Go::Done(Err(unshaken(&broke)))
+                }
             },
             At::Looks(line, is_old, mut from) => match from.next(cx, 1 << 16, answer)? {
                 Turn::Wait(wants) => Go::Wait(At::Looks(line, is_old, from), wants),
@@ -596,8 +664,8 @@ impl Send {
                 let wants = flight.send(cx, answer)?;
                 match flight.head(&self.hop.method) {
                     Ok(Some(response)) => {
-                        let address = self.hop.address()?;
-                        return self.arrived(flight, response, address);
+                        let place = self.hop.place()?;
+                        return self.arrived(flight, response, place);
                     }
                     Err(Lost::Early(_)) if is_old && self.hop.is_replayable() => {
                         return Ok(Go::On(At::Starts));
@@ -705,8 +773,10 @@ struct Exchange {
     /// Where the last request went.
     url: String,
     read: OnceLock<Bytes>,
+    /// What is known of its connection, when that is TLS.
+    tls: Option<Vec<Vec<String>>>,
     client: Shared<Client>,
-    address: String,
+    place: String,
     /// `None` when its body is over.
     arriving: Mutex<Option<Arriving>>,
     trailers: Mutex<Vec<String>>,
@@ -743,7 +813,7 @@ impl Exchange {
         // Trailers that are no text are dropped.
         *locked(&self.trailers) = arriving.body.trailers().unwrap_or_default();
         if let Some(line) = arriving.home() {
-            self.client.keep(&self.address, line);
+            self.client.keep(&self.place, line);
         }
     }
 }
@@ -802,13 +872,11 @@ fn new_client(a: &[Value]) -> Result<Reply, Halt> {
         idle_time: time(11)?,
         head_time: time(12)?,
         asks_within: nanoseconds(int(13)?),
+        shakes: int(5)?,
         head: usize::try_from(head).unwrap_or(0),
         speaks_http1: !has_protocols || protocols.first() == Some(&true),
     };
-    answer(Shared::new(Client {
-        options,
-        idle: Mutex::default(),
-    }))
+    answer(Client::new(Shared::new(options), TlsConfig::usual()))
 }
 
 fn nanoseconds(time: i64) -> Duration {
@@ -831,15 +899,11 @@ fn default_client() -> Shared<Client> {
         idle_time: Some(Duration::from_secs(90)),
         head_time: None,
         asks_within: Duration::from_secs(1),
+        shakes: 10_000_000_000,
         head: HEAD as usize,
         speaks_http1: true,
     };
-    let made = CLIENT.get_or_init(|| {
-        Shared::new(Client {
-            options: options(),
-            idle: Mutex::default(),
-        })
-    });
+    let made = CLIENT.get_or_init(|| Client::new(Shared::new(options()), TlsConfig::usual()));
     made.clone()
 }
 
@@ -914,6 +978,10 @@ fn exchange(a: &[Value]) -> Result<Shared<Exchange>, Halt> {
 pub(crate) fn acting(name: &str) -> Option<Acting> {
     Some(match name {
         "http/host.new_client" => |_, a| new_client(a),
+        "http/host.with_tls" => |_, a| {
+            let client: Shared<Client> = argument(a, 0)?;
+            answer(Client::new(client.options.clone(), argument(a, 1)?))
+        },
         "http/host.default_client" => |_, _| answer(default_client()),
         "http/host.close_idle" => |_, a| {
             let client: Shared<Client> = argument(a, 0)?;
@@ -951,10 +1019,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "http/host.closes?" => |_, a| answer(exchange(a)?.closes),
         "http/host.uncompressed?" => |_, a| answer(exchange(a)?.is_zipped),
         "http/host.final_url" => |_, a| answer(&*exchange(a)?.url),
-        "http/host.exchange_tls" => |_, a| {
-            exchange(a)?;
-            answer(None::<()>)
-        },
+        "http/host.exchange_tls" => |_, a| answer(exchange(a)?.tls.clone()),
         _ => return None,
     })
 }

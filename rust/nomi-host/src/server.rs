@@ -9,7 +9,11 @@
 //! being answered is noticed while some task waits in `next`, which `serve`
 //! does all the time.
 //!
-//! It speaks HTTP/1.0 and HTTP/1.1. TLS and HTTP/2 are unsupported.
+//! It speaks HTTP/1.0 and HTTP/1.1, over TLS too (`tls`), whose handshake is
+//! a stage of a connection like the others. What a handshake asks the program
+//! goes the way of the server's other calls, through the task that waits in
+//! `next`, which hands the answer back to the connection. HTTP/2 is
+//! unsupported.
 
 use std::collections::VecDeque;
 use std::net::Shutdown;
@@ -28,8 +32,9 @@ use crate::inbox::{Body, Inbox};
 use crate::io_error::{Did, CLOSED};
 use crate::mime::values;
 use crate::reply::{drop_header, has_word, Asked, Response, Unfit};
-use crate::sockets::Listener as Door;
+use crate::sockets::{Door, Listener};
 use crate::streams::{locked, Chunks, Reader, Stage as Makes, CHUNK};
+use crate::tls::{self, Broke, Shaking, TlsConfig};
 use crate::value::{Answer, Tried};
 use crate::writers::{Sink, Writer};
 use crate::{argument, fault, Acting, Context, Reply};
@@ -74,6 +79,8 @@ struct Hooks {
 
 /// Where a connection stands.
 enum Stage {
+    /// Its handshake goes on, unless the program is asked something first.
+    Shakes(Box<Shaking>, bool),
     /// It is between two requests, or before the first.
     Waits(Waiting),
     /// The program has its request, or is to take it.
@@ -122,13 +129,15 @@ struct State {
     ready: VecDeque<Shared<Incoming>>,
     /// Those that are taken and not finished.
     taken: Vec<Shared<Incoming>>,
-    /// The program's functions to call, on the task that waits in `next`.
-    calls: VecDeque<(Value, Vec<Value>)>,
+    /// What the program is asked on the task that waits in `next`, and the
+    /// connection that waits for the answer, if one does.
+    calls: VecDeque<(Wants, Option<u64>)>,
 }
 
 /// `http/host`'s `Listener`.
 struct Server {
     door: Shared<Door>,
+    tls: Option<Shared<TlsConfig>>,
     rules: Rules,
     hooks: Hooks,
     /// Whether a connection may serve more than one request.
@@ -221,7 +230,8 @@ fn from_now(time: i64) -> i64 {
 impl State {
     fn call(&mut self, function: &Option<Value>, args: Vec<Value>) {
         if let Some(function) = function {
-            self.calls.push_back((function.clone(), args));
+            let call = Wants::Call(function.clone(), args);
+            self.calls.push_back((call, None));
         }
     }
 }
@@ -263,27 +273,68 @@ impl Server {
     }
 
     /// Takes the connections that have come.
-    fn accept(&self, state: &mut State) {
+    fn accept(&self, state: &mut State) -> Result<(), Halt> {
         while state.stands == Stands::Serving {
             let Ok(wire) = self.door.accept() else {
-                return;
+                break;
             };
             let line = Line::new(wire, None);
             self.tell(state, &line, Turns::New);
             state.last_id += 1;
             state.connections.push(Connection {
                 id: state.last_id,
-                line,
                 since: Instant::now(),
-                stage: Stage::Waits(Waiting {
-                    inbox: Inbox::default(),
-                    is_first: true,
-                    begun: Some(wall_clock()),
-                    after_post: false,
-                    until: from_now(self.rules.read_head),
-                }),
+                stage: match &self.tls {
+                    Some(config) => self.shake(&line, config)?,
+                    None => self.first(),
+                },
+                line,
             });
         }
+        Ok(())
+    }
+
+    /// Waits for the first request of a connection.
+    fn first(&self) -> Stage {
+        Stage::Waits(Waiting {
+            inbox: Inbox::default(),
+            is_first: true,
+            begun: Some(wall_clock()),
+            after_post: false,
+            until: from_now(self.rules.read_head),
+        })
+    }
+
+    /// Starts the handshake of a connection, which has the least of the times
+    /// that a request has.
+    fn shake(&self, line: &Shared<Line>, config: &Shared<TlsConfig>) -> Result<Stage, Halt> {
+        let times = [self.rules.read_head, self.rules.read, self.rules.write];
+        let time = times.into_iter().filter(|&time| time > 0).min();
+        let until = from_now(time.unwrap_or(0));
+        line.until(Way::Read, until);
+        line.until(Way::Write, until);
+        let shaking = Shaking::server(line.clone(), config, config.http_protocols())?;
+        Ok(Stage::Shakes(Box::new(shaking), false))
+    }
+
+    /// Where a connection goes whose handshake failed.
+    fn unshaken(&self, state: &mut State, line: &Shared<Line>, broke: &Broke) -> Option<Stage> {
+        const HTTP: [&[u8; 5]; 5] = [b"GET /", b"HEAD ", b"POST ", b"PUT /", b"OPTIO"];
+        let is_http = matches!(broke, Broke::NotTls { starts, .. } if HTTP.contains(&starts));
+        let why = match is_http {
+            true => "client sent an HTTP request to an HTTPS server".to_owned(),
+            false => broke.text(),
+        };
+        let from = line.remote.text();
+        self.log(
+            state,
+            vec![format!("http: TLS handshake error from {from}: {why}")],
+        );
+        is_http.then(|| {
+            let says = "Client sent an HTTP request to an HTTPS server.";
+            let says = format!("HTTP/1.0 400 Bad Request\r\n\r\n{says}\n");
+            Stage::Leaves(Some(Put::new(line, says.into_bytes())))
+        })
     }
 
     /// Reads the next request of a connection as far as it has come.
@@ -437,9 +488,25 @@ impl Server {
         state: &mut State,
         connection: &mut Connection,
         stage: Stage,
+        answer: Option<&Value>,
     ) -> Result<Option<Stage>, Halt> {
         let line = connection.line.clone();
         Ok(match stage {
+            Stage::Shakes(shaking, true) if answer.is_none() => Some(Stage::Shakes(shaking, true)),
+            Stage::Shakes(mut shaking, _) => match shaking.go(cx, answer)? {
+                Turn::Wait(Wants::Time(_)) => Some(Stage::Shakes(shaking, false)),
+                Turn::Wait(wants) => {
+                    state.calls.push_back((wants, Some(connection.id)));
+                    Some(Stage::Shakes(shaking, true))
+                }
+                Turn::Done(Ok(line)) => {
+                    line.until(Way::Read, 0);
+                    line.until(Way::Write, 0);
+                    connection.line = line;
+                    Some(self.first())
+                }
+                Turn::Done(Err(broke)) => self.unshaken(state, &line, &broke),
+            },
             Stage::Waits(mut waiting) => {
                 let came = self.read(&line, &mut waiting);
                 if !matches!(came, Came::Nothing) && waiting.begun.is_some() {
@@ -527,12 +594,19 @@ impl Server {
     }
 
     /// Looks at every connection once, and goes on with those that can.
-    fn look(self: &Shared<Server>, cx: &mut dyn Context) -> Result<(), Halt> {
+    /// `answered` is what the program answered to one of them.
+    fn look(
+        self: &Shared<Server>,
+        cx: &mut dyn Context,
+        answered: Option<(u64, &Value)>,
+    ) -> Result<(), Halt> {
         let mut state = locked(&self.state);
-        self.accept(&mut state);
+        self.accept(&mut state)?;
         for mut connection in std::mem::take(&mut state.connections) {
             let stage = std::mem::replace(&mut connection.stage, Stage::Leaves(None));
-            match self.go(cx, &mut state, &mut connection, stage)? {
+            let answer = answered.filter(|(id, _)| *id == connection.id);
+            let answer = answer.map(|(_, answer)| answer);
+            match self.go(cx, &mut state, &mut connection, stage, answer)? {
                 Some(stage) => {
                     connection.stage = stage;
                     state.connections.push(connection);
@@ -590,6 +664,7 @@ impl Server {
         for connection in std::mem::take(&mut state.connections) {
             let is_idle = match &connection.stage {
                 Stage::Waits(waiting) => !waiting.is_first || connection.since.elapsed() > NEW,
+                Stage::Shakes(..) => connection.since.elapsed() > NEW,
                 _ => false,
             };
             match is_idle || is_late {
@@ -625,15 +700,16 @@ impl Server {
     }
 }
 
-/// `next`.
-struct Next(Shared<Server>);
+/// `next`, and the connection whose question the program is answering.
+struct Next(Shared<Server>, Option<u64>);
 
 impl Operation for Next {
-    fn go(&mut self, cx: &mut dyn Context, _: Option<&Value>) -> Result<Turn<Value>, Halt> {
-        self.0.look(cx)?;
+    fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        self.0.look(cx, self.1.take().zip(answer))?;
         let mut state = locked(&self.0.state);
-        if let Some((function, args)) = state.calls.pop_front() {
-            return Ok(Turn::Wait(Wants::Call(function, args)));
+        if let Some((wants, id)) = state.calls.pop_front() {
+            self.1 = id;
+            return Ok(Turn::Wait(wants));
         }
         if state.stands == Stands::Over {
             return Ok(Turn::Done(None::<()>.answer()));
@@ -655,13 +731,18 @@ fn numbers(a: &[Value], at: usize) -> Result<Vec<i64>, Halt> {
 
 fn listen(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     let address = argument::<&str>(a, 0)?.to_owned();
-    let given: Option<Shared<Door>> = argument(a, 1)?;
+    let given: Option<Shared<Listener>> = argument(a, 1)?;
+    let config = a.get(17).map(|_| argument(a, 17)).transpose()?;
+    let tls = config.or_else(|| given.as_ref()?.tls.clone());
     let (times, limits) = (numbers(a, 2)?, numbers(a, 3)?);
     let flags: Vec<bool> = argument(a, 4)?;
     if argument(a, 6)? {
         let protocols: Vec<bool> = argument(a, 5)?;
         let is_on = |at| protocols.get(at) == Some(&true);
-        if !is_on(0) || is_on(2) {
+        if !is_on(0) && tls.is_some() {
+            return Err(Halt::unsupported("a server of HTTP/2 alone"));
+        }
+        if !is_on(0) || is_on(2) && tls.is_none() {
             return Err(Halt::unsupported("a server of unencrypted HTTP/2"));
         }
     }
@@ -697,7 +778,7 @@ fn listen(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     let keeps_alive = Shared::new(AtomicBool::new(flags.first() == Some(&true)));
     let of = address.clone();
     let away = Away::start(move || match given {
-        Some(door) => Ok(door),
+        Some(given) => Ok(given.door.clone()),
         None => Door::open("tcp", &of).map(Shared::new),
     })?;
     watch(cx, move |_| {
@@ -708,6 +789,7 @@ fn listen(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         let opened = match opened {
             Ok(door) => Ok(Shared::new(Server {
                 door,
+                tls: tls.clone(),
                 rules: rules.take().ok_or_else(over)?,
                 hooks: hooks.take().ok_or_else(over)?,
                 keeps_alive: keeps_alive.clone(),
@@ -1037,14 +1119,14 @@ fn upgrade(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
 
 pub(crate) fn acting(name: &str) -> Option<Acting> {
     Some(match name {
-        "http/host.listen" => listen,
+        "http/host.listen" | "http/host.listen_tls" => listen,
         "http/host.address" => |_, a| answer(server(a)?.door.address.text()),
-        "http/host.next" => |cx, a| begin(cx, Next(server(a)?)),
+        "http/host.next" => |cx, a| begin(cx, Next(server(a)?, None)),
         "http/host.shutdown" => |cx, a| {
             let server = server(a)?;
             server.shutdown(argument::<&Int>(a, 1)?.saturated());
             watch(cx, move |cx| {
-                server.look(cx)?;
+                server.look(cx, None)?;
                 Ok(server.end().then_some(Value::Unit))
             })
         },
@@ -1077,10 +1159,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "http/host.in_close?" => |_, a| answer(incoming(a)?.request.head.closes),
         "http/host.in_body" => |_, a| answer(Reader::through(REQUEST, Reads(incoming(a)?))),
         "http/host.in_local" => |_, a| answer(incoming(a)?.line.local.text()),
-        "http/host.in_tls" => |_, a| {
-            incoming(a)?;
-            answer(None::<()>)
-        },
+        "http/host.in_tls" => |_, a| answer(tls::state(&incoming(a)?.line)),
         "http/host.extend_read_deadline" => |_, a| {
             let incoming = incoming(a)?;
             if locked(&incoming.answering).gone {
@@ -1167,7 +1246,7 @@ mod tests {
         client.set_nonblocking(true).unwrap();
         let (mut got, mut chunk) = (Vec::new(), [0; 1024]);
         for _ in 0..100_000 {
-            server.look(caller).unwrap();
+            server.look(caller, None).unwrap();
             match client.read(&mut chunk) {
                 Ok(0) => return String::from_utf8(got).unwrap(),
                 Ok(count) => got.extend_from_slice(&chunk[..count]),

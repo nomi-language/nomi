@@ -31,7 +31,7 @@ use crate::signatures::{self, Form, Hash};
 
 mod verify;
 
-pub use verify::{verify, Check, Pool, Usage};
+pub use verify::{good_for, verify, Chain, Check, Pool, Usage};
 
 /// Why a certificate or a key is refused.
 #[derive(Clone, Debug, PartialEq)]
@@ -737,6 +737,11 @@ impl Certificate {
     /// The certificate as DER.
     pub fn der(&self) -> &[u8] {
         &self.raw
+    }
+
+    /// The name of who issued it, as DER.
+    pub fn issuer(&self) -> &[u8] {
+        &self.raw_issuer
     }
 
     /// `certInfo` of internal/stdhttp: its subject, issuer, serial number,
