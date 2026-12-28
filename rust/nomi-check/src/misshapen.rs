@@ -4,6 +4,18 @@ use crate::arena::TypeId;
 use crate::misfit::with_article;
 use crate::program::Program;
 
+/// What the name before a bracket or brace literal is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Headed {
+    Variant,
+    /// A `type` over this.
+    Over(TypeId),
+    /// A subtype of these.
+    Subtype(Vec<TypeId>),
+    /// Any other type.
+    Other,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Misshapen {
     /// `x |> fn v -> …`, with the names before the arrow.
@@ -33,6 +45,33 @@ pub enum Misshapen {
     TapReturns {
         name: Option<Box<str>>,
         ty: TypeId,
+    },
+    /// `Id[1]` or `Id{"a" => 1}`, for a name whose type is no `what`.
+    HeadOfOther {
+        name: Box<str>,
+        map: bool,
+        of: Headed,
+    },
+    /// `self.get(x)`, outside an interface's signatures.
+    SelfAsQualifier,
+    /// A field of an opaque type of another file, or an item of its tuple.
+    OpaqueField {
+        name: crate::names::Name,
+        item: bool,
+        whole: crate::names::Name,
+        home: Box<str>,
+    },
+    /// `P.get`, for an alias `P`, with what it is another name of.
+    ThroughAlias {
+        written: Box<str>,
+        target: TypeId,
+        owner: Box<str>,
+        name: crate::names::Name,
+    },
+    /// `speak(dog)`, for a function of `interface`.
+    BareDispatch {
+        interface: crate::names::Name,
+        name: crate::names::Name,
     },
     /// `dbg` alone, where nothing is piped to it.
     DbgOfNothing,
@@ -174,6 +213,82 @@ impl Misshapen {
                  `{name}` returns {}",
                 shown(ty)
             ),
+            Misshapen::HeadOfOther { name, map, of } => {
+                let (kind, over) = match map {
+                    true => ("map", "Map<K, V>"),
+                    false => ("list", "List<T>"),
+                };
+                match (of, map) {
+                    (Headed::Variant, _) => format!(
+                        "variant {name} does not take a {kind} payload; type-prefixed {kind} \
+                         literal requires a variant whose payload is `{over}`"
+                    ),
+                    (Headed::Over(inner), _) => format!(
+                        "{name} wraps {}, not a {kind}; type-prefixed {kind} literal requires \
+                         `type {name} {over}`",
+                        shown(inner)
+                    ),
+                    (Headed::Subtype(parents), _) => {
+                        let parents: Vec<String> = parents.iter().map(shown).collect();
+                        let (kinds, form) = match map {
+                            true => ("map", "{...}"),
+                            false => ("list, vector or set", "[...]"),
+                        };
+                        format!(
+                            "{name} is a subtype of {}, which is no {kinds}; `{name}{form}` \
+                             requires a subtype of one",
+                            parents.join(" and ")
+                        )
+                    }
+                    (Headed::Other, true) => format!(
+                        "{name} is not a map-distinct type; type-prefixed map literal requires \
+                         `type {name} {over}`"
+                    ),
+                    (Headed::Other, false) => format!(
+                        "{name} is not a type over a list, vector or set; `{name}[...]` requires \
+                         `type {name} List<T>`, `Vector<T>` or `Set<T>`"
+                    ),
+                }
+            }
+            Misshapen::SelfAsQualifier => {
+                "`self` is an interface type placeholder, not an expression qualifier; use a bare \
+                 same-owner call or qualify with the concrete type"
+                    .into()
+            }
+            Misshapen::OpaqueField {
+                name,
+                item,
+                whole,
+                home,
+            } => {
+                let what = match item {
+                    true => "read item",
+                    false => "access field",
+                };
+                format!(
+                    "cannot {what} '{}' of opaque type '{}' outside `{home}` — use an exported \
+                     accessor",
+                    program.text(*name),
+                    program.text(*whole)
+                )
+            }
+            Misshapen::ThroughAlias {
+                written,
+                target,
+                owner,
+                name,
+            } => format!(
+                "`{written}` is a typealias for `{}`; call `{owner}.{}`",
+                shown(target),
+                program.text(*name)
+            ),
+            Misshapen::BareDispatch { interface, name } => {
+                let (interface, name) = (program.text(*interface), program.text(*name));
+                format!(
+                    "bare-name dispatch is not supported: \"{name}\" is an interface function (of \
+                     {interface}); qualify the call as {interface}.{name}(...) or Type.{name}(...)"
+                )
+            }
             Misshapen::DbgOfNothing => {
                 "`dbg` requires an expression unless it is used as a pipe stage".into()
             }

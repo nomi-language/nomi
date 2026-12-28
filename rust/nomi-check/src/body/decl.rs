@@ -321,7 +321,7 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn default_value(
+    pub(super) fn default_value(
         &mut self,
         default: &'a Node,
         ty: TypeId,

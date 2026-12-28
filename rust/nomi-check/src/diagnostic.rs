@@ -114,6 +114,14 @@ pub enum Matched {
     Context,
 }
 
+/// What is written before a name that more than one interface declares.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Qualifier {
+    Type,
+    Param,
+    Nothing,
+}
+
 #[derive(Clone, Debug)]
 pub enum Problem {
     /// A declaration whose name the scope already holds.
@@ -329,8 +337,9 @@ pub enum Problem {
     /// A function that `owner` has from more than one interface.
     AmbiguousMember {
         owner: Box<str>,
-        interfaces: Vec<Name>,
+        interfaces: Vec<DeclId>,
         name: Name,
+        by: Qualifier,
     },
     /// `T.name`, where no bound of `T` declares it.
     NoBoundMember {
@@ -945,19 +954,33 @@ impl Problem {
                 owner,
                 interfaces,
                 name,
+                by,
             } => {
-                let quoted = interfaces.iter().map(|x| format!("'{}'", text(x)));
-                let quoted: Vec<String> = quoted.collect();
-                let shown = match &quoted[..] {
+                let shown = |x: &DeclId| program.display_beside(*x, interfaces);
+                let shown: Vec<String> = interfaces.iter().map(shown).collect();
+                let quoted: Vec<String> = shown.iter().map(|x| format!("'{x}'")).collect();
+                let all = match &quoted[..] {
                     [all @ .., last] if !all.is_empty() => format!("{} and {last}", all.join(", ")),
                     _ => quoted.concat(),
                 };
-                let (name, first) = (text(name), interfaces.first().map_or(String::new(), text));
-                format!(
-                    "type '{owner}' impl {shown}, which each declare '{name}' — type-qualified \
-                     '{owner}.{name}(...)' is ambiguous; qualify by interface, e.g. \
-                     '{first}.{name}(...)'"
-                )
+                let (name, first) = (text(name), shown.first().cloned().unwrap_or_default());
+                match by {
+                    Qualifier::Type => format!(
+                        "type '{owner}' impl {all}, which each declare '{name}' — type-qualified \
+                         '{owner}.{name}(...)' is ambiguous; qualify by interface, e.g. \
+                         '{first}.{name}(...)'"
+                    ),
+                    Qualifier::Nothing => format!(
+                        "bare same-owner call '{name}(...)' is ambiguous: type '{owner}' impl \
+                         {all}, which each declare '{name}' — qualify by interface, e.g. \
+                         '{first}.{name}(...)'"
+                    ),
+                    Qualifier::Param => format!(
+                        "'{owner}.{name}' is ambiguous: bounds {} all declare '{name}' — qualify \
+                         by the interface instead (e.g. `{first}.{name}(...)`)",
+                        shown.join(", ")
+                    ),
+                }
             }
             Problem::NoBoundMember {
                 param,

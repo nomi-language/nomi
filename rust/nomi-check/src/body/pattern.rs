@@ -562,6 +562,10 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::EnumPattern(_) => Item::Unit,
             _ => Item::String,
         };
+        if let (Item::Int, Some(byte)) = (item, whole.filter(|&x| self.is(Some(x), Item::Byte))) {
+            self.number_as(pattern, byte);
+            return;
+        }
         let own = self.std(item, &[]);
         if let (Some(own), Some(whole)) = (own, whole) {
             if !self.unify(crate::infer::Mode::Same, whole, own) {
@@ -1159,7 +1163,16 @@ impl<'a> Checker<'_, 'a> {
     }
 
     pub(super) fn annotated(&mut self, written: &TypeExpr) -> Ty {
-        let env = self.body.env.clone();
+        let env = self.type_env();
         self.declared.resolve(&env, written, Bare::Filled)
+    }
+
+    /// What the types a body writes can name, which `self` is not one of.
+    pub(super) fn type_env(&self) -> crate::declare::annotation::Env {
+        let mut env = self.body.env.clone();
+        if let Some((_, this)) = self.body.interface {
+            env.params.retain(|x| x.1 != this);
+        }
+        env
     }
 }

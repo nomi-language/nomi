@@ -10,7 +10,7 @@ use crate::elaborate::{self, Display, Place, Step, Tagged};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
-use crate::misshapen::Misshapen;
+use crate::misshapen::{Headed, Misshapen};
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, Means, Shape};
@@ -223,25 +223,58 @@ impl<'a> Checker<'_, 'a> {
         if let Some(variant) = self.pattern_variant(head, subject) {
             let owner = self.program().decls[variant].parent?;
             self.pattern_head(head, Some(variant));
+            if self.refuse_opaque_variant(node.head.pos, variant) {
+                return None;
+            }
+            if let Written::SimpleType(_) = &head.kind {
+                self.needs_enum(head.head.pos, variant, false);
+            }
             let whole = self.fresh(owner, want)?;
             let under = self.payload_of(variant, whole)?;
             return Some(Target { whole, under });
         }
         let Some(decl) = self.head_decl(head) else {
-            self.no_head(node.head.pos, head);
+            self.no_head(node.head.pos, head, want);
             return None;
         };
         self.pattern_head(head, None);
+        if self.refuse_opaque(node.head.pos, decl) {
+            return None;
+        }
         let whole = self.fresh(decl, want)?;
         let under = self.under(whole)?;
         Some(Target { whole, under })
     }
 
+    /// Reports the head of a literal whose type is no list, or no map.
+    fn head_of_other(&mut self, pos: Pos, head: &'a TypeExpr, map: bool) {
+        let subject = self.head_subject(head);
+        let of = match self.pattern_variant(head, subject) {
+            Some(_) => Headed::Variant,
+            None => match self
+                .head_decl(head)
+                .and_then(|x| self.program().type_decl(x))
+            {
+                Some(x) => match &x.shape {
+                    Shape::Distinct { inner: Some(x), .. } => Headed::Over(*x),
+                    Shape::Subtype { parents, .. } => Headed::Subtype(parents.clone()),
+                    _ => Headed::Other,
+                },
+                None => return,
+            },
+        };
+        let name = spelled(head).into();
+        self.misshapen(pos, Misshapen::HeadOfOther { name, map, of });
+    }
+
     /// Reports the head of a literal that no type is called.
-    fn no_head(&mut self, pos: Pos, head: &'a TypeExpr) {
+    pub(super) fn no_head(&mut self, pos: Pos, head: &'a TypeExpr, want: Ty) {
         let name: Box<str> = spelled(head).into();
         let problem = match &head.kind {
-            Written::DotVariantType(_) => return,
+            Written::DotVariantType(x) => {
+                let name = self.intern(&x.name);
+                return self.no_enum(pos, name, want);
+            }
             Written::SimpleType(_) => self.unqualified(&name, false),
             _ => None,
         };
@@ -392,6 +425,7 @@ impl<'a> Checker<'_, 'a> {
                 return None;
             };
             let Some(kind) = self.sequence_of(target.under) else {
+                self.head_of_other(node.head.pos, head, false);
                 self.sequence(x, Item::List, None);
                 return None;
             };
@@ -745,11 +779,15 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn map(&mut self, node: &'a Node, x: &'a MapLit, want: Ty) -> Ty {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
-            let target = self.target(node, head, want);
-            let Some(target) = target.filter(|x| self.is(Some(x.under), Item::Map)) else {
+            let Some(target) = self.target(node, head, want) else {
                 self.map_of(x, None, None);
                 return None;
             };
+            if !self.is(Some(target.under), Item::Map) {
+                self.head_of_other(node.head.pos, head, true);
+                self.map_of(x, None, None);
+                return None;
+            }
             let owner = Some(self.intern(super::pattern::last_name(head)));
             let ty = self.map_of(x, Some(target.under), owner)?;
             self.attempt(Mode::Assign, target.under, ty);

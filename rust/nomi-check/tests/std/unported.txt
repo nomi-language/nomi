@@ -2,10 +2,7 @@
 * for * has impls at * and *; only the result's type tells them apart, and nothing here expects one: annotate the result
 * for * has impls at * and *; the argument's type does not choose one: annotate it
 * implements * at * and *, and the call's arguments do not choose one for this bound: annotate them
-* is a typealias for *; call *
 * is already defined in this scope as a binding
-* is ambiguous: bounds * all declare * — qualify by the interface instead *
-* is an interface type placeholder, not an expression qualifier; use a bare same-owner call or qualify with the concrete type
 * is not a *: a * holds every whole number up to * and only some past it, and not this one
 * is not a *: an exponent is not allowed in a *
 * is not imported
@@ -15,21 +12,17 @@
 * needs * on this function
 * needs field * to have a written type
 * only appears in an interface's default function
-* requires an expression unless it is used as a pipe stage
 * takes apart a value of type *, got *
 * wraps *, so * takes a *; got *
-Id wraps *, not a map; type-prefixed map literal requires *
 Int does not implement * by * — only structs, named or anonymous, satisfy *
 Pair wraps *, got *
 a stateless * has state *, so its callback cannot end in *
 a stateless * returns *, so * cannot give it *
-bare same-owner call * is ambiguous: type * impl * and *, which each declare * — qualify by interface, *
 bare-name dispatch is not supported: * is an interface function *; qualify the call as * or *
 binary + operands must use a left-hand type that implements *, got *
 can't tell this field's type from *
 can't tell this field's type from *: it depends on a type that comes from this default
 can't tell this parameter's type from *
-cannot access field * of opaque type * outside * — use an exported accessor
 cannot unify * with *
 defer-on-error-cannot-fail
 derive-hashable-own-equatable

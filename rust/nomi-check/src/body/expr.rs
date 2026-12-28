@@ -291,7 +291,10 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::If(x) => self.if_else(node, x, Some(want)),
             NodeKind::Dbg(x) => {
-                let ty = self.expr_as(x.expr.as_deref()?, want);
+                let Some(shown) = x.expr.as_deref() else {
+                    return self.expr(node);
+                };
+                let ty = self.expr_as(shown, want);
                 self.shows(node, ty);
                 ty
             }
@@ -647,7 +650,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn annotated_bare(&mut self, written: &nomi_syntax::ast::TypeExpr) -> Ty {
-        let env = self.body.env.clone();
+        let env = self.type_env();
         self.declared.resolve(&env, written, Bare::Allowed)
     }
 

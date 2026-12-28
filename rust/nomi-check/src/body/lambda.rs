@@ -220,7 +220,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Defines a lambda's parameter, whose place gives it `want`.
     fn lambda_param(&mut self, param: &'a Param, want: Ty) -> Ty {
-        let env = self.body.env.clone();
+        let env = self.type_env();
         let written = param.type_annotation.as_deref();
         let mut ty = match written {
             Some(written) => {
@@ -261,7 +261,8 @@ impl<'a> Checker<'_, 'a> {
             if written.is_none() && of_param {
                 ty = self.closed_to(place, |c| c.expr(default)).or(ty);
             } else if let Some(ty) = ty {
-                self.closed_to(place, |c| c.expr_as(default, ty));
+                let label = self.param_label(param);
+                self.default_value(default, ty, param.pos, place, Misfit::Default(label));
             }
         }
         self.define(&param.name, param.pos, LocalKind::Param, ty);

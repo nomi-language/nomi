@@ -1,9 +1,9 @@
 //! Impls: what each is for, its functions' types, and the interface's
 //! arguments it answers with.
 
-use nomi_syntax::ast::{Node, NodeKind, TypeExpr, TypeKind as Written};
+use nomi_syntax::ast::{ImplConformance, Node, NodeKind, TypeExpr, TypeKind as Written};
 
-use crate::arena::{DeclId, Id, ImplId, ParamId, TypeId};
+use crate::arena::{DeclId, FileId, Id, ImplId, ParamId, TypeId};
 use crate::diagnostic::Problem;
 use crate::infer::{Infer, Mode};
 use crate::known::Item;
@@ -77,11 +77,14 @@ impl<'a> Declaring<'a> {
         let mut args = Vec::new();
         if of.interface.is_none() {
             // The scope stage has reported the interface.
-            for arg in interface.map_or(&[][..], written_args) {
-                self.resolve(&env, arg, Bare::Filled);
-            }
+            self.all_name_types(&env, interface.map_or(&[][..], written_args), Bare::Filled);
         } else if let Some(interface) = interface {
+            let named = self.all_name_types(&env, written_args(interface), Bare::Filled);
+            let told = self.program.diagnostics.len();
             let ty = self.resolve(&env, interface, Bare::Allowed);
+            if !named {
+                self.program.diagnostics.truncate(told);
+            }
             let named = ty.and_then(|ty| self.program.types.as_named(ty));
             args = named.map_or(Vec::new(), |x| x.1.iter().map(|&x| Some(x)).collect());
         }
@@ -218,7 +221,7 @@ impl<'a> Declaring<'a> {
 
     /// A `derive`, and the `Debug` that prints a type's name. Each type
     /// parameter implements the interface too.
-    fn derived(&mut self, env: Env, id: ImplId) {
+    fn derived(&mut self, mut env: Env, id: ImplId) {
         let of = self.program.impls[id].clone();
         let (Some(decl), Some(interface)) = (of.receiver, of.interface) else {
             return;
@@ -233,10 +236,16 @@ impl<'a> Declaring<'a> {
         let named = known.is(interface, Item::ToJson)
             || known.is(interface, Item::FromJson)
             || self.type_named(&env, None, &text) == Some(interface);
+        let written = self.derive_of(&of);
+        let receiver = written.and_then(|x| x.receiver.as_deref());
+        let named_args = receiver.map_or(&[][..], written_args);
         let mut params = Vec::new();
-        for declared in self.own_params(decl).to_vec() {
+        for (i, declared) in self.own_params(decl).to_vec().into_iter().enumerate() {
             let of_type = &self.program.types.params[declared];
-            let name = self.program.text(of_type.name).to_string();
+            let name = match named_args.get(i).map(|x| &x.kind) {
+                Some(Written::SimpleType(x)) => x.name.to_string(),
+                _ => self.program.text(of_type.name).to_string(),
+            };
             let param = self.make_param(of.file, &name, of.pos);
             let made = &mut self.program.types.params[param];
             made.written.push(text.clone().into());
@@ -245,7 +254,12 @@ impl<'a> Declaring<'a> {
             }
             params.push(param);
         }
-        self.derive_uses(&of, decl, interface, &params);
+        if let Some(x) = written {
+            self.derive_uses((of.file, x), decl, interface, &params);
+            self.add_params(&mut env, &params);
+            let wheres = self.where_bounds(&env, &x.where_clauses, "impl block");
+            self.apply_wheres(&wheres);
+        }
         let args = self.program.types.params_of(&params);
         let receiver = self.program.types.named(decl, &args);
         let head = ImplHead {
@@ -258,30 +272,41 @@ impl<'a> Declaring<'a> {
         self.set_head(id, head);
     }
 
-    /// Notes what the names in a `derive` stand for.
-    fn derive_uses(&mut self, of: &Impl, decl: DeclId, interface: DeclId, params: &[ParamId]) {
+    /// The `derive` that asks for this impl.
+    fn derive_of(&self, of: &Impl) -> Option<&'a ImplConformance> {
         let sources = self.sources;
         let tree: &'a [Node] = &sources[of.file].tree;
         let node = tree.iter().find(|x| x.head.id == of.node);
-        let Some(NodeKind::ImplConformance(x)) = node.map(|x| &x.kind) else {
-            return;
-        };
+        match node.map(|x| &x.kind) {
+            Some(NodeKind::ImplConformance(x)) => Some(x),
+            _ => None,
+        }
+    }
+
+    /// Notes what the names in a `derive` stand for.
+    fn derive_uses(
+        &mut self,
+        (file, x): (FileId, &ImplConformance),
+        decl: DeclId,
+        interface: DeclId,
+        params: &[ParamId],
+    ) {
         let known = |x: &TypeExpr| head_name(x).map(|x| x.1);
         let name = self.program.decls[interface].name;
         let name = Some(self.program.text(name));
         let written = x.interfaces.iter().find(|x| known(x).as_deref() == name);
         if let Some(written) = written {
             let ty = self.program.types.named(interface, &[]);
-            self.names_type(of.file, written, ty);
-            self.used(of.file, written.head.pos, Means::Decl(interface));
+            self.names_type(file, written, ty);
+            self.used(file, written.head.pos, Means::Decl(interface));
         }
         if let Some(receiver) = x.receiver.as_deref() {
-            self.used(of.file, receiver.head.pos, Means::Decl(decl));
+            self.used(file, receiver.head.pos, Means::Decl(decl));
             if let Written::QualifiedType(x) = &receiver.kind {
-                self.used(of.file, x.member.head.pos, Means::Decl(decl));
+                self.used(file, x.member.head.pos, Means::Decl(decl));
             }
             for (arg, &param) in written_args(receiver).iter().zip(params) {
-                self.used(of.file, arg.head.pos, Means::Param(param));
+                self.used(file, arg.head.pos, Means::Param(param));
             }
         }
     }

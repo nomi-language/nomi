@@ -218,6 +218,12 @@ impl Declaring<'_> {
         types.iter().map(|x| self.resolve(env, x, bare)).collect()
     }
 
+    /// Whether each of `types` names a type. Reports every one that does not.
+    pub(super) fn all_name_types(&mut self, env: &Env, types: &[TypeExpr], bare: Bare) -> bool {
+        let named = |x| self.resolve(env, x, bare).is_some();
+        types.iter().map(named).filter(|x| !x).count() == 0
+    }
+
     /// The type `name` stands for. A file's own declaration comes before the
     /// language's types, and those before what it imports.
     pub(crate) fn type_named(&self, env: &Env, module: Option<&str>, name: &str) -> Option<DeclId> {

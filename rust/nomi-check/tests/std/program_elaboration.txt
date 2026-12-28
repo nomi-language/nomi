@@ -81,7 +81,7 @@ files TargetStructs alone StructLit 7
 files TargetStructs missing StructLit 2
 files TupleItems missing impls the checker writes 4
 files TypeExprTypes alone QualifiedType 3
-files TypeExprTypes alone SimpleType 539
+files TypeExprTypes alone SimpleType 547
 files TypeExprTypes missing GenericType 28
 files TypeExprTypes missing QualifiedType 14
 files TypeExprTypes missing SimpleType 410
@@ -195,7 +195,7 @@ go TargetStructs alone StructLit 40
 go TargetStructs missing StructLit 4
 go TypeExprTypes alone QualifiedType 2
 go TypeExprTypes alone SelfType 14
-go TypeExprTypes alone SimpleType 648
+go TypeExprTypes alone SimpleType 657
 go TypeExprTypes missing GenericType 50
 go TypeExprTypes missing QualifiedType 6
 go TypeExprTypes missing SimpleType 669

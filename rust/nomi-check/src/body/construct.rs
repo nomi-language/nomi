@@ -204,10 +204,14 @@ impl<'a> Checker<'_, 'a> {
     /// Reports a value of `whole` built where its declaration does not let
     /// one be.
     pub(super) fn refuse_opaque(&mut self, at: Pos, whole: DeclId) -> bool {
+        self.refuse_opaque_by(at, whole, None)
+    }
+
+    pub(super) fn refuse_opaque_by(&mut self, at: Pos, whole: DeclId, by: Option<Name>) -> bool {
         let Some((whole, home)) = self.opaque_outside(whole) else {
             return false;
         };
-        self.problem(at, Problem::Refused(Refusal::Opaque { whole, home }));
+        self.problem(at, Problem::Refused(Refusal::Opaque { whole, home, by }));
         true
     }
 

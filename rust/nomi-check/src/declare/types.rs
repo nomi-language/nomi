@@ -47,6 +47,7 @@ impl<'a> Declaring<'a> {
             Some(NodeKind::TypeAlias(x)) => {
                 let target = match &x.target_type_expr {
                     Some(target) => self.resolve(&env, target, Bare::Filled),
+                    None if !self.all_name_types(&env, &x.bounds, Bare::Filled) => None,
                     None => self.join(&env, &x.bounds, Bare::Filled),
                 };
                 target.map(|target| Shape::Alias { target })

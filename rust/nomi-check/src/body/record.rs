@@ -82,7 +82,10 @@ impl<'a> Checker<'_, 'a> {
         }
         self.head_used(head, None);
         let Some(decl) = self.head_decl(head) else {
-            self.unresolved(head);
+            match &head.kind {
+                Written::DotVariantType(_) => self.no_head(node.head.pos, head, want),
+                _ => self.unresolved(head),
+            }
             self.values_of(&x.fields);
             return None;
         };
