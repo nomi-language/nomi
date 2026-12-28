@@ -13,8 +13,9 @@
 //! What each answers is what the Go function its name is bound to answers
 //! (internal/stdlibbindings/bindings.go). `tests/cases.rs` checks that
 //! against answers the Go functions wrote (`hostPrefixes` in
-//! internal/stdlibadapters/hostexport_test.go names the modules), and the
-//! recorded programs of `nomi-vm` hold those with an effect. A function
+//! internal/stdlibadapters/hostexport_test.go names the modules), scripts of
+//! file operations hold `files`, and the recorded programs of `nomi-vm` hold
+//! the others with an effect. A function
 //! `find` does not have is one the engine does not run yet.
 //!
 //! Many of them are in `nomi-num`, `nomi-text`, `nomi-zones`, `nomi-locale`

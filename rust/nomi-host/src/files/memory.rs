@@ -596,17 +596,32 @@ impl Sink for Replacing {
 }
 
 struct Random {
+    /// The path it was opened by.
+    name: String,
     node: Shares,
     handle: Handle,
 }
 
 impl Random {
-    /// Changes the contents.
-    fn change(&mut self, now: i64, change: impl FnOnce(&mut Vec<u8>)) -> Did<()> {
+    /// Changes the contents, which are `size` long after. A file that memory
+    /// has no room for is past the largest there can be.
+    fn change(
+        &mut self,
+        operation: &'static str,
+        now: i64,
+        size: impl FnOnce(usize) -> usize,
+        change: impl FnOnce(&mut Vec<u8>),
+    ) -> Did<()> {
         let mut state = self.handle.memory.state();
         state.check(Act::Write, &self.handle.path)?;
         let mut node = locked(&self.node);
-        change(node.data());
+        let data = node.data();
+        let size = size(data.len());
+        if data.try_reserve(size.saturating_sub(data.len())).is_err() {
+            return Err(IoError::other(operation, &self.name, "EFBIG"));
+        }
+        data.resize(size, 0);
+        change(data);
         node.wrote(now);
         Ok(())
     }
@@ -627,17 +642,13 @@ impl Opened for Random {
 
     fn write_at(&mut self, now: i64, at: u64, octets: &[u8]) -> Did<()> {
         let at = place(at);
-        self.change(now, |data| {
-            let end = at.saturating_add(octets.len());
-            if end > data.len() {
-                data.resize(end, 0);
-            }
-            data[at..end].copy_from_slice(octets);
-        })
+        let end = at.saturating_add(octets.len());
+        let copy = |data: &mut Vec<u8>| data[at..end].copy_from_slice(octets);
+        self.change("write", now, |size| size.max(end), copy)
     }
 
     fn truncate(&mut self, now: i64, size: u64) -> Did<()> {
-        self.change(now, |data| data.resize(place(size), 0))
+        self.change("truncate", now, |_| place(size), |_| ())
     }
 
     fn size(&mut self) -> Did<u64> {
@@ -805,7 +816,11 @@ impl Backend for View {
             None => return Err(View::absent(&state, path, &at)),
         };
         let handle = self.handle(&mut state, absolute);
-        Ok(Box::new(Random { node, handle }))
+        Ok(Box::new(Random {
+            name: path.into(),
+            node,
+            handle,
+        }))
     }
 
     fn sync_dir(&self, path: &str) -> Did<()> {
@@ -889,7 +904,7 @@ impl Backend for View {
         if source == target {
             return Ok(());
         }
-        let inside = format!("{source}/");
+        let inside = format!("{}/", source.trim_end_matches('/'));
         if is_dir && target.starts_with(&inside) {
             return Err(IoError::other("rename", to, "EINVAL"));
         }

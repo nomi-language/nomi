@@ -2,8 +2,9 @@
 //! `std::fs`.
 //!
 //! What that has no call for is unsupported: a directory that a path cannot
-//! lead out of (`openat`), a lock on a range of a file (`F_OFD_SETLK`) and
-//! the size of a file system (`fstatfs`).
+//! lead out of (`openat`), a lock on a range of a file (`F_OFD_SETLK`), the
+//! size of a file system (`fstatfs`) and the times of a file that may be
+//! neither read nor written (`utimensat`).
 
 use std::fs::{self, DirBuilder, FileTimes, Metadata, OpenOptions};
 use std::io::{Error, ErrorKind, Write};
@@ -111,7 +112,8 @@ fn rename(from: &str, to: &str) -> std::io::Result<()> {
 impl Disk {
     fn native(&self, path: &str) -> String {
         match &self.cwd {
-            Some(cwd) if !path.starts_with('/') => join(vec![cwd, path]),
+            // As written: a `..` after a link leaves the directory it leads to.
+            Some(cwd) if !path.is_empty() && !path.starts_with('/') => format!("{cwd}/{path}"),
             _ => path.to_owned(),
         }
     }
@@ -476,10 +478,15 @@ impl Backend for Disk {
             options.read(!write).write(write).custom_flags(NO_WAIT);
             options.open(self.native(path))
         };
-        let file = match open(false) {
-            Err(error) if error.kind() == ErrorKind::PermissionDenied => open(true),
-            file => file,
-        };
+        let denied = |error: &Error| error.kind() == ErrorKind::PermissionDenied;
+        let mut file = open(false);
+        if file.as_ref().is_err_and(denied) {
+            file = open(true);
+        }
+        // The system would set them without opening it, and `std` cannot.
+        if file.as_ref().is_err_and(denied) && fs::metadata(self.native(path)).is_ok() {
+            return Err(Halt::unsupported("the times of a file that may not be opened").into());
+        }
         let mut times = FileTimes::new();
         if let Some(at) = modified {
             times = times.set_modified(time(at));

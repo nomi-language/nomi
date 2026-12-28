@@ -401,7 +401,19 @@ NOMI_HOST_TABLES=<checkout>/rust/nomi-host/src/tables.rs go test ./rt -run '^Tes
 NOMI_HOST_TEXT_TABLES=<checkout>/rust/nomi-host/src/text_tables.rs go test ./internal/stdlibadapters -run '^TestHostTextTables$' -count=1
 NOMI_HOST_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestHostExport$' -count=1 -v
 NOMI_HOST_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-host -- --nocapture
+NOMI_FS_EXPORT=<file> go test ./internal/stdlibadapters -run '^TestFsExport$' -count=1 -v
+NOMI_FS_CASES=<that file> cargo test --manifest-path rust/Cargo.toml -p nomi-host -- --nocapture
 ```
+
+`TestFsExport` (`internal/stdlibadapters/fsexport_test.go`) writes scripts of
+about 170 file operations each, half of them on the disk and half on a
+sandbox of `std::fs::testing`, with what each operation answered. The Rust
+test runs them in order, each script in a directory or a sandbox of its own,
+and stops a script at its first difference. A script ends with all that its
+file system holds. Between them they call every function of `fs/host` and
+`io.File` but `disk_usage`, and see every kind of `io.Error`. The Go test's
+doc comment says how a script is written and what is left out of it because it
+differs from run to run.
 
 Write the cases on an arm64 machine. Go's `math` package rounds some results
 differently on amd64, and `math.rs` and `trig.rs` in `rust/nomi-num/src` give

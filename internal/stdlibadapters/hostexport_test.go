@@ -322,9 +322,10 @@ func (x *hostExport) write(name string, args []any) {
 	}
 }
 
-// textOf is a value's text: a letter for its type, then an Int in base 10,
-// a Float as the hexadecimal digits of its bits, a Decimal as mantissa@scale,
-// a Byte in base 10, and a String or a Bytes as its octets in hexadecimal. A
+// textOf is a value's text: a letter for its type, then an Int in base 10, a
+// Float as the hexadecimal digits of its bits, a Decimal as mantissa@scale, a
+// Byte in base 10, and a String or a Bytes as its octets in hexadecimal. A
+// Unit is the letter alone. A
 // record is its type's name, its variant's after a "#", and what it holds, a
 // struct's fields with their names. A list is in brackets and a Map in braces. A
 // String that is not UTF-8, which the Rust engine has none of, is "s?". An
@@ -334,6 +335,8 @@ func (x *hostExport) write(name string, args []any) {
 func (x *hostExport) textOf(v any) string {
 	joined := func(items []string) string { return strings.Join(items, ",") }
 	switch v := v.(type) {
+	case rt.Unit:
+		return "u"
 	case bool:
 		return fmt.Sprintf("t%t", v)
 	case int64, *rt.BigInt:
