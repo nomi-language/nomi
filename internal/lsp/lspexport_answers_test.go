@@ -31,6 +31,10 @@ type exportQuestion func() (write func())
 // costly questions are asked at.
 const exportStride = 50
 
+// exportLongText is the size of a text over which only some of the tokens
+// that are no identifier are asked about, and a snippet is left out.
+const exportLongText = 32 << 10
+
 // askAll asks questions, several at once, and writes their rows in order.
 func (p *exportProgram) askAll(questions []exportQuestion) {
 	const chunk = 32
@@ -67,7 +71,8 @@ func stackOf() []byte {
 
 // askFile asks everything about the open document name: the questions about
 // the whole of it, those of a name at every every-th identifier, and the
-// costly ones at every exportStride-th of those.
+// costly ones at every exportStride-th of those. At every other token it asks
+// for the hover and the definition, unless every is over 1.
 func (p *exportProgram) askFile(name string, every int) {
 	uri := p.uri(name)
 	p.evaluateLiterals(uri)
@@ -76,23 +81,31 @@ func (p *exportProgram) askFile(name string, every int) {
 	var questions, completions []exportQuestion
 	asked := map[protocol.Position]bool{}
 	last := map[token.TokenType]string{}
-	idents := 0
+	idents, others := 0, 0
+	// other asks about a place that is not an identifier's. A hover there
+	// walks the whole file, and looks at each of its tokens for each lambda
+	// a call is given, so a long text has only some asked.
+	other := func(at protocol.TextDocumentPositionParams) {
+		if every > 1 || asked[at.Position] {
+			return
+		}
+		asked[at.Position] = true
+		if others++; len(p.index(uri).content) <= exportLongText || (others-1)%exportStride == 0 {
+			questions = append(questions, p.askHover(at, false), p.askDefinition(at, false))
+		}
+	}
 	for _, tok := range lexer.Lex(p.index(uri).content) {
 		switch tok.Type {
 		case token.EOF, token.NEWLINE, token.COMMENT, token.DOC_COMMENT:
 			continue
 		}
 		at := p.at(uri, tok.Line, tok.Col-len(tok.Tag))
-		if asked[at.Position] {
-			continue
-		}
 		end := p.at(uri, tok.Line, tok.Col+len(tok.Lexeme))
 		if tok.Type != token.IDENT && tok.Type != token.TYPE_IDENT {
-			if every > 1 {
-				continue
-			}
-			asked[at.Position] = true
-			questions = append(questions, p.askHover(at, false), p.askDefinition(at, false))
+			other(at)
+			continue
+		}
+		if asked[at.Position] {
 			continue
 		}
 		asked[at.Position] = true
@@ -127,9 +140,7 @@ func (p *exportProgram) askFile(name string, every int) {
 	// The MessageFormat of phrases and the code of attached tests are
 	// inside other tokens; the semantic tokens name their parts.
 	for _, at := range p.semanticPositions(uri) {
-		if every == 1 && !asked[at.Position] {
-			questions = append(questions, p.askHover(at, false), p.askDefinition(at, false))
-		}
+		other(at)
 	}
 	// A call's arguments start after each of these, and a string or a
 	// comment may hold them too.

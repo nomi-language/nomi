@@ -60,10 +60,6 @@ func (x *lspExport) place(files map[string]string) string {
 // lowering or a record to another, which ask no question of their own.
 const exportSkip = `^Test(LSPExport|LSPSurvives|RPC_|Scale|OpenFromRecord|ServerOpensAProgram|Std(Materialize|Buffer|Checkout)|StoredLowering|Lowering(From|Per|Run|Memo|OnEdit)|Lowering_|Incremental_|Recover|Packages_|DocumentSymbols_Ranges)`
 
-// exportSnippetBytes bounds a snippet's state. A longer one is a generated
-// text of one shape many times over, which a test of costs counts work on.
-const exportSnippetBytes = 32 << 10
-
 // record runs the tests of this package and of internal/completion with
 // their questions written down (ask, lexText, splitMark), and answers the
 // questions, by package.
@@ -119,7 +115,9 @@ func (x *lspExport) snippets() []exportJob {
 		tests := map[string]map[string][]recordedQuestion{}
 		for _, q := range recorded[name] {
 			key := exportJSON(q.State)
-			if len(key) > exportSnippetBytes {
+			if len(key) > exportLongText {
+				// A generated text of one shape many times over, which a
+				// test of costs counts work on.
 				long++
 				continue
 			}
@@ -139,7 +137,7 @@ func (x *lspExport) snippets() []exportJob {
 			}
 		}
 	}
-	x.t.Logf("snippets: %d questions left out, asked in a state of over %d bytes", long, exportSnippetBytes)
+	x.t.Logf("snippets: %d questions left out, asked in a state of over %d bytes", long, exportLongText)
 	return jobs
 }
 

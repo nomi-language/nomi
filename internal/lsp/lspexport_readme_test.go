@@ -90,7 +90,7 @@ The positions asked are the start of every token of the lexer but line breaks
 and comments, a typed literal's at its tag, and the start of every semantic
 token. At an identifier (the tokens ''IDENT'' and ''TYPE_IDENT'') every answer has a
 row. At another token a null answer has none, and only the questions marked *
-are asked. A question marked *decl* is asked where a name is declared, and at one
+are asked, in a text of over 32 KB at one such token in 50. A question marked *decl* is asked where a name is declared, and at one
 identifier in 50. One marked *1/50* is asked at one identifier in 50, the first
 one included.
 
