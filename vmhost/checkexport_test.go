@@ -28,6 +28,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -41,6 +42,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -49,6 +51,8 @@ import (
 	"github.com/nomi-language/nomi/internal/irbuild"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/tourpackages"
+	"github.com/nomi-language/nomi/internal/virtualproject"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -57,6 +61,48 @@ import (
 type exInput struct {
 	id, population string
 	path, src      string
+	// block is the tour block the program is of, when it has several files,
+	// and entry the one of them that is run. Its data files and the packages
+	// the tour links come from there.
+	block, entry string
+}
+
+// files is the text's files, entry first.
+func (in exInput) files() ([]string, map[string]string, error) {
+	if in.block == "" {
+		names, files, ok := splitFiles(in.src)
+		if !ok {
+			return nil, nil, errors.New("not a program's files")
+		}
+		return names, files, nil
+	}
+	src, err := tourpackages.Source(in.block)
+	if err != nil {
+		return nil, nil, err
+	}
+	project, err := virtualproject.FromMarkedSourceAt(src, in.entry)
+	if err != nil {
+		return nil, nil, err
+	}
+	files := project.Files
+	entry := project.EntryName
+	if files == nil {
+		entry = strings.TrimSuffix(entry, ".nomi") + ".nomi"
+		files = map[string]string{entry: project.EntrySource}
+		for name, text := range project.VirtualFiles {
+			if !strings.HasSuffix(name, ".toml") {
+				files[name+".nomi"] = text
+			}
+		}
+		if toml := tomlSection(src); toml != "" {
+			files["nomi.toml"] = toml
+		}
+		for name, text := range project.DataFiles {
+			files[name] = text
+		}
+	}
+	names := slices.DeleteFunc(sortedKeys(files), func(name string) bool { return name == entry })
+	return append([]string{entry}, names...), files, nil
 }
 
 // exManifest is one program's manifest.json.
@@ -192,10 +238,10 @@ func (x *checkExporter) inputs() []exInput {
 		}
 	}
 	for _, s := range tourSeeds(x.t) {
-		out = append(out, exInput{id: s.name, population: "tour", src: s.src})
+		names, files, ok := splitFiles(s.src)
+		out = append(out, exInput{id: s.name, population: "tour", src: s.src, block: s.block, entry: names[0]})
 		// The tests of its other files run each from its own file, as
 		// `nomi test` runs them.
-		names, files, ok := splitFiles(s.src)
 		for i := 1; ok && i < len(names); i++ {
 			if tests, err := frontend.SourceDeclaresTests(files[names[i]]); err != nil || !tests || !strings.HasSuffix(names[i], ".nomi") {
 				continue
@@ -204,7 +250,7 @@ func (x *checkExporter) inputs() []exInput {
 			for _, name := range append([]string{names[i]}, slices.Delete(slices.Clone(names), i, i+1)...) {
 				src.WriteString("// FILE: " + name + "\n" + files[name] + "\n")
 			}
-			out = append(out, exInput{id: s.name + "/" + names[i], population: "tour", src: src.String()})
+			out = append(out, exInput{id: s.name + "/" + names[i], population: "tour", src: src.String(), block: s.block, entry: names[i]})
 		}
 	}
 	for _, s := range specSeeds(x.t) {
@@ -449,10 +495,9 @@ func (x *checkExporter) program(in exInput, dir string) {
 		if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 			dir = resolved
 		}
-		var err error
-		names, files, ok := splitFiles(in.src)
-		if !ok {
-			x.t.Errorf("%s: not a program's files", in.id)
+		names, files, err := in.files()
+		if err != nil {
+			x.t.Errorf("%s: %v", in.id, err)
 			return
 		}
 		if entry, err = writeFiles(dir, names, files); err != nil {
@@ -465,7 +510,8 @@ func (x *checkExporter) program(in exInput, dir string) {
 	}
 	p := x.start(in, newExKeys(x.std, x.schema, x.cleaner(dir)))
 	if in.src != "" {
-		_, p.sources, _ = splitFiles(in.src)
+		_, p.sources, _ = in.files()
+		maps.DeleteFunc(p.sources, func(_, text string) bool { return !utf8.ValidString(text) })
 	}
 	defer func() {
 		if r := recover(); r != nil {
@@ -766,7 +812,7 @@ func (p *exProgram) write() {
 	case p.in.population == "std" || p.in.path != "":
 		m.Entry = strings.TrimSuffix(p.in.id, ".nomi") + ".nomi"
 	default:
-		names, _, _ := splitFiles(p.in.src)
+		names, _, _ := p.in.files()
 		m.Entry = names[0]
 	}
 	text, err := json.MarshalIndent(m, "", "  ")

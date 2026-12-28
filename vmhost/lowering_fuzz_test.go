@@ -381,6 +381,9 @@ func describeUnresolved(name, path string, us []analysis.UnresolvedExpr) []strin
 type loweringSeed struct {
 	name string
 	src  string
+	// block is a tour block of several files as its page writes it, with
+	// the data files src leaves out.
+	block string
 }
 
 // loweringSeeds are every corpus file under tests/ (with the files of its
@@ -613,13 +616,16 @@ func tourSeeds(tb testing.TB) []loweringSeed {
 			if !b.Runs() {
 				continue
 			}
-			src := b.Code
+			src, block := b.Code, ""
 			if strings.Contains(src, "// FILE:") {
+				block = src
 				entrySrc, entryName, files, manifest, err := splitMultiFile(src)
 				if err != nil {
 					tb.Fatalf("%s:%d: %v", chapter, b.Line, err)
 				}
 				var sb strings.Builder
+				// A block that names packages names its entry by its path.
+				entryName = strings.TrimSuffix(entryName, ".nomi")
 				sb.WriteString("// FILE: " + entryName + ".nomi\n" + entrySrc + "\n")
 				var names []string
 				for name := range files {
@@ -640,7 +646,7 @@ func tourSeeds(tb testing.TB) []loweringSeed {
 			if err != nil {
 				tb.Fatal(err)
 			}
-			seeds = append(seeds, loweringSeed{name: fmt.Sprintf("tour/%s:L%d", filepath.ToSlash(page), b.Line), src: src})
+			seeds = append(seeds, loweringSeed{name: fmt.Sprintf("tour/%s:L%d", filepath.ToSlash(page), b.Line), src: src, block: block})
 		}
 	}
 	return seeds

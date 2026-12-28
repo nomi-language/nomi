@@ -1270,8 +1270,15 @@ impl<'w, 'a> Reader<'w, 'a> {
         let shape = self.tables().decl(*decl).shape.clone();
         match &shape {
             Shape::Wrapper { .. } => Ok(ExprKind::Make(Box::new(Make::Wrapper(values)))),
-            // It is a value of the base.
+            // It is a value of the base, which the name may be of itself:
+            // `Id(4)` where a subtype of `Id` is wanted.
             Shape::Subtype(_) => match (values.len(), &*self.kind(ty)) {
+                (1, Type::Named(base, _))
+                    if matches!(self.tables().decl(*base).shape, Shape::Wrapper { .. })
+                        && !matches!(&*self.kind(values[0].ty), Type::Named(of, _) if of == base) =>
+                {
+                    Ok(ExprKind::Make(Box::new(Make::Wrapper(values))))
+                }
                 (1, _) => Ok(ExprKind::Group(Box::new(values.remove(0)))),
                 (_, Type::Named(..)) => Ok(ExprKind::Make(Box::new(Make::Wrapper(values)))),
                 _ => Ok(ExprKind::Tuple(values)),
@@ -1951,10 +1958,11 @@ impl<'w, 'a> Reader<'w, 'a> {
 
     /// Whether the operators of `ty` are the machine's own.
     fn machine(&self, ty: Ty) -> bool {
-        !matches!(
-            &*self.kind(ty),
-            Type::Named(..) | Type::Dyn(..) | Type::Both(_) | Type::Param(_)
-        )
+        match &*self.kind(ty) {
+            Type::Named(decl, _) => &*self.tables().decl(*decl).module == "std/dynamic",
+            Type::Dyn(..) | Type::Both(_) | Type::Param(_) => false,
+            _ => true,
+        }
     }
 
     fn binary(&mut self, node: &'a Json<'a>, ty: Ty) -> Result<ExprKind> {
@@ -2280,7 +2288,12 @@ impl<'w, 'a> Reader<'w, 'a> {
             return gap("a call the checker did not record");
         };
         let callee = record.get("Callee");
-        let kind = callee.text("Kind");
+        // A variant named through a `typealias`.
+        let aliased = callee.get("Qualifier").text("Kind") == "QualType";
+        let kind = match callee.text("Kind") {
+            "CalleeValue" if aliased => "CalleeVariant",
+            kind => kind,
+        };
         let written = node.list("Args");
         if kind == "CalleeKeyword" && callee.text("Method") == "check" {
             let [value] = written else {
@@ -2393,7 +2406,10 @@ impl<'w, 'a> Reader<'w, 'a> {
                 let Type::Named(decl, _) = &*self.kind(ty) else {
                     return gap("a variant of no enum");
                 };
-                let name: Str = callee.get("Ref").text("name").into();
+                let name: Str = match callee.get("Ref").text("name") {
+                    "" => callee.text("Method").into(),
+                    name => name.into(),
+                };
                 let fields = match &self.tables().decl(*decl).shape {
                     Shape::Enum(all) => all.iter().find(|v| v.name == name).and_then(|v| {
                         let Payload::Fields(all) = &v.payload else {

@@ -551,7 +551,7 @@ impl Builder<'_> {
             Home::Interface(id) => (self.tables.decl(id).name.clone(), false),
             _ => return None,
         };
-        let written = !held && !func.pos.made;
+        let written = !held && !func.pos.made && !func.host;
         let is = |(of, name): &(&str, &str)| **of == *interface && **name == *func.name;
         let table = match super::item::ANSWERED.iter().position(is)? {
             0 => 0,
@@ -784,8 +784,10 @@ impl Builder<'_> {
             Target::Structural(..) => {
                 let (lhs, rhs) = self.operands(l, r, None, true)?;
                 return match using {
-                    OperatorUse::Equal(op) => self.compared(e.pos, op, lhs, rhs),
-                    _ => gap("an order the language makes of a type's parts"),
+                    OperatorUse::Equal(op) | OperatorUse::Rank(op) => {
+                        self.compared(e.pos, op, lhs, rhs)
+                    }
+                    OperatorUse::Value => gap("an operator the language makes of a type's parts"),
                 };
             }
         };

@@ -159,7 +159,8 @@ impl Builder<'_> {
     }
 
     pub(super) fn route(&self, decl: &FnDecl) -> Option<Route> {
-        if !names::shared(&self.tables.file(decl.file).module) {
+        let module = &self.tables.file(decl.file).module;
+        if !names::shared(module) && &**module != "std/dynamic" {
             return None;
         }
         let owner = self.owner(decl);

@@ -1239,6 +1239,19 @@ func (k *exKeys) texts(f *exFile) []string {
 			shown(o)
 		}
 	}
+	asserted := func(root ast.Node) {
+		shown(root)
+		arounds(root)
+		// A comparison in one of its arms shows its own.
+		ast.Inspect(root, func(n ast.Node) bool {
+			if b, ok := n.(*ast.Binary); ok && slices.Contains([]string{"==", "!=", "<", ">", "<=", ">="}, b.Op) {
+				write(b.Left)
+				write(b.Right)
+			}
+			_, lambda := n.(*ast.Lambda)
+			return !lambda
+		})
+	}
 	visit := func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncDef:
@@ -1273,13 +1286,11 @@ func (k *exKeys) texts(f *exFile) []string {
 			ends(n.Setup)
 			ends(n.Body)
 		case *ast.Assertion:
-			shown(n.Expr)
-			arounds(n.Expr)
+			asserted(n.Expr)
 		case *ast.Call:
 			// `testing.check`
 			if fa, ok := n.Func.(*ast.FieldAccess); ok && fa.Field != nil && fa.Field.Name == "check" && len(n.Args) == 1 {
-				shown(n.Args[0])
-				arounds(n.Args[0])
+				asserted(n.Args[0])
 			}
 		case *ast.Binary:
 			if n.Op == "|>" {
