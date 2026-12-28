@@ -69,6 +69,7 @@ own directory is left out.
       bodies.jsonl           what each name means and each expression's type
       elaboration.jsonl      what the checker records for the builder
       tree.jsonl             the checked syntax tree
+      texts.jsonl            the text of each node a function shows
       effects.jsonl          the calls with an effect
       image.txt              the lowered functions
       src/                   the program's files, when it is not a file of the repository
@@ -232,7 +233,21 @@ its declaration wrote), which is then written under both, the same. A part that
 is no node is an object of its fields, with ''part''
 when it can be one of several. A node that is held elsewhere is its key alone.
 Comments and doc text are left out. ''Line'' and ''Col'' are left out where the key
-gives them, and for a node no text wrote.
+gives them, and for a node no text wrote. A written node under one no text
+wrote, such as the body of ''fn n -> n + 1'', has a key that counts children, so
+''text'' says where it is in the file, as a key would: ''start-end'', or ''start''.
+
+## texts.jsonl
+
+A row for each node whose text the builder writes into a function, by the node's
+key, as ''nomi fmt'' lays it out: the operand of a ''dbg'', a ''try'', each stage of a
+pipe, a pipe that ends in a ''try'', the parts of an assertion, the value of a
+binding, a table of subtests, a typed literal, what a test's blocks end in and
+its setup. The row of a ''must'' has ''must'' in place of ''text'': what a failure
+shows of its operand. A literal in triple quotes that an assertion compares has
+''before'' and ''after'': the assertion's text around it, since the report leaves the
+literal out. The literal a phrase expands to has ''phrase'': the table it is lowered
+to, with the types of the phrase's parameters.
 
 ## effects.jsonl
 

@@ -751,6 +751,45 @@ NOMI_CRYPTO_CASES=<that file> NOMI_CRYPTO_ANSWERS=<another file> cargo test --re
 NOMI_CRYPTO_ANSWERS=<that other file> go test ./internal/stdlibadapters -run '^TestCryptoAnswers$' -count=1 -v
 ```
 
+### The builder
+
+The crate `nomi-build` lowers a checked program to the IR. Its design, and what
+it asks of a checker, are in its crate doc. The tree `TestCheckExport` writes
+answers for the checker, and also holds each function the Go builder made, as
+text.
+
+`rust/nomi-build/tests/compare.rs` builds each program of the export from its
+entry, and every function and dispatch row that reaches in turn. It compares
+each function with Go's by linkage name, instruction by instruction, with the
+positions, statement marks and variables a debugger reads. It prints how many
+functions and programs agree, and how many dispatch rows. A function the crate
+makes and the image does not hold is not counted. Functions of the image that
+no other function or row names are counted apart: most come with std, which Go
+builds once for every program.
+
+`rust/nomi-build/tests/not_yet.txt` lists each program that does not agree
+whole, with the number of its functions that do, and each program with a
+missing row. The test fails when a program's count is another, for better or
+worse. The fix is a run with `NOMI_BUILD_UPDATE=1`, which writes the list
+again. These help to find a difference:
+
+- `NOMI_BUILD_SHOW=<dir>` writes both texts of each function that differs
+  (`differ.txt`), why the others were not built (`gaps.txt`), and what no call
+  reached (`lost.txt`).
+- `NOMI_BUILD_ONLY=<text>` builds the programs whose directory in the export
+  has that text in its name, and does not read the list.
+
+The parts of an image that are not functions or their dispatch rows are not
+compared: display rows, layouts, cells and the tables a load checks.
+
+A change to `internal/irbuild` is made in the crate too. Without its variable
+the test checks nothing. Both paths are absolute:
+
+```sh
+NOMI_CHECK_EXPORT=<empty dir> go test ./vmhost -run '^TestCheckExport$' -count=1 -timeout 30m
+NOMI_CHECK_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-build --test compare -- --nocapture
+```
+
 ## Golden files
 
 `testdata/expectations/*.expect` hold the
