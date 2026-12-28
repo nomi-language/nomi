@@ -5,7 +5,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::declare::Part;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Asked, Problem};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::names::Name;
@@ -180,11 +180,20 @@ impl<'a> Checker<'_, 'a> {
                         ..Reference::default()
                     };
                 }
-                let name = self.intern(name);
-                self.problem(pos, Problem::UndefinedName { name });
+                self.undefined(pos, name);
                 Reference::default()
             }
         }
+    }
+
+    /// Reports a name that nothing has.
+    pub(super) fn undefined(&mut self, pos: Pos, text: &str) {
+        if text == "_" {
+            return self.problem(pos, Problem::DiscardRead);
+        }
+        let upper = text.starts_with(char::is_uppercase);
+        let name = self.intern(text);
+        self.problem(pos, Problem::UndefinedName { name, upper });
     }
 
     /// The function `name` that the type or the interface around this body
@@ -278,7 +287,8 @@ impl<'a> Checker<'_, 'a> {
             }
             _ => {
                 let name = self.name_of(decl);
-                self.problem(pos, Problem::TypeAsValue { name });
+                let interface = matches!(of.shape, Shape::Interface { .. });
+                self.problem(pos, Problem::TypeAsValue { name, interface });
                 None
             }
         }
@@ -411,11 +421,15 @@ impl<'a> Checker<'_, 'a> {
                 }
                 _ => {
                     let name = self.intern(text);
-                    self.problem(pos, Problem::NoMember { name });
+                    let file = match &object.kind {
+                        NodeKind::Ident(x) => x.name.clone(),
+                        _ => self.written(object),
+                    };
+                    self.problem(pos, Problem::NoFileMember { file, name });
                     Reference::default()
                 }
             },
-            Owner::Type(decl) => self.type_member(pos, decl, text, callee),
+            Owner::Type(decl) => self.type_member(object, pos, decl, text, callee),
             Owner::Param(param) => self.param_member(pos, param, text),
             Owner::Value(ty) => Reference {
                 ty: ty.and_then(|ty| self.value_member(pos, ty, text)),
@@ -426,7 +440,14 @@ impl<'a> Checker<'_, 'a> {
         found
     }
 
-    fn type_member(&mut self, pos: Pos, decl: DeclId, text: &str, callee: bool) -> Reference {
+    fn type_member(
+        &mut self,
+        object: &'a Node,
+        pos: Pos,
+        decl: DeclId,
+        text: &str,
+        callee: bool,
+    ) -> Reference {
         let name = self.intern(text);
         let member = self.program().members.get(&(decl, name)).copied();
         let member = member.or_else(|| self.type_function(decl, name));
@@ -443,7 +464,27 @@ impl<'a> Checker<'_, 'a> {
                 ..Reference::default()
             };
         }
-        self.problem(pos, Problem::NoMember { name });
+        let owner = self.written(object);
+        let provided = self.provided.get(&(decl, name)).cloned();
+        let provided = provided.unwrap_or_default();
+        let mut interfaces: Vec<Name> = Vec::new();
+        for of in provided.iter().filter_map(|x| x.interface) {
+            let of = self.name_of(of);
+            if !interfaces.contains(&of) {
+                interfaces.push(of);
+            }
+        }
+        if interfaces.len() > 1 {
+            interfaces.sort_by_key(|&x| self.text(x).to_string());
+            let problem = Problem::AmbiguousMember {
+                owner,
+                interfaces,
+                name,
+            };
+            self.problem(pos, problem);
+        } else {
+            self.problem(pos, Problem::NoTypeMember { owner, name });
+        }
         Reference::default()
     }
 
@@ -451,10 +492,12 @@ impl<'a> Checker<'_, 'a> {
     fn param_member(&mut self, pos: Pos, param: ParamId, text: &str) -> Reference {
         let name = self.intern(text);
         let bounds = self.program().types.params[param].bounds.clone();
+        let mut names = Vec::new();
         for bound in bounds {
             let Some((interface, args)) = self.program().as_interface(bound) else {
                 continue;
             };
+            names.push(self.name_of(interface));
             let member = self.program().members.get(&(interface, name)).copied();
             let Some(member) = member else {
                 continue;
@@ -470,7 +513,13 @@ impl<'a> Checker<'_, 'a> {
                 owner: None,
             };
         }
-        self.problem(pos, Problem::NoMember { name });
+        let param = self.program().types.params[param].name;
+        let problem = Problem::NoBoundMember {
+            param,
+            bounds: names,
+            name,
+        };
+        self.problem(pos, problem);
         Reference::default()
     }
 
@@ -502,8 +551,12 @@ impl<'a> Checker<'_, 'a> {
             return Some(field.ty);
         }
         if !matches!(self.kind(shape), TypeKind::Var(_)) {
-            let ty = self.resolved(ty);
-            self.problem(pos, Problem::NoField { ty, name });
+            let ty = self.resolved(base);
+            let code = match self.kind(ty) {
+                TypeKind::Record(_) => true,
+                _ => matches!(self.shape_of(ty), Some(Shape::Struct { .. })),
+            };
+            self.problem(pos, Problem::NoField { ty, name, code });
         }
         None
     }
@@ -539,7 +592,18 @@ impl<'a> Checker<'_, 'a> {
         let whole = self.body.expected.map(|x| self.base(x));
         let whole = whole.filter(|&x| matches!(self.shape_of(x), Some(Shape::Enum { .. })));
         let Some(whole) = whole else {
-            self.problem(pos, Problem::VariantWithoutEnum { name });
+            let place = match self.body.expected {
+                None => Asked::Nothing,
+                Some(ty) => {
+                    let ty = self.resolved(ty);
+                    let param = matches!(self.kind(ty), TypeKind::Param(_));
+                    match self.unsolved(Some(ty)) || param && self.foreign(ty) {
+                        true => Asked::Open,
+                        false => Asked::Type(ty),
+                    }
+                }
+            };
+            self.problem(pos, Problem::VariantWithoutEnum { name, place });
             return None;
         };
         let Some(variant) = self.variant_named(whole, text) else {

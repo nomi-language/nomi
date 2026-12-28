@@ -127,6 +127,16 @@ impl Rational {
     }
 }
 
+/// `3`, or `1/3`.
+impl std::fmt::Display for Rational {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.den == Int::ONE {
+            return write!(f, "{}", self.num);
+        }
+        write!(f, "{}/{}", self.num, self.den)
+    }
+}
+
 impl Ord for Rational {
     fn cmp(&self, other: &Rational) -> Ordering {
         (&self.num * &other.den).cmp(&(&other.num * &self.den))

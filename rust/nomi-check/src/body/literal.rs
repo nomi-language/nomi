@@ -501,7 +501,7 @@ impl<'a> Checker<'_, 'a> {
                 return None;
             };
             if !self.attempt(Mode::Assign, item, given) {
-                self.mismatch("list spread type mismatch", spread.pos, item, given);
+                self.mismatch("list spread element type mismatch", spread.pos, item, given);
             }
         }
         Some(item)
@@ -519,7 +519,8 @@ impl<'a> Checker<'_, 'a> {
 
     fn not_spreadable(&mut self, spread: &'a Spread, ty: TypeId) {
         let ty = self.resolved(ty);
-        self.problem(spread.pos, crate::diagnostic::Problem::NotSpreadable { ty });
+        let into = "list";
+        self.problem(spread.pos, crate::diagnostic::Problem::NotSpreadable { into, ty });
     }
 
     /// `[..base, item]` where nothing says what the element is: what is
@@ -550,7 +551,7 @@ impl<'a> Checker<'_, 'a> {
                 Some(have) => match self.subtype_join(have, given) {
                     Some(joined) => Some(joined),
                     None => {
-                        self.mismatch("list spread type mismatch", spread.pos, have, given);
+                        self.mismatch("list spread element type mismatch", spread.pos, have, given);
                         Some(have)
                     }
                 },
@@ -811,8 +812,14 @@ impl<'a> Checker<'_, 'a> {
         let at = tag_at(node, x);
         let Some(Found::Decl(tag)) = self.find(&x.tag) else {
             if !matches!(self.find(&x.tag), Some(Found::Module(_))) {
-                let name = self.intern(&x.tag);
-                self.problem(at, crate::diagnostic::Problem::UndefinedName { name });
+                let tag = self.intern(&x.tag);
+                let shape = match (x.raw, x.triple) {
+                    (true, _) => format!("``{}`...` ``", x.tag),
+                    (_, true) => format!("`{}\"\"\"...\"\"\"`", x.tag),
+                    _ => format!("`{}\"...\"`", x.tag),
+                };
+                let shape = shape.into();
+                self.problem(at, crate::diagnostic::Problem::NoLiteralTag { tag, shape });
             }
             return None;
         };

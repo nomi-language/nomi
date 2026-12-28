@@ -6,6 +6,7 @@ use crate::arena::{ParamId, TypeId};
 use crate::declare::annotation::Bare;
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misfit::Misfit;
 use crate::program::LocalKind;
 use crate::types::{FuncType, TypeKind};
 
@@ -91,9 +92,9 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
             let what = if exit.is_break {
-                "break value type mismatch"
+                Misfit::Breaks
             } else {
-                "return type mismatch"
+                Misfit::Leaves
             };
             self.mismatch(what, exit.pos, have, next);
         }

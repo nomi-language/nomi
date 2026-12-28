@@ -7,10 +7,11 @@ use crate::declare::annotation::Bare;
 use crate::diagnostic::Problem;
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misfit::Misfit;
 use crate::program::{LocalKind, Shape};
 use crate::types::TypeKind;
 
-use super::syntax::is_literal;
+use super::syntax::{is_literal, starts_at};
 use super::{Checker, Ty};
 
 impl<'a> Checker<'_, 'a> {
@@ -300,7 +301,7 @@ impl<'a> Checker<'_, 'a> {
     /// Reports a value of `have` where only a `want` will do.
     pub(super) fn must_fit(
         &mut self,
-        what: &'static str,
+        what: impl Into<Misfit>,
         node: &'a Node,
         want: TypeId,
         have: TypeId,
@@ -312,14 +313,35 @@ impl<'a> Checker<'_, 'a> {
 
     pub(super) fn mismatch(
         &mut self,
-        what: &'static str,
+        what: impl Into<Misfit>,
         pos: nomi_syntax::token::Pos,
         want: TypeId,
         have: TypeId,
     ) {
         let want = self.resolved(want);
         let have = self.resolved(have);
+        let what = what.into();
         self.problem(pos, Problem::Mismatch { what, want, have });
+    }
+
+    /// The text `node` was read from, on one line.
+    pub(super) fn written(&mut self, node: &Node) -> Box<str> {
+        let file = self.file();
+        let text = &self.declared.sources[file].text;
+        let mut out = String::new();
+        let (start, end) = (starts_at(node), node.head.span.end);
+        let lines = text.split_inclusive('\n').enumerate();
+        for (i, line) in lines.skip(start.line.max(1) as usize - 1) {
+            let at = i as u32 + 1;
+            if at > end.line {
+                break;
+            }
+            let from = if at == start.line { start.col as usize - 1 } else { 0 };
+            let to = if at == end.line { end.col as usize - 1 } else { line.len() };
+            out.push_str(line.get(from..to).unwrap_or_default());
+        }
+        let words: Vec<&str> = out.split_whitespace().collect();
+        words.join(" ").into()
     }
 
     pub(super) fn problem(&mut self, pos: nomi_syntax::token::Pos, problem: Problem) {

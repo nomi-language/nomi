@@ -7,6 +7,7 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, TypeId};
 use crate::declare::annotation::Bare;
 use crate::known::Item;
+use crate::misfit::Misfit;
 use crate::names::Name;
 use crate::program::{LocalKind, Meaning, Means, Shape, Target, Variant};
 use crate::types::TypeKind;
@@ -265,7 +266,8 @@ impl<'a> Checker<'_, 'a> {
         let own = self.std(item, &[]);
         if let (Some(own), Some(whole)) = (own, whole) {
             if !self.unify(crate::infer::Mode::Same, whole, own) {
-                self.mismatch("pattern type mismatch", pattern.head.pos, whole, own);
+                let literal = self.written(pattern);
+                self.mismatch(Misfit::Pattern { literal }, pattern.head.pos, whole, own);
             }
         }
     }

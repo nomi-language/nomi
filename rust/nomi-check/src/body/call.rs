@@ -13,6 +13,7 @@ use crate::declare::annotation::Bare;
 use crate::diagnostic::Problem;
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misfit::Misfit;
 use crate::names::Name;
 use crate::program::{Meaning, Shape};
 use crate::types::{FuncType, TypeKind};
@@ -23,11 +24,11 @@ use super::select::site_of;
 use super::solve::Opening;
 use super::syntax::{
     argument, holds_number, holds_unnamed, is_collection_name, is_lambda, needs_type,
-    tail_needs_type, takes_params, Unnamed,
+    starts_at, tail_needs_type, takes_params, Unnamed,
 };
 use super::{Checker, Ty};
 
-pub(super) struct Callee {
+pub(super) struct Callee<'a> {
     /// What a call solves.
     pub params: Vec<ParamId>,
     pub ty: FuncType,
@@ -42,6 +43,8 @@ pub(super) struct Callee {
     pub builds: bool,
     /// Where the call names it.
     pub site: Option<Pos>,
+    /// What is written before the arguments. None for `in`.
+    pub func: Option<&'a Node>,
 }
 
 /// An argument, or the value a pipe passes.
@@ -68,6 +71,7 @@ impl<'a> Checker<'_, 'a> {
         let mut callee = self.callee(&x.func, x.args.len());
         if let Some(callee) = &mut callee {
             callee.site = Some(site_of(&x.func));
+            callee.func = Some(&x.func);
         }
         let args = x.args.iter();
         let args: Vec<Arg<'a>> = args
@@ -81,7 +85,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// What `func` calls, and the type of the name that says so.
-    pub(super) fn callee(&mut self, func: &'a Node, count: usize) -> Option<Callee> {
+    pub(super) fn callee(&mut self, func: &'a Node, count: usize) -> Option<Callee<'a>> {
         if let NodeKind::DotVariant(x) = &func.kind {
             let ty = self.dot_variant(func.head.pos, &x.name);
             self.record(func, ty);
@@ -121,7 +125,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// A value that is called.
-    fn callee_value(&mut self, ty: TypeId, count: usize) -> Option<Callee> {
+    fn callee_value(&mut self, ty: TypeId, count: usize) -> Option<Callee<'a>> {
         let mut ty = self.resolved(ty);
         if let Some(inner) = self.inner_of(ty) {
             ty = self.resolved(inner);
@@ -145,10 +149,11 @@ impl<'a> Checker<'_, 'a> {
             whole: None,
             builds: false,
             site: None,
+            func: None,
         })
     }
 
-    pub(super) fn callee_of(&mut self, decl: DeclId, owner: Option<Owner>) -> Option<Callee> {
+    pub(super) fn callee_of(&mut self, decl: DeclId, owner: Option<Owner>) -> Option<Callee<'a>> {
         let params = self.type_params_of(decl, owner);
         let mut interface = None;
         let mut builds = false;
@@ -224,12 +229,13 @@ impl<'a> Checker<'_, 'a> {
             whole: None,
             builds,
             site: None,
+            func: None,
         })
     }
 
     /// Which parameter each argument is for. The last positional argument is
     /// for a last parameter that takes a function, when it can be one.
-    pub(super) fn place(&mut self, callee: &Callee, args: &[Arg<'a>]) -> Vec<Option<usize>> {
+    pub(super) fn place(&mut self, callee: &Callee<'a>, args: &[Arg<'a>]) -> Vec<Option<usize>> {
         let params = callee.ty.params.len();
         let mut out = vec![None; args.len()];
         let mut claimed = vec![false; params];
@@ -272,7 +278,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Whether a name that is no lambda is for the last parameter.
-    fn may_be_last(&mut self, callee: &Callee, arg: &'a Node, slot: Option<usize>) -> bool {
+    fn may_be_last(&mut self, callee: &Callee<'a>, arg: &'a Node, slot: Option<usize>) -> bool {
         let params = &callee.ty.params;
         let is_func = |c: &Self, ty: TypeId| matches!(c.kind(ty), TypeKind::Func(_));
         let (Some(&at), Some(&end)) = (slot.and_then(|x| params.get(x)), params.last()) else {
@@ -285,7 +291,7 @@ impl<'a> Checker<'_, 'a> {
         &mut self,
         pos: Pos,
         type_args: &'a [TypeExpr],
-        callee: Option<Callee>,
+        callee: Option<Callee<'a>>,
         args: &[Arg<'a>],
         want: Ty,
     ) -> Ty {
@@ -322,7 +328,7 @@ impl<'a> Checker<'_, 'a> {
         }
         if let (Some(item), [left, right]) = (self.operator_of(&callee), args) {
             if left.name().is_none() && right.name().is_none() && type_args.is_empty() {
-                return self.operator_call(item, pos, left, right, want);
+                return self.operator_call(item, pos, callee.func, left, right, want);
             }
         }
         let called = callee.decl.and_then(|x| self.std_function(x));
@@ -394,9 +400,7 @@ impl<'a> Checker<'_, 'a> {
                 have = self.proven_by_seed(&opening, arg.node, param, have, &seed.given);
             }
             if !self.meet(&mut opening, param, have, arg.node) {
-                let want = self.asked(&opening, param);
-                let at = argument(arg.node).head.pos;
-                self.mismatch("argument type mismatch", at, want, have);
+                self.refuse(&opening, &callee, i, &arg, param, have);
             }
             self.learn(&opening, &callee);
         }
@@ -405,11 +409,126 @@ impl<'a> Checker<'_, 'a> {
         Some(self.close(&opening, ret))
     }
 
+    /// Reports the argument `i`, which is a `have` where the call takes a
+    /// `param`.
+    fn refuse(
+        &mut self,
+        opening: &Opening,
+        callee: &Callee<'a>,
+        i: usize,
+        arg: &Arg<'a>,
+        param: TypeId,
+        have: TypeId,
+    ) {
+        let want = self.asked(opening, param);
+        let node = argument(arg.node);
+        let at = node.head.pos;
+        if let Some(what) = self.builds(callee, i) {
+            return self.mismatch(what, at, want, have);
+        }
+        if let Some(problem) = self.lost_result(want, have) {
+            return self.problem(at, problem);
+        }
+        let interface = self.program().as_interface(param).map(|x| x.0);
+        let interface = interface.filter(|_| !callee.params.is_empty());
+        let lacks = interface.is_some_and(|x| {
+            let have = self.base(have);
+            let is = self.program().as_interface(have);
+            is.is_none_or(|y| y.0 != x) && self.impls_for(x, have).is_empty()
+        });
+        let label = match (arg.name(), callee.func) {
+            (Some(name), _) => Misfit::NamedArgument(self.intern(name)),
+            (None, Some(_)) => Misfit::Argument(i + 1),
+            (None, None) if i == 0 => Misfit::Membership("the collection `in` looks in"),
+            (None, None) => Misfit::Membership("the value `in` looks for"),
+        };
+        if let (true, Some(func)) = (arg.piped, callee.func) {
+            let (want, have) = (self.resolved(want), self.resolved(have));
+            let stage = match &func.kind {
+                NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
+                    format!("`{}`", self.written(func)).into()
+                }
+                _ => "this stage".into(),
+            };
+            let problem = Problem::PipePasses {
+                stage,
+                want,
+                have,
+                lacks,
+            };
+            return self.problem(starts_at(func), problem);
+        }
+        let what = if lacks { Misfit::Lacks(label.into()) } else { label };
+        self.mismatch(what, at, want, have);
+    }
+
+    /// What is said of the argument `i` of a call that makes a value of a
+    /// type or of a variant over one.
+    fn builds(&mut self, callee: &Callee<'a>, i: usize) -> Option<Misfit> {
+        let decl = callee.decl.filter(|_| callee.builds)?;
+        let mut of = decl;
+        let mut constructor = match callee.func.map(|x| &x.kind) {
+            Some(NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_)) => {
+                callee.func.map(|x| self.written(x))
+            }
+            _ => None,
+        };
+        if let Meaning::Variant(_) = self.program().meaning(decl) {
+            let variant = self.variant(decl)?;
+            let owner = self.program().decls[decl].parent?;
+            let (owner, name) = (self.name_of(owner), self.name_of(decl));
+            constructor = Some(format!("{}.{}", self.text(owner), self.text(name)).into());
+            if !variant.fields.is_empty() {
+                return Some(Misfit::Record {
+                    constructor: constructor?,
+                });
+            }
+            of = self.named(variant.embedded?)?.0;
+        }
+        let whole = self.name_of(of);
+        let constructor = constructor.unwrap_or_else(|| self.text(whole).into());
+        match self.program().type_decl(of).map(|x| &x.shape) {
+            Some(Shape::Struct { .. }) => Some(Misfit::Record { constructor }),
+            Some(Shape::Distinct { .. } | Shape::Subtype { .. }) => {
+                Some(match callee.ty.params.len() {
+                    1 => Misfit::Wrapped { constructor, whole },
+                    _ => Misfit::Element {
+                        at: i + 1,
+                        owner: whole,
+                    },
+                })
+            }
+            _ => None,
+        }
+    }
+
+    /// The error of a function that returns something, given where what is
+    /// returned is dropped.
+    fn lost_result(&mut self, want: TypeId, have: TypeId) -> Option<Problem> {
+        let (want, have) = (self.func_of(Some(want))?, self.func_of(Some(have))?);
+        if !self.is_unit(want.ret) || self.is_unit(have.ret) {
+            return None;
+        }
+        let params = |c: &mut Self, a: &FuncType, b: &FuncType| {
+            let mut pairs = a.params.iter().zip(&b.params);
+            a.params.len() == b.params.len() && pairs.all(|(&a, &b)| c.would(Mode::Assign, b, a))
+        };
+        if !params(self, &want, &have) {
+            return None;
+        }
+        let ty = self.resolved(have.ret);
+        let fails = self.any_part(ty, |program, kind| match kind {
+            TypeKind::Named(decl, _) => program.known.is(*decl, Item::Result),
+            _ => false,
+        });
+        Some(Problem::LostResult { ty, fails })
+    }
+
     /// Whether an interface's function is called for a value whose type is
     /// that interface: `Iter.to_list(numbers)` for an `Iter<Int>`. The value
     /// then says what the interface's parameters are, and the call's place
     /// nothing.
-    fn is_of_same(&mut self, callee: &Callee, args: &[Arg<'a>]) -> bool {
+    fn is_of_same(&mut self, callee: &Callee<'a>, args: &[Arg<'a>]) -> bool {
         let (Some((interface, _)), Some(first)) = (callee.interface, args.first()) else {
             return false;
         };
@@ -440,7 +559,7 @@ impl<'a> Checker<'_, 'a> {
     /// The type of the value a pipe passes, which is checked before the call
     /// is: for what the call's place makes of its parameter when it cannot
     /// say by itself, or else for the parameter as it is declared.
-    fn pipe_head(&mut self, callee: &Callee, node: &'a Node, rest: &[Arg<'a>], want: Ty) -> Ty {
+    fn pipe_head(&mut self, callee: &Callee<'a>, node: &'a Node, rest: &[Arg<'a>], want: Ty) -> Ty {
         let Some(&declared) = callee.ty.params.first() else {
             return self.expr(node);
         };
@@ -523,7 +642,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The parameters a `.Variant`'s enum already says.
-    fn whole(&mut self, opening: &Opening, callee: &Callee, ret: TypeId) {
+    fn whole(&mut self, opening: &Opening, callee: &Callee<'a>, ret: TypeId) {
         let Some(whole) = callee.whole else {
             return;
         };
@@ -538,7 +657,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// Reports a call with too few or too many arguments.
-    fn count(&mut self, pos: Pos, callee: &Callee, got: usize) {
+    fn count(&mut self, pos: Pos, callee: &Callee<'a>, got: usize) {
         let most = callee.ty.params.len();
         let mut least = most - (callee.ty.defaults as usize).min(most);
         if self.is_loop(callee) && got == 1 {
@@ -551,7 +670,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Whether `Iter.loop` is called, which takes its callback alone when
     /// the loop has no state.
-    fn is_loop(&mut self, callee: &Callee) -> bool {
+    fn is_loop(&mut self, callee: &Callee<'a>) -> bool {
         let Some(decl) = callee.decl else {
             return false;
         };
@@ -562,7 +681,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Solves the parameters of the interface whose function is called, once
     /// the type it is called for is known.
-    fn learn(&mut self, opening: &Opening, callee: &Callee) {
+    fn learn(&mut self, opening: &Opening, callee: &Callee<'a>) {
         let Some((interface, _)) = callee.interface else {
             return;
         };
@@ -587,7 +706,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Solves what the arguments left open, by the call's qualifier, its
     /// bounds and what its place asks for.
-    fn settle(&mut self, opening: &mut Opening, callee: &Callee, ret: TypeId, want: Ty) {
+    fn settle(&mut self, opening: &mut Opening, callee: &Callee<'a>, ret: TypeId, want: Ty) {
         if let Some((interface, Some(qualifier))) = callee.interface {
             let shape = self.program().type_decl(interface).map(|x| x.shape.clone());
             if let Some(Shape::Interface { self_param, .. }) = shape {
@@ -692,7 +811,7 @@ impl<'a> Checker<'_, 'a> {
     fn seed(
         &mut self,
         opening: &Opening,
-        callee: &Callee,
+        callee: &Callee<'a>,
         args: &[Arg<'a>],
         ret: TypeId,
         want: Ty,

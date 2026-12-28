@@ -7,6 +7,8 @@ use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misfit::Misfit;
+use crate::names::Name;
 use crate::program::{Means, Shape};
 use crate::types::TypeKind;
 
@@ -21,7 +23,26 @@ fn is_punned(field: &StructFieldVal) -> bool {
     }
 }
 
+/// What a literal with fields builds.
+enum LiteralOwner {
+    Type(Name),
+    /// A variant, after its enum.
+    Variant(Name, Name),
+}
+
 impl<'a> Checker<'_, 'a> {
+    /// What a message calls a type whose fields are written: its name.
+    fn shown(&mut self, ty: TypeId) -> Box<str> {
+        let ty = self.resolved(ty);
+        match self.named(ty) {
+            Some((decl, _)) => {
+                let name = self.name_of(decl);
+                self.text(name).into()
+            }
+            None => self.program().display(ty).into(),
+        }
+    }
+
     pub(super) fn struct_lit(&mut self, node: &'a Node, x: &'a StructLit, want: Ty) -> Ty {
         let Some(head) = x.type_name.as_deref() else {
             if let Some(base) = &x.spread {
@@ -125,7 +146,8 @@ impl<'a> Checker<'_, 'a> {
                 self.unify(Mode::Same, arg, hint);
             }
         }
-        self.fields_lit(node, x, &fields, &mut opening, hints.as_deref());
+        let owner = LiteralOwner::Type(self.name_of(decl));
+        self.fields_lit(node, x, &fields, &mut opening, hints.as_deref(), &owner);
         for (&var, &arg) in opening.vars.clone().iter().zip(&args) {
             if self.open(arg) {
                 self.attempt(Mode::Same, arg, var);
@@ -154,16 +176,31 @@ impl<'a> Checker<'_, 'a> {
         fields: &[FieldType],
         opening: &mut super::solve::Opening,
         hints: Option<&[TypeId]>,
+        owner: &LiteralOwner,
     ) {
+        let shown: Box<str> = match *owner {
+            LiteralOwner::Type(name) => self.text(name).into(),
+            LiteralOwner::Variant(owner, name) => {
+                format!("{}.{}", self.text(owner), self.text(name)).into()
+            }
+        };
         let params = opening.params.clone();
         for written in &x.fields {
             let name = self.intern(&written.name);
             let Some(field) = fields.iter().find(|x| x.name == name).copied() else {
                 self.expr(&written.value);
-                let ty = self.std(Item::Unit, &[]);
-                if let Some(ty) = ty {
-                    self.problem(written.pos, Problem::NoField { ty, name });
-                }
+                let problem = match *owner {
+                    LiteralOwner::Type(_) => Problem::NoLiteralField {
+                        owner: shown.clone(),
+                        name,
+                    },
+                    LiteralOwner::Variant(owner, variant) => Problem::NoVariantField {
+                        owner,
+                        variant,
+                        name,
+                    },
+                };
+                self.problem(written.pos, problem);
                 continue;
             };
             let declared = self.open_type(opening, field.ty);
@@ -180,8 +217,14 @@ impl<'a> Checker<'_, 'a> {
             if let Some(have) = self.expr_as(&written.value, asked) {
                 if !self.meet(opening, declared, have, &written.value) {
                     let want = self.asked(opening, declared);
-                    let at = written.value.head.pos;
-                    self.mismatch("field type mismatch", at, want, have);
+                    let (what, at) = match owner {
+                        LiteralOwner::Type(_) => {
+                            let owner = shown.clone();
+                            (Misfit::Field { name, owner }, written.value.head.pos)
+                        }
+                        LiteralOwner::Variant(..) => (Misfit::VariantField(name), written.pos),
+                    };
+                    self.mismatch(what, at, want, have);
                 }
             }
             if !is_punned(written) {
@@ -192,8 +235,8 @@ impl<'a> Checker<'_, 'a> {
         for field in fields {
             let given = x.fields.iter().any(|x| self.text(field.name) == &*x.name);
             if !given && !field.has_default {
-                let name = field.name;
-                self.problem(node.head.pos, Problem::MissingField { name });
+                let (name, owner) = (field.name, shown.clone());
+                self.problem(node.head.pos, Problem::MissingField { name, owner });
             }
         }
     }
@@ -235,7 +278,8 @@ impl<'a> Checker<'_, 'a> {
         if let Some(base) = &x.spread {
             self.expr(base);
         }
-        self.fields_lit(node, x, &fields, &mut opening, hints.as_deref());
+        let of = LiteralOwner::Variant(self.name_of(owner), self.name_of(variant));
+        self.fields_lit(node, x, &fields, &mut opening, hints.as_deref(), &of);
         Some(self.close(&opening, result))
     }
 
@@ -291,7 +335,8 @@ impl<'a> Checker<'_, 'a> {
             let name = self.intern(&written.name);
             let Some(field) = declared.iter().find(|x| x.name == name).copied() else {
                 self.expr(&written.value);
-                self.problem(written.pos, Problem::NoField { ty: of, name });
+                let owner = self.shown(of);
+                self.problem(written.pos, Problem::NoLiteralField { owner, name });
                 continue;
             };
             let old = self.body.old;
@@ -304,7 +349,9 @@ impl<'a> Checker<'_, 'a> {
                 self.used_field(written.pos, field);
             }
             if let Some(have) = have {
-                self.must_fit("field type mismatch", &written.value, field.ty, have);
+                let owner = self.shown(of);
+                let what = Misfit::Field { name, owner };
+                self.must_fit(what, &written.value, field.ty, have);
                 fields.push((name, have));
             }
         }
@@ -352,23 +399,25 @@ impl<'a> Checker<'_, 'a> {
             if self.is(Some(ty), Item::Map) {
                 return Some(ty);
             }
-            self.problem(x.spread_pos, Problem::NotSpreadable { ty });
+            self.problem(x.spread_pos, Problem::NotSpreadable { into: "struct", ty });
             return None;
         };
+        let shown = whole.map_or_else(|| "".into(), |x| self.shown(x));
         for written in &x.fields {
             let name = self.intern(&written.name);
             let Some(field) = fields.iter().find(|x| x.name == name).copied() else {
                 self.expr(&written.value);
-                if let Some(ty) = whole {
-                    self.problem(written.pos, Problem::NoField { ty, name });
-                }
+                let owner = shown.clone();
+                self.problem(written.pos, Problem::NoLiteralField { owner, name });
                 continue;
             };
             let old = self.body.old.replace(field.ty);
             let have = self.expr_as(&written.value, field.ty);
             self.body.old = old;
             if let Some(have) = have {
-                self.must_fit("field type mismatch", &written.value, field.ty, have);
+                let owner = shown.clone();
+                let what = Misfit::Field { name, owner };
+                self.must_fit(what, &written.value, field.ty, have);
             }
             if !is_punned(written) {
                 self.used_field(written.pos, field);

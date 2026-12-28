@@ -4,11 +4,14 @@ use nomi_syntax::ast::{Binary, Call, If, Lambda, Node, NodeId, NodeKind, Tap, Un
 use nomi_syntax::token::Pos;
 
 use crate::arena::TypeId;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Operand, Problem};
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misfit::Misfit;
 use crate::names::Name;
 use crate::program::Means;
+use crate::range::Family;
+use crate::rational::Rational;
 use crate::types::{FuncType, TypeKind};
 
 use super::block::ungrouped;
@@ -16,23 +19,42 @@ use super::call::Arg;
 use super::literal::{literal_form, literals_take};
 use super::member::Owner;
 use super::select::site_of;
-use super::syntax::{is_number, needs_type};
+use super::ranges::literal_range;
+use super::syntax::{is_number, is_number_literal, needs_type, starts_at};
 use super::{Checker, Ty};
+
+/// Each operator with the interface it is a function of and what it does.
+/// `Remainder` is an operator by its interface's name alone.
+const OPERATORS: [(&str, Item, &str); 10] = [
+    ("+", Item::Add, "add"),
+    ("-", Item::Subtract, "subtract"),
+    ("*", Item::Multiply, "multiply"),
+    ("/", Item::Divide, "divide"),
+    ("", Item::Remainder, "remainder"),
+    ("&&&", Item::BitwiseAnd, "bitwise and"),
+    ("|||", Item::BitwiseOr, "bitwise or"),
+    ("^^^", Item::BitwiseXor, "bitwise xor"),
+    ("<<<", Item::ShiftLeft, "shift left"),
+    (">>>", Item::ShiftRight, "shift right"),
+];
+
+/// Whether a call of a function of `interface` is an operator.
+pub(super) fn is_operator(interface: Item) -> bool {
+    OPERATORS.iter().any(|x| x.1 == interface)
+}
 
 /// The interface an operator is a function of.
 fn interface_of(op: &str) -> Option<Item> {
-    Some(match op {
-        "+" => Item::Add,
-        "-" => Item::Subtract,
-        "*" => Item::Multiply,
-        "/" => Item::Divide,
-        "&&&" => Item::BitwiseAnd,
-        "|||" => Item::BitwiseOr,
-        "^^^" => Item::BitwiseXor,
-        "<<<" => Item::ShiftLeft,
-        ">>>" => Item::ShiftRight,
-        _ => return None,
-    })
+    OPERATORS.iter().find(|x| x.0 == op).map(|x| x.1)
+}
+
+/// An operator's use: `a / b`, or `Divide.divide(a, b)`.
+struct Operation<'a> {
+    pos: Pos,
+    interface: Item,
+    /// What is called, when it is written as a call.
+    call: Option<&'a Node>,
+    right: &'a Node,
 }
 
 /// Whether `node` is a list or a map literal that does not name its type.
@@ -60,7 +82,7 @@ impl<'a> Checker<'_, 'a> {
                 Some(base)
             }
             "not" => {
-                self.must_be_bool("`not`", pos, operand);
+                self.must_be_bool(Misfit::Not, pos, operand);
                 self.std(Item::Bool, &[])
             }
             _ => self.bitwise_not(pos, operand),
@@ -82,8 +104,13 @@ impl<'a> Checker<'_, 'a> {
                     _ if self.is(Some(operand), Item::Int) => Some(operand),
                     _ => {
                         let interface = self.name_of(interface);
-                        let ty = operand;
-                        self.problem(pos, Problem::NoOperator { interface, ty });
+                        let problem = Problem::NoOperator {
+                            interface,
+                            ty: operand,
+                            op: "~~~",
+                            verb: "bitwise not",
+                        };
+                        self.problem(pos, problem);
                         Some(operand)
                     }
                 }
@@ -91,7 +118,7 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn must_be_bool(&mut self, what: &'static str, pos: Pos, have: TypeId) {
+    fn must_be_bool(&mut self, what: Misfit, pos: Pos, have: TypeId) {
         let Some(bool) = self.std(Item::Bool, &[]) else {
             return;
         };
@@ -111,10 +138,10 @@ impl<'a> Checker<'_, 'a> {
                     let (left, right) = (self.without_subtypes(left), self.without_subtypes(right));
                     if !self.unify(Mode::Same, left, right) {
                         let what = match x.op.0 {
-                            "==" | "!=" => "equality type mismatch",
-                            _ => "comparison type mismatch",
+                            "==" | "!=" => "equality",
+                            _ => "comparison",
                         };
-                        self.mismatch(what, pos, left, right);
+                        self.mismatch(Misfit::Compared(what), pos, left, right);
                     }
                 }
                 self.std(Item::Bool, &[])
@@ -128,7 +155,8 @@ impl<'a> Checker<'_, 'a> {
                 });
                 for (side, ty) in [(&x.left, left), (&x.right, right)] {
                     if let Some(ty) = ty {
-                        self.must_be_bool("logical operand", side.head.pos, ty);
+                        let op = if x.op.0 == "and" { "and" } else { "or" };
+                        self.must_be_bool(Misfit::Operands(op), starts_at(side), ty);
                     }
                 }
                 self.std(Item::Bool, &[])
@@ -153,8 +181,13 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         }
-        let item = interface_of(x.op.0)?;
-        self.operator(node.head.pos, item, &x.right, left, right, want)
+        let of = Operation {
+            pos: node.head.pos,
+            interface: interface_of(x.op.0)?,
+            call: None,
+            right: &x.right,
+        };
+        self.operator(&of, left, right, want)
     }
 
     /// `Divide.divide(a, b)`, which is `a / b`.
@@ -162,6 +195,7 @@ impl<'a> Checker<'_, 'a> {
         &mut self,
         item: Item,
         pos: Pos,
+        call: Option<&'a Node>,
         left: &Arg<'a>,
         right: &Arg<'a>,
         want: Ty,
@@ -175,7 +209,13 @@ impl<'a> Checker<'_, 'a> {
             .and_then(|ty| self.literal_operand(item, right.node, ty, true));
         let other = self.expr_wanting(right.node, asked);
         let (left, other) = (self.base(have?), self.base(other?));
-        self.operator(pos, item, right.node, left, other, want)
+        let of = Operation {
+            pos,
+            interface: item,
+            call,
+            right: right.node,
+        };
+        self.operator(&of, left, other, want)
     }
 
     fn operands(&mut self, node: &'a Node, x: &'a Binary, want: Ty) -> (Ty, Ty) {
@@ -307,29 +347,19 @@ impl<'a> Checker<'_, 'a> {
         })
     }
 
-    /// What `op`, an operator's interface, gives for a `left` and a `right`,
-    /// the type of `operand`.
-    fn operator(
-        &mut self,
-        pos: Pos,
-        op: Item,
-        operand: &'a Node,
-        left: TypeId,
-        right: TypeId,
-        want: Ty,
-    ) -> Ty {
-        let at = operand;
+    /// What an operator gives for a `left` and a `right`.
+    fn operator(&mut self, of: &Operation<'a>, left: TypeId, right: TypeId, want: Ty) -> Ty {
         let left = self.resolved(left);
         if let TypeKind::Var(_) = self.kind(left) {
             self.attempt(Mode::Same, left, right);
             return Some(left);
         }
-        let interface = self.known(op)?;
+        let interface = self.known(of.interface)?;
         if let Some(args) = self.arguments_of(interface, left) {
             let &[operand, out] = &args[..] else {
                 return Some(left);
             };
-            self.right_operand(at, operand, right);
+            self.right_operand(of, operand, right);
             return Some(out);
         }
         let mut found: Vec<(TypeId, TypeId)> = Vec::new();
@@ -365,18 +395,20 @@ impl<'a> Checker<'_, 'a> {
         }
         match fit.first() {
             Some(&(operand, out)) => {
-                self.right_operand(at, operand, right);
+                self.right_operand(of, operand, right);
                 Some(self.resolved(out))
             }
             None => {
                 let interface = self.name_of(interface);
-                self.problem(
-                    pos,
-                    Problem::NoOperator {
-                        interface,
-                        ty: left,
-                    },
-                );
+                let written = OPERATORS.iter().find(|x| x.1 == of.interface);
+                let &(op, _, verb) = written?;
+                let problem = Problem::NoOperator {
+                    interface,
+                    ty: left,
+                    op,
+                    verb,
+                };
+                self.problem(of.pos, problem);
                 Some(left)
             }
         }
@@ -389,12 +421,20 @@ impl<'a> Checker<'_, 'a> {
         self.program().is_subtype(want) && self.base(want) == self.base(right)
     }
 
-    /// Holds `node`, a right operand whose base is `right`, to what the
-    /// operator takes.
-    fn right_operand(&mut self, node: &'a Node, want: TypeId, right: TypeId) {
+    /// Holds the right operand, whose base is `right`, to what the operator
+    /// takes.
+    fn right_operand(&mut self, of: &Operation<'a>, want: TypeId, right: TypeId) {
+        let node = of.right;
         if !self.checks_operand(want, right) {
             if !self.unify(Mode::Assign, want, right) {
-                self.mismatch("operand type mismatch", node.head.pos, want, right);
+                let what = match of.call {
+                    Some(_) => Misfit::Argument(2),
+                    None => Misfit::Operand {
+                        op: self.written_op(of.interface),
+                        interface: self.interface_name(of.interface),
+                    },
+                };
+                self.mismatch(what, starts_at(node), want, right);
             }
             return;
         }
@@ -409,8 +449,75 @@ impl<'a> Checker<'_, 'a> {
             || self.program().subtype_widens(have, want)
             || self.proven(node, Some(have), want).is_some()
             || matches!(ungrouped(node).kind, NodeKind::TaggedString(_));
-        if !fits {
-            self.mismatch("unchecked operand", node.head.pos, want, have);
+        if fits {
+            return;
+        }
+        let shifts = matches!(of.interface, Item::ShiftLeft | Item::ShiftRight);
+        let problem = Problem::UncheckedOperand {
+            op: match of.call {
+                Some(call) => self.written(call),
+                None => self.written_op(of.interface).into(),
+            },
+            shifts,
+            want,
+            operand: self.unchecked(node, have, want, shifts),
+        };
+        self.problem(starts_at(node), problem);
+    }
+
+    fn written_op(&self, interface: Item) -> &'static str {
+        let written = OPERATORS.iter().find(|x| x.1 == interface);
+        written.map_or("", |x| x.0)
+    }
+
+    fn interface_name(&mut self, interface: Item) -> Name {
+        match self.known(interface) {
+            Some(decl) => self.name_of(decl),
+            None => self.intern(""),
+        }
+    }
+
+    /// What is known of `node`, an operand of `have` that is no `want`.
+    fn unchecked(&mut self, node: &'a Node, have: TypeId, want: TypeId, shifts: bool) -> Operand {
+        let inner = ungrouped(node);
+        let family = self.family_of(Some(want));
+        let name = match &inner.kind {
+            NodeKind::Ident(x) => Some(self.intern(&x.name)),
+            NodeKind::TypeIdent(x) => Some(self.intern(&x.name)),
+            _ => None,
+        };
+        let zero = Rational::from(0);
+        if let Some(family) = family {
+            if is_number_literal(inner) {
+                let range = literal_range(inner, family);
+                let is_zero = range.is_some_and(|x| x.as_point() == Some(&zero));
+                let text = self.written(inner);
+                return match is_zero && !shifts {
+                    true => Operand::ZeroLiteral(text),
+                    false => Operand::Literal(text),
+                };
+            }
+            let range = self.value_range(node, family);
+            if let Some(at) = range.as_point() {
+                if *at == zero && !shifts {
+                    return Operand::Zero(name);
+                }
+                if let (Some(name), Family::Int) = (name, family) {
+                    return Operand::Known(name, at.to_string().into());
+                }
+            }
+        }
+        match name {
+            Some(name) => Operand::Named(name, have),
+            None => {
+                let text = self.written(inner);
+                let text = match text.len() <= 40 {
+                    true => format!("`{text}`"),
+                    false if shifts => "this count".to_string(),
+                    false => "this divisor".to_string(),
+                };
+                Operand::Written(text.into(), have)
+            }
         }
     }
 
@@ -512,7 +619,7 @@ impl<'a> Checker<'_, 'a> {
                 let ty = self.pipe(left, &x.right, None);
                 let bool = self.std(Item::Bool, &[]);
                 self.record(stage, bool);
-                self.must_be_bool("`not`", stage.head.pos, ty?);
+                self.must_be_bool(Misfit::Not, stage.head.pos, ty?);
                 return bool;
             }
             NodeKind::Call(x) => return self.pipe_call(stage, x, left, want),
@@ -549,7 +656,13 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.expr(stage),
             _ => {
                 self.expr(stage);
-                self.problem(stage.head.pos, Problem::NotAStage);
+                let name = match &inner.kind {
+                    NodeKind::Ident(_) | NodeKind::TypeIdent(_) | NodeKind::FieldAccess(_) => {
+                        Some(self.written(inner))
+                    }
+                    _ => None,
+                };
+                self.problem(starts_at(stage), Problem::NotAStage { name });
                 None
             }
         }
@@ -598,6 +711,7 @@ impl<'a> Checker<'_, 'a> {
         let mut callee = self.callee(&x.func, x.args.len() + 1);
         if let Some(callee) = &mut callee {
             callee.site = Some(site_of(&x.func));
+            callee.func = Some(&x.func);
         }
         let mut args = vec![Arg {
             node: left,

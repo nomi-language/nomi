@@ -1,0 +1,180 @@
+//! What is said of a value whose type its place does not take.
+
+use crate::arena::TypeId;
+use crate::names::Name;
+use crate::program::Program;
+
+/// The place, for its message.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Misfit {
+    /// One the message only names: `return type mismatch`.
+    At(&'static str),
+    /// A call's argument, counted from 1.
+    Argument(usize),
+    NamedArgument(Name),
+    /// One whose type has no impl of the interface that is taken.
+    Lacks(Box<Misfit>),
+    /// What `in` looks for, or in.
+    Membership(&'static str),
+    /// `field 'x' of Point`
+    Field {
+        name: Name,
+        owner: Box<str>,
+    },
+    /// A field of a variant's literal.
+    VariantField(Name),
+    /// `Pair(1, 2)`
+    Element {
+        at: usize,
+        owner: Name,
+    },
+    /// `Prices{"a" => 1}`
+    Entry {
+        owner: Name,
+        part: &'static str,
+    },
+    /// Two values that are compared.
+    Compared(&'static str),
+    Branches,
+    /// What a lambda leaves with, beside what it ends with.
+    Leaves,
+    Breaks,
+    /// `and` or `or`
+    Operands(&'static str),
+    Not,
+    /// The right operand of an operator.
+    Operand {
+        op: &'static str,
+        interface: Name,
+    },
+    /// What a `try` leaves with, in a function that returns `returned`.
+    Error {
+        returned: TypeId,
+        /// Whether an `impl From` could convert it.
+        converts: bool,
+    },
+    /// A literal in a pattern.
+    Pattern {
+        literal: Box<str>,
+    },
+    /// What a `type` is made of.
+    Wrapped {
+        constructor: Box<str>,
+        whole: Name,
+    },
+    /// The record a struct or a variant is made of.
+    Record {
+        constructor: Box<str>,
+    },
+}
+
+impl From<&'static str> for Misfit {
+    fn from(what: &'static str) -> Misfit {
+        Misfit::At(what)
+    }
+}
+
+/// `a` or `an`, before a type or a name.
+pub(crate) fn article(name: &str) -> &'static str {
+    let you = ["Uni", "Uu", "Ur", "Us", "Ut", "Eu"];
+    let an = name.starts_with(['A', 'E', 'I', 'O', 'U']);
+    match an && !you.iter().any(|x| name.starts_with(x)) {
+        true => "an",
+        false => "a",
+    }
+}
+
+/// `name` with an article, when it starts with a letter.
+pub(crate) fn with_article(name: &str) -> String {
+    match name.chars().next() {
+        Some('A' | 'E' | 'I' | 'O' | 'a' | 'e' | 'i' | 'o') => format!("an {name}"),
+        Some(x) if x.is_ascii_alphabetic() => format!("a {name}"),
+        _ => name.to_string(),
+    }
+}
+
+impl Misfit {
+    pub(crate) fn code(&self) -> &'static str {
+        match self {
+            Misfit::Argument(_) | Misfit::NamedArgument(_) => "argument-type-mismatch",
+            _ => "",
+        }
+    }
+
+    fn label(&self, program: &Program) -> String {
+        match self {
+            Misfit::Argument(at) => format!("argument {at}"),
+            Misfit::NamedArgument(name) => format!("argument '{}'", program.text(*name)),
+            Misfit::Membership(what) => what.to_string(),
+            _ => String::new(),
+        }
+    }
+
+    pub(crate) fn message(&self, program: &Program, want: TypeId, have: TypeId) -> String {
+        let (want, have) = (program.display(want), program.display(have));
+        let expected = |what: &str| format!("{what}: expected {want}, got {have}");
+        let text = |name: &Name| program.text(*name);
+        match self {
+            Misfit::At(what) => expected(what),
+            Misfit::Argument(_) | Misfit::NamedArgument(_) | Misfit::Membership(_) => {
+                expected(&self.label(program))
+            }
+            Misfit::Lacks(what) => {
+                let interface = want.split('<').next().unwrap_or_default();
+                format!("{}: {have} does not implement {interface}", what.label(program))
+            }
+            Misfit::Field { name, owner } => expected(&format!("field '{}' of {owner}", text(name))),
+            Misfit::VariantField(name) => expected(&format!("field '{}' type mismatch", text(name))),
+            Misfit::Element { at, owner } => expected(&format!("element {at} of {}", text(owner))),
+            Misfit::Entry { owner, part } => expected(&format!("{} {part} type", text(owner))),
+            Misfit::Compared(what) => format!("{what} type mismatch: {want} vs {have}"),
+            Misfit::Branches => {
+                format!("if/else branch type mismatch: then is {want}, else is {have}")
+            }
+            Misfit::Leaves => {
+                format!("return type mismatch: boundary returns {want}, got {have}")
+            }
+            Misfit::Breaks => format!(
+                "break value type mismatch: the callback's result is {want}, got {have}"
+            ),
+            Misfit::Operands(op) => format!("'{op}' operands must be Bool, got {have}"),
+            Misfit::Not => format!("`not` takes a Bool, got {have}"),
+            Misfit::Operand { op, interface } => format!(
+                "binary {op} right operand mismatch: {} expects {want}, got {have}",
+                text(interface)
+            ),
+            Misfit::Error { returned, converts } => {
+                let what = "`try` error type mismatch";
+                let returned = program.display(*returned);
+                let help = match converts {
+                    true => format!(
+                        "write `impl From<{have}> for {want}` and the `try` converts the error, \
+                         or convert it before the `try` with Result.map_err"
+                    ),
+                    false => "convert the error before the `try`, for example with Result.map_err"
+                        .to_string(),
+                };
+                format!("{} (the enclosing function returns {returned}); {help}", expected(what))
+            }
+            Misfit::Pattern { literal } => format!(
+                "pattern {literal} is {} {have}, but the value is {} {want}",
+                article(&have),
+                article(&want)
+            ),
+            Misfit::Wrapped { constructor, whole } => {
+                let (whole, a) = (text(whole), article(&want));
+                let takes = format!("so {constructor}(...) takes {a} {want}; got {have}");
+                if **constructor == *whole {
+                    format!("{whole} wraps {want}, {takes}")
+                } else {
+                    let of = article(whole);
+                    format!("{constructor} builds {of} {whole}, which wraps {want}, {takes}")
+                }
+            }
+            Misfit::Record { constructor } => format!(
+                "{constructor} expects an anonymous struct literal {{...}} matching its fields, \
+                 got {have}"
+            ),
+        }
+    }
+}

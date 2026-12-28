@@ -16,22 +16,9 @@ use crate::types::{FuncType, TypeKind};
 
 use super::call::{Arg, Callee};
 use super::names::Found;
+use super::operator::is_operator;
 use super::syntax::argument;
 use super::{Checker, Ty};
-
-/// The interfaces of operators, whose calls are the operators.
-pub(super) const OPERATORS: [Item; 10] = [
-    Item::Add,
-    Item::Subtract,
-    Item::Multiply,
-    Item::Divide,
-    Item::Remainder,
-    Item::BitwiseAnd,
-    Item::BitwiseOr,
-    Item::BitwiseXor,
-    Item::ShiftLeft,
-    Item::ShiftRight,
-];
 
 impl<'a> Checker<'_, 'a> {
     /// Makes `callee` the function of the one impl the arguments fit. False
@@ -39,7 +26,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn select(
         &mut self,
         pos: Pos,
-        callee: &mut Callee,
+        callee: &mut Callee<'a>,
         args: &[Arg<'a>],
         want: Ty,
     ) -> bool {
@@ -54,7 +41,7 @@ impl<'a> Checker<'_, 'a> {
         let Shape::Interface { self_param, .. } = of.shape else {
             return true;
         };
-        if of.params.is_empty() || item.is_some_and(|x| OPERATORS.contains(&x)) {
+        if of.params.is_empty() || item.is_some_and(is_operator) {
             return true;
         }
         let types = self.types_alone(callee, args);
@@ -106,7 +93,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The type each parameter's argument has by itself.
-    fn types_alone(&mut self, callee: &Callee, args: &[Arg<'a>]) -> Vec<Ty> {
+    fn types_alone(&mut self, callee: &Callee<'a>, args: &[Arg<'a>]) -> Vec<Ty> {
         let mut types = vec![None; callee.ty.params.len()];
         let slots = self.place(callee, args);
         for (arg, slot) in args.iter().zip(slots) {
@@ -204,7 +191,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Notes the function's type in the impl, as the arguments solve it, for
     /// the name the call was made by.
-    fn note_selected(&mut self, callee: &Callee, types: &[Ty]) {
+    fn note_selected(&mut self, callee: &Callee<'a>, types: &[Ty]) {
         let Some((pos, means)) = callee.site.and_then(|x| Some((x, self.meaning_at(x)?))) else {
             return;
         };
@@ -230,7 +217,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The interface of the operator that a call of `callee` is.
-    pub(super) fn operator_of(&mut self, callee: &Callee) -> Option<Item> {
+    pub(super) fn operator_of(&mut self, callee: &Callee<'a>) -> Option<Item> {
         let (interface, by_type) = match callee.interface {
             Some((interface, qualifier)) => (interface, qualifier.is_some()),
             None => {
@@ -239,7 +226,7 @@ impl<'a> Checker<'_, 'a> {
             }
         };
         let item = self.program().known.item(interface)?;
-        if !OPERATORS.contains(&item) {
+        if !is_operator(item) {
             return None;
         }
         // `Int.remainder` is the operator's only where the file knows the

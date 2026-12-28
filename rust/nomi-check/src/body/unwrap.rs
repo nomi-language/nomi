@@ -6,6 +6,7 @@ use crate::arena::TypeId;
 use crate::diagnostic::Problem;
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misfit::Misfit;
 
 use super::{Boundary, Checker, Ty};
 
@@ -72,7 +73,7 @@ impl<'a> Checker<'_, 'a> {
         let returned = self.held(ret);
         let Some((into, args)) = returned.filter(|x| x.0 == from) else {
             let ty = self.resolved(ret);
-            self.problem(pos, Problem::TryCannotLeave { ty });
+            self.problem(pos, Problem::TryCannotLeave { from, ty });
             return;
         };
         let (Item::Result, Some(have), Some(&want)) = (into, error, args.get(1)) else {
@@ -81,7 +82,25 @@ impl<'a> Checker<'_, 'a> {
         if self.attempt(Mode::Assign, want, have) || self.converts(want, have) {
             return;
         }
-        self.mismatch("`try` error type mismatch", pos, want, have);
+        let returned = self.resolved(ret);
+        let (to, of) = (self.resolved(want), self.resolved(have));
+        let what = Misfit::Error {
+            returned,
+            converts: self.could_convert(to, of),
+        };
+        self.mismatch(what, pos, want, have);
+    }
+
+    /// Whether a program may write `impl From<have> for want`: one of the two
+    /// is a type of its own.
+    fn could_convert(&mut self, want: TypeId, have: TypeId) -> bool {
+        [want, have].into_iter().any(|x| {
+            let Some((decl, _)) = self.named(x) else {
+                return false;
+            };
+            let file = self.program().decls[decl].file;
+            self.declared.sources[file].package() != "std"
+        })
     }
 
     /// Whether `impl From<have> for want` makes one error the other.

@@ -28,7 +28,7 @@ impl<'a> Checker<'_, 'a> {
     /// from what others solve comes after them.
     pub(super) fn order(
         &mut self,
-        callee: &Callee,
+        callee: &Callee<'a>,
         args: &[Arg<'a>],
         slots: &[Option<usize>],
     ) -> Vec<usize> {
@@ -169,7 +169,7 @@ impl<'a> Checker<'_, 'a> {
     /// What a literal that a pipe passes is, by the call's other arguments.
     pub(super) fn piped_literal(
         &mut self,
-        callee: &Callee,
+        callee: &Callee<'a>,
         node: &'a Node,
         rest: &[Arg<'a>],
     ) -> Ty {

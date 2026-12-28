@@ -5,6 +5,7 @@ use nomi_syntax::ast::{Case, CaseBranch, If, Node, NodeId, NodeKind};
 use crate::arena::{LocalId, TypeId};
 use crate::infer::Mode;
 use crate::known::Item;
+use crate::misfit::Misfit;
 use crate::program::{DeclKind, Means, Shape};
 use crate::types::TypeKind;
 
@@ -180,7 +181,7 @@ impl<'a> Checker<'_, 'a> {
             return Some(self.narrow_literals(joined, &arms));
         }
         let at = value_of(otherwise).head.pos;
-        self.mismatch("if/else branch type mismatch", at, have, next);
+        self.mismatch(Misfit::Branches, at, have, next);
         Some(have)
     }
 
