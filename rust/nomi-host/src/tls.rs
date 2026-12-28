@@ -706,3 +706,6 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         _ => return None,
     })
 }
+
+#[cfg(test)]
+mod tests;

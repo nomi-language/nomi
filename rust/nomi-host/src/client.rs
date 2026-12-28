@@ -315,7 +315,10 @@ fn shares(here: &Url, there: &Url) -> bool {
 /// internal/stdhttp.
 fn unshaken(broke: &Broke) -> Parts {
     match broke {
-        Broke::NotTls { starts, .. } if starts == b"HTTP/" => {
+        Broke::NotTls {
+            starts: [b'H', b'T', b'T', b'P', b'/'],
+            ..
+        } => {
             let why = "http: server gave HTTP response to HTTPS client";
             parts(["Protocol", why])
         }

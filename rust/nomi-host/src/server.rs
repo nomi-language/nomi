@@ -1291,17 +1291,17 @@ mod tests {
         let call = Handle::new(Reader::held("", &[]));
         stop_with(&request, Some(call)).unwrap();
         let held: Shared<Server> = argument(std::slice::from_ref(&server), 0).unwrap();
-        held.look(&mut caller).unwrap();
+        held.look(&mut caller, None).unwrap();
         assert_eq!(caller.stopped, 0);
         drop(client);
         for _ in 0..10_000 {
-            held.look(&mut caller).unwrap();
+            held.look(&mut caller, None).unwrap();
             if caller.stopped > 0 {
                 break;
             }
             std::thread::sleep(Duration::from_micros(100));
         }
-        held.look(&mut caller).unwrap();
+        held.look(&mut caller, None).unwrap();
         assert_eq!(caller.stopped, 1);
     }
 
