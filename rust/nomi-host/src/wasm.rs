@@ -353,6 +353,12 @@ fn during(a: &[Value], looks: Looks) -> Result<Reply, Halt> {
 
 // --- Instances ------------------------------------------------------------
 
+/// The kinds of what a function takes and returns.
+struct Kinds {
+    params: Vec<i64>,
+    results: Vec<i64>,
+}
+
 /// An instance of a module.
 struct Instance {
     module: Arc<Module>,
@@ -403,11 +409,11 @@ impl Instance {
 
     /// The kinds that a function it exports takes and returns, or `None`. The
     /// answer is an `Err` for one with a type that has no value.
-    fn exported(&self, name: &str) -> Option<Result<(Vec<i64>, Vec<i64>), ()>> {
+    fn exported(&self, name: &str) -> Option<Result<Kinds, ()>> {
         let of = self.module.contents().exports.get(name)?;
         let (params, results) = (kinds(&of.params), kinds(&of.results));
         let all = params.len() == of.params.len() && results.len() == of.results.len();
-        Some(if all { Ok((params, results)) } else { Err(()) })
+        Some(all.then_some(Kinds { params, results }).ok_or(()))
     }
 }
 
@@ -427,7 +433,7 @@ enum Does {
 
 /// What the module does for the operation.
 enum Stage {
-    /// Nothing: the operation waits for the instance.
+    /// Nothing: the operation waits for the instance, or has given it back.
     Waits,
     /// Its start function runs.
     Starts,
@@ -451,6 +457,13 @@ struct Work {
     waited: u64,
 }
 
+/// Has the module run, which it may do without end.
+fn away(cx: &mut dyn Context, run: impl FnOnce() -> Now) -> Result<Now, Halt> {
+    let (mut run, mut now) = (Some(run), None);
+    cx.away(&mut || now = run.take().map(|run| run()));
+    now.ok_or_else(|| Halt::malformed("a module that did not run"))
+}
+
 impl Work {
     fn new(on: Shared<Instance>, does: Does) -> Work {
         Work {
@@ -471,7 +484,7 @@ impl Work {
         Turn::Wait(Wants::Whole(Box::new(Wants::Time(time))))
     }
 
-    fn start(&mut self) -> Result<Turn<Value>, Halt> {
+    fn start(&mut self, cx: &mut dyn Context) -> Result<Turn<Value>, Halt> {
         if let Does::Make | Does::Once(..) = self.does {
             let module = &self.on.module;
             if let Some(refused) = unlinkable(module) {
@@ -481,8 +494,8 @@ impl Work {
                 return Ok(self.refuse(None, failed("trapped", &Trap::MemoryLimit)));
             }
             self.stage = Stage::Starts;
-            let now = module.instantiate(self.on.limit);
-            return self.go_on(now);
+            let now = away(cx, || module.instantiate(self.on.limit))?;
+            return self.go_on(cx, now);
         }
         let on = self.on.clone();
         let mut held = locked(&on.held);
@@ -506,11 +519,11 @@ impl Work {
             return Err(Halt::malformed("an instance that is not there"));
         };
         self.stage = Stage::Calls;
-        self.enter(live)
+        self.enter(cx, live)
     }
 
     /// Calls the function of the program's choice.
-    fn enter(&mut self, live: Live) -> Result<Turn<Value>, Halt> {
+    fn enter(&mut self, cx: &mut dyn Context, live: Live) -> Result<Turn<Value>, Halt> {
         let (name, args) = match &self.does {
             Does::Call(name, args) => (name, args),
             Does::Run(name, input) | Does::Once(name, input) => {
@@ -518,8 +531,8 @@ impl Work {
                     return Ok(self.refuse(Some(live), why));
                 }
                 self.stage = Stage::Allocates;
-                let now = live.call("alloc", &[input.len() as u64]);
-                return self.go_on(now);
+                let now = away(cx, || live.call("alloc", &[input.len() as u64]))?;
+                return self.go_on(cx, now);
             }
             _ => return Err(Halt::malformed("a call of no function")),
         };
@@ -529,11 +542,11 @@ impl Work {
                 let what = "takes or returns a type std::wasm has no value for";
                 mismatch(format!("{name} {what}"))
             }
-            Some(Ok((params, _))) => {
+            Some(Ok(Kinds { params, .. })) => {
                 let (given, args) = pairs(args);
                 if given == params {
-                    let now = live.call(name, &args);
-                    return self.go_on(now);
+                    let now = away(cx, || live.call(name, &args))?;
+                    return self.go_on(cx, now);
                 }
                 let (params, given) = (listed(&params), listed(&given));
                 mismatch(format!(
@@ -546,8 +559,8 @@ impl Work {
 
     /// Why the convention of `wasm.run` does not fit the module.
     fn unfit(&self, name: &str, input: &[u8]) -> Option<Texts> {
-        let fits = |of: Result<(Vec<i64>, Vec<i64>), ()>, params: &[i64], results: &[i64]| {
-            of.is_ok_and(|of| of.0 == params && of.1 == results)
+        let fits = |of: Result<Kinds, ()>, params: &[i64], results: &[i64]| {
+            of.is_ok_and(|of| of.params == params && of.results == results)
         };
         let Some(function) = self.on.exported(name) else {
             return Some(no_export(name));
@@ -570,10 +583,10 @@ impl Work {
     }
 
     /// Goes on with where the module is.
-    fn go_on(&mut self, now: Now) -> Result<Turn<Value>, Halt> {
+    fn go_on(&mut self, cx: &mut dyn Context, now: Now) -> Result<Turn<Value>, Halt> {
         let trap = match now {
             Now::Called(called) => return self.ask(called),
-            Now::Over(Ok((live, results))) => return self.over(live, &results),
+            Now::Over(Ok((live, results))) => return self.over(cx, live, &results),
             Now::Over(Err(Failed::Uninstantiated(why))) => {
                 let why = format!("the module cannot be instantiated: {why}");
                 return Ok(self.refuse(None, mismatch(why)));
@@ -585,7 +598,7 @@ impl Work {
             }
         };
         let why = failed("trapped", &trap);
-        locked(&self.on.held).is = Is::Dead(trap);
+        self.leave(Is::Dead(trap));
         Ok(refused(why))
     }
 
@@ -654,20 +667,25 @@ impl Work {
     }
 
     /// Goes on when what the module did is over.
-    fn over(&mut self, mut live: Live, results: &[u64]) -> Result<Turn<Value>, Halt> {
+    fn over(
+        &mut self,
+        cx: &mut dyn Context,
+        mut live: Live,
+        results: &[u64],
+    ) -> Result<Turn<Value>, Halt> {
         let first = results.first().copied().unwrap_or(0);
         match self.stage {
             Stage::Starts => {
                 self.stage = Stage::Initializes;
                 if let Some(Ok(_)) = self.on.exported("_initialize") {
-                    let now = live.call("_initialize", &[]);
-                    return self.go_on(now);
+                    let now = away(cx, || live.call("_initialize", &[]))?;
+                    return self.go_on(cx, now);
                 }
-                self.over(live, &[])
+                self.over(cx, live, &[])
             }
             Stage::Initializes => {
                 if let Does::Once(..) = self.does {
-                    return self.enter(live);
+                    return self.enter(cx, live);
                 }
                 let made = Tried::<_, ()>(Ok(self.on.clone())).answer();
                 Ok(self.done(live, made))
@@ -683,8 +701,8 @@ impl Work {
                     return Ok(self.refuse(Some(live), mismatch(why)));
                 }
                 self.stage = Stage::Runs;
-                let now = live.call(name, &[first, input.len() as u64]);
-                self.go_on(now)
+                let now = away(cx, || live.call(name, &[first, input.len() as u64]))?;
+                self.go_on(cx, now)
             }
             Stage::Runs => {
                 let (at, length) = (first >> 32, first & u64::from(u32::MAX));
@@ -709,23 +727,29 @@ impl Work {
                     _ => return Err(Halt::malformed("a call of no function")),
                 };
                 let kinds = self.on.exported(name).and_then(Result::ok);
-                let kinds = kinds.map(|(_, results)| results).unwrap_or_default();
+                let kinds = kinds.map(|kinds| kinds.results).unwrap_or_default();
                 let results = Tried::<_, ()>(Ok(crossing(&kinds, results))).answer();
                 Ok(self.done(live, results))
             }
         }
     }
 
+    /// Leaves the instance to the other operations, as this.
+    fn leave(&mut self, is: Is) {
+        self.stage = Stage::Waits;
+        locked(&self.on.held).is = is;
+    }
+
     /// Gives the instance back, and answers this.
     fn done(&mut self, live: Live, answer: Value) -> Turn<Value> {
-        locked(&self.on.held).is = Is::Idle(live);
+        self.leave(Is::Idle(live));
         Turn::Done(answer)
     }
 
     /// Answers why nothing was done, and gives the instance back when there
     /// is one.
     fn refuse(&mut self, live: Option<Live>, why: Texts) -> Turn<Value> {
-        locked(&self.on.held).is = live.map_or(Is::Dropped, Is::Idle);
+        self.leave(live.map_or(Is::Dropped, Is::Idle));
         refused(why)
     }
 }
@@ -735,9 +759,9 @@ fn refused(why: Texts) -> Turn<Value> {
 }
 
 impl Operation for Work {
-    fn go(&mut self, _: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
+    fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
         let (Some(called), Some(answer)) = (self.waiting(), answer) else {
-            return self.start();
+            return self.start(cx);
         };
         let answer = match self.served(called.import, answer)? {
             Ok(values) => Some(values),
@@ -746,7 +770,8 @@ impl Operation for Work {
                 None
             }
         };
-        self.go_on(called.answer(answer))
+        let now = away(cx, || called.answer(answer))?;
+        self.go_on(cx, now)
     }
 
     /// The function of an import was canceled or failed.
@@ -757,7 +782,8 @@ impl Operation for Work {
         let given = self.on.given.get(called.import);
         let stopping = given.and_then(|given| given.stopping.clone());
         if stopping.is_some() && halt == Halt::Canceled && cx.is_canceled() {
-            return self.go_on(called.answer(stopping));
+            let now = away(cx, || called.answer(stopping))?;
+            return self.go_on(cx, now);
         }
         let import = self.on.module.contents().imports.get(called.import);
         let name = import.map(|of| format!("{}.{}", of.module, of.name));
@@ -766,7 +792,8 @@ impl Operation for Work {
             message: "its function trapped".to_owned(),
         });
         let starts = matches!(self.stage, Stage::Starts);
-        let answer = self.go_on(called.answer(None));
+        let now = away(cx, || called.answer(None))?;
+        let answer = self.go_on(cx, now);
         match starts {
             // Go loses the fault there, and says only that the instance was
             // not made.
@@ -782,10 +809,8 @@ impl Drop for Work {
     fn drop(&mut self) {
         drop(self.waiting());
         if !matches!(self.stage, Stage::Waits) {
-            let mut held = locked(&self.on.held);
-            if let Is::Busy = held.is {
-                held.is = Is::Dead(Trap::Other("the call did not end".to_owned()));
-            }
+            let why = "the call did not end".to_owned();
+            self.leave(Is::Dead(Trap::Other(why)));
         }
     }
 }

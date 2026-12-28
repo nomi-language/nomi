@@ -112,6 +112,10 @@ impl Context for Cx<'_> {
         self.own.token.is_canceled()
     }
 
+    fn away(&mut self, work: &mut dyn FnMut()) {
+        self.world.away(work)
+    }
+
     fn tasks(&self) -> (u64, u64) {
         self.world.tasks.counts()
     }

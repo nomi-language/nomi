@@ -94,6 +94,11 @@ pub(crate) fn uninstantiated(contents: &Contents, error: &Error) -> String {
             None => text(error),
         };
     }
+    let start = contents.start.as_deref().unwrap_or_default();
+    if let Some(wasmtime::Trap::StackOverflow) = error.downcast_ref() {
+        // wazero has no trace of that one.
+        return format!("start {start} failed: {}", text(error));
+    }
     let import = stopped.and_then(|&Stopped(index)| contents.imports.get(index));
     let import = import.map(|of| format!("{}.{}{}", of.module, of.name, of.signature.traced()));
     let frames = trace.into_iter().flat_map(WasmBacktrace::frames);
@@ -113,7 +118,6 @@ pub(crate) fn uninstantiated(contents: &Contents, error: &Error) -> String {
         Some(stopped) => format!("{stopped} (recovered by wazero)"),
         None => format!("wasm error: {}", text(error)),
     };
-    let start = contents.start.as_deref().unwrap_or_default();
     let lines = lines.join("\n\t");
     format!("start {start} failed: {what}\nwasm stack trace:\n\t{lines}")
 }

@@ -194,6 +194,21 @@ Add an entry whenever a port copies behavior that looks like a defect.
   multiply to its modulus. It should be refused where it is read. Go then signs
   with it, and the Rust crate reports a decryption error.
 
+## WebAssembly (`nomi-wasm`, `nomi-host`)
+
+- **A fault in an import that the module's start function calls is lost.** The
+  program goes on with an `Err` that says the module cannot be instantiated,
+  `an import failed (recovered by wazero)`. The fault should go on through
+  `wasm.instantiate`, as it does through `Instance.call`.
+- **A memory of 4 GiB says its size is 0** and refuses every read and write,
+  since wazero has the size in 32 bits.
+- **A module that ends in an empty custom section is refused**, with `failed to
+  read custom section name[x]: EOF`. The section is valid.
+- **Some of wazero's texts are wrong.** A second memory is refused with `at
+  most one table allowed`, and a minimum of 4294967295 pages is called `3 Ti`.
+  The trace of a start function names the export of another function when the
+  module has imports.
+
 ## Test reports (`nomi-report`, `nomi-vm`)
 
 - `assert holds?(even?, 3)` prints a useless row, `even? = <func: even?>`.

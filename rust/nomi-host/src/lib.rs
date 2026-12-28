@@ -242,6 +242,10 @@ pub trait Context {
     /// Whether the task that runs was canceled.
     fn is_canceled(&self) -> bool;
 
+    /// Does this once. It may take without end, so the program's other tasks go
+    /// on, and the program's end does not wait for it.
+    fn away(&mut self, work: &mut dyn FnMut());
+
     /// How many tasks of the program go on, and how many it ever started.
     fn tasks(&self) -> (u64, u64);
 

@@ -71,7 +71,12 @@ pub fn compile(data: &[u8]) -> Result<Arc<Module>, String> {
         let contents = read(data)?;
         let exported = contents.with_memory_exported(data);
         let engine = ENGINE.as_ref().map_err(String::clone)?;
-        let code = wasmtime::Module::from_binary(engine, exported.as_deref().unwrap_or(data));
+        let code = |data: &[u8]| wasmtime::Module::from_binary(engine, data);
+        // The places a message names are those in the module as it was given.
+        let code = match exported {
+            Some(exported) => code(&exported).or_else(|_| code(data)),
+            None => code(data),
+        };
         let code = code.map_err(|error| error.root_cause().to_string())?;
         Ok(Arc::new(Module { contents, code }))
     });

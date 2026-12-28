@@ -339,7 +339,8 @@ the names of users and the network interfaces. These three are built on Unix
 systems alone. `socket2` makes a socket and has its options. `getrandom` has
 the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
-elsewhere. Only `getrandom` is built for WebAssembly. After a change to any of
+elsewhere. `wasmtime`, which compiles with Cranelift, runs the modules of
+`std::wasm`. Only `getrandom` is built for WebAssembly. After a change to any of
 them, build the engine for a WASI host too:
 
 ```sh
@@ -350,7 +351,7 @@ cargo build --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
 
 Each of these is unsupported when a program reaches it:
 
-- `std::wasm`, which needs a runtime for WebAssembly.
+- `std::wasm` where the engine is itself WebAssembly.
 - `system.memory`. Rust's allocator does not say what it holds.
 - HTTP/2 where nothing else is allowed, and unencrypted HTTP/2.
 - A lock on a part of a file on macOS, and a directory of the disk that
@@ -363,6 +364,22 @@ Each of these is unsupported when a program reaches it:
 - Text that is not UTF-8 in a path, a variable or a header, and a host outside
   ASCII in a request.
 - What "TLS" below lists.
+
+`rust/nomi-wasm` runs the modules of `std::wasm`. It reads a module as wazero,
+the Go engine's runtime, does, and refuses a bad one in wazero's words. A few
+answers still differ from Go's:
+
+- Where only a check of a function's body, a constant expression or a segment
+  finds the mistake, the text is `wasmtime`'s.
+- A module that needs more than WebAssembly 2.0 is refused. wazero accepts a
+  few of those, and a segment of a table that lies outside it.
+- A recursion of millions of small calls that overflows wazero's stack can
+  end well here, since its frames are smaller.
+- The size of an instance without a memory is 0. The Go engine crashes.
+
+`cargo test --manifest-path rust/Cargo.toml -p nomi-wasm` holds the reading,
+the traps and the calls that wait for an import. The modules it runs are in
+`rust/nomi-wasm/testdata`, each beside its text.
 
 A terminal is asked about only under `nomi-engine run`, whose standard streams
 are the process's own, so no record has one. The rest of `std::terminal` is
