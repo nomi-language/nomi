@@ -29,6 +29,8 @@ use crate::source::Extent;
 pub(super) struct Above<'a> {
     pub facts: Vec<Fact>,
     pub covers: Covers<'a>,
+    /// The pattern of each of `covers`.
+    pub patterns: Vec<&'a Node>,
 }
 
 /// Whether an `if` and the `else if`s after it end without an `else`.
@@ -498,9 +500,10 @@ impl<'a> Checker<'_, 'a> {
             return;
         }
         let cover = self.cover(&arm.pattern, subject);
-        let runs = self.reached_by(&arm.pattern, &cover, subject, &above.covers);
+        let runs = self.reached_by(&arm.pattern, &cover, subject, above);
         if runs && arm.guard.is_none() {
             above.covers.push(cover);
+            above.patterns.push(&arm.pattern);
         }
     }
 

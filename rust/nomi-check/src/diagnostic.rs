@@ -22,6 +22,7 @@ use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
+use crate::related::{Beside, Related};
 use crate::rules::apps::Unbooted;
 use crate::rules::decls::Misdeclared;
 use crate::rules::derives::Underivable;
@@ -60,6 +61,8 @@ pub struct Diagnostic {
     pub help: Vec<String>,
     /// An edit that makes it right.
     pub fix: Option<Fix>,
+    /// The other places it names.
+    pub related: Vec<Related>,
 }
 
 impl Diagnostic {
@@ -80,12 +83,30 @@ impl Diagnostic {
             problem,
             help: Vec::new(),
             fix,
+            related: Vec::new(),
         }
     }
 
     pub(crate) fn helped(mut self, help: Option<String>, fix: Option<Fix>) -> Diagnostic {
         self.help.extend(help);
         self.fix = fix.or(self.fix);
+        self
+    }
+
+    /// Names another place, which is `at` in `file`.
+    pub(crate) fn beside(
+        mut self,
+        file: FileId,
+        at: impl Into<Extent>,
+        what: Beside,
+    ) -> Diagnostic {
+        let Extent { start: pos, end } = at.into();
+        self.related.push(Related {
+            file,
+            pos,
+            end,
+            what,
+        });
         self
     }
 

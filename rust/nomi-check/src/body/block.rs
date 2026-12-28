@@ -26,6 +26,16 @@ use super::syntax::starts_at;
 use super::{Boundary, Checker, Exit, Ty};
 use crate::source::Extent;
 
+/// What gives the value that `left` passes to the next stage: the stage
+/// before that one, or the head of the pipe.
+pub(super) fn piped(left: &Node) -> &Node {
+    let left = ungrouped(left);
+    match &left.kind {
+        NodeKind::Binary(x) if x.op.0 == "|>" => &x.right,
+        _ => left,
+    }
+}
+
 /// The expression in any parentheses.
 pub(super) fn ungrouped(node: &Node) -> &Node {
     match &node.kind {
@@ -236,6 +246,7 @@ impl<'a> Checker<'_, 'a> {
             }
             if always == Some(false) {
                 above.covers.push(cover);
+                above.patterns.push(&x.pattern);
             }
             let payload = ty.and_then(|ty| self.fallback(&x.pattern, ty));
             self.note(node.head.id, Step::Fallback(payload));

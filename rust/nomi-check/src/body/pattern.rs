@@ -19,6 +19,7 @@ use crate::print::spelled;
 use crate::program::{DeclKind, LocalKind, Meaning, Means, Shape, Target, Variant};
 use crate::types::TypeKind;
 
+use super::flow::Above;
 use super::literal::kind_name;
 use super::names::Found;
 use super::syntax::{names_among, names_in, pattern_text, starts_at, Bound};
@@ -626,7 +627,7 @@ impl<'a> Checker<'_, 'a> {
         }
         if ty.is_some() && self.program().diagnostics.len() == problems {
             let cover = self.cover(node, ty);
-            self.reached_by(node, &cover, ty, &Vec::new());
+            self.reached_by(node, &cover, ty, &Above::default());
         }
     }
 

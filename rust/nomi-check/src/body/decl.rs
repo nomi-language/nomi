@@ -7,7 +7,7 @@ use crate::arena::{DeclId, FileId, ParamId, TypeId};
 use crate::coherence;
 use crate::declare::annotation::Env;
 use crate::declare::Part;
-use crate::diagnostic::{Matched, Problem};
+use crate::diagnostic::{Diagnostic, Matched, Problem};
 use crate::exit::Closed;
 use crate::infer::Mode;
 use crate::known::Item;
@@ -22,6 +22,7 @@ use crate::types::{FuncType, TypeKind};
 
 use super::syntax::path_text;
 use super::{Body, Boundary, Checker, Frame, Ty};
+use crate::related::Beside;
 use crate::source::Extent;
 
 /// What a block ends with, when it is on one line.
@@ -297,7 +298,17 @@ impl<'a> Checker<'_, 'a> {
         self.body.ret = Some(ty.ret).filter(|&x| *self.kind(x) != TypeKind::Unknown);
         if let (Some(have), Some(want)) = (body(self), self.body.ret) {
             if !self.assignable(want, have) && !self.fits(want, have) {
-                self.mismatch("return type mismatch", at, want, have);
+                let (want, have) = (self.resolved(want), self.resolved(have));
+                if self.is_refused(want) || self.is_refused(have) {
+                    return;
+                }
+                let what = "return type mismatch".into();
+                let problem = Problem::Mismatch { what, want, have };
+                let mut found = Diagnostic::new(self.file(), at, problem);
+                if let Some(ret) = self.declared.written_return(decl) {
+                    found = found.beside(self.file(), Extent::from(&ret.head), Beside::Returns);
+                }
+                self.program().diagnostics.push(found);
             }
         }
     }

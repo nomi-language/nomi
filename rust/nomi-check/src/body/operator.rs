@@ -4,7 +4,7 @@ use nomi_syntax::ast::{self, Binary, Head, If, Lambda, Node, NodeKind, Syntax, T
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, TypeId};
-use crate::diagnostic::{Operand, Problem};
+use crate::diagnostic::{Diagnostic, Operand, Problem};
 use crate::elaborate::{Call, Fill, Reach, Step, Through};
 use crate::infer::Mode;
 use crate::known::Item;
@@ -18,7 +18,7 @@ use crate::rational::Rational;
 use crate::types::{FuncType, TypeKind};
 use crate::unchosen::Why;
 
-use super::block::ungrouped;
+use super::block::{piped, ungrouped};
 use super::call::{in_order, Applied, Arg, Callee};
 use super::literal::{literal_form, literals_take};
 use super::member::Owner;
@@ -27,6 +27,7 @@ use super::syntax::{
     argument, holds_number, is_collection_name, is_number, is_number_literal, needs_type, starts_at,
 };
 use super::{Checker, Ty};
+use crate::related::Beside;
 use crate::source::Extent;
 
 /// Each operator with the interface it is a function of and what it does.
@@ -899,7 +900,7 @@ impl<'a> Checker<'_, 'a> {
                 result
             }
             NodeKind::Tap(x) => {
-                self.tap(x, ty);
+                self.tap(x, left, ty);
                 self.runs_stage(inner);
                 ty
             }
@@ -1016,7 +1017,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// `|> tap f`, which passes its value on.
-    fn tap(&mut self, x: &'a Tap, given: Ty) {
+    fn tap(&mut self, x: &'a Tap, left: &'a Node, given: Ty) {
         let unit = self.unit();
         let of = self.stage_type(given, Some(unit));
         let before = self.program().diagnostics.len();
@@ -1024,7 +1025,7 @@ impl<'a> Checker<'_, 'a> {
             let of = self.program().types.intern(TypeKind::Func(of));
             let ty = self.expr_as(name, of);
             if self.program().diagnostics.len() == before {
-                self.tapped(name, given, ty);
+                self.tapped(name, left, given, ty);
             }
         } else if let Some(lambda) = &x.lambda {
             self.takes_one(lambda, "tap");
@@ -1050,7 +1051,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports the function `name` of a `tap` that is none, or that takes or
     /// returns what no `tap`'s does.
-    fn tapped(&mut self, node: &'a Node, given: Ty, ty: Ty) {
+    fn tapped(&mut self, node: &'a Node, left: &'a Node, given: Ty, ty: Ty) {
         let (Some(given), Some(ty)) = (given, ty) else {
             return;
         };
@@ -1065,7 +1066,10 @@ impl<'a> Checker<'_, 'a> {
         };
         if !self.fits(want, given) {
             let have = self.resolved(given);
-            return self.misshapen(at, Misshapen::TapTakes { name, want, have });
+            let problem = Problem::Misshapen(Misshapen::TapTakes { name, want, have });
+            let found = Diagnostic::new(self.file(), at, problem);
+            let found = found.beside(self.file(), piped(left), Beside::Piped(have));
+            return self.program().diagnostics.push(found);
         }
         if self.is_value(of.ret) {
             let (name, ty) = (Some(name), self.resolved(of.ret));

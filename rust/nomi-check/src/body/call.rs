@@ -11,7 +11,7 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, LocalId, ParamId, TypeId};
 use crate::declare::annotation::Bare;
 use crate::declare::Part;
-use crate::diagnostic::{MissingArgument, Problem};
+use crate::diagnostic::{Diagnostic, MissingArgument, Problem};
 use crate::elaborate::{Call, Fill, Reach, Step, Through, Types};
 use crate::infer::{Mode, Snapshot};
 use crate::known::Item;
@@ -23,7 +23,7 @@ use crate::rules::iteration::Signals;
 use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
 
-use super::block::ungrouped;
+use super::block::{piped, ungrouped};
 use super::construct::Building;
 use super::member::Owner;
 use super::select::site_of;
@@ -33,6 +33,7 @@ use super::syntax::{
     tail_needs_type, takes_nothing, takes_params, Unnamed,
 };
 use super::{Checker, Ty};
+use crate::related::Beside;
 use crate::source::Extent;
 
 /// What is known of the parameters of what is called, beside their types.
@@ -816,7 +817,9 @@ impl<'a> Checker<'_, 'a> {
                 have,
                 lacks,
             };
-            return self.problem(func, problem);
+            let found = Diagnostic::new(self.file(), func, problem);
+            let found = found.beside(self.file(), piped(node), Beside::Piped(have));
+            return self.program().diagnostics.push(found);
         }
         let what = if lacks {
             Misfit::Lacks(label.into())

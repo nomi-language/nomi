@@ -23,6 +23,7 @@ use crate::known::Item;
 use crate::lack::{Asks, Lack};
 use crate::made::Tried;
 use crate::program::{ImplOrigin, Shape, Untyped};
+use crate::related::{Beside, Related};
 use crate::rules::decls::Misdeclared;
 use crate::types::TypeKind;
 use crate::unchosen::Why;
@@ -690,7 +691,19 @@ impl<'a> Checker<'_, 'a> {
         };
         let place = |x: &Diagnostic| (x.file, x.pos.line, x.pos.col);
         found.sort_by(|a, b| key(a).cmp(&key(b)).then_with(|| place(a).cmp(&place(b))));
-        found.dedup_by(|b, a| key(a) == key(b));
+        found.dedup_by(|b, a| {
+            let again = key(a) == key(b);
+            if let (true, Problem::Lack(Lack::Impl { asks, .. })) = (again, &b.problem) {
+                let end = Pos::default();
+                a.related.push(Related {
+                    file: b.file,
+                    pos: b.pos,
+                    end,
+                    what: Beside::AlsoRequired(asks.clone()),
+                });
+            }
+            again
+        });
         self.program().diagnostics.extend(found);
     }
 

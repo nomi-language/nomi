@@ -11,11 +11,12 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ImplId, TypeId};
 use crate::declare::Declaring;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::Item;
 use crate::names::Name;
 use crate::print::spelled;
 use crate::program::{DeclKind, Impl, ImplHead, ImplOrigin, Means, Program, Shape};
+use crate::related::Beside;
 use crate::source::Sources;
 use crate::types::{each_part, TypeKind, Types};
 
@@ -542,8 +543,14 @@ impl<'a> Coherence<'_, 'a> {
         let Some(&at) = group.iter().max_by_key(|x| score(x)) else {
             return;
         };
-        let (file, pos) = (self.block(at).file, self.pos(self.block(at)));
-        self.report(file, pos, what);
+        let place = |x: ImplId| (self.block(x).file, self.pos(self.block(x)));
+        let (file, pos) = place(at);
+        let mut found = Diagnostic::new(file, pos, Problem::Incoherent(Box::new(what)));
+        let others = group.iter().filter(|&&x| x != at).map(|&x| place(x));
+        if let Some((file, pos)) = others.into_iter().find(|x| !self.sources().is_std(x.0)) {
+            found = found.beside(file, pos, Beside::OtherImpl);
+        }
+        self.declared.program.diagnostics.push(found);
     }
 
     /// A type with the name of its module before it, unless the entry

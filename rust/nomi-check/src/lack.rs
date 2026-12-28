@@ -82,18 +82,23 @@ pub enum Lack {
 
 impl Asks {
     fn clause(&self, program: &Program) -> String {
+        format!("required {}", self.how(program))
+    }
+
+    /// How it asks, after "required".
+    pub(crate) fn how(&self, program: &Program) -> String {
         match self {
-            Asks::Call(by) => format!("required by the call `{by}`"),
-            Asks::Bound => "required by a `where` bound".to_string(),
-            Asks::Interpolation => "required to interpolate it".to_string(),
-            Asks::Operator { verb, op } => format!("required via {verb} operator `{op}`"),
-            Asks::Membership => "required via membership test `in`".to_string(),
+            Asks::Call(by) => format!("by the call `{by}`"),
+            Asks::Bound => "by a `where` bound".to_string(),
+            Asks::Interpolation => "to interpolate it".to_string(),
+            Asks::Operator { verb, op } => format!("via {verb} operator `{op}`"),
+            Asks::Membership => "via membership test `in`".to_string(),
             Asks::Derive {
                 interface,
                 ty,
                 part,
             } => format!(
-                "required via `derive {} for {}`, field `{part}`",
+                "via `derive {} for {}`, field `{part}`",
                 program.text(*interface),
                 program.text(*ty)
             ),

@@ -58,7 +58,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
 use crate::declare::{Declaring, Part};
-use crate::diagnostic::{Diagnostic, Fix, Problem};
+use crate::diagnostic::Problem;
 use crate::elaborate::{Call, Fill};
 use crate::known::Item;
 use crate::program::{Means, Program};
@@ -320,11 +320,6 @@ impl<'a> Rules<'_, 'a> {
         let at = at.into();
         self.declared
             .report_to(self.file, at.start, at.end, problem);
-    }
-
-    fn report_fix(&mut self, pos: Pos, problem: Problem, fix: Option<Fix>) {
-        let found = Diagnostic::new(self.file, pos, problem).helped(None, fix);
-        self.declared.program.diagnostics.push(found);
     }
 
     fn tree(&self) -> &'a [Node] {

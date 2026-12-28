@@ -852,6 +852,8 @@ type exDiagnostic struct {
 	Hints    []string    `json:"hints,omitempty"`
 	Related  []exRelated `json:"related,omitempty"`
 	Fix      *exFix      `json:"fix,omitempty"`
+	// Shown is what `nomi check` prints of it, without color.
+	Shown string `json:"shown"`
 }
 
 type exRelated struct {
@@ -933,6 +935,7 @@ func (p *exProgram) diagnose(phase string, err error) {
 				row.Fix.Markers = append(row.Fix.Markers, exMarker{m.Line, m.Col})
 			}
 		}
+		row.Shown = shown(d, name, p.k.clean)
 		var text bytes.Buffer
 		enc := json.NewEncoder(&text)
 		enc.SetEscapeHTML(false)
@@ -943,6 +946,18 @@ func (p *exProgram) diagnose(phase string, err error) {
 		p.counts["diagnostics_"+row.Severity]++
 		p.add("diagnostics", []string{strings.TrimSuffix(text.String(), "\n")})
 	}
+}
+
+// shown is d as `nomi check` prints it, each file by the name a row gives it.
+func shown(d Diagnostic, name, clean func(string) string) string {
+	d.Path = name(d.Path)
+	d.Related = slices.Clone(d.Related)
+	for i := range d.Related {
+		d.Related[i].Path = name(d.Related[i].Path)
+	}
+	var text strings.Builder
+	Diagnostics{d}.Render(&text)
+	return clean(text.String())
 }
 
 // --- writing -------------------------------------------------------------------

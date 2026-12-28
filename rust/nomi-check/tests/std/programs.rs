@@ -147,7 +147,8 @@ fn details_of(row: &Json) -> Details {
     out.insert("hints", texts("hints"));
     let related = row.items("related").iter().map(|x| {
         let (line, col) = (x.text("line"), x.text("col"));
-        format!("{}:{line}:{col} {}", x.text("file"), x.text("message"))
+        let place = format!("{}:{line}:{col}-{}", x.text("file"), end(x));
+        format!("{place} {}", x.text("message"))
     });
     out.insert("related", related.collect::<Vec<_>>().join("\n"));
     if let Some(fix) = row.get("fix") {
@@ -166,8 +167,18 @@ fn details_of(row: &Json) -> Details {
 }
 
 /// What the crate says beside the message.
-fn details_in(program: &Program, x: &Diagnostic) -> Details {
+fn details_in(program: &Program, files: &BTreeMap<FileId, String>, x: &Diagnostic) -> Details {
     let mut out = Details::new();
+    let related = x.related.iter().map(|x| {
+        let (start, end) = (x.pos, x.end);
+        let file = files.get(&x.file).map_or("std", String::as_str);
+        let place = format!(
+            "{file}:{}:{}-{}:{}",
+            start.line, start.col, end.line, end.col
+        );
+        format!("{place} {}", x.what.message(program))
+    });
+    out.insert("related", related.collect::<Vec<_>>().join("\n"));
     out.insert("end", format!("{}:{}", x.end.line, x.end.col));
     out.insert("code", x.problem.code().to_string());
     out.insert("args", x.problem.args(program).join("\n"));
@@ -365,7 +376,7 @@ fn check((std, std_keys): (&Sources, &Keys), dir: &Path) -> Checked {
         got.push(Error {
             text: format!("{file}:{}:{}: {message}", x.pos.line, x.pos.col),
             kind: kind(x.problem.code(), &message),
-            details: details_in(&program, x),
+            details: details_in(&program, &files, x),
         });
     }
     let mut records = Compared::default();

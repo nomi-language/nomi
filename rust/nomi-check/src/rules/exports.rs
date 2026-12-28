@@ -7,15 +7,17 @@
 //! from it.
 
 use nomi_syntax::ast::{ExternFunc, FuncDef, NodeKind, Param, TypeParam};
+use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
 use crate::declare::Declaring;
-use crate::diagnostic::Problem;
+use crate::diagnostic::{Diagnostic, Problem};
 use crate::infer::Infer;
 use crate::known::Item;
 use crate::made::Given;
 use crate::names::Name;
 use crate::program::{Meaning, Program};
+use crate::related::Beside;
 use crate::source::{Extent, Sources};
 use crate::types::TypeKind;
 
@@ -231,7 +233,7 @@ fn stays(program: &mut Program, ty: TypeId, interface: DeclId) -> Option<TypeId>
 
 /// Reports the functions that an earlier file exports too.
 pub(crate) fn names(declared: &mut Declaring<'_>, sources: &Sources) {
-    let mut seen: Vec<(&str, FileId)> = Vec::new();
+    let mut seen: Vec<(&str, FileId, Pos)> = Vec::new();
     for file in sources.ids() {
         for node in &sources[file].tree {
             let NodeKind::FuncDef(x) = &node.kind else {
@@ -240,8 +242,10 @@ pub(crate) fn names(declared: &mut Declaring<'_>, sources: &Sources) {
             if !x.export {
                 continue;
             }
-            let Some(first) = seen.iter().find(|y| y.0 == &*x.name).map(|x| x.1) else {
-                seen.push((&x.name, file));
+            let decl = declared.by_node.get(&(file, node.head.id));
+            let pos = decl.map_or(node.head.pos, |x| declared.program.decls[*x].pos);
+            let Some(&(_, first, there)) = seen.iter().find(|y| y.0 == &*x.name) else {
+                seen.push((&x.name, file, pos));
                 continue;
             };
             if first != file {
@@ -249,9 +253,11 @@ pub(crate) fn names(declared: &mut Declaring<'_>, sources: &Sources) {
                     function: x.name.clone(),
                     by: sources[first].file_name().into(),
                 };
-                let decl = declared.by_node.get(&(file, node.head.id));
-                let pos = decl.map_or(node.head.pos, |x| declared.program.decls[*x].pos);
-                declared.report(file, pos, x.name.len(), Problem::Uncallable(what));
+                let at = |pos| Extent::of_name(pos, &x.name);
+                let found = Diagnostic::new(file, at(pos), Problem::Uncallable(what));
+                let beside = Beside::Exported((&*x.name).into());
+                let found = found.beside(first, at(there), beside);
+                declared.program.diagnostics.push(found);
             }
         }
     }

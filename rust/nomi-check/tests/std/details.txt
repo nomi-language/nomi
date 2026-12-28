@@ -16,7 +16,6 @@ end differs [a map spread with no entries is its base value; write *] 1
 end differs [argument-count] 2
 end differs [binary + right operand mismatch: * expects *, got *] 2
 end differs [field * of *: expected *, got *] 1
-end differs [key * is given twice in this map literal; the later entry would replace the earlier] 1
 end differs [list spread * requires an * of the list's elements, got *] 1
 end differs [list spread element type mismatch: expected *, got *] 2
 end differs [missing-field] 1
@@ -44,7 +43,6 @@ fix missing [an * without * is a statement, so its branch must be *; this branch
 fix missing [an * without * is a statement, so its branch must be *; this branch is an *, which this statement drops. * in the branch, or add an *] 4
 fix missing [bare-pipe-stage] 5
 fix missing [dropped-result] 2
-fix missing [infinite-iterator] 6
 fix missing [member-more-visible-than-type] 12
 fix missing [no-field] 2
 fix missing [no-type-member] 5
@@ -131,28 +129,3 @@ hints missing [unchecked-operand] 2
 hints missing [undefined-variable] 2
 hints missing [unknown-type] 4
 hints missing [variant * not found in enum *] 1
-related missing [* conflicts with a hand-written * block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one] 5
-related missing [* does not implement *, which * self: *] 4
-related missing [* is already defined in this scope as a function] 14
-related missing [* is already defined in this scope as a once binding] 4
-related missing [* is already defined in this scope as a type] 8
-related missing [* takes a * as its first argument, but the pipe passes a *] 3
-related missing [* takes a * as its first argument, but the pipe passes an *] 2
-related missing [duplicate impl: * is implemented for * by modules *; a type implements an interface once at each set of type arguments] 1
-related missing [duplicate impl: * is implemented for * by modules alpha, beta, *; a type implements an interface once at each set of type arguments] 1
-related missing [duplicate impl: * is implemented for * by modules report, shapes; a type implements an interface once at each set of type arguments] 1
-related missing [duplicate impl: * is implemented for * twice in this module; a type implements an interface once at each set of type arguments] 13
-related missing [element * is given twice in this set literal; a set holds it once] 1
-related missing [field * is declared twice in struct *] 3
-related missing [field * is declared twice in variant *] 3
-related missing [function * is declared twice in *] 2
-related missing [function * is declared twice in interface *] 1
-related missing [impl function *: parameter name * does not match interface declaration *] 3
-related missing [infinite-iterator] 8
-related missing [key * is given twice in this map literal; the later entry would replace the earlier] 3
-related missing [missing-impl-function] 8
-related missing [no impl of * for * via membership test *] 1
-related missing [parameter * is declared twice in *] 2
-related missing [parameter * is declared twice in this lambda] 1
-related missing [return type mismatch: expected *, got *] 92
-related missing [variant * is declared twice in enum *] 3

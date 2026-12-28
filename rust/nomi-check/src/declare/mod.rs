@@ -132,6 +132,17 @@ impl<'a> Declaring<'a> {
         }
     }
 
+    /// The type that the function `decl` says it gives.
+    pub(crate) fn written_return(&self, decl: DeclId) -> Option<&'a nomi_syntax::ast::TypeExpr> {
+        match self.parts.get(&decl)? {
+            Part::Node(node) => match &node.kind {
+                NodeKind::FuncDef(x) => x.return_type_expr.as_deref(),
+                _ => None,
+            },
+            Part::Method(_) | Part::Variant(_) => None,
+        }
+    }
+
     pub(crate) fn report(&mut self, file: FileId, pos: Pos, width: usize, problem: Problem) {
         let end = if width == 0 {
             Pos::default()

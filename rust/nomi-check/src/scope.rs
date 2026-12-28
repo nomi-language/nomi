@@ -25,6 +25,7 @@ use crate::program::{
     Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means, ModuleImport,
     Program, Target, Use,
 };
+use crate::related::Beside;
 use crate::rules::decls;
 use crate::source::{Extent, Sources};
 
@@ -462,7 +463,13 @@ impl<'a> Scoping<'a> {
                 kind => kind.label(),
             },
         };
-        self.report(file, pos, 0, Problem::AlreadyDefined { name, prior: label });
+        let mut found = Diagnostic::new(file, pos, Problem::AlreadyDefined { name, prior: label });
+        let first = prior.target.decl().map(|x| &self.program.decls[x]);
+        if let Some(first) = first.filter(|x| x.file == file || !self.sources.is_std(x.file)) {
+            let at = Extent::of_name(first.pos, self.program.text(name));
+            found = found.beside(first.file, at, Beside::FirstDefined(name));
+        }
+        self.program.diagnostics.push(found);
         true
     }
 

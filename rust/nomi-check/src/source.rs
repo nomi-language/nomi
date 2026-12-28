@@ -179,6 +179,11 @@ impl Sources {
         self.catalogs.insert((file, locale.into()), catalog);
     }
 
+    /// Whether `file` is one of the standard library's.
+    pub fn is_std(&self, file: FileId) -> bool {
+        &*self[file].package == "std"
+    }
+
     /// What is known of the package `file` is in.
     pub fn package(&self, file: FileId) -> Option<&Package> {
         self.packages.get(&self[file].package)
@@ -226,6 +231,16 @@ impl From<Pos> for Extent {
     fn from(start: Pos) -> Extent {
         let end = Pos::default();
         Extent { start, end }
+    }
+}
+
+impl Extent {
+    /// The name `name`, which starts at `pos`.
+    pub(crate) fn of_name(pos: Pos, name: &str) -> Extent {
+        Extent {
+            start: pos,
+            end: pos.right(name.len()),
+        }
     }
 }
 
