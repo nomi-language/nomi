@@ -10,31 +10,28 @@
 //! walk answers when it is over, and until then gives the operation each
 //! element with its own frames ([`Native::element`]).
 
-use nomi_rt::{Fault, Halt, Record, Shared, Step, Str, Value};
+use nomi_rt::{Halt, Shared, Step, Value};
 
-use crate::assertion::Verdict;
-use crate::capture::Capture;
-use crate::frame::{Deferred, Paused, WalkId};
-use crate::once::Binding;
-use crate::output::Output;
+use crate::frame::Paused;
 use crate::program::Program;
-use crate::scope::Callee;
-use crate::subtests::RowCount;
+use crate::scope::{Callee, Runs};
+use crate::task::{Own, Request, Task};
+use crate::world::World;
 
 /// What an operation comes to: its answer, or a function to run first.
 pub(crate) type Next = Step<Value, Callee>;
 
-/// A resumable operation.
-pub(crate) trait Native {
+/// A resumable operation. The run it is part of can go on on another thread.
+pub(crate) trait Native: Send {
     /// Goes on until the operation has its answer or a function must run.
     /// `answer` is `None` the first time, then what each function it asked
     /// for answered.
     fn resume(&mut self, cx: &mut Cx<'_>, answer: Option<Value>) -> Result<Next, Halt>;
 
-    /// Goes on after the function it waits for failed, which most operations
-    /// do by failing with it.
-    fn fail(&mut self, _cx: &mut Cx<'_>, fault: Fault) -> Result<Next, Halt> {
-        Err(Halt::Fault(fault))
+    /// Goes on after what it waits for failed with a fault or was canceled,
+    /// which most operations do by failing with it.
+    fn fail(&mut self, _cx: &mut Cx<'_>, halt: Halt) -> Result<Next, Halt> {
+        Err(halt)
     }
 
     /// Takes an element from the walk it waits for. The walk goes on when the
@@ -50,36 +47,11 @@ pub(crate) trait Native {
 }
 
 /// What native code reaches of a run: everything but the frame stack.
-pub(crate) struct Cx<'p> {
-    pub(crate) program: &'p Program,
-    pub(crate) bindings: Vec<Binding>,
-    pub(crate) output: Output,
-    /// Where what is printed goes instead, the innermost last.
-    pub(crate) captures: Vec<Capture>,
-    /// How many captures have been opened.
-    pub(crate) opened: u64,
-    /// Why a test's body ends early, on its way to what started the body.
-    pub(crate) verdict: Option<Verdict>,
-    /// The `subtests` rows the test in progress has run.
-    pub(crate) rows: RowCount,
-    /// The application struct the boot answered.
-    pub(crate) app: Option<Shared<Record>>,
-    /// What the boot deferred, which runs when the program is over, the last
-    /// first.
-    pub(crate) boot_cleanup: Vec<Deferred>,
-    /// The embedded files the run has named, each by its handle.
-    pub(crate) embedded: Vec<EmbeddedFile>,
-    /// How many walks have started.
-    pub(crate) walks: WalkId,
-}
-
-/// One file of an `embed`, as the program was compiled with it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EmbeddedFile {
-    pub(crate) path: Str,
-    pub(crate) size: i64,
-    /// Its SHA-256.
-    pub(crate) sum: Str,
+pub(crate) struct Cx<'a> {
+    pub(crate) program: &'a Program,
+    pub(crate) world: &'a World<'a>,
+    pub(crate) task: &'a Shared<Task>,
+    pub(crate) own: &'a mut Own,
 }
 
 /// What native work came to.
@@ -87,6 +59,15 @@ pub(crate) enum Answer {
     Value(Value),
     /// The operation waits for this function's answer.
     Wait(Box<dyn Native>, Callee, Vec<Value>),
+    /// What the machine says to this.
+    Ask(Request),
+}
+
+impl Request {
+    /// Asks it for an operation, which goes on with what the machine says.
+    pub(crate) fn ask(self) -> Next {
+        Step::Call(Runs::Ask(Box::new(self)).into(), Vec::new())
+    }
 }
 
 impl Cx<'_> {
@@ -98,16 +79,6 @@ impl Cx<'_> {
             Step::Call(func, args) => Answer::Wait(Box::new(op), func, args),
         })
     }
-
-    /// The handle of an embedded file: its place among those the run has
-    /// named (rt/embedded.go).
-    pub(crate) fn embed(&mut self, file: EmbeddedFile) -> usize {
-        let known = self.embedded.iter().position(|f| *f == file);
-        known.unwrap_or_else(|| {
-            self.embedded.push(file);
-            self.embedded.len() - 1
-        })
-    }
 }
 
 #[cfg(test)]
@@ -115,7 +86,7 @@ mod tests {
     use nomi_image::{FuncId, Temp, ValShape};
 
     use super::*;
-    use crate::machine::{Machine, Stop};
+    use crate::schedule::{MainLine, Stop};
     use crate::testing::Build;
 
     /// A `Tree` holds a list of `Tree`s. Its Display is its name and what
@@ -160,7 +131,7 @@ mod tests {
     #[test]
     fn an_impl_runs_inside_the_rendering_its_own_rendering_started() {
         let (program, start) = trees(2, 2, false);
-        let answer = Machine::new(&program, 10_000).call(start, Vec::new());
+        let answer = MainLine::new(&program, 10_000).call(start, Vec::new());
         assert_eq!(
             answer.unwrap().as_str().map(|s| &**s),
             Some("[t[t[x[], x[]], t[x[], x[]]]]")
@@ -171,11 +142,10 @@ mod tests {
     fn renderings_nest_in_the_machines_data() {
         let depth = 5_000;
         let (program, start) = trees(depth, 1, false);
-        let mut machine = Machine::new(&program, 1_000_000);
-        let answer = machine.call(start, Vec::new()).unwrap();
+        let mut main = MainLine::new(&program, 1_000_000);
+        let answer = main.call(start, Vec::new()).unwrap();
         let want = "[t".repeat(depth) + "[x[]" + &"]".repeat(depth + 1);
         assert!(answer.as_str().is_some_and(|s| **s == *want));
-        assert_eq!(machine.stack.len(), 0);
     }
 
     #[test]
@@ -193,21 +163,20 @@ mod tests {
             f.ret(text);
         });
         let program = b.program();
-        let answer = Machine::new(&program, 100).call(start, Vec::new());
+        let answer = MainLine::new(&program, 100).call(start, Vec::new());
         assert_eq!(answer.unwrap().as_str().map(|s| &**s), Some("Tag{name: a}"));
     }
 
     #[test]
     fn a_fault_in_an_impl_leaves_through_the_rendering() {
         let (program, start) = trees(3, 2, true);
-        let mut machine = Machine::new(&program, 10_000);
-        match machine.call(start, Vec::new()) {
+        let mut main = MainLine::new(&program, 10_000);
+        match main.call(start, Vec::new()) {
             Err(Stop::Halt(Halt::Fault(fault))) => {
                 assert_eq!(fault.to_string(), "line 6: unreachable: a leaf");
             }
             other => panic!("{other:?}"),
         }
-        assert_eq!(machine.stack.len(), 0);
     }
 
     #[test]
@@ -236,9 +205,9 @@ mod tests {
             f.ret(text);
         });
         let program = b.program();
-        let mut machine = Machine::new(&program, 1000);
-        let answer = machine.call(start, Vec::new()).unwrap();
+        let mut main = MainLine::new(&program, 1000);
+        let answer = main.call(start, Vec::new()).unwrap();
         assert_eq!(answer.as_str().map(|s| &**s), Some("FalseTrue"));
-        assert_eq!(machine.cx.output.stdout, "aa\nbb\nab\nab\nbb\n");
+        assert_eq!(main.world.output().stdout, "aa\nbb\nab\nab\nbb\n");
     }
 }

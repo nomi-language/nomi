@@ -90,3 +90,14 @@ Add an entry whenever a port copies behavior that looks like a defect.
   subtests failed" and none of the inner rows.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
   only the assertion. (In the Go runner; check the Rust runner when fixing.)
+
+## Tasks (`nomi-vm`)
+
+- **A deadlock's report names the wrong wait.** The first report ends the
+  `concurrent` block, whose end then waits for good too, and the second report
+  replaces the first. So it says that `main` waits for its block, and not
+  which `Task.await` stood still.
+- **A cancel does not end the wait for a `once`** that another task computes.
+  A task canceled there goes on when the value is there.
+- **Awaiting a canceled task in a test** fails with a text that says `main`
+  awaited it.

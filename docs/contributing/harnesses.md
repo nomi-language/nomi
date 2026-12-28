@@ -290,6 +290,11 @@ transcript and the exit status with the Go engine's. A program record runs
 NOMI_IMAGES=<that dir> cargo test --manifest-path rust/Cargo.toml -p nomi-vm --test records -- --nocapture
 ```
 
+The records run by a virtual clock, which passes only when every task waits,
+so a recorded sleep takes no time. Tasks take turns in the order they started
+and were woken. The Go engine gives them no order, so a record must not depend
+on one.
+
 The records come from a Go test binary, whose hash seed is fixed, so the test
 sets `NOMI_HASH_SEED` to the same seed when it is unset.
 

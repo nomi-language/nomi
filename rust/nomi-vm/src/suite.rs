@@ -4,7 +4,7 @@
 //! Every test runs before the report is written. The report of a run the
 //! engine could not finish would be a part of one, so there is none then.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use nomi_image::{FuncId, Pos, TestCase, TestGroup};
 use nomi_report::{report_run, Case, EarlyReturnFailure, Failure};
@@ -12,12 +12,12 @@ use nomi_rt::{Halt, Value};
 
 use crate::assertion::Verdict;
 use crate::frame::Ready;
-use crate::machine::{Machine, Stop};
 use crate::native::Cx;
 use crate::output::Output;
 use crate::program::Program;
 use crate::render;
-use crate::run::{boot, clean_up, ended, run_main, Outcome, Run};
+use crate::run::{boot, clean_up, ended, run_main, Outcome, Ran};
+use crate::schedule::{Clock, MainLine, Stop};
 use crate::scope::Runs;
 
 /// One image of a report.
@@ -29,36 +29,44 @@ pub struct Unit {
 
 /// Runs the tests of `units` in order, each unit for at most `steps`
 /// instructions, and prints one report of them all. `label` is the file a
-/// report names before each test, or "".
-pub fn run_tests(units: &[Unit], label: &str, steps: u64) -> Run {
+/// report names before each test, or "". `clock` is for `main` and for each
+/// test whose group names none.
+pub fn run_tests(units: &[Unit], label: &str, steps: u64, clock: Clock) -> Ran {
     let mut output = Output::default();
     let mut cases = Vec::new();
     for unit in units {
-        let mut machine = Machine::new(&unit.program, steps);
-        let ran = run_unit(&mut machine, unit, &mut cases);
-        output.stdout.push_str(&machine.cx.output.stdout);
-        output.stderr.push_str(&machine.cx.output.stderr);
+        let mut line = MainLine::new(&unit.program, steps);
+        line.world.set_clock(clock);
+        let ran = run_unit(&mut line, clock, unit, &mut cases);
+        let printed = std::mem::take(&mut *line.world.output());
+        output.stdout.push_str(&printed.stdout);
+        output.stderr.push_str(&printed.stderr);
         if let Err(stop) = ran {
             let outcome = ended(stop);
-            return Run { outcome, output };
+            return Ran { outcome, output };
         }
     }
     if cases.is_empty() {
         let outcome = Outcome::MachineError("the image holds no test".to_owned());
-        return Run { outcome, output };
+        return Ran { outcome, output };
     }
     let mut report = Vec::new();
     let failed = report_run(&mut report, false, label, &cases);
     output.stdout.push_str(&String::from_utf8_lossy(&report));
-    Run {
+    Ran {
         outcome: Outcome::Exited(failed.into()),
         output,
     }
 }
 
-fn run_unit(machine: &mut Machine<'_>, unit: &Unit, cases: &mut Vec<Case>) -> Result<(), Stop> {
+fn run_unit(
+    line: &mut MainLine<'_>,
+    clock: Clock,
+    unit: &Unit,
+    cases: &mut Vec<Case>,
+) -> Result<(), Stop> {
     if unit.main {
-        let ending = run_main(&unit.program, machine)?;
+        let ending = run_main(&unit.program, line)?;
         if ending.status != 0 || !ending.report.is_empty() {
             // The report would not say so.
             let what = format!("main failed before its tests: {}", ending.report.trim_end());
@@ -66,22 +74,29 @@ fn run_unit(machine: &mut Machine<'_>, unit: &Unit, cases: &mut Vec<Case>) -> Re
         }
     }
     for test in unit.program.tests() {
-        cases.push(run_case(machine, test)?);
+        cases.push(run_case(line, clock, test)?);
     }
     Ok(())
 }
 
-/// Runs one test: its group's boot, its body, and what the boot deferred.
+/// Runs one test: its group's boot, its body, the end of its tasks, and what
+/// the boot deferred.
 /// What it prints goes to its case, and it has the app fields of its own boot
 /// alone.
-fn run_case(machine: &mut Machine<'_>, test: &TestCase) -> Result<Case, Stop> {
-    machine.cx.app = None;
-    let capture = machine.cx.open_case();
-    let failure = match run_body(machine, test) {
+fn run_case(line: &mut MainLine<'_>, clock: Clock, test: &TestCase) -> Result<Case, Stop> {
+    let clock = match test.group.virtual_clock {
+        true => Clock::Virtual,
+        false => clock,
+    };
+    line.start_test("the test", clock);
+    line.world.publish(None);
+    let capture = line.own.captures.open_case();
+    let failure = match run_body(line, test) {
         Err(Stop::Halt(Halt::Fault(fault))) => Some(Failure::Fault(fault.to_string())),
         ended => ended?,
     };
-    let failure = match (failure, clean_up(machine)?) {
+    line.drain()?;
+    let failure = match (failure, clean_up(line)?) {
         (None, cleanup) => cleanup.map(Failure::Fault),
         (Some(Failure::Fault(text)), Some(cleanup)) => {
             Some(Failure::Fault(format!("{text}; cleanup: {cleanup}")))
@@ -89,74 +104,76 @@ fn run_case(machine: &mut Machine<'_>, test: &TestCase) -> Result<Case, Stop> {
         // A report of its own says nothing of the cleanup.
         (failure, _) => failure,
     };
-    let printed = machine.cx.close(capture).map_err(Stop::Halt)?;
+    let printed = line.own.captures.close(&capture);
     Ok(Case {
-        name: machine.cx.program.str(test.name).to_string(),
+        name: line.world.program.str(test.name).to_string(),
         failure,
         output: printed.out.into_bytes(),
-        rows: machine.cx.rows.take(),
+        rows: printed.rows,
     })
 }
 
-fn run_body(machine: &mut Machine<'_>, test: &TestCase) -> Result<Option<Failure>, Stop> {
-    if let Some(failure) = run_boot(machine, test.func, &test.group)? {
+fn run_body(line: &mut MainLine<'_>, test: &TestCase) -> Result<Option<Failure>, Stop> {
+    if let Some(failure) = run_boot(line, test.func, &test.group)? {
         return Ok(Some(failure));
     }
     let body = Ready::Nomi(Runs::Test(test.func).into(), Vec::new());
-    machine.finish(body)?;
-    Ok(match machine.cx.verdict.take() {
+    line.finish(body)?;
+    Ok(match line.own.verdict.take() {
         None => None,
         Some(Verdict::Assertion(failure)) => Some(Failure::Assertion(failure)),
-        Some(Verdict::Early { line, expr, value }) => {
-            Some(early(machine, test.func, line.into(), expr, value)?)
-        }
+        Some(Verdict::Early {
+            line: at,
+            expr,
+            value,
+        }) => Some(early(line, test.func, at.into(), expr, value)?),
     })
 }
 
 /// Runs the boot of a test's group, when it has one. A boot that answers an
 /// `Err` ends the test as a `try` on the boot's line would.
 fn run_boot(
-    machine: &mut Machine<'_>,
+    line: &mut MainLine<'_>,
     body: FuncId,
     group: &TestGroup,
 ) -> Result<Option<Failure>, Stop> {
     let Some(sym) = group.boot else {
         return Ok(None);
     };
-    let program = machine.cx.program;
+    let program = line.world.program;
     let startup = group
         .startup
         .ok_or_else(|| Halt::malformed("a boot with no startup"));
     let resolved = startup.and_then(|s| Ok((program.resolve(sym)?, program.resolve(s)?)));
     let (func, startup) = resolved.map_err(Stop::Halt)?;
-    let startup = machine.call(startup, Vec::new())?;
-    match boot(machine, func, startup)? {
+    let startup = line.call(startup, Vec::new())?;
+    match boot(line, func, startup)? {
         Ok(()) => Ok(None),
         Err(result) => {
             let text = program.str(group.boot_text).to_string();
-            early(machine, body, group.boot_line.into(), text, result).map(Some)
+            early(line, body, group.boot_line.into(), text, result).map(Some)
         }
     }
 }
 
 /// The failure of a test that `value` ended, which reads as a row does.
 fn early(
-    machine: &mut Machine<'_>,
+    line: &mut MainLine<'_>,
     body: FuncId,
-    line: i64,
+    at: i64,
     expr: String,
     value: Value,
 ) -> Result<Failure, Stop> {
-    let row = Rc::new(move |cx: &mut Cx<'_>, _: Pos, args: Vec<Value>| {
+    let row = Arc::new(move |cx: &mut Cx<'_>, _: Pos, args: Vec<Value>| {
         let [value] = &args[..] else {
             return Err(Halt::malformed("a row of no value"));
         };
         render::row(cx, value, body)
     });
-    let text = machine.finish(Ready::Native(row, Pos::default(), vec![value]))?;
+    let text = line.finish(Ready::Native(row, Pos::default(), vec![value]))?;
     let wrong = || Stop::Halt(Halt::malformed(format!("a row that reads {text:?}")));
     Ok(Failure::EarlyReturn(EarlyReturnFailure {
-        line,
+        line: at,
         expr,
         value: text.as_str().ok_or_else(wrong)?.to_string(),
     }))
