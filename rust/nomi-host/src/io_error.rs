@@ -5,7 +5,7 @@ use std::io::{Error, ErrorKind};
 
 use nomi_rt::{Halt, Str, Value};
 
-use crate::value::{Answer, Enum, Tried};
+use crate::value::{Answer, Arg, Enum, Tried};
 use crate::Reply;
 
 const ERROR: Enum = Enum {
@@ -149,6 +149,18 @@ impl IoError {
 
     pub(crate) fn is(&self, kind: At) -> bool {
         matches!(self, IoError::At(of, _) if *of == kind)
+    }
+
+    /// The text of it where a function answers a text of what went wrong
+    /// (`IOFailure.Error` in rt/streams.go).
+    pub(crate) fn says(self) -> Result<String, Halt> {
+        let value = self.value()?;
+        let field = |name| {
+            let field = value.as_variant()?.field_named(name)?;
+            <&str>::read(field)
+        };
+        let [operation, path] = ["operation", "path"].map(|name| field(name).unwrap_or_default());
+        Ok(format!("io.Error {operation} {path}"))
     }
 
     /// The program's value of it, or why it is none.
