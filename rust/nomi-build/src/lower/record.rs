@@ -10,9 +10,10 @@ use super::{Builder, Val};
 use crate::input::{gap, Instance, Point, Result, Str, Ty, Type};
 use crate::valtype::spelled;
 
-/// How a read that fails leaves it: with the error in `slot`.
+/// How a read that fails leaves it: with the error, an `error`, in `slot`.
 struct Exit {
     slot: Val,
+    error: Ty,
     done: BlockId,
 }
 
@@ -194,7 +195,7 @@ impl Builder<'_> {
             ty: returns,
         };
         let done = self.block(at, "record read");
-        let exit = Exit { slot, done };
+        let exit = Exit { slot, error, done };
         let failed = self.block(at, "record not read");
         let test = self.variant_test(at, read, &good)?;
         let object = self.block(at, "object");
@@ -208,7 +209,7 @@ impl Builder<'_> {
         let got = self.field(at, why, "got", text);
         let expected = spelled(self.tables, record, true);
         let expected = self.text_at(at, &expected);
-        self.fail_read(at, &exit, error, &[], expected, got.t)?;
+        self.fail_read(at, &exit, &[], expected, got.t)?;
 
         self.enter(object);
         let object = self.success(at, read, &good)?;
@@ -233,7 +234,7 @@ impl Builder<'_> {
 
             self.enter(missing);
             let given = Val { t: part, ty };
-            self.missing_field(at, &exit, error, name, given, of(ty), next)?;
+            self.missing_field(at, &exit, name, given, of(ty), next)?;
 
             self.enter(present);
             let v = self.success(at, found, &some)?;
@@ -276,7 +277,6 @@ impl Builder<'_> {
         &mut self,
         at: Point,
         exit: &Exit,
-        error: Ty,
         name: &str,
         part: Val,
         value: Instance,
@@ -305,7 +305,7 @@ impl Builder<'_> {
         let expected = spelled(self.tables, part.ty, true);
         let expected = self.text_at(at, &expected);
         let got = self.text_at(at, "missing");
-        self.fail_read(at, exit, error, &[name], expected, got)
+        self.fail_read(at, exit, &[name], expected, got)
     }
 
     /// Leaves with the error `why` of the field `name`.
@@ -318,29 +318,28 @@ impl Builder<'_> {
         let name = self.text_at(at, name);
         let head = self.make(at, list, MakeKind::List, vec![name], |_, _| {});
         let path = self.host(at, "List.concat", vec![head.t, path.t], list);
-        self.fail_with(at, exit, why.ty, [path.t, expected.t, got.t])
+        self.fail_with(at, exit, [path.t, expected.t, got.t])
     }
 
     fn fail_read(
         &mut self,
         at: Point,
         exit: &Exit,
-        error: Ty,
         path: &[Temp],
         expected: Temp,
         got: Temp,
     ) -> Result<()> {
         let list = self.tables.ty(Type::List(self.string()));
         let path = self.make(at, list, MakeKind::List, path.to_vec(), |_, _| {});
-        self.fail_with(at, exit, error, [path.t, expected, got])
+        self.fail_with(at, exit, [path.t, expected, got])
     }
 
     /// Leaves with a `Json.ShapeError` of its three fields.
-    fn fail_with(&mut self, at: Point, exit: &Exit, error: Ty, parts: [Temp; 3]) -> Result<()> {
-        let Type::Named(decl, _) = *self.tables.kind(error) else {
+    fn fail_with(&mut self, at: Point, exit: &Exit, parts: [Temp; 3]) -> Result<()> {
+        let Type::Named(decl, _) = *self.tables.kind(exit.error) else {
             return gap("a read of JSON with another error");
         };
-        let why = self.make(at, error, MakeKind::Struct, parts.to_vec(), |b, m| {
+        let why = self.make(at, exit.error, MakeKind::Struct, parts.to_vec(), |b, m| {
             m.typ = Some(b.type_sym(decl));
             let names = ["path", "expected", "got"].map(|n| b.pool.str(n));
             m.names = List::from(names.to_vec());

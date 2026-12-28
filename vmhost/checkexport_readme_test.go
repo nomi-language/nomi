@@ -80,7 +80,9 @@ The populations:
   ''std/_fixtures'', modules only a Go test's binary can have, are left out.
 - ''files'': each tracked ''.nomi'' file outside ''std/'', as the entry of a program.
 - ''embedded'': the programs the corpus holds as text inside a file.
-- ''tour'', ''spec'': the site's and the spec's code blocks.
+- ''tour'', ''spec'': the site's and the spec's code blocks. A tour block's data
+  files, packages and ''nomi.toml'' are under its ''src/'' too, where its
+  embedded files are read.
 - ''go'': the programs Go tests hold as strings. A string is one when it has no
   ''fmt'' hole, declares something, and parses or has a second line. The tests
   of the parser, the lexer and the formatter are left out. About 1,650 are not

@@ -44,9 +44,12 @@ corpus/05-calendar-and-time/durations_test.nomi report
 corpus/05-calendar-and-time/instant_test.nomi report
 corpus/05-calendar-and-time/naive_datetime_test.nomi report
 corpus/05-calendar-and-time/offset_datetime_test.nomi report
+corpus/05-calendar-and-time/past_an_instant_test.nomi report
 corpus/05-calendar-and-time/times_test.nomi report
 corpus/06-collections/any_value_in_a_container_test.nomi report
 corpus/06-collections/contains_test.nomi report
+corpus/06-collections/empty_literal_ordering_test.nomi report
+corpus/06-collections/in_test.nomi report
 corpus/06-collections/lists_test.nomi report
 corpus/06-collections/maps_test.nomi report
 corpus/06-collections/named_literals_test.nomi report
@@ -76,7 +79,9 @@ corpus/08-pattern-matching/or_patterns_test.nomi report
 corpus/08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi report
 corpus/08-pattern-matching/try_error_conversion_test.nomi report
 corpus/08-pattern-matching/try_test.nomi report
+corpus/08-pattern-matching/unit_patterns_test.nomi report
 corpus/08-pattern-matching/variant_literal_attach_test.nomi report
+corpus/08-pattern-matching/variant_payloads_test.nomi report
 corpus/08-pattern-matching/vector_set_patterns_test.nomi report
 corpus/09-functions-and-control-flow/closures_and_lambdas_test.nomi report
 corpus/09-functions-and-control-flow/field_access_and_predicates_test.nomi report
@@ -95,10 +100,14 @@ corpus/10-generics-and-type-wrappers/generic_subtypes_test.nomi report
 corpus/10-generics-and-type-wrappers/generics_test.nomi report
 corpus/10-generics-and-type-wrappers/lambda_struct_result_test.nomi report
 corpus/10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi report
+corpus/10-generics-and-type-wrappers/subtype_base_forms_test.nomi report
 corpus/10-generics-and-type-wrappers/subtype_joins_test.nomi report
 corpus/10-generics-and-type-wrappers/subtype_modules/subtype_modules_test.nomi report
 corpus/10-generics-and-type-wrappers/turbofish_test.nomi report
 corpus/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi report
+corpus/10-generics-and-type-wrappers/type_wrappers_test.nomi report
+corpus/11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi report
+corpus/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi report
 corpus/11-interfaces-and-impls/comparable_defaults_test.nomi report
 corpus/11-interfaces-and-impls/container_impls/container_impls_test.nomi report
 corpus/11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi report
@@ -106,12 +115,15 @@ corpus/11-interfaces-and-impls/defaults_through_the_type/defaults_through_the_ty
 corpus/11-interfaces-and-impls/dispatched_generic_cross_file/dispatched_generic_cross_file_test.nomi report
 corpus/11-interfaces-and-impls/dispatched_generic_functions_test.nomi report
 corpus/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi report
+corpus/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi report
+corpus/11-interfaces-and-impls/interface_conjunctions_test.nomi report
 corpus/11-interfaces-and-impls/interface_field_update_test.nomi report
 corpus/11-interfaces-and-impls/interface_results_in_tuples_test.nomi report
 corpus/11-interfaces-and-impls/module_qualified_impl_dispatch/module_qualified_impl_dispatch_test.nomi report
 corpus/11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi report
 corpus/11-interfaces-and-impls/stdlib_error_display/stdlib_error_display_test.nomi report
 corpus/11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi report
+corpus/12-derives-and-standard-interfaces/add_test.nomi report
 corpus/12-derives-and-standard-interfaces/collections_test.nomi report
 corpus/12-derives-and-standard-interfaces/cross_file_debug/cross_file_debug_test.nomi report
 corpus/12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi report
@@ -122,15 +134,19 @@ corpus/12-derives-and-standard-interfaces/generic_debug/main.nomi
 corpus/12-derives-and-standard-interfaces/host_values_as_display_test.nomi report
 corpus/12-derives-and-standard-interfaces/option_result_equatable_test.nomi report
 corpus/12-derives-and-standard-interfaces/set_debug_test.nomi report
+corpus/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi report
 corpus/12-derives-and-standard-interfaces/subtype_fields_test.nomi report
 corpus/12-derives-and-standard-interfaces/unit_hashable_test.nomi report
+corpus/12-derives-and-standard-interfaces/universal_debug/universal_debug_test.nomi report
 corpus/12-derives-and-standard-interfaces/value_equality_test.nomi report
 corpus/12-derives-and-standard-interfaces/variants/variants_test.nomi report
 corpus/13-iterators-and-pipes/collect_results_test.nomi report
 corpus/13-iterators-and-pipes/constrained_sort/constrained_sort_test.nomi report
 corpus/13-iterators-and-pipes/control_flow_test.nomi report
 corpus/13-iterators-and-pipes/infinite_test.nomi report
+corpus/13-iterators-and-pipes/iter_inspect_test.nomi report
 corpus/13-iterators-and-pipes/iter_test.nomi report
+corpus/13-iterators-and-pipes/iter_values_test.nomi report
 corpus/13-iterators-and-pipes/iterator_inference_test.nomi report
 corpus/13-iterators-and-pipes/iters_in_lists_test.nomi report
 corpus/13-iterators-and-pipes/loop_control_test.nomi report
@@ -207,15 +223,18 @@ corpus/16-concurrency/task_scope/app.nomi
 corpus/16-concurrency/task_scope/task_scope_test.nomi report
 corpus/16-concurrency/unobserved_failure_test.nomi report
 corpus/17-typed-literals/fragments_test.nomi report
+corpus/17-typed-literals/html_templates_test.nomi report
 corpus/17-typed-literals/toml_literal_test.nomi report
 corpus/17-typed-literals/url_slots_test.nomi report
 corpus/17-typed-literals/without_slots_test.nomi report
 corpus/18-json-and-dynamic/dynamic_decoder_test.nomi report
+corpus/18-json-and-dynamic/json_anon_struct_test.nomi report
 corpus/18-json-and-dynamic/json_container_decode_test.nomi report
 corpus/18-json-and-dynamic/json_decode_error_text_test.nomi report
 corpus/18-json-and-dynamic/json_derive_defaults_test.nomi report
 corpus/18-json-and-dynamic/json_derive_test.nomi report
 corpus/18-json-and-dynamic/json_enum_derive_test.nomi report
+corpus/18-json-and-dynamic/json_test.nomi report
 corpus/19-locales/app_locale/app_locale_test.nomi report
 corpus/19-locales/app_locale/main.nomi
 corpus/19-locales/collation_cjk/order_test.nomi report
@@ -240,6 +259,9 @@ corpus/20-data-access/passwords_test.nomi report
 corpus/20-data-access/sessions_test.nomi report
 corpus/20-data-access/signature_schemes_test.nomi report
 corpus/20-data-access/signatures_test.nomi report
+corpus/20-data-access/sql_test.nomi report
+corpus/20-data-access/storage_test.nomi report
+corpus/20-data-access/transactions_test.nomi report
 corpus/20-data-access/uuid_test.nomi report
 corpus/20-data-access/websocket_chat/chat.nomi
 corpus/20-data-access/websocket_chat/chat_test.nomi report
@@ -267,8 +289,10 @@ corpus/exercism/change/change_test.nomi report
 corpus/exercism/circular-buffer/circular_buffer_test.nomi report
 corpus/exercism/clock/clock_test.nomi report
 corpus/exercism/collatz-conjecture/collatz_conjecture_test.nomi report
+corpus/exercism/complex-numbers/complex_numbers_test.nomi report
 corpus/exercism/connect/connect_test.nomi report
 corpus/exercism/crypto-square/crypto_square_test.nomi report
+corpus/exercism/custom-set/custom_set_test.nomi report
 corpus/exercism/darts/darts_test.nomi report
 corpus/exercism/diamond/diamond_test.nomi report
 corpus/exercism/difference-of-squares/difference_of_squares_test.nomi report
@@ -306,6 +330,7 @@ corpus/exercism/ledger/ledger_test.nomi report
 corpus/exercism/lens-person/lens_person_test.nomi report
 corpus/exercism/line-up/line_up.nomi report
 corpus/exercism/line-up/line_up_test.nomi report
+corpus/exercism/linked-list/linked_list_test.nomi report
 corpus/exercism/list-ops/list_ops_test.nomi report
 corpus/exercism/luhn/luhn_test.nomi report
 corpus/exercism/markdown/markdown_test.nomi report
@@ -341,6 +366,7 @@ corpus/exercism/rational-numbers/rational_numbers_test.nomi report
 corpus/exercism/react/react_test.nomi report
 corpus/exercism/rectangles/rectangles.nomi report
 corpus/exercism/rectangles/rectangles_test.nomi report
+corpus/exercism/relative-distance/relative_distance_test.nomi report
 corpus/exercism/resistor-color-duo/resistor_color_duo_test.nomi report
 corpus/exercism/resistor-color-tolerance/resistor_color_tolerance_test.nomi report
 corpus/exercism/resistor-color-trio/resistor_color_trio_test.nomi report
@@ -396,6 +422,7 @@ failure/check_shape_report.nomi report
 failure/dbg_surfaces.nomi report
 failure/debug_display_surfaces.nomi report
 failure/debug_embeds.nomi report
+failure/debug_erased.nomi report
 failure/decimal.nomi report
 failure/erased_operand.nomi report
 failure/erased_operand_row.nomi report
@@ -419,6 +446,7 @@ failure/subtests_names_report.nomi report
 failure/subtests_report.nomi report
 failure/tests_attached.nomi report
 failure/tests_call_boundary.nomi report
+failure/tests_case_subject.nomi report
 failure/tests_defined_as.nomi report
 failure/tests_fail.nomi report
 failure/tests_group_boot_failure.nomi report
@@ -451,6 +479,7 @@ irbuild/internal/irbuild/testdata/assertable_subject_report.nomi@b6ef4b7eed881e5
 irbuild/internal/irbuild/testdata/assertion_format.nomi@5eb0739b721b44f7 report
 irbuild/internal/irbuild/testdata/bare_import/main.nomi@99c06a8ce8040b74
 irbuild/internal/irbuild/testdata/binding_else.nomi@cf74d4fc70a86cc1
+irbuild/internal/irbuild/testdata/block_local_types.nomi@b62e0354fd5bb68b
 irbuild/internal/irbuild/testdata/branch_untyped_literal.nomi@10196373e497bffa
 irbuild/internal/irbuild/testdata/calendar_civil_rungs.nomi@eeee755a29e6b83c
 irbuild/internal/irbuild/testdata/calendar_date_time.nomi@235c12ebc1c929b1
@@ -481,6 +510,7 @@ irbuild/internal/irbuild/testdata/deadline_blocking_wait.nomi@753e2faeaed14a61
 irbuild/internal/irbuild/testdata/debug_containers.nomi@c3c20db63d73b027
 irbuild/internal/irbuild/testdata/debug_display_surfaces.nomi@e237709ec43bbf5d report
 irbuild/internal/irbuild/testdata/debug_embeds.nomi@7f6fc76b4a944fdd report
+irbuild/internal/irbuild/testdata/debug_erased.nomi@3d8aa88496a52f03 report
 irbuild/internal/irbuild/testdata/decimal.nomi@4fa2582a840195b2 report
 irbuild/internal/irbuild/testdata/decimal_keys.nomi@dd1666882c12afe0
 irbuild/internal/irbuild/testdata/decimal_render.nomi@aee254b6a3eb34cb
@@ -512,6 +542,9 @@ irbuild/internal/irbuild/testdata/existential/main.nomi@40b58a890610ef01
 irbuild/internal/irbuild/testdata/expected_type_seed.nomi@20cd279363a9bac5
 irbuild/internal/irbuild/testdata/field_default_nested_fn.nomi@62c5dc988240487c
 irbuild/internal/irbuild/testdata/float_semantics.nomi@668e8df475edf1cf
+irbuild/internal/irbuild/testdata/fn_destructure.nomi@0d116c9b47a337f2
+irbuild/internal/irbuild/testdata/fn_destructure_shapes.nomi@a32dfcdceb8d71ee
+irbuild/internal/irbuild/testdata/fn_destructure_variant.nomi@f34c0488fd6c54d9
 irbuild/internal/irbuild/testdata/foreign/main.nomi@b3268f04a172e92a
 irbuild/internal/irbuild/testdata/fragment.nomi@7275eab1e7582245
 irbuild/internal/irbuild/testdata/func_operand_row.nomi@3f7d994968ca23b3 report
@@ -625,6 +658,7 @@ irbuild/internal/irbuild/testdata/sibsig_samename/main.nomi@e68e3d03b615f0b7
 irbuild/internal/irbuild/testdata/single_variant_binding.nomi@e9fd72e569f872ee
 irbuild/internal/irbuild/testdata/sortscope/main.nomi@8a328fe854f0ca53
 irbuild/internal/irbuild/testdata/sortscope_local.nomi@a9a9fba17d92fa7b
+irbuild/internal/irbuild/testdata/std_dynamic_boundary.nomi@00a1f860bff2d35e
 irbuild/internal/irbuild/testdata/std_enum_modes.nomi@20c32c71b87a4789 report
 irbuild/internal/irbuild/testdata/std_host_type_boundary.nomi@9870a6a03ebe1900
 irbuild/internal/irbuild/testdata/std_iface_display.nomi@f43bb663e7fc96f3
@@ -651,6 +685,7 @@ irbuild/internal/irbuild/testdata/task_outcome.nomi@7d20acb24f4af016
 irbuild/internal/irbuild/testdata/testing_check.nomi@1d5f98166ae32339 report
 irbuild/internal/irbuild/testdata/tests_attached.nomi@c46a1c8ce736533c report
 irbuild/internal/irbuild/testdata/tests_call_boundary.nomi@f53d7bea73f399c2 report
+irbuild/internal/irbuild/testdata/tests_case_subject.nomi@f54c40d96122141d report
 irbuild/internal/irbuild/testdata/tests_defined_as.nomi@a41f5f2a8e3a40b0 report
 irbuild/internal/irbuild/testdata/tests_fail.nomi@670b00be6a7210e9 report
 irbuild/internal/irbuild/testdata/tests_group.nomi@77fca43f35af5679 report
@@ -679,6 +714,7 @@ irbuild/internal/irbuild/testdata/untyped_equality.nomi@6dd8ecd57254374e
 irbuild/internal/irbuild/testdata/untyped_equality_report.nomi@f45fe9e4bc5f7785 report
 irbuild/internal/irbuild/testdata/untyped_list_calls.nomi@7eaa4a688cfc784e
 irbuild/internal/irbuild/testdata/untyped_list_report.nomi@9bde918b692182e6 report
+irbuild/internal/irbuild/testdata/variant_alias.nomi@a9ca589d6c663223
 irbuild/internal/irbuild/testdata/variant_name_collision.nomi@6c264673f8d8fc68
 irbuild/internal/irbuild/testdata/variantdefault/entry.nomi@9eff8399e88640fd
 irbuild/internal/irbuild/testdata/vectors.nomi@8572cb69f2955cfd
@@ -690,6 +726,7 @@ irbuild/tests/05-calendar-and-time/naive_datetime_test.nomi@fc4803c0c66ef901 rep
 irbuild/tests/10-generics-and-type-wrappers/bound_type_params_test.nomi@5d6d24bb5674f5ef report
 irbuild/tests/10-generics-and-type-wrappers/generics_test.nomi@769b92d6a88ad5d3 report
 irbuild/tests/11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi@e7d5cc0c76bb345a report
+irbuild/tests/12-derives-and-standard-interfaces/add_test.nomi@90616a889aa21442 report
 irbuild/tests/15-app-and-defer/effects/main.nomi@adc3825eb1c71db9
 irbuild/tests/17-typed-literals/toml_literal_test.nomi@dbe517f95089a54f report
 stdlib/assertions report
@@ -697,12 +734,14 @@ stdlib/averageable report
 stdlib/base64 report
 stdlib/bits report
 stdlib/bool report
+stdlib/bytes report
 stdlib/bytes/cursor report
 stdlib/calendar report
 stdlib/canvas report
 stdlib/checksum report
 stdlib/code_points report
 stdlib/collation report
+stdlib/comparable report
 stdlib/compress report
 stdlib/concurrency report
 stdlib/contains report
@@ -710,16 +749,21 @@ stdlib/csv report
 stdlib/currency report
 stdlib/decimal report
 stdlib/duration report
+stdlib/dynamic report
 stdlib/embed report
 stdlib/float report
 stdlib/fs report
 stdlib/hash report
 stdlib/hex report
+stdlib/html report
+stdlib/http/testing report
 stdlib/instant report
 stdlib/int report
 stdlib/io report
 stdlib/jobs report
 stdlib/jobs/testing report
+stdlib/json report
+stdlib/jwt report
 stdlib/key_exchange report
 stdlib/lists report
 stdlib/literals report
@@ -728,14 +772,18 @@ stdlib/locale report
 stdlib/localize report
 stdlib/log report
 stdlib/log/testing report
+stdlib/mail/testing report
 stdlib/maps report
 stdlib/matcher report
 stdlib/money report
 stdlib/net report
+stdlib/parse report
 stdlib/passwords report
 stdlib/path report
 stdlib/phrase/format report
 stdlib/picture report
+stdlib/plural report
+stdlib/presence report
 stdlib/process report
 stdlib/process/testing report
 stdlib/productable report
@@ -744,11 +792,14 @@ stdlib/ranges report
 stdlib/regex report
 stdlib/results report
 stdlib/reverse report
+stdlib/secret report
 stdlib/sessions report
 stdlib/sets report
+stdlib/signals report
 stdlib/signatures report
 stdlib/sound report
 stdlib/sql report
+stdlib/sql/testing report
 stdlib/startup report
 stdlib/storage/testing report
 stdlib/streams report
@@ -758,6 +809,7 @@ stdlib/terminal report
 stdlib/testing report
 stdlib/timer report
 stdlib/tls report
+stdlib/toml report
 stdlib/unit report
 stdlib/url report
 stdlib/uuid report
@@ -920,8 +972,10 @@ tour/book/what-you-own.md:L13382
 tour/book/what-you-own.md:L13430 report
 tour/book/what-you-own.md:L13510 report
 tour/book/what-you-own.md:L19 report
+tour/building-and-shipping.md:L42
 tour/cheat-sheet.md:L138 report
 tour/cheat-sheet.md:L226 report
+tour/cheat-sheet.md:L343 report
 tour/cheat-sheet.md:L430 report
 tour/cheat-sheet.md:L472
 tour/cheat-sheet.md:L48 report
@@ -931,6 +985,7 @@ tour/collections.md:L137
 tour/collections.md:L188
 tour/collections.md:L233
 tour/collections.md:L301
+tour/collections.md:L333
 tour/collections.md:L386
 tour/collections.md:L39
 tour/collections.md:L400
@@ -976,8 +1031,10 @@ tour/examples/change.md:L12 report
 tour/examples/circular-buffer.md:L12 report
 tour/examples/clock.md:L12 report
 tour/examples/collatz-conjecture.md:L12 report
+tour/examples/complex-numbers.md:L12 report
 tour/examples/connect.md:L12 report
 tour/examples/crypto-square.md:L12 report
+tour/examples/custom-set.md:L12 report
 tour/examples/darts.md:L12 report
 tour/examples/diamond.md:L12 report
 tour/examples/difference-of-squares.md:L12 report
@@ -1012,6 +1069,7 @@ tour/examples/leap.md:L12 report
 tour/examples/ledger.md:L12 report
 tour/examples/lens-person.md:L12 report
 tour/examples/line-up.md:L12 report
+tour/examples/linked-list.md:L12 report
 tour/examples/list-ops.md:L12 report
 tour/examples/luhn.md:L12 report
 tour/examples/markdown.md:L12 report
@@ -1044,6 +1102,7 @@ tour/examples/raindrops.md:L12 report
 tour/examples/rational-numbers.md:L12 report
 tour/examples/react.md:L12 report
 tour/examples/rectangles.md:L12 report
+tour/examples/relative-distance.md:L12 report
 tour/examples/resistor-color-duo.md:L12 report
 tour/examples/resistor-color-tolerance.md:L12 report
 tour/examples/resistor-color-trio.md:L12 report
@@ -1126,10 +1185,13 @@ tour/generics.md:L38
 tour/generics.md:L69
 tour/http.md:L146
 tour/http.md:L15
+tour/http.md:L199
 tour/http.md:L343 report
 tour/http.md:L410
 tour/http.md:L495
 tour/http.md:L547
+tour/http.md:L660
+tour/http.md:L71
 tour/http.md:L767 report
 tour/http.md:L842 report
 tour/index.md:L114
@@ -1164,6 +1226,8 @@ tour/iteration-and-loops.md:L340
 tour/jobs.md:L128 report
 tour/json-and-dynamic.md:L151
 tour/json-and-dynamic.md:L17
+tour/json-and-dynamic.md:L221
+tour/json-and-dynamic.md:L56
 tour/json-and-dynamic.md:L97
 tour/learn/booleans.md:L15
 tour/learn/booleans.md:L44 report
@@ -1222,8 +1286,10 @@ tour/modules-and-imports.md:L174
 tour/modules-and-imports.md:L20
 tour/modules-and-imports.md:L245
 tour/modules-and-imports.md:L360
+tour/modules-and-imports.md:L509
 tour/modules-and-imports.md:L563
 tour/modules-and-imports.md:L588
+tour/modules-and-imports.md:L748
 tour/money.md:L138
 tour/money.md:L17
 tour/money.md:L182
@@ -1253,6 +1319,7 @@ tour/pipes.md:L267 report
 tour/pipes.md:L283
 tour/pipes.md:L58
 tour/pipes.md:L79
+tour/play-demo.md:L75 report
 tour/runtime-failures.md:L85
 tour/scalars-and-strings.md:L118
 tour/scalars-and-strings.md:L161
@@ -1305,6 +1372,10 @@ tour/testing.md:L516 report
 tour/testing.md:L563 report
 tour/testing.md:L69 report
 tour/testing.md:L84 report
+tour/translating-text.md:L240
+tour/translating-text.md:L393
+tour/translating-text.md:L469
+tour/translating-text.md:L79
 tour/typed-literals.md:L107
 tour/typed-literals.md:L161
 tour/typed-literals.md:L24

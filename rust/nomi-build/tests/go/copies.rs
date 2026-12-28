@@ -1,6 +1,6 @@
 //! The text of a function with its copies taken out. Where a value is copied
-//! is each builder's own choice: this one copies what may be written again
-//! while it is needed, and Go by the path that lowered the expression. What
+//! is each builder's own choice: this one copies only where ways meet, and Go
+//! by the path that lowered the expression. What
 //! either copies has the value of what it is a copy of, so each use of the
 //! copy is read as one of that, and what is left is numbered in the order it
 //! is met.

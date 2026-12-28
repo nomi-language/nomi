@@ -318,3 +318,7 @@ Add an entry whenever a port copies behavior that looks like a defect.
   by the instruction that made it, and the Go builder copies the last argument
   of some calls. Both should be shown, or neither. (`nomi-build` copies it, in
   `record_arguments`.)
+- **A report leaves out the arguments of some std calls.** When an assertion
+  calls a function of std and leaves out a default before an argument it gives,
+  the report shows none of the arguments. The same call of a program's own
+  function shows them all, as both should. (`nomi-build` copies it, in `call`.)

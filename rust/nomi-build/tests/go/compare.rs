@@ -1,12 +1,14 @@
 //! Each function the Go builder makes of a program, against the one this
-//! crate makes of what the Go checker says of it, and each dispatch row.
+//! crate makes of what the Go checker says of it, and each dispatch row. Copies
+//! are taken out of both first (`copies.rs`).
 //!
 //! `NOMI_CHECK_CASES` names a directory `TestCheckExport` (`vmhost`) wrote;
 //! without it the test does nothing. `tests/not_yet.txt` lists the programs
 //! that do not agree whole, each with how many of its functions do, and those
 //! with a row this crate does not make. The test fails when a count is
 //! another, so a function that starts or stops agreeing shows. Functions of
-//! the image that no other function or row names are counted apart. `NOMI_BUILD_UPDATE=1` writes the list again.
+//! the image that no other function or row names are counted apart.
+//! `NOMI_BUILD_UPDATE=1` writes the list again.
 //!
 //! `NOMI_BUILD_SHOW` names a directory for what differs: both texts of the
 //! functions that were built and are not the same, and why the others were

@@ -34,7 +34,7 @@
 //! subtype is a rule of the checker's, so [`input::Tables::plain`] takes each
 //! one to its base before anything is lowered.
 //!
-//! The Go checker's export supplies this now (`tests/export`). `nomi-check`
+//! The Go checker's export supplies this now (`tests/go/export`). `nomi-check`
 //! can supply it by implementing the trait.
 //!
 //! # A function, a block, a temporary
@@ -94,15 +94,23 @@
 //! # What is not built
 //!
 //! What the builder cannot lower is an [`input::Gap`] with its reason, for
-//! the whole function. The parts of an image that are not functions are not
-//! made: display rows, layouts, cells and the tables a load checks. Nor are
-//! the functions around the exports of a reactor.
+//! the whole function. An image is still made, and a run that calls the
+//! function stops there. These are gaps on purpose:
+//!
+//! - A read of a subtype through a type parameter, `Json.decode_as<Port>`.
+//!   [`input::Tables::plain`] takes the subtype away, so the value would be
+//!   read with no check of its rule.
+//! - What only a program with a `host fn` has: the image's `host_keys`,
+//!   `host_fns` and `root`.
 //!
 //! # What holds it
 //!
-//! `tests/compare.rs` compares each function with the one the Go builder
-//! makes, as text ([`text`]). `tests/not_yet.txt` lists the programs that do
-//! not agree whole.
+//! `tests/go` makes each program the Go checker's export has. `runs.rs` runs
+//! the images of the recorded programs on the machine and compares what they
+//! print with the record. This is what says a program is right.
+//! `compare.rs` compares each function with the one the Go builder makes, as
+//! text ([`text`]) with the copies taken out (`copies.rs`), and says where to
+//! look. `tests/runs.txt` and `tests/not_yet.txt` hold what agrees.
 
 pub mod body;
 pub mod input;

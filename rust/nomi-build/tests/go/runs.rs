@@ -10,8 +10,8 @@
 //!
 //! `NOMI_BUILD_SHOW` names a directory for what each of the others did, with
 //! what the builder left out of its image. `NOMI_BUILD_ONLY` keeps the
-//! records whose id holds it, and leaves the images that were made there, each with its
-//! text.
+//! records whose id holds it, and leaves the images that were made there, each
+//! with its text.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
