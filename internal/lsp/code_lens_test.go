@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/vmhost"
 
@@ -51,8 +50,8 @@ func TestCodeLens(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	uri := pathToURI(path)
 	s := NewServer()
-	s.docs.Open(uri, codeLensSrc)
-	lenses, err := s.textDocumentCodeLens(nil, &protocol.CodeLensParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}})
+	openText(s, uri, codeLensSrc)
+	lenses, err := ask(s, s.textDocumentCodeLens, &protocol.CodeLensParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +95,7 @@ func TestCodeLens_LinesSelectTheirTests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(codeLensSrc))
+	nodes, _ := parser.ParseWithRecovery(lexText(codeLensSrc))
 	want := map[int]string{
 		1:  "pass",
 		9:  "pass",

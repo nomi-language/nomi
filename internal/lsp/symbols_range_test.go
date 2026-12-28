@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -60,7 +59,7 @@ func TestDocumentSymbols_RangesContainSelectionAndChildren(t *testing.T) {
 				return err
 			}
 			content := string(src)
-			nodes, _, _ := parser.ParseResilient(lexer.Lex(content))
+			nodes, _, _ := parser.ParseResilient(lexText(content))
 			syms := nodesToDocumentSymbols(nodes, nil)
 			toUTF16DocumentSymbols(newLineIndex(content), syms)
 			checked += checkSymbolRanges(t, path, syms, nil)
@@ -113,7 +112,7 @@ group "math"
   end
 end
 `
-	nodes, errs := parser.ParseWithRecovery(lexer.Lex(input))
+	nodes, errs := parser.ParseWithRecovery(lexText(input))
 	if len(errs) > 0 {
 		t.Fatalf("parse: %v", errs)
 	}

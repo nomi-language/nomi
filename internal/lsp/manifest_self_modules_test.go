@@ -96,7 +96,7 @@ func TestManifestDocument_SelfModulesErrorsAndFix(t *testing.T) {
 	}
 	keyed := required + "\n"
 	var offered []string
-	for _, it := range s.manifestCompletion(manifestURI, keyed, protocol.Position{Line: uint32(strings.Count(keyed, "\n") - 1)}) {
+	for _, it := range completeManifest(s, manifestURI, keyed, protocol.Position{Line: uint32(strings.Count(keyed, "\n") - 1)}) {
 		offered = append(offered, it.TextEdit.(protocol.TextEdit).NewText+"\n")
 	}
 	if !slices.Equal(offered, []string{"\"pricing\" = []\n"}) {
@@ -124,7 +124,7 @@ func TestManifestDocument_SelfModulesCompletionAndHover(t *testing.T) {
 	app := selfModulesProject(t, text)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
 	s := NewServer()
-	items := s.manifestCompletion(uri, text, protocol.Position{Line: 9, Character: 0})
+	items := completeManifest(s, uri, text, protocol.Position{Line: 9, Character: 0})
 	got := map[string]string{}
 	for _, it := range items {
 		got[it.Label] = it.TextEdit.(protocol.TextEdit).NewText

@@ -22,8 +22,8 @@ func TestSignatureHelpParamTypeFromDefault(t *testing.T) {
 	content, pos := splitCursor(t, strings.Replace(paramDefaultsSrc, "search(\"a\")", "search(\"a\", ‸)", 1))
 	s := NewServer()
 	uri := "file:///param_defaults.nomi"
-	s.docs.Open(uri, content)
-	res, err := s.textDocumentSignatureHelp(nil, &protocol.SignatureHelpParams{
+	openText(s, uri, content)
+	res, err := ask(s, s.textDocumentSignatureHelp, &protocol.SignatureHelpParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     pos,

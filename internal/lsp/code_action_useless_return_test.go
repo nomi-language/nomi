@@ -13,7 +13,7 @@ const uselessReturnURI = "file:///uselessreturn/main.nomi"
 // offered over every diagnostic the client holds.
 func uselessReturnActions(t *testing.T, s *Server, src string) []protocol.CodeAction {
 	t.Helper()
-	s.docs.Open(uselessReturnURI, src)
+	openText(s, uselessReturnURI, src)
 	snap := s.docs.Snapshot(uselessReturnURI)
 	if snap == nil || snap.Analysis == nil {
 		t.Fatal("no analysis")
@@ -22,7 +22,7 @@ func uselessReturnActions(t *testing.T, s *Server, src string) []protocol.CodeAc
 	for i := range diags {
 		diags[i].Code = nil
 	}
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uselessReturnURI)},
 		Context: protocol.CodeActionContext{
 			Diagnostics: diags,
@@ -79,7 +79,7 @@ func TestUselessReturnFix_RemovesTheReturn(t *testing.T) {
 			if got != tc.want {
 				t.Fatalf("got\n%s\nwant\n%s", got, tc.want)
 			}
-			s.docs.Open(uselessReturnURI, got)
+			openText(s, uselessReturnURI, got)
 			if errs := s.docs.Snapshot(uselessReturnURI).Analysis.TypeErrors; len(errs) > 0 {
 				t.Fatalf("the fixed program has errors: %v", errs)
 			}

@@ -3,7 +3,6 @@ package lsp
 import (
 	"testing"
 
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/token"
 )
@@ -11,7 +10,7 @@ import (
 // A `&` reaches the editor as a syntax error that carries AmpersandCode, as
 // a type error carries its code.
 func TestParseDiagnostics_AnAmpersandCarriesItsCode(t *testing.T) {
-	_, errs := parser.ParseAll(lexer.Lex("fn main()\n    f = &g(&1)\nend\n"))
+	_, errs := parser.ParseAll(lexText("fn main()\n    f = &g(&1)\nend\n"))
 	if len(errs) == 0 {
 		t.Fatal("the parser accepts `&g(&1)`")
 	}

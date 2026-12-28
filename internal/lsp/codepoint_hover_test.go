@@ -23,8 +23,8 @@ func TestHover_CodepointLiteralShowsCodepoint(t *testing.T) {
 			input, pos := hoverMarkerPosition(t, c.input)
 			uri := "file:///codepoint_hover_" + c.name + ".nomi"
 			s := NewServer()
-			s.docs.Open(uri, input)
-			res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+			openText(s, uri, input)
+			res, err := ask(s, s.textDocumentHover, &protocol.HoverParams{
 				TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 					TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 					Position:     protocol.Position{Line: uint32(pos.Line - 1), Character: uint32(pos.Col - 1)},

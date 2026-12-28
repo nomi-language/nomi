@@ -54,7 +54,7 @@ func TestUnwrap_HoverAndDefinitionNameTheFunction(t *testing.T) {
 
 func TestUnwrap_SignatureHelpAndCompletion(t *testing.T) {
 	s, uri := openUnwrapProject(t, unwrapSource)
-	res, err := s.textDocumentSignatureHelp(nil, &protocol.SignatureHelpParams{
+	res, err := ask(s, s.textDocumentSignatureHelp, &protocol.SignatureHelpParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     protocol.Position{Line: 13, Character: uint32(len("  io.inspect(must half(co"))},

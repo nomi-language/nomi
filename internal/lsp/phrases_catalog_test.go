@@ -72,7 +72,7 @@ func diagnosticsOf(t *testing.T, root string) map[string][]protocol.Diagnostic {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s.docs.Open(uri, string(data))
+		openText(s, uri, string(data))
 		s.publish(s.notify, uri)
 	}
 	out := map[string][]protocol.Diagnostic{}
@@ -147,7 +147,7 @@ func applyEdits(t *testing.T, root string, edit *protocol.WorkspaceEdit) {
 
 func phraseHoverText(t *testing.T, s *Server, uri string, pos protocol.Position) string {
 	t.Helper()
-	h, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	h, err := ask(s, s.textDocumentHover, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos,
 	}})
 	if err != nil || h == nil {
@@ -166,7 +166,7 @@ func TestPhrases_HoverShowsTheTextInEachLocale(t *testing.T) {
 	call := phraseHoverText(t, s, mainURI, offsetPosition(main, strings.Index(main, "cart_items")+2))
 	root := strings.TrimSuffix(uriToPath(mainURI), "main.nomi")
 	cartURI := pathToURI(filepath.Join(root, "cart.nomi"))
-	s.docs.Open(cartURI, files["cart.nomi"])
+	openText(s, cartURI, files["cart.nomi"])
 	decl := phraseHoverText(t, s, cartURI, offsetPosition(shopCart, strings.Index(shopCart, "cart_items")+2))
 	for name, text := range map[string]string{"call": call, "declaration": decl} {
 		for _, want := range []string{
@@ -213,7 +213,7 @@ func TestPhrases_CatalogHoverComparesTheSourceTexts(t *testing.T) {
 
 func catalogCompletionLabels(t *testing.T, s *Server, uri string, pos protocol.Position) []string {
 	t.Helper()
-	res, err := s.textDocumentCompletion(nil, &protocol.CompletionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+	res, err := ask(s, s.textDocumentCompletion, &protocol.CompletionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos,
 	}})
 	if err != nil {
@@ -273,7 +273,7 @@ func TestPhrases_CompletionInACatalog(t *testing.T) {
 
 func phraseCodeActions(t *testing.T, s *Server, uri string, rng protocol.Range, diags []protocol.Diagnostic) []protocol.CodeAction {
 	t.Helper()
-	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+	res, err := ask(s, s.textDocumentCodeAction, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 		Range:        rng,
 		Context:      protocol.CodeActionContext{Diagnostics: diags},
@@ -442,7 +442,7 @@ func openProjectAt(t *testing.T, root, open string) (*Server, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.docs.Open(uri, string(data))
+	openText(s, uri, string(data))
 	if snap := s.docs.Snapshot(uri); snap == nil || snap.Analysis == nil {
 		t.Fatalf("%s: no analysis", open)
 	}

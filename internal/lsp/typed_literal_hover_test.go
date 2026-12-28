@@ -81,7 +81,7 @@ fn main()
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			src, pos := hoverMarkerPosition(t, decls+tc.body+"\nend\n")
-			doc := NewServer().docs.Open("file:///typed_literal.nomi", src)
+			doc := openText(NewServer(), "file:///typed_literal.nomi", src)
 			if doc == nil || doc.Analysis == nil || len(doc.Errors) > 0 || len(doc.Analysis.TypeErrors) > 0 {
 				t.Fatalf("the program does not check clean: %v %v", doc.Errors, doc.Analysis.TypeErrors)
 			}

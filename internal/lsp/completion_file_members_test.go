@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/std"
 )
@@ -65,7 +64,7 @@ func TestCompletion_AStdModulesMembersAfterItsNameOrAlias(t *testing.T) {
 	if !ok {
 		t.Fatal("no std/io")
 	}
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(src)))
+	nodes, _ := parser.ParseWithRecovery(lexText(string(src)))
 	var want []string
 	for _, n := range nodes {
 		name, vis := "", ast.Visibility(0)

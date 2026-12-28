@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -55,7 +54,7 @@ func TestAsPattern_DefinitionOfAUseIsTheName(t *testing.T) {
 }
 
 func TestAsPattern_RenameEditsTheNameAndItsUse(t *testing.T) {
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(asPatternSource))
+	nodes, _ := parser.ParseWithRecovery(lexText(asPatternSource))
 	fa := buildFile(nodes)
 	sym := fa.SymbolAt(analysis.Pos{Line: 12, Col: 33})
 	if sym == nil {
@@ -77,7 +76,7 @@ func TestAsPattern_RenameEditsTheNameAndItsUse(t *testing.T) {
 }
 
 func TestAsPattern_SemanticTokensMarkTheNameAVariable(t *testing.T) {
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(asPatternSource))
+	nodes, _ := parser.ParseWithRecovery(lexText(asPatternSource))
 	fa := buildFile(nodes)
 	data := encodeSemanticTokens(fa, nodes, asPatternSource, nil, nil)
 	line, col := 1, 1

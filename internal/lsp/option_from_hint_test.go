@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -45,7 +44,7 @@ end
 // error types agree shows neither.
 func TestOptionFrom_HintAndHoverNameTheImpl(t *testing.T) {
 	lib := loadStd()
-	nodes, errs := parser.ParseWithRecovery(lexer.Lex(optionFromHintSrc))
+	nodes, errs := parser.ParseWithRecovery(lexText(optionFromHintSrc))
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(errs) > 0 {
 		t.Fatalf("parse errors: %v", errs)

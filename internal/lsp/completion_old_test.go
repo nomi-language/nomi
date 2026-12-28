@@ -25,7 +25,7 @@ func TestCompletion_OldInAnUpdatesFieldValue(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			uri := "file:///a/old_completion.nomi"
 			s := NewServer()
-			s.docs.Open(uri, decls+tc.line+"\nend\n")
+			openText(s, uri, decls+tc.line+"\nend\n")
 			got := completionLabels(t, s, uri, 6, len(tc.line))
 			if got["old"] != tc.want {
 				t.Errorf("offers `old`: %v, want %v", got["old"], tc.want)

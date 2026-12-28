@@ -132,7 +132,7 @@ end
 	// Simulate didOpen on configuration.nomi (the file the user opens
 	// to perform the rename).
 	srcConfig, _ := os.ReadFile(configPath)
-	s.docs.Open(configURI, string(srcConfig))
+	openText(s, configURI, string(srcConfig))
 	s.docs.UpdateImportEdges(configURI)
 
 	// User renames AppEnv → Config and saves (didChange fires with
@@ -245,7 +245,7 @@ end
 		mu.Unlock()
 	}
 
-	s.docs.Open(greetURI, `pub fn hello() -> String
+	openText(s, greetURI, `pub fn hello() -> String
     "hi"
 end`)
 	s.docs.UpdateImportEdges(greetURI)

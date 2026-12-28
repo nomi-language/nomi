@@ -82,7 +82,7 @@ func TestSignatureHelp_LeavesOutExamples(t *testing.T) {
 	input := strings.Replace(manyExamplesSource, "_ = inc(1)", "_ = inc(", 1)
 	uri := "file:///signature_help_examples.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	lines := strings.Split(input, "\n")
 	line := -1
 	for i, l := range lines {
@@ -90,7 +90,7 @@ func TestSignatureHelp_LeavesOutExamples(t *testing.T) {
 			line = i
 		}
 	}
-	res, err := s.textDocumentSignatureHelp(nil, &protocol.SignatureHelpParams{
+	res, err := ask(s, s.textDocumentSignatureHelp, &protocol.SignatureHelpParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     protocol.Position{Line: uint32(line), Character: uint32(len(lines[line]))},

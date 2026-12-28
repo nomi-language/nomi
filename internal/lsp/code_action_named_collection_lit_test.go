@@ -24,7 +24,7 @@ func TestNamedCollectionLitFix_RemovesTheName(t *testing.T) {
 			if got != tc.want {
 				t.Fatalf("got\n%s\nwant\n%s", got, tc.want)
 			}
-			s.docs.Open(releaseURI, got)
+			openText(s, releaseURI, got)
 			if errs := s.docs.Snapshot(releaseURI).Analysis.TypeErrors; len(errs) > 0 {
 				t.Fatalf("the fixed program has errors: %v", errs)
 			}

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
 	"testing"
@@ -13,7 +12,7 @@ import (
 )
 
 func buildSymbol(src string, name string) *analysis.Symbol {
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 	if sym := file.ModuleScope.LookupLocal(name); sym != nil {
@@ -23,7 +22,7 @@ func buildSymbol(src string, name string) *analysis.Symbol {
 }
 
 func checkedFile(src string) *analysis.FileAnalysis {
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
@@ -33,7 +32,7 @@ func checkedFile(src string) *analysis.FileAnalysis {
 }
 
 func checkedLoweredFile(src string) *analysis.FileAnalysis {
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = analysis.LowerDerives(nodes)
 	file := buildFile(nodes)
@@ -111,7 +110,7 @@ end
 	uri := "file:///attached_assert_hover.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -143,7 +142,7 @@ end
 	uri := "file:///attached_impl_assert_hover.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -170,7 +169,7 @@ end
 	uri := "file:///attached_assert_boundary_hover.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -192,7 +191,7 @@ end
 // return type rather than show the bare `fn name(...)` shape.
 func TestHover_FuncNoReturnAnnotationUsesInferredType(t *testing.T) {
 	src := "fn shadow_demo()\n    42\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -266,7 +265,7 @@ func TestHover_DestructureParamBindingInFunction(t *testing.T) {
 		"plain distinct":  "type Dur Int end\n\npub fn as_nanos(Dur(ns)) -> Int\n  ns\nend",
 	}
 	for label, src := range cases {
-		tokens := lexer.Lex(src)
+		tokens := lexText(src)
 		nodes, _ := parser.ParseWithRecovery(tokens)
 		nodes, _ = analysis.LowerDerives(nodes)
 		file := buildFile(nodes)
@@ -359,7 +358,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -390,7 +389,7 @@ end
 `
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -450,7 +449,7 @@ end
 fn main()
 	Greeting.greet("hello")
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -476,7 +475,7 @@ func TestHover_InterfaceMethodGenericWhereSignature(t *testing.T) {
 	src := `interface Ranked<T>
 	fn prefer?<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -505,7 +504,7 @@ end
 fn main()
 	Greeting.greet("hello")
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -555,7 +554,7 @@ impl Speech for Dog
 end
 
 `
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 
@@ -698,7 +697,7 @@ func TestHover_Once(t *testing.T) {
 
 func TestHover_Param(t *testing.T) {
 	src := "fn add(x: Int, y: Int) -> Int\n    x + y\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 	var sym *analysis.Symbol
@@ -720,7 +719,7 @@ func TestHover_Param(t *testing.T) {
 
 func TestHover_ParamNoType(t *testing.T) {
 	src := "fn identity(x)\n    x\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 	var sym *analysis.Symbol
@@ -742,7 +741,7 @@ func TestHover_ParamNoType(t *testing.T) {
 
 func TestHover_Binding(t *testing.T) {
 	src := "fn main()\n    result = 42\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := buildFile(nodes)
 	var sym *analysis.Symbol
@@ -770,7 +769,7 @@ end
 fn main()
     p = Point{x: 1, y: 2}
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
@@ -801,7 +800,7 @@ end
 fn main()
   box = Box{value: 42}
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
@@ -840,7 +839,7 @@ group "config"
 end
 `
 	lib := loadStd()
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
@@ -866,7 +865,7 @@ end
 func TestHover_DestructureParamCallSiteInstantiated(t *testing.T) {
 	src := "fn fst<T>((a, b): (T, T)) -> T\n    a\nend\n" +
 		"fn main()\n    fst((1, 2))\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
@@ -895,7 +894,7 @@ func TestHover_DestructureParamCallSiteInstantiated(t *testing.T) {
 func TestHover_GenericCallSiteShowsDefaults(t *testing.T) {
 	src := "fn pick<T>(x: T, limit: Int = 10, loud: Bool = False) -> T\n    x\nend\n" +
 		"fn main()\n    pick(\"a\")\nend"
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
@@ -926,7 +925,7 @@ end
 fn main()
     identity(42)
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
@@ -970,7 +969,7 @@ end
 fn demo() -> Day
   plus(Day(10), Days(4))
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -1010,7 +1009,7 @@ end
 fn demo() -> List<Int>
   keep([1, 2])
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
@@ -1070,7 +1069,7 @@ end
 fn identity<T>(x: T) -> T where T: Showable
     x
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1103,7 +1102,7 @@ end
 fn identity<T>(x: T) -> T where T: Showable
     x
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1146,7 +1145,7 @@ end
 fn render<T>(value: T) -> String where T: Showable
   Showable.show(value)
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1197,7 +1196,7 @@ end
 fn dump<T>(value: T) -> String where T: Showable
   Showable.show(value)
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1238,7 +1237,7 @@ func TestHover_InterfaceQualifiedCallRendersConcreteImpl(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1276,7 +1275,7 @@ func TestHover_InterfaceQualifiedCall_ExternImpl_RendersConcreteImpl(t *testing.
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1309,7 +1308,7 @@ end
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1366,7 +1365,7 @@ end
 			uri := "file:///" + strings.ReplaceAll(tc.name, " ", "_") + ".nomi"
 
 			s := NewServer()
-			s.docs.Open(uri, input)
+			openText(s, uri, input)
 			doc := s.docs.Get(uri)
 			if doc == nil {
 				t.Fatal("doc not found after Open")
@@ -1409,7 +1408,7 @@ end
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1458,7 +1457,7 @@ end
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -1597,7 +1596,7 @@ end
 			input, pos := hoverMarkerPosition(t, tc.input)
 			uri := "file:///" + strings.ReplaceAll(tc.name, " ", "_") + ".nomi"
 			s := NewServer()
-			s.docs.Open(uri, input)
+			openText(s, uri, input)
 			doc := s.docs.Get(uri)
 			if doc == nil {
 				t.Fatal("doc not found after Open")
@@ -1628,7 +1627,7 @@ func TestHover_DiscardBindersRenderTypeAtBindingSite(t *testing.T) {
   0
 end
 `
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1691,7 +1690,7 @@ interface Tagged
     fn tag(value: self) -> String
 end
 typealias ShowAndTag Showable and Tagged`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1736,7 +1735,7 @@ typealias ShowAndTag Showable and Tagged
 fn describe<T>(_value: T) -> String where T: ShowAndTag
     ""
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1775,7 +1774,7 @@ typealias ShowAndTag Showable and Tagged
 fn announce<T>(_value: T) -> String where T: ShowAndTag
     ""
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1832,7 +1831,7 @@ end
 fn identity<T>(x: T) -> T where T: Showable and Tagged
     x
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1861,7 +1860,7 @@ func TestHover_TypeParamExplainsBounds(t *testing.T) {
 fn step_by<▮T, S>(value: T, step: S) -> T where T: Comparable and Steppable<S>
     value
 end`)
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1895,7 +1894,7 @@ interface Steppable<S> end
 fn step_by<T, ▮S>(value: T, step: S) -> T where T: Comparable and Steppable<S>
     value
 end`)
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1926,7 +1925,7 @@ interface Steppable<S> end
 fn step_by<T, S>(value: T, step: S) -> T where T: Comparable and Steppable<▮S>
     value
 end`)
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1954,7 +1953,7 @@ func TestHover_TypeParamWhereBound(t *testing.T) {
 fn step_by<T, S>(value: T, step: S) -> T where ▮T: Steppable<S>
     value
 end`)
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -1981,7 +1980,7 @@ func TestHover_TypeParamUsedInsideWhereBound(t *testing.T) {
 fn step_by<T, ▮S>(value: T, step: S) -> T where T: Steppable<S>
     value
 end`)
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -2008,7 +2007,7 @@ func TestHover_TypeParamInsideWhereBound(t *testing.T) {
 fn step_by<T, S>(value: T, step: S) -> T where T: Steppable<▮S>
     value
 end`)
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -2034,7 +2033,7 @@ func TestHover_UnboundedTypeParamExplainsAbsenceOfBounds(t *testing.T) {
 	input, pos := hoverMarkerPosition(t, `fn identity<▮T>(value: T) -> T
     value
 end`)
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -2075,7 +2074,7 @@ fn unwrap_or(m: Option<Result<Int, String>>) -> Int
     None -> 0
   end
 end`
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	fa := buildFile(nodes)
@@ -2167,7 +2166,7 @@ fn main()
 end
 
 `
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	lib := loadStd()
@@ -2217,8 +2216,8 @@ fn main()
 end
 `)
 	s := NewServer()
-	s.docs.Open("file:///api.nomi", apiSrc)
-	s.docs.Open("file:///main.nomi", input)
+	openText(s, "file:///api.nomi", apiSrc)
+	openText(s, "file:///main.nomi", input)
 
 	doc := s.docs.Get("file:///main.nomi")
 	if doc == nil {
@@ -2248,8 +2247,8 @@ func TestHover_SelfMarkerDrillThrough(t *testing.T) {
 	siblingURI := "file:///palette.nomi"
 
 	s := NewServer()
-	s.docs.Open(siblingURI, siblingSrc)
-	s.docs.Open(uri, "import palette.Color.{self, Red}\n")
+	openText(s, siblingURI, siblingSrc)
+	openText(s, uri, "import palette.Color.{self, Red}\n")
 
 	doc := s.docs.Get(uri)
 	if doc == nil {
@@ -2286,7 +2285,7 @@ func TestHover_SelfMarkerDrillThrough(t *testing.T) {
 func hoverAtMark(t *testing.T, marked string) string {
 	t.Helper()
 	src, pos := hoverMarkerPosition(t, marked)
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 	file := buildFile(nodes)
@@ -2602,7 +2601,7 @@ func TestHover_Refute_Result(t *testing.T) {
 		"  Result.Ok(e)\n" +
 		"end"
 	lib := loadStd()
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ := parser.ParseWithRecovery(lexText(src))
 	nodes = ast.LowerTypeBodies(nodes)
 	file := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
 	typeErrs := analysis.BuildTypes(file, nodes)
@@ -2714,7 +2713,7 @@ end
 	uri := "file:///pipeline_assert.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 	doc := s.docs.Get(uri)
 	if doc == nil {
 		t.Fatal("doc not found after Open")
@@ -2971,7 +2970,7 @@ impl Measure for Shape
 end
 
 `
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = analysis.LowerDerives(nodes)
 	file := buildFile(nodes)
@@ -3004,7 +3003,7 @@ end
 // first interface-signature `: self` occurrence in src.
 func interfaceSelfSymbolAt(t *testing.T, src string) *analysis.Symbol {
 	t.Helper()
-	tokens := lexer.Lex(src)
+	tokens := lexText(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = analysis.LowerDerives(nodes)
 	file := buildFile(nodes)
@@ -3148,7 +3147,7 @@ end`,
 			src, pos := definitionMarkerPosition(t, tc.src)
 			uri := "file:///struct_lit_label.nomi"
 			s := NewServer()
-			s.docs.Open(uri, src)
+			openText(s, uri, src)
 
 			if got := appFieldHover(t, s, uri, pos); got != tc.wantHover {
 				t.Errorf("hover on the field label:\ngot:  %q\nwant: %q", got, tc.wantHover)
@@ -3196,7 +3195,7 @@ fn main()
 end`
 	uri := "file:///struct_lit_two_sites.nomi"
 	s := NewServer()
-	s.docs.Open(uri, src)
+	openText(s, uri, src)
 
 	// Occurrence 1 of `value:` is the declaration itself, so the literals are
 	// occurrences 2 and 3.
@@ -3340,7 +3339,7 @@ end`,
 		t.Run(tc.name, func(t *testing.T) {
 			uri := "file:///variant_lit_hover.nomi"
 			s := NewServer()
-			s.docs.Open(uri, tc.src)
+			openText(s, uri, tc.src)
 
 			// Occurrence 1 of `<label>:` is the declaration, so the literal
 			// is occurrence 2.

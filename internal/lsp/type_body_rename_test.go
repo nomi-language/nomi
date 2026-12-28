@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -21,7 +20,7 @@ end
 // functions of its body: renaming it from its declaration, from a field
 // or from a function edits each of the four places once.
 func TestTypeBody_RenamingATypeParameterEditsTheBodysFunctions(t *testing.T) {
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(typeBodyRenameSource))
+	nodes, _ := parser.ParseWithRecovery(lexText(typeBodyRenameSource))
 	fa := buildFile(nodes)
 	for _, at := range []analysis.Pos{{Line: 1, Col: 12}, {Line: 2, Col: 8}, {Line: 4, Col: 19}, {Line: 4, Col: 26}} {
 		sym := fa.SymbolAt(at)

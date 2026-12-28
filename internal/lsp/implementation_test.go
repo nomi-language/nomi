@@ -30,7 +30,7 @@ func TestImplementation_InterfaceName(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// `interface Speech {` — Speech starts at line 0 (zero-based), col 10.
 	params := &protocol.ImplementationParams{
@@ -39,7 +39,7 @@ func TestImplementation_InterfaceName(t *testing.T) {
 			Position:     protocol.Position{Line: 0, Character: 11},
 		},
 	}
-	result, err := s.textDocumentImplementation(nil, params)
+	result, err := ask(s, s.textDocumentImplementation, params)
 	if err != nil {
 		t.Fatalf("implementation request returned error: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestImplementation_InterfaceMethod(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	// Cursor on `speak` inside the interface body. The line reads
 	// `  fn speak(value: self) -> String` — `speak` starts at line 1
@@ -87,7 +87,7 @@ func TestImplementation_InterfaceMethod(t *testing.T) {
 			Position:     protocol.Position{Line: 1, Character: 5},
 		},
 	}
-	result, err := s.textDocumentImplementation(nil, params)
+	result, err := ask(s, s.textDocumentImplementation, params)
 	if err != nil {
 		t.Fatalf("implementation request returned error: %v", err)
 	}
@@ -112,7 +112,7 @@ func TestImplementation_DerivedConformanceRemapsToConformanceEntry(t *testing.T)
 		"derive Hashable for Point\n" // 4  Hashable at char 7
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.ImplementationParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -120,7 +120,7 @@ func TestImplementation_DerivedConformanceRemapsToConformanceEntry(t *testing.T)
 			Position:     protocol.Position{Line: 4, Character: 10}, // on Hashable
 		},
 	}
-	result, err := s.textDocumentImplementation(nil, params)
+	result, err := ask(s, s.textDocumentImplementation, params)
 	if err != nil {
 		t.Fatalf("implementation request returned error: %v", err)
 	}
@@ -146,7 +146,7 @@ func TestImplementation_DerivedConformanceAmongMultipleDerivesRemapsToEntry(t *t
 		"derive Hashable for Point\n" // 5  Hashable at char 7
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.ImplementationParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -154,7 +154,7 @@ func TestImplementation_DerivedConformanceAmongMultipleDerivesRemapsToEntry(t *t
 			Position:     protocol.Position{Line: 5, Character: 10}, // on Hashable
 		},
 	}
-	result, err := s.textDocumentImplementation(nil, params)
+	result, err := ask(s, s.textDocumentImplementation, params)
 	if err != nil {
 		t.Fatalf("implementation request returned error: %v", err)
 	}
@@ -175,7 +175,7 @@ func TestImplementation_UnrelatedSymbolReturnsNil(t *testing.T) {
 	uri := "file:///test.nomi"
 
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.ImplementationParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -183,7 +183,7 @@ func TestImplementation_UnrelatedSymbolReturnsNil(t *testing.T) {
 			Position:     protocol.Position{Line: 0, Character: 12}, // on `x`
 		},
 	}
-	result, err := s.textDocumentImplementation(nil, params)
+	result, err := ask(s, s.textDocumentImplementation, params)
 	if err != nil {
 		t.Fatalf("implementation request returned error: %v", err)
 	}
@@ -207,7 +207,7 @@ func TestImplementation_ADerivedFunctionGoesToItsDerive(t *testing.T) {
 		"end\n"
 	uri := "file:///test.nomi"
 	s := NewServer()
-	s.docs.Open(uri, input)
+	openText(s, uri, input)
 
 	params := &protocol.ImplementationParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -215,7 +215,7 @@ func TestImplementation_ADerivedFunctionGoesToItsDerive(t *testing.T) {
 			Position:     protocol.Position{Line: 7, Character: 12}, // on hash
 		},
 	}
-	result, err := s.textDocumentImplementation(nil, params)
+	result, err := ask(s, s.textDocumentImplementation, params)
 	if err != nil {
 		t.Fatalf("implementation request returned error: %v", err)
 	}

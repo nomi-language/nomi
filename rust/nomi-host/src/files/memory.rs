@@ -18,7 +18,9 @@ use std::sync::{Mutex, MutexGuard};
 
 use nomi_rt::{Shared, Value};
 
-use super::{escapes, parent_of, Access, Backend, Info, Kind, Lock, Opened, WriteMode};
+use super::{
+    escapes, parent_of, Access, Backend, Info, Kind, Lock, Opened, WriteMode, NO_TEMP_DIR,
+};
 use crate::io_error::{At, Did, IoError};
 use crate::path::{base, clean, dir};
 use crate::streams::{locked, Input};
@@ -1042,10 +1044,7 @@ impl Backend for View {
 
     fn make_temp_dir(&self) -> Did<String> {
         if self.confined() {
-            return Err(IoError::Unsupported {
-                operation: "fs.make_temp_dir",
-                target: "fs.within",
-            });
+            return Err(NO_TEMP_DIR);
         }
         let mut state = self.memory.state();
         state.make_dirs("/tmp");

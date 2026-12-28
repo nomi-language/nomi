@@ -50,6 +50,8 @@ var messageTextAllowed = map[string]string{
 		"it remembered, after a speculative check may have dropped it; both sides are keyWithoutEqualityMessage",
 	"internal/analysis/stategen/stategen.go: load": "reads go/types errors about the generated file it is about to write; " +
 		"no diagnostic of Nomi's",
+	"internal/dap/onengine.go: (*onEngine).back": "maps the Rust engine's refusal to step back, which arrives as text over its " +
+		"debug protocol, to the VM's own error values; a debugger refusal is not a diagnostic",
 	"vmhost/debugeval.go: (*DebugExpr).failureText": "strips the `line N: ` a run-time trap's text starts with, " +
 		"for a debugger expression; a trap is not a diagnostic and carries its line only in its text here",
 }

@@ -27,8 +27,7 @@ func TestLiteralBodyAt(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			off := strings.Index(tt.src, cursorMark)
-			content := strings.Replace(tt.src, cursorMark, "", 1)
+			content, off := splitMark(t, tt.src)
 			lb, ok := literalBodyAt(content, off)
 			if ok != tt.ok || lb.tag != tt.tag {
 				t.Fatalf("literalBodyAt = %+v, %v; want tag %q, %v", lb, ok, tt.tag, tt.ok)

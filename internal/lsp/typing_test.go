@@ -434,12 +434,16 @@ func (ss *typingSession) at(method string, pos protocol.Position) map[string]any
 	return map[string]any{"textDocument": ss.doc(), "position": pos}
 }
 
+// completionTriggers are the characters that open completion as they are
+// typed.
+const completionTriggers = ".>{}\"`:,"
+
 // completeAt asks for completion at pos, triggered by the character
 // before it when that is a trigger character, and returns the first item.
 func (ss *typingSession) completeAt(pos protocol.Position, before string) *protocol.CompletionItem {
 	params := ss.at("textDocument/completion", pos)
 	params["context"] = map[string]any{"triggerKind": 1}
-	if before != "" && strings.Contains(".>{}\"`:,", before) {
+	if before != "" && strings.Contains(completionTriggers, before) {
 		params["context"] = map[string]any{"triggerKind": 2, "triggerCharacter": before}
 	}
 	var list json.RawMessage
@@ -684,34 +688,42 @@ var closers = map[rune]string{'(': ")", '[': "]", '{': "}", '"': `"`}
 // time. An opening bracket or quote inserts its closer after the cursor;
 // typing that closer later steps over it, as editors do.
 func typeStretch(ss *typingSession, before, typed, after string, batteryEvery int) {
-	var pending []string // auto-inserted closers after the cursor, innermost first
-	cur := before
+	cur := typedText{text: before}
 	n := 0
 	for _, r := range typed {
-		ch := string(r)
-		switch {
-		case len(pending) > 0 && pending[0] == ch:
-			pending = pending[1:]
-			cur += ch
-		case r == '\n':
-			// A newline drops the pending closers onto the line below.
-			cur += ch
-		default:
-			cur += ch
-			if c, ok := closers[r]; ok && (r != '"' || !strings.HasSuffix(cur[:len(cur)-1], `\`)) {
-				pending = append([]string{c}, pending...)
-			}
-		}
-		ss.setText(cur + strings.Join(pending, "") + after)
-		ss.keystroke(len(cur))
+		cur.key(r)
+		ss.setText(cur.text + cur.closing() + after)
+		ss.keystroke(len(cur.text))
 		n++
 		if n%batteryEvery == 0 {
-			ss.battery(len(cur))
+			ss.battery(len(cur.text))
 		}
 	}
-	ss.setText(cur + strings.Join(pending, "") + after)
-	ss.battery(len(cur))
+	ss.setText(cur.text + cur.closing() + after)
+	ss.battery(len(cur.text))
 }
+
+// typedText is the text before the cursor as it is typed, and the closers
+// an editor put after it, innermost first.
+type typedText struct {
+	text    string
+	pending []string
+}
+
+// key types r.
+func (t *typedText) key(r rune) {
+	ch := string(r)
+	t.text += ch
+	if len(t.pending) > 0 && t.pending[0] == ch {
+		t.pending = t.pending[1:]
+		return
+	}
+	if c, ok := closers[r]; ok && (r != '"' || !strings.HasSuffix(t.text[:len(t.text)-1], `\`)) {
+		t.pending = append([]string{c}, t.pending...)
+	}
+}
+
+func (t *typedText) closing() string { return strings.Join(t.pending, "") }
 
 // typingSeed is one document to type, with the files beside it.
 type typingSeed struct {

@@ -3,7 +3,6 @@ package lsp
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"testing"
 
@@ -28,7 +27,7 @@ enum Color
 end`
 
 	// 1. Parse with recovery
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, errs := parser.ParseWithRecovery(tokens)
 	if len(errs) != 0 {
 		t.Fatalf("unexpected parse errors: %v", errs)
@@ -64,7 +63,7 @@ end`
 
 	// 7. Verify document manager round-trip
 	dm := analysis.NewDocumentManager()
-	doc := dm.Open("file:///test.nomi", input)
+	doc := openIn(dm, "file:///test.nomi", input)
 	if doc.Analysis.ModuleScope.Lookup("User") == nil {
 		t.Error("document manager should analyze on open")
 	}
@@ -77,7 +76,7 @@ fn valid(x: Int) -> Int
     x + 1
 end`
 
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, errs := parser.ParseWithRecovery(tokens)
 
 	// Should have errors
@@ -130,7 +129,7 @@ impl Display for Point
     end
 end`
 
-	tokens := lexer.Lex(input)
+	tokens := lexText(input)
 	nodes, errs := parser.ParseWithRecovery(tokens)
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
@@ -192,7 +191,7 @@ func TestGoToDefinition_StdlibFunction(t *testing.T) {
 	source := `import std::io
 io.inspect(42)`
 
-	tokens := lexer.Lex(source)
+	tokens := lexText(source)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 
@@ -212,7 +211,7 @@ io.inspect(42)`
 func TestCompletion_IncludesPrimitivesSymbols(t *testing.T) {
 	source := `x = So`
 
-	tokens := lexer.Lex(source)
+	tokens := lexText(source)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes = ast.LowerTypeBodies(nodes)
 

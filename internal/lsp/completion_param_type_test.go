@@ -226,12 +226,12 @@ func TestCompletion_ParamTypeNotInPatternsOrFields(t *testing.T) {
 func TestCompletion_ParamTypeRunsNoAnalysis(t *testing.T) {
 	s := NewServer()
 	uri := "file:///param_type_stale.nomi"
-	s.docs.Open(uri, paramTypeDecls+"fn main() end\n")
+	openText(s, uri, paramTypeDecls+"fn main() end\n")
 	before := s.docs.Snapshot(uri).AnalyzedVersion
 
 	content, pos := splitCursor(t, paramTypeDecls+"fn main()\nend\n\nfn slay(game, command"+cursorMark)
 	s.docs.SetText(uri, content)
-	res, err := s.textDocumentCompletion(nil, &protocol.CompletionParams{
+	res, err := ask(s, s.textDocumentCompletion, &protocol.CompletionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
 			Position:     pos,
