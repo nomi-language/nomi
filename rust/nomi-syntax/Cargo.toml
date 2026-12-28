@@ -7,3 +7,4 @@ publish.workspace = true
 
 [dependencies]
 nomi-text = { path = "../nomi-text" }
+nomi-num = { path = "../nomi-num" }

@@ -8,8 +8,12 @@
 //! The Go front end (`internal/lexer`, `internal/parser`) is the
 //! specification: `tests/differential.rs` compares the two.
 
+pub mod ast;
+pub mod diagnostic;
 pub mod keyword;
 pub mod lexer;
+pub mod parser;
 pub mod precedence;
+pub mod shape;
 pub mod strlit;
 pub mod token;

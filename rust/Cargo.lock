@@ -155,6 +155,7 @@ dependencies = [
 name = "nomi-syntax"
 version = "0.0.0"
 dependencies = [
+ "nomi-num",
  "nomi-text",
 ]
 

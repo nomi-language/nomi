@@ -268,6 +268,25 @@ impl<'s> Token<'s> {
         self.extra.as_ref().map_or("", |x| &x.source)
     }
 
+    /// One past the token's last byte.
+    pub fn finish(&self) -> Pos {
+        if let Some(end) = self.end {
+            return end;
+        }
+        match self.text.rfind('\n') {
+            None => self.pos.right(self.text.len()),
+            Some(i) => Pos::new(
+                self.pos.line + self.text.matches('\n').count() as u32,
+                (self.text.len() - i) as u32,
+            ),
+        }
+    }
+
+    /// Whether `next` starts right where this token's text ends.
+    pub fn touches(&self, next: &Token) -> bool {
+        next.pos == self.pos.right(self.text.len())
+    }
+
     pub fn is(&self, kind: TokenKind) -> bool {
         self.kind == kind
     }
