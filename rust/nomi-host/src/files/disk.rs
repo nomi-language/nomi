@@ -5,15 +5,18 @@
 //! [`Disk::at`] finds for both.
 //!
 //! A lock is one of the open file, which no other handle of the program has
-//! and which goes when it is closed (`F_OFD_SETLK`). No crate has that call for
-//! macOS, so there a lock is on the whole of a file (`flock`, whose locks keep
-//! out the others), and one on a part of it is unsupported.
+//! and which goes when it is closed (`F_OFD_SETLK`). `nix` makes that call on
+//! Linux and `ofd` on macOS. Another system has no locks, as with Go.
 
 use std::fs::{self, DirBuilder};
 use std::io::{Error, ErrorKind, Write};
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use std::os::fd::AsFd;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::{DirBuilderExt, FileExt, MetadataExt};
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use nix::libc;
 use nix::sys::stat::{fchmodat, FchmodatFlags};
 use nix::unistd::{Gid, Group, Uid, User};
 use nomi_num::Int;
@@ -25,6 +28,8 @@ use rustix::fs::{
 use rustix::io::{retry_on_intr, Errno};
 
 use super::beneath::{entries, file_type, Fault, Place, Root, Slash, Stop};
+#[cfg(target_os = "macos")]
+use super::ofd::set_lock;
 use super::{
     escapes, parent_of, Access, Backend, Info, Kind, Lock, Opened, WriteMode, NO_TEMP_DIR,
 };
@@ -72,42 +77,30 @@ fn usage(file: &File) -> rustix::io::Result<[u64; 3]> {
     Ok([is.f_blocks, is.f_bfree, is.f_bavail].map(|blocks| blocks.wrapping_mul(size)))
 }
 
-/// Makes the open file's lock on some octets this one, unless another's is in
-/// the way.
-#[cfg(target_os = "linux")]
-fn set_lock(file: &File, lock: Lock, start: i64, length: i64) -> Result<std::io::Result<()>, Halt> {
-    use nix::fcntl::{fcntl, FcntlArg};
-    use nix::libc;
-
+/// What `F_OFD_SETLK` is given to make a lock on some octets this one. A
+/// `length` of 0 is every octet from `start` on.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) fn flock(lock: Lock, start: i64, length: i64) -> libc::flock {
     let kind = match lock {
         Lock::None => libc::F_UNLCK,
         Lock::Shared => libc::F_RDLCK,
         Lock::Exclusive => libc::F_WRLCK,
     };
-    let wanted = libc::flock {
+    libc::flock {
         l_type: kind as _,
         l_whence: libc::SEEK_SET as _,
         l_start: start as _,
         l_len: length as _,
         l_pid: 0,
-    };
-    let set = fcntl(file, FcntlArg::F_OFD_SETLK(&wanted));
-    Ok(set.map(drop).map_err(Error::from))
+    }
 }
 
-#[cfg(not(target_os = "linux"))]
-fn set_lock(file: &File, lock: Lock, start: i64, length: i64) -> Result<std::io::Result<()>, Halt> {
-    use rustix::fs::{flock, FlockOperation};
+#[cfg(target_os = "linux")]
+fn set_lock(file: impl AsFd, lock: Lock, start: i64, length: i64) -> std::io::Result<()> {
+    use nix::fcntl::{fcntl, FcntlArg};
 
-    if (start, length) != (0, 0) {
-        return Err(Halt::unsupported("a lock on a part of a file of the disk"));
-    }
-    let wanted = match lock {
-        Lock::None => FlockOperation::NonBlockingUnlock,
-        Lock::Shared => FlockOperation::NonBlockingLockShared,
-        Lock::Exclusive => FlockOperation::NonBlockingLockExclusive,
-    };
-    Ok(flock(file, wanted).map_err(Error::from))
+    let set = fcntl(file, FcntlArg::F_OFD_SETLK(&flock(lock, start, length)));
+    set.map(drop).map_err(Error::from)
 }
 
 #[derive(Clone)]
@@ -446,9 +439,10 @@ impl Opened for Named {
         self.did("sync", done)
     }
 
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn lock(&mut self, lock: Lock, start: i64, length: i64) -> Did<bool> {
         loop {
-            return match set_lock(&self.file, lock, start, length)? {
+            return match set_lock(self.file.as_fd(), lock, start, length) {
                 Ok(()) => Ok(true),
                 Err(error) if error.kind() == ErrorKind::Interrupted => continue,
                 Err(error) if error.kind() == ErrorKind::WouldBlock => Ok(false),
@@ -457,6 +451,14 @@ impl Opened for Named {
                 failed => self.did("lock", failed.map(|()| false)),
             };
         }
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    fn lock(&mut self, _: Lock, _: i64, _: i64) -> Did<bool> {
+        Err(IoError::Unsupported {
+            operation: "File.lock",
+            target: std::env::consts::OS,
+        })
     }
 
     fn close(&mut self) -> Did<()> {
@@ -782,8 +784,6 @@ fn said(path: Vec<u8>) -> Did<String> {
 
 #[cfg(test)]
 mod tests {
-    use std::fs::OpenOptions;
-
     use super::*;
 
     #[test]
@@ -804,30 +804,134 @@ mod tests {
         assert_eq!(blocks, Some(&*(total / 1024).to_string()), "{df}");
     }
 
-    #[test]
-    fn a_lock_on_a_whole_file_keeps_out_another_handle() {
-        let name = format!("nomi-lock-{}", std::process::id());
-        let path = std::env::temp_dir().join(name);
-        fs::write(&path, "text").unwrap();
-        let open = || {
-            let file = OpenOptions::new().read(true).write(true).open(&path);
-            file.unwrap()
-        };
-        let (one, other) = (open(), open());
-        let takes = |file: &File, lock| set_lock(file, lock, 0, 0).unwrap().is_ok();
-        assert!(takes(&one, Lock::Shared) && takes(&other, Lock::Shared));
-        assert!(!takes(&one, Lock::Exclusive));
-        assert!(takes(&other, Lock::None) && takes(&one, Lock::Exclusive));
-        assert!(!takes(&other, Lock::Shared));
-        // A lock goes with its handle. A program that another test starts at
-        // that moment shares the handle until it runs.
-        drop(one);
-        let goes = || {
-            std::thread::sleep(std::time::Duration::from_millis(1));
-            takes(&other, Lock::Exclusive)
-        };
-        assert!((0..5000).any(|_| goes()));
-        fs::remove_file(&path).unwrap();
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    mod locks {
+        use std::sync::Mutex;
+
+        use super::*;
+        use crate::ask::begin;
+        use crate::files::{File as Handle, Locking, OpenFile, MILLISECOND};
+        use crate::testing::{shown, Caller};
+        use crate::Reply;
+
+        /// A file of the disk to lock, which goes with this.
+        struct Locked(String);
+
+        impl Locked {
+            fn new(name: &str) -> Locked {
+                let name = format!("nomi-lock-{name}-{}", std::process::id());
+                let path = std::env::temp_dir().join(name);
+                fs::write(&path, "text").unwrap();
+                Locked(path.to_str().unwrap().to_owned())
+            }
+
+            fn open(&self) -> Box<dyn Opened> {
+                let disk = Disk::Whole(None);
+                disk.open_file(&self.0, Access::ReadWrite).unwrap()
+            }
+        }
+
+        impl Drop for Locked {
+            fn drop(&mut self) {
+                let _ = fs::remove_file(&self.0);
+            }
+        }
+
+        #[test]
+        fn a_lock_on_some_octets_keeps_out_another_handle_there_alone() {
+            let file = Locked::new("ranges");
+            let mut handles = [file.open(), file.open()];
+            let far = 1 << 40;
+            for (what, handle, lock, start, length, taken) in [
+                ("exclusive", 0, Lock::Exclusive, 0, 10, true),
+                ("the same octets", 1, Lock::Exclusive, 0, 10, false),
+                ("shared on some of them", 1, Lock::Shared, 9, 5, false),
+                ("the next ten", 1, Lock::Exclusive, 10, 10, true),
+                ("all of them", 0, Lock::Exclusive, 0, 0, false),
+                ("past the end", 0, Lock::Exclusive, far, 0, true),
+                ("one among those", 1, Lock::Shared, far + 7, 1, false),
+                ("shared in place of its own", 0, Lock::Shared, 0, 10, true),
+                ("shared beside it", 1, Lock::Shared, 0, 10, true),
+                ("exclusive beside shared", 0, Lock::Exclusive, 0, 10, false),
+                ("unlock", 1, Lock::None, 0, 10, true),
+                ("exclusive again", 0, Lock::Exclusive, 0, 10, true),
+                ("unlock some", 0, Lock::None, 0, 5, true),
+                ("those", 1, Lock::Exclusive, 0, 5, true),
+                ("the others", 1, Lock::Exclusive, 5, 1, false),
+            ] {
+                let got = handles[handle].lock(lock, start, length).unwrap();
+                assert_eq!(got, taken, "{what}");
+            }
+        }
+
+        #[test]
+        fn a_lock_goes_with_its_own_handle_alone() {
+            let file = Locked::new("close");
+            let (mut one, mut other, unrelated) = (file.open(), file.open(), file.open());
+            assert!(one.lock(Lock::Exclusive, 0, 10).unwrap());
+            // A lock of the process (`F_SETLK`) would go here.
+            drop(unrelated);
+            drop(fs::File::open(&file.0).unwrap());
+            assert!(!other.lock(Lock::Shared, 5, 1).unwrap());
+            drop(one);
+            // A program that another test starts at that moment shares the handle
+            // until it runs.
+            let mut goes = || {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+                other.lock(Lock::Exclusive, 0, 0).unwrap()
+            };
+            assert!((0..5000).any(|_| goes()));
+        }
+
+        #[test]
+        fn a_wait_for_a_lock_ends_at_the_unlock_of_another_thread() {
+            let file = Locked::new("wait");
+            let (mut one, other) = (file.open(), file.open());
+            assert!(one.lock(Lock::Exclusive, 0, 10).unwrap());
+            let other = Shared::new(Handle(Mutex::new(Some(OpenFile {
+                name: file.0.as_str().into(),
+                file: other,
+                writable: true,
+                at: 0,
+            }))));
+            let locking = Locking {
+                file: other.clone(),
+                lock: Lock::Shared,
+                start: Int::from(5_i64),
+                length: Int::from(10_i64),
+                // The caller's clock stands still, so the wait has no end of its own.
+                wait: Int::from(1_i64),
+                until: None,
+                pause: MILLISECOND,
+            };
+            let mut caller = Caller::default();
+            let mut reply = begin(&mut caller, locking).unwrap();
+            let mut goes_on = |reply| match reply {
+                Reply::Ask(ask) => {
+                    std::thread::sleep(std::time::Duration::from_millis(1));
+                    ask.answer(&mut caller, &nomi_rt::Value::Unit).unwrap()
+                }
+                done => done,
+            };
+            for _ in 0..5 {
+                reply = goes_on(reply);
+                assert!(matches!(reply, Reply::Ask(_)), "the other has the lock");
+            }
+            let unlock = std::thread::spawn(move || {
+                assert!(one.lock(Lock::None, 0, 10).unwrap());
+                one
+            });
+            for _ in 0..5000 {
+                reply = goes_on(reply);
+            }
+            let mut one = unlock.join().unwrap();
+            let Reply::Value(got) = reply else {
+                panic!("the wait goes on after the unlock");
+            };
+            assert_eq!(shown(&got), "Ok(true)");
+            assert!(!one.lock(Lock::Exclusive, 0, 10).unwrap());
+            drop(other);
+        }
     }
 
     #[test]

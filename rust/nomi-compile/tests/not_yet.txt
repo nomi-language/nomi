@@ -1,3 +1,1 @@
-corpus/02-testing/fs_disk_test.nomi report: unsupported: a lock on a part of a file of the disk
-stdlib/fs/testing report: unsupported: a lock on a part of a file of the disk
 stdlib/system report: unsupported: host system/host.memory
