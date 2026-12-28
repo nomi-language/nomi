@@ -717,8 +717,8 @@ impl<'a> Walk<'_, '_, 'a> {
         }
         let found = match &node.kind {
             NodeKind::Binary(x) => {
-                let by_impl = !matches!(x.op.0, "and" | "or")
-                    && !(self.is_plain(&x.left) && self.is_plain(&x.right));
+                let plain = self.is_plain(&x.left) && self.is_plain(&x.right);
+                let by_impl = !plain && !matches!(x.op.0, "and" | "or");
                 x.op.0 == "|>" || by_impl || self.may_call(&x.left) || self.may_call(&x.right)
             }
             NodeKind::Unary(x) => !self.is_plain(&x.right) || self.may_call(&x.right),

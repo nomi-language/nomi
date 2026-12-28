@@ -1113,7 +1113,7 @@ impl<'a> Checker<'_, 'a> {
             _ => None,
         });
         let is_named = |x: &Node| matches!(x.kind, NodeKind::NamedArg(_));
-        let last = || args.clone().filter(|x| !is_named(x)).last();
+        let last = || args.clone().rfind(|x| !is_named(x));
         let Some(callback) = named.next().or_else(last) else {
             return false;
         };

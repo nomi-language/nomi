@@ -357,6 +357,12 @@ pub(crate) fn overlaps(declared: &mut Declaring<'_>, file: FileId, node: &Node) 
     Coherence { declared, all }.overlaps(file, node);
 }
 
+/// An interface's arguments in an impl, where the impl has types.
+type Arguments = Option<Vec<Option<TypeId>>>;
+
+/// The impls of one interface for one type at the same arguments.
+type Instance = (Arguments, Vec<ImplId>);
+
 struct Coherence<'d, 'a> {
     declared: &'d mut Declaring<'a>,
     all: Vec<ImplId>,
@@ -459,7 +465,7 @@ impl<'a> Coherence<'_, 'a> {
                 continue;
             }
             let args = |id| self.program().head(id).map(|x| x.args.clone());
-            let mut instances: Vec<(_, Vec<ImplId>)> = Vec::new();
+            let mut instances: Vec<Instance> = Vec::new();
             for id in group {
                 let args = args(id);
                 match instances.iter_mut().find(|x| x.0 == args) {
@@ -473,7 +479,7 @@ impl<'a> Coherence<'_, 'a> {
         }
     }
 
-    fn duplicate(&mut self, group: &[ImplId], all: &[(Option<Vec<Option<TypeId>>>, Vec<ImplId>)]) {
+    fn duplicate(&mut self, group: &[ImplId], all: &[Instance]) {
         let mut group = group.to_vec();
         // The name alone is only for a type that has no other `Debug`.
         let made = |x: &ImplId| self.block(*x).origin == ImplOrigin::NameOnlyDebug;
@@ -552,14 +558,9 @@ impl<'a> Coherence<'_, 'a> {
 
     /// The interface with the arguments that `id` writes, apart from those of
     /// the others of `all`.
-    fn instance_text(
-        &mut self,
-        id: ImplId,
-        interface: DeclId,
-        all: &[(Option<Vec<Option<TypeId>>>, Vec<ImplId>)],
-    ) -> Box<str> {
+    fn instance_text(&mut self, id: ImplId, interface: DeclId, all: &[Instance]) -> Box<str> {
         let written = self.program().head(id).is_some_and(|x| x.written);
-        let mut whole = |args: &Option<Vec<Option<TypeId>>>| {
+        let mut whole = |args: &Arguments| {
             let args: Vec<TypeId> = args.clone()?.into_iter().collect::<Option<_>>()?;
             Some(self.declared.program.types.named(interface, &args))
         };
