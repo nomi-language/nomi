@@ -1,0 +1,206 @@
+//! What a program is started with.
+//!
+//! A file with a `fn main` is an entry, and only an entry has a `fn boot`,
+//! which makes the program's app from a `Startup`. A program is given its
+//! `Startup`, so only tests make one, and only they call a `boot`.
+
+use nomi_syntax::ast::{AttachedTest, FuncDef, Node, NodeId, NodeKind, TestDecl};
+use nomi_syntax::shape::{cast, walk, Field};
+use nomi_syntax::token::Pos;
+
+use crate::arena::{DeclId, TypeId};
+use crate::diagnostic::Problem;
+use crate::known::Item;
+use crate::program::{DeclKind, Meaning, Means, Program, Shape};
+use crate::types::TypeKind;
+
+use super::{At, Rules, Site};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Misstart {
+    /// A `fn boot` in a file without a `fn main`.
+    BootElsewhere,
+    /// One that does not take a `Startup`.
+    BootTakes,
+    BootReturns,
+    MainReturns,
+    /// `Startup.new` outside a test.
+    StartupMade,
+    /// A `boot` that something but a test calls.
+    BootCalled,
+}
+
+impl Misstart {
+    pub(crate) fn code(&self) -> &'static str {
+        match self {
+            Misstart::BootReturns => "boot-result",
+            Misstart::StartupMade => "startup-new-outside-test",
+            _ => "",
+        }
+    }
+
+    pub(crate) fn message(&self) -> &'static str {
+        match self {
+            Misstart::BootElsewhere => {
+                "`boot` belongs in an entry file, one that defines `fn main`; a `group` names an \
+                 entry's boot with `boot entry.boot(Startup.new())`"
+            }
+            Misstart::BootTakes => {
+                "boot takes `startup: Startup` and returns the application struct in a Result: \
+                 `fn boot(startup: Startup) -> Result<App, E>`"
+            }
+            Misstart::BootReturns => {
+                "boot must return `Result<App, E>`: the application struct, or the error that \
+                 stops the program"
+            }
+            Misstart::MainReturns => "`main` must return `Unit` or `Result<Unit, E>`",
+            Misstart::StartupMade => {
+                "`Startup.new` builds a test's startup; a program receives its `Startup` in \
+                 `boot`"
+            }
+            Misstart::BootCalled => {
+                "entry-point boot cannot be called or captured as an ordinary function; a \
+                 `group` calls it on its `boot` line, and a test may call it to check the Result \
+                 it returns"
+            }
+        }
+    }
+}
+
+/// The function `name` among a file's declarations.
+fn function_of<'a>(tree: &'a [Node], name: &str) -> Option<(&'a Node, &'a FuncDef)> {
+    tree.iter().find_map(|node| match &node.kind {
+        NodeKind::FuncDef(x) if &*x.name == name => Some((node, &**x)),
+        _ => None,
+    })
+}
+
+/// Whether the function `decl` is the `boot` of an entry, whose file is
+/// `tree`.
+pub(crate) fn is_entry_boot(program: &Program, tree: &[Node], decl: DeclId) -> bool {
+    let of = &program.decls[decl];
+    let named = program.text(of.name) == "boot" && of.kind == DeclKind::Function;
+    named && of.holder.is_none() && function_of(tree, "main").is_some()
+}
+
+impl<'a> Rules<'_, 'a> {
+    pub(super) fn starts(&mut self) {
+        let tree = self.tree();
+        let main = function_of(tree, "main");
+        if let Some((node, boot)) = function_of(tree, "boot") {
+            let found = match main {
+                None => Some((node.head.pos, Misstart::BootElsewhere)),
+                Some(_) => self.boot(node, boot),
+            };
+            if let Some((pos, what)) = found {
+                self.report(pos, Problem::Misstart(what));
+            }
+        }
+        if let Some((node, main)) = main {
+            let program = self.program();
+            let unit = |ty: TypeId| match program.types.kind(ty) {
+                TypeKind::Named(decl, _) => program.known.is(*decl, Item::Unit),
+                kind => matches!(kind, TypeKind::Unknown),
+            };
+            let returns = self.returns(node.head.id);
+            let fits = returns.is_none_or(|x| unit(self.of_result(x).unwrap_or(x)));
+            if let Some(ty) = main.return_type_expr.as_deref().filter(|_| !fits) {
+                self.report(ty.head.pos, Problem::Misstart(Misstart::MainReturns));
+            }
+        }
+        self.test_only();
+    }
+
+    fn returns(&self, node: NodeId) -> Option<TypeId> {
+        let decl = self.declared.by_node.get(&(self.file, node))?;
+        let Meaning::Function(of) = self.program().meaning(*decl) else {
+            return None;
+        };
+        self.program().types.as_func(of.ty).map(|x| x.ret)
+    }
+
+    /// `T` of a `Result<T, E>`.
+    fn of_result(&self, ty: TypeId) -> Option<TypeId> {
+        let (decl, args) = self.program().types.as_named(ty)?;
+        let is = self.program().known.is(decl, Item::Result);
+        args.first().copied().filter(|_| is)
+    }
+
+    fn boot(&self, node: &Node, x: &FuncDef) -> Option<(Pos, Misstart)> {
+        let program = self.program();
+        let decl = self.declared.by_node.get(&(self.file, node.head.id))?;
+        let Meaning::Function(of) = program.meaning(*decl) else {
+            return None;
+        };
+        let of = program.types.as_func(of.ty)?;
+        let startup = |ty: TypeId| {
+            let decl = program.types.as_named(ty).map(|x| x.0);
+            decl.is_some_and(|x| program.known.is(x, Item::Startup))
+        };
+        let takes = match (&of.params[..], &x.params[..]) {
+            (&[ty], [param]) => startup(ty) && param.default.is_none(),
+            _ => false,
+        };
+        if !takes || !x.type_params.is_empty() {
+            return Some((node.head.pos, Misstart::BootTakes));
+        }
+        let app = self.of_result(of.ret);
+        let is_app = app.is_some_and(|app| match program.types.kind(app) {
+            TypeKind::Record(_) => true,
+            TypeKind::Named(decl, _) => {
+                let of = program.type_decl(*decl).map(|x| &x.shape);
+                matches!(of, Some(Shape::Struct { .. }))
+            }
+            _ => false,
+        });
+        let at = x
+            .return_type_expr
+            .as_ref()
+            .map_or(node.head.pos, |x| x.head.pos);
+        (!is_app).then_some((at, Misstart::BootReturns))
+    }
+
+    /// Reports the uses outside tests of what is for tests.
+    fn test_only(&mut self) {
+        if &*self.declared.sources[self.file].package == "std" {
+            return;
+        }
+        let mut called = Vec::new();
+        let mut named = Vec::new();
+        self.every(&mut |at| {
+            let mut inside = |head, shape| {
+                let site = Site::of(At { head, shape });
+                called.extend(site.and_then(|x| At::node(&x.call.func).name_pos()));
+                true
+            };
+            if let Some(test) = cast::<TestDecl>(at.shape) {
+                for part in [&test.boot, &test.setup].into_iter().flatten() {
+                    walk(part.view(), &mut inside);
+                }
+                if let Some(body) = &test.body {
+                    walk(body.view(), &mut inside);
+                }
+            } else if let Some(test) = cast::<AttachedTest>(at.shape) {
+                walk(test.body.view(), &mut inside);
+            }
+            named.extend(at.name_pos());
+        });
+        // A name after a dot is a name of its own too.
+        named.dedup();
+        for pos in named {
+            let Some(Means::Decl(decl)) = self.means(pos).filter(|_| !called.contains(&pos)) else {
+                continue;
+            };
+            let program = self.program();
+            let tree = &self.declared.sources[program.decls[decl].file].tree;
+            let what = if program.std_function(decl) == Some((Item::Startup, "new")) {
+                Misstart::StartupMade
+            } else if is_entry_boot(program, tree, decl) {
+                Misstart::BootCalled
+            } else {
+                continue;
+            };
+            self.report(pos, Problem::Misstart(what));
+        }
+    }
+}

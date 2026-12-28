@@ -12,6 +12,7 @@ use crate::arena::{DeclId, FileId, TypeId};
 use crate::coherence::Incoherence;
 use crate::conformance::Nonconforming;
 use crate::coverage::Coverage;
+use crate::declare::values::Held;
 use crate::exit::BadExit;
 use crate::known::Item;
 use crate::lack::Lack;
@@ -20,10 +21,12 @@ use crate::mispattern::Mispattern;
 use crate::names::Name;
 use crate::program::{DeclKind, Program, Shape};
 use crate::refusal::Refusal;
+use crate::rules::entry::Misstart;
 use crate::rules::exits::Useless;
 use crate::rules::instances::Growth;
 use crate::rules::iteration::Misplaced;
 use crate::rules::recursion::Endless;
+use crate::rules::repeats::Miswritten;
 use crate::rules::returns::Idle;
 use crate::rules::visibility::Unseen;
 use crate::types::TypeKind;
@@ -295,6 +298,23 @@ pub enum Problem {
     Lack(Lack),
     Useless(Useless),
     Unseen(Box<Unseen>),
+    Misstart(Misstart),
+    /// A group's `boot` that is no call of an entry's.
+    GroupBoot {
+        called: Option<Box<str>>,
+    },
+    Miswritten(Miswritten),
+    /// `derive` of an interface that the file does not name.
+    DerivedOutOfScope {
+        written: Box<str>,
+        import: Box<str>,
+    },
+    /// A type each value of which would hold another.
+    ValueCycle {
+        kind: &'static str,
+        name: Name,
+        path: Vec<Held>,
+    },
     Incoherent(Box<Incoherence>),
     Grows(Box<Growth>),
     Nonconforming(Box<Nonconforming>),
@@ -711,6 +731,7 @@ impl Problem {
             Problem::Lack(x) => x.code(),
             Problem::Useless(x) => x.code(),
             Problem::Unseen(x) => x.code(),
+            Problem::Misstart(x) => x.code(),
             Problem::Incoherent(x) => x.code(),
             Problem::Grows(_) => "polymorphic-recursion",
             Problem::Nonconforming(x) => x.code(),
@@ -858,6 +879,30 @@ impl Problem {
             Problem::Lack(x) => x.message(program),
             Problem::Useless(x) => x.message(),
             Problem::Unseen(x) => x.message(program),
+            Problem::Misstart(x) => x.message().into(),
+            Problem::GroupBoot { called: None } => "`boot` in a `group` calls an entry's boot, \
+                                                    such as `boot server.boot(Startup.new())`"
+                .into(),
+            Problem::GroupBoot { called: Some(x) } => format!(
+                "`boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines \
+                 `fn main`, such as `boot server.boot(Startup.new())`; `{x}` is not one"
+            ),
+            Problem::Miswritten(x) => x.message(),
+            Problem::DerivedOutOfScope { written, import } => {
+                format!("`{written}` is not in scope — import `{import}`")
+            }
+            Problem::ValueCycle { kind, name, path } => {
+                let name = program.text(*name);
+                let held = path.iter().map(|(of, part)| match part {
+                    Some(part) => format!("{}.{}", program.text(*of), program.text(*part)),
+                    None => program.text(*of).to_string(),
+                });
+                let held: Vec<String> = held.collect();
+                format!(
+                    "{kind} '{name}' is defined in terms of itself ({} → {name})",
+                    held.join(" → ")
+                )
+            }
             Problem::Incoherent(x) => x.message(program),
             Problem::Grows(x) => x.message(program),
             Problem::Nonconforming(x) => x.message(program),

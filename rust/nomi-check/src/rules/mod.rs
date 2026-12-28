@@ -11,13 +11,17 @@
 //! - [`recursion`]: a function that calls itself with what it was given.
 //! - [`returns`]: a `return` that changes nothing.
 //! - [`visibility`]: who sees what a declaration names.
+//! - [`entry`]: a program's `main` and `boot`, and what is only for tests.
+//! - [`repeats`]: names written twice, and what a body may not declare.
 //! - [`endless`]: a call that would go over an iterator that never ends.
 
 pub mod endless;
+pub mod entry;
 pub mod exits;
 pub mod instances;
 pub mod iteration;
 pub mod recursion;
+pub mod repeats;
 pub mod returns;
 pub mod visibility;
 
@@ -53,6 +57,16 @@ pub(crate) fn statements(declared: &mut Declaring<'_>, file: FileId) {
     rules.recursion();
 }
 
+/// Reports what `file` does wrong as the entry of a program.
+pub(crate) fn starts(declared: &mut Declaring<'_>, file: FileId) {
+    Rules { declared, file }.starts();
+}
+
+/// Reports the names that `file` writes twice.
+pub(crate) fn repeats(declared: &mut Declaring<'_>, file: FileId) {
+    Rules { declared, file }.repeats();
+}
+
 /// Reports what `file` names and does not see, and its declarations that
 /// name what fewer files see.
 pub(crate) fn visibility(declared: &mut Declaring<'_>, file: FileId) {
@@ -75,14 +89,14 @@ pub(crate) fn iterations(declared: &mut Declaring<'_>, file: FileId) {
 
 /// A place in a walk over the text.
 #[derive(Clone, Copy)]
-struct At<'a> {
+pub(crate) struct At<'a> {
     /// Absent for a record, which is a part of its node.
     head: Option<&'a Head>,
     shape: &'a dyn Shape,
 }
 
 impl<'a> At<'a> {
-    fn node(node: &'a Node) -> At<'a> {
+    pub(crate) fn node(node: &'a Node) -> At<'a> {
         At {
             head: Some(&node.head),
             shape: node.kind.inner(),
@@ -104,7 +118,7 @@ impl<'a> At<'a> {
     }
 
     /// Where the name that this is, or the last of a dotted one, is written.
-    fn name_pos(self) -> Option<Pos> {
+    pub(crate) fn name_pos(self) -> Option<Pos> {
         if let Some(x) = cast::<FieldAccess>(self.shape) {
             return Some(x.field.head.pos);
         }
@@ -114,7 +128,7 @@ impl<'a> At<'a> {
 
     /// A name with what stands before its dots, as a message writes what is
     /// called.
-    fn name_text(self) -> String {
+    pub(crate) fn name_text(self) -> String {
         if let Some(x) = cast::<Ident>(self.shape) {
             return x.name.to_string();
         }

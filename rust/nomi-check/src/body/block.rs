@@ -12,7 +12,8 @@ use crate::elaborate::{Assertion as Asserted, Step};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
-use crate::program::{LocalKind, Shape};
+use crate::program::{LocalKind, Means, Shape};
+use crate::rules::{entry, At};
 use crate::types::TypeKind;
 
 use super::flow::{is_statement, Above};
@@ -503,7 +504,7 @@ impl<'a> Checker<'_, 'a> {
             };
         }
         if let Some(boot) = &x.boot {
-            self.test_boot(boot);
+            self.test_boot(boot, x.boot_pos);
         }
         let mut context = self.unit();
         if let Some(setup) = &x.setup {
@@ -521,19 +522,30 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// `boot` of a group: a value of the program's app, or a function that
-    /// makes it from a `Startup`.
-    fn test_boot(&mut self, boot: &'a Node) {
-        let startup = self.std(Item::Startup, &[]);
-        match (&boot.kind, startup) {
-            (NodeKind::Lambda(x), Some(startup)) if !x.params.is_empty() => {
-                let hole = self.hole();
-                let want = self.program().types.func(&[startup], hole);
-                self.expr_as(boot, want);
-            }
-            _ => {
-                self.expr(boot);
-            }
+    /// `boot` of a group: a call of an entry's.
+    fn test_boot(&mut self, boot: &'a Node, pos: Pos) {
+        let NodeKind::Call(call) = &boot.kind else {
+            self.problem(pos, Problem::GroupBoot { called: None });
+            self.expr(boot);
+            return;
+        };
+        self.expr(boot);
+        let named = At::node(&call.func);
+        let used = named.name_pos().map(|x| (self.file(), x));
+        let done = &self.declared.program.uses;
+        let used = used.and_then(|x| self.body.uses.get(x.1).or(done.get(&x)));
+        let decl = used.and_then(|x| match x.means {
+            Means::Decl(decl) => Some(decl),
+            _ => None,
+        });
+        let is = decl.is_some_and(|decl| {
+            let program = &self.declared.program;
+            let tree = &self.declared.sources[program.decls[decl].file].tree;
+            entry::is_entry_boot(program, tree, decl)
+        });
+        if !is {
+            let called = Some(named.name_text().into());
+            self.problem(pos, Problem::GroupBoot { called });
         }
     }
 

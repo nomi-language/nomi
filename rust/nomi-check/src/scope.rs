@@ -20,6 +20,7 @@ use crate::arena::{DeclId, FileId, ImplId, ScopeId};
 use crate::diagnostic::{Diagnostic, Missing, Problem};
 use crate::known::{Item, ITEMS};
 use crate::names::Name;
+use crate::print::spelled;
 use crate::program::{
     Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means, ModuleImport,
     Program, Target, Use,
@@ -669,6 +670,7 @@ impl<'a> Scoping<'a> {
                 let Some(&(item, function)) = derived else {
                     continue;
                 };
+                self.derived_in_scope(file, scope, item, interface);
                 let interface = self.program.known.get(item);
                 let id = self.add_impl(file, ImplOrigin::Derive, &node.head, receiver, interface);
                 if let Some(function) = function {
@@ -714,6 +716,30 @@ impl<'a> Scoping<'a> {
                 self.conversion(file, node, ty);
             }
         }
+    }
+
+    /// Reports an interface that a `derive` names and the file does not see.
+    /// Every type has a `Debug`, so its name needs no import.
+    fn derived_in_scope(&mut self, file: FileId, scope: ScopeId, item: Item, written: &TypeExpr) {
+        let qualified = head_name(written).is_some_and(|x| x.0.is_some());
+        let name = self.program.names.find(known_name(item));
+        let seen = match qualified {
+            true => self.type_named(scope, written).is_some(),
+            false => name.is_some_and(|x| self.program.lookup(scope, x).is_some()),
+        };
+        if seen || item == Item::Debug && !qualified {
+            return;
+        }
+        let module = ITEMS.iter().find(|x| x.0 == item).map_or("", |x| x.1);
+        let mut import = module.replace('/', "::");
+        if !qualified {
+            import = format!("{import}.{}", known_name(item));
+        }
+        let problem = Problem::DerivedOutOfScope {
+            written: spelled(written).into(),
+            import: import.into(),
+        };
+        self.report(file, written.head.pos, 0, problem);
     }
 
     /// `impl OptionFrom` of a `type` whose values a rule can refuse.

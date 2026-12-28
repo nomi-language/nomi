@@ -13,6 +13,7 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::program::{LocalKind, Shape};
+use crate::rules::repeats::Miswritten;
 use crate::types::TypeKind;
 
 use super::pattern::Binds;
@@ -176,6 +177,9 @@ impl<'a> Checker<'_, 'a> {
             | NodeKind::EmbedDecl(_)
             | NodeKind::ExternFunc(_)
             | NodeKind::ExternType(_) => {
+                if let Some(what) = Miswritten::of_body(node) {
+                    self.problem(node.head.pos, Problem::Miswritten(what));
+                }
                 self.nested(node);
                 Some(self.unit())
             }

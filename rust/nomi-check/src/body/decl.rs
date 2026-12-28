@@ -42,6 +42,8 @@ impl<'a> Checker<'_, 'a> {
                 self.item(file, node);
             }
             rules::statements(self.declared, file);
+            rules::starts(self.declared, file);
+            rules::repeats(self.declared, file);
             rules::visibility(self.declared, file);
             self.conventions(file);
             rules::instances(self.declared, file);

@@ -144,7 +144,6 @@ go/internal__analysis__testing_check_identity_test.go_76 - main.nomi:7:49: testi
 go/internal__analysis__testing_check_identity_test.go_77 - main.nomi:4:28: testing.check expects Bool, Result, Option, or Assertable, got Int
 go/internal__analysis__testing_check_identity_test.go_78 - main.nomi:4:28: testing.check expects Bool, Result, Option, or Assertable, got Int
 go/internal__analysis__type_arg_count_test.go_116 - main.nomi:2:9: unknown type "Two"
-go/internal__analysis__type_cycle_test.go_58 - main.nomi:5:6: type 'B' is defined in terms of itself (B → W.b → B)
 go/internal__analysis__type_name_value_test.go_251 - main.nomi:4:31: constructor of opaque type 'Secret' is private to `secret.nomi` — use an exported constructor function
 go/internal__analysis__type_prefixed_list_lit_test.go_40 - main.nomi:2:19: .Arr resolves only to enum variants, but the expected type at this position is List<Int>
 go/internal__analysis__type_qualified_debug_test.go_135 - main.nomi:16:7: type 'P' impl 'Debug' and 'Show', which each declare 'inspect' — type-qualified 'P.inspect(...)' is ambiguous; qualify by interface, e.g. 'Debug.inspect(...)'
