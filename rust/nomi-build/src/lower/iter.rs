@@ -105,8 +105,15 @@ impl Builder<'_> {
             // A function that takes or gives another type than the machine is
             // to call goes in one that does.
             let piped = matches!(c.args.first(), Some(Arg::Value(a)) if matches!(a.kind, ExprKind::Piped(..)));
-            if let (true, Some(&want), Type::Func(..)) = (i > 0 && !(piped && matches!(value.kind, ExprKind::Lambda(_))) && !self.std_file(self.file), types.get(i), &*self.tables.kind(v.ty)) {
-                if !matches!(&value.kind, ExprKind::Lambda(l) if self.is(l.result, &Type::Never)) {
+            let lambda = matches!(value.kind, ExprKind::Lambda(_));
+            let early = i > 0 && !(piped && lambda) && !self.std_file(self.file);
+            if let (true, Some(&want), Type::Func(_, made)) =
+                (early, types.get(i), &*self.tables.kind(v.ty))
+            {
+                // One that never answers gives nothing to convert, and the
+                // machine takes a list from `flat_map`'s as it is.
+                let list = matches!(&*self.tables.kind(*made), Type::List(_));
+                if !(lambda && self.is(*made, &Type::Never) || op == IterOp::FlatMap && list) {
                     v = self.convert(value, v, want)?;
                 }
             }

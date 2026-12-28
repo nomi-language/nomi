@@ -184,7 +184,7 @@ pub fn names(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], via: Option<ImplId>)
             // again hides it: nothing says what the receiver's stands for.
             // One a `derive` made has the impl's among its own.
             let hidden =
-                !shared && imp.interface.is_none() && func.type_params.iter().any(|p| again(&p));
+                !shared && imp.interface.is_none() && (func.type_params.iter().any(|p| again(&p)) || unsolved(t, args));
             let own = match imp.interface {
                 Some(_) => {
                     let rest = func.type_params.iter().filter(|p| !again(p));
@@ -295,6 +295,13 @@ pub fn default(t: &Tables, func: &FnDecl, args: &[(Str, Ty)], slot: usize) -> St
     }
     let _ = write!(out, " default {slot}");
     out
+}
+
+/// Whether nothing at a call says what a parameter of the function's holder
+/// stands for.
+pub fn unsolved(t: &Tables, args: &[(Str, Ty)]) -> bool {
+    let open = |ty: Ty| matches!(&*t.kind(ty), Type::Param(_));
+    args.iter().any(|&(_, ty)| open(ty))
 }
 
 /// What the parameters of the impl stand for, but for those the function

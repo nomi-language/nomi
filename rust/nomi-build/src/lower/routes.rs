@@ -248,7 +248,7 @@ impl Builder<'_> {
             let last = i == super::call::last_given(c);
             if last && self.watching() && holds {
                 v = self.held(value.pos, v);
-            } else if !last && !c.by_name {
+            } else if self.watching() && last || !last && !c.by_name {
                 v = self.settled(value.pos, v);
             }
             out[i] = Some(v);

@@ -321,9 +321,21 @@ impl Builder<'_> {
                 if by.is_none() && names::shared(module) && !target.args.is_empty() {
                     self.fill(e.pos, c, &target, &types, &mut vals)?;
                 }
+                let interface = match decl.home {
+                    Home::Impl(id) => self.tables.implementation(id).interface.clone(),
+                    _ => None,
+                };
+                let last = match c.args.get(last_given(c)) {
+                    Some(Arg::Value(last)) => last,
+                    _ => e,
+                };
                 for ((arg, v), &ty) in c.args.iter().zip(&mut vals).zip(&types) {
                     if let (Arg::Value(value), Some(own)) = (arg, *v) {
-                        *v = Some(self.convert(value, own, ty)?);
+                        let made = self.convert(value, own, ty)?;
+                        *v = Some(match by.is_none() && interface.is_none() && made.t != own.t && std::ptr::eq(value, last) {
+                            true if self.watching() => self.held(value.pos, made),
+                            _ => made,
+                        });
                     }
                 }
                 vals
@@ -433,6 +445,7 @@ impl Builder<'_> {
                     // A String is its own text, which the call answers.
                     if shown.t == v.t {
                         self.redefine(shown.t, Def::Other);
+                        return Ok(Val { steady: false, ..shown });
                     }
                     Ok(shown)
                 }
@@ -461,9 +474,10 @@ impl Builder<'_> {
         }
         match decl.home {
             Home::Module => {
-                shared && decl.type_params.is_empty() && !left
+                (shared || decl.host) && decl.type_params.is_empty() && !left
             }
             Home::Interface(_) => true,
+            Home::Impl(_) if names::unsolved(self.tables, &target.args) => false,
             Home::Impl(_) if shared && target.args.is_empty() && (left || names::anew(module, &decl.path)) => false,
             Home::Impl(_) => {
                 let collection = matches!(self.owner(decl), "List" | "Map" | "Set" | "Vector");

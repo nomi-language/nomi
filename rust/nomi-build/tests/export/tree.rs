@@ -684,7 +684,12 @@ impl<'w, 'a> Reader<'w, 'a> {
             return match self.source.node(todo.str()) {
                 Some(todo) => {
                     let made = self.expr(todo)?;
-                    Ok(Expr { pos: self.source.place(node).pos, ..made })
+                    let place = self.source.place(node);
+                    Ok(Expr {
+                        pos: place.pos,
+                        span: place.span,
+                        ..made
+                    })
                 }
                 None => gap("a `todo` with no tree"),
             };
