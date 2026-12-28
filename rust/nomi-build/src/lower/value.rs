@@ -1525,16 +1525,28 @@ impl Builder<'_> {
     /// that have one.
     fn by_parts(&mut self, at: Point, v: Val, kind: RenderKind) -> Result<Val> {
         let mut impls = Vec::new();
-        self.part_impls(v.ty, kind, true, &mut Vec::new(), &mut impls)?;
+        let held = self.part_impls(v.ty, kind, true, &mut Vec::new(), &mut impls)?;
         let text = self.render(at, v, kind, false);
+        if held {
+            self.frame().shows.push((text.t, v.ty));
+        }
         if let Some(Instr::Render(r)) = self.here().instrs.last_mut() {
             r.impls = ids(impls);
         }
         Ok(text)
     }
 
+    /// The impls that show the parts of a `ty` as `Debug` does, with those of
+    /// every type held so far as an interface it holds.
+    pub(super) fn impls_inside(&mut self, ty: Ty) -> Vec<PartImpl> {
+        let mut out = Vec::new();
+        // One with a part no impl shows was refused where it is shown.
+        let _ = self.part_impls(ty, RenderKind::Debug, true, &mut Vec::new(), &mut out);
+        out
+    }
+
     /// Adds the impls that show the parts of a `ty`, itself one unless it is
-    /// `whole`.
+    /// `whole`, and answers whether some are of values held as interfaces.
     fn part_impls(
         &mut self,
         ty: Ty,
@@ -1542,10 +1554,11 @@ impl Builder<'_> {
         whole: bool,
         seen: &mut Vec<Ty>,
         out: &mut Vec<PartImpl>,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         if seen.contains(&ty) {
-            return Ok(());
+            return Ok(false);
         }
+        let mut held = false;
         let t = self.tables;
         let (interface, method) = match kind {
             RenderKind::Debug => ("Debug", "inspect"),
@@ -1557,9 +1570,12 @@ impl Builder<'_> {
             Type::Tuple(parts) => parts.to_vec(),
             Type::Record(fields) => fields.iter().map(|f| f.1).collect(),
             Type::Dyn(..) | Type::Both(_) if kind == RenderKind::Debug => {
-                return gap("the parts of a value held as an interface");
+                seen.push(ty);
+                held = true;
+                let of = self.held.iter().filter(|x| x.1 == ty);
+                of.map(|x| x.0).collect()
             }
-            Type::Seq(_) => return gap("the parts of a sequence"),
+            Type::Seq(item) => vec![*item],
             Type::Named(..) | Type::Range(_) => {
                 let own = match whole {
                     true => None,
@@ -1575,7 +1591,7 @@ impl Builder<'_> {
                     let (name, inst) = self.instance_key(ty);
                     let (ty, inst) = (self.pool.str(&name), self.pool.str(&inst));
                     out.push(PartImpl { ty, inst, func });
-                    return Ok(());
+                    return Ok(false);
                 }
                 let Type::Named(decl, args) = &*t.kind(ty) else {
                     return gap("the parts of a range");
@@ -1605,9 +1621,9 @@ impl Builder<'_> {
             _ => Vec::new(),
         };
         for part in parts {
-            self.part_impls(part, kind, false, seen, out)?;
+            held |= self.part_impls(part, kind, false, seen, out)?;
         }
-        Ok(())
+        Ok(held)
     }
 
     /// Whether the machine shows a value of `ty` with no impl to call.

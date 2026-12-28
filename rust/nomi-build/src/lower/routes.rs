@@ -568,7 +568,7 @@ impl Builder<'_> {
         let v = self.host(at, name, args, result);
         self.give_back(at, Some(v.t), Ctl::None);
         let func = self.close();
-        let body = self.pool.func(Func {
+        let body = self.built(Func {
             label,
             name: label,
             ..func

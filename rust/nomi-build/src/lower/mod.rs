@@ -125,6 +125,7 @@ struct Frame {
     /// The functions that make what a call of a lambda leaves out, by the
     /// temporary that holds the lambda.
     supplied: HashMap<Temp, Vec<Option<Temp>>>,
+    shows: Vec<(Temp, Ty)>,
     /// The parts of a tuple that is matched and never made, by the temporary
     /// that would hold it.
     apart: HashMap<Temp, Vec<Val>>,
@@ -151,14 +152,21 @@ pub struct Builder<'c> {
     /// Declared types met whose functions are still to reach.
     pub(crate) instances: Vec<Ty>,
     /// Each type of which a value stands where one of an interface does, and
-    /// that interface: all of them, the ones still to follow, and the file
-    /// that was first seen in.
-    held: HashSet<(Ty, Ty)>,
+    /// that interface: all of them in the order met, the ones still to follow,
+    /// and the file that was first seen in.
+    held: Vec<(Ty, Ty)>,
     holds: Vec<(Ty, Ty)>,
     held_in: HashMap<(Ty, Ty), FileId>,
     /// The functions of interfaces that calls ask for by the type of a value,
     /// each at its types, and the defaults, by the parameter.
     asked: Vec<(TypeId, Instance, Option<usize>)>,
+    /// What shows a value that holds others as interfaces, by the temporary
+    /// it writes and the value's type: those of the function that was just
+    /// closed, and all of them. Each names an impl for every type held so.
+    shows: Vec<(Temp, Ty)>,
+    shown: Vec<(FuncId, Temp, Ty)>,
+    /// How many of `shown` and of `held` the impls reached so far are for.
+    met: (usize, usize),
     sites: HashMap<Item, Site>,
     /// The module of the program that first asked for each function, and the
     /// one of what is being lowered: a function of std's is made for it.
@@ -190,10 +198,13 @@ impl<'c> Builder<'c> {
             known: HashMap::new(),
             linked: HashSet::new(),
             instances: Vec::new(),
-            held: HashSet::new(),
+            held: Vec::new(),
             holds: Vec::new(),
             held_in: HashMap::new(),
             asked: Vec::new(),
+            shows: Vec::new(),
+            shown: Vec::new(),
+            met: (0, 0),
             sites: HashMap::new(),
             askers: HashMap::new(),
             asker: "".into(),
@@ -414,6 +425,7 @@ impl<'c> Builder<'c> {
             spine: tests::Spine::default(),
             staged: HashMap::new(),
             supplied: HashMap::new(),
+            shows: Vec::new(),
             apart: HashMap::new(),
             looked: None,
             answer: None,
@@ -421,8 +433,17 @@ impl<'c> Builder<'c> {
         self.block(at, "entry");
     }
 
+    /// Adds the function that was just closed to the image.
+    fn built(&mut self, func: Func) -> FuncId {
+        let id = self.pool.func(func);
+        let shows = self.shows.drain(..).map(|(t, ty)| (id, t, ty));
+        self.shown.extend(shows);
+        id
+    }
+
     fn close(&mut self) -> Func {
         let f = self.frames.remove(self.frames.len() - 1);
+        self.shows = f.shows;
         let list = |vars: Vec<Var>| match vars.is_empty() {
             true => List::NIL,
             false => List::from(vars),

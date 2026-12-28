@@ -180,9 +180,36 @@ impl Builder<'_> {
                 self.answered(ty);
             } else if let Some((ty, interface)) = self.holds.pop() {
                 self.hold(ty, interface);
+            } else if self.reached.is_empty() && self.met != (self.shown.len(), self.held.len()) {
+                self.met = (self.shown.len(), self.held.len());
+                for (_, _, ty) in self.shown.clone() {
+                    self.impls_inside(ty);
+                }
             } else {
                 return std::mem::take(&mut self.reached);
             }
+        }
+    }
+
+    /// Fills in the impls of what shows a value that holds others as
+    /// interfaces, once every type held so is known.
+    pub fn finish(&mut self) {
+        for (func, dst, ty) in std::mem::take(&mut self.shown) {
+            let impls = self.impls_inside(ty);
+            let func = &mut self.pool.image.funcs[func.0 as usize];
+            let mut blocks = func.blocks.to_vec();
+            for block in &mut blocks {
+                let mut instrs = block.instrs.to_vec();
+                for instr in &mut instrs {
+                    if let Instr::Render(r) = instr {
+                        if r.dst == dst && !impls.is_empty() {
+                            r.impls = List::from(impls.clone());
+                        }
+                    }
+                }
+                block.instrs = List::from(instrs);
+            }
+            func.blocks = List::from(blocks);
         }
     }
 
@@ -221,7 +248,8 @@ impl Builder<'_> {
     /// Notes that the function being lowered has a value of `ty` where one
     /// of `interface` is.
     pub(super) fn held_as(&mut self, ty: Ty, interface: Ty) {
-        if ty != interface && self.held.insert((ty, interface)) {
+        if ty != interface && !self.held_in.contains_key(&(ty, interface)) {
+            self.held.push((ty, interface));
             self.holds.push((ty, interface));
             let file = self.file;
             self.held_in.insert((ty, interface), file);
@@ -549,7 +577,7 @@ impl Builder<'_> {
                 let site = self.checker.site(*n)?;
                 let mut func = self.site(&site)?;
                 func.name = self.pool.str(&site.name);
-                return Ok(self.pool.func(func));
+                return Ok(self.built(func));
             }
             Item::Check(file, _) => {
                 let Some(Site::Literal(literal, at, ty)) = self.sites.get(item).cloned() else {
@@ -587,7 +615,7 @@ impl Builder<'_> {
             Item::Site(_) => None,
             _ => Some(sym),
         };
-        Ok(self.pool.func(func))
+        Ok(self.built(func))
     }
 
     /// Reads `code` and goes on in it.
@@ -1174,7 +1202,7 @@ impl Builder<'_> {
         self.give_back(e.pos, Some(v.t), Ctl::None);
         let func = self.close();
         let name = self.pool.str(&f.name);
-        let body = self.pool.func(Func { name, ..func });
+        let body = self.built(Func { name, ..func });
         let ty = self.tables.ty(Type::Func(types.into(), returns));
         Ok(self.closure(e.pos, body, ty, Vec::new(), false))
     }

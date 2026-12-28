@@ -313,7 +313,7 @@ impl Builder<'_> {
     pub(super) fn made_function(&mut self, name: &str) -> FuncId {
         let func = self.close();
         let name = self.pool.str(name);
-        self.pool.func(Func {
+        self.built(Func {
             name,
             label: name,
             ..func

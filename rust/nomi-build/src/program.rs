@@ -53,6 +53,7 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
         let reached = b.take_reached().into_iter();
         work.extend(reached.filter(|next| seen.insert(next.clone())));
     }
+    b.finish();
     let own = modules.named(&mut b, &entry);
     let mut boots = Vec::new();
     let mut tests = false;
