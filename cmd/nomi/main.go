@@ -426,6 +426,9 @@ func runCommand(args []string) error {
 		return nil
 	}
 	if isFlag(args[0]) {
+		if chosenEngine("run") != nil {
+			return notOnTheEngine("run", flagName(args[0]))
+		}
 		watch, entry, progArgs, err := parseRunWatchArgs(args)
 		if err != nil {
 			return err

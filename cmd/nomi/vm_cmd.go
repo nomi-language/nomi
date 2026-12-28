@@ -20,6 +20,9 @@ import (
 
 // runFileVM is `nomi run <file>` on the VM.
 func runFileVM(path string, args ...string) {
+	if engine := chosenEngine("run"); engine != nil {
+		os.Exit(runFileOn(engine, path, args))
+	}
 	if isImageFilePath(path) {
 		os.Exit(runImageFile(path, args))
 	}

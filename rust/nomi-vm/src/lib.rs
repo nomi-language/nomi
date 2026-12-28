@@ -144,7 +144,8 @@
 //! test's, or one that `io.run_captured` or `io.replay` opened, which also
 //! holds the input the program reads. Outside a capture the program reads the
 //! input it was started with ([`Host`]), and it draws on the display that was
-//! given with it.
+//! given with it. What it prints there is written to the streams the host gave
+//! as it is printed, or held for the end of the run when it gave none.
 //!
 //! A call may have a sandbox in the place of the program's file system, or a
 //! fake in the place of the operating system's programs (`within.rs`), and so
@@ -163,7 +164,8 @@
 //!
 //! `tests/records.rs` runs recorded programs and test reports and compares
 //! what they print (docs/contributing/harnesses.md, "The interpreter").
-//! `nomi-engine` runs one of them.
+//! `nomi-engine` runs one of them, or the program of an image over the
+//! process's own streams, as `nomi run` has it do.
 
 mod arith;
 mod asking;
@@ -219,4 +221,4 @@ pub use record::Record;
 pub use run::{run, run_on, Outcome, Ran};
 pub use schedule::Clock;
 pub use suite::{run_tests, Unit};
-pub use world::Host;
+pub use world::{Host, Streams};

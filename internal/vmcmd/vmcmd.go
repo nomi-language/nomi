@@ -52,8 +52,15 @@ func Load(absPath string, stderr io.Writer, stdin io.Reader) *vmhost.Program {
 }
 
 // RunLoaded runs a loaded program's main as `nomi run` does, and answers
-// the exit status. A program that draws is refused (vmhost.Program.CheckRun).
+// the exit status.
 func RunLoaded(ctx context.Context, p *vmhost.Program, absPath string, stdout, stderr io.Writer, args []string, handleSignals bool) int {
+	return RunWith(p, absPath, stderr, func() error { return p.Run(ctx, stdout, args, handleSignals) })
+}
+
+// RunWith is RunLoaded with run in the place of the program's own Run. A
+// program with no main, and one that draws (vmhost.Program.CheckRun), is
+// refused.
+func RunWith(p *vmhost.Program, absPath string, stderr io.Writer, run func() error) int {
 	if err := p.RequireMain("run"); err != nil {
 		fmt.Fprintf(stderr, "nomi run: %v\n", err)
 		return 1
@@ -62,7 +69,7 @@ func RunLoaded(ctx context.Context, p *vmhost.Program, absPath string, stdout, s
 		refused.Write(stderr)
 		return 1
 	}
-	if err := p.Run(ctx, stdout, args, handleSignals); err != nil {
+	if err := run(); err != nil {
 		if blocked, ok := vmhost.IsBlocked(err); ok {
 			blocked.Write(stderr, vmhost.DisplayPath(absPath))
 			return 1

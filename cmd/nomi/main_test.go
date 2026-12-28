@@ -45,6 +45,9 @@ func TestMain(m *testing.M) {
 		main()
 		os.Exit(0)
 	}
+	if os.Getenv(standInEnv) != "" {
+		os.Exit(standInForTheEngine(os.Args[1:]))
+	}
 	os.Exit(runTests(m))
 }
 

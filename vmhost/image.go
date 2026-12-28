@@ -73,26 +73,57 @@ func (p *Program) WebDeclarations() string {
 // one for each program that draws and hands it to its drawing runner
 // (cmd/nomi-draw), which links no front end. usesCompiler is BuildImage's.
 func (p *Program) RunImage() (image []byte, usesCompiler bool, err error) {
-	image, usesCompiler, err = p.buildImage(false, false)
+	im, usesCompiler, need, err := p.image(false, false)
 	if err != nil {
 		return nil, false, err
 	}
-	var files bytes.Buffer
-	if err := p.writeEmbedded(&files, image); err != nil {
-		return nil, false, err
-	}
-	return append(image, files.Bytes()...), usesCompiler, nil
+	image, err = p.withFiles(im, need, ir.WithFileNames(p.imageName))
+	return image, usesCompiler, err
 }
 
-// buildImage is the image BuildImage, BuildExportsImage and RunImage
-// write. A release refuses leftovers and missing embeds.
+// EngineImage is RunImage's image for another engine that runs the program
+// in the place of this process (internal/rustengine). It names each source
+// file as this process does, so both name it alike in what they print, and
+// refuses what Run refuses, with Run's error.
+func (p *Program) EngineImage() ([]byte, error) {
+	if err := p.effectError(Roots{Exports: p.HasExports()}); err != nil {
+		return nil, err
+	}
+	im, _, need, err := p.image(false, false)
+	if err != nil {
+		return nil, err
+	}
+	return p.withFiles(im, need)
+}
+
+// withFiles is im encoded with the locale data need names, and its files
+// region after it.
+func (p *Program) withFiles(im ir.Image, need localeNeed, opts ...ir.EncodeOption) ([]byte, error) {
+	image, err := p.encoded(im, need, opts...)
+	if err != nil {
+		return nil, err
+	}
+	var files bytes.Buffer
+	if err := p.writeEmbedded(&files, image); err != nil {
+		return nil, err
+	}
+	return append(image, files.Bytes()...), nil
+}
+
+// encoded is im encoded with the locale data need names.
+func (p *Program) encoded(im ir.Image, need localeNeed, opts ...ir.EncodeOption) ([]byte, error) {
+	im.Locales = cldrfull.Select(need.selection(p.locales, p.source))
+	return ir.EncodeImage(im, opts...)
+}
+
+// buildImage is the image BuildImage and BuildExportsImage write. A release
+// refuses leftovers and missing embeds.
 func (p *Program) buildImage(withExports, release bool) (image []byte, usesCompiler bool, err error) {
 	im, usesCompiler, need, err := p.image(withExports, release)
 	if err != nil {
 		return nil, false, err
 	}
-	im.Locales = cldrfull.Select(need.selection(p.locales, p.source))
-	image, err = ir.EncodeImage(im, ir.WithFileNames(p.imageName))
+	image, err = p.encoded(im, need, ir.WithFileNames(p.imageName))
 	return image, usesCompiler, err
 }
 

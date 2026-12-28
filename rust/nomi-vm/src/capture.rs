@@ -192,7 +192,7 @@ impl Cx<'_> {
     pub(crate) fn print(&mut self, text: &str) {
         match self.own.captures.innermost(|_| true) {
             Some(mut capture) => capture.write(text),
-            None => self.world.output().stdout.push_str(text),
+            None => self.world.print(text),
         }
     }
 
@@ -201,7 +201,7 @@ impl Cx<'_> {
         match self.own.captures.innermost(|_| true) {
             Some(mut capture) if matches!(capture.input, Input::Case(_)) => capture.write(text),
             Some(mut capture) => capture.errors.push_str(text),
-            None => self.world.output().stderr.push_str(text),
+            None => self.world.eprint(text),
         }
     }
 
@@ -210,7 +210,7 @@ impl Cx<'_> {
         let captures = &self.own.captures;
         match captures.innermost(|input| matches!(input, Input::Case(_))) {
             Some(mut case) => case.write(text),
-            None => self.world.output().stdout.push_str(text),
+            None => self.world.print(text),
         }
     }
 

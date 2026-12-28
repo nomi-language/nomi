@@ -11,8 +11,8 @@ use nomi_rt::{Halt, Shared};
 use crate::json::Json;
 use crate::output::Output;
 use crate::program::Program;
-use crate::run::{ended, run_on, Ran};
-use crate::schedule::{Clock, Stop};
+use crate::run::{run_on, Ran};
+use crate::schedule::Clock;
 use crate::suite::{run_tests, Unit};
 use crate::world::{since_1970, Host};
 
@@ -160,7 +160,7 @@ impl Record {
                 }
                 Err(halt) => {
                     return Ok(Ran {
-                        outcome: ended(Stop::Halt(halt)),
+                        outcome: halt.into(),
                         output: Output::default(),
                     })
                 }
