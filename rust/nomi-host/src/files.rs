@@ -9,6 +9,8 @@
 //! A call that waits for the disk holds its thread until the disk answers.
 
 #[cfg(unix)]
+mod beneath;
+#[cfg(unix)]
 mod disk;
 mod memory;
 
