@@ -18,6 +18,10 @@
 //! variable, `< text` is the standard input, `&&` comes before another command
 //! that runs whatever the one before it did, and `$ file` in the place of a
 //! command runs an executable that one of them wrote.
+//!
+//! No request leaves this machine. The packages that a line names are of
+//! `example.com`, for which nothing listens at a port of this machine, and the
+//! package cache is a directory of the line's own.
 
 mod programs;
 
@@ -39,6 +43,9 @@ struct Side {
 /// The Go command runs every test, as `nomi-rs` does, and attaches a program
 /// to the same engine.
 const GO: &[(&str, &str)] = &[("NOMI_ARTIFACT_CACHE", "off")];
+
+/// Where both sides look for the packages of `example.com`.
+const HOSTS: (&str, &str) = ("NOMI_TEST_PACKAGE_HOSTS", "example.com=http://127.0.0.1:1");
 
 #[test]
 fn commands_do_the_same() -> Result<(), String> {
@@ -128,6 +135,7 @@ fn said(side: &Side, line: &str, i: usize) -> std::io::Result<String> {
     let root = std::env::temp_dir().canonicalize()?;
     // Both sides have the same directory, since what they print names it.
     let made = root.join(format!("nomi-commands-{}-{i}", std::process::id()));
+    let cache = root.join(format!("nomi-commands-{}-{i}-cache", std::process::id()));
     let (dir, words) = match line.split_once(": ") {
         Some(("repository", words)) => (
             Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -149,7 +157,8 @@ fn said(side: &Side, line: &str, i: usize) -> std::io::Result<String> {
     for command in words.split(" && ") {
         let (command, input) = command.split_once(" < ").unwrap_or((command, ""));
         let mut words = command.split_whitespace().peekable();
-        let mut env: Vec<(&str, &str)> = side.env.to_vec();
+        let mut env = vec![HOSTS];
+        env.extend(side.env);
         while let Some(set) = words.peek().and_then(|x| x.split_once('=')) {
             if !set.0.chars().all(|c| c.is_ascii_uppercase() || c == '_') {
                 break;
@@ -169,6 +178,7 @@ fn said(side: &Side, line: &str, i: usize) -> std::io::Result<String> {
         let mut child = Command::new(program)
             .args(&words[args..])
             .current_dir(&dir)
+            .env("NOMI_PACKAGE_CACHE", &cache)
             .envs(env)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -189,6 +199,9 @@ fn said(side: &Side, line: &str, i: usize) -> std::io::Result<String> {
     }
     left(&made, &made, &mut out)?;
     std::fs::remove_dir_all(&made)?;
+    if cache.exists() {
+        std::fs::remove_dir_all(&cache)?;
+    }
     Ok(out)
 }
 

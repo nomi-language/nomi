@@ -43,8 +43,6 @@ fn options(args: &[String]) -> Result<Options, String> {
     while let Some(word) = words.next() {
         let needs = || format!("nomi build: {word} needs a value\n{USAGE}");
         match word {
-            // Nothing is ever fetched here.
-            "--offline" => continue,
             "--all-calls" => all_calls = true,
             "--web" => web = true,
             "--no-vm" => no_vm = true,

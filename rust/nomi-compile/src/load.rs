@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use nomi_check::arena::FileId;
 use nomi_check::render::{self, Report};
@@ -22,6 +22,31 @@ use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
 use crate::std::locale_data;
+
+/// Puts what the project at a root needs in the package cache.
+type Fetch = Box<dyn Fn(&Path) -> Result<(), Problem> + Send + Sync>;
+
+static FETCH: OnceLock<Fetch> = OnceLock::new();
+
+/// Has `fetch` run for the root of each project before the project is loaded,
+/// once in this process. Without one, a package that the cache lacks is a
+/// problem of the project, as it is in an editor. The first one stays.
+pub fn fetch_with(fetch: Fetch) {
+    let _ = FETCH.set(fetch);
+}
+
+/// The project at `root`, whose packages are fetched when there is what does
+/// that.
+fn project(root: &Path, settings: &Settings) -> Result<Project, Problem> {
+    static FETCHED: Mutex<BTreeMap<PathBuf, Result<(), Problem>>> = Mutex::new(BTreeMap::new());
+    let has_manifest = root.join(nomi_project::manifest::FILE).is_file();
+    if let Some(fetch) = FETCH.get().filter(|_| has_manifest) {
+        let mut fetched = FETCHED.lock().unwrap_or_else(PoisonError::into_inner);
+        let done = fetched.entry(root.to_path_buf());
+        done.or_insert_with(|| fetch(root)).clone()?;
+    }
+    Project::load(root, settings)
+}
 
 /// Why a program's files are not read.
 pub enum Unread {
@@ -152,7 +177,7 @@ pub struct Held<'h> {
 /// is read past them.
 pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
     let settings = Settings::of_command(locale_data);
-    let project = Project::load(of.root, &settings);
+    let project = project(of.root, &settings);
     let mut project = project.map_err(|why| Unread::Disk(why.to_string()))?;
     let own = &mut project.packages[0];
     if let Some(manifest) = of.manifest {
@@ -222,7 +247,7 @@ struct Next {
 impl Walk {
     fn new(entry: &Path, reading: &Reading) -> Result<Walk, Problem> {
         let root = files::root_of(entry, reading.bound);
-        let project = Project::load(&root, &reading.settings)?;
+        let project = project(&root, &reading.settings)?;
         Ok(Walk::of(project, root, entry))
     }
 

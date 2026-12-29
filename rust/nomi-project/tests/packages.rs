@@ -19,8 +19,7 @@ use json::{parse, Json};
 use nomi_locale::Data;
 use nomi_project::packages::{command, fetch_locked, Answer, Host, Import, Session};
 use nomi_project::Settings;
-use nomi_syntax::ast::{ImportStmt, NodeKind};
-use nomi_syntax::{lexer, parser};
+use nomi_syntax::parser;
 
 #[allow(dead_code)]
 #[path = "../../nomi-build/tests/go/json.rs"]
@@ -181,26 +180,8 @@ impl Host for Replay<'_> {
     }
 
     fn imports(&self, text: &str) -> Vec<Import> {
-        let tokens = lexer::lex(text.as_bytes());
-        let one = |line: u32, x: &ImportStmt| {
-            let name = match &x.module_path.first()?.kind {
-                NodeKind::Ident(x) => x.name.to_string(),
-                NodeKind::TypeIdent(x) => x.name.to_string(),
-                _ => return None,
-            };
-            Some(Import { line, name })
-        };
-        let mut out = Vec::new();
-        for node in parser::parse_resilient(&tokens).nodes {
-            match &node.kind {
-                NodeKind::ImportStmt(x) => out.extend(one(node.pos().line, x)),
-                NodeKind::ImportBlock(x) => {
-                    out.extend(x.entries.iter().filter_map(|x| one(x.pos().line, &x.kind)));
-                }
-                _ => {}
-            }
-        }
-        out
+        let all = parser::imported(text).into_iter();
+        all.map(|(line, name)| Import { line, name }).collect()
     }
 }
 

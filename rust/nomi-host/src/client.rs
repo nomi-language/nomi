@@ -20,6 +20,7 @@ use crate::ask::{begin, later, Away, Operation, Turn, Wants};
 use crate::connection::{answer, wall_clock, Line, Way, Wire};
 use crate::cookie;
 use crate::flight::{Arriving, Flight, Lost, Rest, Shape};
+use crate::get::Page;
 use crate::http::{canonical_key, is_token};
 use crate::http1::{
     asks_for_gzip, chunk, flat, rarely_has_body, request_head, text, unsendable, with_agent,
@@ -610,6 +611,7 @@ impl Send {
         }
         let exchange = Exchange {
             status,
+            said: response.said.clone(),
             version: head.version,
             length: if is_zipped { -1 } else { head.length },
             is_zipped,
@@ -924,16 +926,44 @@ impl Send {
     }
 }
 
-impl Operation for Send {
-    fn go(
+impl Send {
+    /// The program's request `own`, which has not started. Its body is
+    /// answered whole.
+    fn new(
+        client: Shared<Client>,
+        own: Hop,
+        within: Option<Duration>,
+        trace: Trace,
+    ) -> Result<Send, Halt> {
+        let jar = client.jar.clone();
+        Ok(Send {
+            client,
+            hop: own.clone().with_cookies(jar.as_deref())?,
+            own,
+            before: 0,
+            drops: false,
+            strips: false,
+            streams: false,
+            most: i64::MAX,
+            until: within.and_then(|time| Instant::now().checked_add(time)),
+            trace,
+            via: None,
+            seat: None,
+            stage: At::Starts,
+        })
+    }
+
+    /// Goes on until there is a response, or why there is none, or it has to
+    /// wait.
+    fn turn(
         &mut self,
         cx: &mut dyn Context,
         mut answer: Option<&Value>,
-    ) -> Result<Turn<Value>, Halt> {
+    ) -> Result<Turn<Result<Shared<Exchange>, Parts>>, Halt> {
         loop {
             if self.until.is_some_and(|until| Instant::now() >= until) {
                 self.stage = At::Over;
-                return Ok(Turn::Done(Tried::<(), _>(Err(too_late())).answer()));
+                return Ok(Turn::Done(Err(too_late())));
             }
             let at = std::mem::replace(&mut self.stage, At::Over);
             match self.step(cx, at, answer.take())? {
@@ -942,9 +972,18 @@ impl Operation for Send {
                     self.stage = at;
                     return Ok(Turn::Wait(wants));
                 }
-                Go::Done(done) => return Ok(Turn::Done(Tried(done).answer())),
+                Go::Done(done) => return Ok(Turn::Done(done)),
             }
         }
+    }
+}
+
+impl Operation for Send {
+    fn go(&mut self, cx: &mut dyn Context, answer: Option<&Value>) -> Result<Turn<Value>, Halt> {
+        Ok(match self.turn(cx, answer)? {
+            Turn::Done(done) => Turn::Done(Tried(done).answer()),
+            Turn::Wait(wants) => Turn::Wait(wants),
+        })
     }
 }
 
@@ -952,6 +991,8 @@ impl Operation for Send {
 /// was read.
 struct Exchange {
     status: i64,
+    /// The status as the server said it, its reason too.
+    said: Vec<u8>,
     version: (i64, i64),
     headers: Vec<String>,
     /// How long its body is, or -1 when that is not known.
@@ -1129,6 +1170,54 @@ fn default_client() -> Shared<Client> {
     made.clone()
 }
 
+/// The URL that a request names.
+fn asked(target: &str) -> Result<Url, Parts> {
+    let url = Url::parse(target.as_bytes(), false);
+    let mut url = url.map_err(|why| parts(["InvalidUrl", target, &why]))?;
+    if url.host.ends_with(b":") {
+        url.host.pop();
+    }
+    Ok(url)
+}
+
+/// Asks for `url` with GET and std's own options, and waits here for the
+/// response at the end of its redirects.
+pub(crate) fn get(
+    cx: &mut dyn Context,
+    url: &str,
+    within: Duration,
+) -> Result<Result<Page, Parts>, Halt> {
+    let own = Hop {
+        method: "GET".to_owned(),
+        url: match asked(url) {
+            Ok(url) => url,
+            Err(why) => return Ok(Err(why)),
+        },
+        host: String::new(),
+        headers: owned(with_agent(Vec::new())),
+        trailers: Vec::new(),
+        content: Content::Nothing,
+        length: 0,
+        closes: false,
+    };
+    let mut send = Send::new(default_client(), own, Some(within), Trace(None))?;
+    let mut answer = None;
+    loop {
+        match send.turn(cx, answer)? {
+            Turn::Wait(Wants::Time(time)) => std::thread::sleep(Duration::from_nanos(time)),
+            Turn::Wait(_) => return Err(Halt::malformed("a request with no program asks for one")),
+            Turn::Done(done) => {
+                return Ok(done.map(|exchange| Page {
+                    code: u16::try_from(exchange.status).unwrap_or(0),
+                    status: String::from_utf8_lossy(&exchange.said).into_owned(),
+                    body: exchange.read.get().map_or(Vec::new(), |x| x.to_vec()),
+                }))
+            }
+        }
+        answer = Some(&Value::Unit);
+    }
+}
+
 fn send(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     let int = |at| Ok::<_, Halt>(argument::<&Int>(a, at)?.saturated());
     let client: Shared<Client> = argument(a, 0)?;
@@ -1140,13 +1229,10 @@ fn send(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         let why = format!("net/http: invalid method {method}");
         return refused(parts(["InvalidRequest", &why]));
     }
-    let mut url = match Url::parse(target.as_bytes(), false) {
+    let url = match asked(target) {
         Ok(url) => url,
-        Err(why) => return refused(parts(["InvalidUrl", target, &why])),
+        Err(why) => return refused(why),
     };
-    if url.host.ends_with(b":") {
-        url.host.pop();
-    }
     let kind = int(4)?;
     let input: Option<Shared<Reader>> = argument(a, 6)?;
     let data: &[u8] = argument(a, 5)?;
@@ -1170,27 +1256,13 @@ fn send(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         ..=-1 => i64::MAX,
         most => most,
     };
-    let jar = client.jar.clone();
-    let until = client.transport.options.timeout;
-    let until = until.and_then(|time| Instant::now().checked_add(time));
-    begin(
-        cx,
-        Send {
-            client,
-            hop: own.clone().with_cookies(jar.as_deref())?,
-            own,
-            before: 0,
-            drops: false,
-            strips: false,
-            streams: argument(a, 11)?,
-            most,
-            until,
-            trace: Trace(argument(a, 13)?),
-            via: None,
-            seat: None,
-            stage: At::Starts,
-        },
-    )
+    let within = client.transport.options.timeout;
+    let send = Send {
+        streams: argument(a, 11)?,
+        most,
+        ..Send::new(client, own, within, Trace(argument(a, 13)?))?
+    };
+    begin(cx, send)
 }
 
 fn exchange(a: &[Value]) -> Result<Shared<Exchange>, Halt> {
@@ -1287,6 +1359,29 @@ mod tests {
             answers.collect()
         });
         (at, heads)
+    }
+
+    #[test]
+    fn a_page_is_got_for_no_program() {
+        let within = Duration::from_secs(10);
+        let (at, heads) = serves(&[
+            "HTTP/1.1 302 Found\r\nLocation: /there\r\nContent-Length: 0\r\n\r\n",
+            "HTTP/1.1 404 Not Here\r\nContent-Length: 2\r\n\r\nno",
+        ]);
+        let page =
+            crate::get(&format!("http://{at}/here"), within).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            (page.code, &*page.status, &*page.body),
+            (404, "404 Not Here", &b"no"[..])
+        );
+        let heads = heads.join().unwrap();
+        assert!(heads[0].starts_with("GET /here HTTP/1.1\r\n"), "{heads:?}");
+        assert!(heads[1].starts_with("GET /there HTTP/1.1\r\n"), "{heads:?}");
+        assert!(crate::get("nothing", within).is_err());
+        let silent = TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = silent.local_addr().unwrap();
+        let late = crate::get(&format!("http://{at}/"), Duration::from_millis(50));
+        assert_eq!(late.err().as_deref(), Some("no answer within 0 seconds"));
     }
 
     fn get(caller: &mut Caller, url: &str, most: i64) -> Value {

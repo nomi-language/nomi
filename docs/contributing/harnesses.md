@@ -444,9 +444,9 @@ NOMI_ENGINE=rust NOMI_ENGINE_BIN=rust/target/release/nomi-engine nomi run <file>
 there with `unsupported: host compiler.check`. `nomi-engine-compiler` is the
 same engine with the Rust compiler in it, and `NOMI_ENGINE_BIN` can name it. It
 is a binary of `nomi-compile`, since `nomi-vm` does not depend on the compiler:
-the binary registers one (`nomi_host::compile_with`), and `nomi-rs` does the
-same (`rust/nomi-compile/src/compiler.rs`). `compiler.hover` is unsupported in
-both.
+the binary registers one (`nomi_host::compile_with`), and `nomi-rs` and
+`nomi-dap` do the same (`rust/nomi-compile/src/compiler.rs`). `compiler.hover`
+is unsupported in all three.
 
 ```sh
 cargo build --release --manifest-path rust/Cargo.toml -p nomi-compile --bin nomi-engine-compiler
@@ -1201,11 +1201,13 @@ every locale's data. `nomi build` cuts the data to what the program calls, which
 
 ### The Rust command
 
-The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `fmt` and
-`build`, with no Go. It is the crate `nomi-cli`, whose `main.rs` has the one
-table of commands. Those that load a program are in `nomi_compile::command`. It
-is not a user's command. It refuses the other commands of `nomi`, and
-each flag it does not do, by name. It exits with 1 where `nomi` does, and with 3
+The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
+`fmt`, `add`, `remove`, `update`, `fetch`, `outdated`, `lsp` and `dap`, with no
+Go. It is the crate `nomi-cli`, whose `main.rs` has the one table of commands.
+Those that load a program are in `nomi_compile::command`. The package commands
+are `nomi_project::packages`, the servers `nomi-lsp` and `nomi-dap`. `nomi-dap`
+builds on Unix only, and so does `nomi-rs`. It is not a user's command. It
+refuses the other commands of `nomi`, and each flag it does not do, by name. It exits with 1 where `nomi` does, and with 3
 when the program needs something that the Rust compiler or engine lacks. Its
 `check` reports each function that `nomi-build` has a gap for as an error at its
 source. It lowers every function of the program, so it may report one that
@@ -1225,8 +1227,10 @@ command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
 requires the same standard output, standard error and exit status, and the same
 files left behind. `differ.txt` lists the lines that differ, each with its
 reason, and the test fails when that list is another. `programs.rs` holds the
-small programs that the lines name. A new flag or message gets a line. Both
-paths are absolute, and without `NOMI_GO` the test checks nothing:
+small programs that the lines name. A new flag or message gets a line. No
+request leaves the machine: a line that names a package names one of
+`example.com`, which `NOMI_TEST_PACKAGE_HOSTS` puts at a port of this machine
+where nothing listens. Both paths are absolute, and without `NOMI_GO` the test checks nothing:
 
 ```sh
 go build -o <go nomi> ./cmd/nomi

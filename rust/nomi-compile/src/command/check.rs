@@ -69,13 +69,11 @@ fn options(args: &[String]) -> Result<Options, String> {
 }
 
 pub fn check(args: &[String]) -> Ended {
-    // Nothing is ever fetched here.
-    let args: Vec<String> = args.iter().filter(|x| *x != "--offline").cloned().collect();
     let Options {
         path,
         is_json,
         hints,
-    } = options(&args)?;
+    } = options(args)?;
     let found = files::checks(Path::new(&path));
     if is_json {
         return in_records(&path, found, hints);

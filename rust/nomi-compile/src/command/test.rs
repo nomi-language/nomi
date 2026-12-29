@@ -214,13 +214,12 @@ fn none_on_line(file: &Path, line: i64) -> Option<String> {
 }
 
 pub fn test(args: &[String]) -> Ended {
-    let args: Vec<String> = args.iter().filter(|x| *x != "--offline").cloned().collect();
     let Options {
         path,
         mut of,
         is_json,
         limit,
-    } = options(&args)?;
+    } = options(args)?;
     if std::env::var_os("NOMI_ENV").is_none() {
         std::env::set_var("NOMI_ENV", "test");
     }
