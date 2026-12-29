@@ -275,10 +275,6 @@ impl<'p> Writer<'p> {
             }
             Shape::Distinct { inner: Some(x), .. } => self.written(at, *x, 1),
             Shape::Distinct { inner: None, .. } | Shape::Host => quoted(name),
-            Shape::Subtype { parents, .. } => match parents[..] {
-                [parent] => self.written(at, parent, 1),
-                _ => UNKNOWN.to_string(),
-            },
             _ => UNKNOWN.to_string(),
         };
         format!("export type {called} = {is};")

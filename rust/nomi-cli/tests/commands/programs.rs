@@ -109,6 +109,8 @@ pub const FILES: &[(&str, &str)] = &[
     ("typed/main.nomi", HELLO),
     ("typed/kinds.nomi", KINDS),
     ("typed/broken_test.nomi", "import kinds\n\ntest \"one\"\n    assert kinds.nothing() == 1\nend\n"),
+    ("untyped/users/account.nomi", "import std::json.ToJson\n\nstruct Account\n    id: Int\nend\n\nderive ToJson for Account\n"),
+    ("untyped/teams/account.nomi", "import std::json.ToJson\n\nprivate struct Member\n    id: Int\nend\n\nderive ToJson for Member\n\nstruct Account\n    members: List<Member>\nend\n\nderive ToJson for Account\n"),
     ("untyped/main.nomi", UNTYPED_MAIN),
     ("untyped/shapes.nomi", SHAPES),
     ("caches/artifacts/records/ab/abcd.record", "A record that nothing uses.\n"),
@@ -151,17 +153,21 @@ const KINDS: &str = r#"import std::json.{FromJson, Json, ToJson}
 /// An amount */ of money.
 ///
 /// In cents.
-type Cents Int
+type Cents Int end
 
 derive ToJson for Cents
 
-subtype Port = Int where |n| n > 0
+subtype Port Int
+    when fn p -> p >= 1
+end
 
-type Marker
+subtype Low Port and NonZeroInt end
+
+type Marker end
 
 derive ToJson for Marker
 
-type Size(Int, Int)
+type Size(Int, Int) end
 
 derive ToJson for Size
 
@@ -172,24 +178,25 @@ derive ToJson for Empty
 
 struct Server
     port: Port
+    low: Low
+    max: PositiveInt
+    price: Cents
     max_size: Size
     marker: Marker
     kind: Kind
     labels: Map<String, List<Option<Int>>>
-    by_id: Map<Int, String>
     empty: Empty
 end
 
-derive ToJson{rename_all: Json.Case.Camel} for Server
+derive ToJson for Server with ToJson.Options{rename_all: Json.Case.Camel}
 
 enum Kind
     Plain
     Pair(Int, String)
     Named{first_name: String}
-    Nothing{}
 end
 
-derive ToJson{rename_all: Json.Case.ScreamingSnake} for Kind
+derive ToJson for Kind with ToJson.Options{rename_all: Json.Case.ScreamingSnake}
 
 struct Plain
     x: Int

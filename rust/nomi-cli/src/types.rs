@@ -6,14 +6,15 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+use nomi_check::render::Report;
 use nomi_compile::command::{is_flag, unknown_flag, Ended};
 use nomi_compile::load::{self, beside, module_at, shown, Unread};
 use nomi_compile::std::locale_data;
-use nomi_compile::{cases, text, Refused};
+use nomi_compile::{cases, lines, text, Refused};
 use nomi_project::files::{entry_file, nomi_files_but, root_of, whole};
 use nomi_project::{manifest, workspace, Manifest, Settings, Workspace};
 use nomi_syntax::lexer::lex;
-use nomi_syntax::parser::parse_file;
+use nomi_syntax::parser::parse_all;
 use nomi_syntax::token::Pos;
 use nomi_vm::{write_standard, Standard};
 
@@ -175,13 +176,25 @@ fn programs_of(root: &Path, settings: &Settings) -> Result<Vec<PathBuf>, String>
     if entries.is_empty() {
         return Ok(alone(&all.into_iter().collect()));
     }
-    let is_test = |x: &PathBuf| {
-        let tree = || parse_file(&lex(&std::fs::read(x).unwrap_or_default()));
-        x.to_string_lossy().ends_with("_test.nomi")
-            || tree().is_ok_and(|x| cases::declares(&x.nodes))
-    };
-    let entries = entries.iter().map(|x| entry_file(root, x));
-    Ok(entries.chain(all.into_iter().filter(is_test)).collect())
+    let mut out: Vec<_> = entries.iter().map(|x| entry_file(root, x)).collect();
+    for file in all {
+        if file.to_string_lossy().ends_with("_test.nomi") || declares_tests(&file)? {
+            out.push(file);
+        }
+    }
+    Ok(out)
+}
+
+fn declares_tests(file: &Path) -> Result<bool, String> {
+    let text = std::fs::read(file);
+    let text = text.map_err(|why| format!("open {}: {}", file.display(), in_go(&why)))?;
+    match parse_all(&lex(&text)) {
+        Ok(nodes) => Ok(cases::declares(&nodes)),
+        Err(all) => {
+            let of = |why| Report::of_syntax(&file.display().to_string(), "", why);
+            Err(lines(&all.iter().map(of).collect::<Vec<_>>()))
+        }
+    }
 }
 
 /// Those of `all` that no other of them loads, and the first of those that

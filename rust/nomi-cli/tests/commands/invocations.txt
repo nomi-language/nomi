@@ -96,6 +96,8 @@ in typed: types main.nomi kinds.nomi
 in typed: types kinds.nomi -o kinds.d.ts
 in typed: types . -o=nowhere/kinds.d.ts
 types untyped/shapes.nomi
+types untyped/users/account.nomi untyped/teams
+in torn_files: types main.nomi
 types untyped
 types --offline needing
 repository: types std/json.nomi
