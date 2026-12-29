@@ -1,12 +1,10 @@
 //! A launched program: how it starts, goes on, stops and ends
 //! (internal/dap/session.go).
 
-use std::collections::{BTreeMap, HashMap};
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use nomi_check::arena::FileId;
-use nomi_check::source::Sources;
 use nomi_host::FileSystem;
 use nomi_lsp::library::Library;
 use nomi_vm::{
@@ -17,6 +15,7 @@ use serde_json::{json, Value};
 
 use crate::breakpoints::Breakpoints;
 use crate::client::{some, Answer, Client, Request};
+use crate::evaluate::Expressions;
 use crate::inspect::{Handed, Places};
 use crate::launch::{Config, Launched};
 use crate::terminal::Streams;
@@ -51,8 +50,7 @@ pub struct Session {
     pub breakpoints: Breakpoints,
     /// The last failure that stopped each thread.
     failures: HashMap<u32, Stop>,
-    pub sources: Sources,
-    pub files: BTreeMap<String, FileId>,
+    pub expressions: Arc<Expressions>,
 }
 
 /// What the program does until a request comes.
@@ -86,6 +84,16 @@ impl Session {
             files: FileSystem::disk(launched.directory),
             ..Host::default()
         };
+        let files = launched.names.iter();
+        let expressions = Expressions {
+            sources: launched.sources,
+            files: files.map(|(&file, name)| (name.clone(), file)).collect(),
+            names: launched.names,
+            root: launched.root,
+            manifest: launched.manifest,
+            debugger: debugger.clone(),
+            compiled: Mutex::default(),
+        };
         Ok(Session {
             client,
             std,
@@ -104,8 +112,7 @@ impl Session {
             places: Places::default(),
             breakpoints: Breakpoints::default(),
             failures: HashMap::new(),
-            sources: launched.sources,
-            files: launched.files,
+            expressions: Arc::new(expressions),
         })
     }
 

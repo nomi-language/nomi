@@ -130,8 +130,11 @@ pub struct Launched {
     /// The directory that the relative paths of a test are under.
     pub directory: Option<String>,
     pub sources: Sources,
-    /// The files that are not std's, by the names that positions have.
-    pub files: BTreeMap<String, FileId>,
+    /// The names that positions have for the files that are not std's.
+    pub names: BTreeMap<FileId, String>,
+    /// The directory of its package, and the manifest there.
+    pub root: String,
+    pub manifest: Option<Arc<Manifest>>,
 }
 
 /// Compiles the program that `config` names, whose files are added to `std`.
@@ -188,7 +191,9 @@ pub fn launch(std: &Sources, config: &Config) -> Result<Launched, String> {
         debuggee: debuggee(config, &path, places),
         directory: directory.then(|| test_directory(&path).display().to_string()),
         path,
-        files: names.into_iter().map(|(file, name)| (name, file)).collect(),
+        names,
+        root,
+        manifest: loaded.manifest,
         sources: loaded.sources,
     })
 }

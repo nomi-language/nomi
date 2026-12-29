@@ -58,6 +58,19 @@ pub struct Sites {
     pub ruled: Vec<(DeclId, Vec<u32>)>,
 }
 
+impl Sites {
+    /// Those of the image that are in `file`, from `line` on.
+    pub fn since_line(&self, world: &World<'_>, file: FileId, line: u32) -> Vec<u32> {
+        let of_image = self.all.iter().take(self.in_image).enumerate();
+        let is_there = |x: &SiteOf| {
+            let at = world.node((x.file, x.at));
+            x.file == file && at.is_some_and(|at| at.head.pos.line >= line)
+        };
+        let there = of_image.filter(|(_, x)| is_there(x));
+        there.map(|(n, _)| n as u32).collect()
+    }
+}
+
 pub fn of(world: &World<'_>) -> Sites {
     let p = world.program.borrow();
     let order = |(file, at): (FileId, NodeId)| {

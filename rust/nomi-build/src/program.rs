@@ -75,20 +75,22 @@ struct Lowered {
     literals: Vec<Literal>,
 }
 
-/// Lowers `work`, and then `open`, which the program does not call so.
-fn lowered(b: &mut Builder, mut work: Vec<Item>, open: &[Item]) -> Lowered {
+/// Lowers `work`, then `last`, and then `open`, which the program does not
+/// call so. What each reaches is before the next.
+fn lowered(b: &mut Builder, mut work: Vec<Item>, last: &[Item], open: &[Item]) -> Lowered {
     let mut out = Lowered::default();
+    let mut later = [(last, false), (open, true)].into_iter();
     let mut seen = HashSet::new();
     work.retain(|x| seen.insert(x.clone()));
     let mut at = 0;
     loop {
         let Some(item) = work.get(at).cloned() else {
             // What only these reach is lowered as they are.
-            if b.open || open.is_empty() {
+            let Some((items, is_open)) = later.next() else {
                 break;
-            }
-            b.open = true;
-            work.extend(open.iter().filter(|x| seen.insert((*x).clone())).cloned());
+            };
+            b.open = is_open;
+            work.extend(items.iter().filter(|x| seen.insert((*x).clone())).cloned());
             continue;
         };
         at += 1;
@@ -134,7 +136,7 @@ pub fn checks(checker: &dyn Checker, literals: &[Literal], sites: &[u32]) -> Che
     }
     let mut work = b.take_reached();
     work.extend(sites.iter().map(|&n| Item::Site(n)));
-    let mut of = lowered(&mut b, work, &[]);
+    let mut of = lowered(&mut b, work, &[], &[]);
     let own = of.modules.named(&mut b, checker.entry());
     let made = |item: &Item| of.made.get(item).copied();
     let literals = fixed.iter();
@@ -152,23 +154,47 @@ pub fn checks(checker: &dyn Checker, literals: &[Literal], sites: &[u32]) -> Che
 
 /// Lowers the program `checker` answers for.
 pub fn image(checker: &dyn Checker) -> Result<Made> {
-    image_with(checker, &[])
+    whole(checker, &Last::default(), &[])
+}
+
+/// What a program has that it was given last.
+#[derive(Default)]
+pub struct Last {
+    pub functions: Vec<Instance>,
+    /// The checks of its literals.
+    pub sites: Vec<u32>,
+}
+
+/// [`image`], with what is of `last`, and what only that reaches, after all
+/// else. The functions before are those of the image of the program without
+/// it, by the same ids, so a value that a run of that one made is one of this
+/// image too.
+pub fn image_ending_in(checker: &dyn Checker, last: &Last) -> Result<Made> {
+    whole(checker, last, &[])
 }
 
 /// [`image`], with the functions of `open` and what they reach. Nothing of a
 /// program calls them so: each is a generic function whose type parameters
 /// are held as an interface, which says what it does at every type.
 pub fn image_with(checker: &dyn Checker, open: &[Instance]) -> Result<Made> {
+    whole(checker, &Last::default(), open)
+}
+
+fn whole(checker: &dyn Checker, last: &Last, open: &[Instance]) -> Result<Made> {
     let mut b = Builder::new(checker);
     let entry = checker.entry().to_string();
-    let work = b.roots()?;
+    let mut work = b.roots()?;
+    let sites = last.sites.iter().map(|&n| Item::Site(n));
+    let functions = last.functions.iter().cloned().map(Item::Function);
+    let last: Vec<_> = sites.chain(functions).collect();
+    work.retain(|x| !last.contains(x));
     let open: Vec<_> = open.iter().cloned().map(Item::Function).collect();
     let Lowered {
         mut modules,
         made,
         gaps,
         literals,
-    } = lowered(&mut b, work, &open);
+    } = lowered(&mut b, work, &last, &open);
     let own = modules.named(&mut b, &entry);
     let (mut boots, mut hosts) = (Vec::new(), Vec::new());
     let mut tests = false;
