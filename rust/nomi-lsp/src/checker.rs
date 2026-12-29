@@ -1,14 +1,24 @@
 //! The thread that checks programs and publishes what is wrong.
 //!
-//! An edit checks the whole program again. Nothing of the check before is
-//! read, so no answer depends on the order of the edits.
+//! An edit checks the whole program again. Of the check before it takes the
+//! trees of the files whose text is the same and nothing else, so no answer
+//! depends on the order of the edits.
 //!
 //! The thread does one thing at a time: it takes the tasks that wait, or
-//! checks one program, or publishes one file. A task that comes during a
-//! check is taken before anything is published, so an editor is not told
-//! where an error was before its last edit. A request that waits for a program
-//! ([`Task::Ask`]) is first, and it waits for no typing to end. Then come the
-//! open documents, the one that changed last before the others.
+//! checks one program, or publishes one file. A task that changes a text ends
+//! the check that runs ([`Unread`]) and is taken before anything is published,
+//! so an editor is not told where an error was before its last edit. A request
+//! that waits for a program ([`Task::Ask`]) is first, and it waits for no
+//! typing to end. Then come the open documents, the one that changed last
+//! before the others.
+//!
+//! # The file that was edited
+//!
+//! It is checked before its program is, with the bodies of no other file, and
+//! what that finds is published at once ([`Checker::early`]). A few kinds of
+//! problem depend on other bodies too, and [`diagnostics::needs_others`] lists
+//! them. The check of the whole program comes behind it and says the rest. No
+//! request reads the first of the two.
 //!
 //! # The program a file is checked in
 //!
@@ -27,13 +37,15 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use nomi_check::arena::FileId;
-use nomi_check::source::Sources;
+use nomi_check::source::{Sources, Stop};
 use nomi_compile::load::Reading;
 use nomi_project::{files, Manifest, Settings};
 use serde_json::{json, Value};
@@ -45,7 +57,7 @@ use crate::library::{module_of, Library};
 use crate::recover::{caught, Panic};
 use crate::rpc;
 use crate::uri;
-use crate::view::{View, Views};
+use crate::view::{Unchecked, View, Views};
 
 /// How long an edit waits for the next one, so a run of typing is checked
 /// once, at its end.
@@ -57,8 +69,8 @@ pub const KEPT: usize = 4;
 
 /// How many are kept of those with all the files of a package. A search reads
 /// one of every package that writes the name, and checks those that are not
-/// kept. This many take 350 MB when they are small.
-const PACKAGES: usize = 64;
+/// kept. This many take 540 MB when they are small.
+const PACKAGES: usize = 100;
 
 pub enum Task {
     /// A document that was opened.
@@ -74,6 +86,42 @@ pub enum Task {
     /// A request that waits for the program a file is checked in, as it is
     /// with everything that was said before.
     Ask(Ask),
+}
+
+impl Task {
+    /// Whether a check that began before it may be of an old text.
+    fn changes(&self) -> bool {
+        !matches!(self, Task::Ask(_) | Task::Closed(_))
+    }
+}
+
+/// How many tasks that change a text were sent and not taken yet. While there
+/// are any, a check ends as soon as it can.
+#[derive(Clone, Default)]
+pub struct Unread(Arc<AtomicUsize>);
+
+impl Unread {
+    /// Counts `task`, which is sent next.
+    pub fn sent(&self, task: &Task) {
+        if task.changes() {
+            self.0.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    fn taken(&self, task: &Task) {
+        if task.changes() {
+            self.0.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+
+    fn are_there(&self) -> bool {
+        self.0.load(Ordering::Relaxed) > 0
+    }
+
+    fn stop(&self) -> Stop {
+        let unread = self.clone();
+        Arc::new(move || unread.are_there())
+    }
 }
 
 pub struct Ask {
@@ -121,6 +169,13 @@ impl Checked {
     }
 }
 
+/// What the last check of a whole program said of an open file.
+struct Said {
+    /// Where the program starts.
+    entry: PathBuf,
+    found: Vec<Value>,
+}
+
 pub struct Checker {
     library: Arc<Library>,
     settings: Settings,
@@ -130,6 +185,12 @@ pub struct Checker {
     takes_related: bool,
     out: Sender<Value>,
     open: BTreeMap<PathBuf, Arc<Document>>,
+    unread: Unread,
+    /// The file that was edited last, until it is checked.
+    edited: Option<PathBuf>,
+    /// What was published of a file before its program was checked.
+    early: Option<(PathBuf, Vec<Value>)>,
+    said: BTreeMap<PathBuf, Said>,
     /// The programs that nothing changed since their check, by their entry.
     programs: BTreeMap<PathBuf, Checked>,
     /// The last programs whole, for the requests.
@@ -157,6 +218,7 @@ impl Checker {
         folder: Option<PathBuf>,
         takes_related: bool,
         views: Arc<Views>,
+        unread: Unread,
         out: Sender<Value>,
     ) -> Checker {
         Checker {
@@ -166,6 +228,10 @@ impl Checker {
             takes_related,
             out,
             open: BTreeMap::new(),
+            unread,
+            edited: None,
+            early: None,
+            said: BTreeMap::new(),
             programs: BTreeMap::new(),
             views,
             groups: BTreeMap::new(),
@@ -200,6 +266,7 @@ impl Checker {
     }
 
     fn take(&mut self, task: Task) {
+        self.unread.taken(&task);
         match &task {
             Task::Ask(_) | Task::Closed(_) => {}
             // A text changes only the programs with its file.
@@ -216,11 +283,14 @@ impl Checker {
             Task::Open(document) => self.edit(document),
             Task::Edit(document) => {
                 self.due = Instant::now() + DELAY;
+                self.edited = Some(document.path.clone());
+                self.early = None;
                 self.edit(document);
             }
             Task::Close(document) => {
                 self.open.remove(&document.path);
                 self.first.retain(|x| *x != document.path);
+                self.said.remove(&document.path);
                 self.forget(|x| x.reaches(&document.path));
                 // An open document's errors are always published.
                 self.faulty.insert(document.path.clone());
@@ -295,7 +365,8 @@ impl Checker {
     /// Answers the next request, or publishes the next file, or checks a
     /// program that one needs.
     fn step(&mut self) {
-        if let Some(path) = self.asks.front().map(|x| x.path.clone()) {
+        if let Some(ask) = self.asks.front() {
+            let (path, name) = (ask.path.clone(), ask.name.clone());
             let is_folder = path.is_dir();
             let mut own = None;
             if !is_folder {
@@ -307,18 +378,29 @@ impl Checker {
                     let files = vec![view.file(&path)?];
                     Some(Part { view, files })
                 });
+                if own.is_none() && self.unread.are_there() {
+                    return;
+                }
             }
-            if let Some(ask) = self.asks.pop_front() {
-                let parts = match (own, ask.name) {
-                    (Some(own), Some(name)) => {
-                        let root = files::root_of(&path, self.folder.as_deref());
-                        self.project(&root, Some(&own.view), &name)
-                    }
-                    (None, Some(name)) if is_folder => self.project(&path, None, &name),
-                    (own, _) => own.into_iter().collect(),
-                };
+            let parts = match (own, name) {
+                (Some(own), Some(name)) => {
+                    let root = files::root_of(&path, self.folder.as_deref());
+                    self.project(&root, Some(&own.view), &name)
+                }
+                (None, Some(name)) if is_folder => self.project(&path, None, &name),
+                (own, _) => Some(own.into_iter().collect()),
+            };
+            // It is asked again when a check was stopped.
+            if let Some((parts, ask)) = parts.and_then(|x| Some((x, self.asks.pop_front()?))) {
                 // A request that waits no more reads nothing.
                 _ = ask.answer.send(parts);
+            }
+            return;
+        }
+        if let Some(path) = self.edited.take() {
+            if let Some(found) = self.early(&path) {
+                self.publish(self.open[&path].uri.clone(), &found);
+                self.early = Some((path, found));
             }
             return;
         }
@@ -346,10 +428,43 @@ impl Checker {
                 uri::of(&path)
             }
         };
+        let early = self.early.take_if(|x| x.0 == path);
+        if early.is_none_or(|x| x.1 != found) {
+            self.publish(uri, &found);
+        }
+    }
+
+    fn publish(&self, uri: String, found: &[Value]) {
         let params = json!({"uri": uri, "diagnostics": found});
         let message = rpc::notification("textDocument/publishDiagnostics", params);
         // Nothing reads it once the server has stopped.
         _ = self.out.send(message);
+    }
+
+    /// What is wrong with the edited file at `path`, by a check of its own
+    /// bodies in the program that it was in before the edit. None when there
+    /// is nothing to win or the file is in no such program any more.
+    fn early(&self, path: &Path) -> Option<Vec<Value>> {
+        let said = self.said.get(path)?;
+        let before = self.views.get(&said.entry)?;
+        if self.programs.contains_key(&said.entry) || before.paths.len() == 1 {
+            return None;
+        }
+        let entries = std::slice::from_ref(&said.entry);
+        let view = caught(|| self.read(entries, Some(path), Some(&before)));
+        let view = view.ok()?.ok()?;
+        let file = view.file(path)?;
+        Some(self.shown(&view, Some(&said.found)).of(file, None))
+    }
+
+    /// Writes what is wrong in `view`. `said` is given for one that has not
+    /// every body.
+    fn shown<'v>(&self, view: &'v View, said: Option<&'v [Value]>) -> Shown<'v> {
+        Shown {
+            view,
+            takes_related: self.takes_related,
+            said,
+        }
     }
 
     /// What is wrong with the file at `path`, or None when a program was
@@ -375,7 +490,19 @@ impl Checker {
                 found.push(diagnostics::of_project(&x.text, why));
                 found
             }
-            (Some(Checked::Whole(files)), _) => files.get(path).cloned().unwrap_or_default(),
+            (Some(Checked::Whole(files)), _) => {
+                let found = files.get(path).cloned().unwrap_or_default();
+                if document.is_some() {
+                    // It is kept for the next edit.
+                    self.views.get(&entry);
+                    let said = Said {
+                        entry,
+                        found: found.clone(),
+                    };
+                    self.said.insert(path.to_path_buf(), said);
+                }
+                found
+            }
             // A project that does not load is said of what is open, and no
             // program reads a manifest.
             (Some(Checked::Unread(_)) | None, _) => Vec::new(),
@@ -383,7 +510,7 @@ impl Checker {
     }
 
     /// The entry of the program that the file at `path` is checked in, or None
-    /// when one was checked first.
+    /// when one was checked first or its check was stopped.
     fn program_of(&mut self, path: &Path) -> Option<PathBuf> {
         // A file that is no source is in the package that one beside it is in.
         let beside = path.with_extension("nomi");
@@ -397,7 +524,7 @@ impl Checker {
         let entries: Vec<PathBuf> = entries.collect();
         for entry in entries {
             let is_new = !self.programs.contains_key(&entry);
-            let checked = self.checked(&entry);
+            let checked = self.checked(&entry)?;
             if is_new {
                 // A file it reaches was in another program until now.
                 if let Checked::Whole(files) = checked {
@@ -417,14 +544,15 @@ impl Checker {
         Some(path.to_path_buf())
     }
 
-    /// The check of the program that starts in `entry`.
-    fn checked(&mut self, entry: &Path) -> &Checked {
+    /// The check of the program that starts in `entry`, or None when it was
+    /// stopped.
+    fn checked(&mut self, entry: &Path) -> Option<&Checked> {
         if !self.programs.contains_key(entry) {
             let checked = caught(|| self.check(entry));
-            let checked = checked.unwrap_or_else(Checked::Panicked);
+            let checked = checked.unwrap_or_else(|x| Some(Checked::Panicked(x)))?;
             self.programs.insert(entry.to_path_buf(), checked);
         }
-        &self.programs[entry]
+        self.programs.get(entry)
     }
 
     fn text(&self, path: &Path) -> std::io::Result<String> {
@@ -434,21 +562,33 @@ impl Checker {
         }
     }
 
-    /// The program that starts in all of `entries`, which have one root.
-    fn read(&self, entries: &[PathBuf]) -> Result<View, String> {
+    /// The program that starts in all of `entries`, which have one root, with
+    /// the bodies of the file at `only` alone when there is one. The files that
+    /// `kept` has too are not parsed again.
+    fn read(
+        &self,
+        entries: &[PathBuf],
+        only: Option<&Path>,
+        kept: Option<&View>,
+    ) -> Result<View, Unchecked> {
         let reading = Reading {
             settings: self.settings.clone(),
             bound: self.folder.as_deref(),
-            text: &|path| self.text(path),
+            text: &|path| match self.unread.are_there() {
+                // The first file that is not read ends the reading.
+                true => Err(ErrorKind::Interrupted.into()),
+                false => self.text(path),
+            },
             takes_broken: true,
+            kept: kept.map(|x| &x.sources),
         };
-        View::check(&self.library, entries, &reading)
+        View::check(&self.library, entries, &reading, only, &self.unread.stop())
     }
 
-    /// The programs that have every file below `root` which may write `name`.
-    /// `own` is that of a file with this root, and is the one for its package
-    /// when it reaches all of its files.
-    fn project(&mut self, root: &Path, own: Option<&Arc<View>>, name: &str) -> Vec<Part> {
+    /// The programs that have every file below `root` which may write `name`,
+    /// or None when a check was stopped. `own` is that of a file with this
+    /// root, and is the one for its package when it reaches all of its files.
+    fn project(&mut self, root: &Path, own: Option<&Arc<View>>, name: &str) -> Option<Vec<Part>> {
         let groups = match self.groups.get(root) {
             Some(groups) => groups.clone(),
             None => {
@@ -474,8 +614,11 @@ impl Checker {
                 Some(view)
             } else {
                 // A package that does not load uses nothing of another.
-                let read = caught(|| self.read(&group.files));
-                let read = read.ok().and_then(Result::ok).map(Arc::new);
+                let read = caught(|| self.read(&group.files, None, own.map(|x| &**x)));
+                let read = match read {
+                    Ok(Err(Unchecked::Stopped)) => return None,
+                    read => read.ok().and_then(Result::ok).map(Arc::new),
+                };
                 if let Some(view) = &read {
                     self.wholes.put(&group.root, view.clone());
                 }
@@ -487,7 +630,7 @@ impl Checker {
             }
         }
         out.sort_by_key(|x| x.0);
-        out.into_iter().map(|x| x.1).collect()
+        Some(out.into_iter().map(|x| x.1).collect())
     }
 
     /// The files below `root`, by the root of each.
@@ -503,17 +646,16 @@ impl Checker {
         groups.map(|(root, files)| Group { root, files }).collect()
     }
 
-    fn check(&mut self, entry: &Path) -> Checked {
-        let view = match self.read(&[entry.to_path_buf()]) {
+    /// None when it was stopped.
+    fn check(&self, entry: &Path) -> Option<Checked> {
+        // Another program of the package has most of the files too.
+        let before = self.views.get(entry).or_else(|| self.views.last());
+        let view = match self.read(&[entry.to_path_buf()], None, before.as_deref()) {
             Ok(view) => Arc::new(view),
-            Err(why) => return Checked::Unread(why),
+            Err(Unchecked::Unread(why)) => return Some(Checked::Unread(why)),
+            Err(Unchecked::Stopped) => return None,
         };
-        let shown = Shown {
-            sources: &view.sources,
-            program: &view.program,
-            takes_related: self.takes_related,
-            uri: &|file| view.uri(file),
-        };
+        let shown = self.shown(&view, None);
         let mut found = BTreeMap::new();
         for (&file, path) in &view.paths {
             found.insert(path.clone(), shown.of(file, None));
@@ -522,7 +664,7 @@ impl Checker {
             }
         }
         self.views.put(entry, view);
-        Checked::Whole(found)
+        Some(Checked::Whole(found))
     }
 
     /// The program that starts in `entry`, whose check nothing changed since.
@@ -533,7 +675,7 @@ impl Checker {
         self.views.get(entry).or_else(|| {
             // Others were asked for since, and it is not kept.
             self.programs.remove(entry);
-            self.checked(entry);
+            self.checked(entry)?;
             self.views.get(entry)
         })
     }

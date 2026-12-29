@@ -17,9 +17,14 @@
 //! A [`document::Document`] is one text of a file, and an edit makes another.
 //! A request gets the ones that are open when it comes and keeps them, so
 //! nothing it reads changes. An outline, a lens, a link and a formatting need
-//! the text alone, and are always of the current one. A check takes a clone of
-//! std's parsed files, adds the program's, and starts from nothing else. Of a
-//! file with syntax errors it has what the parser recovers.
+//! the text alone, and are always of the current one. A check starts from a
+//! clone of std's files, which holds what is known of their declarations, and
+//! adds the program's. A file whose text is that of the check before keeps its tree.
+//! Nothing else is taken from an earlier check. Of a file with syntax errors it
+//! has what the parser recovers.
+//!
+//! An edited file is checked by itself first, so that its errors come at once,
+//! and then its program is ([`checker`]).
 //!
 //! What asks about a name reads a checked program, a [`view::View`]. The
 //! checker makes one at each check and never changes it. A request gets it
@@ -35,7 +40,7 @@
 //! every place of that in the project, and references, highlights, renames and
 //! callers are made of it. A program does not reach every file of a project,
 //! so it reads one for each package, and knows a thing of one in another by
-//! where it is defined.
+//! where it is defined. The next search reads the same ones ([`view::Views`]).
 //!
 //! # Places
 //!

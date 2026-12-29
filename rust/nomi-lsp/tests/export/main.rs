@@ -116,7 +116,11 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
     }
     let mut times = times.into_inner()?;
     times.sort_by(|a, b| b.cmp(a));
-    let name = |n: usize| programs[n][0].strip_prefix(export).unwrap_or(&programs[n][0]);
+    let name = |n: usize| {
+        programs[n][0]
+            .strip_prefix(export)
+            .unwrap_or(&programs[n][0])
+    };
     let mut sets = BTreeMap::<_, Duration>::new();
     for &(took, n) in &times {
         *sets.entry(name(n).iter().next()).or_default() += took;
@@ -127,7 +131,10 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
     }
     for &(took, n) in times.iter().take(5) {
         let (took, len) = (took.as_secs_f64(), programs[n].len());
-        println!("{took:8.1} s: {} and its session, {len} programs", name(n).display());
+        println!(
+            "{took:8.1} s: {} and its session, {len} programs",
+            name(n).display()
+        );
     }
 
     let differs = found
