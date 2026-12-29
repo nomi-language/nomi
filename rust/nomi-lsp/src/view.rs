@@ -8,8 +8,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use nomi_check::arena::FileId;
-use nomi_check::program::Program;
+use nomi_check::arena::{FileId, ImplId};
+use nomi_check::program::{Means, Program};
 use nomi_check::source::Sources;
 use nomi_compile::load::{self, Reading, Unread};
 use nomi_query::Place;
@@ -102,10 +102,31 @@ impl View {
         name.filter(|x| x.0 == place.1).map(|x| x.1)
     }
 
-    /// The text at `place` that an editor selects: the name, or one character.
-    pub fn spot(&self, place: Place) -> Spot {
-        let len = self.name(place).map_or(1, str::len);
-        Spot { place, len }
+    pub fn text_of(&self, at: Spot) -> Option<&str> {
+        let (file, pos) = at.place;
+        let line = self.text(file).split('\n').nth(pos.line as usize - 1)?;
+        let start = pos.col as usize - 1;
+        line.get(start..start + at.len)
+    }
+
+    /// Where the text writes the impl `of`.
+    pub fn of_impl(&self, of: ImplId) -> Spot {
+        let place = nomi_query::written_at(&self.program, &self.sources, of);
+        let block = &self.program.impls[of];
+        match block.interface.or(block.receiver) {
+            Some(x) => self.spot(place, Means::Decl(x)),
+            None => Spot { place, len: 1 },
+        }
+    }
+
+    /// The text that an editor selects for the name of `of` at `place`: all
+    /// of it, or one character where there is none.
+    pub fn spot(&self, place: Place, of: Means) -> Spot {
+        let (start, len) = nomi_query::written(&self.program, &self.sources, place, of);
+        Spot {
+            place: (place.0, start),
+            len,
+        }
     }
 }
 

@@ -1,8 +1,8 @@
 //! Where what a name stands for is defined.
 
-use nomi_check::arena::FileId;
+use nomi_check::arena::{DeclId, FileId};
 use nomi_check::program::{Label, Means};
-use nomi_query as query;
+use nomi_query::{self as query, Place};
 use nomi_syntax::ast::ImportStmt;
 use nomi_syntax::shape::cast;
 use serde_json::Value;
@@ -24,16 +24,23 @@ fn defined(at: &At) -> Vec<Spot> {
     let (program, sources) = (&view.program, &view.sources);
     let named = query::meaning_at(program, sources, at.file, at.pos);
     let label = match query::label_at(program, sources, at.file, at.pos) {
-        Some(Label::Field(x)) => query::definition(program, x.means),
-        Some(Label::Parameter { of, name, .. }) => {
-            of.and_then(|of| query::parameter(program, sources, of, name))
+        Some(Label::Field(x)) => {
+            let place = query::definition(program, x.means);
+            place.map(|place| view.spot(place, x.means))
         }
+        Some(Label::Parameter { of, name, .. }) => of.and_then(|of| {
+            let place = query::parameter(program, sources, of, name)?;
+            let len = program.text(name).len();
+            Some(Spot { place, len })
+        }),
         None => None,
     };
-    let label = label.map(|x| view.spot(x));
     let Some(named) = named else {
         let operator = || query::operator_at(program, sources, at.file, at.pos);
-        let operator = || Some(view.spot(query::definition(program, Means::Decl(operator()?))?));
+        let operator = || {
+            let means = Means::Decl(operator()?);
+            Some(view.spot(query::definition(program, means)?, means))
+        };
         return label.or_else(operator).into_iter().collect();
     };
     // The name in a pattern that a punned label binds is defined there.
@@ -50,7 +57,9 @@ fn defined(at: &At) -> Vec<Spot> {
         Means::Decl(decl) => {
             let call = || query::call_at(program, sources, at.file, named.pos);
             let read = query::literal_at(program, sources, at.file, named.pos);
-            let runs = read.or_else(|| query::runs_for(program, call()?));
+            // What a `derive` writes is no place to go to from the interface.
+            let is_written = |x: &DeclId| program.decls[*x].node.is_some();
+            let runs = read.or_else(|| query::runs_for(program, call()?).filter(is_written));
             Means::Decl(runs.unwrap_or(decl))
         }
         // `std` in `import std::io` leads where the import does.
@@ -84,22 +93,22 @@ pub fn spots(view: &View, of: Means) -> Vec<Spot> {
         Means::Module(file) => vec![Spot::top(file)],
         Means::Decl(decl) if program.decls[decl].node.is_none() => {
             let block = program.decls[decl].holder;
-            let place = block.map(|x| query::written_at(program, &view.sources, x));
-            place.map(|x| view.spot(x)).into_iter().collect()
-        }
-        // The parameters of a `derive` for a generic type are the type's.
-        Means::Param(param) => {
-            let of = &program.types.params[param];
-            let place = (of.file, of.pos);
-            let is_written = view.name(place) == Some(program.text(of.name));
-            Some(view.spot(place))
-                .filter(|_| is_written)
-                .into_iter()
-                .collect()
+            block.map(|x| view.of_impl(x)).into_iter().collect()
         }
         _ => {
-            let sites = query::sites(&view.program, of).into_iter();
-            sites.map(|x| view.spot(x)).collect()
+            let sites = sites(view, of).into_iter();
+            sites.map(|x| view.spot(x, of)).collect()
         }
     }
+}
+
+/// Every place in the text that defines `of` by its name. The type parameters
+/// of a `derive` for a generic type have none: the checker makes them.
+pub fn sites(view: &View, of: Means) -> Vec<Place> {
+    let mut sites = query::sites(&view.program, of);
+    if let Means::Param(_) = of {
+        let name = query::name_of(&view.program, of);
+        sites.retain(|x| view.name(*x) == name);
+    }
+    sites
 }

@@ -6,10 +6,11 @@ use std::path::Path;
 use std::sync::Arc;
 
 use nomi_check::arena::FileId;
-use nomi_check::program::Means;
+use nomi_check::program::{Decl, Means};
 use nomi_query::{self as query, Place};
 use serde_json::{json, Value};
 
+use crate::definition::sites;
 use crate::implementation;
 use crate::reading::{At, Reader};
 use crate::view::{Spot, View, Written};
@@ -32,12 +33,13 @@ pub struct Mentions {
 
 /// Every mention in the project of what `of` is in the program at `at`, whose
 /// file is at `path`. What a body defines is named in its own file alone, and
-/// the name of a module is each file's own, since its import gives it.
+/// the name of a module is each file's own, since its import gives it. So is
+/// the label of a record, which no declaration joins to another.
 pub fn mentions(reader: &Reader, at: &At, path: &Path, of: Means) -> Vec<Mentions> {
     let is_own = matches!(
         of,
         Means::Local(_) | Means::Param(_) | Means::Module(_) | Means::Directory(_)
-    );
+    ) || query::is_of_record(&at.view.program, of);
     if is_own {
         let found = in_file(at, of);
         let view = at.view.clone();
@@ -71,21 +73,28 @@ pub fn in_file(at: &At, of: Means) -> Vec<Mention> {
 }
 
 /// The mentions of `of` in `files`. An import defines the name that it gives.
-/// The `self` of `import shop.{self}` is no name of the module.
+/// The `self` of `import shop.{self}` is no name of the module, and the type
+/// `self` in an interface is one of the interface. The label of a record's
+/// field defines nothing.
 pub fn within(view: &View, files: &[FileId], of: Means) -> Vec<Mention> {
     let program = &view.program;
     let sites = match of {
         // A file is no place that names it.
         Means::Module(_) => Vec::new(),
-        _ => query::sites(program, of),
+        // What comes with a type has no name in the text.
+        Means::Decl(x) if program.decls[x].node.is_none() => Vec::new(),
+        _ => sites(view, of),
     };
+    let is_module = matches!(of, Means::Module(_));
+    let is_defined = !query::is_of_record(program, of);
     let labels = query::arguments_of(program, &view.sources, of);
-    let uses = query::uses_of(program, of).into_iter().chain(labels);
+    let uses = query::uses_of(program, of).into_iter();
+    let uses = uses.chain(labels);
     let imported = |x: &Place| program.files[x.0].imported.iter().any(|y| y.pos == x.1);
-    let uses = uses.filter(|x| !sites.contains(x) && view.name(*x) != Some("self"));
+    let uses = uses.filter(|x| !sites.contains(x) && !(is_module && view.name(*x) == Some("self")));
     let uses = uses.map(|x| (x, imported(&x)));
     let all: BTreeSet<Mention> = uses
-        .chain(sites.iter().map(|x| (*x, true)))
+        .chain(sites.iter().map(|x| (*x, is_defined)))
         .filter(|x| files.contains(&x.0 .0))
         .map(|(place, defines)| Mention { place, defines })
         .collect();
@@ -93,14 +102,21 @@ pub fn within(view: &View, files: &[FileId], of: Means) -> Vec<Mention> {
 }
 
 /// What `of`, of the program `from`, is in the program `to`: what is defined
-/// at the same place under the same name.
+/// at the same place under the same name. What the checker makes for a
+/// declaration, as `option_from` of a subtype, is at the place of that.
 fn translated(from: &Arc<View>, of: Means, to: &Arc<View>) -> Option<Means> {
     if Arc::ptr_eq(from, to) {
         return Some(of);
     }
     let (file, pos) = query::definition(&from.program, of)?;
     let file = to.file(&from.path(file)?)?;
-    query::defined_at(&to.program, file, pos, query::name_of(&from.program, of)?)
+    let name = query::name_of(&from.program, of)?;
+    if matches!(of, Means::Decl(x) if from.program.decls[x].node.is_none()) {
+        let mut made = to.program.decls.iter().filter(|x| x.1.node.is_none());
+        let is_it = |x: &Decl| (x.file, x.pos) == (file, pos) && to.program.text(x.name) == name;
+        return Some(Means::Decl(made.find(|x| is_it(x.1))?.0));
+    }
+    query::defined_at(&to.program, file, pos, name)
 }
 
 /// The answer to `textDocument/references`. Of a function that an interface
@@ -122,11 +138,12 @@ pub fn references(reader: &Reader, at: &At, path: &Path, with_definition: bool) 
             out.extend(all.into_iter().map(|x| (key(&x), x)));
         }
     };
-    for Mentions { view, found, .. } in mentions(reader, at, path, named.means) {
+    let of = named.means;
+    for Mentions { view, of, found } in mentions(reader, at, path, of) {
         let found = found.iter().filter(|x| with_definition || !x.defines);
-        add(&view, &mut found.map(|x| view.spot(x.place)));
+        add(&view, &mut found.map(|x| view.spot(x.place, of)));
     }
-    if let Means::Decl(decl) = named.means {
+    if let Means::Decl(decl) = of {
         let impls = implementation::of_member(&at.view, decl);
         add(&at.view, &mut impls.into_iter());
     }
@@ -141,13 +158,18 @@ pub fn highlights(at: &At) -> Value {
     let Some(named) = query::meaning_at(program, sources, at.file, at.pos) else {
         return Value::Null;
     };
+    let of = named.means;
     let mut written = Written::new(&at.view);
-    let found = in_file(at, named.means).into_iter();
-    let found = found.map(|x| {
+    let found = in_file(at, of).into_iter();
+    // Each part of a module's path names it, and the path is one place.
+    let spots: BTreeMap<Spot, bool> = found
+        .map(|x| (at.view.spot(x.place, of), x.defines))
+        .collect();
+    let spots = spots.into_iter().map(|(spot, defines)| {
         json!({
-            "range": written.range(at.view.spot(x.place)).json(),
-            "kind": if x.defines { WRITE } else { READ },
+            "range": written.range(spot).json(),
+            "kind": if defines { WRITE } else { READ },
         })
     });
-    found.collect()
+    spots.collect()
 }

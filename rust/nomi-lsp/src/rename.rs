@@ -62,14 +62,19 @@ fn target(at: &At, path: &Path, folder: Option<&Path>) -> Result<Target, Error> 
     let named = named(at.pos)
         .or_else(|| named(before))
         .ok_or_else(nothing)?;
-    let place = (at.file, named.pos);
-    let name = view.name(place).ok_or_else(nothing)?.to_string();
+    let at = view.spot((at.file, named.pos), named.means);
+    let place = at.place;
+    let name = view.text_of(at).ok_or_else(nothing)?.to_string();
     let own = query::name_of(program, named.means).ok_or_else(nothing)?;
+    // A use of a module may have its whole path, `db::schema`.
+    let name = match named.means {
+        Means::Module(_) if name.contains("::") => own.to_string(),
+        _ => name,
+    };
     if !is_name(&name) {
         return Err(nothing());
     }
     let is_alias = name != own;
-    let at = view.spot(place);
     let target = Target {
         at,
         name,
@@ -111,13 +116,13 @@ fn target(at: &At, path: &Path, folder: Option<&Path>) -> Result<Target, Error> 
             )));
         }
     }
+    if let Means::Decl(decl) = named.means {
+        keeps_no_contract(program, decl, name)?;
+    }
     if view.name((file, pos)) != Some(name) {
         return Err(refused(format!(
             "'{name}' is implicit; name the parameter to rename it"
         )));
-    }
-    if let Means::Decl(decl) = named.means {
-        keeps_no_contract(program, decl, name)?;
     }
     Ok(target)
 }

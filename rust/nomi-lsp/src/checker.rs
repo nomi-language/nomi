@@ -513,7 +513,7 @@ fn has_name(text: &str, name: &str) -> bool {
 }
 
 /// The catalogs of `file`, which is at `path`, each with its locale.
-fn catalogs<'s>(
+pub fn catalogs<'s>(
     sources: &'s Sources,
     file: FileId,
     path: &Path,

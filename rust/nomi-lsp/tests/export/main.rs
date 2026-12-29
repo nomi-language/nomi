@@ -29,6 +29,10 @@ use nomi_lsp::uri;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
+mod places;
+
+use places::PLACES;
+
 type Failed = Box<dyn std::error::Error + Send + Sync>;
 
 /// The kinds of row that hold a request's answer, each with its method.
@@ -38,19 +42,6 @@ const REQUESTS: [(&str, &str); 5] = [
     ("links", "textDocument/documentLink"),
     ("formatting", "textDocument/formatting"),
     ("workspace_symbols", "workspace/symbol"),
-];
-
-/// The kinds whose rows ask about a place, each with its method. Their answers
-/// come from the checked program. There are many of them, so the list has how
-/// many of a program's rows differ for one reason.
-const PLACES: [(&str, &str); 7] = [
-    ("definition", "textDocument/definition"),
-    ("type_definition", "textDocument/typeDefinition"),
-    ("implementation", "textDocument/implementation"),
-    ("references", "textDocument/references"),
-    ("highlight", "textDocument/documentHighlight"),
-    ("prepare_rename", "textDocument/prepareRename"),
-    ("rename", "textDocument/rename"),
 ];
 
 /// How long an answer may take. Only a server that says nothing takes it.
@@ -314,45 +305,9 @@ fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
         }
     }
     for (kind, method) in PLACES {
-        let mut counts = BTreeMap::<String, usize>::new();
-        for row in of_go(kind)? {
-            let at = row["at"].as_str().unwrap_or_default();
-            // A place in another file, or in a manifest, is no row of these.
-            let Some(position) = client.names.position(at) else {
-                continue;
-            };
-            let params = json!({
-                "textDocument": {"uri": uri::of(&root.join(&main))},
-                "position": position,
-                "context": {"includeDeclaration": row["declaration"]},
-                "newName": row["to"],
-            });
-            let own = match client.asked(method, params)? {
-                Ok(answer) => client.names.places(kind, &answer),
-                Err(error) => json!({"error": error["message"]}),
-            };
-            let of_go = match row.get("error") {
-                Some(error) => json!({"error": error}),
-                None => row["answer"].clone(),
-            };
-            let own = sorted(own);
-            let of_go = sorted(of_go);
-            let is_none = |x: &Value| x.is_null() || x.as_array().is_some_and(|x| x.is_empty());
-            let why = match own == of_go || is_none(&own) && is_none(&of_go) {
-                true => String::new(),
-                false => client.names.why(kind, &out.id, &row, &own, &of_go),
-            };
-            *counts.entry(why).or_default() += 1;
-        }
-        for (why, count) in counts {
-            let name = kind.to_string();
-            out.rows.push(Row {
-                kind,
-                name,
-                why,
-                count,
-            });
-        }
+        let id = out.id.clone();
+        out.rows
+            .extend(places::ask(client, &id, (kind, method), of_go(kind)?)?);
     }
     for row in of_go("diagnostics")? {
         let path = row["at"].as_str().unwrap_or(&main).to_string();
@@ -387,15 +342,6 @@ fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
         }
     }
     Ok(out)
-}
-
-/// An answer whose places are in the order of their text. A client reads
-/// nothing in the order that a server gives them.
-fn sorted(mut answer: Value) -> Value {
-    if let Some(places) = answer.as_array_mut() {
-        places.sort_by_key(Value::to_string);
-    }
-    answer
 }
 
 /// Every file of Nomi below `dir`, by its path from `root`.
@@ -644,77 +590,6 @@ impl Names {
 
     fn related(&self, path: &str, x: &Value) -> Value {
         json!([self.place(path, &x["location"]), x["message"]])
-    }
-
-    /// The position of `12:8` in the document.
-    fn position(&self, at: &str) -> Option<Value> {
-        let (line, col) = at.split_once(':')?;
-        let pos = Pos::new(line.parse().ok()?, col.parse().ok()?);
-        let at = Lines::new(self.open.get(&self.document)?).position(pos);
-        Some(json!({"line": at.line, "character": at.character}))
-    }
-
-    /// An answer of one of [`PLACES`].
-    fn places(&self, kind: &str, answer: &Value) -> Value {
-        if kind == "prepare_rename" && !answer.is_null() {
-            let range = written(&Lines::new(&self.text(&self.document)), &answer["range"]);
-            return json!({"range": range, "name": answer["placeholder"]});
-        }
-        if kind == "rename" {
-            let files = answer["changes"].as_object().into_iter().flatten();
-            let edits = files.flat_map(|(uri, edits)| {
-                let edits = edits.as_array().into_iter().flatten();
-                edits.map(move |x| {
-                    let at = json!({"uri": uri, "range": x["range"]});
-                    json!([self.place(&self.document, &at), x["newText"]])
-                })
-            });
-            return edits.collect();
-        }
-        let items = answer.as_array().into_iter().flatten();
-        let one = |x: &Value| match kind {
-            "highlight" => {
-                let text = self.text(&self.document);
-                let mark = if x["kind"] == json!(3) { "=" } else { "" };
-                Value::from(written(&Lines::new(&text), &x["range"]) + mark)
-            }
-            _ => self.place(&self.document, x).into(),
-        };
-        items.map(one).collect()
-    }
-
-    /// Why the answer to `row` of the program `id` is another than Go's.
-    fn why(&self, kind: &str, id: &str, row: &Value, own: &Value, of_go: &Value) -> String {
-        let at = row["at"].as_str().unwrap_or_default();
-        let text = self.open.get(&self.document).map_or("", |x| x);
-        let place = at.split_once(':');
-        let line = place.and_then(|x| x.0.parse::<usize>().ok());
-        let line = text.lines().nth(line.unwrap_or(1) - 1).unwrap_or_default();
-        let col = place.and_then(|x| x.1.parse::<usize>().ok()).unwrap_or(1);
-        let token = line.get(col - 1..).unwrap_or_default();
-        let word = token
-            .split(|x: char| !x.is_alphanumeric() && x != '_')
-            .next();
-        let word = word.unwrap_or_default();
-        let is_no_name = word.is_empty()
-            || word == "_"
-            || word.starts_with(|x: char| x.is_ascii_digit())
-            || nomi_syntax::lexer::lex(word.as_bytes())[0].kind
-                != nomi_syntax::token::TokenKind::Ident
-                && !word.starts_with(char::is_uppercase);
-        let is_self = |x: &Value| x.as_str().is_some_and(|x| x.starts_with(&format!("{at}-")));
-        if kind == "definition"
-            && is_no_name
-            && of_go
-                .as_array()
-                .is_some_and(|x| x.len() == 1 && is_self(&x[0]))
-        {
-            return "Go answers a keyword, a literal and `_` with itself".into();
-        }
-        if std::env::var("NOMI_LSP_SHOW").is_ok_and(|x| x == kind || x == "places") {
-            println!("{kind} {id} {at} | {line}\n  own {own}\n  go  {of_go}");
-        }
-        "another answer".to_string()
     }
 
     /// The text of a file, which is read once.
