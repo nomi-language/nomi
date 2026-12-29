@@ -35,7 +35,7 @@ pub struct Function<'a> {
     pub params: &'a [Param],
     pub ret: Option<&'a TypeExpr>,
     /// What it answers when no annotation says it: a `phrase` is written with
-    /// none.
+    /// none. Nothing for a signature that is to show no more than is written.
     pub answers: &'static str,
     pub wheres: &'a [WhereConstraint],
     pub export: bool,
