@@ -37,6 +37,8 @@ pub enum Outcome {
     MachineError(String),
     /// The program took more steps than it was allowed.
     OverBudget,
+    /// Its [`Host::stopper`] stopped it.
+    Stopped,
 }
 
 impl Outcome {
@@ -49,6 +51,7 @@ impl Outcome {
             Outcome::Unsupported(what) => (3, Some(format!("unsupported: {what}"))),
             Outcome::MachineError(what) => (2, Some(format!("machine error: {what}"))),
             Outcome::OverBudget => (2, Some("over budget".to_owned())),
+            Outcome::Stopped => (1, Some("stopped".to_owned())),
         }
     }
 }
@@ -122,6 +125,9 @@ impl Session {
     fn paced(program: Shared<Program>, steps: u64, pace: Pace, mut host: Host) -> Session {
         let (kept, sink) = Output::kept();
         host.output.get_or_insert(sink);
+        if let Some(profile) = &program.profile {
+            profile.start();
+        }
         let world = Shared::new(World::new(program, steps, pace, host));
         let line = MainLine::new(world.clone());
         Session {
@@ -156,7 +162,13 @@ impl Session {
 
 /// Runs a program from its boot to its end, and writes how it failed.
 pub(crate) async fn run_whole_program(mut line: MainLine) -> Outcome {
-    match run_main(&mut line).await {
+    let ended_as = run_main(&mut line).await;
+    let program = &line.world.program;
+    if let Some(profile) = &program.profile {
+        let said = profile.finish(program);
+        line.world.write(Standard::Error, said.as_bytes());
+    }
+    match ended_as {
         Ok(ending) => {
             let report = ending.report.as_bytes();
             line.world.write(Standard::Error, report);
@@ -170,6 +182,7 @@ pub(crate) async fn run_whole_program(mut line: MainLine) -> Outcome {
 pub(crate) fn ended(stop: Stop) -> Outcome {
     match stop {
         Stop::OverBudget => Outcome::OverBudget,
+        Stop::Asked => Outcome::Stopped,
         Stop::OverTime(_) => Outcome::Unsupported("a time limit that is reached".to_owned()),
         Stop::Halt(halt) => halt.into(),
     }
@@ -225,18 +238,14 @@ impl Ending {
 ///
 /// A signal that stops the program shuts its scope down while `main` goes on
 /// (`InstallShutdownSignals` in rt/shutdown.go). Once that is done, `main` is
-/// given up where it stands.
+/// given up where it stands. One that its stopper stops has unwound by then,
+/// and all of the rest is done for it too.
 pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
     let world = line.world.clone();
-    let mut ending = match boot_run(line).await? {
-        Some(failed) => Some(failed),
-        None => {
-            if world.stops_on_signals {
-                signals::hear_stops(&world).map_err(Stop::Halt)?;
-            }
-            signals::unless_stopped(&world, main_run(line)).await?
-        }
-    };
+    let ran = boot_and_main(line).await;
+    line.can_be_stopped(false);
+    let was_asked = matches!(ran, Err(Stop::Asked));
+    let mut ending = if was_asked { None } else { ran? };
     let stopped = signals::main_is_over(&world);
     match &stopped {
         None => line.drain().await?,
@@ -250,6 +259,9 @@ pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
         }
     }
     let failures = clean_up(line).await?;
+    if was_asked {
+        return Err(Stop::Asked);
+    }
     let error = ending.as_ref().and_then(|x| x.error.clone());
     let error = match (error, &failures) {
         (Some(error), Some(failures)) => Some(format!("{error}; cleanup error: {failures}")),
@@ -274,6 +286,19 @@ pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
         ending.report.push('\n');
     }
     Ok(ending)
+}
+
+/// Runs a program's boot and its `main`. Answers how they ended, or `None` when
+/// a signal stopped the program.
+async fn boot_and_main(line: &mut MainLine) -> Result<Option<Ending>, Stop> {
+    let world = line.world.clone();
+    if let Some(failed) = boot_run(line).await? {
+        return Ok(Some(failed));
+    }
+    if world.stops_on_signals {
+        signals::hear_stops(&world).map_err(Stop::Halt)?;
+    }
+    signals::unless_stopped(&world, main_run(line)).await
 }
 
 /// Runs a program's boot, when it has one. Answers how the program ended when

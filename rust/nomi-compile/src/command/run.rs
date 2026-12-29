@@ -9,6 +9,7 @@ use nomi_vm::{run_on, write_standard, Clock, Host, Program};
 
 use super::files::{self, shown};
 use super::program::For;
+use super::watch::watch;
 use super::{is_flag, program, refused, say, takes_all_calls, unknown_flag, Ended, Standard};
 
 pub const USAGE: &str = "usage: nomi run [--profile[=<file>]] [file|dir] [args]
@@ -19,15 +20,19 @@ With no file or directory, it runs the package the current directory is
 in: the one entry point its nomi.toml lists. The program's arguments follow a
 file or directory, as in nomi run . a b.";
 
-/// The flags of the Go command that are not here.
-const ABSENT: &[&str] = &[
-    "--profile",
-    "--watch",
-    "--web",
-    "--open",
-    "--port",
-    "--static",
-];
+const WATCH: &str = "--watch";
+
+const PROFILE: &str = "--profile";
+
+/// What says in the environment how a run is profiled. The program and what it
+/// starts are given it too.
+const PROFILED: &str = "NOMI_PROFILE";
+
+/// The flags of the Go command that serve the program to a browser, which are
+/// not here.
+const OF_THE_WEB: &[&str] = &["--web", "--open", "--port", "--static"];
+
+const WATCH_WITH_WEB: &str = "nomi run: --watch and --web cannot be combined; --web rebuilds and reloads on every change already";
 
 /// What a program that `nomi build --no-vm` wrote starts with.
 const IMAGE_FILE: &[u8] = b"NOMIC\0\0\0";
@@ -35,33 +40,81 @@ const IMAGE_FILE: &[u8] = b"NOMIC\0\0\0";
 pub fn run(args: &[String]) -> Ended {
     let own = args.iter().take_while(|x| is_flag(x)).count();
     let (flags, args) = args.split_at(own);
-    if let Some(flag) = flags.iter().find(|x| !takes_all_calls(x)) {
-        let name = flag.split('=').next().unwrap_or_default();
-        return Err(match ABSENT.contains(&name) {
-            true => refused("nomi run", name),
+    let flags: Vec<_> = flags.iter().filter(|x| !takes_all_calls(x)).collect();
+    let name = |x: &str| x.split('=').next().unwrap_or_default().to_string();
+    let (profile, flags): (Vec<_>, Vec<_>) = flags.into_iter().partition(|x| name(x) == PROFILE);
+    if let Some(flag) = profile.last() {
+        let file = flag.split_once('=').map_or("", |(_, file)| file);
+        std::env::set_var(PROFILED, if file.is_empty() { "1" } else { file });
+    }
+    let is_watched = flags.iter().any(|x| *x == WATCH);
+    if is_watched && flags.iter().any(|x| OF_THE_WEB.contains(&&*name(x))) {
+        return Err(WATCH_WITH_WEB.into());
+    }
+    if let Some(flag) = flags.iter().find(|x| **x != WATCH) {
+        let name = name(flag);
+        return Err(match OF_THE_WEB.contains(&&*name) {
+            true => refused("nomi run", &name),
             false => unknown_flag("nomi run", flag, USAGE),
         });
     }
-    match args.split_first() {
-        Some((path, args)) => program(path, args),
-        None => program(&files::here(), &[]),
+    let here = files::here();
+    let (path, args) = match args.split_first() {
+        Some((path, args)) => (path, args),
+        None => (&here, args),
+    };
+    match is_watched {
+        true => watched(path, args),
+        false => program(path, args),
     }
+}
+
+/// `nomi run --watch` (`runWatch` in cmd/nomi/watch_cmd.go).
+fn watched(path: &str, args: &[String]) -> Ended {
+    if files::starts_with(Path::new(path), IMAGE_FILE) {
+        return Err(format!("nomi run --watch: {path} is a compiled program, with no source to watch; watch the .nomi file it was built from"));
+    }
+    let entry = files::program("run", USAGE, path)?;
+    watch(
+        || vec![entry.clone()],
+        || files::of_a_program(&entry),
+        |stopper, input| {
+            let host = Host {
+                input,
+                args: args.to_vec(),
+                output: Some(Box::new(write_standard)),
+                stopper: stopper.clone(),
+                ..Host::default()
+            };
+            run_in(&entry, host)
+        },
+    )
 }
 
 /// Runs the program that `path` names, with the arguments `args`.
 pub fn program(path: &str, args: &[String]) -> Ended {
-    if std::env::var_os("NOMI_PROFILE").is_some_and(|x| !x.is_empty()) {
-        return Err(refused("nomi run", "--profile"));
-    }
     if files::starts_with(Path::new(path), IMAGE_FILE) {
         return Err(refused("nomi run", "a compiled program (.nomic)"));
     }
     let entry = files::program("run", USAGE, path)?;
+    let host = Host {
+        input: Box::new(std::io::stdin()),
+        args: args.to_vec(),
+        output: Some(Box::new(write_standard)),
+        standard: true,
+        stops_on_signals: true,
+        ..Host::default()
+    };
+    run_in(&entry, host)
+}
+
+/// Runs the program that starts in the file `entry`, with `host` around it.
+fn run_in(entry: &Path, host: Host) -> Ended {
     let failed = |why: program::Unmade| {
         say(Standard::Error, &why.text());
         Ok(why.status())
     };
-    let checked = program::read(&entry).and_then(program::checked);
+    let checked = program::read(entry).and_then(program::checked);
     let checked = match checked {
         Ok(checked) => checked,
         Err(why) => return failed(why),
@@ -77,14 +130,8 @@ pub fn program(path: &str, args: &[String]) -> Ended {
         Err(halt) => halt.into(),
         Ok(program) => {
             drop(image);
-            let host = Host {
-                input: Box::new(std::io::stdin()),
-                args: args.to_vec(),
-                output: Some(Box::new(write_standard)),
-                standard: true,
-                stops_on_signals: true,
-                ..Host::default()
-            };
+            let profile = std::env::var_os(PROFILED).unwrap_or_default();
+            let program = program.profiled(&profile.to_string_lossy(), below_here);
             run_on(&Arc::new(program), u64::MAX, Clock::Real, host).outcome
         }
     };
@@ -93,4 +140,14 @@ pub fn program(path: &str, args: &[String]) -> Ended {
         say(Standard::Error, &why);
     }
     Ok(status as u8)
+}
+
+/// A file as a profile shows it: from the working directory when it is below
+/// that, as the image names it then, and else by its last part.
+fn below_here(file: &str) -> &str {
+    let path = Path::new(file);
+    match path.is_absolute() {
+        true => path.file_name().and_then(|x| x.to_str()).unwrap_or(file),
+        false => file,
+    }
 }

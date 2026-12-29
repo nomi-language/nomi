@@ -18,6 +18,7 @@ use crate::queue::Queue;
 use crate::schedule::{Clock, Pace, Scheduler, Stop};
 use crate::served::ConcurrentScope;
 use crate::signals::Stopping;
+use crate::stopper::Stopper;
 use crate::task::{Own, Run, Source, Task, Token, Wait, WaitId};
 
 /// What a program finds around it.
@@ -41,6 +42,8 @@ pub struct Host {
     /// Whether SIGINT and SIGTERM shut the program down once it has booted.
     /// Only the one program that a process is for can have them.
     pub stops_on_signals: bool,
+    /// What else can stop the run.
+    pub stopper: Stopper,
 }
 
 /// No input, the disk, nothing to draw on and no arguments.
@@ -55,6 +58,7 @@ impl Default for Host {
             output: None,
             standard: false,
             stops_on_signals: false,
+            stopper: Stopper::default(),
         }
     }
 }
@@ -65,6 +69,7 @@ pub(crate) struct World {
     pub(crate) standard: bool,
     pub(crate) stops_on_signals: bool,
     pub(crate) stopping: Mutex<Stopping>,
+    pub(crate) stopper: Stopper,
     pub(crate) program: Shared<Program>,
     /// What debugs it.
     pub(crate) debug: Option<Shared<Debug>>,
@@ -201,6 +206,7 @@ impl World {
             standard: host.standard,
             stops_on_signals: host.stops_on_signals,
             stopping: Mutex::default(),
+            stopper: host.stopper,
             bindings: (0..program.bindings()).map(|_| Cell::default()).collect(),
             program,
             debug: None,
@@ -240,6 +246,7 @@ impl World {
             output: Some(output),
             standard: self.standard,
             stops_on_signals: self.stops_on_signals,
+            stopper: self.stopper.clone(),
         };
         World {
             input: Mutex::new(std::mem::replace(&mut *self.input(), nothing)),
@@ -358,6 +365,7 @@ impl World {
     /// The one pointer to it that others share.
     pub(crate) fn is_shared_as(&self, this: &Shared<World>) {
         let _ = self.this.set(Shared::downgrade(this));
+        self.stopper.starts(self.shared());
     }
 
     pub(crate) fn shared(&self) -> Weak<World> {

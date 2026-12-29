@@ -815,6 +815,18 @@ No crate has a place for the rest yet:
   (`discoverProject`), so `ProgramRoots` takes the file for one that nothing
   imports. (`nomi-compile` copies it, in `load::beside`.)
 
+- **`--watch` does not see the repair of a file of which nothing parses.** The
+  same walk passes over an imported file with no declarations, so after an edit
+  that leaves it with a syntax error in its only declaration, it is no longer
+  one of the files that are watched. The watch waits until another file
+  changes. It should run again when the file is repaired. (`nomi-compile`
+  copies it, in `load::beside`.)
+- **A run that computes when `--watch` stops it cleans nothing up.** A file
+  changes or Ctrl-C comes, and what `main` and `boot` deferred does not run,
+  since the fuel that stops the computing is the cleanup's too (`within.go`). It
+  does run for a `main` that waits. It should run for both, as in the Rust
+  engine. What the cleanup prints is shown by neither.
+
 ## The REPL (`nomi-compile`)
 
 - **An interface with a default function cannot be typed.** `lexer.IsComplete`
@@ -827,6 +839,22 @@ No crate has a place for the rest yet:
   and as the Rust REPL does.
 - **A `boot` that fails stays in force.** Its input fails, and so does every
   one after it. An input that fails should change nothing, as in the Rust REPL.
+- **Ctrl-W after the first word deletes the rest of the line too.** With the
+  cursor after `one` in `one two`, the line is empty then, and Ctrl-Y does not
+  bring it back. ` two` should stay, and Ctrl-Y should bring back `one`. It is
+  `BackEscapeWord` of github.com/chzyer/readline. (`nomi-cli` copies it, in
+  `repl/editor.rs`.)
+- **An earlier line that is entered as a search found it is kept as an empty
+  one.** Ctrl-R, a few letters and Enter run the line, but the history has an
+  empty line for it, which the up arrow shows and which is written to
+  `~/.nomi_history`. The line should be kept. (`nomi-cli` copies it, in
+  `repl/history.rs`.)
+- **A program run in the REPL has no standard input.** `io.read_line()` is
+  `Ok(None)` at once at a terminal too, where it should wait for a line.
+  (`nomi-cli` copies it, in `repl.rs`.)
+- **The Delete key on an empty line ends the REPL.** The library reads it as
+  Ctrl-D. It should do nothing there. (`nomi-cli` copies it, in
+  `repl/keys.rs`.)
 
 ## Starting a project and TypeScript types (`nomi-cli`)
 

@@ -502,7 +502,7 @@ A program that uses `std::compiler` is appended to the `nomi-engine-compiler`
 beside the engine, and without one there `nomi build` says that it needs one.
 
 `nomi build` refuses `--web`, `--no-vm` and a `--target` other than the
-machine's own. `nomi build-vm` is refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
+machine's own. `nomi build-vm` is refused whole.
 
 On macOS the linker signs the engine's binary ad hoc, as Go's does `nomi-vm`.
 The appended bytes are not under the signature. The system runs the file all the
@@ -1342,7 +1342,10 @@ the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
 `commands_do_the_same` (`rust/nomi-cli/tests/commands/main.rs`) runs each
 command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
 requires the same standard output, standard error and exit status, and the same
-files left behind or removed. Neither command keeps passes there, but in a line
+files left behind or removed. A line can hold steps to take while a command runs,
+which is how `--watch` is compared: text to wait for, a file to replace, SIGINT.
+`a_profile_has_the_shape_of_gos` compares what `--profile` prints but for the
+times. Neither command keeps passes there, but in a line
 that sets `NOMI_ARTIFACT_CACHE` to nothing. `differ.txt` lists the lines that differ, each with its
 reason, and the test fails when that list is another. `programs.rs` holds the
 small programs that the lines name. A new flag or message gets a line. No
@@ -1384,8 +1387,9 @@ NOMI_REPL_EXPORT=<the directory> cargo test --release --manifest-path rust/Cargo
 
 `NOMI_REPL_ONLY=<text>` runs only the scripts whose names hold the text, and
 prints both transcripts of each that differs. A script has no terminal, so the
-prompts are not compared. At a terminal the Rust REPL has no history and leaves
-the editing of a line to the terminal.
+prompts and the editing of a line are not compared. The Rust REPL's own tests
+(`rust/nomi-cli/src/repl/editor/tests.rs`) type keys at its editor and check the
+line, the history file and what a terminal shows.
 
 ## Golden files
 

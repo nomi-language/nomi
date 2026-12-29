@@ -15,6 +15,7 @@ use crate::debug::Marks;
 use crate::inputs::Kept;
 use crate::link::Code;
 use crate::phrases;
+use crate::profile::Profile;
 use crate::render::Parts;
 use crate::types::Types;
 
@@ -73,6 +74,8 @@ pub struct Program {
     pub(crate) embedded: HashMap<Str, Bytes>,
     /// The statements, when the program is debugged.
     marks: Option<Marks>,
+    /// What its run's time goes to, when it is profiled.
+    pub(crate) profile: Option<Profile>,
     /// What answers the program's own `host fn`s, when something does.
     pub(crate) kept: Option<Kept>,
     /// Whether a subtype's rule that fails fails its caller too. In a run it
@@ -136,6 +139,7 @@ impl Program {
             phrases: OnceLock::new(),
             embedded: HashMap::new(),
             marks: None,
+            profile: None,
         };
         let modules = std::mem::take(&mut program.image.modules);
         let entry = program.image.entry.map(|ModuleId(i)| i as usize);
@@ -189,8 +193,14 @@ impl Program {
     /// The program with its functions to be linked for a debugger.
     pub(crate) fn debugged(mut self) -> Program {
         self.marks = Some(Marks::of(&self));
-        self.code = self.image.funcs.iter().map(|_| OnceLock::new()).collect();
+        self.unlink();
         self
+    }
+
+    /// Has each function be linked again, which how the program is to be run
+    /// is part of.
+    pub(crate) fn unlink(&mut self) {
+        self.code = self.image.funcs.iter().map(|_| OnceLock::new()).collect();
     }
 
     pub(crate) fn all_marks(&self) -> Option<&Marks> {

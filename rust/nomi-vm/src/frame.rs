@@ -117,10 +117,10 @@ pub(crate) struct Activation {
     pub(crate) index: u32,
     /// How many Nomi calls are in progress, this one counted.
     pub(crate) depth: u32,
-    /// The line of the program's own call that a tail call from it into the
-    /// standard library left no frame for. A fault that never leaves the
-    /// library is placed there.
-    pub(crate) entry_line: Option<i32>,
+    /// The program's own function that a tail call from it into the standard
+    /// library left no frame for, and the line of that call. A fault that never
+    /// leaves the library is placed there.
+    pub(crate) entered: Option<(FuncId, i32)>,
     /// The call is over but for what it deferred. `rest` says how it ends.
     pub(crate) leaving: bool,
     /// It is a test's body, or a row's of a `subtests` statement.
@@ -188,13 +188,18 @@ impl Activation {
     /// Turns into a call that it makes last. Its cells are the caller's to
     /// change.
     #[inline(always)]
-    pub(crate) fn become_call(&mut self, function: Function, line: Option<i32>, boot: bool) {
+    pub(crate) fn become_call(
+        &mut self,
+        function: Function,
+        entered: Option<(FuncId, i32)>,
+        boot: bool,
+    ) {
         self.scope.shielded = self.shielded();
         self.scope.become_call(function.kept, boot);
         self.func = function.func;
         self.block = 0;
         self.index = 0;
-        self.entry_line = line;
+        self.entered = entered;
         self.leaving = false;
         self.replaced = true;
         self.begun = false;
@@ -250,7 +255,6 @@ pub(crate) struct Entry {
     /// Where its cells start.
     pub(crate) base: usize,
     pub(crate) depth: u32,
-    pub(crate) entry_line: Option<i32>,
     pub(crate) test: bool,
 }
 
@@ -499,7 +503,7 @@ impl Stack {
             block: 0,
             index: 0,
             depth: entry.depth,
-            entry_line: entry.entry_line,
+            entered: None,
             leaving: false,
             test: entry.test,
             replaced: false,

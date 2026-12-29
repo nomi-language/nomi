@@ -211,6 +211,25 @@ pub const FILES: &[(&str, &str)] = &[
     ("caches/runners/nomi-vm/v0.0.1/nomi-vm", "a runner of a release\n"),
     ("caches/std/std/0123456789abcdef/unit", "a version of std\n"),
     ("caches/std/std/00000000000000ff/unit", "a version of std\n"),
+    ("dist/profiled.nomi", PROFILED),
+    ("dist/profiled_fault.nomi", PROFILED_FAULT),
+    ("dist/watch/main.nomi", WATCHED),
+    ("dist/watch/words.nomi", "pub fn word() -> String\n    \"one\"\nend\n"),
+    ("dist/watch/two.txt", "pub fn word() -> String\n    \"number two\"\nend\n"),
+    ("dist/watch/torn.txt", "pub fn two() -> Int\n    2\nend\n\npub fn word() -> String\n    \"one\n"),
+    ("dist/tearing/main.nomi", "import words\n\nfn main()\n    _ = words.word()\nend\n"),
+    ("dist/tearing/words.nomi", "pub fn word() -> String\n    \"one\n"),
+    ("dist/watch/three.txt", "pub fn word() -> String\n    \"number three\"\nend\n"),
+    ("dist/watch/words_test.nomi", "import words\n\ntest \"word\"\n    assert words.word() == \"number two\"\nend\n"),
+    ("dist/watch/more.txt", "test \"more\"\n    assert 1 == 2\nend\n"),
+    ("dist/watch/endless/waits.nomi", WAITS),
+    ("dist/watch/endless/spins.nomi", SPINS),
+    ("dist/watch/endless/reads.nomi", READS),
+    ("dist/watch/endless/quick.txt", HELLO),
+    ("dist/watch/endless/reads.txt", READS_AGAIN),
+    ("dist/watch/endless/t/slow_test.nomi", ENDLESS_TEST),
+    ("dist/watch/endless/t/quick.txt", PASSING),
+    ("dist/watch/endless/image.nomic", "NOMIC\0\0\0rest"),
 ];
 
 /// The paths of [`FILES`], and directories of theirs, that were last changed a
@@ -1023,5 +1042,144 @@ end
 
 fn main()
     _ = 1
+end
+"#;
+
+const WATCHED: &str = r#"import
+    std::io
+    words
+end
+
+struct App
+    args: List<String>
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App { args: Startup.args(startup) })
+end
+
+fn main()
+    io.print(words.word())
+    io.inspect(App.args)
+end
+"#;
+
+/// Each of its cleanups leaves a file.
+const WAITS: &str = r#"import
+    std::duration.Duration
+    std::fs
+    std::io
+    std::timer
+end
+
+struct App
+    name: String
+end
+
+fn note(name: String)
+    case fs.write_text("${name}.txt", "ran")
+        _ -> Unit
+    end
+end
+
+fn boot(_startup: Startup) -> Result<App, String>
+    defer note("boot")
+    Ok(App { name: "waits" })
+end
+
+fn main()
+    defer note("main")
+    io.print("ready")
+    timer.sleep(Duration.seconds(600))
+    note("after")
+end
+"#;
+
+const SPINS: &str = r#"import std::io
+
+fn spin(n: Int) -> Int
+    spin(n + 1)
+end
+
+fn main()
+    io.print("ready")
+    io.print(spin(0))
+end
+"#;
+
+const READS: &str = r#"import std::io
+
+fn main()
+    case io.read_line()
+        Ok(Some(line)) -> io.print("got ${line}")
+        _ -> io.print("nothing")
+    end
+end
+"#;
+
+const READS_AGAIN: &str = r#"import std::io
+
+fn main()
+    case io.read_line()
+        Ok(Some(line)) -> io.print("then got ${line}")
+        _ -> io.print("nothing")
+    end
+end
+"#;
+
+const ENDLESS_TEST: &str = r#"import
+    std::duration.Duration
+    std::io
+    std::timer
+end
+
+test "is quick"
+    assert 1 == 1
+end
+
+test "goes on"
+    io.eprint("ready")
+    timer.sleep(Duration.seconds(600))
+end
+"#;
+
+/// Most of its time is in `hot`, some in the sleep and some in a lambda that
+/// `inner` runs for each number.
+const PROFILED: &str = r#"import
+    std::duration.Duration
+    std::io
+    std::timer
+end
+
+fn hot(n: Int, acc: Int) -> Int
+    if n == 0 then acc else hot(n - 1, Int.remainder(acc + n * 7, 1000003))
+end
+
+fn inner(i: Int) -> Int
+    Iter.reduce(0..2000, i, fn acc, k -> Int.remainder(acc + k, 1000003))
+end
+
+fn outer(n: Int) -> Int
+    0..n |> Iter.map(fn i -> inner(i)) |> Iter.sum()
+end
+
+fn cold() -> Int
+    1
+end
+
+fn main()
+    timer.sleep(Duration.milliseconds(40))
+    io.print(hot(8000000, 0) + outer(200) + cold())
+end
+"#;
+
+const PROFILED_FAULT: &str = r#"import
+    std::duration.Duration
+    std::timer
+end
+
+fn main()
+    timer.sleep(Duration.milliseconds(100))
+    _ = must List.first<Int>([])
 end
 "#;

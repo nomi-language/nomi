@@ -141,6 +141,7 @@ fn judge(record: &Record, pace: Pace) -> Verdict {
         Outcome::Unsupported(what) => return Verdict::Unsupported(what),
         Outcome::MachineError(what) => return Verdict::Wrong(format!("machine error: {what}")),
         Outcome::OverBudget => return Verdict::Wrong(format!("over {STEPS} steps")),
+        Outcome::Stopped => return Verdict::Wrong("nothing stops it".to_owned()),
     };
     let expected = record.expected().unwrap();
     let transcript = run.output.transcript();
