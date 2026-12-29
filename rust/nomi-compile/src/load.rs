@@ -170,7 +170,11 @@ pub fn starting_in(
 pub fn alone(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loaded, Unread> {
     let root = files::root_of(entry, reading.bound);
     let project = Project::alone(&root, &reading.settings);
-    read(std, Walk::of(project, root, &[entry.to_path_buf()]), reading)
+    read(
+        std,
+        Walk::of(project, root, &[entry.to_path_buf()]),
+        reading,
+    )
 }
 
 /// A program with files that are not on the disk.

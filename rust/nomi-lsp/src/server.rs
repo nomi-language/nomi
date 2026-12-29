@@ -517,7 +517,8 @@ impl Snapshot {
                 let packages =
                     links::packages(&document.path, self.folder.as_deref(), &self.settings);
                 let root = root_of(&document.path, self.folder.as_deref());
-                let Some(at) = at().or_else(|| self.alone(&document.path, &params["position"])) else {
+                let Some(at) = at().or_else(|| self.alone(&document.path, &params["position"]))
+                else {
                     return Ok(Value::Null);
                 };
                 let is_outside = |x: &Path| at.view.file(x).is_none();

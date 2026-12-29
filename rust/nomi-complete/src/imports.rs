@@ -50,7 +50,10 @@ impl<'a> Request<'a> {
             }
             if file != self.file && of.package == own.package {
                 let below = of.module.strip_prefix(&*of.package);
-                add(file, below.map_or(&*of.module, |x| x.trim_start_matches('/')));
+                add(
+                    file,
+                    below.map_or(&*of.module, |x| x.trim_start_matches('/')),
+                );
             }
         }
         out.sort_by(|a, b| a.path.cmp(&b.path));
@@ -99,8 +102,8 @@ impl<'a> Request<'a> {
                 _ => path.last().cloned().unwrap_or_default(),
             };
             let bound = self.lookup(&name);
-            let is_imported = bound == Some(Means::Module(file))
-                && (file != self.file || self.imports_itself());
+            let is_imported =
+                bound == Some(Means::Module(file)) && (file != self.file || self.imports_itself());
             let import = |member: Option<String>| Import {
                 path: path.clone(),
                 member,
