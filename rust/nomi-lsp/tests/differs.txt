@@ -366,188 +366,184 @@ broken/std/averageable.nomi/1-grown prepare_rename (3): both refuse, for two rea
 broken/std/averageable.nomi/1-grown references (12): Go answers what nothing defines with itself
 broken/std/averageable.nomi/1-grown rename (10): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/1-grown rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/1-line definition (4): Go has no answer
-broken/std/averageable.nomi/1-line definition (7): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/1-line highlight (35): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/1-line highlight (4): Go answers what nothing defines with itself
-broken/std/averageable.nomi/1-line highlight (8): Go joins things that share a name
-broken/std/averageable.nomi/1-line outgoing_calls (4): Go has another file at the line and column of an answer
-broken/std/averageable.nomi/1-line prepare_rename (11): both refuse, for two reasons
-broken/std/averageable.nomi/1-line prepare_rename (28): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/1-line prepare_rename (4): Go renames a field that std declares
+broken/std/averageable.nomi/1-line definition (18): Go has no answer
+broken/std/averageable.nomi/1-line definition (2): Go has another file at the line and column of an answer
+broken/std/averageable.nomi/1-line highlight (1): Go has no answer
+broken/std/averageable.nomi/1-line highlight (17): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/1-line highlight (2): Go answers what nothing defines with itself
+broken/std/averageable.nomi/1-line highlight (23): Go joins things that share a name
+broken/std/averageable.nomi/1-line prepare_rename (1): Go has nothing to rename at a name
+broken/std/averageable.nomi/1-line prepare_rename (15): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/1-line prepare_rename (17): Go renames a field that std declares
+broken/std/averageable.nomi/1-line prepare_rename (6): both refuse, for two reasons
 broken/std/averageable.nomi/1-line references (1): Go answers what nothing defines with itself
 broken/std/averageable.nomi/1-line references (12): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/1-line references (4): Go joins things that share a name
 broken/std/averageable.nomi/1-line rename (1): Go joins things that share a name; Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/1-line rename (12): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/1-line rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/1-line type_definition (35): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/1-line type_definition (4): Go has no answer
-broken/std/averageable.nomi/2-grown highlight (7): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/1-line type_definition (21): Go has no answer
+broken/std/averageable.nomi/2-grown definition (2): Go has no answer
+broken/std/averageable.nomi/2-grown highlight (2): Go joins things that share a name
+broken/std/averageable.nomi/2-grown highlight (5): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/2-grown highlight (9): Go answers what nothing defines with itself
-broken/std/averageable.nomi/2-grown prepare_rename (13): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/2-grown prepare_rename (11): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/2-grown prepare_rename (2): Go renames a field that std declares
 broken/std/averageable.nomi/2-grown prepare_rename (3): both refuse, for two reasons
 broken/std/averageable.nomi/2-grown references (4): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/2-grown references (8): Go answers what nothing defines with itself
 broken/std/averageable.nomi/2-grown rename (1): Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/2-grown rename (10): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/2-grown rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/2-line definition (3): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/2-line definition (5): Go has no answer
-broken/std/averageable.nomi/2-line highlight (3): Go answers what nothing defines with itself
-broken/std/averageable.nomi/2-line highlight (32): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/2-line highlight (9): Go joins things that share a name
-broken/std/averageable.nomi/2-line outgoing_calls (4): Go has another file at the line and column of an answer
-broken/std/averageable.nomi/2-line prepare_rename (28): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/2-line prepare_rename (5): Go renames a field that std declares
-broken/std/averageable.nomi/2-line prepare_rename (7): both refuse, for two reasons
+broken/std/averageable.nomi/2-grown type_definition (2): Go has no answer
+broken/std/averageable.nomi/2-line definition (19): Go has no answer
+broken/std/averageable.nomi/2-line highlight (16): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/2-line highlight (2): Go answers what nothing defines with itself
+broken/std/averageable.nomi/2-line highlight (23): Go joins things that share a name
+broken/std/averageable.nomi/2-line implementation (2): Go has no answer
+broken/std/averageable.nomi/2-line prepare_rename (15): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/2-line prepare_rename (18): Go renames a field that std declares
+broken/std/averageable.nomi/2-line prepare_rename (4): both refuse, for two reasons
 broken/std/averageable.nomi/2-line references (1): Go answers what nothing defines with itself
 broken/std/averageable.nomi/2-line references (11): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/2-line references (4): Go joins things that share a name
 broken/std/averageable.nomi/2-line rename (1): Go joins things that share a name; Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/2-line rename (10): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/2-line rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/2-line type_definition (39): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/2-line type_definition (5): Go has no answer
-broken/std/averageable.nomi/3-grown definition (3): Go has no answer
-broken/std/averageable.nomi/3-grown definition (3): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/2-line type_definition (21): Go has no answer
+broken/std/averageable.nomi/3-grown definition (1): Go has another file at the line and column of an answer
+broken/std/averageable.nomi/3-grown definition (6): Go has no answer
 broken/std/averageable.nomi/3-grown diagnostics: Go's range is empty
-broken/std/averageable.nomi/3-grown highlight (15): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/3-grown highlight (5): Go joins things that share a name
-broken/std/averageable.nomi/3-grown highlight (6): Go answers what nothing defines with itself
-broken/std/averageable.nomi/3-grown outgoing_calls (1): Go has another file at the line and column of an answer
-broken/std/averageable.nomi/3-grown prepare_rename (14): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/3-grown prepare_rename (3): Go renames a field that std declares
-broken/std/averageable.nomi/3-grown prepare_rename (7): both refuse, for two reasons
+broken/std/averageable.nomi/3-grown highlight (10): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/3-grown highlight (5): Go answers what nothing defines with itself
+broken/std/averageable.nomi/3-grown highlight (9): Go joins things that share a name
+broken/std/averageable.nomi/3-grown prepare_rename (11): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/3-grown prepare_rename (5): both refuse, for two reasons
+broken/std/averageable.nomi/3-grown prepare_rename (6): Go renames a field that std declares
 broken/std/averageable.nomi/3-grown references (2): Go joins things that share a name
 broken/std/averageable.nomi/3-grown references (4): Go answers what nothing defines with itself
 broken/std/averageable.nomi/3-grown references (8): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/3-grown rename (1): Go joins things that share a name; Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/3-grown rename (10): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/3-grown rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/3-grown type_definition (3): Go has no answer
-broken/std/averageable.nomi/3-grown type_definition (7): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/3-line definition (4): Go has no answer
-broken/std/averageable.nomi/3-line definition (7): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/3-line highlight (35): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/3-line highlight (4): Go answers what nothing defines with itself
-broken/std/averageable.nomi/3-line highlight (8): Go joins things that share a name
-broken/std/averageable.nomi/3-line outgoing_calls (4): Go has another file at the line and column of an answer
-broken/std/averageable.nomi/3-line prepare_rename (11): both refuse, for two reasons
-broken/std/averageable.nomi/3-line prepare_rename (28): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/3-line prepare_rename (4): Go renames a field that std declares
+broken/std/averageable.nomi/3-grown type_definition (7): Go has no answer
+broken/std/averageable.nomi/3-line definition (18): Go has no answer
+broken/std/averageable.nomi/3-line definition (2): Go has another file at the line and column of an answer
+broken/std/averageable.nomi/3-line highlight (1): Go has no answer
+broken/std/averageable.nomi/3-line highlight (17): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/3-line highlight (2): Go answers what nothing defines with itself
+broken/std/averageable.nomi/3-line highlight (23): Go joins things that share a name
+broken/std/averageable.nomi/3-line prepare_rename (1): Go has nothing to rename at a name
+broken/std/averageable.nomi/3-line prepare_rename (15): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/3-line prepare_rename (17): Go renames a field that std declares
+broken/std/averageable.nomi/3-line prepare_rename (6): both refuse, for two reasons
 broken/std/averageable.nomi/3-line references (1): Go answers what nothing defines with itself
 broken/std/averageable.nomi/3-line references (12): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/3-line references (4): Go joins things that share a name
 broken/std/averageable.nomi/3-line rename (1): Go joins things that share a name; Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/3-line rename (12): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/3-line rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/3-line type_definition (35): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/3-line type_definition (4): Go has no answer
-broken/std/averageable.nomi/4-grown definition (3): Go has no answer
-broken/std/averageable.nomi/4-grown definition (6): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/3-line type_definition (21): Go has no answer
+broken/std/averageable.nomi/4-grown definition (10): Go has no answer
+broken/std/averageable.nomi/4-grown definition (2): Go has another file at the line and column of an answer
 broken/std/averageable.nomi/4-grown diagnostics: Go's range is empty
-broken/std/averageable.nomi/4-grown highlight (23): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/4-grown highlight (5): Go answers what nothing defines with itself
-broken/std/averageable.nomi/4-grown highlight (6): Go joins things that share a name
-broken/std/averageable.nomi/4-grown outgoing_calls (2): Go has another file at the line and column of an answer
-broken/std/averageable.nomi/4-grown prepare_rename (10): both refuse, for two reasons
-broken/std/averageable.nomi/4-grown prepare_rename (18): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/4-grown prepare_rename (3): Go renames a field that std declares
+broken/std/averageable.nomi/4-grown highlight (11): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/4-grown highlight (15): Go joins things that share a name
+broken/std/averageable.nomi/4-grown highlight (4): Go answers what nothing defines with itself
+broken/std/averageable.nomi/4-grown prepare_rename (10): Go renames a field that std declares
+broken/std/averageable.nomi/4-grown prepare_rename (11): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/4-grown prepare_rename (6): both refuse, for two reasons
 broken/std/averageable.nomi/4-grown references (3): Go answers what nothing defines with itself
 broken/std/averageable.nomi/4-grown references (3): Go joins things that share a name
 broken/std/averageable.nomi/4-grown references (9): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/4-grown rename (1): Go joins things that share a name; Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/4-grown rename (10): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/4-grown rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/4-grown type_definition (20): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/4-grown type_definition (3): Go has no answer
-broken/std/averageable.nomi/4-line definition (10): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/4-line definition (4): Go has no answer
-broken/std/averageable.nomi/4-line highlight (32): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/4-line highlight (5): Go answers what nothing defines with itself
-broken/std/averageable.nomi/4-line highlight (8): Go joins things that share a name
-broken/std/averageable.nomi/4-line outgoing_calls (4): Go has another file at the line and column of an answer
-broken/std/averageable.nomi/4-line prepare_rename (14): both refuse, for two reasons
-broken/std/averageable.nomi/4-line prepare_rename (23): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/4-line prepare_rename (4): Go renames a field that std declares
+broken/std/averageable.nomi/4-grown type_definition (12): Go has no answer
+broken/std/averageable.nomi/4-line definition (13): Go has no answer
+broken/std/averageable.nomi/4-line definition (4): Go has another file at the line and column of an answer
+broken/std/averageable.nomi/4-line highlight (16): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/4-line highlight (2): Go answers what nothing defines with itself
+broken/std/averageable.nomi/4-line highlight (21): Go joins things that share a name
+broken/std/averageable.nomi/4-line prepare_rename (13): Go renames a field that std declares
+broken/std/averageable.nomi/4-line prepare_rename (14): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/4-line prepare_rename (8): both refuse, for two reasons
 broken/std/averageable.nomi/4-line references (1): Go answers what nothing defines with itself
 broken/std/averageable.nomi/4-line references (11): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/4-line references (4): Go joins things that share a name
 broken/std/averageable.nomi/4-line rename (1): Go joins things that share a name; Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/4-line rename (10): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/4-line rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/4-line type_definition (34): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/4-line type_definition (4): Go has no answer
-broken/std/averageable.nomi/5-grown definition (4): Go has no answer
-broken/std/averageable.nomi/5-grown definition (7): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/4-line type_definition (19): Go has no answer
+broken/std/averageable.nomi/5-grown definition (15): Go has no answer
+broken/std/averageable.nomi/5-grown definition (2): Go has another file at the line and column of an answer
 broken/std/averageable.nomi/5-grown diagnostics: Go's range is empty
-broken/std/averageable.nomi/5-grown highlight (27): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/5-grown highlight (5): Go answers what nothing defines with itself
-broken/std/averageable.nomi/5-grown highlight (8): Go joins things that share a name
-broken/std/averageable.nomi/5-grown outgoing_calls (3): Go has another file at the line and column of an answer
-broken/std/averageable.nomi/5-grown prepare_rename (11): both refuse, for two reasons
-broken/std/averageable.nomi/5-grown prepare_rename (21): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/5-grown prepare_rename (4): Go renames a field that std declares
+broken/std/averageable.nomi/5-grown highlight (1): Go has no answer
+broken/std/averageable.nomi/5-grown highlight (12): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/5-grown highlight (20): Go joins things that share a name
+broken/std/averageable.nomi/5-grown highlight (3): Go answers what nothing defines with itself
+broken/std/averageable.nomi/5-grown prepare_rename (1): Go has nothing to rename at a name
+broken/std/averageable.nomi/5-grown prepare_rename (11): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/5-grown prepare_rename (14): Go renames a field that std declares
+broken/std/averageable.nomi/5-grown prepare_rename (6): both refuse, for two reasons
 broken/std/averageable.nomi/5-grown references (10): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/5-grown references (2): Go answers what nothing defines with itself
 broken/std/averageable.nomi/5-grown references (4): Go joins things that share a name
 broken/std/averageable.nomi/5-grown rename (1): Go joins things that share a name; Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/5-grown rename (10): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/5-grown rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/5-grown type_definition (29): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/5-grown type_definition (4): Go has no answer
-broken/std/averageable.nomi/5-line definition (4): Go has no answer
-broken/std/averageable.nomi/5-line definition (7): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/5-line highlight (35): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/5-line highlight (4): Go answers what nothing defines with itself
-broken/std/averageable.nomi/5-line highlight (8): Go joins things that share a name
-broken/std/averageable.nomi/5-line outgoing_calls (4): Go has another file at the line and column of an answer
-broken/std/averageable.nomi/5-line prepare_rename (11): both refuse, for two reasons
-broken/std/averageable.nomi/5-line prepare_rename (28): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/5-line prepare_rename (4): Go renames a field that std declares
+broken/std/averageable.nomi/5-grown type_definition (17): Go has no answer
+broken/std/averageable.nomi/5-line definition (18): Go has no answer
+broken/std/averageable.nomi/5-line definition (2): Go has another file at the line and column of an answer
+broken/std/averageable.nomi/5-line highlight (1): Go has no answer
+broken/std/averageable.nomi/5-line highlight (17): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/5-line highlight (2): Go answers what nothing defines with itself
+broken/std/averageable.nomi/5-line highlight (23): Go joins things that share a name
+broken/std/averageable.nomi/5-line prepare_rename (1): Go has nothing to rename at a name
+broken/std/averageable.nomi/5-line prepare_rename (15): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/5-line prepare_rename (17): Go renames a field that std declares
+broken/std/averageable.nomi/5-line prepare_rename (6): both refuse, for two reasons
 broken/std/averageable.nomi/5-line references (1): Go answers what nothing defines with itself
 broken/std/averageable.nomi/5-line references (12): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/5-line references (4): Go joins things that share a name
 broken/std/averageable.nomi/5-line rename (1): Go joins things that share a name; Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/5-line rename (12): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/5-line rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/5-line type_definition (35): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/5-line type_definition (4): Go has no answer
-broken/std/averageable.nomi/6-grown definition (4): Go has no answer
-broken/std/averageable.nomi/6-grown definition (7): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/6-grown highlight (35): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/6-grown highlight (4): Go answers what nothing defines with itself
-broken/std/averageable.nomi/6-grown highlight (8): Go joins things that share a name
-broken/std/averageable.nomi/6-grown outgoing_calls (4): Go has another file at the line and column of an answer
-broken/std/averageable.nomi/6-grown prepare_rename (11): both refuse, for two reasons
-broken/std/averageable.nomi/6-grown prepare_rename (28): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/6-grown prepare_rename (4): Go renames a field that std declares
+broken/std/averageable.nomi/5-line type_definition (21): Go has no answer
+broken/std/averageable.nomi/6-grown definition (18): Go has no answer
+broken/std/averageable.nomi/6-grown definition (2): Go has another file at the line and column of an answer
+broken/std/averageable.nomi/6-grown highlight (1): Go has no answer
+broken/std/averageable.nomi/6-grown highlight (17): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/6-grown highlight (2): Go answers what nothing defines with itself
+broken/std/averageable.nomi/6-grown highlight (23): Go joins things that share a name
+broken/std/averageable.nomi/6-grown prepare_rename (1): Go has nothing to rename at a name
+broken/std/averageable.nomi/6-grown prepare_rename (15): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/6-grown prepare_rename (17): Go renames a field that std declares
+broken/std/averageable.nomi/6-grown prepare_rename (6): both refuse, for two reasons
 broken/std/averageable.nomi/6-grown references (1): Go answers what nothing defines with itself
 broken/std/averageable.nomi/6-grown references (12): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/6-grown references (4): Go joins things that share a name
 broken/std/averageable.nomi/6-grown rename (1): Go joins things that share a name; Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/6-grown rename (12): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/6-grown rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/6-grown type_definition (35): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/6-grown type_definition (4): Go has no answer
-broken/std/averageable.nomi/6-line definition (4): Go has no answer
-broken/std/averageable.nomi/6-line definition (7): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/6-line highlight (35): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/6-line highlight (4): Go answers what nothing defines with itself
-broken/std/averageable.nomi/6-line highlight (8): Go joins things that share a name
-broken/std/averageable.nomi/6-line outgoing_calls (4): Go has another file at the line and column of an answer
-broken/std/averageable.nomi/6-line prepare_rename (11): both refuse, for two reasons
-broken/std/averageable.nomi/6-line prepare_rename (28): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/6-line prepare_rename (4): Go renames a field that std declares
+broken/std/averageable.nomi/6-grown type_definition (21): Go has no answer
+broken/std/averageable.nomi/6-line definition (18): Go has no answer
+broken/std/averageable.nomi/6-line definition (2): Go has another file at the line and column of an answer
+broken/std/averageable.nomi/6-line highlight (1): Go has no answer
+broken/std/averageable.nomi/6-line highlight (17): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/6-line highlight (2): Go answers what nothing defines with itself
+broken/std/averageable.nomi/6-line highlight (23): Go joins things that share a name
+broken/std/averageable.nomi/6-line prepare_rename (1): Go has nothing to rename at a name
+broken/std/averageable.nomi/6-line prepare_rename (15): Go takes a name for std's when its import leads nowhere
+broken/std/averageable.nomi/6-line prepare_rename (17): Go renames a field that std declares
+broken/std/averageable.nomi/6-line prepare_rename (6): both refuse, for two reasons
 broken/std/averageable.nomi/6-line references (1): Go answers what nothing defines with itself
 broken/std/averageable.nomi/6-line references (12): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/6-line references (4): Go joins things that share a name
 broken/std/averageable.nomi/6-line rename (1): Go joins things that share a name; Go writes the new name over an interface's `self`
 broken/std/averageable.nomi/6-line rename (12): Go takes a name for std's when its import leads nowhere
 broken/std/averageable.nomi/6-line rename (2): both refuse, for two reasons
-broken/std/averageable.nomi/6-line type_definition (35): Go takes a name for std's when its import leads nowhere
-broken/std/averageable.nomi/6-line type_definition (4): Go has no answer
+broken/std/averageable.nomi/6-line type_definition (21): Go has no answer
 broken/std/hashable.nomi/1-grown diagnostics: Go's range is empty
 broken/std/hashable.nomi/1-grown highlight (2): Go answers what nothing defines with itself
 broken/std/hashable.nomi/1-grown prepare_rename (1): Go takes a name for std's when its import leads nowhere
@@ -857,47 +853,48 @@ broken/std/terminal.nomi/1-grown rename (20): Go takes a name for std's when its
 broken/std/terminal.nomi/1-grown rename (6): both refuse, for two reasons
 broken/std/terminal.nomi/1-grown symbols: Go has what it makes for a declaration, on a line the file does not have
 broken/std/terminal.nomi/1-grown type_definition (2): Go has no answer
-broken/std/terminal.nomi/1-line definition (11): Go has no answer
 broken/std/terminal.nomi/1-line definition (12): Go answers a name with itself, and not what it is a use of
-broken/std/terminal.nomi/1-line definition (5): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/1-line highlight (10): Go leaves out some of the uses
-broken/std/terminal.nomi/1-line highlight (16): Go answers what nothing defines with itself
-broken/std/terminal.nomi/1-line highlight (31): Go joins things that share a name
-broken/std/terminal.nomi/1-line highlight (86): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/1-line implementation (1): Go has no answer
-broken/std/terminal.nomi/1-line outgoing_calls (8): Go has another file at the line and column of an answer
-broken/std/terminal.nomi/1-line prepare_rename (20): Go renames a field that std declares
-broken/std/terminal.nomi/1-line prepare_rename (23): both refuse, for two reasons
-broken/std/terminal.nomi/1-line prepare_rename (68): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/1-line definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/1-line definition (59): Go has no answer
+broken/std/terminal.nomi/1-line highlight (1): Go has no answer
+broken/std/terminal.nomi/1-line highlight (11): Go leaves out some of the uses
+broken/std/terminal.nomi/1-line highlight (15): Go answers what nothing defines with itself
+broken/std/terminal.nomi/1-line highlight (37): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/1-line highlight (78): Go joins things that share a name
+broken/std/terminal.nomi/1-line implementation (3): Go has no answer
+broken/std/terminal.nomi/1-line prepare_rename (1): Go has nothing to rename at a name
+broken/std/terminal.nomi/1-line prepare_rename (20): both refuse, for two reasons
+broken/std/terminal.nomi/1-line prepare_rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/1-line prepare_rename (67): Go renames a field that std declares
 broken/std/terminal.nomi/1-line prepare_rename (7): Go renames a part of an import path
+broken/std/terminal.nomi/1-line references (10): Go leaves out some of the uses
 broken/std/terminal.nomi/1-line references (12): Go joins things that share a name
 broken/std/terminal.nomi/1-line references (2): Go answers what nothing defines with itself
 broken/std/terminal.nomi/1-line references (26): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/1-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/1-line rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/1-line rename (1): Go writes one name over a punned label, which is two
 broken/std/terminal.nomi/1-line rename (1): Go writes the new name over an alias
-broken/std/terminal.nomi/1-line rename (2): Go leaves out some of the uses
 broken/std/terminal.nomi/1-line rename (20): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/1-line rename (3): Go leaves out some of the uses
 broken/std/terminal.nomi/1-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/1-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/1-line rename (8): Go joins things that share a name
 broken/std/terminal.nomi/1-line rename (8): both refuse, for two reasons
 broken/std/terminal.nomi/1-line symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/std/terminal.nomi/1-line type_definition (11): Go has no answer
-broken/std/terminal.nomi/1-line type_definition (15): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/1-line type_definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/1-line type_definition (59): Go has no answer
 broken/std/terminal.nomi/2-grown definition (2): Go answers a name with itself, and not what it is a use of
-broken/std/terminal.nomi/2-grown definition (3): Go has no answer
+broken/std/terminal.nomi/2-grown definition (6): Go has no answer
 broken/std/terminal.nomi/2-grown diagnostics: Go's range is empty
 broken/std/terminal.nomi/2-grown highlight (10): Go answers what nothing defines with itself
-broken/std/terminal.nomi/2-grown highlight (13): Go joins things that share a name
-broken/std/terminal.nomi/2-grown highlight (29): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-grown highlight (16): Go joins things that share a name
+broken/std/terminal.nomi/2-grown highlight (26): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/2-grown highlight (6): Go leaves out some of the uses
 broken/std/terminal.nomi/2-grown implementation (1): Go has no answer
 broken/std/terminal.nomi/2-grown prepare_rename (13): both refuse, for two reasons
-broken/std/terminal.nomi/2-grown prepare_rename (24): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-grown prepare_rename (21): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/2-grown prepare_rename (4): Go renames a part of an import path
-broken/std/terminal.nomi/2-grown prepare_rename (6): Go renames a field that std declares
+broken/std/terminal.nomi/2-grown prepare_rename (9): Go renames a field that std declares
 broken/std/terminal.nomi/2-grown references (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/2-grown references (5): Go leaves out some of the uses
 broken/std/terminal.nomi/2-grown references (6): Go joins things that share a name
@@ -911,48 +908,51 @@ broken/std/terminal.nomi/2-grown rename (4): Go renames a part of an import path
 broken/std/terminal.nomi/2-grown rename (5): Go joins things that share a name
 broken/std/terminal.nomi/2-grown rename (6): both refuse, for two reasons
 broken/std/terminal.nomi/2-grown symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/std/terminal.nomi/2-grown type_definition (3): Go has no answer
-broken/std/terminal.nomi/2-line definition (11): Go has no answer
+broken/std/terminal.nomi/2-grown type_definition (6): Go has no answer
 broken/std/terminal.nomi/2-line definition (12): Go answers a name with itself, and not what it is a use of
-broken/std/terminal.nomi/2-line definition (5): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/2-line highlight (10): Go leaves out some of the uses
-broken/std/terminal.nomi/2-line highlight (16): Go answers what nothing defines with itself
-broken/std/terminal.nomi/2-line highlight (31): Go joins things that share a name
-broken/std/terminal.nomi/2-line highlight (86): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/2-line implementation (1): Go has no answer
-broken/std/terminal.nomi/2-line outgoing_calls (8): Go has another file at the line and column of an answer
-broken/std/terminal.nomi/2-line prepare_rename (20): Go renames a field that std declares
-broken/std/terminal.nomi/2-line prepare_rename (23): both refuse, for two reasons
-broken/std/terminal.nomi/2-line prepare_rename (68): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-line definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-line definition (59): Go has no answer
+broken/std/terminal.nomi/2-line highlight (1): Go has no answer
+broken/std/terminal.nomi/2-line highlight (11): Go leaves out some of the uses
+broken/std/terminal.nomi/2-line highlight (15): Go answers what nothing defines with itself
+broken/std/terminal.nomi/2-line highlight (37): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-line highlight (78): Go joins things that share a name
+broken/std/terminal.nomi/2-line implementation (3): Go has no answer
+broken/std/terminal.nomi/2-line prepare_rename (1): Go has nothing to rename at a name
+broken/std/terminal.nomi/2-line prepare_rename (20): both refuse, for two reasons
+broken/std/terminal.nomi/2-line prepare_rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-line prepare_rename (67): Go renames a field that std declares
 broken/std/terminal.nomi/2-line prepare_rename (7): Go renames a part of an import path
+broken/std/terminal.nomi/2-line references (10): Go leaves out some of the uses
 broken/std/terminal.nomi/2-line references (12): Go joins things that share a name
 broken/std/terminal.nomi/2-line references (2): Go answers what nothing defines with itself
 broken/std/terminal.nomi/2-line references (26): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/2-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/2-line rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/2-line rename (1): Go writes one name over a punned label, which is two
 broken/std/terminal.nomi/2-line rename (1): Go writes the new name over an alias
-broken/std/terminal.nomi/2-line rename (2): Go leaves out some of the uses
 broken/std/terminal.nomi/2-line rename (20): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-line rename (3): Go leaves out some of the uses
 broken/std/terminal.nomi/2-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/2-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/2-line rename (8): Go joins things that share a name
 broken/std/terminal.nomi/2-line rename (8): both refuse, for two reasons
 broken/std/terminal.nomi/2-line symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/std/terminal.nomi/2-line type_definition (11): Go has no answer
-broken/std/terminal.nomi/2-line type_definition (15): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-line type_definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-line type_definition (59): Go has no answer
+broken/std/terminal.nomi/3-grown definition (11): Go has no answer
 broken/std/terminal.nomi/3-grown definition (2): Go answers a name with itself, and not what it is a use of
 broken/std/terminal.nomi/3-grown definition (2): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/3-grown definition (4): Go has no answer
 broken/std/terminal.nomi/3-grown diagnostics: Go's range is empty
-broken/std/terminal.nomi/3-grown highlight (24): Go joins things that share a name
-broken/std/terminal.nomi/3-grown highlight (37): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-grown highlight (1): Go has no answer
+broken/std/terminal.nomi/3-grown highlight (30): Go joins things that share a name
+broken/std/terminal.nomi/3-grown highlight (31): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/3-grown highlight (9): Go answers what nothing defines with itself
 broken/std/terminal.nomi/3-grown highlight (9): Go leaves out some of the uses
-broken/std/terminal.nomi/3-grown implementation (1): Go has no answer
-broken/std/terminal.nomi/3-grown prepare_rename (14): Go renames a field that std declares
+broken/std/terminal.nomi/3-grown implementation (2): Go has no answer
+broken/std/terminal.nomi/3-grown prepare_rename (1): Go has nothing to rename at a name
 broken/std/terminal.nomi/3-grown prepare_rename (17): both refuse, for two reasons
-broken/std/terminal.nomi/3-grown prepare_rename (27): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-grown prepare_rename (20): Go renames a field that std declares
+broken/std/terminal.nomi/3-grown prepare_rename (21): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/3-grown prepare_rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/3-grown references (12): Go joins things that share a name
 broken/std/terminal.nomi/3-grown references (22): Go takes a name for std's when its import leads nowhere
@@ -967,50 +967,52 @@ broken/std/terminal.nomi/3-grown rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/3-grown rename (8): Go joins things that share a name
 broken/std/terminal.nomi/3-grown rename (8): both refuse, for two reasons
 broken/std/terminal.nomi/3-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/3-grown type_definition (11): Go has no answer
 broken/std/terminal.nomi/3-grown type_definition (2): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/3-grown type_definition (4): Go has no answer
-broken/std/terminal.nomi/3-line definition (11): Go has no answer
 broken/std/terminal.nomi/3-line definition (12): Go answers a name with itself, and not what it is a use of
-broken/std/terminal.nomi/3-line definition (5): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/3-line highlight (10): Go leaves out some of the uses
-broken/std/terminal.nomi/3-line highlight (16): Go answers what nothing defines with itself
-broken/std/terminal.nomi/3-line highlight (31): Go joins things that share a name
-broken/std/terminal.nomi/3-line highlight (86): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/3-line implementation (1): Go has no answer
-broken/std/terminal.nomi/3-line outgoing_calls (8): Go has another file at the line and column of an answer
-broken/std/terminal.nomi/3-line prepare_rename (20): Go renames a field that std declares
-broken/std/terminal.nomi/3-line prepare_rename (23): both refuse, for two reasons
-broken/std/terminal.nomi/3-line prepare_rename (68): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-line definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-line definition (59): Go has no answer
+broken/std/terminal.nomi/3-line highlight (1): Go has no answer
+broken/std/terminal.nomi/3-line highlight (11): Go leaves out some of the uses
+broken/std/terminal.nomi/3-line highlight (15): Go answers what nothing defines with itself
+broken/std/terminal.nomi/3-line highlight (37): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-line highlight (78): Go joins things that share a name
+broken/std/terminal.nomi/3-line implementation (3): Go has no answer
+broken/std/terminal.nomi/3-line prepare_rename (1): Go has nothing to rename at a name
+broken/std/terminal.nomi/3-line prepare_rename (20): both refuse, for two reasons
+broken/std/terminal.nomi/3-line prepare_rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-line prepare_rename (67): Go renames a field that std declares
 broken/std/terminal.nomi/3-line prepare_rename (7): Go renames a part of an import path
+broken/std/terminal.nomi/3-line references (10): Go leaves out some of the uses
 broken/std/terminal.nomi/3-line references (12): Go joins things that share a name
 broken/std/terminal.nomi/3-line references (2): Go answers what nothing defines with itself
 broken/std/terminal.nomi/3-line references (26): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/3-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/3-line rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/3-line rename (1): Go writes one name over a punned label, which is two
 broken/std/terminal.nomi/3-line rename (1): Go writes the new name over an alias
-broken/std/terminal.nomi/3-line rename (2): Go leaves out some of the uses
 broken/std/terminal.nomi/3-line rename (20): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-line rename (3): Go leaves out some of the uses
 broken/std/terminal.nomi/3-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/3-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/3-line rename (8): Go joins things that share a name
 broken/std/terminal.nomi/3-line rename (8): both refuse, for two reasons
 broken/std/terminal.nomi/3-line symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/std/terminal.nomi/3-line type_definition (11): Go has no answer
-broken/std/terminal.nomi/3-line type_definition (15): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-line type_definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-line type_definition (59): Go has no answer
+broken/std/terminal.nomi/4-grown definition (16): Go has no answer
 broken/std/terminal.nomi/4-grown definition (2): Go answers a name with itself, and not what it is a use of
 broken/std/terminal.nomi/4-grown definition (2): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/4-grown definition (6): Go has no answer
 broken/std/terminal.nomi/4-grown diagnostics: Go's range is empty
-broken/std/terminal.nomi/4-grown highlight (26): Go joins things that share a name
-broken/std/terminal.nomi/4-grown highlight (43): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-grown highlight (1): Go has no answer
+broken/std/terminal.nomi/4-grown highlight (34): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-grown highlight (35): Go joins things that share a name
 broken/std/terminal.nomi/4-grown highlight (7): Go answers what nothing defines with itself
 broken/std/terminal.nomi/4-grown highlight (9): Go leaves out some of the uses
-broken/std/terminal.nomi/4-grown implementation (1): Go has no answer
-broken/std/terminal.nomi/4-grown outgoing_calls (1): Go has another file at the line and column of an answer
-broken/std/terminal.nomi/4-grown prepare_rename (16): Go renames a field that std declares
+broken/std/terminal.nomi/4-grown implementation (2): Go has no answer
+broken/std/terminal.nomi/4-grown prepare_rename (1): Go has nothing to rename at a name
 broken/std/terminal.nomi/4-grown prepare_rename (18): both refuse, for two reasons
-broken/std/terminal.nomi/4-grown prepare_rename (30): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-grown prepare_rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-grown prepare_rename (25): Go renames a field that std declares
 broken/std/terminal.nomi/4-grown prepare_rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/4-grown references (12): Go joins things that share a name
 broken/std/terminal.nomi/4-grown references (24): Go takes a name for std's when its import leads nowhere
@@ -1025,50 +1027,52 @@ broken/std/terminal.nomi/4-grown rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/4-grown rename (8): Go joins things that share a name
 broken/std/terminal.nomi/4-grown rename (8): both refuse, for two reasons
 broken/std/terminal.nomi/4-grown symbols: Go has what it makes for a declaration, on a line the file does not have
+broken/std/terminal.nomi/4-grown type_definition (16): Go has no answer
 broken/std/terminal.nomi/4-grown type_definition (2): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/4-grown type_definition (6): Go has no answer
-broken/std/terminal.nomi/4-line definition (11): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/4-line definition (12): Go answers a name with itself, and not what it is a use of
-broken/std/terminal.nomi/4-line definition (12): Go has no answer
-broken/std/terminal.nomi/4-line highlight (11): Go leaves out some of the uses
-broken/std/terminal.nomi/4-line highlight (18): Go answers what nothing defines with itself
-broken/std/terminal.nomi/4-line highlight (32): Go joins things that share a name
-broken/std/terminal.nomi/4-line highlight (94): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/4-line implementation (1): Go has no answer
-broken/std/terminal.nomi/4-line outgoing_calls (8): Go has another file at the line and column of an answer
-broken/std/terminal.nomi/4-line prepare_rename (22): Go renames a field that std declares
-broken/std/terminal.nomi/4-line prepare_rename (29): both refuse, for two reasons
+broken/std/terminal.nomi/4-line definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-line definition (63): Go has no answer
+broken/std/terminal.nomi/4-line highlight (1): Go has no answer
+broken/std/terminal.nomi/4-line highlight (12): Go leaves out some of the uses
+broken/std/terminal.nomi/4-line highlight (15): Go answers what nothing defines with itself
+broken/std/terminal.nomi/4-line highlight (38): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-line highlight (82): Go joins things that share a name
+broken/std/terminal.nomi/4-line implementation (2): Go has no answer
+broken/std/terminal.nomi/4-line prepare_rename (1): Go has nothing to rename at a name
+broken/std/terminal.nomi/4-line prepare_rename (20): both refuse, for two reasons
+broken/std/terminal.nomi/4-line prepare_rename (22): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/4-line prepare_rename (7): Go renames a part of an import path
-broken/std/terminal.nomi/4-line prepare_rename (71): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-line prepare_rename (71): Go renames a field that std declares
+broken/std/terminal.nomi/4-line references (10): Go leaves out some of the uses
 broken/std/terminal.nomi/4-line references (12): Go joins things that share a name
 broken/std/terminal.nomi/4-line references (2): Go answers what nothing defines with itself
 broken/std/terminal.nomi/4-line references (26): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/4-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/4-line rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/4-line rename (1): Go writes one name over a punned label, which is two
 broken/std/terminal.nomi/4-line rename (1): Go writes the new name over an alias
-broken/std/terminal.nomi/4-line rename (2): Go leaves out some of the uses
 broken/std/terminal.nomi/4-line rename (20): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-line rename (3): Go leaves out some of the uses
 broken/std/terminal.nomi/4-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/4-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/4-line rename (8): Go joins things that share a name
 broken/std/terminal.nomi/4-line rename (8): both refuse, for two reasons
 broken/std/terminal.nomi/4-line symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/std/terminal.nomi/4-line type_definition (12): Go has no answer
-broken/std/terminal.nomi/4-line type_definition (17): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-line type_definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-line type_definition (63): Go has no answer
 broken/std/terminal.nomi/5-grown definition (12): Go answers a name with itself, and not what it is a use of
-broken/std/terminal.nomi/5-grown definition (4): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/5-grown definition (9): Go has no answer
+broken/std/terminal.nomi/5-grown definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-grown definition (46): Go has no answer
 broken/std/terminal.nomi/5-grown diagnostics: Go's range is empty
+broken/std/terminal.nomi/5-grown highlight (1): Go has no answer
 broken/std/terminal.nomi/5-grown highlight (10): Go leaves out some of the uses
-broken/std/terminal.nomi/5-grown highlight (16): Go answers what nothing defines with itself
-broken/std/terminal.nomi/5-grown highlight (29): Go joins things that share a name
-broken/std/terminal.nomi/5-grown highlight (74): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/5-grown implementation (1): Go has no answer
-broken/std/terminal.nomi/5-grown outgoing_calls (3): Go has another file at the line and column of an answer
-broken/std/terminal.nomi/5-grown prepare_rename (18): Go renames a field that std declares
-broken/std/terminal.nomi/5-grown prepare_rename (22): both refuse, for two reasons
-broken/std/terminal.nomi/5-grown prepare_rename (57): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-grown highlight (15): Go answers what nothing defines with itself
+broken/std/terminal.nomi/5-grown highlight (37): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-grown highlight (65): Go joins things that share a name
+broken/std/terminal.nomi/5-grown implementation (2): Go has no answer
+broken/std/terminal.nomi/5-grown prepare_rename (1): Go has nothing to rename at a name
+broken/std/terminal.nomi/5-grown prepare_rename (20): both refuse, for two reasons
+broken/std/terminal.nomi/5-grown prepare_rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-grown prepare_rename (54): Go renames a field that std declares
 broken/std/terminal.nomi/5-grown prepare_rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/5-grown references (12): Go joins things that share a name
 broken/std/terminal.nomi/5-grown references (2): Go answers what nothing defines with itself
@@ -1084,95 +1088,98 @@ broken/std/terminal.nomi/5-grown rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/5-grown rename (8): Go joins things that share a name
 broken/std/terminal.nomi/5-grown rename (8): both refuse, for two reasons
 broken/std/terminal.nomi/5-grown symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/std/terminal.nomi/5-grown type_definition (7): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/5-grown type_definition (9): Go has no answer
-broken/std/terminal.nomi/5-line definition (10): Go has no answer
+broken/std/terminal.nomi/5-grown type_definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-grown type_definition (46): Go has no answer
 broken/std/terminal.nomi/5-line definition (12): Go answers a name with itself, and not what it is a use of
-broken/std/terminal.nomi/5-line definition (6): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/5-line highlight (10): Go leaves out some of the uses
-broken/std/terminal.nomi/5-line highlight (17): Go answers what nothing defines with itself
-broken/std/terminal.nomi/5-line highlight (30): Go joins things that share a name
-broken/std/terminal.nomi/5-line highlight (85): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/5-line implementation (1): Go has no answer
-broken/std/terminal.nomi/5-line outgoing_calls (8): Go has another file at the line and column of an answer
-broken/std/terminal.nomi/5-line prepare_rename (19): Go renames a field that std declares
-broken/std/terminal.nomi/5-line prepare_rename (25): both refuse, for two reasons
-broken/std/terminal.nomi/5-line prepare_rename (66): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-line definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-line definition (56): Go has no answer
+broken/std/terminal.nomi/5-line highlight (1): Go has no answer
+broken/std/terminal.nomi/5-line highlight (12): Go leaves out some of the uses
+broken/std/terminal.nomi/5-line highlight (15): Go answers what nothing defines with itself
+broken/std/terminal.nomi/5-line highlight (38): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-line highlight (75): Go joins things that share a name
+broken/std/terminal.nomi/5-line implementation (2): Go has no answer
+broken/std/terminal.nomi/5-line prepare_rename (1): Go has nothing to rename at a name
+broken/std/terminal.nomi/5-line prepare_rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-line prepare_rename (21): both refuse, for two reasons
+broken/std/terminal.nomi/5-line prepare_rename (64): Go renames a field that std declares
 broken/std/terminal.nomi/5-line prepare_rename (7): Go renames a part of an import path
+broken/std/terminal.nomi/5-line references (10): Go leaves out some of the uses
 broken/std/terminal.nomi/5-line references (12): Go joins things that share a name
 broken/std/terminal.nomi/5-line references (2): Go answers what nothing defines with itself
 broken/std/terminal.nomi/5-line references (26): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/5-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/5-line rename (1): Go writes one name over a punned label, which is two
 broken/std/terminal.nomi/5-line rename (1): Go writes the new name over an alias
-broken/std/terminal.nomi/5-line rename (2): Go leaves out some of the uses
 broken/std/terminal.nomi/5-line rename (2): Go renames to a name that is taken
 broken/std/terminal.nomi/5-line rename (20): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-line rename (3): Go leaves out some of the uses
 broken/std/terminal.nomi/5-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/5-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/5-line rename (8): Go joins things that share a name
 broken/std/terminal.nomi/5-line rename (8): both refuse, for two reasons
 broken/std/terminal.nomi/5-line symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/std/terminal.nomi/5-line type_definition (10): Go has no answer
-broken/std/terminal.nomi/5-line type_definition (15): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/6-grown definition (11): Go has no answer
+broken/std/terminal.nomi/5-line type_definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-line type_definition (56): Go has no answer
 broken/std/terminal.nomi/6-grown definition (12): Go answers a name with itself, and not what it is a use of
-broken/std/terminal.nomi/6-grown definition (5): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/6-grown highlight (10): Go leaves out some of the uses
-broken/std/terminal.nomi/6-grown highlight (16): Go answers what nothing defines with itself
-broken/std/terminal.nomi/6-grown highlight (31): Go joins things that share a name
-broken/std/terminal.nomi/6-grown highlight (86): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/6-grown implementation (1): Go has no answer
-broken/std/terminal.nomi/6-grown outgoing_calls (8): Go has another file at the line and column of an answer
-broken/std/terminal.nomi/6-grown prepare_rename (20): Go renames a field that std declares
-broken/std/terminal.nomi/6-grown prepare_rename (23): both refuse, for two reasons
-broken/std/terminal.nomi/6-grown prepare_rename (68): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-grown definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-grown definition (59): Go has no answer
+broken/std/terminal.nomi/6-grown highlight (1): Go has no answer
+broken/std/terminal.nomi/6-grown highlight (11): Go leaves out some of the uses
+broken/std/terminal.nomi/6-grown highlight (15): Go answers what nothing defines with itself
+broken/std/terminal.nomi/6-grown highlight (37): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-grown highlight (78): Go joins things that share a name
+broken/std/terminal.nomi/6-grown implementation (3): Go has no answer
+broken/std/terminal.nomi/6-grown prepare_rename (1): Go has nothing to rename at a name
+broken/std/terminal.nomi/6-grown prepare_rename (20): both refuse, for two reasons
+broken/std/terminal.nomi/6-grown prepare_rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-grown prepare_rename (67): Go renames a field that std declares
 broken/std/terminal.nomi/6-grown prepare_rename (7): Go renames a part of an import path
+broken/std/terminal.nomi/6-grown references (10): Go leaves out some of the uses
 broken/std/terminal.nomi/6-grown references (12): Go joins things that share a name
 broken/std/terminal.nomi/6-grown references (2): Go answers what nothing defines with itself
 broken/std/terminal.nomi/6-grown references (26): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/6-grown references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/6-grown rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/6-grown rename (1): Go writes one name over a punned label, which is two
 broken/std/terminal.nomi/6-grown rename (1): Go writes the new name over an alias
-broken/std/terminal.nomi/6-grown rename (2): Go leaves out some of the uses
 broken/std/terminal.nomi/6-grown rename (20): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-grown rename (3): Go leaves out some of the uses
 broken/std/terminal.nomi/6-grown rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/6-grown rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/6-grown rename (8): Go joins things that share a name
 broken/std/terminal.nomi/6-grown rename (8): both refuse, for two reasons
 broken/std/terminal.nomi/6-grown symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/std/terminal.nomi/6-grown type_definition (11): Go has no answer
-broken/std/terminal.nomi/6-grown type_definition (15): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/6-line definition (11): Go has no answer
+broken/std/terminal.nomi/6-grown type_definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-grown type_definition (59): Go has no answer
 broken/std/terminal.nomi/6-line definition (12): Go answers a name with itself, and not what it is a use of
-broken/std/terminal.nomi/6-line definition (5): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/6-line highlight (10): Go leaves out some of the uses
-broken/std/terminal.nomi/6-line highlight (16): Go answers what nothing defines with itself
-broken/std/terminal.nomi/6-line highlight (31): Go joins things that share a name
-broken/std/terminal.nomi/6-line highlight (86): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/6-line implementation (1): Go has no answer
-broken/std/terminal.nomi/6-line outgoing_calls (8): Go has another file at the line and column of an answer
-broken/std/terminal.nomi/6-line prepare_rename (20): Go renames a field that std declares
-broken/std/terminal.nomi/6-line prepare_rename (23): both refuse, for two reasons
-broken/std/terminal.nomi/6-line prepare_rename (68): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-line definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-line definition (59): Go has no answer
+broken/std/terminal.nomi/6-line highlight (1): Go has no answer
+broken/std/terminal.nomi/6-line highlight (11): Go leaves out some of the uses
+broken/std/terminal.nomi/6-line highlight (15): Go answers what nothing defines with itself
+broken/std/terminal.nomi/6-line highlight (37): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-line highlight (78): Go joins things that share a name
+broken/std/terminal.nomi/6-line implementation (3): Go has no answer
+broken/std/terminal.nomi/6-line prepare_rename (1): Go has nothing to rename at a name
+broken/std/terminal.nomi/6-line prepare_rename (20): both refuse, for two reasons
+broken/std/terminal.nomi/6-line prepare_rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-line prepare_rename (67): Go renames a field that std declares
 broken/std/terminal.nomi/6-line prepare_rename (7): Go renames a part of an import path
+broken/std/terminal.nomi/6-line references (10): Go leaves out some of the uses
 broken/std/terminal.nomi/6-line references (12): Go joins things that share a name
 broken/std/terminal.nomi/6-line references (2): Go answers what nothing defines with itself
 broken/std/terminal.nomi/6-line references (26): Go takes a name for std's when its import leads nowhere
-broken/std/terminal.nomi/6-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/6-line rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/6-line rename (1): Go writes one name over a punned label, which is two
 broken/std/terminal.nomi/6-line rename (1): Go writes the new name over an alias
-broken/std/terminal.nomi/6-line rename (2): Go leaves out some of the uses
 broken/std/terminal.nomi/6-line rename (20): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-line rename (3): Go leaves out some of the uses
 broken/std/terminal.nomi/6-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/6-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/6-line rename (8): Go joins things that share a name
 broken/std/terminal.nomi/6-line rename (8): both refuse, for two reasons
 broken/std/terminal.nomi/6-line symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/std/terminal.nomi/6-line type_definition (11): Go has no answer
-broken/std/terminal.nomi/6-line type_definition (15): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-line type_definition (2): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-line type_definition (59): Go has no answer
 broken/tests/01-foundations/once_bindings/test_helpers.nomi/1-grown diagnostics: Go's range is empty
 broken/tests/01-foundations/once_bindings/test_helpers.nomi/1-line type_definition (1): Go has no answer
 broken/tests/01-foundations/once_bindings/test_helpers.nomi/3-grown diagnostics: Go's range is empty
