@@ -8,11 +8,15 @@
 //! is dialed or accepted with a configuration, before the program has it.
 //!
 //! `system` makes them and has their options. A module in WebAssembly has no
-//! sockets. Nothing here looks up more than the addresses of a name or speaks
-//! Multipath TCP. What asks for one of these is unsupported.
+//! sockets. `resolver` asks DNS for the records of a name. Windows says which
+//! servers there are in no file, so there only the addresses of a name are
+//! looked up. Nothing here speaks Multipath TCP. What asks for one of these is
+//! unsupported.
 
 #[cfg(unix)]
 mod inherited;
+#[cfg(unix)]
+mod resolver;
 #[cfg_attr(target_family = "wasm", path = "sockets/none.rs")]
 mod system;
 
@@ -1042,6 +1046,8 @@ fn look_up(kind: &str, name: &str) -> Result<Vec<String>, Parts> {
     Asked::Connect.note();
     match kind {
         "port" => Ok(vec![port("tcp", name)?.to_string()]),
+        #[cfg(unix)]
+        "address" | "cname" | "txt" | "ns" | "mx" | "srv" => resolver::look_up(kind, name),
         _ => {
             let found = addresses(name)?;
             Ok(found
@@ -1253,6 +1259,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             let (kind, name) = (text(a, 0)?, text(a, 1)?);
             match &*kind {
                 "host" | "ip" | "port" => {}
+                "address" | "cname" | "txt" | "ns" | "mx" | "srv" if cfg!(unix) => {}
                 "address" | "cname" | "txt" | "ns" | "mx" | "srv" => {
                     return Err(Halt::unsupported(format!("a DNS lookup of kind {kind}")))
                 }
