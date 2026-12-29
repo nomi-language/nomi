@@ -363,6 +363,15 @@ impl Builder<'_> {
         matches!(&*self.tables.kind(ty), Type::Dyn(..) | Type::Both(_))
     }
 
+    /// Whether a value of `ty` is one of `Display`, whatever it holds.
+    fn holds_display(&self, ty: Ty) -> bool {
+        match &*self.tables.kind(ty) {
+            Type::Both(all) => all.iter().any(|&x| self.holds_display(x)),
+            Type::Dyn(id, _) => &*self.tables.decl(*id).module == "std/display",
+            _ => false,
+        }
+    }
+
     /// What the program holds whether or not anything calls it: each function
     /// with no type parameters around it, its defaults, each `once` and each
     /// test.
@@ -1222,6 +1231,7 @@ impl Builder<'_> {
         let v = Val { t, ty };
         let v = match &*self.tables.kind(ty) {
             Type::String => v,
+            _ if self.holds_display(ty) => self.display(shown, v)?,
             _ => match self.checker.shown("Display", &[], "to_string", ty) {
                 Ok(_) => self.display(shown, v)?,
                 Err(_) => self.debug(shown, v)?,
