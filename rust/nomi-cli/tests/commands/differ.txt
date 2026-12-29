@@ -23,6 +23,14 @@ dap-terminal missing.sock :: an error of the system is in Rust's words
 run dist/dated.nomi :: a typed literal is not checked before the run, which stops at it
 check dist/dated.nomi :: a typed literal is not checked, so the program passes
 
+# Commands that are refused. The entries of help are held to Go's by
+# the_summary_is_of_go.
+help :: the commands that are refused have no entry
+--help :: the commands that are refused have no entry
+-h :: the commands that are refused have no entry
+help upgrade :: upgrade is refused
+upgrade --nothing :: upgrade is refused
+
 # Flags that are refused.
 run --profile hello.nomi :: --profile is refused
 test --changed some_test.nomi :: --changed is refused

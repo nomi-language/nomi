@@ -1,0 +1,20 @@
+# {name}
+
+This is a Nomi project. Nomi is a statically typed language where every value is immutable. It looks like Rust, Go and Elixir in places, and code written from their habits does not compile: there is no `let`, no `x.method()`, no `for` or `while`, no null and no exceptions, and a block closes with `end`.
+
+Read the cheat sheet before writing Nomi: https://nomi-lang.org/cheatsheet.md. The whole language and standard library are in one file at https://nomi-lang.org/llms-full.txt.
+
+## Commands
+
+- `nomi run` runs the program, the one entry point `nomi.toml` lists. With several, name the file: `nomi run main.nomi`.
+- `nomi test` runs every `test` block under this directory.
+- `nomi check` reports errors without running. `--format json` writes them as JSON Lines, with fixes to apply.
+- `nomi fmt -w .` formats every file. The formatter owns layout.
+- `nomi add <repository>` adds a dependency to `nomi.toml` and `nomi.lock`, such as `nomi add github.com/owner/name`.
+- `nomi mcp` serves the compiler to a coding agent over the Model Context Protocol: check, types, definitions, std search, tests and formatting.
+
+## Layout
+
+- `nomi.toml` names the package, lists its entry points, the files with a `fn main`, and names its dependencies.
+- `main.nomi` is the program's entry point.
+- Tests sit beside the code they test, in `test "name"` blocks closed by `end`.

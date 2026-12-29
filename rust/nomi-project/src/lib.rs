@@ -31,7 +31,7 @@
 //! The `toml` crate parses, and not a port of the Go decoder, so a text that
 //! is no TOML is refused at the same line in other words.
 
-mod cache;
+pub mod cache;
 mod disk;
 pub mod files;
 mod graph;
@@ -54,7 +54,7 @@ use nomi_locale::Data;
 
 pub use files::Directory;
 pub use manifest::Manifest;
-pub use problem::{Problem, Reached};
+pub use problem::{listed, Problem, Reached};
 pub use version::{Id, Release};
 pub use workspace::Workspace;
 

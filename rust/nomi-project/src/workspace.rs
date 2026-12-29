@@ -8,9 +8,10 @@ use std::path::{Path, PathBuf};
 
 use nomi_text::quote::quote;
 
+use crate::layout::{self, Run};
 use crate::manifest::{self, Manifest};
 use crate::paths::{absolute, below, clean, from_to, is_same, names};
-use crate::problem::{Problem, Reached};
+use crate::problem::{listed, Problem, Reached};
 use crate::schema::{Document, WORKSPACE};
 use crate::{lock, Settings};
 
@@ -69,6 +70,47 @@ impl Workspace {
             true => Workspace::of(dir, settings),
             false => Ok(None),
         }
+    }
+
+    /// Refuses `dir` where it is the root of a workspace, which is no package,
+    /// with the members, each as `shown` has it, and `instead`, what to do
+    /// about it.
+    pub fn refuse_root(
+        dir: &Path,
+        settings: &Settings,
+        instead: &str,
+        shown: &dyn Fn(&Path) -> String,
+    ) -> Result<(), String> {
+        let found = Workspace::at(dir, settings).map_err(|why| why.to_string())?;
+        let Some(found) = found else {
+            return Ok(());
+        };
+        let members = found.members_by(dir);
+        let members: Vec<String> = members.iter().map(|x| shown(x)).collect();
+        let (dir, members) = (shown(dir), listed(&members));
+        Err(format!(
+            "{dir} is a workspace's root, which is not a package; {instead}: {members}"
+        ))
+    }
+
+    /// Adds the package's directory `entry` to the members that the file at
+    /// `path` lists, at their end.
+    pub fn add_member(path: &Path, entry: &str) -> Result<(), String> {
+        let text = fs::read_to_string(path).map_err(|why| why.to_string())?;
+        let doc = Document::read(path, &text, &WORKSPACE).map_err(|why| why.to_string())?;
+        let members = doc.texts(&["members"]).unwrap_or_default();
+        let lines: Vec<&str> = text.split('\n').collect();
+        let runs = layout::top(&lines);
+        let is_it = |x: &&Run| x.key.as_ref().is_some_and(|x| x.names == ["members"]);
+        let Some(run) = runs.iter().find(is_it) else {
+            return Err("no line writes members".to_string());
+        };
+        let with = [&members[..], &[entry.to_string()]].concat();
+        let made = layout::with_list(&lines, run, &members, &with);
+        let whole = |x: &[&str]| x.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let (before, after) = (&lines[..run.lines.start], &lines[run.lines.end..]);
+        let text = [whole(before), made, whole(after)].concat().join("\n");
+        fs::write(path, text).map_err(|why| why.to_string())
     }
 
     /// Whether an entry of `exclude` names the directory `dir`, or one above

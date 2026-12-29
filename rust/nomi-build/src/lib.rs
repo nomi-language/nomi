@@ -137,3 +137,4 @@ pub mod text;
 mod valtype;
 
 pub use lower::{Builder, Instance};
+pub use made::renamed;

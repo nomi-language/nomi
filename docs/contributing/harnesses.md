@@ -1247,14 +1247,17 @@ and `NOMI_EFFECTS_DIFFER=<file>` writes both sides of each row that differs.
 ### The Rust command
 
 The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
-`fmt`, `add`, `remove`, `update`, `fetch`, `outdated`, `lsp` and `dap`, with no
-Go. It is the crate `nomi-cli`, whose `main.rs` has the one table of commands.
-Those that load a program are in `nomi_compile::command`. The package commands
-are `nomi_project::packages`, the servers `nomi-lsp` and `nomi-dap`. `nomi-dap`
-builds on Unix only, and so does `nomi-rs`. It is not a user's command. It
-refuses the other commands of `nomi`, and each flag it does not do, by name. It exits with 1 where `nomi` does, and with 3
-when the program needs something that the Rust compiler or engine lacks. Its
-`check` reports each function that `nomi-build` has a gap for as an error at its
+`fmt`, `types`, `new`, `init`, `add`, `remove`, `update`, `fetch`, `outdated`,
+`cache`, `lsp`, `dap`, `version` and `help`, with no Go. It is the crate
+`nomi-cli`, whose `main.rs` has the one table of commands. Those that load a
+program to run it are in `nomi_compile::command`. The package commands are
+`nomi_project::packages`, the servers `nomi-lsp` and `nomi-dap`, and the others
+are modules of `nomi-cli`. `nomi-dap` builds on Unix only, and so does
+`nomi-rs`. It is not a user's command. It refuses the other commands of `nomi`,
+and each flag it does not do, by name, and its `help` leaves those commands out.
+It exits with 1 where `nomi` does, and with 3 when the program needs something
+that the Rust compiler or engine lacks. Its `check` reports each function that
+`nomi-build` has a gap for as an error at its
 source. It lowers every function of the program, so it may report one that
 nothing reaches, and it does not see what only the engine lacks. Its `test`
 reports a test that has such a gap as `BLOCKED`, and exits with 1.
@@ -1271,15 +1274,19 @@ the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
 `commands_do_the_same` (`rust/nomi-cli/tests/commands/main.rs`) runs each
 command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
 requires the same standard output, standard error and exit status, and the same
-files left behind. `differ.txt` lists the lines that differ, each with its
+files left behind or removed. `differ.txt` lists the lines that differ, each with its
 reason, and the test fails when that list is another. `programs.rs` holds the
 small programs that the lines name. A new flag or message gets a line. No
 request leaves the machine: a line that names a package names one of
 `example.com`, which `NOMI_TEST_PACKAGE_HOSTS` puts at a port of this machine
-where nothing listens. Both paths are absolute, and without `NOMI_GO` the test checks nothing:
+where nothing listens. Each line has a package cache and a home directory of its
+own. `the_summary_is_of_go` holds `src/help.txt` to what `nomi help` prints.
+Both paths are absolute, and without `NOMI_GO` the tests check nothing. Go stamps
+the commit into a binary, and Cargo does not, so the Go command is built without
+it for `nomi version`:
 
 ```sh
-go build -o <go nomi> ./cmd/nomi
+go build -buildvcs=false -o <go nomi> ./cmd/nomi
 cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm -p nomi-compile
 NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test commands -- --nocapture
 ```

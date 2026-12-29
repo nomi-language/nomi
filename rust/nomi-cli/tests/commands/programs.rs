@@ -92,7 +92,151 @@ pub const FILES: &[(&str, &str)] = &[
     ("shared/helper.nomi", "pub fn one() -> Int\n    \"1\"\nend\n"),
     ("shared/x.nomi", "import helper\n\npub fn x() -> Int\n    helper.one()\nend\n"),
     ("shared/y.nomi", "import helper\n\npub fn y() -> Int\n    helper.one()\nend\n"),
+    ("many_crlf/nomi-workspace.toml", "members = [\"a\"]\r\n"),
+    ("many_crlf/a/nomi.toml", "[package]\nname = \"a\"\n"),
+    ("many_listed/nomi-workspace.toml", "# The members.\nexclude = [\"old\"]\nmembers = [\n    \"a\", # the first\n]\n"),
+    ("many_listed/a/nomi.toml", "[package]\nname = \"a\"\n"),
+    ("bare/a.nomi", HELLO),
+    ("bare/lib/b.nomi", HELLO),
+    ("bare/lib/c.nomi", PARTS),
+    ("bare/lib/b_test.nomi", HELLO),
+    ("bare/node_modules/d.nomi", HELLO),
+    ("bare/.hidden/e.nomi", HELLO),
+    ("bare/apart/nomi.toml", "[package]\nname = \"apart\"\n"),
+    ("bare/apart/f.nomi", HELLO),
+    ("tooled/tools/make.nomi", HELLO),
+    ("typed/nomi.toml", "[package]\nname = \"typed\"\nentry_points = [\"main\"]\n"),
+    ("typed/main.nomi", HELLO),
+    ("typed/kinds.nomi", KINDS),
+    ("typed/broken_test.nomi", "import kinds\n\ntest \"one\"\n    assert kinds.nothing() == 1\nend\n"),
+    ("untyped/main.nomi", UNTYPED_MAIN),
+    ("untyped/shapes.nomi", SHAPES),
+    ("caches/artifacts/records/ab/abcd.record", "A record that nothing uses.\n"),
+    ("caches/artifacts/records/ab/abff.record", "A record.\n"),
+    ("caches/artifacts/std/00ff.unit", "std\n"),
+    ("caches/artifacts/wasm/00ff.module", "WebAssembly\n"),
+    ("caches/packages/example.com/kit@v1.0.0/nomi.toml", "[package]\nname = \"kit\"\n"),
+    ("caches/packages/example.com/kit@v1.0.0+files", "nomi.toml\n"),
+    ("caches/packages/example.com/kit@v1.1.0/nomi.toml", "[package]\nname = \"kit\"\n"),
+    ("caches/packages/example.com/.tmp-1/part", "a part\n"),
+    ("caches/runners/0123456789abcdef/runner", "a runner that nothing uses\n"),
+    ("caches/runners/0123456789abcdef/origin.json", "{\"compiler_root\": \"/\"}\n"),
+    ("caches/runners/00000000000000ff/runner", "a runner\n"),
+    ("caches/runners/nomi-vm/v0.0.1/nomi-vm", "a runner of a release\n"),
+    ("caches/std/std/0123456789abcdef/unit", "a version of std\n"),
+    ("caches/std/std/00000000000000ff/unit", "a version of std\n"),
 ];
+
+/// The paths of [`FILES`], and directories of theirs, that were last changed a
+/// month ago.
+pub const OLD: &[&str] = &[
+    "caches/artifacts/records/ab/abcd.record",
+    "caches/artifacts/std/00ff.unit",
+    "caches/artifacts/wasm/00ff.module",
+    "caches/packages/example.com/kit@v1.0.0/nomi.toml",
+    "caches/packages/example.com/kit@v1.0.0",
+    "caches/packages/example.com/kit@v1.0.0+files",
+    "caches/packages/example.com/.tmp-1/part",
+    "caches/packages/example.com/.tmp-1",
+    "caches/runners/0123456789abcdef/runner",
+    "caches/runners/0123456789abcdef/origin.json",
+    "caches/runners/nomi-vm/v0.0.1/nomi-vm",
+    "caches/runners/nomi-vm/v0.0.1",
+    "caches/std/std/0123456789abcdef/unit",
+    "caches/std/std/0123456789abcdef",
+];
+
+const KINDS: &str = r#"import std::json.{FromJson, Json, ToJson}
+
+/// An amount */ of money.
+///
+/// In cents.
+type Cents Int
+
+derive ToJson for Cents
+
+subtype Port = Int where |n| n > 0
+
+type Marker
+
+derive ToJson for Marker
+
+type Size(Int, Int)
+
+derive ToJson for Size
+
+struct Empty
+end
+
+derive ToJson for Empty
+
+struct Server
+    port: Port
+    max_size: Size
+    marker: Marker
+    kind: Kind
+    labels: Map<String, List<Option<Int>>>
+    by_id: Map<Int, String>
+    empty: Empty
+end
+
+derive ToJson{rename_all: Json.Case.Camel} for Server
+
+enum Kind
+    Plain
+    Pair(Int, String)
+    Named{first_name: String}
+    Nothing{}
+end
+
+derive ToJson{rename_all: Json.Case.ScreamingSnake} for Kind
+
+struct Plain
+    x: Int
+end
+
+struct Asked
+    title: Option<String>
+    page: Int = 1
+    server: Plain
+end
+
+derive FromJson for Asked
+
+derive FromJson for Plain
+
+typealias Servers List<Server>
+"#;
+
+const UNTYPED_MAIN: &str = r#"import shapes
+import std::io
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{name: "a"})
+end
+
+struct App
+    name: String
+end
+
+fn main()
+    io.print(shapes.title())
+end
+"#;
+
+const SHAPES: &str = r#"import main.App
+import std::json.ToJson
+
+struct Shape
+    sides: Int
+end
+
+derive ToJson for Shape
+
+pub fn title() -> String
+    App.name
+end
+"#;
 
 const HELLO: &str = r#"import std::io
 
