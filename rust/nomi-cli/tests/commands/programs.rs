@@ -44,6 +44,17 @@ pub const FILES: &[(&str, &str)] = &[
     ("wrong/main.nomi", HELLO),
     ("dist/effects/nomi.toml", EFFECTS),
     ("dist/effects/main.nomi", HELLO),
+    ("dist/effects/refused.nomi", REFUSED),
+    ("dist/effects/dated.nomi", DATED),
+    ("dist/held/nomi.toml", HELD),
+    ("dist/held/main.nomi", HELD_MAIN),
+    ("dist/held/main_test.nomi", HELD_TEST),
+    ("dist/held/store/nomi.toml", "[package]\nname = \"store\"\n"),
+    ("dist/held/store/files.nomi", STORE),
+    ("dist/tight/nomi.toml", TIGHT),
+    ("dist/tight/main.nomi", HELLO),
+    ("dist/torn/nomi.toml", "[package]\nname = \"torn\"\n\n[effects.self]\neffects = \"std::io\"\n"),
+    ("dist/torn/main.nomi", HELLO),
     ("many/nomi-workspace.toml", "members = [\"a\", \"b\"]\n"),
     (
         "many/a/nomi.toml",
@@ -505,6 +516,92 @@ name = "effects"
 entry_points = ["main"]
 
 [effects.self]
+"#;
+
+/// What the lists allow less than is there, in the package and in what it
+/// needs.
+const HELD: &str = r#"[package]
+name = "held"
+entry_points = ["main"]
+
+[dependencies]
+store = { dir = "store", effects = [] }
+
+[effects.self]
+effects = ["std::io", "std::random"]
+
+[effects.dependencies]
+effects = ["std::fs"]
+"#;
+
+const HELD_MAIN: &str = r#"import
+    std::fs
+    std::io
+    store::files
+end
+
+fn main()
+    io.print(files.both("a.txt", "b.txt"))
+end
+
+pub fn size(path: String) -> Int
+    String.length(files.text(path))
+end
+
+pub fn is_there?(path: String) -> Bool
+    fs.exists(path) == Ok(True)
+end
+"#;
+
+const HELD_TEST: &str = r#"import std::fs
+import std::io
+import main
+
+test "says so"
+    io.print("one")
+    assert 1 == 1
+end
+
+test "looks"
+    assert not main.is_there?("nothing.txt")
+end
+
+test "looks itself"
+    assert fs.exists("nothing.txt") == Ok(False)
+end
+
+test "adds"
+    assert 1 + 1 == 2
+end
+"#;
+
+const STORE: &str = r#"import std::fs
+
+pub fn text(path: String) -> String
+    case fs.read_text(path)
+        Ok(text) -> text
+        Err(_) -> ""
+    end
+end
+
+pub fn both(a: String, b: String) -> String
+    first = case fs.read_text(a)
+        Ok(text) -> text
+        Err(_) -> ""
+    end
+    first + text(b)
+end
+"#;
+
+const TIGHT: &str = r#"[package]
+name = "tight"
+entry_points = ["main"]
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = []
 "#;
 
 /// Checks, formats and runs source. What it runs fails in each way that a

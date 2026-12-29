@@ -8,7 +8,8 @@ use nomi_check::diagnostic::Diagnostic;
 use nomi_vm::{run_on, write_standard, Clock, Host, Program};
 
 use super::files::{self, shown};
-use super::{is_flag, program, refused, say, unknown_flag, Ended, Standard};
+use super::program::For;
+use super::{is_flag, program, refused, say, takes_all_calls, unknown_flag, Ended, Standard};
 
 pub const USAGE: &str = "usage: nomi run [--profile[=<file>]] [file|dir] [args]
        nomi run --watch [file|dir] [args]
@@ -26,7 +27,6 @@ const ABSENT: &[&str] = &[
     "--open",
     "--port",
     "--static",
-    "--all-calls",
 ];
 
 /// What a program that `nomi build --no-vm` wrote starts with.
@@ -35,7 +35,7 @@ const IMAGE_FILE: &[u8] = b"NOMIC\0\0\0";
 pub fn run(args: &[String]) -> Ended {
     let own = args.iter().take_while(|x| is_flag(x)).count();
     let (flags, args) = args.split_at(own);
-    if let Some(flag) = flags.first() {
+    if let Some(flag) = flags.iter().find(|x| !takes_all_calls(x)) {
         let name = flag.split('=').next().unwrap_or_default();
         return Err(match ABSENT.contains(&name) {
             true => refused("nomi run", name),
@@ -69,7 +69,7 @@ pub fn program(path: &str, args: &[String]) -> Ended {
     program::warn(&checked.warnings(Diagnostic::is_of_a_run));
     let main = checked.loaded.require_main("run");
     main.map_err(|why| format!("nomi run: {why}"))?;
-    let image = match checked.image(&|x| shown(x)) {
+    let image = match checked.image(&|x| shown(x), For::Run) {
         Ok((image, _)) => image.bytes()?,
         Err(why) => return failed(why),
     };

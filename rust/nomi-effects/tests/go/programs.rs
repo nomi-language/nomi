@@ -6,7 +6,7 @@ use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_compile::effects::{names, report, Held, Whole};
 use nomi_compile::load::{self, shown, Loaded};
-use nomi_compile::{check, Refused};
+use nomi_compile::{check, Refused, Setting};
 use nomi_effects::refused;
 
 pub struct Read {
@@ -23,7 +23,13 @@ pub fn read(std: &Sources, file: &Path) -> Result<Read, String> {
     };
     let program = check(&loaded.sources, &names).map_err(why)?;
     let held = Held::new(&loaded, &names)?;
-    let whole = held.lower(program).map_err(why)?;
+    let setting = Setting {
+        names: &names,
+        paths: &names,
+        root: &loaded.root.display().to_string(),
+        manifest: loaded.manifest.as_deref(),
+    };
+    let whole = held.lower(program, setting).map_err(why)?;
     if let Some(x) = whole.made.gaps.first() {
         return Err(format!("no body of {}: {}", x.name, x.why.0));
     }

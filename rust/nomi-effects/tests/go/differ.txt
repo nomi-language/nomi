@@ -45,19 +45,7 @@ why lib-held sql/sqlite --why std::actors
 # The image holds other functions, or in another order: Go's has one for each
 # instance, and derived functions that nothing calls, that nomi-build's has not. The
 # walk keeps the first way to each call, so the way that is named differs too.
-all lib-held jobs/examples/notify jobs/examples/notify/app.nomi
-all lib-held jobs/examples/notify jobs/examples/notify/app_test.nomi
-all lib-held sql/examples/shop sql/examples/shop/main.nomi
-all lib-held sql/examples/shop sql/examples/shop/shop_test.nomi
-all lib-held sql/migrate sql/migrate/migrate_test.nomi
-all lib-held sql/migrate sql/migrate/tools/adopt.nomi
-all lib-held sql/migrate sql/migrate/tools/status.nomi
-all lib-held sql/migrate sql/migrate/tools/up.nomi
-all lib-held sql/sqlkit sql/sqlkit/sqlkit_test.nomi
 all lib-held storage/s3 storage/s3/s3_test.nomi
-build lib-held jobs/examples/notify jobs/examples/notify/app.nomi
-build lib-held sql/examples/shop sql/examples/shop/main.nomi
-build lib-held sql/migrate sql/migrate/tools/up.nomi
 tree lib image --tree
 tree lib image --tree --format mermaid
 tree lib image --tree --tests

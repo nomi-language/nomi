@@ -48,6 +48,10 @@ pub trait Host {
     /// Tells the user of a line of progress.
     fn log(&self, line: &str);
 
+    /// Is told the directory of a project whose packages `nomi update` is about
+    /// to change.
+    fn updating(&self, _root: &Path) {}
+
     /// The imports in `text`, a Nomi source that may not parse whole.
     fn imports(&self, text: &str) -> Vec<Import>;
 }

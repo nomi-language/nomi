@@ -62,14 +62,86 @@ fn plain(text: &str) -> String {
     out
 }
 
+/// The ways to one call that Go takes any of, one in one run and another in the
+/// next.
+struct Ways {
+    site: String,
+    all: Vec<String>,
+}
+
+fn ways(of: &Json) -> Vec<Ways> {
+    let all = of.get("ways").and_then(Json::items).unwrap_or_default();
+    let one = |x: &Json| Ways {
+        site: string(x, "site").to_string(),
+        all: strings(x.get("ways")).iter().map(|x| plain(x)).collect(),
+    };
+    all.iter().map(one).collect()
+}
+
+/// Whether `text` names `site`, the last of a path or the whole of it.
+fn names(text: &str, site: &str) -> bool {
+    text.match_indices(site).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + site.len()..].chars().next();
+        let is_of_name = |x: char| x.is_alphanumeric() || x == '_';
+        !before.is_some_and(is_of_name) && !after.is_some_and(is_of_name)
+    })
+}
+
+/// The way that `line` names, and what is before it: the end of the line, or a
+/// text of JSON.
+fn way_of(line: &str) -> Option<(&str, String)> {
+    let at = line.find("reached from ")?;
+    let (before, way) = line.split_at(at);
+    let Some(quoted) = before.strip_suffix('"') else {
+        return Some((before, way.trim_end().to_string()));
+    };
+    let text = line[quoted.len()..].trim_end().trim_end_matches(',');
+    let text = Json::parse(text).ok()?;
+    Some((before, text.str()?.to_string()))
+}
+
+/// `text` with the first of the ways to a call for any of them.
+///
+/// The notes of a refusal say where the project's code leads to the function
+/// that holds the call. They are of the instance that the way is of, so they
+/// change with it. Go's are not in the export, and those of such a call are left
+/// out.
+fn settled(text: &str, ways: &[Ways]) -> String {
+    // What is between one way and the next names the call.
+    let (mut out, mut near, mut varies) = (String::new(), String::new(), false);
+    for line in text.split_inclusive('\n') {
+        let is_note = line.contains(": note: ");
+        varies &= is_note || line.contains(": help: ");
+        if is_note && varies {
+            continue;
+        }
+        let found = way_of(line).and_then(|(before, way)| {
+            near += before;
+            let named = std::mem::take(&mut near);
+            let mut all = ways.iter().filter(|x| names(&named, &x.site));
+            Some((before, all.find(|x| x.all.contains(&way))?))
+        });
+        match found {
+            Some((before, one)) => {
+                out += &format!("{before}{}\n", one.all[0]);
+                varies = true;
+            }
+            None => {
+                out += line;
+                near += line;
+            }
+        }
+    }
+    out
+}
+
 /// A project of the export.
 struct Project<'j> {
     json: &'j Json,
     name: &'j str,
     tree: PathBuf,
-    /// The ways to reach a call that Go takes one of at random, each list as
-    /// one text.
-    chains: Vec<(String, String)>,
+    ways: Vec<Ways>,
     rows: Vec<Row>,
 }
 
@@ -85,32 +157,20 @@ fn string<'j>(of: &'j Json, name: &str) -> &'j str {
 
 impl<'j> Project<'j> {
     fn new(json: &'j Json, export: &Path) -> Project<'j> {
-        let mut chains = Vec::new();
-        for (_, all) in json.get("chains").and_then(Json::members).unwrap_or(&[]) {
-            let all = strings(Some(all));
-            let all: Vec<_> = all.iter().map(|x| plain(x)).collect();
-            let first = all[0].clone();
-            chains.extend(all.into_iter().map(|x| (x, first.clone())));
-        }
-        chains.sort_by_key(|x| std::cmp::Reverse(x.0.len()));
         Project {
             json,
             name: string(json, "name"),
             tree: export.join(string(json, "tree")),
-            chains,
+            ways: ways(json),
             rows: Vec::new(),
         }
     }
 
-    /// `text` with nothing in it that can differ between two runs.
-    fn settled(&self, text: &str) -> String {
-        let mut text = plain(&text.replace(&*self.tree.to_string_lossy(), "$TREE"));
-        for (at, (from, _)) in self.chains.iter().enumerate() {
-            text = text.replace(from, &format!("<chain {at}>"));
-        }
-        for (at, (_, to)) in self.chains.iter().enumerate() {
-            text = text.replace(&format!("<chain {at}>"), to);
-        }
+    /// `text` with nothing in it that can differ between two runs. `ways` is of
+    /// the walks that it tells of.
+    fn settled(&self, text: &str, ways: &[Ways]) -> String {
+        let text = plain(&text.replace(&*self.tree.to_string_lossy(), "$TREE"));
+        let text = settled(&text, ways);
         // Why a body does not lower is each builder's to say.
         let mut out = String::new();
         for line in text.split_inclusive('\n') {
@@ -123,8 +183,12 @@ impl<'j> Project<'j> {
         out
     }
 
+    /// A row of the whole project's walks.
     fn row(&mut self, kind: &'static str, name: String, go: &str, rust: &str) {
-        let (go, rust) = (self.settled(go), self.settled(rust));
+        self.row_of(kind, name, [go, rust].map(|x| self.settled(x, &self.ways)));
+    }
+
+    fn row_of(&mut self, kind: &'static str, name: String, [go, rust]: [String; 2]) {
         let name = format!("{} {name}", self.name);
         let name = name.trim_end().to_string();
         self.rows.push(Row {
@@ -250,14 +314,16 @@ impl<'j> Project<'j> {
         }
         let Ok(ours) = ours else { return };
         for (kind, ours) in ours.refusals() {
-            let go = go.get(kind).filter(|x| **x != Json::Null);
+            let go = go.get(kind).unwrap_or(&Json::Null);
             // The short form, which a test's Go prints.
-            let go = go.map_or(String::new(), |x| string(x, "text").to_string());
-            self.row(kind, file.into(), &go, &lines(&ours));
+            let both = [string(go, "text"), &lines(&ours)];
+            let both = both.map(|x| self.settled(x, &ways(go)));
+            self.row_of(kind, file.into(), both);
         }
-        let all = go.get("check").filter(|x| **x != Json::Null);
-        let all = all.map(|x| strings(x.get("all"))).unwrap_or_default();
-        self.row("all", file.into(), &all.join("\n"), &lines(&ours.every()));
+        let go = go.get("check").unwrap_or(&Json::Null);
+        let both = [&*strings(go.get("all")).join("\n"), &lines(&ours.every())];
+        let both = both.map(|x| self.settled(x, &ways(go)));
+        self.row_of("all", file.into(), both);
     }
 }
 

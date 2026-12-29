@@ -332,6 +332,110 @@ check --format xml
 check --nothing
 check a b
 
+# The lists of effects in nomi.toml.
+run dist/held
+run --all-calls dist/held
+NOMI_DIAGNOSTICS=short run dist/held
+in dist/held: run
+run dist/tight
+run dist/torn
+test dist/effects
+test dist/held
+test --all-calls dist/held
+test --format json dist/held
+test --run says dist/held
+test --run adds dist/held
+test --run looks dist/held
+test --line 10 dist/held/main_test.nomi
+check --all-calls dist/effects
+check dist/effects --format json
+check --format short dist/effects
+check dist/effects/main.nomi
+check dist/effects/dated.nomi
+check dist/effects/refused.nomi
+check dist/held
+check --all-calls dist/held
+check --format json dist/held
+check dist/held/main.nomi
+check dist/held/main_test.nomi
+check dist/tight
+check dist/torn
+check --all-calls hello.nomi
+build dist/effects
+build --all-calls dist/held
+build dist/held
+build dist/tight && $ tight
+in dist/held: add ./store
+in dist/held: remove store
+
+# effects.
+effects --help
+help effects
+effects
+effects hello.nomi
+effects --format json hello.nomi
+effects dist/held
+in dist/held: effects
+in dist/held/store: effects
+effects dist/held/main.nomi
+effects dist/held --format json
+effects dist/held --check
+effects dist/held --check --format=json
+effects dist/held --write
+effects dist/held --write && check dist/held && effects dist/held --check
+effects dist/held --write --format json
+effects dist/held --why std::fs
+effects dist/held --why store
+effects dist/held --why held --format json
+effects dist/held --why std::http
+effects dist/held --why
+effects dist/held --tree
+effects dist/held --tree --tests
+effects dist/held --tree --format mermaid
+effects dist/tight
+effects dist/tight --check
+effects dist/tight --write
+effects dist/torn
+effects dist/torn --check
+effects dist/effects
+effects dist/effects/dated.nomi
+effects --offline holding
+effects holding --write
+effects holding --check
+effects many
+effects many --check
+effects many --write
+effects many --format json
+effects many --why std::io
+effects many --why std::nothing
+effects many --tree --tests
+in many: effects
+effects one
+effects two
+effects carrying
+effects wrong
+effects refused.nomi
+effects malformed.nomi
+effects unfinished.nomi
+effects warned.nomi
+effects torn_files
+effects shared
+effects some_test.nomi --tree --tests
+effects hello.nomi --write
+effects notes.txt
+effects missing
+effects empty
+effects needing
+effects --offline needing
+effects --all-calls hello.nomi
+effects --format xml
+effects --write --check
+effects --tests
+effects --nothing
+effects a b
+repository: effects std/int.nomi
+repository: effects lib/sql/migrate --check
+
 # fmt.
 repository: fmt -l std/int.nomi std/io.nomi tests/02-testing tour/src
 repository: fmt -check tests/08-pattern-matching
