@@ -210,6 +210,46 @@ fn a_misspelled_import_is_near_any_name_in_scope_there() {
 }
 
 #[test]
+fn a_key_needs_equality_and_a_hash_that_agrees() {
+    let text = "derive Hashable for R
+
+struct R
+    x: Int
+end
+
+impl Equatable for R
+    fn equal?(a: R, b: R) -> Bool
+        a.x == b.x
+    end
+end
+
+type Rs Set<R> end
+
+fn main()
+    r = R{x: 1}
+    it: Iter<Int> = [1]
+    a = [Some(r)] |> Iter.to_set()
+    b = Set[r]
+    c = Rs[r]
+    d = {it => 1}
+    e = Set[[1]]
+    _ = (a, b, c, d, e)
+end
+";
+    let own = "its own `Equatable` and only a derived `Hashable`, so equal elements could not be \
+               found by hash";
+    let expected = [
+        "1:8 `R` has its own `Equatable`, so it cannot derive `Hashable`".to_string(),
+        format!("18:19 `Option<R>` cannot be a Set element: it holds `R`, which has {own}"),
+        format!("19:9 `R` cannot be a Set element: it has {own}"),
+        "21:9 `Iter<Int>` cannot be a Map key: an Iter has no equality or hashing; collect it \
+         into a list with `Iter.to_list` first"
+            .to_string(),
+    ];
+    assert_eq!(errors(text), expected);
+}
+
+#[test]
 fn a_module_path_names_the_module_and_not_a_function_called_the_same() {
     let made = "pub struct Made\nend\n\npub fn made() -> Made\n    Made{}\nend\n";
     let text = "import box\n\nfn main()\n    _ = box::made.Made{}\nend\n";

@@ -1222,6 +1222,314 @@ fn main()
     dbg Short[1, 2, 3]
 end
 
+=== a key or an element whose type writes its Equatable alone
+struct K
+    id: Int
+    note: String
+end
+
+impl Equatable for K
+    fn equal?(a: K, b: K) -> Bool
+        a.id == b.id
+    end
+end
+
+struct Pair<P>
+    id: Int
+    extra: P
+end
+
+impl Equatable for Pair<P>
+    fn equal?(a: Pair<P>, b: Pair<P>) -> Bool
+        a.id == b.id
+    end
+end
+
+struct W
+    k: K
+end
+
+struct D
+    k: K
+end
+
+derive Equatable for D
+
+struct Both
+    k: K
+end
+
+impl Equatable for Both
+    fn equal?(a: Both, b: Both) -> Bool
+        a.k == b.k
+    end
+end
+
+impl Hashable for Both
+    fn hash(b: Both) -> Int
+        b.k.id
+    end
+end
+
+struct Derived
+    id: Int
+end
+
+derive Equatable for Derived
+derive Hashable for Derived
+
+struct OnlyHash
+    id: Int
+end
+
+impl Hashable for OnlyHash
+    fn hash(o: OnlyHash) -> Int
+        o.id
+    end
+end
+
+interface Named
+    fn name(x: self) -> String
+end
+
+impl Named for K
+    fn name(x: K) -> String
+        x.note
+    end
+end
+
+type Ks Set<K> end
+
+fn single<T>(x: T) -> Set<T>
+    Set[x]
+end
+
+fn key<T>(a: T) -> Int where T: Hashable
+    Hashable.hash(a)
+end
+
+fn held(h: Hashable) -> Int
+    Hashable.hash(h)
+end
+
+fn refused1(k: K)
+    _ = {k => 1}
+end
+
+fn refused2(k: K)
+    _ = Set[k]
+end
+
+fn refused3(k: K)
+    _ = single(k)
+end
+
+fn refused4(k: K)
+    _ = Set.insert(Set[], k)
+end
+
+fn refused5(k: K)
+    _ = Map.put({}, k, 1)
+end
+
+fn refused6(k: K)
+    _ = Ks[k]
+end
+
+fn refused7(k: K)
+    _ = Iter.to_set([k])
+end
+
+fn refused8(k: K)
+    _ = [k] |> Iter.to_set()
+end
+
+fn refused9(k: K)
+    _ = Iter.to_map([(k, 1)])
+end
+
+fn refused10(k: K)
+    _ = Iter.group_by([1], fn _ -> k)
+end
+
+fn refused11(k: K)
+    _ = Set[(k, 1)]
+end
+
+fn refused12(k: K)
+    _ = Set[Some(k)]
+end
+
+fn refused13(k: K)
+    _ = Set[[k]]
+end
+
+fn refused14(k: K)
+    _ = Set[W{k:}]
+end
+
+fn refused15(k: K)
+    _ = Set[D{k:}]
+end
+
+fn refused16(_k: K)
+    _ = Set[Pair{id: 1, extra: 2}]
+end
+
+fn taken()
+    k = K{id: 1, note: "a"}
+    both = Both{k:}
+    derived = Derived{id: 1}
+    only = OnlyHash{id: 1}
+    named: Named = k
+    _ = (k, both, derived, only, named)
+    _ = Set[both]
+    _ = {Some(both) => 1}
+    _ = Set[derived]
+    _ = Set[only]
+    _ = key(both) + key(derived) + key(only)
+    _ = {1 => k}
+    _ = [k]
+    _ = k == k
+    _ = [W{k:}] == [W{k:}]
+    _ = k in [k]
+    _ = Set[named]
+end
+
+=== a key or an element with no equality
+struct Feed
+    items: Iter<Int>
+end
+
+fn single<T>(x: T) -> Set<T>
+    Set[x]
+end
+
+fn at1(it: Iter<Int>)
+    s = Set[it]
+    _ = s
+end
+
+fn at2(it: Iter<Int>)
+    m = {it => 1}
+    _ = m
+end
+
+fn at3(it: Iter<Int>)
+    s = Iter.to_set([it])
+    _ = s
+end
+
+fn at4(it: Iter<Int>)
+    s = [it] |> Iter.to_set()
+    _ = s
+end
+
+fn at5(it: Iter<Int>)
+    m = [(it, 1)] |> Iter.to_map()
+    _ = m
+end
+
+fn at6(it: Iter<Int>)
+    s: Set<Iter<Int>> = Set[]
+    _ = s
+end
+
+fn at7(it: Iter<Int>)
+    xs = [Some(Set[it])]
+    _ = xs
+end
+
+fn at8(it: Iter<Int>)
+    s = single(it)
+    _ = s
+end
+
+fn at9(it: Iter<Int>)
+    n = Iter.count(Iter.to_set([it, it]))
+    _ = n
+end
+
+fn at10(it: Iter<Int>)
+    f = fn x: Int -> x + 1
+    m = {f => 1}
+    _ = m
+end
+
+fn at11(it: Iter<Int>)
+    m = {Feed{items: it} => 1}
+    _ = m
+end
+
+fn at12(it: Iter<Int>)
+    s = Set[it]
+    t = Set.insert(s, it)
+    _ = t
+end
+
+fn at13(it: Iter<Int>)
+    m = {"k" => it}
+    _ = m
+end
+
+fn at14(it: Iter<Int>)
+    s = {}
+    t = Map.put(s, it, 1)
+    _ = t
+end
+
+fn at15(it: Iter<Int>)
+    xs = Iter.map([it], fn x -> Set[x]) |> Iter.to_list()
+    _ = xs
+end
+
+fn at16(it: Iter<Int>)
+    a = Set[it]
+    b = {it => 1}
+    c = (Set[it], {it => "a"})
+    _ = (a, b, c)
+end
+
+test "one"
+    it: Iter<Int> = [1]
+    _ = Set[it]
+    assert Iter.count(it) == 1
+end
+
+test "two"
+    it: Iter<Int> = [1]
+    _ = Set[it]
+    _ = {it => 1}
+    assert Iter.count(it) == 1
+end
+
+once held: Set<Iter<Int>> = Set[[1]]
+
+=== a key whose type writes its Equatable and derives its Hashable
+struct R
+    x: Int
+end
+
+derive Hashable for R
+
+impl Equatable for R
+    fn equal?(a: R, b: R) -> Bool
+        a.x == b.x
+    end
+end
+
+struct Holds
+    r: R
+end
+
+fn built()
+    s = Set[R{x: 1}]
+    m = {R{x: 1} => 2}
+    t: Set<Holds> = Set[Holds{r: R{x: 1}}]
+    v = [R{x: 1}] |> Iter.to_set()
+    _ = (s, m, t, v)
+end
+
 === an import of a name that its file lacks and one in scope there is near
 import
     std::duration.{Nope, Durration, Orderign}
