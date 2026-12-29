@@ -103,8 +103,8 @@ pub(crate) fn cycles<'a>(
     if &*declared.sources[file].package == "std" {
         return;
     }
-    let decls = declared.program.decls.iter();
-    let own = decls.filter(|(_, x)| x.file == file && x.kind == DeclKind::Once);
+    let own = declared.program.decls_of(file);
+    let own = own.filter(|(_, x)| x.kind == DeclKind::Once);
     let own: Vec<DeclId> = own.map(|x| x.0).collect();
     let mut rules = Rules { declared, file };
     for once in own {

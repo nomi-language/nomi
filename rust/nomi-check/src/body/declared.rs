@@ -141,8 +141,8 @@ impl<'a> Checker<'_, 'a> {
     /// The impl that the block `node` writes.
     pub(super) fn impl_at(&mut self, file: FileId, node: NodeId) -> Option<ImplId> {
         let program = self.program();
-        let mut ids = program.impls.ids();
-        ids.find(|&x| (program.impls[x].file, program.impls[x].node) == (file, node))
+        let mut own = program.impls_of(file);
+        own.find(|x| x.1.node == node).map(|x| x.0)
     }
 
     /// Reports an impl that the type it is for cannot have.

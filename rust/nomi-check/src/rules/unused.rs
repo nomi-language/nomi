@@ -320,19 +320,16 @@ struct Known<'r> {
 /// Adds to `files` what each of them names and nothing reads.
 pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile]) {
     let reads = Reads::of(declared);
-    let mut locals: HashMap<FileId, HashMap<Pos, LocalId>> = HashMap::default();
-    for (id, local) in declared.program.locals.iter() {
-        locals.entry(local.file).or_default().insert(local.pos, id);
-    }
     for of in files {
         let file = of.file;
         let at = |is: fn(&Problem) -> bool| {
             let found = of.bodies.iter().filter(|x| is(&x.problem));
             found.map(|x| x.pos).collect()
         };
+        let locals = declared.program.locals_of(file);
         let known = Known {
             reads: &reads,
-            locals: locals.remove(&file).unwrap_or_default(),
+            locals: locals.map(|(id, x)| (x.pos, id)).collect(),
             undefined: at(|x| matches!(x, Problem::UndefinedName { .. })),
             shadows: at(|x| matches!(x, Problem::Pattern(Mispattern::ShadowsOnce { .. }))),
         };
@@ -490,11 +487,11 @@ impl<'a> Rules<'_, 'a> {
     /// `home`.
     fn uses_impls_of(&self, home: FileId, reads: &Reads) -> bool {
         let program = self.program();
-        program.impls.iter().any(|(id, of)| {
+        program.impls_of(home).any(|(id, of)| {
             let Some(receiver) = of.receiver.filter(|_| of.origin == ImplOrigin::Block) else {
                 return false;
             };
-            if of.file != home || program.decls[receiver].file == home {
+            if program.decls[receiver].file == home {
                 return false;
             }
             let mut files = self.declared.sources.ids().filter(|&x| x != home);

@@ -206,7 +206,7 @@ impl Rules<'_, '_> {
         if program.closing.is_empty() {
             return;
         }
-        let locals = program.locals.iter().filter(|x| x.1.file == self.file);
+        let locals = program.locals_of(self.file);
         let locals = locals.map(|(id, x)| (x.pos, id)).collect();
         let tree = self.tree();
         let mut found = Resources {
