@@ -228,13 +228,13 @@ pub fn plain_slug(text: &str) -> String {
     slug(&heading_text(text))
 }
 
+/// How long a reference is, and where it links to.
+pub type Reference = (usize, String);
+
 /// `line` with each reference after a `§` as a link. `to` is asked with what
 /// is written before the reference and what follows its `§`, and answers how
 /// much of that it is, and where it links to. One in code or in a link stays.
-pub fn with_references(
-    line: &str,
-    to: &mut dyn FnMut(&str, &str) -> Option<(usize, String)>,
-) -> String {
+pub fn with_references(line: &str, to: &mut dyn FnMut(&str, &str) -> Option<Reference>) -> String {
     let (mut out, mut at) = (String::new(), 0);
     while let Some(c) = line[at..].chars().next() {
         let rest = &line[at..];
