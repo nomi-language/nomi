@@ -36,14 +36,16 @@ pub fn fetch_with(fetch: Fetch) {
 }
 
 /// The project at `root`, whose packages are fetched when there is what does
-/// that.
+/// that. A problem of its own manifest comes first, since a fetch names no
+/// line of one.
 fn project(root: &Path, settings: &Settings) -> Result<Project, Problem> {
     static FETCHED: Mutex<BTreeMap<PathBuf, Result<(), Problem>>> = Mutex::new(BTreeMap::new());
-    let has_manifest = root.join(nomi_project::manifest::FILE).is_file();
-    if let Some(fetch) = FETCH.get().filter(|_| has_manifest) {
-        let mut fetched = FETCHED.lock().unwrap_or_else(PoisonError::into_inner);
-        let done = fetched.entry(root.to_path_buf());
-        done.or_insert_with(|| fetch(root)).clone()?;
+    if let Some(fetch) = FETCH.get() {
+        if Manifest::load(root, settings)?.is_some() {
+            let mut fetched = FETCHED.lock().unwrap_or_else(PoisonError::into_inner);
+            let done = fetched.entry(root.to_path_buf());
+            done.or_insert_with(|| fetch(root)).clone()?;
+        }
     }
     Project::load(root, settings)
 }
