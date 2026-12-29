@@ -80,11 +80,40 @@ pub(crate) struct Counts {
     pub instrs: usize,
 }
 
+/// Where what an image's references name is in another image, which this one is
+/// read onto. An empty list has each at its own place.
+#[derive(Default)]
+pub(crate) struct Places {
+    pub strings: Vec<u32>,
+    pub symbols: Vec<u32>,
+    pub tables: Vec<u32>,
+    pub val_types: Vec<u32>,
+    pub types: Vec<u32>,
+    pub funcs: Vec<u32>,
+    /// An instruction's place is its function's own.
+    pub instrs: Vec<u32>,
+    /// How many lines each file, by the place of its name, has above what a
+    /// position counts from.
+    pub above: Vec<(StrId, i32)>,
+}
+
+/// `x`, an entry of an image with these counts, as it is at `places`.
+pub(crate) fn moved<T: Wire>(x: &T, counts: Counts, places: &Places) -> Result<T> {
+    let mut written = Writer::default();
+    x.write(&mut written);
+    let reader = Reader::new(&written.out, 0, counts);
+    T::read(&mut Reader {
+        places: Some(places),
+        ..reader
+    })
+}
+
 /// A cursor over one section of an image. Offsets are the whole image's.
 pub(crate) struct Reader<'a> {
     bytes: &'a [u8],
     at: usize,
     pub counts: Counts,
+    pub places: Option<&'a Places>,
     last: Pos,
     file: Option<StrId>,
 }
@@ -95,6 +124,7 @@ impl<'a> Reader<'a> {
             bytes,
             at,
             counts,
+            places: None,
             last: Pos::default(),
             file: None,
         }
@@ -102,7 +132,16 @@ impl<'a> Reader<'a> {
 
     /// A reader of what this one has just read, from `start` on.
     pub fn section(&self, start: usize) -> Reader<'a> {
-        Reader::new(&self.bytes[..self.at], start, self.counts)
+        Reader {
+            places: self.places,
+            ..Reader::new(&self.bytes[..self.at], start, self.counts)
+        }
+    }
+
+    /// Where the entry `at` of a list is, by the places `of` gives.
+    pub fn placed(&self, at: u32, of: impl Fn(&Places) -> &Vec<u32>) -> u32 {
+        let place = self.places.and_then(|x| of(x).get(at as usize));
+        place.copied().unwrap_or(at)
     }
 
     pub fn at(&self) -> usize {
@@ -411,7 +450,15 @@ impl Wire for Pos {
         };
         r.file = Some(file);
         r.last = pos;
-        Ok(pos)
+        let above = r.places.and_then(|x| x.above.iter().find(|x| x.0 == file));
+        Ok(match above {
+            None => pos,
+            Some((_, n)) => Pos {
+                line: line - n,
+                end_line: pos.end_line - n,
+                ..pos
+            },
+        })
     }
 
     fn write(&self, w: &mut Writer) {

@@ -11,16 +11,20 @@
 //! table, a function) is an index into a list the image owns, in the order
 //! the file holds it. A cycle in the program is a cycle of indices.
 //!
+//! [`Image::extend`] adds one image to another that runs, whose ids stay.
+//!
 //! [`decode`] accepts only what the Go encoder can write, so an image it
 //! accepts encodes back to the same bytes. It checks every reference to a
 //! string, symbol, type, table or function. As the Go decoder, it does not
 //! check that a block or a temporary a function names exists: that is the
 //! producer's lint.
 
+mod extend;
 mod image;
 mod model;
 mod wire;
 
+pub use extend::Instead;
 pub use image::*;
 pub use model::*;
 pub use wire::{DecodeError, List};

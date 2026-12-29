@@ -1,0 +1,347 @@
+//! One image read onto another, as a session's next input is onto the inputs
+//! before it (`vm.Machine.Extend` in the Go tree).
+
+use std::collections::{HashMap, HashSet};
+use std::hash::Hash;
+
+use crate::image::Image;
+use crate::model::*;
+use crate::wire::{moved, Counts, List, Places, Result, Wire};
+
+/// The functions, by their linkage names, that may stand in the place of the
+/// function of a linkage name.
+pub type Instead<'a> = &'a dyn Fn(&str) -> Vec<String>;
+
+impl Image {
+    /// One that holds nothing.
+    pub fn empty() -> Image {
+        Image {
+            strings: vec![Box::default()],
+            symbols: Vec::new(),
+            tables: 0,
+            val_types: ValType::shared(),
+            types: Vec::new(),
+            funcs: Vec::new(),
+            modules: Vec::new(),
+            entry: None,
+            host_keys: Vec::new(),
+            has_main: false,
+            root: StrId(0),
+            exports: Vec::new(),
+            host_fns: Vec::new(),
+            locales: StrId(0),
+            files: Vec::new(),
+        }
+    }
+
+    /// Adds what `more` holds and this image does not. Every id of this image
+    /// stays as it is, so the values that a run of it made are values of what
+    /// it becomes. A function or a binding is known by its linkage name, and
+    /// one that is held is not taken again. The entry becomes that of `more`.
+    ///
+    /// `instead` says which held functions `more` replaces, with those of
+    /// `more` that may be in the place of each. The first that `more` has gives
+    /// it its body. Of one that has none, only what a type's tables say is
+    /// gone.
+    ///
+    /// Each file of `above` has that many lines that are not its writer's before
+    /// the first one, and the positions in it do not count them.
+    pub fn extend(
+        &mut self,
+        more: &Image,
+        instead: Instead<'_>,
+        above: &[(String, u32)],
+    ) -> Result<()> {
+        let mut places = Places::default();
+        places.strings = self.take_strings(more);
+        let above = above.iter().filter_map(|(name, n)| {
+            let at = more.strings.iter().position(|x| **x == *name.as_bytes())?;
+            Some((StrId(places.strings[at]), *n as i32))
+        });
+        places.above = above.collect();
+        places.symbols = self.take_symbols(more, &places);
+        places.tables = (0..more.tables).collect();
+        self.tables = self.tables.max(more.tables);
+        let counts = Counts {
+            strings: more.strings.len(),
+            symbols: more.symbols.len(),
+            tables: more.tables as usize,
+            val_types: more.val_types.len(),
+            types: more.types.len(),
+            funcs: more.funcs.len(),
+            instrs: 0,
+        };
+        places.val_types = self.val_type_places(more, &places);
+        for (i, x) in more.val_types.iter().enumerate() {
+            if places.val_types[i] as usize == self.val_types.len() {
+                self.val_types.push(moved(x, counts, &places)?);
+            }
+        }
+        places.types = self.type_places(more, &places);
+        for (i, x) in more.types.iter().enumerate() {
+            if places.types[i] as usize == self.types.len() {
+                self.types.push(moved(x, counts, &places)?);
+            }
+        }
+        let held = self.held();
+        let taken = more.not_in(&held, &places);
+        let first = self.funcs.len();
+        places.funcs = vec![0; more.funcs.len()];
+        for (n, func) in taken.iter().enumerate() {
+            places.funcs[func.0 as usize] = (first + n) as u32;
+        }
+        for func in &taken {
+            let func = moved(&more[*func], counts, &places)?;
+            self.funcs.push(func);
+        }
+        self.replace(instead);
+        let start = self.modules.len();
+        for module in &more.modules {
+            let is_taken = |func: &FuncId| taken.binary_search(func).is_ok();
+            let funcs = module.funcs.iter().copied().filter(is_taken);
+            let is_new = |x: &&Cell| !held.contains(&places.symbols[x.sym.0 as usize]);
+            let cells = module.cells.iter().filter(is_new).cloned();
+            let module = Module {
+                funcs: List::from(funcs.collect::<Vec<_>>()),
+                cells: List::from(cells.collect::<Vec<_>>()),
+                tests: List::NIL,
+                ..module.clone()
+            };
+            self.modules.push(moved(&module, counts, &places)?);
+        }
+        self.drop_rows_said_again(start);
+        self.entry = more.entry.map(|x| ModuleId(x.0 + start as u32));
+        self.has_main = more.has_main;
+        self.root = moved(&more.root, counts, &places)?;
+        self.locales = moved(&more.locales, counts, &places)?;
+        Ok(())
+    }
+
+    /// The text of a string, or "" for a file name that is none.
+    fn text(&self, id: StrId) -> &str {
+        std::str::from_utf8(&self[id]).unwrap_or_default()
+    }
+
+    fn take_strings(&mut self, more: &Image) -> Vec<u32> {
+        let own = self.strings.iter().enumerate();
+        let known: HashMap<Box<[u8]>, u32> = own.map(|(i, x)| (x.clone(), i as u32)).collect();
+        let mut place = |x: &Box<[u8]>| match known.get(x) {
+            Some(&at) => at,
+            None => {
+                self.strings.push(x.clone());
+                self.strings.len() as u32 - 1
+            }
+        };
+        more.strings.iter().map(&mut place).collect()
+    }
+
+    /// A symbol with a linkage name is one with this image's of that name. One
+    /// with none is a type or an interface's function, which a dot is in the name
+    /// of and which that name tells from any other, or else what a function
+    /// binds, which is its own.
+    fn take_symbols(&mut self, more: &Image, places: &Places) -> Vec<u32> {
+        let key = |link: u32, name: u32| match link {
+            0 => (0, name),
+            link => (1, link),
+        };
+        let own = self.symbols.iter().enumerate();
+        let mut known: HashMap<(u8, u32), u32> = HashMap::new();
+        for (i, x) in own {
+            known.entry(key(x.link.0, x.name.0)).or_insert(i as u32);
+        }
+        let mut out = Vec::with_capacity(more.symbols.len());
+        let at = |x: StrId| StrId(places.strings[x.0 as usize]);
+        for x in &more.symbols {
+            let key = key(at(x.link).0, at(x.name).0);
+            let is_one = key.0 == 1 || more[x.name].contains(&b'.');
+            if let Some(&place) = known.get(&key).filter(|_| is_one) {
+                out.push(place);
+                continue;
+            }
+            let place = self.symbols.len() as u32;
+            known.entry(key).or_insert(place);
+            self.symbols.push(Symbol {
+                name: at(x.name),
+                link: at(x.link),
+                imp: x.imp.as_ref().map(|x| ImplFunc {
+                    ty: at(x.ty),
+                    interface: at(x.interface),
+                    func: at(x.func),
+                }),
+            });
+            out.push(place);
+        }
+        out
+    }
+
+    /// Two value types with the same parts are one, as the builder has them.
+    /// The parts come before what is made of them.
+    fn val_type_places(&self, more: &Image, places: &Places) -> Vec<u32> {
+        fn key(
+            x: &ValType,
+            sym: impl Fn(u32) -> u32,
+            ty: impl Fn(u32) -> u32,
+            text: impl Fn(u32) -> u32,
+        ) -> Vec<u32> {
+            let mut out = vec![x.kind as u32, x.sym.map_or(0, |x| sym(x.0) + 1)];
+            out.push(x.elems.len() as u32);
+            out.extend(x.elems.iter().map(|x| ty(x.0)));
+            out.push(x.result.map_or(0, |x| ty(x.0) + 1));
+            out.extend(x.names.iter().map(|x| text(x.0)));
+            out
+        }
+        let own = self.val_types.iter();
+        let own = own.map(|x| key(x, |x| x, |x| x, |x| x));
+        let mut out: Vec<u32> = Vec::with_capacity(more.val_types.len());
+        placed(own, more.val_types.iter(), &mut out, |x, out| {
+            // One made of what comes after it is like no other.
+            let of = |x: u32| out.get(x as usize).copied().unwrap_or(u32::MAX);
+            let ends = |x: u32| places.symbols[x as usize];
+            Some(key(x, ends, of, |x| places.strings[x as usize]))
+                .filter(|key| !key.contains(&u32::MAX))
+        });
+        out
+    }
+
+    fn type_places(&self, more: &Image, places: &Places) -> Vec<u32> {
+        let own = self.types.iter();
+        let own = own.map(|x| (x.name.0, x.form as u32, x.val.map(|x| x.0)));
+        let mut out = Vec::with_capacity(more.types.len());
+        placed(own, more.types.iter(), &mut out, |x, _| {
+            let val = x.val.map(|x| places.val_types[x.0 as usize]);
+            Some((places.strings[x.name.0 as usize], x.form as u32, val))
+        });
+        out
+    }
+
+    /// The functions and bindings it has, by their symbols.
+    fn held(&self) -> HashSet<u32> {
+        let funcs = self.funcs.iter().filter_map(|x| Some(x.sym?.0));
+        let cells = self.modules.iter().flat_map(|x| x.cells.iter());
+        funcs.chain(cells.map(|x| x.sym.0)).collect()
+    }
+
+    /// The functions that are not `held`, with the ones without a name that
+    /// they and the bindings make, in order.
+    fn not_in(&self, held: &HashSet<u32>, places: &Places) -> Vec<FuncId> {
+        let is_new = |x: SymbolId| !held.contains(&places.symbols[x.0 as usize]);
+        let ids = (0..self.funcs.len() as u32).map(FuncId);
+        let mut work: Vec<FuncId> = ids.filter(|&x| self[x].sym.is_some_and(is_new)).collect();
+        let cells = self.modules.iter().flat_map(|x| x.cells.iter());
+        let cells = cells.filter(|x| is_new(x.sym));
+        work.extend(cells.filter_map(|x| x.initializer));
+        let mut seen: HashSet<FuncId> = work.iter().copied().collect();
+        while let Some(func) = work.pop() {
+            let instrs = self[func].blocks.iter().flat_map(|x| x.instrs.iter());
+            for x in instrs {
+                if let Instr::FuncValue(x) = x {
+                    if self[x.body].sym.is_none() && seen.insert(x.body) {
+                        work.push(x.body);
+                    }
+                }
+            }
+        }
+        let mut out: Vec<FuncId> = seen.into_iter().collect();
+        out.sort_unstable();
+        out
+    }
+
+    /// Gives each function that another is `instead` of that one's body, and
+    /// takes it out of the types' tables.
+    fn replace(&mut self, instead: Instead<'_>) {
+        let mut by_link: HashMap<String, FuncId> = HashMap::new();
+        for (i, func) in self.funcs.iter().enumerate() {
+            if let Some(sym) = func.sym {
+                let link = self.text(self[sym].link).to_owned();
+                by_link.insert(link, FuncId(i as u32));
+            }
+        }
+        let mut gone = HashSet::new();
+        for (link, &old) in &by_link {
+            let others = instead(link);
+            if others.is_empty() {
+                continue;
+            }
+            gone.extend(self[old].sym);
+            if let Some(new) = others.iter().find_map(|x| by_link.get(x)) {
+                let sym = self[old].sym;
+                self.funcs[old.0 as usize] = Func {
+                    sym,
+                    ..self[*new].clone()
+                };
+            }
+        }
+        for module in &mut self.modules {
+            keep(&mut module.impls, |x| !gone.contains(&x.func));
+            for rows in tables(module) {
+                keep(rows, |x| !gone.contains(&x.func));
+            }
+        }
+    }
+
+    /// Of two rows for one type it is the later module's that counts, wherever
+    /// the entry is.
+    fn drop_rows_said_again(&mut self, start: usize) {
+        let name = |x: SymbolId| self.symbols[x.0 as usize].name;
+        let (old, new) = self.modules.split_at_mut(start);
+        let impls = new.iter().flat_map(|x| x.impls.iter());
+        let impls: HashSet<_> = impls.map(|x| (x.method, name(x.ty))).collect();
+        let mut said: [HashSet<StrId>; 4] = Default::default();
+        for module in new.iter_mut() {
+            for (rows, said) in tables(module).into_iter().zip(&mut said) {
+                said.extend(rows.iter().map(|x| name(x.ty)));
+            }
+        }
+        for module in old {
+            keep(&mut module.impls, |x| {
+                !impls.contains(&(x.method, name(x.ty)))
+            });
+            for (rows, said) in tables(module).into_iter().zip(&said) {
+                keep(rows, |x| !said.contains(&name(x.ty)));
+            }
+            module.boot = None;
+            module.test_boots = List::NIL;
+        }
+    }
+}
+
+fn tables(module: &mut Module) -> [&mut List<DisplayImpl>; 4] {
+    [
+        &mut module.displays,
+        &mut module.row_debugs,
+        &mut module.equates,
+        &mut module.hashes,
+    ]
+}
+
+fn keep<T: Clone>(rows: &mut List<T>, stays: impl Fn(&T) -> bool) {
+    if !rows.iter().all(&stays) {
+        let kept = rows.iter().filter(|x| stays(x)).cloned();
+        *rows = List::from(kept.collect::<Vec<_>>());
+    }
+}
+
+/// The place of each of `more`: that of the one of `own` with its key, or else
+/// the next.
+fn placed<'x, K: Eq + Hash, T: Wire + 'x>(
+    own: impl Iterator<Item = K>,
+    more: impl Iterator<Item = &'x T>,
+    out: &mut Vec<u32>,
+    key: impl Fn(&T, &[u32]) -> Option<K>,
+) {
+    let mut known: HashMap<K, u32> = HashMap::new();
+    let mut next = 0;
+    for x in own {
+        known.entry(x).or_insert(next);
+        next += 1;
+    }
+    for x in more {
+        let key = key(x, out);
+        let place = key.as_ref().and_then(|x| known.get(x)).copied();
+        out.push(place.unwrap_or(next));
+        if place.is_none() {
+            known.extend(key.map(|x| (x, next)));
+            next += 1;
+        }
+    }
+}
