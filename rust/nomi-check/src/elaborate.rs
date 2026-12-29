@@ -95,8 +95,8 @@ steps! {
     patterns: Pattern(Pattern),
     /// How a value in an interpolation is shown, by the value.
     shown: Shown(Display),
-    /// How a `must` shows the error it fails with.
-    failures: Failure(Display),
+    /// Every `must`.
+    musts: Must(Must),
     /// Every `try`.
     tries: Try(Try),
     /// Every assertion, `subtests` and call of `testing.check`.
@@ -391,6 +391,24 @@ impl Types for Try {
         self.ty.types(change);
         if let Some(converts) = &mut self.converts {
             converts.types(change);
+        }
+    }
+}
+
+/// A `must`.
+#[derive(Clone, Debug)]
+pub struct Must {
+    /// The type of the value it is over.
+    pub ty: TypeId,
+    /// How it shows the error it fails with, for a `Result`.
+    pub failure: Option<Display>,
+}
+
+impl Types for Must {
+    fn types(&mut self, change: &mut dyn FnMut(TypeId) -> TypeId) {
+        self.ty.types(change);
+        if let Some(failure) = &mut self.failure {
+            failure.types(change);
         }
     }
 }

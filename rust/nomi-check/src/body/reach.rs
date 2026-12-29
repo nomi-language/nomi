@@ -30,7 +30,8 @@ impl Checker<'_, '_> {
                 }
             }
             Step::Operator(x) => x.reach = self.reached(x),
-            Step::Shown(x) | Step::Failure(x) => *x = self.display(x.ty),
+            Step::Shown(x) => *x = self.display(x.ty),
+            Step::Must(x) => x.failure = x.failure.take().map(|x| self.display(x.ty)),
             Step::Place(x) => x.enters = self.enters(at, x),
             Step::Try(x) => {
                 if let Some(converts) = &mut x.converts {
