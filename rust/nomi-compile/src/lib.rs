@@ -1,8 +1,8 @@
 //! From a program's sources to its image, with no Go.
 //!
-//! [`std::sources`] parses and declares std, which is in the binary. [`load`] reads a
-//! program's files beside it. [`compile`] checks them all (`nomi-check`) and
-//! lowers what the program reaches (`nomi-build`).
+//! [`std::sources`] parses and declares std, which is in the binary. [`load`]
+//! reads a program's files beside it. [`compile`] checks them all (`nomi-check`)
+//! and lowers what the program reaches (`nomi-build`).
 //!
 //! Between the two is [`world::World`], which answers the builder's questions
 //! (`nomi_build::input::Checker`) from the checker's tables. `world` holds the
