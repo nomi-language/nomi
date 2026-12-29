@@ -15,7 +15,7 @@ use nomi_check::arena::FileId;
 use nomi_syntax::token::Pos;
 use serde_json::Value;
 
-use crate::checker::{Ask, Part, Task};
+use crate::checker::{Ask, Part, Reads, Task};
 use crate::document::Document;
 use crate::library::{is_root, module_of, Library};
 use crate::position::{Lines, Position};
@@ -64,15 +64,28 @@ impl Reader {
         Some(At { view, file, pos })
     }
 
+    /// `document` in a program that has its bodies, and may have no other. An
+    /// edit is in it as soon as the edited file is checked.
+    pub fn own(&self, document: &Document) -> Option<At> {
+        let view = self.read(&document.path, Some(&document.text), Reads::Own)?;
+        let file = view.file(&document.path)?;
+        let pos = Pos::new(1, 1);
+        Some(At { view, file, pos })
+    }
+
     /// The program that the file at `path` is checked in.
     pub fn view(&self, path: &Path, text: Option<&str>) -> Option<Arc<View>> {
+        self.read(path, text, Reads::Program)
+    }
+
+    fn read(&self, path: &Path, text: Option<&str>, reads: Reads) -> Option<Arc<View>> {
         if let Some(module) = module_of(path) {
             // Another version of std is not checked.
             let is_own = text.is_none_or(|x| self.library.text(&module).is_some_and(|y| x == y));
             return is_own.then(|| self.library.view());
         }
         let (answer, answers) = channel();
-        self.ask(path, None, answer);
+        self.ask(path, reads, answer);
         match answers.recv_timeout(self.wait) {
             Ok(parts) => parts.into_iter().next().map(|x| x.view),
             Err(_) => self.views.with(path),
@@ -90,13 +103,17 @@ impl Reader {
             return vec![Part { view, files }];
         }
         let (answer, answers) = channel();
-        self.ask(path, Some(name.to_string()), answer);
+        self.ask(path, Reads::Project(name.to_string()), answer);
         answers.recv().unwrap_or_default()
     }
 
-    fn ask(&self, path: &Path, name: Option<String>, answer: Sender<Vec<Part>>) {
+    fn ask(&self, path: &Path, reads: Reads, answer: Sender<Vec<Part>>) {
         let path = path.to_path_buf();
         // A checker that has stopped drops the sender, and the wait ends.
-        _ = self.checker.send(Task::Ask(Ask { path, name, answer }));
+        _ = self.checker.send(Task::Ask(Ask {
+            path,
+            reads,
+            answer,
+        }));
     }
 }

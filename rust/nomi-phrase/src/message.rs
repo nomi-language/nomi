@@ -101,20 +101,50 @@ impl Function {
     }
 }
 
+/// A part of a message's syntax. The text that a pattern writes is none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Piece {
+    pub kind: PieceKind,
+    pub span: Span,
+}
+
+/// What a [`Piece`] is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PieceKind {
+    /// `.input`, `.local` or `.match`
+    Keyword,
+    /// `$name`
+    Variable,
+    /// `:integer`, `:nomi:noun`
+    Function,
+    /// An option's name, or `@name`.
+    Option,
+    /// `#name` or `/name`
+    Markup,
+    /// A literal that is a name, or the key of a variant.
+    Name,
+    Number,
+    /// `|text|`
+    Quoted,
+    /// A brace, `=`, or the `/` that ends a markup.
+    Mark,
+}
+
+/// The syntax of a message in order, up to the first thing that is wrong with
+/// it.
+pub fn pieces(text: &str) -> Vec<Piece> {
+    let mut reader = Reader::new(text);
+    // What is wrong is a check's to say.
+    _ = reader.message();
+    let mut pieces = reader.pieces;
+    pieces.sort_by_key(|x| x.span.start);
+    pieces
+}
+
 impl Message {
     /// Reads a message. The error is the first thing wrong with it.
     pub fn read(text: &str) -> Read<Message> {
-        let mut reader = Reader { text, at: 0 };
-        reader.space();
-        let mut message = match reader.sees(".") || reader.sees("{{") {
-            true => reader.complex()?,
-            false => Message {
-                pattern: reader.pattern(false)?,
-                ..Message::default()
-            },
-        };
-        message.span = Span::new(0, text.len());
-        Ok(message)
+        Reader::new(text).message()
     }
 
     /// Whether two texts are one message, but for layout, quoting and the
@@ -147,6 +177,7 @@ struct Reader<'a> {
     text: &'a str,
     /// Where the reader is, at the start of a character.
     at: usize,
+    pieces: Vec<Piece>,
 }
 
 type Read<T> = Result<T, Problem>;
@@ -154,6 +185,45 @@ type Read<T> = Result<T, Problem>;
 const ESCAPES: &str = "`\\` escapes only `\\`, `{`, `|` and `}`";
 
 impl<'a> Reader<'a> {
+    fn new(text: &'a str) -> Reader<'a> {
+        let pieces = Vec::new();
+        Reader {
+            text,
+            at: 0,
+            pieces,
+        }
+    }
+
+    fn message(&mut self) -> Read<Message> {
+        self.space();
+        let mut message = match self.sees(".") || self.sees("{{") {
+            true => self.complex()?,
+            false => Message {
+                pattern: self.pattern(false)?,
+                ..Message::default()
+            },
+        };
+        message.span = Span::new(0, self.text.len());
+        Ok(message)
+    }
+
+    /// Says what was read from `start` on.
+    fn piece(&mut self, kind: PieceKind, start: usize) {
+        let span = Span::new(start, self.at);
+        self.pieces.push(Piece { kind, span });
+    }
+
+    /// Says what literal was read from `start` on.
+    fn literal_piece(&mut self, start: usize) {
+        let text = &self.text[start..self.at];
+        let kind = match text.starts_with('|') {
+            true => PieceKind::Quoted,
+            false if is_number(text) => PieceKind::Number,
+            false => PieceKind::Name,
+        };
+        self.piece(kind, start);
+    }
+
     fn rest(&self) -> &'a str {
         &self.text[self.at..]
     }
@@ -193,12 +263,24 @@ impl<'a> Reader<'a> {
         At { is, span }
     }
 
-    fn expect(&mut self, prefix: &str, why: &str) -> Read<()> {
-        if self.eat(prefix) {
-            Ok(())
-        } else {
-            self.wrong(why)
+    /// Reads a mark, a piece of its own.
+    fn mark(&mut self, prefix: &str, why: &str) -> Read<()> {
+        let start = self.at;
+        if !self.eat(prefix) {
+            return self.wrong(why);
         }
+        self.piece(PieceKind::Mark, start);
+        Ok(())
+    }
+
+    /// Reads a keyword, when it is here.
+    fn keyword(&mut self, word: &str) -> bool {
+        let start = self.at;
+        let found = self.eat(word);
+        if found {
+            self.piece(PieceKind::Keyword, start);
+        }
+        found
     }
 
     /// Skips white space and bidi marks, and answers whether there were any.
@@ -213,11 +295,11 @@ impl<'a> Reader<'a> {
         let mut message = Message::default();
         loop {
             self.space();
-            if self.eat(".input") {
+            if self.keyword(".input") {
                 message.declarations.push(self.input()?);
-            } else if self.eat(".local") {
+            } else if self.keyword(".local") {
                 message.declarations.push(self.local()?);
-            } else if self.eat(".match") {
+            } else if self.keyword(".match") {
                 self.matcher(&mut message)?;
                 return Ok(message);
             } else if self.sees("{{") {
@@ -279,11 +361,13 @@ impl<'a> Reader<'a> {
             return self.wrong("expected a space after `.local`");
         }
         let start = self.at;
-        self.expect("$", "`.local` declares a variable: `.local $name = {...}`")?;
-        let name = self.name()?;
+        if !self.sees("$") {
+            return self.wrong("`.local` declares a variable: `.local $name = {...}`");
+        }
+        let name = self.variable()?;
         let name = self.since(start, name);
         self.space();
-        self.expect("=", &format!("expected `=` after `.local ${}`", name.is))?;
+        self.mark("=", &format!("expected `=` after `.local ${}`", name.is))?;
         self.space();
         if !self.sees("{") {
             return self.wrong("expected an expression in `{...}` after `=`");
@@ -305,8 +389,7 @@ impl<'a> Reader<'a> {
                 return self.wrong("expected a space before the selector");
             }
             let start = self.at;
-            self.at += 1;
-            let name = self.name()?;
+            let name = self.variable()?;
             message.selectors.push(self.since(start, name));
         }
         if message.selectors.is_empty() {
@@ -339,6 +422,7 @@ impl<'a> Reader<'a> {
             } else {
                 return self.wrong("expected a key: `*`, a name, a number or a `|quoted|` literal");
             };
+            self.piece(PieceKind::Name, start);
             keys.push(self.since(start, key));
             self.space();
         }
@@ -354,9 +438,9 @@ impl<'a> Reader<'a> {
     }
 
     fn quoted_pattern(&mut self) -> Read<Pattern> {
-        self.expect("{{", "expected `{{`")?;
+        self.mark("{{", "expected `{{`")?;
         let pattern = self.pattern(true)?;
-        self.expect("}}", "expected `}}` to close the pattern")?;
+        self.mark("}}", "expected `}}` to close the pattern")?;
         Ok(pattern)
     }
 
@@ -405,13 +489,15 @@ impl<'a> Reader<'a> {
     }
 
     fn markup(&mut self) -> Read<Markup> {
-        self.next();
+        self.mark("{", "expected `{`")?;
         self.space();
+        let start = self.at;
         let mut form = match self.next() {
             Some('/') => MarkupForm::Close,
             _ => MarkupForm::Open,
         };
         let name = self.identifier()?;
+        self.piece(PieceKind::Markup, start);
         let mut options = Vec::new();
         loop {
             let apart = self.space();
@@ -425,10 +511,11 @@ impl<'a> Reader<'a> {
         }
         let attributes = self.attributes()?;
         self.space();
-        if form == MarkupForm::Open && self.eat("/") {
+        if form == MarkupForm::Open && self.sees("/") {
+            self.mark("/", "expected `/`")?;
             form = MarkupForm::Standalone;
         }
-        self.expect("}", "expected `}` to close the markup")?;
+        self.mark("}", "expected `}` to close the markup")?;
         Ok(Markup {
             form,
             name,
@@ -439,7 +526,7 @@ impl<'a> Reader<'a> {
 
     fn expression(&mut self) -> Read<At<Expression>> {
         let start = self.at;
-        self.next();
+        self.mark("{", "expected `{`")?;
         self.space();
         let operand = if self.sees(":") {
             None
@@ -464,7 +551,7 @@ impl<'a> Reader<'a> {
         if self.rest().is_empty() {
             return self.wrong_in(start, start + 1, "this `{` is not closed");
         }
-        self.expect("}", "expected `}` to close the expression")?;
+        self.mark("}", "expected `}` to close the expression")?;
         let is = Expression {
             operand,
             function,
@@ -478,19 +565,24 @@ impl<'a> Reader<'a> {
         loop {
             let before = self.at;
             self.space();
+            let start = self.at;
             if !self.eat("@") {
                 self.at = before;
                 return Ok(out);
             }
             let name = self.identifier()?;
+            self.piece(PieceKind::Option, start);
             let before = self.at;
             self.space();
-            let value = if self.eat("=") {
+            let value = if self.sees("=") {
+                self.mark("=", "expected `=`")?;
                 self.space();
+                let start = self.at;
                 let value = self.literal()?;
                 if value.is_none() {
                     return self.wrong("an attribute's value is a literal");
                 }
+                self.literal_piece(start);
                 value
             } else {
                 self.at = before;
@@ -504,6 +596,7 @@ impl<'a> Reader<'a> {
         let start = self.at;
         self.next();
         let name = self.identifier()?;
+        self.piece(PieceKind::Function, start);
         let mut options = Vec::new();
         loop {
             let before = self.at;
@@ -519,9 +612,10 @@ impl<'a> Reader<'a> {
     fn option(&mut self) -> Read<(At<String>, At<Operand>)> {
         let start = self.at;
         let name = self.identifier()?;
+        self.piece(PieceKind::Option, start);
         let name = self.since(start, name);
         self.space();
-        self.expect(
+        self.mark(
             "=",
             &format!("expected `=` after the option name `{}`", name.is),
         )?;
@@ -535,11 +629,24 @@ impl<'a> Reader<'a> {
     /// Reads a variable or a literal, when one starts here.
     fn operand(&mut self) -> Read<Option<At<Operand>>> {
         let start = self.at;
-        let operand = match self.eat("$") {
-            true => Some(Operand::Variable(self.name()?)),
-            false => self.literal()?.map(Operand::Literal),
+        if self.sees("$") {
+            let name = self.variable()?;
+            return Ok(Some(self.since(start, Operand::Variable(name))));
+        }
+        let Some(text) = self.literal()? else {
+            return Ok(None);
         };
-        Ok(operand.map(|x| self.since(start, x)))
+        self.literal_piece(start);
+        Ok(Some(self.since(start, Operand::Literal(text))))
+    }
+
+    /// Reads `$name`, whose `$` is here.
+    fn variable(&mut self) -> Read<String> {
+        let start = self.at;
+        self.next();
+        let name = self.name()?;
+        self.piece(PieceKind::Variable, start);
+        Ok(name)
     }
 
     /// `name` or `namespace:name`.
@@ -795,6 +902,39 @@ fn escape(out: &mut impl Write, text: &str, special: &[char]) -> fmt::Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_pieces_of_a_message() {
+        use PieceKind::*;
+        let text = ".match $n one {{A {$n :integer min=2} |x|}} * {{{#b}}}";
+        let found: Vec<_> = pieces(text)
+            .iter()
+            .map(|x| (x.kind, &text[x.span.start..x.span.end]))
+            .collect();
+        let expected = [
+            (Keyword, ".match"),
+            (Variable, "$n"),
+            (Name, "one"),
+            (Mark, "{{"),
+            (Mark, "{"),
+            (Variable, "$n"),
+            (Function, ":integer"),
+            (Option, "min"),
+            (Mark, "="),
+            (Number, "2"),
+            (Mark, "}"),
+            (Mark, "}}"),
+            (Name, "*"),
+            (Mark, "{{"),
+            (Mark, "{"),
+            (Markup, "#b"),
+            (Mark, "}"),
+            (Mark, "}}"),
+        ];
+        assert_eq!(found, expected);
+        // What comes before an error is there.
+        assert_eq!(pieces("a {$n").len(), 2);
+    }
 
     #[test]
     fn a_message_prints_as_its_canonical_text() {

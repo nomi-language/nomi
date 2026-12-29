@@ -547,6 +547,17 @@ impl Types for Display {
 }
 
 impl Program {
+    /// The interface's function that `decl` answers, one that an impl has and
+    /// no text writes. A type's own `option_from` is as `OptionFrom`'s.
+    pub fn answered_by(&self, decl: DeclId) -> Option<DeclId> {
+        let holder = self.decls[decl].holder?;
+        self.made.get(&holder)?;
+        let own = || self.known.get(Item::OptionFrom);
+        let interface = self.impls[holder].interface.or_else(own)?;
+        let name = self.decls[decl].name;
+        self.members.get(&(interface, name)).copied()
+    }
+
     /// The function that runs when `member`, an interface's, is called and
     /// `block` answers: the block's own, or `member` itself, whose default
     /// the block has.

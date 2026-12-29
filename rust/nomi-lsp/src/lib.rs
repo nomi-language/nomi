@@ -34,6 +34,11 @@
 //! That is of an earlier text, so a rename refuses it and asks to be sent
 //! again.
 //!
+//! An editor asks for the colors of names ([`tokens`]) after each edit. They
+//! need no body of another file, so [`reading::Reader::own`] gives them the
+//! check of the edited file by itself, and they do not wait for the program.
+//! The hints between the code and the values of a paused program read the same.
+//!
 //! # A name's places
 //!
 //! `nomi-query` says what a name stands for. [`references::mentions`] finds
@@ -41,11 +46,19 @@
 //! callers are made of it. A program does not reach every file of a project,
 //! so it reads one for each package, and knows a thing of one in another by
 //! where it is defined. The next search reads the same ones ([`view::Views`]).
+//! It says what each name of a file is too, which [`tokens`] numbers.
 //!
 //! # Hovers and signature help
 //!
 //! `nomi-hover` has the text of both, from the same checked program, and
 //! [`hover`] gives it a range.
+//!
+//! # Hints and values
+//!
+//! [`hints`] walks the tree of a file and writes what the checker recorded of
+//! each binding and each call, in the words of `nomi-hover`. The type after each
+//! stage of a pipe is one of them ([`pipes`]). [`inline_values`] names what a
+//! debugger looks up, and knows no value.
 //!
 //! # Completion
 //!
@@ -66,12 +79,13 @@
 //! It answers what [`server`] says when it starts and nothing else. A manifest
 //! or a catalog that is open and not saved is read from the disk, and an import
 //! finds no document that was never saved. A name in a manifest has no
-//! references. The settings of the inlay hints are kept, and no hint is made.
+//! references.
 //! Nothing completes in a manifest or in a catalog, and nothing in a project
 //! that does not load, as one whose dependency is not there.
 //! A hover has no line for the effects of a function and none for the value
 //! that a literal has when it runs, which need the lowered program, and says
-//! nothing in the text of a `phrase` or a `noun`. A pattern of an `embed` leads
+//! nothing in the text of a `phrase` or a `noun`. The modifier `effect` marks no
+//! name for the same reason, and the text of a catalog has no colors. A pattern of an `embed` leads
 //! to no file: the checker says which files the whole declaration holds, and
 //! not which pattern matched one. The label of a record's field is known at its
 //! own place alone: no declaration joins it to the others, so it has no
@@ -84,13 +98,16 @@ pub mod definition;
 pub mod diagnostics;
 pub mod document;
 pub mod file_rename;
+pub mod hints;
 pub mod hover;
 pub mod implementation;
 pub mod import_edit;
 pub mod index;
+pub mod inline_values;
 pub mod lenses;
 pub mod library;
 pub mod links;
+pub mod pipes;
 pub mod position;
 pub mod reading;
 pub mod recover;
@@ -100,6 +117,7 @@ pub mod rpc;
 pub mod server;
 pub mod settings;
 pub mod symbols;
+pub mod tokens;
 pub mod type_definition;
 pub mod uri;
 pub mod view;

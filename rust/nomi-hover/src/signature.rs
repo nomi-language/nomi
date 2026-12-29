@@ -199,6 +199,15 @@ fn called(
     }
 }
 
+/// What the parameters of the function `decl` are called, in order. One that
+/// takes its argument apart is "".
+pub fn names<'a>(program: &Program, sources: &'a Sources, decl: DeclId) -> Vec<&'a str> {
+    let path = declaration(program, sources, decl).unwrap_or_default();
+    let own = path.last().and_then(|x| Function::of(x.shape));
+    let params = own.map_or(&[][..], |x| x.params);
+    params.iter().map(|x| &*x.name).collect()
+}
+
 /// The signature of a function as it is written, for one that no check has
 /// read.
 pub fn written(of: &Function) -> String {
