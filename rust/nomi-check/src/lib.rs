@@ -239,7 +239,9 @@
 //!
 //! Std's bodies and rules are four fifths of a check of all of std and a small
 //! program, and a run reaches few of them. [`check_to_lower`] leaves the bodies
-//! of the files it is not asked for, and says nothing of them. [`Bodies`] checks
+//! of the files that its caller does not pick, and says nothing of them. The
+//! pick comes once the names are known, so it can follow what a file imports, as
+//! the tests of a file of std need. [`Bodies`] checks
 //! one of them when what lowers the program first asks for it: a function, a
 //! `once`, or a type's defaults and rule. The checker asks too, for each
 //! function that a program with a `boot` may run, since that one can call the
@@ -265,8 +267,9 @@
 //! | Std's scopes and declarations | 34 | |
 //! | The program's check, from a copy of std's | 3 | 3 |
 //! | The builder's tables, and the image | 11 | 11 |
-//! | Encoding the image and loading it | 8 | 8 |
-//! | All of it | 87 | 19 |
+//! | Linking the image | 1 | 1 |
+//!
+//! All of the command takes 69, of a later run at a load of 10.
 //!
 //! Checking std's bodies and rules as well takes 300 more.
 
