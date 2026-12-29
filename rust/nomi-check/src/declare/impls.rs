@@ -83,11 +83,15 @@ impl<'a> Declaring<'a> {
             let named = self.all_name_types(&env, written_args(interface), Bare::Filled);
             let told = self.program.diagnostics.len();
             let ty = self.resolve(&env, interface, Bare::Allowed);
+            let ty = ty.and_then(|ty| self.program.types.as_named(ty));
+            args = match (ty, of.interface) {
+                (Some((_, args)), _) => args.iter().map(|&x| Some(x)).collect(),
+                (None, Some(of)) => self.for_any(&env, of, written_args(interface), &mut params),
+                (None, None) => Vec::new(),
+            };
             if !named {
                 self.program.diagnostics.truncate(told);
             }
-            let named = ty.and_then(|ty| self.program.types.as_named(ty));
-            args = named.map_or(Vec::new(), |x| x.1.iter().map(|&x| Some(x)).collect());
         }
         let wrong = self.program.diagnostics.split_off(before);
         if !wrong.is_empty() {
@@ -104,6 +108,28 @@ impl<'a> Declaring<'a> {
                 },
             );
         }
+    }
+
+    /// The arguments `written` of an impl of `interface`, one of which names
+    /// no type. As in Go, the impl is for any type there, as one of a type
+    /// parameter is: the interface's own, which joins `params`.
+    fn for_any(
+        &mut self,
+        env: &Env,
+        interface: DeclId,
+        written: &[TypeExpr],
+        params: &mut Vec<ParamId>,
+    ) -> Vec<Option<TypeId>> {
+        let own = self.program.type_decl(interface).map(|x| x.params.clone());
+        let own = own.filter(|x| x.len() == written.len()).unwrap_or_default();
+        let args = own.into_iter().zip(written).map(|(own, written)| {
+            let ty = self.resolve(env, written, Bare::Filled);
+            Some(ty.unwrap_or_else(|| {
+                params.push(own);
+                self.program.types.param(own)
+            }))
+        });
+        args.collect()
     }
 
     /// Reports `impl Display for Box` of a `Box<T>`.

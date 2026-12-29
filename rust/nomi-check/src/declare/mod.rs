@@ -53,7 +53,9 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
         depth: 0,
         cyclic: HashSet::default(),
         headers: HashMap::default(),
+        unjoined: HashSet::default(),
         aliases: Vec::new(),
+        again: Vec::new(),
         nodes: sources.ids().map(|_| OnceCell::new()).collect(),
     };
     let start = stage.program.diagnostics.len();
@@ -81,6 +83,8 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
         );
         (x.file, x.pos.line, !named, x.pos)
     });
+    let again = std::mem::take(&mut stage.again);
+    stage.program.diagnostics.extend(again);
     let aliases = std::mem::take(&mut stage.aliases);
     stage.program.diagnostics.extend(aliases);
     stage
@@ -126,11 +130,17 @@ pub(crate) struct Declaring<'a> {
     depth: u32,
     /// The aliases on a cycle, which stand for nothing.
     cyclic: HashSet<DeclId>,
+    /// The aliases of an `and` that joins what cannot be, which stand for
+    /// nothing and have their one error.
+    unjoined: HashSet<DeclId>,
     /// What is wrong with the types in an impl block's header, by the block,
     /// which is reported before the errors of its functions' bodies.
     pub(crate) headers: HashMap<(FileId, NodeId), Vec<Diagnostic>>,
     /// What is wrong with what aliases stand for, which is said last.
     aliases: Vec<Diagnostic>,
+    /// What the `where` of a type names and nothing declares, said once more
+    /// for the `option_from` the checker writes for the type.
+    again: Vec<Diagnostic>,
     /// Every node of each file that a rule has asked for, by its [`FileId`].
     nodes: Vec<OnceCell<Rc<Nodes<'a>>>>,
 }
@@ -179,7 +189,10 @@ impl<'a> Declaring<'a> {
     }
 
     pub(crate) fn report_to(&mut self, file: FileId, pos: Pos, end: Pos, problem: Problem) {
-        let found = Diagnostic::new(file, Extent { start: pos, end }, problem);
+        self.found(Diagnostic::new(file, Extent { start: pos, end }, problem));
+    }
+
+    fn found(&mut self, found: Diagnostic) {
         let of_alias = self.working.iter().any(|x| match x {
             Demand::Over(decl) => self.program.decls[*decl].kind == DeclKind::Alias,
             Demand::Default(..) => false,
@@ -335,6 +348,7 @@ impl<'a> Declaring<'a> {
                 _ => None,
             },
             function: None,
+            in_body: false,
         }
     }
 
@@ -345,6 +359,7 @@ impl<'a> Declaring<'a> {
             params: Vec::new(),
             interface: None,
             function: None,
+            in_body: false,
         }
     }
 
@@ -400,10 +415,33 @@ impl<'a> Declaring<'a> {
                 "typealias" => format!("typealias {name}"),
                 what => format!("{what} '{name}'"),
             };
+            let before = self.program.diagnostics.len();
             let wheres = self.where_bounds(&env, generics.wheres, &context);
             self.apply_wheres(&wheres);
             self.wheres.insert(decl, wheres);
+            self.said_again(decl, before);
         }
+    }
+
+    /// Notes the names nothing declares, of the errors from `before`, for the
+    /// `option_from` that the type `decl` is given. As in Go, each is said
+    /// again at the type's name (rust/go-defects.md).
+    fn said_again(&mut self, decl: DeclId, before: usize) {
+        let made = match self.node(decl).map(|x| &x.kind) {
+            Some(NodeKind::TypeDef(x)) => {
+                x.inner_type_expr.is_some() && (x.subtype || x.rule.is_some())
+            }
+            _ => false,
+        };
+        if !made {
+            return;
+        }
+        let of = &self.program.decls[decl];
+        let (file, pos) = (of.file, of.pos);
+        let unknown = self.program.diagnostics[before..].iter();
+        let unknown = unknown.filter(|x| matches!(x.problem, Problem::UnknownType { .. }));
+        let again = unknown.map(|x| Diagnostic::new(file, pos, x.problem.clone()));
+        self.again.extend(again);
     }
 
     /// Starts on `demand`. False when it was asked for before, whether it is
@@ -457,10 +495,10 @@ impl<'a> Declaring<'a> {
             }
             None => self.resolve(&env, default, Bare::Filled),
         };
-        // An endless default already stands for nothing.
+        // An endless default already stands for nothing. One that no type is
+        // found for is none, so that each annotation has to say the argument.
         if self.program.types.params[param].default.is_none() {
-            let ty = ty.unwrap_or_else(|| self.unknown());
-            self.program.types.params[param].default = Some(ty);
+            self.program.types.params[param].default = ty;
         }
         self.working.pop();
     }

@@ -368,7 +368,33 @@ No crate has a place for the rest yet:
   hover on an effect in a `nomi.toml`. Twelve runs of `nomi effects --why
   std::actors lib/sql/sqlite` printed six answers: the calls are the same, and
   the way to one is another each time. It should be the same way each time.
-  The export leaves it out.
+  The cause is `inOrder` (`internal/vm/reach.go`), which lists the reached
+  functions from a Go map and sorts them by position and then name with a sort
+  that is not stable. The instances of one generic function
+  (`taking_turn<T>` in `sqlite.nomi`) have the same of both, so they come in
+  any order, and `Reach.Why` keeps the first one's way to the call. The help of
+  a refused call changes in the same way. `nomi-effects` puts equal ones in the
+  order that the walk reached them, and its export has every way to such a call.
+- **Two dependencies' calls can count as one.** A report calls a file outside
+  the project by its name alone, and `NotAllowed` and `Why` take a call once per
+  name, line, column and effect. So the calls at `lib.nomi:3:5` of two packages
+  are reported as the first. They should be told apart by the whole path.
+  (`Charged::key`)
+- **`nomi effects --tree` counts a `boot` and its failure as tests.** A file that
+  tests boot from is headed `background.nomi: 2 tests`, though it has no test.
+  It should name the boot without a count.
+- **An effect of a `noun` or a phrase is reported at line 1073889280.** The
+  checker makes a call for the declaration, at a line that no file has, and the
+  refusal of `std::phrase` is printed there. It should be at the declaration.
+  `nomi-build` gives such a call no better place: it is at the file's start.
+- **The refusal of `lib::file.func(...)` points inside the call.** `nodeStart`
+  (`vmhost/effects.go`) has no arm for a file that is named by its path, so the
+  error is at the `.` before the function's name. It should be at the start, as
+  for `file.func(...)`. (`leftmost` in `nomi_compile::effects`)
+- **A program's errors leave some out without a word.** When a call is refused,
+  `EffectError.Shown` gives the calls alone, and not the public functions whose
+  effects are not known, which `nomi check` gives once the calls are fixed. It
+  should give both. (`Refused::shown`)
 
 ## The checker
 
@@ -476,9 +502,22 @@ No crate has a place for the rest yet:
   copies it.)
 - **A type parameter that nothing has decided is shown as `?1`,** as in
   `Result<Int, ?1>`. (`nomi-check` shows `_`.)
-- **A field that `derive ToJson` cannot write is said again at the type's
-  name** when it is a tuple or a map with keys that are no text. The field's
-  error is enough. (`nomi-check` says it once.)
+- **A derived `FromJson` of a struct says twice that a field has none**, once
+  at the field and once at the struct's name, as an unmet `where T: FromJson`
+  of the function that reads it. An enum and a `type` say it once. `nomi-check`
+  copies it (`read_as` in `body/demand.rs`). The field's own error should be
+  the only one.
+- **An impl function whose return type nothing declares is said to return
+  Unit**, after the error that its type is unknown. The one error is enough.
+  (`conforming_function` in `nomi-check`'s `body/conform.rs`.)
+- **An unknown name in the `where` of a type with a rule is said twice**, once
+  more at the type's name, where the checker writes its `option_from`.
+  (`said_again` in `nomi-check`'s `declare/mod.rs`.)
+- **An impl for `List<String>` answers for a `List<Display>`.** With
+  `impl Shown for List<String>`, `Shown.shown(l)` of an `l: List<Display>` and a
+  call that asks `where T: Shown` of it are accepted, and the engine then says
+  that the call is not supported yet. Both should be refused. `nomi-check`
+  copies it (`Mode::Same` in `Infer::answers`).
 - **A path below a directory of std is said to have no directory.** After
   `import std`, `std::html::nosuch.x()` is refused with "there is no directory
   std/html/", which std has. Go lists no directory of std's when it writes
@@ -548,6 +587,14 @@ No crate has a place for the rest yet:
   `Bag`, `Bag.sum([1, 2, 3], 2)` is "not supported yet". The list is given to
   the default's function as a List, where it takes an `Iter`. The call should
   run. (`nomi-build` makes the list an `Iter` first, and runs it.)
+- **The effects of a call with type parameters of its own are missed.** With
+  `fn convert<A>(by: self, value: A) -> A` in `Convert`, a public
+  `fn converted<T>(by: T) -> Int where T: Convert` that calls
+  `Convert.convert(by, 1)` "has no effects", whatever the implementations do.
+  The call names `convert` at `Int`, and the walk knows each implementation by
+  the types something calls it at, which is none. It should count each
+  implementation, or say that the effects are not determined. (`nomi-build`
+  copies it, in `dispatched`.)
 
 ## The debug adapter (`nomi-dap`)
 

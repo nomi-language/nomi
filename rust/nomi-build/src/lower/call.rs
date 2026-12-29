@@ -6,7 +6,7 @@ use super::routes::Route;
 use super::{Builder, Instance, Item, Val};
 use crate::body::{self, *};
 use crate::input::{
-    gap, FnDecl, FnId, Home, Point, Reached, Result, Shape, Str, Ty, Type, TypeDecl,
+    gap, Code, FnDecl, FnId, Home, Point, Reached, Result, Shape, Str, Ty, Type, TypeDecl,
 };
 use crate::names;
 
@@ -56,9 +56,19 @@ pub(super) fn last_given(c: &body::Call) -> usize {
 /// What a callee is for one instance.
 pub(super) enum Target {
     Fn(Instance),
-    /// An interface's function, and the parameter whose value has the impl.
-    Dispatched(Instance, usize),
+    /// An interface's function, and what chooses the impl.
+    Dispatched(Instance, By),
     Structural(FnId, Ty),
+}
+
+/// What chooses the function of an interface's that a call runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum By {
+    /// The value of this parameter, by its type.
+    Value(usize),
+    /// No value: it is one of whatever type a type parameter stands for. Only
+    /// the effect walk reads such a call ([`Builder::open`]).
+    Bound,
 }
 
 /// The interfaces of std's that read a subtype: by its base's impl, and then
@@ -343,7 +353,8 @@ impl Builder<'_> {
                             via: None,
                         };
                         match by {
-                            Some(by) => Target::Dispatched(method, *by),
+                            Some(by) => Target::Dispatched(method, By::Value(*by)),
+                            None if self.open => Target::Dispatched(method, By::Bound),
                             None => return gap("a call dispatched on no value"),
                         }
                     }
@@ -544,13 +555,13 @@ impl Builder<'_> {
             && matches!(&c.args[..], [_, Arg::Value(work)] if unit(work))
     }
 
-    /// A call of an interface's function that the value at `by` chooses, or
-    /// of the default its parameter `slot` has for that value.
+    /// A call of an interface's function that `by` chooses, or of the default
+    /// its parameter `slot` has there.
     pub(super) fn dispatched(
         &mut self,
         target: &Instance,
         slot: Option<usize>,
-        by: usize,
+        by: By,
         tail: bool,
     ) -> Result<Out> {
         let decl = self.tables.func(target.func);
@@ -558,16 +569,56 @@ impl Builder<'_> {
             return gap("a dispatched call of no interface");
         };
         let interface = self.tables.decl(id);
-        self.ask(id, target, slot);
         let find = |p: &Str| target.args.iter().find(|(n, _)| n == p).map(|x| x.1);
         let of: Vec<Ty> = interface.params.iter().filter_map(find).collect();
+        if self.open {
+            // An impl's row says what the interface's parameters are in it.
+            if of.iter().any(|&ty| self.mentions_dynamic(ty)) {
+                return gap(format!("{} at a type parameter", interface.name));
+            }
+            // No row is made of one that std's interface has for every type.
+            let default = Code::Function(target.func);
+            if self.std_file(decl.file) && self.checker.body(&default).is_ok() {
+                return gap(format!("the default {}.{}", interface.name, decl.name));
+            }
+        }
+        self.ask(id, target, slot);
         let own: Vec<Ty> = decl.type_params.iter().filter_map(find).collect();
-        let sym = self.method(&interface, &decl, &of, &own, slot);
+        let sym = self.row_method(&interface, &decl, &of, &own, slot);
         Ok(Out {
             form: CalleeForm::Dispatched,
-            key_at: by as i64,
+            key_at: match by {
+                By::Value(at) => at as i64,
+                By::Bound => -1,
+            },
             ..Out::direct(sym, tail)
         })
+    }
+
+    /// The call of `method` of std's `interface` on values of `ty`, when that
+    /// is an interface which stands for a type parameter: one of whatever
+    /// implements it.
+    pub(super) fn through_bound(
+        &mut self,
+        (module, interface): (&str, &str),
+        method: &str,
+        ty: Ty,
+    ) -> Result<Option<Out>> {
+        if !self.open || !self.dynamic(ty) {
+            return Ok(None);
+        }
+        let interface = self.checker.std_type(module, interface)?;
+        let all = self.checker.methods(interface)?.into_iter();
+        let mut all = all.filter(|&x| &*self.tables.func(x).name == method);
+        let Some(func) = all.next() else {
+            return gap("a function its interface does not declare");
+        };
+        let of = Instance {
+            func,
+            args: vec![("self".into(), ty)],
+            via: None,
+        };
+        self.dispatched(&of, None, By::Bound, false).map(Some)
     }
 
     /// The symbol a call of an interface's function dispatches on: `of` is
@@ -1017,8 +1068,10 @@ impl Builder<'_> {
             }
         };
         let decl = self.tables.func(target.func);
-        if let Some(v) = self.machine_operator(e, using, &decl, l, r)? {
-            return Ok(v);
+        if by.is_none() {
+            if let Some(v) = self.machine_operator(e, using, &decl, l, r)? {
+                return Ok(v);
+            }
         }
         let types: Vec<Ty> = decl
             .params
@@ -1031,9 +1084,9 @@ impl Builder<'_> {
         let compared = using != OperatorUse::Value;
         let (lhs, rhs) = self.operands(l, r, Some((*lt, *rt)), compared)?;
         let result = self.instance_type(decl.result, &target);
-        let out = match decl.host {
-            _ if by.is_some() => self.dispatched(&target, None, by.unwrap_or(0), false)?,
-            true => {
+        let out = match (by, decl.host) {
+            (Some(by), _) => self.dispatched(&target, None, by, false)?,
+            (None, true) => {
                 let name = self.host_name(&decl);
                 let sym = self.pool.plain("host", &name);
                 Out {
@@ -1041,7 +1094,7 @@ impl Builder<'_> {
                     ..Out::direct(sym, false)
                 }
             }
-            false => Out::direct(self.callee(target), false),
+            (None, false) => Out::direct(self.callee(target), false),
         };
         let v = self.emit_call(e.pos, out, vec![lhs.t, rhs.t], result);
         Ok(match using {

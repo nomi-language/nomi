@@ -258,8 +258,6 @@
 1 expr std/startup.nomi impls the checker writes
 8 expr std/storage.nomi SubtypeLiterals
 1 expr std/storage/testing.nomi impls the checker writes
-1 expr std/storage/testing.nomi:7497-7524:Lambda
-1 expr std/storage/testing.nomi:7497:Block/0/0:Call
 2 expr std/streams.nomi impls the checker writes
 1 expr std/streams.nomi:3437-3454:Call
 1 expr std/streams/host.nomi impls the checker writes
@@ -271,7 +269,6 @@
 1 expr std/strings.nomi:26378-26382:TypeIdent
 1 expr std/tasks.nomi impls the checker writes
 1 expr std/terminal.nomi impls the checker writes
-1 expr std/terminal.nomi:11760-11767:Call
 2 expr std/tls.nomi impls the checker writes
 1 expr std/tls.nomi:20376:Block/0/0/0/1/0:FieldAccess
 1 expr std/unit.nomi impls the checker writes

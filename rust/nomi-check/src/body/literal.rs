@@ -399,10 +399,14 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn list(&mut self, node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
         let ty = self.list_as(node, x, want);
         if let (Some(ty), [], [spread]) = (ty, &x.items[..], &x.spreads[..]) {
-            let ty = self.base(ty);
-            let given = self.type_at(&spread.head).map(|x| self.base(x));
-            let kind = self.sequence_of(ty);
-            if let (true, Some(kind)) = (given == Some(ty), kind) {
+            let ty = self.resolved(ty);
+            let given = self.type_at(&spread.head).map(|x| self.resolved(x));
+            let base = self.base(ty);
+            // One of a subtype is the same value.
+            let same = given.is_some_and(|x| {
+                x == ty || self.program().is_subtype(x) && self.base(x) == base && self.fits(ty, x)
+            });
+            if let (true, Some(kind)) = (same, self.sequence_of(base)) {
                 self.spread_alone(spread, &spread.head, lone_spread(kind));
             }
         }
@@ -439,12 +443,12 @@ impl<'a> Checker<'_, 'a> {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
             let Some(target) = self.target(node, head, want) else {
-                self.sequence(x, Item::List, None);
+                self.each(&x.items);
                 return None;
             };
             let Some(kind) = self.sequence_of(target.under) else {
                 self.head_of_other(node.head.pos, head, false);
-                self.sequence(x, Item::List, None);
+                self.each(&x.items);
                 return None;
             };
             let owner = self.intern(super::pattern::last_name(head));
@@ -472,6 +476,13 @@ impl<'a> Checker<'_, 'a> {
             None => Item::List,
         };
         self.sequence(x, kind, want)
+    }
+
+    /// Checks what is in a literal whose head has an error, each by itself.
+    fn each(&mut self, items: impl IntoIterator<Item = &'a Node>) {
+        for node in items {
+            self.expr(node);
+        }
     }
 
     fn is_iter(&self, ty: Ty) -> bool {
@@ -690,7 +701,7 @@ impl<'a> Checker<'_, 'a> {
             let Some(ty) = self.expr_as(&spread.head, want) else {
                 continue;
             };
-            let Some(given) = self.spread_item(spread, ty) else {
+            let Some(given) = self.spread_item(spread, kind, ty) else {
                 self.not_spreadable(spread, kind, ty);
                 return None;
             };
@@ -701,11 +712,16 @@ impl<'a> Checker<'_, 'a> {
         Some(item)
     }
 
-    /// What a value of `ty` that is spread gives.
-    fn spread_item(&mut self, spread: &'a Spread, ty: TypeId) -> Ty {
+    /// What a value of `ty` gives that is spread into a `kind`: any `Iter`
+    /// gives its elements, and the old value, a bare `..`, must be a `kind`.
+    fn spread_item(&mut self, spread: &'a Spread, kind: Item, ty: TypeId) -> Ty {
         let base = self.base(ty);
         let inner = self.inner_of(base).map(|x| self.base(x));
         let own = inner.filter(|&x| self.sequence_of(x).is_some());
+        let bare = matches!(spread.head.kind, NodeKind::CurrentValue(_));
+        if bare && self.sequence_of(own.unwrap_or(base)) != Some(kind) {
+            return None;
+        }
         let item = self.element_of(own.unwrap_or(ty))?;
         let (own, walk) = (own.is_some(), None);
         let step = elaborate::Spread { item, own, walk };
@@ -735,7 +751,7 @@ impl<'a> Checker<'_, 'a> {
                 }
                 None => self.expr(&spread.head),
             };
-            let given = ty.and_then(|ty| self.spread_item(spread, ty));
+            let given = ty.and_then(|ty| self.spread_item(spread, kind, ty));
             let Some(given) = given else {
                 if let Some(ty) = ty {
                     self.not_spreadable(spread, kind, ty);
@@ -800,13 +816,14 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn map(&mut self, node: &'a Node, x: &'a MapLit, want: Ty) -> Ty {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
+            let entries = x.entries.iter().flat_map(|x| [&*x.key, &*x.value]);
             let Some(target) = self.target(node, head, want) else {
-                self.map_of(x, None, None);
+                self.each(entries);
                 return None;
             };
             if !self.is(Some(target.under), Item::Map) {
                 self.head_of_other(node.head.pos, head, true);
-                self.map_of(x, None, None);
+                self.each(entries);
                 return None;
             }
             let owner = Some(self.intern(super::pattern::last_name(head)));
@@ -867,6 +884,7 @@ impl<'a> Checker<'_, 'a> {
         let mut keys: Ty = None;
         let mut values: Ty = None;
         let mut found = (Vec::new(), Vec::new());
+        let before = self.program().diagnostics.len();
         let mut key_peers = self.peers(x.entries.iter().map(|x| &*x.key));
         let mut value_peers = self.peers(x.entries.iter().map(|x| &*x.value));
         for entry in &x.entries {
@@ -899,10 +917,20 @@ impl<'a> Checker<'_, 'a> {
             keys = keys.map(|x| self.narrow_literals(x, &found.0));
             values = values.map(|x| self.narrow_literals(x, &found.1));
         }
-        if x.entries.is_empty() {
-            (keys, values) = (Some(self.hole()), Some(self.hole()));
+        let empty = x.entries.is_empty();
+        // A `.Variant` without its enum leaves the whole without a type.
+        let bare = |x: &Diagnostic| matches!(x.problem, Problem::VariantWithoutEnum { .. });
+        if self.program().diagnostics[before..].iter().any(bare) {
+            return None;
         }
-        self.std(Item::Map, &[keys?, values?])
+        // An entry with an error says nothing of its side, now or later.
+        let mut side = |x: Ty| match x {
+            Some(x) => x,
+            None if empty => self.hole(),
+            None => self.program().types.unknown(),
+        };
+        let (key, value) = (side(keys), side(values));
+        self.std(Item::Map, &[key, value])
     }
 
     /// `{..base, key => value}`, whose values may read `old`.

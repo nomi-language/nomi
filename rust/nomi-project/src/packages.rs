@@ -26,7 +26,7 @@ pub mod command;
 mod edit;
 mod fetch;
 mod remote;
-mod table;
+pub mod table;
 
 use std::path::{Path, PathBuf};
 

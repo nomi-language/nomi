@@ -63,6 +63,14 @@ pub enum Lack {
         bound: TypeId,
         asked: TypeId,
     },
+    /// As [`Lack::Bound`], of a type with an impl that asks something of an
+    /// argument of `ty` which nothing says.
+    Open {
+        ty: TypeId,
+        param: Name,
+        bound: TypeId,
+        asked: TypeId,
+    },
     /// The type a function of `interface`, written as `by`, is called for.
     Receiver {
         ty: TypeId,
@@ -96,6 +104,9 @@ pub enum Lack {
     },
     /// A value whose type says only what it implements, which is not this.
     Unguaranteed(Box<Unguaranteed>),
+    /// A call of `function`, one of `interface` that takes no `self`, which
+    /// does not say whose it is.
+    Unnamed { interface: DeclId, function: Name },
     /// A function that needs the type an interface's value holds.
     Unknowable(Box<Unknowable>),
     /// Two values that `op` cannot compare, as `part` has no equality.
@@ -159,6 +170,24 @@ impl Lack {
                     program.display(x.bound)
                 )]
             }
+            Lack::Open { .. } => vec![
+                "annotate the binding this value comes from with its whole type, as in `r: \
+                 Result<Int, String> = Ok(1)`, or a lambda's parameters and result, as in `f: \
+                 (Int) -> Result<Int, String> = fn x -> Ok(x)`"
+                    .into(),
+            ],
+            Lack::Unnamed {
+                interface,
+                function,
+            } => {
+                let interface = program.text(program.decls[*interface].name);
+                let function = program.text(*function);
+                vec![format!(
+                    "call it on the implementing type (`Type.{function}(...)`), or on a type \
+                     parameter bounded by {interface} (`T.{function}(...)` with `where T: \
+                     {interface}`)"
+                )]
+            }
             Lack::Unguaranteed(x) => vec![x.help.to_string()],
             Lack::Unknowable(x) => vec![x.help.to_string()],
             _ => Vec::new(),
@@ -206,6 +235,19 @@ impl Lack {
                 let param = program.text(*param);
                 format!("{ty} does not implement {asked} (required by `where {param}: {bound}`)")
             }
+            Lack::Open {
+                ty,
+                param,
+                bound,
+                asked,
+            } => format!(
+                "{} needs {} (required by `where {}: {}`), and nothing names the type its `_` \
+                 stands for",
+                program.display(*ty),
+                program.display(*asked),
+                program.text(*param),
+                program.display(*bound)
+            ),
             Lack::Receiver { ty, interface, by } => format!(
                 "{} does not implement {} (required by `{by}`)",
                 program.display(*ty),
@@ -267,6 +309,15 @@ impl Lack {
                 )
             }
             Lack::Unguaranteed(x) => x.message(program),
+            Lack::Unnamed {
+                interface,
+                function,
+            } => format!(
+                "`{0}.{1}` has no `self` parameter, so this call does not say which implementor \
+                 of {0} runs",
+                name(interface),
+                program.text(*function)
+            ),
             Lack::Unknowable(x) => x.message(program),
             Lack::Compared { op, ty, part } => {
                 let (what, is_iter) = program.unequal(*part);

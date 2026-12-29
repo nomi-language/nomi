@@ -57,24 +57,35 @@ impl Graph {
         self.dependencies.iter().find(is_it)
     }
 
-    /// The keys of the project's own dependencies that lead to the one with
-    /// `key`, in order.
+    /// [`through`], over these.
     pub fn through(&self, key: &str) -> Vec<String> {
-        let leads = |top: &str| {
-            let mut seen = HashSet::from([top]);
-            let mut work = vec![top];
-            while let Some(at) = work.pop() {
-                let next = self.dependencies.iter().find(|x| x.key == at);
-                let next = next.into_iter().flat_map(|x| x.names.values());
-                work.extend(next.map(String::as_str).filter(|x| seen.insert(x)));
-            }
-            seen.contains(key)
-        };
-        let own = self.dependencies.iter().filter(|x| x.is_direct);
-        let mut out: Vec<_> = own.map(|x| x.key.clone()).filter(|x| leads(x)).collect();
-        out.sort();
-        out
+        let all = self.dependencies.iter();
+        through(all.map(|x| (&*x.key, x.is_direct, &x.names)), key)
     }
+}
+
+/// The keys of the project's own dependencies that lead to the one with `key`,
+/// in order. Each of `all` is a key, whether the project's manifest names it,
+/// and the keys it imports by their names.
+pub(crate) fn through<'g>(
+    all: impl Iterator<Item = (&'g str, bool, &'g BTreeMap<String, String>)>,
+    key: &str,
+) -> Vec<String> {
+    let all: Vec<_> = all.collect();
+    let leads = |top: &str| {
+        let mut seen = HashSet::from([top]);
+        let mut work = vec![top];
+        while let Some(at) = work.pop() {
+            let next = all.iter().find(|x| x.0 == at);
+            let next = next.into_iter().flat_map(|x| x.2.values());
+            work.extend(next.map(String::as_str).filter(|x| seen.insert(x)));
+        }
+        seen.contains(key)
+    };
+    let own = all.iter().filter(|x| x.1).map(|x| x.0);
+    let mut out: Vec<_> = own.filter(|x| leads(x)).map(String::from).collect();
+    out.sort();
+    out
 }
 
 /// Answers the directory of a package, or None when there is no copy of it.

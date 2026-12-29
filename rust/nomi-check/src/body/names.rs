@@ -37,14 +37,15 @@ impl Checker<'_, '_> {
             match *frame {
                 Frame::Local(local, id) if local == name => return Some(Found::Local(id)),
                 Frame::Block(scope) => {
-                    if let Some(binding) = program.scopes[scope].names.get(&name) {
-                        return target(binding.target);
+                    let found = program.scopes[scope].names.get(&name);
+                    if let Some(x) = found.filter(|x| x.target != Target::Unresolved) {
+                        return target(x.target);
                     }
                 }
                 Frame::Local(..) => {}
             }
         }
-        target(program.lookup(self.body.env.scope, name)?.target)
+        target(program.lookup_value(self.body.env.scope, name)?.target)
     }
 
     /// Runs `check` in a scope of its own, inside `block`'s when it is one

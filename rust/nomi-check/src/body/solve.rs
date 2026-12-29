@@ -265,6 +265,13 @@ impl<'a> Checker<'_, 'a> {
         let have = self.given(of, have);
         let target = self.resolved(declared);
         if let TypeKind::Partial(inner) = *self.kind(target) {
+            // A record that names a field of an opaque struct has its error.
+            if let TypeKind::Record(fields) = self.kind(have).clone() {
+                let first = fields.first().map(|x| x.0);
+                if first.is_some_and(|x| self.refuse_opaque_field(node.head.pos, inner, x)) {
+                    return true;
+                }
+            }
             return self.open(inner) || self.changes(inner, have);
         }
         let before: Vec<TypeId> = of.vars.iter().map(|&x| self.resolved(x)).collect();

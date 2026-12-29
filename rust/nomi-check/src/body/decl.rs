@@ -166,9 +166,9 @@ impl<'a> Checker<'_, 'a> {
                 self.may_implement(file, node, x);
                 self.program().diagnostics.extend(header);
                 self.impl_sees_params(file, &node.head, x);
+                coherence::overlaps(self.declared, file, node);
                 self.items(file, &x.items);
                 if named {
-                    coherence::overlaps(self.declared, file, node);
                     let env = self.declared.file_env(file);
                     self.conforms(env, node, x);
                 }
@@ -623,8 +623,15 @@ impl<'a> Checker<'_, 'a> {
             let place = Closed::Once(c.name_of(decl));
             let ty = c.closed_to(place, |c| c.expr(&x.value));
             c.decided(node.head.pos, &x.name, ty);
-            let ty = ty.map(|ty| c.once_range_type(&x.value, ty));
-            ty.map(|ty| c.closed(ty))
+            let ty = c.once_range_type(&x.value, ty?);
+            // What is reported to be open is known to no use of it.
+            if c.wholly_open(ty) {
+                let ty = c.resolved(ty);
+                return Some(c.program().types.map(ty, &mut |types, x| {
+                    matches!(types.kind(x), TypeKind::Var(_)).then(|| types.unknown())
+                }));
+            }
+            Some(c.closed(ty))
         });
         self.working.pop();
         self.program().set_meaning(decl, Meaning::Once(ty?));
@@ -665,7 +672,7 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.in_body(env, |c| {
             c.params_before(of.decl, of.slot);
             let ty = c.expr(default).map(|x| c.resolved(x));
-            ty.filter(|&x| !c.open(x))
+            ty.filter(|&x| !c.open(x) && !c.is_untyped(x))
         });
         // The declaration's own check says what is wrong with the value.
         self.program().diagnostics.truncate(before);
@@ -673,6 +680,11 @@ impl<'a> Checker<'_, 'a> {
             self.fill_default(of.decl, of.slot, ty);
         }
         ty.is_some()
+    }
+
+    /// Whether `ty` holds the type of a place that has none yet.
+    fn is_untyped(&mut self, ty: TypeId) -> bool {
+        self.any_part(ty, |_, kind| *kind == TypeKind::Unknown)
     }
 
     /// Reports the place at `slot` of `decl`, a `what` at `pos`, when its
@@ -690,8 +702,9 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.expr(default);
         let told = self.program().diagnostics.len() > before;
         self.program().diagnostics.truncate(before);
-        let depends = ty.is_none() && !told;
-        let ty = ty.map(|x| self.resolved(x));
+        let untyped = ty.is_none_or(|x| self.is_untyped(x));
+        let depends = untyped && !told;
+        let ty = ty.filter(|_| !untyped).map(|x| self.resolved(x));
         let text = self.written(default);
         let name = name.into();
         let what = Misdeclared::Untold {
@@ -767,7 +780,7 @@ impl<'a> Checker<'_, 'a> {
         let env = self.declared.outer_env(own);
         closer.calls = self.in_body(env, |c| {
             let before = c.point();
-            let callee = c.callee(&call.func, call.args.len());
+            let callee = c.callee(call, false);
             let decl = callee.ok().and_then(|x| x.decl);
             c.back_to(before);
             decl
@@ -882,8 +895,10 @@ impl<'a> Checker<'_, 'a> {
             holder = self.program().decls[of].parent;
         }
         let shown: Box<str> = shown.into();
-        let env = self.declared.env(owner);
+        let mut env = self.declared.env(owner);
+        let qualifiers = std::mem::take(&mut env.params);
         self.in_body(env, |c| {
+            c.body.qualifiers = qualifiers;
             for (slot, (written, field)) in fields.iter().zip(of).enumerate() {
                 if let Some(default) = &written.kind.default {
                     let place = ("field", &*written.kind.name, written.head.pos);

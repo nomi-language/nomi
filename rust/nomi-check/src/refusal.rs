@@ -43,6 +43,13 @@ pub enum Refusal {
         home: Box<str>,
         by: Option<Name>,
     },
+    /// An update that names a field of a struct whose fields only its own
+    /// file sees.
+    OpaqueField {
+        field: Name,
+        whole: Name,
+        home: Box<str>,
+    },
 }
 
 /// What a type is over, as its declaration says it.
@@ -148,6 +155,12 @@ impl Refusal {
                      private to `{home}` — use an exported constructor function"
                 )
             }
+            Refusal::OpaqueField { field, whole, home } => format!(
+                "cannot update field '{}' of opaque type '{}' outside `{home}` — use an exported \
+                 constructor function",
+                text(field),
+                text(whole)
+            ),
             Refusal::Opaque { whole, home, .. } => format!(
                 "constructor of opaque type '{}' is private to `{home}` — use an exported \
                  constructor function",

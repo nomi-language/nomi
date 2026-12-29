@@ -13,6 +13,9 @@
 //! before a run, and `texts` what a failed `check` prints of its operands.
 //! `records` words what a run of tests came to, for a tool that reads it.
 //!
+//! [`effects`] walks the image for the effects that the program can have, and
+//! holds it to its `nomi.toml`'s lists.
+//!
 //! [`command`] has the commands of `nomi` over these: they find a program,
 //! compile it, and run it, test it or write it as an executable. [`compiler`] is
 //! what a program that runs reaches through `std::compiler`.
@@ -24,6 +27,7 @@
 pub mod cases;
 pub mod command;
 pub mod compiler;
+pub mod effects;
 mod entries;
 pub mod load;
 mod reader;
@@ -39,7 +43,7 @@ use ::std::path::Path;
 
 use nomi_build::body::Embedded;
 use nomi_build::input::Gap;
-use nomi_build::program::Missing;
+use nomi_build::program::{Made, Missing};
 use nomi_check::arena::FileId;
 use nomi_check::diagnostic::Diagnostic;
 use nomi_check::program::Program;
@@ -137,17 +141,23 @@ pub fn lower(
     let name = |file: FileId| name_of(sources, names, file);
     let world = World::new(sources, program, &name, root).map_err(Refused::Builder)?;
     let made = nomi_build::program::image(&world).map_err(Refused::Builder)?;
-    Ok(Compiled {
-        image: made.image,
-        files: made.files,
-        gaps: made.gaps,
-    })
+    Ok(made.into())
 }
 
 fn name_of(sources: &Sources, names: &BTreeMap<FileId, String>, file: FileId) -> String {
     match names.get(&file) {
         Some(name) => name.clone(),
         None => format!("{}.nomi", sources[file].module),
+    }
+}
+
+impl From<Made> for Compiled {
+    fn from(made: Made) -> Compiled {
+        Compiled {
+            image: made.image,
+            files: made.files,
+            gaps: made.gaps,
+        }
     }
 }
 
