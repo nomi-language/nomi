@@ -344,10 +344,12 @@ fn write_section(body: &mut Writer, write: impl FnOnce(&mut Writer)) {
     body.out.extend(s.out);
 }
 
-/// The IEEE CRC-32, as Go's `hash/crc32` computes it.
+/// The IEEE CRC-32, as Go's `hash/crc32` computes it. It takes eight bytes at
+/// a time, since an image carries megabytes of locale data.
 pub(crate) fn crc32(bytes: &[u8]) -> u32 {
-    const TABLE: [u32; 256] = {
-        let mut table = [0; 256];
+    /// What a byte does to the sum with that many zero bytes after it.
+    const TABLES: [[u32; 256]; 8] = {
+        let mut tables = [[0; 256]; 8];
         let mut i = 0;
         while i < 256 {
             let mut c = i as u32;
@@ -360,14 +362,29 @@ pub(crate) fn crc32(bytes: &[u8]) -> u32 {
                 };
                 bit += 1;
             }
-            table[i] = c;
+            tables[0][i] = c;
             i += 1;
         }
-        table
+        let mut after = 1;
+        while after < 8 {
+            let mut i = 0;
+            while i < 256 {
+                let c = tables[after - 1][i];
+                tables[after][i] = tables[0][(c & 0xff) as usize] ^ (c >> 8);
+                i += 1;
+            }
+            after += 1;
+        }
+        tables
     };
-    !bytes
-        .iter()
-        .fold(!0, |c, &b| TABLE[usize::from(c as u8 ^ b)] ^ (c >> 8))
+    let (eights, rest) = bytes.as_chunks::<8>();
+    let sum = eights.iter().fold(!0, |c: u32, eight| {
+        let c = u64::from_le_bytes(*eight) ^ u64::from(c);
+        let each = TABLES.iter().rev().zip(c.to_le_bytes());
+        each.fold(0, |sum, (table, b)| sum ^ table[usize::from(b)])
+    });
+    let one = |c: u32, &b: &u8| TABLES[0][usize::from(c as u8 ^ b)] ^ (c >> 8);
+    !rest.iter().fold(sum, one)
 }
 
 #[cfg(test)]
@@ -707,6 +724,13 @@ mod tests {
     fn a_crc_is_go_s() {
         // The check value of CRC-32/ISO-HDLC, which is Go's ChecksumIEEE.
         assert_eq!(crc32(b"123456789"), 0xcbf4_3926);
+        // Of bytes with more than one length after the last eight.
+        assert_eq!(
+            crc32(b"The quick brown fox jumps over the lazy dog"),
+            0x414f_a339
+        );
+        assert_eq!(crc32(&[0; 32]), 0x190a_55ad);
+        assert_eq!(crc32(b"a"), 0xe8b7_be43);
     }
 
     #[test]

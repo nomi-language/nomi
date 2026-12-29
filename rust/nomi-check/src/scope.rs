@@ -65,17 +65,23 @@ pub fn run(sources: &Sources, program: &mut Program) {
         program,
         written: Vec::new(),
     };
-    let prelude = stage.program.add_scope(None);
-    stage.program.prelude = Some(prelude);
-    for file in sources.ids() {
+    let files = stage.program.new_files(sources);
+    let made = stage.program.prelude;
+    let prelude = made.unwrap_or_else(|| stage.program.add_scope(None));
+    for &file in &files {
         stage.declare_file(file, prelude);
     }
-    for &(item, module, name) in ITEMS {
-        stage.find_known(item, module, name);
+    if made.is_none() {
+        for &(item, module, name) in ITEMS {
+            stage.find_known(item, module, name);
+        }
     }
-    stage.reexports();
-    stage.fill_prelude(prelude);
-    for file in sources.ids() {
+    stage.reexports(&files);
+    if made.is_none() {
+        stage.fill_prelude(prelude);
+        stage.program.prelude = Some(prelude);
+    }
+    for &file in &files {
         let scope = stage.program.files[file].scope;
         for import in imports(&sources[file].tree) {
             if !import.reexports_names() {
@@ -83,7 +89,7 @@ pub fn run(sources: &Sources, program: &mut Program) {
             }
         }
     }
-    for file in sources.ids() {
+    for &file in &files {
         let scope = stage.program.files[file].scope;
         let mut loose = HashMap::default();
         for node in &sources[file].tree {
@@ -92,8 +98,8 @@ pub fn run(sources: &Sources, program: &mut Program) {
         }
     }
     stage.reserved_names(prelude);
-    stage.impls();
-    for file in sources.ids() {
+    stage.impls(&files);
+    for file in files {
         decls::decls(sources, program, file);
     }
 }
@@ -688,8 +694,8 @@ impl<'a> Scoping<'a> {
         self.hold(id, owner, decl);
     }
 
-    fn impls(&mut self) {
-        for file in self.sources.ids() {
+    fn impls(&mut self, files: &[FileId]) {
+        for &file in files {
             self.conversions_over_subtypes(file);
         }
         for (id, interface, receiver) in std::mem::take(&mut self.written) {
@@ -724,10 +730,10 @@ impl<'a> Scoping<'a> {
                 self.report(file, self.program.impls[id].pos, 0, problem);
             }
         }
-        for file in self.sources.ids() {
+        for &file in files {
             self.make_impls(file);
         }
-        for id in self.program.impls.ids().collect::<Vec<_>>() {
+        for id in self.program.new_impls() {
             self.take_visibility(id);
             let of = &self.program.impls[id];
             if let (Some(receiver), Some(interface)) = (of.receiver, of.interface) {
@@ -735,7 +741,7 @@ impl<'a> Scoping<'a> {
                 answers.or_default().push(id);
             }
         }
-        for file in self.sources.ids() {
+        for &file in files {
             self.bind_defaults(file);
         }
     }
@@ -1012,9 +1018,9 @@ impl<'a> Scoping<'a> {
 
     /// Binds what each `pub import` gives its file, in whatever order lets
     /// each find the names another gives.
-    fn reexports(&mut self) {
+    fn reexports(&mut self, files: &[FileId]) {
         let mut waiting: Vec<(FileId, Import<'a>)> = Vec::new();
-        for file in self.sources.ids() {
+        for &file in files {
             let all = imports(&self.sources[file].tree);
             waiting.extend(all.filter(|x| x.reexports_names()).map(|x| (file, x)));
         }

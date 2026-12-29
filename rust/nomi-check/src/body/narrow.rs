@@ -198,7 +198,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(crate::program::Means::Decl(function)) = self.meaning_at(pos) else {
             return Vec::new();
         };
-        let Some(ruled) = self.ruled.get(&function).cloned() else {
+        let Some(ruled) = self.kept.ruled.get(&function).cloned() else {
             return Vec::new();
         };
         let Some(ty) = self.local_type(local).map(|x| self.resolved(x)) else {
@@ -230,15 +230,14 @@ impl<'a> Checker<'_, 'a> {
 
     /// Notes the subtypes whose rule is a function with a name.
     pub(super) fn index_ruled(&mut self) {
-        let mut ruled: Vec<(String, crate::arena::DeclId, crate::arena::DeclId)> = Vec::new();
-        for decl in self.declared.program.decls.ids() {
-            let Some(crate::declare::Part::Node(node)) = self.declared.parts.get(&decl) else {
+        for decl in self.declared.program.new_decls() {
+            let Some(crate::declare::Part::Node(node)) = self.declared.part(decl) else {
                 continue;
             };
             let NodeKind::TypeDef(x) = &node.kind else {
                 continue;
             };
-            let program = &*self.declared.program;
+            let program = &self.declared.program;
             let scope = program.files[program.decls[decl].file].scope;
             let target = |scope, name: &str| {
                 let name = program.names.find(name)?;
@@ -261,12 +260,12 @@ impl<'a> Checker<'_, 'a> {
             let function = function.and_then(|x| x.decl());
             let is = |x: &crate::arena::DeclId| matches!(program.meaning(*x), Meaning::Function(_));
             if let Some(function) = function.filter(is) {
-                ruled.push((x.name.to_string(), decl, function));
+                self.kept.ruled.entry(function).or_default().push(decl);
             }
         }
-        ruled.sort();
-        for (_, decl, function) in ruled {
-            self.ruled.entry(function).or_default().push(decl);
+        let program = &self.declared.program;
+        for of in self.kept.ruled.values_mut() {
+            of.sort_by_key(|&x| (program.text(program.decls[x].name), x));
         }
     }
 

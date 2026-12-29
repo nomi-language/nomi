@@ -71,7 +71,7 @@ impl Checker<'_, '_> {
             reach: None,
         };
         let infer = &mut self.body.infer;
-        infer.block_for(self.declared.program, &through, receiver)
+        infer.block_for(&mut self.declared.program, &through, receiver)
     }
 
     /// How a value of `source` is gone over where the `Iter` `into` is asked
@@ -81,7 +81,7 @@ impl Checker<'_, '_> {
         let walk = |item, by| Some(Walk { source, item, by });
         match self.kind(of) {
             TypeKind::Param(_) => return walk(None, Walks::Instance),
-            TypeKind::Named(..) if !is_interface(self.declared.program, of) => {}
+            TypeKind::Named(..) if !is_interface(&self.declared.program, of) => {}
             _ => return None,
         }
         for item in [Item::List, Item::Vector, Item::Set, Item::Range] {
@@ -101,7 +101,7 @@ impl Checker<'_, '_> {
         let iter = self.known(Item::Iter)?;
         let infer = &mut self.body.infer;
         let mut found = infer
-            .candidates(self.declared.program, iter, of)
+            .candidates(&mut self.declared.program, iter, of)
             .into_iter();
         let found = found.find(|x| x.by == by)?;
         let before = self.body.infer.snapshot();

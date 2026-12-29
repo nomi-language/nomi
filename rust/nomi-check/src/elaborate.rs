@@ -51,7 +51,7 @@ macro_rules! steps {
         }
 
         /// What the body stage decided, one table for each kind of step.
-        #[derive(Default)]
+        #[derive(Clone, Default)]
         pub struct Elaboration {
             $($(#[$doc])* pub $table: Table<$record>,)*
         }

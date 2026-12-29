@@ -139,7 +139,7 @@ impl<'a> Rules<'_, 'a> {
     }
 
     fn returns(&self, node: NodeId) -> Option<TypeId> {
-        let decl = self.declared.by_node.get(&(self.file, node))?;
+        let decl = self.declared.program.by_node.get(&(self.file, node))?;
         let Meaning::Function(of) = self.program().meaning(*decl) else {
             return None;
         };
@@ -185,7 +185,11 @@ impl<'a> Rules<'_, 'a> {
 
     fn boot(&self, node: &Node, x: &FuncDef) -> Option<Boot> {
         let program = self.program();
-        let decl = *self.declared.by_node.get(&(self.file, node.head.id))?;
+        let decl = *self
+            .declared
+            .program
+            .by_node
+            .get(&(self.file, node.head.id))?;
         let Meaning::Function(of) = program.meaning(decl) else {
             return None;
         };

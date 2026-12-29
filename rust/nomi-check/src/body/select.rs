@@ -200,7 +200,7 @@ impl<'a> Checker<'_, 'a> {
     /// second choice.
     pub(super) fn distinct_answers(&mut self, interface: DeclId, ty: TypeId) -> Vec<Answer> {
         let infer = &mut self.body.infer;
-        let mut found = infer.answers(self.declared.program, interface, ty);
+        let mut found = infer.answers(&mut self.declared.program, interface, ty);
         if found.len() > 1 {
             let file = self.file();
             let program = self.program();
@@ -336,7 +336,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         }
         let name = self.name_of(decl);
-        let provided = self.provided.get(&(receiver, name)).cloned();
+        let provided = self.kept.provided.get(&(receiver, name)).cloned();
         let interfaces = provided.unwrap_or_default().into_iter();
         for interface in interfaces.filter_map(|x| x.interface) {
             let item = self.program().known.item(interface);

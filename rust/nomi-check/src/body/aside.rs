@@ -256,7 +256,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(plain) = self.type_function(subtype, function) else {
             return;
         };
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let of = &program.decls[plain];
         if !program.sees(self.declared.sources, self.file(), of.visibility, of.file) {
             return;

@@ -1,8 +1,8 @@
 //! From a program's sources to its image, with no Go.
 //!
-//! [`std::sources`] parses std, which is in the binary. [`load`] reads a
-//! program's files beside it. [`compile`] checks them all (`nomi-check`) and
-//! lowers what the program reaches (`nomi-build`).
+//! [`std::sources`] parses and declares std, which is in the binary. [`load`]
+//! reads a program's files beside it. [`compile`] checks them all (`nomi-check`)
+//! and lowers what the program reaches (`nomi-build`).
 //!
 //! Between the two is [`world::World`], which answers the builder's questions
 //! (`nomi_build::input::Checker`) from the checker's tables. `world` holds the
@@ -112,7 +112,7 @@ pub fn compile(sources: &Sources, setting: Setting) -> Result<Compiled, Refused>
 
 /// The checker's tables of a program that has no error.
 pub fn check(sources: &Sources, names: &BTreeMap<FileId, String>) -> Result<Program, Refused> {
-    let program = nomi_check::check(sources);
+    let program = nomi_check::check_to_lower(sources, |x| world::is_whole(sources, x));
     if program.diagnostics.is_empty() {
         return Ok(program);
     }

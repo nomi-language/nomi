@@ -11,17 +11,17 @@ use nomi_syntax::diagnostic::Failure;
 /// Each module of std, with its text.
 const MODULES: &[(&str, &str)] = &include!(concat!(env!("OUT_DIR"), "/modules.rs"));
 
-/// Std's files, parsed. A program's own are added to them.
+/// Std's files, parsed, with what a check finds of their declarations. A
+/// program's own are added to them.
 pub fn sources() -> Result<Sources, Failure> {
     let mut sources = Sources::default();
-    for (module, text) in MODULES {
-        sources.add("std", module, text)?;
-    }
-    sources.set_locale_data(locale_data());
+    sources.add_all("std", MODULES)?;
+    sources.set_locale_data(locale_data);
+    sources.keep_checked();
     Ok(sources)
 }
 
-/// [`sources`], read once for the process.
+/// [`sources`], made once for the process.
 pub fn shared() -> Result<&'static Sources, &'static Failure> {
     static STD: LazyLock<Result<Sources, Failure>> = LazyLock::new(sources);
     STD.as_ref()

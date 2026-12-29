@@ -4,6 +4,7 @@
 //! fills names syntax by a file and a node's id, and a stage that needs the
 //! syntax itself walks the tree here.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use nomi_locale::Data;
@@ -16,6 +17,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, FileId};
 use crate::diagnostic::Missing;
+use crate::program::Program;
 use crate::table::{HashMap, HashSet};
 
 /// A module's file.
@@ -227,13 +229,28 @@ pub struct Sources {
     catalogs: HashMap<(FileId, Box<str>), Arc<Translations>>,
     /// The packages in the program's own directory, beside its own.
     held: HashSet<Box<str>>,
-    /// What is known of every locale.
-    pub(crate) locale_data: Option<&'static Data>,
+    /// What reads what is known of every locale.
+    pub(crate) locale_data: Option<fn() -> &'static Data>,
+    /// What a check found of the files, all of them std's, which are the first
+    /// ones of a clone that has more.
+    pub(crate) checked: Option<Arc<Program>>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
 }
 
 impl Sources {
+    /// Checks the files, but for their bodies, so that each check of a clone
+    /// of these goes on from there. Only files of std are kept so, since they
+    /// name no others, and only when nothing is wrong with one: a check says
+    /// all that is wrong. Gives whether they are.
+    pub fn keep_checked(&mut self) -> bool {
+        let program = crate::check_bodies_of(self, |_| false);
+        if program.diagnostics.is_empty() && self.ids().all(|x| self.is_std(x)) {
+            self.checked = Some(Arc::new(program));
+        }
+        self.checked.is_some()
+    }
+
     /// Parses `text` and adds it as `module` of `package`, or answers its
     /// first error.
     pub fn add(&mut self, package: &str, module: &str, text: &str) -> Result<FileId, Failure> {
@@ -245,6 +262,50 @@ impl Sources {
         Ok(self.put(package, module, text, read))
     }
 
+    /// [`Sources::add`] of many modules, each with its text. They are parsed
+    /// on as many threads as the machine runs at once.
+    pub fn add_all(&mut self, package: &str, modules: &[(&str, &str)]) -> Result<(), Failure> {
+        let next = AtomicUsize::new(0);
+        let parse = || {
+            let mut out = Vec::new();
+            loop {
+                let at = next.fetch_add(1, Ordering::Relaxed);
+                let Some((_, text)) = modules.get(at) else {
+                    return out;
+                };
+                out.push((at, parse_file(&lex(text.as_bytes()))));
+            }
+        };
+        let threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let mut parsed = std::thread::scope(|scope| {
+            let others = (1..threads.min(modules.len())).map_while(|_| {
+                // This thread parses what no other one is there for.
+                let thread = std::thread::Builder::new();
+                thread.spawn_scoped(scope, parse).ok()
+            });
+            let others: Vec<_> = others.collect();
+            let mut parsed = parse();
+            for other in others {
+                match other.join() {
+                    Ok(more) => parsed.extend(more),
+                    Err(panic) => std::panic::resume_unwind(panic),
+                }
+            }
+            parsed
+        });
+        parsed.sort_unstable_by_key(|x| x.0);
+        for (at, file) in parsed {
+            let (module, text) = modules[at];
+            let read = Recovered {
+                nodes: file?.nodes,
+                errors: Vec::new(),
+                damaged: Vec::new(),
+            };
+            self.put(package, module, text, read);
+        }
+        Ok(())
+    }
+
     /// [`Sources::add`] for a text that may have syntax errors, as one that is
     /// being typed. The file has them in `Source::errors`, and what the parser
     /// read beside them is checked.
@@ -254,6 +315,9 @@ impl Sources {
     }
 
     fn put(&mut self, package: &str, module: &str, text: &str, read: Recovered) -> FileId {
+        if package == "std" {
+            self.checked = None;
+        }
         let id = self.files.push(Arc::new(Source {
             module: module.into(),
             package: package.into(),
@@ -300,8 +364,8 @@ impl Sources {
 
     /// Gives what is known of every locale: its plural rules, and the genders
     /// and the cases of its nouns. What the texts of phrases, nouns and
-    /// catalogs say is checked only with it.
-    pub fn set_locale_data(&mut self, data: &'static Data) {
+    /// catalogs say is checked only with it, and nothing else asks for it.
+    pub fn set_locale_data(&mut self, data: fn() -> &'static Data) {
         self.locale_data = Some(data);
     }
 
@@ -628,5 +692,54 @@ pub(crate) fn starts_at(node: &Node) -> Pos {
         NodeKind::Ascription(x) => starts_at(&x.value),
         NodeKind::FieldAccess(x) => starts_at(&x.object),
         _ => node.head.pos,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const STD: &str = "pub struct One\nend\n";
+
+    /// `STD` as a file of std, with what a check finds of it.
+    fn checked() -> Sources {
+        let mut sources = Sources::default();
+        sources.add("std", "std/ones", STD).expect("it parses");
+        assert!(sources.keep_checked());
+        sources
+    }
+
+    #[test]
+    fn a_check_goes_on_from_what_is_kept() {
+        let mut sources = checked();
+        let file = sources.add_broken("", "main", "struct Two\nend\n");
+        let kept = sources.checked.clone().expect("it is kept");
+        let program = crate::check_bodies_of(&sources, |x| x == file);
+        let new = program.new_decls();
+        assert_eq!(new.len(), program.decls.len() - kept.decls.len());
+        assert!(!new.is_empty());
+        assert!(new.iter().all(|&x| program.decls[x].file == file));
+        assert_eq!(program.new_files(&sources), [file]);
+    }
+
+    #[test]
+    fn a_new_file_of_std_drops_what_is_kept() {
+        let mut sources = checked();
+        sources.add_broken("std", "std/ones", STD);
+        assert!(sources.checked.is_none());
+    }
+
+    #[test]
+    fn only_std_without_an_error_is_kept() {
+        let mut sources = checked();
+        sources.add_broken("", "main", "struct Two\nend\n");
+        assert!(!Sources {
+            checked: None,
+            ..sources
+        }
+        .keep_checked());
+        let mut sources = Sources::default();
+        sources.add_broken("std", "std/ones", "pub struct One\n  x: Missing\nend\n");
+        assert!(!sources.keep_checked());
     }
 }

@@ -112,7 +112,7 @@ impl Checker<'_, '_> {
         if let (&TypeKind::Param(param), true) = (self.kind(receiver), shows) {
             self.inspects(param);
         }
-        self.body.infer.reached(self.declared.program, of)
+        self.body.infer.reached(&mut self.declared.program, of)
     }
 
     /// How a value of `ty` is shown.

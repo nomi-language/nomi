@@ -287,7 +287,7 @@ impl<'a> Checker<'_, 'a> {
             if let (Some(hints), true) = (hints, self.foreign(asked)) {
                 let twins: Vec<_> = params
                     .iter()
-                    .filter_map(|x| self.twins.get(x).copied())
+                    .filter_map(|x| self.kept.twins.get(x).copied())
                     .collect();
                 // What the place's own call has yet to solve says nothing.
                 let (mut from, mut to) = (Vec::new(), Vec::new());

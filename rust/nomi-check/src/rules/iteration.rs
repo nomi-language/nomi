@@ -255,7 +255,11 @@ impl<'a> Rules<'_, 'a> {
             // The language calls these, and is no iteration.
             let run = x.export || matches!(&*x.name, "main" | "boot");
             let unused = || {
-                let decl = self.declared.by_node.get(&(self.file, node.head.id));
+                let decl = self
+                    .declared
+                    .program
+                    .by_node
+                    .get(&(self.file, node.head.id));
                 x.visibility == Visibility::Private && decl.is_some_and(|x| !used.contains(x))
             };
             if let Some(pos) = Signals::of_function(x).first().filter(|_| run || unused()) {

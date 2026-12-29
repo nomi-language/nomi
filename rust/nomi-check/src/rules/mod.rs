@@ -364,7 +364,7 @@ impl Program {
 
 impl<'a> Rules<'_, 'a> {
     fn program(&self) -> &Program {
-        self.declared.program
+        &self.declared.program
     }
 
     fn report(&mut self, at: impl Into<Extent>, problem: Problem) {
@@ -403,7 +403,7 @@ impl<'a> Rules<'_, 'a> {
             return None;
         };
         let free = self.program().decls[decl].holder.is_none();
-        match self.declared.parts.get(&decl) {
+        match self.declared.part(decl) {
             Some(Part::Node(node)) if free => match &node.kind {
                 NodeKind::FuncDef(x) => Some((decl, x)),
                 _ => None,

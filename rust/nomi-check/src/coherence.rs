@@ -391,7 +391,7 @@ struct Coherence<'d, 'a> {
 
 impl<'a> Coherence<'_, 'a> {
     fn program(&self) -> &Program {
-        self.declared.program
+        &self.declared.program
     }
 
     fn sources(&self) -> &'a Sources {
@@ -1000,7 +1000,7 @@ impl<'a> Coherence<'_, 'a> {
     ) -> Option<(Option<Box<str>>, Stray)> {
         let sources = self.sources();
         let package = &sources[block.file].package;
-        let program = &mut *self.declared.program;
+        let program = &mut self.declared.program;
         let local =
             |program: &Program, decl: DeclId| sources[program.decls[decl].file].package == *package;
         // An impl for a type that nothing declares has no types.

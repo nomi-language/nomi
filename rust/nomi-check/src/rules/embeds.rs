@@ -320,7 +320,7 @@ pub(crate) fn embeds(declared: &mut Declaring<'_>, file: FileId, node: &Node, x:
     missing.dedup();
     if let (true, Some(&decl)) = (
         wrong.is_empty(),
-        declared.by_node.get(&(file, node.head.id)),
+        declared.program.by_node.get(&(file, node.head.id)),
     ) {
         let given = Given::Embed { files, missing };
         declared.program.given.insert(decl, given);

@@ -22,13 +22,14 @@ use nomi_project::{Manifest, Settings};
 use nomi_rt::Halt;
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer::lex;
-use nomi_syntax::parser::parse_all;
+use nomi_syntax::parser::parse_resilient;
 use nomi_syntax::token::Pos;
 use nomi_text::quote::quote;
 
 use crate::command::{in_go, on_its_own_stack, shown};
 use crate::entries::misplaced;
 use crate::load::{held, Held, Loaded};
+use crate::world::is_whole;
 use crate::{lower, Refused, Setting};
 
 /// Gives the programs that this process runs the compiler.
@@ -155,7 +156,7 @@ fn module(name: &str) -> String {
 }
 
 fn syntax_errors(source: &str) -> Vec<ParseError> {
-    parse_all(&lex(source.as_bytes())).err().unwrap_or_default()
+    parse_resilient(&lex(source.as_bytes())).errors
 }
 
 fn joined(lines: impl Iterator<Item = String>) -> String {
@@ -229,7 +230,8 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         Ok(loaded) => loaded,
         Err(why) => return errors(format!("line 1, col 1: {why}")),
     };
-    let program = nomi_check::check(&loaded.sources);
+    let sources = &loaded.sources;
+    let program = nomi_check::check_to_lower(sources, |x| is_whole(sources, x));
     let refused = |why: &str| {
         Halt::unsupported(format!(
             "compiler.run: the VM's front end refused a source the shared front end accepted: {why}"
@@ -391,6 +393,11 @@ mod tests {
                 "3:1: unexpected `end`",
                 "5:1: unexpected the end of the file in pattern"
             ]
+        );
+        // What the parser recovers from is said once.
+        assert_eq!(
+            check("test \"t\"\n  x = [1] |> subtests n\n    assert n > 0\n  end\nend\n"),
+            ["2:14: a `|> subtests` stage has no value, so its pipeline must be a statement of its own"]
         );
         // What is wrong with a file that it imports is not its own.
         disk.write("helper.nomi", "pub fn one() -> Int\n  \"a\"\nend\n");

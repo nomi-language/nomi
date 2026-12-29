@@ -428,7 +428,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn implements(&mut self, ty: super::TypeId, interface: super::DeclId) -> bool {
         let ty = self.resolved(ty);
         let infer = &mut self.body.infer;
-        infer.implements(self.declared.program, ty, interface, &mut Vec::new())
+        infer.implements(&mut self.declared.program, ty, interface, &mut Vec::new())
     }
 
     pub(super) fn returned(&mut self, pos: Pos, value: Option<&'a Node>) -> Ty {
