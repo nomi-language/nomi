@@ -528,7 +528,7 @@ impl Sources {
 
     /// What the directory that `path` names in an import in `from` holds that
     /// an import can name. Nothing when it is none.
-    pub(crate) fn listing(&self, from: FileId, path: &[&str]) -> Listing {
+    pub fn listing(&self, from: FileId, path: &[&str]) -> Listing {
         let led = self.led(from, path);
         let (package, below) = (led.package, led.inside);
         let folder = self.packages.get(package).and_then(|x| x.files.as_ref());
@@ -568,6 +568,13 @@ impl Sources {
         out
     }
 
+    /// The package that the first name of `path`, of an import in `from`,
+    /// names. None for a file or a directory of the own package.
+    pub fn package_named<'p>(&'p self, from: FileId, path: &'p [&'p str]) -> Option<&'p str> {
+        let led = self.led(from, path);
+        led.is_named.then_some(led.package)
+    }
+
     /// What follows the name of a package in `path`, of an import in `from`.
     pub(crate) fn below_root<'p>(&'p self, from: FileId, path: &'p [&'p str]) -> &'p [&'p str] {
         self.led(from, path).inside
@@ -605,11 +612,11 @@ struct Led<'p> {
 
 /// The names in a directory that an import can name, in order.
 #[derive(Default)]
-pub(crate) struct Listing {
+pub struct Listing {
     /// Its Nomi files, without their extension.
-    pub(crate) files: Vec<Box<str>>,
+    pub files: Vec<Box<str>>,
     /// The directories that are no package's root.
-    pub(crate) directories: Vec<Box<str>>,
+    pub directories: Vec<Box<str>>,
 }
 
 /// Whose a directory is.
