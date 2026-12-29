@@ -31,6 +31,7 @@ repository: test std/duration.nomi
 repository: test std/bitwise.nomi
 repository: test --format json std/bitwise.nomi
 
+repository: test tests/04-scalars-and-text/bitwise_test.nomi --line 194
 
 # test: selection, the report and what it refuses.
 test some_test.nomi

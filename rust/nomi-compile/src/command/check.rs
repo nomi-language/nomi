@@ -149,8 +149,9 @@ fn one(file: &Path, hints: bool, warn: &mut dyn FnMut(Vec<Report>)) -> Result<()
             advice = checked.warnings(|x| !x.is_of_a_run() && is_said(x));
         }
     }
-    let gaps = checked.gaps()?;
-    if !gaps.is_empty() {
+    let (_, missing) = checked.image(&|x| shown(x))?;
+    if !missing.is_empty() {
+        let gaps = missing.into_iter().map(|x| x.error).collect();
         return Err(Refusal {
             said: Unmade::Errors(gaps),
             is_gap: true,

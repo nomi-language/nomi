@@ -70,7 +70,7 @@ pub fn program(path: &str, args: &[String]) -> Ended {
     let main = checked.loaded.require_main("run");
     main.map_err(|why| format!("nomi run: {why}"))?;
     let image = match checked.image(&|x| shown(x)) {
-        Ok(image) => image.bytes()?,
+        Ok((image, _)) => image.bytes()?,
         Err(why) => return failed(why),
     };
     let outcome = match Program::load(&image) {

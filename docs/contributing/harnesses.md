@@ -1211,7 +1211,8 @@ refuses the other commands of `nomi`, and each flag it does not do, by name. It 
 when the program needs something that the Rust compiler or engine lacks. Its
 `check` reports each function that `nomi-build` has a gap for as an error at its
 source. It lowers every function of the program, so it may report one that
-nothing reaches, and it does not see what only the engine lacks.
+nothing reaches, and it does not see what only the engine lacks. Its `test`
+reports a test that has such a gap as `BLOCKED`, and exits with 1.
 
 ```sh
 cargo run --release --manifest-path rust/Cargo.toml -p nomi-cli -- test tests/02-testing

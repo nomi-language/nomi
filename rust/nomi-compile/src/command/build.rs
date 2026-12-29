@@ -170,7 +170,7 @@ pub fn build(args: &[String]) -> Ended {
         return failed(program::Unmade::Errors(refused_by_a_build));
     }
     let image = match checked.image(&name) {
-        Ok(image) => image,
+        Ok((image, _)) => image,
         Err(why) => return failed(why),
     };
     // Only the image of a program that uses std::compiler names a root.

@@ -17,9 +17,13 @@ pub fn of_case(file: &Path, label: &str, place: Option<&Place>, case: &Case) -> 
     let (report, counts) = reported(|x| x.cases(label, std::slice::from_ref(case)));
     let failure = case.failure.as_ref();
     let (status, message) = match (&case.blocked, failure) {
-        (Some(why), _) => ("blocked", why.clone()),
+        (Some(blocked), _) => ("blocked", blocked.why.clone()),
         (None, Some(failure)) => ("failed", failure.text()),
         (None, None) => ("passed", String::new()),
+    };
+    let error_line = match &case.blocked {
+        Some(blocked) => blocked.line,
+        None => failure.and_then(|x| x.line()).map(|x| x as u32),
     };
     let line = record(vec![
         ("type", "test".into()),
@@ -36,9 +40,7 @@ pub fn of_case(file: &Path, label: &str, place: Option<&Place>, case: &Case) -> 
         ("message", without_color(message.as_bytes()).into()),
         (
             "error_line",
-            failure
-                .and_then(|x| x.line())
-                .map_or(Json::Null, |x| number(x as usize)),
+            error_line.map_or(Json::Null, |x| number(x as usize)),
         ),
         ("output", some_text(without_color(&case.output))),
         ("report", report.into()),
