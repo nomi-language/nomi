@@ -118,7 +118,7 @@ pub fn compile(sources: &Sources, setting: Setting) -> Result<Compiled, Refused>
 
 /// The checker's tables of a program that has no error.
 pub fn check(sources: &Sources, names: &BTreeMap<FileId, String>) -> Result<Program, Refused> {
-    let program = nomi_check::check_to_lower(sources, |x| world::is_whole(sources, x));
+    let program = nomi_check::check_to_lower(sources, |x| world::own_files(sources, x));
     if program.diagnostics.is_empty() {
         return Ok(program);
     }

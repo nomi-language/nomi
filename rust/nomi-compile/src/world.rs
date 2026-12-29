@@ -82,13 +82,33 @@ struct Index<'a> {
     locals: RefCell<HashMap<(arena::FileId, Pos), arena::LocalId>>,
 }
 
-/// Whether the check of a program goes over all of `file`, and does not leave
-/// its bodies until something asks for them. A module of std that is lowered
-/// with a program is all of it the program's when std's own tests run.
-pub fn is_whole(sources: &Sources, file: arena::FileId) -> bool {
-    let entry = sources.entry.is_some_and(|x| sources.is_std(x));
-    let own = Some(file) == sources.entry || !nomi_build::names::shared(&sources[file].module);
-    !sources.is_std(file) || entry && own
+/// The program's files, by their ids. The check goes over all of each, and does
+/// not leave its bodies until something asks for them. For a module of std it is
+/// that module and what it imports that is lowered with a program.
+pub fn own_files(sources: &Sources, program: &Program) -> Vec<arena::FileId> {
+    let Some(entry) = sources.entry.filter(|&x| sources.is_std(x)) else {
+        return sources.ids().filter(|&x| !sources.is_std(x)).collect();
+    };
+    let (mut out, mut work, mut seen) = (vec![entry], vec![entry], vec![entry]);
+    while let Some(file) = work.pop() {
+        for import in &program.files[file].imported {
+            let next = match import.target {
+                Target::Decl(decl) => program.decls[decl].file,
+                Target::Module(next) => next,
+                Target::Directory(_) | Target::Unresolved => continue,
+            };
+            if seen.contains(&next) {
+                continue;
+            }
+            seen.push(next);
+            work.push(next);
+            if !nomi_build::names::shared(&sources[next].module) {
+                out.push(next);
+            }
+        }
+    }
+    out.sort();
+    out
 }
 
 impl<'a> World<'a> {
@@ -103,6 +123,7 @@ impl<'a> World<'a> {
         let Some(entry) = sources.entry else {
             return gap("a program with no file to start in");
         };
+        let own = own_files(sources, &program);
         let bodies = RefCell::new(Bodies::of(sources, &mut program));
         let mut world = World {
             sources,
@@ -111,14 +132,13 @@ impl<'a> World<'a> {
             tables: Tables::default(),
             entry,
             root: root.into(),
-            own: Vec::new(),
+            own,
             index: Index::default(),
             types: RefCell::default(),
             tests: Vec::new(),
             startups: Vec::new(),
             sites: Sites::default(),
         };
-        world.own = world.own_files();
         for file in sources.ids() {
             let source = &sources[file];
             let std = &*source.package == "std";
@@ -142,36 +162,6 @@ impl<'a> World<'a> {
         (world.tests, world.startups) = cases::of(&sources[entry].tree);
         world.sites = sites::of(&world);
         Ok(world)
-    }
-
-    /// The program's files. For a module of std it is that module and what
-    /// it imports that is lowered with a program.
-    fn own_files(&self) -> Vec<arena::FileId> {
-        let std = |file: arena::FileId| &*self.sources[file].package == "std";
-        if !std(self.entry) {
-            return self.sources.ids().filter(|&x| !std(x)).collect();
-        }
-        let program = self.program.borrow();
-        let (mut out, mut work) = (vec![self.entry], vec![self.entry]);
-        let mut seen = out.clone();
-        while let Some(file) = work.pop() {
-            for import in &program.files[file].imported {
-                let next = match import.target {
-                    Target::Decl(decl) => program.decls[decl].file,
-                    Target::Module(next) => next,
-                    Target::Directory(_) | Target::Unresolved => continue,
-                };
-                if seen.contains(&next) {
-                    continue;
-                }
-                seen.push(next);
-                work.push(next);
-                if !nomi_build::names::shared(&self.sources[next].module) {
-                    out.push(next);
-                }
-            }
-        }
-        out
     }
 
     fn find_defined(&mut self) {

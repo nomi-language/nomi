@@ -329,16 +329,19 @@ pub fn check_bodies_of(
     sources: &source::Sources,
     wanted: impl Fn(arena::FileId) -> bool,
 ) -> program::Program {
-    stages(sources, wanted, false)
+    let files = |_: &program::Program| sources.ids().filter(|&x| wanted(x)).collect();
+    stages(sources, files, false)
 }
 
-/// [`check_bodies_of`], where a body of another file is checked when something
-/// asks [`Bodies`] for it, or when it may read a field of the application.
+/// [`check_bodies_of`] the files that `whole` picks, in the order of their ids,
+/// from what is known of the names of each file. A body of another file is
+/// checked when something asks [`Bodies`] for it, or when it may read a field of
+/// the application.
 pub fn check_to_lower(
     sources: &source::Sources,
-    wanted: impl Fn(arena::FileId) -> bool,
+    whole: impl FnOnce(&program::Program) -> Vec<arena::FileId>,
 ) -> program::Program {
-    stages(sources, wanted, true)
+    stages(sources, whole, true)
 }
 
 /// The bodies that [`check_to_lower`] left, each checked when it is first
@@ -363,7 +366,7 @@ impl<'a> Bodies<'a> {
 
 fn stages(
     sources: &source::Sources,
-    wanted: impl Fn(arena::FileId) -> bool,
+    whole: impl FnOnce(&program::Program) -> Vec<arena::FileId>,
     leaves: bool,
 ) -> program::Program {
     let checked = sources.checked.as_deref().cloned();
@@ -376,7 +379,7 @@ fn stages(
     coherence::run(&mut declared);
     made::run(&mut declared);
     rules::derives::derives(&mut declared);
-    let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
+    let files = whole(&declared.program);
     let bodies = declared.program.diagnostics.len();
     rules::apps::apps(&mut declared);
     let ends = body::run(&mut declared, &files);
@@ -384,7 +387,8 @@ fn stages(
         return declared.leave();
     }
     if leaves {
-        body::leave(&mut declared, sources.ids().filter(|&x| !wanted(x)));
+        let others = sources.ids().filter(|x| !files.contains(x));
+        body::leave(&mut declared, others);
     }
     let mut found = Found {
         whole: declared.program.diagnostics.split_off(bodies),
