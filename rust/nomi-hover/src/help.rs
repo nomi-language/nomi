@@ -116,7 +116,7 @@ fn of_decl(at: At, decl: DeclId) -> Option<(Signature, String)> {
         let of = For::Declared(signature::owner(program, decl));
         let mut signature = signature::function(program, sources, decl, of)?;
         // A result that no annotation writes is not a part of the help.
-        if let Some(of) = Function::of(shape).filter(|x| x.ret.is_none()) {
+        if let Some(of) = Function::of(shape).filter(|x| x.ret.is_none() && x.answers == "Unit") {
             let answer = format!(" -> {}", of.answers);
             if let Some(kept) = signature.label.strip_suffix(&answer) {
                 signature.label = kept.to_string();

@@ -46,7 +46,8 @@ struct Checked {
 /// Checks `text`, which has no error, and no body of std.
 fn check(text: &str) -> Checked {
     let of = check_broken(text);
-    assert!(of.sources[of.file].errors.is_empty());
+    let errors = &of.sources[of.file].errors;
+    assert!(errors.is_empty(), "the text has an error: {errors:?}");
     let said = &of.program.diagnostics;
     assert!(said.is_empty(), "the program has an error: {said:?}");
     of
@@ -173,6 +174,172 @@ fn a_word_a_mark_and_a_literal() {
     of.says(("point.x + by", 0, 8), &["Int"]);
     of.says(("fn n -> grow", 0, 0), &["n: Int"]);
     assert!(hover_at(of.at("\nstruct", 0, 0)).is_none());
+}
+
+const TYPES: &str = "\
+import
+    std::io
+    std::testing
+    std::hex as codec
+end
+
+type Id Int end
+
+struct Day
+    n: Int
+end
+
+type Day.Hours Int end
+
+subtype Port Int
+    when fn port -> port > 0
+end
+
+subtype Few<T> List<T>
+    when fn items -> List.length(items) < 3
+end
+
+subtype Even Id
+    when fn Id(n) -> n > 2
+end
+
+enum Pair
+    Two (Int, String)
+end
+
+enum Coin
+    Penny
+    Dime
+end
+
+derive Variants for Coin
+
+interface Show
+    fn show(value: self) -> String
+end
+
+impl Show for Int
+    fn show(n: Int) -> String
+        \"${n}\"
+    end
+end
+
+impl Show for List<T> where T: Show
+    fn show(xs: List<T>) -> String
+        xs |> Iter.map(T.show) |> String.join(\", \")
+    end
+end
+
+fn hours(of: Day.Hours) -> Int
+    Day.Hours(n) = of
+    n
+end
+
+fn empty?(text: String) -> Bool
+    import std::base64 as codec
+
+    codec.encode(String.to_bytes(text)) == \"\" or String.contains?(text, ' ')
+end
+
+fn main()
+    ids = Iter.map([1, 2], Id) |> Iter.to_list()
+    port = Port(80)
+    even: Even = Id(4)
+    pair = Pair.Two(7, \"b\")
+    one = Id(3)
+    few = Few.option_from([1, 2])
+    coins = Coin.variants()
+    passes = testing.check(1 == 1)
+    found = [4] |> must List.first()
+    maybe: Option<Int> = .Some(5)
+    same = few == Some([1]) and True == False
+    text = codec.encode(String.to_bytes(Show.show([1])))
+    io.inspect((even, pair))
+    io.inspect((ids, port, one, coins, passes, found, maybe, same, text))
+    io.inspect((hours(Day.Hours(4)), empty?(\"\")))
+end
+";
+
+#[test]
+fn what_a_type_makes() {
+    let of = check(TYPES);
+    let text = |text: &str, nth: usize, more: usize| of.hover(text, nth, more).markdown;
+    // A constructor has no parameter to name, and a rule checks a literal.
+    assert_eq!(text("Id(3)", 0, 3), "```nomi\n3: Int\n```");
+    of.says(
+        ("Port(80)", 0, 5),
+        &["80: Port", "checked as a Port when the program is compiled"],
+    );
+    // The rule is of `Id(4)`, and not of what `Id` takes.
+    assert_eq!(text("Id(4)", 0, 3), "```nomi\n4: Int\n```");
+    // A variant that takes one tuple is given the parts of it.
+    assert_eq!(text("Two(7", 0, 4), "```nomi\n_: Int\n```");
+    // As a value it is a function.
+    assert_eq!(text("Id) |>", 0, 0), "```nomi\nfn Id(Int) -> Id\n```");
+    of.says(("Id(3)", 0, 0), &["type Id Int end"]);
+    // One of several functions of the name is the one that the call runs.
+    of.says(
+        ("contains?(text, ' ')", 0, 0),
+        &["fn contains?(c: String, x: Codepoint) -> Bool"],
+    );
+    of.says(
+        ("option_from([1", 0, 0),
+        &["fn option_from(value: List<Int>) -> Option<Few<Int>>"],
+    );
+    of.says(
+        ("variants()", 0, 0),
+        &["fn variants() -> List<Coin>", "*impl* `Variants.variants`"],
+    );
+    of.says((".Some(5)", 0, 1), &["Option.Some(Int) -> Option<Int>"]);
+}
+
+#[test]
+fn the_dot_of_a_types_name() {
+    let of = check(TYPES);
+    let whole = of.hover("of: Day.Hours", 0, 7);
+    assert_eq!(whole, of.hover("of: Day.Hours", 0, 8));
+    assert!(whole.markdown.contains("type Day.Hours Int end"));
+    assert!(hover_at(of.at("Coin.variants", 0, 4)).is_none());
+}
+
+#[test]
+fn what_an_assertion_and_a_must_stage_take() {
+    let of = check(TYPES);
+    of.says(
+        ("check(1", 0, 0),
+        &[
+            "check: Bool -> Result<Bool, AssertionFailure>",
+            "Requires `True`.",
+        ],
+    );
+    of.says(
+        ("must List", 0, 0),
+        &["must: Option<Int> -> Int", "On `None`, the program stops."],
+    );
+}
+
+#[test]
+fn what_equality_compares() {
+    let of = check(TYPES);
+    of.says(("== False", 0, 0), &["the variant and its payload"]);
+    of.says(("== 1)", 0, 0), &["Compares the values."]);
+}
+
+#[test]
+fn the_bounds_of_an_impls_type_parameter() {
+    let of = check(TYPES);
+    of.says(("T.show", 0, 0), &["<T: Show> type parameter"]);
+    of.says(("List<T> where", 0, 5), &["<T: Show> type parameter"]);
+}
+
+#[test]
+fn a_module_name_that_a_block_binds() {
+    let of = check(TYPES);
+    of.says(
+        ("codec.encode", 0, 0),
+        &["module `std::base64`, imported as"],
+    );
+    of.says(("codec.encode", 1, 0), &["module `std::hex`, imported as"]);
 }
 
 #[test]

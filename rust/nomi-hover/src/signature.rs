@@ -1,7 +1,7 @@
 //! How a declaration is spelled: the text a hover, a signature's help and a
 //! completion show for it.
 
-use nomi_check::arena::{DeclId, TypeId};
+use nomi_check::arena::{DeclId, ParamId, TypeId};
 use nomi_check::print::spelled;
 use nomi_check::program::{Meaning, Program};
 use nomi_check::source::Sources;
@@ -302,6 +302,24 @@ pub fn type_params(of: &[TypeParam]) -> String {
     }
 }
 
+/// The interfaces that the type parameter `of` has as its bounds, each once:
+/// its own, and those that the `where` clauses of a function add.
+pub(crate) fn bounds_of(
+    program: &Program,
+    of: ParamId,
+    wheres: &[(ParamId, Box<[TypeId]>)],
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let more = wheres.iter().filter(|x| x.0 == of).flat_map(|x| &x.1);
+    for bound in program.types.params[of].bounds.iter().chain(more) {
+        let text = program.display(*bound);
+        if !out.contains(&text) {
+            out.push(text);
+        }
+    }
+    out
+}
+
 /// The bounds that type parameters have beside their names, as a clause.
 fn bounds(of: &[TypeParam]) -> String {
     let bound = of.iter().filter(|x| !x.bounds.is_empty());
@@ -330,7 +348,8 @@ fn wheres_with(of: &[WhereConstraint], given: &dyn Fn(&str) -> Option<String>) -
     clause(&all)
 }
 
-fn clause(all: &[String]) -> String {
+/// ` where A, B`, or nothing.
+pub(crate) fn clause(all: &[String]) -> String {
     match all.is_empty() {
         true => String::new(),
         false => format!(" where {}", all.join(", ")),

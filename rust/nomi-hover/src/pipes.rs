@@ -227,7 +227,9 @@ fn call(site: &Site, id: NodeId, of: &Call, out: Option<String>) -> Stage {
         .and_then(|x| query::runs_for(program, x))
         .or(decl);
     let function = runs.and_then(|x| site.declared(x));
+    let is_made = runs.is_some_and(|x| names::is_option_from(program, x));
     let params: Option<Vec<String>> = match function {
+        _ if is_made => Some(vec!["value".to_string()]),
         Some(x) => Some(
             x.params
                 .iter()
@@ -251,6 +253,7 @@ fn call(site: &Site, id: NodeId, of: &Call, out: Option<String>) -> Stage {
     if params.is_some() {
         detail.push(match function.and_then(|x| x.params.first()) {
             Some(x) => format!("The piped value fills `{}`.", signature::parameter(x, None)),
+            None if is_made => "The piped value fills `value`.".to_string(),
             None => "The piped value fills argument 1.".to_string(),
         });
     }

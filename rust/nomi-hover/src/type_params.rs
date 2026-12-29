@@ -21,7 +21,12 @@ pub(crate) fn hover(program: &Program, sources: &Sources, param: ParamId) -> Str
     let (params, wheres) = around.find(is_it).unwrap_or_default();
 
     let own = params.iter().filter(|x| &*x.name == name);
-    let own: Vec<String> = own.flat_map(|x| &x.bounds).map(spelled).collect();
+    let mut own: Vec<String> = own.flat_map(|x| &x.bounds).map(spelled).collect();
+    if params.is_empty() && wheres.is_empty() {
+        // The `T` of `impl Show for List<T> where T: Show` is declared by its
+        // use, and its bounds are in a clause of the block.
+        own = crate::signature::bounds_of(program, param, &[]);
+    }
     let clauses = wheres.iter().filter(|x| &*x.name == name);
     let clauses: Vec<String> = clauses.flat_map(|x| &x.bounds).map(spelled).collect();
     // The bounds of other parameters that take this one, as `K: Into<T>`.
