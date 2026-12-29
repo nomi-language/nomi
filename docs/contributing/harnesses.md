@@ -446,7 +446,8 @@ same engine with the Rust compiler in it, and `NOMI_ENGINE_BIN` can name it. It
 is a binary of `nomi-compile`, since `nomi-vm` does not depend on the compiler:
 the binary registers one (`nomi_host::compile_with`), and `nomi-rs` and
 `nomi-dap` do the same (`rust/nomi-compile/src/compiler.rs`). `compiler.hover`
-is unsupported in all three.
+is what `nomi-hover` writes, so what a hover of the Rust language server lacks
+it lacks too.
 
 ```sh
 cargo build --release --manifest-path rust/Cargo.toml -p nomi-compile --bin nomi-engine-compiler

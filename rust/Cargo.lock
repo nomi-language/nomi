@@ -1020,6 +1020,7 @@ dependencies = [
  "nomi-effects",
  "nomi-format",
  "nomi-host",
+ "nomi-hover",
  "nomi-image",
  "nomi-locale",
  "nomi-num",
