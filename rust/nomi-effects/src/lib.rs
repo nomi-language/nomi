@@ -17,6 +17,8 @@
 //!   [`Reach::report`] what `nomi effects` prints of it.
 //!   [`report::of_members`] is that for each member of a workspace.
 //! - [`dependency`] is what `nomi add` and `nomi update` say of a dependency.
+//! - [`Cases`] says of each test alone whether its code decides its result,
+//!   what that code is, and whether it reaches a function.
 //! - [`Evaluation`] says what stops a function from being run where nothing may
 //!   happen, such as a debugger's expression.
 //!
@@ -30,6 +32,7 @@
 //! that the walk reached them, so a report is the same each time.
 
 mod calls;
+mod case;
 mod crossings;
 pub mod dependency;
 mod diagnostic;
@@ -51,6 +54,7 @@ mod walk;
 mod write;
 
 pub use calls::{Calls, EffectCall, Lead, Place};
+pub use case::{CaseCode, CaseReach, Cases};
 pub use crossings::{crossing, Cost, Crossing, Kind};
 pub use diagnostic::{Diagnostic, Related, Spot};
 pub use edge::{reach_text, Edge, Step};

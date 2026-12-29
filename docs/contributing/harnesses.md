@@ -1280,6 +1280,13 @@ source. It lowers every function of the program, so it may report one that
 nothing reaches, and it does not see what only the engine lacks. Its `test`
 reports a test that has such a gap as `BLOCKED`, and exits with 1.
 
+`nomi-rs test` keeps passes as `nomi test` does, and leaves out the same tests.
+`nomi_effects::Cases` walks what the code of each test reaches, and
+`nomi_compile::command::passes` keeps a record for each test file in the
+artifact cache. The records are of a kind of their own there (`passes-rs`),
+since Go's sums are of Go's encoding of a function. A record is of one build of
+`nomi-rs`, so a new build runs every test.
+
 `nomi_compile::command::program` holds each program to the lists of effects in
 its `nomi.toml` when it makes the image, for `run`, `test`, `check` and
 `build` alike. A program that no list holds is not walked. What `nomi update`
@@ -1298,7 +1305,8 @@ the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
 `commands_do_the_same` (`rust/nomi-cli/tests/commands/main.rs`) runs each
 command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
 requires the same standard output, standard error and exit status, and the same
-files left behind or removed. `differ.txt` lists the lines that differ, each with its
+files left behind or removed. Neither command keeps passes there, but in a line
+that sets `NOMI_ARTIFACT_CACHE` to nothing. `differ.txt` lists the lines that differ, each with its
 reason, and the test fails when that list is another. `programs.rs` holds the
 small programs that the lines name. A new flag or message gets a line. No
 request leaves the machine: a line that names a package names one of

@@ -1,6 +1,53 @@
 //! The files that the command lines name. Some are not as the formatter writes
 //! them, or do not parse, which no tracked `.nomi` file may be.
 
+/// The text of [`HALVES_TEST`], which `concat!` takes.
+macro_rules! halves_test {
+    () => {
+        r#"import
+    std::io
+    std::testing
+    halves
+end
+
+test "halves"
+    assert halves.half(4) == 2
+end
+
+test "doubles in a lambda"
+    doubled = Iter.map([1, 2], fn n -> halves.double(n)) |> Iter.to_list()
+    assert doubled == [2, 4]
+end
+
+test "says"
+    io.print("said")
+    assert halves.half(2) == 1
+end
+
+test "hashes"
+    assert Hashable.hash("a") == Hashable.hash("a")
+end
+
+test "rows"
+    subtests [(2, 1), (4, 2)], (n, want)
+        assert halves.half(n) == want
+    end
+end
+
+test "is wrong"
+    assert halves.half(3) == 3
+end
+
+test "checks"
+    case testing.check(halves.half(3) == 3)
+        Ok(_)  -> assert False
+        Err(_) -> assert True
+    end
+end
+"#
+    };
+}
+
 /// Each path from the directory that a command line runs in, and its text.
 /// What the Go command alone refuses is in `dist`, which no command looks for
 /// programs in.
@@ -46,6 +93,10 @@ pub const FILES: &[(&str, &str)] = &[
     ("dist/effects/main.nomi", HELLO),
     ("dist/effects/refused.nomi", REFUSED),
     ("dist/effects/dated.nomi", DATED),
+    ("dist/kept/halves.nomi", HALVES),
+    ("dist/kept/halves.txt", OTHER_HALVES),
+    ("dist/kept/halves_test.nomi", HALVES_TEST),
+    ("dist/kept/lower.txt", concat!("// A line above them all.\n", halves_test!())),
     ("dist/held/nomi.toml", HELD),
     ("dist/held/main.nomi", HELD_MAIN),
     ("dist/held/main_test.nomi", HELD_TEST),
@@ -414,6 +465,29 @@ test "rows"
     end
 end
 "#;
+
+const HALVES: &str = r#"pub fn half(n: Int) -> Int
+    n / 2
+end
+
+pub fn double(n: Int) -> Int
+    n * 2
+end
+"#;
+
+/// One of the two functions is another, and answers the same for what is even.
+const OTHER_HALVES: &str = r#"pub fn half(n: Int) -> Int
+    n - n / 2
+end
+
+pub fn double(n: Int) -> Int
+    n * 2
+end
+"#;
+
+/// Tests with no effect, one with, one that reads a hash, one that fails and
+/// one that is given the line of an assertion.
+const HALVES_TEST: &str = halves_test!();
 
 const SLOW_TEST: &str = r#"fn forever(n: Int) -> Int
     forever(n + 1)

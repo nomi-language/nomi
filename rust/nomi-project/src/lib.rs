@@ -31,6 +31,7 @@
 //! The `toml` crate parses, and not a port of the Go decoder, so a text that
 //! is no TOML is refused at the same line in other words.
 
+pub mod artifacts;
 pub mod cache;
 mod disk;
 pub mod files;

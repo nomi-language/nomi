@@ -1,10 +1,10 @@
 //! `nomi cache`: where each cache of `nomi` is, how large it is, and its
 //! removal, whole or of what is old (cmd/nomi/cache_cmd.go).
 //!
-//! Only the package cache is one that this command fills. The others are those
-//! of the Go command on the same machine: `artifacts` (internal/artifactcache,
-//! internal/progcache, internal/stdwasm), `runners` (internal/runners) and
-//! `std` (internal/stdcache). Their layouts are read here and written nowhere.
+//! This command fills the package cache, and keeps the passes of `nomi test` in
+//! `artifacts`, beside what the Go command on the same machine has there
+//! (internal/artifactcache, internal/progcache, internal/stdwasm). `runners`
+//! (internal/runners) and `std` (internal/stdcache) are the Go command's alone.
 
 use std::fs;
 use std::io;
@@ -12,8 +12,10 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use nomi_compile::command::Ended;
+use nomi_project::artifacts;
 use nomi_project::cache::{
-    self, age, clean, foreign_entry, mark_pruned, prune_entries, size, Pruned, UNUSED,
+    self, age, clean, directories_in, foreign_entry, is_hex, mark_pruned, prune_entries, size,
+    Pruned, UNUSED,
 };
 use nomi_project::packages::command::columns;
 use nomi_text::quote::quote;
@@ -50,26 +52,10 @@ const CACHES: &[Cache] = &[
     },
     Cache {
         name: "artifacts",
-        variable: "NOMI_ARTIFACT_CACHE",
-        dir: || {
-            let user = || cache::user_directory().ok();
-            Ok(match set("NOMI_ARTIFACT_CACHE") {
-                Some(dir) if dir == *"off" => None,
-                Some(dir) => Some(dir),
-                None => user().map(|x| x.join("nomi/artifacts")),
-            })
-        },
-        foreign: |dir| {
-            foreign_entry(dir, &mut |kind, _, of| match of.is_dir() {
-                false => Ok(Some(kind.to_path_buf())),
-                true => foreign_entry(kind, &mut |path, name, _| {
-                    let hash = name.split('.').next().unwrap_or_default();
-                    let is_own = hash.len() >= 2 && is_hex(hash);
-                    Ok((!is_own).then(|| path.to_path_buf()))
-                }),
-            })
-        },
-        prune: prune_artifacts,
+        variable: artifacts::VARIABLE,
+        dir: || Ok(artifacts::root()),
+        foreign: artifacts::foreign,
+        prune: artifacts::prune_now,
     },
     Cache {
         name: "runners",
@@ -113,10 +99,6 @@ const CACHES: &[Cache] = &[
 fn set(name: &str) -> Option<PathBuf> {
     let dir = std::env::var_os(name).filter(|x| !x.is_empty());
     dir.map(PathBuf::from)
-}
-
-fn is_hex(name: &str) -> bool {
-    { name.bytes() }.all(|x| matches!(x, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Whether `name` is one that a runner's directory has, or a version of std.
@@ -244,41 +226,6 @@ fn in_units(octets: u64) -> String {
         }
     }
     format!("{size:.1} {unit}")
-}
-
-const DAY: Duration = Duration::from_secs(24 * 3600);
-
-/// The names in `dir` that are of directories.
-fn directories_in(dir: &Path) -> Vec<String> {
-    let all = fs::read_dir(dir).into_iter().flatten().flatten();
-    let all = all.filter(|x| x.file_type().is_ok_and(|x| x.is_dir()));
-    let mut all: Vec<String> = all
-        .map(|x| x.file_name().to_string_lossy().into_owned())
-        .collect();
-    all.sort();
-    all
-}
-
-/// What a build of the compiler keeps of std goes after a day, a program's
-/// records after five, and compiled WebAssembly after two weeks.
-fn prune_artifacts(root: &Path) -> Pruned {
-    let mut out = prune_entries(&root.join("std"), DAY);
-    for kind in directories_in(root) {
-        let dir = root.join(kind);
-        // A record is in the directory of its key's first two digits.
-        let mut records = directories_in(&dir);
-        records.retain(|x| x.len() == 2 && is_hex(x));
-        if !records.is_empty() && mark_pruned(&dir) {
-            for records in records {
-                out.add(prune_entries(&dir.join(records), 5 * DAY));
-            }
-        }
-    }
-    let modules = root.join("wasm");
-    if mark_pruned(&modules) {
-        out.add(prune_entries(&modules, UNUSED));
-    }
-    out
 }
 
 /// The directory of the runners that releases carry, one for each release.

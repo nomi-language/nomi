@@ -20,8 +20,6 @@ upgrade --nothing :: upgrade is refused
 
 # Flags that are refused.
 run --profile hello.nomi :: --profile is refused
-test --changed some_test.nomi :: --changed is refused
-test --reaching some_test.nomi:3 some_test.nomi :: --reaching is refused
 build --web hello.nomi :: both refuse --web, and Go's says to unset NOMI_ENGINE
 build --no-vm hello.nomi :: both refuse --no-vm, and Go's says to unset NOMI_ENGINE
 build --target windows/amd64 hello.nomi :: both refuse the target, and Go's says to unset NOMI_ENGINE

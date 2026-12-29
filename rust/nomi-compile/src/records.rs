@@ -6,15 +6,53 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 use nomi_regex::Regex;
-use nomi_report::{case_label, Case, Counts, LoadFailure, Reporter};
+use nomi_report::{case_label, Case, CaseCount, Counts, LoadFailure, Reporter};
 use nomi_vm::Json;
 
 use crate::cases::Place;
+use crate::command::passes::Decided;
+
+/// A test of a run that may keep passes, and select tests by what they reach.
+#[derive(Clone, Default)]
+pub struct Tested {
+    /// How it ended, or for one that did not run, how it did when it passed.
+    pub case: Case,
+    /// None in a run that keeps no passes.
+    pub decided: Option<Decided>,
+    /// The run asked what the test's code can do, and it can have an effect.
+    pub has_effects: bool,
+}
+
+impl From<Case> for Tested {
+    fn from(case: Case) -> Tested {
+        let has_effects = false;
+        Tested {
+            case,
+            decided: None,
+            has_effects,
+        }
+    }
+}
+
+impl Tested {
+    pub fn count(&self) -> CaseCount {
+        match self.decided {
+            Some(Decided::Unchanged) => CaseCount::unchanged(self.case.rows),
+            _ => CaseCount::of(&self.case),
+        }
+    }
+}
 
 /// The record of a test of `file`, which a report calls `label`, and what the
 /// test counts.
 pub fn of_case(file: &Path, label: &str, place: Option<&Place>, case: &Case) -> (String, Counts) {
-    let (report, counts) = reported(|x| x.cases(label, std::slice::from_ref(case)));
+    of_tested(file, label, place, &case.clone().into())
+}
+
+/// [`of_case`], with what the run says of the test beside how it ended.
+pub fn of_tested(file: &Path, label: &str, place: Option<&Place>, of: &Tested) -> (String, Counts) {
+    let case = &of.case;
+    let (report, counts) = reported(|x| x.case(label, case, of.count()));
     let failure = case.failure.as_ref();
     let (status, message) = match (&case.blocked, failure) {
         (Some(blocked), _) => ("blocked", blocked.why.clone()),
@@ -44,6 +82,8 @@ pub fn of_case(file: &Path, label: &str, place: Option<&Place>, case: &Case) -> 
         ),
         ("output", some_text(without_color(&case.output))),
         ("report", report.into()),
+        ("decided", of.decided.map(Decided::text).into()),
+        ("effects", of.has_effects.then_some(true).into()),
     ]);
     (line, counts)
 }
@@ -70,6 +110,7 @@ pub fn of_run(counts: Counts) -> String {
         ("passed", counts.passed.into()),
         ("failed", counts.failed.into()),
         ("blocked", counts.blocked.into()),
+        ("unchanged", number(counts.unchanged)),
     ])
 }
 

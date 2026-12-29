@@ -15,6 +15,7 @@ pub mod check;
 pub mod effects;
 pub mod files;
 pub mod fmt;
+pub mod passes;
 mod program;
 pub mod run;
 pub mod test;
