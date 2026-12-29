@@ -193,6 +193,7 @@ impl<'t> Parser<'t> {
             self.subscript(start)?;
             if op.kind == T::Lt && takes_type_args(&left) {
                 if let Some(type_args) = self.type_args_of_call() {
+                    self.around()?;
                     left = self.call(left, type_args)?;
                     continue;
                 }
@@ -209,6 +210,7 @@ impl<'t> Parser<'t> {
             if self.precedence_at(self.pos) < min {
                 return Ok(left);
             }
+            self.around()?;
             left = match op.kind {
                 T::Dot => self.field(left)?,
                 T::LParen => self.call(left, Vec::new())?,

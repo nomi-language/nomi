@@ -318,7 +318,9 @@ impl<'a> Scoping<'a> {
             NodeKind::KeywordDecl(x) => {
                 let kind = match &*x.keyword {
                     "phrase" => DeclKind::Function,
-                    _ => DeclKind::Once,
+                    "noun" => DeclKind::Once,
+                    // One of no such keyword declares nothing.
+                    _ => return,
                 };
                 let head = written(&x.name, kind, x.visibility, false);
                 let pos = x.name_pos;
@@ -1354,6 +1356,11 @@ impl<'a> Scoping<'a> {
                 }
             }
             let target = found.unwrap_or(Target::Unresolved);
+            if let (Some(_), Target::Decl(decl)) = (alias, target) {
+                let (means, ty) = (Means::Decl(decl), None);
+                let uses = &mut self.program.uses;
+                uses.insert((file, node.head.pos), Use { means, ty });
+            }
             let took = self.bind_import(file, scope, bound, at, target, stmt.public);
             if took && owners.is_empty() {
                 self.import_dotted(file, scope, home, written, bound, at.head.pos);

@@ -38,6 +38,11 @@ enum LiteralOwner {
 }
 
 impl<'a> Checker<'_, 'a> {
+    /// Notes that the label of `written` is `field`'s.
+    fn labeled(&mut self, written: &StructFieldVal, field: FieldType) {
+        self.field_label(written.pos, field, is_punned(written));
+    }
+
     /// What a message calls a type whose fields are written: its name.
     pub(super) fn shown(&mut self, ty: TypeId) -> Box<str> {
         let ty = self.resolved(ty);
@@ -311,10 +316,8 @@ impl<'a> Checker<'_, 'a> {
                     self.mismatch(what, at, want, have);
                 }
             }
-            if !is_punned(written) {
-                let ty = declared;
-                self.used_field(written.pos, FieldType { ty, ..field });
-            }
+            let ty = declared;
+            self.labeled(written, FieldType { ty, ..field });
         }
         let given = self.written_fields(x);
         let at = match x.type_name.as_deref().map(|x| &x.kind) {
@@ -420,11 +423,15 @@ impl<'a> Checker<'_, 'a> {
                 continue;
             }
             fields.push((name, ty));
-            if !is_punned(field) {
-                let file = self.file();
-                let pos = field.pos;
-                self.used(pos, Means::Field { file, name, pos }, Some(ty));
-            }
+            let (file, pos) = (self.file(), field.pos);
+            let means = Means::Field { file, name, pos };
+            let of = FieldType {
+                name,
+                ty,
+                means,
+                has_default: false,
+            };
+            self.labeled(field, of);
         }
         known.then(|| self.program().types.intern(TypeKind::Record(fields.into())))
     }
@@ -451,9 +458,7 @@ impl<'a> Checker<'_, 'a> {
                 }
                 None => self.expr_as(&written.value, field.ty),
             };
-            if !is_punned(written) {
-                self.used_field(written.pos, field);
-            }
+            self.labeled(written, field);
             if let Some(have) = have {
                 let owner = self.shown(of);
                 let what = Misfit::Field { name, owner };
@@ -557,9 +562,7 @@ impl<'a> Checker<'_, 'a> {
                 let what = Misfit::Field { name, owner };
                 self.must_fit(what, &written.value, field.ty, have);
             }
-            if !is_punned(written) {
-                self.used_field(written.pos, field);
-            }
+            self.labeled(written, field);
         }
         if missing {
             let given = self.written_fields(x);

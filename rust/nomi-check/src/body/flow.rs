@@ -1,6 +1,6 @@
 //! `if` and `case`.
 
-use nomi_syntax::ast::{Case, CaseBranch, If, Node, NodeId, NodeKind};
+use nomi_syntax::ast::{Case, CaseBranch, If, Node, NodeId, NodeKind, Span, Syntax};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{LocalId, TypeId};
@@ -22,7 +22,7 @@ use super::narrow::Fact;
 use super::pattern::Binds;
 use super::ranges::Leaves;
 use super::syntax::{holds_number, holds_unnamed, pattern_text, starts_at, Unnamed};
-use super::{Checker, Narrowed, Ty};
+use super::{upto, Checker, Narrowed, Ty};
 use crate::source::{before, Extent};
 
 /// What is known where none of the arms before one was taken. An arm with a
@@ -226,7 +226,8 @@ impl<'a> Checker<'_, 'a> {
         subject: Ty,
         want: Ty,
     ) -> Ty {
-        let ty = self.in_scope(None, |c| {
+        let within = upto(&node.head, x.then.kind.end);
+        let ty = self.in_scope(within, None, |c| {
             if let Some(pattern) = &x.cond_pattern {
                 c.note_hidden(pattern);
                 let help = c.instead_of_binding(pattern, subject);
@@ -273,7 +274,7 @@ impl<'a> Checker<'_, 'a> {
         } else {
             self.after_arms(want, then, otherwise)
         };
-        let other = self.in_scope(None, |c| {
+        let other = self.in_scope(Span::default(), None, |c| {
             let facts = c.if_facts(x, cond, false);
             c.narrow(&facts);
             match &otherwise.kind {
@@ -313,7 +314,8 @@ impl<'a> Checker<'_, 'a> {
         let NodeKind::Block(block) = &node.kind else {
             return None;
         };
-        self.in_scope(Some(node.head.id), |c| c.statements(block, want))
+        let within = upto(&node.head, block.end);
+        self.in_scope(within, Some(node.head.id), |c| c.statements(block, want))
     }
 
     pub(super) fn expr_wanting(&mut self, node: &'a Node, want: Ty) -> Ty {
@@ -471,7 +473,7 @@ impl<'a> Checker<'_, 'a> {
         self.has_every_arm(node, x, value.is_some(), subject);
         for branch in &x.branches {
             let asked = self.after_arms(want, result, &branch.kind.body);
-            let ty = self.arm(&branch.kind, value, subject, asked, &mut above);
+            let ty = self.arm(branch, value, subject, asked, &mut above);
             let Some(next) = ty else {
                 continue;
             };
@@ -518,20 +520,22 @@ impl<'a> Checker<'_, 'a> {
     /// what the arms before it say by not being taken.
     pub(super) fn arm(
         &mut self,
-        arm: &'a CaseBranch,
+        arm: &'a Syntax<CaseBranch>,
         value: Option<&'a Node>,
         subject: Ty,
         want: Ty,
         above: &mut Above<'a>,
     ) -> Ty {
+        let within = upto(&arm.head, arm.kind.end);
+        let arm = &arm.kind;
         let proves = |c: &mut Self, truth| match value {
             Some(value) => c.pattern_facts(value, &arm.pattern, truth),
             None => c.condition_facts(&arm.pattern, truth),
         };
-        self.in_scope(None, |c| {
+        self.in_scope(within, None, |c| {
             match value {
                 Some(value) => c.arm_pattern(arm, value, subject, above),
-                None => c.in_scope(None, |c| {
+                None => c.in_scope(Span::default(), None, |c| {
                     c.narrow(&above.facts);
                     c.condition(&arm.pattern);
                 }),

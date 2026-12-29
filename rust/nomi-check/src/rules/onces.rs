@@ -33,6 +33,9 @@ pub enum Cyclic {
     /// Its type, which it does not write, by these names, the last the first
     /// again.
     Type { name: Name, through: Vec<Name> },
+    /// Not known to: its type follows from that of more others, one from the
+    /// next, than the checker goes through.
+    Deep { name: Name },
 }
 
 /// A read of a `once` or a call of a function.
@@ -58,6 +61,13 @@ impl Cyclic {
                 let links: Vec<String> = links.collect();
                 let chain = links.join(", which ");
                 format!("cyclic 'once' binding: `{name}` depends on itself: it {chain}")
+            }
+            Cyclic::Deep { name } => {
+                let name = program.text(*name);
+                format!(
+                    "once '{name}' has no type annotation and its type follows from a chain of \
+                     too many others — annotate it (`{name}: T = …`)"
+                )
             }
             Cyclic::Type { name, through } => {
                 let name = program.text(*name);

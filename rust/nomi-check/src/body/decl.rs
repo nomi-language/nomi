@@ -1,7 +1,10 @@
 //! What has a body: functions, `once`s, defaults, rules and tests.
 
 use super::unfit::Place;
-use nomi_syntax::ast::{AttachedTest, Block, Node, NodeKind, Param, StructField, Syntax};
+use nomi_syntax::ast::{
+    AttachedTest, Block, Head, ImplBlock, Node, NodeKind, Param, Span, StructField, Syntax,
+};
+use nomi_syntax::parser::MAX_DEPTH;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
@@ -14,7 +17,9 @@ use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::names::Name;
-use crate::program::{Field, ImplOrigin, LocalKind, Meaning, Member, Shape, Untyped};
+use crate::program::{
+    self, Field, FrameStart, ImplOrigin, LocalKind, Meaning, Member, Shape, Untyped,
+};
 use crate::rules;
 use crate::rules::decls::Misdeclared;
 use crate::rules::onces::Cyclic;
@@ -22,7 +27,7 @@ use crate::rules::resources::Closer;
 use crate::types::{FuncType, TypeKind};
 
 use super::syntax::path_text;
-use super::{Body, Boundary, Checker, Frame, Ty};
+use super::{upto, Body, Boundary, Checker, Frame, Ty};
 use crate::related::Beside;
 use crate::source::Extent;
 
@@ -87,10 +92,11 @@ impl<'a> Checker<'_, 'a> {
     /// Checks the bodies in one declaration.
     pub(super) fn item(&mut self, file: FileId, node: &'a Node) {
         let decl = self.declared.by_node.get(&(file, node.head.id)).copied();
+        self.type_sees_params(file, &node.head, decl);
         match &node.kind {
             NodeKind::FuncDef(x) => {
                 if let (Some(decl), Some(body)) = (decl, &x.body) {
-                    self.function(decl, &x.params, body);
+                    self.function(&node.head, decl, &x.params, body);
                 }
                 if let (Some(decl), true) = (decl, x.export) {
                     rules::exports::export(self.declared, file, decl, x);
@@ -144,7 +150,8 @@ impl<'a> Checker<'_, 'a> {
                 for method in &x.methods {
                     let id = (file, method.head.id);
                     if let Some(decl) = self.declared.by_node.get(&id).copied() {
-                        self.default_body(decl, &method.kind.params, method.kind.body.as_deref());
+                        let body = method.kind.body.as_deref();
+                        self.default_body(&method.head, decl, &method.kind.params, body);
                     }
                 }
                 self.attached(file, node, &x.attached_tests);
@@ -158,6 +165,7 @@ impl<'a> Checker<'_, 'a> {
                 let named = header.iter().all(|x| Some(x.pos) >= receiver);
                 self.may_implement(file, node, x);
                 self.program().diagnostics.extend(header);
+                self.impl_sees_params(file, &node.head, x);
                 self.items(file, &x.items);
                 if named {
                     coherence::overlaps(self.declared, file, node);
@@ -175,6 +183,9 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::KeywordDecl(x) => {
                 rules::keywords::worded(self.declared, file, node, x);
+                if let Some(decl) = decl.filter(|_| x.has_params) {
+                    self.host_function(decl, &x.params);
+                }
             }
             NodeKind::EmbedDecl(x) => {
                 rules::embeds::embeds(self.declared, file, node, x);
@@ -248,13 +259,19 @@ impl<'a> Checker<'_, 'a> {
     /// Checks the function `decl` with `check`: one written in a block as a
     /// part of the body around it, whose locals it reads, and any other as a
     /// body of its own.
-    fn in_named(&mut self, decl: DeclId, mut env: Env, check: impl FnOnce(&mut Self)) {
+    fn in_named(
+        &mut self,
+        decl: DeclId,
+        mut env: Env,
+        within: Span,
+        check: impl FnOnce(&mut Self),
+    ) {
         let scope = self.program().decls[decl].scope;
         let mut frames = self.body.frames.iter();
         if !frames.any(|x| matches!(*x, Frame::Block(id) if id == scope)) {
             self.in_body(env, |c| {
                 c.body.function = Some(decl);
-                check(c);
+                c.in_scope(within, None, check);
             });
             return;
         }
@@ -270,21 +287,70 @@ impl<'a> Checker<'_, 'a> {
         body.member = self.body.member;
         body.take(&mut self.body);
         let mut outer = std::mem::replace(&mut self.body, body);
-        self.in_scope(None, check);
+        self.in_scope(within, None, check);
         outer.take(&mut self.body);
         self.body = outer;
     }
 
-    fn function(&mut self, decl: DeclId, params: &'a [Param], body: &'a Syntax<Block>) {
+    /// Notes that the declaration of a type sees its type parameters, and an
+    /// interface's its `self`.
+    fn type_sees_params(&mut self, file: FileId, node: &Head, decl: Option<DeclId>) {
+        let Some(of) = decl.and_then(|x| self.program().type_decl(x)) else {
+            return;
+        };
+        let mut params = of.params.clone();
+        if let Shape::Interface { self_param, .. } = of.shape {
+            params.push(self_param);
+        }
+        self.sees_params(file, node, node.span.end, &params);
+    }
+
+    /// Notes that an impl's block sees its type parameters.
+    fn impl_sees_params(&mut self, file: FileId, node: &Head, x: &ImplBlock) {
+        let items = x.items.iter().map(|x| (file, x.head.id));
+        let decl = items.filter_map(|x| self.declared.by_node.get(&x)).next();
+        let holder = decl.and_then(|&x| self.declared.program.decls[x].holder);
+        let head = holder.and_then(|x| self.declared.program.head(x));
+        let params = head.map_or(Vec::new(), |x| x.params.clone());
+        self.sees_params(file, node, x.end, &params);
+    }
+
+    /// Notes that the declaration `node`, which goes on to `end`, sees the
+    /// type parameters `params`.
+    fn sees_params(&mut self, file: FileId, node: &Head, end: Pos, params: &[ParamId]) {
+        if params.is_empty() {
+            return;
+        }
+        let (pos, depth) = (node.pos, 0);
+        let frame = program::Frame {
+            end,
+            names: Vec::new(),
+            params: params.to_vec(),
+            block: None,
+        };
+        let frames = self.program().frames.entry(file).or_default();
+        frames.insert(FrameStart { pos, depth }, frame);
+    }
+
+    fn function(
+        &mut self,
+        node: &Head,
+        decl: DeclId,
+        params: &'a [Param],
+        body: &'a Syntax<Block>,
+    ) {
         let Meaning::Function(of) = self.program().meaning(decl).clone() else {
             return;
         };
         let Some(ty) = self.program().types.as_func(of.ty).cloned() else {
             return;
         };
+        let within = upto(&body.head, body.kind.end);
+        let file = self.program().decls[decl].file;
+        self.sees_params(file, node, within.end, &of.params);
         let env = self.function_env(decl, &[of.unnamed, of.params].concat());
         self.with_bounds(&ty.wheres.clone(), |c| {
-            c.in_named(decl, env, |c| {
+            c.in_named(decl, env, within, |c| {
                 let at = c.program().decls[decl].pos;
                 let at = ends_with(&body.kind, at);
                 c.signature_and_body(decl, params, &ty, |c| c.returning_block(body), at);
@@ -396,7 +462,13 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The body an interface gives one of its functions.
-    fn default_body(&mut self, decl: DeclId, params: &'a [Param], body: Option<&'a Node>) {
+    fn default_body(
+        &mut self,
+        node: &Head,
+        decl: DeclId,
+        params: &'a [Param],
+        body: Option<&'a Node>,
+    ) {
         let Meaning::Member(member) = self.program().meaning(decl).clone() else {
             return;
         };
@@ -426,6 +498,12 @@ impl<'a> Checker<'_, 'a> {
             self.in_body(env, |c| c.params(decl, params, &ty.params));
             return;
         };
+        let within = match &body.kind {
+            NodeKind::Block(x) => upto(&body.head, x.end),
+            _ => body.head.span,
+        };
+        let file = self.program().decls[decl].file;
+        self.sees_params(file, node, within.end, &member.type_params);
         let on_self = self.self_bounds(interface, self_param, &member);
         self.with_bounds(&on_self, |c| {
             c.in_body(env, |c| {
@@ -439,7 +517,9 @@ impl<'a> Checker<'_, 'a> {
                     NodeKind::Block(x) => ends_with(x, c.program().decls[decl].pos),
                     _ => body.into(),
                 };
-                c.signature_and_body(decl, params, &ty, check, at);
+                c.in_scope(within, None, |c| {
+                    c.signature_and_body(decl, params, &ty, check, at);
+                });
             });
         });
     }
@@ -475,10 +555,9 @@ impl<'a> Checker<'_, 'a> {
     fn once(&mut self, decl: DeclId, value: &'a Node, annotated: bool) {
         if !annotated {
             self.once_type(decl);
-            if let Some(through) = self.loops.get(&decl).cloned() {
-                let name = self.name_of(decl);
+            if let Some(why) = self.loops.get(&decl).cloned() {
                 let pos = self.program().decls[decl].pos;
-                self.problem(pos, Problem::Cyclic(Cyclic::Type { name, through }));
+                self.problem(pos, Problem::Cyclic(why));
             }
             return;
         }
@@ -513,8 +592,17 @@ impl<'a> Checker<'_, 'a> {
                 .collect();
             for (i, &once) in self.working[at..].iter().enumerate() {
                 let through = ring[i..].iter().chain(&ring[..=i]).cloned().collect();
-                self.loops.entry(once).or_insert(through);
+                let name = self.name_of(once);
+                let why = Cyclic::Type { name, through };
+                self.loops.entry(once).or_insert(why);
             }
+            return None;
+        }
+        if self.depth > MAX_DEPTH {
+            let name = self.name_of(decl);
+            self.loops.entry(decl).or_insert(Cyclic::Deep { name });
+        }
+        if let Some(Cyclic::Deep { .. }) = self.loops.get(&decl) {
             return None;
         }
         if !self.typed.insert(decl) {

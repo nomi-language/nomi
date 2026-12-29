@@ -83,7 +83,9 @@ impl Head<'_> {
 impl Declaring<'_> {
     /// The type `ty` names. Absent after an error, which is reported.
     pub(crate) fn resolve(&mut self, env: &Env, ty: &TypeExpr, bare: Bare) -> Option<TypeId> {
+        self.depth += 1;
         let found = self.type_of(env, ty, bare);
+        self.depth -= 1;
         if let Some(found) = found {
             self.names_type(env.file, ty, found);
         }
@@ -208,6 +210,8 @@ impl Declaring<'_> {
                         self.report(env.file, at, 0, problem);
                         return None;
                     }
+                    let (file, pos) = (env.file, at);
+                    self.used_as(file, pos, Means::Field { file, name, pos }, Some(ty));
                     fields.push((name, ty));
                 }
                 Some(self.program.types.intern(TypeKind::Record(fields.into())))
@@ -218,7 +222,20 @@ impl Declaring<'_> {
     }
 
     fn resolve_all(&mut self, env: &Env, types: &[TypeExpr], bare: Bare) -> Option<Vec<TypeId>> {
-        types.iter().map(|x| self.resolve(env, x, bare)).collect()
+        let mut all = Some(Vec::new());
+        for x in types {
+            // What follows one that is refused is read for its names alone.
+            let before = self.program.diagnostics.len();
+            let ty = self.resolve(env, x, bare);
+            if all.is_none() {
+                self.program.diagnostics.truncate(before);
+            }
+            all = all.zip(ty).map(|(mut all, ty)| {
+                all.push(ty);
+                all
+            });
+        }
+        all
     }
 
     /// Whether each of `types` names a type. Reports every one that does not.
@@ -242,10 +259,15 @@ impl Declaring<'_> {
     }
 
     fn resolve_named(&mut self, env: &Env, head: &Head<'_>, bare: Bare) -> Option<TypeId> {
-        let args = match head.args {
-            Some(args) => Some(self.resolve_all(env, args, bare)?),
-            None => None,
-        };
+        let args = head.args.map(|x| self.resolve_all(env, x, bare));
+        if let Some(None) = args {
+            // The name is right all the same.
+            if let Some(decl) = self.type_named(env, head.module, &head.name) {
+                self.used(env.file, head.member.unwrap_or(head.pos), Means::Decl(decl));
+            }
+            return None;
+        }
+        let args = args.flatten();
         let name = self.program.names.intern(&head.name);
         let param = env.param(name).filter(|_| head.module.is_none());
         if let (Some(param), got) = (param, args.as_ref().map_or(0, Vec::len)) {

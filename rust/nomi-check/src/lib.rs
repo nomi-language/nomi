@@ -165,7 +165,31 @@
 //! not list or a Nomi file it does not have, is not reported: it is found by
 //! reading the package's directory, and is of no file of the program.
 //!
+//! # A file with syntax errors
+//!
+//! [`source::Sources::add_broken`] takes a text that the parser refuses, with
+//! what the parser recovers of it. The file's errors are in `Source::errors`,
+//! and every stage reads the rest as it reads any file. `Source::damaged` has
+//! the declarations that lost a part. A problem in one of those says what the
+//! parser passed over, so [`check`] drops it, after every stage has run.
+//!
+//! A stage calls itself for what is inside an expression, so the parser bounds
+//! how deep a tree is (`nomi_syntax::parser::MAX_DEPTH`). A stage that goes
+//! from a declaration to the one it names, as the type of a `once` leads to
+//! another's, counts those levels too and reports a chain that is too long.
+//! Checking takes up to 8 MB of stack in a release build. `tests/std/broken.rs`
+//! holds that.
+//!
 //! # A language server
+//!
+//! `nomi-query` answers what an editor asks about a place, from the tables of
+//! a finished `Program`. Two of them are for it alone. `Program::frames` has
+//! each part of the text that sees names of its own: a declaration, a block, an
+//! arm, a lambda. A frame is noted where the body stage leaves it, with its
+//! extent and its names in the order they were bound. `Program::labels` has
+//! what a label names where the text writes no value (`Point{x:, y:}`), since
+//! `Program::uses` has the value there. It also has the parameter that each
+//! argument's label names.
 //!
 //! Each stage's answer for a file depends on that file and on the earlier
 //! stages' answers for the files it reaches, which is what a cache per stage
@@ -292,14 +316,18 @@ pub fn check_bodies_of(
     whole_tokens(sources, &mut program.diagnostics);
     // A derive that nothing can write leaves out what others use, and a name
     // of the language's that means another type makes what follows wrong
-    // wherever it is used.
+    // wherever it is used. A file with syntax errors says it all, since only an
+    // editor asks for one.
+    let is_whole = sources.ids().all(|x| sources[x].errors.is_empty());
     let derive = |x: &Diagnostic| matches!(x.problem, Problem::Underivable(_));
     let reserved = |x: &Diagnostic| matches!(x.problem, Problem::ReservedName { .. });
     for alone in [derive, reserved] {
-        if program.diagnostics.iter().any(alone) {
+        if is_whole && program.diagnostics.iter().any(alone) {
             program.diagnostics.retain(alone);
         }
     }
+    let whole = |x: &Diagnostic| x.catalog.is_some() || !sources[x.file].is_damaged(x.pos);
+    program.diagnostics.retain(whole);
     program
 }
 

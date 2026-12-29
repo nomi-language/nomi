@@ -1,7 +1,7 @@
 //! What the checker knows of a program: one table for each kind of thing,
 //! filled a stage at a time.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use nomi_syntax::ast::{NodeId, VariantKind, Visibility};
 use nomi_syntax::token::Pos;
@@ -76,6 +76,13 @@ pub struct Program {
     /// The type of each expression.
     pub values: HashMap<(FileId, NodeId), TypeId>,
     pub locals: Arena<LocalId, Local>,
+    /// The parts of each file that have names of their own. A name's place in
+    /// one is where it is defined, and what comes before does not see it.
+    pub frames: HashMap<FileId, BTreeMap<FrameStart, Frame>>,
+    /// What a label says that a name written with it does not, by where it is
+    /// written: the field of a punned `Point{x:}`, whose `x` in `uses` is the
+    /// value's, and the parameter of every argument with a name.
+    pub labels: HashMap<(FileId, Pos), Label>,
     pub elaboration: Elaboration,
     /// The locals that a string writes as `$name`, which is text.
     pub(crate) in_text: HashSet<LocalId>,
@@ -128,6 +135,41 @@ pub enum Means {
     Wildcard,
     /// `old` in an update.
     Old,
+}
+
+/// What the label of a field or of an argument stands for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Label {
+    Field(Use),
+    /// A parameter of `of`, or of a value that is called.
+    Parameter {
+        of: Option<DeclId>,
+        name: Name,
+        ty: TypeId,
+    },
+}
+
+/// Where a [`Frame`] starts. A frame inside another starts at the same place
+/// or after it, and is deeper.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct FrameStart {
+    pub pos: Pos,
+    /// How many scopes of its body are around it, whether they have names or
+    /// not. 0 for a declaration's.
+    pub depth: u32,
+}
+
+/// A part of a file with names of its own, which nothing outside it sees: a
+/// function, a block, an arm. Those that define no name have none.
+#[derive(Clone, Debug)]
+pub struct Frame {
+    pub end: Pos,
+    /// The locals, in the order they are defined.
+    pub names: Vec<LocalId>,
+    /// The type parameters of the declaration that this is.
+    pub params: Vec<ParamId>,
+    /// What a block declares and imports.
+    pub block: Option<ScopeId>,
 }
 
 /// A name a body defines.

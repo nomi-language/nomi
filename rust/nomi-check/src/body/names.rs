@@ -1,11 +1,11 @@
 //! The names a body sees, and what it defines.
 
-use nomi_syntax::ast::NodeId;
+use nomi_syntax::ast::{NodeId, Span};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, LocalId, TypeId};
 use crate::names::{is_discard, Name};
-use crate::program::{Local, LocalKind, Target};
+use crate::program::{self, FrameStart, Local, LocalKind, Target};
 
 use super::{Checker, Frame, Ty};
 
@@ -48,9 +48,12 @@ impl Checker<'_, '_> {
     }
 
     /// Runs `check` in a scope of its own, inside `block`'s when it is one
-    /// that declares or imports something.
+    /// that declares or imports something. The text of `within` sees what the
+    /// scope defines. It is unknown for one that defines nothing, and for a
+    /// pattern that is a test, whose names no more than the test sees.
     pub(super) fn in_scope<T>(
         &mut self,
+        within: Span,
         block: Option<NodeId>,
         check: impl FnOnce(&mut Self) -> T,
     ) -> T {
@@ -65,9 +68,27 @@ impl Checker<'_, '_> {
             self.body.frames.push(Frame::Block(scope));
             self.body.env.scope = scope;
         }
+        self.body.depth += 1;
         let result = check(self);
         self.body.env.scope = outer;
-        self.body.frames.truncate(depth);
+        let own = self.body.frames.drain(depth..);
+        let names: Vec<LocalId> = own
+            .filter_map(|x| match x {
+                Frame::Local(_, id) => Some(id),
+                Frame::Block(_) => None,
+            })
+            .collect();
+        if within.is_known() && (scope.is_some() || !names.is_empty()) {
+            let frame = program::Frame {
+                end: within.end,
+                names,
+                params: Vec::new(),
+                block: scope,
+            };
+            let (pos, depth) = (within.start, self.body.depth);
+            self.body.parts.set(FrameStart { pos, depth }, frame);
+        }
+        self.body.depth -= 1;
         self.body.narrowed.truncate(narrowed);
         result
     }

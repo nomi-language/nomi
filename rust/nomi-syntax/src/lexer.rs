@@ -25,6 +25,7 @@ pub fn lex(source: &[u8]) -> Vec<Token<'_>> {
         at: 0,
         pos: Pos::new(1, 1),
         in_prompted_line: false,
+        interpolations: 0,
     };
     lexer.advance_by(shebang(source).len());
     lexer.scan();
@@ -57,7 +58,13 @@ struct Lexer<'s> {
     pos: Pos,
     /// Whether the cursor's line started with `//!`.
     in_prompted_line: bool,
+    /// How many interpolations the cursor is in.
+    interpolations: u32,
 }
+
+/// How many interpolations nest before the rest of the source is passed over.
+/// The parser refuses fewer, with an error of its own.
+const MAX_INTERPOLATIONS: u32 = 1000;
 
 /// A piece of a multi-line string: a text, or the tokens of an interpolation.
 enum Piece<'s> {
@@ -393,6 +400,16 @@ impl<'s> Lexer<'s> {
     /// Scans the tokens of a `${...}` past its closing brace. False when the
     /// source ends first.
     fn scan_interpolation(&mut self) -> bool {
+        self.interpolations += 1;
+        let closed = self.scan_to_closing_brace();
+        self.interpolations -= 1;
+        closed
+    }
+
+    fn scan_to_closing_brace(&mut self) -> bool {
+        if self.interpolations > MAX_INTERPOLATIONS {
+            self.advance_by(self.source.len() - self.at);
+        }
         let mut depth = 1;
         while !self.at_end() {
             let pos = self.pos;
