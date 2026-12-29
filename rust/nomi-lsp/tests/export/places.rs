@@ -35,9 +35,8 @@ pub fn ask(
 ) -> Result<Vec<Row>, Failed> {
     let mut counts = BTreeMap::<String, usize>::new();
     for row in rows {
-        let Some((path, params)) = client.names.params(kind, &row) else {
-            continue;
-        };
+        let asked = client.names.params(kind, &row);
+        let (path, params) = asked.ok_or_else(|| format!("{id} {kind}: no place in {row}"))?;
         let own = match client.asked(method, params)? {
             Ok(answer) => client.names.places(kind, &path, &answer),
             Err(error) => json!({"error": error["message"]}),
@@ -169,7 +168,7 @@ impl Names {
         let (path, place) = self.asked(row);
         let params = json!({
             "textDocument": {"uri": uri(&path)},
-            "position": self.position(&path, place).filter(|_| !path.ends_with(".toml"))?,
+            "position": self.position(&path, place)?,
             "context": {"includeDeclaration": row["declaration"]},
             "newName": row["to"],
         });
@@ -291,6 +290,9 @@ impl Names {
     /// Why the answer to `row` of the program `id` is another than Go's.
     fn reason(&self, kind: &str, id: &str, row: &Value, own: &Value, of_go: &Value) -> String {
         let (path, at) = self.asked(row);
+        if path.ends_with(".toml") {
+            return "Go finds the uses of a name in a manifest".into();
+        }
         if let Some(why) = self.known(kind, &path, at, own, of_go) {
             return why;
         }

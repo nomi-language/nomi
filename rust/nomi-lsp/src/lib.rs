@@ -46,7 +46,8 @@
 //!
 //! It answers what [`server`] says when it starts and nothing else. A manifest
 //! or a catalog that is open and not saved is read from the disk, and an import
-//! finds no document that was never saved. The settings of the inlay hints are
+//! finds no document that was never saved. A name in a manifest has no
+//! references. The settings of the inlay hints are
 //! kept, and no hint is made. A pattern of an `embed` leads to no file: the
 //! checker says which files the whole declaration holds, and not which pattern
 //! matched one. The label of a record's field is known at its own

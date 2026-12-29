@@ -10076,8 +10076,12 @@ files/tree-sitter-nomi/test/highlight/unwrap.nomi definition (10): Go answers wh
 files/tree-sitter-nomi/test/highlight/validated_type.nomi definition (1): Go answers what nothing defines with itself
 projects/internal/irbuild/testdata file_rename (1): Go leaves out some of the uses
 projects/internal/irbuild/testdata/sibling_private_typearg file_rename (1): Go leaves out some of the uses
+projects/lib/image references (1): Go finds the uses of a name in a manifest
+projects/lib/markdown references (1): Go finds the uses of a name in a manifest
+projects/lib/play references (2): Go finds the uses of a name in a manifest
 projects/lib/sql/postgres file_rename (1): Go writes the new name over a path that goes on below the file
 projects/lib/sql/sqlite file_rename (1): Go writes the new name over a path that goes on below the file
+projects/lib/sql/sqlite references (13): Go finds the uses of a name in a manifest
 projects/std file_rename (1): Go edits a folder that no other request reads; Go leaves out some of the uses
 projects/std file_rename (5): Go leaves out some of the uses
 projects/tests/14-modules-and-packaging file_rename (1): Go leaves out some of the uses
@@ -11866,6 +11870,7 @@ snippets/lsp/TestDotVariant_NavigatesLikeTheWrittenVariant/01 rename (2): Go wri
 snippets/lsp/TestDotVariant_NavigatesLikeTheWrittenVariant/01 type_definition (11): Go has no answer
 snippets/lsp/TestDuplicateTestNamesSurfaceAsDiagnostics/01 definition (6): Go answers what nothing defines with itself
 snippets/lsp/TestDuplicateTestNamesSurfaceAsDiagnostics/01 highlight (2): Go answers what nothing defines with itself
+snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/01 references (2): Go finds the uses of a name in a manifest
 snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/02 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/02 diagnostics: Go lowers the program and runs what its literals stand for too
 snippets/lsp/TestEffectFix_EditsEachList/01 definition (4): Go answers what nothing defines with itself
@@ -11874,9 +11879,11 @@ snippets/lsp/TestEffectFix_EditsEachList/03 definition (1): Go answers what noth
 snippets/lsp/TestEffectFix_EditsEachList/04 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectFix_EditsEachList/05 definition (5): Go answers what nothing defines with itself
 snippets/lsp/TestEffectFix_EditsEachList/06 definition (1): Go answers what nothing defines with itself
+snippets/lsp/TestEffectHover_ANameInNomiToml/02 references (1): Go finds the uses of a name in a manifest
 snippets/lsp/TestEffectHover_AProgramOpenedFromItsRecord/01 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectHover_EveryFileOfAProgramOpenedFromItsRecord/01 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectHover_EveryFileOfAProgramOpenedFromItsRecord/02 definition (1): Go answers what nothing defines with itself
+snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/01 references (2): Go finds the uses of a name in a manifest
 snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/02 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/02 diagnostics: Go lowers the program and runs what its literals stand for too
 snippets/lsp/TestEffectHover_FollowsEdits/01 definition (1): Go answers what nothing defines with itself
@@ -14083,8 +14090,12 @@ snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheF
 snippets/lsp/TestManifestDocument_Diagnostics/02 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestManifestDocument_MissingEntryFix/01 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestManifestDocument_MissingEntryFix/01 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestManifestDocument_MissingEntryFix/01 references (2): Go finds the uses of a name in a manifest
 snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/01 definition (2): Go answers what nothing defines with itself
+snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/01 references (4): Go finds the uses of a name in a manifest
 snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/02 diagnostics: Go lowers the program and runs what its literals stand for too
+snippets/lsp/TestManifestDocument_UnusedNameInASelfModulesEntry/01 references (3): Go finds the uses of a name in a manifest
+snippets/lsp/TestManifestDocument_UnusedNames/01 references (5): Go finds the uses of a name in a manifest
 snippets/lsp/TestMissingImportPublishesOnTheImportLine/01 highlight (2): a program with an error, which Go goes on past another way
 snippets/lsp/TestMissingImportPublishesOnTheImportLine/01 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestMissingImportPublishesOnTheImportLine/01 references (1): a program with an error, which Go goes on past another way
