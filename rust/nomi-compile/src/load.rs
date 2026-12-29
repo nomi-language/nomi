@@ -164,6 +164,15 @@ pub fn starting_in(
     read(std, walk, reading)
 }
 
+/// Reads the program that starts in the file at `entry` as far as its own
+/// package goes, and adds it to `std`. For a project that does not load, of
+/// which an editor still offers what there is.
+pub fn alone(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loaded, Unread> {
+    let root = files::root_of(entry, reading.bound);
+    let project = Project::alone(&root, &reading.settings);
+    read(std, Walk::of(project, root, &[entry.to_path_buf()]), reading)
+}
+
 /// A program with files that are not on the disk.
 pub struct Held<'h> {
     /// The directory that its imports are found from.

@@ -1,6 +1,7 @@
 //! What the server does with each message.
 
 use std::collections::HashMap;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
@@ -8,6 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
+use nomi_compile::load::Reading;
 use nomi_compile::std::locale_data;
 use nomi_project::files::root_of;
 use nomi_project::Settings;
@@ -34,7 +36,7 @@ use crate::settings::Hints;
 use crate::symbols::outline;
 use crate::type_definition::type_definition;
 use crate::uri;
-use crate::view::Views;
+use crate::view::{View, Views};
 
 /// Room for the deepest text the parser takes, and for what walks its tree.
 const STACK: usize = 256 << 20;
@@ -515,13 +517,14 @@ impl Snapshot {
                 let packages =
                     links::packages(&document.path, self.folder.as_deref(), &self.settings);
                 let root = root_of(&document.path, self.folder.as_deref());
-                of_place(&|at| {
-                    let is_outside = |x: &Path| at.view.file(x).is_none();
-                    let (index, limit) = (&self.index, self.reading());
-                    let outside = index.outside(&root, is_outside, &open, limit);
-                    let completions = &self.completions;
-                    completions.at(at, document, &packages, &outside, params)
-                })
+                let Some(at) = at().or_else(|| self.alone(&document.path, &params["position"])) else {
+                    return Ok(Value::Null);
+                };
+                let is_outside = |x: &Path| at.view.file(x).is_none();
+                let limit = self.reading();
+                let outside = self.index.outside(&root, is_outside, &open, limit);
+                let completions = &self.completions;
+                completions.at(&at, document, &packages, &outside, params)
             }
             Asked::Hover => of_place(&hover),
             Asked::SignatureHelp => of_place(&signature_help),
@@ -557,6 +560,24 @@ impl Snapshot {
     fn reading(&self) -> Duration {
         let folder = self.folder.as_ref();
         folder.map_or(Duration::ZERO, |_| self.reader.wait)
+    }
+
+    /// The place in the file at `path` when its project does not load, in a
+    /// program of its package alone, which is checked for each request.
+    fn alone(&self, path: &Path, position: &Value) -> Option<At> {
+        let text = |path: &Path| match self.open.iter().find(|x| x.path == path) {
+            Some(document) => Ok(document.text.clone()),
+            None => fs::read_to_string(path),
+        };
+        let reading = Reading {
+            settings: self.settings.clone(),
+            bound: self.folder.as_deref(),
+            text: &text,
+            takes_broken: true,
+            kept: None,
+        };
+        let view = View::alone(&self.library, path, &reading)?;
+        At::new(Arc::new(view), path, position)
     }
 
     /// The calls of the `item` of a hierarchy, or the ones that it makes. Its

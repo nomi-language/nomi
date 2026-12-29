@@ -242,15 +242,15 @@ impl<'a> Request<'a> {
             false => self.sources.listing(self.file, path),
         };
         let mut out = Vec::new();
+        for name in &listing.directories {
+            out.push(self.entry(name, written, between, after, ItemKind::Folder));
+        }
         for name in &listing.files {
             let mut whole = path.to_vec();
             whole.push(name);
             if self.sources.import(self.file, &whole) != Some(self.file) {
                 out.push(self.entry(name, written, between, "", ItemKind::File));
             }
-        }
-        for name in &listing.directories {
-            out.push(self.entry(name, written, between, after, ItemKind::Folder));
         }
         out
     }
