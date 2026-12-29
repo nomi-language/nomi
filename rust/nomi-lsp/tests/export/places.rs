@@ -82,21 +82,16 @@ struct Written {
     text: String,
     /// Whether that is a name, and all of it.
     is_name: bool,
+    line: usize,
+    col: usize,
 }
 
 impl Written {
-    /// Where the text is, in the bytes of its line.
-    fn columns(&self) -> (&str, usize, usize) {
-        let (line, col) = self.at.split_once(':').unwrap_or_default();
-        let col = col.parse().unwrap_or_default();
-        (line, col, col + self.text.len())
-    }
-
     /// Whether the two places have a part of the text in common.
     fn meets(&self, other: &Written) -> bool {
-        let (line, start, end) = self.columns();
-        let (of_other, first, last) = other.columns();
-        self.file == other.file && line == of_other && start < last && first < end
+        let end = |x: &Written| x.col + x.text.len();
+        let is_one = self.line == other.line && self.col < end(other) && other.col < end(self);
+        is_one && self.file == other.file
     }
 
     /// Whether this is the label `x:` of which `other` is the `x`.
@@ -287,6 +282,8 @@ impl Names {
             is_name: is_whole && rest.all(|x| x.chars().all(in_name)),
             text: text.to_string(),
             at: format!("{line}:{col}"),
+            line,
+            col,
             file,
         })
     }
