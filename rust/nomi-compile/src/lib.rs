@@ -139,14 +139,25 @@ pub fn reports<'d>(
 /// The image of the program that `program` has the checker's tables of, each
 /// of whose literals is right.
 pub fn lower(sources: &Sources, program: Program, setting: Setting) -> Result<Compiled, Refused> {
+    let (_, made) = made(sources, program, setting)?;
+    Ok(made.into())
+}
+
+/// What the builder reads of such a program too, for one that asks it for more
+/// than the image.
+fn made<'a>(
+    sources: &'a Sources,
+    program: Program,
+    setting: Setting,
+) -> Result<(World<'a>, Made), Refused> {
     let name = |file: FileId| name_of(sources, setting.names, file);
     let world = World::new(sources, program, &name, setting.root).map_err(Refused::Builder)?;
     let made = nomi_build::program::image(&world).map_err(Refused::Builder)?;
     let wrong = literals::check(&world, &made, setting);
-    if !wrong.is_empty() {
-        return Err(Refused::Checker(wrong));
+    match wrong.is_empty() {
+        true => Ok((world, made)),
+        false => Err(Refused::Checker(wrong)),
     }
-    Ok(made.into())
 }
 
 fn name_of(sources: &Sources, names: &BTreeMap<FileId, String>, file: FileId) -> String {

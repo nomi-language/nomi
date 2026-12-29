@@ -1242,9 +1242,12 @@ for one in four of the single files under `tests/`, and for the projects in `cmd
 the lists gets a project there: `=== <name>`, and `--- <path>` before each file.
 
 Where the instances of a generic function hold one call, Go takes the way to it
-from any of them (`rust/go-defects.md`). So the export has every such way, and
-the test takes each for the first. It also leaves the type arguments out of
-both sides' function names, since Go's builder writes `Rows<Order>.fold` where
+from any of them (`rust/go-defects.md`). So the export has the ways to each such
+call, of each walk that a row is of, and the test takes any of them for the
+first. A call that ties with no other is held to its one way. The notes that say
+where the project's code leads to a call change with the way, and the export
+lacks them, so those of such a call are left out. The type arguments are left out
+of both sides' function names, since Go's builder writes `Rows<Order>.fold` where
 `nomi-build` writes `Rows.fold`.
 
 All paths are absolute, and without the variables each test checks nothing. The
@@ -1262,8 +1265,8 @@ and `NOMI_EFFECTS_DIFFER=<file>` writes both sides of each row that differs.
 ### The Rust command
 
 The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
-`fmt`, `types`, `new`, `init`, `add`, `remove`, `update`, `fetch`, `outdated`,
-`cache`, `lsp`, `dap`, `version` and `help`, with no Go. It is the crate
+`effects`, `fmt`, `types`, `new`, `init`, `add`, `remove`, `update`, `fetch`,
+`outdated`, `cache`, `lsp`, `dap`, `version` and `help`, with no Go. It is the crate
 `nomi-cli`, whose `main.rs` has the one table of commands. Those that load a
 program to run it are in `nomi_compile::command`. The package commands are
 `nomi_project::packages`, the servers `nomi-lsp` and `nomi-dap`, and the others
@@ -1276,6 +1279,12 @@ that the Rust compiler or engine lacks. Its `check` reports each function that
 source. It lowers every function of the program, so it may report one that
 nothing reaches, and it does not see what only the engine lacks. Its `test`
 reports a test that has such a gap as `BLOCKED`, and exits with 1.
+
+`nomi_compile::command::program` holds each program to the lists of effects in
+its `nomi.toml` when it makes the image, for `run`, `test`, `check` and
+`build` alike. A program that no list holds is not walked. What `nomi update`
+says of effects is compared in "Effects" alone, since no line has a package that
+a server can update.
 
 ```sh
 cargo run --release --manifest-path rust/Cargo.toml -p nomi-cli -- test tests/02-testing

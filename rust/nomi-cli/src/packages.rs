@@ -2,12 +2,16 @@
 //! loaded: `nomi_project::packages` over the client of `nomi-host` and the
 //! parser.
 //!
-//! `nomi add` and `nomi update` also say in Go which effects the code of a
-//! dependency has (`cmd/nomi/dependency_reach.go`). That is not here.
+//! `nomi add` and `nomi update` then say which effects the code of a dependency
+//! has, for which `nomi_compile::command::effects` checks the project's
+//! programs.
 
 use std::io::IsTerminal;
+use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
+use nomi_compile::command::effects::{self, Reach};
 use nomi_compile::command::{say, Ended};
 use nomi_compile::load::fetch_with;
 use nomi_compile::std::locale_data;
@@ -22,9 +26,12 @@ pub use command::{ADD, FETCH, OUTDATED, REMOVE, UPDATE};
 const ANSWERS: Duration = Duration::from_secs(10 * 60);
 
 /// What this process does for a fetch.
+#[derive(Default)]
 struct Machine {
     /// Whether it says what is fetched.
     logs: bool,
+    /// What the project reached before an update, when it checked.
+    before: Mutex<Option<Reach>>,
 }
 
 impl Host for Machine {
@@ -43,6 +50,11 @@ impl Host for Machine {
         }
     }
 
+    fn updating(&self, root: &Path) {
+        let mut before = self.before.lock().unwrap_or_else(PoisonError::into_inner);
+        *before = effects::reach(root).ok();
+    }
+
     fn imports(&self, text: &str) -> Vec<Import> {
         let all = imported(text).into_iter();
         all.map(|(line, name)| Import { line, name }).collect()
@@ -51,11 +63,22 @@ impl Host for Machine {
 
 /// Runs the command `name` with `args`, the words after it.
 pub fn run(name: &str, args: &[String]) -> Ended {
-    let host = Machine { logs: true };
+    // The project is loaded too, to say what a dependency can do.
+    fetch_before_a_load(name == "add" && args.iter().any(|x| x == "--offline"));
+    let host = Machine {
+        logs: true,
+        ..Machine::default()
+    };
     let session = Session::of_command(Settings::of_command(locale_data), &host);
     let done = command::run(name, args, &session);
     let done = done.unwrap_or_else(|| Err(format!("nomi {name}: no such command")))?;
     write_standard(Standard::Output, done.text.as_bytes());
+    let before = host.before.lock().unwrap_or_else(PoisonError::into_inner);
+    let text = match &done.entries[..] {
+        [added] if name == "add" => effects::added(&done.root, added),
+        entries => effects::updated(&done.root, entries, before.as_ref()),
+    };
+    write_standard(Standard::Output, text.as_bytes());
     Ok(0)
 }
 
@@ -65,6 +88,7 @@ pub fn run(name: &str, args: &[String]) -> Ended {
 pub fn fetch_before_a_load(is_offline: bool) {
     let host = Machine {
         logs: std::io::stderr().is_terminal(),
+        ..Machine::default()
     };
     fetch_with(Box::new(move |root| {
         let mut session = Session::of_command(Settings::of_command(locale_data), &host);
