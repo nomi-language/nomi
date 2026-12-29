@@ -75,6 +75,14 @@ impl Inspected {
         }
     }
 
+    /// The value, unless it is an entry of a Map, which is two.
+    pub(crate) fn value(&self) -> Option<&Value> {
+        match &self.what {
+            What::Value(value) => Some(value),
+            What::Entry(..) => None,
+        }
+    }
+
     fn of(&self, value: &Value) -> Inspected {
         Inspected::new(&self.program, value)
     }

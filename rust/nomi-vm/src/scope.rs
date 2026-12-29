@@ -47,6 +47,11 @@ impl Scope {
         Scope { shielded, ..self }
     }
 
+    /// The app fields that are in force.
+    pub(crate) fn app(&self) -> Option<Shared<Record>> {
+        self.app.clone()
+    }
+
     /// The app fields a function value made here keeps.
     pub(crate) fn kept(&self) -> Option<Shared<Record>> {
         self.app.clone().filter(|_| self.keeps)

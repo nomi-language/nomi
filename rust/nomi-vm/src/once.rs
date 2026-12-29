@@ -21,6 +21,19 @@ pub(crate) struct Cell {
 }
 
 impl Cell {
+    /// The binding, once something has computed it.
+    pub(crate) fn value(&self) -> Option<&Value> {
+        self.value.get()
+    }
+
+    /// One that has a value already.
+    pub(crate) fn of(value: Value) -> Cell {
+        Cell {
+            value: value.into(),
+            forced: Mutex::default(),
+        }
+    }
+
     /// The task that computes it is no more.
     pub(crate) fn abandon(&self) {
         *locked(&self.forced) = None;

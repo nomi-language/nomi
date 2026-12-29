@@ -985,8 +985,10 @@ NOMI_LSP_EXPORT=<empty dir> NOMI_LSP_EXPORT_ONLY=quick go test ./internal/lsp -r
 The crate `nomi-lsp` holds the language server. Its design is in its crate doc.
 It publishes diagnostics and answers for outlines, workspace symbols, lenses,
 links and formatting. It leads to definitions, types and implementations, finds
-references, highlights and calls, and renames names and files. It says what it
-answers when it starts, and an editor asks for nothing else.
+references, highlights and calls, and renames names and files. It shows hovers
+and the signature of a call, whose text the crate `nomi-hover` writes without
+knowing the protocol. It says what it answers when it starts, and an editor asks
+for nothing else.
 
 `rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
 `rust/nomi-lsp/tests/export/` opens each program of a `TestLSPExport` tree in
@@ -995,7 +997,9 @@ that `rust/nomi-lsp/tests/differs.txt` does not list, or when a listed one
 agrees. A request about a place has many rows, so for those a line of the list
 has how many of a program's differ for one reason. `NOMI_LSP_UPDATE=1` writes
 the list. `NOMI_LSP_SHOW=1` prints both answers of a row whose reason is not
-known, and `NOMI_LSP_SHOW=places` those of the requests about a place. An export
+known, and `NOMI_LSP_SHOW=places` those of the requests about a place.
+`NOMI_LSP_SHOW=hover` prints those of one kind, and
+`NOMI_LSP_KINDS=hover,signature` asks the rows of those kinds alone. An export
 of fewer programs is held to the lines of its own.
 
 The parser's errors are held this way too. What the checker reports is only
@@ -1007,8 +1011,30 @@ The path is absolute:
 NOMI_LSP_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test export -- --nocapture
 ```
 
+`NOMI_LSP_ONLY` names the parts of the export to run, with a comma between
+them: a set, or a directory below one, as in `edits,files/lib/sql`. Without it
+the test runs everything. It prints how long each set took and which sessions
+took the longest. A set holds what a change to these modules can move:
+
+| Set | Time | What it asks | Run it for a change to |
+|---|---|---|---|
+| `broken` | 9 s | A file at each stage of being typed | `document`, `diagnostics`, `position`, the parser |
+| `edits` | 2 s | A project of which three files are open | `checker`, `view`, `reading`, `library` |
+| `snippets` | 11 s | What the Go server's tests ask, in small programs | A module that answers a request: `definition`, `references`, `rename`, `calls`, `hover` and the like; `nomi-query`, `nomi-hover` |
+| `projects` | 33 s | A whole project, its manifest and its catalogs | `index`, `file_rename`, `links`, `uri`, `library` |
+| `files/<directory>` | 37 s for `lib` | Every name of the repository's own files there | `symbols`, `lenses`, `references`, `view`; `nomi-query`, `nomi-hover` and the checker |
+
+`rust/nomi-lsp/tests/early.rs` holds what the server says of an edited file
+before it has checked the program. It removes a line from files of the
+repository and requires that everything said early is also said of the whole
+program. A plain run takes about 24 edits. `NOMI_LSP_EARLY=1` takes all 1,100,
+in half a minute, and is for a change to `diagnostics::needs_others` or a new
+kind of problem. `--nocapture` prints which codes were left for the whole
+check.
+
 `what_an_edit_costs` measures the time from an edit to its diagnostics in a
-generated project. It prints the times and holds them to nothing:
+generated project, first those of the edited file and then those of its whole
+program. It prints the times and the server's memory and holds them to nothing:
 
 ```sh
 NOMI_GENPROJECT_DIR=<empty dir> NOMI_GENPROJECT_LINES=50000 go test ./internal/projectgen -run '^TestWriteGeneratedProject$' -count=1 -v

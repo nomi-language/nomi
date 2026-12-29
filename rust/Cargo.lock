@@ -1071,6 +1071,7 @@ version = "0.0.0"
 dependencies = [
  "nomi-check",
  "nomi-compile",
+ "nomi-effects",
  "nomi-host",
  "nomi-lsp",
  "nomi-project",
@@ -1136,6 +1137,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-hover"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-format",
+ "nomi-query",
+ "nomi-syntax",
+]
+
+[[package]]
 name = "nomi-image"
 version = "0.0.0"
 
@@ -1156,6 +1167,7 @@ dependencies = [
  "nomi-compile",
  "nomi-crypto",
  "nomi-format",
+ "nomi-hover",
  "nomi-project",
  "nomi-query",
  "nomi-syntax",

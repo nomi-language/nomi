@@ -2,7 +2,11 @@
 //!
 //! A [`View`] never changes. The checker makes one of each program that it
 //! checks, and a request that holds one goes on with it whatever is edited.
-//! [`Views`] keeps the last ones.
+//! [`Views`] keeps the last ones, as many as its owner says.
+//!
+//! A program of a few small files takes 5.4 MB, which is its own table of what
+//! std declares, and 3 ms to check when nothing else runs. The one of a package that is large
+//! takes more for its own files.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -10,8 +14,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use nomi_check::arena::{FileId, ImplId};
 use nomi_check::program::{Means, Program};
-use nomi_check::source::Sources;
-use nomi_compile::load::{self, Reading, Unread};
+use nomi_check::source::{Sources, Stop};
+use nomi_compile::load::{self, Reading};
 use nomi_query::Place;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
@@ -19,10 +23,6 @@ use serde_json::{json, Value};
 use crate::library::{module_of, Library};
 use crate::position::{Lines, Range};
 use crate::uri;
-
-/// How many programs [`Views`] keeps. Each has a table of std's declarations,
-/// some 10 MB.
-const KEPT: usize = 4;
 
 pub struct View {
     pub sources: Sources,
@@ -33,20 +33,41 @@ pub struct View {
     library: Arc<Library>,
 }
 
+/// Why there is no [`View`] of a program.
+pub enum Unchecked {
+    /// The project is not one that loads.
+    Unread(String),
+    /// Nothing wants it any more.
+    Stopped,
+}
+
 impl View {
-    /// Checks the program that starts in `entries`, or says why the project
-    /// does not load. A file with syntax errors is checked for what the parser
-    /// reads of it.
+    /// Checks the program that starts in `entries`, with the bodies of the
+    /// file at `only` alone when there is one. A file with syntax errors is
+    /// checked for what the parser reads of it.
     pub fn check(
         library: &Arc<Library>,
         entries: &[PathBuf],
         reading: &Reading,
-    ) -> Result<View, String> {
+        only: Option<&Path>,
+        stop: &Stop,
+    ) -> Result<View, Unchecked> {
         let loaded = load::starting_in(&library.sources, entries, reading);
-        let loaded = loaded.map_err(|x: Unread| x.lines())?;
+        if stop() {
+            return Err(Unchecked::Stopped);
+        }
+        let mut loaded = loaded.map_err(|x| Unchecked::Unread(x.lines()))?;
+        loaded.sources.stop = Some(stop.clone());
         // Std's bodies are not checked: they are this binary's own.
-        let is_own = |file| loaded.paths.contains_key(&file);
-        let program = nomi_check::check_bodies_of(&loaded.sources, is_own);
+        let wanted = |file| {
+            let path = loaded.paths.get(&file);
+            path.is_some_and(|x| only.is_none_or(|only| only == x))
+        };
+        let program = nomi_check::check_bodies_of(&loaded.sources, wanted);
+        if stop() {
+            return Err(Unchecked::Stopped);
+        }
+        loaded.sources.stop = None;
         Ok(View {
             files: loaded.paths.iter().map(|x| (x.1.clone(), *x.0)).collect(),
             sources: loaded.sources,
@@ -202,20 +223,51 @@ impl<'v> Written<'v> {
 }
 
 /// The programs that were checked last, by the file each starts in.
-#[derive(Default)]
-pub struct Views(Mutex<Vec<(PathBuf, Arc<View>)>>);
+pub struct Views {
+    held: Mutex<Vec<(PathBuf, Arc<View>)>>,
+    most: usize,
+}
 
 impl Views {
-    /// Puts `view` in the place of the one of the same entry.
+    /// Keeps the last `most`.
+    pub fn new(most: usize) -> Views {
+        let held = Mutex::default();
+        Views { held, most }
+    }
+
+    /// Drops every one with the file at `path`.
+    pub fn forget(&self, path: &Path) {
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        held.retain(|x| !x.1.files.contains_key(path));
+    }
+
+    pub fn clear(&self) {
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        held.clear();
+    }
+
+    /// Puts `view` in the place of the one of the same entry. What was not asked
+    /// for yet is the first to go, so a check of many programs in turn drops
+    /// none of those in use.
     pub fn put(&self, entry: &Path, view: Arc<View>) {
-        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         held.retain(|x| x.0 != entry);
-        held.insert(0, (entry.to_path_buf(), view));
-        held.truncate(KEPT);
+        held.truncate(self.most.saturating_sub(1));
+        held.push((entry.to_path_buf(), view));
+    }
+
+    pub fn has(&self, entry: &Path) -> bool {
+        let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        held.iter().any(|x| x.0 == entry)
     }
 
     pub fn get(&self, entry: &Path) -> Option<Arc<View>> {
         self.find(|x, _| x == entry)
+    }
+
+    /// The one that was asked for last.
+    pub fn last(&self) -> Option<Arc<View>> {
+        self.find(|_, _| true)
     }
 
     /// The last one with the file at `path`, which may have changed since.
@@ -224,7 +276,7 @@ impl Views {
     }
 
     fn find(&self, is_it: impl Fn(&Path, &View) -> bool) -> Option<Arc<View>> {
-        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         let at = held.iter().position(|x| is_it(&x.0, &x.1))?;
         // What is asked for again is kept before what is not.
         held[..=at].rotate_right(1);

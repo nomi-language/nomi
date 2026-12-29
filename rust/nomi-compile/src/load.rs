@@ -90,6 +90,9 @@ pub struct Reading<'r> {
     /// Whether a file that does not parse is read, for what the parser
     /// recovers of it. `Source::errors` has why.
     pub takes_broken: bool,
+    /// The files of an earlier read. One whose text is the same is not parsed
+    /// again.
+    pub kept: Option<&'r Sources>,
 }
 
 impl Reading<'_> {
@@ -100,6 +103,7 @@ impl Reading<'_> {
             bound: None,
             text: &|path| fs::read_to_string(path),
             takes_broken: false,
+            kept: None,
         }
     }
 }
@@ -195,6 +199,7 @@ pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
             None => fs::read_to_string(path),
         },
         takes_broken: true,
+        kept: None,
     };
     let mut walk = Walk::of(project, root.clone(), &[at(of.entry)]);
     walk.held = texts.keys().cloned().collect();
@@ -313,7 +318,10 @@ fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unre
     while let Some(next) = walk.next() {
         let text = (reading.text)(&next.path).map_err(|e| disk(&next.path, e))?;
         let key = &walk.project.packages[next.package].key;
-        let file = match sources.add(key, &next.module, &text) {
+        let kept = reading.kept;
+        let kept = kept.and_then(|x| sources.add_kept(x, key, &next.module, &text));
+        let added = kept.map_or_else(|| sources.add(key, &next.module, &text), Ok);
+        let file = match added {
             Ok(file) => file,
             Err(_) if reading.takes_broken => sources.add_broken(key, &next.module, &text),
             Err(why) if sources.entry.is_none() => {
@@ -361,7 +369,7 @@ fn of_syntax(path: &Path, text: &str, all: &[ParseError]) -> Vec<Report> {
 /// The errors of a text that does not parse, in the order they are in. The one
 /// it is refused with, `first`, stands for its line unless the parser finds it
 /// again when it goes on (`allSyntaxErrors` in internal/frontend).
-fn every_error(text: &str, first: ParseError) -> Vec<ParseError> {
+pub(crate) fn every_error(text: &str, first: ParseError) -> Vec<ParseError> {
     let mut all = parse_all(&lex(text.as_bytes())).err().unwrap_or_default();
     if !all.iter().any(|x| x.repeats(&first)) {
         all.retain(|x| x.pos.line != first.pos.line);

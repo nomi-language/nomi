@@ -430,12 +430,15 @@ impl Session {
     /// The range of the call, the lambda or the name at `pos`. The engine has
     /// where a call or a lambda starts, or the place of its `(`.
     fn written(&self, pos: &Position) -> Option<Value> {
-        let file = match self.files.get(&pos.file) {
+        let file = match self.expressions.files.get(&pos.file) {
             Some(file) => *file,
-            None => self.sources.find(pos.file.strip_suffix(".nomi")?)?,
+            None => self
+                .expressions
+                .sources
+                .find(pos.file.strip_suffix(".nomi")?)?,
         };
         let mut found = None;
-        for node in &self.sources[file].tree {
+        for node in &self.expressions.sources[file].tree {
             walk(node.view(), &mut |head, shape| {
                 let is_one = cast::<Call>(shape).is_some() || cast::<Lambda>(shape).is_some();
                 let is_name = cast::<Ident>(shape).is_some();

@@ -1,0 +1,12 @@
+[package]
+name = "nomi-hover"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nomi-check = { path = "../nomi-check" }
+nomi-format = { path = "../nomi-format" }
+nomi-query = { path = "../nomi-query" }
+nomi-syntax = { path = "../nomi-syntax" }

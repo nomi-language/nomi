@@ -12,6 +12,7 @@ use std::rc::Rc;
 
 use nomi_build::body::{Body, Embedded, Site};
 use nomi_build::input::*;
+use nomi_build::program::Last;
 use nomi_check::arena::{self, DeclId, Id, ParamId};
 use nomi_check::known::Item;
 use nomi_check::made::{self, Given};
@@ -280,6 +281,21 @@ impl<'a> World<'a> {
 
     pub fn file_id(&self, file: arena::FileId) -> FileId {
         FileId(file.index() as u32)
+    }
+
+    /// The functions of a file's own from `line` on, and the checks of the
+    /// literals there.
+    pub fn since_line(&self, file: arena::FileId, line: u32) -> Result<Last> {
+        let mut last = Last::default();
+        for of in self.declared()?.functions {
+            let program = self.program.borrow();
+            let decl = &program.decls[self.fn_decl(of.func)];
+            if decl.file == file && decl.pos.line >= line {
+                last.functions.push(of);
+            }
+        }
+        last.sites = self.sites.since_line(self, file, line);
+        Ok(last)
     }
 
     pub fn entry_file(&self) -> arena::FileId {

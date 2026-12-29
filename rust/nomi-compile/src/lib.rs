@@ -18,6 +18,8 @@
 //!
 //! `records` words what a run of tests came to, for a tool that reads it.
 //!
+//! [`expression`] compiles what a debugger evaluates where a program stands.
+//!
 //! [`effects`] walks the image for the effects that the program can have, and
 //! holds it to its `nomi.toml`'s lists.
 //!
@@ -34,6 +36,7 @@ pub mod command;
 pub mod compiler;
 pub mod effects;
 mod entries;
+pub mod expression;
 mod literals;
 pub mod load;
 mod reader;

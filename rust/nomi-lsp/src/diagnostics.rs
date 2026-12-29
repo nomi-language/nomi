@@ -5,8 +5,9 @@ use std::cell::OnceCell;
 use nomi_check::arena::FileId;
 use nomi_check::aside::Aside;
 use nomi_check::diagnostic::{Diagnostic, Problem, Severity};
-use nomi_check::program::Program;
-use nomi_check::source::Sources;
+use nomi_check::lack::Lack;
+use nomi_check::rules::onces::Cyclic;
+use nomi_check::rules::unused::Unused;
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::token::{Pos, TokenKind};
@@ -14,6 +15,7 @@ use serde_json::{json, Value};
 
 use crate::position::{Lines, Range};
 use crate::recover::Panic;
+use crate::view::View;
 
 const ERROR: u8 = 1;
 const WARNING: u8 = 2;
@@ -96,25 +98,51 @@ pub fn of_parser(text: &str, errors: &[ParseError]) -> Vec<Value> {
 
 /// What a check of a program found, and what it takes to write it.
 pub struct Shown<'c> {
-    pub sources: &'c Sources,
-    pub program: &'c Program,
+    pub view: &'c View,
     /// Whether the editor shows the other places that an error names. For one
     /// that does not, they are lines of the message.
     pub takes_related: bool,
-    pub uri: &'c dyn Fn(FileId) -> Option<String>,
+    /// For a check of some bodies alone, what the last one of them all said
+    /// of the file. Without it `view` has every body.
+    pub said: Option<&'c [Value]>,
+}
+
+/// Whether a check of a file's own bodies alone may find `problem` in the file
+/// and be wrong. Each kind here follows from what the bodies of other files
+/// do. One that such a check misses is in no list: the whole check adds it.
+pub fn needs_others(problem: &Problem) -> bool {
+    match problem {
+        // An import is there for its impls too, which any file may use. The
+        // names of the bodies are the file's own.
+        Problem::Unused(Unused::Module(_) | Unused::Parent(_) | Unused::Name { .. }) => true,
+        // Said once for a type and an interface, in the first file that asks
+        // for the impl. The others are places beside it.
+        Problem::Lack(Lack::Impl { .. }) => true,
+        // It names the first of the reads that a program reaches in any file.
+        Problem::Unbooted(_) => true,
+        // It names the shortest way through the bodies of any file.
+        Problem::Cyclic(Cyclic::Value { .. }) => true,
+        _ => false,
+    }
+}
+
+/// Whether two diagnostics say the same, wherever they are.
+fn is_same(a: &Value, b: &Value) -> bool {
+    a["code"] == b["code"] && a["message"] == b["message"]
 }
 
 impl Shown<'_> {
     /// What is wrong with `file`, or with its catalog for `locale`. What the
     /// parser says comes first.
     pub fn of(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
-        let source = &self.sources[file];
+        let (sources, program) = (&self.view.sources, &self.view.program);
+        let source = &sources[file];
         let mut out = match locale {
             None if !source.errors.is_empty() => of_parser(&source.text, &source.errors),
             _ => Vec::new(),
         };
-        let all = self.program.diagnostics.iter();
-        let all = all.chain(&self.program.warnings);
+        let all = program.diagnostics.iter();
+        let all = all.chain(&program.warnings);
         let mut its = all
             .filter(|x| x.file == file && x.catalog.as_deref() == locale)
             .peekable();
@@ -122,11 +150,17 @@ impl Shown<'_> {
             return out;
         }
         let text = match locale {
-            None => &self.sources[file].text,
-            Some(locale) => self.sources.catalog_text(file, locale).unwrap_or_default(),
+            None => &source.text,
+            Some(locale) => sources.catalog_text(file, locale).unwrap_or_default(),
         };
         let extents = Extents::new(text);
-        out.extend(its.map(|x| self.one(x, &extents)));
+        out.extend(its.filter_map(|x| {
+            let shown = self.one(x, &extents);
+            // What was right before the edit stays until the whole check.
+            let is_known = |said: &[Value]| said.iter().any(|x| is_same(x, &shown));
+            let waits = needs_others(&x.problem) && self.said.is_some_and(|x| !is_known(x));
+            (!waits).then_some(shown)
+        }));
         out
     }
 
@@ -148,15 +182,16 @@ impl Shown<'_> {
             (_, Severity::Warning) => (WARNING, NOMI),
             (_, Severity::Hint) => (HINT, NOMI),
         };
-        let mut message = helped(&x.problem.message(self.program), &x.hints(self.program));
+        let (sources, program) = (&self.view.sources, &self.view.program);
+        let mut message = helped(&x.problem.message(program), &x.hints(program));
         let mut related = Vec::new();
         for beside in &x.related {
-            let Some(uri) = (self.uri)(beside.file) else {
+            let Some(uri) = self.view.uri(beside.file) else {
                 continue;
             };
-            let what = beside.what.message(self.program);
+            let what = beside.what.message(program);
             if self.takes_related {
-                let lines = Lines::new(&self.sources[beside.file].text);
+                let lines = Lines::new(&sources[beside.file].text);
                 let end = match beside.end.is_known() {
                     true => beside.end,
                     false => beside.pos,
