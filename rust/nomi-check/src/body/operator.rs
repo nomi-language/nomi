@@ -19,7 +19,7 @@ use crate::rational::Rational;
 use crate::types::{FuncType, TypeKind};
 use crate::unchosen::Why;
 
-use super::block::{piped, ungrouped};
+use super::block::{asserting, piped, ungrouped};
 use super::call::{in_order, Applied, Arg, Callee};
 use super::literal::{literal_form, literals_take};
 use super::member::Owner;
@@ -941,8 +941,10 @@ impl<'a> Checker<'_, 'a> {
                 self.returned_by(result)
             }
             NodeKind::Todo(_) | NodeKind::Unreachable(_) => self.expr(stage),
-            NodeKind::Assertion(x) if x.expr.is_none() => {
-                self.asserted(inner, x, ty);
+            NodeKind::Assertion(x) => {
+                self.note_assertion(inner.head.id, ty);
+                let keyword = asserting(x);
+                self.misshapen(inner.head.pos, Misshapen::AssertionStage { keyword });
                 None
             }
             NodeKind::Ident(x) if *x.name == *"todo" && self.find("todo").is_none() => {

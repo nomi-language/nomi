@@ -2078,3 +2078,23 @@ fn held()
     x = io.io
     _ = x
 end
+
+=== assertions of nothing and assertions as stages
+fn holds(x: Int) -> Result<Unit, AssertionFailure>
+    (x == 1) |> assert
+    x |> (assert x == 1)
+    Ok(Unit)
+end
+
+test "bare"
+    refute
+    assert
+end
+
+test "piped"
+    x = 1 == 2
+    x |> assert
+    x |> refute
+    y = Some(1) |> assert
+    _ = y
+end

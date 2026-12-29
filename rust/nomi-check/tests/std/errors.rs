@@ -374,3 +374,24 @@ fn a_file_is_no_member_of_a_file() {
     let text = "import std::io\n\nfn main()\n  io.\n  io.print(1)\nend\n";
     assert_eq!(errors(text), ["5:3 file 'io' has no member 'io'"]);
 }
+
+#[test]
+fn an_assertion_asserts_something() {
+    let text = "test \"t\"\n  refute\n  assert\nend\n";
+    let want = [
+        "2:3 `refute` requires an expression",
+        "3:3 `assert` requires an expression",
+    ];
+    assert_eq!(errors(text), want);
+}
+
+/// An assertion is no stage of a pipe, with or without an expression.
+#[test]
+fn an_assertion_is_no_stage() {
+    let text = "test \"t\"\n  x = 1 == 2\n  x |> assert\n  x |> refute\nend\n";
+    let want = [
+        "3:8 `assert` must be placed at the head of the pipeline",
+        "4:8 `refute` must be placed at the head of the pipeline",
+    ];
+    assert_eq!(errors(text), want);
+}

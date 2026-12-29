@@ -96,6 +96,14 @@ pub enum Misshapen {
     },
     /// `dbg` alone, where nothing is piped to it.
     DbgOfNothing,
+    /// `assert` or `refute`, as `keyword` says, with nothing after it.
+    AssertsNothing {
+        keyword: &'static str,
+    },
+    /// `x |> assert`
+    AssertionStage {
+        keyword: &'static str,
+    },
     ScopeNotNamed,
     /// `{..}`
     ChangesNothing,
@@ -349,6 +357,12 @@ impl Misshapen {
             }
             Misshapen::DbgOfNothing => {
                 "`dbg` requires an expression unless it is used as a pipe stage".into()
+            }
+            Misshapen::AssertsNothing { keyword } => {
+                format!("`{keyword}` requires an expression")
+            }
+            Misshapen::AssertionStage { keyword } => {
+                format!("`{keyword}` must be placed at the head of the pipeline")
             }
             Misshapen::ScopeNotNamed => {
                 "a concurrent block names its scope: `concurrent scope`".into()
