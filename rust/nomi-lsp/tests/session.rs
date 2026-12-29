@@ -484,7 +484,7 @@ fn tokens(session: &mut Session, uri: &str) -> Vec<(u64, u64, u64, u64)> {
 #[test]
 fn what_a_program_says_once_it_is_lowered() {
     let manifest = "[package]\nname = \"app\"\n\n[effects.self]\neffects = []\n";
-    let text = "import std::date.Date\n\nfn greet()\n    println(\"hi\")\nend\n\nfn main()\n    greet()\n    _ = Date\"2026-02-30\"\nend\n";
+    let text = "import\n    std::calendar.Date\n    std::io\nend\n\nfn greet()\n    io.print(\"hi\")\nend\n\nfn main()\n    greet()\n    _ = Date\"2026-02-30\"\nend\n";
     let folder = Folder::new("lowered", &[("nomi.toml", manifest), ("main.nomi", text)]);
     let uri = folder.uri("main.nomi");
     let mut session = Session::new(&folder.0);
@@ -496,13 +496,12 @@ fn what_a_program_says_once_it_is_lowered() {
     let refresh = |x: &Value| x["method"] == "workspace/semanticTokens/refresh";
     session.open(&uri, text);
     session.settles(&uri, &[]);
-    let errors = [(3, "std::io"), (8, "2026-02-30")];
-    // An error of a literal is said without those of the lists, as Go does.
+    let errors = [(11, "2026-02-30"), (6, "std::io")];
     session.next(refresh);
     session.settles(&uri, &errors[..]);
     let has = "Has effects: `std::io`, which `nomi.toml` does not allow in";
-    assert!(hover(&mut session, (3, 5)).contains(has));
-    let of_main = hover(&mut session, (6, 4));
+    assert!(hover(&mut session, (6, 8)).contains(has));
+    let of_main = hover(&mut session, (9, 4));
     assert!(of_main.contains("`std::io` through `greet`"), "{of_main}");
     let acting = |session: &mut Session| {
         let params = json!({"textDocument": {"uri": uri}});
@@ -511,16 +510,16 @@ fn what_a_program_says_once_it_is_lowered() {
         let modifiers = data.as_array().unwrap().iter().skip(4).step_by(5);
         modifiers.filter(|x| x.as_u64() == Some(4)).count()
     };
-    // `greet`, its `println`, `main` and its `greet`.
+    // `greet`, its `io.print`, `main` and its `greet`.
     assert_eq!(acting(&mut session), 4);
 
     // They are of the text that was lowered.
-    let pure = text.replace("    println(\"hi\")", "    _ = 1").replace("02-30", "02-28");
+    let pure = text.replace("    std::io\n", "").replace("io.print(\"hi\")", "_ = 1").replace("02-30", "02-28");
     session.edit(&uri, &pure);
     assert_eq!(acting(&mut session), 0);
     session.next(refresh);
     session.settles(&uri, &[]);
-    assert!(!hover(&mut session, (6, 4)).contains("Has effects"));
+    assert!(!hover(&mut session, (8, 4)).contains("Has effects"));
 }
 
 #[test]
@@ -989,10 +988,13 @@ fn what_an_edit_costs() {
                     let answer = session.ask_at("textDocument/definition", uri, place, json!({}));
                     answer.unwrap();
                     whole.push(sent.elapsed());
-                    // The colors are asked for again once it is lowered, which
-                    // begins 400 ms after the edit.
-                    session.next(|x| x["method"] == "workspace/semanticTokens/refresh");
-                    lowered.push(sent.elapsed());
+                    if uri == main {
+                        // The colors are asked for again once it is lowered,
+                        // which begins 400 ms after the edit. Nothing in the
+                        // hub acts, so its colors stay.
+                        session.next(|x| x["method"] == "workspace/semanticTokens/refresh");
+                        lowered.push(sent.elapsed());
+                    }
                 }
             }
             took.sort();
@@ -1013,10 +1015,9 @@ fn what_an_edit_costs() {
                     "  and its program: median {:?}, most {:?}",
                     whole[4], whole[8]
                 );
-                println!(
-                    "  and its effects: median {:?}, most {:?}",
-                    lowered[4], lowered[8]
-                );
+            }
+            if let [.., most] = lowered[..] {
+                println!("  and its effects: median {:?}, most {most:?}", lowered[4]);
             }
         }
         session.edit(uri, text);

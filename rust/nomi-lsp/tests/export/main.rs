@@ -533,6 +533,9 @@ fn why_errors(own: &Value, of_go: &Value) -> Option<String> {
                     false => "Go shows an error at the end of the text over its first word",
                 });
             }
+            None if error["code"] == "not-supported-yet" => {
+                why.insert("Go's compiler does not lower the function");
+            }
             None => return None,
         }
     }

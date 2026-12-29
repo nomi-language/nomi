@@ -997,7 +997,8 @@ editor asks for nothing else.
 
 `rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
 `rust/nomi-lsp/tests/export/` opens each program of a `TestLSPExport` tree in
-a server and asks every question the server takes. It fails when a row differs
+a server and asks every question the server takes, once the server has lowered
+the open files and has nothing left to do. It fails when a row differs
 that `rust/nomi-lsp/tests/differs.txt` does not list, or when a listed one
 agrees. A request about a place has many rows, so for those a line of the list
 has how many of a program's differ for one reason. The items of an answer about
@@ -1045,7 +1046,8 @@ check.
 
 `what_an_edit_costs` measures the time from an edit to its diagnostics in a
 generated project, first those of the edited file and then those of its whole
-program, and to its semantic tokens. It prints the times and the server's memory and holds them to nothing:
+program, to its semantic tokens, and to what its lowered program says, which
+begins 400 ms after the last edit. It prints the times and the server's memory and holds them to nothing:
 
 ```sh
 NOMI_GENPROJECT_DIR=<empty dir> NOMI_GENPROJECT_LINES=50000 go test ./internal/projectgen -run '^TestWriteGeneratedProject$' -count=1 -v

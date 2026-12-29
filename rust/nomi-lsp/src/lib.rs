@@ -48,6 +48,11 @@
 //! and wait for none. The errors are published with those of the check, and
 //! the editor is told to ask for the colors again.
 //!
+//! A call through an interface has the effects of the implementations that the
+//! program has values of. In a file alone, a function that is handed a `Conn`
+//! has none of its caller's. The errors of an `[effects]` table are said where
+//! the code is, and not in `nomi.toml`.
+//!
 //! # A name's places
 //!
 //! `nomi-query` says what a name stands for. [`references::mentions`] finds
