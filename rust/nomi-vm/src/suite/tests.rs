@@ -694,9 +694,13 @@ fn a_test_that_runs_past_its_limit_fails_and_says_where_it_was() {
         let limit = Some(Duration::from_millis(20));
         let run = run_tests(&[image(whole(b))], limit, u64::MAX, Clock::Real).ran;
         let printed = utf8(run.output.stdout);
-        let want = "FAIL slow\n  line 1: did not finish within 20ms, so it was stopped\n  \
-                    it was running:\n    :1 in slow\n  help: ";
-        assert!(printed.starts_with(want), "{printed}");
+        // The body of a test keeps its frame when it calls last.
+        let calls = "    :1 in slow\n".repeat(if waits { 1 } else { 2 });
+        let want = format!(
+            "FAIL slow\n  line 1: did not finish within 20ms, so it was stopped\n  \
+             it was running:\n{calls}  help: "
+        );
+        assert!(printed.starts_with(&want), "{printed}");
         assert!(printed.contains("\nok quick\n"), "{printed}");
     }
 }
