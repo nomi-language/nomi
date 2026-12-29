@@ -91,6 +91,7 @@
 //! own place alone: no declaration joins it to the others, so it has no
 //! references and a rename refuses it.
 
+pub mod actions;
 pub mod calls;
 pub mod checker;
 pub mod completion;

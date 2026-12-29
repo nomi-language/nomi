@@ -1,0 +1,290 @@
+//! The rows of code actions, and what becomes of a text that one is applied
+//! to.
+//!
+//! An answer has several actions, and a row has each reason that one of them
+//! is another than Go's. Beside being Go's, an action has to be right: its
+//! edits must leave a text that parses, and a fix one without the diagnostic
+//! that it is for. That is tried on every action of the programs of
+//! `snippets`, as the kind `applied_edits`.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use nomi_compile::load::Reading;
+use nomi_compile::std::locale_data;
+use nomi_lsp::actions::position;
+use nomi_lsp::diagnostics::Shown;
+use nomi_lsp::document::parse;
+use nomi_lsp::library::Library;
+use nomi_lsp::position::Lines;
+use nomi_lsp::uri;
+use nomi_lsp::view::View;
+use nomi_project::Settings;
+use serde_json::{json, Value};
+
+use crate::{Client, Failed, Names, Row};
+
+pub const KINDS: [&str; 2] = ["code_action", "applied_edits"];
+
+/// Asks the `rows` of the program `id`. The edits are `applied` when that kind
+/// is asked for.
+pub fn ask(
+    client: &mut Client,
+    id: &str,
+    rows: Vec<Value>,
+    applied: bool,
+) -> Result<Vec<Row>, Failed> {
+    let mut counts = BTreeMap::<(&str, String), usize>::new();
+    let mut problems = HashMap::new();
+    for row in rows {
+        let names = &client.names;
+        let at = row["at"].as_str().unwrap_or_default();
+        let of_go = row["answer"].as_array().cloned().unwrap_or_default();
+        if at.contains(".toml") {
+            let why = match of_go.is_empty() {
+                true => "",
+                false => "Go has actions in a manifest and in a catalog",
+            };
+            *counts.entry((KINDS[0], why.into())).or_default() += 1;
+            continue;
+        }
+        let (start, end) = at.split_once('-').ok_or("no range in a row")?;
+        let (path, start) = names.place_of(start);
+        let range = names.range(&path, &format!("{start}-{end}"));
+        let range = range.ok_or("no range in a row")?;
+        let shown = row["diagnostics"].as_array().into_iter().flatten();
+        let shown = shown.map(|x| {
+            let mut out = x.clone();
+            let range = x["range"].as_str().and_then(|x| names.range(&path, x));
+            out["range"] = range.unwrap_or_default();
+            out
+        });
+        let shown: Value = shown.collect();
+        let params = json!({
+            "textDocument": {"uri": uri::of(&names.path(&path))},
+            "range": range,
+            "context": {"diagnostics": shown, "only": row["only"]},
+        });
+        let answer = client.ask("textDocument/codeAction", params)?;
+        let names = &client.names;
+        let answer = answer.as_array().cloned().unwrap_or_default();
+        let own: Vec<Value> = answer.iter().map(|x| names.action(x)).collect();
+        let why = match own == of_go {
+            true => String::new(),
+            false => {
+                if std::env::var_os("NOMI_LSP_SHOW").is_some() {
+                    println!("{id} code_action {}\n  own {}\n  go  {}", row["at"], json!(own), json!(of_go));
+                }
+                reason(&own, &of_go)
+            }
+        };
+        *counts.entry((KINDS[0], why)).or_default() += 1;
+        if applied && id.starts_with("snippets/") {
+            let apply = Applied {
+                names,
+                library: &client.library,
+                document: names.path(&path),
+            };
+            for action in &answer {
+                let why = apply.wrong(action, &mut problems);
+                if !why.is_empty() && std::env::var_os("NOMI_LSP_SHOW").is_some() {
+                    println!("{id} applied_edits {} {why}\n  {action}", row["at"]);
+                }
+                *counts.entry((KINDS[1], why)).or_default() += 1;
+            }
+        }
+    }
+    let row = |((kind, why), count): ((&'static str, String), usize)| Row {
+        kind,
+        name: kind.to_string(),
+        why,
+        count,
+    };
+    Ok(counts.into_iter().map(row).collect())
+}
+
+/// How the titles start that name something without a quote.
+const NAMING: [&str; 8] = [
+    "Add import",
+    "Add missing arm ",
+    "Allow",
+    "Remove std::",
+    "Move std::",
+    "Pattern match on the result of",
+    "Write effects",
+    "Write \"",
+];
+
+/// A title without what it names.
+fn about(action: &Value) -> String {
+    let title = action["title"].as_str().unwrap_or_default();
+    if let Some(start) = NAMING.iter().find(|x| title.starts_with(**x)) {
+        return format!("{start}…");
+    }
+    let mut out = String::new();
+    for (i, part) in title.split(['`', '\'']).enumerate() {
+        out += match i % 2 {
+            0 => part,
+            _ => "…",
+        };
+    }
+    out
+}
+
+/// Why the actions of a row are others than Go's.
+fn reason(own: &[Value], of_go: &[Value]) -> String {
+    let mut why = BTreeSet::new();
+    let titles = |x: &[Value]| x.iter().map(|x| x["title"].clone()).collect::<Vec<_>>();
+    let (mine, theirs) = (titles(own), titles(of_go));
+    for x in own {
+        match of_go.iter().find(|y| x["title"] == y["title"]) {
+            Some(y) if x == y => {}
+            Some(y) if x["edits"] == y["edits"] => _ = why.insert(format!("another field: {}", about(x))),
+            Some(_) => _ = why.insert(format!("another edit: {}", about(x))),
+            None => _ = why.insert(format!("Go has no {}", about(x))),
+        }
+    }
+    for x in of_go {
+        if !mine.contains(&x["title"]) {
+            why.insert(format!("only Go has {}", about(x)));
+        }
+    }
+    if why.is_empty() {
+        why.insert(match mine.len() == theirs.len() {
+            true => "another order".to_string(),
+            false => "another number".to_string(),
+        });
+    }
+    why.into_iter().collect::<Vec<_>>().join("; ")
+}
+
+impl Names {
+    /// An action as the export writes it.
+    fn action(&self, x: &Value) -> Value {
+        let mut edits: Vec<Value> = Vec::new();
+        let files = x["edit"]["changes"].as_object();
+        let mut files: Vec<_> = files.into_iter().flatten().collect();
+        files.sort_by_key(|x| x.0);
+        for (uri, of) in files {
+            let file = self.file(uri);
+            let text = self.text(&file);
+            let mut of: Vec<&Value> = of.as_array().into_iter().flatten().collect();
+            of.sort_by_key(|x| position(&x["range"]["start"]));
+            edits.extend(of.into_iter().map(|x| {
+                let at = text.written(&x["range"]);
+                let at = match file == self.document {
+                    true => at,
+                    false => format!("{file}:{at}"),
+                };
+                json!([at, x["newText"]])
+            }));
+        }
+        let mut out = json!({"title": x["title"], "kind": x["kind"], "edits": edits});
+        if x["isPreferred"] == json!(true) {
+            out["preferred"] = json!(true);
+        }
+        out
+    }
+}
+
+/// Tries the actions of one document.
+struct Applied<'c> {
+    names: &'c Names,
+    library: &'c Arc<Library>,
+    document: PathBuf,
+}
+
+type Texts = HashMap<PathBuf, String>;
+
+impl Applied<'_> {
+    fn text(&self, edited: &Texts, path: &Path) -> std::io::Result<String> {
+        if let Some(text) = edited.get(path) {
+            return Ok(text.clone());
+        }
+        let open = path.strip_prefix(&self.names.root).ok();
+        let open = open.and_then(|x| self.names.open.get(x.to_str()?));
+        match open {
+            Some(text) => Ok(text.clone()),
+            None => std::fs::read_to_string(path),
+        }
+    }
+
+    /// What the document's diagnostics say, once `edited` is what it says.
+    fn said(&self, edited: &Texts) -> Vec<String> {
+        let reading = Reading {
+            settings: Settings {
+                is_strict: false,
+                ..Settings::of_command(locale_data)
+            },
+            bound: Some(&self.names.root),
+            text: &|path| self.text(edited, path),
+            takes_broken: true,
+            kept: None,
+        };
+        let entry = std::slice::from_ref(&self.document);
+        let stop: nomi_check::source::Stop = Arc::new(|| false);
+        let Ok(view) = View::check(self.library, entry, &reading, None, &stop) else {
+            return vec!["no program".into()];
+        };
+        let shown = Shown {
+            view: &view,
+            takes_related: true,
+            said: None,
+        };
+        let Some(file) = view.file(&self.document) else {
+            return Vec::new();
+        };
+        let all = shown.of(file, None).into_iter();
+        all.map(|x| x["message"].as_str().unwrap_or_default().to_string())
+            .collect()
+    }
+
+    /// What is wrong with the text that `action` leaves, or "".
+    fn wrong(&self, action: &Value, before: &mut HashMap<PathBuf, Vec<String>>) -> String {
+        let mut edited = Texts::new();
+        let files = action["edit"]["changes"].as_object();
+        for (uri, edits) in files.into_iter().flatten() {
+            let Some(path) = uri::path(uri) else {
+                return "an edit of a file that is no file's".into();
+            };
+            let Ok(text) = self.text(&Texts::new(), &path) else {
+                return "an edit of a file that is not there".into();
+            };
+            let lines = Lines::new(&text);
+            let place = |x: &Value| lines.offset(lines.pos(position(x)));
+            let edits = edits.as_array().into_iter().flatten();
+            let mut edits: Vec<_> = edits
+                .map(|x| (place(&x["range"]["start"]), place(&x["range"]["end"]), &x["newText"]))
+                .collect();
+            edits.sort_by_key(|x| (x.0, x.1));
+            if edits.windows(2).any(|x| x[0].1 > x[1].0) {
+                return format!("edits over each other: {}", about(action));
+            }
+            let mut new = text.clone();
+            for (start, end, with) in edits.into_iter().rev() {
+                new.replace_range(start..end, with.as_str().unwrap_or_default());
+            }
+            let is_source = path.extension().is_some_and(|x| x == "nomi");
+            if is_source && parse(&text).errors.is_empty() && !parse(&new).errors.is_empty() {
+                return format!("a text that does not parse: {}", about(action));
+            }
+            edited.insert(path, new);
+        }
+        let shown = action["diagnostics"].as_array().into_iter().flatten();
+        let shown: Vec<&str> = { shown }.filter_map(|x| x["message"].as_str()).collect();
+        if shown.is_empty() {
+            return String::new();
+        }
+        let head = |x: &str| x.split('\n').next().unwrap_or_default().to_string();
+        let before = before.entry(self.document.clone());
+        let before = before.or_insert_with(|| self.said(&Texts::new()));
+        let after = self.said(&edited);
+        let count = |all: &[String], of: &str| all.iter().filter(|x| head(x) == head(of)).count();
+        let stays = shown.iter().any(|x| count(&after, x) >= count(before, x).max(1));
+        match stays {
+            true => format!("the diagnostic is there still: {}", about(action)),
+            false => String::new(),
+        }
+    }
+}

@@ -1,0 +1,122 @@
+//! The edits that a problem carries, and the one that takes a `return` away.
+
+use nomi_check::aside::Aside;
+use nomi_check::diagnostic::{Problem, Severity};
+use nomi_syntax::token::Pos;
+use serde_json::{json, Value};
+
+use super::{Action, Asked, Doc, Shown};
+use crate::position::Lines;
+use crate::reading::At;
+use crate::rename::rename;
+use crate::uri;
+
+/// Something wrong in the document that has an edit.
+struct Fixable<'v> {
+    pos: Pos,
+    message: String,
+    title: &'v str,
+    edits: Vec<(Pos, Pos, &'v str)>,
+    /// Whether the one edit is of a name that is written elsewhere too.
+    renames: bool,
+    /// The file that the edits are of, when it is another.
+    path: Option<&'v str>,
+}
+
+/// The fixes that the problems carry, in the order a reader would look for
+/// them: of what refuses the program first.
+pub fn carried<'r>(doc: &Doc<'r>, shown: &[Shown<'r>], asked: &Asked) -> Vec<Action<'r>> {
+    let mut groups = [const { Vec::new() }; 4];
+    let source = &doc.view.sources[doc.file];
+    for error in &source.errors {
+        let Some(fix) = error.fix.as_deref() else {
+            continue;
+        };
+        let markers = fix.markers.iter();
+        // A `///` or `//!` where a comment cannot document anything.
+        let markers = markers.map(|&x| (x, x.right(3), "//"));
+        let edits = fix.edits.iter().map(|x| (x.start, x.end, &*x.text));
+        let title = match fix.markers.is_empty() {
+            true => &*fix.title,
+            false => "Use `//` comments",
+        };
+        groups[0].push(Fixable {
+            pos: error.pos,
+            message: error.message.clone(),
+            title,
+            edits: markers.chain(edits).collect(),
+            renames: fix.rename,
+            path: Some(&*fix.path).filter(|x| !x.is_empty()),
+        });
+    }
+    let program = &doc.view.program;
+    for x in doc.problems() {
+        let Some(fix) = &x.fix else {
+            continue;
+        };
+        let group = match (&x.problem, x.problem.severity()) {
+            (_, Severity::Error) => 0,
+            (Problem::Aside(x), _) if matches!(**x, Aside::AsInterface { .. }) => 1,
+            (_, Severity::Hint) => 2,
+            _ => 3,
+        };
+        groups[group].push(Fixable {
+            pos: x.pos,
+            message: x.problem.message(program),
+            title: &fix.title,
+            edits: { fix.edits.iter() }
+                .map(|x| (x.start, x.end, &*x.text))
+                .collect(),
+            renames: fix.rename,
+            path: fix.path.as_deref(),
+        });
+    }
+    let mut out = Vec::new();
+    for group in groups {
+        for shown in shown {
+            let of = group.iter().find(|x| shown.is_of(x.pos, &x.message));
+            out.extend(of.and_then(|x| offered(doc, shown, x, asked)));
+        }
+    }
+    out
+}
+
+fn offered<'r>(
+    doc: &Doc<'r>,
+    shown: &Shown<'r>,
+    of: &Fixable,
+    asked: &Asked,
+) -> Option<Action<'r>> {
+    if of.edits.is_empty() {
+        return None;
+    }
+    let edits = |lines: &Lines| -> Vec<Value> {
+        let edits = of.edits.iter();
+        let edits =
+            edits.map(|x| json!({"range": lines.range(x.0, x.1).json(), "newText": x.2}));
+        edits.collect()
+    };
+    let mut out = doc.fix(of.title, shown, edits(doc.lines));
+    if let Some(path) = of.path {
+        let is_it = |x: &&&crate::document::Document| x.path.as_os_str() == path;
+        let text = match asked.open.iter().find(is_it) {
+            Some(document) => document.text.clone(),
+            None => std::fs::read_to_string(path).ok()?,
+        };
+        let uri = uri::of(path.as_ref());
+        out.edit = json!({"changes": {uri: edits(&Lines::new(&text))}});
+        // It is of another package's build, or of what the program may reach.
+        out.is_preferred = Some(false);
+    } else if let (true, [(pos, _, to)]) = (of.renames, &*of.edits) {
+        let at = At {
+            view: doc.at.view.clone(),
+            file: doc.file,
+            pos: *pos,
+        };
+        let all = rename(asked.reader, &at, doc.path, asked.folder, asked.open, to);
+        if let Some(all) = all.ok().filter(|x| !x.is_null()) {
+            out.edit = all;
+        }
+    }
+    Some(out)
+}

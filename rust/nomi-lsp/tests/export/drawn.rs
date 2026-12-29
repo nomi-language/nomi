@@ -435,7 +435,7 @@ fn of_token(
 
 impl Names {
     /// The file and the place of `main.nomi:12:8` or of `12:8`.
-    fn place_of(&self, at: &str) -> (String, String) {
+    pub fn place_of(&self, at: &str) -> (String, String) {
         match at.rmatch_indices(':').nth(1) {
             Some((colon, _)) => (at[..colon].to_string(), at[colon + 1..].to_string()),
             None => (self.document.clone(), at.to_string()),
@@ -443,7 +443,7 @@ impl Names {
     }
 
     /// The range that `12:8-12:13` is in the document at `path`.
-    fn range(&self, path: &str, range: &str) -> Option<Value> {
+    pub fn range(&self, path: &str, range: &str) -> Option<Value> {
         let (start, end) = range.split_once('-')?;
         let (start, end) = (self.position(path, start)?, self.position(path, end)?);
         Some(json!({"start": start, "end": end}))
