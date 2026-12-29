@@ -377,7 +377,8 @@ func (p *effectsProjectExport) ofReach(r *vmhost.Reach) {
 func (p *effectsProjectExport) held(file string) *effectsHeld {
 	h := &effectsHeld{File: strings.TrimPrefix(p.said(file), "$TREE/")}
 	// What a program does not check for is not its lists' to say.
-	if _, err := vmhost.Reached(file); err != nil {
+	checked, err := vmhost.Reached(file)
+	if err != nil {
 		h.Failed = p.said(err.Error())
 		return h
 	}
@@ -395,24 +396,24 @@ func (p *effectsProjectExport) held(file string) *effectsHeld {
 		_, _, err = program.BuildImage()
 		h.Build = p.refused(err)
 	}
-	// The roots are the ones each command starts from, one walk each. A call
-	// that the lists allow in one can be refused in another, so each has its
-	// own ways.
-	site := func(c vmhost.EffectCall) string { return c.Site }
-	ways := func(of *effectsRefused, roots ...vmhost.Roots) {
-		if of == nil {
-			return
-		}
-		for _, r := range roots {
-			of.Ways = append(of.Ways, waysOf(site, program.EffectCalls(r))...)
+	// Each walk that a command makes has its own, since a call that the lists
+	// allow in one can be refused in another.
+	ways := func(of *effectsRefused, calls []vmhost.EffectCall) {
+		if of != nil {
+			of.Ways = append(of.Ways, waysOf(checked.SiteOf, calls)...)
 		}
 	}
-	runs := vmhost.Roots{Exports: program.HasExports()}
-	tests := vmhost.Roots{Tests: &vmhost.TestOptions{}}
-	ways(h.Check, vmhost.Roots{Exports: program.HasExports(), Public: true}, tests)
-	ways(h.Run, runs)
-	ways(h.Test, tests)
-	ways(h.Build, runs)
+	for _, w := range checked.Walks {
+		ways(h.Check, w.Calls)
+	}
+	if h.Run != nil || h.Build != nil {
+		calls := program.EffectCalls(vmhost.Roots{Exports: program.HasExports()})
+		ways(h.Run, calls)
+		ways(h.Build, calls)
+	}
+	if h.Test != nil {
+		ways(h.Test, program.EffectCalls(vmhost.Roots{Tests: &vmhost.TestOptions{}}))
+	}
 	return h
 }
 
