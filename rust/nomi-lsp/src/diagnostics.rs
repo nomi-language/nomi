@@ -9,11 +9,13 @@ use nomi_check::aside::Aside;
 use nomi_check::diagnostic::{Diagnostic, Problem, Severity};
 use nomi_check::lack::Lack;
 use nomi_check::render::{Place, Report};
+use nomi_check::rules::leftovers::{leftovers, Leftover};
 use nomi_check::rules::onces::Cyclic;
 use nomi_check::rules::unused::Unused;
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::token::{Pos, TokenKind};
+use nomi_text::quote::quote;
 use serde_json::{json, Value};
 
 use crate::position::{Lines, Range};
@@ -150,8 +152,50 @@ fn beside(uri: String, text: &str, (start, end): (Pos, Pos), what: &str) -> Valu
 
 impl Shown<'_> {
     /// What is wrong with `file`, or with its catalog for `locale`. What the
-    /// parser says comes first.
+    /// parser says comes first, and a warning of each `dbg` and `todo` last.
     pub fn of(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
+        let mut out = self.problems(file, locale);
+        if locale.is_none() {
+            out.extend(self.leftovers(file));
+        }
+        out
+    }
+
+    fn leftovers(&self, file: FileId) -> Vec<Value> {
+        let found = leftovers(&self.view.sources, &self.view.program, file);
+        if found.is_empty() {
+            return Vec::new();
+        }
+        let lines = Lines::new(&self.view.sources[file].text);
+        let one = |(pos, of): (Pos, Leftover)| {
+            let (keyword, source, code, message) = match of {
+                Leftover::Dbg(_) => (
+                    "dbg",
+                    "nomi-dbg",
+                    "debug-expression",
+                    "`dbg` is debug-only code; remove it before production".to_string(),
+                ),
+                Leftover::Todo(reason) => (
+                    "todo",
+                    "nomi-todo",
+                    "todo-expression",
+                    match reason {
+                        Some(x) => format!("todo {}", quote(x.as_bytes())),
+                        None => {
+                            "`todo`: code not written yet; `nomi build` refuses it".to_string()
+                        }
+                    },
+                ),
+            };
+            let range = lines.range(pos, pos.right(keyword.len()));
+            diagnostic(range, WARNING, source, code, &message)
+        };
+        let (dbgs, todos): (Vec<_>, Vec<_>) = { found.into_iter() }
+            .partition(|x| matches!(x.1, Leftover::Dbg(_)));
+        dbgs.into_iter().chain(todos).map(one).collect()
+    }
+
+    fn problems(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
         let (sources, program) = (&self.view.sources, &self.view.program);
         let source = &sources[file];
         let mut out = match locale {
@@ -236,9 +280,17 @@ pub fn of_project(text: &str, why: &str) -> Value {
     diagnostic(range, ERROR, CHECKER, "manifest", why)
 }
 
+/// That this server failed at a file.
 pub fn of_panic(why: &Panic) -> Value {
     let code = "internal-language-server-error";
     diagnostic(Range::default(), ERROR, NOMI, code, &why.to_string())
+}
+
+/// That the compiler failed to lower the program that starts in a file, which
+/// a run of it says too.
+pub fn of_compiler_panic(why: &Panic) -> Value {
+    let code = "internal-compiler-error";
+    diagnostic(Range::default(), ERROR, NOMI, code, &why.of("compiler"))
 }
 
 /// What the lowering of the program that starts in `file` says there. An error

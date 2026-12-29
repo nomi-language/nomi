@@ -181,8 +181,16 @@ pub fn run(settings: &Settings, jobs: &Receiver<Job>, ends: &Sender<Task>) {
 fn lowered(job: &Job, settings: &Settings) -> Found {
     let view = &job.view;
     let loaded = view.starting_in(job.file, job.stop.clone());
-    let Some(found) = effects::lowered(&loaded, view.program.clone(), settings.clone()) else {
-        return Found::default();
+    let found = caught(|| effects::lowered(&loaded, view.program.clone(), settings.clone()));
+    let found = match found {
+        Ok(Some(found)) => found,
+        Ok(None) => return Found::default(),
+        Err(why) => {
+            return Found {
+                errors: vec![diagnostics::of_compiler_panic(&why)],
+                said: Said::default(),
+            }
+        }
     };
     let mut said = Said::default();
     for mark in found.marks {

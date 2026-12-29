@@ -6,8 +6,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use nomi_check::arena::FileId;
-use nomi_syntax::ast::{Dbg, Ident, Todo};
-use nomi_syntax::shape::{cast, walk, Field};
+use nomi_check::rules::leftovers::{leftovers, Leftover};
 use nomi_text::quote::quote;
 use nomi_vm::attached_trailer;
 
@@ -286,48 +285,23 @@ fn no_leftovers(checked: &Checked) -> Result<(), String> {
     let mut files: Vec<(&FileId, &PathBuf)> = checked.loaded.paths.iter().collect();
     files.sort_by_key(|x| (Some(*x.0) != sources.entry, x.1));
     for (&file, path) in files {
-        let mut found = Vec::new();
-        for node in &sources[file].tree {
-            walk(node.view(), &mut |head, shape| {
-                let pos = head.map(|x| x.pos).unwrap_or_default();
-                if let Some(x) = cast::<Todo>(shape) {
-                    let reason = x.reason.as_deref().map(|x| &*x.kind.value);
-                    let reason = reason.filter(|x| !x.is_empty());
-                    found.push((
-                        pos,
-                        true,
-                        match reason {
-                            Some(reason) => format!("todo {}", quote(reason.as_bytes())),
-                            None => "todo".to_string(),
-                        },
-                    ));
-                } else if let Some(x) = cast::<Dbg>(shape) {
-                    let shown = x
-                        .expr
-                        .as_deref()
-                        .map(|x| one_line(&nomi_format::render_node(x)));
-                    found.push((
-                        pos,
-                        false,
-                        match shown {
-                            Some(shown) if !shown.is_empty() => format!("dbg {shown}"),
-                            _ => "|> dbg".to_string(),
-                        },
-                    ));
-                } else if cast::<Ident>(shape).is_some_and(|x| &*x.name == "todo")
-                    && !program.uses.contains_key(&(file, pos))
-                {
-                    found.push((pos, true, "todo".to_string()));
+        for (pos, of) in leftovers(sources, program, file) {
+            let text = match of {
+                Leftover::Todo(reason) => {
+                    todos += 1;
+                    match reason {
+                        Some(reason) => format!("todo {}", quote(reason.as_bytes())),
+                        None => "todo".to_string(),
+                    }
                 }
-                true
-            });
-        }
-        found.sort_by_key(|x| (x.0.line, x.0.col));
-        for (pos, is_todo, text) in found {
-            match is_todo {
-                true => todos += 1,
-                false => dbgs += 1,
-            }
+                Leftover::Dbg(shown) => {
+                    dbgs += 1;
+                    match shown.map(|x| one_line(&nomi_format::render_node(x))) {
+                        Some(shown) if !shown.is_empty() => format!("dbg {shown}"),
+                        _ => "|> dbg".to_string(),
+                    }
+                }
+            };
             out += &format!("\n  {}:{}:{} {text}", shown(path), pos.line, pos.col);
         }
     }

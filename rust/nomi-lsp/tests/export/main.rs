@@ -491,7 +491,7 @@ fn why(kind: &str, own: &Value, of_go: &Value) -> String {
 }
 
 /// What a difference in what the checker says is of. Go's is `CHECKER` too when
-/// it is of a `dbg` or a `todo`, or in a manifest.
+/// it is in a manifest.
 fn why_checker(own: &Value, of_go: &Value) -> String {
     if std::env::var("NOMI_LSP_SHOW").is_ok_and(|x| x == "checker") {
         println!("{CHECKER}\n  own {own}\n  go  {of_go}");
@@ -501,13 +501,6 @@ fn why_checker(own: &Value, of_go: &Value) -> String {
         all.map(|x| format!("{} {}", x["message"], x[field]))
             .collect()
     };
-    let of_tools = ["nomi-dbg", "nomi-todo"];
-    let is_tools = |x: &&Value| x["source"].as_str().is_some_and(|x| of_tools.contains(&x));
-    let left = of_go.as_array().into_iter().flatten();
-    let left: Value = left.filter(|x| !is_tools(x)).cloned().collect();
-    if *own == left {
-        return "no warning of a dbg or a todo".into();
-    }
     if texts(own, "") != texts(of_go, "") {
         return "another set of messages".into();
     }
