@@ -103,11 +103,7 @@ pub fn lowered(loaded: &Loaded, program: Program, settings: Settings) -> Option<
 
 /// The lines of each declaration in `own` that the checker refuses. None when
 /// an error is in none that the rest can do without: a function or a test.
-fn refused_lines(
-    loaded: &Loaded,
-    program: &Program,
-    own: &BTreeSet<FileId>,
-) -> Option<Vec<Lines>> {
+fn refused_lines(loaded: &Loaded, program: &Program, own: &BTreeSet<FileId>) -> Option<Vec<Lines>> {
     let sources = &loaded.sources;
     if own.iter().any(|x| !sources[*x].errors.is_empty()) {
         return None;
@@ -143,5 +139,5 @@ fn around(node: &Node, pos: Pos) -> Option<std::ops::RangeInclusive<u32>> {
     };
     let span = node.head.span;
     let is_in = span.is_known() && span.start <= pos && pos < span.end;
-    (is_one && is_in).then(|| span.start.line..=span.end.line)
+    (is_one && is_in).then_some(span.start.line..=span.end.line)
 }

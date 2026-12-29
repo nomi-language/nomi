@@ -3,11 +3,11 @@
 //! checking the Rust code against the Go code, and is not a user's command.
 //!
 //! [`COMMANDS`] is the one table of what it does. What loads a program is in
-//! `nomi_compile::command`, the servers are `nomi-lsp` and `nomi-dap`, and
-//! `packages` runs those of `nomi_project::packages`, and fetches what a
-//! program needs before it is loaded. The others are each in the module of
-//! their name, but for `new` and `init`, which are in `start`. A command that is
-//! not here is refused by its name.
+//! `nomi_compile::command`, the servers are `nomi-lsp`, `nomi-dap` and
+//! `nomi-mcp`, and `packages` runs those of `nomi_project::packages`, and
+//! fetches what a program needs before it is loaded. The others are each in the
+//! module of their name, but for `new` and `init`, which are in `start`. A
+//! command that is not here is refused by its name.
 //!
 //! What a command refuses is status 1, as the Go command has it. Where the
 //! Rust compiler or the engine lacks something, the status is 3, and 2 when
@@ -16,6 +16,7 @@
 use std::process::ExitCode;
 
 mod cache;
+mod editor;
 mod packages;
 mod phrases;
 mod repl;
@@ -190,6 +191,20 @@ const COMMANDS: &[Command] = &[
         run: dap,
     },
     Command {
+        name: "editor",
+        aliases: &[],
+        usage: editor::USAGE,
+        takes: Takes::Words,
+        run: editor::editor,
+    },
+    Command {
+        name: "mcp",
+        aliases: &[],
+        usage: MCP,
+        takes: Takes::Words,
+        run: mcp,
+    },
+    Command {
         name: nomi_dap::TERMINAL,
         aliases: &[],
         usage: TERMINAL,
@@ -222,16 +237,12 @@ const COMMANDS: &[Command] = &[
 
 const LSP: &str = "usage: nomi lsp [--stdio]";
 const DAP: &str = "usage: nomi dap";
+const MCP: &str = "usage: nomi mcp";
 const TERMINAL: &str = "usage: nomi dap-terminal <socket>";
 
 /// The commands of `nomi` that are not here, each with the reason.
 const ABSENT: &[(&str, &str)] = &[
     ("build-vm", "the runner it builds is of the Go engine"),
-    ("mcp", "there is no server for coding agents"),
-    (
-        "editor",
-        "it installs what the Go command holds of each editor",
-    ),
     ("upgrade", "it downloads a release"),
 ];
 
@@ -325,6 +336,21 @@ fn dap(args: &[String]) -> Ended {
     }
     let served = nomi_dap::serve();
     served.map_err(|why| format!("nomi dap: {why}")).map(|()| 0)
+}
+
+fn mcp(args: &[String]) -> Ended {
+    if !args.is_empty() {
+        return Err(MCP.to_string());
+    }
+    let options = nomi_mcp::Options {
+        // The tools run `nomi check` and `nomi test` with this command.
+        nomi: std::env::current_exe().map_err(|x| x.to_string())?,
+        root: std::env::current_dir().map_err(|x| x.to_string())?,
+        version: version::NAME.to_string(),
+    };
+    let (from, to) = (std::io::stdin().lock(), std::io::stdout());
+    let served = nomi_mcp::serve(options, from, to);
+    served.map_err(|x| x.to_string()).map(|()| 0)
 }
 
 /// What a debugger has the client's terminal run ([`nomi_dap::carry`]).

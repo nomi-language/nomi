@@ -278,7 +278,6 @@ impl Checker {
         folder: Option<PathBuf>,
         takes_related: bool,
         views: Arc<Views>,
-        unread: Unread,
         lowerer: Lowerer,
         out: Sender<Value>,
     ) -> Checker {
@@ -289,7 +288,7 @@ impl Checker {
             takes_related,
             out,
             open: BTreeMap::new(),
-            unread,
+            unread: Unread::default(),
             edited: None,
             early: None,
             said: BTreeMap::new(),
@@ -308,6 +307,11 @@ impl Checker {
             typed: None,
             resting: Vec::new(),
         }
+    }
+
+    /// The changes it has not taken yet, for who sends them to count.
+    pub fn unread(&self) -> Unread {
+        self.unread.clone()
     }
 
     /// Does what `tasks` say, until the server stops.

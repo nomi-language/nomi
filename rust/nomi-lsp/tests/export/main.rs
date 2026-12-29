@@ -36,6 +36,7 @@ use nomi_lsp::uri;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
+mod actions;
 mod completions;
 mod drawn;
 mod places;
@@ -54,6 +55,9 @@ const REQUESTS: [(&str, &str); 5] = [
     ("formatting", "textDocument/formatting"),
     ("workspace_symbols", "workspace/symbol"),
 ];
+
+/// The kinds that a module of their own asks and counts.
+const KEPT: [&[&str]; 2] = [&completions::KINDS, &actions::KINDS];
 
 /// How long an answer may take. Only a server that says nothing takes it.
 const LIMIT: Duration = Duration::from_secs(120);
@@ -150,7 +154,7 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
     let differs = differs.filter(|x| is_asked(&kinds, x.1.kind));
     let lines = differs.map(|(x, y)| {
         let counted = PLACES.iter().chain(&DRAWN).any(|x| x.0 == y.kind);
-        match counted || completions::KINDS.contains(&y.kind) {
+        match counted || KEPT.iter().any(|x| x.contains(&y.kind)) {
             true => format!("{} {} ({}): {}", x.id, y.name, y.count, y.why),
             false => format!("{} {}: {}", x.id, y.name, y.why),
         }
@@ -300,6 +304,7 @@ fn run(programs: &[PathBuf], temp: &Path, library: &Arc<Library>) -> Result<Vec<
     let mut client = Client {
         server: Server::new(library.clone(), out),
         messages,
+        library: library.clone(),
         kept: Vec::new(),
         names: Names {
             root: root.clone(),
@@ -404,6 +409,10 @@ fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
         of_go("completion")?,
         of_go("resolve")?,
     )?);
+    let id = out.id.clone();
+    let applied = is_asked(&kinds, "applied_edits");
+    out.rows
+        .extend(actions::ask(client, &id, of_go("code_action")?, applied)?);
     for (kind, method) in PLACES {
         let id = out.id.clone();
         out.rows
@@ -565,6 +574,7 @@ fn written_only(answer: &Value) -> Value {
 struct Client {
     server: Server,
     messages: Receiver<Value>,
+    library: Arc<Library>,
     kept: Vec<Value>,
     names: Names,
 }

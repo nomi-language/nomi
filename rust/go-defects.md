@@ -223,6 +223,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
 ## Test reports (`nomi-report`, `nomi-vm`)
 
 - `assert holds?(even?, 3)` prints a useless row, `even? = <func: even?>`.
+- An assertion's row for a named argument of `Struct.update` has the name in
+  it, `updates: {n: 5}`, where the row of any other call has the value alone.
+  (`nomi-build` leaves the name out.)
 - A `subtests` row whose helper runs its own `subtests` reports "2 of 2
   subtests failed" and none of the inner rows.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
@@ -246,6 +249,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **The end of a multi-line string inside `${...}`** is recorded at the last
   byte of its closing delimiter, where every other token's end is one past
   it.
+- **The end of a one-line string inside `${...}`** is not recorded, so it is
+  taken to be as far from the start as the string's value is long, without its
+  quotes and escapes. What follows it in a literal around it is placed too far
+  left: in `Html"<p>${Some(Html"<i>x</i>")}</p>"` the inner literal's
+  `assemble` is at the `i` of `</i>`, and the error about `</b>` in
+  `Html"<p>${"x"}</b>"` is two columns before it. `scan_token` should record
+  the end of each string, as `scan` does for one outside a literal.
 - **Two parse errors have no position:** `expected ')' after arguments` and
   `expected type annotation`, where the text ends too soon. `nomi check`
   prints them without a file or a line.
@@ -313,6 +323,28 @@ Add an entry whenever a port copies behavior that looks like a defect.
 It answers these rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
 rows of the export that differ for it:
 
+- **A change of a doc example leaves the comment.** "Convert from pipe" or
+  "Pattern match on" in a `//!` line that needs several lines starts only the
+  first with `//!`, and the rest is code in the middle of a declaration.
+  (`nomi-lsp` does not offer it.)
+- **The imports of a file with a `derive`, a `phrase` or a `noun` are not
+  organized** when the first of them starts the file. `textpos.Offset` answers
+  0 for a line past the end of the text, where what the compiler makes is, so
+  such a declaration seems to stand among the imports.
+- **"Fix all" imports a type that the file has already,** when an import, a type
+  parameter or a constant of the file gives it another way, as `std::bool.Bool`
+  beside `bool.Bool` in std. The next check calls the import unused.
+- **"Fix all" and "Organize imports" delete an import that leads nowhere,** also
+  one that is being typed.
+- **A hint tells a function to call itself.** `NonEmptyMap.max_by` in std is
+  `must Iter.max_by(m, key)`, and the hint and its fix say to call
+  `NonEmptyMap.max_by` there, which would never end.
+- **A change of the code sees names that are bound further down.** "Inline
+  variable" is not offered when a name in the value is bound again later in the
+  block, and a `todo` that is bound later makes the placeholder
+  `todo "fill in"`. `old` in the value refuses it too.
+- **The function that is generated for a call gives a `T` that no one
+  declares,** where the place of the call takes any type.
 - **An outline and a file's links hold what the compiler makes.** The `impl` of
   a derive, and the imports that a `phrase`, a `noun` or an `embed` stands for,
   are listed at lines past two billion. An editor has nowhere to go for them.
@@ -575,6 +607,11 @@ No crate has a place for the rest yet:
   that imports `Debug` gets `T: Debug`. `buildTypeParamsWithFA` looks the
   bound's name up in the file and leaves out one it does not find. The bound
   should not depend on the file's imports. (`nomi-check` copies it.)
+- **The name that an import lacks is said to be near one that the import
+  cannot name.** Go looks among every name in scope in the file, so `import
+  std::duration.{Nope}` answers "did you mean 'None'?", which the prelude has,
+  and a program is offered the name of a module that the file imports. The
+  names should be those that the file declares. (`nomi-check` copies it.)
 - **Of the types on a cycle, only one has the error.** For `type A B end` and
   `type B A end` it is `B`, the later. For aliases each one on the cycle has
   it. The two should agree. (`nomi-check` copies it.)
@@ -880,3 +917,25 @@ No crate has a place for the rest yet:
   as one of a program and says that `Add` is a reserved name. The Rust command
   refuses the name of std's package. Both should write the types, or say that
   std has none to write.
+
+## The server for coding agents (`nomi-mcp`)
+
+- **A type that is asked for with a parenthesis that nothing closes ends
+  `nomi mcp`.** `search_std` with `Int -> (B` overflows the stack
+  (`parseType`), and the client loses its server. It should find nothing.
+  (`nomi-mcp` finds nothing.)
+- **`search_std` shows the `option_from` that a rule gives a type with a name
+  that no program writes.** It is `fn option_from(value: base(PositiveInt)) ->
+  Option<PositiveInt>` where it should be `value: Int`, so `Int ->
+  Option<PositiveInt>` does not find it. (`nomi-mcp` copies it, in
+  `search.rs`.)
+- **A search for a function that answers a subtype finds those that answer its
+  base.** `Int -> PositiveInt` has every function from `Int` to `Int` in its
+  answer, and none of those need give a `PositiveInt`. (`nomi-mcp` copies it, in
+  `types.rs`.)
+- **`type_at`, `definition` and `references` read an old text of a file that no
+  tool has named.** The server sends its language server the new text of the
+  file that the call names, and says nothing of the others. A type that comes
+  from another file is the one it had when that was first read. The server
+  should say that a file changed on the disk. (`nomi-mcp` copies it, in
+  `language.rs`.)

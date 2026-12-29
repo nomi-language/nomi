@@ -47,7 +47,8 @@ fn effects(marks: &[Mark], pos: Pos, start: Pos) -> Vec<&str> {
     let is_told = here.iter().any(|x| !x.fills && !x.is_uses);
     let mut out: Vec<&str> = Vec::new();
     for mark in here {
-        if !(mark.fills && is_told) && !out.contains(&&*mark.text) {
+        let is_left_out = mark.fills && is_told;
+        if !is_left_out && !out.contains(&&*mark.text) {
             out.push(&mark.text);
         }
     }

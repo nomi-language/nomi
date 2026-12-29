@@ -58,8 +58,7 @@ pub fn of_hover(id: &str, at: &str, own: &Value, of_go: &Value) -> Option<String
     let is_effect =
         |x: &str| EFFECTS.iter().any(|y| x.starts_with(y)) && !x.starts_with("Uses `impl ");
     let parted = |x: &str| -> (Vec<String>, String) {
-        let (effects, kept): (Vec<&str>, Vec<&str>) =
-            x.split("\n\n").partition(|x| is_effect(x));
+        let (effects, kept): (Vec<&str>, Vec<&str>) = x.split("\n\n").partition(|x| is_effect(x));
         let effects = effects.into_iter().map(String::from).collect();
         (effects, kept.join("\n\n"))
     };

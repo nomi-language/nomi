@@ -22,7 +22,9 @@ use nomi_check::diagnostic::{Edit, Fix};
 use nomi_check::program::Program;
 use nomi_check::render::{Place as Shown, Report};
 use nomi_check::source::Sources;
-use nomi_effects::{refused, Declared, Diagnostic, From, Place, Reach, Spot, Syntax, Undetermined, Walked};
+use nomi_effects::{
+    refused, Declared, Diagnostic, From, Place, Reach, Spot, Syntax, Undetermined, Walked,
+};
 use nomi_image::Image;
 use nomi_project::{Project, Settings};
 use nomi_syntax::ast::{

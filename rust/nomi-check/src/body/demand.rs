@@ -11,7 +11,7 @@
 //! A type that lacks an impl is reported once for the program, where it is
 //! first asked for.
 
-use nomi_syntax::ast::{self, Head, Node, NodeId, NodeKind};
+use nomi_syntax::ast::{self, Head, ImplConformance, Node, NodeId, NodeKind};
 use nomi_syntax::shape::{cast, walk, Field, Shape as Syntax};
 use nomi_syntax::token::Pos;
 
@@ -326,16 +326,32 @@ impl<'a> Checker<'_, 'a> {
         true
     }
 
-    /// Where the derive `of` writes the interface `item`.
-    fn derived_at(&self, of: &Impl, item: Item) -> Option<Pos> {
-        let tree = &self.declared.sources[of.file].tree;
-        let node = tree.iter().find(|x| x.head.id == of.node)?;
-        let NodeKind::ImplConformance(x) = &node.kind else {
-            return None;
+    /// Reports the `Hashable` that `x`, a derive, has for a type with an
+    /// `Equatable` of its own.
+    pub(super) fn derived_hash(&mut self, file: FileId, node: &Node, x: &ImplConformance) {
+        let hashable = known_name(Item::Hashable);
+        let Some(written) = x.interfaces.iter().find(|x| last_name(x) == hashable) else {
+            return;
         };
-        let mut named = x.interfaces.iter();
-        let written = named.find(|x| last_name(x) == known_name(item))?;
-        Some(written.head.pos)
+        let program = self.program();
+        let is_it = |x: &Impl| {
+            let is_hash = x.interface == program.known.get(Item::Hashable);
+            (x.file, x.node) == (file, node.head.id) && is_hash
+        };
+        let Some(id) = program.impls.ids().find(|&x| is_it(&program.impls[x])) else {
+            return;
+        };
+        let head = program.head(id).map(|x| x.receiver);
+        let Some((decl, receiver)) = program.impls[id].receiver.zip(head) else {
+            return;
+        };
+        if program.says_equality(decl) {
+            self.body.env.file = file;
+            let ty = self.name_of(decl);
+            let help = self.own_hash(receiver);
+            let problem = Problem::HashOfOwnEquality { ty };
+            self.problem_helped(written.head.pos, problem, Some(help), None);
+        }
     }
 
     /// Whether each type parameter of `call` is of a type with what its
@@ -686,6 +702,47 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// Reports the first `Set` or `Map` in `ty` whose element or key cannot be
+    /// one, when `node` is what builds it. It is said once for each type in a
+    /// function, unless the trial that said it was taken back.
+    pub(super) fn keys_built(&mut self, node: &Node, ty: TypeId) {
+        let headed = matches!(&node.kind, NodeKind::ListLit(x) if x.type_name.is_some());
+        let builds = match &node.kind {
+            NodeKind::MapLit(_) | NodeKind::Call(_) => true,
+            NodeKind::Binary(x) => x.op.0 == "|>",
+            _ => headed,
+        };
+        if !builds {
+            return;
+        }
+        let ty = self.resolved(ty);
+        let of = self.program().collection(ty);
+        if headed && !self.program().is_std(of, Item::Set) {
+            return;
+        }
+        let Some(lack) = self.program().unkeyable(ty) else {
+            return;
+        };
+        let (file, function) = (self.file(), self.body.function);
+        let help = match &lack {
+            Lack::Key {
+                part,
+                hash: Some(_),
+                ..
+            } => Some(self.own_hash(*part)),
+            _ => None,
+        };
+        let found = &self.declared.program.diagnostics;
+        let is_same =
+            |x: &Diagnostic| x.file == file && matches!(&x.problem, Problem::Lack(x) if *x == lack);
+        let mut said = self.unkeyed.iter().filter(|x| x.0 == function);
+        if said.any(|x| found.get(x.1).is_some_and(is_same)) {
+            return;
+        }
+        self.unkeyed.push((function, found.len()));
+        self.problem_helped(node.head.pos, Problem::Lack(lack), help, None);
+    }
+
     /// Demands of each part of a type what its `derive` in `files` needs.
     pub(super) fn derived_parts(&mut self, files: &[FileId]) {
         // What is said of a part that is no declared type comes last.
@@ -708,10 +765,6 @@ impl<'a> Checker<'_, 'a> {
             self.body.env.file = of.file;
             let hashes = self.program().known.is(interface, Item::Hashable);
             if hashes && self.program().says_equality(decl) {
-                let ty = self.name_of(decl);
-                let pos = self.derived_at(&of, Item::Hashable).unwrap_or(of.pos);
-                let help = self.own_hash(receiver);
-                self.problem_helped(pos, Problem::HashOfOwnEquality { ty }, Some(help), None);
                 continue;
             }
             let head = self.program().head(id).map(|x| x.params.clone());

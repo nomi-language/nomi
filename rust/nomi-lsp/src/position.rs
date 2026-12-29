@@ -97,6 +97,23 @@ impl<'t> Lines<'t> {
         Pos::new(position.line + 1, bytes + 1)
     }
 
+    /// How many bytes are before `pos`. One past the line's end is at it.
+    pub fn offset(&self, pos: Pos) -> usize {
+        let line = pos.line.saturating_sub(1);
+        let Some(&start) = self.starts.get(line as usize) else {
+            return self.text.len();
+        };
+        let len = self.line(line).unwrap_or_default().len();
+        start + len.min(pos.col.saturating_sub(1) as usize)
+    }
+
+    /// Where the byte `offset` is, the inverse of [`Lines::offset`].
+    pub fn at(&self, offset: usize) -> Pos {
+        let line = self.starts.partition_point(|x| *x <= offset).max(1);
+        let col = offset - self.starts[line - 1] + 1;
+        Pos::new(line as u32, col as u32)
+    }
+
     /// The range of the whole text.
     pub fn whole(&self) -> Range {
         let last = self.starts.len() as u32;
@@ -135,6 +152,14 @@ mod tests {
         assert_eq!(lines.position(Pos::new(9, 4)), at(8, 0));
         assert_eq!(lines.pos(at(0, 99)), Pos::new(1, 6));
         assert_eq!(lines.whole().end, at(2, 0));
+        for (pos, offset) in [
+            (Pos::new(1, 1), 0),
+            (Pos::new(1, 6), 5),
+            (Pos::new(2, 5), 10),
+            (Pos::new(3, 1), 13),
+        ] {
+            assert_eq!((lines.offset(pos), lines.at(offset)), (offset, pos));
+        }
         assert_eq!(lines.after(Pos::new(2, 1)), Some(Pos::new(2, 5)));
         assert_eq!(lines.after(Pos::new(2, 7)), Some(Pos::new(3, 1)));
         assert_eq!(lines.after(Pos::new(3, 1)), None);

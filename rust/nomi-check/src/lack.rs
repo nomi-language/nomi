@@ -115,6 +115,30 @@ pub enum Lack {
         ty: TypeId,
         part: TypeId,
     },
+    /// The element or the key of `of`, a `Set` or a `Map` that is built, is or
+    /// holds `part`, which has no equality, or no hash that agrees with it.
+    Key {
+        of: TypeId,
+        key: TypeId,
+        part: TypeId,
+        hash: Option<OwnEquality>,
+    },
+}
+
+/// What a type has that writes an `Equatable` and no `Hashable`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OwnEquality {
+    pub derives_hash: bool,
+}
+
+impl OwnEquality {
+    /// It, after "has".
+    pub(crate) fn has(self) -> &'static str {
+        match self.derives_hash {
+            true => "its own `Equatable` and only a derived `Hashable`",
+            false => "its own `Equatable` and no `Hashable`",
+        }
+    }
 }
 
 impl Asks {
@@ -150,6 +174,7 @@ impl Lack {
             Lack::Bound { .. } => "unmet-bound",
             Lack::MakesBase { .. } => "inherited-impl-makes-base",
             Lack::Unknowable(_) => "interface-value-self",
+            Lack::Key { hash: Some(_), .. } => "key-needs-hashable",
             _ => "",
         }
     }
@@ -333,6 +358,38 @@ impl Lack {
                     "`{op}` cannot compare `{}`: {holds}{what} has no equality{fix}",
                     program.display(*ty)
                 )
+            }
+            Lack::Key {
+                of,
+                key,
+                part,
+                hash,
+            } => {
+                let is_set = program.is_std(*of, Item::Set);
+                let (role, found) = match is_set {
+                    true => ("a Set element", "elements"),
+                    false => ("a Map key", "keys"),
+                };
+                let shown = program.display(*key);
+                let holds =
+                    (part != key).then(|| format!("it holds `{}`, ", program.display(*part)));
+                let why = match hash {
+                    Some(own) => {
+                        let who = holds.map_or("it".to_string(), |x| x + "which");
+                        let has = own.has();
+                        format!("{who} has {has}, so equal {found} could not be found by hash")
+                    }
+                    None => {
+                        let (what, is_iter) = program.unequal(*part);
+                        let who = holds.map_or(what.to_string(), |x| format!("{x}and {what}"));
+                        let fix = match is_iter {
+                            true => "; collect it into a list with `Iter.to_list` first",
+                            false => "",
+                        };
+                        format!("{who} has no equality or hashing{fix}")
+                    }
+                };
+                format!("`{shown}` cannot be {role}: {why}")
             }
         }
     }

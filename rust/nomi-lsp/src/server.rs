@@ -17,6 +17,7 @@ use nomi_project::files::root_of;
 use nomi_project::Settings;
 use serde_json::{json, Value};
 
+use crate::actions;
 use crate::calls;
 use crate::checker::{Change, Checker, Task, Unread, KEPT};
 use crate::completion::{self, Completions};
@@ -218,20 +219,21 @@ impl Server {
         let tokens = &params["capabilities"]["workspace"]["semanticTokens"];
         let refreshes = tokens["refreshSupport"] == json!(true);
         let (jobs, of_lowerer) = channel();
-        let unread = Unread::default();
         let checker = Checker::new(
             self.library.clone(),
             self.settings.clone(),
             self.folder.clone(),
             publish["relatedInformation"] == json!(true),
             self.views.clone(),
-            unread.clone(),
             Lowerer::new(jobs, self.lowerings.clone(), refreshes),
             self.out.clone(),
         );
+        let unread = checker.unread();
         let (tasks, of_checker) = channel();
         let (settings, ends) = (self.settings.clone(), tasks.clone());
-        spawn("lowering", move || lowering::run(&settings, &of_lowerer, &ends));
+        spawn("lowering", move || {
+            lowering::run(&settings, &of_lowerer, &ends)
+        });
         spawn("checker", move || checker.run(&of_checker));
         let (reads, of_index) = channel();
         let (index, to_checker) = (self.index.clone(), tasks.clone());
@@ -270,6 +272,7 @@ impl Server {
                 "documentHighlightProvider": true,
                 "renameProvider": {"prepareProvider": true},
                 "callHierarchyProvider": true,
+                "codeActionProvider": actions::provider(),
                 "semanticTokensProvider": tokens::provider(),
                 "inlayHintProvider": true,
                 "inlineValueProvider": true,
@@ -480,6 +483,7 @@ enum Asked {
     Tokens,
     InlayHints,
     InlineValues,
+    CodeAction,
 }
 
 impl Asked {
@@ -508,6 +512,7 @@ impl Asked {
             "textDocument/semanticTokens/full" => Asked::Tokens,
             "textDocument/inlayHint" => Asked::InlayHints,
             "textDocument/inlineValue" => Asked::InlineValues,
+            "textDocument/codeAction" => Asked::CodeAction,
             _ => return None,
         })
     }
@@ -605,9 +610,7 @@ impl Snapshot {
             Asked::TypeDefinition => of_place(&type_definition),
             Asked::Implementation => of_place(&implementation),
             Asked::Highlights => of_place(&highlights),
-            Asked::Tokens => {
-                of_own(&|x| tokens::semantic_tokens(x, &self.lowerings.marks(x)))
-            }
+            Asked::Tokens => of_own(&|x| tokens::semantic_tokens(x, &self.lowerings.marks(x))),
             Asked::InlineValues => {
                 let stopped = &params["context"]["stoppedLocation"];
                 of_own(&|x| inline_values(x, &params["range"], stopped))
@@ -616,6 +619,22 @@ impl Snapshot {
             Asked::References => {
                 let with_definition = params["context"]["includeDeclaration"] == json!(true);
                 of_place(&|at| references(&self.reader, at, &document.path, with_definition))
+            }
+            Asked::CodeAction => {
+                let Some(at) = self.reader.at(document, &params["range"]["start"]) else {
+                    return Ok(Value::Null);
+                };
+                if !at.is_current(document) {
+                    return Err(rename::stale());
+                }
+                let asked = actions::Asked {
+                    reader: &self.reader,
+                    open: &open,
+                    folder: self.folder.as_deref(),
+                    range: &params["range"],
+                    context: &params["context"],
+                };
+                actions::actions(&at, document, &asked)
             }
             Asked::PrepareRename | Asked::Rename => {
                 let Some(at) = at() else {

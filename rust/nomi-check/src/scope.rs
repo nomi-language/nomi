@@ -64,6 +64,7 @@ pub fn run(sources: &Sources, program: &mut Program) {
         sources,
         program,
         written: Vec::new(),
+        misnamed: Vec::new(),
     };
     let files = stage.program.new_files(sources);
     stage.program.in_session = sources.session.as_ref().map(|session| {
@@ -101,6 +102,7 @@ pub fn run(sources: &Sources, program: &mut Program) {
             stage.blocks(file, scope, node.view());
         }
     }
+    stage.meant_names();
     stage.reserved_names(prelude);
     stage.impls(&files);
     for file in files {
@@ -244,6 +246,14 @@ struct Scoping<'a> {
     /// The interface and the type each written impl names, until the imports
     /// are bound.
     written: Vec<(ImplId, Option<&'a TypeExpr>, &'a TypeExpr)>,
+    misnamed: Vec<Misnamed>,
+}
+
+/// An import of a name that its file does not have.
+struct Misnamed {
+    /// The index of the error that says so.
+    at: usize,
+    home: FileId,
 }
 
 /// A declaration as its syntax gives it.
@@ -1402,17 +1412,15 @@ impl<'a> Scoping<'a> {
                         module: module.into(),
                         name: written.into(),
                     };
-                    let help = match owners {
-                        [] => {
-                            did_you_mean(written, self.program.exported(self.sources, file, home))
-                        }
-                        _ => None,
-                    };
                     let at = Extent {
                         start: node.head.pos,
                         end: node.head.pos.right(written.len()),
                     };
-                    let found = Diagnostic::new(file, at, problem).helped(help, None);
+                    if owners.is_empty() {
+                        let at = self.program.diagnostics.len();
+                        self.misnamed.push(Misnamed { at, home });
+                    }
+                    let found = Diagnostic::new(file, at, problem);
                     self.program.diagnostics.push(found);
                 }
             }
@@ -1429,6 +1437,19 @@ impl<'a> Scoping<'a> {
         }
         if stmt.include_parent {
             self.import_parent(file, scope, import, home, owners, owner);
+        }
+    }
+
+    /// Says what each name that an import's file lacks was meant to be, once
+    /// the imports of every file are bound.
+    fn meant_names(&mut self) {
+        for Misnamed { at, home } in std::mem::take(&mut self.misnamed) {
+            let found = &self.program.diagnostics[at];
+            if let Problem::NoExportedName { name, .. } = &found.problem {
+                let names = self.program.exported(self.sources, found.file, home);
+                let help = did_you_mean(name, names);
+                self.program.diagnostics[at].help.extend(help);
+            }
         }
     }
 
