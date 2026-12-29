@@ -138,6 +138,7 @@ fn known_of_calls(own: &Value, of_go: &Value) -> Option<String> {
             _ if at.split(':').next()?.parse::<u32>().ok()? > 1 << 30 => {
                 "Go has the calls that a phrase compiles to"
             }
+            _ if of.contains(".nomi:") => "Go has another file at the line and column of an answer",
             _ => return None,
         });
     }
@@ -367,6 +368,9 @@ impl Names {
         if of_gos.iter().all(|x| x.file.ends_with("html.nomi")) && mine.is_empty() {
             return Some("Go leads a place in an `Html` literal to what writes its slot".into());
         }
+        if mine.is_empty() && kind == "type_definition" && of_gos[0].text == "Comparable" {
+            return Some("Go leads a value of an interface's `self` to the interface".into());
+        }
         if mine.is_empty() {
             return self.unsaved();
         }
@@ -386,11 +390,14 @@ impl Names {
             return Some("Go answers a name with itself, and not what it is a use of".into());
         }
         let mut why = BTreeSet::new();
+        let is_module = |x: &Written| matches!(&mine[..], [y] if y.at == "1:1" && y.file == x.file);
+        let is_twin = |x: &&Written| x.at == at && x.file != path;
         for x in &more {
             let elsewhere = |y: &Written| y.at == x.at && y.file != x.file;
             why.insert(match () {
                 _ if is_led && of_gos.iter().any(is_asked) => "Go answers a label with itself",
-                _ if mine.iter().any(elsewhere) => {
+                _ if is_led && is_module(x) => "Go leads a part of a path to a name in the module",
+                _ if mine.iter().any(elsewhere) || more.iter().any(is_twin) => {
                     "Go has another file at the line and column of an answer"
                 }
                 _ if kind == "rename" && x.text == "self" => {

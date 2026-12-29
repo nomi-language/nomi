@@ -91,7 +91,8 @@ pub fn within(view: &View, files: &[FileId], of: Means) -> Vec<Mention> {
     let uses = query::uses_of(program, of).into_iter();
     let uses = uses.chain(labels);
     let imported = |x: &Place| program.files[x.0].imported.iter().any(|y| y.pos == x.1);
-    let uses = uses.filter(|x| !sites.contains(x) && !(is_module && view.name(*x) == Some("self")));
+    let is_self = |x: &Place| is_module && view.name(*x) == Some("self");
+    let uses = uses.filter(|x| !sites.contains(x) && !is_self(x));
     let uses = uses.map(|x| (x, imported(&x)));
     let all: BTreeSet<Mention> = uses
         .chain(sites.iter().map(|x| (*x, is_defined)))

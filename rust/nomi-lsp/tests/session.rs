@@ -324,7 +324,7 @@ fn the_places_of_a_name() {
     // The other file is not open.
     let defined = (at_shapes.clone(), 0, 7, 11);
     let found = session.ask_at("textDocument/definition", &at_main, (4, 5), json!({}));
-    assert_eq!(places(&found.unwrap()), [defined.clone()]);
+    assert_eq!(places(&found.unwrap()), std::slice::from_ref(&defined));
     let uses = [
         (at_main.clone(), 1, 14, 18),
         (at_main.clone(), 4, 4, 8),
