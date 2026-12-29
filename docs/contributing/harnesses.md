@@ -991,8 +991,7 @@ knowing the protocol, and completes a text with the items of the crate
 `nomi-complete`, which does not know it either. It gives each name its semantic
 token, and an editor the hints between the code and the names to look up beside
 it while a program is paused. It says what it answers when it starts, and an
-editor asks
-for nothing else.
+editor asks for nothing else.
 
 `rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
 `rust/nomi-lsp/tests/export/` opens each program of a `TestLSPExport` tree in

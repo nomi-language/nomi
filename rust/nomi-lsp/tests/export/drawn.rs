@@ -392,12 +392,13 @@ fn of_token(
             "parameter" if line.contains("host fn ") => {
                 Some("Go has no token for a parameter of a host function")
             }
-            "type" | "interface" if is_in_type => {
-                Some("Go has no token for a type parameter of a type or an impl, or for its bound")
+            "type" | "interface" if is_in_type || first == "fn" => {
+                Some("Go has no token for some uses of a type's or an impl's parameter, or for its bound")
             }
             _ if id.starts_with("files/std/") => {
                 Some("Go leaves out some names in the files of std")
             }
+            "function" => Some("the checker records a use where the text has no name"),
             _ => None,
         };
     };
@@ -409,12 +410,20 @@ fn of_token(
         return Some("Go takes what it does not find for a variable");
     }
     let Some(own) = own else {
-        let is_options = after.starts_with("Options") && first == "derive";
-        return is_options
-            .then_some("the checker records no use of the options that a derive names");
+        let mut parts = after.split(|x: char| !x.is_alphanumeric() && x != '.');
+        let is_dotted = parts.next().is_some_and(|x| x.matches('.').count() > 1);
+        return match after.starts_with("Options") && first == "derive" {
+            true => Some("the checker records no use of the options that a derive names"),
+            false => is_dotted.then_some(
+                "Go colors the first part of a type's dotted name, and this server the last",
+            ),
+        };
     };
     if own[0] != theirs[0] {
         return Some("Go measures a name by another's length");
+    }
+    if own[1] == "enum" && theirs[1] == "enumMember" {
+        return Some("Go takes a type for the variant that has its name");
     }
     if after.starts_with("Json.DecodeError") && theirs[1] == "struct" {
         return Some("Go colors the first part of a dotted name as the whole");
