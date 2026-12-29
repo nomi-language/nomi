@@ -99,10 +99,8 @@ type effectsProjectExport struct {
 	Added   []*effectsReported `json:"added"`
 	Updated *effectsReported   `json:"updated"`
 	From    int                `json:"from"`
-	// Chains is how each call is reached, by its site and its effect, where
-	// the program reaches it in more than one way: instances of one generic
-	// function hold it, and which of them comes first is not fixed.
-	Chains map[string][]string `json:"chains"`
+	// Ways is each call that a report can name one of several ways to.
+	Ways []effectsWays `json:"ways"`
 
 	t    *testing.T
 	dir  string
@@ -110,6 +108,51 @@ type effectsProjectExport struct {
 	// after is what the project reaches, and keys its dependencies.
 	after *vmhost.Reach
 	keys  []string
+}
+
+// effectsWays is the ways to one call of which a report names any, one in
+// one run and another in the next: instances of one generic function hold the
+// call, and which of them comes first is not fixed (rust/go-defects.md).
+type effectsWays struct {
+	Site string   `json:"site"`
+	Ways []string `json:"ways"`
+}
+
+// waysOf is each call that walks reach in ways like that. A report takes the
+// first call of a site and an effect, from the first walk that has one. Calls
+// are in the order of their position, effect, crossing and holder, whose own
+// position is fixed by the call's. So the ones that can come first instead are
+// those of that walk with the same crossing and a holder of the same name.
+func waysOf(site func(vmhost.EffectCall) string, walks ...[]vmhost.EffectCall) []effectsWays {
+	var out []effectsWays
+	holder := func(c vmhost.EffectCall) string { return c.Chain[len(c.Chain)-1].Func }
+	seen := map[string]bool{}
+	for _, calls := range walks {
+		first := map[string]vmhost.EffectCall{}
+		ways := map[string]map[string]bool{}
+		var keys []string
+		for _, c := range calls {
+			key := c.Site + " " + c.Name
+			if seen[key] {
+				continue
+			}
+			f, in := first[key]
+			if !in {
+				first[key], ways[key], f = c, map[string]bool{}, c
+				keys = append(keys, key)
+			}
+			if c.Crossing == f.Crossing && holder(c) == holder(f) {
+				ways[key][c.ReachText()] = true
+			}
+		}
+		for _, key := range keys {
+			seen[key] = true
+			if len(ways[key]) > 1 {
+				out = append(out, effectsWays{Site: site(first[key]), Ways: slices.Sorted(maps.Keys(ways[key]))})
+			}
+		}
+	}
+	return out
 }
 
 // effectsReported is what one command line printed.
@@ -139,11 +182,13 @@ type effectsRefused struct {
 	// prints of them.
 	All  []string `json:"all"`
 	Text string   `json:"text"`
+	// Ways is as a project's, of the walks of this command.
+	Ways []effectsWays `json:"ways"`
 }
 
 func (e *effectsExport) add(name, tree, path string, many bool) {
 	dir := filepath.Join(e.trees, tree)
-	e.projects = append(e.projects, &effectsProjectExport{Name: name, Tree: "trees/" + tree, Path: path, Chains: map[string][]string{}, From: -1, t: e.t, dir: dir, many: many})
+	e.projects = append(e.projects, &effectsProjectExport{Name: name, Tree: "trees/" + tree, Path: path, From: -1, t: e.t, dir: dir, many: many})
 }
 
 // madeUp writes the projects testdata/effects_projects.txt holds: a line
@@ -308,8 +353,9 @@ func (p *effectsProjectExport) ofReach(r *vmhost.Reach) {
 		record(func(w io.Writer) error { writeMermaid(w, r.Trees(), false); return nil }, "--tree", "--format", "mermaid")
 	}
 	names := map[string]bool{"std::nothing": true, "nothing": true}
-	chains := map[string]map[string]bool{}
+	var walks [][]vmhost.EffectCall
 	for _, w := range r.Walks {
+		walks = append(walks, w.Calls)
 		for _, c := range w.Calls {
 			names[c.Name] = true
 			if c.Package != "" {
@@ -317,18 +363,9 @@ func (p *effectsProjectExport) ofReach(r *vmhost.Reach) {
 			} else {
 				names[c.Import], names[r.Project] = true, true
 			}
-			key := r.SiteOf(c) + " " + c.Name
-			if chains[key] == nil {
-				chains[key] = map[string]bool{}
-			}
-			chains[key][c.ReachText()] = true
 		}
 	}
-	for key, all := range chains {
-		if len(all) > 1 {
-			p.Chains[key] = slices.Sorted(maps.Keys(all))
-		}
-	}
+	p.Ways = waysOf(r.SiteOf, walks...)
 	for _, name := range slices.Sorted(maps.Keys(names)) {
 		record(func(w io.Writer) error { return writeWhy(w, r, name, false) }, "--why", name)
 		if p.many {
@@ -358,6 +395,24 @@ func (p *effectsProjectExport) held(file string) *effectsHeld {
 		_, _, err = program.BuildImage()
 		h.Build = p.refused(err)
 	}
+	// The roots are the ones each command starts from, one walk each. A call
+	// that the lists allow in one can be refused in another, so each has its
+	// own ways.
+	site := func(c vmhost.EffectCall) string { return c.Site }
+	ways := func(of *effectsRefused, roots ...vmhost.Roots) {
+		if of == nil {
+			return
+		}
+		for _, r := range roots {
+			of.Ways = append(of.Ways, waysOf(site, program.EffectCalls(r))...)
+		}
+	}
+	runs := vmhost.Roots{Exports: program.HasExports()}
+	tests := vmhost.Roots{Tests: &vmhost.TestOptions{}}
+	ways(h.Check, vmhost.Roots{Exports: program.HasExports(), Public: true}, tests)
+	ways(h.Run, runs)
+	ways(h.Test, tests)
+	ways(h.Build, runs)
 	return h
 }
 
