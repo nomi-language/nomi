@@ -92,7 +92,30 @@ pub fn restore() {
 }
 
 /// A mode that ends with what holds it.
-struct Held(i64);
+pub struct Held(i64);
+
+/// Has the terminal give each key as it is typed, Ctrl-C and Ctrl-Z too, and
+/// show none, for the command to edit a line. Answers None when standard input
+/// cannot be put in that mode.
+pub fn raw_mode() -> Option<Held> {
+    let mode = Mode::Raw {
+        signals: false,
+        output: true,
+    };
+    enter(mode, "raw_mode").ok()?.ok().map(Held)
+}
+
+/// How many columns the terminal has that standard output or standard error is,
+/// or 0 when neither is one.
+pub fn columns() -> usize {
+    let of = |stream| machine::size(stream).map_or(0, |(columns, _)| columns.into());
+    [1, 2].into_iter().map(of).find(|&x| x > 0).unwrap_or(0)
+}
+
+/// Stops this process as Ctrl-Z does, until its shell has it go on.
+pub fn suspend() {
+    machine::suspend();
+}
 
 impl Drop for Held {
     fn drop(&mut self) {
@@ -107,6 +130,7 @@ mod machine {
 
     use nomi_rt::Halt;
     use rustix::event::{poll, PollFd, PollFlags, Timespec};
+    use rustix::process::{getpid, kill_process, Signal};
     use rustix::termios::{
         tcgetattr, tcgetwinsize, tcsetattr, ControlModes, InputModes, LocalModes, OptionalActions,
         OutputModes, SpecialCodeIndex, Termios,
@@ -175,6 +199,10 @@ mod machine {
         Ok(size.map_or((0, 0), |size| (size.ws_col, size.ws_row)))
     }
 
+    pub(super) fn suspend() {
+        let _ = kill_process(getpid(), Signal::TSTP);
+    }
+
     /// Whether a read of standard input would answer at once, or does within
     /// this time.
     pub(super) fn is_ready(within: Duration) -> bool {
@@ -213,6 +241,8 @@ mod machine {
         let what = "the size of a terminal on this operating system";
         Err(Halt::unsupported(what))
     }
+
+    pub(super) fn suspend() {}
 
     /// A read waits as long as it takes.
     pub(super) fn is_ready(_: Duration) -> bool {

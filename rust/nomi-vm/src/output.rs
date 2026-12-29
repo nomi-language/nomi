@@ -1,6 +1,7 @@
 //! What a program printed.
 
 use std::io::{ErrorKind, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use nomi_host::Standard;
@@ -14,10 +15,21 @@ pub type Sink = Box<dyn FnMut(Standard, &[u8]) + Send>;
 /// The status a shell gives a process that wrote to a pipe nothing reads.
 const BROKEN_PIPE: i32 = 128 + 13;
 
+static DROPPED: AtomicBool = AtomicBool::new(false);
+
+/// Whether what the process writes with [`write_standard`] is dropped from now
+/// on, as it is while a command waits for a run that it stopped.
+pub fn drop_standard(is_dropped: bool) {
+    DROPPED.store(is_dropped, Ordering::SeqCst);
+}
+
 /// Writes to one of the process's streams, for a reader to see at once. A
 /// pipe that nothing reads ends the process, as SIGPIPE ends one that Go
 /// wrote. Another error is told to no one.
 pub fn write_standard(on: Standard, octets: &[u8]) {
+    if DROPPED.load(Ordering::SeqCst) {
+        return;
+    }
     let to: &mut dyn Write = match on {
         Standard::Output => &mut std::io::stdout(),
         Standard::Error => &mut std::io::stderr(),

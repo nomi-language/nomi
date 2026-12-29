@@ -12,12 +12,13 @@ use nomi_host::FileSystem;
 use nomi_regex::Regex;
 use nomi_report::{Blocked, Case, Counts, LoadFailure, Reporter};
 use nomi_text::quote::quote;
-use nomi_vm::{run_unit, write_standard, Cases, Clock, Output, Program, Standard, Unit};
+use nomi_vm::{run_unit, write_standard, Cases, Clock, Output, Program, Standard, Stopper, Unit};
 
 use super::files::{self, shown};
 use super::passes::{Decided, Pass, Passes, Which};
 use super::program::{checked, read, read_std, test_called, warn, For, Missing, Unmade};
-use super::{is_flag, refused, takes_all_calls, unknown_flag, Ended, Words};
+use super::watch::watch;
+use super::{is_flag, takes_all_calls, unknown_flag, Ended, Words};
 use crate::cases::{listed, nearest, on_line, Place};
 use crate::load::test_directory;
 use crate::records::{self, Tested};
@@ -29,10 +30,10 @@ pub const USAGE: &str = "usage: nomi test [path] [--line N] [--run <regexp>] [--
 const LIMIT: Duration = Duration::from_secs(10);
 
 /// The tests that a run is of.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Selection {
     line: Option<i64>,
-    name: Option<Regex>,
+    name: Option<Arc<Regex>>,
 }
 
 /// A line of a file, whose path is whole.
@@ -55,6 +56,7 @@ struct Options {
     path: String,
     of: Selection,
     is_json: bool,
+    is_watched: bool,
     how: How,
 }
 
@@ -102,7 +104,7 @@ fn options(args: &[String]) -> Result<Options, String> {
                 let pattern = quote(pattern.as_bytes());
                 format!("nomi test: invalid --run {pattern}: {why}")
             };
-            of.name = Some(Regex::compile(pattern).map_err(wrong)?);
+            of.name = Some(Arc::new(Regex::compile(pattern).map_err(wrong)?));
         } else if let Some(at) = words.value(word, "--reaching") {
             let at = at.ok_or_else(usage)?;
             let (file, line) = at.split_once(':').unwrap_or((at, ""));
@@ -135,13 +137,11 @@ fn options(args: &[String]) -> Result<Options, String> {
             path = Some(word.to_string());
         }
     }
-    if is_watched {
-        return Err(refused("nomi test", "--watch"));
-    }
     Ok(Options {
         path: path.unwrap_or_else(|| ".".into()),
         of,
         is_json,
+        is_watched,
         how,
     })
 }
@@ -243,17 +243,38 @@ fn none_on_line(file: &Path, line: i64) -> Option<String> {
 }
 
 pub fn test(args: &[String]) -> Ended {
-    let Options {
-        path,
-        mut of,
-        is_json,
-        how,
-    } = options(args)?;
+    let options = options(args)?;
     if std::env::var_os("NOMI_ENV").is_none() {
         std::env::set_var("NOMI_ENV", "test");
     }
+    if !options.is_watched {
+        return once(&options, &Stopper::default());
+    }
+    let path = Path::new(&options.path);
+    let unread = |why| format!("nomi test: {}", files::refusal("stat", path, &why));
+    path.metadata().map_err(unread)?;
+    watch(
+        || files::below(path),
+        || {
+            let tests = files::tests(path).unwrap_or_default();
+            tests.iter().flat_map(|x| files::of_a_program(x)).collect()
+        },
+        |stopper, _| once(&options, stopper),
+    )
+}
+
+/// Runs the tests that the command's words ask for, until `stopper` stops them.
+fn once(options: &Options, stopper: &Stopper) -> Ended {
+    let Options {
+        path,
+        of,
+        is_json,
+        how,
+        ..
+    } = options;
+    let (mut of, is_json) = (of.clone(), *is_json);
     let mut files =
-        files::tests(Path::new(&path)).map_err(|why| format!("nomi test: {}", why.lines()))?;
+        files::tests(Path::new(path)).map_err(|why| format!("nomi test: {}", why.lines()))?;
     let mut report = Report {
         is_json,
         counts: Counts::default(),
@@ -268,7 +289,7 @@ pub fn test(args: &[String]) -> Ended {
         }
         return Ok(0);
     }
-    let whole = files::whole(Path::new(&path));
+    let whole = files::whole(Path::new(path));
     let mut none = None;
     match (&files[..], of.line) {
         ([file], Some(line)) => none = none_on_line(file, line),
@@ -296,7 +317,10 @@ pub fn test(args: &[String]) -> Ended {
         return Ok(1);
     }
     for file in &files {
-        match run_file(file, &of, &how) {
+        if stopper.is_stopped() {
+            break;
+        }
+        match run_file(file, &of, how, stopper) {
             Ok(ran) => {
                 // What was written outside every test is no record's.
                 let out = match is_json {
@@ -311,13 +335,13 @@ pub fn test(args: &[String]) -> Ended {
         }
     }
     let is_nothing = report.counts == Counts::default();
-    if let Some(Line { file, line }) = how.reaching.filter(|_| is_nothing) {
+    if let Some(Line { file, line }) = how.reaching.as_ref().filter(|_| is_nothing) {
         // A selection of nothing is no pass.
-        let why = format!("no test reaches {}:{line}", shown(&file));
+        let why = format!("no test reaches {}:{line}", shown(file));
         if !is_json {
             return Err(format!("nomi test: {why}"));
         }
-        report.failed(&file, &Unmade::Other(why));
+        report.failed(file, &Unmade::Other(why));
     }
     report.summary();
     Ok(report.counts.is_failure().into())
@@ -333,7 +357,7 @@ struct FileRun {
 }
 
 /// Runs the tests of `file` that `of` selects, as `how` says.
-fn run_file(file: &Path, of: &Selection, how: &How) -> Result<FileRun, Unmade> {
+fn run_file(file: &Path, of: &Selection, how: &How, stopper: &Stopper) -> Result<FileRun, Unmade> {
     let std = files::module_at(file);
     let (loaded, cwd) = match &std {
         Some(module) => (read_std(module)?, None),
@@ -360,7 +384,14 @@ fn run_file(file: &Path, of: &Selection, how: &How) -> Result<FileRun, Unmade> {
         None => Passes::of(file, how.which, how.limit, &format!("{locales:?}")),
     };
     let plan = Plan::new(&image, &is_taken, passes.as_ref(), how.reaching.as_ref());
-    let mut ran = run_image(file, cwd, &image, plan.only(&places, of), how.limit)?;
+    let mut ran = run_image(
+        file,
+        cwd,
+        &image,
+        plan.only(&places, of),
+        how.limit,
+        stopper,
+    )?;
     let cases = std::mem::take(&mut ran.cases).into_iter();
     let mut tests: Vec<Tested> = cases.map(|x| plan.tested(x)).collect();
     if let Some(mut passes) = passes {
@@ -484,6 +515,7 @@ fn run_image(
     image: &Compiled,
     only: Option<Vec<String>>,
     limit: Option<Duration>,
+    stopper: &Stopper,
 ) -> Result<Cases, Unmade> {
     if only.as_ref().is_some_and(Vec::is_empty) {
         return Ok(Cases::default());
@@ -500,6 +532,7 @@ fn run_image(
         label: shown(file),
         files: FileSystem::disk(cwd),
         display: None,
+        stopper: stopper.clone(),
     };
     let ran = run_unit(&unit, only, limit, u64::MAX, Clock::Real);
     ran.map_err(|x| stopped(x.outcome))

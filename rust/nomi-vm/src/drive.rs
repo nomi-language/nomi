@@ -206,7 +206,7 @@ impl<T: Send + 'static> Drive<T> {
             return self.fail(Some(run.era), Stop::Halt(halt), held);
         }
         let Some(member) = run.member_of else {
-            let ended = ended.map_err(Stop::of_main);
+            let ended = ended.map_err(|halt| Stop::of_main(world, halt));
             world.answer_main(run.era, Some(run.task), ended, run.own);
             return self.go_on(held);
         };

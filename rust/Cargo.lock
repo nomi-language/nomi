@@ -1266,6 +1266,7 @@ version = "0.0.0"
 name = "nomi-vm"
 version = "0.0.0"
 dependencies = [
+ "nomi-crypto",
  "nomi-host",
  "nomi-image",
  "nomi-num",

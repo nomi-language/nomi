@@ -18,7 +18,7 @@ use nomi_project::{files, Manifest, Problem, Project, Settings, Target};
 use nomi_syntax::ast::{ImportStmt, Node, NodeKind};
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer::lex;
-use nomi_syntax::parser::{parse_all, parse_resilient};
+use nomi_syntax::parser::{parse_all, parse_resilient, parse_sound};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
@@ -218,7 +218,7 @@ pub fn beside(entry: &Path) -> Vec<PathBuf> {
         let Ok(text) = (reading.text)(&next.path) else {
             continue;
         };
-        let nodes = parse_resilient(&lex(text.as_bytes())).nodes;
+        let nodes = parse_sound(&lex(text.as_bytes()));
         // The Go command takes one that nothing is read of for no file.
         if nodes.is_empty() {
             continue;

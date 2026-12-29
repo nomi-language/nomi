@@ -176,6 +176,25 @@ pub fn tests(path: &Path) -> Result<Vec<PathBuf>, Unmade> {
     Ok(out)
 }
 
+/// The files that the program in `entry` is made from: that file, those it
+/// loads that are not of std, and the `nomi.toml` of its project, which need not
+/// be there.
+pub fn of_a_program(entry: &Path) -> Vec<PathBuf> {
+    let root = files::root_of(entry, None);
+    let own = [entry.to_path_buf(), root.join(nomi_project::manifest::FILE)];
+    own.into_iter().chain(crate::load::beside(entry)).collect()
+}
+
+/// `path` when it is a file, and otherwise each `.nomi` file below it that is
+/// not in a directory where no test is looked for.
+pub fn below(path: &Path) -> Vec<PathBuf> {
+    let found = match path.is_dir() {
+        true => nomi_files(path, NO_TESTS).unwrap_or_default(),
+        false => vec![path.to_path_buf()],
+    };
+    found.iter().map(|x| whole(x)).collect()
+}
+
 fn declares_tests(file: &Path) -> Result<bool, Unmade> {
     let text = std::fs::read(file).map_err(|e| refusal("open", file, &e))?;
     let tree = parse(&text).map_err(|why| {

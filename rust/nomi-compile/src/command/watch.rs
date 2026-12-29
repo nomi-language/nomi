@@ -1,0 +1,228 @@
+//! `--watch` of `nomi run` and `nomi test`: runs again whenever a file that the
+//! run is made from changes (cmd/nomi/watch.go, cmd/nomi/watch_cmd.go).
+//!
+//! The files' times and sizes are read again and again, and no event of the
+//! system is asked for, so a file that an editor replaces is seen too. A run
+//! that goes on when one has changed is stopped ([`Stopper`]), and nothing it
+//! writes after that is shown. SIGINT and SIGTERM stop it too, and then the
+//! command is over.
+//!
+//! One thread reads the standard input for all the runs. Each run reads through
+//! an [`InputOfRun`], which is at its end once the run is stopped. So a run that
+//! waits for a line ends, and the next line is the next run's.
+
+use std::collections::BTreeMap;
+use std::io::{ErrorKind, Read};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, SystemTime};
+
+use nomi_vm::{drop_standard, hear_command_stops, Stopper};
+
+use super::files::shown;
+use super::{on_its_own_stack, say, Ended, Standard};
+
+/// How often the files are looked at.
+const POLL: Duration = Duration::from_millis(250);
+
+/// How long they must stay as they are after a change, so that the writes of
+/// one save are one change.
+const SETTLES: Duration = Duration::from_millis(100);
+
+/// Calls `run` until a signal stops the command, again after each change of a
+/// file. The files are what `always` answers, which is asked at every look, and
+/// what `made_from` answers, which is asked before each run.
+pub(super) fn watch(
+    always: impl Fn() -> Vec<PathBuf>,
+    made_from: impl Fn() -> Vec<PathBuf>,
+    run: impl Fn(&Stopper, Box<dyn Read + Send>) -> Ended + Sync,
+) -> Ended {
+    let signals = hear_command_stops();
+    let signals = signals.map_err(|why| why.end().1.unwrap_or_default())?;
+    let input = Arc::new(Input::default());
+    let mut made = made_from();
+    let look = |made: &[PathBuf]| stamps(always().iter().chain(made));
+    let mut last = look(&made);
+    loop {
+        let stopper = Stopper::default();
+        let next = std::thread::scope(|scope| {
+            let of_run = Box::new(InputOfRun {
+                input: input.clone(),
+                stopper: stopper.clone(),
+            });
+            let one = || {
+                let ended = on_its_own_stack(|| run(&stopper, of_run));
+                if let Ok(Err(why)) = ended {
+                    say(Standard::Error, &why);
+                }
+            };
+            let running = scope.spawn(one);
+            let next = until_a_change(&signals, &mut last, || look(&made));
+            drop_standard(true);
+            stopper.stop();
+            input.wake();
+            // One that broke down has said why.
+            let _ = running.join();
+            drop_standard(false);
+            next
+        });
+        match next {
+            Next::Changed(names) => {
+                say(Standard::Error, &format!("{names} changed; running again"));
+                made = made_from();
+                // A file that has changed again meanwhile keeps the stamp it
+                // had, for the next look to see.
+                let mut now = look(&made);
+                for (file, stamp) in &mut now {
+                    if let Some(seen) = last.get(file) {
+                        *stamp = *seen;
+                    }
+                }
+                last = now;
+            }
+            Next::Signal(status) => return Ok(status),
+        }
+    }
+}
+
+enum Next {
+    /// These files have, as the status line names them.
+    Changed(String),
+    /// A signal stops the command, which ends with this status.
+    Signal(u8),
+}
+
+/// When a file was written and its size, or None when it is not there.
+type Stamp = Option<(Option<SystemTime>, u64)>;
+type Stamps = BTreeMap<PathBuf, Stamp>;
+
+fn stamps<'a>(files: impl Iterator<Item = &'a PathBuf>) -> Stamps {
+    let stamp = |file: &Path| {
+        let found = file.metadata().ok()?;
+        Some((found.modified().ok(), found.len()))
+    };
+    files.map(|x| (x.clone(), stamp(x))).collect()
+}
+
+/// Waits until `look` finds another state than `last`, which then is the new
+/// one, or until a signal comes.
+fn until_a_change(signals: &Receiver<i32>, last: &mut Stamps, look: impl Fn() -> Stamps) -> Next {
+    let mut seen = None;
+    loop {
+        let time = if seen.is_some() { SETTLES } else { POLL };
+        match signals.recv_timeout(time) {
+            Ok(status) => return Next::Signal(status as u8),
+            Err(RecvTimeoutError::Timeout) => {}
+            // The signals' own end of it lasts as long as the process.
+            Err(RecvTimeoutError::Disconnected) => std::thread::sleep(time),
+        }
+        let now = look();
+        match seen {
+            None if now != *last => seen = Some(now),
+            None => {}
+            Some(before) if before != now => seen = Some(now),
+            // It may be as it was at first by now.
+            Some(_) if now == *last => seen = None,
+            Some(_) => {
+                let names = changed(last, &now);
+                *last = now;
+                return Next::Changed(names);
+            }
+        }
+    }
+}
+
+fn changed(last: &Stamps, now: &Stamps) -> String {
+    let is_new = |x: &&PathBuf| last.get(*x) != now.get(*x);
+    let mut names: Vec<_> = now.keys().filter(is_new).map(|x| shown(x)).collect();
+    let gone = last.keys().filter(|x| !now.contains_key(*x));
+    names.extend(gone.map(|x| shown(x)));
+    names.sort();
+    names.join(", ")
+}
+
+/// The standard input that the runs share.
+#[derive(Default)]
+struct Input {
+    read: Mutex<InputRead>,
+    came: Condvar,
+}
+
+#[derive(Default)]
+struct InputRead {
+    /// A thread reads it, which the first read of a run starts.
+    is_read: bool,
+    /// What no run has taken yet.
+    rest: Vec<u8>,
+    is_over: bool,
+}
+
+impl Input {
+    fn read(&self) -> MutexGuard<'_, InputRead> {
+        self.read.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Waits on it for as long as `is_so`.
+    fn wait(&self, is_so: impl Fn(&InputRead) -> bool) -> MutexGuard<'_, InputRead> {
+        let waited = self.came.wait_while(self.read(), |x| is_so(x));
+        waited.unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Has a read that waits look again.
+    fn wake(&self) {
+        drop(self.read());
+        self.came.notify_all();
+    }
+
+    fn start(self: &Arc<Input>) {
+        if std::mem::replace(&mut self.read().is_read, true) {
+            return;
+        }
+        let input = self.clone();
+        // It is never waited for, since only the input ends it.
+        std::thread::spawn(move || {
+            let mut chunk = [0; 4096];
+            loop {
+                let count = match std::io::stdin().read(&mut chunk) {
+                    Err(why) if why.kind() == ErrorKind::Interrupted => continue,
+                    count => count.unwrap_or(0),
+                };
+                let mut read = input.wait(|x| !x.rest.is_empty());
+                read.rest.extend_from_slice(&chunk[..count]);
+                read.is_over = count == 0;
+                drop(read);
+                input.came.notify_all();
+                if count == 0 {
+                    return;
+                }
+            }
+        });
+    }
+}
+
+struct InputOfRun {
+    input: Arc<Input>,
+    stopper: Stopper,
+}
+
+impl Read for InputOfRun {
+    /// Answers one line at most, since what a run holds and has not read when it
+    /// is stopped is lost to the next.
+    fn read(&mut self, to: &mut [u8]) -> std::io::Result<usize> {
+        self.input.start();
+        let is_stopped = || self.stopper.is_stopped();
+        let waits = |x: &InputRead| x.rest.is_empty() && !x.is_over && !is_stopped();
+        let mut read = self.input.wait(waits);
+        if is_stopped() {
+            return Ok(0);
+        }
+        let line = read.rest.iter().position(|&x| x == b'\n');
+        let count = line.map_or(read.rest.len(), |at| at + 1).min(to.len());
+        to[..count].copy_from_slice(&read.rest[..count]);
+        read.rest.drain(..count);
+        drop(read);
+        self.input.came.notify_all();
+        Ok(count)
+    }
+}

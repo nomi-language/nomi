@@ -43,6 +43,7 @@ use crate::intrinsics::{self, Intrinsic, BLOCK_END};
 use crate::live;
 use crate::make::Plan;
 use crate::parts::{Pattern, Projection};
+use crate::profile;
 use crate::program::Program;
 use crate::render::Parts;
 use crate::tail::Transfers;
@@ -765,10 +766,13 @@ fn target(program: &Program, call: &Call) -> Result<Target, Halt> {
             Some(native) => native,
             None => intrinsics::find(name)?,
         };
-        return Ok(Target::Native(match program.all_marks() {
-            Some(_) => debug::recorded(name, native),
-            None => native,
-        }));
+        return Ok(Target::Native(
+            match (program.all_marks(), &program.profile) {
+                (Some(_), _) => debug::recorded(name, native),
+                (None, Some(_)) => profile::measured(name, native),
+                (None, None) => native,
+            },
+        ));
     }
     match call.form {
         CalleeForm::Direct => program.resolve(sym).map(Target::Direct),
