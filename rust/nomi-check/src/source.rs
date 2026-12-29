@@ -49,6 +49,29 @@ impl Source {
         text.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
+    /// The rule of a type, as it is written. One of more than one line is on
+    /// one, without the `end` of a lambda of one expression, when it still
+    /// parses there (`RuleText` in internal/analysis/subtype.go).
+    pub(crate) fn rule(&self, rule: &Node) -> String {
+        let written = self.between(starts_at(rule), rule.head.span.end);
+        if !written.contains('\n') {
+            return written;
+        }
+        let words: Vec<&str> = written.split_whitespace().collect();
+        let mut joined = words.join(" ");
+        if matches!(&rule.kind, NodeKind::Lambda(x) if x.body.kind.stmts.len() == 1) {
+            joined = joined.strip_suffix(" end").unwrap_or(&joined).to_string();
+        }
+        if parse_file(&lex(format!("rule = {joined}\n").as_bytes())).is_ok() {
+            return joined;
+        }
+        let depth = |line: &str| line.len() - line.trim_start().len();
+        let last = written.lines().last().map_or(0, depth);
+        let lines = written.lines();
+        let lines = lines.map(|x| x.get(last.min(depth(x))..).unwrap_or_default());
+        lines.collect::<Vec<_>>().join("\n")
+    }
+
     /// The text from `start` to `end`.
     pub(crate) fn between(&self, start: Pos, end: Pos) -> String {
         let mut out = String::new();
