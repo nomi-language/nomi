@@ -306,6 +306,15 @@ impl Walk<'_> {
         }
     }
 
+    /// The host function with an effect that each function of std that the walk
+    /// reached leads to without leaving std. A call of one from code outside
+    /// std has that effect.
+    pub fn effects_of_std(&self) -> HashMap<FuncId, &str> {
+        let of = beneath(self, &Given::new(self)).into_iter();
+        of.map(|(func, key)| (func, self.linked.symbol(key)))
+            .collect()
+    }
+
     /// Where `func` is declared.
     pub fn declared(&self, func: FuncId) -> Place {
         self.place(self.linked.image[func].pos)

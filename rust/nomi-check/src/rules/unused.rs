@@ -5,10 +5,11 @@
 //! imported for its impls alone, which any other file may use.
 
 use nomi_syntax::ast::{
-    Binary, Binding, CaseBranch, ConcurrentBlock, DotVariant, DotVariantType, ExternFunc,
+    Binary, Binding, CaseBranch, ConcurrentBlock, DotVariant, DotVariantType, EnumDef, ExternFunc,
     FieldAccess, FuncDef, GenericType, GroupSubtests, Ident, If, ImportStmt, InterfaceMethod, Is,
-    KeywordDecl, Lambda, Node, NodeKind, OrPattern, Param, PatternBinding, PatternDestructure,
-    QualifiedType, SimpleType, Subtests, TaggedString, TestDecl, Todo, TypeIdent,
+    KeywordDecl, Lambda, Node, NodeId, NodeKind, OrPattern, Param, PatternBinding,
+    PatternDestructure, QualifiedType, SimpleType, StructDef, Subtests, TaggedString, TestDecl,
+    Todo, TypeDef, TypeIdent,
 };
 use nomi_syntax::shape::{cast, walk, Field, View};
 use nomi_syntax::token::Pos;
@@ -177,6 +178,17 @@ fn holds_todo(rules: &Rules<'_, '_>, body: &dyn Field) -> bool {
         !found
     });
     found
+}
+
+/// What the body of the type that `at` declares holds beside its fields.
+fn items_of<'a>(at: At<'a>) -> &'a [Node] {
+    let of_struct = at.cast::<StructDef>().map(|x| &*x.items);
+    let of_enum = || at.cast::<EnumDef>().map(|x| &*x.items);
+    let of_type = || at.cast::<TypeDef>().map(|x| &*x.items);
+    of_struct
+        .or_else(of_enum)
+        .or_else(of_type)
+        .unwrap_or_default()
 }
 
 /// What the text says of the locals of a file, by where each is defined.
@@ -561,7 +573,16 @@ impl<'a> Rules<'_, 'a> {
     fn sites(&self) -> Sites<'a> {
         let mut out = Sites::default();
         let written = |body: &dyn Field| !holds_todo(self, body);
-        self.every(&mut |at| {
+        let tops: HashSet<NodeId> = self.tree().iter().map(|x| x.head.id).collect();
+        // The functions of types that are declared in a body, which has none.
+        let mut refused: HashSet<NodeId> = HashSet::default();
+        self.declared.nodes(self.file).walk(&mut |at| {
+            if at.head.is_some_and(|x| refused.contains(&x.id)) {
+                return false;
+            }
+            if at.head.is_some_and(|x| !tops.contains(&x.id)) {
+                refused.extend(items_of(at).iter().map(|x| x.head.id));
+            }
             if let Some(x) = at.cast::<FuncDef>() {
                 let body = x.body.as_ref();
                 out.function(&x.params, body.is_some_and(|x| written(x)));
@@ -620,6 +641,7 @@ impl<'a> Rules<'_, 'a> {
                     out.excuse(other);
                 }
             }
+            true
         });
         out
     }

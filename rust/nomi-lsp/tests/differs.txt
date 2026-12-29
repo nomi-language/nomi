@@ -9491,11 +9491,10 @@ files/lib/sql/sqlkit/tools/generate.nomi completion (1): Go leaves out the funct
 files/lib/sql/sqlkit/tools/generate.nomi completion (7): Go leaves out the functions of a module that is imported
 files/lib/sql/sqlkit/tools/generate.nomi definition (1): Go has another file at the line and column of an answer
 files/lib/sql/sqlkit/tools/generate.nomi definition (116): Go answers what nothing defines with itself
-files/lib/sql/sqlkit/tools/generate.nomi definition (2): Go has a place that does not write the name
 files/lib/sql/sqlkit/tools/generate.nomi definition (22): Go answers a name with itself, and not what it is a use of
 files/lib/sql/sqlkit/tools/generate.nomi definition (57): Go has another function of the name than the one that runs
 files/lib/sql/sqlkit/tools/generate.nomi highlight (100): Go joins things that share a name
-files/lib/sql/sqlkit/tools/generate.nomi highlight (14): Go leaves out some of the uses
+files/lib/sql/sqlkit/tools/generate.nomi highlight (12): Go leaves out some of the uses
 files/lib/sql/sqlkit/tools/generate.nomi highlight (16): Go takes another part of a path or of a name with a dot
 files/lib/sql/sqlkit/tools/generate.nomi hints (1): Go does not look into a `concurrent`, a range, a spread, a condition, a default or a nested function
 files/lib/sql/sqlkit/tools/generate.nomi hints (1): Go names no parameter of the function that an interface gives a type
@@ -9518,7 +9517,6 @@ files/lib/sql/sqlkit/tools/generate.nomi signature (193): Go answers in the para
 files/lib/sql/sqlkit/tools/generate.nomi signature (43): Go leaves out the type parameters of a host function
 files/lib/sql/sqlkit/tools/generate.nomi signature (553): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/lib/sql/sqlkit/tools/generate.nomi tokens (4): Go counts `compiler.format` as acting, which is pure
-files/lib/sql/sqlkit/tools/generate.nomi type_definition (2): Go has no answer
 files/lib/sql/sqlkit/types.nomi definition (165): Go answers what nothing defines with itself
 files/lib/sql/sqlkit/types.nomi definition (21): Go leads a part of a path to a name in the module
 files/lib/sql/sqlkit/types.nomi definition (7): Go answers a mark or a keyword as it does a name beside it

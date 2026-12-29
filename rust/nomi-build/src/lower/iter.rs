@@ -54,8 +54,9 @@ const OPS: &[(&str, IterOp, bool)] = &[
     ("zip", IterOp::Zip, false),
 ];
 
-/// Whether `name` is an operation of the machine's, or `loop`.
-pub(super) fn known(name: &str) -> bool {
+/// Whether the function `name` of `Iter` is an operation of the machine's, or
+/// `loop`. No call of one runs the body that std has for it.
+pub fn known(name: &str) -> bool {
     name == "loop" || OPS.iter().any(|o| o.0 == name)
 }
 

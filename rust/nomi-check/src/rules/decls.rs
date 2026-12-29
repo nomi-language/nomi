@@ -34,6 +34,11 @@ pub enum Misdeclared {
         what: InBody,
         name: Box<str>,
     },
+    /// A function or a `once` of the type `owner`, which a body declares.
+    ItemInBody {
+        owner: Box<str>,
+        name: Box<str>,
+    },
     EmbedsSubtype {
         name: Box<str>,
     },
@@ -136,6 +141,20 @@ pub enum InBody {
 }
 
 impl Misdeclared {
+    pub(crate) fn code(&self) -> &'static str {
+        match self {
+            Misdeclared::ItemInBody { .. } => "local-type-functions",
+            _ => "",
+        }
+    }
+
+    pub(crate) fn args(&self) -> Vec<String> {
+        match self {
+            Misdeclared::ItemInBody { owner, name } => vec![owner.to_string(), name.to_string()],
+            _ => Vec::new(),
+        }
+    }
+
     pub(crate) fn message(&self, program: &Program) -> String {
         let of = |ty: &TypeId| {
             let ty = program.display(*ty);
@@ -171,6 +190,10 @@ impl Misdeclared {
                 };
                 format!("{what} is declared at the top of a file: move `{name}` out of the body")
             }
+            Misdeclared::ItemInBody { owner, name } => format!(
+                "`{owner}` is declared in a function body, and a type declared in a body has no \
+                 functions: declare `{owner}` at file level to give it `{name}`"
+            ),
             Misdeclared::EmbedsSubtype { name } => format!(
                 "an enum cannot embed the subtype `{name}`: its values are values of its \
                  parent; embed that type, or declare a variant over it"

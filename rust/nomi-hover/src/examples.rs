@@ -33,7 +33,8 @@ pub fn examples(shape: &dyn Shape) -> Option<String> {
     Some(out)
 }
 
-fn attached(shape: &dyn Shape) -> &[Syntax<AttachedTest>] {
+/// The tests in the doc comment of the declaration `shape`.
+pub fn attached(shape: &dyn Shape) -> &[Syntax<AttachedTest>] {
     macro_rules! of {
         ($($kind:ty),*) => {
             $(if let Some(x) = cast::<$kind>(shape) {

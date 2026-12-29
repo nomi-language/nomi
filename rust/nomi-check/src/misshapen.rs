@@ -118,6 +118,12 @@ pub enum Misshapen {
     NoOld {
         ty: TypeId,
     },
+    /// `old` in a new value, where a binding has that name too.
+    TwoOlds,
+    /// A new value that is `old` alone.
+    KeepsOld,
+    /// `..old` in a new value.
+    SpreadsOld,
     /// `List[1]`, with the literal without its name when it is on one line.
     NamedLiteral {
         kind: &'static str,
@@ -199,6 +205,7 @@ impl Misshapen {
             Misshapen::ScopeNotNamed => "concurrent-needs-scope",
             Misshapen::HeldAlready { .. } => "redundant-nested-spread",
             Misshapen::NamedLiteral { .. } => "named-collection-literal",
+            Misshapen::TwoOlds => "old-binding",
             _ => "",
         }
     }
@@ -371,6 +378,13 @@ impl Misshapen {
             Misshapen::NoOld { ty } => {
                 format!("a missing key leaves `old` no {} to read", shown(ty))
             }
+            Misshapen::TwoOlds => "`old` here could be the binding `old` or the value this field \
+                                   holds; rename the binding"
+                .into(),
+            Misshapen::KeepsOld => "a field or key whose value is `old` keeps the value it holds; \
+                                    leave it out"
+                .into(),
+            Misshapen::SpreadsOld => "`..old` is the value this field holds: write `..`".into(),
             Misshapen::NamedLiteral { kind, .. } => {
                 format!("a {kind} literal has no name in front")
             }
@@ -476,6 +490,11 @@ impl Misshapen {
                                         missing key a value, use `Map.update(m, key, default, \
                                         f)`"
             .to_string(),
+            Misshapen::TwoOlds => {
+                "in the value of a field or key of an update, `old` is the value \
+                                   already there, so a binding named `old` cannot be read there"
+                    .to_string()
+            }
             Misshapen::NamedLiteral { name, bare, .. } => match bare {
                 Some(bare) => format!("write `{bare}`"),
                 None => format!("write the literal without `{name}`"),

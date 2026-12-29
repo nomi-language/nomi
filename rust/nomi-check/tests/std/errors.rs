@@ -262,3 +262,107 @@ fn a_module_path_names_the_module_and_not_a_function_called_the_same() {
     let means = used.next().map(|x| x.1.means);
     assert!(matches!(means, Some(Means::Module(_))), "{means:?}");
 }
+
+/// The errors of a function whose body is `body`, below some declarations.
+fn errors_in(body: &str) -> Vec<String> {
+    let above = "struct Home\n    city: String\nend\n\nstruct Person\n    name: String\n    \
+                 visits: Int\n    home: Home\nend\n\n\
+                 fn ada() -> Person\n    Person{name: \"Ada\", visits: 1, home: Home{city: \"x\"}}\n\
+                 end\n\nfn main()\n";
+    let lines = above.lines().count();
+    let errors = errors(&format!("{above}{body}end\n")).into_iter().map(|x| {
+        let (line, rest) = x.split_once(':').expect("a line");
+        let line: usize = line.parse().expect("a number");
+        format!("{}:{rest}", line - lines)
+    });
+    errors.collect()
+}
+
+#[test]
+fn an_old_that_a_binding_is_named_too_is_refused_in_an_update_alone() {
+    let two = "`old` here could be the binding `old` or the value this field holds; rename the \
+               binding";
+    let refused = [
+        ("{..ada(), name: old + \"!\"}", 25),
+        ("Struct.update(ada(), {name: old + \"!\"})", 37),
+        ("{..ada(), home: {.., city: old + \"!\"}}", 36),
+        ("{..ada(), home: {..old, city: \"y\"}}", 28),
+        ("{..{\"a\" => \"b\"}, \"a\" => old + \"!\"}", 33),
+    ];
+    for (update, col) in refused {
+        let body = format!("    old = \"x\"\n    _ = {update}\n");
+        assert_eq!(errors_in(&body), [format!("2:{col} {two}")], "{update}");
+        let body = format!("    _ = {update}\n");
+        let own = match update.contains("..old") {
+            true => vec![format!(
+                "1:{col} `..old` is the value this field holds: write `..`"
+            )],
+            false if update.contains("=>") => {
+                vec![format!(
+                    "1:{col} a missing key leaves `old` no String to read"
+                )]
+            }
+            false => Vec::new(),
+        };
+        assert_eq!(errors_in(&body), own, "{update} with no binding");
+    }
+    let read = [
+        "Home{city: old}",
+        "{..ada(), name: \"y\"}",
+        "{\"b\" => old, ..{\"a\" => \"b\"}}",
+    ];
+    for value in read {
+        let body = format!("    old = \"x\"\n    _ = {value}\n    _ = old\n");
+        assert!(errors_in(&body).is_empty(), "{value}");
+    }
+}
+
+#[test]
+fn a_type_in_a_body_has_no_functions() {
+    let body = "    struct Row\n        n: Int\n\n        fn read(r: Row) -> Int\n            \
+                missing\n        end\n    end\n\n    _ = Row{n: 1}.n\n    _ = Row.read(Row{n: 1})\n";
+    let expected = [
+        "4:9 `Row` is declared in a function body, and a type declared in a body has no \
+         functions: declare `Row` at file level to give it `read`",
+        "10:13 type 'Row' has no member 'read'",
+    ];
+    assert_eq!(errors_in(body), expected);
+}
+
+#[test]
+fn a_pub_import_lists_public_items_alone() {
+    let engine = "pub fn fast() -> Int\n    slow()\nend\n\nfn slow() -> Int\n    1\nend\n";
+    let cases: [(&str, &[&str]); 3] = [
+        (
+            "pub import engine.{fast, slow as late}\n",
+            &["1:26 `slow` is internal, and `pub import` re-exports public items only"],
+        ),
+        ("pub import engine.{fast}\n", &[]),
+        (
+            "import engine.{slow}\n\nfn main()\n    _ = slow()\nend\n",
+            &[],
+        ),
+    ];
+    for (text, expected) in cases {
+        let errors = errors_beside(&[("engine", engine)], text);
+        assert_eq!(errors, expected, "{text}");
+    }
+}
+
+#[test]
+fn a_walk_of_tasks_that_nothing_reads_is_refused() {
+    let unread = "`Task.map` starts its tasks as its results are read, and `_ =` reads none; end \
+                  the pipe with `Iter.run()`";
+    let walk = "[1] |> Task.map(fn n -> n, max_running: 1)";
+    let cases = [
+        (format!("_ = {walk}"), Some(16)),
+        (format!("_unread = {walk}"), Some(22)),
+        (format!("_ = {walk} |> Iter.to_list()"), None),
+        (format!("{walk} |> Iter.run()"), None),
+    ];
+    for (body, col) in cases {
+        let text = format!("import std::tasks.Task\n\nfn main()\n    {body}\nend\n");
+        let expected = Vec::from_iter(col.map(|x| format!("4:{x} {unread}")));
+        assert_eq!(errors(&text), expected, "{body}");
+    }
+}

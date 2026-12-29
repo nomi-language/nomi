@@ -130,6 +130,11 @@ pub(crate) fn literals(declared: &mut Declaring<'_>, file: FileId) {
     Rules { declared, file }.open_literals();
 }
 
+/// Reports the walks of tasks in `file` that nothing reads.
+pub(crate) fn unread_batches(declared: &mut Declaring<'_>, file: FileId) {
+    Rules { declared, file }.unread_batches();
+}
+
 /// Reports what `file` does wrong with iterations.
 pub(crate) fn iterations(declared: &mut Declaring<'_>, file: FileId) {
     let mut rules = Rules { declared, file };

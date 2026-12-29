@@ -1071,6 +1071,7 @@ impl Problem {
             Problem::Aside(x) => x.code(),
             Problem::Unused(x) => x.code(),
             Problem::Astray(x) => x.code(),
+            Problem::Misdeclared(x) => x.code(),
             Problem::Unclosed(x) => x.code(),
             Problem::Mistested(x) => x.code(),
             Problem::Misshapen(x) => x.code(),

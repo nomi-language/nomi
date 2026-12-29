@@ -28,6 +28,7 @@ use crate::declare::Declaring;
 use crate::diagnostic::Problem;
 use crate::elaborate::Call;
 use crate::known::Item;
+use crate::names::is_discard;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape};
 use crate::table::{HashMap, HashSet};
 use crate::types::{each_part, TypeKind};
@@ -56,6 +57,8 @@ pub enum Astray {
         param: Box<str>,
         ty: TypeId,
     },
+    /// `_ = xs |> Task.map(f, max_running: 2)`, which starts no task.
+    Unread,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,6 +123,7 @@ impl Astray {
     pub(crate) fn code(&self) -> &'static str {
         match self {
             Astray::Unsettled(_) => "task-not-settled",
+            Astray::Unread => "unread-batch",
             _ => "escapes-block",
         }
     }
@@ -135,6 +139,7 @@ impl Astray {
                     .collect()
             }
             Astray::Lent { .. } => vec![Owned::Task.text().into()],
+            Astray::Unread => Vec::new(),
         }
     }
 
@@ -166,6 +171,9 @@ impl Astray {
                 cannot(&Some(lender.clone())),
                 program.display(*ty)
             ),
+            Astray::Unread => "`Task.map` starts its tasks as its results are read, and `_ =` \
+                               reads none; end the pipe with `Iter.run()`"
+                .into(),
         }
     }
 
@@ -297,6 +305,25 @@ pub(crate) fn call_of(value: &Node) -> Option<Site<'_>> {
                 return Some(Site { head, call, piped });
             }
             _ => return None,
+        }
+    }
+}
+
+impl Rules<'_, '_> {
+    /// Reports each `Task.map` whose results nothing reads.
+    pub(super) fn unread_batches(&mut self) {
+        let mut found = Vec::new();
+        self.every(&mut |at| {
+            let binding = at.cast::<Binding>().filter(|x| is_discard(&x.name));
+            let Some(site) = binding.and_then(|x| call_of(&x.value)) else {
+                return;
+            };
+            if self.std_call(site) == Some((Item::Task, "map")) {
+                found.push(&*site.call.func);
+            }
+        });
+        for func in found {
+            self.report(func, Problem::Astray(Astray::Unread));
         }
     }
 }

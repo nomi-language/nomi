@@ -446,11 +446,7 @@ impl ToRun {
         let only = plan.only(&places, of);
         let program = match &only {
             Some(only) if only.is_empty() => None,
-            _ => {
-                let region = image.region().map_err(Unmade::Other)?;
-                let program = Program::of(image.image, &region);
-                Some(program.map_err(|halt| stopped(halt.into()))?)
-            }
+            _ => Some(program(image)?),
         };
         let made = Made {
             program,
@@ -476,14 +472,7 @@ impl ToRun {
         let plan = of.plan;
         let mut ran = Cases::default();
         if let Some(program) = of.program {
-            let unit = Unit {
-                program: Arc::new(program),
-                main: false,
-                label: shown(file),
-                files: FileSystem::disk(of.cwd),
-                display: None,
-                stopper: stopper.clone(),
-            };
+            let unit = unit(shown(file), of.cwd, program, stopper);
             let all = run_unit(&unit, of.only, how.limit, u64::MAX, Clock::Real);
             ran = all.map_err(|x| stopped(x.outcome))?;
         }
@@ -507,6 +496,24 @@ impl ToRun {
             tests,
             output: ran.output,
         })
+    }
+}
+
+/// The program that `image` is.
+fn program(image: Compiled) -> Result<Program, Unmade> {
+    let region = image.region().map_err(Unmade::Other)?;
+    Program::of(image.image, &region).map_err(|halt| stopped(halt.into()))
+}
+
+/// The tests of `program`, which start in the directory `cwd`.
+fn unit(label: String, cwd: Option<String>, program: Program, stopper: &Stopper) -> Unit {
+    Unit {
+        program: Arc::new(program),
+        main: false,
+        label,
+        files: FileSystem::disk(cwd),
+        display: None,
+        stopper: stopper.clone(),
     }
 }
 
@@ -604,6 +611,62 @@ impl Plan {
             ..Case::default()
         }))
     }
+}
+
+/// The tests of a module of std, ready to run.
+pub struct OfStd(Unit);
+
+impl OfStd {
+    /// Those of the module at the path `module`, `std/net`.
+    pub fn new(module: &str) -> Result<OfStd, String> {
+        let make = || {
+            let checked = checked(read_std(module)?)?;
+            let (image, _) = checked.image(&|x| shown(x), For::Tests(&|_| true))?;
+            let program = program(image)?;
+            Ok(unit(module.to_string(), None, program, &Stopper::default()))
+        };
+        make().map(OfStd).map_err(|why: Unmade| why.text())
+    }
+
+    /// Runs the test `name`, and says whether it passed.
+    pub fn passes(&self, name: &str) -> bool {
+        let only = Some(vec![name.to_string()]);
+        let ran = run_unit(&self.0, only, Some(LIMIT), u64::MAX, Clock::Real);
+        let is_pass = |x: &Case| x.failure.is_none() && x.blocked.is_none();
+        ran.is_ok_and(|x| matches!(&x.cases[..], [case] if is_pass(case)))
+    }
+}
+
+/// The report of the tests of `files`, whose names are the only ones that it
+/// has, and what it counts. Each test runs, and no record is kept of a pass.
+pub fn report(files: &[PathBuf]) -> Result<(String, Counts), String> {
+    let mut out = Vec::new();
+    let mut reporter = Reporter::new(&mut out, false);
+    for file in files {
+        let ran = run_whole(file).map_err(|why| why.text())?;
+        reporter.cases("", &ran);
+    }
+    reporter.summary();
+    let counts = reporter.counts;
+    Ok((String::from_utf8_lossy(&out).into_owned(), counts))
+}
+
+fn run_whole(file: &Path) -> Result<Vec<Case>, Unmade> {
+    let checked = checked(read(file)?)?;
+    let tree = checked.loaded.sources.entry;
+    let tree = tree.map(|x| &checked.loaded.sources[x].tree[..]);
+    let places = listed(tree.unwrap_or_default());
+    if places.is_empty() {
+        return Ok(Vec::new());
+    }
+    let (image, missing) = checked.image(&|x| shown(x), For::Tests(&|_| true))?;
+    let cwd = Some(test_directory(file).display().to_string());
+    let unit = unit(shown(file), cwd, program(image)?, &Stopper::default());
+    let ran = run_unit(&unit, None, None, u64::MAX, Clock::Real);
+    let ran = ran.map_err(|x| stopped(x.outcome))?;
+    let ran = ran.cases.into_iter().map(Tested::from).collect();
+    let all = with_unrun(ran, &places, &Plan::default(), &missing);
+    Ok(all.into_iter().map(|x| x.case).collect())
 }
 
 /// `ran` and each other test of `places`, in the order that the file has them:
