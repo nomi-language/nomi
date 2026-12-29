@@ -7,8 +7,6 @@
 //! an interface's. A cycle of such steps on which some argument is more than
 //! the parameter alone never ends.
 
-use std::collections::{HashMap, HashSet};
-
 use nomi_syntax::ast::{Block, FuncDef, NodeKind, StructField, Syntax, TypeExpr, VariantKind};
 use nomi_syntax::shape::{cast, walk, Field};
 
@@ -17,6 +15,7 @@ use crate::declare::Part;
 use crate::diagnostic::Problem;
 use crate::program::{Meaning, Program, Shape};
 use crate::source::Extent;
+use crate::table::{HashMap, HashSet};
 use crate::types::TypeKind;
 
 use super::{At, Rules, Site};
@@ -104,7 +103,7 @@ impl<'a> Rules<'_, 'a> {
             let Some(decl) = decl else {
                 return;
             };
-            if let Some(x) = cast::<FuncDef>(at.shape) {
+            if let Some(x) = at.cast::<FuncDef>() {
                 if let Some(body) = &x.body {
                     self.calls(decl, &body.kind, &mut leads);
                 }
@@ -145,7 +144,7 @@ impl<'a> Rules<'_, 'a> {
             return;
         }
         walk(body.stmts.view(), &mut |head, shape| {
-            let at = At { head, shape };
+            let at = At::new(head, shape);
             let site = Site::of(at);
             let call = site.and_then(|x| Some((x, self.call_at(x)?)));
             let to = call.and_then(|x| Some((x.0, x.1, x.1.decl?)));
@@ -306,7 +305,7 @@ type Step = (DeclId, ParamId);
 
 /// The leads that grow and come back, the first at each place.
 fn growths(leads: &[Lead]) -> Vec<(Extent, Growth)> {
-    let mut next: HashMap<Step, Vec<Step>> = HashMap::new();
+    let mut next: HashMap<Step, Vec<Step>> = HashMap::default();
     for lead in leads {
         next.entry(lead.from).or_default().push(lead.to);
     }
@@ -342,7 +341,7 @@ fn growths(leads: &[Lead]) -> Vec<(Extent, Growth)> {
 
 /// A shortest way from `from` to `to`, with both.
 fn way(next: &HashMap<Step, Vec<Step>>, from: Step, to: Step) -> Option<Vec<Step>> {
-    let mut before = HashMap::from([(from, from)]);
+    let mut before = HashMap::from_iter([(from, from)]);
     let mut queue = std::collections::VecDeque::from([from]);
     while let Some(at) = queue.pop_front() {
         if at == to {

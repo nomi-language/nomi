@@ -2,7 +2,10 @@
 //!
 //! What such a rule needs of a call, a name or an operator is in the tables
 //! the body stage filled, so nothing here works out a type or a callee. Each
-//! rule is a module with its own messages, and walks the text it is about.
+//! rule is a module with its own messages. One that asks something of every
+//! node of a file goes over the file's [`Nodes`], which `Declaring::nodes`
+//! makes once. Only one that carries something down from a node to what it
+//! holds walks the tree.
 //!
 //! - [`exits`]: what always leaves a block, and what stands after it.
 //! - [`instances`]: a generic declaration that needs endless instances.
@@ -51,11 +54,13 @@ pub mod tests;
 pub mod unused;
 pub mod visibility;
 
+use std::any::{Any, TypeId as ShapeType};
+
 use nomi_syntax::ast::{
     Assertion, Binary, Binding, Block, Call as WrittenCall, Defer, FieldAccess, FuncDef, Head,
     Ident, Node, NodeKind, PatternBinding, PatternDestructure, Syntax, TypeIdent, With,
 };
-use nomi_syntax::shape::{cast, walk, Field, Shape};
+use nomi_syntax::shape::{cast, walk, Shape};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
@@ -137,26 +142,38 @@ pub(crate) fn iterations(declared: &mut Declaring<'_>, file: FileId) {
 pub(crate) struct At<'a> {
     /// Absent for a record, which is a part of its node.
     head: Option<&'a Head>,
-    pub(crate) shape: &'a dyn Shape,
+    shape: &'a dyn Shape,
+    /// The type of `shape`, so that [`At::cast`] reads nothing of the tree.
+    ty: ShapeType,
 }
 
 impl<'a> At<'a> {
+    fn new(head: Option<&'a Head>, shape: &'a dyn Shape) -> At<'a> {
+        let ty = Any::type_id(shape);
+        At { head, shape, ty }
+    }
+
     pub(crate) fn node(node: &'a Node) -> At<'a> {
-        At {
-            head: Some(&node.head),
-            shape: node.kind.inner(),
-        }
+        At::new(Some(&node.head), node.kind.inner())
     }
 
     fn inside(shape: &'a dyn Shape) -> At<'a> {
-        At { head: None, shape }
+        At::new(None, shape)
+    }
+
+    /// What is here, when it is a `T`.
+    pub(crate) fn cast<T: Shape>(self) -> Option<&'a T> {
+        match self.ty == ShapeType::of::<T>() {
+            true => cast(self.shape),
+            false => None,
+        }
     }
 
     /// Calls `visit` with each node and record right below this one.
     fn below(self, visit: &mut dyn FnMut(At<'a>)) {
         self.shape.fields(&mut |_, x| {
             walk(x, &mut |head, shape| {
-                visit(At { head, shape });
+                visit(At::new(head, shape));
                 false
             });
         });
@@ -173,23 +190,23 @@ impl<'a> At<'a> {
 
     /// Where the name that this is, or the last of a dotted one, is written.
     pub(crate) fn name_pos(self) -> Option<Pos> {
-        if let Some(x) = cast::<FieldAccess>(self.shape) {
+        if let Some(x) = self.cast::<FieldAccess>() {
             return Some(x.field.head.pos);
         }
-        let named = cast::<Ident>(self.shape).is_some() || cast::<TypeIdent>(self.shape).is_some();
+        let named = self.cast::<Ident>().is_some() || self.cast::<TypeIdent>().is_some();
         self.head.filter(|_| named).map(|x| x.pos)
     }
 
     /// A name with what stands before its dots, as a message writes what is
     /// called.
     pub(crate) fn name_text(self) -> String {
-        if let Some(x) = cast::<Ident>(self.shape) {
+        if let Some(x) = self.cast::<Ident>() {
             return x.name.to_string();
         }
-        if let Some(x) = cast::<TypeIdent>(self.shape) {
+        if let Some(x) = self.cast::<TypeIdent>() {
             return x.name.to_string();
         }
-        match cast::<FieldAccess>(self.shape) {
+        match self.cast::<FieldAccess>() {
             Some(x) => format!("{}.{}", At::node(&x.object).name_text(), x.field.kind.name),
             None => "?".into(),
         }
@@ -197,10 +214,7 @@ impl<'a> At<'a> {
 }
 
 fn at_block(block: &Syntax<Block>) -> At<'_> {
-    At {
-        head: Some(&block.head),
-        shape: &block.kind,
-    }
+    At::new(Some(&block.head), &block.kind)
 }
 
 /// Calls `visit` with `at` and each node and record below it, and passes over
@@ -211,32 +225,67 @@ fn walk_at<'a>(at: At<'a>, visit: &mut dyn FnMut(At<'a>) -> bool) {
     }
 }
 
-/// Calls `visit` with every node and record of `tree`, each before what it
-/// holds.
-pub(crate) fn every<'a>(tree: &'a [Node], visit: &mut dyn FnMut(At<'a>)) {
-    for node in tree {
-        walk(node.view(), &mut |head, shape| {
-            visit(At { head, shape });
-            true
-        });
-    }
+/// Every node and record of one file, each before what it holds. The rules go
+/// over a file many times, and only the first goes over its tree.
+pub(crate) struct Nodes<'a> {
+    all: Vec<At<'a>>,
+    /// Where what each of them holds ends in `all`.
+    ends: Vec<usize>,
 }
 
-/// [`every`], into what `visit` answers true for.
-pub(crate) fn walk_tree<'a>(tree: &'a [Node], visit: &mut dyn FnMut(At<'a>) -> bool) {
-    for node in tree {
-        walk_at(At::node(node), visit);
+impl<'a> Nodes<'a> {
+    pub(crate) fn of(tree: &'a [Node]) -> Nodes<'a> {
+        let (all, ends) = (Vec::new(), Vec::new());
+        let mut nodes = Nodes { all, ends };
+        for node in tree {
+            nodes.add(At::node(node));
+        }
+        nodes
+    }
+
+    fn add(&mut self, at: At<'a>) {
+        let own = self.all.len();
+        self.all.push(at);
+        self.ends.push(0);
+        at.below(&mut |x| self.add(x));
+        self.ends[own] = self.all.len();
+    }
+
+    pub(crate) fn iter(&self) -> impl Iterator<Item = At<'a>> + '_ {
+        self.all.iter().copied()
+    }
+
+    /// Calls `visit` with each of them, and passes over what one holds when it
+    /// answers false.
+    pub(crate) fn walk(&self, visit: &mut dyn FnMut(At<'a>) -> bool) {
+        let mut next = 0;
+        while let Some(&at) = self.all.get(next) {
+            next = match visit(at) {
+                true => next + 1,
+                false => self.ends[next],
+            };
+        }
+    }
+
+    /// Each node at the top of the file, with all it holds after it.
+    pub(crate) fn tops(&self) -> impl Iterator<Item = &[At<'a>]> {
+        let mut next = 0;
+        std::iter::from_fn(move || {
+            let start = next;
+            next = *self.ends.get(start)?;
+            Some(&self.all[start..next])
+        })
     }
 }
 
 /// Whether a block that ends with the statement `at` has its value.
 fn is_value(at: At<'_>) -> bool {
-    cast::<Binding>(at.shape).is_none()
-        && cast::<PatternBinding>(at.shape).is_none()
-        && cast::<PatternDestructure>(at.shape).is_none()
-        && cast::<Defer>(at.shape).is_none()
-        && cast::<With>(at.shape).is_none()
-        && cast::<Assertion>(at.shape).is_none()
+    at.cast::<Binding>().is_none()
+        && at.cast::<PatternBinding>().is_none()
+        && at.cast::<PatternDestructure>().is_none()
+        && at.cast::<Defer>().is_none()
+        && at.cast::<With>().is_none()
+        && at.cast::<Assertion>().is_none()
 }
 
 /// `node` past the parentheses around it.
@@ -266,11 +315,11 @@ pub(crate) struct Site<'a> {
 impl<'a> Site<'a> {
     /// The call that `at` is, or that a pipe there passes a value to.
     fn of(at: At<'a>) -> Option<Site<'a>> {
-        if let (Some(head), Some(call)) = (at.head, cast::<WrittenCall>(at.shape)) {
+        if let (Some(head), Some(call)) = (at.head, at.cast::<WrittenCall>()) {
             let piped = None;
             return Some(Site { head, call, piped });
         }
-        let x = cast::<Binary>(at.shape)?;
+        let x = at.cast::<Binary>()?;
         let NodeKind::Call(call) = &x.right.kind else {
             return None;
         };
@@ -363,7 +412,9 @@ impl<'a> Rules<'_, 'a> {
         }
     }
 
+    /// Calls `visit` with every node and record of the file, each before what
+    /// it holds.
     fn every(&self, visit: &mut dyn FnMut(At<'a>)) {
-        every(self.tree(), visit);
+        self.declared.nodes(self.file).iter().for_each(visit);
     }
 }

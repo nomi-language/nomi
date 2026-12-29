@@ -5,7 +5,7 @@
 //! `Startup`, so only tests make one, and only they call a `boot`.
 
 use nomi_syntax::ast::{AttachedTest, FuncDef, Node, NodeId, NodeKind, TestDecl};
-use nomi_syntax::shape::{cast, walk, Field};
+use nomi_syntax::shape::{walk, Field};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, TypeId};
@@ -228,18 +228,18 @@ impl<'a> Rules<'_, 'a> {
         let mut named = Vec::new();
         self.every(&mut |at| {
             let mut inside = |head, shape| {
-                let site = Site::of(At { head, shape });
+                let site = Site::of(At::new(head, shape));
                 called.extend(site.and_then(|x| At::node(&x.call.func).name_pos()));
                 true
             };
-            if let Some(test) = cast::<TestDecl>(at.shape) {
+            if let Some(test) = at.cast::<TestDecl>() {
                 for part in [&test.boot, &test.setup].into_iter().flatten() {
                     walk(part.view(), &mut inside);
                 }
                 if let Some(body) = &test.body {
                     walk(body.view(), &mut inside);
                 }
-            } else if let Some(test) = cast::<AttachedTest>(at.shape) {
+            } else if let Some(test) = at.cast::<AttachedTest>() {
                 walk(test.body.view(), &mut inside);
             }
             named.extend(at.name_pos());

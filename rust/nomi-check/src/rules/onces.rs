@@ -8,11 +8,10 @@
 //! branch that is not taken counts.
 
 use std::collections::hash_map::Entry;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::VecDeque;
 use std::rc::Rc;
 
 use nomi_syntax::ast::{Binary, Call as WrittenCall, FuncDef, Lambda, NodeKind, Tap, Then};
-use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId};
@@ -20,6 +19,7 @@ use crate::declare::{Declaring, Part};
 use crate::diagnostic::Problem;
 use crate::names::Name;
 use crate::program::{DeclKind, Meaning, Means, Program};
+use crate::table::{HashMap, HashSet};
 use crate::types::TypeKind;
 
 use super::apps::{body_of, Placed, Walks};
@@ -102,8 +102,8 @@ pub(crate) fn cycles<'a>(
     if &*declared.sources[file].package == "std" {
         return;
     }
-    let decls = declared.program.decls.iter();
-    let own = decls.filter(|(_, x)| x.file == file && x.kind == DeclKind::Once);
+    let own = declared.program.decls_of(file);
+    let own = own.filter(|(_, x)| x.kind == DeclKind::Once);
     let own: Vec<DeclId> = own.map(|x| x.0).collect();
     let mut rules = Rules { declared, file };
     for once in own {
@@ -138,7 +138,7 @@ fn named(program: &Program, decl: DeclId) -> String {
 impl<'a> Rules<'_, 'a> {
     /// The shortest way from `once` back to itself.
     fn chain(&self, once: DeclId, known: &mut Arcs, walks: &mut Walks<'a>) -> Option<Vec<Link>> {
-        let mut before: HashMap<DeclId, (DeclId, Arc)> = HashMap::new();
+        let mut before: HashMap<DeclId, (DeclId, Arc)> = HashMap::default();
         let mut queue = VecDeque::from([once]);
         while let Some(at) = queue.pop_front() {
             let arcs = known.entry(at).or_insert_with(|| self.arcs(at, walks));
@@ -185,7 +185,7 @@ impl<'a> Rules<'_, 'a> {
         let mut walk = Walk {
             rules: self,
             file,
-            called: HashSet::new(),
+            called: HashSet::default(),
             placed: walks.placed(self.declared, file),
             arcs: Vec::new(),
         };
@@ -208,10 +208,10 @@ struct Walk<'r, 'd, 'a> {
 
 impl<'a> Walk<'_, '_, 'a> {
     fn run(&mut self, at: At<'a>) {
-        if cast::<Lambda>(at.shape).is_some() || cast::<FuncDef>(at.shape).is_some() {
+        if at.cast::<Lambda>().is_some() || at.cast::<FuncDef>().is_some() {
             return;
         }
-        let applied = match (cast::<Then>(at.shape), cast::<Tap>(at.shape)) {
+        let applied = match (at.cast::<Then>(), at.cast::<Tap>()) {
             (Some(x), _) => Some(&x.lambda),
             (_, Some(x)) => {
                 if let Some(name) = &x.name {
@@ -224,13 +224,13 @@ impl<'a> Walk<'_, '_, 'a> {
         if let Some(lambda) = applied {
             return self.run(at_block(&lambda.kind.body));
         }
-        if let Some(call) = cast::<WrittenCall>(at.shape) {
+        if let Some(call) = at.cast::<WrittenCall>() {
             if let NodeKind::Lambda(x) = &call.func.kind {
                 self.run(at_block(&x.body));
             }
             self.called.extend(At::node(&call.func).name_pos());
         }
-        if let Some(x) = cast::<Binary>(at.shape).filter(|x| x.op.0 == "|>") {
+        if let Some(x) = at.cast::<Binary>().filter(|x| x.op.0 == "|>") {
             self.called.extend(At::node(&x.right).name_pos());
         }
         if let Some(pos) = at.name_pos() {

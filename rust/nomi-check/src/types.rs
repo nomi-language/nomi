@@ -10,13 +10,13 @@
 //! A type may hold inference variables. A variable is only a number here;
 //! what it stands for is in an [`crate::infer::Infer`].
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, DeclId, FileId, Id, ParamId, TypeId, VarId};
 use crate::names::Name;
+use crate::table::HashMap;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum TypeKind {

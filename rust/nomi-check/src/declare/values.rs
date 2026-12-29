@@ -6,12 +6,11 @@
 //! holds nothing it cannot be made without. As in Go, the declaration that
 //! closes a cycle, the last of it, has the error.
 
-use std::collections::HashSet;
-
 use crate::arena::{DeclId, TypeId};
 use crate::diagnostic::Problem;
 use crate::names::Name;
 use crate::program::{DeclKind, Meaning, Shape};
+use crate::table::HashSet;
 use crate::types::TypeKind;
 
 use super::Declaring;
@@ -54,7 +53,7 @@ impl Declaring<'_> {
                 decl,
                 later: &types[at + 1..],
                 inside: Vec::new(),
-                none: HashSet::new(),
+                none: HashSet::default(),
             };
             let holds = self.declared_parts(decl);
             let (Some(path), _) = self.leads(holds, &mut walk, &mut Vec::new()) else {

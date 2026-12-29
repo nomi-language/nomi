@@ -1,12 +1,11 @@
 //! How a type's parameter may vary: whether `Box<Port>` is a `Box<Int>` when
 //! a `Port` is an `Int`.
 
-use std::collections::HashMap;
-
 use crate::arena::{DeclId, ParamId, TypeId};
 use crate::known::Item;
 use crate::program::{DeclKind, Meaning, Program, Shape};
 use crate::source::Sources;
+use crate::table::HashMap;
 use crate::types::TypeKind;
 
 /// The places a parameter has in what its type holds.
@@ -60,7 +59,7 @@ const HOLDERS: &[Item] = &[Item::List, Item::Map, Item::Set, Item::Vector, Item:
 
 /// Works out the variance of every generic type's parameters.
 pub fn run(sources: &Sources, program: &mut Program) {
-    let mut table: HashMap<DeclId, Vec<Variance>> = HashMap::new();
+    let mut table: HashMap<DeclId, Vec<Variance>> = HashMap::default();
     let mut open: Vec<(DeclId, Vec<ParamId>, Vec<TypeId>)> = Vec::new();
     for (decl, of) in program.decls.iter() {
         let Some(ty) = program.type_decl(decl).filter(|x| !x.params.is_empty()) else {

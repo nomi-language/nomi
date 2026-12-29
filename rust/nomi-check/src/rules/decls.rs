@@ -4,7 +4,6 @@
 use nomi_syntax::ast::{
     NodeKind, StructDef, TypeDef, TypeExpr, TypeKind as Written, TypeParam, VariantKind,
 };
-use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, TypeId};
@@ -15,7 +14,7 @@ use crate::print::spelled;
 use crate::program::{DeclKind, Program};
 use crate::source::Sources;
 
-use super::{every, At};
+use super::{walk_at, At};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Misdeclared {
@@ -450,8 +449,9 @@ pub(crate) fn decls(sources: &Sources, program: &mut Program, file: FileId) {
                 }
             }
             NodeKind::FuncDef(_) | NodeKind::TestDecl(_) | NodeKind::ImplBlock(_) => {
-                every(std::slice::from_ref(node), &mut |at| {
+                walk_at(At::node(node), &mut |at| {
                     out.extend(in_body(at));
+                    true
                 });
             }
             _ => {}
@@ -474,14 +474,14 @@ pub(crate) fn base_name(ty: &TypeExpr) -> Option<&str> {
 }
 
 fn in_body(at: At<'_>) -> Option<(Pos, Misdeclared)> {
-    let (pos, what, name) = if let Some(x) = cast::<TypeDef>(at.shape) {
+    let (pos, what, name) = if let Some(x) = at.cast::<TypeDef>() {
         match (x.subtype, &x.rule) {
             (true, _) => (at.pos(), InBody::Subtype, &x.name),
             (_, Some(_)) => (x.rule_pos, InBody::Ruled, &x.name),
             _ => return None,
         }
     } else {
-        let x = cast::<StructDef>(at.shape).filter(|x| x.rule.is_some())?;
+        let x = at.cast::<StructDef>().filter(|x| x.rule.is_some())?;
         (x.rule_pos, InBody::RuledStruct, &x.name)
     };
     let name = name.clone();

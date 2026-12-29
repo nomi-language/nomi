@@ -3,9 +3,8 @@
 //! A rule that is about `Int`, `Option` or `Iter` asks for the declaration
 //! here, by a constant. Nothing recognizes one by its name's text.
 
-use std::collections::HashMap;
-
 use crate::arena::DeclId;
+use crate::table::HashMap;
 
 macro_rules! known_items {
     ($($name:ident $module:literal $text:literal,)*) => {

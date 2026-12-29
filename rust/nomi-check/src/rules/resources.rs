@@ -15,14 +15,11 @@
 //! into what a call does. What a type's `release` and `commit` call is in
 //! [`Closer`]s, which the body stage works out before it checks any body.
 
-use std::collections::{HashMap, HashSet};
-
 use nomi_syntax::ast::{
     Binding, Block, Break, Call as WrittenCall, Case, Continue, Defer, FieldAccess, FuncDef,
     GroupedExpr, Head, Ident, If, Lambda, ListLit, MapLit, Node, NodeId, NodeKind, PatternBinding,
     Return, Span, StructLit, Syntax, TestDecl, Todo, TryOp, TupleLit, Unreachable,
 };
-use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, LocalId, TypeId};
@@ -32,8 +29,9 @@ use crate::known::Item;
 use crate::names::is_discard;
 use crate::program::{DeclKind, Meaning, Means};
 use crate::related::Beside;
+use crate::table::{HashMap, HashSet};
 
-use super::{at_block, bare, every, is_value, passed, walk_at, At, Rules, Site};
+use super::{at_block, bare, is_value, passed, walk_at, At, Rules, Site};
 
 /// A function that gives a value back: the one an impl of `Release` or
 /// `Commit` has.
@@ -207,27 +205,27 @@ impl Rules<'_, '_> {
         if program.closing.is_empty() {
             return;
         }
-        let locals = program.locals.iter().filter(|x| x.1.file == self.file);
+        let locals = program.locals_of(self.file);
         let locals = locals.map(|(id, x)| (x.pos, id)).collect();
-        let tree = self.tree();
+        let (tree, nodes) = (self.tree(), self.declared.nodes(self.file));
         let mut found = Resources {
             rules: self,
             locals,
             out: Vec::new(),
         };
-        every(tree, &mut |at| {
-            if let (Some(head), Some(x)) = (at.head, cast::<FuncDef>(at.shape)) {
+        for at in nodes.iter() {
+            if let (Some(head), Some(x)) = (at.head, at.cast::<FuncDef>()) {
                 let ret = found.result_of(head.id);
                 let boots = &*x.name == "boot" && tree.iter().any(|x| x.head.id == head.id);
                 if let Some(body) = &x.body {
                     found.body(Stmts::of(body), ret, false, boots);
                 }
-            } else if let Some(x) = cast::<TestDecl>(at.shape).filter(|x| !x.group) {
+            } else if let Some(x) = at.cast::<TestDecl>().filter(|x| !x.group) {
                 if let Some(body) = &x.body {
                     found.body(Stmts::of(body), None, true, false);
                 }
             }
-        });
+        }
         let mut out = found.out;
         self.declared.program.diagnostics.append(&mut out);
     }
@@ -260,10 +258,7 @@ impl<'a> Stmts<'a> {
     }
 
     fn at(self) -> At<'a> {
-        At {
-            head: Some(self.head),
-            shape: self.block,
-        }
+        At::new(Some(self.head), self.block)
     }
 
     fn last(self) -> Option<&'a Node> {
@@ -351,10 +346,10 @@ impl<'a> Resources<'_, '_, 'a> {
         let program = self.rules.program();
         let is = |item| ret.is_some_and(|x| program.is_item(x, item));
         let mut of = Of {
-            tails: HashSet::new(),
-            dropped: HashSet::new(),
+            tails: HashSet::default(),
+            dropped: HashSet::default(),
             propagates: test || is(Item::Result) || is(Item::Option),
-            names: HashSet::new(),
+            names: HashSet::default(),
         };
         let nothing = test || ret.is_none() || is(Item::Unit);
         mark_tails(block, &mut of.tails);
@@ -362,11 +357,11 @@ impl<'a> Resources<'_, '_, 'a> {
             mark_tails(block, &mut of.dropped);
         }
         within(block.at(), &mut |at| {
-            if let Some(x) = cast::<Ident>(at.shape) {
+            if let Some(x) = at.cast::<Ident>() {
                 of.names.insert(&x.name);
-            } else if let Some(x) = cast::<Binding>(at.shape) {
+            } else if let Some(x) = at.cast::<Binding>() {
                 of.names.insert(&x.name);
-            } else if let (Some(x), Some(head)) = (cast::<Block>(at.shape), at.head) {
+            } else if let (Some(x), Some(head)) = (at.cast::<Block>(), at.head) {
                 let drops = of.dropped.contains(&head.id);
                 for (i, stmt) in x.stmts.iter().enumerate() {
                     if is_value(At::node(stmt)) && (i + 1 < x.stmts.len() || drops) {
@@ -383,7 +378,7 @@ impl<'a> Resources<'_, '_, 'a> {
         }
         within(block.at(), &mut |at| {
             let own = boots && at.head.is_some_and(|x| x.id == block.head.id);
-            if let (Some(x), Some(head)) = (cast::<Block>(at.shape), at.head) {
+            if let (Some(x), Some(head)) = (at.cast::<Block>(), at.head) {
                 let block = Stmts { head, block: x };
                 for i in 0..x.stmts.len() {
                     if !own {
@@ -398,17 +393,17 @@ impl<'a> Resources<'_, '_, 'a> {
     // What acquires.
 
     fn collect(&mut self, at: At<'a>, of: &Of<'a>, out: &mut Vec<Acquired<'a>>) {
-        if cast::<FuncDef>(at.shape).is_some() {
+        if at.cast::<FuncDef>().is_some() {
             return;
         }
-        if let Some(x) = cast::<Lambda>(at.shape) {
+        if let Some(x) = at.cast::<Lambda>() {
             let ty = at.head.and_then(|x| self.type_of(x.id));
             let ty = ty.and_then(|x| self.rules.program().types.as_func(x));
             let ret = ty.map(|x| x.ret);
             self.body(Stmts::of(&x.body), ret, false, false);
             return;
         }
-        if let (Some(x), Some(head)) = (cast::<Block>(at.shape), at.head) {
+        if let (Some(x), Some(head)) = (at.cast::<Block>(), at.head) {
             let block = Stmts { head, block: x };
             for (i, stmt) in x.stmts.iter().enumerate() {
                 self.bound(block, i, out);
@@ -417,7 +412,7 @@ impl<'a> Resources<'_, '_, 'a> {
             }
             return;
         }
-        if let Some(x) = cast::<Case>(at.shape) {
+        if let Some(x) = at.cast::<Case>() {
             let value = x.value.as_deref();
             if let Some(value) = value {
                 self.collect(At::node(value), of, out);
@@ -436,7 +431,7 @@ impl<'a> Resources<'_, '_, 'a> {
             }
             return;
         }
-        if let Some(x) = cast::<If>(at.shape) {
+        if let Some(x) = at.cast::<If>() {
             if let (Some(pattern), Some(cond)) = (&x.cond_pattern, &x.cond) {
                 if self.acquires(cond).is_some() {
                     self.bound_by(pattern, Known::Block(Stmts::of(&x.then)), out);
@@ -514,8 +509,7 @@ impl<'a> Resources<'_, '_, 'a> {
         let held = self.closes(held)?;
         let mut borrowed = false;
         within(At::node(value), &mut |at| {
-            let names =
-                cast::<Ident>(at.shape).is_some() || cast::<FieldAccess>(at.shape).is_some();
+            let names = at.cast::<Ident>().is_some() || at.cast::<FieldAccess>().is_some();
             let ty = at.head.filter(|_| names).and_then(|x| self.type_of(x.id));
             borrowed |= ty.is_some_and(|x| self.closes(x).is_some());
             !borrowed
@@ -787,9 +781,9 @@ impl<'a> Resources<'_, '_, 'a> {
             if found.is_some() {
                 return false;
             }
-            if cast::<TryOp>(at.shape).is_some() {
+            if at.cast::<TryOp>().is_some() {
                 found = Some((pos, Leaving::Try));
-            } else if let Some(x) = cast::<Return>(at.shape) {
+            } else if let Some(x) = at.cast::<Return>() {
                 let fails = x.value.as_deref().is_some_and(|x| self.fails(x));
                 found = fails.then_some((pos, Leaving::Return));
             }
@@ -828,7 +822,7 @@ impl<'a> Resources<'_, '_, 'a> {
     }
 
     fn hands_on(&self, at: At<'a>, x: &Acquired<'a>) -> bool {
-        let here = match cast::<Return>(at.shape) {
+        let here = match at.cast::<Return>() {
             Some(of) => of.value.as_deref().is_some_and(|node| self.yields(node, x)),
             None => self.keeps(at, x),
         };
@@ -840,10 +834,10 @@ impl<'a> Resources<'_, '_, 'a> {
     /// Whether `at` itself gives the value another name or puts it into
     /// something.
     fn keeps(&self, at: At<'a>, x: &Acquired<'a>) -> bool {
-        if let (Some(call), Some(head)) = (cast::<WrittenCall>(at.shape), at.head) {
+        if let (Some(call), Some(head)) = (at.cast::<WrittenCall>(), at.head) {
             return self.makes(head.id, call) && self.takes(call, x);
         }
-        if let Some(of) = cast::<Binding>(at.shape) {
+        if let Some(of) = at.cast::<Binding>() {
             return self.is(&of.value, x);
         }
         parts_of(at).into_iter().any(|node| self.is(node, x))
@@ -925,16 +919,16 @@ impl<'a> Resources<'_, '_, 'a> {
 
     /// `at` as a name and fields after it, `db.conn`, with its text.
     fn place(&self, at: At<'a>) -> Option<(Place<'a>, String)> {
-        if let Some(x) = cast::<GroupedExpr>(at.shape) {
+        if let Some(x) = at.cast::<GroupedExpr>() {
             return self.place(At::node(&x.expr));
         }
-        if let Some(x) = cast::<FieldAccess>(at.shape) {
+        if let Some(x) = at.cast::<FieldAccess>() {
             let (mut place, text) = self.place(At::node(&x.object))?;
             let name = &*x.field.kind.name;
             place.fields.push(name);
             return Some((place, format!("{text}.{name}")));
         }
-        let name = cast::<Ident>(at.shape)?.name.to_string();
+        let name = at.cast::<Ident>()?.name.to_string();
         let root = self.rules.means(at.pos())?;
         let fields = Vec::new();
         Some((Place { root, fields }, name))
@@ -967,7 +961,7 @@ impl<'a> Escape<'_, '_, 'a> {
         let holds = released.any(|x| {
             x.fields.starts_with(&place.fields) || place.fields.starts_with(&x.fields) && closes()
         });
-        let start = match cast::<FieldAccess>(at.shape) {
+        let start = match at.cast::<FieldAccess>() {
             Some(x) => starts_at(&x.object),
             None => at.pos(),
         };
@@ -1005,8 +999,7 @@ impl<'a> Escape<'_, '_, 'a> {
             NodeKind::Lambda(x) => {
                 let mut found = None;
                 walk_at(at_block(&x.body), &mut |at| {
-                    let name = cast::<Ident>(at.shape).is_some()
-                        || cast::<FieldAccess>(at.shape).is_some();
+                    let name = at.cast::<Ident>().is_some() || at.cast::<FieldAccess>().is_some();
                     if found.is_none() && name {
                         found = self.named(at);
                     }
@@ -1032,7 +1025,7 @@ impl<'a> Escape<'_, '_, 'a> {
     fn spread(&mut self, at: At<'a>) {
         let mut found = Vec::new();
         within(at, &mut |at| {
-            if let (Some(x), Some(head)) = (cast::<Binding>(at.shape), at.head) {
+            if let (Some(x), Some(head)) = (at.cast::<Binding>(), at.head) {
                 if !is_discard(&x.name) && self.carried(&x.value).is_some() {
                     found.extend(self.of.locals.get(&head.pos));
                 }
@@ -1049,7 +1042,7 @@ impl<'a> Escape<'_, '_, 'a> {
     fn returned(&self, at: At<'a>) -> Option<Escaped> {
         let mut found = None;
         within(at, &mut |at| {
-            if let (None, Some(x)) = (&found, cast::<Return>(at.shape)) {
+            if let (None, Some(x)) = (&found, at.cast::<Return>()) {
                 found = x.value.as_deref().and_then(|x| self.carried(x));
             }
             found.is_none()
@@ -1257,10 +1250,10 @@ impl<'p, 'r, 'a> Path<'p, 'r, 'a> {
         if self.now.dead {
             return;
         }
-        if cast::<FuncDef>(at.shape).is_some() || cast::<Defer>(at.shape).is_some() {
+        if at.cast::<FuncDef>().is_some() || at.cast::<Defer>().is_some() {
             return;
         }
-        if let Some(x) = cast::<Lambda>(at.shape) {
+        if let Some(x) = at.cast::<Lambda>() {
             // What is given to may run it.
             let body = at_block(&x.body);
             let hands = self.hands_on && self.of.hands_on(body, self.x);
@@ -1271,7 +1264,7 @@ impl<'p, 'r, 'a> Path<'p, 'r, 'a> {
             self.now.dead = true;
             return;
         }
-        if let (Some(x), Some(head)) = (cast::<Block>(at.shape), at.head) {
+        if let (Some(x), Some(head)) = (at.cast::<Block>(), at.head) {
             let block = Stmts { head, block: x };
             let outer = self.inside;
             for (i, stmt) in x.stmts.iter().enumerate() {
@@ -1285,7 +1278,7 @@ impl<'p, 'r, 'a> Path<'p, 'r, 'a> {
             self.inside = outer;
             return;
         }
-        if let Some(x) = cast::<If>(at.shape) {
+        if let Some(x) = at.cast::<If>() {
             self.maybe(x.cond.as_deref());
             let before = self.now;
             self.node(at_block(&x.then));
@@ -1294,11 +1287,11 @@ impl<'p, 'r, 'a> Path<'p, 'r, 'a> {
             self.now = then.or(self.now);
             return;
         }
-        if let Some(x) = cast::<Case>(at.shape) {
+        if let Some(x) = at.cast::<Case>() {
             self.arms(x, &mut |path, body| path.node(At::node(body)));
             return;
         }
-        if let Some(x) = cast::<PatternBinding>(at.shape) {
+        if let Some(x) = at.cast::<PatternBinding>() {
             self.node(At::node(&x.value));
             let before = self.now;
             if let Some(other) = &x.otherwise {
@@ -1328,13 +1321,13 @@ impl<'p, 'r, 'a> Path<'p, 'r, 'a> {
 
     /// Whether `at` leaves the body, with the name's value or a failure.
     fn exit(&self, at: At<'a>) -> Option<(bool, bool)> {
-        let returned = cast::<Return>(at.shape);
-        let broken = cast::<Break>(at.shape);
+        let returned = at.cast::<Return>();
+        let broken = at.cast::<Break>();
         let value = match (returned, broken) {
             (Some(x), _) => x.value.as_deref(),
             (_, Some(x)) => x.value.as_deref(),
             _ => {
-                cast::<Continue>(at.shape)?;
+                at.cast::<Continue>()?;
                 None
             }
         };
@@ -1344,15 +1337,15 @@ impl<'p, 'r, 'a> Path<'p, 'r, 'a> {
     }
 
     fn never(&self, at: At<'a>) -> bool {
-        let todo = cast::<Ident>(at.shape).is_some_and(|x| *x.name == *"todo");
+        let todo = at.cast::<Ident>().is_some_and(|x| *x.name == *"todo");
         todo && self.of.rules.means(at.pos()).is_none()
-            || cast::<Todo>(at.shape).is_some()
-            || cast::<Unreachable>(at.shape).is_some()
+            || at.cast::<Todo>().is_some()
+            || at.cast::<Unreachable>().is_some()
     }
 
     /// Whether `at` is a call that commits or releases the value.
     fn settles(&self, at: At<'a>) -> bool {
-        if let (Some(call), Some(head)) = (cast::<WrittenCall>(at.shape), at.head) {
+        if let (Some(call), Some(head)) = (at.cast::<WrittenCall>(), at.head) {
             return self.of.settles(head.id, self.x) && self.of.takes(call, self.x);
         }
         let site = Site::of(at).and_then(|x| Some((x.head.id, x.piped?)));
@@ -1370,7 +1363,7 @@ impl<'p, 'r, 'a> Path<'p, 'r, 'a> {
 /// functions it holds, which are bodies of their own.
 fn within<'a>(at: At<'a>, visit: &mut dyn FnMut(At<'a>) -> bool) {
     walk_at(at, &mut |x| {
-        let own = cast::<Lambda>(x.shape).is_some() || cast::<FuncDef>(x.shape).is_some();
+        let own = x.cast::<Lambda>().is_some() || x.cast::<FuncDef>().is_some();
         !own && visit(x)
     });
 }
@@ -1428,20 +1421,20 @@ fn mark_value(node: &Node, out: &mut HashSet<NodeId>) {
 
 /// The values that a literal puts together, but for a struct it spreads.
 fn parts_of(at: At<'_>) -> Vec<&Node> {
-    if let Some(x) = cast::<ListLit>(at.shape) {
+    if let Some(x) = at.cast::<ListLit>() {
         let spreads = x.spreads.iter().map(|x| &*x.head);
         let mut parts: Vec<&Node> = x.items.iter().chain(spreads).collect();
         parts.sort_by_key(|x| x.head.pos);
         return parts;
     }
-    if let Some(x) = cast::<TupleLit>(at.shape) {
+    if let Some(x) = at.cast::<TupleLit>() {
         return x.items.iter().collect();
     }
-    if let Some(x) = cast::<MapLit>(at.shape) {
+    if let Some(x) = at.cast::<MapLit>() {
         let entries = x.entries.iter();
         return entries.flat_map(|x| [&*x.key, &*x.value]).collect();
     }
-    let fields = cast::<StructLit>(at.shape).map(|x| &x.fields);
+    let fields = at.cast::<StructLit>().map(|x| &x.fields);
     fields.into_iter().flatten().map(|x| &*x.value).collect()
 }
 

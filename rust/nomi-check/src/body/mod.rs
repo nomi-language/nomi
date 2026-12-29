@@ -60,8 +60,6 @@ mod undetermined;
 mod unfit;
 mod unwrap;
 
-use std::collections::{HashMap, HashSet};
-
 use nomi_syntax::ast::{Head, Node, NodeId, NodeKind, Span};
 use nomi_syntax::token::Pos;
 
@@ -79,6 +77,7 @@ use crate::range::{Family, Range};
 use crate::rules::onces::Cyclic;
 use crate::rules::tasks::spawns_unit;
 use crate::rules::Site;
+use crate::table::{HashMap, HashSet};
 use crate::types::TypeKind;
 
 use self::answers::{Answers, Mark};
@@ -105,15 +104,15 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> 
             function: None,
         }),
         declared,
-        twins: HashMap::new(),
-        locals: HashMap::new(),
+        twins: HashMap::default(),
+        locals: HashMap::default(),
         working: Vec::new(),
-        loops: HashMap::new(),
-        typed: HashSet::new(),
-        provided: HashMap::new(),
-        rules: HashMap::new(),
-        ruled: HashMap::new(),
-        functions: HashMap::new(),
+        loops: HashMap::default(),
+        typed: HashSet::default(),
+        provided: HashMap::default(),
+        rules: HashMap::default(),
+        ruled: HashMap::default(),
+        functions: HashMap::default(),
         probing: false,
         depth: 0,
         late: Vec::new(),
@@ -370,12 +369,12 @@ impl Body<'_> {
             values: Answers::default(),
             uses: Answers::default(),
             steps: Answers::default(),
-            ranges: HashMap::new(),
-            receivers: HashSet::new(),
-            unwraps: HashMap::new(),
-            callbacks: HashMap::new(),
-            peers: HashMap::new(),
-            tested: HashMap::new(),
+            ranges: HashMap::default(),
+            receivers: HashSet::default(),
+            unwraps: HashMap::default(),
+            callbacks: HashMap::default(),
+            peers: HashMap::default(),
+            tested: HashMap::default(),
             defined: Vec::new(),
             discarded: Vec::new(),
             bound: Vec::new(),
@@ -387,7 +386,7 @@ impl Body<'_> {
             expected: None,
             old: None,
             patch: None,
-            whole_new: HashSet::new(),
+            whole_new: HashSet::default(),
             narrowed: Vec::new(),
             in_or: false,
             interface: None,
@@ -508,7 +507,7 @@ impl<'a> Checker<'_, 'a> {
     /// The calls for a type that nothing said. An error before one is why, or
     /// the type is closed to one its bounds take.
     fn open_calls(&mut self) -> HashSet<NodeId> {
-        let mut out = HashSet::new();
+        let mut out = HashSet::default();
         for key in self.body.steps.since(Mark::default()) {
             let Some(Step::Call(x)) = self.body.steps.get(key) else {
                 continue;

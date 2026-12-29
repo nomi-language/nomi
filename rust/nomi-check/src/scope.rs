@@ -10,8 +10,6 @@
 //! A name an import cannot resolve is bound to [`Target::Unresolved`]: the
 //! import has the error, and the uses of the name get none.
 
-use std::collections::HashSet;
-
 use nomi_syntax::ast::{
     Block, Head, ImportStmt, Node, NodeId, NodeKind, TypeExpr, TypeKind, VariantKind, Visibility,
 };
@@ -31,6 +29,7 @@ use crate::related::Beside;
 use crate::rules::decls;
 use crate::source::{Extent, Reached, Sources};
 use crate::suggest::did_you_mean;
+use crate::table::{HashMap, HashSet};
 
 /// The interfaces `derive` can write an impl of, and the function it writes
 /// for those that need one a caller can name.
@@ -118,7 +117,7 @@ pub(crate) fn dependencies_first(sources: &Sources) -> Vec<FileId> {
         }
         out.push(file);
     }
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut out = Vec::new();
     for file in sources.ids() {
         reach(sources, file, &mut seen, &mut out);
@@ -443,7 +442,7 @@ impl<'a> Scoping<'a> {
 
     fn add(&mut self, file: FileId, scope: ScopeId, written: Written<'_>) -> DeclId {
         let name = self.program.names.intern(written.name);
-        self.program.decls.push(Decl {
+        self.program.add_decl(Decl {
             file,
             scope,
             name,
@@ -555,7 +554,7 @@ impl<'a> Scoping<'a> {
         receiver: Option<DeclId>,
         interface: Option<DeclId>,
     ) -> ImplId {
-        self.program.impls.push(Impl {
+        self.program.add_impl(Impl {
             file,
             origin,
             node,
@@ -630,7 +629,7 @@ impl<'a> Scoping<'a> {
     fn made(&mut self, id: ImplId, owner: Option<DeclId>, name: &str, visibility: Visibility) {
         let name = self.program.names.intern(name);
         let Impl { file, pos, .. } = self.program.impls[id];
-        let decl = self.program.decls.push(Decl {
+        let decl = self.program.add_decl(Decl {
             file,
             scope: self.program.files[file].scope,
             name,
@@ -759,9 +758,8 @@ impl<'a> Scoping<'a> {
         let debug = self.program.known.get(Item::Debug);
         let mut shown: Vec<DeclId> = self
             .program
-            .impls
-            .iter()
-            .filter(|(_, x)| x.file == file && x.interface.is_some() && x.interface == debug)
+            .impls_of(file)
+            .filter(|(_, x)| x.interface.is_some() && x.interface == debug)
             .filter_map(|(_, x)| x.receiver)
             .collect();
         for (node, ty) in self.types_of(file) {
@@ -778,10 +776,8 @@ impl<'a> Scoping<'a> {
             }
         }
         // A type in a body is one that no impl can name.
-        let within =
-            self.program.decls.iter().filter(|(_, x)| {
-                x.file == file && x.scope != scope && x.opaque && x.kind.is_type()
-            });
+        let own = self.program.decls_of(file);
+        let within = own.filter(|(_, x)| x.scope != scope && x.opaque && x.kind.is_type());
         let within: Vec<(DeclId, NodeId, Pos)> = within
             .filter_map(|(id, x)| Some((id, x.node?, x.pos)))
             .collect();
@@ -883,11 +879,10 @@ impl<'a> Scoping<'a> {
 
     /// The types `file` declares at its top level, with their syntax.
     fn types_of(&self, file: FileId) -> Vec<(&'a Node, DeclId)> {
-        let by_node: std::collections::HashMap<NodeId, DeclId> = self
+        let by_node: HashMap<NodeId, DeclId> = self
             .program
-            .decls
-            .iter()
-            .filter(|(_, x)| x.file == file && x.kind.is_type())
+            .decls_of(file)
+            .filter(|(_, x)| x.kind.is_type())
             .filter_map(|(id, x)| Some((x.node?, id)))
             .collect();
         let tree = &self.sources[file].tree;
@@ -916,7 +911,7 @@ impl<'a> Scoping<'a> {
     /// writes, when nothing in the file has the name.
     fn bind_defaults(&mut self, file: FileId) {
         let mut pairs: Vec<(DeclId, DeclId, Vec<Name>)> = Vec::new();
-        for (_, x) in self.program.impls.iter().filter(|(_, x)| x.file == file) {
+        for (_, x) in self.program.impls_of(file) {
             let (Some(receiver), Some(interface)) = (x.receiver, x.interface) else {
                 continue;
             };
