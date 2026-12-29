@@ -611,8 +611,52 @@ fn takes(x: &Param, by: Option<&Use>) -> Takes {
     }
 }
 
+impl Program {
+    /// What the phrase that `decl`, a declaration of `file`, writes takes, as
+    /// far as a text says something of it. Whether a type implements
+    /// `Localize` is left out.
+    pub fn phrase_params(&self, file: FileId, decl: &Node) -> Vec<Written> {
+        let NodeKind::KeywordDecl(x) = &decl.kind else {
+            return Vec::new();
+        };
+        let of = self.by_node.get(&(file, decl.head.id));
+        let types = match of.map(|x| self.meaning(*x)) {
+            Some(Meaning::Function(of)) => self.types.as_func(of.ty).map(|x| &x.params[..]),
+            _ => None,
+        };
+        let types = types.unwrap_or_default();
+        let params = x.params.iter().enumerate();
+        let of = |(i, x): (usize, &Param)| match types.get(i) {
+            Some(ty) => written(self, &x.name, *ty),
+            None => Written {
+                name: x.name.to_string(),
+                ..Written::default()
+            },
+        };
+        params.map(of).collect()
+    }
+}
+
 /// What a text that is read while the program runs is held to.
 fn param(program: &mut Program, name: &str, ty: TypeId) -> Written {
+    let mut out = written(program, name, ty);
+    let own = [
+        Kind::Int,
+        Kind::Float,
+        Kind::Decimal,
+        Kind::String,
+        Kind::Phrase,
+        Kind::Noun,
+    ];
+    let localize = program.known.get(Item::Localize);
+    out.localize = own.contains(&out.kind)
+        || localize.is_some_and(|x| Infer::default().implements(program, ty, x, &mut Vec::new()));
+    out
+}
+
+/// The parameter `name` of the type `ty`, without whether that implements
+/// `Localize`.
+fn written(program: &Program, name: &str, ty: TypeId) -> Written {
     let mut out = Written {
         name: name.into(),
         kind: Kind::Other,
@@ -654,16 +698,5 @@ fn param(program: &mut Program, name: &str, ty: TypeId) -> Written {
             out.variants = names.collect();
         }
     }
-    let own = [
-        Kind::Int,
-        Kind::Float,
-        Kind::Decimal,
-        Kind::String,
-        Kind::Phrase,
-        Kind::Noun,
-    ];
-    let localize = program.known.get(Item::Localize);
-    out.localize = own.contains(&out.kind)
-        || localize.is_some_and(|x| Infer::default().implements(program, ty, x, &mut Vec::new()));
     out
 }

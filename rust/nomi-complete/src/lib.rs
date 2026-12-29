@@ -28,6 +28,12 @@
 //! - `rank` keeps what matches the word and orders it, and
 //!   `request::Request::render` writes each.
 //!
+//! # Manifests and catalogs
+//!
+//! [`manifest`] completes in a `nomi.toml` and a `nomi-workspace.toml`, and
+//! [`catalog`] in a catalog of translations. Neither parses the file, which
+//! does not read while it is typed: they look at its lines.
+//!
 //! The signature and the documentation of an item are its hover's
 //! (`nomi_hover::described`).
 //!
@@ -37,10 +43,12 @@ mod arguments;
 mod bodies;
 mod build;
 mod candidates;
+mod catalog;
 mod fields;
 mod imports;
 mod keywords;
 mod literals;
+mod manifest;
 mod names;
 mod outside;
 mod params;
@@ -59,6 +67,8 @@ use nomi_check::source::Sources;
 use nomi_syntax::token::Pos;
 
 pub use candidates::complete;
+pub use catalog::{catalog, InCatalog};
+pub use manifest::{manifest, InManifest};
 pub use outside::{declared, Declared, Outside};
 
 /// What is asked.
@@ -109,6 +119,25 @@ pub struct Item {
     pub indent: Indent,
     /// The import that the item needs and the file does not have.
     pub import: Option<Import>,
+}
+
+impl Item {
+    /// One that writes its label over the bytes from `start` to `end`.
+    fn plain(label: &str, kind: ItemKind, start: usize, end: usize) -> Item {
+        Item {
+            label: label.to_string(),
+            kind,
+            detail: String::new(),
+            doc: String::new(),
+            filter: None,
+            text: label.to_string(),
+            is_snippet: false,
+            start,
+            end,
+            indent: Indent::Default,
+            import: None,
+        }
+    }
 }
 
 /// What is offered, in the words that editors share.

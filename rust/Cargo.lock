@@ -1039,10 +1039,15 @@ name = "nomi-complete"
 version = "0.0.0"
 dependencies = [
  "nomi-check",
+ "nomi-effects",
  "nomi-format",
  "nomi-hover",
+ "nomi-locale",
+ "nomi-phrase",
+ "nomi-project",
  "nomi-query",
  "nomi-syntax",
+ "nomi-text",
 ]
 
 [[package]]

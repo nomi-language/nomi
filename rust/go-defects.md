@@ -297,6 +297,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
   (`internal/lsp/document_link.go`) looks a module up by one segment of the
   path. It should look up the whole path, `http/testing`.
 
+- **A catalog's completion names the wrong numbers for some plural keys.** The
+  numbers beside a category are looked for up to 1000 and by the rules for
+  counting. French `many`, which 1000000 is, says `fractions`, and so does the
+  `two` of an English `select=ordinal`, which 2 is. `pluralExamples`
+  (`internal/lsp/catalogs.go`) should look where the check of a `.match` does,
+  by the rules that the selector chooses with.
+
 It answers these rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
 rows of the export that differ for it:
 

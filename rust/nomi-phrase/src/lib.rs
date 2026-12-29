@@ -22,6 +22,10 @@
 //! genders and the cases of the locale a text is in, so a compiler has the
 //! [`Data`] of every locale and not a program's cut of it.
 //!
+//! An editor asks what can stand in a text that is being written:
+//! [`selectors`] has the keys of a `.match`, [`Language`] the genders and the
+//! cases of a locale, and [`asked_cases`] those that a text asks a noun for.
+//!
 //! `message` reads and prints a message, `check` holds one to its phrase and
 //! its locale, `format` writes one, `catalog` reads the TOML of a catalog,
 //! `entry` holds an entry to its declaration, and `load` reads a whole catalog
@@ -45,12 +49,15 @@ mod load;
 mod message;
 mod names;
 mod problem;
+mod selectors;
 mod table;
 
 pub use catalog::{set_source, Catalog};
+pub use check::Language;
 pub use declared::{Declared, Disagreement, Phrase, Use};
 pub use format::{format_raw, noun_raw};
 pub use language::language_name;
 pub use load::{load_raw, Tables};
 pub use problem::{Problem, Span};
+pub use selectors::{asked_cases, selectors, By, Selector};
 pub use table::{Kind, Param};

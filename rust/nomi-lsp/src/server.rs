@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
@@ -11,6 +12,7 @@ use std::time::Duration;
 
 use nomi_compile::load::Reading;
 use nomi_compile::std::locale_data;
+use nomi_complete::Completion;
 use nomi_project::files::root_of;
 use nomi_project::Settings;
 use serde_json::{json, Value};
@@ -24,6 +26,7 @@ use crate::file_rename;
 use crate::hover::{hover, signature_help};
 use crate::implementation::implementation;
 use crate::index::{covers, Index, Read};
+use crate::inputs::Reads;
 use crate::lenses::lenses;
 use crate::library::Library;
 use crate::links::{self, links};
@@ -71,6 +74,8 @@ pub struct Server {
     /// The folder the editor opened.
     folder: Option<PathBuf>,
     documents: HashMap<String, Arc<Document>>,
+    /// The manifests and the catalogs that are open.
+    inputs: HashMap<String, Arc<Document>>,
     index: Arc<Index>,
     views: Arc<Views>,
     /// The threads that work behind the requests, once the client is there.
@@ -111,6 +116,7 @@ impl Server {
             stage: Stage::New,
             folder: None,
             documents: HashMap::new(),
+            inputs: HashMap::new(),
             index: Arc::default(),
             views: Arc::new(Views::new(KEPT)),
             workers: None,
@@ -302,23 +308,25 @@ impl Server {
     }
 
     /// Whether the document at `uri` is one of Nomi. An editor sends manifests
-    /// and catalogs too, which no request here is about.
+    /// and catalogs too, which only a completion is about.
     fn is_source(uri: &str) -> bool {
         !uri.ends_with(".toml") && !uri.ends_with(".lock")
     }
 
     fn hold(&mut self, uri: &str, text: &str, task: fn(Arc<Document>) -> Task) {
-        if !Server::is_source(uri) {
-            return;
-        }
         // A text that is on no disk is known by its URI.
         let path = uri::path(uri).unwrap_or_else(|| PathBuf::from(uri));
         let document = Arc::new(Document::new(uri.to_string(), path, text.to_string()));
+        if !Server::is_source(uri) {
+            self.inputs.insert(uri.to_string(), document);
+            return;
+        }
         self.documents.insert(uri.to_string(), document.clone());
         self.check(task(document));
     }
 
     fn close(&mut self, uri: &str) {
+        self.inputs.remove(uri);
         let Some(document) = self.documents.remove(uri) else {
             return;
         };
@@ -354,6 +362,7 @@ impl Server {
         let Some(workers) = &self.workers else {
             return;
         };
+        let uri = params["textDocument"]["uri"].as_str();
         let snapshot = Snapshot {
             reader: Reader {
                 checker: workers.checker.clone(),
@@ -361,10 +370,10 @@ impl Server {
                 library: self.library.clone(),
                 wait: self.wait,
             },
-            document: params["textDocument"]["uri"]
-                .as_str()
-                .and_then(|x| self.documents.get(x).cloned()),
+            document: uri.and_then(|x| self.documents.get(x).cloned()),
             open: self.documents.values().cloned().collect(),
+            input: uri.and_then(|x| self.inputs.get(x).cloned()),
+            inputs: self.inputs.values().cloned().collect(),
             index: self.index.clone(),
             library: self.library.clone(),
             settings: self.settings.clone(),
@@ -462,6 +471,9 @@ struct Snapshot {
     /// The one the request names, when it is open.
     document: Option<Arc<Document>>,
     open: Vec<Arc<Document>>,
+    /// The manifest or the catalog that the request names, when it is open.
+    input: Option<Arc<Document>>,
+    inputs: Vec<Arc<Document>>,
     index: Arc<Index>,
     library: Arc<Library>,
     settings: Settings,
@@ -483,6 +495,9 @@ impl Snapshot {
                 return file_rename::edits(&self.reader, &open, folder, &self.settings, moves);
             }
             Asked::CompletionItem => return Ok(self.completions.resolve(params)),
+            Asked::Completion if self.input.is_some() => {
+                return Ok(self.in_input(&params["position"]).unwrap_or(Value::Null));
+            }
             Asked::IncomingCalls | Asked::OutgoingCalls => {
                 return Ok(self.calls(asked, &params["item"]).unwrap_or(Value::Null));
             }
@@ -491,7 +506,8 @@ impl Snapshot {
         let Some(document) = &self.document else {
             return Ok(Value::Null);
         };
-        let at = || self.reader.at(document, &params["position"]);
+        let position = &params["position"];
+        let at = || self.reader.at(document, position);
         let of_place = |answer: &dyn Fn(&At) -> Value| at().map_or(Value::Null, |x| answer(&x));
         let lines = document.lines();
         let nodes = || &document.parsed().nodes;
@@ -517,8 +533,8 @@ impl Snapshot {
                 let packages =
                     links::packages(&document.path, self.folder.as_deref(), &self.settings);
                 let root = root_of(&document.path, self.folder.as_deref());
-                let Some(at) = at().or_else(|| self.alone(&document.path, &params["position"]))
-                else {
+                let alone = || At::new(self.alone(&document.path)?, &document.path, position);
+                let Some(at) = at().or_else(alone) else {
                     return Ok(Value::Null);
                 };
                 let is_outside = |x: &Path| at.view.file(x).is_none();
@@ -563,13 +579,38 @@ impl Snapshot {
         folder.map_or(Duration::ZERO, |_| self.reader.wait)
     }
 
-    /// The place in the file at `path` when its project does not load, in a
-    /// program of its package alone, which is checked for each request.
-    fn alone(&self, path: &Path, position: &Value) -> Option<At> {
-        let text = |path: &Path| match self.open.iter().find(|x| x.path == path) {
+    /// The text of the file at `path`, which is the editor's of one that is
+    /// open.
+    fn text(&self, path: &Path) -> io::Result<String> {
+        let mut open = self.open.iter().chain(&self.inputs);
+        match open.find(|x| x.path == path) {
             Some(document) => Ok(document.text.clone()),
             None => fs::read_to_string(path),
+        }
+    }
+
+    /// What completes in the manifest or the catalog that the request names.
+    fn in_input(&self, position: &Value) -> Option<Value> {
+        let input = self.input.as_ref()?;
+        let view = |path: &Path| self.reader.view(path, None).or_else(|| self.alone(path));
+        let reads = Reads {
+            settings: &self.settings,
+            text: &|path| self.text(path),
+            view: &view,
         };
+        let items = reads.items(input, completion::place_of(input, position));
+        let found = Completion {
+            items,
+            is_incomplete: false,
+        };
+        let is_some = !found.items.is_empty();
+        is_some.then(|| self.completions.list(found, input))
+    }
+
+    /// The program of the package of the file at `path` alone, for a project
+    /// that does not load. It is checked for each request.
+    fn alone(&self, path: &Path) -> Option<Arc<View>> {
+        let text = |path: &Path| self.text(path);
         let reading = Reading {
             settings: self.settings.clone(),
             bound: self.folder.as_deref(),
@@ -577,8 +618,7 @@ impl Snapshot {
             takes_broken: true,
             kept: None,
         };
-        let view = View::alone(&self.library, path, &reading)?;
-        At::new(Arc::new(view), path, position)
+        View::alone(&self.library, path, &reading).map(Arc::new)
     }
 
     /// The calls of the `item` of a hierarchy, or the ones that it makes. Its

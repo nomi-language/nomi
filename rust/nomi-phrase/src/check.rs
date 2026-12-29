@@ -62,7 +62,7 @@ const TIME_OPTIONS: &[&str] = &[
 ];
 
 /// What the checks read of the locale a text is in.
-pub(crate) struct Language<'a> {
+pub struct Language<'a> {
     /// The locale's tag.
     pub tag: String,
     /// Its language's English name.
@@ -96,8 +96,16 @@ impl<'a> Language<'a> {
         }
     }
 
+    /// Up to three whole numbers of the plural `category`, none above a
+    /// thousand.
+    pub fn examples(&self, category: &str) -> Vec<String> {
+        let mut out = examples(&self.cardinal, category, true);
+        out.retain(|x| x.len() < 5);
+        out
+    }
+
     /// Whether its nouns have cases.
-    pub fn declines(&self) -> bool {
+    pub(crate) fn declines(&self) -> bool {
         !self.grammar.cases.is_empty()
     }
 
@@ -110,7 +118,7 @@ impl<'a> Language<'a> {
     }
 
     /// `Polish has `one`, `few` and `many``
-    pub fn has(&self, what: &[impl AsRef<str>]) -> String {
+    pub(crate) fn has(&self, what: &[impl AsRef<str>]) -> String {
         format!("{} has {}", self.name, join(what, "and"))
     }
 }
@@ -119,8 +127,8 @@ impl<'a> Language<'a> {
 /// names, and the function that its declaration gives it.
 #[derive(Clone)]
 pub(crate) struct Binding<'a> {
-    param: &'a Param,
-    function: Option<&'a At<Function>>,
+    pub param: &'a Param,
+    pub function: Option<&'a At<Function>>,
     literal: bool,
     /// Whether the text declares it.
     declared: bool,
@@ -826,8 +834,7 @@ impl<'a> Checker<'a> {
             }
             return;
         }
-        let integers = matches!(function.name.as_str(), "integer" | "nomi:list");
-        if param.kind == Kind::Float && !integers {
+        let Some(by) = Categories::of(function, param, language) else {
             return self.say(
                 function.span,
                 "a `Float` cannot select a plural category: its category depends on the digits \
@@ -837,27 +844,23 @@ impl<'a> Checker<'a> {
                     param.name
                 ),
             );
-        }
-        let integers = integers || param.kind == Kind::Int;
-        let (rules, mode) = match mode {
-            "ordinal" => (&language.ordinal, "ordinal"),
-            _ => (&language.cardinal, "plural"),
         };
+        let Categories {
+            rules,
+            mode,
+            integers,
+        } = by;
         let categories = rules.categories();
         for (key, span) in named.filter(|key| !categories.contains(&key.0)) {
             let of = &language.name;
             let what = format!("`{key}` is not a {mode} category in {of}");
             self.say(*span, what, language.has(&categories));
         }
-        for category in categories {
-            if category == "other" || keys.iter().any(|key| key.0 == category) {
+        for category in by.needed() {
+            if keys.iter().any(|key| key.0 == category) {
                 continue;
             }
             let examples = examples(rules, category, integers);
-            if integers && examples.is_empty() {
-                // No whole number is of the category.
-                continue;
-            }
             let selects = if examples.len() > 1 {
                 "select"
             } else {
@@ -871,6 +874,46 @@ impl<'a> Checker<'a> {
             );
             self.wrong(whole, what);
         }
+    }
+}
+
+/// How a selector chooses by a plural category.
+pub(crate) struct Categories<'a> {
+    pub rules: &'a PluralRules<'a>,
+    /// `plural` or `ordinal`.
+    mode: &'static str,
+    /// Whether what it chooses by is always a whole number.
+    integers: bool,
+}
+
+impl<'a> Categories<'a> {
+    /// That of a selector with `function` on a value like `param`. None for
+    /// one that matches numbers alone, and for a `Float`, whose category is
+    /// not known.
+    pub fn of(function: &Function, param: &Param, language: &'a Language) -> Option<Self> {
+        let mode = function.literal("select").unwrap_or("plural");
+        let integers = matches!(function.name.as_str(), "integer" | "nomi:list");
+        if mode == "exact" || param.kind == Kind::Float && !integers {
+            return None;
+        }
+        let (rules, mode) = match mode {
+            "ordinal" => (&language.ordinal, "ordinal"),
+            _ => (&language.cardinal, "plural"),
+        };
+        Some(Categories {
+            rules,
+            mode,
+            integers: integers || param.kind == Kind::Int,
+        })
+    }
+
+    /// Those that need an arm: `*` is for `other`, and a category may be of no
+    /// whole number.
+    pub fn needed(&self) -> Vec<&'static str> {
+        let mut out = self.rules.categories();
+        let is_some = |x: &str| !self.integers || !examples(self.rules, x, true).is_empty();
+        out.retain(|x| *x != "other" && is_some(x));
+        out
     }
 }
 
