@@ -136,7 +136,10 @@ pub(crate) fn site(text: &str, word: Word) -> Option<(Site, Word)> {
 }
 
 fn block_of(text: &str) -> Option<Box<ImplBlock>> {
-    let first = parse_resilient(&lex(text.as_bytes())).nodes.into_iter().next();
+    let first = parse_resilient(&lex(text.as_bytes()))
+        .nodes
+        .into_iter()
+        .next();
     match first?.kind {
         NodeKind::ImplBlock(x) => Some(x),
         _ => None,
@@ -278,14 +281,24 @@ impl<'t> Writer<'t> {
                 NodeKind::ExternFunc(x) => (&x.name, &x.params, &x.return_type_expr),
                 _ => continue,
             };
-            for method in of.methods.iter().map(|x| &x.kind).filter(|x| x.name == *name) {
+            for method in of
+                .methods
+                .iter()
+                .map(|x| &x.kind)
+                .filter(|x| x.name == *name)
+            {
                 let local: Vec<&str> = method.type_params.iter().map(|x| &*x.name).collect();
                 let is_open = |x: &str| params.contains(x) && !local.contains(&x);
                 let ty = |x: &'t Param| x.type_annotation.as_deref();
                 for (of, own) in method.params.iter().zip(own) {
                     pin(ty(of), own.type_annotation.as_deref(), &is_open, &mut given);
                 }
-                pin(method.return_type_expr.as_deref(), ret.as_deref(), &is_open, &mut given);
+                pin(
+                    method.return_type_expr.as_deref(),
+                    ret.as_deref(),
+                    &is_open,
+                    &mut given,
+                );
             }
         }
         let left = of.type_params.iter().map(|x: &TypeParam| &*x.name);

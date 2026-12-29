@@ -42,7 +42,10 @@ pub fn ask(
         let params = json!({"textDocument": document, "position": position, "context": context});
         let answer = client.ask("textDocument/completion", params)?;
         let given = answer["items"].as_array().cloned().unwrap_or_default();
-        let own: Vec<Value> = given.iter().map(|x| client.names.offered(&path, x)).collect();
+        let own: Vec<Value> = given
+            .iter()
+            .map(|x| client.names.offered(&path, x))
+            .collect();
         let numbers: Vec<u64> = row["answer"]["items"]
             .as_array()
             .into_iter()
@@ -65,7 +68,8 @@ pub fn ask(
                 false => "another incomplete".to_string(),
             }
         } else {
-            reason(&own, &theirs)
+            let before = client.names.before(&path, place).unwrap_or_default();
+            reason(&own, &theirs, &path, &before)
         };
         let shown = std::env::var("NOMI_LSP_SHOW");
         if !why.is_empty() && shown.is_ok_and(|x| x == "completion") {
@@ -73,6 +77,11 @@ pub fn ask(
             for (sign, all, others) in [("-", &theirs, &own), ("+", &own, &theirs)] {
                 let new = all.iter().filter(|x| !others.contains(x));
                 new.take(12).for_each(|x| println!("{sign} {x}"));
+                let place = own.iter().zip(&theirs).position(|x| x.0 != x.1);
+                if let Some(place) = place.filter(|_| why.contains("order")) {
+                    let labels = all.iter().skip(place).take(6).map(|x| &x["label"]);
+                    println!("{sign} {place} {:?}", labels.collect::<Vec<_>>());
+                }
             }
         }
         *counts.entry(("completion", why)).or_default() += 1;
@@ -80,9 +89,13 @@ pub fn ask(
         while let Some(asked) = resolves.next_if(|x| {
             x["at"] == row["at"] && x["item"].as_u64().is_some_and(|x| numbers.contains(&x))
         }) {
-            let wanted = asked["item"].as_u64().map(|x| of_go(&x)).unwrap_or_default();
+            let wanted = asked["item"]
+                .as_u64()
+                .map(|x| of_go(&x))
+                .unwrap_or_default();
             let same = own.iter().position(|x| *x == wanted);
-            let why = match same.or_else(|| own.iter().position(|x| x["label"] == wanted["label"])) {
+            let why = match same.or_else(|| own.iter().position(|x| x["label"] == wanted["label"]))
+            {
                 None => "the list has another item".to_string(),
                 Some(i) => {
                     let answer = client.ask("completionItem/resolve", given[i].clone())?;
@@ -96,7 +109,9 @@ pub fn ask(
     }
     let left = resolves.count();
     if left > 0 {
-        *counts.entry(("resolve", "no completion of the row".into())).or_default() += left;
+        *counts
+            .entry(("resolve", "no completion of the row".into()))
+            .or_default() += left;
     }
     let row = |((kind, why), count): ((&'static str, String), usize)| Row {
         kind,
@@ -158,8 +173,36 @@ const FIELDS: [&str; 8] = [
     "additional",
 ];
 
-/// Why a list is another than Go's.
-fn reason(own: &[Value], of_go: &[Value]) -> String {
+/// A stage through an interface that a pipe can import, as `ToSql` that Go has.
+fn is_left_out(item: &Value) -> bool {
+    let label = item["label"].as_str().unwrap_or_default();
+    label.starts_with("ToJson.") || label.starts_with("Localize.")
+}
+
+/// Whether `text` has `name` as a word.
+fn has_word(text: &str, name: &str) -> bool {
+    let part = |x: char| x.is_alphanumeric() || x == '_' || x == '?';
+    text.split(|x| !part(x)).any(|x| x == name)
+}
+
+/// Why a list is another than Go's. The cursor is in the file at `path`, after
+/// the text `before`.
+fn reason(own: &[Value], of_go: &[Value], path: &str, before: &str) -> String {
+    if path.ends_with(".toml") {
+        return "a manifest or a catalog, which this server does not complete yet".into();
+    }
+    let lacks: Vec<&Value> = of_go.iter().filter(|x| !own.contains(x)).collect();
+    let adds: Vec<&Value> = own.iter().filter(|x| !of_go.contains(x)).collect();
+    if !adds.is_empty() && lacks.is_empty() && adds.iter().all(|x| is_left_out(x)) {
+        return "Go leaves out the stages of ToJson and of Localize".into();
+    }
+    let is_later = |x: &&Value| {
+        let label = x["label"].as_str().unwrap_or_default();
+        x["kind"] == json!(6) && !has_word(before, label)
+    };
+    if !lacks.is_empty() && adds.is_empty() && lacks.iter().all(is_later) {
+        return "Go has a name that is bound further down".into();
+    }
     let sorted = |x: &[Value]| {
         let mut x: Vec<String> = x.iter().map(Value::to_string).collect();
         x.sort();

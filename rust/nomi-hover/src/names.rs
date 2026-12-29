@@ -63,7 +63,7 @@ pub struct Described {
 }
 
 /// What a completion in `at.file` shows of `name`, which means `means` there.
-/// It is the hover of the name where it is defined.
+/// It is the hover of the name where it is defined, without the examples.
 pub fn described(at: At, name: &str, means: Means) -> Described {
     let named = Named {
         // No place in the text has the name yet.
@@ -80,6 +80,15 @@ pub fn described(at: At, name: &str, means: Means) -> Described {
         Means::Field { .. } | Means::Wildcard | Means::Old => None,
     };
     let markdown = markdown.unwrap_or_default();
+    let written = match means {
+        Means::Decl(decl) => declaration(at.program, at.sources, decl),
+        _ => None,
+    };
+    let own = written.as_ref().and_then(|x| x.last());
+    let markdown = match own.and_then(|x| examples(x.shape)) {
+        Some(examples) => markdown.strip_suffix(&*examples).unwrap_or(&markdown),
+        None => &markdown,
+    };
     let fenced = markdown
         .strip_prefix("```nomi\n")
         .and_then(|x| x.split_once("\n```"));
@@ -90,7 +99,7 @@ pub fn described(at: At, name: &str, means: Means) -> Described {
             doc: doc.trim().to_string(),
         };
     }
-    let (first, doc) = markdown.split_once("\n\n").unwrap_or((&markdown, ""));
+    let (first, doc) = markdown.split_once("\n\n").unwrap_or((markdown, ""));
     let first = first.trim();
     match first.is_empty() || first.contains('\n') {
         true => Described {

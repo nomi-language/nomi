@@ -2,7 +2,7 @@
 
 use std::sync::{Mutex, PoisonError};
 
-use nomi_complete::{complete, Asked, Indent, Item, ItemKind};
+use nomi_complete::{complete, Asked, Indent, Item, ItemKind, Outside};
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
@@ -36,7 +36,14 @@ impl Completions {
 
     /// The answer to `textDocument/completion` in `document`, whose program is
     /// that of `at`, and may be of an earlier text.
-    pub fn at(&self, at: &At, document: &Document, packages: &[String], params: &Value) -> Value {
+    pub fn at(
+        &self,
+        at: &At,
+        document: &Document,
+        packages: &[String],
+        outside: &[Outside],
+        params: &Value,
+    ) -> Value {
         let lines = document.lines();
         let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
         let position = Position {
@@ -55,6 +62,7 @@ impl Completions {
             trigger: trigger.unwrap_or_default(),
             snippets: self.snippets,
             packages,
+            outside,
         });
         let Some(found) = found else {
             return Value::Null;
@@ -126,7 +134,10 @@ fn written(item: Item, n: usize, document: &Document, lines: &Lines) -> Value {
         Indent::AsIs => out["insertTextMode"] = json!(1),
         Indent::Adjust => out["insertTextMode"] = json!(2),
     }
-    let range = lines.range(place(&document.text, item.start), place(&document.text, item.end));
+    let range = lines.range(
+        place(&document.text, item.start),
+        place(&document.text, item.end),
+    );
     out["textEdit"] = json!({"range": range.json(), "newText": item.text});
     if item.is_snippet {
         out["insertTextFormat"] = json!(2);
@@ -141,7 +152,10 @@ fn written(item: Item, n: usize, document: &Document, lines: &Lines) -> Value {
 fn place(text: &str, offset: usize) -> Pos {
     let before = &text.as_bytes()[..offset];
     let line = before.iter().filter(|x| **x == b'\n').count();
-    let start = before.iter().rposition(|x| *x == b'\n').map_or(0, |x| x + 1);
+    let start = before
+        .iter()
+        .rposition(|x| *x == b'\n')
+        .map_or(0, |x| x + 1);
     Pos::new(line as u32 + 1, (offset - start) as u32 + 1)
 }
 

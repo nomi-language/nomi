@@ -9,8 +9,8 @@ use crate::keywords::{EXPRESSION, STATEMENT, TOP_LEVEL};
 use crate::literals::body_at;
 use crate::place::{self, Kind, Place, Word};
 use crate::request::{Candidate, Request};
-use crate::text::{self, Offsets};
 use crate::stubs;
+use crate::text::{self, Offsets};
 use crate::{Asked, Completion, ItemKind};
 
 /// What can stand at the cursor, or None where nothing is to be offered: in a
@@ -117,19 +117,18 @@ impl<'a> Request<'a> {
     }
 
     fn candidates(&self) -> Vec<Candidate> {
-        let values = || self.in_scope(|x| self.is_value(x));
         let mut out = Vec::new();
         match &self.place.kind {
             Kind::Nothing => {}
             Kind::TopLevel => out = self.keywords(TOP_LEVEL),
             Kind::Statement => {
-                out = values();
+                out = self.values();
                 out.extend(self.keywords(&[STATEMENT, EXPRESSION].concat()));
                 out.extend(self.constructors());
                 out.extend(self.from_imports(true));
             }
             Kind::Expr => {
-                out = values();
+                out = self.values();
                 out.extend(self.keywords(EXPRESSION));
                 out.extend(self.old());
                 out.extend(self.constructors());
@@ -139,7 +138,7 @@ impl<'a> Request<'a> {
             Kind::Stage(piped) => out = self.stages(piped),
             Kind::Boot => {
                 out = self.boots();
-                out.extend(values());
+                out.extend(self.values());
             }
             Kind::ParamName => {
                 out = self.param_names(self.place.param.as_deref().unwrap_or_default());
@@ -158,7 +157,10 @@ impl<'a> Request<'a> {
             Kind::Pattern => out = self.pattern_heads(),
             Kind::Arm(case, branch) => out = self.arms(case, *branch),
             Kind::Variant { clock: true } => {
-                let variant = |x: &str| Candidate::new(x, ItemKind::EnumMember);
+                let variant = |x: &str| Candidate {
+                    detail: "variant of Clock".to_string(),
+                    ..Candidate::new(x, ItemKind::EnumMember)
+                };
                 out = ["Virtual", "System"].map(variant).into();
             }
             Kind::Variant { clock: false } => out = self.after_dot(),

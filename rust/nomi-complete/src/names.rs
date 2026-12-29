@@ -50,6 +50,19 @@ impl<'a> Request<'a> {
         out
     }
 
+    /// The names of values that the cursor sees, with the prelude's own.
+    pub fn values(&self) -> Vec<Candidate> {
+        let mut out = self.in_scope(|x| self.is_value(x));
+        if self.lookup("prelude").is_none() {
+            out.push(Candidate {
+                detail: "module prelude".to_string(),
+                locality: 2,
+                ..Candidate::new("prelude", ItemKind::Module)
+            });
+        }
+        out
+    }
+
     /// Whether the name alone can stand in an expression. A function in a
     /// type's body or in an impl is called through its type.
     pub fn is_value(&self, means: Means) -> bool {
@@ -124,16 +137,15 @@ impl<'a> Request<'a> {
                 }
             }
         }
-        for (_, block) in self
-            .program
-            .impls
-            .iter()
-            .filter(|x| x.1.receiver == Some(of))
-        {
+        // Of the impls that write one name, as `Add` for two types, the first.
+        let mut own = HashSet::new();
+        let blocks = self.program.impls.iter().map(|x| x.1);
+        for block in blocks.filter(|x| x.receiver == Some(of)) {
             for &item in &block.items {
                 let kind = self.program.decls[item].kind;
                 let is_function = matches!(kind, DeclKind::Function | DeclKind::HostFunction);
-                if is_function && (block.interface.is_some() || self.sees(item)) {
+                let is_seen = is_function && (block.interface.is_some() || self.sees(item));
+                if is_seen && own.insert(self.name_of(item)) {
                     out.insert(self.name_of(item), item);
                 }
             }

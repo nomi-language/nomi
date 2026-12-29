@@ -1,7 +1,7 @@
 //! What the server does with each message.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -9,6 +9,7 @@ use std::thread;
 use std::time::Duration;
 
 use nomi_compile::std::locale_data;
+use nomi_project::files::root_of;
 use nomi_project::Settings;
 use serde_json::{json, Value};
 
@@ -472,7 +473,7 @@ impl Snapshot {
         match asked {
             Asked::Search => {
                 let query = params["query"].as_str().unwrap_or_default();
-                return Ok(self.index.search(query, &open, self.reader.wait));
+                return Ok(self.index.search(query, &open, self.reading()));
             }
             Asked::FileRename => {
                 let moves = &params["files"];
@@ -511,9 +512,16 @@ impl Snapshot {
             | Asked::IncomingCalls
             | Asked::OutgoingCalls => Value::Null,
             Asked::Completion => {
-                let packages = links::packages(&document.path, self.folder.as_deref(), &self.settings);
-                let completions = &self.completions;
-                of_place(&|at| completions.at(at, document, &packages, params))
+                let packages =
+                    links::packages(&document.path, self.folder.as_deref(), &self.settings);
+                let root = root_of(&document.path, self.folder.as_deref());
+                of_place(&|at| {
+                    let is_outside = |x: &Path| at.view.file(x).is_none();
+                    let (index, limit) = (&self.index, self.reading());
+                    let outside = index.outside(&root, is_outside, &open, limit);
+                    let completions = &self.completions;
+                    completions.at(at, document, &packages, &outside, params)
+                })
             }
             Asked::Hover => of_place(&hover),
             Asked::SignatureHelp => of_place(&signature_help),
@@ -544,6 +552,13 @@ impl Snapshot {
 }
 
 impl Snapshot {
+    /// How long a request waits for the index to have read the folder. Without
+    /// one it reads nothing.
+    fn reading(&self) -> Duration {
+        let folder = self.folder.as_ref();
+        folder.map_or(Duration::ZERO, |_| self.reader.wait)
+    }
+
     /// The calls of the `item` of a hierarchy, or the ones that it makes. Its
     /// file may not be open.
     fn calls(&self, asked: Asked, item: &Value) -> Option<Value> {

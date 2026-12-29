@@ -227,6 +227,16 @@ impl Names {
         Some(json!({"line": at.line, "character": at.character}))
     }
 
+    /// The text before `12:8` in the document at `path`.
+    pub fn before(&self, path: &str, at: &str) -> Option<String> {
+        let (line, col) = at.split_once(':')?;
+        let (line, col): (usize, usize) = (line.parse().ok()?, col.parse().ok()?);
+        let text = self.text(path);
+        let mut out: Vec<&str> = (1..line).map(|x| text.line(x)).collect();
+        out.push(text.line(line).get(..col - 1)?);
+        Some(out.join("\n"))
+    }
+
     /// An answer of one of [`PLACES`] about the document at `path`.
     fn places(&self, kind: &str, path: &str, answer: &Value) -> Value {
         if kind == "hover" {

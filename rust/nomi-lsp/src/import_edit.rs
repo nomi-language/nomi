@@ -13,9 +13,7 @@ use crate::position::Lines;
 /// of imports gets a line in it. One that passes on what it names, with `pub`,
 /// is left as it is. None when the file has the import already.
 pub fn import_edit(text: &str, lines: &Lines, nodes: &[Node], import: &Import) -> Option<Value> {
-    let edit = |start: Pos, end: Pos, text: String| {
-        json!({"range": lines.range(start, end).json(), "newText": text})
-    };
+    let edit = |start: Pos, end: Pos, text: String| json!({"range": lines.range(start, end).json(), "newText": text});
     let insert = |at: Pos, text: String| Some(edit(at, at, text));
     let own = nodes.iter().flat_map(imports).filter(|x| !x.public);
     for of in own {

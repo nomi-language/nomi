@@ -199,6 +199,26 @@ fn called(
     }
 }
 
+/// The signature of a function as it is written, for one that no check has
+/// read. It has the bounds beside its type parameters, and not its `where`.
+pub fn written(of: &Function) -> String {
+    let one = |x: &Param| {
+        let ty = x.type_annotation.as_deref().map(spelled);
+        parameter(x, ty.as_deref()) + &default(x.default.as_deref())
+    };
+    let params: Vec<String> = of.params.iter().map(one).collect();
+    let ret = of
+        .ret
+        .map_or(String::new(), |x| format!(" -> {}", spelled(x)));
+    format!(
+        "fn {}{}({}){ret}{}",
+        of.name,
+        type_params(of.type_params),
+        params.join(", "),
+        bounds(of.type_params)
+    )
+}
+
 /// A parameter as it is written, with its type.
 pub fn parameter(param: &Param, ty: Option<&str>) -> String {
     match ty {

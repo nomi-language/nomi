@@ -16,7 +16,7 @@ use nomi_syntax::token::Pos;
 use crate::place::{Kind, Place, Word};
 use crate::positions::Positions;
 use crate::text::{self, Offsets};
-use crate::{Asked, Import, Indent, Item, ItemKind};
+use crate::{Asked, Import, Indent, Item, ItemKind, Outside};
 
 /// Something that may stand at the cursor.
 #[derive(Clone, Debug)]
@@ -43,6 +43,9 @@ pub(crate) struct Candidate {
     pub snippet: Option<String>,
     /// Whether its later lines have their indentation.
     pub indented: bool,
+    /// What a call must pass, of a function that no declaration of the program
+    /// is.
+    pub required: Option<Vec<String>>,
     /// Whether it is a function that is not to be called here.
     pub is_value: bool,
     pub import: Option<Import>,
@@ -66,6 +69,7 @@ impl Candidate {
             snippet: None,
             indented: false,
             is_value: false,
+            required: None,
             import: None,
             first: false,
         }
@@ -88,6 +92,7 @@ pub(crate) struct Request<'a> {
     pub offsets: Offsets,
     pub snippets: bool,
     pub packages: &'a [String],
+    pub outside: &'a [Outside],
     /// Where the texts of the editor and of the program have the same.
     pub positions: Positions,
     /// The place in the program's text that has the names of the cursor's.
@@ -122,6 +127,7 @@ impl<'a> Request<'a> {
             offsets: Offsets::new(text),
             snippets: asked.snippets,
             packages: asked.packages,
+            outside: asked.outside,
             names: names(program, file, pos),
             positions,
             pos,
@@ -279,6 +285,9 @@ impl<'a> Request<'a> {
         let rest = self.text[self.word.end..].trim_start_matches([' ', '\t']);
         if !calls || of.is_value || rest.starts_with('(') || self.expects_function() {
             return None;
+        }
+        if of.required.is_some() {
+            return of.required.clone();
         }
         let Some(Means::Decl(decl)) = of.means else {
             return None;

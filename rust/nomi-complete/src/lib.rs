@@ -42,6 +42,7 @@ mod imports;
 mod keywords;
 mod literals;
 mod names;
+mod outside;
 mod params;
 mod pipe;
 mod place;
@@ -58,6 +59,7 @@ use nomi_check::source::Sources;
 use nomi_syntax::token::Pos;
 
 pub use candidates::complete;
+pub use outside::{declared, Declared, Outside};
 
 /// What is asked.
 #[derive(Clone, Copy)]
@@ -77,6 +79,8 @@ pub struct Asked<'a> {
     pub snippets: bool,
     /// The packages that the manifest names, as an import names them.
     pub packages: &'a [String],
+    /// The files of the package that the program does not read.
+    pub outside: &'a [Outside],
 }
 
 #[derive(Clone, Debug, Default)]

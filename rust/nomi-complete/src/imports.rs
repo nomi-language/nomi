@@ -4,7 +4,8 @@
 use nomi_check::arena::FileId;
 use nomi_check::program::Means;
 use nomi_syntax::ast::{
-    FilePath, ImplBlock, ImplConformance, ImportStmt, Node, NodeKind, TypeExpr, VariantKind, Visibility,
+    FilePath, ImplBlock, ImplConformance, ImportStmt, Node, NodeKind, TypeExpr, VariantKind,
+    Visibility,
 };
 
 use crate::place::SENTINEL;
@@ -79,8 +80,12 @@ impl<'a> Request<'a> {
             return out;
         }
         for Importable { file, path } in self.importable() {
-            let Some(name) = path.last().cloned() else {
-                continue;
+            // A nested module of std goes by its whole path, `http/testing`.
+            let name = match path.split_first() {
+                Some((first, rest)) if self.sources.is_std(file) && first == "std" => {
+                    rest.join("/")
+                }
+                _ => path.last().cloned().unwrap_or_default(),
             };
             let bound = self.lookup(&name);
             let is_imported = bound == Some(Means::Module(file));
@@ -123,6 +128,7 @@ impl<'a> Request<'a> {
                 }
             }
         }
+        out.extend(self.from_outside(values));
         out
     }
 
@@ -136,9 +142,10 @@ impl<'a> Request<'a> {
             if path.len() == 1 {
                 let modules = self.importable().into_iter();
                 for Importable { path, .. } in modules.filter(|x| x.path[0] == "std") {
+                    let name = path[1..].join("/");
                     out.push(Candidate {
-                        detail: path.join("::"),
-                        ..Candidate::new(path[1..].join("/"), ItemKind::Module)
+                        detail: format!("std::{name}"),
+                        ..Candidate::new(name, ItemKind::Module)
                     });
                 }
             }
@@ -169,9 +176,7 @@ impl<'a> Request<'a> {
                 ..Candidate::new("self", ItemKind::Keyword)
             });
         }
-        if let Some(file) = self.sources.import(self.file, &path) {
-            out.extend(self.members(file, |_| true));
-        }
+        out.extend(self.module_names(&path));
         out.retain(|x| x.label.contains(SENTINEL) || !listed.contains(&&*x.label));
         out
     }
@@ -192,9 +197,14 @@ impl<'a> Request<'a> {
         let path: Vec<String> = path.segments.iter().map(|x| x.name.to_string()).collect();
         let led = self.led(&path).unwrap_or_default();
         let led: Vec<&str> = led.iter().map(|x| &**x).collect();
-        match self.sources.import(self.file, &led) {
+        self.module_names(&led)
+    }
+
+    /// What the module at an import's `path` has.
+    fn module_names(&self, path: &[&str]) -> Vec<Candidate> {
+        match self.sources.import(self.file, path) {
             Some(file) => self.members(file, |_| true),
-            None => Vec::new(),
+            None => self.named_outside(path),
         }
     }
 

@@ -462,6 +462,40 @@ fn what_a_place_says() {
     assert_eq!(found, Ok(Value::Null));
 }
 
+/// A text that does not parse, a word that an import would bring from a file
+/// that nothing imports yet, and the documentation that comes when it is asked
+/// for.
+#[test]
+fn what_can_be_typed() {
+    const OTHER: &str = "/// Twice `n`.\npub fn doubled(n: Int) -> Int\n    n + n\nend\n";
+    let text = "fn main()\n    dou\nend\n";
+    let folder = Folder::new("completion", &[("main.nomi", text), ("other.nomi", OTHER)]);
+    let uri = folder.uri("main.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&uri, text);
+    let mut items = |session: &mut Session, place| {
+        let found = session.ask_at("textDocument/completion", &uri, place, json!({}));
+        found.unwrap()["items"].as_array().unwrap().clone()
+    };
+    let found = items(&mut session, (1, 7));
+    let doubled = found.iter().find(|x| x["label"] == "other.doubled");
+    let doubled = doubled.unwrap();
+    assert_eq!(doubled["detail"], "fn doubled(n: Int) -> Int (import other)");
+    assert_eq!(doubled["textEdit"]["newText"], "other.doubled");
+    let edit = &doubled["additionalTextEdits"][0];
+    assert_eq!(edit["newText"], "import other\n\n");
+    assert_eq!(edit["range"]["start"], json!({"line": 0, "character": 0}));
+    assert!(doubled["documentation"].is_null());
+    let said = session.ask("completionItem/resolve", doubled.clone());
+    let doc = json!({"kind": "markdown", "value": "Twice `n`."});
+    assert_eq!(said.unwrap()["documentation"], doc);
+    // After a `.` that nothing follows.
+    session.edit(&uri, "import other\n\nfn main()\n    other.\nend\n");
+    let found = items(&mut session, (3, 10));
+    let labels: Vec<&Value> = found.iter().map(|x| &x["label"]).collect();
+    assert_eq!(labels, ["doubled"]);
+}
+
 #[test]
 fn the_calls_of_a_function() {
     let main = format!("import std::io\n{MAIN}");

@@ -47,7 +47,10 @@ pub fn links(
 /// names them.
 pub fn packages(path: &Path, folder: Option<&Path>, settings: &Settings) -> Vec<String> {
     let manifest = Manifest::load(&files::root_of(path, folder), settings);
-    let packages = manifest.ok().flatten().map_or(Vec::new(), |x| x.dependencies);
+    let packages = manifest
+        .ok()
+        .flatten()
+        .map_or(Vec::new(), |x| x.dependencies);
     packages.into_iter().map(|x| x.name).collect()
 }
 

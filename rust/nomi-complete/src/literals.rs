@@ -155,7 +155,8 @@ impl Request<'_> {
         let mut ranges: Vec<(usize, usize)> = Vec::new();
         for node in source.tree.iter().filter(|x| nodes.contains(&x.head.id)) {
             let mut first = node.head.span.start.line.max(1) as usize - 1;
-            while first > 0 && lines[first - 1].starts_with("//") {
+            let is_type = Some(node.head.id) == decl.node;
+            while is_type && first > 0 && lines[first - 1].starts_with("//") {
                 first -= 1;
             }
             ranges.push((first, (node.head.span.end.line as usize).min(lines.len())));
