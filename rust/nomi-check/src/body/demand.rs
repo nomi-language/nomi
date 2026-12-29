@@ -63,8 +63,10 @@ struct Search {
 }
 
 /// Where a use of an interface is written, and how.
-struct Site {
+pub(super) struct Site {
     pos: Pos,
+    /// Where the call starts, or the operator.
+    pub whole: Pos,
     /// The function a call calls, or where the value it is of starts.
     start: Extent,
     /// The function or the operator, as written.
@@ -386,11 +388,11 @@ impl<'a> Checker<'_, 'a> {
         ty: TypeId,
         (bound, asked): (TypeId, TypeId),
     ) -> bool {
-        let Some((interface, args)) = self.program().as_interface(asked) else {
+        let Some((interface, _)) = self.program().as_interface(asked) else {
             return true;
         };
         if self.meets(ty, asked) {
-            return !self.leaves_open(at, ty, interface, &args);
+            return true;
         }
         let found = self.lacking(ty, interface, true);
         let Some(site) = self.site(at) else {
@@ -438,6 +440,76 @@ impl<'a> Checker<'_, 'a> {
         false
     }
 
+    /// Reports each bound of `call` that what is known of the types at the
+    /// call leaves unanswered. As in Go, a later statement is no answer.
+    pub(super) fn open_bounds(&mut self, at: NodeId, call: &Call) {
+        let (params, types): (Vec<ParamId>, Vec<TypeId>) = call.instance.iter().copied().unzip();
+        let types: Vec<TypeId> = types.into_iter().map(|x| self.resolved(x)).collect();
+        if !types.iter().any(|&x| self.open(x)) {
+            return;
+        }
+        for (&param, &ty) in params.iter().zip(&types) {
+            for bound in self.program().bounds_on(call.decl, param) {
+                let asked = self.program().types.substitute(bound, &params, &types);
+                let Some((interface, args)) = self.program().as_interface(asked) else {
+                    continue;
+                };
+                if self.leaves_open(at, ty, interface, &args) {
+                    continue;
+                }
+                if self.has_params(ty) || !self.asks_open(ty, interface) {
+                    continue;
+                }
+                if let Some(site) = self.site(at) {
+                    let param = self.program().types.params[param].name;
+                    let lack = Lack::Open {
+                        ty,
+                        param,
+                        bound,
+                        asked,
+                    };
+                    self.lack(site.start.start, lack);
+                }
+            }
+        }
+    }
+
+    /// Whether the impl of `interface` for `ty` asks something of an argument
+    /// that nothing says.
+    fn asks_open(&mut self, ty: TypeId, interface: DeclId) -> bool {
+        if !self.open(ty) || matches!(self.kind(ty), TypeKind::Var(_)) {
+            return false;
+        }
+        let is_var = |c: &mut Self, x: TypeId| {
+            let x = c.resolved(x);
+            matches!(c.kind(x), TypeKind::Var(_))
+        };
+        if let Some(parts) = self.program().asks_of_parts(ty, interface) {
+            let mut parts = parts.into_iter();
+            return parts.any(|(x, need)| is_var(self, x) || self.asks_open(x, need));
+        }
+        let infer = &mut self.body.infer;
+        let found = infer.candidates(self.declared.program, interface, ty);
+        let [only] = &found[..] else {
+            return false;
+        };
+        let params = self.program().head(only.by).map(|x| x.params.clone());
+        let before = self.body.infer.snapshot();
+        self.unify(Mode::Same, only.receiver, ty);
+        let mut asks = false;
+        for (param, &var) in params.unwrap_or_default().into_iter().zip(&only.vars) {
+            let program = &*self.declared.program;
+            let mut bounds = program.types.params[param].bounds.iter();
+            let known = bounds.any(|&x| {
+                let of = program.as_interface(x);
+                of.is_some_and(|x| !program.known.is(x.0, Item::Debug))
+            });
+            asks |= known && is_var(self, var);
+        }
+        self.body.infer.rollback(before);
+        asks
+    }
+
     /// Reports a bound that leaves the interface's `args` open for a type
     /// with several impls.
     fn leaves_open(&mut self, at: NodeId, ty: TypeId, interface: DeclId, args: &[TypeId]) -> bool {
@@ -446,8 +518,7 @@ impl<'a> Checker<'_, 'a> {
             return false;
         }
         let base = self.base(ty);
-        let infer = &mut self.body.infer;
-        let found = infer.answers(self.declared.program, interface, base);
+        let found = self.distinct_answers(interface, base);
         let shown = |args: Vec<Option<TypeId>>| args.into_iter().flatten().collect();
         let impls: Vec<_> = found.into_iter().map(|x| (x.by, shown(x.args))).collect();
         let site = self.site(at).filter(|_| impls.len() > 1);
@@ -557,7 +628,16 @@ impl<'a> Checker<'_, 'a> {
         };
         let by_parts = self.program().answers_by_parts(only.by);
         let before = self.body.infer.snapshot();
-        self.unify(Mode::Same, only.receiver, ty);
+        // A part that is derived for is the impl's own type: the values of an
+        // interface may be of a type the impl is not for.
+        let mode = match self.body.derive {
+            Some(_) => Mode::Strict,
+            None => Mode::Same,
+        };
+        if !self.unify(mode, only.receiver, ty) {
+            self.body.infer.rollback(before);
+            return of.found.push(this);
+        }
         let mut asked = Vec::new();
         let params = self.program().head(only.by).map(|x| x.params.clone());
         for (param, &var) in params.unwrap_or_default().into_iter().zip(&only.vars) {
@@ -608,6 +688,8 @@ impl<'a> Checker<'_, 'a> {
 
     /// Demands of each part of a type what its `derive` in `files` needs.
     pub(super) fn derived_parts(&mut self, files: &[FileId]) {
+        // What is said of a part that is no declared type comes last.
+        let mut later: Vec<Diagnostic> = Vec::new();
         for id in self.program().impls.ids().collect::<Vec<_>>() {
             let of = self.program().impls[id].clone();
             if of.origin != ImplOrigin::Derive || !files.contains(&of.file) {
@@ -642,8 +724,14 @@ impl<'a> Checker<'_, 'a> {
             if self.program().known.is(interface, Item::FromJson) && self.unwritten(decl) {
                 continue;
             }
+            let mut unsaid = Vec::new();
             for part in self.program().parts_of(receiver) {
                 let found = self.lacking(part.ty, interface, false);
+                // The error of a declared type inside the field's is enough.
+                let again = |x: &Lacking| x.ty == part.ty || self.named(x.ty).is_none();
+                if own && found.iter().any(again) && !self.implements(part.ty, interface) {
+                    later.extend(self.read_as(part.ty, (interface, decl)));
+                }
                 let pos = match own {
                     true => part.pos,
                     false => self.program().impls[id].pos,
@@ -653,7 +741,9 @@ impl<'a> Checker<'_, 'a> {
                     ty: self.name_of(decl),
                     part: part.name.clone().into(),
                 };
+                let before = self.program().diagnostics.len();
                 let found = self.unsaid(found, (None, pos), Some(&field), false);
+                unsaid.append(&mut self.program().diagnostics.split_off(before));
                 let asks = Asks::Derive {
                     interface: self.program().decls[interface].name,
                     ty: self.program().decls[decl].name,
@@ -664,7 +754,40 @@ impl<'a> Checker<'_, 'a> {
                     self.lack(pos, lack);
                 }
             }
+            later.append(&mut unsaid);
         }
+        self.program().diagnostics.append(&mut later);
+    }
+
+    /// What a derived `FromJson` of the struct `decl` says a second time of a
+    /// field whose own type `ty` has none, at the struct's name: its function reads
+    /// each field with a call that asks for the impl (rust/go-defects.md).
+    fn read_as(&mut self, ty: TypeId, (interface, decl): (DeclId, DeclId)) -> Vec<Diagnostic> {
+        let program = self.program();
+        let of = program.type_decl(decl).map(|x| &x.shape);
+        let reads = program.known.is(interface, Item::FromJson);
+        if !reads || !matches!(of, Some(Shape::Struct { .. })) {
+            return Vec::new();
+        }
+        let pos = program.decls[decl].pos;
+        let before = program.diagnostics.len();
+        let lack = match program.interfaces_of(ty) {
+            Some(_) => {
+                self.unguaranteed((ty, interface), (None, pos), None, false)
+                    .1
+            }
+            None => {
+                let bound = program.types.named(interface, &[]);
+                Lack::Bound {
+                    ty,
+                    param: self.intern("T"),
+                    bound,
+                    asked: bound,
+                }
+            }
+        };
+        self.lack(pos, lack);
+        self.program().diagnostics.split_off(before)
     }
 
     /// Notes what the rule of each generic type in `files` is tried at.
@@ -848,16 +971,18 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// The use of an interface that the node `at` of this file is.
-    fn site(&mut self, at: NodeId) -> Option<Site> {
+    pub(super) fn site(&mut self, at: NodeId) -> Option<Site> {
         let (head, shape) = self.syntax_of(at)?;
         let mut site = Site {
             pos: head.pos,
+            whole: head.pos,
             start: head.pos.into(),
             by: "".into(),
             tests: false,
         };
         if let Some(x) = cast::<ast::Call>(shape) {
             site.start = Extent::from(&*x.func);
+            site.whole = site.start.start;
             site.by = self.written(&x.func);
         } else if let Some(x) = cast::<ast::Binary>(shape) {
             site.start = starts_at(&x.left).into();

@@ -1086,7 +1086,7 @@ impl Problem {
                 "argument-count"
             }
             Problem::NotEveryVariant { .. } => "enum-field-not-in-every-variant",
-            Problem::NotAStage { .. } => "bare-pipe-stage",
+            Problem::NotAStage { .. } | Problem::VariantStage { .. } => "bare-pipe-stage",
             Problem::UncheckedOperand {
                 operand: Operand::ZeroLiteral(_) | Operand::Zero(_),
                 ..

@@ -75,12 +75,22 @@ struct Lowered {
     literals: Vec<Literal>,
 }
 
-fn lowered(b: &mut Builder, mut work: Vec<Item>) -> Lowered {
+/// Lowers `work`, and then `open`, which the program does not call so.
+fn lowered(b: &mut Builder, mut work: Vec<Item>, open: &[Item]) -> Lowered {
     let mut out = Lowered::default();
     let mut seen = HashSet::new();
     work.retain(|x| seen.insert(x.clone()));
     let mut at = 0;
-    while let Some(item) = work.get(at).cloned() {
+    loop {
+        let Some(item) = work.get(at).cloned() else {
+            // What only these reach is lowered as they are.
+            if b.open || open.is_empty() {
+                break;
+            }
+            b.open = true;
+            work.extend(open.iter().filter(|x| seen.insert((*x).clone())).cloned());
+            continue;
+        };
         at += 1;
         match b.has_body(&item).then(|| b.function(&item)) {
             Some(Ok(func)) => {
@@ -124,7 +134,7 @@ pub fn checks(checker: &dyn Checker, literals: &[Literal], sites: &[u32]) -> Che
     }
     let mut work = b.take_reached();
     work.extend(sites.iter().map(|&n| Item::Site(n)));
-    let mut of = lowered(&mut b, work);
+    let mut of = lowered(&mut b, work, &[]);
     let own = of.modules.named(&mut b, checker.entry());
     let made = |item: &Item| of.made.get(item).copied();
     let literals = fixed.iter();
@@ -151,15 +161,14 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
 pub fn image_with(checker: &dyn Checker, open: &[Instance]) -> Result<Made> {
     let mut b = Builder::new(checker);
     let entry = checker.entry().to_string();
-    let mut work = b.roots()?;
+    let work = b.roots()?;
     let open: Vec<_> = open.iter().cloned().map(Item::Function).collect();
-    work.extend(open.iter().cloned());
     let Lowered {
         mut modules,
         made,
         gaps,
         literals,
-    } = lowered(&mut b, work);
+    } = lowered(&mut b, work, &open);
     let own = modules.named(&mut b, &entry);
     let (mut boots, mut hosts) = (Vec::new(), Vec::new());
     let mut tests = false;

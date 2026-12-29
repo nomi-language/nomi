@@ -122,7 +122,7 @@ impl<'a> Checker<'_, 'a> {
         if let NodeKind::SelfExpr(_) = &x.func.kind {
             return self.self_call(node, x);
         }
-        let callee = self.callee(&x.func, x.args.len());
+        let callee = self.callee(x, false);
         let args = x.args.iter();
         let args: Vec<Arg<'a>> = args
             .map(|node| Arg {
@@ -153,8 +153,12 @@ impl<'a> Checker<'_, 'a> {
         found.ty
     }
 
-    /// What `func` calls with `count` arguments.
-    pub(super) fn callee(&mut self, func: &'a Node, count: usize) -> Called<'a> {
+    /// What `x` calls, which a pipe may give one more argument.
+    pub(super) fn callee(&mut self, x: &'a ast::Call, piped: bool) -> Called<'a> {
+        let func = &*x.func;
+        // A value has no names for its parameters.
+        let named = |x: &Node| matches!(x.kind, NodeKind::NamedArg(_));
+        let count = (!x.args.iter().any(named)).then(|| x.args.len() + usize::from(piped));
         let before = self.program().diagnostics.len();
         if let Some(mut callee) = self.callee_at(func, count) {
             if let NodeKind::SelfExpr(_) = &func.kind {
@@ -245,8 +249,9 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// What `func` calls, and the type of the name that says so.
-    fn callee_at(&mut self, func: &'a Node, count: usize) -> Option<Callee<'a>> {
+    /// What `func` calls, and the type of the name that says so. One of no
+    /// known type is a function of `count` arguments, when that is given.
+    fn callee_at(&mut self, func: &'a Node, count: Option<usize>) -> Option<Callee<'a>> {
         if let NodeKind::DotVariant(x) = &func.kind {
             let ty = self.dot_variant(func.head.pos, &x.name);
             self.record(func, ty);
@@ -286,13 +291,13 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// A value that is called.
-    fn callee_value(&mut self, ty: TypeId, count: usize) -> Option<Callee<'a>> {
+    fn callee_value(&mut self, ty: TypeId, count: Option<usize>) -> Option<Callee<'a>> {
         let mut ty = self.resolved(ty);
         if let Some(inner) = self.inner_of(ty) {
             ty = self.resolved(inner);
         }
         if let TypeKind::Var(_) = self.kind(ty) {
-            let params: Vec<TypeId> = (0..count).map(|_| self.hole()).collect();
+            let params: Vec<TypeId> = (0..count?).map(|_| self.hole()).collect();
             let ret = self.hole();
             let f = self.program().types.func(&params, ret);
             self.unify(Mode::Same, ty, f);
@@ -370,7 +375,7 @@ impl<'a> Checker<'_, 'a> {
             }
             Meaning::Once(_) => {
                 let ty = self.once_type(decl)?;
-                return self.callee_value(ty, 0);
+                return self.callee_value(ty, Some(0));
             }
             Meaning::Unknown => return None,
         };
@@ -681,7 +686,7 @@ impl<'a> Checker<'_, 'a> {
         self.whole(&opening, &callee, ret);
 
         let seed = self.seed(&opening, &callee, args, ret, want);
-        if callee.builds {
+        if self.is_told(&callee) {
             self.fill(&opening.vars.clone(), &seed.given);
         } else {
             self.fill_exact(&opening, ret, &seed.given);
@@ -766,6 +771,10 @@ impl<'a> Checker<'_, 'a> {
                     self.attempt(Mode::Same, through.receiver, this);
                 }
             }
+            let receiver = self.resolved(through.receiver);
+            if let (TypeKind::Var(_), Some(decl)) = (self.kind(receiver), callee.decl) {
+                self.unnamed(at, through.interface, decl);
+            }
         }
         let instance = opening.params.iter().copied();
         let call = Call {
@@ -780,6 +789,7 @@ impl<'a> Checker<'_, 'a> {
             never_returns: self.never_returns(&callee, args),
             unawaited: false,
         };
+        self.open_bounds(at, &call);
         let ret = self.close(&opening, ret);
         Applied {
             ty: self.if_known(ret),
@@ -1615,7 +1625,7 @@ impl<'a> Checker<'_, 'a> {
             asked = self.opened(want, &mut Vec::new());
         }
         if asked != want || self.concrete(Some(want)) {
-            let takes = callee.builds
+            let takes = self.is_told(callee)
                 || need
                 || nodes.iter().any(|x| self.literal_takes(x, want))
                 || !unit && nodes.iter().any(|x| self.takes_type(x))
@@ -1636,6 +1646,24 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         seed
+    }
+
+    /// Whether the place of a call says what each of its arguments is to be,
+    /// whatever they are: one of a type's constructor, of a `.Variant`, and of
+    /// a variant that takes the elements of its tuple.
+    fn is_told(&self, callee: &Callee<'a>) -> bool {
+        let Some(decl) = callee.decl.filter(|_| callee.builds) else {
+            return false;
+        };
+        let dot = callee
+            .func
+            .is_some_and(|x| matches!(x.kind, NodeKind::DotVariant(_)));
+        let program = &*self.declared.program;
+        let over = match program.meaning(decl) {
+            Meaning::Type(x) => !matches!(x.shape, Shape::Struct { .. }),
+            _ => false,
+        };
+        dot || over || callee.ty.params.len() > 1
     }
 
     /// Whether a literal in `node` is to be read as something `want` holds.

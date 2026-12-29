@@ -236,6 +236,8 @@ impl<'a> Checker<'_, 'a> {
 
     /// What to write for the type `decl` where a value goes.
     pub(super) fn instead_of_type(&mut self, decl: DeclId, name: Name) -> Option<String> {
+        let opaque = self.opaque_outside(decl);
+        let opaque = opaque.map(|(name, home)| self.opaque_help_of(name, &home));
         let program = self.program();
         let name = program.text(name);
         let shape = &program.type_decl(decl)?.shape;
@@ -259,6 +261,9 @@ impl<'a> Checker<'_, 'a> {
                 )
             }
             _ => {}
+        }
+        if opaque.is_some() {
+            return opaque;
         }
         match shape {
             Shape::Struct { .. } => Some(format!("build a value with `{name}{{...}}`")),

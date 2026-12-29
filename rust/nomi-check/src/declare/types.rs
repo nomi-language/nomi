@@ -57,7 +57,13 @@ impl<'a> Declaring<'a> {
                 let target = match &x.target_type_expr {
                     Some(target) => self.resolve(&env, target, Bare::Filled),
                     None if !self.all_name_types(&env, &x.bounds, Bare::Filled) => None,
-                    None => self.join(&env, &x.bounds, Bare::Filled),
+                    None => {
+                        let joined = self.join(&env, &x.bounds, Bare::Filled);
+                        if joined.is_none() {
+                            self.unjoined.insert(decl);
+                        }
+                        joined
+                    }
                 };
                 target.map(|target| Shape::Alias { target })
             }

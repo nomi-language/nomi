@@ -66,6 +66,138 @@ name = "genlib"
 
 [effects.self]
 effects = []
+=== AbstractBodies ShowOrderAndHoldWhatTheyAreGiven
+--- genlib.nomi
+import std::fs
+
+pub interface Make
+    fn make() -> self
+end
+
+pub interface Convert
+    fn convert<A>(by: self, value: A) -> A
+end
+
+pub struct Money
+    cents: Int
+end
+
+impl Make for Money
+    fn make() -> Money
+        _ = fs.read_text("make.txt")
+        Money{cents: 1}
+    end
+end
+
+impl Convert for Money
+    fn convert<A>(_by: Money, value: A) -> A
+        _ = fs.read_text("convert.txt")
+        value
+    end
+end
+
+impl Debug for Money
+    fn inspect(m: Money) -> String
+        _ = fs.read_text("debug.txt")
+        "Money(${m.cents})"
+    end
+end
+
+impl Display for Money
+    fn to_string(m: Money) -> String
+        _ = fs.read_text("display.txt")
+        "${m.cents}"
+    end
+end
+
+impl Comparable for Money
+    fn compare(a: Money, b: Money) -> Ordering
+        _ = fs.read_text("compare.txt")
+        Comparable.compare(a.cents, b.cents)
+    end
+end
+
+pub fn some<T>() -> List<T> where T: Make
+    [1, 2] |> Iter.map(fn _ -> T.make()) |> Iter.to_list()
+end
+
+pub fn inside<T>(xs: List<T>) -> String where T: Make
+    Debug.inspect((xs, 1))
+end
+
+pub fn below?<T>(a: List<T>, b: List<T>) -> Bool where T: Comparable
+    a < b
+end
+
+pub fn taken<T>(a: Result<Int, T>) -> Int where T: Display
+    must a
+end
+
+pub fn converted<T>(by: T) -> Int where T: Convert
+    Convert.convert(by, 1)
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
+=== AbstractBodies ThatNoImplementationAnswersAreUndetermined
+--- genlib.nomi
+import std::fs
+
+pub interface Holds<V>
+    fn holds?(box: self, value: V) -> Bool
+end
+
+pub interface Named
+    open fn named(times: Int = 1) -> String
+        "${times}"
+    end
+end
+
+pub struct Money
+    cents: Int
+end
+
+impl Holds<Int> for Money
+    fn holds?(box: Money, value: Int) -> Bool
+        _ = fs.read_text("holds.txt")
+        box.cents == value
+    end
+end
+
+impl Named for Money
+    fn named(times: Int) -> String
+        _ = fs.read_text("named.txt")
+        "${times}"
+    end
+end
+
+impl Comparable for Money
+    fn compare(a: Money, b: Money) -> Ordering
+        _ = fs.read_text("compare.txt")
+        Comparable.compare(a.cents, b.cents)
+    end
+end
+
+pub fn holding?<T, V>(box: T, value: V) -> Bool where T: Holds<V>
+    Holds.holds?(box, value)
+end
+
+pub fn greater<T>(a: T, b: T) -> T where T: Comparable
+    Comparable.max(a, b)
+end
+
+pub fn name<T>(xs: List<T>) -> (List<T>, String) where T: Named
+    (xs, T.named())
+end
+--- nomi.toml
+[package]
+name = "genlib"
+
+[effects.self]
+effects = ["std::fs"]
 === EffectCallsNotAllowed ADependencysOwnEntriesAreNotRead
 --- app/main.nomi
 import

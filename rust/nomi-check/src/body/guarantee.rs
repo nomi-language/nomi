@@ -262,6 +262,10 @@ impl<'a> Checker<'_, 'a> {
     ) -> bool {
         let program = &*self.declared.program;
         let is_param = matches!(program.types.kind(ty), TypeKind::Param(_));
+        if op.is_none() && !is_param && self.unnamed(at, interface, member) {
+            return true;
+        }
+        let program = &*self.declared.program;
         if is_param || !program.members_of(ty).contains(&interface) {
             return false;
         }
@@ -313,6 +317,31 @@ impl<'a> Checker<'_, 'a> {
             help: help.into(),
         };
         self.lack(start, Lack::Unknowable(Box::new(lack)));
+        true
+    }
+
+    /// Reports a call of `member`, a function of `interface`, that names no
+    /// implementor and takes no value of one.
+    pub(super) fn unnamed(&mut self, at: NodeId, interface: DeclId, member: DeclId) -> bool {
+        let program = &*self.declared.program;
+        let of = program.type_decl(interface).map(|x| &x.shape);
+        let (Some(&Shape::Interface { self_param, .. }), Meaning::Member(of)) =
+            (of, program.meaning(member))
+        else {
+            return false;
+        };
+        let is_self = |x: &TypeId| *program.types.kind(*x) == TypeKind::Param(self_param);
+        if of.params.iter().any(is_self) {
+            return false;
+        }
+        let function = program.decls[member].name;
+        if let Some(site) = self.site(at) {
+            let lack = Lack::Unnamed {
+                interface,
+                function,
+            };
+            self.lack(site.whole, lack);
+        }
         true
     }
 

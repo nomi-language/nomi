@@ -1713,8 +1713,7 @@ impl Builder<'_> {
             Type::Dyn(..) | Type::Both(_) if kind == RenderKind::Debug => {
                 seen.push(ty);
                 held = true;
-                let of = self.held.iter().filter(|x| x.1 == ty);
-                of.map(|x| x.0).collect()
+                self.holders(ty)
             }
             Type::Seq(item) => vec![*item],
             Type::Named(..) | Type::Range(_) => {
@@ -1803,6 +1802,10 @@ impl Builder<'_> {
         if let Type::Func(..) = &*self.tables.kind(v.ty) {
             let pos = self.pos(at);
             return Ok(self.text_const(pos, "<function>"));
+        }
+        if let Some(out) = self.through_bound(("std/debug", "Debug"), "inspect", v.ty)? {
+            let ty = self.string();
+            return Ok(self.emit_call(at, out, vec![v.t], ty));
         }
         match self.scalar_inside(v.ty) {
             true => Ok(self.render(at, v, RenderKind::Debug, false)),

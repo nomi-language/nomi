@@ -41,6 +41,8 @@ struct Site<'a> {
     call: &'a ast::Call,
     /// It, or the stages of its pipe before it.
     whole: Extent,
+    /// The value piped into it, or into the call it is a part of.
+    piped: Option<NodeId>,
     span: ast::Span,
     /// Whether it is in the value of a binding whose type is reported.
     reported: bool,
@@ -158,6 +160,8 @@ impl<'a> Checker<'_, 'a> {
         // What an error in the call left open follows from it.
         let piped = call.slots.iter().position(|x| *x == Fill::Piped);
         let piped = piped.and_then(|x| signature.params.get(x).copied());
+        let known = |x: NodeId| self.body.values.get(x).is_some();
+        let piped = piped.filter(|_| site.piped.is_none_or(known));
         let carried = carrier.is_some() || piped.is_some_and(|x| self.mentions(x, bad[0].0));
         if !carried || site.reported || self.has_error_in(site.span) {
             return;
@@ -346,7 +350,7 @@ impl<'a> Checker<'_, 'a> {
         let piped = call.slots.contains(&Fill::Piped);
         let mut found: Option<(&'a Head, &'a ast::Call)> = None;
         // The pipes and the values of open bindings that were come to so far.
-        let mut pipes: Vec<(Extent, ast::Span)> = Vec::new();
+        let mut pipes: Vec<(&'a Node, ast::Span)> = Vec::new();
         let mut values: Vec<ast::Span> = Vec::new();
         walk(sources[file].tree.view(), &mut |head, shape| {
             if let Some(head) = head {
@@ -359,7 +363,7 @@ impl<'a> Checker<'_, 'a> {
                     }
                 }
                 if let Some(x) = cast::<ast::Binary>(shape).filter(|x| x.op.0 == "|>") {
-                    pipes.push((Extent::from(&*x.left), x.right.head.span));
+                    pipes.push((&x.left, x.right.head.span));
                 }
                 if head.id == at {
                     found = cast::<ast::Call>(shape).map(|x| (head, x));
@@ -374,7 +378,8 @@ impl<'a> Checker<'_, 'a> {
         let stage = pipes.iter().rev().find(|x| piped && inside(&x.1));
         Some(Site {
             call: node,
-            whole: stage.map_or(Extent::from(head), |x| x.0),
+            whole: stage.map_or(Extent::from(head), |x| Extent::from(x.0)),
+            piped: stage.map(|x| x.0.head.id),
             span: head.span,
             reported: values.iter().any(inside),
         })

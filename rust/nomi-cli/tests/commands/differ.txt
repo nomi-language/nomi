@@ -4,9 +4,6 @@
 # What the Rust engine and compiler lack.
 repository: test tests/02-testing :: compiler.hover is unsupported, which 2 tests call, and a misplaced |> subtests has a second syntax error
 
-# The Rust builder has no form for these, so the test is BLOCKED.
-repository: test tests/04-scalars-and-text/bitwise_test.nomi --line 194 :: nomi-build does not lower the operator <<< of a type parameter
-
 # The lists of effects in nomi.toml are not read. Go holds a program to them
 # with a walk over its lowered form, whose port is a crate of its own,
 # nomi-effects, that the command is to call.
