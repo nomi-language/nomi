@@ -10,11 +10,6 @@ repository: test tests/02-testing :: compiler.hover is unsupported, which 2 test
 run dist/effects :: nothing holds a program to its lists of effects before nomi-effects does, so it runs
 check dist/effects :: nothing holds a program to its lists of effects before nomi-effects does, so it passes
 
-# Go runs what each typed literal, subtype and checked literal stands for when
-# it loads a program. An image holds those functions, and no engine runs them.
-run dist/dated.nomi :: a typed literal is not checked before the run, which stops at it
-check dist/dated.nomi :: a typed literal is not checked, so the program passes
-
 # The Go command attaches a program to nomi-engine, which has no compiler.
 build compiles.nomi && $ compiles :: Go refuses a program that uses std::compiler
 

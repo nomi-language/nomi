@@ -297,7 +297,7 @@ fn program(dir: &Path) -> Result<Exported, String> {
         read.push(files);
     }
     let own = project.iter().find(|x| x.key.is_empty());
-    let own = own.and_then(|x| x.manifest.clone());
+    let own = own.ok_or("no file of it parses")?.manifest.clone();
     let project = Project {
         packages: project,
         missing: Vec::new(),
