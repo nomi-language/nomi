@@ -87,7 +87,7 @@ impl Seen {
 
 /// What a binding's name means. Nothing for an import that names what no file
 /// declares.
-pub(crate) fn target(target: Target) -> Option<Means> {
+pub fn target(target: Target) -> Option<Means> {
     match target {
         Target::Decl(decl) => Some(Means::Decl(decl)),
         Target::Module(file) => Some(Means::Module(file)),
