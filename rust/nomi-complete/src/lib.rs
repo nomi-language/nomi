@@ -45,6 +45,7 @@ mod build;
 mod candidates;
 mod catalog;
 mod fields;
+mod fill;
 mod imports;
 mod keywords;
 mod literals;
@@ -68,6 +69,7 @@ use nomi_syntax::token::Pos;
 
 pub use candidates::complete;
 pub use catalog::{catalog, InCatalog};
+pub use fill::Fill;
 pub use manifest::{manifest, InManifest};
 pub use outside::{declared, Declared, Outside};
 

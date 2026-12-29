@@ -144,6 +144,21 @@ impl Program {
         out
     }
 
+    /// The modules of std that have a public type `name`, as an import writes
+    /// them after `std::`, in order. Every file has the names of the prelude.
+    pub fn modules_with_type(&self, name: &str) -> Vec<String> {
+        let mut out = self.std_modules(|x, kind| x == name && kind.is_type());
+        out.retain(|x| x != "prelude");
+        out
+    }
+
+    /// Whether an import can name the module `name` of std, `io`. One that
+    /// declares nothing public is a part of others.
+    pub fn is_public_in_std(&self, name: &str) -> bool {
+        let modules = || self.std_modules(|_, _| true);
+        name != "prelude" && modules().iter().any(|x| x == name)
+    }
+
     /// The one module of std that has a public type `name`.
     pub(crate) fn home_in_std(&self, name: &str) -> Option<String> {
         let mut modules = self.std_modules(|x, kind| x == name && kind.is_type());

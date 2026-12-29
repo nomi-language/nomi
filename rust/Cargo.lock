@@ -1189,6 +1189,7 @@ dependencies = [
  "nomi-crypto",
  "nomi-format",
  "nomi-hover",
+ "nomi-phrase",
  "nomi-project",
  "nomi-query",
  "nomi-syntax",

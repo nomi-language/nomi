@@ -12,6 +12,7 @@ nomi-complete = { path = "../nomi-complete" }
 nomi-crypto = { path = "../nomi-crypto" }
 nomi-format = { path = "../nomi-format" }
 nomi-hover = { path = "../nomi-hover" }
+nomi-phrase = { path = "../nomi-phrase" }
 nomi-project = { path = "../nomi-project" }
 nomi-query = { path = "../nomi-query" }
 nomi-syntax = { path = "../nomi-syntax" }

@@ -104,8 +104,9 @@ fn of_node(site: &Site, i: usize) -> Option<String> {
     if cast::<TryOp>(of).filter(|_| starts).is_some() {
         return tried(site, id);
     }
-    if let Some(x) = cast::<Unwrap>(of).filter(|_| starts) {
-        let ty = site.value(x.expr.head.id)?;
+    if cast::<Unwrap>(of).filter(|_| starts).is_some() {
+        let musts = &site.at.program.elaboration.musts;
+        let ty = musts.get(&(site.at.file, id))?.ty;
         let shown = site.text(ty);
         return Some(match outcome(site, ty) {
             Some((success, failure)) => {
