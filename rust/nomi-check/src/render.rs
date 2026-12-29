@@ -10,14 +10,228 @@
 //!    = note: 'count' is declared here: main.nomi:3:5
 //! ```
 //!
-//! A fix is not printed. A tool reads it from the diagnostic.
+//! A [`Report`] is what is printed: a diagnostic of the checker's, a syntax
+//! error, or an error that a later stage finds, in words. A fix is in it and
+//! is not printed, since only a tool applies one.
 
-use nomi_syntax::token::Pos;
+use std::collections::HashMap;
+
+use nomi_syntax::diagnostic::ParseError;
+use nomi_syntax::lexer;
+use nomi_syntax::token::{Pos, TokenKind};
 
 use crate::arena::FileId;
-use crate::diagnostic::{Diagnostic, Severity};
+use crate::diagnostic::{Diagnostic, Edit, Fix, Severity};
 use crate::program::Program;
 use crate::source::Sources;
+
+/// What is wrong at a place, in words: what a command prints and a tool reads.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Report {
+    pub severity: Severity,
+    /// The code a tool recognizes it by, or "".
+    pub code: &'static str,
+    /// What the message names that a reader of the code acts on.
+    pub args: Vec<String>,
+    /// The file it is in, as whoever made the report calls it.
+    pub path: String,
+    /// The start, whose line is 0 when only the file is known.
+    pub pos: Pos,
+    /// One past the last byte, or unknown for a point.
+    pub end: Pos,
+    pub message: String,
+    pub hints: Vec<String>,
+    pub related: Vec<Place>,
+    pub fix: Option<Fix>,
+    /// The text of its line, when there is any.
+    line: Option<String>,
+}
+
+/// Another place that a report names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Place {
+    pub path: String,
+    pub pos: Pos,
+    pub end: Pos,
+    pub message: String,
+}
+
+impl Report {
+    /// The error `message` at `pos` of the file `path`, whose text is `text`.
+    /// It ends where the token there does.
+    pub fn new(path: &str, text: &str, pos: Pos, message: String) -> Report {
+        Report {
+            severity: Severity::Error,
+            code: "",
+            args: Vec::new(),
+            path: path.into(),
+            pos,
+            end: token_ends(text).get(&pos).copied().unwrap_or_default(),
+            message,
+            hints: Vec::new(),
+            related: Vec::new(),
+            fix: None,
+            line: line_of(text, pos),
+        }
+    }
+
+    /// A syntax error of the file `path`, whose text is `text`.
+    pub fn of_syntax(path: &str, text: &str, why: &ParseError) -> Report {
+        let edit = |x: &nomi_syntax::diagnostic::Edit| Edit::new(x.start, x.end, x.text.clone());
+        let fix = why.fix.as_deref().filter(|x| !x.edits.is_empty());
+        Report {
+            code: why.code,
+            hints: why.hints.clone(),
+            fix: fix.map(|x| Fix {
+                title: x.title.clone(),
+                edits: x.edits.iter().map(edit).collect(),
+                rename: x.rename,
+            }),
+            ..Report::new(path, text, why.pos, why.message.clone())
+        }
+    }
+
+    /// `x`, with each file named as `path` says. A catalog is in the
+    /// directory that holds its file's package.
+    pub fn of(
+        sources: &Sources,
+        program: &Program,
+        x: &Diagnostic,
+        path: &dyn Fn(FileId) -> String,
+    ) -> Report {
+        let file = path(x.file);
+        let (text, path_of) = match &x.catalog {
+            None => (&*sources[x.file].text, file),
+            Some(locale) => {
+                let inside = format!("{}.nomi", sources.in_package(x.file));
+                let root = file.strip_suffix(&*inside).unwrap_or_default();
+                let text = sources.catalog_text(x.file, locale).unwrap_or_default();
+                let catalog = sources.catalog_path(x.file, locale);
+                (text, root.to_string() + &catalog)
+            }
+        };
+        let related = x.related.iter().map(|x| Place {
+            path: path(x.file),
+            pos: x.pos,
+            end: x.end,
+            message: x.what.message(program),
+        });
+        Report {
+            severity: x.problem.severity(),
+            code: x.problem.code(),
+            args: x.problem.args(program),
+            path: path_of,
+            pos: x.pos,
+            end: x.end,
+            message: x.problem.message(program),
+            hints: x.hints(program),
+            related: related.collect(),
+            fix: x.fix.clone(),
+            line: line_of(text, x.pos),
+        }
+    }
+
+    fn label(&self) -> &'static str {
+        match self.severity {
+            Severity::Error => "error",
+            Severity::Warning => "warning",
+            Severity::Hint => "hint",
+        }
+    }
+
+    /// It with its source line, on lines that each end. `shown` is how a path
+    /// is written.
+    pub fn rendered(&self, shown: &dyn Fn(&str) -> String) -> String {
+        let mut lines = vec![format!("{}: {}", self.label(), self.message)];
+        let number = self.pos.line.to_string();
+        let width = self.line.as_ref().map_or(1, |_| number.len());
+        let pad = " ".repeat(width);
+        lines.push(format!(
+            "{pad}--> {}",
+            location(&shown(&self.path), self.pos)
+        ));
+        if let Some(text) = &self.line {
+            lines.push(format!("{pad} |"));
+            lines.push(format!("{number} | {text}"));
+            lines.push(format!("{pad} | {}", underline(text, self.pos, self.end)));
+        }
+        for hint in &self.hints {
+            // Its later lines line up under its first.
+            let below = format!("\n{pad}{}", " ".repeat(" = help: ".len()));
+            lines.push(format!("{pad} = help: {}", hint.replace('\n', &below)));
+        }
+        for x in &self.related {
+            let at = location(&shown(&x.path), x.pos);
+            lines.push(format!("{pad} = note: {}: {at}", x.message));
+        }
+        lines.push(String::new());
+        lines.join("\n")
+    }
+
+    /// It as `path:line:col: message`, with a line of the same form for each
+    /// hint and each other place.
+    pub fn short(&self, shown: &dyn Fn(&str) -> String) -> String {
+        let at = location(&shown(&self.path), self.pos);
+        let mut lines = vec![match self.severity {
+            Severity::Error => format!("{at}: {}", self.message),
+            _ => format!("{at}: {}: {}", self.label(), self.message),
+        }];
+        let hints = self.hints.iter();
+        lines.extend(hints.map(|x| format!("{at}: help: {}", one_line(x))));
+        for x in &self.related {
+            let at = location(&shown(&x.path), x.pos);
+            lines.push(format!("{at}: note: {}", x.message));
+        }
+        lines.join("\n")
+    }
+}
+
+/// Writes `x` as `nomi check` prints it, with each file named as `path` says.
+pub fn rendered(
+    sources: &Sources,
+    program: &Program,
+    x: &Diagnostic,
+    path: &dyn Fn(FileId) -> String,
+) -> String {
+    Report::of(sources, program, x, path).rendered(&|x| x.to_string())
+}
+
+/// Where each token of `text` ends, by where it starts.
+pub(crate) fn token_ends(text: &str) -> HashMap<Pos, Pos> {
+    let tokens = lexer::lex(text.as_bytes()).into_iter();
+    let tokens = tokens.filter(|x| {
+        let blank = matches!(
+            x.kind,
+            TokenKind::Newline
+                | TokenKind::Eof
+                | TokenKind::BlankLine
+                | TokenKind::Comment
+                | TokenKind::DocComment
+        );
+        !blank && !x.text.is_empty()
+    });
+    tokens.map(|x| (x.pos, x.finish())).collect()
+}
+
+/// The line of `text` that `at` is on, when it holds anything.
+fn line_of(text: &str, at: Pos) -> Option<String> {
+    let line = text.split('\n').nth((at.line as usize).checked_sub(1)?)?;
+    let line = line.strip_suffix('\r').unwrap_or(line);
+    Some(line.to_string()).filter(|x| !x.is_empty())
+}
+
+/// `hint` with its lines joined (`OneLineHint` in internal/frontend).
+fn one_line(hint: &str) -> String {
+    let mut out = String::new();
+    for line in hint.lines().map(str::trim).filter(|x| !x.is_empty()) {
+        if !out.is_empty() {
+            let opens = out.ends_with([':', '{']) || line == "}";
+            out.push_str(if opens { " " } else { "; " });
+        }
+        out.push_str(line);
+    }
+    out
+}
 
 /// `path:line:col`, with the parts that are known.
 fn location(path: &str, at: Pos) -> String {
@@ -26,58 +240,6 @@ fn location(path: &str, at: Pos) -> String {
         (line, 0) => format!("{path}:{line}"),
         (line, col) => format!("{path}:{line}:{col}"),
     }
-}
-
-/// Writes `x`, with each file named as `path` says. A catalog is in the
-/// directory that holds its file's package.
-pub fn rendered(
-    sources: &Sources,
-    program: &Program,
-    x: &Diagnostic,
-    path: &dyn Fn(FileId) -> String,
-) -> String {
-    let label = match x.problem.severity() {
-        Severity::Error => "error",
-        Severity::Warning => "warning",
-        Severity::Hint => "hint",
-    };
-    let mut lines = vec![format!("{label}: {}", x.problem.message(program))];
-    let text = (x.pos.line as usize).checked_sub(1);
-    let (whole, path_of) = match &x.catalog {
-        None => (&*sources[x.file].text, path(x.file)),
-        Some(locale) => {
-            let file = path(x.file);
-            let inside = format!("{}.nomi", sources.in_package(x.file));
-            let root = file.strip_suffix(&*inside).unwrap_or_default();
-            let text = sources.catalog_text(x.file, locale).unwrap_or_default();
-            (
-                text,
-                root.to_string() + &sources.catalog_path(x.file, locale),
-            )
-        }
-    };
-    let text = text.and_then(|line| whole.split('\n').nth(line));
-    let text = text.map(|x| x.strip_suffix('\r').unwrap_or(x));
-    let text = text.filter(|x| !x.is_empty());
-    let number = x.pos.line.to_string();
-    let pad = " ".repeat(if text.is_some() { number.len() } else { 1 });
-    lines.push(format!("{pad}--> {}", location(&path_of, x.pos)));
-    if let Some(text) = text {
-        lines.push(format!("{pad} |"));
-        lines.push(format!("{number} | {text}"));
-        lines.push(format!("{pad} | {}", underline(text, x.pos, x.end)));
-    }
-    for hint in x.hints(program) {
-        // Its later lines line up under its first.
-        let below = format!("\n{pad}{}", " ".repeat(" = help: ".len()));
-        lines.push(format!("{pad} = help: {}", hint.replace('\n', &below)));
-    }
-    for x in &x.related {
-        let at = location(&path(x.file), x.pos);
-        lines.push(format!("{pad} = note: {}: {at}", x.what.message(program)));
-    }
-    lines.push(String::new());
-    lines.join("\n")
 }
 
 /// The carets under `line`, from `start` to `end`. What runs onto later

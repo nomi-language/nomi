@@ -6,14 +6,20 @@ use std::sync::LazyLock;
 
 use nomi_build::input::Gap;
 use nomi_check::arena::FileId;
+use nomi_check::diagnostic::Diagnostic;
 use nomi_check::program::Program;
+use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::token::Pos;
+use nomi_text::quote::quote;
 
 use super::files::shown;
+use super::{say, Standard};
+use crate::cases::{listed, Place};
+use crate::entries::misplaced;
 use crate::load::{self, Loaded, Unread};
-use crate::{check, lower, Compiled, Errors, Refused};
+use crate::{check, lines, lower, reports, text, Compiled, Refused};
 
 /// What the refusal of a program with exported functions and no `main` says.
 const EXPORTS: &str = "; its exported functions are called by a host, so build it for a page with `nomi build --web`, or as a WASI reactor with `nomi build --target wasip1/wasm`";
@@ -21,7 +27,7 @@ const EXPORTS: &str = "; its exported functions are called by a host, so build i
 /// Why a program has no image.
 pub enum Unmade {
     /// What is wrong with its text.
-    Errors(Errors),
+    Errors(Vec<Report>),
     /// Anything else that is wrong with it.
     Other(String),
     /// What the Rust compiler does not do.
@@ -30,17 +36,17 @@ pub enum Unmade {
 
 impl Unmade {
     /// It on lines of their own, which a tool reads.
-    pub fn lines(&self) -> &str {
+    pub fn lines(&self) -> String {
         match self {
-            Unmade::Errors(x) => &x.lines,
-            Unmade::Other(text) | Unmade::Gap(text) => text,
+            Unmade::Errors(all) => lines(all),
+            Unmade::Other(text) | Unmade::Gap(text) => text.clone(),
         }
     }
 
     /// It as a command prints it.
-    pub fn text(&self) -> &str {
+    pub fn text(&self) -> String {
         match self {
-            Unmade::Errors(x) => x.text(),
+            Unmade::Errors(all) => text(all),
             _ => self.lines(),
         }
     }
@@ -51,6 +57,19 @@ impl Unmade {
             Unmade::Gap(_) => 3,
             _ => 1,
         }
+    }
+}
+
+/// Writes warnings to standard error, when there are any.
+pub fn warn(all: &[Report]) {
+    if !all.is_empty() {
+        say(Standard::Error, &text(all));
+    }
+}
+
+impl From<String> for Unmade {
+    fn from(why: String) -> Unmade {
+        Unmade::Other(why)
     }
 }
 
@@ -72,12 +91,7 @@ fn std_sources() -> Result<&'static Sources, Unmade> {
 /// Reads the program that starts in the file at `entry`.
 pub fn read(entry: &Path) -> Result<Loaded, Unmade> {
     load::program(std_sources()?, entry).map_err(|why| match why {
-        Unread::Refused(..) => {
-            let lines = why.lines();
-            // Nothing renders a syntax error with its source line yet.
-            let shown = lines.clone();
-            Unmade::Errors(Errors { lines, shown })
-        }
+        Unread::Refused(_, all) => Unmade::Errors(all),
         Unread::Disk(why) => Unmade::Other(why),
     })
 }
@@ -94,22 +108,48 @@ pub type Named<'a> = &'a dyn Fn(&Path) -> String;
 pub struct Checked {
     pub loaded: Loaded,
     pub program: Program,
-    names: BTreeMap<FileId, String>,
+    /// The path of each file, which what is said of one names.
+    paths: BTreeMap<FileId, String>,
 }
 
-pub fn checked(loaded: Loaded, name: Named) -> Result<Checked, Unmade> {
+pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
+    let paths = named(&loaded, &|x| x.display().to_string());
+    let entry = loaded.sources.entry.and_then(|x| paths.get(&x));
+    let misplaced = entry.map(|x| misplaced(&loaded, x)).unwrap_or_default();
+    match check(&loaded.sources, &paths) {
+        Err(Refused::Checker(all)) => Err(Unmade::Errors([misplaced, all].concat())),
+        Err(why) => Err(why.into()),
+        Ok(_) if !misplaced.is_empty() => Err(Unmade::Errors(misplaced)),
+        Ok(program) => Ok(Checked {
+            loaded,
+            program,
+            paths,
+        }),
+    }
+}
+
+fn named(loaded: &Loaded, name: Named) -> BTreeMap<FileId, String> {
     let paths = loaded.paths.iter();
-    let names = paths.map(|(&file, at)| (file, name(at))).collect();
-    let program = check(&loaded.sources, &names)?;
-    Ok(Checked {
-        loaded,
-        program,
-        names,
-    })
+    paths.map(|(&file, at)| (file, name(at))).collect()
 }
 
 impl Checked {
-    pub fn image(self) -> Result<Compiled, Unmade> {
+    /// The warnings that `which` keeps.
+    pub fn warnings(&self, which: impl Fn(&Diagnostic) -> bool) -> Vec<Report> {
+        let all = self.program.warnings.iter().filter(|x| which(x));
+        reports(&self.loaded.sources, &self.program, all, &self.paths)
+    }
+
+    /// The errors of a build in what a run only warns of.
+    pub fn refused_by_a_build(&self) -> Vec<Report> {
+        let all = self.program.warnings.iter();
+        let all: Vec<Diagnostic> = all.filter_map(Diagnostic::of_a_build).collect();
+        reports(&self.loaded.sources, &self.program, &all, &self.paths)
+    }
+
+    /// Its image, which calls each file as `name` says.
+    pub fn image(self, name: Named) -> Result<Compiled, Unmade> {
+        let names = named(&self.loaded, name);
         let Loaded {
             sources,
             root,
@@ -117,9 +157,50 @@ impl Checked {
             ..
         } = self.loaded;
         let root = root.display().to_string();
-        let mut made = lower(&sources, self.program, &self.names, &root)?;
+        let mut made = lower(&sources, self.program, &names, &root)?;
         made.carry(crate::std::locales_of(manifest.as_deref()));
         Ok(made)
+    }
+
+    /// The error of each function that the image is made without.
+    pub fn gaps(self) -> Result<Vec<Report>, Unmade> {
+        let sources = self.loaded.sources.clone();
+        let paths = self.paths.clone();
+        let made = self.image(&|x| shown(x))?;
+        let tests = sources.entry.map(|x| listed(&sources[x].tree));
+        let tests = tests.unwrap_or_default();
+        let mut out: Vec<Report> = Vec::new();
+        for x in &made.gaps {
+            let Some(file) = sources.find(&x.module) else {
+                continue;
+            };
+            let path = match paths.get(&file) {
+                Some(path) => path.clone(),
+                None => format!("{}.nomi", x.module),
+            };
+            let (what, text) = (&x.what, &sources[file].text);
+            let is_it =
+                |test: &&(String, Place)| *what == format!("test {}", quote(test.0.as_bytes()));
+            let pos = match x.pos.line {
+                0 => tests.iter().find(is_it).map_or(Pos::default(), |x| {
+                    let line = text.lines().nth(x.1.line as usize - 1);
+                    let indent = line.map_or(0, |x| x.len() - x.trim_start().len());
+                    Pos::new(x.1.line, indent as u32 + 1)
+                }),
+                line => Pos::new(line as u32, x.pos.col as u32),
+            };
+            let message = format!("the body of {what} is not supported yet, so {what} cannot run");
+            let mut report = Report::new(&path, text, pos, message);
+            report
+                .hints
+                .push(format!("nomi-rs does not lower it: {}", x.why.0));
+            // Two instances of a function are one declaration.
+            if !out.contains(&report) {
+                out.push(report);
+            }
+        }
+        out.sort_by(|x, y| (&x.path, x.pos).cmp(&(&y.path, y.pos)));
+        Ok(out)
     }
 }
 

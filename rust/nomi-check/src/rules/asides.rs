@@ -44,9 +44,9 @@ pub(crate) fn asides(declared: &mut Declaring<'_>, files: &[FileId]) {
     let found = std::mem::take(&mut declared.program.asides);
     let mut found: Vec<Diagnostic> = found.into_values().collect();
     found.retain(|x| own(x.file) || matches!(&x.problem, Problem::Aside(x) if x.is_of_files()));
-    let of_a_run = |x: &Diagnostic| matches!(&x.problem, Problem::Aside(x) if x.of_a_run());
     found.sort_by_key(|x| (x.file, x.pos));
-    let (mut said, mut rest): (Vec<_>, Vec<_>) = found.into_iter().partition(of_a_run);
+    let (mut said, mut rest): (Vec<_>, Vec<_>) =
+        found.into_iter().partition(Diagnostic::is_of_a_run);
     rest.sort_by_cached_key(|x| (sources[x.file].module.to_string() + ".nomi", x.pos));
     said.append(&mut rest);
     declared.program.warnings = said;

@@ -1187,11 +1187,14 @@ every locale's data. `nomi build` cuts the data to what the program calls, which
 
 ### The Rust command
 
-The binary `nomi-rs` does what `nomi` does for `run`, `test`, `fmt` and `build`,
-with no Go. The commands are `nomi_compile::command`, and the binary only calls
+The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `fmt` and
+`build`, with no Go. The commands are `nomi_compile::command`, and the binary only calls
 it. It is not a user's command. It refuses the other commands of `nomi`, and
 each flag it does not do, by name. It exits with 1 where `nomi` does, and with 3
-when the program needs something that the Rust compiler or engine lacks.
+when the program needs something that the Rust compiler or engine lacks. Its
+`check` reports each function that `nomi-build` has a gap for as an error at its
+source. It lowers every function of the program, so it may report one that
+nothing reaches, and it does not see what only the engine lacks.
 
 ```sh
 cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- test tests/02-testing

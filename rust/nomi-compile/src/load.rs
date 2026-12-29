@@ -9,12 +9,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use nomi_check::arena::FileId;
+use nomi_check::render::{self, Report};
 use nomi_check::source::{
     Entry, EntryKind, Folder, Imports, Locale, Locales, Package, Sources, Stamp,
 };
-use nomi_project::{files, Manifest, Project, Settings, Target};
-use nomi_syntax::ast::{ImportStmt, NodeKind};
-use nomi_syntax::diagnostic::Failure;
+use nomi_project::{files, Manifest, Problem, Project, Settings, Target};
+use nomi_syntax::ast::{ImportStmt, Node, NodeKind};
+use nomi_syntax::diagnostic::ParseError;
+use nomi_syntax::lexer::lex;
+use nomi_syntax::parser::{parse_all, parse_resilient};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
@@ -22,8 +25,8 @@ use crate::std::locale_data;
 
 /// Why a program's files are not read.
 pub enum Unread {
-    /// The file at the path does not parse.
-    Refused(PathBuf, Failure),
+    /// What is wrong with the text of a file, the first of them at the path.
+    Refused(PathBuf, Vec<Report>),
     /// The project is not one that loads, or a file is not read.
     Disk(String),
 }
@@ -32,10 +35,7 @@ impl Unread {
     /// Why, on lines that say where it is.
     pub fn lines(&self) -> String {
         match self {
-            Unread::Refused(path, why) => {
-                let why = why.clone().at(Pos::default());
-                crate::in_lines(&shown(path), why.pos, &why.message, &why.hints)
-            }
+            Unread::Refused(_, all) => crate::lines(all),
             Unread::Disk(why) => why.clone(),
         }
     }
@@ -59,6 +59,17 @@ pub struct Reading<'r> {
     pub bound: Option<&'r Path>,
     /// The text of a source file, which an editor can hold and not the disk.
     pub text: &'r dyn Fn(&Path) -> io::Result<String>,
+}
+
+impl Reading<'_> {
+    /// As a command reads one.
+    fn of_disk() -> Reading<'static> {
+        Reading {
+            settings: Settings::of_command(locale_data),
+            bound: None,
+            text: &|path| fs::read_to_string(path),
+        }
+    }
 }
 
 /// `path` as a message spells it: from the working directory when it is below
@@ -107,48 +118,142 @@ pub fn std_module(std: &Sources, module: &str) -> Loaded {
 }
 
 /// Reads the program that starts in the file at `entry`, and adds it to `std`.
+/// What is wrong with the project is an error in the manifest that says it.
 pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
-    let reading = Reading {
-        settings: Settings::of_command(locale_data),
-        bound: None,
-        text: &|path| fs::read_to_string(path),
-    };
-    starting_in(std, &files::whole(entry), &reading)
+    let entry = files::whole(entry);
+    let reading = Reading::of_disk();
+    let walk = Walk::new(&entry, &reading).map_err(|why| {
+        let report = of_project(&entry, &why);
+        Unread::Refused(PathBuf::from(&report.path), vec![report])
+    })?;
+    read(std, walk, &reading)
 }
 
 /// Reads the program that starts in the file `entry`, a path from the root of
 /// its file system, and adds it to `std`.
 pub fn starting_in(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loaded, Unread> {
-    let of_project = |x: nomi_project::Problem| Unread::Disk(x.to_string());
-    let root = files::root_of(entry, reading.bound);
-    let project = Project::load(&root, &reading.settings).map_err(of_project)?;
-    let mut sources = std.clone();
-    let mut paths = BTreeMap::new();
-    let mut read = vec![Vec::new(); project.packages.len()];
-    let mut seen = HashSet::new();
-    let module = entry.with_extension("");
-    let module = module.strip_prefix(&root).unwrap_or(&module);
-    let module = module.iter().map(|x| x.to_string_lossy().into_owned());
-    let start = Target {
-        package: 0,
-        path: module.collect(),
-        is_named: false,
+    let walk = Walk::new(entry, reading).map_err(|why| Unread::Disk(why.to_string()))?;
+    read(std, walk, reading)
+}
+
+/// The files that the program in `entry` loads beside it, as far as its
+/// project and its text can be read.
+pub fn beside(entry: &Path) -> Vec<PathBuf> {
+    let reading = Reading::of_disk();
+    let Ok(mut walk) = Walk::new(entry, &reading) else {
+        return Vec::new();
     };
-    let mut work = vec![(start, entry.to_path_buf())];
-    while let Some((target, path)) = work.pop() {
-        let module = project.key(&target);
-        if !seen.insert(module.clone()) {
+    let mut out = Vec::new();
+    while let Some(next) = walk.next() {
+        let Ok(text) = (reading.text)(&next.path) else {
+            continue;
+        };
+        let nodes = parse_resilient(&lex(text.as_bytes())).nodes;
+        // The Go command takes one that nothing is read of for no file.
+        if nodes.is_empty() {
             continue;
         }
-        let text = (reading.text)(&path).map_err(|e| disk(&path, e))?;
-        let key = &project.packages[target.package].key;
-        let added = sources.add(key, &module, &text);
-        let file = added.map_err(|why| Unread::Refused(path.clone(), why))?;
-        sources.entry.get_or_insert(file);
-        paths.insert(file, path);
-        read[target.package].push(file);
-        work.extend(imported(&sources, file, &project, target.package));
+        walk.follow(&nodes, next.package);
+        if next.path != entry {
+            out.push(next.path);
+        }
     }
+    out
+}
+
+/// The files of a program, each once, from the one it starts in.
+struct Walk {
+    project: Project,
+    root: PathBuf,
+    seen: HashSet<String>,
+    work: Vec<(Target, PathBuf)>,
+}
+
+/// A file that a walk comes to.
+struct Next {
+    /// Its package's place in the project.
+    package: usize,
+    module: String,
+    path: PathBuf,
+}
+
+impl Walk {
+    fn new(entry: &Path, reading: &Reading) -> Result<Walk, Problem> {
+        let root = files::root_of(entry, reading.bound);
+        let project = Project::load(&root, &reading.settings)?;
+        let module = entry.with_extension("");
+        let module = module.strip_prefix(&root).unwrap_or(&module);
+        let module = module.iter().map(|x| x.to_string_lossy().into_owned());
+        let start = Target {
+            package: 0,
+            path: module.collect(),
+            is_named: false,
+        };
+        Ok(Walk {
+            project,
+            root,
+            seen: HashSet::new(),
+            work: vec![(start, entry.to_path_buf())],
+        })
+    }
+
+    fn next(&mut self) -> Option<Next> {
+        while let Some((target, path)) = self.work.pop() {
+            let module = self.project.key(&target);
+            if self.seen.insert(module.clone()) {
+                return Some(Next {
+                    package: target.package,
+                    module,
+                    path,
+                });
+            }
+        }
+        None
+    }
+
+    /// Goes on to what the imports of a file in `package` lead to.
+    fn follow(&mut self, tree: &[Node], package: usize) {
+        self.work.extend(imported(tree, &self.project, package));
+    }
+}
+
+fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unread> {
+    let mut sources = std.clone();
+    let mut paths = BTreeMap::new();
+    let mut read = vec![Vec::new(); walk.project.packages.len()];
+    // The errors of the files that do not parse. The entry's are said alone.
+    let mut refused = BTreeMap::new();
+    while let Some(next) = walk.next() {
+        let text = (reading.text)(&next.path).map_err(|e| disk(&next.path, e))?;
+        let key = &walk.project.packages[next.package].key;
+        let file = match sources.add(key, &next.module, &text) {
+            Ok(file) => file,
+            Err(why) if sources.entry.is_none() => {
+                let all = every_error(&text, why.at(Pos::default()));
+                let all = of_syntax(&next.path, &text, &all);
+                return Err(Unread::Refused(next.path, all));
+            }
+            Err(why) => {
+                let mut found = parse_resilient(&lex(text.as_bytes()));
+                if found.errors.is_empty() {
+                    found.errors.push(why.at(Pos::default()));
+                }
+                walk.follow(&found.nodes, next.package);
+                let all = of_syntax(&next.path, &text, &found.errors);
+                refused.insert(next.path, all);
+                continue;
+            }
+        };
+        sources.entry.get_or_insert(file);
+        walk.follow(&sources[file].tree, next.package);
+        paths.insert(file, next.path);
+        read[next.package].push(file);
+    }
+    if let Some(first) = refused.keys().next().cloned() {
+        let all = refused.into_values().flatten().collect();
+        return Err(Unread::Refused(first, all));
+    }
+    let Walk { project, root, .. } = walk;
     let manifest = project.own().manifest.clone();
     describe(&mut sources, project, &read);
     Ok(Loaded {
@@ -159,22 +264,100 @@ pub fn starting_in(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loa
     })
 }
 
+fn of_syntax(path: &Path, text: &str, all: &[ParseError]) -> Vec<Report> {
+    let path = path.display().to_string();
+    let all = all.iter();
+    all.map(|x| Report::of_syntax(&path, text, x)).collect()
+}
+
+/// The errors of a text that does not parse, in the order they are in. The one
+/// it is refused with, `first`, stands for its line unless the parser finds it
+/// again when it goes on (`allSyntaxErrors` in internal/frontend).
+fn every_error(text: &str, first: ParseError) -> Vec<ParseError> {
+    let mut all = parse_all(&lex(text.as_bytes())).err().unwrap_or_default();
+    if !all.iter().any(|x| x.repeats(&first)) {
+        all.retain(|x| x.pos.line != first.pos.line);
+        all.push(first);
+    }
+    all.sort_by_key(|x| x.pos);
+    all
+}
+
+/// The error of a program in `entry` whose project does not load, over the
+/// line that says it. One that is in no file is at the start of the entry.
+fn of_project(entry: &Path, why: &Problem) -> Report {
+    let mut places = why.places().into_iter();
+    let line_of = |path: &Path, line: Option<u32>| {
+        let text = fs::read_to_string(path).unwrap_or_default();
+        let at = line.and_then(|line| {
+            let held = text.split('\n').nth((line as usize).checked_sub(1)?)?;
+            let held = held.trim_end_matches([' ', '\t', '\r']);
+            let start = held.len() - held.trim_start_matches([' ', '\t']).len();
+            Some(match start == held.len() {
+                true => (Pos::new(line, 1), Pos::default()),
+                false => {
+                    let col = |at: usize| Pos::new(line, at as u32 + 1);
+                    (col(start), col(held.len()))
+                }
+            })
+        });
+        let (start, end) = at.unwrap_or((Pos::new(1, 1), Pos::default()));
+        (text, start, end)
+    };
+    let mut report = match places.next() {
+        None => {
+            let text = fs::read_to_string(entry).unwrap_or_default();
+            let path = entry.display().to_string();
+            Report::new(&path, &text, Pos::new(1, 1), why.to_string())
+        }
+        Some(x) => {
+            let (text, start, end) = line_of(&x.path, x.line);
+            let path = x.path.display().to_string();
+            let mut report = Report::new(&path, &text, start, x.message);
+            report.end = end;
+            report
+        }
+    };
+    report.related = places
+        .map(|x| {
+            let (_, pos, end) = line_of(&x.path, x.line);
+            render::Place {
+                path: x.path.display().to_string(),
+                pos,
+                end,
+                message: x.message,
+            }
+        })
+        .collect();
+    report.code = "manifest";
+    let mut problem = why;
+    while let Problem::Reached(x) = problem {
+        problem = &x.problem;
+    }
+    if let Problem::TooOld {
+        package,
+        needs,
+        running,
+        ..
+    } = problem
+    {
+        report.code = "nomi-version";
+        report.args = vec![package.clone(), needs.clone(), running.clone()];
+    }
+    report
+}
+
 fn disk(path: &Path, why: io::Error) -> Unread {
     Unread::Disk(format!("{}: {why}", path.display()))
 }
 
-/// The files that the imports of `file`, in the package at `from`, lead to:
+/// The files that the imports in `tree`, a file of the package at `from`, lead to:
 /// what each path names, and what is used below the name it binds. A path's
 /// last names can be declarations of the module that the ones before them
 /// name.
-fn imported(
-    sources: &Sources,
-    file: FileId,
-    project: &Project,
-    from: usize,
-) -> Vec<(Target, PathBuf)> {
+fn imported(tree: &[Node], project: &Project, from: usize) -> Vec<(Target, PathBuf)> {
     let mut out = Vec::new();
-    for node in &sources[file].tree {
+    for node in tree {
         walk(node.view(), &mut |_, shape| {
             let Some(import) = cast::<ImportStmt>(shape) else {
                 return true;

@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use nomi_text::quote::quote;
 
+use crate::lines;
 use crate::version::{is_commit, Release};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -51,6 +52,65 @@ pub struct Reached {
     /// The key in the project's own `[dependencies]` that leads to `by`, when
     /// `by` is the manifest of another package.
     pub through: Option<String>,
+}
+
+/// Where a problem is, and its message without that.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Place {
+    pub path: PathBuf,
+    /// The line, from 1, when one says it.
+    pub line: Option<u32>,
+    pub message: String,
+}
+
+impl Problem {
+    /// Where it is, and then each entry of another file that leads there.
+    /// There is nothing for a problem that is in no file.
+    pub fn places(&self) -> Vec<Place> {
+        let line_in = |path: &PathBuf, find: &dyn Fn(&str) -> Option<u32>| {
+            let text = std::fs::read_to_string(path).unwrap_or_default();
+            find(&text)
+        };
+        let one = |path: &PathBuf, line, message| {
+            let path = path.clone();
+            vec![Place {
+                path,
+                line,
+                message,
+            }]
+        };
+        match self {
+            Problem::Manifest {
+                path,
+                line,
+                message,
+            } => one(path, *line, message.clone()),
+            Problem::TooOld { manifest, .. } => {
+                let line = line_in(manifest, &|x| lines::of_key(x, &["package", "nomi"]));
+                one(manifest, line, self.to_string())
+            }
+            Problem::Unlisted { manifest, .. } => {
+                let said = self.to_string();
+                let place = format!("{}:1: ", manifest.display());
+                let message = said.strip_prefix(&place).unwrap_or(&said);
+                one(manifest, Some(1), message.to_string())
+            }
+            Problem::Reached(x) => {
+                let mut out = x.problem.places();
+                if !out.is_empty() {
+                    let line = line_in(&x.by, &|text| match x.is_member {
+                        true => lines::of_entry(text, &x.entry, &["members"]),
+                        false => lines::of_key(text, &["dependencies", &x.entry]),
+                    });
+                    let named = x.to_string();
+                    let named = named.strip_prefix("; ").unwrap_or(&named);
+                    out.extend(one(&x.by, line, named.to_string()));
+                }
+                out
+            }
+            Problem::Other(_) => Vec::new(),
+        }
+    }
 }
 
 impl fmt::Display for Problem {
