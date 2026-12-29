@@ -1070,6 +1070,7 @@ version = "0.0.0"
 dependencies = [
  "nomi-check",
  "nomi-compile",
+ "nomi-effects",
  "nomi-host",
  "nomi-lsp",
  "nomi-project",

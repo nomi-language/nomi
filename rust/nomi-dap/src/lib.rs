@@ -24,28 +24,34 @@
 //!   and variables, where each is bound, and what an `io.capture` holds.
 //! * `breakpoints` has the lines and functions that stop, and what a
 //!   condition, a count and a log message decide there.
-//! * `evaluate` reads an expression.
+//! * `evaluate` compiles an expression and runs it where the program stands.
 //! * `terminal` has the program's input and output.
 //!
 //! # Expressions
 //!
-//! A name and a path of fields from one are read of the stopped program, for a
-//! watch, a hover, the console, a condition and a log message. Any other
-//! expression is refused. Go compiles one as a function added to the frame's
-//! file, whose parameters are the frame's variables at the types the debugger
-//! gives, and runs it on a view of the stopped machine. `nomi-compile` checks
-//! and lowers such a function as it is. These are missing:
+//! A watch, a hover, the console, a condition and a log message all evaluate
+//! an expression in one way (`evaluate`). A name and a path of fields from one
+//! are read of the stopped program. Anything else goes through three crates:
 //!
-//! * An image that has the program's own functions, symbols and types under
-//!   the numbers they have, and the new function after them. A closure of the
-//!   stopped program holds a function's number, and `nomi_build::image` numbers
-//!   each program from nothing.
-//! * A way for the engine to run a function of that image with the stopped
-//!   program's bindings and the frame's app fields, for so many steps, without
-//!   a statement of it stopping or being recorded.
-//! * The walk that finds which effects a function can reach
-//!   (`internal/vm/effects.go`), which `nomi effects` needs as well. Without it
-//!   a hover could write a file.
+//! * `nomi_compile::expression` makes a function of it, after the text of the
+//!   frame's file, and lowers the whole program again with that function last,
+//!   so the numbers of the program's own functions are those of the image that
+//!   runs. A closure of the stopped program holds such a number.
+//! * `nomi-effects` says what the function can reach. One with an effect, or
+//!   with a call whose cost no limit on steps bounds, is refused.
+//! * [`nomi_vm::Evaluator`] calls it in a world of its own beside the
+//!   program's, with the bindings the program has computed and the app fields
+//!   of the frame. No statement of it stops or is recorded, so the program goes
+//!   on, or back, as if it had not run.
+//!
+//! An expression is compiled once for the same file and names. A condition and
+//! a log message are compiled when the breakpoint is set, for the names of the
+//! line it stops at, and one that is wrong is said there. That checks the whole
+//! program each time.
+//!
+//! In a frame of std the expression is in a file of its own beside the entry,
+//! so it sees the names of the frame and what the prelude has, and not what is
+//! private to that module.
 //!
 //! # Names
 //!
