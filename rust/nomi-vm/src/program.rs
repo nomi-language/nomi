@@ -24,6 +24,9 @@ pub(crate) type Impls = HashMap<Str, SymbolId>;
 /// What a symbol names, or `None` when two modules declare it.
 type Declared<T> = HashMap<SymbolId, Option<T>>;
 
+/// Reads the locale data of a program.
+type ReadLocales = Box<dyn Fn(&Program) -> Result<Arc<Locales>, Halt> + Send + Sync>;
+
 /// How the `Err` a program ends with is reported.
 pub(crate) struct Failure {
     /// Renders what it holds.
@@ -62,13 +65,16 @@ pub struct Program {
     pub(crate) prelude: Prelude,
     /// The locale data, read when something first asks for it.
     locales: OnceLock<Result<Arc<Locales>, Halt>>,
-    read_locales: fn(&Program) -> Result<Arc<Locales>, Halt>,
+    read_locales: ReadLocales,
     /// Its own phrases and nouns, found when something first asks for them.
     phrases: OnceLock<PhraseTables>,
     /// What each embedded file holds, by its SHA-256.
     embedded: HashMap<Str, Bytes>,
     /// The statements, when the program is debugged.
     marks: Option<Marks>,
+    /// Its functions are called for their values while a program is compiled.
+    /// One stops where it would act on the world or read an app field.
+    pub(crate) only_values: bool,
 }
 
 impl Program {
@@ -121,7 +127,8 @@ impl Program {
             boots: Vec::new(),
             prelude,
             locales: OnceLock::new(),
-            read_locales: Program::carried_locales,
+            read_locales: Box::new(Program::carried_locales),
+            only_values: false,
             phrases: OnceLock::new(),
             embedded: HashMap::new(),
             marks: None,
@@ -188,9 +195,12 @@ impl Program {
 
     /// Has an image that carries no locale data read it with `read`, as an
     /// image a record is of does.
-    pub(crate) fn read_locales_with(&mut self, read: fn(&Program) -> Result<Arc<Locales>, Halt>) {
+    pub(crate) fn read_locales_with(
+        &mut self,
+        read: impl Fn() -> Result<Arc<Locales>, Halt> + Send + Sync + 'static,
+    ) {
         if self.image[self.image.locales].is_empty() {
-            self.read_locales = read;
+            self.read_locales = Box::new(move |_| read());
         }
     }
 

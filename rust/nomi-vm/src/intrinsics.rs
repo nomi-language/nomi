@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use nomi_host::Reply;
+use nomi_host::{HostFn, Reply};
 use nomi_image::Pos;
 use nomi_num::Int;
 use nomi_report::format_assertion_failure;
@@ -38,8 +38,46 @@ pub(crate) type Intrinsic =
 /// The end of a `concurrent` block, which the compiler defers at its start.
 pub(crate) const BLOCK_END: &str = "concurrent.end";
 
-pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
-    let own: fn(&mut Cx<'_>, Pos, Values) -> Result<Answer, Halt> = match name {
+/// What answers a call of the engine's own.
+type Own = fn(&mut Cx<'_>, Pos, Values) -> Result<Answer, Halt>;
+
+/// The call a name stands for.
+pub(crate) struct Found {
+    pub(crate) run: Intrinsic,
+    /// Whether it acts on the world, or reads more of it than its arguments.
+    pub(crate) acts: bool,
+}
+
+pub(crate) fn find(name: &str) -> Result<Found, Halt> {
+    let of_own = |acts| {
+        move |own: Own| Found {
+            run: Arc::new(own),
+            acts,
+        }
+    };
+    let own = pure(name).map(of_own(false));
+    if let Some(found) = own.or_else(|| acting(name).map(of_own(true))) {
+        return Ok(found);
+    }
+    let Some(host) = nomi_host::find(name) else {
+        return Err(Halt::unsupported(format!("host {name}")));
+    };
+    Ok(Found {
+        acts: matches!(host, HostFn::Acting(_)),
+        run: Arc::new(move |cx, pos, args| {
+            cx.world.may_block();
+            match host.call(cx, &args)? {
+                Reply::Value(value) => Ok(Answer::Value(value)),
+                Reply::Ask(ask) => cx.start(Asking::new(ask, pos)),
+            }
+        }),
+    })
+}
+
+/// Those that print, wait, start a task, or read what is not in their
+/// arguments.
+fn acting(name: &str) -> Option<Own> {
+    Some(match name {
         "io.print" | "io.inspect" => |cx, _, args| {
             cx.print(format!("{}\n", one_text(&args)?).as_bytes());
             unit()
@@ -73,19 +111,11 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             Ok(args) => Err(refused(&args)),
             Err(args) => Err(refused(&args)),
         },
-        "assertions.AssertionFailure.format" => |_, _, args| match &args[..] {
-            [value] => {
-                let text = format_assertion_failure(&failure::read(value)?);
-                Ok(Answer::Value(Value::string(text)))
-            }
-            _ => Err(refused(&args)),
-        },
         // The `Startup` a test gives its boot.
         "startup.read" => |_, _, args| match <[Value; 1]>::try_from(args) {
             Ok([startup]) => Ok(Answer::Value(startup)),
             Err(args) => Err(refused(&args)),
         },
-        "startup.program_scope" => |cx, _, _| Ok(Answer::Value(cx.world.scope_value())),
         "concurrent" => |_, _, _| Ok(Answer::Ask(Request::Open)),
         // A block's handle is its scope.
         "concurrent.scope" => |_, _, args| match <[Value; 1]>::try_from(args) {
@@ -169,6 +199,48 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
         "tasks.cpu_count" => {
             |_, _, _| size(std::thread::available_parallelism().map_or(1, usize::from))
         }
+        "io.Reader.from_chunks" | "io.Reader.from_text_chunks" => |_, _, args| {
+            let [chunks] = <[Value; 1]>::try_from(args).map_err(|args| refused(&args))?;
+            pipeline(&chunks)?;
+            let reader = nomi_host::Reader::pulled("<chunks>", Chunks::of(chunks));
+            Ok(Answer::Value(Value::Handle(Handle::new(reader))))
+        },
+        "fs/host.run_on" => |cx, _, args| {
+            run_on(cx, args, |with, files| {
+                with.files = Some(held(files)?);
+                Ok(())
+            })
+        },
+        "process/host.run_on" => |cx, _, args| {
+            run_on(cx, args, |with, fake| {
+                with.processes = Some(held(fake)?);
+                Ok(())
+            })
+        },
+        "http/host.run_on" => |cx, _, args| {
+            run_on(cx, args, |with, answer| {
+                with.network = Some(FakeNetwork::of(answer));
+                Ok(())
+            })
+        },
+        "http/host.answer_on" => |cx, _, args| answer_on(cx, args),
+        "http/host.recorded_on" => |cx, _, args| recorded_on(cx, args),
+        "http/host.request_on" => |cx, _, args| request_on(cx, args),
+        _ => return None,
+    })
+}
+
+/// Those that work out an answer from their arguments.
+fn pure(name: &str) -> Option<Own> {
+    Some(match name {
+        "assertions.AssertionFailure.format" => |_, _, args| match &args[..] {
+            [value] => {
+                let text = format_assertion_failure(&failure::read(value)?);
+                Ok(Answer::Value(Value::string(text)))
+            }
+            _ => Err(refused(&args)),
+        },
+        "startup.program_scope" => |cx, _, _| Ok(Answer::Value(cx.world.scope_value())),
         "vm.bang_failed" => |_, _, args| match &args[..] {
             [Value::String(source), Value::String(text)] => {
                 let source = shown(source);
@@ -432,43 +504,17 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
                 None => Err(refused(&[result])),
             }
         },
-        "io.Reader.from_chunks" | "io.Reader.from_text_chunks" => |_, _, args| {
-            let [chunks] = <[Value; 1]>::try_from(args).map_err(|args| refused(&args))?;
-            pipeline(&chunks)?;
-            let reader = nomi_host::Reader::pulled("<chunks>", Chunks::of(chunks));
-            Ok(Answer::Value(Value::Handle(Handle::new(reader))))
-        },
-        // A subtype's rule that fails says the value does not hold it.
+        // A subtype's rule that fails says the value does not hold it. A
+        // compiler that calls one says how it failed.
         "vm.when_rule" => |cx, _, args| {
             let [function, argument] = two(args)?;
             cx.start(Apply {
                 function,
                 argument,
                 then: |_, holds| holds,
-                failed: Some(Value::Bool(false)),
+                failed: (!cx.program.only_values).then_some(Value::Bool(false)),
             })
         },
-        "fs/host.run_on" => |cx, _, args| {
-            run_on(cx, args, |with, files| {
-                with.files = Some(held(files)?);
-                Ok(())
-            })
-        },
-        "process/host.run_on" => |cx, _, args| {
-            run_on(cx, args, |with, fake| {
-                with.processes = Some(held(fake)?);
-                Ok(())
-            })
-        },
-        "http/host.run_on" => |cx, _, args| {
-            run_on(cx, args, |with, answer| {
-                with.network = Some(FakeNetwork::of(answer));
-                Ok(())
-            })
-        },
-        "http/host.answer_on" => |cx, _, args| answer_on(cx, args),
-        "http/host.recorded_on" => |cx, _, args| recorded_on(cx, args),
-        "http/host.request_on" => |cx, _, args| request_on(cx, args),
         "vm.hash_value" => |cx, _, args| match <[Value; 1]>::try_from(args) {
             Ok([value]) => cx.start(HashValue(Hashing::new(*hash_key(), value))),
             Err(args) => Err(refused(&args)),
@@ -480,20 +526,8 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             }
             _ => Err(refused(&args)),
         },
-        _ => {
-            return match nomi_host::find(name) {
-                Some(host) => Ok(Arc::new(move |cx, pos, args| {
-                    cx.world.may_block();
-                    match host.call(cx, &args)? {
-                        Reply::Value(value) => Ok(Answer::Value(value)),
-                        Reply::Ask(ask) => cx.start(Asking::new(ask, pos)),
-                    }
-                })),
-                None => Err(Halt::unsupported(format!("host {name}"))),
-            }
-        }
-    };
-    Ok(Arc::new(own))
+        _ => return None,
+    })
 }
 
 /// Asks a function for its answer to one argument.

@@ -283,6 +283,16 @@
 //! a manifest lists (`manifest.rs`), as `nomi test` does. An executable that
 //! `nomi build` made of it finds its program in itself (`attached.rs`).
 //!
+//! # Working out values
+//!
+//! A compiler has some functions of a program answer before there is a run of
+//! it: what reads a literal, and the rule of a subtype. An [`Evaluator`]
+//! (`evaluate.rs`) calls one function at a time, each in a world of its own
+//! with a number of steps. A function that comes to a call that acts on the
+//! world, or to an app field, stops there, before it does anything
+//! ([`nomi_rt::Impure`]). The two tables of `intrinsics.rs` and the kinds of
+//! [`nomi_host::HostFn`] say which calls act.
+//!
 //! # A program that runs a program
 //!
 //! `std::compiler` needs the compiler, which depends on this crate. The binary
@@ -304,6 +314,7 @@ mod control;
 mod debug;
 mod drive;
 mod engine;
+mod evaluate;
 mod failure;
 mod fold;
 mod frame;
@@ -357,6 +368,7 @@ pub use debug::{
 };
 pub use drive::Pumped;
 pub use engine::engine;
+pub use evaluate::{held, Evaluator, Stopped};
 pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
