@@ -1105,10 +1105,13 @@ dependencies = [
 name = "nomi-docgen"
 version = "0.0.0"
 dependencies = [
+ "nomi-build",
  "nomi-check",
  "nomi-compile",
+ "nomi-effects",
  "nomi-format",
  "nomi-hover",
+ "nomi-image",
  "nomi-syntax",
 ]
 

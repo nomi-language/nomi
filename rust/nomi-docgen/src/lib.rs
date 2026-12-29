@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+pub mod effects;
 pub mod entries;
 pub mod markdown;
 pub mod reference;

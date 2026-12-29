@@ -1,19 +1,21 @@
 //! The reference of std: a page for each module, from its doc comments.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use nomi_check::program::DeclKind;
+use nomi_compile::Refused;
 use nomi_format::render_attached;
 use nomi_hover::{attached, in_reference};
 use nomi_syntax::ast::EnumDef;
 use nomi_syntax::shape::cast;
 
+use crate::effects::{Lacks, Lowered};
 use crate::entries::{entries, groups, shared_labels, Entry, Group, Module, Std};
 use crate::markdown::{escaped, lines_with_fences};
 use crate::Files;
 
 /// The pages, by file name, and the index that lists them.
-pub fn pages(std: Std) -> Files {
+pub fn pages(std: Std) -> Result<Files, Refused> {
     let modules = std.modules();
     let links = links(std, &modules);
     let mut out = Files::new();
@@ -21,14 +23,14 @@ pub fn pages(std: Std) -> Files {
                      from each module's `///` doc comments.\n\n"
         .to_string();
     for module in modules {
-        let Some(page) = page(std, module, &links) else {
+        let Some(page) = page(std, module, &links)? else {
             continue;
         };
         out.insert(format!("{}.md", module.name), page);
         index += &format!("- [std::{}](/reference/{}/)\n", module.path(), module.name);
     }
     out.insert("index.md".to_string(), index);
-    out
+    Ok(out)
 }
 
 /// Where each function of an interface is, by `Add.add`.
@@ -47,17 +49,25 @@ fn links(std: Std, modules: &[Module]) -> Links {
     out
 }
 
-fn page(std: Std, module: Module, links: &Links) -> Option<String> {
+fn page(std: Std, module: Module, links: &Links) -> Result<Option<String>, Refused> {
     let entries = entries(std, module);
     if entries.is_empty() {
-        return None;
+        return Ok(None);
     }
+    let lowered = Lowered::new(std, module)?;
+    let acts = |x: &Entry| lowered.acts(std, module, x);
     let path = module.path();
     let mut out = format!("---\ntitle: std::{path}\n---\n\n");
     let doc = module_doc(&std.sources[module.file].text);
     let (intro, guide) = split_at_heading(&doc);
     add(&mut out, intro);
     out += &format!("Import with `import std::{path}`.\n\n");
+    if entries.iter().any(acts) {
+        out += &format!(
+            "Entries marked \"Has effects\" have effects, and a project with [effects \
+             lists](/tooling/effects/#effects-lists) must allow `std::{path}` to use one.\n\n"
+        );
+    }
     out += &exports(module, &entries);
     add(&mut out, guide);
     // A link to the page's own function names no page.
@@ -78,10 +88,10 @@ fn page(std: Std, module: Module, links: &Links) -> Option<String> {
             if !entry.heads_group() {
                 out += &entry_heading(module, entry, &shared);
             }
-            out += &body(std, module, entry, &link);
+            out += &body(std, module, entry, &lowered, &link);
         }
     }
-    Some(out)
+    Ok(Some(out))
 }
 
 /// Adds the paragraphs of `text`, when it has any.
@@ -130,6 +140,7 @@ fn body<'l>(
     std: Std,
     module: Module,
     entry: &Entry,
+    lowered: &Lowered,
     link: &dyn Fn(&str) -> Option<&'l str>,
 ) -> String {
     let Some(mut out) = in_reference(std.program, std.sources, entry.decl) else {
@@ -142,22 +153,48 @@ fn body<'l>(
             &format!("*impl* [`{of}`]({link})"),
         );
     }
+    if lowered.acts(std, module, entry) {
+        let line = format!(
+            "\n\n<p class=\"nomi-ref-reach\">Has effects: <code>std::{}</code>.</p>",
+            module.path()
+        );
+        // Under the signature.
+        let end = out.find("\n```").map_or(0, |x| x + "\n```".len());
+        out.insert_str(end, &line);
+    }
     out += "\n\n";
     if let Some(variants) = variants(entry) {
         out += &format!("<p class=\"nomi-ref-context\">Variants</p>\n\n{variants}");
     }
-    let tests = entry.shape.map_or(&[][..], attached).iter();
-    for code in tests
-        .map(|x| render_attached(&x.kind))
-        .filter(|x| !x.is_empty())
-    {
-        out += &format!(
-            "<pre data-nomi-stdlib-module=\"{}\"><code class=\"language-nomi-test\">{}</code></pre>\n\n",
-            module.name,
-            escaped(&code)
-        );
+    for test in entry.shape.map_or(&[][..], attached) {
+        let code = escaped(&render_attached(&test.kind));
+        if !code.is_empty() {
+            out += &example(module, &code, &lowered.lacks(test.head.pos));
+        }
     }
     out
+}
+
+/// The example `code`, which the page can run when it lacks nothing.
+fn example(module: Module, code: &str, lacks: &BTreeSet<Lacks>) -> String {
+    let name = module.name;
+    if lacks.is_empty() {
+        return format!(
+            "<pre data-nomi-stdlib-module=\"{name}\"><code class=\"language-nomi-test\">{code}\
+             </code></pre>\n\n"
+        );
+    }
+    let joined = |text: fn(Lacks) -> &'static str, between: &str| {
+        let all: Vec<&str> = lacks.iter().map(|&x| text(x)).collect();
+        all.join(between)
+    };
+    let (names, does) = (joined(Lacks::name, " "), joined(Lacks::does, " and "));
+    format!(
+        "<pre data-nomi-stdlib-module=\"{name}\" data-nomi-browser-lacks=\"{names}\">\
+         <code class=\"language-nomi\">{code}</code></pre>\n\n\
+         <p class=\"nomi-ref-note\">Not run here: this example {does}, which a browser cannot do. \
+         <code>nomi test</code> runs it.</p>\n\n"
+    )
 }
 
 /// What the doc comments of an enum's variants say, for one that shows them
