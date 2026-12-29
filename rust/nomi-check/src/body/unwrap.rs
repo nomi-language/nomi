@@ -4,7 +4,7 @@ use nomi_syntax::ast::Node;
 
 use crate::arena::TypeId;
 use crate::diagnostic::Problem;
-use crate::elaborate::{Display, Step, Through, Try};
+use crate::elaborate::{Display, Must, Step, Through, Try};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
@@ -26,11 +26,14 @@ impl<'a> Checker<'_, 'a> {
     /// The value of a `must` over a value of `ty`.
     pub(super) fn payload(&mut self, node: &'a Node, ty: Ty) -> Ty {
         let ty = ty?;
-        match self.held(ty) {
-            Some((of, args)) => {
-                if let (Item::Result, Some(&error)) = (of, args.get(1)) {
-                    self.note(node.head.id, Step::Failure(Display::of(error)));
-                }
+        let held = self.held(ty);
+        let failure = match &held {
+            Some((Item::Result, args)) => args.get(1).map(|x| Display::of(*x)),
+            _ => None,
+        };
+        self.note(node.head.id, Step::Must(Must { ty, failure }));
+        match held {
+            Some((_, args)) => {
                 let value = args.first().copied()?;
                 self.body.unwraps.insert(node.head.id, ("must", value));
                 Some(value)

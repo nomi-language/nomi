@@ -247,8 +247,8 @@ fn go_line(table: &str, x: &Json) -> String {
     }
 }
 
-/// What Go says at a name, a `try` or an assertion, but for what follows
-/// from the declaration that the name stands for.
+/// What Go says at a name, a `try`, a `must` or an assertion, but for what
+/// follows from the declaration that the name stands for.
 fn go_site(x: &Json) -> String {
     let mut out = Vec::new();
     if let Some(Json::Object(of)) = x.get("CallTypeArgs") {
@@ -265,13 +265,12 @@ fn go_site(x: &Json) -> String {
         }
     }
     // A `must` says what it fails with in `UnwrapFailures`.
-    let tries = x.get("TryOp").filter(|x| x.get("Bang").is_none());
-    if let Some(x) = tries {
-        out.push(format!(
-            "try {} in {}",
-            x.text("InputTy"),
-            x.text("Boundary")
-        ));
+    if let Some(x) = x.get("TryOp") {
+        let ty = x.text("InputTy");
+        out.push(match x.get("Bang") {
+            Some(_) => format!("must {ty}"),
+            None => format!("try {ty} in {}", x.text("Boundary")),
+        });
     }
     if let Some(x) = x.get("Assertion") {
         let parts = ["Keyword", "InputTy", "Boundary"].map(|name| x.text(name));
@@ -887,6 +886,9 @@ impl Records<'_, '_> {
             }
             put(at, line);
         }
+        for (at, x) in of.musts.iter().filter(|x| x.0 .0 == file) {
+            put(at, format!("must {}", self.ty(x.ty)));
+        }
         for (at, x) in of.assertions.iter().filter(|x| x.0 .0 == file) {
             let key = self.key(file, at.1).unwrap_or_default();
             let keyword = match key.rsplit(':').next() {
@@ -1144,8 +1146,8 @@ impl Records<'_, '_> {
             self.operator(x)
         });
         self.of_decls(&mut out, file);
-        self.table(&mut out, "UnwrapFailures", file, &of.failures, |x| {
-            Some(self.display(x))
+        self.table(&mut out, "UnwrapFailures", file, &of.musts, |x| {
+            x.failure.as_ref().map(|x| self.display(x))
         });
         out
     }
