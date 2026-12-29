@@ -25,7 +25,7 @@ pub struct Declared {
     pub name: String,
     pub kind: ItemKind,
     pub is_type: bool,
-    /// The signature of a function, or nothing.
+    /// The signature of a function, or the first line of a type.
     pub detail: String,
     pub doc: String,
     /// What a call of a function must pass.
@@ -53,12 +53,18 @@ fn declaration(node: &Node) -> Option<Declared> {
     if name.is_empty() || visibility == Visibility::Private {
         return None;
     }
-    let function = Function::of(node.kind.inner());
+    let shape = node.kind.inner();
+    let function = Function::of(shape);
+    let detail = match &function {
+        Some(function) => signature::written(function),
+        None => signature::type_of(shape, None).unwrap_or_default(),
+    };
+    let line = detail.lines().next().unwrap_or_default();
     Some(Declared {
         name: name.to_string(),
         kind: kind_of(kind),
         is_type: kind.is_type(),
-        detail: function.map_or(String::new(), |x| signature::written(&x)),
+        detail: line.trim_end_matches([' ', '{']).to_string(),
         doc: doc.to_string(),
         required: function.map_or(Vec::new(), |x| required(x.params)),
     })
@@ -91,6 +97,7 @@ impl Request<'_> {
             for of in declared.iter() {
                 if of.is_type && self.lookup(&of.name).is_none() {
                     out.push(Candidate {
+                        detail: of.detail.clone(),
                         doc: of.doc.clone(),
                         locality: 3,
                         import: import(Some(&of.name)),

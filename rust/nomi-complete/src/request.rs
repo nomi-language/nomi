@@ -9,7 +9,7 @@ use nomi_check::program::{Meaning, Means, Program, Target};
 use nomi_check::source::Sources;
 use nomi_check::types::Types;
 use nomi_hover::signature::param_name;
-use nomi_hover::{described, tree, Described};
+use nomi_hover::{described, interface_function, tree, Described};
 use nomi_syntax::ast::Param;
 use nomi_syntax::token::Pos;
 
@@ -296,10 +296,14 @@ impl<'a> Request<'a> {
             self.program.meaning(decl),
             Meaning::Function(_) | Meaning::Member(_)
         );
-        // The checker writes the function of a `derive`.
-        if !is_function || self.program.decls[decl].node.is_none() {
+        if !is_function {
             return None;
         }
+        // The checker writes the function of a `derive`.
+        let decl = match self.program.decls[decl].node {
+            Some(_) => decl,
+            None => interface_function(self.program, decl)?,
+        };
         let is_stage = match &self.place.kind {
             Kind::Stage(_) => true,
             Kind::Member { piped, .. } => piped.is_some(),

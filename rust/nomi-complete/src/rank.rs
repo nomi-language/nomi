@@ -53,7 +53,11 @@ impl Request<'_> {
                 let of = &x.2;
                 (Reverse(of.first), Reverse(x.0), x.1, of.locality, of.order)
             };
-            key(a).cmp(&key(b)).then_with(|| a.2.label.cmp(&b.2.label))
+            let path = |x: &(bool, u8, Candidate)| x.2.import.as_ref().map(|x| x.path.join("/"));
+            key(a)
+                .cmp(&key(b))
+                .then_with(|| a.2.label.cmp(&b.2.label))
+                .then_with(|| path(a).cmp(&path(b)))
         });
         kept.into_iter().map(|x| self.render(x.2)).collect()
     }

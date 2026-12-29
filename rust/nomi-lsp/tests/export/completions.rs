@@ -69,7 +69,12 @@ pub fn ask(
             }
         } else {
             let before = client.names.before(&path, place).unwrap_or_default();
-            reason(&own, &theirs, &path, &before)
+            let asked = Asked {
+                root: &client.names.root,
+                path: &path,
+                before,
+            };
+            asked.reason(&own, &theirs)
         };
         let shown = std::env::var("NOMI_LSP_SHOW");
         if !why.is_empty() && shown.is_ok_and(|x| x == "completion") {
@@ -173,70 +178,136 @@ const FIELDS: [&str; 8] = [
     "additional",
 ];
 
-/// A stage through an interface that a pipe can import, as `ToSql` that Go has.
-fn is_left_out(item: &Value) -> bool {
-    let label = item["label"].as_str().unwrap_or_default();
-    label.starts_with("ToJson.") || label.starts_with("Localize.")
-}
-
 /// Whether `text` has `name` as a word.
 fn has_word(text: &str, name: &str) -> bool {
     let part = |x: char| x.is_alphanumeric() || x == '_' || x == '?';
     text.split(|x| !part(x)).any(|x| x == name)
 }
 
-/// Why a list is another than Go's. The cursor is in the file at `path`, after
-/// the text `before`.
-fn reason(own: &[Value], of_go: &[Value], path: &str, before: &str) -> String {
-    if path.ends_with(".toml") {
-        return "a manifest or a catalog, which this server does not complete yet".into();
+/// Where a completion was asked for.
+struct Asked<'a> {
+    root: &'a Path,
+    path: &'a str,
+    /// The text before the cursor.
+    before: String,
+}
+
+impl Asked<'_> {
+    /// Why a list is another than Go's.
+    fn reason(&self, own: &[Value], of_go: &[Value]) -> String {
+        if self.path.ends_with(".toml") {
+            return "a manifest or a catalog, which this server does not complete yet".into();
+        }
+        // Its types are kind 6, a variable, which none is.
+        let is_variable =
+            |x: &Value| x["kind"] == json!(6) && text(x, "label").starts_with(char::is_uppercase);
+        if of_go.iter().any(is_variable) {
+            return "Go knows no types in a file of std that does not check".into();
+        }
+        let sorted = |x: &[Value]| {
+            let mut x: Vec<String> = x.iter().map(Value::to_string).collect();
+            x.sort();
+            x
+        };
+        if sorted(own) == sorted(of_go) {
+            return "the same items in another order".into();
+        }
+        if own.is_empty() || of_go.is_empty() {
+            return match own.is_empty() {
+                true => "no items",
+                false => "Go has no items",
+            }
+            .into();
+        }
+        let mut why = BTreeSet::new();
+        let left: Vec<&Value> = own.iter().filter(|x| !of_go.contains(x)).collect();
+        let mut found = vec![false; left.len()];
+        for item in of_go.iter().filter(|x| !own.contains(x)) {
+            let key = |x: &Value| (x["label"].clone(), import_of(x));
+            let same = left.iter().position(|x| key(x) == key(item));
+            match same {
+                Some(at) => {
+                    found[at] = true;
+                    let fields = FIELDS.iter().filter(|x| left[at][**x] != item[**x]);
+                    why.extend(fields.map(|x| match *x {
+                        "detail" => detail(left[at], item),
+                        x => format!("another {x}"),
+                    }));
+                }
+                None => _ = why.insert(self.lacks(item)),
+            }
+        }
+        let new = left.iter().zip(&found).filter(|x| !x.1);
+        why.extend(new.map(|x| adds(x.0, of_go)));
+        let why: Vec<String> = why.into_iter().collect();
+        why.join("; ")
     }
-    let lacks: Vec<&Value> = of_go.iter().filter(|x| !own.contains(x)).collect();
-    let adds: Vec<&Value> = own.iter().filter(|x| !of_go.contains(x)).collect();
-    if !adds.is_empty() && lacks.is_empty() && adds.iter().all(|x| is_left_out(x)) {
+
+    /// Why only Go has `item`.
+    fn lacks(&self, item: &Value) -> String {
+        let label = text(item, "label");
+        if item["kind"] == json!(6) && !has_word(&self.before, label) {
+            return "Go has a name that is bound further down".into();
+        }
+        if label.contains('$') {
+            return "Go has a name that the compiler adds".into();
+        }
+        let path = import_of(item).unwrap_or_else(|| label.to_string());
+        let names: Vec<&str> = path.split("::").collect();
+        let is_package = |n: usize| {
+            let dir = self.root.join(names[..n].join("/"));
+            dir.join("nomi.toml").is_file()
+        };
+        if (1..=names.len()).any(is_package) {
+            return "Go offers what a package inside the package has".into();
+        }
+        format!("lacks {}", what(item))
+    }
+}
+
+fn text<'a>(item: &'a Value, field: &str) -> &'a str {
+    item[field].as_str().unwrap_or_default()
+}
+
+/// What the import of an item names, when it has one.
+fn import_of(item: &Value) -> Option<String> {
+    if item["additional"].is_null() {
+        return None;
+    }
+    let (_, import) = text(item, "detail").rsplit_once("import ")?;
+    Some(import.trim_end_matches(')').to_string())
+}
+
+/// Why the detail of the item `own` is another than that of `of_go`.
+fn detail(own: &Value, of_go: &Value) -> String {
+    let (own, of_go) = (text(own, "detail"), text(of_go, "detail"));
+    let start = of_go
+        .split("(import ")
+        .next()
+        .unwrap_or_default()
+        .trim_end();
+    if of_go.contains("(import ") && own.starts_with(start) {
+        return "Go says less of a file that is not open".into();
+    }
+    if of_go.contains("_>") || of_go.contains("_,") || of_go.contains("?1") {
+        return "Go has a type that is not known yet".into();
+    }
+    "another detail".into()
+}
+
+/// Why Go, which has `of_go`, does not have `item`.
+fn adds(item: &Value, of_go: &[Value]) -> String {
+    let label = text(item, "label");
+    if label.starts_with("ToJson.") || label.starts_with("Localize.") {
         return "Go leaves out the stages of ToJson and of Localize".into();
     }
-    let is_later = |x: &&Value| {
-        let label = x["label"].as_str().unwrap_or_default();
-        x["kind"] == json!(6) && !has_word(before, label)
-    };
-    if !lacks.is_empty() && adds.is_empty() && lacks.iter().all(is_later) {
-        return "Go has a name that is bound further down".into();
+    let module = label.split_once('.').map(|x| x.0).unwrap_or_default();
+    let is_module = module.starts_with(char::is_lowercase) && item["additional"].is_null();
+    let has_one = |x: &Value| text(x, "label").starts_with(&format!("{module}."));
+    if is_module && !of_go.iter().any(has_one) {
+        return "Go leaves out the functions of a module that is imported".into();
     }
-    let sorted = |x: &[Value]| {
-        let mut x: Vec<String> = x.iter().map(Value::to_string).collect();
-        x.sort();
-        x
-    };
-    if sorted(own) == sorted(of_go) {
-        return "the same items in another order".into();
-    }
-    if own.is_empty() || of_go.is_empty() {
-        return match own.is_empty() {
-            true => "no items",
-            false => "Go has no items",
-        }
-        .into();
-    }
-    let mut why = BTreeSet::new();
-    let left: Vec<&Value> = own.iter().filter(|x| !of_go.contains(x)).collect();
-    let mut found = vec![false; left.len()];
-    for item in of_go.iter().filter(|x| !own.contains(x)) {
-        let key = |x: &Value| (x["label"].clone(), x["additional"].is_null());
-        let same = left.iter().position(|x| key(x) == key(item));
-        match same {
-            Some(at) => {
-                found[at] = true;
-                let fields = FIELDS.iter().filter(|x| left[at][**x] != item[**x]);
-                why.extend(fields.map(|x| format!("another {x}")));
-            }
-            None => _ = why.insert(format!("lacks {}", what(item))),
-        }
-    }
-    let new = left.iter().zip(&found).filter(|x| !x.1);
-    why.extend(new.map(|x| format!("adds {}", what(x.0))));
-    let why: Vec<String> = why.into_iter().collect();
-    why.join("; ")
+    format!("adds {}", what(item))
 }
 
 /// What an item is, in the name of its kind.

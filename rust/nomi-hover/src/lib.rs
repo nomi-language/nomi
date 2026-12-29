@@ -66,7 +66,7 @@ pub mod tree;
 mod type_params;
 pub mod types;
 
-pub use names::{described, Described};
+pub use names::{described, interface_function, Described};
 
 use nomi_check::arena::FileId;
 use nomi_check::program::Program;

@@ -12,7 +12,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use nomi_complete::Outside;
-use nomi_project::files::root_of;
+use nomi_project::files::package_above;
 use serde_json::{json, Value};
 
 use crate::checker::Task;
@@ -113,8 +113,9 @@ impl Index {
         let mut import = |path: &Path| {
             let below = path.strip_prefix(root).ok()?.with_extension("");
             let dir = path.parent()?.to_path_buf();
-            let is_own = packages.entry(dir);
-            let is_own = *is_own.or_insert_with(|| root_of(path, Some(root)) == root);
+            let is_own = *packages.entry(dir).or_insert_with_key(|dir| {
+                package_above(dir).is_none_or(|package| root.starts_with(package))
+            });
             let names = below.iter().map(|x| x.to_string_lossy().into_owned());
             (is_own && is_outside(path)).then(|| names.collect::<Vec<_>>())
         };

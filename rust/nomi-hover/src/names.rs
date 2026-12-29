@@ -73,7 +73,7 @@ pub fn described(at: At, name: &str, means: Means) -> Described {
         defines: true,
     };
     let markdown = match means {
-        Means::Decl(decl) => of_decl(at, named, decl),
+        Means::Decl(decl) => of_decl(at, named, decl).or_else(|| derived(at, decl)),
         Means::Param(param) => Some(type_params::hover(at.program, at.sources, param)),
         Means::Local(id) => Some(local(at, named, id)),
         Means::Module(_) | Means::Directory(_) => Some(modules::hover(at, named, name)),
@@ -211,6 +211,29 @@ fn made(program: &Program, decl: DeclId, of: &Decl) -> Option<String> {
         ),
     );
     Some(out)
+}
+
+/// The function that a `derive` makes, as its interface declares it for the
+/// type.
+fn derived(at: At, decl: DeclId) -> Option<String> {
+    let program = at.program;
+    let member = interface_function(program, decl)?;
+    let of = For::Receiver(signature::owner(program, decl)?);
+    let signature = signature::function(program, at.sources, member, of)?;
+    let mut out = fence(&signature.text());
+    add(&mut out, &role(program, decl, &program.decls[decl]));
+    Some(out)
+}
+
+/// The function of an interface that the impl's function `decl` is for.
+pub fn interface_function(program: &Program, decl: DeclId) -> Option<DeclId> {
+    let of = &program.decls[decl];
+    let interface = program.impls[of.holder?].interface?;
+    let Shape::Interface { members, .. } = &program.type_decl(interface)?.shape else {
+        return None;
+    };
+    let is_it = |x: &&DeclId| program.decls[**x].name == of.name;
+    members.iter().find(is_it).copied()
 }
 
 /// The function of an impl that `call`, of the interface's function `member`,

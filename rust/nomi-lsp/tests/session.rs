@@ -480,7 +480,10 @@ fn what_can_be_typed() {
     let found = items(&mut session, (1, 7));
     let doubled = found.iter().find(|x| x["label"] == "other.doubled");
     let doubled = doubled.unwrap();
-    assert_eq!(doubled["detail"], "fn doubled(n: Int) -> Int (import other)");
+    assert_eq!(
+        doubled["detail"],
+        "fn doubled(n: Int) -> Int (import other)"
+    );
     assert_eq!(doubled["textEdit"]["newText"], "other.doubled");
     let edit = &doubled["additionalTextEdits"][0];
     assert_eq!(edit["newText"], "import other\n\n");

@@ -292,8 +292,6 @@ Add an entry whenever a port copies behavior that looks like a defect.
   is no name in Nomi, and it is offered with its import where the file has one.
   The path of an import after `std::` is completed as `std::http/testing` too.
   It should be `testing` after an import, and `http::testing` in a path.
-- **A function of a file that nothing imports is offered without its `where`.**
-  `fn same?<T>(a: T, b: T) -> Bool` should end with `where T: Equatable`.
 - **The link of `std::http::testing` opens `std/testing.nomi`,** as does that of
   each `testing` module of std. `importLinkTarget`
   (`internal/lsp/document_link.go`) looks a module up by one segment of the
@@ -315,6 +313,16 @@ rows of the export that differ for it:
   whose type has them, where it offers `ToSql.to_sql` with its import.
 - **A completion shows a type that is not known yet as `Map<_, _>` or
   `NonEmptyMap<?1, ?2>`,** where a later line of the program settles it.
+- **A completion says less of a file that is not open.** A type has no
+  signature, and a function has none of its `where` and its `-> Unit`:
+  `fn same?<T>(a: T, b: T) -> Bool` should end with `where T: Equatable`.
+- **A completion offers files of a package inside the package,** whose path no
+  import takes: `listed_locales::main`, where `listed_locales/` has a
+  `nomi.toml` of its own.
+- **A completion offers no function of a module whose import starts with the
+  package's own name.** After `import sqlite::internal::engine` in the package
+  `sqlite` it has `engine` and not `engine.stop`: it looks for the module under
+  `internal/engine` and takes the name for another's.
 - **A completion offers `json$` and `html$`,** names that the compiler adds.
 - **The literals offered for a type leave out those in the doc of the first
   function in its body.**
