@@ -2,7 +2,7 @@
 
 use std::sync::{Mutex, PoisonError};
 
-use nomi_complete::{complete, Asked, Indent, Item, ItemKind, Outside};
+use nomi_complete::{complete, Asked, Completion, Indent, Item, ItemKind, Outside};
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
@@ -44,12 +44,6 @@ impl Completions {
         outside: &[Outside],
         params: &Value,
     ) -> Value {
-        let lines = document.lines();
-        let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
-        let position = Position {
-            line: number(&params["position"]["line"]),
-            character: number(&params["position"]["character"]),
-        };
         let context = &params["context"];
         let is_typed = context["triggerKind"] == json!(2);
         let trigger = context["triggerCharacter"].as_str().filter(|_| is_typed);
@@ -58,15 +52,18 @@ impl Completions {
             sources: &at.view.sources,
             file: at.file,
             text: &document.text,
-            pos: lines.pos(position),
+            pos: place_of(document, &params["position"]),
             trigger: trigger.unwrap_or_default(),
             snippets: self.snippets,
             packages,
             outside,
         });
-        let Some(found) = found else {
-            return Value::Null;
-        };
+        found.map_or(Value::Null, |x| self.list(x, document))
+    }
+
+    /// `found` as the protocol has it.
+    pub fn list(&self, found: Completion, document: &Document) -> Value {
+        let lines = document.lines();
         let mut docs = Vec::new();
         let list = {
             let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
@@ -105,6 +102,15 @@ impl Completions {
         }
         out
     }
+}
+
+/// The place of `position`, of a request, in `document`.
+pub fn place_of(document: &Document, position: &Value) -> Pos {
+    let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
+    document.lines().pos(Position {
+        line: number(&position["line"]),
+        character: number(&position["character"]),
+    })
 }
 
 /// The item `n` of a list as the protocol has it.

@@ -69,6 +69,11 @@
 //! keeps the documentation of the last list for `completionItem/resolve`.
 //! [`import_edit`] has the edit that adds an import.
 //!
+//! A manifest and a catalog are no source: no program is checked for one, and
+//! only a completion asks about them ([`inputs`]). In a project that does not
+//! load, as one whose dependency is not there, a completion reads a program of
+//! the package alone, which is checked for that request.
+//!
 //! # Places
 //!
 //! The syntax and the checker count bytes and the protocol UTF-16 units. Only
@@ -76,12 +81,10 @@
 //!
 //! # What it does not do yet
 //!
-//! It answers what [`server`] says when it starts and nothing else. A manifest
-//! or a catalog that is open and not saved is read from the disk, and an import
-//! finds no document that was never saved. A name in a manifest has no
-//! references.
-//! Nothing completes in a manifest or in a catalog, and nothing in a project
-//! that does not load, as one whose dependency is not there.
+//! It answers what [`server`] says when it starts and nothing else. For all but
+//! a completion in it, a manifest or a catalog that is open and not saved is
+//! read from the disk, and an import finds no document that was never saved. A
+//! name in a manifest has no references.
 //! A hover has no line for the effects of a function and none for the value
 //! that a literal has when it runs, which need the lowered program, and says
 //! nothing in the text of a `phrase` or a `noun`. The modifier `effect` marks no
@@ -104,6 +107,7 @@ pub mod implementation;
 pub mod import_edit;
 pub mod index;
 pub mod inline_values;
+pub mod inputs;
 pub mod lenses;
 pub mod library;
 pub mod links;
