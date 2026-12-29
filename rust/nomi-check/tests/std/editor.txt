@@ -637,8 +637,6 @@ go/internal__analysis__impl_selection_test.go_376 means main.nomi:90 + SymbolFun
 go/internal__analysis__import_shadow_test.go_230 written main.nomi:31 + (Int, Int) -> Unit
 go/internal__analysis__import_shadow_test.go_230 written main.nomi:150 + (Int, Int) -> Unit
 go/internal__analysis__import_suggest_test.go_83 means main.nomi:17 - SymbolField a ?:2:8
-go/internal__analysis__import_suggest_test.go_90 written main.nomi:12 + Map<Int, Int>
-go/internal__analysis__import_suggest_test.go_90 written main.nomi:40 + Map<Int, Int>
 go/internal__analysis__in_test.go_270 means main.nomi:28 - SymbolInterfaceMethod contains? std/contains.nomi:1591-1600
 go/internal__analysis__in_test.go_274 means main.nomi:31 - SymbolInterfaceMethod contains? std/contains.nomi:1591-1600
 go/internal__analysis__in_test.go_276 means main.nomi:39 - SymbolInterfaceMethod contains? std/contains.nomi:1591-1600
@@ -1051,7 +1049,6 @@ go/internal__vm__inplace_steps_test.go_131 names main.nomi:25 - acc@3 x@8
 go/internal__vm__inplace_steps_test.go_131 names main.nomi:28 - acc@3 x@8
 go/internal__vm__inplace_steps_test.go_131 names main.nomi:30 - acc@3 x@8
 go/internal__vm__inplace_steps_test.go_131 names main.nomi:31 - acc@3 x@8
-go/internal__vm__reachtyped_test.go_141 written main.nomi:14 + Map<String, Int>
 go/vmhost__bool_marker_equality_test.go_9 written main.nomi:62 - False
 go/vmhost__bool_marker_equality_test.go_9 written main.nomi:67 - False
 go/vmhost__bool_marker_equality_test.go_9 written main.nomi:93 - True

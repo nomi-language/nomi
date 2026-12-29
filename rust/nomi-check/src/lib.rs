@@ -178,8 +178,8 @@
 //!   import did not find.
 //! - Go shows the file of an interface that shares its name with another.
 //! - Go reads `True` and `False` as `Bool`'s in a program that declares types
-//!   of those names, and takes a second import of a name that found no file
-//!   for the one that did.
+//!   of those names, takes a second import of a name that found no file for
+//!   the one that did, and reads the `Some` of `[..Some(x)]` as a type.
 //! - The test checks the bodies of a program's own files alone, so a read of the
 //!   app's fields through a function of std is not seen. [`check`] sees it.
 //! - Errors of files that import each other, or of a name that an import did

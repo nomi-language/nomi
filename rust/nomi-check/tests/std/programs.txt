@@ -17,7 +17,6 @@ go/internal__analysis__file_paths_test.go_424 - main.nomi:2:10: imported module 
 go/internal__analysis__interface_fuzz_test.go_553 order
 go/internal__analysis__is_test.go_59 - main.nomi:2:21: 'or' operands must be Bool, got Option<?1>
 go/internal__analysis__is_test.go_59 + main.nomi:2:21: 'or' operands must be Bool, got Option<_>
-go/internal__analysis__json_derive_gaps_test.go_21 - main.nomi:2:3: no impl of `FromJson` for `Map<Hashable, Int>` (required via `derive FromJson for W`, field `m`)
 go/internal__analysis__json_derive_gaps_test.go_23 - main.nomi:4:3: no impl of `ToJson` for `Map<Pt, Int>` (required via `derive ToJson for W`, field `a`)
 go/internal__analysis__json_derive_gaps_test.go_23 + main.nomi:4:3: no impl of `ToJson` for `Map<(Int, Int), Int>` (required via `derive ToJson for W`, field `a`)
 go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:2:3: no impl of `ToJson` for `Map<Key, Int>` (required via `derive ToJson for W`, field `m`)
@@ -25,8 +24,6 @@ go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:3:3: no impl of `
 go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:2:3: no impl of `FromJson` for `Map<Key, Int>` (required via `derive FromJson for W`, field `m`)
 go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:3:3: no impl of `FromJson` for `Map<Key, List<Key>>` (required via `derive FromJson for W`, field `n`)
 go/internal__analysis__occurs_typevar_test.go_11 - main.nomi:2:24: argument 1: expected (S) -> S, got (Int, (Int, Int), ?) -> (PositiveInt, Int)
-go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:55: destructuring parameter needs a type annotation
-go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:0: refutable pattern in parameter; bind the parameter and use a `case` in the body
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:24: argument 1: expected (S) -> S, got (Int, _) -> (PositiveInt, Int)
 go/internal__analysis__program_order_test.go_28 order
 go/internal__analysis__qualified_interface_test.go_179 - main.nomi:22:19: argument 1: expected calendar.DateParts, got Q
