@@ -21,7 +21,7 @@ use nomi_project::{Manifest, Origin, Package, Project, Settings};
 use nomi_syntax::token::Pos;
 
 use json::parse;
-use records::{each, hold, read, Came, Exports, Made};
+use records::{each, fix_seed, hold, read, Came, Exports, Made};
 
 #[allow(dead_code)]
 #[path = "../../../nomi-build/tests/go/json.rs"]
@@ -74,6 +74,7 @@ fn literals_are_refused_as_go_refuses_them() -> Result<(), String> {
     let Some(programs) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
         return Ok(());
     };
+    fix_seed();
     let only = std::env::var("NOMI_BUILD_ONLY").unwrap_or_default();
     let whole = std::env::var_os("NOMI_LITERALS_ALL").is_some();
     let index = read(&programs.join("index.json"))?;
