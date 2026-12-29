@@ -5677,7 +5677,7 @@ files/internal/irbuild/testdata/case_guards.nomi references (1): Go joins things
 files/internal/irbuild/testdata/case_guards.nomi signature (13): Go answers in the parameters that a declaration writes, and for a broken call
 files/internal/irbuild/testdata/case_guards.nomi signature (18): Go leaves out the type parameters of a host function
 files/internal/irbuild/testdata/case_guards.nomi tokens (20): Go marks what has effects, which it finds by lowering the program
-files/internal/irbuild/testdata/case_nested.nomi completion (1): Go offers what a package inside the package has; Go says less of a file that is not open; another detail; another text
+files/internal/irbuild/testdata/case_nested.nomi completion (1): Go offers what a package inside the package has; another detail; another text
 files/internal/irbuild/testdata/case_nested.nomi definition (10): Go answers what nothing defines with itself
 files/internal/irbuild/testdata/case_nested.nomi hover (11): Go says the effects, which it finds by lowering the program
 files/internal/irbuild/testdata/case_nested.nomi references (1): Go joins things that share a name
@@ -6396,7 +6396,7 @@ files/internal/irbuild/testdata/fn_destructure.nomi rename (1): Go renames to a 
 files/internal/irbuild/testdata/fn_destructure.nomi signature (12): Go leaves out the type parameters of a host function
 files/internal/irbuild/testdata/fn_destructure.nomi signature (38): Go answers in the parameters that a declaration writes, and for a broken call
 files/internal/irbuild/testdata/fn_destructure.nomi tokens (7): Go marks what has effects, which it finds by lowering the program
-files/internal/irbuild/testdata/fn_destructure_shapes.nomi completion (1): Go offers what a package inside the package has; Go says less of a file that is not open
+files/internal/irbuild/testdata/fn_destructure_shapes.nomi completion (1): Go offers what a package inside the package has
 files/internal/irbuild/testdata/fn_destructure_shapes.nomi definition (4): Go joins things that share a name
 files/internal/irbuild/testdata/fn_destructure_shapes.nomi definition (57): Go answers what nothing defines with itself
 files/internal/irbuild/testdata/fn_destructure_shapes.nomi highlight (4): Go joins things that share a name
@@ -6631,7 +6631,7 @@ files/internal/irbuild/testdata/iface_default_sibling.nomi signature (25): Go an
 files/internal/irbuild/testdata/iface_default_sibling.nomi signature (36): Go leaves out the type parameters of a host function
 files/internal/irbuild/testdata/iface_default_sibling.nomi tokens (23): Go marks what has effects, which it finds by lowering the program
 files/internal/irbuild/testdata/iface_default_sibling.nomi type_definition (11): Go has no answer
-files/internal/irbuild/testdata/iface_inst.nomi completion (1): Go offers what a package inside the package has; Go says less of a file that is not open
+files/internal/irbuild/testdata/iface_inst.nomi completion (1): Go offers what a package inside the package has
 files/internal/irbuild/testdata/iface_inst.nomi definition (9): Go answers what nothing defines with itself
 files/internal/irbuild/testdata/iface_inst.nomi hints (2): Go names no parameter of the function that an interface gives a type
 files/internal/irbuild/testdata/iface_inst.nomi hints (3): Go does not look into a `concurrent`, a range, a spread, a condition, a default or a nested function
@@ -6649,8 +6649,7 @@ files/internal/irbuild/testdata/iface_inst.nomi signature (29): Go looks a calle
 files/internal/irbuild/testdata/iface_inst.nomi signature (33): Go leaves out the type parameters of a host function
 files/internal/irbuild/testdata/iface_inst.nomi tokens (12): Go marks what has effects, which it finds by lowering the program
 files/internal/irbuild/testdata/iface_inst.nomi type_definition (1): Go has no answer
-files/internal/irbuild/testdata/impl_call_operand_row.nomi completion (1): Go offers what a package inside the package has
-files/internal/irbuild/testdata/impl_call_operand_row.nomi completion (1): Go offers what a package inside the package has; Go says less of a file that is not open
+files/internal/irbuild/testdata/impl_call_operand_row.nomi completion (2): Go offers what a package inside the package has
 files/internal/irbuild/testdata/impl_call_operand_row.nomi definition (37): Go answers what nothing defines with itself
 files/internal/irbuild/testdata/impl_call_operand_row.nomi hints (2): Go writes the name of a parameter at the operator of its argument
 files/internal/irbuild/testdata/impl_call_operand_row.nomi references (1): Go has another file at the line and column of an answer
@@ -7281,7 +7280,7 @@ files/internal/irbuild/testdata/named_equality.nomi signature (1): Go answers in
 files/internal/irbuild/testdata/named_equality.nomi signature (45): Go leaves out the type parameters of a host function
 files/internal/irbuild/testdata/named_equality.nomi signature (64): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/internal/irbuild/testdata/named_equality.nomi tokens (16): Go marks what has effects, which it finds by lowering the program
-files/internal/irbuild/testdata/named_type_arith.nomi completion (2): Go offers what a package inside the package has; Go says less of a file that is not open
+files/internal/irbuild/testdata/named_type_arith.nomi completion (2): Go offers what a package inside the package has
 files/internal/irbuild/testdata/named_type_arith.nomi definition (59): Go answers what nothing defines with itself
 files/internal/irbuild/testdata/named_type_arith.nomi hints (27): Go shows a name that it makes for a parameter taken apart
 files/internal/irbuild/testdata/named_type_arith.nomi hover (8): Go says the effects, which it finds by lowering the program
@@ -8360,8 +8359,7 @@ files/internal/irbuild/testdata/std_host_type_boundary.nomi signature (19): Go l
 files/internal/irbuild/testdata/std_host_type_boundary.nomi signature (22): Go answers in the parameters that a declaration writes, and for a broken call
 files/internal/irbuild/testdata/std_host_type_boundary.nomi signature (24): Go leaves out the type parameters of a host function
 files/internal/irbuild/testdata/std_host_type_boundary.nomi tokens (12): Go marks what has effects, which it finds by lowering the program
-files/internal/irbuild/testdata/std_iface_display.nomi completion (1): Go offers what a package inside the package has
-files/internal/irbuild/testdata/std_iface_display.nomi completion (1): Go offers what a package inside the package has; Go says less of a file that is not open
+files/internal/irbuild/testdata/std_iface_display.nomi completion (2): Go offers what a package inside the package has
 files/internal/irbuild/testdata/std_iface_display.nomi definition (18): Go answers what nothing defines with itself
 files/internal/irbuild/testdata/std_iface_display.nomi highlight (4): Go joins things that share a name
 files/internal/irbuild/testdata/std_iface_display.nomi hover (23): Go says the effects, which it finds by lowering the program
@@ -8412,7 +8410,7 @@ files/internal/irbuild/testdata/std_inferred_unimported/main.nomi signature (1):
 files/internal/irbuild/testdata/std_inferred_unimported/main.nomi signature (12): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/internal/irbuild/testdata/std_inferred_unimported/main.nomi signature (24): Go leaves out the type parameters of a host function
 files/internal/irbuild/testdata/std_inferred_unimported/main.nomi tokens (5): Go marks what has effects, which it finds by lowering the program
-files/internal/irbuild/testdata/std_module_qualified.nomi completion (1): Go has a name that is bound further down; Go offers what a package inside the package has; Go says less of a file that is not open
+files/internal/irbuild/testdata/std_module_qualified.nomi completion (1): Go has a name that is bound further down; Go offers what a package inside the package has
 files/internal/irbuild/testdata/std_module_qualified.nomi completion (1): Go offers what a package inside the package has
 files/internal/irbuild/testdata/std_module_qualified.nomi definition (1): Go takes another part of a path or of a name with a dot
 files/internal/irbuild/testdata/std_module_qualified.nomi definition (13): Go answers what nothing defines with itself
@@ -8529,7 +8527,7 @@ files/internal/irbuild/testdata/std_type_impls/main.nomi signature (12): Go look
 files/internal/irbuild/testdata/std_type_impls/main.nomi signature (5): Go answers in the parameters that a declaration writes, and for a broken call
 files/internal/irbuild/testdata/std_type_impls/main.nomi signature (50): Go leaves out the type parameters of a host function
 files/internal/irbuild/testdata/std_type_impls/main.nomi tokens (9): Go marks what has effects, which it finds by lowering the program
-files/internal/irbuild/testdata/stdenum_json.nomi completion (1): Go offers what a package inside the package has; Go says less of a file that is not open
+files/internal/irbuild/testdata/stdenum_json.nomi completion (1): Go offers what a package inside the package has
 files/internal/irbuild/testdata/stdenum_json.nomi definition (1): Go leads a part of a name with a dot to all of it
 files/internal/irbuild/testdata/stdenum_json.nomi definition (2): Go answers a mark or a keyword as it does a name beside it
 files/internal/irbuild/testdata/stdenum_json.nomi definition (44): Go answers what nothing defines with itself
@@ -12126,7 +12124,6 @@ files/std/jobs/testing.nomi symbols: Go has what it makes for a declaration, on 
 files/std/jobs/testing.nomi tokens (4): Go has no token for some names after a dot
 files/std/jobs/testing.nomi type_definition (4): Go has no answer
 files/std/json.nomi completion (1): adds a function
-files/std/json.nomi completion (1): no items
 files/std/json.nomi definition (1): Go has a place that does not write the name
 files/std/json.nomi definition (15): Go has another function of the name than the one that runs
 files/std/json.nomi definition (2): Go answers a mark or a keyword as it does a name beside it
@@ -12164,7 +12161,6 @@ files/std/json.nomi rename (2): Go has another file at the line and column of an
 files/std/json.nomi rename (2): Go writes the new name over an interface's `self`
 files/std/json.nomi rename (6): Go renames a field that std declares
 files/std/json.nomi rename (6): Go renames to a name that is taken
-files/std/json.nomi resolve (1): the list has another item
 files/std/json.nomi signature (153): Go answers in the parameters that a declaration writes, and for a broken call
 files/std/json.nomi signature (197): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/std/json.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
@@ -15528,7 +15524,6 @@ files/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi rename (2): G
 files/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi signature (34): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi signature (80): Go answers in the parameters that a declaration writes, and for a broken call
 files/tests/10-generics-and-type-wrappers/case_narrowing_test.nomi tokens (7): Go marks what has effects, which it finds by lowering the program
-files/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi completion (2): Go says less of a file that is not open
 files/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi definition (170): Go answers what nothing defines with itself
 files/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi definition (4): Go has another function of the name than the one that runs
 files/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi hints (11): Go names an argument by its place, and not by the parameter that it fills
@@ -15595,7 +15590,6 @@ files/tests/10-generics-and-type-wrappers/default_type_arguments/shapes.nomi hov
 files/tests/10-generics-and-type-wrappers/default_type_arguments/shapes.nomi prepare_rename (3): Go has nothing to rename at a name
 files/tests/10-generics-and-type-wrappers/default_type_arguments/shapes.nomi tokens (3): Go has no token for some uses of a type's or an impl's parameter, or for its bound
 files/tests/10-generics-and-type-wrappers/default_type_arguments/shapes.nomi type_definition (1): Go has no answer
-files/tests/10-generics-and-type-wrappers/embedded_variants_test.nomi completion (1): Go says less of a file that is not open
 files/tests/10-generics-and-type-wrappers/embedded_variants_test.nomi definition (45): Go answers what nothing defines with itself
 files/tests/10-generics-and-type-wrappers/embedded_variants_test.nomi definition (6): Go answers a name with itself, and not what it is a use of
 files/tests/10-generics-and-type-wrappers/embedded_variants_test.nomi highlight (15): Go leaves out some of the uses
@@ -15621,7 +15615,6 @@ files/tests/10-generics-and-type-wrappers/expansive_impl_member_test.nomi rename
 files/tests/10-generics-and-type-wrappers/expansive_impl_member_test.nomi rename (2): Go writes the new name over an interface's `self`
 files/tests/10-generics-and-type-wrappers/expansive_impl_member_test.nomi signature (22): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/tests/10-generics-and-type-wrappers/expansive_impl_member_test.nomi type_definition (2): Go has no answer
-files/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi completion (1): Go says less of a file that is not open
 files/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi definition (1): Go takes another part of a path or of a name with a dot
 files/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi definition (15): Go has no answer
 files/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi definition (45): Go answers what nothing defines with itself
@@ -15642,7 +15635,6 @@ files/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi signature (
 files/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi tokens (15): Go has no token for some uses of a type's or an impl's parameter, or for its bound
 files/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi type_definition (2): Go has no answer
-files/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi completion (1): Go says less of a file that is not open
 files/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi definition (2): Go takes another part of a path or of a name with a dot
 files/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi definition (33): Go answers what nothing defines with itself
 files/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi highlight (2): Go takes another part of a path or of a name with a dot
@@ -15655,7 +15647,6 @@ files/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi rename
 files/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi rename (2): Go takes another part of a path or of a name with a dot
 files/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi signature (20): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi type_definition (1): Go has no answer
-files/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi completion (1): Go says less of a file that is not open
 files/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi definition (1): Go takes another part of a path or of a name with a dot
 files/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi definition (15): Go has no answer
 files/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi definition (67): Go answers what nothing defines with itself
@@ -15686,7 +15677,6 @@ files/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi tokens (15)
 files/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi tokens (9): Go has a token of no length for what the text does not write
 files/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi type_definition (3): Go has no answer
 files/tests/10-generics-and-type-wrappers/generics_test.nomi definition (28): Go answers what nothing defines with itself
-files/tests/10-generics-and-type-wrappers/lambda_struct_result_test.nomi completion (2): Go says less of a file that is not open
 files/tests/10-generics-and-type-wrappers/lambda_struct_result_test.nomi definition (91): Go answers what nothing defines with itself
 files/tests/10-generics-and-type-wrappers/lambda_struct_result_test.nomi hints (2): Go takes a function that is a parameter for the one that has the parameter
 files/tests/10-generics-and-type-wrappers/lambda_struct_result_test.nomi hover (10): Go shows a type that a test narrows a value to
@@ -15717,7 +15707,6 @@ files/tests/10-generics-and-type-wrappers/opaque_types/status.nomi hover (1): Go
 files/tests/10-generics-and-type-wrappers/opaque_types/status.nomi references (2): Go leaves out some of the uses
 files/tests/10-generics-and-type-wrappers/opaque_types/status.nomi rename (2): Go leaves out some of the uses
 files/tests/10-generics-and-type-wrappers/opaque_types/status.nomi rename (2): Go writes one name over a punned label, which is two
-files/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi completion (1): Go says less of a file that is not open
 files/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi definition (149): Go answers what nothing defines with itself
 files/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi highlight (7): Go leaves out some of the uses
 files/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi hints (1): Go does not look into a `concurrent`, a range, a spread, a condition, a default or a nested function
@@ -15738,8 +15727,7 @@ files/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi resolve (1): Go
 files/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi signature (12): Go answers in the parameters that a declaration writes, and for a broken call
 files/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi signature (14): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi tokens (5): Go marks what has effects, which it finds by lowering the program
-files/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi completion (1): Go says less of a file that is not open; adds a type
-files/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi completion (2): Go says less of a file that is not open
+files/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi completion (1): adds a type
 files/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi definition (10): Go has no answer
 files/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi definition (2): Go answers a name with itself, and not what it is a use of
 files/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi definition (455): Go answers what nothing defines with itself
@@ -15774,7 +15762,6 @@ files/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi signature
 files/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi signature (55): Go answers in the parameters that a declaration writes, and for a broken call
 files/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi tokens (10): Go has no token for some uses of a type's or an impl's parameter, or for its bound
 files/tests/10-generics-and-type-wrappers/subtype_base_forms_test.nomi tokens (25): Go has a token of no length for what the text does not write
-files/tests/10-generics-and-type-wrappers/subtype_joins_test.nomi completion (1): Go says less of a file that is not open
 files/tests/10-generics-and-type-wrappers/subtype_joins_test.nomi definition (84): Go answers what nothing defines with itself
 files/tests/10-generics-and-type-wrappers/subtype_joins_test.nomi highlight (4): Go has a place that does not write the name
 files/tests/10-generics-and-type-wrappers/subtype_joins_test.nomi hints (2): Go names an argument by its place, and not by the parameter that it fills
@@ -15796,7 +15783,6 @@ files/tests/10-generics-and-type-wrappers/subtype_modules/units.nomi definition 
 files/tests/10-generics-and-type-wrappers/subtype_modules/units.nomi hints (2): Go does not look into a `concurrent`, a range, a spread, a condition, a default or a nested function
 files/tests/10-generics-and-type-wrappers/subtype_modules/units.nomi hints (2): Go writes the name of a parameter at the operator of its argument
 files/tests/10-generics-and-type-wrappers/subtype_modules/units.nomi signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-files/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi completion (1): Go says less of a file that is not open
 files/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi definition (2): Go has no answer
 files/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi definition (296): Go answers what nothing defines with itself
 files/tests/10-generics-and-type-wrappers/subtype_pattern_test.nomi highlight (2): Go has no answer
@@ -15920,7 +15906,6 @@ files/tests/10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nom
 files/tests/10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi rename (1): Go renames to a name that is taken
 files/tests/10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/tests/10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi signature (8): Go answers in the parameters that a declaration writes, and for a broken call
-files/tests/10-generics-and-type-wrappers/type_wrappers_test.nomi completion (1): Go says less of a file that is not open
 files/tests/10-generics-and-type-wrappers/type_wrappers_test.nomi definition (4): Go answers a name with itself, and not what it is a use of
 files/tests/10-generics-and-type-wrappers/type_wrappers_test.nomi definition (67): Go answers what nothing defines with itself
 files/tests/10-generics-and-type-wrappers/type_wrappers_test.nomi definition (9): Go has no answer
@@ -22531,11 +22516,9 @@ snippets/lsp/TestCompletion_OwnerQualified/03 signature (3): Go answers in the p
 snippets/lsp/TestCompletion_OwnerQualified/04 references (2): Go has no answer
 snippets/lsp/TestCompletion_OwnerQualified/04 rename (2): Go has no answer
 snippets/lsp/TestCompletion_OwnerQualified/04 signature (4): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestCompletion_OwnerQualified/05 completion (1): no items
 snippets/lsp/TestCompletion_OwnerQualified/05 implementation (1): Go leaves out what std derives
 snippets/lsp/TestCompletion_OwnerQualified/05 references (3): Go has no answer
 snippets/lsp/TestCompletion_OwnerQualified/05 rename (3): Go has no answer
-snippets/lsp/TestCompletion_OwnerQualified/05 resolve (1): the list has another item
 snippets/lsp/TestCompletion_OwnerQualified/06 definition (1): Go takes another part of a path or of a name with a dot
 snippets/lsp/TestCompletion_OwnerQualified/06 definition (4): Go answers what nothing defines with itself
 snippets/lsp/TestCompletion_OwnerQualified/06 highlight (1): Go takes another part of a path or of a name with a dot
