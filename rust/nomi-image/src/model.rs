@@ -699,7 +699,9 @@ record! {
         callee: Option<SymbolId>,
         /// The function value an indirect call runs.
         func: Temp,
-        /// The argument a dispatched call selects its impl by, else -1.
+        /// The argument a dispatched call selects its impl by, else -1. A
+        /// dispatched call with -1 is one that no value chooses the impl of. It
+        /// is only in an image made for the effect walk.
         key_at: i64,
         args: List<Temp>,
         tail: bool,
@@ -709,8 +711,9 @@ record! {
 }
 
 codes! {
-    /// Go's fourth form, a call through a type parameter's bound, is in no
-    /// image: only the compiler's effect walk reads one.
+    /// Go's fourth form, a call through a type parameter's bound, is written
+    /// to no image. Here it is a dispatched call that no value chooses the
+    /// impl of.
     CalleeForm {
         Direct = 1,
         Dispatched = 2,
