@@ -7,6 +7,7 @@ use nomi_image::*;
 
 use crate::crossings::{crossing, Cost, Kind};
 use crate::edge::Edge;
+use crate::linked::Linked;
 use crate::walk::{Roots, Walk};
 
 /// What the functions that an evaluation can reach do, each sorted.
@@ -43,15 +44,10 @@ impl Evaluation {
                 let call = match instr {
                     Instr::Call(x) => x,
                     Instr::Defer(x) => &x.call,
-                    Instr::Ref(x) if x.kind == RefKind::AppField => {
-                        out.app_fields.insert(field(l.symbol(x.sym)));
+                    _ => {
+                        out.app_fields.extend(app_field(l, instr));
                         continue;
                     }
-                    Instr::Store(x) if x.kind == StoreKind::AppField => {
-                        out.app_fields.insert(field(l.symbol(x.sym)));
-                        continue;
-                    }
-                    _ => continue,
                 };
                 let Some(key) = call.callee.filter(|_| call.crosses) else {
                     continue;
@@ -84,7 +80,13 @@ impl Evaluation {
     }
 }
 
-/// An app field's name as the app type declares it.
-fn field(name: &str) -> String {
-    name.strip_prefix('$').unwrap_or(name).to_string()
+/// The app field that `instr` reads or replaces, as the app type names it.
+pub(crate) fn app_field(l: &Linked, instr: &Instr) -> Option<String> {
+    let sym = match instr {
+        Instr::Ref(x) if x.kind == RefKind::AppField => x.sym,
+        Instr::Store(x) if x.kind == StoreKind::AppField => x.sym,
+        _ => return None,
+    };
+    let name = l.symbol(sym);
+    Some(name.strip_prefix('$').unwrap_or(name).to_string())
 }

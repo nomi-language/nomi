@@ -2,7 +2,7 @@
 //! that its imports lead to, in its own package and in the ones it depends on
 //! (`nomi-project` finds them).
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -78,6 +78,25 @@ pub struct Loaded {
     pub root: PathBuf,
     /// The manifest of its own package, when that has one.
     pub manifest: Option<Arc<Manifest>>,
+    /// The files that the imports of each file lead to.
+    pub follows: BTreeMap<FileId, Vec<PathBuf>>,
+}
+
+impl Loaded {
+    /// The files of a program that starts in `entry`, one of these.
+    pub fn reached(&self, entry: FileId) -> BTreeSet<FileId> {
+        let ids: HashMap<&PathBuf, FileId> = self.paths.iter().map(|x| (x.1, *x.0)).collect();
+        let (mut out, mut work) = (BTreeSet::from([entry]), vec![entry]);
+        while let Some(file) = work.pop() {
+            let next = self.follows.get(&file).into_iter().flatten();
+            for &next in next.filter_map(|x| ids.get(x)) {
+                if out.insert(next) {
+                    work.push(next);
+                }
+            }
+        }
+        out
+    }
 }
 
 /// How a program is read.
@@ -137,6 +156,7 @@ pub fn std_module(std: &Sources, module: &str) -> Loaded {
         paths: BTreeMap::new(),
         root: PathBuf::new(),
         manifest: None,
+        follows: BTreeMap::new(),
     }
 }
 
@@ -307,10 +327,13 @@ impl Walk {
         None
     }
 
-    /// Goes on to what the imports of a file in `package` lead to.
-    fn follow(&mut self, tree: &[Node], package: usize) {
+    /// Goes on to what the imports of a file in `package` lead to, and says
+    /// which files those are.
+    fn follow(&mut self, tree: &[Node], package: usize) -> Vec<PathBuf> {
         let found = imported(tree, package, &self.project, &|x| self.file(x));
+        let paths = found.iter().map(|x| x.1.clone()).collect();
         self.work.extend(found);
+        paths
     }
 
     fn file(&self, target: &Target) -> Option<PathBuf> {
@@ -325,6 +348,7 @@ impl Walk {
 fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unread> {
     let mut sources = std.clone();
     let mut paths = BTreeMap::new();
+    let mut follows = BTreeMap::new();
     let mut read = vec![Vec::new(); walk.project.packages.len()];
     // The errors of the files that do not parse. The entry's are said alone.
     let mut refused = BTreeMap::new();
@@ -354,7 +378,7 @@ fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unre
             }
         };
         sources.entry.get_or_insert(file);
-        walk.follow(&sources[file].tree, next.package);
+        follows.insert(file, walk.follow(&sources[file].tree, next.package));
         paths.insert(file, next.path);
         read[next.package].push(file);
     }
@@ -370,6 +394,7 @@ fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unre
         paths,
         manifest,
         root,
+        follows,
     })
 }
 

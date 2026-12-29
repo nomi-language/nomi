@@ -1,7 +1,9 @@
 //! What an editor shows over a place, and beside a call that is being written.
 
+use nomi_effects::Mark;
 use nomi_hover::help::help_at;
 use nomi_hover::hover_at;
+use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
 use crate::reading::At;
@@ -16,17 +18,41 @@ fn place(at: &At) -> nomi_hover::At<'_> {
     }
 }
 
-/// The answer to `textDocument/hover`.
-pub fn hover(at: &At) -> Value {
-    let Some(found) = hover_at(place(at)) else {
+/// The answer to `textDocument/hover`. `marks` is what is known of the
+/// effects in the file.
+pub fn hover(at: &At, marks: &[Mark]) -> Value {
+    let Some(mut found) = hover_at(place(at)) else {
         return Value::Null;
     };
+    for text in effects(marks, at.pos, found.start) {
+        found.markdown += "\n\n";
+        found.markdown += text;
+    }
     let mut written = Written::new(&at.view);
     let range = written.lines(at.file).range(found.start, found.end);
     json!({
         "contents": {"kind": "markdown", "value": found.markdown},
         "range": range.json(),
     })
+}
+
+/// What `marks` say at `pos`, in the token that starts at `start`, each once.
+fn effects(marks: &[Mark], pos: Pos, start: Pos) -> Vec<&str> {
+    let place = |x: Pos| (x.line as i32, x.col as i32);
+    let is_here = |x: &&Mark| {
+        let from = (x.at.line, x.at.col);
+        from <= place(pos) && place(pos) < x.end || from == x.end && from == place(start)
+    };
+    let here: Vec<&Mark> = marks.iter().filter(is_here).collect();
+    let is_told = here.iter().any(|x| !x.fills && !x.is_uses);
+    let mut out: Vec<&str> = Vec::new();
+    for mark in here {
+        let is_left_out = mark.fills && is_told;
+        if !is_left_out && !out.contains(&&*mark.text) {
+            out.push(&mark.text);
+        }
+    }
+    out
 }
 
 /// The answer to `textDocument/signatureHelp`.

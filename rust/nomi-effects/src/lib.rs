@@ -19,6 +19,8 @@
 //! - [`dependency`] is what `nomi add` and `nomi update` say of a dependency.
 //! - [`Cases`] says of each test alone whether its code decides its result,
 //!   what that code is, and whether it reaches a function.
+//! - [`Program::marks`] is what an editor says of the effects at each place in
+//!   the text, from the walks of [`Program::every_walk`].
 //! - [`Evaluation`] says what stops a function from being run where nothing may
 //!   happen, such as a debugger's expression.
 //!
@@ -43,6 +45,7 @@ mod held;
 mod json;
 mod linked;
 pub mod lists;
+mod marks;
 mod names;
 mod problems;
 mod program;
@@ -60,8 +63,9 @@ pub use diagnostic::{Diagnostic, Related, Spot};
 pub use edge::{reach_text, Edge, Step};
 pub use evaluate::Evaluation;
 pub use fix::Fix;
+pub use marks::Mark;
 pub use names::{allows, is_listed, std_names};
-pub use program::{Charged, From, Home, Program, Syntax, Walked};
+pub use program::{Charged, Declared, From, Home, Program, Syntax, Walked};
 pub use reach::{EntryReach, Reach, Why};
 pub use refusal::{refused, Refused, Undetermined, ALL_CALLS};
 pub use walk::{lacks, main_roots, test_roots, Roots, Walk};

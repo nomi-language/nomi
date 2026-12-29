@@ -58,7 +58,8 @@ impl Session {
     /// A server that the client of `folder` has initialized.
     fn new(folder: &Path) -> Session {
         let mut session = Session::start();
-        let params = json!({"rootUri": uri::of(folder), "capabilities": {}});
+        let capabilities = json!({"workspace": {"semanticTokens": {"refreshSupport": true}}});
+        let params = json!({"rootUri": uri::of(folder), "capabilities": capabilities});
         let said = session.ask("initialize", params).unwrap();
         assert_eq!(said["capabilities"]["textDocumentSync"]["change"], 1);
         session.tell("initialized", json!({}));
@@ -562,6 +563,52 @@ fn tokens(session: &mut Session, uri: &str) -> Vec<(u64, u64, u64, u64)> {
     data.chunks_exact(5).map(one).collect()
 }
 
+/// The effects of a call, the names that act and the errors that only the
+/// lowered program has come behind the check, and go with the text.
+#[test]
+fn what_a_program_says_once_it_is_lowered() {
+    let manifest = "[package]\nname = \"app\"\n\n[effects.self]\neffects = []\n";
+    let text = "import\n    std::calendar.Date\n    std::io\nend\n\nfn greet()\n    io.print(\"hi\")\nend\n\nfn main()\n    greet()\n    _ = Date\"2026-02-30\"\nend\n";
+    let folder = Folder::new("lowered", &[("nomi.toml", manifest), ("main.nomi", text)]);
+    let uri = folder.uri("main.nomi");
+    let mut session = Session::new(&folder.0);
+    let hover = |session: &mut Session, place: (u32, u32)| {
+        let found = session.ask_at("textDocument/hover", &uri, place, json!({}));
+        let found = found.unwrap()["contents"]["value"].clone();
+        found.as_str().unwrap_or_default().to_string()
+    };
+    let refresh = |x: &Value| x["method"] == "workspace/semanticTokens/refresh";
+    session.open(&uri, text);
+    session.settles(&uri, &[]);
+    let errors = [(11, "2026-02-30"), (6, "std::io")];
+    session.next(refresh);
+    session.settles(&uri, &errors[..]);
+    let has = "Has effects: `std::io`, which `nomi.toml` does not allow in";
+    assert!(hover(&mut session, (6, 8)).contains(has));
+    let of_main = hover(&mut session, (9, 4));
+    assert!(of_main.contains("`std::io` through `greet`"), "{of_main}");
+    let acting = |session: &mut Session| {
+        let params = json!({"textDocument": {"uri": uri}});
+        let answer = session.ask("textDocument/semanticTokens/full", params);
+        let data = answer.unwrap()["data"].clone();
+        let modifiers = data.as_array().unwrap().iter().skip(4).step_by(5);
+        modifiers.filter(|x| x.as_u64() == Some(4)).count()
+    };
+    // `greet`, its `io.print`, `main` and its `greet`.
+    assert_eq!(acting(&mut session), 4);
+
+    // They are of the text that was lowered.
+    let pure = text
+        .replace("    std::io\n", "")
+        .replace("io.print(\"hi\")", "_ = 1")
+        .replace("02-30", "02-28");
+    session.edit(&uri, &pure);
+    assert_eq!(acting(&mut session), 0);
+    session.next(refresh);
+    session.settles(&uri, &[]);
+    assert!(!hover(&mut session, (8, 4)).contains("Has effects"));
+}
+
 #[test]
 fn the_colors_of_names() {
     let folder = Folder::new("tokens", &[("main.nomi", MAIN), ("shapes.nomi", SHAPES)]);
@@ -1005,7 +1052,7 @@ fn what_an_edit_costs() {
     ] {
         assert!(text.contains(old), "{what} is in the text");
         for is_settled in [true, false] {
-            let (mut took, mut whole) = (Vec::new(), Vec::new());
+            let (mut took, mut whole, mut lowered) = (Vec::new(), Vec::new(), Vec::new());
             let mut colors = Vec::new();
             for n in 2..11 {
                 if is_settled {
@@ -1028,10 +1075,18 @@ fn what_an_edit_costs() {
                     let answer = session.ask_at("textDocument/definition", uri, place, json!({}));
                     answer.unwrap();
                     whole.push(sent.elapsed());
+                    if uri == main {
+                        // The colors are asked for again once it is lowered,
+                        // which begins 400 ms after the edit. Nothing in the
+                        // hub acts, so its colors stay.
+                        session.next(|x| x["method"] == "workspace/semanticTokens/refresh");
+                        lowered.push(sent.elapsed());
+                    }
                 }
             }
             took.sort();
             whole.sort();
+            lowered.sort();
             let after = if is_settled {
                 "at rest"
             } else {
@@ -1047,6 +1102,9 @@ fn what_an_edit_costs() {
                     "  and its program: median {:?}, most {:?}",
                     whole[4], whole[8]
                 );
+            }
+            if let [.., most] = lowered[..] {
+                println!("  and its effects: median {:?}, most {most:?}", lowered[4]);
             }
         }
         session.edit(uri, text);

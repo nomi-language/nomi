@@ -19,6 +19,7 @@ pub mod files;
 pub mod fmt;
 pub mod passes;
 mod program;
+pub(crate) use program::missing_of;
 pub mod run;
 pub mod test;
 pub mod watch;
