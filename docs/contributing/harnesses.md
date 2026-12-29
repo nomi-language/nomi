@@ -989,7 +989,8 @@ links and formatting. It leads to definitions, types and implementations, finds
 references, highlights and calls, and renames names and files. It shows hovers
 and the signature of a call, whose text the crate `nomi-hover` writes without
 knowing the protocol, and completes a text with the items of the crate
-`nomi-complete`, which does not know it either. It gives each name its semantic
+`nomi-complete`, which does not know it either, and which completes a manifest
+and a catalog too. It gives each name its semantic
 token, and an editor the hints between the code and the names to look up beside
 it while a program is paused. It offers the fixes of a diagnostic, changes of
 the code at a place and of a file's imports. It says what it answers when it starts, and an
@@ -1010,11 +1011,11 @@ prints the rows that have it, and
 `NOMI_LSP_KINDS=hover,signature` asks the rows of those kinds alone. For
 `completion` it prints the items that only one server has, and for `resolve`
 both documentations. The kind `code_action` compares what each request is
-offered, and `applied_edits` applies every action it gets:
-the text it leaves must parse, and a fix must leave a program without its
-diagnostic. The items of a list are compared as a set first, and then
-in their order. An export
-of fewer programs is held to the lines of its own.
+offered, and `applied_edits` applies every action it gets: the text it leaves
+must parse, and a fix must leave a program without its diagnostic. The items of
+a list are compared as a set first, and then in their order. Those in a manifest
+or a catalog have no order in an export. An export of fewer programs is held to
+the lines of its own.
 
 The parser's errors are held this way too. What the checker reports is only
 counted: "The checker" above holds it. The export must be of the same source

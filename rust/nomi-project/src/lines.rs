@@ -41,6 +41,15 @@ pub fn of_key(text: &str, path: &[&str]) -> Option<u32> {
     })
 }
 
+/// The path of the table that the line `at` is in, by the last header above
+/// it. None above the first.
+pub fn table_at(text: &str, at: u32) -> Option<Vec<String>> {
+    let above = text.split('\n').take((at as usize).saturating_sub(1));
+    let above = above.map(|x| without_comment(x).trim());
+    let last = above.filter(|x| x.starts_with('[')).last();
+    last.map(|x| parts(x.trim_matches(['[', ']'])))
+}
+
 /// The line that writes `value` in the list at `path`, or else the key's.
 pub fn of_entry(text: &str, value: &str, path: &[&str]) -> Option<u32> {
     let start = of_key(text, path)?;

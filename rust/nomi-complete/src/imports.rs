@@ -3,6 +3,7 @@
 
 use nomi_check::arena::FileId;
 use nomi_check::program::Means;
+use nomi_check::source::Listing;
 use nomi_syntax::ast::{
     FilePath, ImplBlock, ImplConformance, ImportStmt, Node, NodeKind, TypeExpr, VariantKind,
     Visibility,
@@ -34,22 +35,26 @@ const DERIVABLE: &[(&str, &str)] = &[
 
 impl<'a> Request<'a> {
     /// The modules of std that have something public, and the other files of
-    /// the package, by path.
+    /// the package, by path. A file of std has both paths of another.
     pub fn importable(&self) -> Vec<Importable> {
         let own = &self.sources[self.file];
         let mut out = Vec::new();
-        for file in self.sources.ids() {
-            let of = &self.sources[file];
-            let path = match self.sources.is_std(file) {
-                true if self.is_public(file) => &*of.module,
-                false if file != self.file && of.package == own.package => {
-                    let below = of.module.strip_prefix(&*of.package);
-                    below.map_or(&*of.module, |x| x.trim_start_matches('/'))
-                }
-                _ => continue,
-            };
+        let mut add = |file, path: &str| {
             let path = path.split('/').map(String::from).collect();
             out.push(Importable { file, path });
+        };
+        for file in self.sources.ids() {
+            let of = &self.sources[file];
+            if self.sources.is_std(file) && self.is_public(file) {
+                add(file, &of.module);
+            }
+            if file != self.file && of.package == own.package {
+                let below = of.module.strip_prefix(&*of.package);
+                add(
+                    file,
+                    below.map_or(&*of.module, |x| x.trim_start_matches('/')),
+                );
+            }
         }
         out.sort_by(|a, b| a.path.cmp(&b.path));
         out
@@ -59,6 +64,17 @@ impl<'a> Request<'a> {
     fn is_public(&self, file: FileId) -> bool {
         let mut names = self.program.module_scope(file).names.values();
         names.any(|x| !x.imported && x.visibility == Visibility::Public)
+    }
+
+    /// Whether an example around the cursor imports the file that it is in,
+    /// whose name means the file without that.
+    fn imports_itself(&self) -> bool {
+        let frames = nomi_query::frames_at(self.program, self.file, self.pos);
+        let mut blocks = frames.iter().filter_map(|x| x.block);
+        blocks.any(|x| {
+            let mut names = self.program.scopes[x].names.values();
+            names.any(|x| nomi_query::target(x.target) == Some(Means::Module(self.file)))
+        })
     }
 
     /// Whether the module `file` declares the member `of`, and does not pass
@@ -82,13 +98,12 @@ impl<'a> Request<'a> {
         for Importable { file, path } in self.importable() {
             // A nested module of std goes by its whole path, `http/testing`.
             let name = match path.split_first() {
-                Some((first, rest)) if self.sources.is_std(file) && first == "std" => {
-                    rest.join("/")
-                }
+                Some((first, rest)) if first == "std" => rest.join("/"),
                 _ => path.last().cloned().unwrap_or_default(),
             };
             let bound = self.lookup(&name);
-            let is_imported = bound == Some(Means::Module(file));
+            let is_imported =
+                bound == Some(Means::Module(file)) && (file != self.file || self.imports_itself());
             let import = |member: Option<String>| Import {
                 path: path.clone(),
                 member,
@@ -225,8 +240,14 @@ impl<'a> Request<'a> {
     /// details are `written` and their own name, with `between` them, and with
     /// `after` a directory's.
     fn below(&self, path: &[&str], written: &[&str], between: &str, after: &str) -> Vec<Candidate> {
-        let listing = self.sources.listing(self.file, path);
+        let listing = match path.is_empty() && self.sources.is_std(self.file) {
+            true => self.modules_of_std(),
+            false => self.sources.listing(self.file, path),
+        };
         let mut out = Vec::new();
+        for name in &listing.directories {
+            out.push(self.entry(name, written, between, after, ItemKind::Folder));
+        }
         for name in &listing.files {
             let mut whole = path.to_vec();
             whole.push(name);
@@ -234,9 +255,21 @@ impl<'a> Request<'a> {
                 out.push(self.entry(name, written, between, "", ItemKind::File));
             }
         }
-        for name in &listing.directories {
-            out.push(self.entry(name, written, between, after, ItemKind::Folder));
+        out
+    }
+
+    /// What is at the top of std, for one of its own files.
+    fn modules_of_std(&self) -> Listing {
+        let mut out = Listing::default();
+        for Importable { path, .. } in self.importable() {
+            match &path[..] {
+                [name, ..] if name == "std" => {}
+                [name] => out.files.push(name.as_str().into()),
+                [name, ..] => out.directories.push(name.as_str().into()),
+                [] => {}
+            }
         }
+        out.directories.dedup();
         out
     }
 

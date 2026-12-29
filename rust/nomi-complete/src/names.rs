@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use nomi_check::arena::{DeclId, FileId, TypeId};
+use nomi_check::arena::{DeclId, FileId, ParamId, TypeId};
 use nomi_check::program::{DeclKind, Means, Shape};
 use nomi_check::types::TypeKind;
 use nomi_hover::types::Values;
@@ -53,7 +53,9 @@ impl<'a> Request<'a> {
     /// The names of values that the cursor sees, with the prelude's own.
     pub fn values(&self) -> Vec<Candidate> {
         let mut out = self.in_scope(|x| self.is_value(x));
-        if self.lookup("prelude").is_none() {
+        // To the files of std it is a module of their own package.
+        let is_std = self.sources.is_std(self.file);
+        if self.lookup("prelude").is_none() && !is_std {
             out.push(Candidate {
                 detail: "module prelude".to_string(),
                 locality: 2,
@@ -168,16 +170,30 @@ impl<'a> Request<'a> {
         of.into_iter().map(method).collect()
     }
 
+    /// The interfaces that the type parameter `param` implements at the
+    /// cursor. The `where` of a type or of an impl gives it to the parameter,
+    /// and that of a function around the cursor to the function.
+    fn bounds(&self, param: ParamId) -> Vec<DeclId> {
+        let around = nomi_query::nodes_at(&self.sources[self.file], self.pos);
+        let around = around.iter();
+        let around = around.filter_map(|x| self.program.declared_by(self.file, x.head.id));
+        let mut out = Vec::new();
+        for decl in [None].into_iter().chain(around.map(Some)) {
+            for bound in self.program.bounds_on(decl, param) {
+                let of = self.program.types.as_named(bound).map(|x| x.0);
+                out.extend(of.filter(|x| !out.contains(x)));
+            }
+        }
+        out
+    }
+
     /// What can follow `object.`.
     pub fn after(&self, object: &Node, is_changed: bool) -> Vec<Candidate> {
         match self.means(object) {
             Some(Means::Module(file)) => return self.members(file, |_| true),
             Some(Means::Param(param)) => {
-                let bounds = &self.program.types.params[param].bounds;
-                let bounds = bounds
-                    .iter()
-                    .filter_map(|x| self.program.types.as_named(*x));
-                let members = bounds.flat_map(|x| self.interface_members(x.0));
+                let bounds = self.bounds(param).into_iter();
+                let members = bounds.flat_map(|x| self.interface_members(x));
                 return self.methods(members.copied());
             }
             Some(Means::Decl(decl)) if self.program.decls[decl].kind == DeclKind::Interface => {

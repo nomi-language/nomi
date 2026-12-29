@@ -101,6 +101,17 @@ impl Catalog {
         self.entries.iter().map(|x| (&*x.name, x.span))
     }
 
+    /// The text of the key `key` of the entry `name`.
+    pub fn value(&self, name: &str, key: &str) -> Option<&str> {
+        let entry = self.entry(name)?;
+        let value = match key {
+            "source" => entry.source.as_ref(),
+            "text" => entry.text.as_ref(),
+            _ => entry.field(key),
+        };
+        value.map(|x| &*x.text)
+    }
+
     /// Whether it has an entry for the phrase or the noun `name`.
     pub fn has(&self, name: &str) -> bool {
         self.entry(name).is_some()

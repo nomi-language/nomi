@@ -162,7 +162,7 @@ impl Program {
 
     /// What `param` is bounded by in a call of `decl`: its own bounds, and
     /// then those of the function's `where`.
-    pub(crate) fn bounds_on(&self, decl: Option<DeclId>, param: ParamId) -> Vec<TypeId> {
+    pub fn bounds_on(&self, decl: Option<DeclId>, param: ParamId) -> Vec<TypeId> {
         let wheres = match decl.map(|x| self.meaning(x)) {
             Some(Meaning::Function(x)) => {
                 let f = self.types.as_func(x.ty);

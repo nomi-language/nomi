@@ -27,6 +27,7 @@ pub fn ask(
     let texts = numbered(&dir.join("texts.jsonl"), "text")?;
     let mut counts = BTreeMap::<(&'static str, String), usize>::new();
     let mut resolves = resolves.into_iter().peekable();
+    let mut inputs = BTreeSet::new();
     for row in completions {
         let at = row["at"].as_str().unwrap_or_default();
         let (path, place) = client.names.asked(&row);
@@ -34,6 +35,13 @@ pub fn ask(
             return Err(format!("{id} completion: no place in {row}").into());
         };
         let uri = nomi_lsp::uri::of(&client.names.path(&path));
+        let is_input = path.ends_with(".toml");
+        if is_input && inputs.insert(path.clone()) {
+            // Only the sources are open from the start.
+            let text = client.names.text(&path).to_string();
+            let document = json!({"uri": uri, "text": text});
+            client.tell("textDocument/didOpen", json!({"textDocument": document}));
+        }
         let context = match row["trigger"].as_str() {
             Some(x) => json!({"triggerKind": 2, "triggerCharacter": x}),
             None => json!({"triggerKind": 1}),
@@ -61,8 +69,11 @@ pub fn ask(
             item
         };
         let theirs: Vec<Value> = numbers.iter().map(of_go).collect();
+        // Go orders what is in a manifest or a catalog by a field that the
+        // export lacks.
+        let is_same = own == theirs || is_input && sorted(&own) == sorted(&theirs);
         let is_partial = |x: &Value| *x == json!(true);
-        let why = if own == theirs {
+        let why = if is_same {
             match is_partial(&answer["isIncomplete"]) == is_partial(&row["answer"]["incomplete"]) {
                 true => String::new(),
                 false => "another incomplete".to_string(),
@@ -71,7 +82,6 @@ pub fn ask(
             let before = client.names.before(&path, place).unwrap_or_default();
             let asked = Asked {
                 root: &client.names.root,
-                path: &path,
                 before,
             };
             asked.reason(&own, &theirs)
@@ -184,10 +194,15 @@ fn has_word(text: &str, name: &str) -> bool {
     text.split(|x| !part(x)).any(|x| x == name)
 }
 
+fn sorted(items: &[Value]) -> Vec<String> {
+    let mut out: Vec<String> = items.iter().map(Value::to_string).collect();
+    out.sort();
+    out
+}
+
 /// Where a completion was asked for.
 struct Asked<'a> {
     root: &'a Path,
-    path: &'a str,
     /// The text before the cursor.
     before: String,
 }
@@ -195,20 +210,12 @@ struct Asked<'a> {
 impl Asked<'_> {
     /// Why a list is another than Go's.
     fn reason(&self, own: &[Value], of_go: &[Value]) -> String {
-        if self.path.ends_with(".toml") {
-            return "a manifest or a catalog, which this server does not complete yet".into();
-        }
         // Its types are kind 6, a variable, which none is.
         let is_variable =
             |x: &Value| x["kind"] == json!(6) && text(x, "label").starts_with(char::is_uppercase);
         if of_go.iter().any(is_variable) {
             return "Go knows no types in a file of std that does not check".into();
         }
-        let sorted = |x: &[Value]| {
-            let mut x: Vec<String> = x.iter().map(Value::to_string).collect();
-            x.sort();
-            x
-        };
         if sorted(own) == sorted(of_go) {
             return "the same items in another order".into();
         }
@@ -261,6 +268,9 @@ impl Asked<'_> {
         if (1..=names.len()).any(is_package) {
             return "Go offers what a package inside the package has".into();
         }
+        if text(item, "detail").starts_with("example from ") {
+            return NOT_IN_A_BODY.into();
+        }
         format!("lacks {}", what(item))
     }
 }
@@ -278,6 +288,9 @@ fn import_of(item: &Value) -> Option<String> {
     Some(import.trim_end_matches(')').to_string())
 }
 
+const NOT_IN_A_BODY: &str = "Go leaves out the literals in the doc of a type's first function";
+const NOT_NAMED: &str = "Go says nothing of a variant whose enum the file does not name";
+
 /// Why the detail of the item `own` is another than that of `of_go`.
 fn detail(own: &Value, of_go: &Value) -> String {
     let (own, of_go) = (text(own, "detail"), text(of_go, "detail"));
@@ -289,6 +302,9 @@ fn detail(own: &Value, of_go: &Value) -> String {
     if of_go.contains("(import ") && own.starts_with(start) {
         return "Go says less of a file that is not open".into();
     }
+    if of_go.starts_with("variant of ") && !own.contains(' ') {
+        return NOT_NAMED.into();
+    }
     if of_go.contains("_>") || of_go.contains("_,") || of_go.contains("?1") {
         return "Go has a type that is not known yet".into();
     }
@@ -297,6 +313,9 @@ fn detail(own: &Value, of_go: &Value) -> String {
 
 /// Why Go, which has `of_go`, does not have `item`.
 fn adds(item: &Value, of_go: &[Value]) -> String {
+    if text(item, "detail").starts_with("example from ") {
+        return NOT_IN_A_BODY.into();
+    }
     let label = text(item, "label");
     if label.starts_with("ToJson.") || label.starts_with("Localize.") {
         return "Go leaves out the stages of ToJson and of Localize".into();
@@ -345,8 +364,11 @@ fn of_docs(own: Option<&str>, of_go: Option<&str>, item: &Value) -> String {
     }
     match (own, of_go) {
         (None, _) => "no documentation",
+        (_, None) if text(item, "detail").starts_with("variant of ") => NOT_NAMED,
         (_, None) => "Go has no documentation",
-        _ => "another documentation",
+        (Some(own), Some(of_go)) => {
+            crate::texts::of_docs(own, of_go).unwrap_or("another documentation")
+        }
     }
     .into()
 }

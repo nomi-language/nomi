@@ -297,6 +297,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
   (`internal/lsp/document_link.go`) looks a module up by one segment of the
   path. It should look up the whole path, `http/testing`.
 
+- **A catalog's completion names the wrong numbers for some plural keys.** The
+  numbers beside a category are looked for up to 1000 and by the rules for
+  counting. French `many`, which 1000000 is, says `fractions`, and so does the
+  `two` of an English `select=ordinal`, which 2 is. `pluralExamples`
+  (`internal/lsp/catalogs.go`) should look where the check of a `.match` does,
+  by the rules that the selector chooses with.
+
 It answers these rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
 rows of the export that differ for it:
 
@@ -348,6 +355,17 @@ rows of the export that differ for it:
 - **A completion offers `json$` and `html$`,** names that the compiler adds.
 - **The literals offered for a type leave out those in the doc of the first
   function in its body.**
+- **Accepting a completion may leave a `}` behind.** Where the file imports from
+  a module with its names on lines of their own, `sqlkit.{` to `}`, the edit that
+  adds to that import ends at the last name, and the text no longer parses.
+  `statementBounds` (`internal/lsp/code_action.go`) looks for the `}` on the
+  line of that name alone. It should end after the `}` on a later line too.
+- **A completion says nothing of a variant whose enum the file does not name.**
+  After `mode: .` it has `variant of RoundingMode` and no documentation. It
+  should have what it has once the enum is imported.
+- **The documentation of a completion leaves out the impls of a type** in a text
+  that does not check, and names the `OptionFrom` that a rule gives a type in
+  some files and not in others.
 - **An error where the text ends may be over the first word of the file,** as
   "expected type name after 'struct'" is. The parser gives it no place. It
   should be over the last word.
