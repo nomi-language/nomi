@@ -446,9 +446,7 @@ same engine with the Rust compiler in it, and `NOMI_ENGINE_BIN` can name it. It
 is a binary of `nomi-compile`, since `nomi-vm` does not depend on the compiler:
 the binary registers one (`nomi_host::compile_with`), and `nomi-rs` does the
 same (`rust/nomi-compile/src/compiler.rs`). `compiler.hover` is unsupported in
-both. An image that the Go `nomi test` writes names no project root, so in one
-of its tests `compiler.run_file` answers an error, and a source finds no
-package or file of the project.
+both.
 
 ```sh
 cargo build --release --manifest-path rust/Cargo.toml -p nomi-compile --bin nomi-engine-compiler
@@ -499,9 +497,11 @@ runs the program as `nomi-engine run` does and every argument is the program's.
 The file needs neither `nomi` nor `nomi-engine` where it runs. The image, with
 the files the program embeds, is read into memory at the start.
 
-`nomi build` refuses `--web`, `--no-vm`, a `--target` other than the machine's
-own, and a program that uses `std::compiler`. `nomi build-vm` is
-refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
+A program that uses `std::compiler` is appended to the `nomi-engine-compiler`
+beside the engine, and without one there `nomi build` says that it needs one.
+
+`nomi build` refuses `--web`, `--no-vm` and a `--target` other than the
+machine's own. `nomi build-vm` is refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
 
 On macOS the linker signs the engine's binary ad hoc, as Go's does `nomi-vm`.
 The appended bytes are not under the signature. The system runs the file all the

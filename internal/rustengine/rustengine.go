@@ -49,10 +49,7 @@ func find() (*Engine, error) {
 		}
 		return &Engine{at}, nil
 	}
-	name := "nomi-engine"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
+	name := binaryName("nomi-engine")
 	if self, err := os.Executable(); err == nil {
 		if beside, err := exec.LookPath(filepath.Join(filepath.Dir(self), name)); err == nil {
 			return &Engine{beside}, nil
@@ -62,6 +59,24 @@ func find() (*Engine, error) {
 		return &Engine{onPath}, nil
 	}
 	return nil, fmt.Errorf("%s=rust: no %s beside nomi or on PATH; %s can name it", ChosenEnv, name, BinaryEnv)
+}
+
+func binaryName(name string) string {
+	if runtime.GOOS == "windows" {
+		return name + ".exe"
+	}
+	return name
+}
+
+// WithCompiler is the engine that has the compiler too, which a program that
+// uses std::compiler needs: the nomi-engine-compiler beside e's binary.
+func (e *Engine) WithCompiler() (*Engine, error) {
+	dir, name := filepath.Dir(e.bin), binaryName("nomi-engine-compiler")
+	at, err := exec.LookPath(filepath.Join(dir, name))
+	if err != nil {
+		return nil, fmt.Errorf("no %s in %s, which a program that uses std::compiler needs", name, dir)
+	}
+	return &Engine{at}, nil
 }
 
 // Binary is the path of the engine's binary, which runs the program of an

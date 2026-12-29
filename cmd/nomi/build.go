@@ -290,13 +290,18 @@ func build(b buildArgs, stderr io.Writer) error {
 }
 
 // runnerFor is the path of the binary that kept's image is added to: the Rust
-// engine, or a runner with the Go VM.
+// engine, with the compiler when the program uses it, or a runner with the Go
+// VM.
 func runnerFor(b buildArgs, kept keptBuild, stderr io.Writer) (string, error) {
 	if b.engine != nil {
-		if what := programBeyondTheEngine(kept); what != "" {
-			return "", notOnTheEngine("build", what)
+		engine := b.engine
+		if kept.UsesCompiler {
+			var err error
+			if engine, err = engine.WithCompiler(); err != nil {
+				return "", fmt.Errorf("nomi build: %w", err)
+			}
 		}
-		return b.engine.Binary(), nil
+		return engine.Binary(), nil
 	}
 	// A program that reaches no optional family's crossing is appended to
 	// the lean runner, a third smaller (runners.Variant), unless it imports
