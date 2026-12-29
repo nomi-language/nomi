@@ -440,6 +440,20 @@ cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engi
 NOMI_ENGINE=rust NOMI_ENGINE_BIN=rust/target/release/nomi-engine nomi run <file>
 ```
 
+`nomi-engine` has no compiler, so a program that calls `std::compiler` stops
+there with `unsupported: host compiler.check`. `nomi-engine-compiler` is the
+same engine with the Rust compiler in it, and `NOMI_ENGINE_BIN` can name it. It
+is a binary of `nomi-compile`, since `nomi-vm` does not depend on the compiler:
+the binary registers one (`nomi_host::compile_with`), and `nomi-rs` does the
+same (`rust/nomi-compile/src/compiler.rs`). `compiler.hover` is unsupported in
+both. An image that the Go `nomi test` writes names no project root, so in one
+of its tests `compiler.run_file` answers an error, and a source finds no
+package or file of the project.
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml -p nomi-compile --bin nomi-engine-compiler
+```
+
 `nomi dap` reads the variable when an editor starts it, so it is set in the
 editor's environment and not in a launch configuration. On the engine a watch,
 a condition or a log message reads a variable or a field of one, and any other
@@ -471,7 +485,7 @@ the `FAIL` lines `nomi test` prints, and the report has them in the file's
 place. The engine runs every case, as `--all` does, and nothing reads or
 writes a stored pass. A case that meets something the engine does not
 implement is reported `BLOCKED` with what it met, such as
-`unsupported: host compiler.check`, and so is one that runs past `--timeout`.
+`unsupported: host compiler.hover`, and so is one that runs past `--timeout`.
 The other cases run, and the command exits with 1.
 
 `nomi test` refuses `--line`, `--run`, `--reaching`, `--changed`, `--watch` and
@@ -1245,7 +1259,8 @@ cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- test test
 
 `nomi-rs build` attaches the image to the engine binary, `nomi-engine`. It takes
 the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
-`PATH`. `--image` writes the image alone.
+`PATH`. A program that uses `std::compiler` is attached to the
+`nomi-engine-compiler` beside that one. `--image` writes the image alone.
 
 `commands_do_the_same` (`rust/nomi-compile/tests/commands/main.rs`) runs each
 command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
@@ -1257,7 +1272,7 @@ paths are absolute, and without `NOMI_GO` the test checks nothing:
 
 ```sh
 go build -o <go nomi> ./cmd/nomi
-cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm --bin nomi-engine
+cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm -p nomi-compile
 NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test commands -- --nocapture
 ```
 

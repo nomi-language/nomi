@@ -47,6 +47,10 @@ impl Context for Caller {
         None
     }
 
+    fn root(&self) -> String {
+        "/root".into()
+    }
+
     fn phrases(&self) -> &PhraseTables {
         &self.phrases
     }

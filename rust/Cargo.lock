@@ -991,6 +991,7 @@ dependencies = [
  "nomi-query",
  "nomi-syntax",
  "nomi-text",
+ "rustc-hash",
 ]
 
 [[package]]
@@ -1010,6 +1011,7 @@ dependencies = [
  "nomi-project",
  "nomi-regex",
  "nomi-report",
+ "nomi-rt",
  "nomi-syntax",
  "nomi-text",
  "nomi-vm",

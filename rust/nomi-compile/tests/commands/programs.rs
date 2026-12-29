@@ -13,6 +13,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("exit.nomi", EXIT),
     ("refused.nomi", REFUSED),
     ("malformed.nomi", MALFORMED),
+    ("compiles.nomi", COMPILES),
     ("no_main.nomi", NO_MAIN),
     ("no_main_tested.nomi", NO_MAIN_TESTED),
     ("unfinished.nomi", UNFINISHED),
@@ -344,6 +345,47 @@ entry_points = ["main"]
 
 [effects.self]
 "#;
+
+/// Checks, formats and runs source. What it runs fails in each way that a
+/// program can.
+const COMPILES: &str = r##"import
+    std::compiler.{self, Diagnostic, Project, RunFile}
+    std::io
+end
+
+fn show(what: String, result: Result<String, String>)
+    io.print("== ${what}")
+    case result
+        Ok(text) -> io.print("Ok [${text}]")
+        Err(text) -> io.print("Err [${text}]")
+    end
+end
+
+fn list(what: String, found: List<Diagnostic>)
+    io.print("== ${what}")
+    Iter.each(found, fn x -> io.print("${x.line}:${x.col}: ${x.message}"))
+end
+
+fn main()
+    show("prints", compiler.run("import std::io\n\nfn main()\n  io.eprint(\"apart\")\n  io.print(\"out\")\nend\n"))
+    show("asserts", compiler.run("import std::assertions.AssertionFailure\n\nfn main() -> Result<Unit, AssertionFailure>\n  a = 1\n  assert a == 2\n  Ok(Unit)\nend\n"))
+    show("errs", compiler.run("fn main() -> Result<Unit, String>\n  Err(\"bad\")\nend\n"))
+    show("exits", compiler.run("import std::process.Exit\n\nfn main() -> Result<Unit, Exit>\n  Err(Exit{code: 3, message: \"\"})\nend\n"))
+    show("cleans up", compiler.run("struct App\n  a: Int\nend\n\nfn close()\n  unreachable \"closed\"\nend\n\nfn boot(startup: Startup) -> Result<App, String>\n  defer close()\n  Ok(App{a: List.length(Startup.args(startup))})\nend\n\nfn main() -> Result<Unit, String>\n  Err(\"in main\")\nend\n"))
+    show("declares no main", compiler.run("pub fn unused() -> Int\n  1\nend\n"))
+    show("nests", compiler.run("import std::compiler\n\nfn main()\n  _ = dbg compiler.run(\"fn main()\\n  _ = dbg 1\\nend\\n\")\nend\n"))
+    show("is a file", compiler.run_file(RunFile{entry_point: "exit"}))
+    show("is no file", compiler.run_file(RunFile{entry_point: "missing"}))
+    show("formats", compiler.format("fn  double(n:Int)->Int\nn*2\nend\n"))
+    list("checks", compiler.check("fn main()\n  _ = missing\nend\n"))
+    list("does not parse", compiler.check("fn main()\n  x = \nend\nfn (\n"))
+    list("a project", compiler.check_project(Project{
+        entry_point: "a",
+        files:       {"a" => "import b\n\npub fn x() -> Int\n  b.x() + no\nend\n", "b" => "pub fn x() -> Int\n  missing\nend\n"},
+    }))
+    list("no project", compiler.check_project(Project{entry_point: "a", files: {}, manifest: Some("[package]\nwhat = 1\n")}))
+end
+"##;
 
 /// A run prints the first of its warnings, and a check both.
 const WARNED: &str = r#"import std::io

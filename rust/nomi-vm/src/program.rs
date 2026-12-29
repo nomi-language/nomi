@@ -166,6 +166,11 @@ impl Program {
         locales.as_deref().map_err(Halt::clone)
     }
 
+    /// The directory its imports were found from.
+    pub(crate) fn root(&self) -> String {
+        String::from_utf8_lossy(&self.image[self.image.root]).into_owned()
+    }
+
     pub(crate) fn phrases(&self) -> &PhraseTables {
         self.phrases.get_or_init(|| phrases::tables(self))
     }

@@ -116,7 +116,7 @@ impl Checker<'_, '_> {
                 id
             }
             None => {
-                let id = self.program().locals.push(local);
+                let id = self.program().add_local(local);
                 self.locals.insert((file, pos), id);
                 id
             }

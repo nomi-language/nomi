@@ -122,6 +122,10 @@ impl Context for Cx<'_> {
         })
     }
 
+    fn root(&self) -> String {
+        self.program.root()
+    }
+
     fn phrases(&self) -> &PhraseTables {
         self.program.phrases()
     }

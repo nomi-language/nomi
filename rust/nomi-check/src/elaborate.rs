@@ -11,14 +11,13 @@
 //! the impl that answers for a value ([`Reach`]) and how it is shown
 //! ([`Form`]).
 
-use std::collections::HashMap;
-
 use nomi_syntax::ast::NodeId;
 
 use crate::arena::{DeclId, FileId, ImplId, ParamId, TypeId};
 use crate::known::Item;
 use crate::names::Name;
 use crate::program::Program;
+use crate::table::HashMap;
 
 /// Records by the file and the node they are about.
 pub type Table<T> = HashMap<(FileId, NodeId), T>;

@@ -11,6 +11,7 @@ nomi-locale = { path = "../nomi-locale" }
 nomi-num = { path = "../nomi-num" }
 nomi-phrase = { path = "../nomi-phrase" }
 nomi-text = { path = "../nomi-text" }
+rustc-hash = "2.1"
 
 # The tests hold what an editor asks to Go's answers.
 [dev-dependencies]

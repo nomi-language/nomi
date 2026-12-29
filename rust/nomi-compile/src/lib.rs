@@ -17,7 +17,8 @@
 //! holds it to its `nomi.toml`'s lists.
 //!
 //! [`command`] is the `nomi` command over these: it finds a program, compiles
-//! it, and runs it, tests it or writes it as an executable.
+//! it, and runs it, tests it or writes it as an executable. [`compiler`] is
+//! what a program that runs reaches through `std::compiler`.
 //!
 //! The adapter decides nothing. What neither the syntax nor the checker says
 //! is a [`Gap`](nomi_build::input::Gap) with its name, and the function that
@@ -25,6 +26,7 @@
 
 pub mod cases;
 pub mod command;
+pub mod compiler;
 pub mod effects;
 mod entries;
 pub mod load;

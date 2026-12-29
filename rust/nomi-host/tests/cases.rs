@@ -333,6 +333,10 @@ impl Context for Program {
         None
     }
 
+    fn root(&self) -> String {
+        String::new()
+    }
+
     fn phrases(&self) -> &PhraseTables {
         &self.phrases
     }

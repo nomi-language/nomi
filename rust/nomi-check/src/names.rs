@@ -1,7 +1,8 @@
 //! Interned names.
 
-use std::collections::HashMap;
 use std::sync::Arc;
+
+use crate::table::HashMap;
 
 /// A name: a declaration's, a field's, a parameter's. A type declared inside
 /// another's name is one name with its dots, `Json.Error`.

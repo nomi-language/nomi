@@ -2,9 +2,7 @@
 # with the reason (main.rs).
 
 # What the Rust engine and compiler lack.
-repository: test tests/01-foundations/if_else :: no std::compiler, which 4 tests call
-repository: test tests/02-testing :: no std::compiler, which 4 tests call
-repository: test tests/16-concurrency :: no std::compiler, which 4 tests call
+repository: test tests/02-testing :: compiler.hover is unsupported, which 2 tests call, and a misplaced |> subtests has a second syntax error
 
 # The lists of effects in nomi.toml are not read. Go holds a program to them
 # with a walk over its lowered form, whose port is a crate of its own,
@@ -16,6 +14,9 @@ check dist/effects :: nothing holds a program to its lists of effects before nom
 # it loads a program. An image holds those functions, and no engine runs them.
 run dist/dated.nomi :: a typed literal is not checked before the run, which stops at it
 check dist/dated.nomi :: a typed literal is not checked, so the program passes
+
+# The Go command attaches a program to nomi-engine, which has no compiler.
+build compiles.nomi && $ compiles :: Go refuses a program that uses std::compiler
 
 # Flags that are refused.
 run --profile hello.nomi :: --profile is refused

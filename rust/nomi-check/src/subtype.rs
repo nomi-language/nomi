@@ -1,10 +1,9 @@
 //! What a subtype's values also are, and the types `and` makes.
 
-use std::collections::HashMap;
-
 use crate::arena::{DeclId, ParamId, TypeId};
 use crate::known::Item;
 use crate::program::{DeclKind, Meaning, Program, Shape};
+use crate::table::HashMap;
 use crate::types::{each_part, TypeKind};
 
 impl Program {

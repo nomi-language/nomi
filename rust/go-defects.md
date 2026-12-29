@@ -228,6 +228,16 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
   only the assertion. (In the Go runner; check the Rust runner when fixing.)
 
+## Programs that run programs (`nomi-compile`)
+
+- **`compiler.run` indents only the first of its analysis errors.** The text is
+  `analysis errors:`, the first error after two spaces, and each other one at
+  the start of its line. All should be indented. (`compiler::image`)
+- **`compiler.run` answers an `Err` for a program that ends with status 0.** A
+  `main` that answers `Err(Exit{code: 0, message: "m"})` succeeds under `nomi
+  run`, and `compiler.run` answers `Err("m")`, without what the program printed.
+  It should answer the output. (`nomi_vm::run_for_another`)
+
 ## Syntax (`nomi-syntax`)
 
 - **A character that is not ASCII, outside a string and a comment,** is one

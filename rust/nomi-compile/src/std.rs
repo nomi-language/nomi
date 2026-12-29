@@ -21,6 +21,12 @@ pub fn sources() -> Result<Sources, Failure> {
     Ok(sources)
 }
 
+/// [`sources`], read once for the process.
+pub fn shared() -> Result<&'static Sources, &'static Failure> {
+    static STD: LazyLock<Result<Sources, Failure>> = LazyLock::new(sources);
+    STD.as_ref()
+}
+
 /// CLDR's data that every locale's needs, and each locale's.
 const LOCALES: [&[u8]; 2] = [
     include_bytes!("../../../internal/cldrfull/root.cldr"),
