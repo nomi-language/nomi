@@ -270,7 +270,9 @@ run dist/effects
 run many
 run empty
 run unfinished.nomi
-run --profile hello.nomi
+run --profile --nothing hello.nomi
+run --profile missing.nomi
+NOMI_PROFILE=0 run hello.nomi
 run --nothing hello.nomi
 repository: run std/int.nomi
 
@@ -306,6 +308,7 @@ check torn.nomi
 check --format short torn.nomi
 check --format json torn.nomi
 check torn_files/main.nomi
+in dist/tearing: check .
 check warned.nomi
 check --hints warned.nomi
 check --format json --hints warned.nomi
@@ -641,3 +644,25 @@ in dist/said: phrases accept en greeting
 in dist/said: phrases accept pl greeting
 in phrases: phrases accept pl items
 in one: phrases accept fr greeting
+
+# --watch.
+in dist/watch: run --watch main.nomi a --b ~ one ~ --b ~ put two.txt words.nomi ~ number two ~ --b ~ put torn.txt words.nomi ~ running again ~ error ~ put three.txt words.nomi ~ number three ~ --b ~ stop
+in dist/watch/endless: run --watch waits.nomi ~ ready ~ put quick.txt waits.nomi ~ running again ~ hello ~ stop
+in dist/watch/endless: run --watch waits.nomi ~ ready ~ stop
+in dist/watch/endless: run --watch spins.nomi ~ ready ~ put quick.txt spins.nomi ~ running again ~ hello ~ stop
+in dist/watch/endless: run --watch reads.nomi < first\nsecond\n ~ got first ~ put reads.txt reads.nomi ~ then got second ~ stop
+in dist/watch/endless: run --watch reads.nomi ~ nothing ~ stop
+in dist/watch: test --watch words_test.nomi ~ 1 failed ~ put two.txt words.nomi ~ words.nomi changed ~ 1 passed ~ stop
+in dist/watch: test --watch --format json words_test.nomi ~ "kind" ~ stop
+in dist/watch: test --watch ~ 1 failed ~ put more.txt more_test.nomi ~ more_test.nomi changed ~ 2 failed ~ stop
+in dist/watch/endless: test --watch t --timeout 0 --run quick ~ 1 passed ~ put t/quick.txt t/slow_test.nomi ~ slow_test.nomi changed ~ no test matches ~ stop
+in one: run --watch ~ hello, one ~ stop
+run --watch --web hello.nomi
+run --port=1 --watch hello.nomi
+run --watch --nothing hello.nomi
+run --watch missing.nomi
+run --watch notes.txt
+run --watch some_test.nomi
+run --watch dist/watch/endless/image.nomic
+test --watch missing
+test --watch --nothing

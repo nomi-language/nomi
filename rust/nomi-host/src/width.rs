@@ -23,7 +23,7 @@ fn cells(c: char) -> Cells {
 }
 
 /// `String.display_width`.
-pub(crate) fn width(s: &str) -> usize {
+pub fn width(s: &str) -> usize {
     let clusters = graphemes(s.as_bytes()).scan(0, |at, cluster| {
         let start = *at;
         *at += cluster.len();

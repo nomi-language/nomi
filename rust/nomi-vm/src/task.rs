@@ -16,6 +16,7 @@ use crate::capture::Captures;
 use crate::debug::Thread;
 use crate::frame::{Ready, Stack};
 use crate::native::Next;
+use crate::profile::{Crossing, Standing};
 use crate::queue::Queue;
 use crate::served::{ConcurrentScope, Member};
 use crate::within::Replaced;
@@ -58,6 +59,8 @@ pub(crate) struct Own {
     pub(crate) replaced: Replaced,
     /// What a debugger keeps of it.
     pub(crate) thread: Option<Box<Thread>>,
+    /// Where it waits, for a profile.
+    pub(crate) waits: Option<Box<Standing>>,
 }
 
 impl Own {
@@ -70,6 +73,7 @@ impl Own {
             forcing: self.forcing.clone(),
             replaced: self.replaced.clone(),
             thread: None,
+            waits: None,
         }
     }
 }
@@ -254,6 +258,11 @@ impl Token {
         self.canceled.has_happened()
     }
 
+    /// Cancels it while nothing waits and nothing is under it.
+    pub(crate) fn cancel_before_a_run(&self) {
+        self.canceled.take();
+    }
+
     pub(crate) fn cancel(self: &Shared<Token>, world: &World) {
         let mut pending = VecDeque::from([self.clone()]);
         while let Some(token) = pending.pop_front() {
@@ -294,6 +303,8 @@ pub(crate) enum Request {
     Rest(u64),
     /// Lets the debugger stop the run here, and answers when it goes on.
     Halt,
+    /// Tells a profile what time a call took, and answers what that came to.
+    Took(Box<(Crossing, Value)>),
     /// Waits, and answers what the source it waits for does, or False when a
     /// time ended the wait. The task can be stopped there when the flag is
     /// set.

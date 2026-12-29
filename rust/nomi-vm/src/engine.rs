@@ -18,7 +18,7 @@
 //! (this crate's documentation, "The debugger's protocol").
 //!
 //! An engine that `nomi build` attached a program to runs that program as `run`
-//! does, and every argument is the program's.
+//! does, and every argument is the program's. `NOMI_PROFILE` profiles it.
 //!
 //! `nomi-engine-compiler` is the same command in a binary that has the
 //! compiler, which it registers first ([`nomi_host::compile_with`]).
@@ -32,6 +32,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use crate::debug::base;
 use crate::{
     attached_image, debug_over, run_listed_tests, run_on, write_standard, Clock, Host, Outcome,
     Pace, Program, Ran, Record, Standard, Wires,
@@ -61,7 +62,7 @@ pub fn engine() -> ExitCode {
 /// Runs what the arguments ask for, or answers `None` when that is nothing.
 fn command(args: &[OsString]) -> Option<Result<Outcome, String>> {
     Some(match args {
-        [mode, image, args @ ..] if mode == "run" => read(image).map(|image| run(image, args)),
+        [mode, image, args @ ..] if mode == "run" => read(image).map(|image| run(image, args, "")),
         [mode, image, args @ ..] if mode == "debug" => {
             read(image).and_then(|image| debug(&image, args))
         }
@@ -92,18 +93,13 @@ fn attached() -> Result<Option<Vec<u8>>, String> {
 }
 
 fn run_attached(image: Vec<u8>, args: &[OsString]) -> Result<Outcome, String> {
-    // The Go VM's executables profile themselves when it is set.
-    const PROFILE: &str = "NOMI_PROFILE";
-    let profile = std::env::var_os(PROFILE).unwrap_or_default();
-    if !profile.is_empty() && profile != "0" {
-        return Ok(Outcome::Unsupported(PROFILE.to_owned()));
-    }
-    Ok(run(image, args))
+    let profile = std::env::var_os("NOMI_PROFILE").unwrap_or_default();
+    Ok(run(image, args, &profile.to_string_lossy()))
 }
 
-fn run(image: Vec<u8>, args: &[OsString]) -> Outcome {
+fn run(image: Vec<u8>, args: &[OsString], profile: &str) -> Outcome {
     let program = match Program::load(&image) {
-        Ok(program) => program,
+        Ok(program) => program.profiled(profile, base),
         Err(halt) => return halt.into(),
     };
     drop(image);

@@ -575,6 +575,8 @@ pub(crate) enum Stop {
     OverBudget,
     /// The main line was not over by its deadline, and stood there.
     OverTime(Vec<Called>),
+    /// Whoever started the run stopped it ([`Stopper`](crate::Stopper)).
+    Asked,
 }
 
 impl Stop {
@@ -583,10 +585,11 @@ impl Stop {
         Stop::Halt(Halt::malformed("a run that nothing ended"))
     }
 
-    /// Why a call of the main line did not answer. Nothing cancels one
-    /// (`raiseCanceled` in rt/concurrent.go).
-    pub(crate) fn of_main(halt: Halt) -> Stop {
+    /// Why a call of the main line in `world` did not answer. Only the
+    /// world's stopper cancels one (`raiseCanceled` in rt/concurrent.go).
+    pub(crate) fn of_main(world: &World, halt: Halt) -> Stop {
         Stop::Halt(match halt {
+            Halt::Canceled if world.stopper.is_stopped() => return Stop::Asked,
             Halt::Canceled => Halt::Fault(Fault::new(
                 "concurrent: cancellation reached a frame with no task to unwind",
             )),
@@ -612,11 +615,21 @@ pub(crate) fn main_task(who: Who) -> Shared<Task> {
 
 impl MainLine {
     pub(crate) fn new(world: Shared<World>) -> MainLine {
-        MainLine {
+        let mut line = MainLine {
             world,
             own: Own::default(),
             task: main_task(Who::Main),
-        }
+        };
+        line.can_be_stopped(true);
+        line
+    }
+
+    /// Whether the world's stopper ends what it calls from now on.
+    pub(crate) fn can_be_stopped(&mut self, can: bool) {
+        self.own.token = match can {
+            true => self.world.stopper.token(),
+            false => Shared::default(),
+        };
     }
 
     pub(crate) fn start_test(&mut self, clock: Clock) {
@@ -625,6 +638,7 @@ impl MainLine {
         self.world.set_clock(clock);
         self.task = main_task(Who::Test);
         self.own.thread = None;
+        self.can_be_stopped(true);
     }
 
     /// Has what runs from now on stopped after this long. The runs from before

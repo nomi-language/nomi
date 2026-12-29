@@ -34,7 +34,7 @@ pub(crate) fn called(program: &Program, stack: &Stack) -> Vec<Called> {
         Seen::Nomi(at, _) => Some(Called {
             name: shown_name(program, at.func),
             pos: site(program, at),
-            entry_line: at.entry_line,
+            entry_line: at.entered.map(|(_, line)| line),
         }),
         _ => None,
     });

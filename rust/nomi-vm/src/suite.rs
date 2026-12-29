@@ -25,6 +25,7 @@ use crate::render;
 use crate::run::{boot, clean_up, ended, run_main, Outcome, Ran};
 use crate::schedule::{Clock, MainLine, Pace, Stop};
 use crate::scope::Runs;
+use crate::stopper::Stopper;
 use crate::world::{locked, Host, World};
 
 /// What a report covers, in its order.
@@ -45,6 +46,8 @@ pub struct Unit {
     pub files: Shared<FileSystem>,
     /// What its `main` and its tests draw on.
     pub display: Option<Shared<Display>>,
+    /// What can stop its run.
+    pub stopper: Stopper,
 }
 
 /// What a run of tests came to.
@@ -89,6 +92,7 @@ pub fn run_unit(
         files: unit.files.clone(),
         display: unit.display.clone(),
         output: Some(sink),
+        stopper: unit.stopper.clone(),
         ..Host::default()
     };
     let world = World::new(unit.program.clone(), steps, pace, host);
@@ -250,7 +254,7 @@ async fn run_case(
     line.world.publish(None);
     let capture = line.own.captures.open_case(shown);
     let captures = line.own.captures.clone();
-    let (mut blocked, mut late) = (None, None);
+    let (mut blocked, mut late, mut was_asked) = (None, None, false);
     let mut ended = run_whole(line, test).await;
     let failure = loop {
         match ended {
@@ -263,6 +267,7 @@ async fn run_case(
                 let text = limit::reached(&line.world.program, test.func, limit, &stack);
                 late.get_or_insert(Failure::Fault(text));
             }
+            Err(Stop::Asked) => was_asked = true,
             Err(stop) => return Err(stop),
         }
         // Nothing of it goes on, but what its boot deferred still runs, as
@@ -270,8 +275,12 @@ async fn run_case(
         line.allow(limit);
         line.world.abandon_tasks();
         line.own.captures.clone_from(&captures);
+        line.can_be_stopped(false);
         ended = clean_up(line).await.map(|_| None);
     };
+    if was_asked {
+        return Err(Stop::Asked);
+    }
     let printed = line.own.captures.close(&capture);
     let case = Case {
         name: line.world.program.str(test.name).to_string(),
@@ -293,6 +302,7 @@ async fn run_whole(line: &mut MainLine, test: &TestCase) -> Result<Option<Failur
         Err(Stop::Halt(Halt::Fault(fault))) => Some(Failure::Fault(fault.to_string())),
         ended => ended?,
     };
+    line.can_be_stopped(false);
     line.drain().await?;
     Ok(match (failure, clean_up(line).await?) {
         (None, cleanup) => cleanup.map(Failure::Fault),

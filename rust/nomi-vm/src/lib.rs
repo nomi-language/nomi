@@ -233,6 +233,15 @@
 //! `wrote` stands among the other events where the program wrote, so a driver
 //! that reads the bytes as it is told of them has them in order with the stops.
 //!
+//! # Profiling
+//!
+//! A program that [`Program::profiled`] answers has its run sampled, and what
+//! took its time printed when `main` is over (`profile.rs`). A thread counts the
+//! milliseconds. The machine is given its steps a few at a time, and charges
+//! what was counted to the stack it finds between them. A call of the engine
+//! itself is wrapped when the program is linked, as a debugged program's is, so
+//! a program with no profile does nothing for it.
+//!
 //! # Tests
 //!
 //! `suite.rs` runs each test on a main line of its own: its group's boot, its
@@ -273,6 +282,10 @@
 //! construction, intrinsic or host function that is not implemented stops the
 //! run, whichever task reaches it, with [`Outcome::Unsupported`] when it is reached, and never before. An
 //! image the compiler does not make stops it with [`Outcome::MachineError`].
+//!
+//! Whoever started a run can stop it too, with the [`Stopper`] it gave the run
+//! (`stopper.rs`). That cancels the main line as the program cancels a task,
+//! and then the program shuts down as it does when `main` is over.
 //!
 //! # Holding it to the Go engine
 //!
@@ -352,6 +365,7 @@ mod output;
 mod parts;
 mod phrases;
 mod pipeline;
+mod profile;
 mod program;
 mod queue;
 mod range;
@@ -364,6 +378,7 @@ mod served;
 mod signals;
 mod slot;
 mod sort;
+mod stopper;
 mod subtests;
 mod suite;
 mod tail;
@@ -391,10 +406,12 @@ pub use inputs::{Input, Inputs};
 pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
-pub use output::{write_standard, Output, Sink};
+pub use output::{drop_standard, write_standard, Output, Sink};
 pub use program::Program;
 pub use record::Record;
 pub use run::{run, run_for_another, run_on, Outcome, Ran, Session};
 pub use schedule::{Clock, Pace};
+pub use signals::hear_command_stops;
+pub use stopper::Stopper;
 pub use suite::{run_tests, run_unit, text_report, Cases, Reports, TestFile, Tested, Unit};
 pub use world::Host;
