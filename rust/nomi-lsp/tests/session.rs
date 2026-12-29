@@ -670,7 +670,7 @@ fn what_can_be_typed_beside_the_source() {
     let (at_catalog, at_manifest) = (folder.uri("locales/pl/cart.toml"), folder.uri("nomi.toml"));
     let mut session = Session::new(&folder.0);
     session.open(&at_catalog, catalog);
-    assert_eq!(labels(&mut session, &at_catalog, (2, 14)), ["$name"]);
+    assert_eq!(labels(&mut session, &at_catalog, (2, 15)), ["name"]);
     session.edit(&at_catalog, &format!("{catalog}\n["));
     assert_eq!(labels(&mut session, &at_catalog, (4, 1)), ["bye"]);
 

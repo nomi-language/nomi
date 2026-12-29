@@ -335,9 +335,9 @@ rows of the export that differ for it:
   function in its body.**
 - **Accepting a completion may leave a `}` behind.** Where the file imports from
   a module with its names on lines of their own, `sqlkit.{` to `}`, the edit that
-  adds to that import ends at the last name (`addImportEdit`,
-  `internal/lsp/code_action.go`), and the text no longer parses. It should end
-  after the `}`.
+  adds to that import ends at the last name, and the text no longer parses.
+  `statementBounds` (`internal/lsp/code_action.go`) looks for the `}` on the
+  line of that name alone. It should end after the `}` on a later line too.
 - **A completion says nothing of a variant whose enum the file does not name.**
   After `mode: .` it has `variant of RoundingMode` and no documentation. It
   should have what it has once the enum is imported.

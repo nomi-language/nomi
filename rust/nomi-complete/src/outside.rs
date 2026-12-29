@@ -57,15 +57,16 @@ fn declaration(node: &Node) -> Option<Declared> {
     }
     let shape = node.kind.inner();
     let function = Function::of(shape);
+    // The first line shows that there is a rule, by having no `end`.
+    let (rule, note) = match &node.kind {
+        NodeKind::TypeDef(x) => (x.rule.as_ref().map(|_| "…"), nomi_hover::subtype_note(x)),
+        _ => (None, String::new()),
+    };
     let detail = match &function {
         Some(function) => signature::written(function),
-        None => signature::type_of(shape, None).unwrap_or_default(),
+        None => signature::type_of(shape, rule).unwrap_or_default(),
     };
     let line = detail.lines().next().unwrap_or_default();
-    let note = match &node.kind {
-        NodeKind::TypeDef(x) => nomi_hover::subtype_note(x),
-        _ => String::new(),
-    };
     let doc = [&**doc, &*note].into_iter().filter(|x| !x.is_empty());
     Some(Declared {
         name: name.to_string(),
