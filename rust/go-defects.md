@@ -363,6 +363,32 @@ rows of the export that differ for it:
   re-exported function, and `Display.to_string(e)`, where definition leads to
   the impl. A call by an alias is marked with the length of the function's own
   name, and a phrase calls functions at lines that no file has.
+- **A hint names the wrong parameter.** `hintCall`
+  (`internal/lsp/inlay_hints.go`) counts the arguments as written. After a pipe
+  the first of them fills the second parameter and is shown the first one's
+  name, and a parameter with a default that is left out moves the names after
+  it. It should read where the checker placed each argument.
+- **A called parameter is shown the names of the function that has it.** In
+  `fn apply(f: fn(Int) -> Int, x: Int)` the call `f(x)` is written `f(f: x)`.
+  A function's type names no parameter, so there should be no hint.
+- **A parameter's name is written at the operator of its argument.** In
+  `area(a + b)` it stands before the `+`. It should stand before `a`.
+- **A hint repeats a type.** A binding written `n: Int = 1` is shown
+  `n: Int: Int`. It should have none.
+- **A hint shows a name that the compiler makes** for a parameter taken apart,
+  `__destr_1_8:`. It should have none.
+- **Some expressions have no hints:** those in a `concurrent` block, a range, a
+  spread, a condition of a `case` with no value, a default and a nested
+  function. The walk does not enter them. A call of a function that an
+  interface gives a type, `Int.min(a, b)`, has none either.
+- **A hint shows a type that is not worked out,** as `: Map<?1, ?2>`.
+- **Some semantic tokens have the wrong length or the wrong kind.** One of no
+  length is made for what the text does not write, and one for a name with a dot
+  can be as long as another name. What `semanticTokens` does not find is
+  colored as a variable. Some names after a dot, a parameter of a host function
+  and a type parameter of a type have no token.
+- **Inline values show `subtype literal`,** the name of the function that the
+  compiler makes for a subtype's rule, and a type that a `case` names.
 
 It copies these:
 

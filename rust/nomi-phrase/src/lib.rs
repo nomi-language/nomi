@@ -13,6 +13,8 @@
 //!   one, and answers the right ones encoded, for [`format_raw`] to read, and
 //!   the reason each other one is refused.
 //!
+//! [`pieces`] is the syntax of a message, which an editor colors.
+//!
 //! [`set_source`] writes the text that a translation was made from into a
 //! catalog.
 //!
@@ -58,5 +60,6 @@ pub use format::{format_raw, noun_raw};
 pub use help::Text;
 pub use language::language_name;
 pub use load::{load_raw, Tables};
+pub use message::{pieces, Piece, PieceKind};
 pub use problem::{Problem, Span};
 pub use table::{Kind, Param};

@@ -17,8 +17,11 @@
 //! It is checked before its program is, with the bodies of no other file, and
 //! what that finds is published at once ([`Checker::early`]). A few kinds of
 //! problem depend on other bodies too, and [`diagnostics::needs_others`] lists
-//! them. The check of the whole program comes behind it and says the rest. No
-//! request reads the first of the two.
+//! them. The check of the whole program comes behind it and says the rest.
+//!
+//! A request that needs no body of another file ([`Reads::Own`]) reads the
+//! first of the two while there is no second, since an editor asks for the
+//! colors of a file at each edit. Every other request reads the second.
 //!
 //! # The program a file is checked in
 //!
@@ -128,11 +131,20 @@ pub struct Ask {
     /// The file that the request is about, or a folder when it looks for the
     /// name of something that is in none.
     pub path: PathBuf,
-    /// A name that the request looks for in all of the project. Without one it
-    /// reads the file's own program alone.
-    pub name: Option<String>,
+    pub reads: Reads,
     /// Gets nothing when the project does not load.
     pub answer: Sender<Vec<Part>>,
+}
+
+/// How much of a program a request reads.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Reads {
+    /// The bodies of the file, and what every file declares.
+    Own,
+    /// All of the file's program.
+    Program,
+    /// The programs of all of the project where this name may be.
+    Project(String),
 }
 
 /// A program, and the files of the project that it is asked about.
@@ -169,6 +181,14 @@ impl Checked {
     }
 }
 
+/// What a check of the edited file alone found.
+struct Early {
+    path: PathBuf,
+    /// Without the bodies of the other files.
+    view: Arc<View>,
+    found: Vec<Value>,
+}
+
 /// What the last check of a whole program said of an open file.
 struct Said {
     /// Where the program starts.
@@ -188,8 +208,9 @@ pub struct Checker {
     unread: Unread,
     /// The file that was edited last, until it is checked.
     edited: Option<PathBuf>,
-    /// What was published of a file before its program was checked.
-    early: Option<(PathBuf, Vec<Value>)>,
+    /// What was published before the program was checked, until something
+    /// changes a text.
+    early: Option<Early>,
     said: BTreeMap<PathBuf, Said>,
     /// The programs that nothing changed since their check, by their entry.
     programs: BTreeMap<PathBuf, Checked>,
@@ -267,6 +288,9 @@ impl Checker {
 
     fn take(&mut self, task: Task) {
         self.unread.taken(&task);
+        if task.changes() {
+            self.early = None;
+        }
         match &task {
             Task::Ask(_) | Task::Closed(_) => {}
             // A text changes only the programs with its file.
@@ -284,7 +308,6 @@ impl Checker {
             Task::Edit(document) => {
                 self.due = Instant::now() + DELAY;
                 self.edited = Some(document.path.clone());
-                self.early = None;
                 self.edit(document);
             }
             Task::Close(document) => {
@@ -366,7 +389,19 @@ impl Checker {
     /// program that one needs.
     fn step(&mut self) {
         if let Some(ask) = self.asks.front() {
-            let (path, name) = (ask.path.clone(), ask.name.clone());
+            let (path, reads) = (ask.path.clone(), ask.reads.clone());
+            if reads == Reads::Own {
+                if self.edited.as_ref() == Some(&path) {
+                    self.hurry();
+                }
+                let early = self.early.as_ref().filter(|x| x.path == path);
+                let own = early.and_then(|x| Some((x.view.clone(), x.view.file(&path)?)));
+                if let Some((view, file)) = own {
+                    let files = vec![file];
+                    self.answer(vec![Part { view, files }]);
+                    return;
+                }
+            }
             let is_folder = path.is_dir();
             let mut own = None;
             if !is_folder {
@@ -382,26 +417,22 @@ impl Checker {
                     return;
                 }
             }
-            let parts = match (own, name) {
-                (Some(own), Some(name)) => {
+            let parts = match (own, reads) {
+                (Some(own), Reads::Project(name)) => {
                     let root = files::root_of(&path, self.folder.as_deref());
                     self.project(&root, Some(&own.view), &name)
                 }
-                (None, Some(name)) if is_folder => self.project(&path, None, &name),
+                (None, Reads::Project(name)) if is_folder => self.project(&path, None, &name),
                 (own, _) => Some(own.into_iter().collect()),
             };
             // It is asked again when a check was stopped.
-            if let Some((parts, ask)) = parts.and_then(|x| Some((x, self.asks.pop_front()?))) {
-                // A request that waits no more reads nothing.
-                _ = ask.answer.send(parts);
+            if let Some(parts) = parts {
+                self.answer(parts);
             }
             return;
         }
-        if let Some(path) = self.edited.take() {
-            if let Some(found) = self.early(&path) {
-                self.publish(self.open[&path].uri.clone(), &found);
-                self.early = Some((path, found));
-            }
+        if self.edited.is_some() {
+            self.hurry();
             return;
         }
         let next = self.first.front().or(self.later.first());
@@ -428,9 +459,27 @@ impl Checker {
                 uri::of(&path)
             }
         };
-        let early = self.early.take_if(|x| x.0 == path);
-        if early.is_none_or(|x| x.1 != found) {
+        let early = self.early.take_if(|x| x.path == path);
+        if early.is_none_or(|x| x.found != found) {
             self.publish(uri, &found);
+        }
+    }
+
+    /// Answers the request that is first.
+    fn answer(&mut self, parts: Vec<Part>) {
+        if let Some(ask) = self.asks.pop_front() {
+            // A request that waits no more reads nothing.
+            _ = ask.answer.send(parts);
+        }
+    }
+
+    /// Checks the edited file alone and publishes what that finds.
+    fn hurry(&mut self) {
+        let early = self.edited.take().and_then(|x| self.early(x));
+        if let Some(early) = early {
+            let uri = self.open[&early.path].uri.clone();
+            self.publish(uri, &early.found);
+            self.early = Some(early);
         }
     }
 
@@ -444,17 +493,18 @@ impl Checker {
     /// What is wrong with the edited file at `path`, by a check of its own
     /// bodies in the program that it was in before the edit. None when there
     /// is nothing to win or the file is in no such program any more.
-    fn early(&self, path: &Path) -> Option<Vec<Value>> {
-        let said = self.said.get(path)?;
+    fn early(&self, path: PathBuf) -> Option<Early> {
+        let said = self.said.get(&path)?;
         let before = self.views.get(&said.entry)?;
         if self.programs.contains_key(&said.entry) || before.paths.len() == 1 {
             return None;
         }
         let entries = std::slice::from_ref(&said.entry);
-        let view = caught(|| self.read(entries, Some(path), Some(&before)));
-        let view = view.ok()?.ok()?;
-        let file = view.file(path)?;
-        Some(self.shown(&view, Some(&said.found)).of(file, None))
+        let view = caught(|| self.read(entries, Some(&path), Some(&before)));
+        let view = Arc::new(view.ok()?.ok()?);
+        let file = view.file(&path)?;
+        let found = self.shown(&view, Some(&said.found)).of(file, None);
+        Some(Early { path, view, found })
     }
 
     /// Writes what is wrong in `view`. `said` is given for one that has not

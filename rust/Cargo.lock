@@ -1223,6 +1223,7 @@ name = "nomi-query"
 version = "0.0.0"
 dependencies = [
  "nomi-check",
+ "nomi-phrase",
  "nomi-syntax",
 ]
 

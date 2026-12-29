@@ -5,8 +5,8 @@
 use nomi_locale::{Data, PluralRules};
 
 use crate::check::{examples, Checker, Keys, Language, DATE_TIME_OPTIONS};
-use crate::message::{is_number, Markup, Message, Operand};
-use crate::problem::{join, At, Span};
+use crate::message::{is_number, pieces, Message, Piece, PieceKind};
+use crate::problem::{join, Span};
 use crate::table::{Param, Signature};
 
 /// A function that a text may call.
@@ -155,43 +155,46 @@ pub struct Text<'a> {
     pub locale: &'a str,
 }
 
-/// What a part of a text is.
-enum Piece<'a> {
-    Keyword(&'static str),
-    Variable(&'a str),
-    Function(&'a str),
-    Option(&'a str, &'a str),
-    /// A key of a variant, for the selector of this number.
-    Key(usize, Option<&'a str>),
-}
-
 impl Text<'_> {
     /// What to say of the byte `at` of the text, and the part of it that this
-    /// is about. None in what a pattern writes, and for a text with an error.
+    /// is about. None in what a pattern writes.
     pub fn help(&self, data: &Data, at: usize) -> Option<(String, Span)> {
-        let message = Message::read(self.text).ok()?;
-        let pieces = pieces(&message, self.text);
-        let mut held = pieces.iter();
-        let own = held.find(|x| (x.0.start..x.0.end).contains(&at));
-        let own = own.or_else(|| {
-            // One that ends here, when no other syntax starts here.
-            let next = self.text.get(at..)?.chars().next();
-            let is_apart = next.is_none_or(char::is_whitespace);
-            pieces.iter().find(|x| is_apart && x.0.end == at)
-        });
-        let (span, piece) = own?;
-        let text = match piece {
-            Piece::Keyword(does) => does.to_string(),
-            Piece::Variable(name) => self.variable(&message, name),
-            Piece::Function(name) => of_function(name),
-            Piece::Option(function, name) => self.option(data, function, name)?,
-            Piece::Key(of, key) => self.key(data, &message, *of, *key)?,
+        let pieces = pieces(self.text);
+        let own = pieces
+            .iter()
+            .position(|x| x.span.start <= at && at < x.span.end);
+        // The end of one, when no other starts there.
+        let own = own.or_else(|| pieces.iter().rposition(|x| x.span.end == at));
+        let (before, piece) = (&pieces[..own?], pieces[own?]);
+        let word = |x: &Piece| &self.text[x.span.start..x.span.end];
+        let own = word(&piece);
+        let message = Message::read(self.text).ok();
+        let text = match piece.kind {
+            PieceKind::Keyword => of_keyword(own)?.to_string(),
+            PieceKind::Variable => self.variable(message.as_ref(), own.strip_prefix('$')?),
+            PieceKind::Function => of_function(own.strip_prefix(':')?),
+            PieceKind::Option => {
+                // It follows its function. The options of a markup have none.
+                let mut before = before.iter().rev();
+                let of = before.find(|x| matches!(x.kind, PieceKind::Function | PieceKind::Markup));
+                let is_attribute = own.starts_with('@');
+                self.option(
+                    data,
+                    word(of.filter(|_| !is_attribute)?).strip_prefix(':')?,
+                    own,
+                )?
+            }
+            PieceKind::Name => self.key(data, &message?, piece.span)?,
+            PieceKind::Markup | PieceKind::Number | PieceKind::Quoted | PieceKind::Mark => {
+                return None;
+            }
         };
-        Some((text, *span))
+        Some((text, piece.span))
     }
 
-    fn variable(&self, message: &Message, name: &str) -> String {
-        let declared = message.declarations.iter().find(|x| *x.name == *name);
+    fn variable(&self, message: Option<&Message>, name: &str) -> String {
+        let mut declared = message.into_iter().flat_map(|x| &x.declarations);
+        let declared = declared.find(|x| *x.name == *name);
         let of = declared.map(|x| &self.text[x.span.start..x.span.end]);
         if let Some(of) = of.filter(|_| declared.is_some_and(|x| x.local)) {
             return format!("```\n{of}\n```\n\nA variable this text declares.");
@@ -244,9 +247,15 @@ impl Text<'_> {
         Some(out)
     }
 
-    /// What the key `key` of the selector number `of` is for. `*` is for what
-    /// no other key names.
-    fn key(&self, data: &Data, message: &Message, of: usize, key: Option<&str>) -> Option<String> {
+    /// What the key of a variant at `span` is for. `*` is for what no other key
+    /// names.
+    fn key(&self, data: &Data, message: &Message, span: Span) -> Option<String> {
+        let mut keys = message
+            .variants
+            .iter()
+            .flat_map(|x| x.keys.iter().enumerate());
+        let (of, key) = keys.find(|x| x.1.span == span)?;
+        let key = key.is.as_deref();
         let language = Language::of(data, self.locale);
         let signature = match self.params {
             Some(params) => Signature {
@@ -315,56 +324,13 @@ impl Text<'_> {
     }
 }
 
-/// The parts of a text that there is something to say of.
-fn pieces<'a>(message: &'a Message, text: &str) -> Vec<(Span, Piece<'a>)> {
-    const INPUT: &str = "`.input {$name :function options}` annotates a parameter: every use of `$name` in the text formats and selects with that function.";
-    const LOCAL: &str = "`.local $name = {expression}` names a value for the rest of the text: a parameter or literal with a function and options.";
-    const MATCH: &str = "`.match $name ...` picks one variant by the selectors' values: each variant's keys are matched in order, and the variant of `*` keys is the fallback.";
-    let mut out = Vec::new();
-    // `.input`, `.local` and `.match` are of one length.
-    let keyword = |start: usize| Span::new(start, start + ".input".len());
-    for declaration in &message.declarations {
-        let does = if declaration.local { LOCAL } else { INPUT };
-        out.push((keyword(declaration.span.start), Piece::Keyword(does)));
-        if declaration.local {
-            let name = &declaration.name;
-            out.push((name.span, Piece::Variable(name)));
-        }
-    }
-    if let Some(first) = message.selectors.first() {
-        let start = text[..first.span.start].rfind(".match");
-        out.extend(start.map(|x| (keyword(x), Piece::Keyword(MATCH))));
-    }
-    for name in &message.selectors {
-        out.push((name.span, Piece::Variable(name)));
-    }
-    for variant in &message.variants {
-        for (i, key) in variant.keys.iter().enumerate() {
-            out.push((key.span, Piece::Key(i, key.is.as_deref())));
-        }
-    }
-    for expression in message.expressions() {
-        out.extend(expression.operand.as_ref().and_then(variable));
-        if let Some(of) = &expression.function {
-            let start = of.span.start;
-            let span = Span::new(start, start + 1 + of.name.len());
-            out.push((span, Piece::Function(&of.name)));
-            for (name, value) in &of.options {
-                out.push((name.span, Piece::Option(&of.name, name)));
-                out.extend(variable(value));
-            }
-        }
-    }
-    let values = message.markups().flat_map(|x: &Markup| &x.options);
-    out.extend(values.filter_map(|x| variable(&x.1)));
-    out
-}
-
-fn variable(of: &At<Operand>) -> Option<(Span, Piece<'_>)> {
-    match &of.is {
-        Operand::Variable(name) => Some((of.span, Piece::Variable(name))),
-        Operand::Literal(_) => None,
-    }
+fn of_keyword(word: &str) -> Option<&'static str> {
+    Some(match word {
+        ".input" => "`.input {$name :function options}` annotates a parameter: every use of `$name` in the text formats and selects with that function.",
+        ".local" => "`.local $name = {expression}` names a value for the rest of the text: a parameter or literal with a function and options.",
+        ".match" => "`.match $name ...` picks one variant by the selectors' values: each variant's keys are matched in order, and the variant of `*` keys is the fallback.",
+        _ => return None,
+    })
 }
 
 fn of_function(name: &str) -> String {
@@ -511,19 +477,5 @@ mod tests {
         let options: Vec<&str> = datetime.options.iter().map(|x| x.0).collect();
         let values: Vec<&str> = DATE_TIME_OPTIONS.iter().map(|x| x.0).collect();
         assert_eq!(options, values);
-    }
-
-    #[test]
-    fn each_part_of_a_text_is_found() {
-        let text = ".input {$n :integer select=ordinal}\n.local $m = {$n}\n.match $n\none {{{$m} a}}\n* {{{$n :offset}}}";
-        let message = Message::read(text).expect("a message");
-        let mut found = pieces(&message, text);
-        found.sort_by_key(|x| x.0.start);
-        let found: Vec<&str> = found.iter().map(|x| &text[x.0.start..x.0.end]).collect();
-        let all = [
-            ".input", "$n", ":integer", "select", ".local", "$m", "$n", ".match", "$n", "one",
-            "$m", "*", "$n", ":offset",
-        ];
-        assert_eq!(found, all);
     }
 }

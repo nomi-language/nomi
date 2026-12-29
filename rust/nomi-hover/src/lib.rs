@@ -42,8 +42,7 @@
 //!
 //! A hover has no line for the effects of a function, and none for the value
 //! of a literal that only running code finds. Both need the lowered program.
-//! It does not say what a conversion costs, which the checker does not record,
-//! and has nothing in the text of a `phrase` or a `noun` with an error.
+//! It does not say what a conversion costs, which the checker does not record.
 //!
 //! The Go code (`internal/hoverdoc`) is the specification of the text.
 
