@@ -431,6 +431,38 @@ fn the_places_of_a_name() {
 }
 
 #[test]
+fn what_a_place_says() {
+    let folder = Folder::new("hover", &[("main.nomi", MAIN), ("shapes.nomi", SHAPES)]);
+    let uri = folder.uri("main.nomi");
+    let line = MAIN.lines().position(|x| x.contains("area(")).unwrap() as u32;
+    let text = MAIN.lines().nth(line as usize).unwrap();
+    let name = text.find("area(").unwrap() as u32;
+    let mut session = Session::new(&folder.0);
+    session.open(&uri, MAIN);
+    let found = session.ask_at("textDocument/hover", &uri, (line, name), json!({}));
+    let found = found.unwrap();
+    assert_eq!(found["contents"]["kind"], "markdown");
+    let says = found["contents"]["value"].as_str().unwrap();
+    assert!(
+        says.starts_with("```nomi\nfn area(side: Int) -> Int\n```"),
+        "{says}"
+    );
+    let range = json!({
+        "start": {"line": line, "character": name},
+        "end": {"line": line, "character": name + 4},
+    });
+    assert_eq!(found["range"], range);
+    let place = (line, name + 5);
+    let found = session.ask_at("textDocument/signatureHelp", &uri, place, json!({}));
+    let found = found.unwrap();
+    assert_eq!(found["signatures"][0]["label"], "fn area(side: Int) -> Int");
+    assert_eq!(found["activeParameter"], 0);
+    // Nothing is there.
+    let found = session.ask_at("textDocument/hover", &uri, (line, 0), json!({}));
+    assert_eq!(found, Ok(Value::Null));
+}
+
+#[test]
 fn the_calls_of_a_function() {
     let main = format!("import std::io\n{MAIN}");
     let folder = Folder::new("calls", &[("main.nomi", &main), ("shapes.nomi", SHAPES)]);

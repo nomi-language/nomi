@@ -358,6 +358,35 @@ No crate has a place for the rest yet:
 - **"Pattern match" on a call that answers a `Bool` writes `.False(value)` and
   `.True(value)`.** Those variants hold nothing. The checker accepts them, as
   "The checker" below says.
+- **Signature help finds a callee by its bare name.** It reads the word before
+  the `(` and looks it up in the names of the file. A function of a module
+  (`strings.join(`), of a type (`Bytes.to_list(`), a local and a field have no
+  help, and a parameter list that a declaration writes is taken for a call of
+  it. A name that hides another gets the wrong one. It counts the commas in
+  the text, so one in a string moves the parameter, and so does a piped call,
+  whose first argument is the piped value. (`nomi-hover` answers from the
+  checked call.)
+- **Signature help leaves out the type parameters of a host function:**
+  `io.print(` shows `fn print(value: T) -> Unit`. (`nomi-hover` writes
+  `fn print<T>(value: T) -> Unit`, as the hover does.)
+- **A hover on the first function of a type's body shows the impl** that the
+  parser makes of the type's functions, `Opens `Point` for type-qualified
+  functions.`, since the two have one position. (`nomi-hover` shows the
+  function.)
+- **`noun` and `embed` have no hover, and `phrase` has one that starts after its
+  second byte.** Before that it is the hover of the phrase's function.
+  (`nomi-hover` shows the word's text on all of each.)
+- **A variant that is named through a module has no hover** where the text gives
+  it fields, as in `sql.Error.Database{code:}`. The brackets of its pattern say
+  that it matches a `Error`, and not `Error.Database`. (`nomi-hover` shows the
+  variant.)
+- **The range of a hover on a literal argument is as long as its value's
+  text.** On `0.0` it is one byte. (`nomi-hover` has the literal as written.)
+- **A keyword shows its general text where its construct is not found:** the
+  `fn` of some lambdas has the text of a declaration, and the `or` between two
+  patterns that of the operator.
+- **A hover on the text of an `Html` literal can show `std::html`,** as
+  `html$`, a name that the compiler adds and the file does not have.
 - **A hover's cost grows with the square of the file.** `hoverdoc.SyntaxAt` walks
   the whole file, and for each lambda a call is given `TokenAt` looks at every
   token. A hover in `std/calendar.nomi`, of 112 KB, takes about 40 ms.

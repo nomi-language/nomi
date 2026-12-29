@@ -1,5 +1,6 @@
 //! What every task of a program's run reaches and none owns.
 
+use std::collections::HashMap;
 use std::io::Read;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
@@ -245,6 +246,55 @@ impl World {
             date: Mutex::new(*locked(&self.date)),
             debug: self.debug.clone(),
             ..World::new(self.program.clone(), steps, pace, host)
+        }
+    }
+
+    /// A world for a function of `program` to run in while this one stands. It
+    /// has what this one's program has come to: the bindings it computed, the
+    /// app fields, the date and the files it named. What the function binds or
+    /// starts is its own. What it writes goes where this one's writes go.
+    pub(crate) fn beside(&self, program: Shared<Program>, steps: u64) -> World {
+        let date = *locked(&self.date);
+        let clock = match date {
+            None => Clock::Real,
+            Some(_) => Clock::Moved(self.wall_clock()),
+        };
+        let pace = Pace {
+            clock,
+            workers: 1,
+            shuffled: None,
+        };
+        let this = self.shared();
+        let host = Host {
+            files: self.files.clone(),
+            display: self.display.clone(),
+            args: self.args.clone(),
+            env: self.env.clone(),
+            output: Some(Box::new(move |to, octets| {
+                if let Some(world) = this.upgrade() {
+                    world.write(to, octets);
+                }
+            })),
+            standard: self.standard,
+            ..Host::default()
+        };
+        let known = self.bindings.iter().enumerate();
+        let known: HashMap<&str, &Value> = known
+            .filter_map(|(at, cell)| {
+                let (sym, _) = self.program.initializer(at)?;
+                Some((&**self.program.symbol(sym), cell.value()?))
+            })
+            .collect();
+        let bindings = (0..program.bindings()).map(|at| {
+            let sym = program.initializer(at).map(|x| x.0);
+            let value = sym.and_then(|sym| known.get(&**program.symbol(sym)));
+            value.map_or_else(Cell::default, |&value| Cell::of(value.clone()))
+        });
+        World {
+            bindings: bindings.collect(),
+            app: Mutex::new(self.app()),
+            embedded: Mutex::new(locked(&self.embedded).clone()),
+            ..World::new(program, steps, pace, host)
         }
     }
 

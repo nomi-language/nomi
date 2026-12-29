@@ -11,13 +11,14 @@ use crate::control::emit_param;
 use crate::doc::{cat, concat, group, join, text, Doc, Hard, Nil, WIDTH};
 use crate::emit::{
     close_body, emit, emit_binding, emit_block, emit_members, emit_name, emit_setup,
-    emit_statements, emit_string_node, emit_value_after, emit_with_trivia, is_import,
-    leading_comments, measured, statement_sequence, subtests_header, wants_blank_between,
-    with_trivia_parts, Leading, Statement,
+    emit_string_node, emit_value_after, emit_with_trivia, is_import, leading_comments, measured,
+    statement_sequence, subtests_header, wants_blank_between, with_trivia_parts, Leading,
+    Statement,
 };
 use crate::layout::render;
 use crate::list::{any_comments, around, keeps_broken_lines, same_line_comment, List};
 use crate::pattern::emit_pattern;
+use crate::render_attached;
 use crate::tree::{body, comments, has_comment, has_leading_blank, is_blank, is_comment, Body};
 use crate::types::{conjunction, emit_fields, type_doc, type_params};
 
@@ -147,8 +148,7 @@ fn docs<'a>(doc: &'a str, tests: &'a [Syntax<AttachedTest>]) -> Doc<'a> {
 /// A test in a doc comment. Its body is laid out as a file's is, and then
 /// each line is prefixed.
 fn emit_attached(test: &AttachedTest) -> Doc<'_> {
-    let body = render(&emit_statements(&test.body.kind.stmts, false), WIDTH);
-    let body = body.strip_suffix('\n').unwrap_or(&body);
+    let body = render_attached(test);
     let mut lines = Vec::new();
     if !body.is_empty() {
         let text_from = body.trim_start_matches('\n');

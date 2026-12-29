@@ -39,7 +39,28 @@ pub struct Source {
     starts: OnceLock<Vec<usize>>,
 }
 
+/// What the parser reads of a text that has no syntax errors.
+fn whole(text: &str) -> Result<Recovered, Failure> {
+    Ok(Recovered {
+        nodes: parse_file(&lex(text.as_bytes()))?.nodes,
+        errors: Vec::new(),
+        damaged: Vec::new(),
+    })
+}
+
 impl Source {
+    fn new(package: &str, module: &str, text: &str, read: Recovered) -> Source {
+        Source {
+            module: module.into(),
+            package: package.into(),
+            text: text.into(),
+            tree: read.nodes,
+            errors: read.errors,
+            damaged: read.damaged,
+            starts: OnceLock::new(),
+        }
+    }
+
     /// The line `n` of the text, from 1, without its line feed.
     pub fn line(&self, n: u32) -> Option<&str> {
         let starts = self.starts.get_or_init(|| {
@@ -283,12 +304,20 @@ impl Sources {
     /// Parses `text` and adds it as `module` of `package`, or answers its
     /// first error.
     pub fn add(&mut self, package: &str, module: &str, text: &str) -> Result<FileId, Failure> {
-        let read = Recovered {
-            nodes: parse_file(&lex(text.as_bytes()))?.nodes,
-            errors: Vec::new(),
-            damaged: Vec::new(),
-        };
+        let read = whole(text)?;
         Ok(self.put(package, module, text, read))
+    }
+
+    /// Has `file` hold `text`, as [`Sources::add`] parses it, in the place of
+    /// its own. It keeps its id, its module, its package and its catalogs. On
+    /// an error it is as it was.
+    pub fn replace(&mut self, file: FileId, text: &str) -> Result<(), Failure> {
+        let (package, module) = (self[file].package.clone(), self[file].module.clone());
+        if &*package == "std" {
+            self.checked = None;
+        }
+        self.files[file] = Arc::new(Source::new(&package, &module, text, whole(text)?));
+        Ok(())
     }
 
     /// [`Sources::add`] of many modules, each with its text. They are parsed
@@ -347,15 +376,8 @@ impl Sources {
         if package == "std" {
             self.checked = None;
         }
-        let id = self.files.push(Arc::new(Source {
-            module: module.into(),
-            package: package.into(),
-            text: text.into(),
-            tree: read.nodes,
-            errors: read.errors,
-            damaged: read.damaged,
-            starts: OnceLock::new(),
-        }));
+        let source = Source::new(package, module, text, read);
+        let id = self.files.push(Arc::new(source));
         self.modules.insert(module.into(), id);
         id
     }
@@ -535,7 +557,7 @@ impl Sources {
 
     /// What the directory that `path` names in an import in `from` holds that
     /// an import can name. Nothing when it is none.
-    pub(crate) fn listing(&self, from: FileId, path: &[&str]) -> Listing {
+    pub fn listing(&self, from: FileId, path: &[&str]) -> Listing {
         let led = self.led(from, path);
         let (package, below) = (led.package, led.inside);
         let folder = self.packages.get(package).and_then(|x| x.files.as_ref());
@@ -575,6 +597,13 @@ impl Sources {
         out
     }
 
+    /// The package that the first name of `path`, of an import in `from`,
+    /// names. None for a file or a directory of the own package.
+    pub fn package_named<'p>(&'p self, from: FileId, path: &'p [&'p str]) -> Option<&'p str> {
+        let led = self.led(from, path);
+        led.is_named.then_some(led.package)
+    }
+
     /// What follows the name of a package in `path`, of an import in `from`.
     pub(crate) fn below_root<'p>(&'p self, from: FileId, path: &'p [&'p str]) -> &'p [&'p str] {
         self.led(from, path).inside
@@ -612,11 +641,11 @@ struct Led<'p> {
 
 /// The names in a directory that an import can name, in order.
 #[derive(Default)]
-pub(crate) struct Listing {
+pub struct Listing {
     /// Its Nomi files, without their extension.
-    pub(crate) files: Vec<Box<str>>,
+    pub files: Vec<Box<str>>,
     /// The directories that are no package's root.
-    pub(crate) directories: Vec<Box<str>>,
+    pub directories: Vec<Box<str>>,
 }
 
 /// Whose a directory is.
@@ -749,6 +778,25 @@ mod tests {
         assert!(!new.is_empty());
         assert!(new.iter().all(|&x| program.decls[x].file == file));
         assert_eq!(program.new_files(&sources), [file]);
+    }
+
+    #[test]
+    fn a_file_with_another_text_has_the_same_id() {
+        let mut sources = checked();
+        let file = sources
+            .add("", "main", "struct Two\nend\n")
+            .expect("it parses");
+        let before = sources.clone();
+        assert!(sources.replace(file, "struct\n").is_err());
+        assert_eq!(&*sources[file].text, "struct Two\nend\n");
+        sources
+            .replace(file, "struct Three\nend\n")
+            .expect("it parses");
+        assert_eq!(sources.find("main"), Some(file));
+        assert_eq!(sources.ids().count(), before.ids().count());
+        assert!(sources.checked.is_some());
+        assert_eq!(&*sources[file].text, "struct Three\nend\n");
+        assert_eq!(&*before[file].text, "struct Two\nend\n");
     }
 
     #[test]

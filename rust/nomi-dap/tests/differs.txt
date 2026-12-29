@@ -1,43 +1,6 @@
-# These need an expression that is not a name or a path of fields, which the
-# engine cannot take in yet. A step after one that was refused differs too.
-# In StopAtAFunctionsFirstStatement, Go also has a function of std to suggest that
-# the program does not reach. The image here has only those it does.
-TestFunctionBreakpoints_StopAtAFunctionsFirstStatement-1 step 11: {"body":{"stackFrames":[{"column":5,"id":1,"line":12,"name":"ident","source":{"name":"tiny_bank.nomi","path":"internal/dap/testdata/tiny_bank.nomi"}},{"column":…
-TestFunctionBreakpoints_StopAtAFunctionsFirstStatement-1 step 13: {"body":{"variables":[{"declarationLocationReference":1,"name":"x","type":"Int","value":"55","variablesReference":0}]},"command":"variables","success":true,"typ…
-TestFunctionBreakpoints_StopAtAFunctionsFirstStatement-1 step 16: {"body":{"stackFrames":[{"column":5,"id":1,"line":12,"name":"ident","source":{"name":"tiny_bank.nomi","path":"internal/dap/testdata/tiny_bank.nomi"}},{"column":…
-TestFunctionBreakpoints_StopAtAFunctionsFirstStatement-1 step 18: {"body":{"variables":[{"declarationLocationReference":1,"name":"x","type":"String","value":"\"done\"","variablesReference":0}]},"command":"variables","success":…
-TestFunctionBreakpoints_StopAtAFunctionsFirstStatement-1 step 20: no event stopped
-TestFunctionBreakpoints_StopAtAFunctionsFirstStatement-1 step 4: {"body":{"breakpoints":[{"id":1,"line":16,"source":{"name":"tiny_bank.nomi","path":"internal/dap/testdata/tiny_bank.nomi"},"verified":true},{"message":"`n > 10`…
-TestSession_AnExpressionReadsTheAppFieldsInForce-1 step 10: `over?(n)` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_AnExpressionReadsTheAppFieldsInForce-1 step 14: `App.limit + n` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_AnExpressionReadsTheAppFieldsInForce-1 step 15: `over?(n)` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_AnExpressionReadsTheAppFieldsInForce-1 step 9: `App.limit + n` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_AnUnboundedExpressionIsRefusedAsUnbounded-1 step 10: `String.repeat(label, 3) // allow effects` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_AnUnboundedExpressionIsRefusedAsUnbounded-1 step 9: `String.repeat(label, 3)` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_ConditionsHitCountsAndLogpoints-1 step 4: {"body":{"breakpoints":[{"line":29,"message":"`i == 3` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet","source":{"…
-TestSession_ConditionsHitCountsAndLogpoints-1 step 7: no event stopped
-TestSession_EvaluatesInTheStoppedFrame-1 step 13: `norm(p) + Iter.count(xs)` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesInTheStoppedFrame-1 step 14: `Point{x: p.y, y: p.x}` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesInTheStoppedFrame-1 step 15: no variables 2; the program resumed
-TestSession_EvaluatesInTheStoppedFrame-1 step 16: `xs |> Iter.map(fn x -> x * label.length) |> Iter.to_list()` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesInTheStoppedFrame-1 step 17: `xs |> Iter.map(fn x -> x * 10) |> Iter.to_list()` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesInTheStoppedFrame-1 step 18: `io.print("from the console")` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesInTheStoppedFrame-1 step 19: `io.print("from the console") // allow effects` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesInTheStoppedFrame-1 step 20: `io.print("from a hover") // allow effects` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesInTheStoppedFrame-1 step 21: `spin(0)` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesInTheStoppedFrame-1 step 22: `nosuch + 1` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesInTheStoppedFrame-1 step 23: {"body":{"indexedVariables":3,"result":"[1, 2, 3]","type":"List<Int>","variablesReference":2},"command":"evaluate","success":true,"type":"response"}
-TestSession_EvaluatesInTheStoppedFrame-1 step 25: {"body":{"category":"stdout","output":"25 3\n"},"event":"output","type":"event"}
-TestSession_EvaluatesTypesFromFilesTheFrameDoesNotImport-1 step 13: `Option.with_default(option, 0) + 1` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesTypesFromFilesTheFrameDoesNotImport-1 step 14: `f(5)` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesTypesFromFilesTheFrameDoesNotImport-1 step 15: `option |> Option.map(f)` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesTypesFromFilesTheFrameDoesNotImport-2 step 11: `c.x + c.y` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesTypesFromFilesTheFrameDoesNotImport-2 step 12: `geo.corner(c.x)` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_EvaluatesTypesFromFilesTheFrameDoesNotImport-2 step 13: no variables 3; the program resumed
-TestSession_EvaluatesTypesFromFilesTheFrameDoesNotImport-2 step 14: `[c, c] |> Iter.count()` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestSession_TupleItemsByOrdinal-1 step 19: `pair.0` is not a variable here or a field of one, and the debugger cannot evaluate anything else yet
-TestTravel_ReverseContinueToAConditionalBreakpoint-1 step 4: {"body":{"breakpoints":[{"line":4,"message":"`Int.remainder(n, 2) == 0` is not a variable here or a field of one, and the debugger cannot evaluate anything else…
-TestTravel_ReverseContinueToAConditionalBreakpoint-1 step 9: no event stopped
+# Go also has a function of std to suggest that the program does not reach. The
+# image here has only those it does.
+TestFunctionBreakpoints_StopAtAFunctionsFirstStatement-1 step 4: {"body":{"breakpoints":[{"id":1,"line":16,"source":{"name":"tiny_bank.nomi","path":"internal/dap/testdata/tiny_bank.nomi"},"verified":true},{"id":2,"line":7,"so…
 
 # The Go test alters the recording inside the Go VM, so that a replay does not
 # match it. Nothing alters it here, and the program goes on.

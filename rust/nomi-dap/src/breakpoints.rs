@@ -18,11 +18,13 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use nomi_lsp::library::Library;
-use nomi_vm::{Arrival, Breakpoint, Decides, FunctionBreakpoint, Hit, Named, Stop};
+use nomi_vm::{
+    Arrival, Breakpoint, Decides, FunctionBreakpoint, Hit, Inspected, Named, Position, Stop, Typed,
+};
 use serde_json::{json, Value};
 
 use crate::client::{range, text, Client, Request};
-use crate::evaluate::{check, evaluate};
+use crate::evaluate::{At, Expressions};
 use crate::inspect::source;
 use crate::launch::position_name;
 use crate::session::Session;
@@ -71,7 +73,7 @@ impl Session {
         for asked in asked {
             let line = line_of(asked).unwrap_or(0);
             let mut answer = json!({"verified": false, "line": line, "source": of});
-            match self.decides(asked, line) {
+            match self.decides(asked, line, || self.debugger.names_on(&file, line)) {
                 Ok(decides) => {
                     set.push(Breakpoint { line, decides });
                     at.push(out.len());
@@ -106,9 +108,14 @@ impl Session {
         let (mut set, mut at) = (Vec::new(), Vec::new());
         for asked in request.items("breakpoints") {
             let mut answer = json!({"verified": false});
-            match self.decides(asked, 0) {
+            let name = text(asked, "name").trim().to_string();
+            // A function's has no message.
+            let asked = json!({
+                "condition": asked["condition"],
+                "hitCondition": asked["hitCondition"],
+            });
+            match self.decides(&asked, 0, || self.debugger.names_in(&name)) {
                 Ok(decides) => {
-                    let name = text(asked, "name").trim().to_string();
                     set.push(FunctionBreakpoint { name, decides });
                     at.push(out.len());
                 }
@@ -140,8 +147,14 @@ impl Session {
     }
 
     /// What a breakpoint decides, or `None` for one that always stops. `line`
-    /// is where the client has it.
-    fn decides(&self, asked: &Value, line: i32) -> Result<Option<Decides>, String> {
+    /// is where the client has it, and `there` finds where it stops and the
+    /// names there, for which its expressions are checked.
+    fn decides(
+        &self,
+        asked: &Value,
+        line: i32,
+        there: impl FnOnce() -> Option<(Position, Vec<Typed>)>,
+    ) -> Result<Option<Decides>, String> {
         let condition = text(asked, "condition").trim().to_string();
         let count = Count::of(text(asked, "hitCondition"))?;
         let message = match text(asked, "logMessage") {
@@ -151,17 +164,27 @@ impl Session {
         if condition.is_empty() && count.is_none() && message.is_none() {
             return Ok(None);
         }
-        if !condition.is_empty() {
-            check(&condition)?;
-        }
-        for part in message.iter().flatten() {
-            if let Part::Expression(expression) = part {
-                check(expression)?;
+        if let Some((pos, names)) = there().filter(|_| !self.config.no_debug) {
+            let check = |what: &str, text: &str| {
+                let ty = self.expressions.check(&pos.file, &names, text);
+                ty.map_err(|why| format!("{what} does not compile: {why}"))
+            };
+            if !condition.is_empty() {
+                match &*check("the condition", &condition)? {
+                    "Bool" => {}
+                    ty => return Err(not_a_bool(ty)),
+                }
+            }
+            for part in message.iter().flatten() {
+                if let Part::Expression(text) = part {
+                    check(&format!("{{{text}}} in the log message"), text)?;
+                }
             }
         }
         let decision = Decision {
             client: self.client.clone(),
             std: self.std.clone(),
+            expressions: self.expressions.clone(),
             line,
             condition,
             count,
@@ -200,9 +223,16 @@ fn unknown(name: &str, found: &Named) -> String {
     }
 }
 
+fn not_a_bool(ty: &str) -> String {
+    let is_vowel = ty.starts_with(|c| "AEIOUaeiou".contains(c));
+    let article = if is_vowel { "an" } else { "a" };
+    format!("the condition is {article} {ty}, not a Bool")
+}
+
 struct Decision {
     client: Arc<Client>,
     std: Arc<Library>,
+    expressions: Arc<Expressions>,
     line: i32,
     condition: String,
     count: Option<Count>,
@@ -265,15 +295,20 @@ impl Decision {
         if self.condition.is_empty() {
             return Ok(true);
         }
-        let value = evaluate(arrival.names, &self.condition)?.value;
+        let value = self.value(arrival, &self.condition)?;
         match &*value.type_name() {
             "Bool" => Ok(value.text() == "True"),
-            ty => {
-                let is_vowel = ty.starts_with(|c| "AEIOUaeiou".contains(c));
-                let article = if is_vowel { "an" } else { "a" };
-                Err(format!("the condition is {article} {ty}, not a Bool"))
-            }
+            ty => Err(not_a_bool(ty)),
         }
+    }
+
+    fn value(&self, arrival: &Arrival<'_>, text: &str) -> Result<Inspected, String> {
+        let at = At {
+            file: &arrival.pos.file,
+            names: arrival.names,
+            standing: arrival.standing,
+        };
+        Ok(self.expressions.evaluate(&at, text, false)?.value)
     }
 
     fn log(&self, message: &[Part], arrival: &Arrival<'_>) {
@@ -281,9 +316,9 @@ impl Decision {
         for part in message {
             match part {
                 Part::Text(text) => line += text,
-                Part::Expression(x) => match evaluate(arrival.names, x) {
+                Part::Expression(x) => match self.value(arrival, x) {
                     // A String is its characters, as a line of a log has it.
-                    Ok(x) => line += &x.value.characters().unwrap_or_else(|| x.value.text()),
+                    Ok(x) => line += &x.characters().unwrap_or_else(|| x.text()),
                     Err(why) => line += &format!("<{why}>"),
                 },
             }

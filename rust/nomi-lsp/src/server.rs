@@ -17,6 +17,7 @@ use crate::checker::{Change, Checker, Task, Unread, KEPT};
 use crate::definition::definition;
 use crate::document::Document;
 use crate::file_rename;
+use crate::hover::{hover, signature_help};
 use crate::implementation::implementation;
 use crate::index::{covers, Index, Read};
 use crate::lenses::lenses;
@@ -214,6 +215,11 @@ impl Server {
                 "codeLensProvider": {},
                 "documentLinkProvider": {},
                 "documentFormattingProvider": true,
+                "hoverProvider": true,
+                "signatureHelpProvider": {
+                    "triggerCharacters": ["(", ","],
+                    "retriggerCharacters": [",", " "],
+                },
                 "definitionProvider": true,
                 "typeDefinitionProvider": true,
                 "implementationProvider": true,
@@ -390,6 +396,8 @@ enum Asked {
     Lenses,
     Links,
     Formatting,
+    Hover,
+    SignatureHelp,
     Search,
     Definition,
     TypeDefinition,
@@ -411,6 +419,8 @@ impl Asked {
             "textDocument/codeLens" => Asked::Lenses,
             "textDocument/documentLink" => Asked::Links,
             "textDocument/formatting" => Asked::Formatting,
+            "textDocument/hover" => Asked::Hover,
+            "textDocument/signatureHelp" => Asked::SignatureHelp,
             "workspace/symbol" => Asked::Search,
             "textDocument/definition" => Asked::Definition,
             "textDocument/typeDefinition" => Asked::TypeDefinition,
@@ -483,6 +493,8 @@ impl Snapshot {
             Asked::Search | Asked::FileRename | Asked::IncomingCalls | Asked::OutgoingCalls => {
                 Value::Null
             }
+            Asked::Hover => of_place(&hover),
+            Asked::SignatureHelp => of_place(&signature_help),
             Asked::Definition => of_place(&definition),
             Asked::TypeDefinition => of_place(&type_definition),
             Asked::Implementation => of_place(&implementation),

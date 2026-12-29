@@ -503,8 +503,11 @@ impl<'a> Machine<'a> {
     /// call is at.
     #[cold]
     fn stops_at(&mut self, statement: u32, entered: bool) -> bool {
-        debugged(&mut self.cx)
-            .is_some_and(|(debug, thread)| debug.reaches(statement, entered, thread.id, self.stack))
+        let world = self.cx.world;
+        debugged(&mut self.cx).is_some_and(|(debug, thread)| {
+            let id = thread.id;
+            debug.reaches(statement, entered, id, self.stack, world)
+        })
     }
 
     /// Whether it does for a halt that is about to unwind the run.

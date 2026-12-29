@@ -370,7 +370,7 @@ fn of_syntax(path: &Path, text: &str, all: &[ParseError]) -> Vec<Report> {
 /// The errors of a text that does not parse, in the order they are in. The one
 /// it is refused with, `first`, stands for its line unless the parser finds it
 /// again when it goes on (`allSyntaxErrors` in internal/frontend).
-fn every_error(text: &str, first: ParseError) -> Vec<ParseError> {
+pub(crate) fn every_error(text: &str, first: ParseError) -> Vec<ParseError> {
     let mut all = parse_all(&lex(text.as_bytes())).err().unwrap_or_default();
     if !all.iter().any(|x| x.repeats(&first)) {
         all.retain(|x| x.pos.line != first.pos.line);
