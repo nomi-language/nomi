@@ -446,7 +446,10 @@ same engine with the Rust compiler in it, and `NOMI_ENGINE_BIN` can name it. It
 is a binary of `nomi-compile`, since `nomi-vm` does not depend on the compiler:
 the binary registers one (`nomi_host::compile_with`), and `nomi-rs` does the same
 (`rust/nomi-compile/src/compiler.rs`). `compiler.hover` is unsupported in both,
-and so is a check of a source that imports a file with a syntax error.
+and so is a check of a source that imports a file with a syntax error. An image
+that the Go `nomi test` writes names no project root, so in one of its tests
+`compiler.run_file` answers an error, and a source finds no package or file of
+the project.
 
 ```sh
 cargo build --release --manifest-path rust/Cargo.toml -p nomi-compile --bin nomi-engine-compiler

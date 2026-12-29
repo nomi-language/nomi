@@ -123,7 +123,7 @@ impl Compiler for Toolchain {
         }
         let made = working("compiler.run", || image(root, source))?;
         let program = match made {
-            Made::Program(program) => Arc::new(program),
+            Made::Program(program) => program,
             Made::Nothing => return Ok(Ok(String::new())),
             Made::Errors(why) => return Ok(Err(why)),
         };
@@ -209,7 +209,7 @@ fn diagnostics(what: &str, of: Held, all: bool) -> Result<Vec<Diagnostic>, Halt>
 
 /// What the compiler made of a source that is to run.
 enum Made {
-    Program(nomi_vm::Program),
+    Program(Arc<nomi_vm::Program>),
     /// It has no `main`.
     Nothing,
     /// What is wrong with it.
@@ -264,7 +264,7 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
     })?;
     made.carry(crate::std::locales_of(loaded.manifest.as_deref()));
     let bytes = made.bytes().map_err(|why| refused(&why))?;
-    nomi_vm::Program::load(&bytes).map(Made::Program)
+    nomi_vm::Program::load(&bytes).map(|x| Made::Program(Arc::new(x)))
 }
 
 fn in_line(x: &Found, program: &Program) -> String {
