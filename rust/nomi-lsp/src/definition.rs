@@ -54,14 +54,7 @@ fn defined(at: &At) -> Vec<Spot> {
             let member = interface.and_then(|x| program.members.get(&(x, of.name)));
             Means::Decl(member.copied().unwrap_or(decl))
         }
-        Means::Decl(decl) => {
-            let call = || query::call_at(program, sources, at.file, named.pos);
-            let read = query::literal_at(program, sources, at.file, named.pos);
-            // What a `derive` writes is no place to go to from the interface.
-            let is_written = |x: &DeclId| program.decls[*x].node.is_some();
-            let runs = read.or_else(|| query::runs_for(program, call()?).filter(is_written));
-            Means::Decl(runs.unwrap_or(decl))
-        }
+        Means::Decl(decl) => Means::Decl(runs(view, (at.file, named.pos), decl)),
         // `std` in `import std::io` leads where the import does.
         Means::Directory(_) => match imported(at) {
             Some(file) => Means::Module(file),
@@ -70,6 +63,19 @@ fn defined(at: &At) -> Vec<Spot> {
         means => means,
     };
     label.into_iter().chain(spots(view, own)).collect()
+}
+
+/// What runs where `decl` is named at `place`: the impl's function for an
+/// interface's, where the type of the value says which, and the function that
+/// reads a literal for its tag.
+pub fn runs(view: &View, place: Place, decl: DeclId) -> DeclId {
+    let (program, sources) = (&view.program, &view.sources);
+    let call = || query::call_at(program, sources, place.0, place.1);
+    let read = query::literal_at(program, sources, place.0, place.1);
+    // What a `derive` writes is no place to go to from the interface.
+    let is_written = |x: &DeclId| program.decls[*x].node.is_some();
+    let runs = read.or_else(|| query::runs_for(program, call()?).filter(is_written));
+    runs.unwrap_or(decl)
 }
 
 /// The file that the import at `at` names.

@@ -160,7 +160,7 @@ fn keeps_no_contract(program: &Program, decl: DeclId, name: &str) -> Result<(), 
 }
 
 /// Whether `text` is one identifier.
-fn is_name(text: &str) -> bool {
+pub fn is_name(text: &str) -> bool {
     let tokens = lex(text.as_bytes());
     let mut tokens = tokens
         .iter()
@@ -304,7 +304,7 @@ fn taken(of: &Mentions, is_alias: bool, to: &str) -> Option<Means> {
         seen.find(|x| x.name == name || is_it(x.means))
             .map(|x| x.means)
     };
-    let is_plain = |x: &Place| !is_qualified(&of.view, *x);
+    let is_plain = |x: &Place| !of.view.is_qualified(*x);
     let uses = of.found.iter().filter(|x| !x.defines).map(|x| x.place);
     let hidden = uses.filter(is_plain).filter_map(nearest);
     let hidden = { hidden }.find(|x| !is_it(*x));
@@ -339,16 +339,6 @@ fn taken(of: &Mentions, is_alias: bool, to: &str) -> Option<Means> {
         others.next().map(|x| x.1.means)
     };
     hidden.or_else(twice).or_else(captured)
-}
-
-/// Whether what is before the name at `place` says whose it is.
-fn is_qualified(view: &View, place: Place) -> bool {
-    let line = view
-        .text(place.0)
-        .split('\n')
-        .nth(place.1.line as usize - 1);
-    let before = line.and_then(|x| x.get(..place.1.col as usize - 1));
-    before.is_some_and(|x| x.ends_with(['.', ':']))
 }
 
 /// Where `of` is defined, as a message says it.

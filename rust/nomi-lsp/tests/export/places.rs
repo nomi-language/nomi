@@ -13,7 +13,7 @@ use crate::{written, Client, Failed, Names, Row};
 
 /// The kinds, each with its method. There are many rows of them, so the list
 /// has how many of a program's differ for one reason.
-pub const PLACES: [(&str, &str); 7] = [
+pub const PLACES: [(&str, &str); 11] = [
     ("definition", "textDocument/definition"),
     ("type_definition", "textDocument/typeDefinition"),
     ("implementation", "textDocument/implementation"),
@@ -21,6 +21,10 @@ pub const PLACES: [(&str, &str); 7] = [
     ("highlight", "textDocument/documentHighlight"),
     ("prepare_rename", "textDocument/prepareRename"),
     ("rename", "textDocument/rename"),
+    ("calls", "textDocument/prepareCallHierarchy"),
+    ("incoming_calls", "callHierarchy/incomingCalls"),
+    ("outgoing_calls", "callHierarchy/outgoingCalls"),
+    ("file_rename", "workspace/willRenameFiles"),
 ];
 
 /// Asks the `rows` of one kind of the program `id`.
@@ -32,17 +36,9 @@ pub fn ask(
 ) -> Result<Vec<Row>, Failed> {
     let mut counts = BTreeMap::<String, usize>::new();
     for row in rows {
-        let (path, place) = client.names.asked(&row);
-        // A manifest is no document of these requests.
-        let Some(position) = client.names.position(&path, place) else {
+        let Some((path, params)) = client.names.params(kind, &row) else {
             continue;
         };
-        let params = json!({
-            "textDocument": {"uri": uri::of(&client.names.root.join(&path))},
-            "position": position,
-            "context": {"includeDeclaration": row["declaration"]},
-            "newName": row["to"],
-        });
         let own = match client.asked(method, params)? {
             Ok(answer) => client.names.places(kind, &path, &answer),
             Err(error) => json!({"error": error["message"]}),
@@ -113,6 +109,73 @@ impl Written {
 }
 
 impl Names {
+    /// What a request of `kind` sends for `row`, and the document that the
+    /// places of its answer are written from. None for a row about a manifest,
+    /// which is no document of these requests.
+    fn params(&self, kind: &str, row: &Value) -> Option<(String, Value)> {
+        let uri = |path: &str| {
+            let path = match path.strip_prefix("<std>/") {
+                Some(name) => self.repository.join("std").join(name),
+                None => self.root.join(path),
+            };
+            uri::of(&path)
+        };
+        if kind == "file_rename" {
+            let files = row["files"].as_array().into_iter().flatten();
+            let name = |x: &Value| uri(x.as_str().unwrap_or_default());
+            let files = files.map(|x| json!({"oldUri": name(&x[0]), "newUri": name(&x[1])}));
+            let files: Value = files.collect();
+            return Some((self.document.clone(), json!({"files": files})));
+        }
+        if matches!(kind, "incoming_calls" | "outgoing_calls") {
+            let at = self.read(&self.document, row["at"].as_str()?)?;
+            let start = self.position(&at.file, &at.at)?;
+            let item = json!({"uri": uri(&at.file), "selectionRange": {"start": start}});
+            return Some((at.file, json!({"item": item})));
+        }
+        let (path, place) = self.asked(row);
+        let params = json!({
+            "textDocument": {"uri": uri(&path)},
+            "position": self.position(&path, place).filter(|_| !path.ends_with(".toml"))?,
+            "context": {"includeDeclaration": row["declaration"]},
+            "newName": row["to"],
+        });
+        Some((path, params))
+    }
+
+    /// An item of a hierarchy as the export writes it.
+    fn item(&self, x: &Value) -> Value {
+        let file = self.file(x["uri"].as_str().unwrap_or_default());
+        let place = json!({"uri": x["uri"], "range": x["selectionRange"]});
+        let text = self.text(&file);
+        let range = |x: &Value| written(&Lines::new(&text), x);
+        let mut out = json!({
+            "name": x["name"],
+            "kind": x["kind"],
+            "at": self.place(&self.document, &place),
+            "range": range(&x["range"]),
+        });
+        if let Some(detail) = x["detail"].as_str() {
+            out["detail"] = detail.into();
+        }
+        out
+    }
+
+    /// A call as the export writes it. Its ranges are in the caller's file,
+    /// which is that of the asked item for what it calls.
+    fn call(&self, path: &str, x: &Value) -> Value {
+        let (end, file) = match x.get("from") {
+            Some(from) => (from, self.file(from["uri"].as_str().unwrap_or_default())),
+            None => (&x["to"], path.to_string()),
+        };
+        let text = self.text(&file);
+        let ranges = x["fromRanges"].as_array().into_iter().flatten();
+        let ranges = ranges.map(|x| written(&Lines::new(&text), x));
+        let mut out = self.item(end);
+        out["calls"] = ranges.collect();
+        out
+    }
+
     /// The document and the place that a row asks about.
     fn asked<'r>(&self, row: &'r Value) -> (String, &'r str) {
         let at = row["at"].as_str().unwrap_or_default();
@@ -126,7 +189,7 @@ impl Names {
     fn position(&self, path: &str, at: &str) -> Option<Value> {
         let (line, col) = at.split_once(':')?;
         let pos = Pos::new(line.parse().ok()?, col.parse().ok()?);
-        let at = Lines::new(self.open.get(path)?).position(pos);
+        let at = Lines::new(&self.text(path)).position(pos);
         Some(json!({"line": at.line, "character": at.character}))
     }
 
@@ -139,7 +202,7 @@ impl Names {
             let range = written(&Lines::new(&self.text(path)), &answer["range"]);
             return json!({"range": range, "name": answer["placeholder"]});
         }
-        if kind == "rename" {
+        if matches!(kind, "rename" | "file_rename") {
             let files = answer["changes"].as_object().into_iter().flatten();
             let edits = files.flat_map(|(uri, edits)| {
                 let edits = edits.as_array().into_iter().flatten();
@@ -157,6 +220,8 @@ impl Names {
                 let mark = if x["kind"] == json!(3) { "=" } else { "" };
                 Value::from(written(&Lines::new(&text), &x["range"]) + mark)
             }
+            "calls" => self.item(x),
+            "incoming_calls" | "outgoing_calls" => self.call(path, x),
             _ => self.place(&self.document, x).into(),
         };
         items.map(one).collect()
@@ -201,6 +266,10 @@ impl Names {
             let line = line.unwrap_or_default();
             let at = row["at"].as_str().unwrap_or_default();
             let to = row["to"].as_str().unwrap_or_default();
+            let to = match &row["files"] {
+                Value::Null => to.to_string(),
+                files => files.to_string(),
+            };
             println!("{kind} {id} {at} | {line}\n  own {own}\n  go  {of_go}\n  {to}");
         }
         "another answer".to_string()
@@ -215,6 +284,12 @@ impl Names {
         own: &Value,
         of_go: &Value,
     ) -> Option<String> {
+        if matches!(
+            kind,
+            "file_rename" | "calls" | "incoming_calls" | "outgoing_calls"
+        ) {
+            return None;
+        }
         let word = self.word(path, at);
         if own["error"].is_string() || of_go["error"].is_string() || kind == "prepare_rename" {
             return refusal(own, of_go, word.as_deref());
@@ -248,12 +323,16 @@ impl Names {
         if mine.is_empty() {
             return None;
         }
+        let is_part = |x: &&Written| mine.iter().any(|y| y.meets(x) && y != *x);
+        if kind != "rename" && of_gos.iter().any(|x| is_part(&x)) {
+            return Some("Go takes another part of a path or of a name with a dot".into());
+        }
         let missed: Vec<&Written> = mine.iter().filter(|x| !of_gos.contains(x)).collect();
         let more: Vec<&Written> = of_gos.iter().filter(|x| !mine.contains(x)).collect();
         // The label of a record is a thing of its own here.
         let is_alone = matches!(&mine[..], [x] if is_asked(x));
         if is_alone && kind != "rename" && more.iter().all(|x| x.text == word) && !more.is_empty() {
-            return Some("Go joins a record's label to others of the name".into());
+            return Some("Go joins things that share a name".into());
         }
         let is_led = matches!(kind, "definition" | "type_definition");
         if is_led && is_self {
@@ -279,7 +358,7 @@ impl Names {
                 _ if is_led && x.text.starts_with(&format!("{word}.")) => {
                     "Go leads a part of a name with a dot to all of it"
                 }
-                _ if !is_led && x.is_name && x.text == word => "Go joins two functions of one name",
+                _ if !is_led && x.is_name && x.text == word => "Go joins things that share a name",
                 _ if !x.is_name || !x.text.contains(&word) => {
                     "Go has a place that does not write the name"
                 }
@@ -338,7 +417,9 @@ fn refusal(own: &Value, of_go: &Value, word: Option<&str>) -> Option<String> {
         _ if is(&own, "in the standard library") && of_go.is_none() => {
             "Go renames a field that std declares"
         }
-        _ if own.is_none() && is(&of_go, "in the standard library") => {
+        _ if own.is_none()
+            && (is(&of_go, "in the standard library") || is(&of_go, "part of an import path")) =>
+        {
             "Go refuses a name that the file's own `as` gives"
         }
         _ if is(&of_go, "nothing to rename") => "Go has nothing to rename at a name",

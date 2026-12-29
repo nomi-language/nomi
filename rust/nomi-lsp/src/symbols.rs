@@ -66,14 +66,15 @@ fn declaration(node: &Node) -> Option<(Kind, &str, Pos)> {
 }
 
 /// A part of the outline, its places still in the text's bytes.
-struct Symbol {
+#[derive(Clone)]
+pub struct Symbol {
     name: String,
     kind: Kind,
     detail: Option<String>,
     /// The whole declaration, which has its name and its parts in it.
-    whole: Span,
+    pub whole: Span,
     /// Its name.
-    at: Span,
+    pub at: Span,
     parts: Vec<Symbol>,
 }
 
@@ -81,6 +82,37 @@ struct Symbol {
 pub fn outline(nodes: &[Node], lines: &Lines) -> Value {
     let symbols = nodes.iter().filter_map(symbol);
     symbols.map(|x| x.json(lines)).collect()
+}
+
+/// What makes calls in a file: its functions, those of its types and its
+/// `impl`s, its tests and its `once` values.
+pub fn callables(nodes: &[Node]) -> Vec<Symbol> {
+    let mut out = Vec::new();
+    for node in nodes {
+        match &node.kind {
+            NodeKind::FuncDef(_) | NodeKind::ExternFunc(_) | NodeKind::OnceBinding(_) => {
+                out.extend(symbol(node));
+            }
+            NodeKind::ImplBlock(x) => out.extend(functions(&x.items)),
+            NodeKind::StructDef(x) => out.extend(functions(&x.items)),
+            NodeKind::EnumDef(x) => out.extend(functions(&x.items)),
+            NodeKind::TypeDef(x) => out.extend(functions(&x.items)),
+            NodeKind::ExternType(x) => out.extend(functions(&x.items)),
+            NodeKind::TestDecl(x) => tests(test(&node.head, x), &mut out),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// `of`, or the tests in it when it is a group.
+fn tests(mut of: Symbol, out: &mut Vec<Symbol>) {
+    if of.kind == Kind::Module {
+        of.parts.into_iter().for_each(|x| tests(x, out));
+        return;
+    }
+    of.name = format!("test \"{}\"", of.name);
+    out.push(of);
 }
 
 impl Symbol {
@@ -112,7 +144,7 @@ impl Symbol {
         self
     }
 
-    fn json(&self, lines: &Lines) -> Value {
+    pub fn json(&self, lines: &Lines) -> Value {
         let mut out = json!({
             "name": self.name,
             "kind": self.kind as u8,

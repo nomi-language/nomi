@@ -27,6 +27,12 @@ pub fn call_at<'p>(
     call.and_then(record).or_else(|| record(own))
 }
 
+/// Whether the name at `pos` is the callee of a call, as `f` is in `f(x)` and
+/// in `x |> mod.f()`.
+pub fn is_callee(sources: &Sources, file: FileId, pos: Pos) -> bool {
+    named_at(sources, file, pos).is_some_and(|x| x.1.is_some())
+}
+
 /// The node of the function that the name at `pos` is, and the call of it.
 fn named_at(sources: &Sources, file: FileId, pos: Pos) -> Option<(NodeId, Option<NodeId>)> {
     let (start, _) = name_at(&sources[file], pos)?;

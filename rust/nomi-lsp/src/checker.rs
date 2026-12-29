@@ -68,6 +68,8 @@ pub enum Task {
 }
 
 pub struct Ask {
+    /// The file that the request is about, or a folder when it looks for the
+    /// name of something that is in none.
     pub path: PathBuf,
     /// A name that the request looks for in all of the project. Without one it
     /// reads the file's own program alone.
@@ -270,17 +272,25 @@ impl Checker {
     /// program that one needs.
     fn step(&mut self) {
         if let Some(path) = self.asks.front().map(|x| x.path.clone()) {
-            let Some(entry) = self.program_of(&path) else {
-                return;
-            };
-            let view = self.view(&entry);
-            let own = view.and_then(|view| {
-                let files = vec![view.file(&path)?];
-                Some(Part { view, files })
-            });
+            let is_folder = path.is_dir();
+            let mut own = None;
+            if !is_folder {
+                let Some(entry) = self.program_of(&path) else {
+                    return;
+                };
+                let view = self.view(&entry);
+                own = view.and_then(|view| {
+                    let files = vec![view.file(&path)?];
+                    Some(Part { view, files })
+                });
+            }
             if let Some(ask) = self.asks.pop_front() {
                 let parts = match (own, ask.name) {
-                    (Some(own), Some(name)) => self.project(&path, &own.view, &name),
+                    (Some(own), Some(name)) => {
+                        let root = files::root_of(&path, self.folder.as_deref());
+                        self.project(&root, Some(&own.view), &name)
+                    }
+                    (None, Some(name)) if is_folder => self.project(&path, None, &name),
                     (own, _) => own.into_iter().collect(),
                 };
                 // A request that waits no more reads nothing.
@@ -411,28 +421,27 @@ impl Checker {
         View::check(&self.library, entries, &reading)
     }
 
-    /// The programs that have every file below the root of the file at `path`
-    /// which may write `name`. `own` is the file's own program, which is the
-    /// one for its package when it reaches all of its files.
-    fn project(&mut self, path: &Path, own: &Arc<View>, name: &str) -> Vec<Part> {
-        let root = files::root_of(path, self.folder.as_deref());
-        let groups = match self.groups.get(&root) {
+    /// The programs that have every file below `root` which may write `name`.
+    /// `own` is that of a file with this root, and is the one for its package
+    /// when it reaches all of its files.
+    fn project(&mut self, root: &Path, own: Option<&Arc<View>>, name: &str) -> Vec<Part> {
+        let groups = match self.groups.get(root) {
             Some(groups) => groups.clone(),
             None => {
-                let groups = Arc::new(self.grouped(&root));
-                self.groups.insert(root.clone(), groups.clone());
+                let groups = Arc::new(self.grouped(root));
+                self.groups.insert(root.to_path_buf(), groups.clone());
                 groups
             }
         };
         let mut out = Vec::new();
         for group in groups.iter() {
             let has = |x: &PathBuf| self.text(x).is_ok_and(|x| has_name(&x, name));
-            let is_own = group.root == root;
-            if !is_own && !group.files.iter().any(has) {
+            let own = own.filter(|_| group.root == root);
+            if own.is_none() && !group.files.iter().any(has) {
                 continue;
             }
-            let reaches_all = || group.files.iter().all(|x| own.file(x).is_some());
-            let view = if is_own && reaches_all() {
+            let reaches_all = |x: &&Arc<View>| group.files.iter().all(|y| x.file(y).is_some());
+            let view = if let Some(own) = own.filter(reaches_all) {
                 Some(own.clone())
             } else if let Some(view) = self.wholes.get(&group.root) {
                 Some(view)

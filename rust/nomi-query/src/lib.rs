@@ -37,7 +37,7 @@ pub mod scope;
 pub mod spelled;
 pub mod typed;
 
-pub use call::{call_at, literal_at, operator_at, runs_for};
+pub use call::{call_at, is_callee, literal_at, operator_at, runs_for};
 pub use meaning::{
     arguments_of, beside, defined_at, definition, impls_of, is_of_record, label_at, meaning_at,
     name_of, parameter, sites, uses_of, written, written_at, Named, Place,

@@ -102,6 +102,14 @@ impl View {
         name.filter(|x| x.0 == place.1).map(|x| x.1)
     }
 
+    /// Whether what is before the name at `place` says whose it is.
+    pub fn is_qualified(&self, (file, pos): Place) -> bool {
+        let line = self.text(file).split('\n').nth(pos.line as usize - 1);
+        let before = line.and_then(|x| x.get(..pos.col as usize - 1));
+        // `1..count` is a range.
+        before.is_some_and(|x| x.ends_with("::") || x.ends_with('.') && !x.ends_with(".."))
+    }
+
     pub fn text_of(&self, at: Spot) -> Option<&str> {
         let (file, pos) = at.place;
         let line = self.text(file).split('\n').nth(pos.line as usize - 1)?;
@@ -166,6 +174,10 @@ impl<'v> Written<'v> {
 
     pub fn uri(&mut self, file: FileId) -> Option<String> {
         self.of(file).0.clone()
+    }
+
+    pub fn lines(&mut self, file: FileId) -> &Lines<'v> {
+        &self.of(file).1
     }
 
     pub fn range(&mut self, at: Spot) -> Range {

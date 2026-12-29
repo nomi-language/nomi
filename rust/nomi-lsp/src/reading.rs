@@ -47,8 +47,14 @@ impl Reader {
     /// The place that `position`, of a request, is in `document`. None when
     /// its program does not load.
     pub fn at(&self, document: &Document, position: &Value) -> Option<At> {
-        let view = self.view(document)?;
-        let file = view.file(&document.path)?;
+        self.at_place(&document.path, Some(&document.text), position)
+    }
+
+    /// [`Reader::at`] in the file at `path`, whose `text` is the editor's when
+    /// it is open.
+    pub fn at_place(&self, path: &Path, text: Option<&str>, position: &Value) -> Option<At> {
+        let view = self.view(path, text)?;
+        let file = view.file(path)?;
         let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
         let position = Position {
             line: number(&position["line"]),
@@ -58,22 +64,23 @@ impl Reader {
         Some(At { view, file, pos })
     }
 
-    fn view(&self, document: &Document) -> Option<Arc<View>> {
-        if let Some(module) = module_of(&document.path) {
+    /// The program that the file at `path` is checked in.
+    pub fn view(&self, path: &Path, text: Option<&str>) -> Option<Arc<View>> {
+        if let Some(module) = module_of(path) {
             // Another version of std is not checked.
-            let is_own = self.library.text(&module) == Some(&document.text);
+            let is_own = text.is_none_or(|x| self.library.text(&module).is_some_and(|y| x == y));
             return is_own.then(|| self.library.view());
         }
         let (answer, answers) = channel();
-        self.ask(&document.path, None, answer);
+        self.ask(path, None, answer);
         match answers.recv_timeout(self.wait) {
             Ok(parts) => parts.into_iter().next().map(|x| x.view),
-            Err(_) => self.views.with(&document.path),
+            Err(_) => self.views.with(path),
         }
     }
 
     /// The programs with every file of the project of the file at `path` that
-    /// may write `name`. It waits for them however long they take, since a
+    /// may write `name`, or of all the projects in the folder there. It waits for them however long they take, since a
     /// part of the project is no answer.
     pub fn project(&self, path: &Path, name: &str) -> Vec<Part> {
         if module_of(path).is_some() {

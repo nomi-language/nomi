@@ -31,10 +31,12 @@
 //! or a catalog that is open and not saved is read from the disk. The settings
 //! of the inlay hints are kept, and no hint is made.
 
+pub mod calls;
 pub mod checker;
 pub mod definition;
 pub mod diagnostics;
 pub mod document;
+pub mod file_rename;
 pub mod implementation;
 pub mod index;
 pub mod lenses;

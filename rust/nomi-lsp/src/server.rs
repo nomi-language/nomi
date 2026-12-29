@@ -12,9 +12,11 @@ use nomi_compile::std::locale_data;
 use nomi_project::Settings;
 use serde_json::{json, Value};
 
+use crate::calls;
 use crate::checker::{Change, Checker, Task};
 use crate::definition::definition;
 use crate::document::Document;
+use crate::file_rename;
 use crate::implementation::implementation;
 use crate::index::{covers, Index, Read};
 use crate::lenses::lenses;
@@ -214,6 +216,8 @@ impl Server {
                 "referencesProvider": true,
                 "documentHighlightProvider": true,
                 "renameProvider": {"prepareProvider": true},
+                "callHierarchyProvider": true,
+                "workspace": {"fileOperations": {"willRename": {"filters": file_rename::filters()}}},
             },
             "serverInfo": {"name": "nomi", "version": env!("CARGO_PKG_VERSION")},
         })
@@ -389,6 +393,10 @@ enum Asked {
     Highlights,
     PrepareRename,
     Rename,
+    PrepareCalls,
+    IncomingCalls,
+    OutgoingCalls,
+    FileRename,
 }
 
 impl Asked {
@@ -406,6 +414,10 @@ impl Asked {
             "textDocument/documentHighlight" => Asked::Highlights,
             "textDocument/prepareRename" => Asked::PrepareRename,
             "textDocument/rename" => Asked::Rename,
+            "textDocument/prepareCallHierarchy" => Asked::PrepareCalls,
+            "callHierarchy/incomingCalls" => Asked::IncomingCalls,
+            "callHierarchy/outgoingCalls" => Asked::OutgoingCalls,
+            "workspace/willRenameFiles" => Asked::FileRename,
             _ => return None,
         })
     }
@@ -427,10 +439,21 @@ struct Snapshot {
 
 impl Snapshot {
     fn answer(&self, asked: Asked, params: &Value) -> Result<Value, Error> {
-        if let Asked::Search = asked {
-            let query = params["query"].as_str().unwrap_or_default();
-            let open: Vec<&Document> = self.open.iter().map(|x| &**x).collect();
-            return Ok(self.index.search(query, &open, self.reader.wait));
+        let open: Vec<&Document> = self.open.iter().map(|x| &**x).collect();
+        match asked {
+            Asked::Search => {
+                let query = params["query"].as_str().unwrap_or_default();
+                return Ok(self.index.search(query, &open, self.reader.wait));
+            }
+            Asked::FileRename => {
+                let moves = &params["files"];
+                let folder = self.folder.as_deref();
+                return file_rename::edits(&self.reader, &open, folder, &self.settings, moves);
+            }
+            Asked::IncomingCalls | Asked::OutgoingCalls => {
+                return Ok(self.calls(asked, &params["item"]).unwrap_or(Value::Null));
+            }
+            _ => {}
         }
         let Some(document) = &self.document else {
             return Ok(Value::Null);
@@ -451,7 +474,10 @@ impl Snapshot {
                 &lines,
             ),
             Asked::Formatting => formatted(document),
-            Asked::Search => Value::Null,
+            Asked::PrepareCalls => of_place(&calls::prepare),
+            Asked::Search | Asked::FileRename | Asked::IncomingCalls | Asked::OutgoingCalls => {
+                Value::Null
+            }
             Asked::Definition => of_place(&definition),
             Asked::TypeDefinition => of_place(&type_definition),
             Asked::Implementation => of_place(&implementation),
@@ -471,10 +497,30 @@ impl Snapshot {
                 if let Asked::PrepareRename = asked {
                     return rename::prepare(&at, path, folder);
                 }
-                let open: Vec<&Document> = self.open.iter().map(|x| &**x).collect();
                 let to = params["newName"].as_str().unwrap_or_default();
                 rename(&self.reader, &at, path, folder, &open, to)?
             }
+        })
+    }
+}
+
+impl Snapshot {
+    /// The calls of the `item` of a hierarchy, or the ones that it makes. Its
+    /// file may not be open.
+    fn calls(&self, asked: Asked, item: &Value) -> Option<Value> {
+        let uri = item["uri"].as_str()?;
+        let path = uri::path(uri)?;
+        let document = self.open.iter().find(|x| x.uri == uri);
+        let text = document.map(|x| &*x.text);
+        let start = &item["selectionRange"]["start"];
+        let at = self.reader.at_place(&path, text, start)?;
+        Some(match asked {
+            Asked::IncomingCalls => {
+                // The calls of a function of std are the project's too.
+                let folder = self.folder.as_ref().filter(|x| !path.starts_with(x));
+                calls::incoming(&self.reader, &at, folder.unwrap_or(&path))
+            }
+            _ => calls::outgoing(&at),
         })
     }
 }
