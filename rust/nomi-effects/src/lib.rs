@@ -15,6 +15,7 @@
 //!   checked or built.
 //! - [`Reach`] is what the programs of a project have together, and
 //!   [`Reach::report`] what `nomi effects` prints of it.
+//!   [`report::of_members`] is that for each member of a workspace.
 //! - [`dependency`] is what `nomi add` and `nomi update` say of a dependency.
 //! - [`Evaluation`] says what stops a function from being run where nothing may
 //!   happen, such as a debugger's expression.

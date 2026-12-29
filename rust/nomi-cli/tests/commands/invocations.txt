@@ -363,7 +363,7 @@ check dist/torn
 check --all-calls hello.nomi
 build dist/effects
 build --all-calls dist/held
-build dist/held --image -o held.image
+build dist/held
 build dist/tight && $ tight
 in dist/held: add ./store
 in dist/held: remove store

@@ -549,7 +549,7 @@ pub fn size(path: String) -> Int
 end
 
 pub fn is_there?(path: String) -> Bool
-    fs.exists?(path)
+    fs.exists(path) == Ok(True)
 end
 "#;
 
@@ -559,15 +559,15 @@ import main
 
 test "says so"
     io.print("one")
-    assert true
+    assert 1 == 1
 end
 
 test "looks"
-    assert !main.is_there?("nothing.txt")
+    assert not main.is_there?("nothing.txt")
 end
 
 test "looks itself"
-    assert !fs.exists?("nothing.txt")
+    assert fs.exists("nothing.txt") == Ok(False)
 end
 
 test "adds"
