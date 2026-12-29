@@ -4,10 +4,6 @@
 # What the Rust engine and compiler lack.
 repository: test tests/02-testing :: compiler.hover is unsupported, which 2 tests call, and a misplaced |> subtests has a second syntax error
 
-# The edit of nomi.toml that allows a call (analysis.AllowEffects) is not here.
-check dist/effects --format json :: the refusal has no fix
-check --format json dist/held :: the refusals have no fix
-
 # What only a debugger's own command line shows.
 dap-terminal missing.sock :: an error of the system is in Rust's words
 

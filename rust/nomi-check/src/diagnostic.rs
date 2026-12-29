@@ -168,6 +168,8 @@ pub struct Fix {
     pub edits: Vec<Edit>,
     /// Whether the one edit is of a name that is written elsewhere too.
     pub rename: bool,
+    /// The file that the edits are of, when it is not the diagnostic's.
+    pub path: Option<String>,
 }
 
 /// The text between two places replaced.
@@ -185,6 +187,7 @@ impl Fix {
             title,
             edits,
             rename,
+            path: None,
         }
     }
 }
