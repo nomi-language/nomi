@@ -1,6 +1,8 @@
 //! The errors of these stages, with their texts, over programs too small to
 //! need the export.
 
+use nomi_check::program::{Means, Program};
+
 use crate::std_sources;
 
 /// The errors in `text`, each as its line, its column and its message.
@@ -8,8 +10,8 @@ fn errors(text: &str) -> Vec<String> {
     errors_beside(&[], text)
 }
 
-/// The errors in `text`, which may import `others`, each a name and a text.
-fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
+/// The program of `text`, which may import `others`, each a name and a text.
+fn checked(others: &[(&str, &str)], text: &str) -> Program {
     let mut sources = std_sources();
     for (name, other) in others {
         assert!(
@@ -20,7 +22,12 @@ fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
     let added = sources.add("", "main", text);
     assert!(added.is_ok(), "{text} does not parse");
     sources.entry = added.ok();
-    let program = nomi_check::check(&sources);
+    nomi_check::check(&sources)
+}
+
+/// The errors in `text`, which may import `others`.
+fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
+    let program = checked(others, text);
     let errors = program.diagnostics.iter().map(|x| {
         let message = x.problem.message(&program);
         format!("{}:{} {message}", x.pos.line, x.pos.col)
@@ -171,4 +178,87 @@ fn a_function_that_takes_too_much_has_one_error() {
                 _ = use(fn _, 1 -> 2)\nend\n";
     let expected = ["6:13 argument 1: expected (Int) -> Int, got (Int, _) -> Int"];
     assert_eq!(errors(text), expected);
+}
+
+#[test]
+fn a_misspelled_import_is_near_any_name_in_scope_there() {
+    let shapes = "pub struct Circle\nend\n";
+    let home = "import\n    shapes.Circle\n    std::json as jay\nend\n\n\
+                private struct Hidden\nend\n\npub fn one() -> Int\n    1\nend\n";
+    let cases = [
+        ("std::duration", "Nope", Some("None")),
+        ("std::duration", "Durration", Some("Duration")),
+        ("std::duration", "Orderign", None),
+        ("std::io", "prnt", Some("print")),
+        ("home", "Nope", Some("None")),
+        ("home", "Lisst", Some("List")),
+        ("home", "Circel", Some("Circle")),
+        ("home", "jey", Some("jay")),
+        ("home", "hoome", Some("home")),
+        ("home", "onne", Some("one")),
+        ("home", "Hiden", None),
+    ];
+    for (module, name, near) in cases {
+        let text = format!("import {module}.{{{name}}}\n");
+        // The file whose imports are bound last comes first.
+        let program = checked(&[("home", home), ("shapes", shapes)], &text);
+        let near = near.map(|x| format!("did you mean '{x}'?"));
+        let help = program.diagnostics.first().map(|x| x.help.clone());
+        let near = Some(Vec::from_iter(near));
+        assert_eq!(help, near, "{module}.{name}");
+    }
+}
+
+#[test]
+fn a_key_needs_equality_and_a_hash_that_agrees() {
+    let text = "derive Hashable for R
+
+struct R
+    x: Int
+end
+
+impl Equatable for R
+    fn equal?(a: R, b: R) -> Bool
+        a.x == b.x
+    end
+end
+
+type Rs Set<R> end
+
+fn main()
+    r = R{x: 1}
+    it: Iter<Int> = [1]
+    a = [Some(r)] |> Iter.to_set()
+    b = Set[r]
+    c = Rs[r]
+    d = {it => 1}
+    e = Set[[1]]
+    _ = (a, b, c, d, e)
+end
+";
+    let own = "its own `Equatable` and only a derived `Hashable`, so equal elements could not be \
+               found by hash";
+    let expected = [
+        "1:8 `R` has its own `Equatable`, so it cannot derive `Hashable`".to_string(),
+        format!("18:19 `Option<R>` cannot be a Set element: it holds `R`, which has {own}"),
+        format!("19:9 `R` cannot be a Set element: it has {own}"),
+        "21:9 `Iter<Int>` cannot be a Map key: an Iter has no equality or hashing; collect it \
+         into a list with `Iter.to_list` first"
+            .to_string(),
+    ];
+    assert_eq!(errors(text), expected);
+}
+
+#[test]
+fn a_module_path_names_the_module_and_not_a_function_called_the_same() {
+    let made = "pub struct Made\nend\n\npub fn made() -> Made\n    Made{}\nend\n";
+    let text = "import box\n\nfn main()\n    _ = box::made.Made{}\nend\n";
+    let program = checked(&[("box/made", made)], text);
+    assert!(program.diagnostics.is_empty());
+    let mut used = program.uses.iter().filter(|x| {
+        let ((_, pos), _) = x;
+        (pos.line, pos.col) == (4, 14)
+    });
+    let means = used.next().map(|x| x.1.means);
+    assert!(matches!(means, Some(Means::Module(_))), "{means:?}");
 }

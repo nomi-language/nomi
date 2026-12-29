@@ -202,14 +202,6 @@ impl<'a> Checker<'_, 'a> {
                                 self.used(x.member.head.pos, Means::Decl(decl), None);
                             }
                         }
-                        for segment in &x.path {
-                            let name = self.intern(&segment.name);
-                            let scope = self.program().module_scope(file);
-                            let found = scope.names.get(&name).map(|x| x.target);
-                            if let Some(Target::Decl(decl)) = found {
-                                self.used(segment.pos, Means::Decl(decl), None);
-                            }
-                        }
                     }
                     // `json.Json.Null`: a type after a module.
                     _ => {

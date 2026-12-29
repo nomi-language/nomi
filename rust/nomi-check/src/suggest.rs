@@ -72,11 +72,22 @@ pub(crate) fn spellings(name: &str) -> Vec<String> {
 }
 
 impl Program {
-    /// The names of `home` that `file` may use, for one that it does not
-    /// have.
+    /// The names in scope in `home`, its imports' and the prelude's too, whose
+    /// declarations `file` sees, for a name that `home` does not have. Any
+    /// file's name counts for the program's own files, as in Go.
     pub(crate) fn exported(&self, sources: &Sources, file: FileId, home: FileId) -> Vec<&str> {
-        let names = self.module_scope(home).names.iter();
-        let seen = names.filter(|x| self.sees(sources, file, x.1.visibility, home));
+        let is_seen = |target| match target {
+            Target::Decl(decl) => {
+                let of = &self.decls[decl];
+                self.sees(sources, file, of.visibility, of.file)
+            }
+            Target::Module(_) | Target::Directory(_) => sources[file].package.is_empty(),
+            Target::Unresolved => false,
+        };
+        let own = self.module_scope(home);
+        let around = own.parent.map(|x| &self.scopes[x]);
+        let names = [own].into_iter().chain(around).flat_map(|x| &x.names);
+        let seen = names.filter(|x| is_seen(x.1.target));
         seen.map(|x| self.text(*x.0)).collect()
     }
 

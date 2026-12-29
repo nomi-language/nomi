@@ -3,6 +3,7 @@
 use nomi_image::*;
 
 use super::routes::Route;
+use super::value::reads_old;
 use super::{Builder, Instance, Item, Val};
 use crate::body::{self, *};
 use crate::input::{
@@ -800,29 +801,7 @@ impl Builder<'_> {
     fn structural(&mut self, e: &Expr, c: &body::Call, method: FnId, ty: Ty) -> Result<Val> {
         let name = self.tables.func(method).name.clone();
         if let ("update", [Arg::Value(base), Arg::Value(with)]) = (&*name, c.args.as_slice()) {
-            let ExprKind::Record(fields) = &with.kind else {
-                let &[Some(base), Some(new)] = &*self.raw_arguments(c)? else {
-                    return gap("an update of nothing");
-                };
-                let Type::Record(fields) = &*self.tables.kind(new.ty) else {
-                    // One of the struct's own type has all of its fields.
-                    return self.convert(with, new, ty);
-                };
-                let (mut names, mut ops) = (Vec::new(), vec![base.t]);
-                for (name, has) in fields.iter() {
-                    let Some(want) = self.field_type(base.ty, name) else {
-                        return gap("an updated field its type does not declare");
-                    };
-                    let v = self.field(with.pos, new, name, *has);
-                    ops.push(self.converted(with.pos, v, want)?.t);
-                    names.push(self.pool.str(name));
-                }
-                return Ok(self.make(e.pos, base.ty, MakeKind::Update, ops, |_, m| {
-                    m.names = List::from(names)
-                }));
-            };
-            let base = self.lower(base)?;
-            return self.merge(e.pos, base, fields);
+            return self.struct_update(e, c, base, with, ty);
         }
         let raw: Vec<Val> = self.raw_arguments(c)?.into_iter().flatten().collect();
         let at = match c.args.first() {
@@ -831,6 +810,71 @@ impl Builder<'_> {
             _ => e.pos,
         };
         self.by_language(at, &name, ty, &raw, e.ty, self.is_tail(c))
+    }
+
+    /// A call of `Struct.update`, where `base` is the struct of type `ty` and
+    /// `with` what changes in it.
+    fn struct_update(
+        &mut self,
+        e: &Expr,
+        c: &body::Call,
+        base: &Expr,
+        with: &Expr,
+        ty: Ty,
+    ) -> Result<Val> {
+        let shown = self.watching() && with.shown.is_some();
+        let first = c.order.first() == Some(&1);
+        let written = match &with.kind {
+            ExprKind::Record(fields) => Some(fields),
+            _ => None,
+        };
+        if let Some(fields) = written {
+            let is_kept = shown || first;
+            if !is_kept {
+                let base = self.lower(base)?;
+                return self.merge(e.pos, base, fields);
+            }
+            if fields.iter().any(|(_, x)| reads_old(x)) {
+                // A field that reads `old` waits for the base. The record of
+                // what the fields became is what an assertion shows.
+                let mut done = vec![None; fields.len()];
+                for (done, (_, x)) in done.iter_mut().zip(fields).filter(|_| first) {
+                    if !reads_old(x) {
+                        *done = Some(self.lower(x)?);
+                    }
+                }
+                let base = self.lower(base)?;
+                let vals = self.updated(base, fields, &done)?;
+                let out = self.make_update(e.pos, base, &vals);
+                if shown {
+                    let made = self.record_from(with.pos, vals);
+                    self.saw(with, made);
+                }
+                return Ok(out);
+            }
+        }
+        let &[Some(base), Some(new)] = &*self.raw_arguments(c)? else {
+            return gap("an update of nothing");
+        };
+        let Type::Record(has) = &*self.tables.kind(new.ty) else {
+            // One of the struct's own type has all of its fields.
+            return self.convert(with, new, ty);
+        };
+        // Each field is read back, in the order written.
+        let parts: Vec<(Str, Point)> = match written {
+            Some(fields) => fields.iter().map(|(n, x)| (n.clone(), x.pos)).collect(),
+            None => has.iter().map(|(n, _)| (n.clone(), with.pos)).collect(),
+        };
+        let mut vals = Vec::new();
+        for (name, at) in parts {
+            let held = self.field_type(new.ty, &name);
+            let (Some(held), Some(want)) = (held, self.field_type(base.ty, &name)) else {
+                return gap("an updated field its type does not declare");
+            };
+            let v = self.field(at, new, &name, held);
+            vals.push((name, self.converted(at, v, want)?));
+        }
+        Ok(self.make_update(e.pos, base, &vals))
     }
 
     /// What the language has for an interface's function `method` at a `ty`

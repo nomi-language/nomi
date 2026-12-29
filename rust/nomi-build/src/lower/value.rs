@@ -456,6 +456,14 @@ impl Builder<'_> {
         Ok(self.record_make(at, ty, vals))
     }
 
+    /// The record of `vals`.
+    pub(super) fn record_from(&mut self, at: Point, mut vals: Vec<(Str, Val)>) -> Val {
+        vals.sort_by(|a, b| a.0.cmp(&b.0));
+        let types: Vec<_> = vals.iter().map(|(n, v)| (n.clone(), v.ty)).collect();
+        let ty = self.tables.ty(Type::Record(types.into()));
+        self.record_make(at, ty, vals)
+    }
+
     fn record_make(&mut self, at: Point, ty: Ty, mut vals: Vec<(Str, Val)>) -> Val {
         vals.sort_by(|a, b| a.0.cmp(&b.0));
         let names = vals.iter().map(|(name, _)| self.pool.str(name)).collect();
@@ -525,11 +533,23 @@ impl Builder<'_> {
         }
     }
 
-    /// `base` with the fields replaced. `old` in a field's value reads what
-    /// `base` holds there.
+    /// `base` with the fields replaced.
     pub(super) fn merge(&mut self, at: Point, base: Val, fields: &[(Str, Expr)]) -> Result<Val> {
-        let (mut names, mut ops) = (Vec::new(), vec![base.t]);
-        for (name, value) in fields {
+        let vals = self.updated(base, fields, &[])?;
+        Ok(self.make_update(at, base, &vals))
+    }
+
+    /// What `fields` become in an update of `base`. `old` in a field's value
+    /// reads what `base` holds there. `done` has the values that were lowered
+    /// before `base`, each at its field's index.
+    pub(super) fn updated(
+        &mut self,
+        base: Val,
+        fields: &[(Str, Expr)],
+        done: &[Option<Val>],
+    ) -> Result<Vec<(Str, Val)>> {
+        let mut vals = Vec::new();
+        for (i, (name, value)) in fields.iter().enumerate() {
             let Some(want) = self.field_type(base.ty, name) else {
                 return gap("an updated field its type does not declare");
             };
@@ -538,16 +558,24 @@ impl Builder<'_> {
                 let v = self.field(value.pos, base, name, want);
                 self.frame().old.push(Old::Is(v));
             }
-            let v = self.want(value, want)?;
+            let v = match done.get(i).copied().flatten() {
+                Some(v) => self.convert(value, v, want)?,
+                None => self.want(value, want)?,
+            };
             if old {
                 self.frame().old.pop();
             }
-            names.push(self.pool.str(name));
-            ops.push(v.t);
+            vals.push((name.clone(), v));
         }
-        Ok(self.make(at, base.ty, MakeKind::Update, ops, |_, m| {
+        Ok(vals)
+    }
+
+    pub(super) fn make_update(&mut self, at: Point, base: Val, vals: &[(Str, Val)]) -> Val {
+        let names = vals.iter().map(|(name, _)| self.pool.str(name)).collect();
+        let ops = [base.t].into_iter().chain(vals.iter().map(|x| x.1.t));
+        self.make(at, base.ty, MakeKind::Update, ops.collect(), |_, m| {
             m.names = ids(names)
-        }))
+        })
     }
 
     // --- parts read --------------------------------------------------------
@@ -1850,7 +1878,7 @@ pub(super) enum Old {
 }
 
 /// Whether `old` is read in `e`, outside any update inside it.
-fn reads_old(e: &Expr) -> bool {
+pub(super) fn reads_old(e: &Expr) -> bool {
     match &e.kind {
         ExprKind::Old => true,
         ExprKind::Update(u) => reads_old(&u.base),
