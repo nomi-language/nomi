@@ -173,20 +173,24 @@ impl Project {
         if settings.is_strict && !graph.missing.is_empty() {
             return Err(Problem::Other(missing_hint(&graph.missing)));
         }
-        let own = Package {
-            key: String::new(),
-            root,
-            manifest: manifest.map(Arc::new),
-            names: BTreeMap::new(),
-            origin: Origin::Own,
-            is_direct: false,
-            via: String::new(),
-        };
         Ok(Project {
-            packages: packages(own, &graph, is_main),
+            packages: packages(own(root, manifest), &graph, is_main),
             missing: graph.missing,
             workspace,
         })
+    }
+
+    /// The package at `root` with none of the packages that it needs, for a
+    /// project that does not load. It has no manifest when that is what is
+    /// wrong.
+    pub fn alone(root: &Path, settings: &Settings) -> Project {
+        let root = paths::absolute(root);
+        let manifest = Manifest::load(&root, settings).ok().flatten();
+        Project {
+            packages: packages(own(root, manifest), &graph::Graph::default(), true),
+            missing: Vec::new(),
+            workspace: None,
+        }
     }
 
     /// The project's own package.
@@ -254,6 +258,19 @@ impl Project {
     /// What the directory that the target names holds, when it is one.
     pub fn directory(&self, target: &Target) -> Option<Directory> {
         files::directory(&self.packages[target.package].root, &target.path)
+    }
+}
+
+/// The project's own package, before what it imports by name is known.
+fn own(root: PathBuf, manifest: Option<Manifest>) -> Package {
+    Package {
+        key: String::new(),
+        root,
+        manifest: manifest.map(Arc::new),
+        names: BTreeMap::new(),
+        origin: Origin::Own,
+        is_direct: false,
+        via: String::new(),
     }
 }
 

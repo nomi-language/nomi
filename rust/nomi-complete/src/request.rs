@@ -209,7 +209,12 @@ impl<'a> Request<'a> {
         let (mut detail, mut doc) = (of.detail, of.doc);
         let lacks = detail.is_empty() || doc.is_empty();
         if let Some(means) = of.means.filter(|_| lacks) {
-            let name = nomi_query::name_of(self.program, means).unwrap_or(&of.label);
+            // A module is named as the import has it: by its alias, and
+            // `storage::testing` by its path.
+            let name = match means {
+                Means::Module(_) | Means::Directory(_) => &*of.label,
+                _ => nomi_query::name_of(self.program, means).unwrap_or(&of.label),
+            };
             let own = self.described(name, means);
             if detail.is_empty() {
                 detail = own.signature;

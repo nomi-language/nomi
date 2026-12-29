@@ -109,6 +109,15 @@ fn of_missing(theirs: &str) -> Option<&'static str> {
     None
 }
 
+/// Why the documentation `mine` of an item of a completion is another than
+/// `theirs`.
+pub fn of_docs(mine: &str, theirs: &str) -> Option<&'static str> {
+    if without(mine, "*impl* `") == theirs {
+        return Some("Go leaves out the impls of a type in a text that does not check");
+    }
+    of_texts(mine, theirs)
+}
+
 fn of_texts(mine: &str, theirs: &str) -> Option<&'static str> {
     if without(mine, "More in the [reference]") == theirs {
         return Some("Go links a module of std where the import writes `std::`, and nowhere else");
@@ -283,7 +292,7 @@ fn of_texts(mine: &str, theirs: &str) -> Option<&'static str> {
     let name = |x: &str| x.split_once(": ").map(|x| x.0.to_string());
     let is_value = !own.contains('\n')
         && !own.starts_with("fn ")
-        && name(own).is_some_and(|x| !x.contains(' ') && x != "_");
+        && name(own).is_some_and(|x| !x.contains([' ', '*']) && x != "_");
     let rest = |x: &str| x.split_once("\n```").map(|x| x.1.to_string());
     if is_value && name(own) == name(of_go) && rest(mine) == rest(theirs) {
         return Some("Go shows a type that a test narrows a value to");

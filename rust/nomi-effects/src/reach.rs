@@ -127,6 +127,14 @@ impl Reach {
         of.entries.iter().map(entry).collect()
     }
 
+    /// The effects of each module of the project, by its import, whether the
+    /// lists give modules theirs or not.
+    pub fn of_modules(&self) -> BTreeMap<String, Vec<String>> {
+        let modules: Vec<_> = self.modules.iter().cloned().collect();
+        let of = tightest(self.held(), &[], Some(&modules));
+        of.own.and_then(|x| x.modules).unwrap_or_default()
+    }
+
     /// Each call that has the effect `name`, or that is in the package or the
     /// module of that name.
     pub fn why(&self, name: &str) -> Result<Vec<Why>, String> {

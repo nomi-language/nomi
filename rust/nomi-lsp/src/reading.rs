@@ -29,6 +29,18 @@ pub struct At {
 }
 
 impl At {
+    /// The place that `position`, of a request, is in the file at `path`.
+    pub fn new(view: Arc<View>, path: &Path, position: &Value) -> Option<At> {
+        let file = view.file(path)?;
+        let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
+        let position = Position {
+            line: number(&position["line"]),
+            character: number(&position["character"]),
+        };
+        let pos = Lines::new(view.text(file)).pos(position);
+        Some(At { view, file, pos })
+    }
+
     /// Whether the program is of the document's text.
     pub fn is_current(&self, document: &Document) -> bool {
         self.view.text(self.file) == document.text
@@ -53,15 +65,7 @@ impl Reader {
     /// [`Reader::at`] in the file at `path`, whose `text` is the editor's when
     /// it is open.
     pub fn at_place(&self, path: &Path, text: Option<&str>, position: &Value) -> Option<At> {
-        let view = self.view(path, text)?;
-        let file = view.file(path)?;
-        let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
-        let position = Position {
-            line: number(&position["line"]),
-            character: number(&position["character"]),
-        };
-        let pos = Lines::new(view.text(file)).pos(position);
-        Some(At { view, file, pos })
+        At::new(self.view(path, text)?, path, position)
     }
 
     /// `document` in a program that has its bodies, and may have no other. An

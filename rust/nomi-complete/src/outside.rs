@@ -57,17 +57,23 @@ fn declaration(node: &Node) -> Option<Declared> {
     }
     let shape = node.kind.inner();
     let function = Function::of(shape);
+    // The first line shows that there is a rule, by having no `end`.
+    let (rule, note) = match &node.kind {
+        NodeKind::TypeDef(x) => (x.rule.as_ref().map(|_| "…"), nomi_hover::subtype_note(x)),
+        _ => (None, String::new()),
+    };
     let detail = match &function {
         Some(function) => signature::written(function),
-        None => signature::type_of(shape, None).unwrap_or_default(),
+        None => signature::type_of(shape, rule).unwrap_or_default(),
     };
     let line = detail.lines().next().unwrap_or_default();
+    let doc = [&**doc, &*note].into_iter().filter(|x| !x.is_empty());
     Some(Declared {
         name: name.to_string(),
         kind: kind_of(kind),
         is_type: kind.is_type(),
         detail: line.trim_end_matches([' ', '{']).to_string(),
-        doc: doc.to_string(),
+        doc: doc.collect::<Vec<_>>().join("\n\n"),
         required: function.map_or(Vec::new(), |x| required(x.params)),
     })
 }
@@ -144,7 +150,9 @@ mod tests {
             fn log(text: String)\n    Unit\nend\n\n\
             private fn hidden() -> Int\n    1\nend\n\n\
             phrase hello(name: String) `Hi {$name}`\n\n\
-            struct Level\n    n: Int\nend\n";
+            struct Level\n    n: Int\nend\n\n\
+            /// Two.\n\
+            subtype Pair List<Int>\n    when List.count(self) == 2\nend\n";
         let tokens = nomi_syntax::lexer::lex(source.as_bytes());
         let parsed = nomi_syntax::parser::parse_resilient(&tokens);
         let found = declared(&parsed.nodes);
@@ -163,6 +171,13 @@ mod tests {
                 row("fn log(text: String) -> Unit", "", "text"),
                 row("fn hello(name: String) -> Phrase", "", "name"),
                 row("struct Level", "", ""),
+                row(
+                    "subtype Pair List<Int>",
+                    "Two.\n\n*subtype*: `Pair` is a subtype of `List<Int>`. A literal where a \
+                     Pair is expected is checked when the program is compiled; \
+                     `Pair.option_from(...)` checks a value when it runs.",
+                    ""
+                ),
             ]
         );
     }

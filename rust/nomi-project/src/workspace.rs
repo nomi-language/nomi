@@ -18,6 +18,11 @@ use crate::{lock, Settings};
 /// The file at a workspace's root.
 pub const FILE: &str = "nomi-workspace.toml";
 
+/// The keys that the file may have.
+pub fn keys() -> impl Iterator<Item = &'static str> {
+    WORKSPACE.keys()
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Workspace {
     pub root: PathBuf,
