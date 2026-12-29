@@ -38,6 +38,7 @@ mod bodies;
 mod build;
 mod candidates;
 mod fields;
+mod fill;
 mod imports;
 mod keywords;
 mod literals;
@@ -59,6 +60,7 @@ use nomi_check::source::Sources;
 use nomi_syntax::token::Pos;
 
 pub use candidates::complete;
+pub use fill::Fill;
 pub use outside::{declared, Declared, Outside};
 
 /// What is asked.

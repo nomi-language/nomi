@@ -220,6 +220,42 @@ impl<'a> Request<'a> {
         out
     }
 
+    /// The functions that `block` must have and does not, each by its name and
+    /// as a whole declaration. `body` gives the body of one, by its signature.
+    pub fn missing_functions(
+        &self,
+        block: &ImplBlock,
+        body: &dyn Fn(&str) -> String,
+    ) -> Vec<(String, String)> {
+        let of = block.interface.as_deref();
+        let Some(of) = of.and_then(|x| self.interface(x)) else {
+            return Vec::new();
+        };
+        let name = |x: &Node| match &x.kind {
+            NodeKind::FuncDef(x) => Some(x.name.to_string()),
+            NodeKind::ExternFunc(x) => Some(x.name.to_string()),
+            _ => None,
+        };
+        let site = Site {
+            header: Box::new(block.clone()),
+            items: block.items.clone(),
+            written: block.items.iter().filter_map(name).collect(),
+            after_fn: false,
+        };
+        let writer = Writer::new(of, &site);
+        let methods = of.methods.iter().map(|x| &x.kind);
+        let methods = methods.filter(|x| x.body.is_none() && !x.is_extern);
+        let methods = methods.filter(|x| !site.written.contains(&*x.name));
+        let written = |x: &InterfaceMethod| {
+            let body = body(&writer.signature(x, false));
+            (
+                x.name.to_string(),
+                format!("{STEP}{}", writer.stub(x, STEP, &body, false)),
+            )
+        };
+        methods.map(written).collect()
+    }
+
     /// The declaration of the interface that an `impl` names.
     fn interface(&self, of: &TypeExpr) -> Option<&'a InterfaceDef> {
         let decl = match self.type_means(of)? {

@@ -288,7 +288,7 @@ impl<'a> Request<'a> {
 
     /// The pattern of a variant, which binds what it holds. In a snippet each
     /// name is a place, numbered from `next`.
-    fn pattern(&self, name: &str, of: &Variant, mut next: Option<&mut usize>) -> String {
+    pub(crate) fn pattern(&self, name: &str, of: &Variant, mut next: Option<&mut usize>) -> String {
         let mut binding = |name: &str| match &mut next {
             Some(next) => {
                 **next += 1;
