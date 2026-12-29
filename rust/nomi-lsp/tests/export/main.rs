@@ -337,6 +337,10 @@ fn run(programs: &[PathBuf], temp: &Path, library: &Arc<Library>) -> Result<Vec<
         let document = json!({"uri": uri::of(&root.join(path)), "text": text});
         client.tell("textDocument/didOpen", json!({"textDocument": document}));
     }
+    // Go's answers are from after its work behind them.
+    if !client.server.rest() {
+        return Err("the server does not come to rest".into());
+    }
 
     programs.iter().map(|dir| rows(&mut client, dir)).collect()
 }
@@ -515,16 +519,6 @@ fn why_checker(own: &Value, of_go: &Value) -> String {
     "another".into()
 }
 
-/// The codes of the errors that come from lowering a program, and from running
-/// its typed literals and the rules of its subtypes.
-const LATER: [&str; 5] = [
-    "invalid-literal",
-    "literal-breaks-rule",
-    "effect-not-allowed",
-    "effect-not-declared",
-    "not-supported-yet",
-];
-
 /// Why the errors under the parser's name are others than Go's, when each
 /// difference is one that is known.
 fn why_errors(own: &Value, of_go: &Value) -> Option<String> {
@@ -539,20 +533,25 @@ fn why_errors(own: &Value, of_go: &Value) -> Option<String> {
             let is_it = |x: &Value| x["message"] == error["message"] && x["code"] == error["code"];
             own.iter().position(|x| (is_empty || is_first) && is_it(x))
         });
-        match (same, error["code"].as_str()) {
-            (Some(at), _) if own[at] == *error => _ = own.remove(at),
-            (Some(at), _) => {
+        match same {
+            Some(at) if own[at] == *error => _ = own.remove(at),
+            Some(at) => {
                 own.remove(at);
                 why.insert(match is_empty {
                     true => "Go's range is empty",
                     false => "Go shows an error at the end of the text over its first word",
                 });
             }
-            (None, Some(code)) if LATER.contains(&code) => {
-                why.insert("Go lowers the program and runs what its literals stand for too");
+            None if error["code"] == "not-supported-yet" => {
+                why.insert("Go's compiler does not lower the function");
             }
-            (None, _) => return None,
+            None => return None,
         }
+    }
+    let had = own.len();
+    own.retain(|x| x["code"] != "not-supported-yet");
+    if own.len() < had {
+        why.insert(texts::LOWERS_NONE);
     }
     let why: Vec<&str> = why.into_iter().collect();
     own.is_empty().then(|| why.join("; "))
@@ -600,12 +599,15 @@ impl Client {
         })
     }
 
-    /// What is first published for `uri`.
+    /// What was published last for `uri`.
     fn published(&mut self, uri: &str) -> Result<Value, Failed> {
         let is_it = |x: &Value| {
             x["method"] == "textDocument/publishDiagnostics" && x["params"]["uri"] == uri
         };
-        Ok(self.next(is_it)?["params"]["diagnostics"].clone())
+        self.kept.extend(self.messages.try_iter());
+        let last = self.kept.iter().rfind(|x| is_it(x));
+        let last = last.ok_or("nothing is published")?;
+        Ok(last["params"]["diagnostics"].clone())
     }
 
     fn next(&mut self, is_it: impl Fn(&Value) -> bool) -> Result<Value, Failed> {

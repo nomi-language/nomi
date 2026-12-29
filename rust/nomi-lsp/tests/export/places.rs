@@ -325,8 +325,8 @@ impl Names {
             return "Go finds the uses of a name in a manifest".into();
         }
         let shown = std::env::var("NOMI_LSP_SHOW").unwrap_or_default();
-        if let Some(why) = self.known(kind, &path, at, own, of_go) {
-            if shown == why {
+        if let Some(why) = self.known((kind, id), &path, at, own, of_go) {
+            if shown.split('|').any(|x| x == why) {
                 self.show((kind, id), row, own, of_go);
             }
             return why;
@@ -368,7 +368,7 @@ impl Names {
     /// The reason for a difference that is known.
     fn known(
         &self,
-        kind: &str,
+        (kind, id): (&str, &str),
         path: &str,
         at: &str,
         own: &Value,
@@ -378,7 +378,7 @@ impl Names {
             return self.known_of_files(own, of_go);
         }
         if kind == "hover" {
-            return texts::of_hover(at, own, of_go);
+            return texts::of_hover(id, at, own, of_go);
         }
         if kind == "signature" {
             return texts::of_signature(own, of_go);

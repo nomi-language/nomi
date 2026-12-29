@@ -218,13 +218,22 @@ pub fn test_called(name: &str) -> String {
 }
 
 fn missing(sources: &Sources, paths: &BTreeMap<FileId, String>, made: &Compiled) -> Vec<Missing> {
-    if made.gaps.is_empty() {
+    missing_of(sources, paths, &made.gaps)
+}
+
+/// What a command says of `gaps`, by the names in `paths`.
+pub(crate) fn missing_of(
+    sources: &Sources,
+    paths: &BTreeMap<FileId, String>,
+    gaps: &[nomi_build::program::Missing],
+) -> Vec<Missing> {
+    if gaps.is_empty() {
         return Vec::new();
     }
     let tests = sources.entry.map(|x| listed(&sources[x].tree));
     let tests = tests.unwrap_or_default();
     let mut out: Vec<Missing> = Vec::new();
-    for x in &made.gaps {
+    for x in gaps {
         let Some(file) = sources.find(&x.module) else {
             continue;
         };

@@ -303,6 +303,11 @@ impl Sources {
         self.locale_data.map(|x| x())
     }
 
+    /// The file `id`, which another can hold on to.
+    pub fn shared(&self, id: FileId) -> Arc<Source> {
+        self.files[id].clone()
+    }
+
     pub(crate) fn is_stopped(&self) -> bool {
         self.stop.as_ref().is_some_and(|x| x())
     }

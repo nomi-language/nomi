@@ -27,6 +27,17 @@ pub struct Made {
     pub literals: Vec<Literal>,
     /// What each function that [`image_with`] was asked for is.
     pub open: Vec<Result<FuncId>>,
+    /// What there would be with none of those.
+    pub own: Own,
+}
+
+/// How much of a [`Made`] is the program's. The rest comes after it in each
+/// list, and only an open function reaches that.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Own {
+    pub funcs: usize,
+    pub gaps: usize,
+    pub literals: usize,
 }
 
 /// A literal that is only its text, whose type's own function reads it.
@@ -73,23 +84,38 @@ struct Lowered {
     made: HashMap<Item, FuncId>,
     gaps: Vec<(Item, Missing)>,
     literals: Vec<Literal>,
+    own: Own,
+}
+
+impl Lowered {
+    fn so_far(&self, b: &Builder) -> Own {
+        Own {
+            funcs: b.pool.image.funcs.len(),
+            gaps: self.gaps.len(),
+            literals: self.literals.len(),
+        }
+    }
 }
 
 /// Lowers `work`, then `last`, and then `open`, which the program does not
-/// call so. What each reaches is before the next.
+/// call so. What each reaches is before the next. It ends early when the
+/// checker says so, with what there is.
 fn lowered(b: &mut Builder, mut work: Vec<Item>, last: &[Item], open: &[Item]) -> Lowered {
     let mut out = Lowered::default();
     let mut later = [(last, false), (open, true)].into_iter();
     let mut seen = HashSet::new();
     work.retain(|x| seen.insert(x.clone()));
     let mut at = 0;
-    loop {
+    while !b.checker.is_stopped() {
         let Some(item) = work.get(at).cloned() else {
             // What only these reach is lowered as they are.
             let Some((items, is_open)) = later.next() else {
                 break;
             };
             b.open = is_open;
+            if is_open {
+                out.own = out.so_far(b);
+            }
             work.extend(items.iter().filter(|x| seen.insert((*x).clone())).cloned());
             continue;
         };
@@ -194,6 +220,7 @@ fn whole(checker: &dyn Checker, last: &Last, open: &[Instance]) -> Result<Made> 
         made,
         gaps,
         literals,
+        own: program,
     } = lowered(&mut b, work, &last, &open);
     let own = modules.named(&mut b, &entry);
     let (mut boots, mut hosts) = (Vec::new(), Vec::new());
@@ -297,6 +324,7 @@ fn whole(checker: &dyn Checker, last: &Last, open: &[Instance]) -> Result<Made> 
         functions,
         literals,
         open,
+        own: program,
     })
 }
 

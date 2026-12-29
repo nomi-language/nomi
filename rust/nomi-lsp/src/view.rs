@@ -16,6 +16,7 @@ use nomi_check::arena::{FileId, ImplId};
 use nomi_check::program::{Means, Program};
 use nomi_check::source::{Sources, Stop};
 use nomi_compile::load::{self, Loaded, Reading};
+use nomi_project::Manifest;
 use nomi_query::Place;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
@@ -29,6 +30,10 @@ pub struct View {
     pub program: Program,
     /// Where each file that is not std's was read from.
     pub paths: BTreeMap<FileId, PathBuf>,
+    /// What else a lowering reads of what was loaded ([`Loaded`]).
+    root: PathBuf,
+    manifest: Option<Arc<Manifest>>,
+    follows: BTreeMap<FileId, Vec<PathBuf>>,
     files: HashMap<PathBuf, FileId>,
     library: Arc<Library>,
 }
@@ -76,12 +81,16 @@ impl View {
         stop: &Stop,
     ) -> Option<View> {
         loaded.sources.stop = Some(stop.clone());
-        // Std's bodies are not checked: they are this binary's own.
+        // Std's bodies are not checked: they are this binary's own. A lowering
+        // of the whole program asks for those it reaches.
         let wanted = |file| {
             let path = loaded.paths.get(&file);
             path.is_some_and(|x| only.is_none_or(|only| only == x))
         };
-        let program = nomi_check::check_bodies_of(&loaded.sources, wanted);
+        let program = match only {
+            Some(_) => nomi_check::check_bodies_of(&loaded.sources, wanted),
+            None => nomi_check::check_to_lower(&loaded.sources, wanted),
+        };
         if stop() {
             return None;
         }
@@ -91,8 +100,26 @@ impl View {
             sources: loaded.sources,
             program,
             paths: loaded.paths,
+            root: loaded.root,
+            manifest: loaded.manifest,
+            follows: loaded.follows,
             library: library.clone(),
         })
+    }
+
+    /// The program that starts in `entry`, one of the files of this one, to be
+    /// lowered until `stop`.
+    pub fn starting_in(&self, entry: FileId, stop: Stop) -> Loaded {
+        let mut sources = self.sources.clone();
+        sources.entry = Some(entry);
+        sources.stop = Some(stop);
+        Loaded {
+            sources,
+            paths: self.paths.clone(),
+            root: self.root.clone(),
+            manifest: self.manifest.clone(),
+            follows: self.follows.clone(),
+        }
     }
 
     /// Std alone, with its bodies, for a request in one of its files.
@@ -102,6 +129,9 @@ impl View {
             program: nomi_check::check(&sources),
             sources,
             paths: BTreeMap::new(),
+            root: PathBuf::new(),
+            manifest: None,
+            follows: BTreeMap::new(),
             files: HashMap::new(),
             library: library.clone(),
         }

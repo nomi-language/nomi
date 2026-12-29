@@ -313,6 +313,12 @@ Add an entry whenever a port copies behavior that looks like a defect.
   `two` of an English `select=ordinal`, which 2 is. `pluralExamples`
   (`internal/lsp/catalogs.go`) should look where the check of a `.match` does,
   by the rules that the selector chooses with.
+- **An error that only the lowered program has hides its other places
+  from some editors.** One that does not read `relatedInformation` gets the
+  places of a checker's error as `note:` lines, and those of an `[effects]`
+  error in the field that it does not read. They should be lines too.
+  (`publishDiagnostics` in `internal/lsp/diagnostics.go` adds the lowering's
+  errors after it folds the others.)
 
 It answers these rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
 rows of the export that differ for it:
@@ -376,6 +382,10 @@ rows of the export that differ for it:
 - **The documentation of a completion leaves out the impls of a type** in a text
   that does not check, and names the `OptionFrom` that a rule gives a type in
   some files and not in others.
+- **`compiler.format` is shown as something with effects.** Its row in
+  `internal/stdlibbindings` says that it is pure, and the lists treat it so. The
+  engine asks its own table first (`pureCrossing` in `internal/vm/evaluate.go`),
+  where a server's functions have no mark.
 - **An error where the text ends may be over the first word of the file,** as
   "expected type name after 'struct'" is. The parser gives it no place. It
   should be over the last word.

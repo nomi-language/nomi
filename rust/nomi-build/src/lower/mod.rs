@@ -141,7 +141,7 @@ struct Frame {
 type Rebuild = ((Ty, Ty), usize, Temp);
 
 pub struct Builder<'c> {
-    checker: &'c dyn Checker,
+    pub(crate) checker: &'c dyn Checker,
     pub(crate) tables: &'c Tables,
     pub pool: Pool,
     pub(crate) vals: HashMap<Ty, ValTypeId>,

@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Component, Path, PathBuf};
+use std::rc::Rc;
 use std::sync::Arc;
 
 use nomi_image::{FuncId, Image};
@@ -11,6 +12,7 @@ use nomi_project::{Package, Project, Settings};
 
 use crate::calls::{Calls, EffectCall, Place};
 use crate::edge::Edge;
+use crate::linked::Linked;
 use crate::walk::{main_roots, test_roots, Roots, Walk};
 
 /// A program, as its image does not say it.
@@ -34,6 +36,22 @@ pub trait Syntax {
     /// Whether a file of another package can call the function that is
     /// declared at `at`.
     fn is_public(&self, at: &Place) -> bool;
+    /// The function or the `once` that is declared at `at`, the place of its
+    /// name or of its `fn`. None for one that the text does not write.
+    fn declared(&self, at: &Place) -> Option<Declared>;
+    /// Whether what is at `at` is a `dbg`.
+    fn is_dbg(&self, at: &Place) -> bool;
+    /// The text from `at` to the line and the column `end`, when it is on one
+    /// line.
+    fn text(&self, at: &Place, end: (i32, i32)) -> Option<String>;
+}
+
+/// The name of a declaration in the text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Declared {
+    pub at: Place,
+    pub end: (i32, i32),
+    pub is_once: bool,
 }
 
 /// Where a walk of a program starts.
@@ -91,6 +109,9 @@ impl Charged {
 pub struct Walked<'i> {
     pub is_tests: bool,
     pub is_public: bool,
+    /// It is from what no other walk of an editor reached. What it says is
+    /// only for the places where they say nothing.
+    pub fills: bool,
     /// By position.
     pub calls: Vec<Charged>,
     pub(crate) from: Calls<'i>,
@@ -137,6 +158,46 @@ impl<'a> Program<'a> {
 
     /// Walks `image` from `from`.
     pub fn walk<'i>(&self, image: &'i Image, from: From) -> Walked<'i> {
+        self.walk_of(Rc::new(Linked::new(image)), from)
+    }
+
+    /// The walks that an editor shows: what a check holds to the lists, and
+    /// then the walk from each function of the program that none of those
+    /// reached ([`Walked::fills`]). The first `own` functions of `image` are
+    /// the program's. The others are only for the walk of what is public, and
+    /// for the last.
+    pub fn every_walk<'i>(&self, image: &'i Image, own: usize, has_tests: bool) -> Vec<Walked<'i>> {
+        let all = Rc::new(Linked::new(image));
+        let mut out = vec![self.walk_of(all.clone(), From::Public)];
+        if has_tests {
+            let own = Rc::new(Linked::of_first(image, own));
+            out.push(self.walk_of(own, From::Tests(&|_| true)));
+        }
+        let ids = image.modules.iter().flat_map(|x| {
+            let cells = x.cells.iter().filter_map(|x| x.initializer);
+            x.funcs.iter().copied().chain(cells)
+        });
+        let is_left = |x: &FuncId| {
+            let is_reached = |y: &Walked| y.from.walk.reached(*x);
+            !image[*x].pos.stdlib && !out.iter().any(is_reached)
+        };
+        let funcs: Vec<FuncId> = ids.filter(is_left).collect();
+        let roots = Roots {
+            funcs: &funcs,
+            kind: Edge::Root,
+            boots: &[],
+            late: &[],
+        };
+        let rest = Walked {
+            fills: true,
+            ..self.charged(Walk::of(all, roots))
+        };
+        out.push(rest);
+        out
+    }
+
+    fn walk_of<'i>(&self, linked: Rc<Linked<'i>>, from: From) -> Walked<'i> {
+        let image = linked.image;
         let is_tests = matches!(from, From::Tests(_));
         let is_public = matches!(from, From::Public);
         let (funcs, boots) = match from {
@@ -152,15 +213,22 @@ impl<'a> Program<'a> {
         } else {
             Vec::new()
         };
-        let mut from = Calls::new(Walk::new(
-            image,
-            Roots {
-                funcs: &funcs,
-                kind: if is_tests { Edge::Test } else { Edge::Root },
-                boots: &boots,
-                late: &late,
-            },
-        ));
+        let roots = Roots {
+            funcs: &funcs,
+            kind: if is_tests { Edge::Test } else { Edge::Root },
+            boots: &boots,
+            late: &late,
+        };
+        Walked {
+            is_tests,
+            is_public,
+            ..self.charged(Walk::of(linked, roots))
+        }
+    }
+
+    /// The calls of `walk`, each with its package.
+    fn charged<'i>(&self, walk: Walk<'i>) -> Walked<'i> {
+        let mut from = Calls::new(walk);
         let mut homes: HashMap<String, Arc<Home>> = HashMap::new();
         let calls = std::mem::take(&mut from.calls).into_iter().map(|call| {
             let file = &call.at.file;
@@ -174,9 +242,10 @@ impl<'a> Program<'a> {
             }
         });
         Walked {
-            is_tests,
-            is_public,
             calls: calls.collect(),
+            is_tests: false,
+            is_public: false,
+            fills: false,
             from,
         }
     }
