@@ -153,6 +153,18 @@ impl Underivable {
     }
 }
 
+/// The name of the type that `node` declares.
+fn type_name(node: &Node) -> Option<&str> {
+    Some(match &node.kind {
+        NodeKind::StructDef(x) => &x.name,
+        NodeKind::EnumDef(x) => &x.name,
+        NodeKind::TypeDef(x) => &x.name,
+        NodeKind::ExternType(x) => &x.name,
+        NodeKind::TypeAlias(x) => &x.name,
+        _ => return None,
+    })
+}
+
 /// Reports the derives of every file that nothing can write.
 pub(crate) fn derives(declared: &mut Declaring<'_>) {
     let sources = declared.sources;
@@ -160,15 +172,25 @@ pub(crate) fn derives(declared: &mut Declaring<'_>) {
         let tree = &sources[file].tree;
         let mut types: HashMap<&str, &Node> = HashMap::default();
         for node in tree {
-            let name = match &node.kind {
-                NodeKind::StructDef(x) => &x.name,
-                NodeKind::EnumDef(x) => &x.name,
-                NodeKind::TypeDef(x) => &x.name,
-                NodeKind::ExternType(x) => &x.name,
-                NodeKind::TypeAlias(x) => &x.name,
-                _ => continue,
-            };
-            types.entry(name).or_insert(node);
+            types.extend(
+                type_name(node)
+                    .filter(|x| !types.contains_key(x))
+                    .map(|x| (x, node)),
+            );
+        }
+        // An input of a session may derive for a type of an earlier one.
+        let program = &declared.program;
+        let names = program.module_scope(file).names.values();
+        for found in names.filter(|x| x.imported) {
+            let of = found.target.decl().map(|x| &program.decls[x]);
+            let of = of.filter(|x| x.kind.is_type() && sources.are_one(x.file, file));
+            let node = of.and_then(|x| {
+                let mut tree = sources[x.file].tree.iter();
+                tree.find(|y| Some(y.head.id) == x.node)
+            });
+            if let Some((name, node)) = node.and_then(|x| Some((type_name(x)?, x))) {
+                types.entry(name).or_insert(node);
+            }
         }
         let mut seen = HashSet::default();
         for node in tree {

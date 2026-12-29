@@ -561,6 +561,16 @@ fn locales(manifest: &Manifest) -> Locales {
     out
 }
 
+/// Says that the program's own package, which has no manifest, is in `root`.
+pub(crate) fn describe_own(sources: &mut Sources, root: PathBuf) {
+    let files: Option<Arc<dyn Folder>> = Some(Arc::new(Disk(root)));
+    let of = Package {
+        files,
+        ..Package::default()
+    };
+    sources.describe("", of);
+}
+
 /// A package's directory.
 struct Disk(PathBuf);
 

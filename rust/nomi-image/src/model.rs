@@ -17,7 +17,8 @@ macro_rules! ids {
             const ZERO_IS_NONE: bool = true;
 
             fn read(r: &mut Reader) -> Result<Self> {
-                r.index(1, r.counts.$count, $what).map($name)
+                let at = r.index(1, r.counts.$count, $what)?;
+                Ok($name(r.placed(at, |x| &x.$count)))
             }
 
             fn write(&self, w: &mut Writer) {
@@ -57,7 +58,8 @@ pub struct StrId(pub u32);
 
 impl Wire for StrId {
     fn read(r: &mut Reader) -> Result<Self> {
-        r.index(0, r.counts.strings, "string").map(StrId)
+        let at = r.index(0, r.counts.strings, "string")?;
+        Ok(StrId(r.placed(at, |x| &x.strings)))
     }
 
     fn write(&self, w: &mut Writer) {

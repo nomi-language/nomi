@@ -66,6 +66,10 @@ pub fn run(sources: &Sources, program: &mut Program) {
         written: Vec::new(),
     };
     let files = stage.program.new_files(sources);
+    stage.program.in_session = sources.session.as_ref().map(|session| {
+        let names = session.names.iter();
+        names.map(|x| stage.program.names.intern(x)).collect()
+    });
     let made = stage.program.prelude;
     let prelude = made.unwrap_or_else(|| stage.program.add_scope(None));
     for &file in &files {
