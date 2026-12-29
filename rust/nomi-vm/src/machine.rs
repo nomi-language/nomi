@@ -13,6 +13,7 @@ use crate::link::{Calling, Code, Deferring, Exit, Link, Target, Test};
 use crate::make::wrong_kind;
 use crate::native::{Answer, Cx, Next};
 use crate::once::Read;
+use crate::profile::Standing;
 use crate::program::Program;
 use crate::schedule::place;
 use crate::scope::{Callee, Runs, Scope, Within};
@@ -39,7 +40,10 @@ pub(crate) enum Stopped {
 struct Machine<'a> {
     cx: Cx<'a>,
     stack: &'a mut Stack,
+    /// The steps to take before it looks whether to go on.
     steps_left: u64,
+    /// Those of its turn after them, when the program is profiled.
+    later: u64,
     /// The answer that the step the innermost call stands at waited for. The
     /// loop puts it where the step has it go.
     answer: Option<Value>,
@@ -91,6 +95,8 @@ impl Run {
     /// Goes on for at most `quota` steps. Answers why it stopped, and how
     /// many it took.
     pub(crate) fn slice(&mut self, world: &World, quota: u64) -> (Stopped, u64) {
+        let profile = world.program.profile.as_ref();
+        let steps = profile.map_or(quota, |x| x.stride().min(quota));
         let mut machine = Machine {
             cx: Cx {
                 program: &world.program,
@@ -101,18 +107,24 @@ impl Run {
                 nodes: Vec::new(),
             },
             stack: &mut self.stack,
-            steps_left: quota,
+            steps_left: steps,
+            later: quota - steps,
             answer: None,
             era: self.era,
             then: Due::GoOn,
         };
         let stopped = machine.go(std::mem::replace(&mut self.due, Due::GoOn));
-        (stopped, quota - machine.steps_left)
+        (stopped, quota - machine.later - machine.steps_left)
     }
 }
 
 impl<'a> Machine<'a> {
     fn go(&mut self, due: Due) -> Stopped {
+        if let Some(waited) = self.cx.own.waits.take() {
+            if let Some(profile) = &self.cx.program.profile {
+                profile.charge(*waited, profile.takes());
+            }
+        }
         let mut progress = match due {
             Due::Start(call) => self.begin(call),
             Due::GoOn => Ok(Came::On),
@@ -122,7 +134,14 @@ impl<'a> Machine<'a> {
         loop {
             match progress {
                 Ok(Came::Answer(answer)) => return Stopped::Ended(Ok(answer)),
-                Ok(Came::Waits(wait)) => return Stopped::Parked(wait),
+                Ok(Came::Waits(wait)) => {
+                    self.profiled(Some(&wait));
+                    return Stopped::Parked(wait);
+                }
+                Ok(Came::On) if self.steps_left == 0 && self.later > 0 => {
+                    self.profiled(None);
+                    progress = Ok(Came::On);
+                }
                 Ok(Came::On) if self.steps_left == 0 => {
                     let answer = self.answer.take();
                     return Stopped::Quota(answer.map_or(Due::GoOn, |a| Due::Woken(Ok(a))));
@@ -141,6 +160,28 @@ impl<'a> Machine<'a> {
                 },
             }
         }
+    }
+
+    /// Charges the time since the last look to where the run stands, and has it
+    /// go on until the next. One that `waits` is charged for that when it goes
+    /// on.
+    #[cold]
+    fn profiled(&mut self, waits: Option<&Wait>) {
+        let program = self.cx.program;
+        let Some(profile) = &program.profile else {
+            return;
+        };
+        let ticks = profile.takes();
+        if ticks > 0 {
+            profile.charge(Standing::of(program, self.stack, None), ticks);
+        }
+        if waits.is_some() {
+            let waits = Standing::of(program, self.stack, waits);
+            self.cx.own.waits = Some(Box::new(waits));
+            return;
+        }
+        self.steps_left = profile.stride().min(self.later);
+        self.later -= self.steps_left;
     }
 
     /// Starts a call. Answers its value when the engine has it at once.
@@ -209,6 +250,13 @@ impl<'a> Machine<'a> {
                 return Ok(Entered::Rests);
             }
             Request::Halt => return Ok(Entered::Halts),
+            Request::Took(took) => {
+                let (crossing, answer) = *took;
+                if let Some(profile) = &self.cx.program.profile {
+                    profile.crossed(self.cx.program, self.stack, crossing);
+                }
+                answer
+            }
             Request::Wait(mut wait, with_task) => {
                 if with_task && !self.shielded() {
                     wait.stop = Some(self.cx.own.token.clone());
@@ -315,7 +363,6 @@ impl<'a> Machine<'a> {
             func: function.func,
             base,
             depth: deeper(depth)?,
-            entry_line: None,
             test,
         };
         if let Some(walk) = walk {
@@ -399,7 +446,6 @@ impl<'a> Machine<'a> {
             func: function.func,
             base,
             depth: deeper(depth)?,
-            entry_line: None,
             test: false,
         };
         self.activate(entry, scope.of_call(Within::Caller, function.kept))?;
@@ -700,18 +746,18 @@ impl<'a> Machine<'a> {
         let program = self.cx.program;
         let at = self.stack.nomi().ok_or_else(nothing)?;
         let (own, code) = (program.code(at.func)?, program.code(function.func)?);
-        let entry_line = if !code.stdlib {
+        let entered = if !code.stdlib {
             None
         } else if program.image[at.func].pos.stdlib {
-            at.entry_line
+            at.entered
         } else {
             let site = site(program, at);
             match site.stdlib {
-                true => at.entry_line,
-                false => Some(site.line),
+                true => at.entered,
+                false => Some((at.func, site.line)),
             }
         };
-        at.become_call(function, entry_line, code.boot);
+        at.become_call(function, entered, code.boot);
         self.stack.vacate(base, own, code)
     }
 
@@ -1173,7 +1219,7 @@ pub(crate) fn placed(program: &Program, at: &Activation, fault: &mut Fault) {
     let site = site(program, at);
     let todo = matches!(instr, Some(Instr::Todo(_)));
     fault.pass(site.line, site.stdlib, todo);
-    if let Some(line) = at.entry_line {
+    if let Some((_, line)) = at.entered {
         fault.place(line);
     }
 }

@@ -105,6 +105,63 @@ fn commands_do_the_same() -> Result<(), String> {
     }
 }
 
+/// What a profile says of times is of one run, so only the rest of it is
+/// compared: its sections, their columns, and what leads each table.
+#[test]
+fn a_profile_has_the_shape_of_gos() -> Result<(), String> {
+    let Some(go) = std::env::var_os("NOMI_GO") else {
+        return Ok(());
+    };
+    let nomi_rs = env!("CARGO_BIN_EXE_nomi-rs");
+    for (i, line) in [
+        "run --profile dist/profiled.nomi",
+        "run --profile=a.pb.gz dist/profiled.nomi",
+        "NOMI_PROFILE=missing/a.pb.gz run dist/profiled.nomi",
+        "run --profile dist/profiled_fault.nomi",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let sides = [Path::new(&go), Path::new(nomi_rs)];
+        let said = sides.map(|nomi| run(nomi, line, 1000 + i));
+        let [go, rust] = said.each_ref().map(|x| shape(x));
+        if go != rust || !go.contains("nomi profile: ") {
+            let [all_go, all_rust] = said;
+            return Err(format!(
+                "{line}\n---- Go\n{go}\n---- Rust\n{rust}\n==== {all_go}\n{all_rust}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// What was printed, with a `#` for each number of a report's first lines, and
+/// for each table its heading and its first row with no times.
+fn shape(said: &str) -> String {
+    let printed = said.split("(left ").next().unwrap_or_default();
+    let mut out = String::new();
+    let mut row = 0;
+    for line in printed.lines() {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let is_row = words.first().is_some_and(|x| x.ends_with('s'))
+            && words.get(1).is_some_and(|x| x.ends_with('%'));
+        row = if is_row { row + 1 } else { 0 };
+        if row > 1 {
+            continue;
+        }
+        let is_time = |x: &&&str| x.starts_with(|c: char| c.is_ascii_digit());
+        let is_of_times = line.starts_with("nomi profile: ") || line.starts_with("garbage");
+        let words = words.iter().map(|x| match is_time(&x) {
+            true if is_row => "",
+            true if is_of_times => "#",
+            _ => x,
+        });
+        let words: Vec<&str> = words.collect();
+        let _ = writeln!(out, "{}", words.join(" "));
+    }
+    out
+}
+
 /// What `nomi-rs help` leaves entries out of is what `nomi help` prints.
 #[test]
 fn the_summary_is_of_go() -> Result<(), String> {

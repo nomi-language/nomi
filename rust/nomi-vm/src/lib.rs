@@ -233,6 +233,15 @@
 //! `wrote` stands among the other events where the program wrote, so a driver
 //! that reads the bytes as it is told of them has them in order with the stops.
 //!
+//! # Profiling
+//!
+//! A program that [`Program::profiled`] answers has its run sampled, and what
+//! took its time printed when `main` is over (`profile.rs`). A thread counts the
+//! milliseconds. The machine is given its steps a few at a time, and charges
+//! what was counted to the stack it finds between them. A call of the engine
+//! itself is wrapped when the program is linked, as a debugged program's is, so
+//! a program with no profile does nothing for it.
+//!
 //! # Tests
 //!
 //! `suite.rs` runs each test on a main line of its own: its group's boot, its
@@ -356,6 +365,7 @@ mod output;
 mod parts;
 mod phrases;
 mod pipeline;
+mod profile;
 mod program;
 mod queue;
 mod range;

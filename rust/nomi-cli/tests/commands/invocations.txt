@@ -270,7 +270,9 @@ run dist/effects
 run many
 run empty
 run unfinished.nomi
-run --profile hello.nomi
+run --profile --nothing hello.nomi
+run --profile missing.nomi
+NOMI_PROFILE=0 run hello.nomi
 run --nothing hello.nomi
 repository: run std/int.nomi
 

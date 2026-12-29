@@ -125,6 +125,9 @@ impl Session {
     fn paced(program: Shared<Program>, steps: u64, pace: Pace, mut host: Host) -> Session {
         let (kept, sink) = Output::kept();
         host.output.get_or_insert(sink);
+        if let Some(profile) = &program.profile {
+            profile.start();
+        }
         let world = Shared::new(World::new(program, steps, pace, host));
         let line = MainLine::new(world.clone());
         Session {
@@ -159,7 +162,13 @@ impl Session {
 
 /// Runs a program from its boot to its end, and writes how it failed.
 pub(crate) async fn run_whole_program(mut line: MainLine) -> Outcome {
-    match run_main(&mut line).await {
+    let ended_as = run_main(&mut line).await;
+    let program = &line.world.program;
+    if let Some(profile) = &program.profile {
+        let said = profile.finish(program);
+        line.world.write(Standard::Error, said.as_bytes());
+    }
+    match ended_as {
         Ok(ending) => {
             let report = ending.report.as_bytes();
             line.world.write(Standard::Error, report);

@@ -22,10 +22,14 @@ file or directory, as in nomi run . a b.";
 
 const WATCH: &str = "--watch";
 
-/// The flags of the Go command that are not here.
-const ABSENT: &[&str] = &["--profile"];
+const PROFILE: &str = "--profile";
 
-/// So are those that serve the program to a browser.
+/// What says in the environment how a run is profiled. The program and what it
+/// starts are given it too.
+const PROFILED: &str = "NOMI_PROFILE";
+
+/// The flags of the Go command that serve the program to a browser, which are
+/// not here.
 const OF_THE_WEB: &[&str] = &["--web", "--open", "--port", "--static"];
 
 const WATCH_WITH_WEB: &str = "nomi run: --watch and --web cannot be combined; --web rebuilds and reloads on every change already";
@@ -37,19 +41,22 @@ pub fn run(args: &[String]) -> Ended {
     let own = args.iter().take_while(|x| is_flag(x)).count();
     let (flags, args) = args.split_at(own);
     let flags: Vec<_> = flags.iter().filter(|x| !takes_all_calls(x)).collect();
-    let is_watched = flags.iter().any(|x| *x == WATCH);
     let name = |x: &str| x.split('=').next().unwrap_or_default().to_string();
+    let (profile, flags): (Vec<_>, Vec<_>) = flags.into_iter().partition(|x| name(x) == PROFILE);
+    if let Some(flag) = profile.last() {
+        let file = flag.split_once('=').map_or("", |(_, file)| file);
+        std::env::set_var(PROFILED, if file.is_empty() { "1" } else { file });
+    }
+    let is_watched = flags.iter().any(|x| *x == WATCH);
     if is_watched && flags.iter().any(|x| OF_THE_WEB.contains(&&*name(x))) {
         return Err(WATCH_WITH_WEB.into());
     }
     if let Some(flag) = flags.iter().find(|x| **x != WATCH) {
         let name = name(flag);
-        return Err(
-            match ABSENT.contains(&&*name) || OF_THE_WEB.contains(&&*name) {
-                true => refused("nomi run", &name),
-                false => unknown_flag("nomi run", flag, USAGE),
-            },
-        );
+        return Err(match OF_THE_WEB.contains(&&*name) {
+            true => refused("nomi run", &name),
+            false => unknown_flag("nomi run", flag, USAGE),
+        });
     }
     let here = files::here();
     let (path, args) = match args.split_first() {
@@ -86,9 +93,6 @@ fn watched(path: &str, args: &[String]) -> Ended {
 
 /// Runs the program that `path` names, with the arguments `args`.
 pub fn program(path: &str, args: &[String]) -> Ended {
-    if std::env::var_os("NOMI_PROFILE").is_some_and(|x| !x.is_empty()) {
-        return Err(refused("nomi run", "--profile"));
-    }
     if files::starts_with(Path::new(path), IMAGE_FILE) {
         return Err(refused("nomi run", "a compiled program (.nomic)"));
     }
@@ -126,6 +130,8 @@ fn run_in(entry: &Path, host: Host) -> Ended {
         Err(halt) => halt.into(),
         Ok(program) => {
             drop(image);
+            let profile = std::env::var_os(PROFILED).unwrap_or_default();
+            let program = program.profiled(&profile.to_string_lossy(), below_here);
             run_on(&Arc::new(program), u64::MAX, Clock::Real, host).outcome
         }
     };
@@ -134,4 +140,14 @@ fn run_in(entry: &Path, host: Host) -> Ended {
         say(Standard::Error, &why);
     }
     Ok(status as u8)
+}
+
+/// A file as a profile shows it: from the working directory when it is below
+/// that, as the image names it then, and else by its last part.
+fn below_here(file: &str) -> &str {
+    let path = Path::new(file);
+    match path.is_absolute() {
+        true => path.file_name().and_then(|x| x.to_str()).unwrap_or(file),
+        false => file,
+    }
 }

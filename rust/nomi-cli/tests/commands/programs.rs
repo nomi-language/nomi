@@ -211,6 +211,8 @@ pub const FILES: &[(&str, &str)] = &[
     ("caches/runners/nomi-vm/v0.0.1/nomi-vm", "a runner of a release\n"),
     ("caches/std/std/0123456789abcdef/unit", "a version of std\n"),
     ("caches/std/std/00000000000000ff/unit", "a version of std\n"),
+    ("dist/profiled.nomi", PROFILED),
+    ("dist/profiled_fault.nomi", PROFILED_FAULT),
     ("dist/watch/main.nomi", WATCHED),
     ("dist/watch/words.nomi", "pub fn word() -> String\n    \"one\"\nend\n"),
     ("dist/watch/two.txt", "pub fn word() -> String\n    \"number two\"\nend\n"),
@@ -1138,5 +1140,46 @@ end
 test "goes on"
     io.eprint("ready")
     timer.sleep(Duration.seconds(600))
+end
+"#;
+
+/// Most of its time is in `hot`, some in the sleep and some in a lambda that
+/// `inner` runs for each number.
+const PROFILED: &str = r#"import
+    std::duration.Duration
+    std::io
+    std::timer
+end
+
+fn hot(n: Int, acc: Int) -> Int
+    if n == 0 then acc else hot(n - 1, Int.remainder(acc + n * 7, 1000003))
+end
+
+fn inner(i: Int) -> Int
+    Iter.reduce(0..2000, i, fn acc, k -> Int.remainder(acc + k, 1000003))
+end
+
+fn outer(n: Int) -> Int
+    0..n |> Iter.map(fn i -> inner(i)) |> Iter.sum()
+end
+
+fn cold() -> Int
+    1
+end
+
+fn main()
+    timer.sleep(Duration.milliseconds(40))
+    io.print(hot(8000000, 0) + outer(200) + cold())
+end
+"#;
+
+const PROFILED_FAULT: &str = r#"import
+    std::duration.Duration
+    std::timer
+end
+
+fn main()
+    timer.sleep(Duration.milliseconds(100))
+    _ = must List.first<Int>([])
 end
 "#;
