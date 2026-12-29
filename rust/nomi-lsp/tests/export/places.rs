@@ -298,6 +298,9 @@ impl Names {
         if id.starts_with("broken/std/") {
             return "Go takes a name for std's when its import leads nowhere".into();
         }
+        if id.starts_with("files/std/_fixtures/") {
+            return "a fixture of std's tests, which this server's std does not have".into();
+        }
         let is_wrong = ["broken/", "snippets/"].iter().any(|x| id.starts_with(x))
             || self.text(&path).contains("// expect type-error");
         let shown = std::env::var("NOMI_LSP_SHOW");
@@ -413,6 +416,7 @@ impl Names {
                 _ if !x.is_name || !x.text.contains(&word) => {
                     "Go has a place that does not write the name"
                 }
+                _ if kind == "rename" => "Go writes the new name over an alias",
                 _ if is_led && x.text == word && mine.iter().any(is_asked) => {
                     "Go joins things that share a name"
                 }
