@@ -29,10 +29,10 @@ use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
 use crate::ask::{begin, later, watch, Away, Operation, Turn};
-use crate::connection::{answer, conn, parts, wall_clock, words, Address, Conn, Line, Way, Wire};
+use crate::connection::{answer, conn, parts, wall_clock, Address, Conn, Line, Way, Wire};
 use crate::http::split_address;
 use crate::streams::locked;
-use crate::system::process_id;
+use crate::system::{process_id, words};
 use crate::tls::{Shaking, TlsConfig};
 use crate::trace::Trace;
 use crate::value::{Answer, Tried};

@@ -308,10 +308,12 @@ impl<'p> Writer<'p> {
         let is_read = matches!(json, Json::Read(_));
         let mut out = Vec::new();
         for field in fields {
-            let present = argument_of(of, field.ty, "Presence");
+            let present = argument_of(of, field.ty, Item::Presence);
             let is_optional = match of.types.kind(field.ty) {
                 _ if present.is_some() => true,
-                _ if is_read => field.has_default || argument_of(of, field.ty, "Option").is_some(),
+                _ if is_read => {
+                    field.has_default || argument_of(of, field.ty, Item::Option).is_some()
+                }
                 TypeKind::Param(x) => self.present.contains(&(at, *x)),
                 _ => false,
             };
@@ -362,7 +364,7 @@ impl<'p> Writer<'p> {
         let params = params(self.all[to].of, self.all[to].decl);
         if self.names.is_empty() {
             for (&arg, &param) in args.iter().zip(params) {
-                if argument_of(of, arg, "Presence").is_some() {
+                if argument_of(of, arg, Item::Presence).is_some() {
                     self.present.insert((to, param));
                 } else if let TypeKind::Param(from) = of.types.kind(arg) {
                     self.passed
@@ -510,29 +512,31 @@ enum Std {
     Map,
 }
 
-/// By its name, as the checker holds no item for some of them.
 fn std_form(of: &Program, decl: DeclId) -> Std {
-    match of.text(of.decls[decl].name) {
-        "Int" | "Float" => Std::Is("number"),
-        "String" | "Decimal" | "Instant" | "Date" | "Time" | "NaiveDateTime" | "Uuid" => {
-            Std::Is("string")
-        }
-        "Bool" => Std::Is("boolean"),
-        "Unit" => Std::Is("null"),
-        "List" | "Set" | "Vector" => Std::List,
-        "Map" => Std::Map,
-        "Option" | "Presence" => Std::OrNull,
+    match of.known.item(decl) {
+        Some(Item::Int | Item::Float) => Std::Is("number"),
+        Some(
+            Item::String
+            | Item::Decimal
+            | Item::Instant
+            | Item::Date
+            | Item::Time
+            | Item::NaiveDateTime
+            | Item::Uuid,
+        ) => Std::Is("string"),
+        Some(Item::Bool) => Std::Is("boolean"),
+        Some(Item::Unit) => Std::Is("null"),
+        Some(Item::List | Item::Set | Item::Vector) => Std::List,
+        Some(Item::Map) => Std::Map,
+        Some(Item::Option | Item::Presence) => Std::OrNull,
         _ => Std::Is(UNKNOWN),
     }
 }
 
-/// The argument of `ty`, when it is the type `name` of std.
-fn argument_of(of: &Program, ty: TypeId, name: &str) -> Option<TypeId> {
+/// The argument of `ty`, when it is the type `item` of std.
+fn argument_of(of: &Program, ty: TypeId, item: Item) -> Option<TypeId> {
     match of.types.kind(ty) {
-        TypeKind::Named(decl, args) => {
-            let is_it = is_std(of, *decl) && of.text(of.decls[*decl].name) == name;
-            args.first().copied().filter(|_| is_it)
-        }
+        TypeKind::Named(decl, args) if of.known.is(*decl, item) => args.first().copied(),
         _ => None,
     }
 }

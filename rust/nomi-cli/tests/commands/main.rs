@@ -16,8 +16,9 @@
 //! them runs them in that directory of it, and `repository:` at the root of
 //! this repository, where a command must write nothing. `NAME=value` sets a
 //! variable, `< text` is the standard input, `&&` comes before another command
-//! that runs whatever the one before it did, and `$ file` in the place of a
-//! command runs an executable that one of them wrote.
+//! that runs whatever the one before it did, `$ file` in the place of a
+//! command runs an executable that one of them wrote, and `put <from> <to>` there
+//! copies a file over another.
 //!
 //! No request leaves this machine. The packages that a line names are of
 //! `example.com`, for which nothing listens at a port of this machine, and the
@@ -34,7 +35,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
-/// The Go command runs every test, as `nomi-rs` does.
+/// Neither command keeps the tests that passed, but in a line that sets this to
+/// nothing, which is a cache in the line's own home.
 const ARTIFACTS: (&str, &str) = ("NOMI_ARTIFACT_CACHE", "off");
 
 /// Where both sides look for the packages of `example.com`.
@@ -170,6 +172,10 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             words.next();
         }
         let words: Vec<&str> = words.collect();
+        if let ["put", from, to] = words[..] {
+            std::fs::copy(dir.join(from), dir.join(to))?;
+            continue;
+        }
         let program = match words[..] {
             ["$", file, ..] => dir.join(file),
             _ => nomi.to_path_buf(),

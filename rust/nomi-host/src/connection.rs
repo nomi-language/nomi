@@ -22,6 +22,7 @@ use nomi_rt::{Halt, Opaque, Shared};
 use crate::io_error::{Did, IoError};
 use crate::pool::Seat;
 use crate::streams::{locked, Input, Reader};
+use crate::system::words;
 use crate::tls::{Facts, Secure};
 use crate::value::Answer;
 use crate::writers::{Sink, Writer};
@@ -556,17 +557,6 @@ impl Conn {
 
     pub(crate) fn of(wire: Wire) -> Shared<Conn> {
         Conn::over(Line::new(wire, None))
-    }
-}
-
-/// The operating system's words for an error, as Go has them.
-pub(crate) fn words(error: &Error) -> String {
-    let text = error.to_string();
-    let text = text.split(" (os error").next().unwrap_or_default();
-    let mut chars = text.chars();
-    match chars.next() {
-        Some(first) => first.to_lowercase().chain(chars).collect(),
-        None => String::new(),
     }
 }
 

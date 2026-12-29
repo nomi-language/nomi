@@ -352,10 +352,13 @@ impl Records {
             out.push(("related", Json::Array(related)));
         }
         if let Some(fix) = x.fix.as_ref().filter(|x| !x.edits.is_empty()) {
-            let edits = fix.edits.iter().map(|edit| self.edit(&x.path, edit));
+            let path = fix.path.as_ref().unwrap_or(&x.path);
+            let edits = fix.edits.iter().map(|edit| self.edit(path, edit));
             let edits = Json::Array(edits.collect());
             let title = fix.title.clone().into();
-            out.push(("fix", object(vec![("title", title), ("edits", edits)])));
+            let file = fix.path.clone().into();
+            let fix = vec![("title", title), ("file", file), ("edits", edits)];
+            out.push(("fix", object(fix)));
         }
         if self.said.insert(object(out.clone()).to_string()) {
             self.errors += usize::from(x.severity == Severity::Error);

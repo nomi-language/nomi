@@ -1,23 +1,27 @@
 //! `nomi test`: runs the tests of a file, or of each file below a directory,
 //! and reports them (cmd/nomi/vm_cmd.go, rt/testreport_json.go).
 
-use std::path::Path;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use nomi_check::diagnostic::Diagnostic;
+use nomi_effects::Cases as Walks;
 use nomi_host::FileSystem;
 use nomi_regex::Regex;
 use nomi_report::{Blocked, Case, Counts, LoadFailure, Reporter};
 use nomi_text::quote::quote;
-use nomi_vm::{run_unit, write_standard, Cases, Clock, Program, Standard, Unit};
+use nomi_vm::{run_unit, write_standard, Cases, Clock, Output, Program, Standard, Unit};
 
 use super::files::{self, shown};
+use super::passes::{Decided, Pass, Passes, Which};
 use super::program::{checked, read, read_std, test_called, warn, For, Missing, Unmade};
 use super::{is_flag, refused, takes_all_calls, unknown_flag, Ended, Words};
 use crate::cases::{listed, nearest, on_line, Place};
 use crate::load::test_directory;
-use crate::{lines, records};
+use crate::records::{self, Tested};
+use crate::{lines, Compiled};
 
 pub const USAGE: &str = "usage: nomi test [path] [--line N] [--run <regexp>] [--reaching <file>:<line>] [--format text|json] [--timeout <duration>] [--all | --changed] [--watch]";
 
@@ -31,18 +35,37 @@ struct Selection {
     name: Option<Regex>,
 }
 
+/// A line of a file, whose path is whole.
+struct Line {
+    file: PathBuf,
+    line: i64,
+}
+
+/// How each file of a run is tested.
+#[derive(Default)]
+struct How {
+    /// How long each test may run.
+    limit: Option<Duration>,
+    which: Which,
+    /// Only the tests whose code reaches the function there run.
+    reaching: Option<Line>,
+}
+
 struct Options {
     path: String,
     of: Selection,
     is_json: bool,
-    limit: Option<Duration>,
+    how: How,
 }
 
 fn options(args: &[String]) -> Result<Options, String> {
     let mut path = None;
     let mut of = Selection::default();
-    let (mut is_json, mut limit) = (false, Some(LIMIT));
-    let (mut all, mut left_out) = (false, None);
+    let mut how = How {
+        limit: Some(LIMIT),
+        ..How::default()
+    };
+    let (mut is_json, mut is_watched) = (false, false);
     let usage = || USAGE.to_string();
     let mut words = Words::of(args);
     while let Some(word) = words.next() {
@@ -53,21 +76,24 @@ fn options(args: &[String]) -> Result<Options, String> {
                 of.line = Some(line.parse().map_err(wrong)?);
                 continue;
             }
-            "--all" => {
-                all = true;
+            "--all" | "--changed" => {
+                let which = match word {
+                    "--all" => Which::All,
+                    _ => Which::Changed,
+                };
+                if ![Which::default(), which].contains(&how.which) {
+                    return Err(format!(
+                        "nomi test: --all and --changed cannot be used together\n{USAGE}"
+                    ));
+                }
+                how.which = which;
                 continue;
             }
             "--watch" => {
-                left_out.get_or_insert(word);
+                is_watched = true;
                 continue;
             }
             _ if takes_all_calls(word) => continue,
-            // Which tests are unchanged is known by what the code of each
-            // reaches, and nothing here keeps that from run to run.
-            "--changed" => {
-                left_out.get_or_insert("--changed; it runs every test, and keeps no record of the ones that are unchanged");
-                continue;
-            }
             _ => {}
         }
         if let Some(pattern) = words.value(word, "--run") {
@@ -78,12 +104,17 @@ fn options(args: &[String]) -> Result<Options, String> {
             };
             of.name = Some(Regex::compile(pattern).map_err(wrong)?);
         } else if let Some(at) = words.value(word, "--reaching") {
-            at.ok_or_else(usage)?;
-            left_out.get_or_insert(
-                "--reaching; it does not work out which functions the code of a test reaches",
-            );
+            let at = at.ok_or_else(usage)?;
+            let (file, line) = at.split_once(':').unwrap_or((at, ""));
+            let line = line.parse().ok().filter(|&x| x > 0);
+            let line = line.filter(|_| !file.is_empty()).ok_or_else(|| {
+                let at = quote(at.as_bytes());
+                format!("nomi test: invalid --reaching {at}: want <file>:<line>")
+            })?;
+            let file = files::whole(Path::new(file));
+            how.reaching = Some(Line { file, line });
         } else if let Some(time) = words.value(word, "--timeout") {
-            limit = time_limit(time.ok_or_else(usage)?)?;
+            how.limit = time_limit(time.ok_or_else(usage)?)?;
         } else if let Some(format) = words.value(word, "--format") {
             is_json = match format.ok_or_else(usage)? {
                 "text" => false,
@@ -104,18 +135,15 @@ fn options(args: &[String]) -> Result<Options, String> {
             path = Some(word.to_string());
         }
     }
-    match left_out {
-        Some(what) if all && what.starts_with("--changed") => Err(format!(
-            "nomi test: --all and --changed cannot be used together\n{USAGE}"
-        )),
-        Some(what) => Err(refused("nomi test", what)),
-        None => Ok(Options {
-            path: path.unwrap_or_else(|| ".".into()),
-            of,
-            is_json,
-            limit,
-        }),
+    if is_watched {
+        return Err(refused("nomi test", "--watch"));
     }
+    Ok(Options {
+        path: path.unwrap_or_else(|| ".".into()),
+        of,
+        is_json,
+        how,
+    })
 }
 
 fn time_limit(text: &str) -> Result<Option<Duration>, String> {
@@ -219,7 +247,7 @@ pub fn test(args: &[String]) -> Ended {
         path,
         mut of,
         is_json,
-        limit,
+        how,
     } = options(args)?;
     if std::env::var_os("NOMI_ENV").is_none() {
         std::env::set_var("NOMI_ENV", "test");
@@ -268,8 +296,8 @@ pub fn test(args: &[String]) -> Ended {
         return Ok(1);
     }
     for file in &files {
-        match run_file(file, &of, limit) {
-            Ok((places, ran)) => {
+        match run_file(file, &of, &how) {
+            Ok(ran) => {
                 // What was written outside every test is no record's.
                 let out = match is_json {
                     true => Standard::Error,
@@ -277,22 +305,35 @@ pub fn test(args: &[String]) -> Ended {
                 };
                 write_standard(out, &ran.output.stdout);
                 write_standard(Standard::Error, &ran.output.stderr);
-                report.cases(file, &places, &ran.cases);
+                report.cases(file, &ran.places, &ran.tests);
             }
             Err(why) => report.failed(file, &why),
         }
+    }
+    let is_nothing = report.counts == Counts::default();
+    if let Some(Line { file, line }) = how.reaching.filter(|_| is_nothing) {
+        // A selection of nothing is no pass.
+        let why = format!("no test reaches {}:{line}", shown(&file));
+        if !is_json {
+            return Err(format!("nomi test: {why}"));
+        }
+        report.failed(&file, &Unmade::Other(why));
     }
     report.summary();
     Ok(report.counts.is_failure().into())
 }
 
-/// Runs the tests of `file` that `of` selects, and answers where each is and
-/// how it ended.
-fn run_file(
-    file: &Path,
-    of: &Selection,
-    limit: Option<Duration>,
-) -> Result<(Vec<(String, Place)>, Cases), Unmade> {
+/// The tests of a file that a run is of.
+#[derive(Default)]
+struct FileRun {
+    places: Vec<(String, Place)>,
+    tests: Vec<Tested>,
+    /// What was printed outside every test.
+    output: Output,
+}
+
+/// Runs the tests of `file` that `of` selects, as `how` says.
+fn run_file(file: &Path, of: &Selection, how: &How) -> Result<FileRun, Unmade> {
     let std = files::module_at(file);
     let (loaded, cwd) = match &std {
         Some(module) => (read_std(module)?, None),
@@ -307,11 +348,146 @@ fn run_file(
     let tree = sources.entry.map(|x| &sources[x].tree[..]);
     let places = of.of(listed(tree.unwrap_or_default()));
     if places.is_empty() {
-        return Ok((places, Cases::default()));
+        return Ok(FileRun::default());
     }
-    let only = (!of.is_all()).then(|| places.iter().map(|x| x.0.clone()).collect());
+    let manifest = checked.loaded.manifest.as_deref();
+    let locales = manifest.and_then(|x| Some((x.carried_locales()?, x.source_locale.clone())));
     let is_taken = |name: &str| places.iter().any(|x| x.0 == name);
     let (image, missing) = checked.image(&|x| shown(x), For::Tests(&is_taken))?;
+    let passes = match std {
+        // What is of std is in this command, which is what a record is of.
+        Some(_) => None,
+        None => Passes::of(file, how.which, how.limit, &format!("{locales:?}")),
+    };
+    let plan = Plan::new(&image, &is_taken, passes.as_ref(), how.reaching.as_ref());
+    let mut ran = run_image(file, cwd, &image, plan.only(&places, of), how.limit)?;
+    let cases = std::mem::take(&mut ran.cases).into_iter();
+    let mut tests: Vec<Tested> = cases.map(|x| plan.tested(x)).collect();
+    if let Some(mut passes) = passes {
+        for test in &tests {
+            let is_pass = test.case.failure.is_none() && test.case.blocked.is_none();
+            let pass = plan.marks.get(&test.case.name).and_then(|x| x.pass.clone());
+            let pass = pass.filter(|_| is_pass).map(|mut pass| {
+                pass.rows = test.case.rows;
+                pass
+            });
+            passes.keep(&test.case.name, pass);
+        }
+        let entry = image.image.entry.map(|x| &image.image[x]);
+        let names = entry.iter().flat_map(|x| x.tests.iter());
+        let names = names.map(|x| String::from_utf8_lossy(&image.image[x.name]));
+        let names: Vec<_> = names.collect();
+        passes.store(names.iter().map(|x| &**x));
+    }
+    tests = with_unrun(tests, &places, &plan, &missing);
+    Ok(FileRun {
+        places,
+        tests,
+        output: ran.output,
+    })
+}
+
+/// What is known of a test before the run.
+#[derive(Default)]
+struct Mark {
+    /// It does not reach what was asked for, and is not reported.
+    is_skipped: bool,
+    has_effects: bool,
+    decided: Option<Decided>,
+    /// What to keep when it passes, or the pass that is kept.
+    pass: Option<Pass>,
+}
+
+/// Which tests of an image to run, by their names. It has nothing of a test
+/// that is run whatever its code is.
+#[derive(Default)]
+struct Plan {
+    marks: HashMap<String, Mark>,
+}
+
+impl Plan {
+    fn new(
+        image: &Compiled,
+        is_taken: &dyn Fn(&str) -> bool,
+        passes: Option<&Passes>,
+        reaching: Option<&Line>,
+    ) -> Plan {
+        let mut out = Plan::default();
+        if passes.is_none() && reaching.is_none() {
+            return out;
+        }
+        let whole = |x: &str| files::whole(Path::new(x));
+        let mut walks = Walks::new(&image.image, &whole);
+        let to = reaching.map(|x| walks.functions_at(&x.file, x.line));
+        let tests = walks.listed().filter(|x| is_taken(x.0));
+        let tests: Vec<_> = tests.map(|x| (x.0.to_string(), x.1)).collect();
+        for (name, case) in tests {
+            let reach = walks.reach(case);
+            let mut mark = Mark {
+                is_skipped: to.as_ref().is_some_and(|x| !reach.reaches(x)),
+                ..Mark::default()
+            };
+            // One that calls what has no body is blocked when it runs.
+            if !mark.is_skipped && reach.is_whole() {
+                let is_pure = reach.is_pure();
+                mark.has_effects = !is_pure;
+                if let Some(passes) = passes {
+                    let (pass, decided) = passes.decide(&name, case, &walks.code(&reach), is_pure);
+                    (mark.pass, mark.decided) = (Some(pass), Some(decided));
+                }
+            }
+            out.marks.insert(name, mark);
+        }
+        out
+    }
+
+    fn runs(&self, name: &str) -> bool {
+        let mark = self.marks.get(name);
+        !mark.is_some_and(|x| x.is_skipped || x.decided == Some(Decided::Unchanged))
+    }
+
+    /// The tests to run of `places`, which `of` selected, or None for each that
+    /// the image has.
+    fn only(&self, places: &[(String, Place)], of: &Selection) -> Option<Vec<String>> {
+        let names = places.iter().map(|x| &x.0);
+        let runs: Vec<String> = names.filter(|x| self.runs(x)).cloned().collect();
+        (!of.is_all() || runs.len() < places.len()).then_some(runs)
+    }
+
+    /// `case`, which ran, with what is known of its test.
+    fn tested(&self, case: Case) -> Tested {
+        let mark = self.marks.get(&case.name);
+        Tested {
+            decided: mark.and_then(|x| x.decided),
+            has_effects: mark.is_some_and(|x| x.has_effects),
+            case,
+        }
+    }
+
+    /// The test called `name` as it was when it passed, when it is unchanged.
+    fn unchanged(&self, name: &str) -> Option<Tested> {
+        let mark = self.marks.get(name)?;
+        let is_it = mark.decided == Some(Decided::Unchanged);
+        let pass = mark.pass.as_ref().filter(|_| is_it)?;
+        Some(self.tested(Case {
+            name: name.to_string(),
+            rows: pass.rows,
+            ..Case::default()
+        }))
+    }
+}
+
+/// Runs the tests of `image` that `only` names, or all of them.
+fn run_image(
+    file: &Path,
+    cwd: Option<String>,
+    image: &Compiled,
+    only: Option<Vec<String>>,
+    limit: Option<Duration>,
+) -> Result<Cases, Unmade> {
+    if only.as_ref().is_some_and(Vec::is_empty) {
+        return Ok(Cases::default());
+    }
     let image = image.bytes().map_err(Unmade::Other)?;
     let stopped = |outcome: nomi_vm::Outcome| {
         let why = outcome.end().1;
@@ -326,33 +502,36 @@ fn run_file(
         display: None,
     };
     let ran = run_unit(&unit, only, limit, u64::MAX, Clock::Real);
-    let mut ran = ran.map_err(|x| stopped(x.outcome))?;
-    ran.cases = with_missing(ran.cases, &places, &missing);
-    Ok((places, ran))
+    ran.map_err(|x| stopped(x.outcome))
 }
 
-/// `ran` and, blocked, each test of `places` that the image has no body of,
-/// in the order that the file has them.
-fn with_missing(ran: Vec<Case>, places: &[(String, Place)], missing: &[Missing]) -> Vec<Case> {
-    if missing.is_empty() {
-        return ran;
-    }
+/// `ran` and each other test of `places`, in the order that the file has them:
+/// one that is unchanged, and, blocked, one that the image has no body of.
+fn with_unrun(
+    ran: Vec<Tested>,
+    places: &[(String, Place)],
+    plan: &Plan,
+    missing: &[Missing],
+) -> Vec<Tested> {
     let mut ran = ran.into_iter().peekable();
     let mut out = Vec::new();
     for (name, _) in places {
-        while let Some(case) = ran.next_if(|x| x.name == *name) {
-            out.push(case);
+        while let Some(test) = ran.next_if(|x| x.case.name == *name) {
+            out.push(test);
         }
+        out.extend(plan.unchanged(name));
         let called = test_called(name);
         if let Some(it) = missing.iter().find(|x| x.what == called) {
-            out.push(Case {
+            let blocked = Blocked {
+                why: lines(std::slice::from_ref(&it.error)),
+                line: Some(it.error.pos.line),
+            };
+            let case = Case {
                 name: name.clone(),
-                blocked: Some(Blocked {
-                    why: lines(std::slice::from_ref(&it.error)),
-                    line: Some(it.error.pos.line),
-                }),
+                blocked: Some(blocked),
                 ..Case::default()
-            });
+            };
+            out.push(case.into());
         }
     }
     out.extend(ran);
@@ -376,15 +555,19 @@ impl Report {
         (out, counts)
     }
 
-    fn cases(&mut self, file: &Path, places: &[(String, Place)], cases: &[Case]) {
+    fn cases(&mut self, file: &Path, places: &[(String, Place)], tests: &[Tested]) {
         let label = shown(file);
         if !self.is_json {
-            let (text, _) = self.text(|x| x.cases(&label, cases));
+            let all = |x: &mut Reporter| {
+                let each = tests.iter();
+                each.for_each(|test| x.case(&label, &test.case, test.count()));
+            };
+            let (text, _) = self.text(all);
             return write_standard(Standard::Output, &text);
         }
-        for case in cases {
-            let place = places.iter().find(|x| x.0 == case.name).map(|x| &x.1);
-            self.record(records::of_case(file, &label, place, case));
+        for test in tests {
+            let place = places.iter().find(|x| x.0 == test.case.name).map(|x| &x.1);
+            self.record(records::of_tested(file, &label, place, test));
         }
     }
 

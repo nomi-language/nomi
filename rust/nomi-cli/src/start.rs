@@ -10,6 +10,7 @@ use std::path::Path;
 
 use nomi_compile::command::{is_flag, say, unknown_flag, Ended};
 use nomi_compile::std::locale_data;
+use nomi_host::words;
 use nomi_project::files::{joined, nomi_files_but, shown};
 use nomi_project::manifest::{is_package_name, is_tool};
 use nomi_project::{listed, manifest, Problem, Settings, Workspace};
@@ -19,8 +20,6 @@ use nomi_syntax::parser::parse_resilient;
 use nomi_syntax::token::Pos;
 use nomi_text::quote::quote;
 use nomi_vm::Standard;
-
-use crate::machine::{in_go, make_directory};
 
 pub const NEW: &str = "usage: nomi new <name> [dir]";
 pub const INIT: &str = "usage: nomi init <name>";
@@ -80,7 +79,7 @@ impl Command {
     }
 
     fn write(&self, path: &Path, text: &str) -> Result<(), String> {
-        let why = |x: io::Error| self.failed(format!("open {}: {}", path.display(), in_go(&x)));
+        let why = |x: io::Error| self.failed(format!("open {}: {}", path.display(), words(&x)));
         fs::write(path, text).map_err(why)
     }
 
@@ -197,7 +196,7 @@ fn entries(root: &Path) -> Result<Vec<String>, String> {
         let name = dir.file_name().unwrap_or_default().to_string_lossy();
         name.starts_with('.') || name == "node_modules" || dir.join(manifest::FILE).is_file()
     };
-    let refused = |at: &Path, x: io::Error| format!("open {}: {}", at.display(), in_go(&x));
+    let refused = |at: &Path, x: io::Error| format!("open {}: {}", at.display(), words(&x));
     let files = nomi_files_but(root, &is_other).map_err(|(at, x)| refused(&at, x))?;
     let (mut found, mut has_tools) = (Vec::new(), false);
     for file in files {
@@ -234,4 +233,20 @@ fn has_main(text: &[u8]) -> bool {
         NodeKind::FuncDef(of) => &*of.name == "main" && !is_damaged(x.head.pos),
         _ => false,
     })
+}
+
+/// Makes the directory `dir`, and those above it that are not there.
+pub fn make_directory(dir: &Path) -> Result<(), String> {
+    let mut above: Vec<&Path> = dir.ancestors().collect();
+    above.retain(|x| !x.as_os_str().is_empty() && !x.is_dir());
+    for path in above.into_iter().rev() {
+        let why = match std::fs::create_dir(path) {
+            Ok(()) => continue,
+            Err(_) if path.is_dir() => continue,
+            Err(why) if why.kind() == io::ErrorKind::AlreadyExists => "not a directory".to_string(),
+            Err(why) => words(&why),
+        };
+        return Err(format!("mkdir {}: {why}", path.display()));
+    }
+    Ok(())
 }

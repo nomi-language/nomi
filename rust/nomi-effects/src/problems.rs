@@ -2,6 +2,7 @@
 //! has, a module that the project does not have, and an entry that is
 //! required and not there.
 
+use std::cell::LazyCell;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -12,8 +13,10 @@ use nomi_text::quote::quote;
 use nomi_text::suggest::closest;
 
 use crate::diagnostic::{Diagnostic, Spot};
+use crate::fix::Fix;
+use crate::lists::tightest;
 use crate::names::unknown;
-use crate::program::Program;
+use crate::program::{Program, Walked};
 
 const OWN: &[&str] = &["effects", "self", "effects"];
 const DEPENDENCIES: &[&str] = &["effects", "dependencies", "effects"];
@@ -35,7 +38,7 @@ impl Found<'_> {
         }
     }
 
-    fn add(&mut self, line: Option<u32>, message: String, hint: String) {
+    fn add(&mut self, line: Option<u32>, message: String, hint: String, fix: Option<Fix>) {
         self.out.push(Diagnostic {
             at: Spot {
                 path: self.at.to_path_buf(),
@@ -47,6 +50,7 @@ impl Found<'_> {
             args: Vec::new(),
             hints: vec![hint],
             related: Vec::new(),
+            fix,
         });
     }
 
@@ -56,7 +60,7 @@ impl Found<'_> {
             if let Some(hint) = unknown(name) {
                 let line = of_entry(&self.text, name, path);
                 let what = format!("[{table}] {list} names {name}, which is not a std module");
-                self.add(line, what, hint);
+                self.add(line, what, hint, None);
             }
         }
     }
@@ -73,7 +77,14 @@ impl Found<'_> {
 }
 
 impl Program<'_> {
-    pub(crate) fn list_problems(&self) -> Vec<Diagnostic> {
+    /// An entry that is required and not there has the fix that writes it when
+    /// one of `walks` is from the public functions, as a check's are.
+    pub(crate) fn list_problems(&self, walks: &[Walked]) -> Vec<Diagnostic> {
+        let is_checked = walks.iter().any(|x| x.is_public);
+        let tightest = LazyCell::new(|| {
+            let calls = walks.iter().map(|x| (x.is_tests, &x.calls[..]));
+            is_checked.then(|| tightest(calls, &self.entries(), Some(&self.modules())))
+        });
         let Some(manifest) = self.project.own().manifest.as_deref() else {
             return Vec::new();
         };
@@ -82,7 +93,8 @@ impl Program<'_> {
         };
         let mut found = Found::of(manifest);
         if let Some(own) = &lists.own {
-            self.of_own(own, &mut found);
+            let fix = |x: &str| self.fix_of_module(x, tightest.as_ref()?);
+            self.of_own(own, &mut found, &fix);
         }
         let Some(of) = &lists.dependencies else {
             return found.out;
@@ -118,12 +130,15 @@ impl Program<'_> {
                 "[{table}] entries_required: the [dependencies] entry {key} has no effects key"
             );
             let hint = format!("add effects = [...] to {key} under [dependencies] in nomi.toml, or give {key} an [effects.self] table in its own nomi.toml");
-            found.add(line, what, hint);
+            let fix = tightest.as_ref();
+            let fix = fix.and_then(|x| self.fix_of_entry(&key, x));
+            found.add(line, what, hint, fix);
         }
         found.out
     }
 
-    fn of_own(&self, own: &OwnEffects, found: &mut Found) {
+    /// `fix` is the fix that writes a module's entry.
+    fn of_own(&self, own: &OwnEffects, found: &mut Found, fix: &dyn Fn(&str) -> Option<Fix>) {
         let table = "effects.self";
         found.names(table, "effects", &own.effects, OWN);
         let in_tests = "effects_in_tests";
@@ -150,7 +165,7 @@ impl Program<'_> {
             let line = of_key(&found.text, &path);
             let what =
                 format!("[effects.self.modules] names {key}, which is no module of this project");
-            found.add(line, what, hint);
+            found.add(line, what, hint, None);
         }
         let has = |x: &String| own.modules.as_ref().is_some_and(|y| y.contains_key(x));
         let missing = self.modules().into_iter().filter(|x| !has(x));
@@ -159,7 +174,7 @@ impl Program<'_> {
             let what = format!("[{table}] entries_required: {module} has no entry");
             let name = quote(module.as_bytes());
             let hint = format!("add {name} under [effects.self.modules] in nomi.toml");
-            found.add(line, what, hint);
+            found.add(line, what, hint, fix(&module));
         }
     }
 
