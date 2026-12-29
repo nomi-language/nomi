@@ -44,7 +44,7 @@ pub fn next(input: &mut impl Read) -> Option<Key> {
         c = match character(input)? {
             // One after another starts again.
             '\x1b' => '\x1b',
-            '[' => return Some(sequence(input)?),
+            '[' => return sequence(input),
             'O' => return Some(named(character(input)?, "")),
             'b' => return Some(Key::WordBack),
             'f' => return Some(Key::WordForward),

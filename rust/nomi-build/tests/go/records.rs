@@ -284,6 +284,7 @@ fn judge(dir: &Path) -> Result<(), String> {
         Outcome::Unsupported(what) => return Err(format!("unsupported: {what}")),
         Outcome::MachineError(what) => return Err(format!("machine error: {what}")),
         Outcome::OverBudget => return Err(format!("over {STEPS} steps")),
+        Outcome::Stopped => return Err("nothing stops it".to_owned()),
     };
     let (want, got) = (record.expected()?, run.output.transcript());
     if want != got {
