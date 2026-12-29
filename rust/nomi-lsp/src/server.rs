@@ -17,9 +17,11 @@ use crate::checker::{Change, Checker, Task, Unread, KEPT};
 use crate::definition::definition;
 use crate::document::Document;
 use crate::file_rename;
+use crate::hints::inlay_hints;
 use crate::hover::{hover, signature_help};
 use crate::implementation::implementation;
 use crate::index::{covers, Index, Read};
+use crate::inline_values::inline_values;
 use crate::lenses::lenses;
 use crate::library::Library;
 use crate::links::links;
@@ -229,6 +231,8 @@ impl Server {
                 "renameProvider": {"prepareProvider": true},
                 "callHierarchyProvider": true,
                 "semanticTokensProvider": tokens::provider(),
+                "inlayHintProvider": true,
+                "inlineValueProvider": true,
                 "workspace": {"fileOperations": {"willRename": {"filters": file_rename::filters()}}},
             },
             "serverInfo": {"name": "nomi", "version": env!("CARGO_PKG_VERSION")},
@@ -245,7 +249,12 @@ impl Server {
                     request.store(true, Ordering::Relaxed);
                 }
             }
-            ("workspace/didChangeConfiguration", _) => self.hints.apply(&params["settings"]),
+            ("workspace/didChangeConfiguration", _) => {
+                self.hints.apply(&params["settings"]);
+                // An editor asks for them again only when it is told to.
+                let method = "workspace/inlayHint/refresh";
+                self.send(rpc::request("nomi-2", method, Value::Null));
+            }
             ("workspace/didChangeWatchedFiles", _) => self.changed(&params["changes"]),
             ("textDocument/didOpen", Some(uri)) => {
                 let text = document["text"].as_str().unwrap_or_default();
@@ -359,6 +368,7 @@ impl Server {
             index: self.index.clone(),
             library: self.library.clone(),
             settings: self.settings.clone(),
+            hints: self.hints,
             folder: self.folder.clone(),
         };
         let key = id.to_string();
@@ -413,6 +423,8 @@ enum Asked {
     OutgoingCalls,
     FileRename,
     Tokens,
+    InlayHints,
+    InlineValues,
 }
 
 impl Asked {
@@ -437,6 +449,8 @@ impl Asked {
             "callHierarchy/outgoingCalls" => Asked::OutgoingCalls,
             "workspace/willRenameFiles" => Asked::FileRename,
             "textDocument/semanticTokens/full" => Asked::Tokens,
+            "textDocument/inlayHint" => Asked::InlayHints,
+            "textDocument/inlineValue" => Asked::InlineValues,
             _ => return None,
         })
     }
@@ -453,6 +467,7 @@ struct Snapshot {
     index: Arc<Index>,
     library: Arc<Library>,
     settings: Settings,
+    hints: Hints,
     folder: Option<PathBuf>,
 }
 
@@ -508,6 +523,11 @@ impl Snapshot {
             Asked::Implementation => of_place(&implementation),
             Asked::Highlights => of_place(&highlights),
             Asked::Tokens => of_own(&tokens::semantic_tokens),
+            Asked::InlineValues => {
+                let stopped = &params["context"]["stoppedLocation"];
+                of_own(&|x| inline_values(x, &params["range"], stopped))
+            }
+            Asked::InlayHints => of_own(&|x| inlay_hints(x, self.hints, &params["range"])),
             Asked::References => {
                 let with_definition = params["context"]["includeDeclaration"] == json!(true);
                 of_place(&|at| references(&self.reader, at, &document.path, with_definition))

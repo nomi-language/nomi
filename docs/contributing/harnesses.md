@@ -987,7 +987,8 @@ It publishes diagnostics and answers for outlines, workspace symbols, lenses,
 links and formatting. It leads to definitions, types and implementations, finds
 references, highlights and calls, and renames names and files. It shows hovers
 and the signature of a call, whose text the crate `nomi-hover` writes without
-knowing the protocol. It gives each name its semantic token. It says what it answers when it starts, and an editor asks
+knowing the protocol. It gives each name its semantic token, and an editor the hints between the code
+and the names to look up beside it while a program is paused. It says what it answers when it starts, and an editor asks
 for nothing else.
 
 `rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.

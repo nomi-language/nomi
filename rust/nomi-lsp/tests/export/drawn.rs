@@ -3,15 +3,22 @@
 //! a paused program. An answer has many items, and each is compared by itself,
 //! so the list has how many of a program's differ for one reason.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use nomi_lsp::uri;
+use nomi_syntax::ast::{Block, Call, Node, NodeKind};
+use nomi_syntax::shape::{cast, walk, Field, View};
+use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
 use crate::{Client, Failed, Names, Row, Text};
 
 /// The kinds, each with its method.
-pub const DRAWN: [(&str, &str); 1] = [("tokens", "textDocument/semanticTokens/full")];
+pub const DRAWN: [(&str, &str); 3] = [
+    ("tokens", "textDocument/semanticTokens/full"),
+    ("hints", "textDocument/inlayHint"),
+    ("inline_values", "textDocument/inlineValue"),
+];
 
 /// Asks the `rows` of one kind.
 pub fn ask(
@@ -40,6 +47,14 @@ pub fn ask(
             params["context"] = json!({"frameId": 1, "stoppedLocation": stopped});
         }
         let answer = client.ask(method, params)?;
+        let written_as = Syntax::of(&text);
+        let at = Asked {
+            kind,
+            id,
+            path: &path,
+            text: &text,
+            syntax: &written_as,
+        };
         let own = written(kind, &text, &answer);
         let mut of_go = keyed(
             kind,
@@ -47,11 +62,11 @@ pub fn ask(
         );
         for (place, own) in keyed(kind, own.into_iter()) {
             let theirs = of_go.remove(&place);
-            let why = why(kind, id, &path, &text, &place, Some(&own), theirs.as_ref());
+            let why = why(&at, &place, Some(&own), theirs.as_ref());
             *counts.entry(why).or_default() += 1;
         }
         for (place, theirs) in of_go {
-            let why = why(kind, id, &path, &text, &place, None, Some(&theirs));
+            let why = why(&at, &place, None, Some(&theirs));
             *counts.entry(why).or_default() += 1;
         }
     }
@@ -71,6 +86,7 @@ fn keyed(kind: &str, items: impl Iterator<Item = Value>) -> BTreeMap<String, Val
             let range = x[0].as_str().unwrap_or_default();
             range.split('-').next().unwrap_or_default().to_string()
         }
+        "hints" => x["at"].as_str().unwrap_or_default().to_string() + " " + &x["kind"].to_string(),
         _ => x.to_string(),
     };
     items.map(|x| (place(&x), x)).collect()
@@ -80,7 +96,14 @@ fn keyed(kind: &str, items: impl Iterator<Item = Value>) -> BTreeMap<String, Val
 fn written(kind: &str, text: &Text, answer: &Value) -> Vec<Value> {
     match kind {
         "tokens" => tokens(text, answer),
-        _ => Vec::new(),
+        "hints" => hints(text, answer),
+        _ => {
+            let one = |x: &Value| {
+                let line = x["range"]["start"]["line"].as_u64().unwrap_or_default() + 1;
+                json!([line.to_string(), x["variableName"]])
+            };
+            answer.as_array().into_iter().flatten().map(one).collect()
+        }
     }
 }
 
@@ -110,22 +133,139 @@ fn tokens(text: &Text, answer: &Value) -> Vec<Value> {
     out
 }
 
+/// Each hint as the export has it, which leaves out what is not so.
+fn hints(text: &Text, answer: &Value) -> Vec<Value> {
+    let one = |x: &Value| {
+        let range = json!({"start": x["position"], "end": x["position"]});
+        let at = text.written(&range);
+        let at = at.split('-').next().unwrap_or_default();
+        let mut out = json!({"at": at, "label": x["label"], "kind": x["kind"]});
+        for (from, to) in [
+            ("tooltip", "tooltip"),
+            ("paddingLeft", "left"),
+            ("paddingRight", "right"),
+        ] {
+            if !x[from].is_null() {
+                out[to] = x[from].clone();
+            }
+        }
+        out
+    };
+    answer.as_array().into_iter().flatten().map(one).collect()
+}
+
+/// What a row asks, and of what.
+struct Asked<'a> {
+    kind: &'a str,
+    id: &'a str,
+    path: &'a str,
+    text: &'a Text,
+    syntax: &'a Syntax,
+}
+
+/// What the Go server's walk for hints makes of the syntax of a text.
+struct Syntax {
+    /// The parts that it does not go into, from the first place to the last.
+    passed: Vec<(Pos, Pos)>,
+    /// Where each argument starts that it takes to be at its operator, and
+    /// where the operator is.
+    operators: BTreeSet<Pos>,
+    marks: BTreeSet<Pos>,
+}
+
+/// The fields that `walkNode` (internal/lsp/inlay_hints.go) leaves out.
+const PASSED: [(&str, &str); 23] = [
+    ("ConcurrentBlock", "body"),
+    ("Defer", "call"),
+    ("RangeLit", "start"),
+    ("RangeLit", "end"),
+    ("Break", "value"),
+    ("Continue", "value"),
+    ("PatternDestructure", "value"),
+    // The condition of an arm, in a `case` with no value.
+    ("CaseBranch", "pattern"),
+    ("StructLit", "spread"),
+    ("StructLit", "positional"),
+    ("MapLit", "spreads"),
+    ("Param", "default"),
+    ("StructField", "default"),
+    ("StructDef", "rule"),
+    ("TypeDef", "rule"),
+    ("InterfaceMethod", "body"),
+    ("InterfaceMethod", "params"),
+    ("Call", "func"),
+    ("TestDecl", "clock"),
+    ("TestDecl", "boot"),
+    ("TestDecl", "subtests"),
+    ("Todo", "reason"),
+    ("Unreachable", "reason"),
+];
+
+impl Syntax {
+    fn of(text: &Text) -> Syntax {
+        let mut out = Syntax {
+            passed: Vec::new(),
+            operators: BTreeSet::new(),
+            marks: BTreeSet::new(),
+        };
+        let nodes = nomi_lsp::document::parse(&text.text).nodes;
+        for node in &nodes {
+            walk(node.view(), &mut |_, shape| {
+                shape.fields(&mut |field, view| {
+                    if PASSED.contains(&(shape.name(), field)) {
+                        out.passed.extend(extent(view));
+                    }
+                });
+                if let Some(block) = cast::<Block>(shape) {
+                    let of_function = |x: &&Node| matches!(x.kind, NodeKind::FuncDef(_));
+                    let nested = block.stmts.iter().filter(of_function);
+                    out.passed.extend(nested.filter_map(|x| extent(x.view())));
+                }
+                if let Some(call) = cast::<Call>(shape) {
+                    let of_operator = |x: &&Node| matches!(x.kind, NodeKind::Binary(_));
+                    let args = call.args.iter().filter(of_operator);
+                    out.marks.extend(args.clone().map(|x| x.head.pos));
+                    out.operators
+                        .extend(args.filter_map(|x| Some(extent(x.view())?.0)));
+                }
+                true
+            });
+        }
+        out
+    }
+}
+
+/// The first and the last place in a node.
+fn extent(view: View) -> Option<(Pos, Pos)> {
+    let mut places = Vec::new();
+    walk(view, &mut |head, _| {
+        let own = head.map(|x| [x.pos, x.span.start, x.span.end]);
+        places.extend(
+            own.into_iter()
+                .flatten()
+                .filter(|x| x.is_known() && x.col > 0),
+        );
+        true
+    });
+    Some((*places.iter().min()?, *places.iter().max()?))
+}
+
 /// Why an item is another than Go's, or "" when it is the same.
-fn why(
-    kind: &str,
-    id: &str,
-    path: &str,
-    text: &Text,
-    place: &str,
-    own: Option<&Value>,
-    of_go: Option<&Value>,
-) -> String {
+fn why(at: &Asked, place: &str, own: Option<&Value>, of_go: Option<&Value>) -> String {
+    let Asked {
+        kind,
+        id,
+        path,
+        text,
+        ..
+    } = *at;
     if own == of_go {
         return String::new();
     }
     let known = match kind {
         "tokens" => of_token(id, path, text, place, own, of_go),
-        _ => None,
+        "hints" => of_hint(at, place, own, of_go),
+        _ => of_value(at, of_go),
     };
     if let Some(why) = known {
         return why.to_string();
@@ -147,6 +287,83 @@ fn why(
         true => "a program with an error, which Go goes on past another way".to_string(),
         false => "another answer".to_string(),
     }
+}
+
+fn of_hint(
+    at: &Asked,
+    place: &str,
+    own: Option<&Value>,
+    of_go: Option<&Value>,
+) -> Option<&'static str> {
+    let (pos, kind) = place.split_once(' ')?;
+    let (line, col) = pos.split_once(':')?;
+    let pos = Pos::new(line.parse().ok()?, col.parse().ok()?);
+    let after = at
+        .text
+        .line(pos.line as usize)
+        .get(pos.col as usize - 1..)?;
+    let label = |x: Option<&Value>| {
+        x.and_then(|x| x["label"].as_str())
+            .unwrap_or_default()
+            .to_string()
+    };
+    let (own_label, label) = (label(own), label(of_go));
+    let is_name = kind == "2";
+    match (own, of_go) {
+        _ if at.path.starts_with("_fixtures/") => {
+            Some("a fixture of std's tests, which this server's std does not have")
+        }
+        (Some(_), None) if at.syntax.passed.iter().any(|x| x.0 <= pos && pos <= x.1) => {
+            Some("Go does not look into a `concurrent`, a range, a spread, a condition, a default or a nested function")
+        }
+        (Some(_), None) if is_name && at.syntax.operators.contains(&pos) => {
+            Some("Go writes the name of a parameter at the operator of its argument")
+        }
+        (Some(_), None) if is_name => Some("Go names no parameter of the function that an interface gives a type"),
+        (None, Some(_)) if label.starts_with("__destr_") => {
+            Some("Go shows a name that it makes for a parameter taken apart")
+        }
+        (None, Some(_)) if is_name && at.syntax.marks.contains(&pos) => {
+            Some("Go writes the name of a parameter at the operator of its argument")
+        }
+        (None, Some(_)) if !is_name && after.starts_with(':') => {
+            Some("Go repeats the type that a binding is written with")
+        }
+        (Some(_), Some(_)) if is_name => {
+            Some("Go names an argument by its place, and not by the parameter that it fills")
+        }
+        (None, Some(_)) if is_name => {
+            Some("Go takes a function that is a parameter for the one that has the parameter")
+        }
+        (_, Some(_)) if label.contains('?') => Some("Go leaves a type open"),
+        (Some(_), None) if !own_label.starts_with(':') => Some("Go leaves a type open"),
+        (Some(_), Some(_)) if own_label.starts_with(&format!("{label}<")) => {
+            Some("Go leaves out what a type parameter is when that is its default")
+        }
+        (_, Some(_)) if label.contains("NonNegative") || label.contains("NonEmpty") || label.contains("Positive") => {
+            Some("Go keeps a subtype where the pipe ends in a place for its base")
+        }
+        _ => None,
+    }
+}
+
+fn of_value(at: &Asked, of_go: Option<&Value>) -> Option<&'static str> {
+    if at.path.starts_with("_fixtures/") {
+        return Some("a fixture of std's tests, which this server's std does not have");
+    }
+    let name = of_go?[1].as_str()?;
+    if name == "subtype literal" {
+        return Some("Go shows a name that it makes for the rule of a subtype");
+    }
+    let line = of_go?[0].as_str()?.parse().ok()?;
+    let is_phrase = ["phrase ", "noun "]
+        .iter()
+        .any(|x| at.text.line(line).contains(x));
+    if is_phrase {
+        return Some("Go takes a phrase for a function that a program can pause in");
+    }
+    let is_type = name.starts_with(|x: char| x.is_ascii_uppercase());
+    is_type.then_some("Go takes what it does not find for a variable")
 }
 
 fn of_token(

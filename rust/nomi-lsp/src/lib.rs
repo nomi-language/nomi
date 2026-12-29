@@ -37,6 +37,7 @@
 //! An editor asks for the colors of names ([`tokens`]) after each edit. They
 //! need no body of another file, so [`reading::Reader::own`] gives them the
 //! check of the edited file by itself, and they do not wait for the program.
+//! The hints between the code and the values of a paused program read the same.
 //!
 //! # A name's places
 //!
@@ -52,6 +53,13 @@
 //! `nomi-hover` has the text of both, from the same checked program, and
 //! [`hover`] gives it a range.
 //!
+//! # Hints and values
+//!
+//! [`hints`] walks the tree of a file and writes what the checker recorded of
+//! each binding and each call, in the words of `nomi-hover`. The type after each
+//! stage of a pipe is one of them ([`pipes`]). [`inline_values`] names what a
+//! debugger looks up, and knows no value.
+//!
 //! # Places
 //!
 //! The syntax and the checker count bytes and the protocol UTF-16 units. Only
@@ -62,7 +70,7 @@
 //! It answers what [`server`] says when it starts and nothing else. A manifest
 //! or a catalog that is open and not saved is read from the disk, and an import
 //! finds no document that was never saved. A name in a manifest has no
-//! references. The settings of the inlay hints are kept, and no hint is made.
+//! references.
 //! A hover has no line for the effects of a function and none for the value
 //! that a literal has when it runs, which need the lowered program, and says
 //! nothing in the text of a `phrase` or a `noun`. The modifier `effect` marks no
@@ -78,12 +86,15 @@ pub mod definition;
 pub mod diagnostics;
 pub mod document;
 pub mod file_rename;
+pub mod hints;
 pub mod hover;
 pub mod implementation;
 pub mod index;
+pub mod inline_values;
 pub mod lenses;
 pub mod library;
 pub mod links;
+pub mod pipes;
 pub mod position;
 pub mod reading;
 pub mod recover;
