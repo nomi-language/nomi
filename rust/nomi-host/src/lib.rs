@@ -65,6 +65,11 @@
 //!
 //! HTTP/2 is unsupported, and the call that needs it says so.
 //!
+//! # The compiler
+//!
+//! `compiler` has the functions of `std::compiler` over a [`Compiler`], which
+//! the process's binary registers with [`compile_with`] when it has one.
+//!
 //! # WebAssembly
 //!
 //! `wasm` has the functions of `wasm/host` over `nomi-wasm`, which compiles
@@ -96,6 +101,7 @@ mod calendar;
 mod canvas;
 mod casing;
 mod client;
+mod compiler;
 mod compress;
 mod connection;
 mod content;
@@ -170,6 +176,7 @@ use nomi_zones::DateTime;
 
 pub use ask::{Ask, Wants};
 pub use canvas::Display;
+pub use compiler::{compile_with, Compiler, Diagnostic, Project, Runs, Texts};
 pub use files::FileSystem;
 pub use nomi_locale::Data as Locales;
 pub use nomi_phrase::Tables as PhraseTables;
@@ -238,6 +245,9 @@ pub trait Context {
 
     /// The embedded file a handle names.
     fn embedded(&self, handle: usize) -> Option<Embedded>;
+
+    /// The directory that the program's imports were found from, or "".
+    fn root(&self) -> String;
 
     /// The program's own phrases and nouns.
     fn phrases(&self) -> &PhraseTables;
@@ -328,6 +338,7 @@ fn acting(name: &str) -> Option<Acting> {
         csv::acting,
         xml::acting,
         canvas::acting,
+        compiler::acting,
         bodies::acting,
         connection::acting,
         tls::acting,

@@ -5,6 +5,7 @@ use crate::diagnostic::Severity;
 use crate::misfit::with_article;
 use crate::names::Name;
 use crate::program::Program;
+use crate::rules::embeds::Unembedded;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Aside {
@@ -74,6 +75,17 @@ impl Aside {
     /// Whether a run says it too, and not only a check.
     pub(crate) fn of_a_run(&self) -> bool {
         matches!(self, Aside::DollarText { .. } | Aside::NoBase { .. })
+    }
+
+    /// Why a build refuses what it is said of.
+    pub(crate) fn of_a_build(&self) -> Option<Unembedded> {
+        match self {
+            Aside::NoBase { pattern, base, .. } => Some(Unembedded::NoBase {
+                text: pattern.clone(),
+                base: base.clone(),
+            }),
+            _ => None,
+        }
     }
 
     pub(crate) fn message(&self, program: &Program) -> String {

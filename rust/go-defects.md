@@ -228,6 +228,16 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
   only the assertion. (In the Go runner; check the Rust runner when fixing.)
 
+## Programs that run programs (`nomi-compile`)
+
+- **`compiler.run` indents only the first of its analysis errors.** The text is
+  `analysis errors:`, the first error after two spaces, and each other one at
+  the start of its line. All should be indented. (`compiler::image`)
+- **`compiler.run` answers an `Err` for a program that ends with status 0.** A
+  `main` that answers `Err(Exit{code: 0, message: "m"})` succeeds under `nomi
+  run`, and `compiler.run` answers `Err("m")`, without what the program printed.
+  It should answer the output. (`nomi_vm::run_for_another`)
+
 ## Syntax (`nomi-syntax`)
 
 - **A character that is not ASCII, outside a string and a comment,** is one
@@ -563,3 +573,18 @@ No crate has a place for the rest yet:
   prints `<package> v1.0.0 (added: an updated package requires it)` for a
   package that `nomi.toml` names, since the lock did not have it. Only one that
   a dependency brought should have the note. (`Command::update`)
+
+## The command (`nomi-compile`)
+
+- **A `fn main` in a file that is no entry point is reported in the wrong
+  file.** When `other.nomi` has one and `main.nomi` imports it, the error is
+  shown at the line and column of that function, but in `main.nomi`.
+  `CheckEntryPlacement` gives the error no file, so it is the entry's. It
+  should be in `other.nomi`. (`nomi-compile` copies it, in `entries.rs`.)
+- **A file of which nothing parses is checked twice in a directory.** Its
+  importer reports its errors, and then it is checked by itself and
+  `its errors are printed above` is said of it. A file with an error that still
+  has one declaration that parses is checked through its importer, as any
+  should be. The walk of the imports passes over a file with no declarations
+  (`discoverProject`), so `ProgramRoots` takes the file for one that nothing
+  imports. (`nomi-compile` copies it, in `load::beside`.)

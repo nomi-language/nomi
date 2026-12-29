@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use nomi_image::*;
 
 use crate::body::Embedded;
-use crate::input::{self, Checker, FnId, Gap, Home, Instance, Result, TestBoot};
+use crate::input::{self, Checker, FnId, Gap, Home, Instance, Point, Result, Str, TestBoot};
 use crate::lower::{Builder, Item};
 use crate::pool::Pool;
 use crate::valtype::spelled;
@@ -16,9 +16,22 @@ pub struct Made {
     pub image: Image,
     /// The files whose contents follow the image's code, in this order.
     pub files: Vec<Embedded>,
-    /// Each function that is not in it, and why. A run that calls one stops
-    /// there.
-    pub gaps: Vec<(String, Gap)>,
+    /// Each function that is not in it. A run that calls one stops there.
+    pub gaps: Vec<Missing>,
+}
+
+/// A function that is not in an image.
+#[derive(Clone, Debug)]
+pub struct Missing {
+    /// What the image would call it.
+    pub name: String,
+    /// The declaration that asks for it, as a message says it.
+    pub what: String,
+    /// The module of that declaration.
+    pub module: Str,
+    /// Where it is there. A test has no place here: its name is its own.
+    pub pos: Point,
+    pub why: Gap,
 }
 
 /// Lowers the program `checker` answers for.
@@ -44,11 +57,11 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
                     _ => module.funcs.push(func),
                 }
             }
-            Some(Err(why)) => gaps.push((b.name(&item), why)),
+            Some(Err(why)) => gaps.push(b.missing(&item, why)),
             None => {}
         }
         if let Err(why) = modules.add_rows(&mut b, &item) {
-            gaps.push((b.name(&item), why));
+            gaps.push(b.missing(&item, why));
         }
         let reached = b.take_reached().into_iter();
         work.extend(reached.filter(|next| seen.insert(next.clone())));

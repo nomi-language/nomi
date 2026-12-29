@@ -17,7 +17,7 @@ use std::fmt::Write;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
-use nomi_build::input::Gap;
+use nomi_build::program::Missing;
 use nomi_vm::{Clock, Outcome, Record};
 
 use crate::json::parse;
@@ -26,7 +26,7 @@ use crate::json::parse;
 const STEPS: u64 = 500_000_000;
 
 /// The bytes of an image, and each function that is not in it, with why.
-pub type Made = (Vec<u8>, Vec<(String, Gap)>);
+pub type Made = (Vec<u8>, Vec<Missing>);
 
 /// The two exports.
 pub struct Exports {
@@ -178,7 +178,7 @@ impl Exports {
                     }
                     std::fs::write(to.join(file), bytes).map_err(|e| e.to_string())?;
                     let gaps = gaps.into_iter();
-                    let gaps = gaps.map(|(of, Gap(why))| format!("{of}: {why}"));
+                    let gaps = gaps.map(|x| format!("{}: {}", x.name, x.why.0));
                     made.left_out.extend(gaps);
                 }
                 Err(why) => {

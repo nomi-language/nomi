@@ -9,7 +9,7 @@ use nomi_check::source::Sources;
 use nomi_compile::cases::{listed, nearest, on_line, Place};
 use nomi_compile::load::{self, module_at, shown, test_directory};
 use nomi_compile::std::{locale_data, locales_of};
-use nomi_compile::{check, lower, Refused};
+use nomi_compile::{check, lower, text, Refused};
 use nomi_project::{files, Manifest, Settings};
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_file;
@@ -189,7 +189,7 @@ pub fn launch(std: &Sources, config: &Config) -> Result<Launched, String> {
 
 fn said(why: Refused) -> String {
     match why {
-        Refused::Checker(errors) => errors.text().to_string(),
+        Refused::Checker(errors) => text(&errors),
         Refused::Builder(gap) => format!("unsupported: {}", gap.0),
     }
 }
