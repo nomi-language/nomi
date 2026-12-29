@@ -13,6 +13,8 @@
 //!   one, and answers the right ones encoded, for [`format_raw`] to read, and
 //!   the reason each other one is refused.
 //!
+//! [`pieces`] is the syntax of a message, which an editor colors.
+//!
 //! [`set_source`] writes the text that a translation was made from into a
 //! catalog.
 //!
@@ -32,6 +34,9 @@
 //! for a program that runs. Numbers, dates, amounts and plural categories
 //! are nomi-locale's.
 //!
+//! An editor asks what a place in a text means ([`Text::help`]). `help` has the
+//! table of the functions and their options, which `check` reads too.
+//!
 //! A check answers every [`Problem`], with where it is and what to do about
 //! it, as a compiler reports them. A rejection gives the first one's message.
 //! Reading a message stops at the first thing wrong with how it is written.
@@ -43,6 +48,7 @@ mod check;
 mod declared;
 mod entry;
 mod format;
+mod help;
 mod json;
 mod language;
 mod load;
@@ -54,10 +60,13 @@ mod table;
 
 pub use catalog::{set_source, Catalog};
 pub use check::Language;
-pub use declared::{Declared, Disagreement, Phrase, Use};
+pub use declared::{Declared, Disagreement, Phrase, Translation, Use};
+pub use entry::GENDER;
 pub use format::{format_raw, noun_raw};
+pub use help::Text;
 pub use language::language_name;
 pub use load::{load_raw, Tables};
+pub use message::{pieces, Piece, PieceKind};
 pub use problem::{Problem, Span};
 pub use selectors::{asked_cases, selectors, By, Selector};
 pub use table::{Kind, Param};

@@ -1,10 +1,10 @@
 //! What the selectors of a text choose by, for a text that is being written
 //! (internal/mf2, arms.go).
 
-use crate::check::{Binding, Categories, Checker, Language, WEEKDAYS};
+use crate::check::{needed, Binding, Checker, Keys, Language};
 use crate::entry::cases;
 use crate::message::Message;
-use crate::table::{Kind, Param, Signature};
+use crate::table::{Param, Signature};
 
 /// The keys that a variant can have for one selector of a text, beside `*`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -67,40 +67,29 @@ pub fn selectors(
 }
 
 fn keys(of: &Binding, language: &Language, genders: &[String]) -> Selector {
-    let mut out = Selector::default();
-    let Some(function) = of.function else {
-        return out;
-    };
     let all = |x: &[&str]| x.iter().map(|x| x.to_string()).collect::<Vec<_>>();
-    let kind = of.param.kind;
-    match function.name.as_str() {
-        "integer" | "number" | "percent" => {}
-        "nomi:list" if kind == Kind::List => {}
-        "string" if kind == Kind::Enum => {
-            out.known.clone_from(&of.param.variants);
-            out.needed.clone_from(&out.known);
-            return out;
+    let (by, needed, known) = match of.keys(language) {
+        None => return Selector::default(),
+        Some(Keys::Plural {
+            rules, integers, ..
+        }) => {
+            let known = all(&rules.categories());
+            (By::Category, all(&needed(rules, integers)), known)
         }
-        "nomi:gender" if kind == Kind::Noun => {
-            out.by = By::Gender;
-            out.known = language.genders().to_vec();
-            out.needed.clone_from(&out.known);
-            out.needed.retain(|x| genders.contains(x));
-            return out;
+        Some(Keys::Variants(names)) => (By::Name, names.to_vec(), names.to_vec()),
+        Some(Keys::Days(days)) => (By::Name, all(days), all(days)),
+        Some(Keys::Genders(names)) => {
+            let mut needed = names.to_vec();
+            needed.retain(|x| genders.contains(x));
+            (By::Gender, needed, names.to_vec())
         }
-        "nomi:weekday" if kind == Kind::Date => {
-            out.known = all(&WEEKDAYS);
-            out.needed.clone_from(&out.known);
-            return out;
-        }
-        _ => return out,
+    };
+    Selector {
+        name: String::new(),
+        needed,
+        known,
+        by,
     }
-    if let Some(by) = Categories::of(function, of.param, language) {
-        out.by = By::Category;
-        out.known = all(&by.rules.categories());
-        out.needed = all(&by.needed());
-    }
-    out
 }
 
 /// The cases that `text` asks for nouns in. None are of one that does not
@@ -114,6 +103,7 @@ pub fn asked_cases(text: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::table::Kind;
     use nomi_locale::Data;
 
     #[test]

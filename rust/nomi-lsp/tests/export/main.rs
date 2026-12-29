@@ -37,9 +37,11 @@ use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
 mod completions;
+mod drawn;
 mod places;
 mod texts;
 
+use drawn::DRAWN;
 use places::PLACES;
 
 type Failed = Box<dyn std::error::Error + Send + Sync>;
@@ -147,7 +149,8 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
     let kinds = asked_kinds();
     let differs = differs.filter(|x| is_asked(&kinds, x.1.kind));
     let lines = differs.map(|(x, y)| {
-        match PLACES.iter().any(|x| x.0 == y.kind) || completions::KINDS.contains(&y.kind) {
+        let counted = PLACES.iter().chain(&DRAWN).any(|x| x.0 == y.kind);
+        match counted || completions::KINDS.contains(&y.kind) {
             true => format!("{} {} ({}): {}", x.id, y.name, y.count, y.why),
             false => format!("{} {}: {}", x.id, y.name, y.why),
         }
@@ -401,6 +404,11 @@ fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
         let id = out.id.clone();
         out.rows
             .extend(places::ask(client, &id, (kind, method), of_go(kind)?)?);
+    }
+    for (kind, method) in DRAWN {
+        let id = out.id.clone();
+        out.rows
+            .extend(drawn::ask(client, &id, (kind, method), of_go(kind)?)?);
     }
     for row in of_go("diagnostics")? {
         let path = row["at"].as_str().unwrap_or(&main).to_string();

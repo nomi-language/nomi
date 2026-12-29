@@ -23,9 +23,11 @@ use crate::completion::{self, Completions};
 use crate::definition::definition;
 use crate::document::Document;
 use crate::file_rename;
+use crate::hints::inlay_hints;
 use crate::hover::{hover, signature_help};
 use crate::implementation::implementation;
 use crate::index::{covers, Index, Read};
+use crate::inline_values::inline_values;
 use crate::inputs::Reads;
 use crate::lenses::lenses;
 use crate::library::Library;
@@ -37,6 +39,7 @@ use crate::rename::{self, rename};
 use crate::rpc::{self, Error};
 use crate::settings::Hints;
 use crate::symbols::outline;
+use crate::tokens;
 use crate::type_definition::type_definition;
 use crate::uri;
 use crate::view::{View, Views};
@@ -244,6 +247,9 @@ impl Server {
                 "documentHighlightProvider": true,
                 "renameProvider": {"prepareProvider": true},
                 "callHierarchyProvider": true,
+                "semanticTokensProvider": tokens::provider(),
+                "inlayHintProvider": true,
+                "inlineValueProvider": true,
                 "workspace": {"fileOperations": {"willRename": {"filters": file_rename::filters()}}},
             },
             "serverInfo": {"name": "nomi", "version": env!("CARGO_PKG_VERSION")},
@@ -260,7 +266,12 @@ impl Server {
                     request.store(true, Ordering::Relaxed);
                 }
             }
-            ("workspace/didChangeConfiguration", _) => self.hints.apply(&params["settings"]),
+            ("workspace/didChangeConfiguration", _) => {
+                self.hints.apply(&params["settings"]);
+                // An editor asks for them again only when it is told to.
+                let method = "workspace/inlayHint/refresh";
+                self.send(rpc::request("nomi-2", method, Value::Null));
+            }
             ("workspace/didChangeWatchedFiles", _) => self.changed(&params["changes"]),
             ("textDocument/didOpen", Some(uri)) => {
                 let text = document["text"].as_str().unwrap_or_default();
@@ -377,6 +388,7 @@ impl Server {
             index: self.index.clone(),
             library: self.library.clone(),
             settings: self.settings.clone(),
+            hints: self.hints,
             folder: self.folder.clone(),
             completions: self.completions.clone(),
         };
@@ -433,6 +445,9 @@ enum Asked {
     IncomingCalls,
     OutgoingCalls,
     FileRename,
+    Tokens,
+    InlayHints,
+    InlineValues,
 }
 
 impl Asked {
@@ -458,6 +473,9 @@ impl Asked {
             "callHierarchy/incomingCalls" => Asked::IncomingCalls,
             "callHierarchy/outgoingCalls" => Asked::OutgoingCalls,
             "workspace/willRenameFiles" => Asked::FileRename,
+            "textDocument/semanticTokens/full" => Asked::Tokens,
+            "textDocument/inlayHint" => Asked::InlayHints,
+            "textDocument/inlineValue" => Asked::InlineValues,
             _ => return None,
         })
     }
@@ -477,6 +495,7 @@ struct Snapshot {
     index: Arc<Index>,
     library: Arc<Library>,
     settings: Settings,
+    hints: Hints,
     folder: Option<PathBuf>,
     completions: Arc<Completions>,
 }
@@ -509,6 +528,10 @@ impl Snapshot {
         let position = &params["position"];
         let at = || self.reader.at(document, position);
         let of_place = |answer: &dyn Fn(&At) -> Value| at().map_or(Value::Null, |x| answer(&x));
+        let of_own = |answer: &dyn Fn(&At) -> Value| {
+            let own = self.reader.own(document);
+            own.map_or(Value::Null, |x| answer(&x))
+        };
         let lines = document.lines();
         let nodes = || &document.parsed().nodes;
         Ok(match asked {
@@ -549,6 +572,12 @@ impl Snapshot {
             Asked::TypeDefinition => of_place(&type_definition),
             Asked::Implementation => of_place(&implementation),
             Asked::Highlights => of_place(&highlights),
+            Asked::Tokens => of_own(&tokens::semantic_tokens),
+            Asked::InlineValues => {
+                let stopped = &params["context"]["stoppedLocation"];
+                of_own(&|x| inline_values(x, &params["range"], stopped))
+            }
+            Asked::InlayHints => of_own(&|x| inlay_hints(x, self.hints, &params["range"])),
             Asked::References => {
                 let with_definition = params["context"]["includeDeclaration"] == json!(true);
                 of_place(&|at| references(&self.reader, at, &document.path, with_definition))

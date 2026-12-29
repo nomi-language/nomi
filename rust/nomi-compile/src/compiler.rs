@@ -4,7 +4,8 @@
 //! It reads the source beside the files of the project that the program came
 //! from, and checks and lowers it as a command does. `check` answers what is
 //! wrong with the source alone, and `check_project` what is wrong with every
-//! file it is given or finds. A program it runs has no arguments and no input,
+//! file it is given or finds. `hover` is what the language server shows at a
+//! place (`nomi_hover`). A program it runs has no arguments and no input,
 //! reads and writes the disk from the process's working directory, and has no
 //! limit but that of the test that asked. Its standard error is the process's.
 //!
@@ -17,7 +18,8 @@ use std::sync::Arc;
 
 use nomi_check::diagnostic::{Diagnostic as Found, Problem};
 use nomi_check::program::Program;
-use nomi_host::{Compiler, Diagnostic, Project, Runs, Texts};
+use nomi_host::{Compiler, Diagnostic, Hover, Project, Runs, Texts};
+use nomi_hover::{hover_at, At};
 use nomi_project::{Manifest, Settings};
 use nomi_rt::Halt;
 use nomi_syntax::diagnostic::ParseError;
@@ -139,6 +141,94 @@ impl Compiler for Toolchain {
         })?;
         Ok(ran.map(|out| String::from_utf8_lossy(&out).into_owned()))
     }
+
+    fn hover(&self, root: &str, source: &str) -> Result<Result<Hover, String>, Halt> {
+        let (source, pos) = match marked(source) {
+            Ok(of) => of,
+            Err(why) => return Ok(Err(why)),
+        };
+        let errors = syntax_errors(&source);
+        if !errors.is_empty() {
+            let line = |x: &ParseError| {
+                let Pos { line, col } = x.pos;
+                format!("line {line}, col {col}: {}", x.message)
+            };
+            return Ok(Err(joined(errors.iter().map(line))));
+        }
+        working("compiler.hover", || {
+            let files = BTreeMap::from([(UNNAMED.to_string(), source)]);
+            let of = Held {
+                root: Path::new(root),
+                entry: UNNAMED,
+                files: &files,
+                manifest: None,
+            };
+            shown_at(of, pos)
+        })
+    }
+}
+
+/// Where `compiler.hover` is asked about, a mark that no program contains.
+const MARKER: &str = "ˇ";
+
+/// The source without its one marker, and where that stood.
+fn marked(source: &str) -> Result<(String, Pos), String> {
+    let refused = |found: &str| {
+        let what = "compiler.hover source must contain one \"ˇ\" marker, found";
+        Err(format!("{what} {found}"))
+    };
+    let Some((before, after)) = source.split_once(MARKER) else {
+        return refused("none");
+    };
+    if after.contains(MARKER) {
+        return refused("multiple");
+    }
+    let line = before.matches('\n').count() + 1;
+    let col = before.len() - before.rfind('\n').map_or(0, |x| x + 1) + 1;
+    Ok((
+        before.to_string() + after,
+        Pos::new(line as u32, col as u32),
+    ))
+}
+
+/// What an editor shows at `pos` in the file that `of` starts in.
+fn shown_at(of: Held, pos: Pos) -> Result<Result<Hover, String>, Halt> {
+    let loaded = match read(of)? {
+        Ok(loaded) => loaded,
+        Err(why) => return Ok(Err(format!("line 1, col 1: {why}"))),
+    };
+    let sources = &loaded.sources;
+    let program = nomi_check::check_bodies_of(sources, |x| loaded.paths.contains_key(&x));
+    let own = program.diagnostics.iter();
+    let own: Vec<&Found> = own.filter(|x| Some(x.file) == sources.entry).collect();
+    if !own.is_empty() {
+        return Ok(Err(joined(own.iter().map(|x| in_line(x, &program)))));
+    }
+    let hover = sources.entry.and_then(|file| {
+        hover_at(At {
+            program: &program,
+            sources,
+            file,
+            pos,
+        })
+    });
+    let Some(hover) = hover else {
+        let Pos { line, col } = pos;
+        return Ok(Err(format!("no hover target at line {line}, col {col}")));
+    };
+    Ok(Ok(Hover {
+        signature: signature_of(&hover.markdown),
+        markdown: hover.markdown,
+    }))
+}
+
+/// The first line of the signature that a hover starts with.
+fn signature_of(markdown: &str) -> String {
+    let (own, _) = markdown.split_once("\n\n").unwrap_or((markdown, ""));
+    let mut lines = own.lines().map(str::trim);
+    let line = lines.find(|x| !x.is_empty() && !x.starts_with("```"));
+    let words: Vec<&str> = line.unwrap_or_default().split_whitespace().collect();
+    words.join(" ")
 }
 
 /// Does `work` with the stack that a command has. A compiler that breaks down
@@ -408,6 +498,90 @@ mod tests {
             "fn _b()\n  x = \nend\n\npub fn one() -> Int\n  1\nend\n",
         );
         assert_eq!(check(own), [""; 0]);
+    }
+
+    #[test]
+    fn a_hover_is_what_an_editor_shows_at_the_marker() {
+        let disk = Disk::new("hover");
+        let hover = |source: &str| {
+            let of = Toolchain.hover(disk.root(), source);
+            of.unwrap_or_else(|halt| panic!("{halt:?}"))
+        };
+        let of = hover("fn main()\n  n = 1\n  _ = \"é${ˇn}\"\nend\n").unwrap();
+        assert_eq!(of.signature, "n: Int");
+        assert_eq!(of.markdown, "```nomi\nn: Int\n```");
+        let of = hover("import helper\n\nfn main()\n  _ = helper.onˇe()\nend\n").unwrap();
+        assert_eq!(of.signature, "fn one() -> Int");
+        for (source, why) in [
+            (
+                "fn main()\nend\n",
+                "compiler.hover source must contain one \"ˇ\" marker, found none",
+            ),
+            (
+                "fnˇ main()ˇ\nend\n",
+                "compiler.hover source must contain one \"ˇ\" marker, found multiple",
+            ),
+            (
+                "fn main()\n  _ = 1\nend\nˇ",
+                "no hover target at line 4, col 1",
+            ),
+            (
+                "fn main()\n  xˇ = 1\n  _ = y\nend\n",
+                "line 2, col 3: binding 'x' is never read\nline 3, col 7: undefined variable 'y'",
+            ),
+            (
+                "fn main(ˇ {\n",
+                "line 1, col 1: expected '}' in struct pattern",
+            ),
+        ] {
+            let found = hover(source).unwrap_err();
+            assert!(found.starts_with(why), "{found}");
+        }
+    }
+
+    /// What a place in the text of a phrase or a noun says, which reads what is
+    /// known of the locale.
+    #[test]
+    fn a_hover_in_the_text_of_a_phrase() {
+        let disk = Disk::new("phrase");
+        let phrase = "phrase items(\n  // How many are in it.\n  count: Int,\n) `\n  .input {$count :integer select=plural}\n  .match $count\n  one {{{$count} item}}\n  * {{{$count} items}}\n  `\n";
+        let noun = "noun coin `.input {$count :integer} .match $count one {{coin}} * {{coins}}`\n";
+        let rest = "phrase spent(coin: Noun) `Spent {$coin :nomi:noun case=nominative}.`\n\nfn main()\n  _ = (items(1), spent(coin))\nend\n";
+        let source = format!("{phrase}{noun}{rest}");
+        for (before, says) in [
+            ("  .inp", "`.input {$name :function options}` annotates a parameter"),
+            (
+                "  .match $cou",
+                "```nomi\ncount: Int\n```\n\nA parameter of `items`.\n\nHow many are in it.\n\nAnnotated by `.input {$count :integer select=plural}`.",
+            ),
+            (":integ", "```\n:integer\n```\n\nWrites a number as a whole number"),
+            (" sele", "`select`, an option of `:integer`\n\nHow the value selects"),
+            (
+                "  on",
+                "`one` is a plural category in English (`en`): `$count` takes this arm for 1.",
+            ),
+            (
+                "item}}\n  ",
+                "`*` is the catch-all key: the arm `$count` takes when no other key matches it. MessageFormat 2 requires a variant whose keys are all `*`.\n\nIn English (`en`) it covers `other` (0, 2, 3, 4, …).",
+            ),
+            ("coin `.input {$co", "```nomi\ncount: Int\n```\n\nHow many: a phrase that writes `coin`"),
+            ("noun ca", "`case`, an option of `:nomi:noun`\n\nThe grammatical case"),
+            (
+                "(it",
+                "```nomi\nfn items(count: Int) -> Phrase\n```\n\n**Text by locale**\n\n`en` English, the source\n\n```\n.input",
+            ),
+            (
+                "spent(co",
+                "```nomi\nnoun coin: Noun\n```\n\n**Forms by locale**\n\n`en` English, the source: nominative\n",
+            ),
+        ] {
+            let at = source.rfind(before).expect(before) + before.len();
+            let marked = format!("{}ˇ{}", &source[..at], &source[at..]);
+            let of = Toolchain.hover(disk.root(), &marked);
+            let of = of.unwrap_or_else(|halt| panic!("{halt:?}"));
+            let of = of.unwrap_or_else(|why| panic!("{before}: {why}"));
+            assert!(of.markdown.starts_with(says), "{before}: {}", of.markdown);
+        }
     }
 
     #[test]

@@ -296,7 +296,7 @@ impl Found {
         let decl = declared.program.by_node.get(&(file, node.head.id)).copied();
         let text = x.body.as_ref().map(|x| &*x.kind.value);
         let name = format!("{}.{}", sources[file].short_name(), x.name);
-        let of = of(sources, file, locales, &name, text.unwrap_or_default());
+        let of = texts_of(sources, file, locales, &name, text.unwrap_or_default());
         let phrase = of.phrase();
         let takes: Vec<Takes> = x
             .params
@@ -337,7 +337,7 @@ impl Found {
             self.say(x.name_pos, what);
             return None;
         };
-        let data = sources.locale_data.map(|x| x());
+        let data = sources.locale_data();
         let read = Some(&params[..]).filter(|_| !noun);
         if let Some(data) = data {
             if noun
@@ -355,14 +355,8 @@ impl Found {
                 self.say(Extent { start: at, end }, problem);
             }
         }
-        let current = |tag: &str| {
-            let mut listed = locales.listed.iter();
-            listed.any(|x| *x.tag == *tag && !x.partial) && of.is_translated(tag, noun)
-        };
-        let falls_back = |locale: &Locale| {
-            let mut above = locale.above.iter();
-            above.any(|x| *x == locales.source || current(x))
-        };
+        let falls_back =
+            |locale: &Locale| locales.falls_back(locale, |x| of.is_translated(x, noun));
         for locale in &locales.listed {
             let catalog = sources.catalog(file, &locale.tag);
             let found = catalog.map(|catalog| catalog.has(&x.name));
@@ -399,7 +393,7 @@ impl Found {
 
 /// A declaration of `file` with the catalogs of the locales the package
 /// lists.
-fn of<'a>(
+pub fn texts_of<'a>(
     sources: &'a Sources,
     file: FileId,
     locales: &'a Locales,
@@ -420,7 +414,7 @@ fn of<'a>(
 
 /// Where the byte `at` of the text of `x` is. A text in triple backticks
 /// starts on the line after them, and each line of it at one column.
-fn body_place(x: &KeywordDecl, start: Pos, at: usize) -> Pos {
+pub fn body_place(x: &KeywordDecl, start: Pos, at: usize) -> Pos {
     let Some(body) = &x.body else {
         return start;
     };
@@ -526,7 +520,7 @@ type Word<'a> = (FileId, &'a Locales, &'a KeywordDecl, String);
 fn read_of<'a>(sources: &'a Sources, x: &'a Word<'a>) -> Declared<'a> {
     let (file, locales, decl, name) = x;
     let text = decl.body.as_ref().map_or("", |x| &x.kind.value);
-    of(sources, *file, locales, name, text)
+    texts_of(sources, *file, locales, name, text)
 }
 
 /// What the agreement of nouns and phrases reads of a parameter.
@@ -627,7 +621,7 @@ impl Program {
         let types = types.unwrap_or_default();
         let params = x.params.iter().enumerate();
         let of = |(i, x): (usize, &Param)| match types.get(i) {
-            Some(ty) => written(self, &x.name, *ty),
+            Some(ty) => param_of(self, &x.name, *ty),
             None => Written {
                 name: x.name.to_string(),
                 ..Written::default()
@@ -639,7 +633,7 @@ impl Program {
 
 /// What a text that is read while the program runs is held to.
 fn param(program: &mut Program, name: &str, ty: TypeId) -> Written {
-    let mut out = written(program, name, ty);
+    let mut out = param_of(program, name, ty);
     let own = [
         Kind::Int,
         Kind::Float,
@@ -654,9 +648,8 @@ fn param(program: &mut Program, name: &str, ty: TypeId) -> Written {
     out
 }
 
-/// The parameter `name` of the type `ty`, without whether that implements
-/// `Localize`.
-fn written(program: &Program, name: &str, ty: TypeId) -> Written {
+/// A parameter of a phrase, but for whether its type implements `Localize`.
+pub fn param_of(program: &Program, name: &str, ty: TypeId) -> Written {
     let mut out = Written {
         name: name.into(),
         kind: Kind::Other,

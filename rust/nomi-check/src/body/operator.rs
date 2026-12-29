@@ -895,6 +895,7 @@ impl<'a> Checker<'_, 'a> {
         match &stage.kind {
             NodeKind::Unwrap(x) => {
                 let ty = self.pipe(left, &x.expr, None);
+                self.found(x.expr.head.id, ty);
                 return self.payload(stage, ty);
             }
             NodeKind::Unary(x) if x.op.0 == "not" => {

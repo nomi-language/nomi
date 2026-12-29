@@ -4,8 +4,7 @@
 //! The compiler depends on the engine that runs what it makes, so the engine
 //! cannot name it. A binary that has both calls [`compile_with`] before it
 //! runs a program. In one that has none, each function is a thing the engine
-//! does not run. `hover` is one everywhere, since what an editor shows of a
-//! name is not there to ask for.
+//! does not run.
 //!
 //! What each answers is what `internal/compilerhosts` answers.
 
@@ -33,6 +32,10 @@ pub trait Compiler: Send + Sync {
     /// What the program prints to standard output, or why it failed. `env` is
     /// added to the environment its boot is given.
     fn run(&self, root: &str, source: Runs, env: &Texts) -> Result<Result<String, String>, Halt>;
+
+    /// What an editor shows at the one marker in `source`, or why it shows
+    /// nothing.
+    fn hover(&self, root: &str, source: &str) -> Result<Result<Hover, String>, Halt>;
 }
 
 /// The program that [`Compiler::run`] runs.
@@ -49,6 +52,14 @@ pub struct Diagnostic {
     pub line: u32,
     pub col: u32,
     pub message: String,
+}
+
+/// A `compiler.Hover`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Hover {
+    /// The first line of its signature, with no Markdown.
+    pub signature: String,
+    pub markdown: String,
 }
 
 pub type Texts = BTreeMap<String, String>;
@@ -75,6 +86,14 @@ impl Answer for Diagnostic {
         let message = self.message.answer();
         let fields = [("line", line), ("col", col), ("message", message)];
         structure("compiler.Diagnostic", fields)
+    }
+}
+
+impl Answer for Hover {
+    fn answer(self) -> Value {
+        let (signature, markdown) = (self.signature.answer(), self.markdown.answer());
+        let fields = [("signature", signature), ("markdown", markdown)];
+        structure("compiler.Hover", fields)
     }
 }
 
@@ -151,9 +170,11 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
                 c.run(root, Runs::File(entry), &env).map(Tried)
             })
         },
-        "compiler.hover" => |_, _| {
-            let why = "host compiler.hover: the text an editor shows of a name";
-            Err(Halt::unsupported(why))
+        "compiler.hover" => |cx, a| {
+            let source = argument(a, 0)?;
+            with(cx, "compiler.hover", |c, root| {
+                c.hover(root, source).map(Tried)
+            })
         },
         _ => return None,
     })
@@ -191,6 +212,14 @@ mod tests {
                 Runs::File(_) => Ok(Ok(format!("{what:?} {env:?}"))),
             }
         }
+
+        fn hover(&self, _: &str, source: &str) -> Result<Result<Hover, String>, Halt> {
+            let (signature, markdown) = (source.to_string(), format!("*{source}*"));
+            Ok(Ok(Hover {
+                signature,
+                markdown,
+            }))
+        }
     }
 
     fn texts(all: &[(&str, &str)]) -> Value {
@@ -212,6 +241,8 @@ mod tests {
         assert_eq!(shown(&checked), r#"[(2, 3, "/root: fn")]"#);
         let formatted = cx.call("compiler.format", &[text("fn")]);
         assert_eq!(shown(&formatted), r#"Err("FN")"#);
+        let hover = cx.call("compiler.hover", &[text("x")]);
+        assert_eq!(shown(&hover), r#"Ok(("x", "*x*"))"#);
         let project = structure(
             "compiler.Project",
             [
@@ -240,21 +271,13 @@ mod tests {
     }
 
     #[test]
-    fn what_the_compiler_cannot_do_and_hover_are_unsupported() {
+    fn what_the_compiler_cannot_do_is_unsupported() {
         compile_with(&Echoes);
-        for (name, want) in [
-            ("compiler.run", "a run"),
-            (
-                "compiler.hover",
-                "host compiler.hover: the text an editor shows of a name",
-            ),
-        ] {
-            let host = crate::find(name).unwrap();
-            match host.call(&mut Caller::default(), &[Value::string("")]) {
-                Err(Halt::Unsupported(why)) => assert_eq!(why, want),
-                Err(other) => panic!("{other:?}"),
-                Ok(_) => panic!("{name} answers"),
-            }
+        let host = crate::find("compiler.run").unwrap();
+        match host.call(&mut Caller::default(), &[Value::string("")]) {
+            Err(Halt::Unsupported(why)) => assert_eq!(why, "a run"),
+            Err(other) => panic!("{other:?}"),
+            Ok(_) => panic!("it answers"),
         }
     }
 }
