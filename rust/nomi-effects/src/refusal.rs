@@ -8,7 +8,8 @@ use nomi_project::manifest::FILE;
 use nomi_text::quote::quote;
 
 use crate::calls::Place;
-use crate::diagnostic::{Diagnostic, Spot};
+use crate::diagnostic::{Diagnostic, Related, Spot};
+use crate::fix::Fixes;
 use crate::lists::{refusals, List, Refusal};
 use crate::names::{effect_list, joined, message, REMOVE};
 use crate::program::{Program, Walked};
@@ -69,8 +70,8 @@ impl Refused {
             }
             let places = x.related.len();
             x.related.truncate(1);
-            if let Some((_, what)) = x.related.first_mut().filter(|_| places > 1) {
-                *what += &match places - 1 {
+            if let Some(first) = x.related.first_mut().filter(|_| places > 1) {
+                first.message += &match places - 1 {
                     1 => "; and 1 more place in your code; --all-calls lists it".to_string(),
                     n => format!("; and {n} more places in your code; --all-calls lists them"),
                 };
@@ -96,13 +97,17 @@ pub fn refused(
 ) -> Option<Refused> {
     let lists = program.lists()?;
     let mut out = Refused {
-        all: program.list_problems(),
+        all: program.list_problems(walks),
         calls: Vec::new(),
     };
     if out.all.is_empty() {
+        let mut fixes = Fixes::default();
         let calls = walks.iter().map(|x| (x.is_tests, &x.calls[..]));
         for (at, of) in refusals(calls, lists, &|x| program.declared(x)) {
-            out.all.push(program.error(&of, &walks[at]));
+            out.all.push(Diagnostic {
+                fix: fixes.of(program, &of),
+                ..program.error(&of, &walks[at])
+            });
             let entry = of.entry.as_deref().unwrap_or_default();
             let (name, package) = (&of.call.name, &of.call.home.package);
             let tests = of.is_tests;
@@ -143,6 +148,7 @@ impl Program<'_> {
             args: Vec::new(),
             hints,
             related: Vec::new(),
+            fix: None,
         }
     }
 
@@ -224,7 +230,7 @@ impl Program<'_> {
     }
 
     /// Where the project's own code leads to a call that a dependency holds.
-    fn leads(&self, x: &Refusal, walk: &Walked) -> Vec<(Spot, String)> {
+    fn leads(&self, x: &Refusal, walk: &Walked) -> Vec<Related> {
         let package = &x.call.home.package;
         if package.is_empty() {
             return Vec::new();
@@ -243,8 +249,12 @@ impl Program<'_> {
         let leads = from.leads(&x.call.call, is_own).into_iter();
         let has = format!("has the effect {} in {package}", x.call.name);
         let note = |lead: crate::Lead| {
-            let at = self.spot(&self.shown(&lead.at));
-            (at, format!("your code {has} here: {}", lead.text))
+            let (at, end) = self.shown(&lead.at);
+            Related {
+                at: self.spot(&at),
+                end,
+                message: format!("your code {has} here: {}", lead.text),
+            }
         };
         leads.map(note).collect()
     }

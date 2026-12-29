@@ -8,6 +8,11 @@
 //! asks the rows of those kinds alone, and holds only their lines. An export with fewer programs
 //! is held to the lines of its own.
 //!
+//! `NOMI_LSP_ONLY` names parts of the tree, with a comma between them, and the
+//! programs below them are the ones that run: `edits,files/tests`. The test
+//! prints how long each set took on all threads together, and which sessions
+//! took the longest.
+//!
 //! The parser's errors are held to Go's this way too. What the checker says is
 //! `nomi-check`'s, and its own tests hold it. Here it is only counted.
 
@@ -21,7 +26,7 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use nomi_lsp::library::Library;
 use nomi_lsp::position::{Lines, Position};
@@ -56,12 +61,30 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
         return Ok(());
     };
     let mut programs = Vec::new();
-    find(Path::new(&export), &mut programs)?;
+    let export = Path::new(&export);
+    match std::env::var("NOMI_LSP_ONLY") {
+        Ok(only) if !only.is_empty() => {
+            let parts: BTreeSet<&str> = only.split(',').collect();
+            for part in parts {
+                let had = programs.len();
+                find(&export.join(part), &mut programs)
+                    .map_err(|why| format!("NOMI_LSP_ONLY: {part}: {why}"))?;
+                if programs.len() == had {
+                    return Err(format!("NOMI_LSP_ONLY: no program is below {part}").into());
+                }
+            }
+            // One part can be below another.
+            programs.sort();
+            programs.dedup();
+        }
+        _ => find(export, &mut programs)?,
+    }
     let programs = sessions(programs)?;
     let library = Arc::new(Library::load().map_err(|x| x.to_string())?);
     let temp = std::env::temp_dir().join(format!("nomi-lsp-export-{}", std::process::id()));
     let next = AtomicUsize::new(0);
     let found = Mutex::new(Vec::new());
+    let times = Mutex::new(Vec::new());
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(4, |x| x.get()) {
             scope.spawn(|| loop {
@@ -69,8 +92,10 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
                 let Some(program) = programs.get(n) else {
                     return;
                 };
+                let start = Instant::now();
                 let ran = run(program, &temp.join(n.to_string()), &library);
                 let ran = ran.map_err(|why| format!("{}: {why}", program[0].display()));
+                times.lock().unwrap().push((start.elapsed(), n));
                 found.lock().unwrap().push(ran);
             });
         }
@@ -91,6 +116,29 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
             if why.is_empty() { "the same" } else { why }
         );
     }
+    let mut times = times.into_inner()?;
+    times.sort_by(|a, b| b.cmp(a));
+    let name = |n: usize| {
+        programs[n][0]
+            .strip_prefix(export)
+            .unwrap_or(&programs[n][0])
+    };
+    let mut sets = BTreeMap::<_, Duration>::new();
+    for &(took, n) in &times {
+        *sets.entry(name(n).iter().next()).or_default() += took;
+    }
+    for (set, took) in sets {
+        let set = set.unwrap_or_default().display();
+        println!("{:8.1} s for {set}", took.as_secs_f64());
+    }
+    for &(took, n) in times.iter().take(5) {
+        let (took, len) = (took.as_secs_f64(), programs[n].len());
+        println!(
+            "{took:8.1} s: {} and its session, {len} programs",
+            name(n).display()
+        );
+    }
+
     let differs = found
         .iter()
         .flat_map(|x| x.rows.iter().map(move |y| (x, y)));

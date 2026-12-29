@@ -69,7 +69,7 @@ pub struct Calls<'i> {
 }
 
 /// A direct call of a host function.
-fn crosses(instr: &Instr) -> Option<&Call> {
+pub(crate) fn crosses(instr: &Instr) -> Option<&Call> {
     let call = match instr {
         Instr::Call(x) => x,
         Instr::Defer(x) => &x.call,

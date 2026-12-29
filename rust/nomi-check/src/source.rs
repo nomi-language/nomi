@@ -237,6 +237,9 @@ impl Default for Locales {
     }
 }
 
+/// Whether nothing wants a check any more.
+pub type Stop = Arc<dyn Fn() -> bool + Send + Sync>;
+
 /// The files, which a clone shares: a program's own are added to a clone of
 /// std's.
 #[derive(Clone, Default)]
@@ -257,6 +260,9 @@ pub struct Sources {
     pub(crate) checked: Option<Arc<Program>>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
+    /// Asked between the files of a check. Once it says yes the check ends,
+    /// and the `Program` that it gives has only a part.
+    pub stop: Option<Stop>,
 }
 
 impl Sources {
@@ -270,6 +276,30 @@ impl Sources {
             self.checked = Some(Arc::new(program));
         }
         self.checked.is_some()
+    }
+
+    pub(crate) fn is_stopped(&self) -> bool {
+        self.stop.as_ref().is_some_and(|x| x())
+    }
+
+    /// [`Sources::add`] of a file that `from` has, which shares its tree. None
+    /// when the text there is another or does not parse, and for a file of std,
+    /// since a new one drops what is kept of std's check.
+    pub fn add_kept(
+        &mut self,
+        from: &Sources,
+        package: &str,
+        module: &str,
+        text: &str,
+    ) -> Option<FileId> {
+        let kept = &from.files[from.find(module)?];
+        let is_same = &*kept.package == package && &*kept.text == text;
+        if !is_same || package == "std" || !kept.errors.is_empty() {
+            return None;
+        }
+        let id = self.files.push(kept.clone());
+        self.modules.insert(module.into(), id);
+        Some(id)
     }
 
     /// Parses `text` and adds it as `module` of `package`, or answers its

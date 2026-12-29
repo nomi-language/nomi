@@ -30,6 +30,12 @@ pub fn root_of(file: &Path, bound: Option<&Path>) -> PathBuf {
     found.unwrap_or(&dir).to_path_buf()
 }
 
+/// The root of the package that the directory `dir` is in: the nearest at or
+/// above it with a `nomi.toml`.
+pub fn package_above(dir: &Path) -> Option<&Path> {
+    dir.ancestors().find(|x| x.join(manifest::FILE).is_file())
+}
+
 /// The file that `entry`, an entry point of the package at `root`, names: one
 /// of Nomi, or a script that starts with `#!`.
 pub fn entry_file(root: &Path, entry: &str) -> PathBuf {

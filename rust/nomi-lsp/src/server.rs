@@ -13,7 +13,7 @@ use nomi_project::Settings;
 use serde_json::{json, Value};
 
 use crate::calls;
-use crate::checker::{Change, Checker, Task};
+use crate::checker::{Change, Checker, Task, Unread, KEPT};
 use crate::definition::definition;
 use crate::document::Document;
 use crate::file_rename;
@@ -81,6 +81,7 @@ pub struct Server {
 
 struct Workers {
     checker: Sender<Task>,
+    unread: Unread,
     index: Sender<Read>,
 }
 
@@ -106,7 +107,7 @@ impl Server {
             folder: None,
             documents: HashMap::new(),
             index: Arc::default(),
-            views: Arc::default(),
+            views: Arc::new(Views::new(KEPT)),
             workers: None,
             requests: Requests::default(),
             hints: Hints::default(),
@@ -181,12 +182,14 @@ impl Server {
         self.folder = params["rootUri"].as_str().and_then(uri::path);
         self.hints.apply(&params["initializationOptions"]);
         let publish = &params["capabilities"]["textDocument"]["publishDiagnostics"];
+        let unread = Unread::default();
         let checker = Checker::new(
             self.library.clone(),
             self.settings.clone(),
             self.folder.clone(),
             publish["relatedInformation"] == json!(true),
             self.views.clone(),
+            unread.clone(),
             self.out.clone(),
         );
         let (tasks, of_checker) = channel();
@@ -196,6 +199,7 @@ impl Server {
         spawn("index", move || index.run(&of_index, &to_checker));
         self.workers = Some(Workers {
             checker: tasks,
+            unread,
             index: reads,
         });
         json!({
@@ -275,6 +279,7 @@ impl Server {
 
     fn check(&self, task: Task) {
         if let Some(workers) = &self.workers {
+            workers.unread.sent(&task);
             _ = workers.checker.send(task);
         }
     }

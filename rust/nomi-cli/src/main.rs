@@ -16,9 +16,10 @@
 use std::process::ExitCode;
 
 mod cache;
-mod machine;
 mod packages;
+mod phrases;
 mod start;
+mod tool;
 mod types;
 mod version;
 
@@ -49,6 +50,8 @@ enum Takes {
     /// Is `Program`, and the words after the first that is no flag are the
     /// program's own.
     ProgramAndItsWords,
+    /// Is `ProgramAndItsWords`, for a command that has no `--offline`.
+    ToolAndItsWords,
 }
 
 const COMMANDS: &[Command] = &[
@@ -158,6 +161,20 @@ const COMMANDS: &[Command] = &[
         run: cache::cache,
     },
     Command {
+        name: "tool",
+        aliases: &[],
+        usage: tool::USAGE,
+        takes: Takes::ToolAndItsWords,
+        run: tool::tool,
+    },
+    Command {
+        name: "phrases",
+        aliases: &[],
+        usage: phrases::USAGE,
+        takes: Takes::Words,
+        run: phrases::phrases,
+    },
+    Command {
         name: "lsp",
         aliases: &[],
         usage: LSP,
@@ -202,13 +219,11 @@ const TERMINAL: &str = "usage: nomi dap-terminal <socket>";
 const ABSENT: &[(&str, &str)] = &[
     ("build-vm", "the runner it builds is of the Go engine"),
     ("mcp", "there is no server for coding agents"),
-    ("tool", "no program of a dependency is run"),
     (
         "editor",
         "it installs what the Go command holds of each editor",
     ),
     ("upgrade", "it downloads a release"),
-    ("phrases", "nothing here writes a catalog"),
 ];
 
 /// What `nomi help` says in Go, with an entry for each command.
@@ -255,7 +270,9 @@ fn command(args: &[String]) -> Ended {
     };
     if let Some(command) = find(name) {
         let own = match command.takes {
-            Takes::ProgramAndItsWords => args.iter().take_while(|x| is_flag(x)).count(),
+            Takes::ProgramAndItsWords | Takes::ToolAndItsWords => {
+                args.iter().take_while(|x| is_flag(x)).count()
+            }
             _ => args.len(),
         };
         let (own, rest) = args.split_at(own);
@@ -266,7 +283,8 @@ fn command(args: &[String]) -> Ended {
         if command.takes == Takes::Words {
             return (command.run)(args);
         }
-        let kept: Vec<String> = own.iter().filter(|x| *x != OFFLINE).cloned().collect();
+        let is_kept = |x: &&String| command.takes == Takes::ToolAndItsWords || *x != OFFLINE;
+        let kept: Vec<String> = own.iter().filter(is_kept).cloned().collect();
         packages::fetch_before_a_load(kept.len() < own.len());
         return (command.run)(&[&kept, rest].concat());
     }

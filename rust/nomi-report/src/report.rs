@@ -62,6 +62,11 @@ impl CaseCount {
         }
     }
 
+    /// The count of a test that ran.
+    pub fn of(case: &Case) -> CaseCount {
+        CaseCount::new(case.rows, case.failure.as_ref())
+    }
+
     /// The count of a test that did not run, since it passed before with
     /// `rows` rows and its code is the same.
     pub fn unchanged(rows: usize) -> CaseCount {
@@ -165,15 +170,16 @@ impl<'a> Reporter<'a> {
     /// The tests of `file`, or of no file when that is "".
     pub fn cases(&mut self, file: &str, cases: &[Case]) {
         for case in cases {
-            let name = case_label(file, &case.name);
-            let failure = case.failure.as_ref();
-            match &case.blocked {
-                Some(x) => self.blocked(&name, std::slice::from_ref(&x.why), &case.output),
-                None => {
-                    let count = CaseCount::new(case.rows, failure);
-                    self.result(&name, failure, &case.output, count);
-                }
-            }
+            self.case(file, case, CaseCount::of(case));
+        }
+    }
+
+    /// One of the tests of `file`, which counts as `count`.
+    pub fn case(&mut self, file: &str, case: &Case, count: CaseCount) {
+        let name = case_label(file, &case.name);
+        match &case.blocked {
+            Some(x) => self.blocked(&name, std::slice::from_ref(&x.why), &case.output),
+            None => self.result(&name, case.failure.as_ref(), &case.output, count),
         }
     }
 

@@ -3,22 +3,20 @@
 //! recorded of the types, and this chooses the files and the programs that they
 //! are checked in.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-use nomi_check::render::Report;
+use nomi_compile::command::files::{checks, programs_of};
 use nomi_compile::command::{is_flag, unknown_flag, Ended};
 use nomi_compile::load::{self, beside, module_at, shown, Unread};
 use nomi_compile::std::locale_data;
-use nomi_compile::{cases, lines, text, Refused};
-use nomi_project::files::{entry_file, nomi_files_but, root_of, whole};
-use nomi_project::{manifest, workspace, Manifest, Settings, Workspace};
-use nomi_syntax::lexer::lex;
-use nomi_syntax::parser::parse_all;
+use nomi_compile::{text, Refused};
+use nomi_host::words;
+use nomi_project::files::{nomi_files_but, root_of, whole};
+use nomi_project::{manifest, workspace, Settings, Workspace};
 use nomi_syntax::token::Pos;
 use nomi_vm::{write_standard, Standard};
 
-use crate::machine::in_go;
 use writer::{Checked, Writer};
 
 mod writer;
@@ -59,23 +57,23 @@ pub fn types(args: &[String]) -> Ended {
         let refused = Workspace::refuse_root(Path::new(path), &settings, instead, &shown);
         refused.map_err(failed)?;
     }
-    let declared = declarations(&paths, &settings)?;
+    let declared = declarations(&paths)?;
     if out.is_empty() {
         write_standard(Standard::Output, declared.as_bytes());
         return Ok(0);
     }
     let wrote = std::fs::write(out, declared);
-    wrote.map_err(|why| failed(format!("open {out}: {}", in_go(&why))))?;
+    wrote.map_err(|why| failed(format!("open {out}: {}", words(&why))))?;
     Ok(0)
 }
 
 /// The text of the declarations of what `paths` name.
-fn declarations(paths: &[&str], settings: &Settings) -> Result<String, String> {
+fn declarations(paths: &[&str]) -> Result<String, String> {
     let failed = |why: String| format!("nomi types: {why}");
     let files: Result<Vec<_>, _> = paths.iter().map(|x| files(x)).collect();
     let files = files.map_err(failed)?;
     let all: BTreeSet<PathBuf> = files.iter().flatten().cloned().collect();
-    let programs = programs(&all, settings).map_err(failed)?;
+    let programs = programs(&all).map_err(failed)?;
     let programs: Result<Vec<_>, _> = programs.iter().map(|x| checked(x)).collect();
     let programs = programs?;
     let mut writer = Writer::new(&programs);
@@ -106,7 +104,7 @@ fn declarations(paths: &[&str], settings: &Settings) -> Result<String, String> {
 fn files(path: &str) -> Result<Vec<PathBuf>, String> {
     let at = Path::new(path);
     let refused = |x: &Path, why: std::io::Error| {
-        let (x, said) = (x.display(), in_go(&why));
+        let (x, said) = (x.display(), words(&why));
         match why.kind() {
             std::io::ErrorKind::NotFound => format!("{x}: {said}"),
             _ => format!("open {x}: {said}"),
@@ -143,7 +141,7 @@ fn sorted(mut files: Vec<PathBuf>) -> Vec<PathBuf> {
 /// load one of them, as a file that reads the application has to be checked
 /// under the entry that boots it. A file that none of them loads is checked
 /// through another of `files` that loads it, or on its own.
-fn programs(files: &BTreeSet<PathBuf>, settings: &Settings) -> Result<Vec<PathBuf>, String> {
+fn programs(files: &BTreeSet<PathBuf>) -> Result<Vec<PathBuf>, String> {
     let (mut projects, mut reached) = (HashSet::new(), HashSet::new());
     let mut out = BTreeSet::new();
     for file in files.iter().filter(|x| module_at(x).is_none()) {
@@ -151,7 +149,7 @@ fn programs(files: &BTreeSet<PathBuf>, settings: &Settings) -> Result<Vec<PathBu
         if !projects.insert(root.clone()) {
             continue;
         }
-        for program in programs_of(&root, settings)? {
+        for program in checks(&root).map_err(|why| why.lines())?.programs {
             let mut loads = beside(&program);
             loads.push(program.clone());
             loads.retain(|x| files.contains(x));
@@ -162,59 +160,8 @@ fn programs(files: &BTreeSet<PathBuf>, settings: &Settings) -> Result<Vec<PathBu
         }
     }
     let rest = files.iter().filter(|x| !reached.contains(*x));
-    out.extend(alone(&rest.cloned().collect()));
+    out.extend(programs_of(rest.cloned().collect()).programs);
     Ok(sorted(out.into_iter().collect()))
-}
-
-/// The programs of the project at `root`: its entries and its tests, or where
-/// it lists no entry, each file that no other loads.
-fn programs_of(root: &Path, settings: &Settings) -> Result<Vec<PathBuf>, String> {
-    let manifest = Manifest::load(root, settings).map_err(|why| why.to_string())?;
-    let entries = manifest.map(|x| x.entries(root)).unwrap_or_default();
-    let failed = |(at, why): (PathBuf, _)| format!("open {}: {}", at.display(), in_go(&why));
-    let all = nomi_files_but(root, &is_skipped).map_err(failed)?;
-    if entries.is_empty() {
-        return Ok(alone(&all.into_iter().collect()));
-    }
-    let mut out: Vec<_> = entries.iter().map(|x| entry_file(root, x)).collect();
-    for file in all {
-        if file.to_string_lossy().ends_with("_test.nomi") || declares_tests(&file)? {
-            out.push(file);
-        }
-    }
-    Ok(out)
-}
-
-fn declares_tests(file: &Path) -> Result<bool, String> {
-    let text = std::fs::read(file);
-    let text = text.map_err(|why| format!("open {}: {}", file.display(), in_go(&why)))?;
-    match parse_all(&lex(&text)) {
-        Ok(nodes) => Ok(cases::declares(&nodes)),
-        Err(all) => {
-            let of = |why| Report::of_syntax(&file.display().to_string(), "", why);
-            Err(lines(&all.iter().map(of).collect::<Vec<_>>()))
-        }
-    }
-}
-
-/// Those of `all` that no other of them loads, and the first of those that
-/// load each other and that no other does.
-fn alone(all: &BTreeSet<PathBuf>) -> Vec<PathBuf> {
-    let (mut loads, mut loaded) = (HashMap::new(), HashSet::new());
-    for file in all.iter().filter(|x| module_at(x).is_none()) {
-        let mut with = beside(file);
-        with.retain(|x| all.contains(x) && x != file);
-        loaded.extend(with.iter().cloned());
-        loads.insert(file, with);
-    }
-    let (mut out, mut reached) = (Vec::new(), HashSet::new());
-    for file in all.iter().filter(|x| !loaded.contains(*x)).chain(all) {
-        if reached.insert(file) {
-            reached.extend(loads.get(file).into_iter().flatten());
-            out.push(file.clone());
-        }
-    }
-    out
 }
 
 /// The program that starts in the file at `entry`, or what is said of it when

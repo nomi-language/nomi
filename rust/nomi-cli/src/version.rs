@@ -6,9 +6,8 @@
 //! binary with neither: `unknown`.
 
 use nomi_compile::command::{say, Ended};
+use nomi_host::{arch, os};
 use nomi_vm::Standard;
-
-use crate::machine::{processor, system};
 
 pub const USAGE: &str = "usage: nomi version";
 
@@ -16,7 +15,7 @@ pub const USAGE: &str = "usage: nomi version";
 pub const NAME: &str = "unknown";
 
 pub fn version(_: &[String]) -> Ended {
-    let line = format!("nomi {NAME} ({}/{})", system(), processor());
+    let line = format!("nomi {NAME} ({}/{})", os(), arch());
     say(Standard::Output, &line);
     Ok(0)
 }

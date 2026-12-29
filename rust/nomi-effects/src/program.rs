@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use nomi_image::{FuncId, Image};
 use nomi_project::manifest::{Effects, OwnEffects};
-use nomi_project::{Package, Project};
+use nomi_project::{Package, Project, Settings};
 
 use crate::calls::{Calls, EffectCall, Place};
 use crate::edge::Edge;
@@ -22,12 +22,15 @@ pub struct Program<'a> {
     /// Where each of its files is, by what the image calls it. None is std's.
     pub files: BTreeMap<String, PathBuf>,
     pub syntax: &'a dyn Syntax,
+    /// What the manifests were read with.
+    pub settings: &'a Settings,
 }
 
 /// What the text of a program says that a refusal reads.
 pub trait Syntax {
-    /// Where what is called starts, for the call at `at`.
-    fn callee(&self, at: &Place) -> Option<Place>;
+    /// Where what is called or read at `at` starts, and the line and the column
+    /// that it ends before.
+    fn callee(&self, at: &Place) -> Option<(Place, (i32, i32))>;
     /// Whether a file of another package can call the function that is
     /// declared at `at`.
     fn is_public(&self, at: &Place) -> bool;
@@ -165,7 +168,7 @@ impl<'a> Program<'a> {
             let home = home.or_insert_with(|| Arc::new(self.home(file))).clone();
             Charged {
                 name: call.name(),
-                at: self.shown(&call.at),
+                at: self.shown(&call.at).0,
                 home,
                 call,
             }
@@ -179,8 +182,9 @@ impl<'a> Program<'a> {
     }
 
     /// Where a report shows what is at `at`.
-    pub(crate) fn shown(&self, at: &Place) -> Place {
-        self.syntax.callee(at).unwrap_or_else(|| at.clone())
+    pub(crate) fn shown(&self, at: &Place) -> (Place, (i32, i32)) {
+        let point = || (at.clone(), (at.line, at.col));
+        self.syntax.callee(at).unwrap_or_else(point)
     }
 
     /// The functions of `image` that another package can call, a file at a time
