@@ -876,8 +876,9 @@ broken/std/terminal.nomi/1-line references (26): Go takes a name for std's when 
 broken/std/terminal.nomi/1-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/1-line rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/1-line rename (1): Go writes one name over a punned label, which is two
+broken/std/terminal.nomi/1-line rename (1): Go writes the new name over an alias
 broken/std/terminal.nomi/1-line rename (2): Go leaves out some of the uses
-broken/std/terminal.nomi/1-line rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/1-line rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/1-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/1-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/1-line rename (8): Go joins things that share a name
@@ -904,7 +905,8 @@ broken/std/terminal.nomi/2-grown references (7): Go answers what nothing defines
 broken/std/terminal.nomi/2-grown rename (1): Go leaves out some of the uses
 broken/std/terminal.nomi/2-grown rename (1): Go renames a field that std declares
 broken/std/terminal.nomi/2-grown rename (1): Go writes one name over a punned label, which is two
-broken/std/terminal.nomi/2-grown rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-grown rename (1): Go writes the new name over an alias
+broken/std/terminal.nomi/2-grown rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/2-grown rename (4): Go renames a part of an import path
 broken/std/terminal.nomi/2-grown rename (5): Go joins things that share a name
 broken/std/terminal.nomi/2-grown rename (6): both refuse, for two reasons
@@ -929,8 +931,9 @@ broken/std/terminal.nomi/2-line references (26): Go takes a name for std's when 
 broken/std/terminal.nomi/2-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/2-line rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/2-line rename (1): Go writes one name over a punned label, which is two
+broken/std/terminal.nomi/2-line rename (1): Go writes the new name over an alias
 broken/std/terminal.nomi/2-line rename (2): Go leaves out some of the uses
-broken/std/terminal.nomi/2-line rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/2-line rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/2-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/2-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/2-line rename (8): Go joins things that share a name
@@ -957,7 +960,8 @@ broken/std/terminal.nomi/3-grown references (6): Go answers what nothing defines
 broken/std/terminal.nomi/3-grown references (8): Go leaves out some of the uses
 broken/std/terminal.nomi/3-grown rename (1): Go leaves out some of the uses
 broken/std/terminal.nomi/3-grown rename (1): Go writes one name over a punned label, which is two
-broken/std/terminal.nomi/3-grown rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-grown rename (1): Go writes the new name over an alias
+broken/std/terminal.nomi/3-grown rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/3-grown rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/3-grown rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/3-grown rename (8): Go joins things that share a name
@@ -984,8 +988,9 @@ broken/std/terminal.nomi/3-line references (26): Go takes a name for std's when 
 broken/std/terminal.nomi/3-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/3-line rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/3-line rename (1): Go writes one name over a punned label, which is two
+broken/std/terminal.nomi/3-line rename (1): Go writes the new name over an alias
 broken/std/terminal.nomi/3-line rename (2): Go leaves out some of the uses
-broken/std/terminal.nomi/3-line rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/3-line rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/3-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/3-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/3-line rename (8): Go joins things that share a name
@@ -1013,7 +1018,8 @@ broken/std/terminal.nomi/4-grown references (4): Go answers what nothing defines
 broken/std/terminal.nomi/4-grown references (8): Go leaves out some of the uses
 broken/std/terminal.nomi/4-grown rename (1): Go leaves out some of the uses
 broken/std/terminal.nomi/4-grown rename (1): Go writes one name over a punned label, which is two
-broken/std/terminal.nomi/4-grown rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-grown rename (1): Go writes the new name over an alias
+broken/std/terminal.nomi/4-grown rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/4-grown rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/4-grown rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/4-grown rename (8): Go joins things that share a name
@@ -1040,8 +1046,9 @@ broken/std/terminal.nomi/4-line references (26): Go takes a name for std's when 
 broken/std/terminal.nomi/4-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/4-line rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/4-line rename (1): Go writes one name over a punned label, which is two
+broken/std/terminal.nomi/4-line rename (1): Go writes the new name over an alias
 broken/std/terminal.nomi/4-line rename (2): Go leaves out some of the uses
-broken/std/terminal.nomi/4-line rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/4-line rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/4-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/4-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/4-line rename (8): Go joins things that share a name
@@ -1069,8 +1076,9 @@ broken/std/terminal.nomi/5-grown references (26): Go takes a name for std's when
 broken/std/terminal.nomi/5-grown references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/5-grown rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/5-grown rename (1): Go writes one name over a punned label, which is two
+broken/std/terminal.nomi/5-grown rename (1): Go writes the new name over an alias
 broken/std/terminal.nomi/5-grown rename (2): Go leaves out some of the uses
-broken/std/terminal.nomi/5-grown rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-grown rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/5-grown rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/5-grown rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/5-grown rename (8): Go joins things that share a name
@@ -1096,9 +1104,10 @@ broken/std/terminal.nomi/5-line references (2): Go answers what nothing defines 
 broken/std/terminal.nomi/5-line references (26): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/5-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/5-line rename (1): Go writes one name over a punned label, which is two
+broken/std/terminal.nomi/5-line rename (1): Go writes the new name over an alias
 broken/std/terminal.nomi/5-line rename (2): Go leaves out some of the uses
 broken/std/terminal.nomi/5-line rename (2): Go renames to a name that is taken
-broken/std/terminal.nomi/5-line rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/5-line rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/5-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/5-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/5-line rename (8): Go joins things that share a name
@@ -1125,8 +1134,9 @@ broken/std/terminal.nomi/6-grown references (26): Go takes a name for std's when
 broken/std/terminal.nomi/6-grown references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/6-grown rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/6-grown rename (1): Go writes one name over a punned label, which is two
+broken/std/terminal.nomi/6-grown rename (1): Go writes the new name over an alias
 broken/std/terminal.nomi/6-grown rename (2): Go leaves out some of the uses
-broken/std/terminal.nomi/6-grown rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-grown rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/6-grown rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/6-grown rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/6-grown rename (8): Go joins things that share a name
@@ -1153,8 +1163,9 @@ broken/std/terminal.nomi/6-line references (26): Go takes a name for std's when 
 broken/std/terminal.nomi/6-line references (9): Go leaves out some of the uses
 broken/std/terminal.nomi/6-line rename (1): Go renames to a name that is taken
 broken/std/terminal.nomi/6-line rename (1): Go writes one name over a punned label, which is two
+broken/std/terminal.nomi/6-line rename (1): Go writes the new name over an alias
 broken/std/terminal.nomi/6-line rename (2): Go leaves out some of the uses
-broken/std/terminal.nomi/6-line rename (21): Go takes a name for std's when its import leads nowhere
+broken/std/terminal.nomi/6-line rename (20): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/6-line rename (4): Go renames a field that std declares
 broken/std/terminal.nomi/6-line rename (7): Go renames a part of an import path
 broken/std/terminal.nomi/6-line rename (8): Go joins things that share a name
