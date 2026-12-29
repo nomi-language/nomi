@@ -10,7 +10,7 @@ use nomi_syntax::token::Pos;
 use crate::arena::{DeclId, ImplId, ParamId, TypeId};
 use crate::diagnostic::Problem;
 use crate::elaborate::{Reach, Through};
-use crate::infer::Mode;
+use crate::infer::{Answer, Mode};
 use crate::known::Item;
 use crate::names::Name;
 use crate::program::{Meaning, Shape};
@@ -172,10 +172,8 @@ impl<'a> Checker<'_, 'a> {
         let Meaning::Member(of) = self.program().meaning(member).clone() else {
             return Vec::new();
         };
-        let infer = &mut self.body.infer;
-        let found = infer.answers(self.declared.program, interface, receiver);
         let mut out = Vec::new();
-        for answer in found {
+        for answer in self.distinct_answers(interface, receiver) {
             self.unify(Mode::Same, answer.receiver, receiver);
             let mut args = Vec::new();
             for arg in answer.args {
@@ -195,6 +193,27 @@ impl<'a> Checker<'_, 'a> {
             out.push((answer.by, ty, args));
         }
         out
+    }
+
+    /// The impls of `interface` that are for `ty`, this file's before the
+    /// others. One that another repeats, which is an error of its own, is no
+    /// second choice.
+    pub(super) fn distinct_answers(&mut self, interface: DeclId, ty: TypeId) -> Vec<Answer> {
+        let infer = &mut self.body.infer;
+        let mut found = infer.answers(self.declared.program, interface, ty);
+        if found.len() > 1 {
+            let file = self.file();
+            let program = self.program();
+            found.sort_by_key(|x| program.impls[x.by].file != file);
+            let mut seen: Vec<(TypeId, &[Option<TypeId>])> = Vec::new();
+            found.retain(|x| {
+                let of = program.head(x.by).map(|x| (x.receiver, &x.args[..]));
+                let is_new = of.is_none_or(|x| !seen.contains(&x));
+                seen.extend(of);
+                is_new
+            });
+        }
+        found
     }
 
     /// `interface.function`, as a message names it.

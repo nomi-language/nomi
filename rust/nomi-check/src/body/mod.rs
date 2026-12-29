@@ -102,6 +102,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> 
             params: Vec::new(),
             interface: None,
             function: None,
+            in_body: true,
         }),
         declared,
         twins: HashMap::default(),
@@ -339,6 +340,10 @@ struct Body<'a> {
     function: Option<DeclId>,
     /// The interface's function whose default body this is.
     member: Option<DeclId>,
+    /// The parameters of the type whose field's default this is. They qualify
+    /// a function, as in `T.zero()`, and are types of their own to no
+    /// annotation in it, since the default stands for every use of the type.
+    qualifiers: Vec<(Name, ParamId)>,
     /// The `derive` whose parts are being checked, as written.
     derive: Option<String>,
     /// The type whose rule this is.
@@ -392,6 +397,7 @@ impl Body<'_> {
             interface: None,
             function: None,
             member: None,
+            qualifiers: Vec::new(),
             derive: None,
             ruled: None,
             stage_params: Vec::new(),
@@ -439,6 +445,10 @@ impl<'a> Checker<'_, 'a> {
     /// Checks a body of its own with `check`, and puts what it found into the
     /// program's tables.
     fn in_body<T>(&mut self, env: Env, check: impl FnOnce(&mut Self) -> T) -> T {
+        let env = Env {
+            in_body: true,
+            ..env
+        };
         let outer = std::mem::replace(&mut self.body, Body::new(env));
         let result = check(self);
         self.finish();

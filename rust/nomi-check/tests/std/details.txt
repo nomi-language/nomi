@@ -1,11 +1,10 @@
-code missing [bare-pipe-stage] 1
 fix missing [* needs two values of one type, and these are * and *] 1
 hints alone [* requires a determinable enum type at this position; annotate the binding or qualify the variant] 2
 hints alone [no-type-member] 1
 hints alone [pattern * is a *, but the value is a *] 1
 hints alone [undefined-variable] 1
 hints differs [* is a discard name, not a value] 1
-hints differs [Int has no field *] 1
+hints differs [impl function *: return type * does not match interface * return type *] 1
 hints differs [unmet-bound] 1
 hints missing [* needs two values of one type, and these are * and *] 1
 hints missing [argument *: expected *, got *] 1

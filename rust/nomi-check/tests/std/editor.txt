@@ -2,7 +2,7 @@
 103 means + for a name that Go omits
 166 means - and + for a label of a record
 236 means - at no name
-1688 means - for an import that leads nowhere
+1686 means - for an import that leads nowhere
 72 means - for the `self` of an import
 267 means - in a statement at file level
 50 means - in the rule of a type that is refused
@@ -634,7 +634,6 @@ go/internal__analysis__impl_selection_test.go_141 names lambda.nomi:24 - x@3
 go/internal__analysis__impl_selection_test.go_141 names lambda.nomi:25 - x@3
 go/internal__analysis__impl_selection_test.go_376 means main.nomi:90 - SymbolFunction contains? main.nomi:38-47
 go/internal__analysis__impl_selection_test.go_376 means main.nomi:90 + SymbolFunction contains? std/strings.nomi:42684-42693
-go/internal__analysis__impl_selection_test.go_659 written main.nomi:290 - Failure
 go/internal__analysis__import_shadow_test.go_230 written main.nomi:31 + (Int, Int) -> Unit
 go/internal__analysis__import_shadow_test.go_230 written main.nomi:150 + (Int, Int) -> Unit
 go/internal__analysis__import_suggest_test.go_83 means main.nomi:17 - SymbolField a ?:2:8
@@ -682,10 +681,7 @@ go/internal__analysis__lambda_struct_result_test.go_62 means main.nomi:178 - Sym
 go/internal__analysis__literal_position_expected_test.go_72 means main.nomi:12 + SymbolType V main.nomi:12-13
 go/internal__analysis__manifest_dependency_test.go_135 means kit/kit.nomi:7 + SymbolFunction two kit/kit.nomi:7-10
 go/internal__analysis__missing_impl_identity_test.go_653 means main.nomi:161 - SymbolModule other main.nomi
-go/internal__analysis__named_arg_constructor_test.go_52 written main.nomi:9 + Option<Int>
-go/internal__analysis__named_arg_constructor_test.go_52 written main.nomi:26 + Option<Int>
-go/internal__analysis__named_arg_constructor_test.go_52 written main.nomi:30 + Option<Int>
-go/internal__analysis__named_arg_function_value_test.go_82 written main.nomi:50 + (Int, Int) -> String
+go/internal__analysis__named_arg_function_value_test.go_82 written main.nomi:50 + Int
 go/internal__analysis__nonlitctor_test.go_390 means main.nomi:36 - SymbolField greeter ?:3:21
 go/internal__analysis__opaque_conversion_test.go_149 means main.nomi:128 - SymbolModule ids main.nomi
 go/internal__analysis__opaque_conversion_test.go_275 means main.nomi:90 - SymbolModule ids main.nomi
@@ -862,12 +858,6 @@ go/internal__analysis__type_name_value_test.go_179 means main.nomi:32 - SymbolTy
 go/internal__analysis__type_name_value_test.go_179 means main.nomi:41 - SymbolType Token main.nomi:5-10
 go/internal__analysis__type_name_value_test.go_186 means main.nomi:24 - SymbolBinding x main.nomi:24-25
 go/internal__analysis__type_name_value_test.go_186 means main.nomi:28 - SymbolType Token main.nomi:5-10
-go/internal__analysis__type_name_value_test.go_251 written main.nomi:27 - List<secret.Secret>
-go/internal__analysis__type_name_value_test.go_251 written main.nomi:27 + List<Int>
-go/internal__analysis__type_name_value_test.go_251 written main.nomi:83 - List<secret.Secret>
-go/internal__analysis__type_name_value_test.go_251 written main.nomi:83 + List<Int>
-go/internal__analysis__type_name_value_test.go_251 written main.nomi:87 - List<secret.Secret>
-go/internal__analysis__type_name_value_test.go_251 written main.nomi:87 + List<Int>
 go/internal__analysis__type_resolver_test.go_418 means main.nomi:38 - SymbolEnum Holder.Flag main.nomi:31-37
 go/internal__analysis__type_resolver_test.go_418 means main.nomi:75 - SymbolEnum Holder.Box main.nomi:68-74
 go/internal__analysis__type_walk_fixes_test.go_43 means main.nomi:23 - SymbolType Int std/int.nomi:6942-6945
@@ -1018,7 +1008,6 @@ go/internal__lsp__diagnostics_test.go_570 error  - 4:13: `assert` can return Ass
 go/internal__lsp__embed_test.go_152 written main.nomi:70 - Result<String, embed$.Error>
 go/internal__lsp__hover_test.go_162 error  + 1:11: orphan impl: `Debug` (declared in package "std") for `AssertionFailure` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
 go/internal__lsp__hover_test.go_2734 error  + 1:11: orphan impl: `Debug` (declared in package "std") for `AssertionFailure` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
-go/internal__lsp__import_hover_test.go_82 error  + 4:9: unknown type "app::users.User"
 go/internal__lsp__keyword_hover_test.go_149 means main.nomi:82 - SymbolInterface Named main.nomi:24-29
 go/internal__lsp__keyword_hover_test.go_86 means main.nomi:31 + SymbolInterface ToJson std/json.nomi:15139-15145
 go/internal__lsp__lowering_test.go_220 written main.nomi:39 - Regex<List<Option<String>>>
@@ -1159,10 +1148,10 @@ go/vmhost__internal_std_test.go_48 written main.nomi:26 - std::http::host.Client
 go/vmhost__internal_std_test.go_48 means main.nomi:35 - SymbolDirectory http ?:4:14
 go/vmhost__internal_std_test.go_48 means main.nomi:35 + SymbolModule host std/http/host.nomi
 go/vmhost__internal_std_test.go_78 written main.nomi:38 - host.Client
-go/vmhost__iter_callback_identity_test.go_83 means main.nomi:69 - SymbolFunction map std/iter.nomi:41691-41694
-go/vmhost__iter_callback_identity_test.go_83 written main.nomi:95 - Int
-go/vmhost__iter_callback_identity_test.go_83 written main.nomi:117 - Int
-go/vmhost__iter_callback_identity_test.go_95 means main.nomi:69 - SymbolFunction map std/iter.nomi:41691-41694
+go/vmhost__iter_callback_identity_test.go_83 means main.nomi:64 - SymbolBinding Iter main.nomi:34-38
+go/vmhost__iter_callback_identity_test.go_83 means main.nomi:64 + SymbolInterface Iter std/iter.nomi:10882-10886
+go/vmhost__iter_callback_identity_test.go_95 means main.nomi:64 - SymbolBinding Iter main.nomi:34-38
+go/vmhost__iter_callback_identity_test.go_95 means main.nomi:64 + SymbolInterface Iter std/iter.nomi:10882-10886
 go/vmhost__literal_parts_test.go_259 means main.nomi:4 - SymbolBinding held main.nomi:4-8
 go/vmhost__literal_parts_test.go_259 means main.nomi:29 - SymbolBinding piped main.nomi:29-34
 go/vmhost__literals_test.go_68 written main.nomi:39 - Regex<List<Option<String>>>
@@ -1265,7 +1254,6 @@ go/vmhost__programstd_test.go_82 names main.nomi:244 - fake@51 scope@41
 go/vmhost__programstd_test.go_82 names main.nomi:257 - fake@51 scope@41
 go/vmhost__programstd_test.go_82 names main.nomi:264 - fake@51 scope@41
 go/vmhost__qualifier_identity_test.go_119 written main.nomi:224 + Int
-go/vmhost__qualifier_identity_test.go_146 means main.nomi:140 - SymbolInterfaceMethod update std/structs.nomi:1675-1681
 go/vmhost__std_own_functions_test.go_88 means main.nomi:78 + SymbolInterface FromJson std/json.nomi:16713-16721
 go/vmhost__stdlib_reference_cost_test.go_84 error  - 1:26: tag 'Date' is not in scope — a typed literal `Date"..."` requires `Date` to be a type with an `impl Literal for Date` block
 go/vmhost__stdlib_reference_cost_test.go_84 error  - 1:44: tag 'Date' is not in scope — a typed literal `Date"..."` requires `Date` to be a type with an `impl Literal for Date` block

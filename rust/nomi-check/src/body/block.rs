@@ -165,7 +165,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn binding(&mut self, node: &'a Node, x: &'a Binding) -> Ty {
         let declared = match &x.type_annotation {
             Some(written) => {
-                let env = self.body.env.clone();
+                let env = self.type_env();
                 let Some(ty) = self.declared.resolve(&env, written, Bare::Filled) else {
                     self.expr(&x.value);
                     self.define(&x.name, node.head.pos, LocalKind::Binding, None);
@@ -592,7 +592,7 @@ impl<'a> Checker<'_, 'a> {
             let exits = self.body.exits.replace(Vec::new());
             let ty = self.expr(setup);
             let left = std::mem::replace(&mut self.body.exits, exits).unwrap_or_default();
-            if let Some(ty) = self.result_of(ty, left) {
+            if let Some(ty) = self.result_of(setup.head.pos, ty, left) {
                 context = ty;
             }
         }
