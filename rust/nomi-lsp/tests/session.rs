@@ -484,7 +484,7 @@ fn what_can_be_changed() {
             "context": {"diagnostics": diagnostics, "only": only},
         });
         let found = session.ask("textDocument/codeAction", params).unwrap();
-        found.as_array().unwrap().clone()
+        found.as_array().cloned().unwrap_or_default()
     };
     let titles = |all: &[Value]| -> Vec<String> {
         let all = all.iter().map(|x| x["title"].as_str().unwrap().into());
