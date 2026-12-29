@@ -686,9 +686,7 @@ impl<'a> Checker<'_, 'a> {
             Shape::Distinct {
                 inner: Some(inner), ..
             } => {
-                if self.refuse_opaque(pos, decl) {
-                    return None;
-                }
+                self.refuse_opaque(pos, decl);
                 let inner = self.program().types.substitute(inner, &of.params, &holes);
                 Some(self.program().types.func(&[inner], whole))
             }
@@ -1426,6 +1424,13 @@ impl<'a> Checker<'_, 'a> {
         if open.is_empty() {
             return Some(ty);
         }
+        self.uninstantiated(node, decl, &open);
+        None
+    }
+
+    /// Reports the generic function `decl`, named at `node` as a value, whose
+    /// parameters `open` nothing says.
+    fn uninstantiated(&mut self, node: &'a Node, decl: DeclId, open: &[ParamId]) {
         let member = self.program().decls[decl].kind;
         let of_owner = match &node.kind {
             NodeKind::FieldAccess(x) => match (&x.object.kind, member) {
@@ -1444,7 +1449,6 @@ impl<'a> Checker<'_, 'a> {
         let params = open.iter().map(|&x| self.program().types.params[x].name);
         let params = params.collect();
         self.problem(node.head.pos, Problem::Uninstantiated { name, params });
-        None
     }
 
     /// Checks a name where a `want` is asked for: a generic function becomes
@@ -1472,11 +1476,18 @@ impl<'a> Checker<'_, 'a> {
         let mut open = Vec::new();
         let want = self.opened(want, &mut open);
         let mut opening = self.opening(&params);
+        let generic = ty;
         let ty = self.open_type(&opening, ty);
-        self.attempt(Mode::Assign, want, ty);
+        let fits = self.attempt(Mode::Assign, want, ty);
         if let (TypeKind::Func(takes), TypeKind::Func(given)) =
             (self.kind(ty).clone(), self.kind(want).clone())
         {
+            // One that does not fit is shown at what its parameters take.
+            if !fits && takes.params.len() == given.params.len() {
+                for (&takes, &given) in takes.params.iter().zip(&given.params) {
+                    self.attempt(Mode::Assign, takes, given);
+                }
+            }
             let given = given.params.iter().map(|&x| self.resolved(x));
             opening.met = takes.params.iter().copied().zip(given).collect();
         }
@@ -1484,6 +1495,19 @@ impl<'a> Checker<'_, 'a> {
         self.past_makers(&mut opening, interface, &wheres);
         self.solve_bounds(&opening, &wheres);
         self.refers(node, found, Some((Some(&opening), asked.params.len())));
+        let vars = opening.params.iter().zip(&opening.vars);
+        let vars: Vec<(ParamId, TypeId)> = vars.map(|(&x, &var)| (x, var)).collect();
+        let unsolved = vars.into_iter().filter(|&(param, var)| {
+            self.program().types.mentions(generic, param) && self.unsolved(Some(var))
+        });
+        let unsolved: Vec<ParamId> = unsolved.map(|x| x.0).collect();
+        if !unsolved.is_empty() {
+            if !fits {
+                return Some(generic);
+            }
+            self.uninstantiated(node, decl, &unsolved);
+            return None;
+        }
         let ty = self.close(&opening, ty);
         if let (true, TypeKind::Func(x)) = (self.is_check(decl), self.kind(ty).clone()) {
             let subject = x.params.first().copied();

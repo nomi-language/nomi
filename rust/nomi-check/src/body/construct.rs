@@ -104,7 +104,10 @@ impl<'a> Checker<'_, 'a> {
             for arg in args {
                 self.expr(argument(arg.node));
             }
-            return Building::Refused;
+            return match variant {
+                Some(_) => Building::Unknown,
+                None => Building::Refused,
+            };
         }
         if piped && args.len() > 1 && (record || over) {
             let more = args.len() - 1;

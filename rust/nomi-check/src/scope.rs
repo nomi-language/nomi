@@ -791,7 +791,7 @@ impl<'a> Scoping<'a> {
                 let Some(&(item, function)) = derived else {
                     continue;
                 };
-                self.derived_in_scope(file, scope, item, interface);
+                self.derived_in_scope(file, scope, (item, interface), receiver);
                 let interface = self.program.known.get(item);
                 let id = self.add_impl(file, ImplOrigin::Derive, at(node), receiver, interface);
                 if let Some(function) = function {
@@ -851,9 +851,21 @@ impl<'a> Scoping<'a> {
 
     /// Reports an interface that a `derive` names and the file does not see.
     /// Every type has a `Debug`, so its name needs no import.
-    fn derived_in_scope(&mut self, file: FileId, scope: ScopeId, item: Item, written: &TypeExpr) {
+    fn derived_in_scope(
+        &mut self,
+        file: FileId,
+        scope: ScopeId,
+        (item, written): (Item, &TypeExpr),
+        receiver: Option<DeclId>,
+    ) {
         let qualified = head_name(written).is_some_and(|x| x.0.is_some());
         let name = self.program.names.find(known_name(item));
+        let found = name.filter(|_| !qualified);
+        let found = found.and_then(|x| Some((x, self.program.lookup(scope, x)?.target)));
+        if let (Some((name, Target::Unresolved)), Some(receiver)) = (found, receiver) {
+            let pos = self.program.decls[receiver].pos;
+            return self.report(file, pos, 0, Problem::NotAnInterface { name });
+        }
         let seen = match qualified {
             true => self.type_named(scope, written).is_some(),
             false => name.is_some_and(|x| self.program.lookup(scope, x).is_some()),

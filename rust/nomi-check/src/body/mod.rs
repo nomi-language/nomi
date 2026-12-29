@@ -102,6 +102,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> 
             params: Vec::new(),
             interface: None,
             function: None,
+            in_body: true,
         }),
         declared,
         twins: HashMap::default(),
@@ -439,6 +440,10 @@ impl<'a> Checker<'_, 'a> {
     /// Checks a body of its own with `check`, and puts what it found into the
     /// program's tables.
     fn in_body<T>(&mut self, env: Env, check: impl FnOnce(&mut Self) -> T) -> T {
+        let env = Env {
+            in_body: true,
+            ..env
+        };
         let outer = std::mem::replace(&mut self.body, Body::new(env));
         let result = check(self);
         self.finish();

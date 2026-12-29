@@ -888,7 +888,10 @@ impl<'a> Checker<'_, 'a> {
             holder = self.program().decls[of].parent;
         }
         let shown: Box<str> = shown.into();
-        let env = self.declared.env(owner);
+        // A default stands for every use of the type, so that no annotation in
+        // it names the type's parameters.
+        let mut env = self.declared.env(owner);
+        env.params.clear();
         self.in_body(env, |c| {
             for (slot, (written, field)) in fields.iter().zip(of).enumerate() {
                 if let Some(default) = &written.kind.default {

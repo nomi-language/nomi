@@ -399,10 +399,14 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn list(&mut self, node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
         let ty = self.list_as(node, x, want);
         if let (Some(ty), [], [spread]) = (ty, &x.items[..], &x.spreads[..]) {
-            let ty = self.base(ty);
-            let given = self.type_at(&spread.head).map(|x| self.base(x));
-            let kind = self.sequence_of(ty);
-            if let (true, Some(kind)) = (given == Some(ty), kind) {
+            let ty = self.resolved(ty);
+            let given = self.type_at(&spread.head).map(|x| self.resolved(x));
+            let base = self.base(ty);
+            // One of a subtype is the same value.
+            let same = given.is_some_and(|x| {
+                x == ty || self.program().is_subtype(x) && self.base(x) == base && self.fits(ty, x)
+            });
+            if let (true, Some(kind)) = (same, self.sequence_of(base)) {
                 self.spread_alone(spread, &spread.head, lone_spread(kind));
             }
         }

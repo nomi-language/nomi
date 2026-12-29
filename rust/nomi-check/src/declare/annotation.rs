@@ -28,6 +28,8 @@ pub struct Env {
     pub interface: Option<DeclId>,
     /// The function whose body this is.
     pub function: Option<DeclId>,
+    /// Whether this is a body, and not what a declaration says.
+    pub in_body: bool,
 }
 
 impl Env {
@@ -226,10 +228,11 @@ impl Declaring<'_> {
         let mut all = Some(Vec::new());
         for x in types {
             // What follows one that is refused is read for its names alone.
-            let before = self.program.diagnostics.len();
+            let before = (self.program.diagnostics.len(), self.aliases.len());
             let ty = self.resolve(env, x, bare);
             if all.is_none() {
-                self.program.diagnostics.truncate(before);
+                self.program.diagnostics.truncate(before.0);
+                self.aliases.truncate(before.1);
             }
             all = all.zip(ty).map(|(mut all, ty)| {
                 all.push(ty);
@@ -290,6 +293,10 @@ impl Declaring<'_> {
         }
         let Some(decl) = self.type_named(env, head.module, &head.name) else {
             let name = head.whole();
+            // A path that a body writes has the error of the file it leads to.
+            if env.in_body && name.contains("::") {
+                return None;
+            }
             // Go ends a type in a file at its first name, unless it has
             // arguments.
             let width = match name.contains('.') && head.args.is_none() {
@@ -305,8 +312,7 @@ impl Declaring<'_> {
                 at.end = head.pos.right(width);
             }
             let problem = Problem::UnknownType { name: name.into() };
-            let found = Diagnostic::new(env.file, at, problem).helped(help, None);
-            self.program.diagnostics.push(found);
+            self.found(Diagnostic::new(env.file, at, problem).helped(help, None));
             return None;
         };
         self.used(env.file, head.member.unwrap_or(head.pos), Means::Decl(decl));
@@ -417,6 +423,7 @@ impl Declaring<'_> {
                 Some(&Shape::Alias { target }) => target,
                 // An alias on a cycle has its own error.
                 _ if self.cyclic.contains(&decl) && self.on_cycle() => return None,
+                _ if self.unjoined.contains(&decl) => return None,
                 _ => {
                     let name = head.whole();
                     let width = name.len();

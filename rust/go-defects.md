@@ -448,9 +448,17 @@ No crate has a place for the rest yet:
   copies it.)
 - **A type parameter that nothing has decided is shown as `?1`,** as in
   `Result<Int, ?1>`. (`nomi-check` shows `_`.)
-- **A field that `derive ToJson` cannot write is said again at the type's
-  name** when it is a tuple or a map with keys that are no text. The field's
-  error is enough. (`nomi-check` says it once.)
+- **A derived `FromJson` of a struct says twice that a field has none**, once
+  at the field and once at the struct's name, as an unmet `where T: FromJson`
+  of the function that reads it. An enum and a `type` say it once. `nomi-check`
+  copies it (`read_as` in `body/demand.rs`). The field's own error should be
+  the only one.
+- **An impl function whose return type nothing declares is said to return
+  Unit**, after the error that its type is unknown. The one error is enough.
+  (`conforming_function` in `nomi-check`'s `body/conform.rs`.)
+- **An unknown name in the `where` of a type with a rule is said twice**, once
+  more at the type's name, where the checker writes its `option_from`.
+  (`said_again` in `nomi-check`'s `declare/mod.rs`.)
 - **A path below a directory of std is said to have no directory.** After
   `import std`, `std::html::nosuch.x()` is refused with "there is no directory
   std/html/", which std has. Go lists no directory of std's when it writes
@@ -461,11 +469,6 @@ No crate has a place for the rest yet:
   itself. For a variant of any other enum that holds nothing the message is
   "variant A carries no data; use the bare pattern A", and it should be here
   too.
-- **A derived `FromJson` of a struct says twice that a field has none**, once
-  at the field and once at the struct's name, as an unmet `where T: FromJson`
-  of the function that reads it. An enum and a `type` say it once. `nomi-check`
-  copies it (`read_as` in `body/demand.rs`). The field's own error should be
-  the only one.
 
 ## Tasks (`nomi-vm`)
 

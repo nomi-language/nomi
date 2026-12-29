@@ -407,6 +407,8 @@ impl<'a> Checker<'_, 'a> {
             Some(TypeKind::Record(fields)) => fields.to_vec(),
             _ => Vec::new(),
         };
+        let patch = self.body.patch.as_ref();
+        let patch = patch.is_some_and(|x| x.at == node.head.id);
         let mut fields = Vec::new();
         let mut known = true;
         for field in &x.fields {
@@ -414,7 +416,15 @@ impl<'a> Checker<'_, 'a> {
             let want = asked.iter().find(|x| x.0 == name).map(|x| x.1);
             let (file, what) = (self.file(), "anon struct field name");
             self.snake(file, field.pos, &field.name, what);
-            let Some(ty) = self.expr_wanting(&field.value, want) else {
+            // An update of a value that nothing is known of.
+            let ty = match patch {
+                true => {
+                    let old = Old::of(self.program().types.unknown(), false, &field.value);
+                    self.updating(old, |c| c.expr_wanting(&field.value, want))
+                }
+                false => self.expr_wanting(&field.value, want),
+            };
+            let Some(ty) = ty else {
                 known = false;
                 continue;
             };
