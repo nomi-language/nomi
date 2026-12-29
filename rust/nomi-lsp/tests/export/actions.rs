@@ -76,7 +76,7 @@ pub fn ask(
                 if std::env::var_os("NOMI_LSP_SHOW").is_some() {
                     println!("{id} code_action {}\n  own {}\n  go  {}", row["at"], json!(own), json!(of_go));
                 }
-                reason(&own, &of_go)
+                known(&path, &names.text(&path), &own, &of_go)
             }
         };
         *counts.entry((KINDS[0], why)).or_default() += 1;
@@ -87,7 +87,7 @@ pub fn ask(
                 document: names.path(&path),
             };
             for action in &answer {
-                let why = apply.wrong(action, &mut problems);
+                let why = known_wrong(apply.wrong(action, &mut problems));
                 if !why.is_empty() && std::env::var_os("NOMI_LSP_SHOW").is_some() {
                     println!("{id} applied_edits {} {why}\n  {action}", row["at"]);
                 }
@@ -132,8 +132,86 @@ fn about(action: &Value) -> String {
     out
 }
 
-/// Why the actions of a row are others than Go's.
-fn reason(own: &[Value], of_go: &[Value]) -> String {
+/// Why the actions of a row are others than Go's, where that is known.
+fn known(path: &str, text: &str, own: &[Value], of_go: &[Value]) -> String {
+    if path.starts_with("_fixtures/") {
+        return "a fixture of std's tests, which this server's std does not have".into();
+    }
+    // What Go makes for a declaration of a keyword is past the end of the text,
+    // where a line is at the byte 0 to it.
+    let makes = ["derive ", "phrase ", "noun "];
+    let makes = text.lines().any(|x| makes.iter().any(|y| x.contains(y)));
+    let writes = |what: &str| {
+        let edits = own.iter().map(|x| x["edits"].to_string());
+        edits.into_iter().any(|x| x.contains(what))
+    };
+    let removes = |x: &Value| {
+        let edits = x["edits"].as_array().into_iter().flatten();
+        x["title"].as_str().is_some_and(|x| x.starts_with("Fix all")) && edits.into_iter().all(|x| x[1] == "")
+    };
+    let why = reason(own, of_go).into_iter().map(|x| {
+        let (what, title) = x.split_once(": ").unwrap_or(("", &x));
+        let starts = |all: &[&str]| all.iter().any(|y| title.starts_with(y));
+        let of = match what {
+            "Go has no" if makes && starts(&["Fix all", "Organize"]) => {
+                "Go finds a declaration between the imports of a file where it makes one"
+            }
+            "Go has no" if starts(&["Inline"]) && writes("old + ") => {
+                "Go takes `old` for a name of the place it is in"
+            }
+            "Go has no" if starts(&["Inline"]) => "Go sees a name that is bound further down",
+            "another edit" if starts(&["Pattern match"]) => {
+                "Go sees a name that is bound further down"
+            }
+            "Go has no" | "another edit" if starts(&["Generate"]) => {
+                "Go leaves a type open, and the checker closes it with `Int`"
+            }
+            "only Go has" if starts(&["Fix all", "Organize"]) && of_go.iter().any(removes) => {
+                "Go takes out an import that leads nowhere"
+            }
+            "only Go has" | "another edit" if starts(&["Fix all"]) => {
+                "Go imports a type of std for a name that the file has from elsewhere"
+            }
+            "only Go has" if starts(&["Call "]) => "Go tells a function to call itself",
+            "only Go has" if starts(&["Add the "]) => {
+                "a catalog, which is no document of this server"
+            }
+            "only Go has" if starts(&["Allow", "Remove std::", "Move std::", "Write "]) => {
+                "what a manifest lets a module do, which this server does not check yet"
+            }
+            "only Go has" if starts(&["Add plural forms"]) => {
+                "this server does not write plural forms yet"
+            }
+            "only Go has" if starts(&["Annotate "]) => {
+                "the checker does not say yet which annotation would help"
+            }
+            "only Go has" if starts(&["Add missing arms"]) => {
+                "Go takes the first of two types with one name, and this server the last"
+            }
+            _ => return x,
+        };
+        of.to_string()
+    });
+    let why: BTreeSet<String> = why.collect();
+    why.into_iter().collect::<Vec<_>>().join("; ")
+}
+
+/// Why an action leaves a text as it does, where that is known.
+fn known_wrong(why: String) -> String {
+    let of = match why.split_once(": ") {
+        Some(("the diagnostic is there still", x)) if x.starts_with("Add import") => {
+            "an import for a name in a statement that has no place in a file, which the diagnostic is of"
+        }
+        Some(("the diagnostic is there still", x)) if x.starts_with("Implement") => {
+            "an impl without an `end`, which takes that of the function below it"
+        }
+        _ => return why,
+    };
+    of.to_string()
+}
+
+/// In what way each of the actions of a row is another than Go's.
+fn reason(own: &[Value], of_go: &[Value]) -> BTreeSet<String> {
     let mut why = BTreeSet::new();
     let titles = |x: &[Value]| x.iter().map(|x| x["title"].clone()).collect::<Vec<_>>();
     let (mine, theirs) = (titles(own), titles(of_go));
@@ -142,12 +220,12 @@ fn reason(own: &[Value], of_go: &[Value]) -> String {
             Some(y) if x == y => {}
             Some(y) if x["edits"] == y["edits"] => _ = why.insert(format!("another field: {}", about(x))),
             Some(_) => _ = why.insert(format!("another edit: {}", about(x))),
-            None => _ = why.insert(format!("Go has no {}", about(x))),
+            None => _ = why.insert(format!("Go has no: {}", about(x))),
         }
     }
     for x in of_go {
         if !mine.contains(&x["title"]) {
-            why.insert(format!("only Go has {}", about(x)));
+            why.insert(format!("only Go has: {}", about(x)));
         }
     }
     if why.is_empty() {
@@ -156,7 +234,7 @@ fn reason(own: &[Value], of_go: &[Value]) -> String {
             false => "another number".to_string(),
         });
     }
-    why.into_iter().collect::<Vec<_>>().join("; ")
+    why
 }
 
 impl Names {

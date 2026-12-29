@@ -135,14 +135,12 @@ fn can_move(code: &Code, at: usize, statement: usize, block: &Block, has_effect:
     if !has_effect {
         return true;
     }
-    let Some(start) = code.span(at).map(|x| x.start) else {
-        return false;
-    };
     let own = code.below(at);
+    let start = code.starts_at(at);
     let mut others = code.below(statement).filter(|x| !own.contains(x));
     !others.any(|x| {
-        let is_before = || code.span(x).is_none_or(|x| x.start < start);
-        !path.contains(&x) && is_effect(code, x) && is_before()
+        let is_before = code.starts_at(x) < start;
+        !path.contains(&x) && is_effect(code, x) && is_before
     })
 }
 

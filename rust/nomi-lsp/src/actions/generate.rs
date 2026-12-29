@@ -53,10 +53,9 @@ fn beside(code: &Code, pos: Pos, name: &str) -> Option<(String, String)> {
     let at = (0..code.parts.len()).find(is_it)?;
     let signature = signature(code, name, called(code, at)?)?;
     let end = code.doc.lines.offset(code.end);
-    if !code.doc.text[end..].starts_with("end") {
+    if !code.doc.text[..end].ends_with("end") {
         return None;
     }
-    let end = end + "end".len();
     let body = code.doc.placeholder(Pos::new(1, 1), &signature);
     let text = format!("\n\n{signature}\n    {body}\nend");
     let title = format!("Generate function '{name}'");

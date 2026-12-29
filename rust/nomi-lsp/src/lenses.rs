@@ -91,7 +91,7 @@ impl Lenses<'_> {
 }
 
 /// What is declared inside a declaration.
-fn items(node: &Node) -> &[Node] {
+pub fn items(node: &Node) -> &[Node] {
     match &node.kind {
         NodeKind::ImplBlock(x) => &x.items,
         NodeKind::StructDef(x) => &x.items,

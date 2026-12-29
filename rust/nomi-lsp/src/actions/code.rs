@@ -12,6 +12,7 @@ use nomi_syntax::shape::{cast, Field, Shape, View};
 use nomi_syntax::token::Pos;
 
 use super::Doc;
+use crate::lenses::items;
 
 /// One node of the declaration.
 #[derive(Clone, Copy)]
@@ -23,14 +24,15 @@ pub struct Part<'r> {
     end: usize,
 }
 
-/// The function, `impl` or test that holds the start of a request's range.
+/// The function, `impl` or test that holds the start of a request's range, or
+/// the functions of the type that does.
 pub struct Code<'d, 'r> {
     pub doc: &'d Doc<'r>,
     /// The bytes that the user has selected, or the cursor.
     pub range: Range<usize>,
-    /// Each node before those below it, the declaration first.
+    /// Each node before those below it.
     pub parts: Vec<Part<'r>>,
-    /// Where the `end` of the declaration is.
+    /// The place past the `end` of the declaration.
     pub end: Pos,
     ids: HashMap<NodeId, usize>,
 }
@@ -38,19 +40,19 @@ pub struct Code<'d, 'r> {
 impl<'d, 'r> Code<'d, 'r> {
     pub fn new(doc: &'d Doc<'r>, start: Pos, end: Pos) -> Option<Code<'d, 'r>> {
         let (start, end) = (start.min(end), start.max(end));
-        let holds = |x: &&Node| {
-            let end = end_of(x);
-            end.is_some_and(|end| x.head.pos.line <= start.line && start.line <= end.line)
-        };
-        let node = doc.nodes.iter().find(holds)?;
+        let mut all = doc.nodes.iter().filter_map(declared);
+        let holds = |x: &(_, Pos, Pos)| (x.1.line..=x.2.line).contains(&start.line);
+        let (nodes, _, past) = all.find(holds)?;
         let mut out = Code {
             doc,
             range: doc.lines.offset(start)..doc.lines.offset(end),
             parts: Vec::new(),
-            end: end_of(node)?,
+            end: past,
             ids: HashMap::new(),
         };
-        out.add(node.view(), None);
+        for node in nodes {
+            out.add(node.view(), None);
+        }
         Some(out)
     }
 
@@ -124,6 +126,15 @@ impl<'d, 'r> Code<'d, 'r> {
         (span.is_known() && !out.is_empty()).then_some(out)
     }
 
+    /// Where the text of a node starts.
+    pub fn starts_at(&self, at: usize) -> Pos {
+        let head = self.parts[at].head;
+        match head.span.is_known() {
+            true => head.span.start,
+            false => head.pos,
+        }
+    }
+
     /// The deepest node that `keep` answers for and whose text holds the
     /// range.
     pub fn innermost(&self, keep: impl Fn(usize) -> bool) -> Option<usize> {
@@ -159,14 +170,21 @@ impl<'d, 'r> Code<'d, 'r> {
     }
 }
 
-/// Where the `end` of a function, an `impl` or a test is.
-fn end_of(node: &Node) -> Option<Pos> {
-    match &node.kind {
-        NodeKind::FuncDef(x) => Some(x.body.as_ref()?.kind.end),
-        NodeKind::ImplBlock(x) => Some(x.end),
-        NodeKind::TestDecl(x) => Some(x.body.as_ref()?.kind.end),
-        _ => None,
-    }
+/// The nodes of a declaration that have code, where they start, and the place
+/// past its `end`. A type has code from its first function on.
+fn declared(node: &Node) -> Option<(&[Node], Pos, Pos)> {
+    let end = match &node.kind {
+        NodeKind::FuncDef(x) => x.body.as_ref()?.kind.end,
+        NodeKind::ImplBlock(x) => x.end,
+        NodeKind::TestDecl(x) => x.body.as_ref()?.kind.end,
+        _ => {
+            let items = items(node);
+            let start = items.first()?.head.span.start;
+            return Some((items, start, node.head.span.end));
+        }
+    };
+    let end = end.right("end".len());
+    Some((std::slice::from_ref(node), node.head.pos, end))
 }
 
 pub fn is_pipe(of: &Binary) -> bool {

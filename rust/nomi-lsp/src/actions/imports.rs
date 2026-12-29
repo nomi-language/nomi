@@ -3,7 +3,8 @@
 
 use std::collections::HashSet;
 
-use nomi_check::diagnostic::Problem;
+use nomi_check::arena::ScopeId;
+use nomi_check::diagnostic::{Diagnostic, Problem};
 use nomi_check::rules::unused::Unused;
 use nomi_complete::Import;
 use nomi_query::names_at;
@@ -187,14 +188,23 @@ impl Doc<'_> {
         let Some(name) = program.names.find(name) else {
             return false;
         };
-        let own = program.files[self.file].scope;
+        let is_in = |scope: ScopeId| program.scopes[scope].names.contains_key(&name);
+        // The files of std are outside the prelude, and their doc tests are not.
+        let start = self.line_start(self.lines.offset(pos));
+        let is_test = self.text[start..].trim_start().starts_with("//!");
+        let prelude = program.prelude.filter(|_| is_test);
         let seen = || names_at(program, self.file, pos).into_iter();
-        program.scopes[own].names.contains_key(&name) || seen().any(|x| x.name == name)
+        is_in(program.files[self.file].scope)
+            || prelude.is_some_and(is_in)
+            || seen().any(|x| x.name == name)
     }
 
     /// What an import from std would give a meaning, in the order of the text.
     fn missing(&self) -> Vec<Missing> {
         let program = &self.view.program;
+        // The checker knows what a `derive` is of by its name alone.
+        let is_unseen = |x: &&Diagnostic| matches!(x.problem, Problem::DerivedOutOfScope { .. });
+        let unseen: HashSet<Pos> = self.problems().filter(is_unseen).map(|x| x.pos).collect();
         let mut seen = HashSet::new();
         let mut out = Vec::new();
         for node in self.nodes.iter().filter(|x| imports(x).is_empty()) {
@@ -220,7 +230,8 @@ impl Doc<'_> {
                 } else {
                     return true;
                 };
-                if program.uses.contains_key(&(self.file, pos)) || seen.contains(&pos) {
+                let means = || program.uses.contains_key(&(self.file, pos));
+                if seen.contains(&pos) || !unseen.contains(&pos) && means() {
                     return true;
                 }
                 let modules = match is_type {
