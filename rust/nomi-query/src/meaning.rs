@@ -245,7 +245,7 @@ pub fn definition(program: &Program, means: Means) -> Option<Place> {
 
 /// The name that `of` has where it is defined, which for a module is the last
 /// of its path. Nothing for `_` and for `old`.
-pub fn name_of<'p>(program: &'p Program, of: Means) -> Option<&'p str> {
+pub fn name_of(program: &Program, of: Means) -> Option<&str> {
     let name = match of {
         Means::Decl(decl) => program.decls[decl].name,
         Means::Module(file) => return program.files[file].module.rsplit('/').next(),
@@ -328,12 +328,13 @@ pub fn parameter(program: &Program, sources: &Sources, of: DeclId, name: Name) -
     for around in nodes_at(&sources[decl.file], decl.pos) {
         around.shape.fields(&mut |_, view| {
             if let View::List(all) = view {
-                all.each(&mut |x| match x {
-                    View::Record(x) => match cast::<Param>(x) {
-                        Some(x) if &*x.name == name => found = Some((decl.file, x.pos)),
-                        _ => {}
-                    },
-                    _ => {}
+                all.each(&mut |x| {
+                    let View::Record(x) = x else {
+                        return;
+                    };
+                    if let Some(x) = cast::<Param>(x).filter(|x| &*x.name == name) {
+                        found = Some((decl.file, x.pos));
+                    }
                 });
             }
         });
