@@ -1975,3 +1975,93 @@ name = "app"
 [dependencies]
 hammer = { dir = "gear" }
 
+=== a walk of tasks that nothing reads
+import std::io
+import std::tasks
+import std::tasks.{Task, Task as Job}
+
+struct Own
+    n: Int
+
+    fn map(xs: List<Int>, f: (Int) -> Int, max_running: Int) -> Int
+        Iter.sum(Iter.map(xs, f)) + max_running
+    end
+end
+
+fn doubled(xs: List<Int>) -> Iter<Int>
+    xs |> Task.map(fn n -> n * 2, max_running: 2)
+end
+
+fn dropped()
+    _ = [1, 2] |> Task.map(fn n -> n * 2, max_running: 2)
+    _ = Task.map([1, 2], fn n -> n * 2, max_running: 2)
+    _ = (Task.map([1, 2], fn n -> n * 2, max_running: 2))
+    _ = tasks.Task.map([1, 2], fn n -> n * 2, max_running: 2)
+    _ = [1] |> Job.map(fn n -> n, max_running: 1)
+    _ = [1] |> Task.map(fn n -> n, max_running: 1) |> Task.map(fn n -> n, max_running: 1)
+    _: Iter<Int> = [1] |> Task.map(fn n -> n, max_running: 1)
+    _ = [1] |> Task.map(fn n -> missing(n), max_running: 1)
+    _ = [1] |> Task.map(fn n -> n, max_running: "1")
+    _ = [1] |> Task.map(fn n -> n)
+    f = fn ->
+        _ = [1] |> Task.map(fn n -> n, max_running: 1)
+    end
+    f()
+end
+
+fn read()
+    [1, 2] |> Task.map(fn n -> n * 2, max_running: 2) |> Iter.run()
+    _ = doubled([3]) |> Iter.to_list()
+    _ = doubled([3])
+    _ = Iter.map([1], fn n -> [n] |> Task.map(fn x -> x, max_running: 1)) |> Iter.to_list()
+    _ = Task.map_ok([1], fn n -> if n > 0 then Ok(n) else Err("no"), max_running: 1)
+    _ = Own.map([1], fn n -> n, max_running: 1)
+    _ = [[1] |> Task.map(fn x -> x, max_running: 1)]
+    _named = [1] |> Task.map(fn x -> x, max_running: 1)
+    (_, a) = ([1] |> Task.map(fn x -> x, max_running: 1), 1)
+    io.print(a)
+end
+
+test "a walk in a test"
+    _ = [1] |> Task.map(fn n -> n, max_running: 1)
+    assert 1 == 1
+end
+
+fn last() -> Int
+    _ = [1] |> Task.map(fn n -> n, max_running: 1)
+    unknown
+end
+
+=== walks of tasks among the last errors of a file
+import std::tasks.Task
+
+fn main()
+    _ = [1] |> Task.map(fn n -> n, max_running: 1)
+    return
+end
+
+fn Bad(Name: Int) -> Int
+    x = None
+    Name
+end
+
+=== a walk of tasks that nothing reads in two bodies
+import std::tasks.Task
+
+struct Held
+    n: Int = 1
+
+    fn run(h: Held)
+        _ = [h.n] |> Task.map(fn n -> n, max_running: 1)
+    end
+end
+
+fn even?(n: Int) -> Int
+    _ = [n] |> Task.map(fn n -> n, max_running: 1)
+    _ = 1 + "a"
+    n
+end
+
+fn odd(n: Int) -> Bool
+    n == 1
+end

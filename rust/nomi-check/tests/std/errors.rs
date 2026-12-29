@@ -349,3 +349,20 @@ fn a_pub_import_lists_public_items_alone() {
     }
 }
 
+#[test]
+fn a_walk_of_tasks_that_nothing_reads_is_refused() {
+    let unread = "`Task.map` starts its tasks as its results are read, and `_ =` reads none; end \
+                  the pipe with `Iter.run()`";
+    let walk = "[1] |> Task.map(fn n -> n, max_running: 1)";
+    let cases = [
+        (format!("_ = {walk}"), Some(16)),
+        (format!("_unread = {walk}"), Some(22)),
+        (format!("_ = {walk} |> Iter.to_list()"), None),
+        (format!("{walk} |> Iter.run()"), None),
+    ];
+    for (body, col) in cases {
+        let text = format!("import std::tasks.Task\n\nfn main()\n    {body}\nend\n");
+        let expected = Vec::from_iter(col.map(|x| format!("4:{x} {unread}")));
+        assert_eq!(errors(&text), expected, "{body}");
+    }
+}

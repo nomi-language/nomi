@@ -712,6 +712,9 @@ No crate has a place for the rest yet:
   that `facade.nomi` does not have. (`nomi-check` copies it.) A `pub import` of
   such a name is refused by both, as `reexport-not-public` by Go, and by
   `nomi-check` as a name that the file does not export.
+- **`_ =` is what the error of an unread `Task.map` calls every binding,** and
+  `_unread = xs |> Task.map(f, max_running: 2)` has it too. It should name the
+  binding that is there. (`nomi-check` copies it.)
 
 ## Tasks (`nomi-vm`)
 

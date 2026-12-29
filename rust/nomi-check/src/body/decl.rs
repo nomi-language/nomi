@@ -87,6 +87,7 @@ impl<'a> Checker<'_, 'a> {
             found.extend(late);
             rules::literals(self.declared, file);
             self.value_names(file);
+            rules::unread_batches(self.declared, file);
             rules::iterations(self.declared, file);
             ends.push(self.program().diagnostics.len());
         }

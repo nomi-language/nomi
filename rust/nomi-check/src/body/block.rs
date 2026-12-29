@@ -175,7 +175,7 @@ impl<'a> Checker<'_, 'a> {
             }
             None => None,
         };
-        if *x.name == *"_" {
+        if is_discard(&x.name) {
             self.body.discarded.extend(call_of(&x.value));
         }
         let ty = match declared {
