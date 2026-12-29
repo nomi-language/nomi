@@ -69,6 +69,15 @@
 //! keeps the documentation of the last list for `completionItem/resolve`.
 //! [`import_edit`] has the edit that adds an import.
 //!
+//! # Code actions
+//!
+//! [`actions`] has the fixes of a diagnostic, the changes of the code in a
+//! range and those of a file's imports. An action has its edit when it is
+//! offered: there is nothing to resolve and no command. A fix is made from the
+//! problem that the parser or the checker holds. A change of the code writes a
+//! tree with `nomi-format`, and is not offered for a declaration that does not
+//! parse.
+//!
 //! # Places
 //!
 //! The syntax and the checker count bytes and the protocol UTF-16 units. Only
@@ -90,6 +99,10 @@
 //! not which pattern matched one. The label of a record's field is known at its
 //! own place alone: no declaration joins it to the others, so it has no
 //! references and a rename refuses it.
+//! No action writes what a manifest grants or a translation in a catalog, or
+//! adds the annotation that would make a value fit. Where nothing decides the type of an unknown function's result, the
+//! function that is generated for it gives an `Int`, which is what the checker
+//! closes the type with.
 
 pub mod actions;
 pub mod calls;

@@ -4,8 +4,8 @@
 //! An answer has several actions, and a row has each reason that one of them
 //! is another than Go's. Beside being Go's, an action has to be right: its
 //! edits must leave a text that parses, and a fix one without the diagnostic
-//! that it is for. That is tried on every action of the programs of
-//! `snippets`, as the kind `applied_edits`.
+//! that it is for. That is tried on every action, as the kind
+//! `applied_edits`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -74,13 +74,22 @@ pub fn ask(
             true => String::new(),
             false => {
                 if std::env::var_os("NOMI_LSP_SHOW").is_some() {
-                    println!("{id} code_action {}\n  own {}\n  go  {}", row["at"], json!(own), json!(of_go));
+                    println!(
+                        "{id} code_action {}\n  own {}\n  go  {}",
+                        row["at"],
+                        json!(own),
+                        json!(of_go)
+                    );
                 }
-                known(&path, &names.text(&path), &own, &of_go)
+                {
+                    let text = names.text(&path);
+                    let line = start.split(':').next().and_then(|x| x.parse().ok());
+                    known(&path, &text, text.line(line.unwrap_or(1)), &own, &of_go)
+                }
             }
         };
         *counts.entry((KINDS[0], why)).or_default() += 1;
-        if applied && id.starts_with("snippets/") {
+        if applied {
             let apply = Applied {
                 names,
                 library: &client.library,
@@ -133,7 +142,7 @@ fn about(action: &Value) -> String {
 }
 
 /// Why the actions of a row are others than Go's, where that is known.
-fn known(path: &str, text: &str, own: &[Value], of_go: &[Value]) -> String {
+fn known(path: &str, text: &str, line: &str, own: &[Value], of_go: &[Value]) -> String {
     if path.starts_with("_fixtures/") {
         return "a fixture of std's tests, which this server's std does not have".into();
     }
@@ -147,7 +156,17 @@ fn known(path: &str, text: &str, own: &[Value], of_go: &[Value]) -> String {
     };
     let removes = |x: &Value| {
         let edits = x["edits"].as_array().into_iter().flatten();
-        x["title"].as_str().is_some_and(|x| x.starts_with("Fix all")) && edits.into_iter().all(|x| x[1] == "")
+        x["title"]
+            .as_str()
+            .is_some_and(|x| x.starts_with("Fix all"))
+            && edits.into_iter().all(|x| x[1] == "")
+    };
+    // A line of a doc example, and code that is outside its comment.
+    let is_example = |x: &str| x.trim_start().starts_with("//!");
+    let breaks = |x: &Value| {
+        let edits = x["edits"].as_array().into_iter().flatten();
+        let mut lines = edits.flat_map(|x| x[1].as_str().unwrap_or_default().lines());
+        is_example(line) && lines.any(|x| !is_example(x))
     };
     let why = reason(own, of_go).into_iter().map(|x| {
         let (what, title) = x.split_once(": ").unwrap_or(("", &x));
@@ -172,15 +191,15 @@ fn known(path: &str, text: &str, own: &[Value], of_go: &[Value]) -> String {
             "only Go has" | "another edit" if starts(&["Fix all"]) => {
                 "Go imports a type of std for a name that the file has from elsewhere"
             }
+            "only Go has" if starts(&["Convert", "Pattern match"]) && of_go.iter().any(breaks) => {
+                "Go writes a change of a doc example outside its comment"
+            }
             "only Go has" if starts(&["Call "]) => "Go tells a function to call itself",
             "only Go has" if starts(&["Add the "]) => {
                 "a catalog, which is no document of this server"
             }
             "only Go has" if starts(&["Allow", "Remove std::", "Move std::", "Write "]) => {
                 "what a manifest lets a module do, which this server does not check yet"
-            }
-            "only Go has" if starts(&["Add plural forms"]) => {
-                "this server does not write plural forms yet"
             }
             "only Go has" if starts(&["Annotate "]) => {
                 "the checker does not say yet which annotation would help"
@@ -218,7 +237,9 @@ fn reason(own: &[Value], of_go: &[Value]) -> BTreeSet<String> {
     for x in own {
         match of_go.iter().find(|y| x["title"] == y["title"]) {
             Some(y) if x == y => {}
-            Some(y) if x["edits"] == y["edits"] => _ = why.insert(format!("another field: {}", about(x))),
+            Some(y) if x["edits"] == y["edits"] => {
+                _ = why.insert(format!("another field: {}", about(x)))
+            }
             Some(_) => _ = why.insert(format!("another edit: {}", about(x))),
             None => _ = why.insert(format!("Go has no: {}", about(x))),
         }
@@ -333,7 +354,13 @@ impl Applied<'_> {
             let place = |x: &Value| lines.offset(lines.pos(position(x)));
             let edits = edits.as_array().into_iter().flatten();
             let mut edits: Vec<_> = edits
-                .map(|x| (place(&x["range"]["start"]), place(&x["range"]["end"]), &x["newText"]))
+                .map(|x| {
+                    (
+                        place(&x["range"]["start"]),
+                        place(&x["range"]["end"]),
+                        &x["newText"],
+                    )
+                })
                 .collect();
             edits.sort_by_key(|x| (x.0, x.1));
             if edits.windows(2).any(|x| x[0].1 > x[1].0) {
@@ -359,7 +386,9 @@ impl Applied<'_> {
         let before = before.or_insert_with(|| self.said(&Texts::new()));
         let after = self.said(&edited);
         let count = |all: &[String], of: &str| all.iter().filter(|x| head(x) == head(of)).count();
-        let stays = shown.iter().any(|x| count(&after, x) >= count(before, x).max(1));
+        let stays = shown
+            .iter()
+            .any(|x| count(&after, x) >= count(before, x).max(1));
         match stays {
             true => format!("the diagnostic is there still: {}", about(action)),
             false => String::new(),

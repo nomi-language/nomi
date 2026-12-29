@@ -91,7 +91,10 @@ fn place(doc: &Doc, import: &ImportStmt) -> Option<std::ops::Range<usize>> {
 fn pruned(import: &ImportStmt, dead: &HashSet<Pos>) -> Option<ImportStmt> {
     let mut out = import.clone();
     if import.names.is_empty() && !import.include_parent {
-        let mut path = import.module_path.iter().chain(import.module_alias.as_deref());
+        let mut path = import
+            .module_path
+            .iter()
+            .chain(import.module_alias.as_deref());
         return (!path.any(|x| dead.contains(&x.pos()))).then_some(out);
     }
     let aliases = import.aliases.iter().map(Option::as_ref);
@@ -242,15 +245,17 @@ impl Doc<'_> {
                 if modules.is_empty() || !seen.insert(pos) || self.is_bound(of, pos) {
                     return true;
                 }
-                out.extend(modules.into_iter().map(|module| Missing {
-                    pos,
-                    import: Import {
-                        path: std::iter::once("std")
-                            .chain(module.split("::"))
-                            .map(str::to_string)
-                            .collect(),
-                        member: is_type.then(|| of.to_string()),
-                    },
+                out.extend(modules.into_iter().map(|module| {
+                    Missing {
+                        pos,
+                        import: Import {
+                            path: std::iter::once("std")
+                                .chain(module.split("::"))
+                                .map(str::to_string)
+                                .collect(),
+                            member: is_type.then(|| of.to_string()),
+                        },
+                    }
                 }));
                 true
             });
@@ -267,7 +272,11 @@ impl Doc<'_> {
             false => Vec::new(),
         };
         let count = |pos: Pos| missing.iter().filter(|x| x.pos == pos).count();
-        let mut is_one = missing.iter().map(|x| count(x.pos) == 1).collect::<Vec<_>>().into_iter();
+        let mut is_one = missing
+            .iter()
+            .map(|x| count(x.pos) == 1)
+            .collect::<Vec<_>>()
+            .into_iter();
         missing.retain(|_| is_one.next().unwrap_or_default());
         let mut seen = HashSet::new();
         missing.retain(|x| seen.insert(x.import.text()));

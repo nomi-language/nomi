@@ -19,7 +19,9 @@ use super::Offer;
 pub fn to_pipe(code: &Code) -> Vec<Offer> {
     let is_call = |x: usize| code.is::<Call>(x).is_some();
     let first = code.innermost(is_call);
-    let calls = first.into_iter().chain({ first.into_iter() }.flat_map(|x| code.around(x)));
+    let calls = first
+        .into_iter()
+        .chain({ first.into_iter() }.flat_map(|x| code.around(x)));
     let piped = calls.filter(|x| is_call(*x)).find_map(|x| {
         let leads = |x: &usize| {
             let parent = code.parts[*x].parent?;
@@ -74,9 +76,8 @@ fn piped(code: &Code, top: usize) -> Option<String> {
         return None;
     }
     let place = code.span(top)?;
-    let is_grouped = !stands_free(code, top)
-        || is_in_stage_lambda(code, top)
-        || is_last_of_inline_if(code, top);
+    let is_grouped =
+        !stands_free(code, top) || is_in_stage_lambda(code, top) || is_last_of_inline_if(code, top);
     let is_stacked = chain.len() >= 2 && !is_grouped;
     let first = subject.head.pos;
     let mut out = subject;
@@ -98,7 +99,10 @@ fn piped(code: &Code, top: usize) -> Option<String> {
         let expr = Box::new(out);
         out = made(GroupedExpr { expr }, first);
     }
-    Some(code.doc.with(place.clone(), &code.render(&out, place.start)))
+    Some(
+        code.doc
+            .with(place.clone(), &code.render(&out, place.start)),
+    )
 }
 
 /// Whether any expression can be where the node `at` is without parentheses.
@@ -208,7 +212,10 @@ pub fn from_pipe(code: &Code) -> Vec<Offer> {
             let expr = Box::new(value);
             value = made(GroupedExpr { expr }, pos);
         }
-        Some(code.doc.with(place.clone(), &code.render(&value, place.start)))
+        Some(
+            code.doc
+                .with(place.clone(), &code.render(&value, place.start)),
+        )
     };
     let offer = |text| Offer {
         title: "Convert from pipe".into(),
@@ -225,7 +232,9 @@ fn applied(stage: &Node, value: Node, is_last: bool) -> Option<Node> {
         NodeKind::Call(x) if !is_dot_call(x) => x.args.insert(0, *value),
         NodeKind::TryOp(TryOp { expr: x @ None })
         | NodeKind::Dbg(Dbg { expr: x @ None })
-        | NodeKind::Case(nomi_syntax::ast::Case { value: x @ None, .. }) => *x = Some(value),
+        | NodeKind::Case(nomi_syntax::ast::Case {
+            value: x @ None, ..
+        }) => *x = Some(value),
         NodeKind::Assertion(Assertion { expr: x @ None, .. }) if is_last => *x = Some(value),
         NodeKind::If(x) if x.cond.is_none() && x.cond_pattern.is_none() => x.cond = Some(value),
         _ => return None,

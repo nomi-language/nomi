@@ -30,7 +30,9 @@ enum Missing {
 /// The diagnostics of one node share a fix, which writes all that it lacks.
 pub fn fills<'r>(doc: &Doc<'r>, shown: &[Shown<'r>]) -> Vec<Action<'r>> {
     let program = &doc.view.program;
-    let errors = doc.problems().filter(|x| x.problem.severity() == Severity::Error);
+    let errors = doc
+        .problems()
+        .filter(|x| x.problem.severity() == Severity::Error);
     let errors: Vec<_> = errors
         .filter_map(|x| {
             let (what, names) = match &x.problem {
@@ -43,7 +45,10 @@ pub fn fills<'r>(doc: &Doc<'r>, shown: &[Shown<'r>]) -> Vec<Action<'r>> {
                 Problem::Coverage(Coverage::Missing { place, values, .. })
                     if *place == "case" && !values.is_empty() =>
                 {
-                    (Missing::Arms, values.iter().map(|x| x.to_string()).collect())
+                    (
+                        Missing::Arms,
+                        values.iter().map(|x| x.to_string()).collect(),
+                    )
                 }
                 _ => return None,
             };
@@ -121,7 +126,10 @@ fn functions(doc: &Doc, shown: &Shown) -> Option<(String, String)> {
     if has_items && !doc.is_within_line(end) {
         lines.insert(0, '\n');
     }
-    Some((title, before_end(doc, end, doc.lines.offset(head.pos), lines)))
+    Some((
+        title,
+        before_end(doc, end, doc.lines.offset(head.pos), lines),
+    ))
 }
 
 /// The byte where the `end` at `at` starts.
@@ -204,9 +212,18 @@ fn fields(doc: &Doc, shown: &Shown, names: &[String]) -> Option<(String, String)
     };
     let last = tokens[open + 1..close].iter().rfind(is_item);
     let comma = last.filter(|x| x.kind != TokenKind::Comma);
-    let comma = comma.map(|x| doc.lines.offset(x.finish())).filter(|x| *x <= at);
+    let comma = comma
+        .map(|x| doc.lines.offset(x.finish()))
+        .filter(|x| *x <= at);
     let text = match comma {
-        Some(x) => [&doc.text[..x], ",", &doc.text[x..at], &lines, &doc.text[at..]].concat(),
+        Some(x) => [
+            &doc.text[..x],
+            ",",
+            &doc.text[x..at],
+            &lines,
+            &doc.text[at..],
+        ]
+        .concat(),
         None => doc.with(at..at, &lines),
     };
     Some((title, text))

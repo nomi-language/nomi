@@ -107,7 +107,8 @@ fn extractable(code: &Code) -> Option<usize> {
     let start = code.range.end - text.trim_start_matches(white).len();
     let end = code.range.start + text.trim_end_matches(white).len();
     (0..code.parts.len()).find(|&x| {
-        let is_value = VALUES.contains(&code.parts[x].shape.name()) || code.is::<TryOp>(x).is_some();
+        let is_value =
+            VALUES.contains(&code.parts[x].shape.name()) || code.is::<TryOp>(x).is_some();
         is_value && code.span(x).is_some_and(|x| x == (start..end))
     })
 }

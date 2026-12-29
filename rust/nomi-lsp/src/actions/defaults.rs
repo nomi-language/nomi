@@ -28,7 +28,9 @@ pub fn annotation<'r>(doc: &Doc<'r>, cursor: Pos) -> Option<Action<'r>> {
         }
         Some(ty) => {
             // An alias of the type says something that the default does not.
-            let written = doc.text[site.between.clone()].trim().trim_start_matches(':');
+            let written = doc.text[site.between.clone()]
+                .trim()
+                .trim_start_matches(':');
             let bare = |x: &str| x.split_whitespace().collect::<String>();
             let types = &view.program.elaboration.types;
             let declared = types.get(&(doc.file, ty.head.id)).copied();
@@ -61,9 +63,7 @@ fn site<'r>(doc: &Doc<'r>, cursor: Pos) -> Option<Site<'r>> {
     let mut found = None;
     walk(doc.nodes.view(), &mut |head, shape| {
         let of = match (cast::<StructField>(shape), cast::<Param>(shape)) {
-            (Some(x), _) => {
-                head.map(|head| (&x.name, head.pos, &x.type_annotation, &x.default))
-            }
+            (Some(x), _) => head.map(|head| (&x.name, head.pos, &x.type_annotation, &x.default)),
             (_, Some(x)) if x.destructure.is_none() && !x.type_only => {
                 Some((&x.name, x.pos, &x.type_annotation, &x.default))
             }

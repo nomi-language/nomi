@@ -19,6 +19,7 @@ mod fixes;
 mod generate;
 mod imports;
 mod pipes;
+mod plurals;
 mod variables;
 
 use std::cell::OnceCell;
@@ -111,6 +112,7 @@ pub fn actions(at: &At, document: &Document, asked: &Asked) -> Value {
         }
     }
     if wants(REWRITE) {
+        out.extend(plurals::forms(&doc, start));
         out.extend(defaults::annotation(&doc, start));
     }
     if wants(ORGANIZE) {
@@ -258,7 +260,8 @@ impl<'r> Doc<'r> {
 
     /// The `WorkspaceEdit` that makes the document's text `text`, by the lines
     /// that differ. The text is formatted when the document was. None when
-    /// nothing differs.
+    /// nothing differs, or when the document parsed and the text does not, as
+    /// one with a line of a doc example that is outside its comment.
     fn rewritten(&self, text: String) -> Option<Value> {
         let formatted = |x: &str| {
             let out = nomi_format::format(x.as_bytes()).ok()?;
@@ -266,7 +269,7 @@ impl<'r> Doc<'r> {
         };
         let was = || formatted(self.text).is_some_and(|x| x == self.text);
         let text = match self.is_formatted.get_or_init(was) {
-            true => formatted(&text).unwrap_or(text),
+            true => formatted(&text)?,
             false => text,
         };
         if text == self.text {

@@ -3,7 +3,8 @@
 //! Its signature comes from the call: a parameter for each argument, with the
 //! argument's name and type, and the type that the place of the call expects.
 //! Where the checker does not know one of them there is no offer, since the
-//! error would only move.
+//! error would only move. A place that takes any type expects an `Int`, which is
+//! what the checker closes an open type with.
 
 use nomi_check::diagnostic::Problem;
 use nomi_syntax::ast::{Binary, Call, ExprStmt, FieldAccess, Ident, Node, NodeKind};
@@ -23,12 +24,8 @@ pub fn functions<'r>(code: &Code<'_, 'r>, shown: &[Shown<'r>]) -> Vec<Action<'r>
     for problem in doc.problems() {
         let (pos, what) = (problem.pos, &problem.problem);
         let offer = match what {
-            Problem::UndefinedName { name, upper: false } => {
-                beside(code, pos, program.text(*name))
-            }
-            Problem::NoTypeMember { owner, name } => {
-                in_type(code, pos, owner, program.text(*name))
-            }
+            Problem::UndefinedName { name, upper: false } => beside(code, pos, program.text(*name)),
+            Problem::NoTypeMember { owner, name } => in_type(code, pos, owner, program.text(*name)),
             _ => None,
         };
         let Some((title, text)) = offer else {
@@ -119,7 +116,11 @@ fn called(code: &Code, at: usize) -> Option<usize> {
 fn signature(code: &Code, name: &str, at: usize) -> Option<String> {
     let call = code.is::<Call>(at)?;
     let pipe = code.parent::<Binary>(at).filter(|_| code.is_stage(at));
-    let site = if pipe.is_some() { code.parts[at].parent? } else { at };
+    let site = if pipe.is_some() {
+        code.parts[at].parent?
+    } else {
+        at
+    };
     let piped = pipe.map(|x| &*x.left);
     let mut params: Vec<(String, String)> = Vec::new();
     for arg in piped.into_iter().chain(&call.args) {

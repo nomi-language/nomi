@@ -127,8 +127,7 @@ fn offered<'r>(
     }
     let edits = |lines: &Lines| -> Vec<Value> {
         let edits = of.edits.iter();
-        let edits =
-            edits.map(|x| json!({"range": lines.range(x.0, x.1).json(), "newText": x.2}));
+        let edits = edits.map(|x| json!({"range": lines.range(x.0, x.1).json(), "newText": x.2}));
         edits.collect()
     };
     let mut out = doc.fix(of.title, shown, edits(doc.lines));

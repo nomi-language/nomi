@@ -462,6 +462,90 @@ fn what_a_place_says() {
     assert_eq!(found, Ok(Value::Null));
 }
 
+#[test]
+fn what_can_be_changed() {
+    let main = MAIN.replace("area(2)", "cube(2)");
+    let files = [("main.nomi", &*main), ("shapes.nomi", SHAPES)];
+    let folder = Folder::new("actions", &files);
+    let uri = folder.uri("main.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&uri, &main);
+    let is_it = |x: &Value| {
+        let params = &x["params"];
+        let shown = params["diagnostics"].as_array();
+        params["uri"] == *uri && shown.is_some_and(|x| x.len() == 3)
+    };
+    let shown = session.next(is_it)["params"]["diagnostics"].take();
+    let mut ask = |place: (u32, u32), diagnostics: &Value, only: Value| {
+        let place = json!({"line": place.0, "character": place.1});
+        let params = json!({
+            "textDocument": {"uri": uri},
+            "range": {"start": place, "end": place},
+            "context": {"diagnostics": diagnostics, "only": only},
+        });
+        let found = session.ask("textDocument/codeAction", params).unwrap();
+        found.as_array().unwrap().clone()
+    };
+    let titles = |all: &[Value]| -> Vec<String> {
+        let all = all.iter().map(|x| x["title"].as_str().unwrap().into());
+        all.collect()
+    };
+
+    // A fix names the diagnostic it is for, and not the other one.
+    let found = ask((3, 5), &shown, json!(["quickfix"]));
+    let fix = |title: &str| found.iter().find(|x| x["title"] == title).unwrap();
+    let of = |title: &str| {
+        let of = fix(title)["diagnostics"].as_array().unwrap();
+        of.iter()
+            .map(|x| x["message"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>()
+    };
+    let generated = of("Generate function 'cube'");
+    assert!(
+        matches!(&generated[..], [x] if x.contains("cube")),
+        "{generated:?}"
+    );
+    let removed = of("Remove unused import");
+    assert!(
+        matches!(&removed[..], [x] if x.contains("area")),
+        "{removed:?}"
+    );
+    let edits = &fix("Generate function 'cube'")["edit"]["changes"][&uri];
+    let text = "\nfn cube(arg1: Int) -> Int\n    todo\nend\n";
+    assert_eq!(edits[0]["newText"], text);
+
+    // No diagnostic, and one kind of action.
+    let found = ask((0, 0), &json!([]), json!(["quickfix"]));
+    assert_eq!(titles(&found), [""; 0]);
+    let found = ask((3, 5), &json!([]), json!(["refactor"]));
+    assert!(
+        titles(&found).contains(&"Convert from pipe".to_string()),
+        "{found:?}"
+    );
+    let found = ask((3, 5), &json!([]), json!(["source.organizeImports"]));
+    assert_eq!(titles(&found), ["Organize imports"]);
+}
+
+#[test]
+fn the_plural_forms_of_a_phrase() {
+    let text = "phrase items(count: Int) `{$count} items`\n\nfn main()\n    _ = items\nend\n";
+    let folder = Folder::new("plurals", &[("main.nomi", text)]);
+    let uri = folder.uri("main.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&uri, text);
+    let place = json!({"line": 0, "character": 30});
+    let more = json!({
+        "range": {"start": place, "end": place},
+        "context": {"diagnostics": [], "only": ["refactor.rewrite"]},
+    });
+    let found = session.ask_at("textDocument/codeAction", &uri, (0, 30), more);
+    let found = found.unwrap();
+    assert_eq!(found[0]["title"], "Add plural forms for `$count`");
+    let arms = "`\n    .input {$count :integer}\n    .match $count\n    \
+                one {{{$count} items}}\n    * {{{$count} items}}\n    `";
+    assert_eq!(found[0]["edit"]["changes"][&uri][0]["newText"], arms);
+}
+
 /// The tokens of `uri`, each its line, column, length and type.
 fn tokens(session: &mut Session, uri: &str) -> Vec<(u64, u64, u64, u64)> {
     let params = json!({"textDocument": {"uri": uri}});

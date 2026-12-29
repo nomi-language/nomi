@@ -300,6 +300,28 @@ Add an entry whenever a port copies behavior that looks like a defect.
 It answers these rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
 rows of the export that differ for it:
 
+- **A change of a doc example leaves the comment.** "Convert from pipe" or
+  "Pattern match on" in a `//!` line that needs several lines starts only the
+  first with `//!`, and the rest is code in the middle of a declaration.
+  (`nomi-lsp` does not offer it.)
+- **The imports of a file with a `derive`, a `phrase` or a `noun` are not
+  organized** when the first of them starts the file. `textpos.Offset` answers
+  0 for a line past the end of the text, where what the compiler makes is, so
+  such a declaration seems to stand among the imports.
+- **"Fix all" imports a type that the file has already,** when an import, a type
+  parameter or a constant of the file gives it another way, as `std::bool.Bool`
+  beside `bool.Bool` in std. The next check calls the import unused.
+- **"Fix all" and "Organize imports" delete an import that leads nowhere,** also
+  one that is being typed.
+- **A hint tells a function to call itself.** `NonEmptyMap.max_by` in std is
+  `must Iter.max_by(m, key)`, and the hint and its fix say to call
+  `NonEmptyMap.max_by` there, which would never end.
+- **A change of the code sees names that are bound further down.** "Inline
+  variable" is not offered when a name in the value is bound again later in the
+  block, and a `todo` that is bound later makes the placeholder
+  `todo "fill in"`. `old` in the value refuses it too.
+- **The function that is generated for a call gives a `T` that no one
+  declares,** where the place of the call takes any type.
 - **An outline and a file's links hold what the compiler makes.** The `impl` of
   a derive, and the imports that a `phrase`, a `noun` or an `embed` stands for,
   are listed at lines past two billion. An editor has nowhere to go for them.
