@@ -59,6 +59,9 @@ pub struct Reading<'r> {
     pub bound: Option<&'r Path>,
     /// The text of a source file, which an editor can hold and not the disk.
     pub text: &'r dyn Fn(&Path) -> io::Result<String>,
+    /// Whether a file that does not parse is read, for what the parser
+    /// recovers of it. `Source::errors` has why.
+    pub takes_broken: bool,
 }
 
 /// `path` as a message spells it: from the working directory when it is below
@@ -112,29 +115,40 @@ pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
         settings: Settings::of_command(locale_data),
         bound: None,
         text: &|path| fs::read_to_string(path),
+        takes_broken: false,
     };
-    starting_in(std, &files::whole(entry), &reading)
+    starting_in(std, &[files::whole(entry)], &reading)
 }
 
-/// Reads the program that starts in the file `entry`, a path from the root of
-/// its file system, and adds it to `std`.
-pub fn starting_in(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loaded, Unread> {
+/// Reads the program that starts in the files `entries` of one package, each a
+/// path from the root of its file system, and adds it to `std`. The first is
+/// the one that a run starts in.
+pub fn starting_in(
+    std: &Sources,
+    entries: &[PathBuf],
+    reading: &Reading,
+) -> Result<Loaded, Unread> {
     let of_project = |x: nomi_project::Problem| Unread::Disk(x.to_string());
-    let root = files::root_of(entry, reading.bound);
+    let first = entries.first().map_or(Path::new(""), |x| x);
+    let root = files::root_of(first, reading.bound);
     let project = Project::load(&root, &reading.settings).map_err(of_project)?;
     let mut sources = std.clone();
     let mut paths = BTreeMap::new();
     let mut read = vec![Vec::new(); project.packages.len()];
     let mut seen = HashSet::new();
-    let module = entry.with_extension("");
-    let module = module.strip_prefix(&root).unwrap_or(&module);
-    let module = module.iter().map(|x| x.to_string_lossy().into_owned());
-    let start = Target {
-        package: 0,
-        path: module.collect(),
-        is_named: false,
+    let start = |entry: &PathBuf| {
+        let module = entry.with_extension("");
+        let module = module.strip_prefix(&root).unwrap_or(&module);
+        let module = module.iter().map(|x| x.to_string_lossy().into_owned());
+        let start = Target {
+            package: 0,
+            path: module.collect(),
+            is_named: false,
+        };
+        (start, entry.clone())
     };
-    let mut work = vec![(start, entry.to_path_buf())];
+    // The last of the work is done first.
+    let mut work: Vec<_> = entries.iter().rev().map(start).collect();
     while let Some((target, path)) = work.pop() {
         let module = project.key(&target);
         if !seen.insert(module.clone()) {
@@ -142,8 +156,13 @@ pub fn starting_in(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loa
         }
         let text = (reading.text)(&path).map_err(|e| disk(&path, e))?;
         let key = &project.packages[target.package].key;
-        let added = sources.add(key, &module, &text);
-        let file = added.map_err(|why| Unread::Refused(path.clone(), why))?;
+        let file = match reading.takes_broken {
+            true => sources.add_broken(key, &module, &text),
+            false => {
+                let added = sources.add(key, &module, &text);
+                added.map_err(|why| Unread::Refused(path.clone(), why))?
+            }
+        };
         sources.entry.get_or_insert(file);
         paths.insert(file, path);
         read[target.package].push(file);

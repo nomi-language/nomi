@@ -32,19 +32,26 @@
 //! of the inlay hints are kept, and no hint is made.
 
 pub mod checker;
+pub mod definition;
 pub mod diagnostics;
 pub mod document;
+pub mod implementation;
 pub mod index;
 pub mod lenses;
 pub mod library;
 pub mod links;
 pub mod position;
+pub mod reading;
 pub mod recover;
+pub mod references;
+pub mod rename;
 pub mod rpc;
 pub mod server;
 pub mod settings;
 pub mod symbols;
+pub mod type_definition;
 pub mod uri;
+pub mod view;
 
 use std::io::{self, BufReader, BufWriter};
 use std::sync::mpsc::channel;

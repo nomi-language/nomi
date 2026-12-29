@@ -26,6 +26,9 @@ impl Error {
     pub const INTERNAL: i64 = -32603;
     pub const NOT_INITIALIZED: i64 = -32002;
     pub const CANCELED: i64 = -32800;
+    pub const CONTENT_MODIFIED: i64 = -32801;
+    /// A request that is understood and cannot be done.
+    pub const REFUSED: i64 = -32803;
 
     pub fn new(code: i64, message: impl Into<String>) -> Error {
         Error {

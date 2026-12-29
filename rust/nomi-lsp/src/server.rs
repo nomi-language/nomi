@@ -13,22 +13,28 @@ use nomi_project::Settings;
 use serde_json::{json, Value};
 
 use crate::checker::{Change, Checker, Task};
+use crate::definition::definition;
 use crate::document::Document;
+use crate::implementation::implementation;
 use crate::index::{covers, Index, Read};
 use crate::lenses::lenses;
 use crate::library::Library;
 use crate::links::links;
+use crate::reading::{At, Reader};
 use crate::recover::caught;
+use crate::references::{highlights, references};
+use crate::rename::{self, rename};
 use crate::rpc::{self, Error};
 use crate::settings::Hints;
 use crate::symbols::outline;
+use crate::type_definition::type_definition;
 use crate::uri;
+use crate::view::Views;
 
 /// Room for the deepest text the parser takes, and for what walks its tree.
 const STACK: usize = 256 << 20;
 
-/// How long a request waits for what the server has not worked out yet,
-/// before it answers from what there is.
+/// [`Server::wait`] for an editor.
 const WAIT: Duration = Duration::from_secs(2);
 
 /// Whether the client may still send something.
@@ -59,11 +65,15 @@ pub struct Server {
     folder: Option<PathBuf>,
     documents: HashMap<String, Arc<Document>>,
     index: Arc<Index>,
+    views: Arc<Views>,
     /// The threads that work behind the requests, once the client is there.
     workers: Option<Workers>,
     requests: Requests,
     /// The inlay hints that the editor wants.
     pub hints: Hints,
+    /// How long a request waits for what the server has not worked out yet,
+    /// before it answers from what there is.
+    pub wait: Duration,
 }
 
 struct Workers {
@@ -93,9 +103,11 @@ impl Server {
             folder: None,
             documents: HashMap::new(),
             index: Arc::default(),
+            views: Arc::default(),
             workers: None,
             requests: Requests::default(),
             hints: Hints::default(),
+            wait: WAIT,
         }
     }
 
@@ -171,6 +183,7 @@ impl Server {
             self.settings.clone(),
             self.folder.clone(),
             publish["relatedInformation"] == json!(true),
+            self.views.clone(),
             self.out.clone(),
         );
         let (tasks, of_checker) = channel();
@@ -195,6 +208,12 @@ impl Server {
                 "codeLensProvider": {},
                 "documentLinkProvider": {},
                 "documentFormattingProvider": true,
+                "definitionProvider": true,
+                "typeDefinitionProvider": true,
+                "implementationProvider": true,
+                "referencesProvider": true,
+                "documentHighlightProvider": true,
+                "renameProvider": {"prepareProvider": true},
             },
             "serverInfo": {"name": "nomi", "version": env!("CARGO_PKG_VERSION")},
         })
@@ -306,7 +325,16 @@ impl Server {
 
     /// Answers a request on a thread of its own.
     fn start(&mut self, id: Value, asked: Asked, params: &Value) {
+        let Some(workers) = &self.workers else {
+            return;
+        };
         let snapshot = Snapshot {
+            reader: Reader {
+                checker: workers.checker.clone(),
+                views: self.views.clone(),
+                library: self.library.clone(),
+                wait: self.wait,
+            },
             document: params["textDocument"]["uri"]
                 .as_str()
                 .and_then(|x| self.documents.get(x).cloned()),
@@ -323,12 +351,13 @@ impl Server {
         spawn("request", move || {
             let answer = match canceled.load(Ordering::Relaxed) {
                 true => Ok(Value::Null),
-                false => caught(|| snapshot.answer(asked, &params)),
+                false => caught(|| snapshot.answer(asked, &params))
+                    .unwrap_or_else(|x| Err(Error::new(Error::INTERNAL, x.to_string()))),
             };
             held(&requests).remove(&key);
             let answer = match canceled.load(Ordering::Relaxed) {
                 true => Err(Error::new(Error::CANCELED, "request canceled")),
-                false => answer.map_err(|x| Error::new(Error::INTERNAL, x.to_string())),
+                false => answer,
             };
             _ = out.send(rpc::response(id, answer));
         });
@@ -353,6 +382,13 @@ enum Asked {
     Links,
     Formatting,
     Search,
+    Definition,
+    TypeDefinition,
+    Implementation,
+    References,
+    Highlights,
+    PrepareRename,
+    Rename,
 }
 
 impl Asked {
@@ -363,15 +399,23 @@ impl Asked {
             "textDocument/documentLink" => Asked::Links,
             "textDocument/formatting" => Asked::Formatting,
             "workspace/symbol" => Asked::Search,
+            "textDocument/definition" => Asked::Definition,
+            "textDocument/typeDefinition" => Asked::TypeDefinition,
+            "textDocument/implementation" => Asked::Implementation,
+            "textDocument/references" => Asked::References,
+            "textDocument/documentHighlight" => Asked::Highlights,
+            "textDocument/prepareRename" => Asked::PrepareRename,
+            "textDocument/rename" => Asked::Rename,
             _ => return None,
         })
     }
 }
 
-/// What a request reads: the documents as they were when it came. The answers
-/// here come from a document's text alone, so they are always the current
-/// ones, and none waits for a check.
+/// What a request reads: the documents as they were when it came, and through
+/// the `reader` the program of one. What comes from a document's text alone is
+/// always of the current one, and waits for no check.
 struct Snapshot {
+    reader: Reader,
     /// The one the request names, when it is open.
     document: Option<Arc<Document>>,
     open: Vec<Arc<Document>>,
@@ -382,18 +426,20 @@ struct Snapshot {
 }
 
 impl Snapshot {
-    fn answer(&self, asked: Asked, params: &Value) -> Value {
+    fn answer(&self, asked: Asked, params: &Value) -> Result<Value, Error> {
         if let Asked::Search = asked {
             let query = params["query"].as_str().unwrap_or_default();
             let open: Vec<&Document> = self.open.iter().map(|x| &**x).collect();
-            return self.index.search(query, &open, WAIT);
+            return Ok(self.index.search(query, &open, self.reader.wait));
         }
         let Some(document) = &self.document else {
-            return Value::Null;
+            return Ok(Value::Null);
         };
+        let at = || self.reader.at(document, &params["position"]);
+        let of_place = |answer: &dyn Fn(&At) -> Value| at().map_or(Value::Null, |x| answer(&x));
         let lines = document.lines();
         let nodes = || &document.parsed().nodes;
-        match asked {
+        Ok(match asked {
             Asked::Outline => outline(nodes(), &lines),
             Asked::Lenses => lenses(&document.uri, nodes(), &lines),
             Asked::Links => links(
@@ -406,7 +452,30 @@ impl Snapshot {
             ),
             Asked::Formatting => formatted(document),
             Asked::Search => Value::Null,
-        }
+            Asked::Definition => of_place(&definition),
+            Asked::TypeDefinition => of_place(&type_definition),
+            Asked::Implementation => of_place(&implementation),
+            Asked::Highlights => of_place(&highlights),
+            Asked::References => {
+                let with_definition = params["context"]["includeDeclaration"] == json!(true);
+                of_place(&|at| references(&self.reader, at, &document.path, with_definition))
+            }
+            Asked::PrepareRename | Asked::Rename => {
+                let Some(at) = at() else {
+                    return Ok(Value::Null);
+                };
+                if !at.is_current(document) {
+                    return Err(rename::stale());
+                }
+                let (path, folder) = (&document.path, self.folder.as_deref());
+                if let Asked::PrepareRename = asked {
+                    return rename::prepare(&at, path, folder);
+                }
+                let open: Vec<&Document> = self.open.iter().map(|x| &**x).collect();
+                let to = params["newName"].as_str().unwrap_or_default();
+                rename(&self.reader, &at, path, folder, &open, to)?
+            }
+        })
     }
 }
 

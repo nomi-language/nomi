@@ -11,5 +11,6 @@ nomi-compile = { path = "../nomi-compile" }
 nomi-crypto = { path = "../nomi-crypto" }
 nomi-format = { path = "../nomi-format" }
 nomi-project = { path = "../nomi-project" }
+nomi-query = { path = "../nomi-query" }
 nomi-syntax = { path = "../nomi-syntax" }
 serde_json = "1"

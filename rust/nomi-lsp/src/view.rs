@@ -1,0 +1,200 @@
+//! A checked program, which is what a request reads.
+//!
+//! A [`View`] never changes. The checker makes one of each program that it
+//! checks, and a request that holds one goes on with it whatever is edited.
+//! [`Views`] keeps the last ones.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+
+use nomi_check::arena::FileId;
+use nomi_check::program::Program;
+use nomi_check::source::Sources;
+use nomi_compile::load::{self, Reading, Unread};
+use nomi_query::Place;
+use nomi_syntax::token::Pos;
+use serde_json::{json, Value};
+
+use crate::library::{module_of, Library};
+use crate::position::{Lines, Range};
+use crate::uri;
+
+/// How many programs [`Views`] keeps. Each has a table of std's declarations,
+/// some 30 MB.
+const KEPT: usize = 4;
+
+pub struct View {
+    pub sources: Sources,
+    pub program: Program,
+    /// Where each file that is not std's was read from.
+    pub paths: BTreeMap<FileId, PathBuf>,
+    files: HashMap<PathBuf, FileId>,
+    library: Arc<Library>,
+}
+
+impl View {
+    /// Checks the program that starts in `entries`, or says why the project
+    /// does not load. A file with syntax errors is checked for what the parser
+    /// reads of it.
+    pub fn check(
+        library: &Arc<Library>,
+        entries: &[PathBuf],
+        reading: &Reading,
+    ) -> Result<View, String> {
+        let loaded = load::starting_in(&library.sources, entries, reading);
+        let loaded = loaded.map_err(|x: Unread| x.lines())?;
+        // Std's bodies are not checked: they are this binary's own.
+        let is_own = |file| loaded.paths.contains_key(&file);
+        let program = nomi_check::check_bodies_of(&loaded.sources, is_own);
+        Ok(View {
+            files: loaded.paths.iter().map(|x| (x.1.clone(), *x.0)).collect(),
+            sources: loaded.sources,
+            program,
+            paths: loaded.paths,
+            library: library.clone(),
+        })
+    }
+
+    /// Std alone, with its bodies, for a request in one of its files.
+    pub fn of_std(library: &Arc<Library>) -> View {
+        let sources = library.sources.clone();
+        View {
+            program: nomi_check::check(&sources),
+            sources,
+            paths: BTreeMap::new(),
+            files: HashMap::new(),
+            library: library.clone(),
+        }
+    }
+
+    /// The file that was read from `path`.
+    pub fn file(&self, path: &Path) -> Option<FileId> {
+        self.files.get(path).copied().or_else(|| {
+            let module = module_of(path)?;
+            self.sources.find(&format!("std/{module}"))
+        })
+    }
+
+    pub fn text(&self, file: FileId) -> &str {
+        &self.sources[file].text
+    }
+
+    /// Where an editor opens `file`.
+    pub fn path(&self, file: FileId) -> Option<PathBuf> {
+        match self.paths.get(&file) {
+            Some(path) => Some(path.clone()),
+            None => {
+                let module = self.sources[file].module.strip_prefix("std/")?;
+                self.library.file(module)
+            }
+        }
+    }
+
+    pub fn uri(&self, file: FileId) -> Option<String> {
+        self.path(file).map(|x| uri::of(&x))
+    }
+
+    /// The name that starts at `place`. None for the `it` of a lambda that
+    /// names no parameter, which is at the lambda's brace.
+    pub fn name(&self, place: Place) -> Option<&str> {
+        let name = nomi_query::name_at(&self.sources[place.0], place.1);
+        name.filter(|x| x.0 == place.1).map(|x| x.1)
+    }
+
+    /// The text at `place` that an editor selects: the name, or one character.
+    pub fn spot(&self, place: Place) -> Spot {
+        let len = self.name(place).map_or(1, str::len);
+        Spot { place, len }
+    }
+}
+
+/// A part of a line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Spot {
+    pub place: Place,
+    /// In bytes.
+    pub len: usize,
+}
+
+impl Spot {
+    /// Where a file starts, which is what a module's name leads to.
+    pub fn top(file: FileId) -> Spot {
+        let place = (file, Pos::new(1, 1));
+        Spot { place, len: 0 }
+    }
+}
+
+/// Writes the places of one answer as the protocol does.
+pub struct Written<'v> {
+    view: &'v View,
+    files: HashMap<FileId, (Option<String>, Lines<'v>)>,
+}
+
+impl<'v> Written<'v> {
+    pub fn new(view: &'v View) -> Written<'v> {
+        let files = HashMap::new();
+        Written { view, files }
+    }
+
+    fn of(&mut self, file: FileId) -> &(Option<String>, Lines<'v>) {
+        let view = self.view;
+        let new = || (view.uri(file), Lines::new(view.text(file)));
+        self.files.entry(file).or_insert_with(new)
+    }
+
+    pub fn uri(&mut self, file: FileId) -> Option<String> {
+        self.of(file).0.clone()
+    }
+
+    pub fn range(&mut self, at: Spot) -> Range {
+        let (file, start) = at.place;
+        self.of(file).1.range(start, start.right(at.len))
+    }
+
+    /// A `Location`, or None for a file that nothing opens.
+    pub fn location(&mut self, at: Spot) -> Option<Value> {
+        let range = self.range(at).json();
+        Some(json!({"uri": self.uri(at.place.0)?, "range": range}))
+    }
+
+    /// The `Location`s of `all`, or null when there are none.
+    pub fn locations(&mut self, all: impl IntoIterator<Item = Spot>) -> Value {
+        let found: Vec<Value> = all.into_iter().filter_map(|x| self.location(x)).collect();
+        match found.is_empty() {
+            true => Value::Null,
+            false => found.into(),
+        }
+    }
+}
+
+/// The programs that were checked last, by the file each starts in.
+#[derive(Default)]
+pub struct Views(Mutex<Vec<(PathBuf, Arc<View>)>>);
+
+impl Views {
+    /// Puts `view` in the place of the one of the same entry.
+    pub fn put(&self, entry: &Path, view: Arc<View>) {
+        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        held.retain(|x| x.0 != entry);
+        held.insert(0, (entry.to_path_buf(), view));
+        held.truncate(KEPT);
+    }
+
+    pub fn get(&self, entry: &Path) -> Option<Arc<View>> {
+        self.find(|x, _| x == entry)
+    }
+
+    /// The last one with the file at `path`, which may have changed since.
+    pub fn with(&self, path: &Path) -> Option<Arc<View>> {
+        self.find(|_, x| x.files.contains_key(path))
+    }
+
+    fn find(&self, is_it: impl Fn(&Path, &View) -> bool) -> Option<Arc<View>> {
+        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let at = held.iter().position(|x| is_it(&x.0, &x.1))?;
+        // What is asked for again is kept before what is not.
+        held[..=at].rotate_right(1);
+        Some(held[0].1.clone())
+    }
+}

@@ -1,0 +1,153 @@
+//! Every place that names one thing, which is what references, highlights and
+//! a rename are made of.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::sync::Arc;
+
+use nomi_check::arena::FileId;
+use nomi_check::program::Means;
+use nomi_query::{self as query, Place};
+use serde_json::{json, Value};
+
+use crate::implementation;
+use crate::reading::{At, Reader};
+use crate::view::{Spot, View, Written};
+
+/// A name that stands for the thing asked about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Mention {
+    pub place: Place,
+    /// Whether it is defined there.
+    pub defines: bool,
+}
+
+/// The mentions that one program has, in the order of its files.
+pub struct Mentions {
+    pub view: Arc<View>,
+    /// What they stand for there.
+    pub of: Means,
+    pub found: Vec<Mention>,
+}
+
+/// Every mention in the project of what `of` is in the program at `at`, whose
+/// file is at `path`. What a body defines is named in its own file alone, and
+/// the name of a module is each file's own, since its import gives it.
+pub fn mentions(reader: &Reader, at: &At, path: &Path, of: Means) -> Vec<Mentions> {
+    let is_own = matches!(
+        of,
+        Means::Local(_) | Means::Param(_) | Means::Module(_) | Means::Directory(_)
+    );
+    if is_own {
+        let found = in_file(at, of);
+        let view = at.view.clone();
+        return vec![Mentions { view, of, found }];
+    }
+    let Some(name) = query::name_of(&at.view.program, of) else {
+        return Vec::new();
+    };
+    let parts = reader.project(path, name).into_iter();
+    let parts = parts.filter_map(|part| {
+        let of = translated(&at.view, of, &part.view)?;
+        let found = within(&part.view, &part.files, of);
+        Some(Mentions {
+            view: part.view,
+            of,
+            found,
+        })
+    });
+    parts.collect()
+}
+
+/// The mentions of `of` in the file of `at`. A directory's name in one import
+/// is the only one of it: `std` in the next import is another name.
+pub fn in_file(at: &At, of: Means) -> Vec<Mention> {
+    let mut found = within(&at.view, &[at.file], of);
+    if let Means::Directory(_) = of {
+        let name = query::name_at(&at.view.sources[at.file], at.pos);
+        found.retain(|x| name.is_some_and(|name| x.place.1 == name.0));
+    }
+    found
+}
+
+/// The mentions of `of` in `files`. An import defines the name that it gives.
+/// The `self` of `import shop.{self}` is no name of the module.
+pub fn within(view: &View, files: &[FileId], of: Means) -> Vec<Mention> {
+    let program = &view.program;
+    let sites = match of {
+        // A file is no place that names it.
+        Means::Module(_) => Vec::new(),
+        _ => query::sites(program, of),
+    };
+    let labels = query::arguments_of(program, &view.sources, of);
+    let uses = query::uses_of(program, of).into_iter().chain(labels);
+    let imported = |x: &Place| program.files[x.0].imported.iter().any(|y| y.pos == x.1);
+    let uses = uses.filter(|x| !sites.contains(x) && view.name(*x) != Some("self"));
+    let uses = uses.map(|x| (x, imported(&x)));
+    let all: BTreeSet<Mention> = uses
+        .chain(sites.iter().map(|x| (*x, true)))
+        .filter(|x| files.contains(&x.0 .0))
+        .map(|(place, defines)| Mention { place, defines })
+        .collect();
+    all.into_iter().collect()
+}
+
+/// What `of`, of the program `from`, is in the program `to`: what is defined
+/// at the same place under the same name.
+fn translated(from: &Arc<View>, of: Means, to: &Arc<View>) -> Option<Means> {
+    if Arc::ptr_eq(from, to) {
+        return Some(of);
+    }
+    let (file, pos) = query::definition(&from.program, of)?;
+    let file = to.file(&from.path(file)?)?;
+    query::defined_at(&to.program, file, pos, query::name_of(&from.program, of)?)
+}
+
+/// The answer to `textDocument/references`. Of a function that an interface
+/// declares, the functions of its impls are references too.
+pub fn references(reader: &Reader, at: &At, path: &Path, with_definition: bool) -> Value {
+    let (program, sources) = (&at.view.program, &at.view.sources);
+    let Some(named) = query::meaning_at(program, sources, at.file, at.pos) else {
+        return Value::Null;
+    };
+    let mut out = BTreeMap::new();
+    let mut add = |view: &View, spots: &mut dyn Iterator<Item = Spot>| {
+        if let Value::Array(all) = Written::new(view).locations(spots) {
+            let key = |x: &Value| {
+                let start = &x["range"]["start"];
+                let number = |x: &Value| x.as_u64().unwrap_or_default();
+                let uri = x["uri"].as_str().unwrap_or_default().to_string();
+                (uri, number(&start["line"]), number(&start["character"]))
+            };
+            out.extend(all.into_iter().map(|x| (key(&x), x)));
+        }
+    };
+    for Mentions { view, found, .. } in mentions(reader, at, path, named.means) {
+        let found = found.iter().filter(|x| with_definition || !x.defines);
+        add(&view, &mut found.map(|x| view.spot(x.place)));
+    }
+    if let Means::Decl(decl) = named.means {
+        let impls = implementation::of_member(&at.view, decl);
+        add(&at.view, &mut impls.into_iter());
+    }
+    out.into_values().collect()
+}
+
+/// The answer to `textDocument/documentHighlight`.
+pub fn highlights(at: &At) -> Value {
+    const READ: u8 = 2;
+    const WRITE: u8 = 3;
+    let (program, sources) = (&at.view.program, &at.view.sources);
+    let Some(named) = query::meaning_at(program, sources, at.file, at.pos) else {
+        return Value::Null;
+    };
+    let mut written = Written::new(&at.view);
+    let found = in_file(at, named.means).into_iter();
+    let found = found.map(|x| {
+        json!({
+            "range": written.range(at.view.spot(x.place)).json(),
+            "kind": if x.defines { WRITE } else { READ },
+        })
+    });
+    found.collect()
+}
