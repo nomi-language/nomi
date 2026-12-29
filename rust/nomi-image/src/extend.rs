@@ -38,11 +38,12 @@ impl Image {
     /// stays as it is, so the values that a run of it made are values of what
     /// it becomes. A function or a binding is known by its linkage name, and
     /// one that is held is not taken again. The entry becomes that of `more`.
+    /// What it has is run under the last boot that a module has.
     ///
     /// `instead` says which held functions `more` replaces, with those of
     /// `more` that may be in the place of each. The first that `more` has gives
-    /// it its body. Of one that has none, only what a type's tables say is
-    /// gone.
+    /// it its body. An impl's function that none of `more` is in the place of,
+    /// since a derive writes no function, answers by its arguments' shape.
     ///
     /// Each file of `above` has that many lines that are not its writer's before
     /// the first one, and the positions in it do not count them.
@@ -263,12 +264,14 @@ impl Image {
                 continue;
             }
             gone.extend(self[old].sym);
-            if let Some(new) = others.iter().find_map(|x| by_link.get(x)) {
+            let new = others.iter().find_map(|x| by_link.get(x));
+            let new = match new {
+                Some(&new) => Some(self[new].clone()),
+                None => self.by_shape(old),
+            };
+            if let Some(new) = new {
                 let sym = self[old].sym;
-                self.funcs[old.0 as usize] = Func {
-                    sym,
-                    ..self[*new].clone()
-                };
+                self.funcs[old.0 as usize] = Func { sym, ..new };
             }
         }
         for module in &mut self.modules {
@@ -279,11 +282,106 @@ impl Image {
         }
     }
 
+    /// The function of a derived impl, for the written one `old`: an
+    /// instruction that asks the engine. None for one of an interface that no
+    /// instruction is of.
+    fn by_shape(&mut self, old: FuncId) -> Option<Func> {
+        let sym = self[old].sym?;
+        let of = self[sym].imp.clone()?;
+        let of = (self.text(of.interface), self.text(of.func));
+        let pos = self[old].pos;
+        let dst = Temp(self[old].params.len() as u32 + 1);
+        let (first, second) = (Temp(1), Temp(2));
+        let render = |kind| {
+            Instr::Render(Render {
+                pos,
+                dst,
+                src: first,
+                kind,
+                erased: false,
+                impls: List::NIL,
+            })
+        };
+        let instr = match of {
+            ("Display", "to_string") => render(RenderKind::Display),
+            ("Debug", "inspect") => render(RenderKind::Debug),
+            ("Equatable", "equal?") => Instr::Compare(Compare {
+                pos,
+                dst,
+                op: CompareOp::Eq,
+                shape: ValShape::Iface,
+                lhs: first,
+                rhs: second,
+                rank: false,
+            }),
+            ("Hashable", "hash") => Instr::Call(Call {
+                pos,
+                dst,
+                form: CalleeForm::Direct,
+                callee: Some(self.named("vm.hash_value")),
+                func: Temp::NONE,
+                key_at: -1,
+                args: List::from(vec![first]),
+                tail: false,
+                crosses: true,
+            }),
+            _ => return None,
+        };
+        let params = self[old].params.iter().zip(1..);
+        let params = params.map(|(x, n)| Param {
+            temp: Temp(n),
+            shape: ValShape::Unknown,
+            ..x.clone()
+        });
+        let params = params.collect::<Vec<_>>();
+        let block = Block {
+            pos,
+            label: StrId(0),
+            fault: None,
+            instrs: List::from(vec![instr]),
+            term: Some(Term::Return(Return {
+                pos,
+                val: dst,
+                has_val: true,
+                ctl: Ctl::None,
+            })),
+            stmts: List::NIL,
+        };
+        Some(Func {
+            next: dst,
+            params: List::from(params),
+            types: List::from(vec![None; dst.0 as usize + 1]),
+            blocks: List::from(vec![block]),
+            defs: List::NIL,
+            vars: List::NIL,
+            pipes: List::NIL,
+            ..self[old].clone()
+        })
+    }
+
+    /// The symbol of that name and no linkage name.
+    fn named(&mut self, name: &str) -> SymbolId {
+        let own = self.symbols.iter();
+        let mut own = own.enumerate().filter(|(_, x)| x.link.0 == 0);
+        let found = own.find(|(_, x)| self.text(x.name) == name);
+        if let Some((at, _)) = found {
+            return SymbolId(at as u32);
+        }
+        self.strings.push(name.as_bytes().into());
+        self.symbols.push(Symbol {
+            name: StrId(self.strings.len() as u32 - 1),
+            link: StrId(0),
+            imp: None,
+        });
+        SymbolId(self.symbols.len() as u32 - 1)
+    }
+
     /// Of two rows for one type it is the later module's that counts, wherever
     /// the entry is.
     fn drop_rows_said_again(&mut self, start: usize) {
         let name = |x: SymbolId| self.symbols[x.0 as usize].name;
         let (old, new) = self.modules.split_at_mut(start);
+        let boots = new.iter().any(|x| x.boot.is_some());
         let impls = new.iter().flat_map(|x| x.impls.iter());
         let impls: HashSet<_> = impls.map(|x| (x.method, name(x.ty))).collect();
         let mut said: [HashSet<StrId>; 4] = Default::default();
@@ -299,7 +397,7 @@ impl Image {
             for (rows, said) in tables(module).into_iter().zip(&said) {
                 keep(rows, |x| !said.contains(&name(x.ty)));
             }
-            module.boot = None;
+            module.boot = module.boot.filter(|_| !boots);
             module.test_boots = List::NIL;
         }
     }
