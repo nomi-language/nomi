@@ -1,0 +1,246 @@
+//! What is known of a program beside its image, and the calls of a walk with
+//! the package that each is charged to.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Component, Path, PathBuf};
+use std::rc::Rc;
+
+use nomi_image::{FuncId, Image};
+use nomi_project::manifest::{Effects, OwnEffects};
+use nomi_project::{Package, Project};
+
+use crate::calls::{Calls, EffectCall, Place};
+use crate::edge::Edge;
+use crate::walk::{main_roots, test_roots, Roots, Walk};
+
+/// A program, as its image does not say it.
+pub struct Program<'a> {
+    pub project: &'a Project,
+    /// What the project is called: its package's name, or the module that the
+    /// program starts in.
+    pub name: String,
+    /// Where each of its files is, by what the image calls it. None is std's.
+    pub files: BTreeMap<String, PathBuf>,
+    pub syntax: &'a dyn Syntax,
+}
+
+/// What the text of a program says that a refusal reads.
+pub trait Syntax {
+    /// Where what is called starts, for the call at `at`.
+    fn callee(&self, at: &Place) -> Option<Place>;
+    /// Whether a file of another package can call the function that is
+    /// declared at `at`.
+    fn is_public(&self, at: &Place) -> bool;
+    /// The line of `at`, and where the token there ends.
+    fn line(&self, at: &Place) -> (String, Option<(i32, i32)>);
+}
+
+/// Where a walk of a program starts.
+#[derive(Clone, Copy)]
+pub enum From<'a> {
+    /// What a run does: `main`, the boot, and the functions a host calls.
+    Main,
+    /// What a check holds beside: each function that another package can
+    /// call too.
+    Public,
+    /// The tests that it takes, by their names.
+    Tests(&'a dyn Fn(&str) -> bool),
+}
+
+/// Whose a file is.
+#[derive(Debug, Default)]
+pub struct Home {
+    /// The key of the dependency that it is in, or empty for the project.
+    pub package: String,
+    /// The entries of `[dependencies]` through which the project reaches it.
+    pub through: Vec<String>,
+    /// The file as the code of its own package imports it, `reports::daily`.
+    pub import: String,
+    /// What a report calls the file: its path from the project's root, or its
+    /// name alone outside that.
+    pub file: String,
+}
+
+/// A call that has an effect, and whose it is.
+#[derive(Clone, Debug)]
+pub struct Charged {
+    pub call: EffectCall,
+    /// What a list names the effect by.
+    pub name: String,
+    pub home: Rc<Home>,
+    /// Where a report shows the call: where what it calls starts.
+    pub at: Place,
+}
+
+impl Charged {
+    /// What tells one call from another: its place, by the name that a report
+    /// has for the file.
+    pub(crate) fn key(&self) -> String {
+        let at = &self.call.at;
+        format!("{}:{}:{}\0{}", self.home.file, at.line, at.col, self.name)
+    }
+
+    /// Where a report says that it is.
+    pub fn site(&self) -> String {
+        format!("{}:{}:{}", self.home.file, self.at.line, self.at.col)
+    }
+}
+
+/// What a walk of a program found.
+pub struct Walked<'i> {
+    pub is_tests: bool,
+    pub is_public: bool,
+    /// By position.
+    pub calls: Vec<Charged>,
+    pub(crate) from: Calls<'i>,
+}
+
+impl<'a> Program<'a> {
+    pub fn lists(&self) -> Option<&'a Effects> {
+        self.project.own().manifest.as_ref()?.effects.as_ref()
+    }
+
+    /// Whether something holds the program to a list.
+    pub fn is_held(&self) -> bool {
+        self.lists().is_some()
+    }
+
+    /// The package that the file at `path` is in, when it is not the project.
+    fn package(&self, path: &Path) -> Option<&'a Package> {
+        let within = |x: &&Package| path.starts_with(&x.root);
+        let all = self.project.packages.iter().filter(within);
+        let of = all.max_by_key(|x| x.root.components().count())?;
+        (!of.key.is_empty()).then_some(of)
+    }
+
+    /// Whose the file is that the image calls `file`.
+    pub(crate) fn home(&self, file: &str) -> Home {
+        let Some(path) = self.files.get(file) else {
+            return Home {
+                import: import(Path::new(file)),
+                file: file.to_string(),
+                ..Home::default()
+            };
+        };
+        let below = path.strip_prefix(&self.project.own().root).ok();
+        let name = below.unwrap_or_else(|| Path::new(path.file_name().unwrap_or_default()));
+        let package = self.package(path);
+        let inside = package.and_then(|x| path.strip_prefix(&x.root).ok());
+        Home {
+            package: package.map_or_else(String::new, |x| x.key.clone()),
+            through: package.map_or_else(Vec::new, |x| self.project.through(&x.key)),
+            import: import(inside.unwrap_or(name)),
+            file: slashed(name),
+        }
+    }
+
+    /// Walks `image` from `from`.
+    pub fn walk<'i>(&self, image: &'i Image, from: From) -> Walked<'i> {
+        let is_tests = matches!(from, From::Tests(_));
+        let is_public = matches!(from, From::Public);
+        let (funcs, boots) = match from {
+            From::Tests(is_taken) => test_roots(image, is_taken),
+            _ => {
+                let (mut funcs, boots) = main_roots(image);
+                funcs.extend(image.exports.iter().map(|x| x.func));
+                (funcs, boots)
+            }
+        };
+        let late = if is_public {
+            self.public(image)
+        } else {
+            Vec::new()
+        };
+        let mut from = Calls::new(Walk::new(
+            image,
+            Roots {
+                funcs: &funcs,
+                kind: if is_tests { Edge::Test } else { Edge::Root },
+                boots: &boots,
+                late: &late,
+            },
+        ));
+        let mut homes: HashMap<String, Rc<Home>> = HashMap::new();
+        let calls = std::mem::take(&mut from.calls).into_iter().map(|call| {
+            let file = &call.at.file;
+            let home = homes.entry(file.clone());
+            let home = home.or_insert_with(|| Rc::new(self.home(file))).clone();
+            Charged {
+                name: call.name(),
+                at: self.shown(&call.at),
+                home,
+                call,
+            }
+        });
+        Walked {
+            is_tests,
+            is_public,
+            calls: calls.collect(),
+            from,
+        }
+    }
+
+    /// Where a report shows what is at `at`.
+    pub(crate) fn shown(&self, at: &Place) -> Place {
+        self.syntax.callee(at).unwrap_or_else(|| at.clone())
+    }
+
+    /// The functions of `image` that another package can call.
+    fn public(&self, image: &Image) -> Vec<FuncId> {
+        let all = image.modules.iter().flat_map(|x| x.funcs.iter().copied());
+        let is_public = |x: &FuncId| {
+            let at = image[*x].pos;
+            let file = String::from_utf8_lossy(&image[at.file]).into_owned();
+            let (line, col) = (at.line, at.col);
+            self.syntax.is_public(&Place { file, line, col })
+        };
+        all.filter(is_public).collect()
+    }
+
+    /// What the package with `key` says that its own code may do.
+    pub(crate) fn declared(&self, key: &str) -> Option<&'a OwnEffects> {
+        let of = self.project.packages.iter().find(|x| x.key == key)?;
+        let effects = of.manifest.as_ref()?.effects.as_ref()?;
+        effects.own.as_ref().filter(|_| !key.is_empty())
+    }
+
+    /// The packages that the program has a file of beside the project, by key.
+    pub(crate) fn required(&self) -> Vec<&'a Package> {
+        let all = self.files.values().filter_map(|x| self.package(x));
+        let all: BTreeMap<&str, _> = all.map(|x| (&*x.key, x)).collect();
+        all.into_values().collect()
+    }
+
+    /// The entries of `[dependencies]` through which the program has a file.
+    pub(crate) fn entries(&self) -> Vec<String> {
+        let all = self.required().into_iter();
+        let mut out: Vec<_> = all.flat_map(|x| self.project.through(&x.key)).collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// The project's modules that the program has, as its code imports them.
+    pub(crate) fn modules(&self) -> Vec<String> {
+        let own = self.files.iter().filter(|x| self.package(x.1).is_none());
+        let mut out: Vec<_> = own.map(|x| self.home(x.0).import).collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+}
+
+fn slashed(path: &Path) -> String {
+    let names = path.components().filter_map(|x| match x {
+        Component::Normal(x) => Some(x.to_string_lossy()),
+        _ => None,
+    });
+    names.collect::<Vec<_>>().join("/")
+}
+
+/// The module that the file at `path` in its package is.
+pub(crate) fn import(path: &Path) -> String {
+    let path = slashed(path);
+    let path = path.strip_suffix(".nomi").unwrap_or(&path);
+    path.replace('/', "::")
+}

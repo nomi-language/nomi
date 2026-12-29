@@ -33,17 +33,8 @@ fn walks_are_go_s() {
         return;
     };
     let text = read(dir.join("images.txt"));
-    let text = format!(
-        "
-{text}"
-    );
-    let of: Vec<_> = text
-        .split(
-            "
-= ",
-        )
-        .filter(|x| !x.is_empty())
-        .collect();
+    let text = format!("\n{text}");
+    let of: Vec<_> = text.split("\n= ").filter(|x| !x.is_empty()).collect();
     let next = AtomicUsize::new(0);
     let failed = Mutex::new(Vec::new());
     let rows = AtomicUsize::new(0);
@@ -105,9 +96,8 @@ fn differs(path: &Path, go: &[&str]) -> Option<String> {
 
 /// The rows that Go's `exportWalk` writes.
 fn answer(image: &Image) -> Vec<String> {
-    let (mut funcs, mut boots) = test_roots(image);
-    let (main, boot) = main_roots(image);
-    boots.splice(0..0, boot);
+    let (mut funcs, boots) = test_roots(image, &|_| true);
+    let (main, _) = main_roots(image);
     funcs.extend(main);
     funcs.extend(image.exports.iter().map(|x| x.func));
     let roots = Roots {
@@ -118,7 +108,6 @@ fn answer(image: &Image) -> Vec<String> {
     };
     let walk = Walk::new(image, roots);
     let at = |x: &Place| format!("{}:{}:{}", x.file, x.line, x.col);
-    let name = |x: FuncId| format!("{} {}", at(&walk.declared(x)), walk.name(x));
     let mut rows = Vec::new();
     let mut row = |parts: &[&str]| {
         let parts: Vec<_> = parts
@@ -127,6 +116,7 @@ fn answer(image: &Image) -> Vec<String> {
             .collect();
         rows.push(parts.join("\t"));
     };
+    let name = |x: FuncId| format!("{} {}", at(&walk.declared(x)), walk.name(x));
     for &func in walk.functions() {
         let (edge, parent) = walk.arrival(func).unwrap();
         let parent = parent.map_or("-".to_string(), name);
@@ -141,7 +131,8 @@ fn answer(image: &Image) -> Vec<String> {
             }
         }
     }
-    for x in Calls::new(&walk).calls {
+    let found = Calls::new(walk);
+    for x in &found.calls {
         let reach = reach_text(&x.chain, x.edge, &x.callee);
         let unlisted = x.unlisted.to_string();
         let edge = x.edge.name();

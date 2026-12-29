@@ -34,7 +34,7 @@ impl Evaluation {
         let walk = Walk::new(image, roots);
         let l = &walk.linked;
         let mut out = Evaluation::default();
-        for (name, from) in walk.missing() {
+        for (name, from) in &walk.missing {
             let text = format!("{name} cannot run here (reached from {from})");
             out.effects.insert(text);
         }

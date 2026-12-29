@@ -1000,6 +1000,7 @@ dependencies = [
  "nomi-build",
  "nomi-check",
  "nomi-crypto",
+ "nomi-effects",
  "nomi-format",
  "nomi-host",
  "nomi-image",
@@ -1066,6 +1067,8 @@ name = "nomi-effects"
 version = "0.0.0"
 dependencies = [
  "nomi-image",
+ "nomi-project",
+ "nomi-text",
 ]
 
 [[package]]

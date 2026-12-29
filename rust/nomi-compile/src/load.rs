@@ -12,6 +12,7 @@ use nomi_check::arena::FileId;
 use nomi_check::source::{
     Entry, EntryKind, Folder, Imports, Locale, Locales, Package, Sources, Stamp,
 };
+pub use nomi_project::files::shown;
 use nomi_project::{files, Manifest, Project, Settings, Target};
 use nomi_syntax::ast::{ImportStmt, NodeKind};
 use nomi_syntax::diagnostic::Failure;
@@ -59,18 +60,6 @@ pub struct Reading<'r> {
     pub bound: Option<&'r Path>,
     /// The text of a source file, which an editor can hold and not the disk.
     pub text: &'r dyn Fn(&Path) -> io::Result<String>,
-}
-
-/// `path` as a message spells it: from the working directory when it is below
-/// that, and else as it is.
-pub fn shown(path: &Path) -> String {
-    let here = std::env::current_dir().unwrap_or_default();
-    let path = match path.strip_prefix(here) {
-        Ok(below) if below.as_os_str().is_empty() => Path::new("."),
-        Ok(below) => below,
-        Err(_) => path,
-    };
-    path.display().to_string()
 }
 
 /// The module of std that the file at `path` is, when it is in the sources

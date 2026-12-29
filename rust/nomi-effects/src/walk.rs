@@ -25,10 +25,14 @@ pub struct Roots<'a> {
     pub late: &'a [FuncId],
 }
 
-/// The boot and the test cases of an image's entry, as a test run starts.
-pub fn test_roots(image: &Image) -> (Vec<FuncId>, Vec<SymbolId>) {
-    let mut out = (Vec::new(), Vec::new());
-    for case in entry(image).iter().flat_map(|x| x.tests.iter()) {
+/// What a run of the entry's test cases starts from, of those whose name
+/// `is_taken` takes.
+pub fn test_roots(image: &Image, is_taken: &dyn Fn(&str) -> bool) -> (Vec<FuncId>, Vec<SymbolId>) {
+    let entry = entry(image);
+    let boot = entry.and_then(|x| x.boot);
+    let mut out = (Vec::new(), boot.into_iter().collect::<Vec<_>>());
+    let taken = |x: &&TestCase| is_taken(&String::from_utf8_lossy(&image[x.name]));
+    for case in entry.iter().flat_map(|x| x.tests.iter()).filter(taken) {
         out.0.push(case.func);
         if let Some(boot) = case.group.boot {
             out.1.push(boot);
@@ -82,7 +86,7 @@ pub struct Walk<'i> {
     pub(crate) ways: HashMap<FuncId, Vec<Way<'i>>>,
     late: HashSet<FuncId>,
     /// What the image has no function for, and what reached it.
-    missing: BTreeMap<String, String>,
+    pub(crate) missing: BTreeMap<String, String>,
     types: Types,
     queue: Vec<FuncId>,
     at: Option<(FuncId, &'i Instr)>,
@@ -382,10 +386,6 @@ impl<'i> Walk<'i> {
         Some((*kind, self.parents.get(&func).copied()))
     }
 
-    /// What the image holds no function for, and what reached each.
-    pub(crate) fn missing(&self) -> &BTreeMap<String, String> {
-        &self.missing
-    }
 }
 
 impl<'i> Linked<'i> {
@@ -457,4 +457,16 @@ fn reported(instr: &Instr) -> Vec<Temp> {
         _ => Vec::new(),
     };
     out.into_iter().filter(|&x| x != Temp::NONE).collect()
+}
+
+/// The first function, by name, that `func` leads to and that `image` has no
+/// body for.
+pub fn lacks(image: &Image, func: FuncId) -> Option<String> {
+    let roots = Roots {
+        funcs: &[func],
+        kind: Edge::Root,
+        boots: &[],
+        late: &[],
+    };
+    Walk::new(image, roots).missing.into_keys().next()
 }

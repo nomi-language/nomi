@@ -1,5 +1,7 @@
 //! How the walk gets from one function to the next, and the words that say so.
 
+use nomi_text::quote::quote;
+
 /// Why a function counts as reached.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Edge {
@@ -101,7 +103,7 @@ pub fn reach_text(chain: &[Step], edge: Edge, callee: &str) -> String {
 fn root(step: &Step) -> String {
     let name = &step.func;
     match step.edge {
-        Edge::Test => format!("test {}", quoted(name)),
+        Edge::Test => format!("test {}", quote(name.as_bytes())),
         Edge::Boot => format!("the boot `{name}`"),
         _ => format!("`{name}`"),
     }
@@ -130,28 +132,4 @@ pub(crate) fn step_text(from: &str, step: &Step) -> String {
         Edge::Boot => format!("the boot `{name}` runs first"),
         Edge::Root | Edge::Test => format!("`{from}` reaches `{name}`"),
     }
-}
-
-/// `text` as Go's `%q` writes it.
-pub(crate) fn quoted(text: &str) -> String {
-    let mut out = String::from("\"");
-    for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\t' => out.push_str("\\t"),
-            '\r' => out.push_str("\\r"),
-            '\u{7}' => out.push_str("\\a"),
-            '\u{8}' => out.push_str("\\b"),
-            '\u{b}' => out.push_str("\\v"),
-            '\u{c}' => out.push_str("\\f"),
-            c if (c as u32) < 0x20 || c == '\u{7f}' => {
-                out.push_str(&format!("\\x{:02x}", c as u32));
-            }
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
 }

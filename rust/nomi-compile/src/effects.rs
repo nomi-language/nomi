@@ -1,0 +1,307 @@
+//! A program's effects (`nomi-effects`), from its sources and its image.
+//!
+//! What a check holds to the lists is more than what runs: each public
+//! function that no call reaches, and each public generic function at every
+//! type. So [`Whole`] has a second image for that walk, with each generic
+//! function held at the interfaces that its type parameters are bound by. A
+//! program with none of them needs no second one.
+
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::Path;
+use std::rc::Rc;
+
+use nomi_build::program::image_with;
+use nomi_check::arena::FileId;
+use nomi_check::program::Program;
+use nomi_check::source::Sources;
+use nomi_effects::{From, Place, Syntax, Undetermined, Walked};
+use nomi_image::Image;
+use nomi_project::{Project, Settings};
+use nomi_syntax::ast::{Call, FieldAccess, FuncDef, ImplBlock, Node, NodeKind, Visibility};
+use nomi_syntax::lexer::lex;
+use nomi_syntax::shape::{cast, walk, Field};
+use nomi_syntax::token::Pos;
+
+use crate::load::Loaded;
+use crate::std::locale_data;
+use crate::syntax::last_name;
+use crate::world::World;
+use crate::{name_of, Compiled, Refused};
+
+/// What the walk reads of a program beside its image.
+pub struct Held<'a> {
+    project: Project,
+    names: &'a BTreeMap<FileId, String>,
+    loaded: &'a Loaded,
+    text: Text<'a>,
+}
+
+/// A program's image, and what a check of its lists needs beside it.
+pub struct Whole {
+    pub made: Compiled,
+    /// The image with the generic functions, when it is another.
+    open: Option<Image>,
+    pub undetermined: Vec<Undetermined>,
+}
+
+impl<'a> Held<'a> {
+    /// `names` is what the image calls each file of `loaded`.
+    pub fn new(
+        loaded: &'a Loaded,
+        names: &'a BTreeMap<FileId, String>,
+    ) -> Result<Held<'a>, String> {
+        let settings = Settings::of_command(locale_data);
+        let project = Project::load(&loaded.root, &settings).map_err(|x| x.to_string())?;
+        let text = Text::new(&loaded.sources, names);
+        Ok(Held {
+            project,
+            names,
+            loaded,
+            text,
+        })
+    }
+
+    pub fn program(&self) -> nomi_effects::Program<'_> {
+        let paths = self.loaded.paths.iter();
+        let named = |(file, path): (&FileId, &std::path::PathBuf)| {
+            (name_of(&self.loaded.sources, self.names, *file), path.clone())
+        };
+        let manifest = self.project.own().manifest.as_ref();
+        let name = manifest.map(|x| x.name.clone()).filter(|x| !x.is_empty());
+        let entry = || {
+            let module = &self.loaded.sources[self.loaded.sources.entry?].module;
+            Some(module.rsplit('/').next()?.to_string())
+        };
+        nomi_effects::Program {
+            project: &self.project,
+            name: name.or_else(entry).unwrap_or_default(),
+            files: paths.map(named).collect(),
+            syntax: &self.text,
+        }
+    }
+
+    /// The image of the program, and what a check needs beside it.
+    pub fn lower(&self, program: Program) -> Result<Whole, Refused> {
+        let sources = &self.loaded.sources;
+        let name = |file: FileId| name_of(sources, self.names, file);
+        let root = self.loaded.root.display().to_string();
+        let world = World::new(sources, program, &name, &root).map_err(Refused::Builder)?;
+        let made = nomi_build::program::image(&world).map_err(Refused::Builder)?;
+        let functions = world.open(&|file, pos| self.text.has(&name(file), pos));
+        let mut whole = Whole {
+            made: made.into(),
+            open: None,
+            undetermined: Vec::new(),
+        };
+        if functions.is_empty() {
+            return Ok(whole);
+        }
+        let made = image_with(&world, &functions).map_err(Refused::Builder)?;
+        let tables = nomi_build::input::Checker::tables(&world);
+        for (of, func) in functions.iter().zip(made.open) {
+            let why = match func {
+                Err(why) => Some(why.0),
+                Ok(func) => nomi_effects::lacks(&made.image, func).map(|name| {
+                    let mut gaps = made.gaps.iter();
+                    let why = gaps.find(|x| x.0 == name);
+                    why.map_or_else(|| format!("{name} has no body"), |x| x.1 .0.clone())
+                }),
+            };
+            if let Some(why) = why {
+                let decl = tables.func(of.func);
+                whole.undetermined.push(Undetermined {
+                    at: Place {
+                        file: tables.file(decl.file).name.to_string(),
+                        line: decl.pos.line,
+                        col: decl.pos.col,
+                    },
+                    name: decl.path.to_string(),
+                    why,
+                });
+            }
+        }
+        whole.open = Some(made.image);
+        Ok(whole)
+    }
+}
+
+impl Whole {
+    /// What `nomi check` holds to the lists: the program with its public
+    /// functions, and then its tests.
+    pub fn checked(&self, held: &Held) -> Vec<Walked<'_>> {
+        let program = held.program();
+        let open = self.open.as_ref().unwrap_or(&self.made.image);
+        let mut out = vec![program.walk(open, From::Public)];
+        let sources = &held.loaded.sources;
+        let has_tests = sources.entry.is_some_and(|x| crate::cases::declares(&sources[x].tree));
+        if has_tests {
+            out.push(program.walk(&self.made.image, From::Tests(&|_| true)));
+        }
+        out
+    }
+}
+
+/// A line and a column, both from 1.
+type At = (i32, i32);
+
+/// What a refusal reads of the program's text, by what the image calls each
+/// file.
+struct Text<'a> {
+    files: BTreeMap<String, FileId>,
+    sources: &'a Sources,
+    /// Where each public function's name is, and its `fn`.
+    public: HashSet<Place>,
+    /// The calls of each file that was asked of: where each is, and where what
+    /// it calls starts.
+    callees: RefCell<HashMap<FileId, Rc<HashMap<At, Option<At>>>>>,
+}
+
+fn at(pos: Pos) -> At {
+    (pos.line as i32, pos.col as i32)
+}
+
+impl<'a> Text<'a> {
+    fn new(sources: &'a Sources, names: &BTreeMap<FileId, String>) -> Text<'a> {
+        let own = sources.ids().filter(|&x| &*sources[x].package != "std");
+        let files = own.map(|x| (name_of(sources, names, x), x)).collect();
+        let mut out = Text {
+            files,
+            sources,
+            public: HashSet::new(),
+            callees: RefCell::default(),
+        };
+        out.find_public();
+        out
+    }
+
+    /// Finds what a file of another package can call: a `pub fn`, and each
+    /// function of an impl of an interface for a type that such a file can
+    /// have a value of.
+    fn find_public(&mut self) {
+        // A test file's cases reach its code.
+        let is_test = |x: &FileId| self.sources[*x].module.ends_with("_test");
+        let own = self.files.iter();
+        let own = own.filter(|x| self.sources[*x.1].package.is_empty() && !is_test(x.1));
+        let own: Vec<_> = own.map(|x| (x.0, &self.sources[*x.1].tree)).collect();
+        let nodes = || own.iter().flat_map(|x| x.1.iter());
+        let built: HashSet<&str> = nodes().filter_map(built).collect();
+        let mut public = HashSet::new();
+        for (file, tree) in &own {
+            let mut add = |node: &Node, is_all: bool| {
+                let NodeKind::FuncDef(func) = &node.kind else {
+                    return;
+                };
+                let func: &FuncDef = func;
+                if is_all || func.visibility == Visibility::Public {
+                    let (line, col) = at(node.head.pos);
+                    for col in [col, func.fn_col as i32] {
+                        let file = file.to_string();
+                        public.insert(Place { file, line, col });
+                    }
+                }
+            };
+            for node in tree.iter() {
+                match &node.kind {
+                    NodeKind::FuncDef(_) => add(node, false),
+                    NodeKind::StructDef(x) => x.items.iter().for_each(|x| add(x, false)),
+                    NodeKind::EnumDef(x) => x.items.iter().for_each(|x| add(x, false)),
+                    NodeKind::TypeDef(x) => x.items.iter().for_each(|x| add(x, false)),
+                    NodeKind::ImplBlock(x) => {
+                        let x: &ImplBlock = x;
+                        let of = x.receiver.as_ref().map_or("", |x| last_name(x));
+                        let is_built = x.interface.is_some() && built.contains(of);
+                        if is_built || x.interface.is_none() {
+                            x.items.iter().for_each(|x| add(x, is_built));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        self.public = public;
+    }
+
+    fn has(&self, file: &str, pos: Pos) -> bool {
+        let (line, col) = at(pos);
+        let file = file.to_string();
+        self.public.contains(&Place { file, line, col })
+    }
+
+    fn callees(&self, file: FileId) -> Rc<HashMap<At, Option<At>>> {
+        let mut all = self.callees.borrow_mut();
+        let make = || {
+            let mut out = HashMap::new();
+            for node in &self.sources[file].tree {
+                walk(node.view(), &mut |head, shape| {
+                    if let Some(head) = head.filter(|x| x.pos.is_known()) {
+                        let call = cast::<Call>(shape);
+                        let starts = call.and_then(|x| leftmost(&x.func)).map(at);
+                        out.entry(at(head.pos)).or_insert(starts);
+                    }
+                    true
+                });
+            }
+            Rc::new(out)
+        };
+        all.entry(file).or_insert_with(make).clone()
+    }
+}
+
+/// The name of the type that `node` declares, when a file of another package
+/// can have a value of it.
+fn built(node: &Node) -> Option<&str> {
+    let (name, visibility, is_opaque) = match &node.kind {
+        NodeKind::StructDef(x) => (&x.name, x.visibility, x.opaque),
+        NodeKind::EnumDef(x) => (&x.name, x.visibility, x.opaque),
+        NodeKind::TypeDef(x) => (&x.name, x.visibility, x.opaque),
+        // Another package implements it, and has values of that.
+        NodeKind::InterfaceDef(x) => (&x.name, x.visibility, false),
+        _ => return None,
+    };
+    (visibility == Visibility::Public && !is_opaque).then_some(&**name)
+}
+
+/// Where what `node` calls or names starts.
+fn leftmost(node: &Node) -> Option<Pos> {
+    let inner = match &node.kind {
+        NodeKind::FieldAccess(x) => {
+            let x: &FieldAccess = x;
+            leftmost(&x.object)
+        }
+        _ => None,
+    };
+    inner.or(Some(node.head.pos).filter(|x| x.is_known()))
+}
+
+impl Syntax for Text<'_> {
+    fn callee(&self, of: &Place) -> Option<Place> {
+        let file = *self.files.get(&of.file)?;
+        let (line, col) = self.callees(file).get(&(of.line, of.col)).copied()??;
+        let file = of.file.clone();
+        Some(Place { file, line, col })
+    }
+
+    fn is_public(&self, at: &Place) -> bool {
+        self.public.contains(at)
+    }
+
+    fn line(&self, of: &Place) -> (String, Option<At>) {
+        let Some(&file) = self.files.get(&of.file) else {
+            return Default::default();
+        };
+        let text = &*self.sources[file].text;
+        let line = usize::try_from(of.line - 1).ok();
+        let line = line.and_then(|x| text.split('\n').nth(x)).unwrap_or("");
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        let tokens = lex(text.as_bytes());
+        let token = tokens.iter().find(|x| at(x.pos) == (of.line, of.col) && !x.text.is_empty());
+        (line.to_string(), token.map(|x| at(x.finish())))
+    }
+}
+
+/// The name that the image gives a file, from the path it was read from.
+pub fn names(loaded: &Loaded, name: &dyn Fn(&Path) -> String) -> BTreeMap<FileId, String> {
+    let paths = loaded.paths.iter();
+    paths.map(|(&file, at)| (file, name(at))).collect()
+}

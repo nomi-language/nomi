@@ -7,14 +7,24 @@
 
 mod calls;
 mod crossings;
+mod diagnostic;
 mod edge;
 mod evaluate;
 mod held;
 mod linked;
+pub mod lists;
+mod names;
+mod problems;
+mod program;
+mod refusal;
 mod walk;
 
 pub use calls::{Calls, EffectCall, Lead, Place};
 pub use crossings::{crossing, Cost, Crossing, Kind};
+pub use diagnostic::{printed, Diagnostic, Spot};
 pub use edge::{reach_text, Edge, Step};
 pub use evaluate::Evaluation;
-pub use walk::{main_roots, test_roots, Roots, Walk};
+pub use names::{allows, is_listed, std_names};
+pub use program::{Charged, From, Home, Program, Syntax, Walked};
+pub use refusal::{refused, Refused, Undetermined, ALL_CALLS};
+pub use walk::{lacks, main_roots, test_roots, Roots, Walk};

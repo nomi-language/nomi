@@ -35,7 +35,7 @@ mod cache;
 mod disk;
 pub mod files;
 mod graph;
-mod lines;
+pub mod lines;
 pub mod lock;
 pub mod manifest;
 pub mod packages;
@@ -186,6 +186,13 @@ impl Project {
     /// The project's own package.
     pub fn own(&self) -> &Package {
         &self.packages[0]
+    }
+
+    /// The keys of the packages that the project's own manifest names and that
+    /// lead to the one with `key`, in order. It leads to itself.
+    pub fn through(&self, key: &str) -> Vec<String> {
+        let all = self.packages.iter().skip(1);
+        graph::through(all.map(|x| (&*x.key, x.is_direct, &x.names)), key)
     }
 
     /// What `path`, an import in a file of the package at `from`, names. A

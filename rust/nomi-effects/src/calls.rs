@@ -61,8 +61,8 @@ pub struct Lead {
 }
 
 /// The calls that have an effect in what a walk reached, by position.
-pub struct Calls<'w, 'i> {
-    pub walk: &'w Walk<'i>,
+pub struct Calls<'i> {
+    pub walk: Walk<'i>,
     pub calls: Vec<EffectCall>,
     /// For each function, those with a way to it, in the walk's order.
     callers: HashMap<FuncId, Vec<FuncId>>,
@@ -199,11 +199,11 @@ fn beneath(w: &Walk, given: &Given) -> HashMap<FuncId, SymbolId> {
     out
 }
 
-impl<'w, 'i> Calls<'w, 'i> {
-    pub fn new(walk: &'w Walk<'i>) -> Calls<'w, 'i> {
+impl<'i> Calls<'i> {
+    pub fn new(walk: Walk<'i>) -> Calls<'i> {
         let l = &walk.linked;
-        let given = Given::new(walk);
-        let beneath = beneath(walk, &given);
+        let given = Given::new(&walk);
+        let beneath = beneath(&walk, &given);
         let mut calls = Vec::new();
         for &func in walk.order.iter().filter(|&&x| !l.is_std(x)) {
             let mut chain: Option<Rc<[Step]>> = None;
