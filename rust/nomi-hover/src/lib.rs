@@ -66,7 +66,10 @@ pub mod tree;
 mod type_params;
 pub mod types;
 
-pub use names::{described, interface_function, subtype_note, Described};
+pub use examples::attached;
+pub use names::{
+    answers_for, described, in_reference, interface_function, subtype_note, with_params, Described,
+};
 
 use nomi_check::arena::FileId;
 use nomi_check::program::Program;
