@@ -741,9 +741,10 @@ No crate has a place for the rest yet:
 - **A file may import a name that another file only imports.** Where
   `facade.nomi` has `import engine.{fast}`, `import facade.{fast}` is accepted.
   An import binds its names in its own file, so it should be refused as a name
-  that `facade.nomi` does not have. (`nomi-check` copies it.) A `pub import` of
-  such a name is refused by both, as `reexport-not-public` by Go, and by
-  `nomi-check` as a name that the file does not export.
+  that `facade.nomi` does not have. Where the importing file is not the entry
+  and its name sorts before `facade`, it is refused so, since a program's files
+  bind their imports in the order of their names. A `pub import` of such a name
+  is refused as `reexport-not-public`. (`nomi-check` copies all of it.)
 - **`_ =` is what the error of an unread `Task.map` calls every binding,** and
   `_unread = xs |> Task.map(f, max_running: 2)` has it too. It should name the
   binding that is there. (`nomi-check` copies it.)

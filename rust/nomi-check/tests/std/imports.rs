@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use nomi_check::diagnostic::Missing;
+use nomi_check::diagnostic::{Diagnostic, Missing};
 use nomi_check::source::{Entry, EntryKind, Folder, Package, Reached, Sources, Stamp};
 
 use crate::{std_sources, Row, Table};
@@ -173,4 +173,36 @@ fn an_unused_directory_is_reported_as_one() {
         .map(|x| x.problem.message(&program));
     let want = "imported directory 'views' is unused — remove the import";
     assert!(all.any(|x| x == want));
+}
+
+/// The help to change a declaration is for one that the reader can edit.
+#[test]
+fn a_fetched_package_is_not_for_the_reader_to_edit() {
+    let app = "import cash::rates.usual\nimport sqlite::jobs\n\nfn main()\n    \
+               _ = usual() + jobs.usual()\nend\n";
+    for fetched in [false, true] {
+        let mut sources = shop(app);
+        for (package, module) in [("money", "money/rates"), ("sqlite", "sqlite/jobs")] {
+            let file = sources.find(module).expect("the package's file");
+            let internal = "fn usual() -> Int\n    1\nend\n";
+            assert!(sources.replace(file, internal).is_ok());
+            let of = Package {
+                name: package.into(),
+                fetched,
+                ..Package::default()
+            };
+            sources.describe(package, of);
+        }
+        let program = nomi_check::check(&sources);
+        let unseen = |x: &&Diagnostic| x.problem.code() == "internal-declaration";
+        let found: Vec<_> = program.diagnostics.iter().filter(unseen).collect();
+        assert_eq!(found.len(), 2);
+        for x in found {
+            let want: &[&str] = match fetched {
+                true => &[],
+                false => &["write `pub` on its declaration to name it from another package"],
+            };
+            assert_eq!(x.hints(&program), want);
+        }
+    }
 }

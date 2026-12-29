@@ -2,8 +2,8 @@
 //!
 //! It runs in steps, each over every file before the next. A file's own
 //! declarations depend on its text alone. A `pub import` gives a file names
-//! that others may import, so those are bound next, until none is left. Then
-//! come the other imports, the names that blocks declare and import for
+//! that others may import, so those are bound next, until none finds more. Then
+//! come the other imports, one file at a time ([`in_turn`]), the names that blocks declare and import for
 //! themselves, and last the impls, whose interface and type may both be
 //! imported.
 //!
@@ -23,7 +23,7 @@ use crate::known::{Item, ITEMS};
 use crate::names::{is_discard, Name};
 use crate::print::spelled;
 use crate::program::{
-    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, LocalKind, Means,
+    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Listed, LocalKind, Means,
     ModuleImport, Program, Target, Use,
 };
 use crate::related::Beside;
@@ -81,19 +81,22 @@ pub fn run(sources: &Sources, program: &mut Program) {
             stage.find_known(item, module, name);
         }
     }
-    stage.reexports(&files);
+    let mut bound = stage.reexports(&files);
     if made.is_none() {
         stage.fill_prelude(prelude);
         stage.program.prelude = Some(prelude);
     }
-    for &file in &files {
+    let from = stage.program.diagnostics.len();
+    for file in in_turn(sources, &files) {
         let scope = stage.program.files[file].scope;
         for import in imports(&sources[file].tree) {
-            if !import.reexports_names() {
+            if !bound.remove(&(file, import.head.id)) {
                 stage.import(file, scope, import);
             }
         }
     }
+    stage.meant_names();
+    stage.program.diagnostics[from..].sort_by_key(|x| x.file);
     for &file in &files {
         let scope = stage.program.files[file].scope;
         let mut loose = HashMap::default();
@@ -115,6 +118,21 @@ pub fn run(sources: &Sources, program: &mut Program) {
 pub struct Import<'s> {
     pub(crate) head: &'s Head,
     pub(crate) stmt: &'s ImportStmt,
+}
+
+/// The files in the order their imports are bound: std's, the program's by
+/// their keys, and the entry. A name that a file only imports can be imported
+/// from it by those that come after it.
+fn in_turn(sources: &Sources, files: &[FileId]) -> Vec<FileId> {
+    let mut files = files.to_vec();
+    files.sort_by_key(|&x| {
+        let key = match sources.is_std(x) {
+            true => "",
+            false => &sources[x].module,
+        };
+        (sources.entry == Some(x), !sources.is_std(x), key)
+    });
+    files
 }
 
 /// The files, each after the files it imports. Of files that import each
@@ -1032,8 +1050,10 @@ impl<'a> Scoping<'a> {
     // Imports.
 
     /// Binds what each `pub import` gives its file, in whatever order lets
-    /// each find the names another gives.
-    fn reexports(&mut self, files: &[FileId]) {
+    /// each find the names another gives. It answers those it bound: one that
+    /// names what no file gives yet waits for its file's turn.
+    fn reexports(&mut self, files: &[FileId]) -> HashSet<(FileId, NodeId)> {
+        let mut bound = HashSet::default();
         let mut waiting: Vec<(FileId, Import<'a>)> = Vec::new();
         for &file in files {
             let all = imports(&self.sources[file].tree);
@@ -1047,19 +1067,11 @@ impl<'a> Scoping<'a> {
                 }
                 let scope = self.program.files[file].scope;
                 self.import(file, scope, import);
+                bound.insert((file, import.head.id));
                 false
             });
-            if waiting.is_empty() {
-                return;
-            }
             if waiting.len() == before {
-                // What is left names something no file has, which the import
-                // itself reports.
-                for (file, import) in waiting {
-                    let scope = self.program.files[file].scope;
-                    self.import(file, scope, import);
-                }
-                return;
+                return bound;
             }
         }
     }
@@ -1184,7 +1196,7 @@ impl<'a> Scoping<'a> {
         self.program.files[file].imported.push(ImportedName {
             name,
             pos,
-            written: None,
+            listed: None,
             target,
             visibility: Visibility::Internal,
         });
@@ -1350,10 +1362,14 @@ impl<'a> Scoping<'a> {
             };
             self.no_module(file, import, &path[..segments]);
             for (i, node) in stmt.names.iter().enumerate() {
-                let written = node.head.pos;
+                let listed = Listed {
+                    pos: node.head.pos,
+                    name: self.program.names.intern(name_of(node)),
+                    level: Visibility::Public,
+                };
                 let node = stmt.aliases.get(i).and_then(Option::as_ref).unwrap_or(node);
                 let name = self.program.names.intern(name_of(node));
-                let at = (node, written);
+                let at = (node, listed);
                 self.bind_import(file, scope, name, at, Target::Unresolved, stmt.public);
             }
             if let (true, Some(last)) = (stmt.include_parent, stmt.module_path.last()) {
@@ -1434,8 +1450,18 @@ impl<'a> Scoping<'a> {
                 let uses = &mut self.program.uses;
                 uses.insert((file, node.head.pos), Use { means, ty });
             }
-            let took =
-                self.bind_import(file, scope, bound, (at, node.head.pos), target, stmt.public);
+            let name = self.program.names.intern(written);
+            let names = &self.program.module_scope(home).names;
+            let level = match target {
+                Target::Decl(decl) => match names.get(&name).filter(|_| owners.is_empty()) {
+                    Some(binding) => binding.visibility,
+                    None => self.program.decls[decl].visibility,
+                },
+                _ => Visibility::Public,
+            };
+            let pos = node.head.pos;
+            let listed = Listed { pos, name, level };
+            let took = self.bind_import(file, scope, bound, (at, listed), target, stmt.public);
             if took && owners.is_empty() {
                 self.import_dotted(file, scope, home, written, bound, at.head.pos);
             }
@@ -1465,7 +1491,7 @@ impl<'a> Scoping<'a> {
         file: FileId,
         scope: ScopeId,
         name: Name,
-        (node, written): (&Node, Pos),
+        (node, listed): (&Node, Listed),
         target: Target,
         public: bool,
     ) -> bool {
@@ -1478,7 +1504,7 @@ impl<'a> Scoping<'a> {
         self.program.files[file].imported.push(ImportedName {
             name,
             pos,
-            written: Some(written),
+            listed: Some(listed),
             target,
             visibility,
         });
@@ -1659,7 +1685,7 @@ impl<'a> Scoping<'a> {
                 self.program.files[file].imported.push(ImportedName {
                     name,
                     pos,
-                    written: None,
+                    listed: None,
                     target,
                     visibility: Visibility::Internal,
                 });
@@ -1677,7 +1703,7 @@ impl<'a> Scoping<'a> {
             self.program.files[file].imported.push(ImportedName {
                 name,
                 pos: import.stmt.self_pos,
-                written: None,
+                listed: None,
                 target,
                 visibility: Visibility::Internal,
             });

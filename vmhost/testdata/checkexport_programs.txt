@@ -2133,3 +2133,70 @@ fn main()
     _ = f
     return
 end
+
+=== a name another file only imports
+// FILE: base.nomi
+pub fn one() -> Int
+    1
+end
+// FILE: mid.nomi
+import base.one
+
+pub fn two() -> Int
+    one() + 1
+end
+// FILE: main.nomi
+import mid.one
+
+fn main()
+    _ = one()
+end
+
+=== a pub import of a name another file only imports
+// FILE: base.nomi
+pub fn one() -> Int
+    1
+end
+// FILE: mid.nomi
+import base.one as uno
+
+pub fn two() -> Int
+    uno() + 1
+end
+// FILE: main.nomi
+import std::io
+pub import mid.uno
+
+fn main()
+    io.print(1)
+end
+
+=== files that import each other's imports
+// FILE: base.nomi
+pub fn one() -> Int
+    1
+end
+// FILE: aaa.nomi
+import mid.one
+import mid.two
+
+pub fn three() -> Int
+    one() + 2
+end
+
+pub fn four() -> Int
+    two()
+end
+// FILE: mid.nomi
+import aaa.three
+import base.one
+
+pub fn two() -> Int
+    one() + three()
+end
+// FILE: main.nomi
+import aaa.four
+
+fn main()
+    _ = four()
+end

@@ -11,7 +11,7 @@ use crate::known::Item;
 use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
-use crate::rules::visibility::{home_of, Unseen};
+use crate::rules::visibility::{home_of, is_fetched, Unseen};
 use crate::source::{Extent, Reached};
 use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
@@ -1106,6 +1106,7 @@ impl<'a> Checker<'_, 'a> {
             name: self.intern(&whole),
             private,
             home: home_of(sources, file, private),
+            fetched: is_fetched(sources, file),
         })
     }
 

@@ -406,3 +406,18 @@ fn a_name_written_twice_comes_before_the_bodies() {
     let (twice, missing) = (at("declared twice"), at("undefined variable"));
     assert!(twice.is_some() && twice < missing, "{found:?}");
 }
+
+/// A file may import what another only imports, and may not pass it on.
+#[test]
+fn an_import_of_an_import_is_internal() {
+    let base = ("base", "pub fn one() -> Int\n  1\nend\n");
+    let mid = (
+        "mid",
+        "import base.one as uno\n\npub fn two() -> Int\n  uno() + 1\nend\n",
+    );
+    let plain = "import mid.uno\n\nfn main()\n  _ = uno()\nend\n";
+    assert_eq!(errors_beside(&[base, mid], plain), [""; 0]);
+    let again = "pub import mid.uno\n\nfn main()\nend\n";
+    let want = "1:16 `uno` is internal, and `pub import` re-exports public items only";
+    assert_eq!(errors_beside(&[base, mid], again), [want]);
+}
