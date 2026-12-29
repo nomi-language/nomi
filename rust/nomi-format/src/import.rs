@@ -131,14 +131,17 @@ fn arrange(nodes: &mut Vec<Node>) {
         }
     }
     nodes.extend(runs.into_iter().flat_map(combine));
-    for n in nodes.iter_mut() {
+    sort_within(nodes);
+    nodes.extend(rest);
+}
+
+/// Sorts the entries of each block and the names of each import.
+fn sort_within(nodes: &mut [Node]) {
+    for n in nodes {
         match &mut n.kind {
             NodeKind::ImportStmt(v) => sort_names(v),
             NodeKind::ImportBlock(v) => {
-                v.entries.sort_by_cached_key(|e| {
-                    let path = path_key(&e.kind);
-                    (e.kind.public, !is_std(&e.kind), path)
-                });
+                v.entries.sort_by_cached_key(|e| order(&e.kind));
                 if let Some(first) = v.entries.first_mut() {
                     trim_blanks(leading(&mut first.head));
                 }
@@ -149,7 +152,30 @@ fn arrange(nodes: &mut Vec<Node>) {
             _ => {}
         }
     }
-    nodes.extend(rest);
+}
+
+/// Sorts `nodes`, which are all imports, without joining any two of them. A
+/// blank line starts another run, and a block keeps its place.
+pub(crate) fn sort_runs(nodes: &mut [Node]) {
+    sort_within(nodes);
+    let starts = |x: &Node| x.head.comments().leading.iter().any(is_blank);
+    for run in nodes.chunk_by_mut(|_, next| !starts(next)) {
+        let is_one = |x: &Node| matches!(x.kind, NodeKind::ImportStmt(_));
+        let places: Vec<usize> = (0..run.len()).filter(|&i| is_one(&run[i])).collect();
+        let mut sorted: Vec<Node> = places.iter().map(|&i| run[i].clone()).collect();
+        sorted.sort_by_cached_key(|x| match &x.kind {
+            NodeKind::ImportStmt(x) => Some(order(x)),
+            _ => None,
+        });
+        for (i, node) in places.into_iter().zip(sorted) {
+            run[i] = node;
+        }
+    }
+}
+
+/// Where an import goes among others.
+fn order(v: &ImportStmt) -> (bool, bool, String) {
+    (v.public, !is_std(v), path_key(v))
 }
 
 fn is_std(v: &ImportStmt) -> bool {

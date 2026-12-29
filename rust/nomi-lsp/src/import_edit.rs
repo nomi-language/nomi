@@ -55,8 +55,33 @@ pub fn import_edit(text: &str, lines: &Lines, nodes: &[Node], import: &Import) -
     }
 }
 
+/// The statement that `import` is, at no place.
+pub(crate) fn added(import: &Import) -> Syntax<ImportStmt> {
+    let of = |name: &str| Syntax {
+        head: Head::new(NodeId(u32::MAX), Pos::default()),
+        kind: NodeKind::from(TypeIdent { name: name.into() }),
+    };
+    let names: Vec<Node> = import.member.iter().map(|x| of(x)).collect();
+    let stmt = ImportStmt {
+        module_path: import.path.iter().map(|x| of(x)).collect(),
+        file_segments: import.path.len() as u32,
+        aliases: vec![None; names.len()],
+        names,
+        module_alias: None,
+        public: false,
+        braced: false,
+        include_parent: false,
+        self_pos: Pos::default(),
+        path_uses: Vec::new(),
+    };
+    Syntax {
+        head: Head::new(NodeId(u32::MAX), Pos::default()),
+        kind: stmt,
+    }
+}
+
 /// `import` with one more name, or with the module itself.
-fn merged(import: &ImportStmt, member: Option<&str>) -> Option<ImportStmt> {
+pub(crate) fn merged(import: &ImportStmt, member: Option<&str>) -> Option<ImportStmt> {
     let mut out = import.clone();
     let Some(member) = member else {
         out.include_parent = true;
@@ -85,7 +110,7 @@ fn merged(import: &ImportStmt, member: Option<&str>) -> Option<ImportStmt> {
 }
 
 /// Where an import ends: after its last name, and after the `}` of a list.
-fn end_of(text: &str, import: &ImportStmt) -> Option<Pos> {
+pub(crate) fn end_of(text: &str, import: &ImportStmt) -> Option<Pos> {
     let names = import.names.iter().chain(&import.module_path);
     let names = names.chain(import.aliases.iter().flatten());
     let names = names.chain(import.module_alias.as_deref());

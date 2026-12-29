@@ -7,7 +7,7 @@ use nomi_locale::{Data, PluralRules};
 use crate::check::{examples, Checker, Keys, Language, DATE_TIME_OPTIONS};
 use crate::message::{is_number, pieces, Message, Piece, PieceKind};
 use crate::problem::{join, Span};
-use crate::table::{Param, Signature};
+use crate::table::{Kind, Param, Signature};
 
 /// A function that a text may call.
 pub(crate) struct FunctionHelp {
@@ -192,6 +192,67 @@ impl Text<'_> {
         Some((text, piece.span))
     }
 
+    fn signature(&self) -> Signature {
+        match self.params {
+            Some(params) => Signature {
+                name: self.name.to_string(),
+                params: params.iter().map(|x| x.0.clone()).collect(),
+            },
+            None => Signature::of_noun(self.name),
+        }
+    }
+
+    /// By each parameter that is an `Int`, the text with a `.match` on it: an
+    /// arm for each plural category that a whole number is in, and one for the
+    /// rest, each with what the text is now. None when it has a `.match`.
+    pub fn plural_forms(&self, data: &Data) -> Vec<(String, String)> {
+        let signature = self.signature();
+        let params = signature.params.iter().filter(|x| x.kind == Kind::Int);
+        let forms = params.filter_map(|x| {
+            let text = self.plural_form(data, &signature, &x.name)?;
+            Some((x.name.clone(), text))
+        });
+        forms.collect()
+    }
+
+    fn plural_form(&self, data: &Data, signature: &Signature, name: &str) -> Option<String> {
+        let message = Message::read(self.text).ok()?;
+        if !message.selectors.is_empty() {
+            return None;
+        }
+        let declared = message.declarations.iter();
+        let end = declared.clone().map(|x| x.span.end).max();
+        let rest = &self.text[end.unwrap_or_default()..];
+        let quoted = rest.trim().strip_prefix("{{");
+        let pattern = match quoted.and_then(|x| x.strip_suffix("}}")) {
+            Some(pattern) => pattern,
+            None => rest,
+        };
+        let mut lines: Vec<String> = declared
+            .clone()
+            .map(|x| self.text[x.span.start..x.span.end].to_string())
+            .collect();
+        if !declared.clone().any(|x| *x.name == *name) {
+            lines.insert(0, format!(".input {{${name} :integer}}"));
+        }
+        lines.push(format!(".match ${name}"));
+        let probe = Message::read(&format!("{}\n* {{{{}}}}", lines.join("\n"))).ok()?;
+        let language = Language::of(data, self.locale);
+        let mut checker = Checker::of(&probe, signature, &language);
+        let selector = probe.selectors.first()?;
+        let binding = checker.variable(selector, selector.span);
+        let Some(Keys::Plural {
+            rules, integers, ..
+        }) = binding.keys(&language)
+        else {
+            return None;
+        };
+        let has_number = |x: &&str| *x != "other" && !examples(rules, x, integers).is_empty();
+        let keys = rules.categories().into_iter().filter(has_number);
+        lines.extend(keys.chain(["*"]).map(|x| format!("{x} {{{{{pattern}}}}}")));
+        Some(lines.join("\n"))
+    }
+
     fn variable(&self, message: Option<&Message>, name: &str) -> String {
         let mut declared = message.into_iter().flat_map(|x| &x.declarations);
         let declared = declared.find(|x| *x.name == *name);
@@ -257,13 +318,7 @@ impl Text<'_> {
         let (of, key) = keys.find(|x| x.1.span == span)?;
         let key = key.is.as_deref();
         let language = Language::of(data, self.locale);
-        let signature = match self.params {
-            Some(params) => Signature {
-                name: self.name.to_string(),
-                params: params.iter().map(|x| x.0.clone()).collect(),
-            },
-            None => Signature::of_noun(self.name),
-        };
+        let signature = self.signature();
         let mut checker = Checker::of(message, &signature, &language);
         let selector = message.selectors.get(of)?;
         let binding = checker.variable(selector, selector.span);
