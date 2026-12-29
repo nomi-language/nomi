@@ -288,7 +288,7 @@ impl<'a> Rules<'_, 'a> {
     /// Finds each use of a function that signals an iteration and is not
     /// passed to one. `within` is the iteration whose callback this is in.
     fn uses(&self, at: At<'a>, within: Option<Iteration>, out: &mut Uses) {
-        if cast::<ImportStmt>(at.shape).is_some() || cast::<ImportBlock>(at.shape).is_some() {
+        if at.cast::<ImportStmt>().is_some() || at.cast::<ImportBlock>().is_some() {
             return;
         }
         if let Some(site) = Site::of(at) {
@@ -297,8 +297,8 @@ impl<'a> Rules<'_, 'a> {
         if let Some((decl, x)) = self.signaling(at) {
             return self.misused(at, (decl, x), false, within, out);
         }
-        let within = within.filter(|_| cast::<FuncDef>(at.shape).is_none());
-        if let Some(x) = cast::<FieldAccess>(at.shape) {
+        let within = within.filter(|_| at.cast::<FuncDef>().is_none());
+        if let Some(x) = at.cast::<FieldAccess>() {
             return self.uses(At::node(&x.object), within, out);
         }
         at.below(&mut |x| self.uses(x, within, out));
@@ -369,20 +369,18 @@ impl<'a> Rules<'_, 'a> {
     /// Finds each `break` and `continue` that no iteration catches. One in a
     /// function of the file is what `uses` is about.
     fn strays(&self, at: At<'a>, caught: bool, out: &mut Vec<(Pos, Misplaced)>) {
-        if let Some(x) = cast::<FuncDef>(at.shape) {
+        if let Some(x) = at.cast::<FuncDef>() {
             return self.strays_of(x, false, out);
         }
-        let keyword = match cast::<Break>(at.shape) {
+        let keyword = match at.cast::<Break>() {
             Some(_) => Some("break"),
-            None => cast::<Continue>(at.shape).map(|_| "continue"),
+            None => at.cast::<Continue>().map(|_| "continue"),
         };
         if let (Some(keyword), Some(head), false) = (keyword, at.head, caught) {
             out.push((head.pos, Misplaced::Stray(keyword)));
         }
         let Some(site) = Site::of(at) else {
-            let caught = caught
-                && cast::<Lambda>(at.shape).is_none()
-                && cast::<TestDecl>(at.shape).is_none();
+            let caught = caught && at.cast::<Lambda>().is_none() && at.cast::<TestDecl>().is_none();
             return at.below(&mut |x| self.strays(x, caught, out));
         };
         self.strays(At::node(&site.call.func), caught, out);

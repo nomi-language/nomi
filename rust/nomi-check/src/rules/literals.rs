@@ -3,26 +3,25 @@
 //! it is written.
 
 use nomi_syntax::ast::Call;
-use nomi_syntax::shape::cast;
 
 use crate::diagnostic::Problem;
 use crate::source::starts_at;
 use crate::types::TypeKind;
 use crate::unproven::Unproven;
 
-use super::{every, Rules};
+use super::Rules;
 
 impl Rules<'_, '_> {
     pub(super) fn open_literals(&mut self) {
         let mut open = Vec::new();
-        every(self.tree(), &mut |at| {
+        self.every(&mut |at| {
             let Some(head) = at.head() else {
                 return;
             };
             let ruled = &self.program().elaboration.ruled;
             let whole = ruled.get(&(self.file, head.id)).map(|x| x.ty);
             if let Some(whole) = whole.filter(|&x| self.program().types.has_params(x)) {
-                let call = cast::<Call>(at.shape);
+                let call = at.cast::<Call>();
                 let start = call.map_or(head.pos, |x| starts_at(&x.func));
                 open.push((start, head, whole));
             }

@@ -1,12 +1,9 @@
 //! How tests are named and what their tables may hold.
 
-use std::collections::HashMap;
-
 use nomi_syntax::ast::{
     Assertion, FuncDef, GroupSubtests, Lambda, Node, NodeKind, PatternDestructure, Subtests,
     Syntax, TestDecl, TryOp,
 };
-use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 
 use crate::arena::TypeId;
@@ -14,9 +11,10 @@ use crate::body::syntax::starts_at;
 use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::program::Program;
+use crate::table::HashMap;
 use crate::types::TypeKind;
 
-use super::{at_block, bare, is_value, walk_at, walk_tree, At, Rules};
+use super::{at_block, bare, is_value, walk_at, At, Rules};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mistested {
@@ -259,22 +257,21 @@ impl<'a> Rules<'_, 'a> {
     /// Reports what the names and the tables of the file's tests do wrong.
     pub(super) fn tests(&mut self) {
         let mut out = Vec::new();
-        walk_tree(self.tree(), &mut |at| {
-            if let Some(x) = cast::<TestDecl>(at.shape) {
+        self.every(&mut |at| {
+            if let Some(x) = at.cast::<TestDecl>() {
                 if x.name_pos.is_known() && x.name.trim().is_empty() {
                     out.push((x.name_pos, Mistested::EmptyName { group: x.group }));
                 }
                 if let Some(table) = &x.subtests {
                     self.written_rows(&table.kind, &mut out);
                 }
-            } else if let Some(x) = cast::<Subtests>(at.shape) {
+            } else if let Some(x) = at.cast::<Subtests>() {
                 if !asserts(at_block(&x.body)) && self.cannot_fail(at_block(&x.body)) {
                     out.push((at.pos(), Mistested::CannotFail));
                 }
             }
-            true
         });
-        self.named_twice(self.tree(), "", &mut HashMap::new(), &mut out);
+        self.named_twice(self.tree(), "", &mut HashMap::default(), &mut out);
         for (pos, what) in out {
             self.report(pos, Problem::Mistested(what));
         }
@@ -286,7 +283,7 @@ impl<'a> Rules<'_, 'a> {
             Some(rows) => out.extend(rows.iter().filter_map(|row| {
                 let mut tries = None;
                 walk_at(At::node(row), &mut |at| {
-                    let is = tries.is_none() && cast::<TryOp>(at.shape).is_some();
+                    let is = tries.is_none() && at.cast::<TryOp>().is_some();
                     tries = tries.or(is.then(|| at.pos()));
                     tries.is_none()
                 });
@@ -345,18 +342,18 @@ impl<'a> Rules<'_, 'a> {
     /// Whether what a row ends with is never what an assertion fails with.
     fn cannot_fail(&self, at: At<'a>) -> bool {
         use nomi_syntax::ast::{Block, Case, ExprStmt, If};
-        if let Some(x) = cast::<Block>(at.shape) {
+        if let Some(x) = at.cast::<Block>() {
             return x.stmts.last().is_none_or(|x| self.cannot_fail(At::node(x)));
         }
-        if let Some(x) = cast::<ExprStmt>(at.shape) {
+        if let Some(x) = at.cast::<ExprStmt>() {
             return self.cannot_fail(At::node(&x.expr));
         }
-        if let Some(x) = cast::<If>(at.shape) {
+        if let Some(x) = at.cast::<If>() {
             let other = x.otherwise.as_deref();
             return self.cannot_fail(at_block(&x.then))
                 && other.is_none_or(|x| self.cannot_fail(At::node(x)));
         }
-        if let Some(x) = cast::<Case>(at.shape) {
+        if let Some(x) = at.cast::<Case>() {
             let mut arms = x.branches.iter();
             return arms.all(|x| self.cannot_fail(At::node(&x.kind.body)));
         }
@@ -384,11 +381,11 @@ impl<'a> Rules<'_, 'a> {
 fn asserts(at: At<'_>) -> bool {
     let mut found = false;
     walk_at(at, &mut |x| {
-        found |= cast::<Assertion>(x.shape).is_some();
-        found |= cast::<PatternDestructure>(x.shape).is_some();
-        let own = cast::<Lambda>(x.shape).is_some()
-            || cast::<FuncDef>(x.shape).is_some()
-            || cast::<Subtests>(x.shape).is_some();
+        found |= x.cast::<Assertion>().is_some();
+        found |= x.cast::<PatternDestructure>().is_some();
+        let own = x.cast::<Lambda>().is_some()
+            || x.cast::<FuncDef>().is_some()
+            || x.cast::<Subtests>().is_some();
         !found && !own
     });
     found

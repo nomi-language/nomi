@@ -14,8 +14,6 @@
 //! error, or an error that a later stage finds, in words. A fix is in it and
 //! is not printed, since only a tool applies one.
 
-use std::collections::HashMap;
-
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer;
 use nomi_syntax::token::{Pos, TokenKind};
@@ -24,6 +22,7 @@ use crate::arena::FileId;
 use crate::diagnostic::{Diagnostic, Edit, Fix, Severity};
 use crate::program::Program;
 use crate::source::Sources;
+use crate::table::HashMap;
 
 /// What is wrong at a place, in words: what a command prints and a tool reads.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,7 +1,8 @@
 //! What a body has found so far, by key.
 
-use std::collections::HashMap;
 use std::hash::Hash;
+
+use crate::table::HashMap;
 
 /// A table that can be taken back to what it held before. A part of a body
 /// that is checked again with more known starts from there.
@@ -18,7 +19,7 @@ pub(super) struct Mark(usize);
 impl<K: Copy + Eq + Hash, V> Default for Answers<K, V> {
     fn default() -> Self {
         Answers {
-            now: HashMap::new(),
+            now: HashMap::default(),
             log: Vec::new(),
         }
     }

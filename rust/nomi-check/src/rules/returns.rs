@@ -5,7 +5,6 @@
 use nomi_syntax::ast::{
     Block, Case, FuncDef, If, InterfaceMethod, Lambda, Node, NodeKind, TestDecl,
 };
-use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 
 use crate::diagnostic::Problem;
@@ -179,17 +178,17 @@ impl Rules<'_, '_> {
                 };
                 tail.block(block);
             };
-            if let Some(x) = cast::<FuncDef>(at.shape) {
+            if let Some(x) = at.cast::<FuncDef>() {
                 if let Some(body) = &x.body {
                     of(&body.kind, format!("`{}`", x.name), false);
                 }
-            } else if let Some(x) = cast::<InterfaceMethod>(at.shape) {
+            } else if let Some(x) = at.cast::<InterfaceMethod>() {
                 if let Some(NodeKind::Block(body)) = x.body.as_ref().map(|x| &x.kind) {
                     of(body, format!("`{}`", x.name), false);
                 }
-            } else if let Some(x) = cast::<Lambda>(at.shape) {
+            } else if let Some(x) = at.cast::<Lambda>() {
                 of(&x.body.kind, "this lambda".into(), false);
-            } else if let Some(x) = cast::<TestDecl>(at.shape).filter(|x| !x.group) {
+            } else if let Some(x) = at.cast::<TestDecl>().filter(|x| !x.group) {
                 if let Some(body) = &x.body {
                     of(&body.kind, format!("test {:?}", x.name), true);
                 }

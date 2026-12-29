@@ -9,8 +9,6 @@
 //! uses the parameter only as an argument, as the head of a pipe or in a
 //! string. No call in the file passes the function type arguments.
 
-use std::collections::HashSet;
-
 use nomi_syntax::ast::{
     Binary, Call, FieldAccess, FuncDef, GenericType, GroupedExpr, Ident, NamedArg, Node, NodeKind,
     Param, SimpleType, StringInterp, TypeExpr, TypeIdent, TypeKind as Written, TypeParam, Unary,
@@ -27,6 +25,7 @@ use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
 use crate::print::spelled;
 use crate::program::{Meaning, Means, Program, Shape};
 use crate::source::{starts_at, Extent};
+use crate::table::HashSet;
 use crate::types::{FuncType, TypeKind};
 
 use super::visibility::rank;
@@ -81,25 +80,25 @@ fn mentions(ty: &TypeExpr, name: &str) -> usize {
     count
 }
 
-/// The names of the functions that a call in `tree` passes type arguments.
-fn called_with_types(tree: &[Node]) -> HashSet<&str> {
-    let mut out = HashSet::new();
-    super::every(tree, &mut |at| {
-        let call = cast::<Call>(at.shape).filter(|x| !x.type_args.is_empty());
-        match call.map(|x| &x.func.kind) {
-            Some(NodeKind::Ident(x)) => out.insert(&*x.name),
-            Some(NodeKind::FieldAccess(x)) => out.insert(&*x.field.kind.name),
-            _ => false,
-        };
-    });
-    out
-}
-
 impl<'a> Rules<'_, 'a> {
+    /// The names of the functions that a call in the file passes type
+    /// arguments.
+    fn called_with_types(&self) -> HashSet<&'a str> {
+        let mut out = HashSet::default();
+        self.every(&mut |at| {
+            let call = at.cast::<Call>().filter(|x| !x.type_args.is_empty());
+            match call.map(|x| &x.func.kind) {
+                Some(NodeKind::Ident(x)) => out.insert(&*x.name),
+                Some(NodeKind::FieldAccess(x)) => out.insert(&*x.field.kind.name),
+                _ => false,
+            };
+        });
+        out
+    }
+
     fn interface_values(&mut self) {
-        let tree = self.tree();
         let mut found = Vec::new();
-        for node in tree {
+        for node in self.tree() {
             let (generics, items): (&[TypeParam], &[Node]) = match &node.kind {
                 NodeKind::FuncDef(x) => {
                     found.extend(self.candidates(node, x, &[], x.visibility));
@@ -121,7 +120,7 @@ impl<'a> Rules<'_, 'a> {
         if found.is_empty() {
             return;
         }
-        let explicit = called_with_types(tree);
+        let explicit = self.called_with_types();
         let tokens = lexer::lex(self.declared.sources[self.file].text.as_bytes());
         for x in found {
             if explicit.contains(&*x.function.name) {
@@ -290,12 +289,12 @@ impl<'a> Rules<'_, 'a> {
     fn plainer_fixes(&mut self) {
         let mut fixes = Vec::new();
         let mut grouped = None;
-        super::every(self.tree(), &mut |at| {
-            if let Some(x) = cast::<GroupedExpr>(at.shape) {
+        self.every(&mut |at| {
+            if let Some(x) = at.cast::<GroupedExpr>() {
                 grouped = at.head().zip(Some(x.expr.head.id));
                 return;
             }
-            let Some(x) = cast::<Unwrap>(at.shape) else {
+            let Some(x) = at.cast::<Unwrap>() else {
                 return;
             };
             let (Some(head), NodeKind::Call(call)) = (at.head(), &bare(&x.expr).kind) else {
@@ -379,33 +378,35 @@ struct Uses<'r, 'd, 'a> {
 
 impl<'a> Uses<'_, '_, 'a> {
     fn fits(&mut self, at: At<'a>, parent: Option<At<'a>>) -> bool {
-        let shape = at.shape;
         let own = |name: &str| *name == *self.name;
-        if cast::<TypeIdent>(shape).is_some_and(|x| own(&x.name)) {
+        if at.cast::<TypeIdent>().is_some_and(|x| own(&x.name)) {
             let head = at.head();
-            let callee = parent.and_then(|x| cast::<FieldAccess>(x.shape));
+            let callee = parent.and_then(|x| x.cast::<FieldAccess>());
             let callee = callee.filter(|x| head.is_some_and(|y| x.object.head.id == y.id));
             if !callee.is_some_and(|x| self.callable(&x.field.kind.name)) {
                 return false;
             }
             self.calls.extend(head.map(|x| x.pos));
-        } else if cast::<SimpleType>(shape).is_some_and(|x| own(&x.name))
-            || cast::<GenericType>(shape).is_some_and(|x| own(&x.name))
+        } else if at.cast::<SimpleType>().is_some_and(|x| own(&x.name))
+            || at.cast::<GenericType>().is_some_and(|x| own(&x.name))
         {
             return false;
-        } else if let Some(x) = cast::<FuncDef>(shape) {
+        } else if let Some(x) = at.cast::<FuncDef>() {
             if x.type_params.iter().any(|x| own(&x.name)) {
                 return false;
             }
-        } else if cast::<Ident>(shape).is_some_and(|x| x.name == self.value.name) {
+        } else if at
+            .cast::<Ident>()
+            .is_some_and(|x| x.name == self.value.name)
+        {
             if self.is_value(at) && !parent.is_some_and(|x| passes(x, at)) {
                 return false;
             }
-        } else if let Some(x) = cast::<Binary>(shape) {
+        } else if let Some(x) = at.cast::<Binary>() {
             if x.op.0 != "|>" && (self.holds(&x.left) || self.holds(&x.right)) {
                 return false;
             }
-        } else if cast::<Unary>(shape).is_some_and(|x| self.holds(&x.right)) {
+        } else if at.cast::<Unary>().is_some_and(|x| self.holds(&x.right)) {
             return false;
         }
         let around = if at.head().is_some() {
@@ -463,13 +464,13 @@ impl<'a> Uses<'_, '_, 'a> {
 /// string.
 fn passes(parent: At<'_>, at: At<'_>) -> bool {
     let is = |node: &Node| at.head().is_some_and(|x| x.id == node.head.id);
-    if let Some(x) = cast::<Call>(parent.shape) {
+    if let Some(x) = parent.cast::<Call>() {
         return !is(&x.func);
     }
-    if let Some(x) = cast::<Binary>(parent.shape) {
+    if let Some(x) = parent.cast::<Binary>() {
         return x.op.0 == "|>" && is(&x.left);
     }
-    cast::<NamedArg>(parent.shape).is_some() || cast::<StringInterp>(parent.shape).is_some()
+    parent.cast::<NamedArg>().is_some() || parent.cast::<StringInterp>().is_some()
 }
 
 /// Whether a token is layout or a comment.

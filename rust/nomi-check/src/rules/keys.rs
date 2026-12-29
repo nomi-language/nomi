@@ -7,7 +7,6 @@
 //! says itself what is equal is no constant.
 
 use nomi_syntax::ast::{ListLit, ListPattern, MapLit, MapPattern, Node, NodeKind, TypeExpr};
-use nomi_syntax::shape::cast;
 
 use crate::arena::{DeclId, TypeId};
 use crate::body::literal::literal_form;
@@ -18,7 +17,7 @@ use crate::program::{Meaning, Shape};
 use crate::range::{Family, Range};
 use crate::related::Beside;
 
-use super::{bare, every, Rules};
+use super::{bare, Rules};
 
 /// Where a constant is given twice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,15 +75,15 @@ impl<'a> Rules<'_, 'a> {
             let head = head.as_deref();
             head.is_some_and(|x| crate::print::spelled(x) == "Set")
         };
-        every(self.tree(), &mut |at| {
-            let (collection, keys): (_, Vec<&'a Node>) = if let Some(x) = cast::<MapLit>(at.shape) {
+        self.every(&mut |at| {
+            let (collection, keys): (_, Vec<&'a Node>) = if let Some(x) = at.cast::<MapLit>() {
                 (Collection::Map, x.entries.iter().map(|x| &*x.key).collect())
-            } else if let Some(x) = cast::<MapPattern>(at.shape) {
+            } else if let Some(x) = at.cast::<MapPattern>() {
                 let keys = x.entries.iter().map(|x| &*x.key);
                 (Collection::MapPattern, keys.collect())
-            } else if let Some(x) = cast::<ListLit>(at.shape).filter(|x| is_set(&x.type_name)) {
+            } else if let Some(x) = at.cast::<ListLit>().filter(|x| is_set(&x.type_name)) {
                 (Collection::Set, x.items.iter().collect())
-            } else if let Some(x) = cast::<ListPattern>(at.shape).filter(|x| is_set(&x.type_name)) {
+            } else if let Some(x) = at.cast::<ListPattern>().filter(|x| is_set(&x.type_name)) {
                 (Collection::SetPattern, x.heads.iter().collect())
             } else {
                 return;

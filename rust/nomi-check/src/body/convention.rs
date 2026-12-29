@@ -187,7 +187,7 @@ impl<'a> Checker<'_, 'a> {
         let program = &*self.declared.program;
         let asks = |x| program.text(x).ends_with('?');
         let mut found = Vec::new();
-        for (_, x) in program.locals.iter().filter(|x| x.1.file == file) {
+        for (_, x) in program.locals_of(file) {
             if let (Some(ty), true) = (x.ty, asks(x.name)) {
                 let what = match x.kind {
                     LocalKind::Param => "parameter name",
@@ -196,7 +196,7 @@ impl<'a> Checker<'_, 'a> {
                 found.push((x.pos, x.name, what, ty));
             }
         }
-        for (id, x) in program.decls.iter().filter(|x| x.1.file == file) {
+        for (id, x) in program.decls_of(file) {
             let fields = match program.meaning(id) {
                 Meaning::Once(ty) if asks(x.name) => {
                     found.push((x.pos, x.name, "once binding name", *ty));
