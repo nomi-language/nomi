@@ -1,6 +1,8 @@
 //! The errors of these stages, with their texts, over programs too small to
 //! need the export.
 
+use nomi_check::program::{Means, Program};
+
 use crate::std_sources;
 
 /// The errors in `text`, each as its line, its column and its message.
@@ -8,8 +10,8 @@ fn errors(text: &str) -> Vec<String> {
     errors_beside(&[], text)
 }
 
-/// The errors in `text`, which may import `others`, each a name and a text.
-fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
+/// The program of `text`, which may import `others`, each a name and a text.
+fn checked(others: &[(&str, &str)], text: &str) -> Program {
     let mut sources = std_sources();
     for (name, other) in others {
         assert!(
@@ -20,7 +22,12 @@ fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
     let added = sources.add("", "main", text);
     assert!(added.is_ok(), "{text} does not parse");
     sources.entry = added.ok();
-    let program = nomi_check::check(&sources);
+    nomi_check::check(&sources)
+}
+
+/// The errors in `text`, which may import `others`.
+fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
+    let program = checked(others, text);
     let errors = program.diagnostics.iter().map(|x| {
         let message = x.problem.message(&program);
         format!("{}:{} {message}", x.pos.line, x.pos.col)
@@ -171,4 +178,18 @@ fn a_function_that_takes_too_much_has_one_error() {
                 _ = use(fn _, 1 -> 2)\nend\n";
     let expected = ["6:13 argument 1: expected (Int) -> Int, got (Int, _) -> Int"];
     assert_eq!(errors(text), expected);
+}
+
+#[test]
+fn a_module_path_names_the_module_and_not_a_function_called_the_same() {
+    let made = "pub struct Made\nend\n\npub fn made() -> Made\n    Made{}\nend\n";
+    let text = "import box\n\nfn main()\n    _ = box::made.Made{}\nend\n";
+    let program = checked(&[("box/made", made)], text);
+    assert!(program.diagnostics.is_empty());
+    let mut used = program.uses.iter().filter(|x| {
+        let ((_, pos), _) = x;
+        (pos.line, pos.col) == (4, 14)
+    });
+    let means = used.next().map(|x| x.1.means);
+    assert!(matches!(means, Some(Means::Module(_))), "{means:?}");
 }
