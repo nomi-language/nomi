@@ -92,6 +92,7 @@ fn std_sources() -> Result<&'static Sources, Unmade> {
 pub fn read(entry: &Path) -> Result<Loaded, Unmade> {
     load::program(std_sources()?, entry).map_err(|why| match why {
         Unread::Refused(_, all) => Unmade::Errors(all),
+        Unread::Project(_, of) => Unmade::Errors(vec![*of]),
         Unread::Disk(why) => Unmade::Other(why),
     })
 }

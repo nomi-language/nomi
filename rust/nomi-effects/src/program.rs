@@ -78,6 +78,8 @@ pub struct Home {
     /// What a report calls the file: its path from the project's root, or its
     /// name alone outside that.
     pub file: String,
+    /// Where it is. Empty for a file of std.
+    pub path: PathBuf,
 }
 
 /// A call that has an effect, and whose it is.
@@ -87,8 +89,10 @@ pub struct Charged {
     /// What a list names the effect by.
     pub name: String,
     pub home: Arc<Home>,
-    /// Where a report shows the call: where what it calls starts.
+    /// Where a report shows the call: where what it calls starts, and the line
+    /// and the column that it ends before.
     pub at: Place,
+    pub end: (i32, i32),
 }
 
 impl Charged {
@@ -153,6 +157,7 @@ impl<'a> Program<'a> {
             through: package.map_or_else(Vec::new, |x| self.project.through(&x.key)),
             import: import(inside.unwrap_or(name)),
             file: slashed(name),
+            path: path.clone(),
         }
     }
 
@@ -234,9 +239,11 @@ impl<'a> Program<'a> {
             let file = &call.at.file;
             let home = homes.entry(file.clone());
             let home = home.or_insert_with(|| Arc::new(self.home(file))).clone();
+            let (at, end) = self.shown(&call.at);
             Charged {
                 name: call.name(),
-                at: self.shown(&call.at).0,
+                at,
+                end,
                 home,
                 call,
             }

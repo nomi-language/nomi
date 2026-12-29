@@ -44,7 +44,7 @@ impl Workspace {
         }
         for dir in root.ancestors() {
             let path = dir.join(FILE);
-            let text = match fs::read_to_string(&path) {
+            let text = match settings.text(&path) {
                 Ok(text) => text,
                 Err(why) if why.kind() == ErrorKind::NotFound || path.is_dir() => continue,
                 // Above a directory that is not to be read, a package is on

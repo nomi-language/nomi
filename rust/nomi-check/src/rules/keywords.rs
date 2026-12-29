@@ -491,13 +491,14 @@ pub(crate) fn catalogs(declared: &mut Declaring<'_>, file: FileId) {
             problem.message = format!("{tag}: {}", problem.message);
             found.say_in(sources, tag, problem.span, problem);
         }
-        for (name, span) in catalog.entries().filter(|x| !names.contains(x.0)) {
+        let strays = catalog.entries().iter().filter(|x| !names.contains(&*x.name));
+        for x in strays {
             let what = Unworded::Stray {
                 locale: tag.clone(),
-                name: name.into(),
+                name: (&*x.name).into(),
                 file: sources[file].file_name().into(),
             };
-            found.say_in(sources, tag, span, what);
+            found.say_in(sources, tag, x.span, what);
         }
     }
     declared.program.diagnostics.extend(found.said);

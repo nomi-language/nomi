@@ -5,6 +5,9 @@
 //! `[effects.self.modules]`, and the `effects` key of an entry of
 //! `[dependencies]`.
 
+use std::ops::Range;
+
+use nomi_effects::lists::key;
 use nomi_effects::{std_names, Reach};
 use nomi_project::layout::{self, Run};
 use nomi_project::lines;
@@ -28,31 +31,29 @@ pub struct InManifest<'a> {
 
 /// The items at a place, in order.
 pub fn manifest(asked: &InManifest) -> Vec<Item> {
-    let Some(place) = Place::of(asked) else {
+    let Some(place) = ManifestPlace::of(asked.text, asked.pos) else {
         return Vec::new();
     };
     if asked.is_workspace {
         return place.workspace_keys(asked.text);
     }
+    if place.list().is_some() {
+        return place.names();
+    }
+    if place.is_module() {
+        return place.modules(asked);
+    }
     match (&place.table()[..], &*place.key) {
-        (["effects", "self" | "dependencies"], "effects" | "effects_in_tests") => place.names(),
-        (["effects", "self", "modules"], "") => match place.before().contains('=') {
-            true => Vec::new(),
-            false => place.modules(asked),
-        },
-        (["effects", "self", "modules"], _) => place.names(),
-        (["dependencies", _], "effects" | "effects_in_tests") => place.names(),
-        (["dependencies"], entry) if !entry.is_empty() => match inline_key(place.before()) {
-            "effects" | "effects_in_tests" => place.names(),
-            _ => place.effects_key(entry, asked).into_iter().collect(),
-        },
+        (["dependencies"], entry) if !entry.is_empty() => {
+            place.effects_key(entry, asked).into_iter().collect()
+        }
         _ => Vec::new(),
     }
 }
 
-/// Where the cursor is, by the lines of the text.
-struct Place<'a> {
-    line: &'a str,
+/// Where a place in a manifest is, by the lines of its text.
+pub struct ManifestPlace<'a> {
+    pub line: &'a str,
     /// The cursor, in the line.
     at: usize,
     /// Where the line starts.
@@ -63,14 +64,14 @@ struct Place<'a> {
     key: String,
 }
 
-impl<'a> Place<'a> {
-    fn of(asked: &InManifest<'a>) -> Option<Place<'a>> {
-        let row = asked.pos.line as usize;
-        let start = Offsets::new(asked.text).of(Pos::new(asked.pos.line, 1))?;
-        let line = asked.text[start..].split('\n').next()?;
-        let at = (asked.pos.col as usize - 1).min(line.len());
-        let all: Vec<&str> = asked.text.split('\n').collect();
-        let table = lines::table_at(asked.text, asked.pos.line);
+impl<'a> ManifestPlace<'a> {
+    pub fn of(text: &'a str, pos: Pos) -> Option<ManifestPlace<'a>> {
+        let row = pos.line as usize;
+        let start = Offsets::new(text).of(Pos::new(pos.line, 1))?;
+        let line = text[start..].split('\n').next()?;
+        let at = (pos.col as usize).saturating_sub(1).min(line.len());
+        let all: Vec<&str> = text.split('\n').collect();
+        let table = lines::table_at(text, pos.line);
         let body = match &table {
             Some(path) => {
                 let path: Vec<&str> = path.iter().map(String::as_str).collect();
@@ -89,7 +90,7 @@ impl<'a> Place<'a> {
             let is_in = is_first && is_after || key.line + 1 < row && row <= run.lines.end;
             is_in.then(|| name.clone())
         };
-        Some(Place {
+        Some(ManifestPlace {
             line,
             at,
             start,
@@ -100,6 +101,62 @@ impl<'a> Place<'a> {
                 .unwrap_or_default(),
             table,
         })
+    }
+
+    /// The list of effects that it is in, one of [`key`], and the entry that
+    /// the list is of, or "".
+    pub fn list(&self) -> Option<(&'static str, &str)> {
+        let of_entry = |name: &str| match name {
+            "effects" => Some(key::ENTRY),
+            "effects_in_tests" => Some(key::ENTRY_IN_TESTS),
+            _ => None,
+        };
+        match (&self.table()[..], &*self.key) {
+            (["effects", "self"], "effects") => Some((key::OWN_EFFECTS, "")),
+            (["effects", "self"], "effects_in_tests") => Some((key::OWN_IN_TESTS, "")),
+            (["effects", "dependencies"], "effects") => Some((key::DEPENDENCIES_EFFECTS, "")),
+            (["effects", "dependencies"], "effects_in_tests") => {
+                Some((key::DEPENDENCIES_IN_TESTS, ""))
+            }
+            (["effects", "self", "modules"], module) if !module.is_empty() => {
+                Some((key::MODULES, module))
+            }
+            (["dependencies"], entry) if !entry.is_empty() => {
+                Some((of_entry(inline_key(self.before()))?, &self.key))
+            }
+            (["dependencies", entry], name) => Some((of_entry(name)?, entry)),
+            _ => None,
+        }
+    }
+
+    /// Whether it is where `[effects.self.modules]` names a module.
+    pub fn is_module(&self) -> bool {
+        let is_there = self.table()[..] == ["effects", "self", "modules"];
+        is_there && self.key.is_empty() && !self.before().contains('=')
+    }
+
+    /// The key before the first table whose value it is in, or None below
+    /// that.
+    pub fn top_key(&self) -> Option<&str> {
+        self.table.is_none().then_some(&*self.key)
+    }
+
+    /// The string on its line that it is in, and where that is there with its
+    /// quotes.
+    pub fn quoted(&self) -> Option<(&'a str, Range<usize>)> {
+        let mut from = 0;
+        loop {
+            let start = from + self.line[from..].find(['"', '\'', '#'])?;
+            let mark = self.line[start..].chars().next()?;
+            if mark == '#' {
+                return None;
+            }
+            let end = start + 1 + self.line[start + 1..].find(mark)?;
+            if start <= self.at && self.at <= end {
+                return Some((&self.line[start + 1..end], start..end + 1));
+            }
+            from = end + 1;
+        }
     }
 
     fn table(&self) -> Vec<&str> {

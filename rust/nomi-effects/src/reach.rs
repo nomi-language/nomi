@@ -52,6 +52,13 @@ pub struct Why {
     pub name: String,
     /// The project, or the dependency that holds it.
     pub package: String,
+    /// The file as the code of its own package imports it, and where it is.
+    pub import: String,
+    pub path: PathBuf,
+    /// Where what it calls starts, and the line and the column that it ends
+    /// before, both from 1.
+    pub start: (i32, i32),
+    pub end: (i32, i32),
     pub site: String,
     pub callee: String,
     pub is_tests: bool,
@@ -101,7 +108,12 @@ impl Reach {
     /// The smallest lists that everything the programs have is within. A
     /// module gets one where the project's lists give modules theirs.
     pub fn tightest(&self) -> Effects {
-        let own = self.lists.as_ref().and_then(|x| x.own.as_ref());
+        self.tightest_for(self.lists.as_ref())
+    }
+
+    /// The same, when the project's lists are `lists`.
+    pub(crate) fn tightest_for(&self, lists: Option<&Effects>) -> Effects {
+        let own = lists.and_then(|x| x.own.as_ref());
         let is_keyed = own.is_some_and(|x| x.modules.is_some() || x.entries_required);
         let modules: Option<Vec<_>> = is_keyed.then(|| self.modules.iter().cloned().collect());
         let entries: Vec<_> = self.entries.iter().cloned().collect();
@@ -135,6 +147,27 @@ impl Reach {
         of.own.and_then(|x| x.modules).unwrap_or_default()
     }
 
+    /// The effects of one module of the project, by its import. None when no
+    /// program has it.
+    pub fn of_module(&self, module: &str) -> Option<EntryReach> {
+        if !self.modules.contains(module) {
+            return None;
+        }
+        let of = |in_tests: bool| {
+            let walks = self.walks.iter().filter(move |x| x.0 == in_tests);
+            let calls = walks.flat_map(|x| &x.1);
+            let calls = calls.filter(|x| x.home.package.is_empty() && x.home.import == module);
+            let names = calls.map(|x| &x.name).filter(|x| is_listed(x));
+            names.cloned().collect::<BTreeSet<String>>()
+        };
+        let (run, tests) = (of(false), of(true));
+        Some(EntryReach {
+            key: module.to_string(),
+            effects_in_tests: tests.difference(&run).cloned().collect(),
+            effects: run.into_iter().collect(),
+        })
+    }
+
     /// Each call that has the effect `name`, or that is in the package or the
     /// module of that name.
     pub fn why(&self, name: &str) -> Result<Vec<Why>, String> {
@@ -154,6 +187,10 @@ impl Reach {
                     out.push(Why {
                         name: x.name.clone(),
                         package: package.clone(),
+                        import: home.import.clone(),
+                        path: home.path.clone(),
+                        start: (x.at.line, x.at.col),
+                        end: x.end,
                         site: x.site(),
                         callee: shown(&x.call.callee).to_string(),
                         is_tests: *is_tests,
@@ -179,8 +216,9 @@ impl Reach {
         ))
     }
 
-    /// What `nomi effects --why` prints of `all`, which are for `name`.
-    pub fn why_text(&self, name: &str, all: &[Why]) -> String {
+    /// What `nomi effects --why` prints of `all`, which are for `name`. Those
+    /// after the first `limit` are only counted.
+    pub fn why_text(&self, name: &str, all: &[Why], limit: usize) -> String {
         let is_effect = name.starts_with("std::");
         let n = calls(all.len());
         let (have, has) = match all.len() {
@@ -194,13 +232,16 @@ impl Reach {
         } else {
             format!("{n} in {name} {has}:\n")
         };
-        for x in all {
+        for x in all.iter().take(limit) {
             let of = match is_effect {
                 false => format!(": {}", x.name),
                 true if x.package != self.project => format!(" in {}", x.package),
                 true => String::new(),
             };
             out += &format!("  {}{of}\n    {}\n", x.site, x.reach);
+        }
+        if all.len() > limit {
+            out += &format!("  and {} more\n", calls(all.len() - limit));
         }
         out
     }

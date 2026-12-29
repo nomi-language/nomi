@@ -16,6 +16,9 @@
 //! - [`Reach`] is what the programs of a project have together, and
 //!   [`Reach::report`] what `nomi effects` prints of it.
 //!   [`report::of_members`] is that for each member of a workspace.
+//!   For an editor that shows the manifest, [`Reach::unused`] has the names in
+//!   its lists that nothing needs, and [`Reach::needed_by`] the calls that need
+//!   one.
 //! - [`dependency`] is what `nomi add` and `nomi update` say of a dependency.
 //! - [`Cases`] says of each test alone whether its code decides its result,
 //!   what that code is, and whether it reaches a function.
@@ -53,6 +56,7 @@ mod reach;
 mod refusal;
 pub mod report;
 mod tree;
+mod unused;
 mod walk;
 mod write;
 
@@ -68,5 +72,6 @@ pub use names::{allows, is_listed, std_names};
 pub use program::{Charged, Declared, From, Home, Program, Syntax, Walked};
 pub use reach::{EntryReach, Reach, Why};
 pub use refusal::{refused, Refused, Undetermined, ALL_CALLS};
+pub use unused::{nothing_has, Unused};
 pub use walk::{lacks, main_roots, test_roots, Roots, Walk};
 pub use write::written;

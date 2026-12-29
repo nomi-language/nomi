@@ -733,6 +733,11 @@ fn number_end(s: &str) -> Option<usize> {
     (!s[at..].starts_with(is_in_name)).then_some(at)
 }
 
+/// Whether two texts are one message, but for how they are laid out.
+pub fn is_same(a: &str, b: &str) -> bool {
+    Message::same(a, b)
+}
+
 /// Whether a text is a number literal.
 pub(crate) fn is_number(s: &str) -> bool {
     number_end(s) == Some(s.len())

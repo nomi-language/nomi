@@ -48,6 +48,8 @@ pub mod version;
 pub mod workspace;
 
 use std::collections::BTreeMap;
+use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -85,9 +87,20 @@ pub struct Settings {
     /// cache lacks is a problem, as for a command that runs the program. An
     /// editor takes what there is.
     pub is_strict: bool,
+    /// The texts that an editor holds, each of which stands before the
+    /// disk's.
+    pub edited: Arc<BTreeMap<PathBuf, String>>,
 }
 
 impl Settings {
+    /// The text of a manifest.
+    pub fn text(&self, path: &Path) -> io::Result<String> {
+        match self.edited.get(path) {
+            Some(text) => Ok(text.clone()),
+            None => fs::read_to_string(path),
+        }
+    }
+
     /// The settings of a command, from the process's environment.
     pub fn of_command(locales: fn() -> &'static Data) -> Settings {
         let main = std::env::var_os(MAIN_PACKAGE);
@@ -98,6 +111,7 @@ impl Settings {
             std: None,
             main_package: main.filter(|x| !x.is_empty()).map(PathBuf::from),
             is_strict: true,
+            edited: Arc::default(),
         }
     }
 }

@@ -55,7 +55,10 @@ pub fn project(root: &Path, settings: &Settings) -> Result<Project, Problem> {
 pub enum Unread {
     /// What is wrong with the text of a file, the first of them at the path.
     Refused(PathBuf, Vec<Report>),
-    /// The project is not one that loads, or a file is not read.
+    /// The project is not one that loads: why, and the error in the manifest
+    /// that says it.
+    Project(String, Box<Report>),
+    /// A file is not read.
     Disk(String),
 }
 
@@ -64,7 +67,7 @@ impl Unread {
     pub fn lines(&self) -> String {
         match self {
             Unread::Refused(_, all) => crate::lines(all),
-            Unread::Disk(why) => why.clone(),
+            Unread::Project(why, _) | Unread::Disk(why) => why.clone(),
         }
     }
 }
@@ -104,7 +107,8 @@ pub struct Reading<'r> {
     pub settings: Settings,
     /// The directory above which no package's root is looked for.
     pub bound: Option<&'r Path>,
-    /// The text of a source file, which an editor can hold and not the disk.
+    /// The text of a source file or of a catalog, which an editor can hold and
+    /// not the disk.
     pub text: &'r dyn Fn(&Path) -> io::Result<String>,
     /// Whether a file that does not parse is read, for what the parser
     /// recovers of it. `Source::errors` has why.
@@ -165,11 +169,7 @@ pub fn std_module(std: &Sources, module: &str) -> Loaded {
 pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
     let entry = files::whole(entry);
     let reading = Reading::of_disk();
-    let walk = Walk::new(std::slice::from_ref(&entry), &reading).map_err(|why| {
-        let report = of_project(&entry, &why);
-        Unread::Refused(PathBuf::from(&report.path), vec![report])
-    })?;
-    read(std, walk, &reading)
+    starting_in(std, std::slice::from_ref(&entry), &reading)
 }
 
 /// Reads the program that starts in the files `entries` of one package, each a
@@ -180,7 +180,11 @@ pub fn starting_in(
     entries: &[PathBuf],
     reading: &Reading,
 ) -> Result<Loaded, Unread> {
-    let walk = Walk::new(entries, reading).map_err(|why| Unread::Disk(why.to_string()))?;
+    let walk = Walk::new(entries, reading).map_err(|why| {
+        let entry = entries.first().map_or(Path::new(""), |x| x);
+        let report = of_project(entry, &why, reading);
+        Unread::Project(why.to_string(), Box::new(report))
+    })?;
     read(std, walk, reading)
 }
 
@@ -388,7 +392,7 @@ fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unre
     }
     let Walk { project, root, .. } = walk;
     let manifest = project.own().manifest.clone();
-    describe(&mut sources, project, &read);
+    describe(&mut sources, project, &read, reading.text);
     Ok(Loaded {
         sources,
         paths,
@@ -419,10 +423,10 @@ pub(crate) fn every_error(text: &str, first: ParseError) -> Vec<ParseError> {
 
 /// The error of a program in `entry` whose project does not load, over the
 /// line that says it. One that is in no file is at the start of the entry.
-fn of_project(entry: &Path, why: &Problem) -> Report {
-    let mut places = why.places().into_iter();
+fn of_project(entry: &Path, why: &Problem, reading: &Reading) -> Report {
+    let mut places = why.places(&reading.settings).into_iter();
     let line_of = |path: &Path, line: Option<u32>| {
-        let text = fs::read_to_string(path).unwrap_or_default();
+        let text = reading.settings.text(path).unwrap_or_default();
         let at = line.and_then(|line| {
             let held = text.split('\n').nth((line as usize).checked_sub(1)?)?;
             let held = held.trim_end_matches([' ', '\t', '\r']);
@@ -440,7 +444,7 @@ fn of_project(entry: &Path, why: &Problem) -> Report {
     };
     let mut report = match places.next() {
         None => {
-            let text = fs::read_to_string(entry).unwrap_or_default();
+            let text = (reading.text)(entry).unwrap_or_default();
             let path = entry.display().to_string();
             Report::new(&path, &text, Pos::new(1, 1), why.to_string())
         }
@@ -525,11 +529,17 @@ fn imported(
 }
 
 /// Says what each package of `project` is, whose files are the ones at its
-/// place in `files`, and how their imports are read, and adds their catalogs.
-pub fn describe(sources: &mut Sources, project: Project, files: &[Vec<FileId>]) {
+/// place in `files`, and how their imports are read, and adds their catalogs,
+/// which `text` reads.
+pub fn describe(
+    sources: &mut Sources,
+    project: Project,
+    files: &[Vec<FileId>],
+    text: &dyn Fn(&Path) -> io::Result<String>,
+) {
     let own = &project.own().root;
     for (package, files) in project.packages.iter().zip(files) {
-        describe_package(sources, package, files);
+        describe_package(sources, package, files, text);
         if package.root.starts_with(own) {
             sources.hold(&package.key);
         }
@@ -551,7 +561,12 @@ impl Imports for Targets {
     }
 }
 
-fn describe_package(sources: &mut Sources, of: &nomi_project::Package, files: &[FileId]) {
+fn describe_package(
+    sources: &mut Sources,
+    of: &nomi_project::Package,
+    files: &[FileId],
+    text: &dyn Fn(&Path) -> io::Result<String>,
+) {
     let (package, root, manifest) = (&*of.key, &of.root, of.manifest.as_deref());
     let locales = manifest.map(locales).unwrap_or_default();
     for &file in files {
@@ -560,7 +575,7 @@ fn describe_package(sources: &mut Sources, of: &nomi_project::Package, files: &[
             let module = module.strip_prefix(package).unwrap_or(module);
             let module = module.trim_start_matches('/');
             let path = root.join(&*locales.dir).join(&*locale.tag);
-            if let Ok(text) = fs::read_to_string(path.join(format!("{module}.toml"))) {
+            if let Ok(text) = text(&path.join(format!("{module}.toml"))) {
                 sources.add_catalog(file, &locale.tag, &text);
             }
         }

@@ -1,7 +1,6 @@
 //! A package's `nomi.toml`, held to its whole schema.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -101,7 +100,7 @@ impl Manifest {
     /// The manifest of the package at `root`, or None when it has none.
     pub fn load(root: &Path, settings: &Settings) -> Result<Option<Manifest>, Problem> {
         let path = root.join(FILE);
-        let text = read(&path)?;
+        let text = read(&path, settings)?;
         text.map(|x| Manifest::parse(&path, &x, settings))
             .transpose()
     }
@@ -187,7 +186,7 @@ impl Needs {
     /// none.
     pub fn load(root: &Path, settings: &Settings) -> Result<Option<Needs>, Problem> {
         let path = root.join(FILE);
-        let text = read(&path)?;
+        let text = read(&path, settings)?;
         text.map(|x| Needs::parse(&path, &x, settings)).transpose()
     }
 
@@ -214,8 +213,8 @@ impl Needs {
 }
 
 /// The text of the file at `path`, or None when there is none.
-fn read(path: &Path) -> Result<Option<String>, Problem> {
-    match fs::read_to_string(path) {
+fn read(path: &Path, settings: &Settings) -> Result<Option<String>, Problem> {
+    match settings.text(path) {
         Ok(text) => Ok(Some(text)),
         Err(why) if why.kind() == ErrorKind::NotFound => Ok(None),
         Err(why) => Err(Problem::Other(format!("read {}: {why}", path.display()))),

@@ -205,7 +205,7 @@ impl Reach {
                 let all = self.why(name).map_err(|x| format!("nomi effects: {x}"))?;
                 Ok(said(match args.form {
                     Form::Json => why_json(name, &all).document(),
-                    _ => self.why_text(name, &all),
+                    _ => self.why_text(name, &all, usize::MAX),
                 }))
             }
             Mode::Tree { has_tests } => {
