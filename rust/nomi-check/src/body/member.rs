@@ -789,7 +789,10 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Ident(x) => match self.find(&x.name) {
                 Some(found) if self.body.old.is_some() && is_old(node) => {
                     self.two_olds(pos, found);
-                    return Owner::Value(None);
+                    return match found {
+                        Found::Module(file) => Owner::Module(file),
+                        _ => Owner::Value(None),
+                    };
                 }
                 Some(Found::Module(file)) => {
                     self.used(pos, Means::Module(file), None);
