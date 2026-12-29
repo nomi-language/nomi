@@ -559,6 +559,14 @@ No crate has a place for the rest yet:
   `Bag`, `Bag.sum([1, 2, 3], 2)` is "not supported yet". The list is given to
   the default's function as a List, where it takes an `Iter`. The call should
   run. (`nomi-build` makes the list an `Iter` first, and runs it.)
+- **The effects of a call with type parameters of its own are missed.** With
+  `fn convert<A>(by: self, value: A) -> A` in `Convert`, a public
+  `fn converted<T>(by: T) -> Int where T: Convert` that calls
+  `Convert.convert(by, 1)` "has no effects", whatever the implementations do.
+  The call names `convert` at `Int`, and the walk knows each implementation by
+  the types something calls it at, which is none. It should count each
+  implementation, or say that the effects are not determined. (`nomi-build`
+  copies it, in `dispatched`.)
 
 ## The debug adapter (`nomi-dap`)
 

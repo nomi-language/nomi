@@ -18,6 +18,8 @@ fn function(op: &str) -> Option<&'static str> {
         "&&&" => "bitwise_and",
         "|||" => "bitwise_or",
         "^^^" => "bitwise_xor",
+        "<<<" => "shift_left",
+        ">>>" => "shift_right",
         "~~~" => "bitwise_not",
         _ => return None,
     })

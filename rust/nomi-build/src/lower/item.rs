@@ -6,13 +6,13 @@ use std::rc::Rc;
 
 use nomi_image::*;
 
-use super::call::Out;
+use super::call::{By, Out};
 use super::exits::{self, Node};
 use super::{Builder, Instance, Place, Scope, Val};
 use crate::body::{self, Arg, Callee, Check, Expr, ExprKind, Part};
 use crate::input::{
-    gap, Code, FileId, FnDecl, FnId, Gap, Home, Made, OnceId, Point, Reached, Result, Str, Ty,
-    Type, TypeId,
+    gap, Code, FileId, FnDecl, FnId, Gap, Home, Impl, Made, OnceId, Point, Reached, Result, Str,
+    Ty, Type, TypeId,
 };
 use crate::made;
 use crate::names::{self, keys};
@@ -361,6 +361,77 @@ impl Builder<'_> {
     /// Whether a value of `ty` says itself which type it has.
     pub(super) fn dynamic(&self, ty: Ty) -> bool {
         matches!(&*self.tables.kind(ty), Type::Dyn(..) | Type::Both(_))
+    }
+
+    /// Whether `ty` is an interface or is written with one.
+    pub(super) fn mentions_dynamic(&self, ty: Ty) -> bool {
+        let parts = self.tables.kind(ty).parts();
+        self.dynamic(ty) || parts.into_iter().any(|x| self.mentions_dynamic(x))
+    }
+
+    /// The types whose values one of `interface` may hold: those the program
+    /// makes one of. Where that stands for a type parameter, a caller chooses
+    /// the type, so it is each that implements the interface and has a
+    /// `Debug` of its own, or each with a `Debug` where no impl says which.
+    pub(super) fn holders(&self, interface: Ty) -> Vec<Ty> {
+        if !self.open {
+            let of = self.held.iter().filter(|x| x.1 == interface);
+            return of.map(|x| x.0).collect();
+        }
+        let mut found = Vec::new();
+        for item in self.known.keys() {
+            let Item::Function(of) = item else { continue };
+            let Home::Impl(id) = self.tables.func(of.func).home else {
+                continue;
+            };
+            let imp = self.tables.implementation(id);
+            if imp.interface.as_deref() == Some("Debug") {
+                let ty = self.tables.substitute(imp.receiver, &of.args);
+                found.push((of.func, ty));
+            }
+        }
+        found.sort_unstable();
+        let all: Vec<Ty> = found.into_iter().map(|x| x.1).collect();
+        let of = all
+            .iter()
+            .copied()
+            .filter(|&ty| self.has_impl(ty, interface));
+        let of: Vec<Ty> = of.collect();
+        if of.is_empty() {
+            all
+        } else {
+            of
+        }
+    }
+
+    /// Whether some impl of `interface`, or of each it is made of, is for the
+    /// declaration of `ty`.
+    fn has_impl(&self, ty: Ty, interface: Ty) -> bool {
+        let named = |ty: Ty| match *self.tables.kind(ty) {
+            Type::Named(id, _) => Some(id),
+            _ => None,
+        };
+        match &*self.tables.kind(interface) {
+            Type::Both(all) => all.iter().all(|&x| self.has_impl(ty, x)),
+            Type::Dyn(id, _) => {
+                let name = &self.tables.decl(*id).name;
+                let is = |x: &Rc<Impl>| x.interface.as_ref() == Some(name);
+                let mut all = self.tables.impls().into_iter().filter(is);
+                all.any(|x| {
+                    x.receiver == ty || named(ty).is_some() && named(x.receiver) == named(ty)
+                })
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether a value of `ty` is one of `Display`, whatever it holds.
+    fn holds_display(&self, ty: Ty) -> bool {
+        match &*self.tables.kind(ty) {
+            Type::Both(all) => all.iter().any(|&x| self.holds_display(x)),
+            Type::Dyn(id, _) => &*self.tables.decl(*id).module == "std/display",
+            _ => false,
+        }
     }
 
     /// What the program holds whether or not anything calls it: each function
@@ -936,14 +1007,14 @@ impl Builder<'_> {
     }
 
     /// Fills the parameters of a call that are left out. The ones that are
-    /// written are worked out already. `by` is the one whose value chooses
-    /// the function, and its defaults.
+    /// written are worked out already. `by` is what chooses the function, and
+    /// its defaults.
     pub(super) fn fill(
         &mut self,
         at: Point,
         c: &body::Call,
         target: &Instance,
-        by: Option<usize>,
+        by: Option<By>,
         types: &[Ty],
         vals: &mut [Option<Val>],
     ) -> Result<()> {
@@ -979,6 +1050,10 @@ impl Builder<'_> {
                 }
                 false => {
                     let out = match by {
+                        // Each impl may have one of its own.
+                        Some(By::Bound) => {
+                            return gap("a default of a call dispatched on no value")
+                        }
                         Some(by) => self.dispatched(target, Some(slot), by, false)?,
                         None => {
                             let sym = self.symbol(Item::Default(target.clone(), slot));
@@ -1222,6 +1297,7 @@ impl Builder<'_> {
         let v = Val { t, ty };
         let v = match &*self.tables.kind(ty) {
             Type::String => v,
+            _ if self.holds_display(ty) => self.display(shown, v)?,
             _ => match self.checker.shown("Display", &[], "to_string", ty) {
                 Ok(_) => self.display(shown, v)?,
                 Err(_) => self.debug(shown, v)?,

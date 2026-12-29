@@ -174,6 +174,10 @@ pub struct Builder<'c> {
     asker: Str,
     /// A test is being lowered.
     testing: bool,
+    /// What is lowered is for the effect walk alone: a value of an interface
+    /// stands for one of a type parameter, and a call that no value chooses
+    /// the function of is one of whatever implements it ([`call::By::Bound`]).
+    pub(crate) open: bool,
     /// What the function being built stands for.
     args: Vec<(Str, Ty)>,
     body: Option<Rc<Body>>,
@@ -213,6 +217,7 @@ impl<'c> Builder<'c> {
             askers: HashMap::new(),
             asker: "".into(),
             testing: false,
+            open: false,
             args: Vec::new(),
             body: None,
             generics: HashMap::new(),
