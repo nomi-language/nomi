@@ -4,7 +4,7 @@
 //! fills names syntax by a file and a node's id, and a stage that needs the
 //! syntax itself walks the tree here.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use nomi_locale::Data;
 use nomi_phrase::Catalog;
@@ -33,9 +33,23 @@ pub struct Source {
     pub errors: Vec<ParseError>,
     /// The declarations that the parser passed over a part of.
     pub damaged: Vec<Span>,
+    /// Where each line of the text starts, once one is asked for.
+    starts: OnceLock<Vec<usize>>,
 }
 
 impl Source {
+    /// The line `n` of the text, from 1, without its line feed.
+    pub fn line(&self, n: u32) -> Option<&str> {
+        let starts = self.starts.get_or_init(|| {
+            let feeds = self.text.match_indices('\n').map(|x| x.0 + 1);
+            std::iter::once(0).chain(feeds).collect()
+        });
+        let n = n as usize;
+        let start = *starts.get(n.checked_sub(1)?)?;
+        let end = starts.get(n).map_or(self.text.len(), |x| x - 1);
+        self.text.get(start..end)
+    }
+
     /// Whether `pos` is in a declaration that is only partly read. A problem
     /// there says what the parser missed, and nothing of the text.
     pub(crate) fn is_damaged(&self, pos: Pos) -> bool {
@@ -224,6 +238,7 @@ impl Sources {
             tree: read.nodes,
             errors: read.errors,
             damaged: read.damaged,
+            starts: OnceLock::new(),
         }));
         self.modules.insert(module.into(), id);
         id

@@ -14,16 +14,10 @@ pub struct Around<'a> {
     pub shape: &'a dyn Shape,
 }
 
-/// The line that `pos` is on, without its line feed.
-pub(crate) fn line(source: &Source, pos: Pos) -> Option<&str> {
-    let before = pos.line.checked_sub(1)?;
-    source.text.split('\n').nth(before as usize)
-}
-
 /// The name that `pos` is in, and where it starts. A place after a name's
 /// last byte is not in it.
 pub fn name_at(source: &Source, pos: Pos) -> Option<(Pos, &str)> {
-    let line = line(source, pos)?;
+    let line = source.line(pos.line)?;
     let at = pos.col.checked_sub(1)? as usize;
     let bytes = line.as_bytes();
     let in_name = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_';

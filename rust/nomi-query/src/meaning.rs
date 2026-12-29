@@ -10,7 +10,7 @@ use nomi_syntax::ast::{ImplConformance, Param, TypeKind};
 use nomi_syntax::shape::{cast, View};
 use nomi_syntax::token::Pos;
 
-use crate::place::{line, name_at, nodes_at};
+use crate::place::{name_at, nodes_at};
 use crate::scope::target;
 
 /// Where a name is written: its file, and where it starts.
@@ -37,7 +37,7 @@ pub fn meaning_at(program: &Program, sources: &Sources, file: FileId, pos: Pos) 
     let (start, name) = name_at(&sources[file], pos)?;
     let own = meaning_of(program, file, start, name);
     own.or_else(|| {
-        let line = line(&sources[file], pos)?;
+        let line = sources[file].line(pos.line)?;
         let in_name = |x: char| x.is_ascii_alphanumeric() || x == '_' || x == '.';
         let (before, after) = line.split_at_checked(start.col as usize - 1)?;
         let first = before.len() - before.trim_end_matches(in_name).len();
@@ -62,7 +62,7 @@ pub fn written(program: &Program, sources: &Sources, place: Place, of: Means) ->
     let (file, pos) = place;
     let path = || {
         let Means::Module(_) = of else { return None };
-        let line = line(&sources[file], pos)?;
+        let line = sources[file].line(pos.line)?;
         let in_path = |x: char| x.is_ascii_alphanumeric() || x == '_' || x == ':';
         let (before, after) = line.split_at_checked(pos.col as usize - 1)?;
         let mut at = before.trim_end_matches(in_path).len();
@@ -82,7 +82,7 @@ pub fn written(program: &Program, sources: &Sources, place: Place, of: Means) ->
         let Means::Decl(decl) = of else { return None };
         let whole = program.text(program.decls[decl].name);
         let (owner, _) = whole.rsplit_once('.')?;
-        let line = line(&sources[file], pos)?;
+        let line = sources[file].line(pos.line)?;
         let starts = [pos.col, pos.col.saturating_sub(owner.len() as u32 + 1)];
         let is_it = |x: &u32| {
             let text = x.checked_sub(1).and_then(|x| line.get(x as usize..));
