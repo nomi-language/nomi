@@ -982,10 +982,8 @@ impl<'a> Checker<'_, 'a> {
                     }
                 }
                 Some(Target::Decl(decl)) => self.declaration(pos, decl, callee),
-                Some(Target::Module(file)) => {
-                    self.used(pos, Means::Module(file), None);
-                    Reference::default()
-                }
+                // A file's scope names the files it imports, and itself. They
+                // are no members of it.
                 _ => {
                     let name = self.intern(text);
                     let file = match &object.kind {

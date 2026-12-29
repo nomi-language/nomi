@@ -2065,3 +2065,16 @@ end
 fn odd(n: Int) -> Bool
     n == 1
 end
+
+=== a file named as a member of itself
+import std::io
+
+fn main()
+    io.
+    io.print("a")
+end
+
+fn held()
+    x = io.io
+    _ = x
+end

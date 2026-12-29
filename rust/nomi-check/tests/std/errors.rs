@@ -366,3 +366,11 @@ fn a_walk_of_tasks_that_nothing_reads_is_refused() {
         assert_eq!(errors(&text), expected, "{body}");
     }
 }
+
+/// A file's scope names the files it imports, and itself, and neither is a
+/// member that another file reaches through it.
+#[test]
+fn a_file_is_no_member_of_a_file() {
+    let text = "import std::io\n\nfn main()\n  io.\n  io.print(1)\nend\n";
+    assert_eq!(errors(text), ["5:3 file 'io' has no member 'io'"]);
+}
