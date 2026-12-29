@@ -5,6 +5,9 @@
 //! exports. `tests/runs.txt` lists the records that print the same transcript
 //! and exit with the same status, and `tests/not_yet.txt` the others, each
 //! with the reason. The test fails when either is another.
+//!
+//! The errors of the literals are held to Go's in the same programs, and
+//! `tests/literals.txt` lists each that one side alone reports.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -13,12 +16,12 @@ use std::sync::{Arc, LazyLock};
 use nomi_build::input::Gap;
 use nomi_check::arena::FileId;
 use nomi_check::source::Sources;
-use nomi_compile::{compile, load, Refused};
+use nomi_compile::{check, compile, load, lower, Refused, Setting};
 use nomi_project::{Manifest, Origin, Package, Project, Settings};
 use nomi_syntax::token::Pos;
 
 use json::parse;
-use records::{hold, read, Came, Exports, Made};
+use records::{each, fix_seed, hold, read, Came, Exports, Made};
 
 #[allow(dead_code)]
 #[path = "../../../nomi-build/tests/go/json.rs"]
@@ -64,6 +67,128 @@ fn records_run_the_same() -> Result<(), String> {
     same.and(hold(&tests.join("not_yet.txt"), not_yet))
 }
 
+/// Each program of the checker's export that Go refuses for a literal and
+/// for nothing else. `NOMI_LITERALS_ALL=1` has those that Go accepts too.
+#[test]
+fn literals_are_refused_as_go_refuses_them() -> Result<(), String> {
+    let Some(programs) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
+        return Ok(());
+    };
+    fix_seed();
+    let only = std::env::var("NOMI_BUILD_ONLY").unwrap_or_default();
+    let whole = std::env::var_os("NOMI_LITERALS_ALL").is_some();
+    let index = read(&programs.join("index.json"))?;
+    let index = parse(&index)?;
+    let all = index
+        .list("programs")
+        .iter()
+        .map(|x| (x.text("id"), x.text("dir")));
+    let all: Vec<(&str, &str)> = all.filter(|x| x.0.contains(&only)).collect();
+    let found = each(&all, |(id, dir)| {
+        literal_errors(id, &programs.join(dir), whole)
+    });
+    let (mut same, mut compared, mut differ) = (0, 0, BTreeSet::new());
+    for found in found {
+        let Some((go, own)) = found? else {
+            continue;
+        };
+        compared += 1;
+        if go == own {
+            same += go.len();
+            continue;
+        }
+        let of = |side: &str, own: &[String], other: &[String]| {
+            let own = own.iter().filter(|x| !other.contains(x));
+            own.map(|x| format!("{side}: {x}")).collect::<Vec<_>>()
+        };
+        let lines = [of("go", &go, &own), of("rust", &own, &go)].concat();
+        same += go.iter().filter(|x| own.contains(x)).count();
+        if lines.is_empty() {
+            differ.insert(format!("both, in another order: {}", own.join(" ")));
+        }
+        differ.extend(lines);
+    }
+    println!("programs compared: {compared}");
+    println!(
+        "errors of literals that agree: {same}; lines that differ: {}",
+        differ.len()
+    );
+    if !only.is_empty() {
+        differ.iter().for_each(|x| println!("{x}"));
+        return Ok(());
+    }
+    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+    hold(&tests.join("literals.txt"), differ)
+}
+
+/// Go's errors of a program, and this crate's.
+type Errors = (Vec<String>, Vec<String>);
+
+/// The errors of the literals of a program, Go's and this crate's. None for
+/// one that is wrong in another way, or that is not lowered, and unless
+/// `whole` for one that Go accepts.
+fn literal_errors(id: &str, dir: &Path, whole: bool) -> Result<Option<Errors>, String> {
+    let rows = read(&dir.join("diagnostics.jsonl"))?;
+    let mut go = Vec::new();
+    for row in rows.lines() {
+        let row = parse(row)?;
+        if row.text("phase") != "literal" {
+            if row.text("severity") == "error" {
+                return Ok(None);
+            }
+            continue;
+        }
+        let number = |x: &str| row.int(x);
+        let hints: Vec<&str> = row.list("hints").iter().map(|x| x.str()).collect();
+        go.push(format!(
+            "{id} {}:{}:{}-{}:{} [{}] {} | {}",
+            row.text("file"),
+            number("line"),
+            number("col"),
+            number("end_line"),
+            number("end_col"),
+            row.text("code"),
+            row.text("message"),
+            hints.join(" | "),
+        ));
+    }
+    if go.is_empty() && !whole {
+        return Ok(None);
+    }
+    let (sources, names, manifest) = program(dir)?;
+    let paths = names.iter();
+    let paths = paths.map(|(&file, x)| (file, x.trim_start_matches("<root>/").to_string()));
+    let paths = paths.collect();
+    let Ok(program) = check(&sources, &names) else {
+        return Ok(None);
+    };
+    let setting = Setting {
+        names: &names,
+        paths: &paths,
+        root: ROOT,
+        manifest: manifest.as_deref(),
+    };
+    let own = match lower(&sources, program, setting) {
+        Ok(_) => Vec::new(),
+        Err(Refused::Builder(_)) => return Ok(None),
+        Err(Refused::Checker(all)) => all,
+    };
+    let own = own.iter().map(|x| {
+        format!(
+            "{id} {}:{}:{}-{}:{} [{}] {} | {}",
+            x.path,
+            x.pos.line,
+            x.pos.col,
+            x.end.line,
+            x.end.col,
+            x.code,
+            x.message,
+            x.hints.join(" | "),
+        )
+    });
+    Ok(Some((go, own.collect())))
+}
+
 /// Why a record does not run the same: why the function it came to is not in
 /// the image, or what it did.
 fn reason(came: &Came) -> Option<String> {
@@ -94,7 +219,13 @@ fn reason(came: &Came) -> Option<String> {
 /// out of both.
 fn made(dir: &Path, own: &[u8]) -> Result<Made, String> {
     let (sources, names, manifest) = program(dir)?;
-    let mut made = compile(&sources, &names, ROOT).map_err(|why| match why {
+    let setting = Setting {
+        names: &names,
+        paths: &names,
+        root: ROOT,
+        manifest: manifest.as_deref(),
+    };
+    let mut made = compile(&sources, setting).map_err(|why| match why {
         Refused::Checker(all) => {
             let all = all.iter().map(|x| x.short(&|x| x.to_string()));
             let all: Vec<String> = all.collect();
@@ -178,7 +309,7 @@ fn program(dir: &Path) -> Result<Exported, String> {
         read.push(files);
     }
     let own = project.iter().find(|x| x.key.is_empty());
-    let own = own.and_then(|x| x.manifest.clone());
+    let own = own.ok_or("no file of it parses")?.manifest.clone();
     let project = Project {
         packages: project,
         missing: Vec::new(),

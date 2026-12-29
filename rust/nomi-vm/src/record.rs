@@ -119,10 +119,11 @@ impl Record {
         }
         let mut units = Vec::new();
         for image in &self.images {
+            let lists = self.lists_locales;
             let locales = |program: &mut Program| {
-                program.read_locales_with(match self.lists_locales {
-                    true => |_| Err(Halt::unsupported("locales a record's image leaves out")),
-                    false => |_| every_locale(),
+                program.read_locales_with(move || match lists {
+                    true => Err(Halt::unsupported("locales a record's image leaves out")),
+                    false => every_locale(),
                 });
             };
             let mut unit = match image.load(locales)? {

@@ -60,6 +60,13 @@ pub enum Item {
     Site(u32),
 }
 
+/// A literal whose text is all there is of it.
+pub(crate) struct Fixed {
+    pub item: Item,
+    /// What shows the error it is refused with, when that is no text.
+    pub failure: Option<Item>,
+}
+
 /// What an item is lowered from that its name does not say.
 #[derive(Clone)]
 pub(super) enum Site {
@@ -1203,24 +1210,15 @@ impl Builder<'_> {
             let of = self.literal_function(l, "check")?;
             let ty = self.plain(self.tables.func(of.func).result);
             let item = Item::Check(self.file, name.clone());
-            self.sites
-                .insert(item.clone(), Site::Literal(Rc::clone(l), at, ty));
-            self.symbol(item);
-            if let Some(error) = self.error_type(ty) {
-                self.fails(at, format!("check {name} failure"), error);
-            }
+            self.fixed(&item, l, ty);
         }
         if !fixed || l.checked.is_some() {
             return self.make_literal(at, l);
         }
         let (_, _, ty) = self.literal_target(l)?;
         let item = Item::Literal(self.file, l.name.clone(), self.outside(self.file));
-        self.sites
-            .insert(item.clone(), Site::Literal(Rc::clone(l), at, ty));
+        self.fixed(&item, l, ty);
         let v = self.cell(at, item, ty);
-        if let Some(error) = self.error_type(ty).filter(|&e| !self.is(e, &Type::String)) {
-            self.fails(at, format!("literal {} failure", l.name), error);
-        }
         let Type::Named(decl, _) = &*self.tables.kind(ty) else {
             return Ok(v);
         };
@@ -1245,6 +1243,38 @@ impl Builder<'_> {
         self.jump(at, go_on);
         self.enter(go_on);
         Ok(Val { t: slot, ty: inner })
+    }
+
+    /// Reaches `item`, which answers a `ty` for the text of a literal and
+    /// nothing else, and what shows the error it may answer.
+    pub(crate) fn fixed(&mut self, item: &Item, l: &Rc<body::Literal>, ty: Ty) -> Fixed {
+        let site = Site::Literal(Rc::clone(l), l.at, ty);
+        self.sites.insert(item.clone(), site);
+        self.symbol(item.clone());
+        let error = self.error_type(ty);
+        let failure = error.filter(|&e| !self.is(e, &Type::String)).map(|error| {
+            let (func, _, _) = self.named(item);
+            let failure = Item::Failure(format!("{func} failure").into(), error);
+            let site = Site::Failure(self.file, l.at);
+            self.sites.entry(failure.clone()).or_insert(site);
+            self.symbol(failure.clone());
+            failure
+        });
+        Fixed {
+            item: item.clone(),
+            failure,
+        }
+    }
+
+    /// The literal that `item` is of, in the file it is in, with the type it
+    /// answers.
+    pub(crate) fn literal_of(&self, item: &Item) -> Option<(FileId, Rc<body::Literal>, Ty)> {
+        match (item, self.sites.get(item)?) {
+            (Item::Literal(file, ..) | Item::Check(file, _), Site::Literal(l, _, ty)) => {
+                Some((*file, Rc::clone(l), *ty))
+            }
+            _ => None,
+        }
     }
 
     /// The call of `from_fragments` with the literal's parts.

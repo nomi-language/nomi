@@ -18,11 +18,6 @@ in holding: add ./parts :: the effects of a dependency's code are not said befor
 # What only a debugger's own command line shows.
 dap-terminal missing.sock :: an error of the system is in Rust's words
 
-# Go runs what each typed literal, subtype and checked literal stands for when
-# it loads a program. An image holds those functions, and no engine runs them.
-run dist/dated.nomi :: a typed literal is not checked before the run, which stops at it
-check dist/dated.nomi :: a typed literal is not checked, so the program passes
-
 # Neither command reads a file of std as one of a program.
 repository: types std/json.nomi :: Go refuses the names of std's own types, and Rust the name of std's package
 

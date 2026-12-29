@@ -601,6 +601,19 @@ No crate has a place for the rest yet:
   package that `nomi.toml` names, since the lock did not have it. Only one that
   a dependency brought should have the note. (`Command::update`)
 
+## Literals (`nomi-compile`)
+
+- **A bracket in a string inside a hole moves the place of an error.** The
+  check of a checked literal names a character of its text, and `scanStatic`
+  (`vmhost/checked_literals.go`) finds it in the file by counting the brackets
+  of each hole before it, those in the hole's own strings too. The error of
+  `Plain"ok ${f("}")} and !"` is shown at the start of the literal, and not at
+  its `!`. The parser knows where each hole ends, and should say.
+- **A typed literal in a generic function that nothing calls is not tried.**
+  The builder finds a literal when it lowers the function around it, and lowers
+  a generic one for its calls. `Date"2026-02-34"` in one that no call reaches
+  passes, where a subtype's literal beside it is refused.
+
 ## The command (`nomi-compile`)
 
 - **A `fn main` in a file that is no entry point is reported in the wrong
