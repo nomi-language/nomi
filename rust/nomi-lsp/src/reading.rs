@@ -17,7 +17,7 @@ use serde_json::Value;
 
 use crate::checker::{Ask, Part, Task};
 use crate::document::Document;
-use crate::library::{module_of, Library};
+use crate::library::{is_root, module_of, Library};
 use crate::position::{Lines, Position};
 use crate::view::{View, Views};
 
@@ -84,7 +84,7 @@ impl Reader {
     /// for them however long they take, since a part of the project is no
     /// answer.
     pub fn project(&self, path: &Path, name: &str) -> Vec<Part> {
-        if module_of(path).is_some() {
+        if module_of(path).is_some() || is_root(path) {
             let view = self.library.view();
             let files = view.sources.ids().collect();
             return vec![Part { view, files }];

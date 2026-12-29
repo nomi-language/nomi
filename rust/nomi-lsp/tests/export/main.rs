@@ -14,6 +14,7 @@ use std::cell::RefCell;
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
+use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -518,7 +519,7 @@ struct Names {
     /// The file whose places are written without it.
     document: String,
     open: BTreeMap<String, String>,
-    texts: RefCell<HashMap<String, Rc<str>>>,
+    texts: RefCell<HashMap<String, Rc<Text>>>,
     repository: PathBuf,
 }
 
@@ -528,13 +529,12 @@ impl Names {
             return Value::Null;
         };
         let text = self.text(path);
-        let lines = Lines::new(&text);
-        let range = |x: &Value| Value::from(written(&lines, x));
+        let range = |x: &Value| Value::from(text.written(x));
         let symbol = |x: &Value| {
             let uri = x["location"]["uri"].as_str().unwrap_or_default();
             let file = self.file(uri);
             let text = self.text(&file);
-            let at = written(&Lines::new(&text), &x["location"]["range"]);
+            let at = text.written(&x["location"]["range"]);
             json!({"name": x["name"], "kind": x["kind"], "at": format!("{file}:{at}")})
         };
         let one = |x: &Value| match kind {
@@ -554,7 +554,7 @@ impl Names {
                 json!([range(&x["range"]), self.file(target)])
             }
             "formatting" => {
-                let range = written(&lines, &x["range"]);
+                let range = text.written(&x["range"]);
                 let place = match path == self.document {
                     true => range,
                     false => format!("{path}:{range}"),
@@ -581,7 +581,7 @@ impl Names {
     /// `12:8-12:13` in the file at `path`, and after its name in another.
     fn place(&self, path: &str, location: &Value) -> String {
         let file = self.file(location["uri"].as_str().unwrap_or_default());
-        let at = written(&Lines::new(&self.text(&file)), &location["range"]);
+        let at = self.text(&file).written(&location["range"]);
         match file == path {
             true => at,
             false => format!("{file}:{at}"),
@@ -593,15 +593,15 @@ impl Names {
     }
 
     /// The text of a file, which is read once.
-    fn text(&self, path: &str) -> Rc<str> {
+    fn text(&self, path: &str) -> Rc<Text> {
         if let Some(text) = self.texts.borrow().get(path) {
             return text.clone();
         }
         let read = |x: PathBuf| fs::read_to_string(x).unwrap_or_default();
-        let text: Rc<str> = match self.open.get(path) {
-            Some(text) => text.as_str().into(),
-            None => read(self.path(path)).into(),
-        };
+        let text = Rc::new(Text::new(match self.open.get(path) {
+            Some(text) => text.clone(),
+            None => read(self.path(path)),
+        }));
         self.texts
             .borrow_mut()
             .insert(path.to_string(), text.clone());
@@ -653,16 +653,56 @@ fn outlined(symbol: &Value, range: &impl Fn(&Value) -> Value) -> Value {
     json!(out)
 }
 
-/// `12:8-12:13`
-fn written(lines: &Lines, range: &Value) -> String {
-    let place = |x: &Value| {
-        let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
-        let at = Position {
-            line: number(&x["line"]),
-            character: number(&x["character"]),
+/// A text, with where each of its lines starts.
+struct Text {
+    text: String,
+    starts: Vec<usize>,
+}
+
+impl Deref for Text {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.text
+    }
+}
+
+impl Text {
+    fn new(text: String) -> Text {
+        let ends = text.match_indices('\n').map(|x| x.0 + 1);
+        let starts = std::iter::once(0).chain(ends).collect();
+        Text { text, starts }
+    }
+
+    /// The line `n`, from 1, without its line feed.
+    fn line(&self, n: usize) -> &str {
+        let start = |n: usize| self.starts.get(n).copied();
+        let from = n.checked_sub(1).and_then(start);
+        let from = from.unwrap_or(self.text.len());
+        let end = start(n).map_or(self.text.len(), |x| x - 1);
+        &self.text[from..end.max(from)]
+    }
+
+    /// The position of `pos`. A line is a text of its own to it.
+    fn position(&self, pos: Pos) -> Position {
+        let line = Lines::new(self.line(pos.line as usize));
+        let at = line.position(Pos::new(1, pos.col));
+        let line = pos.line.saturating_sub(1);
+        Position { line, ..at }
+    }
+
+    /// `12:8-12:13`
+    fn written(&self, range: &Value) -> String {
+        let place = |x: &Value| {
+            let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
+            let line = number(&x["line"]) + 1;
+            let at = Position {
+                line: 0,
+                character: number(&x["character"]),
+            };
+            let at = Lines::new(self.line(line as usize)).pos(at);
+            format!("{line}:{}", at.col)
         };
-        let Pos { line, col } = lines.pos(at);
-        format!("{line}:{col}")
-    };
-    format!("{}-{}", place(&range["start"]), place(&range["end"]))
+        format!("{}-{}", place(&range["start"]), place(&range["end"]))
+    }
 }

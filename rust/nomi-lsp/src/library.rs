@@ -147,7 +147,7 @@ pub fn module_of(path: &Path) -> Option<String> {
 }
 
 /// Whether `dir` holds a standard library: `std`, or a version of the copies.
-fn is_root(dir: &Path) -> bool {
+pub fn is_root(dir: &Path) -> bool {
     let name = |x: &Path| x.file_name().and_then(|x| x.to_str()).map(String::from);
     let is_version = |x: String| {
         let is_digit = |x: u8| matches!(x, b'0'..=b'9' | b'a'..=b'f');

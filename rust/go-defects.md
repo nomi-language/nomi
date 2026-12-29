@@ -335,11 +335,19 @@ rows of the export that differ for it:
   write the new name over the path `sqlite::jobs`, which is another file's.
 - **Some of a type's uses with a dot in its name are placed one part late,** so
   a highlight of `Probe.Local` marks `Local) -> B`.
+- **A hierarchy leaves out calls**: those in a parameter's default, those of a
+  re-exported function, and `Display.to_string(e)`, where definition leads to
+  the impl. A call by an alias is marked with the length of the function's own
+  name, and a phrase calls functions at lines that no file has.
 
-It copies this one:
+It copies these:
 
 - **A file's new name leaves the imports inside a body.** `importEntries`
   (`internal/lsp/file_rename.go`) reads the imports at the top of a file alone.
+- **Without a `nomi.toml` a project is one directory.** References and renames
+  asked for in `api/http.nomi` leave out `main.nomi` above it, which imports it.
+  A rename then stops that file compiling. The root should be the folder that
+  the editor has open.
 
 No crate has a place for the rest yet:
 

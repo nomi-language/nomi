@@ -18,7 +18,8 @@
 //! A request gets the ones that are open when it comes and keeps them, so
 //! nothing it reads changes. An outline, a lens, a link and a formatting need
 //! the text alone, and are always of the current one. A check takes a clone of
-//! std's parsed files, adds the program's, and starts from nothing else.
+//! std's parsed files, adds the program's, and starts from nothing else. Of a
+//! file with syntax errors it has what the parser recovers.
 //!
 //! What asks about a name reads a checked program, a [`view::View`]. The
 //! checker makes one at each check and never changes it. A request gets it
@@ -46,7 +47,9 @@
 //! It answers what [`server`] says when it starts and nothing else. A manifest
 //! or a catalog that is open and not saved is read from the disk, and an import
 //! finds no document that was never saved. The settings of the inlay hints are
-//! kept, and no hint is made. The label of a record's field is known at its own
+//! kept, and no hint is made. A pattern of an `embed` leads to no file: the
+//! checker says which files the whole declaration holds, and not which pattern
+//! matched one. The label of a record's field is known at its own
 //! place alone: no declaration joins it to the others, so it has no references
 //! and a rename refuses it.
 

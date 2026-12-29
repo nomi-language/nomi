@@ -2,15 +2,13 @@
 //! program, and why the ones that are not Go's are not.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
 
-use nomi_lsp::position::Lines;
 use nomi_lsp::uri;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::token::{Pos, TokenKind};
 use serde_json::{json, Value};
 
-use crate::{written, Client, Failed, Names, Row};
+use crate::{Client, Failed, Names, Row};
 
 /// The kinds, each with its method. There are many rows of them, so the list
 /// has how many of a program's differ for one reason.
@@ -187,7 +185,7 @@ impl Names {
         let file = self.file(x["uri"].as_str().unwrap_or_default());
         let place = json!({"uri": x["uri"], "range": x["selectionRange"]});
         let text = self.text(&file);
-        let range = |x: &Value| written(&Lines::new(&text), x);
+        let range = |x: &Value| text.written(x);
         let mut out = json!({
             "name": x["name"],
             "kind": x["kind"],
@@ -209,7 +207,7 @@ impl Names {
         };
         let text = self.text(&file);
         let ranges = x["fromRanges"].as_array().into_iter().flatten();
-        let ranges = ranges.map(|x| written(&Lines::new(&text), x));
+        let ranges = ranges.map(|x| text.written(x));
         let mut out = self.item(end);
         out["calls"] = ranges.collect();
         out
@@ -228,7 +226,7 @@ impl Names {
     fn position(&self, path: &str, at: &str) -> Option<Value> {
         let (line, col) = at.split_once(':')?;
         let pos = Pos::new(line.parse().ok()?, col.parse().ok()?);
-        let at = Lines::new(&self.text(path)).position(pos);
+        let at = self.text(path).position(pos);
         Some(json!({"line": at.line, "character": at.character}))
     }
 
@@ -238,7 +236,7 @@ impl Names {
             if answer.is_null() {
                 return Value::Null;
             }
-            let range = written(&Lines::new(&self.text(path)), &answer["range"]);
+            let range = self.text(path).written(&answer["range"]);
             return json!({"range": range, "name": answer["placeholder"]});
         }
         if matches!(kind, "rename" | "file_rename") {
@@ -257,7 +255,7 @@ impl Names {
             "highlight" => {
                 let text = self.text(path);
                 let mark = if x["kind"] == json!(3) { "=" } else { "" };
-                Value::from(written(&Lines::new(&text), &x["range"]) + mark)
+                Value::from(text.written(&x["range"]) + mark)
             }
             "calls" => self.item(x),
             "incoming_calls" | "outgoing_calls" => self.call(path, x),
@@ -276,7 +274,7 @@ impl Names {
         let file = parts.next().unwrap_or(path).to_string();
         let (last, until) = end.split_once(':')?;
         let text = self.text(&file);
-        let of = text.split('\n').nth(line - 1).unwrap_or_default();
+        let of = text.line(line);
         let is_one = last.parse() == Ok(line);
         let until: usize = until.parse().ok()?;
         let end = if is_one { until - 1 } else { of.len() };
@@ -298,7 +296,14 @@ impl Names {
         if let Some(why) = self.known(kind, &path, at, own, of_go) {
             return why;
         }
-        if std::env::var("NOMI_LSP_SHOW").is_ok_and(|x| x == kind || x == "places") {
+        // One of std beside no other has no module that it imports.
+        if id.starts_with("broken/std/") {
+            return "Go takes a name for std's when its import leads nowhere".into();
+        }
+        let is_wrong = ["broken/", "snippets/"].iter().any(|x| id.starts_with(x))
+            || self.text(&path).contains("// expect type-error");
+        let shown = std::env::var("NOMI_LSP_SHOW");
+        if shown.is_ok_and(|x| x == kind || x == "places" && !is_wrong) {
             let line = at.split(':').next().and_then(|x| x.parse::<usize>().ok());
             let text = self.text(&path);
             let line = text.lines().nth(line.unwrap_or(1) - 1);
@@ -311,7 +316,10 @@ impl Names {
             };
             println!("{kind} {id} {at} | {line}\n  own {own}\n  go  {of_go}\n  {to}");
         }
-        "another answer".to_string()
+        match is_wrong {
+            true => "a program with an error, which Go goes on past another way".to_string(),
+            false => "another answer".to_string(),
+        }
     }
 
     /// The reason for a difference that is known.
@@ -323,9 +331,6 @@ impl Names {
         own: &Value,
         of_go: &Value,
     ) -> Option<String> {
-        if self.is_other_std() {
-            return Some("a text of std that is not the server's own has no program".into());
-        }
         if kind == "file_rename" {
             return self.known_of_files(own, of_go);
         }
@@ -359,7 +364,7 @@ impl Names {
         if kind == "implementation" && of_gos.iter().all(|x| x.file.ends_with(".toml")) {
             return Some("Go answers a parameter of a phrase as it does the phrase".into());
         }
-        if of_gos.iter().all(|x| x.file == "<std>/html.nomi") && mine.is_empty() {
+        if of_gos.iter().all(|x| x.file.ends_with("html.nomi")) && mine.is_empty() {
             return Some("Go leads a place in an `Html` literal to what writes its slot".into());
         }
         if mine.is_empty() {
@@ -404,7 +409,10 @@ impl Names {
                 _ if !x.is_name || !x.text.contains(&word) => {
                     "Go has a place that does not write the name"
                 }
-                _ if is_led && mine.iter().any(|y| y.text == x.text && y.file != x.file) => {
+                _ if is_led && x.text == word && mine.iter().any(is_asked) => {
+                    "Go joins things that share a name"
+                }
+                _ if is_led && mine.iter().any(|y| y.text == x.text && y != *x) => {
                     "Go has another function of the name than the one that runs"
                 }
                 _ => return None,
@@ -429,14 +437,6 @@ impl Names {
         (!why.is_empty()).then(|| why.join("; "))
     }
 
-    /// Whether the document is a file of std with another text than on the
-    /// disk, which is the one that the server has built in.
-    fn is_other_std(&self) -> bool {
-        let path = self.path(&self.document);
-        let is_std = path.starts_with(self.repository.join("std"));
-        is_std && fs::read_to_string(path).is_ok_and(|x| x != *self.text(&self.document))
-    }
-
     /// Whether the program may import a document that was never saved.
     fn unsaved(&self) -> Option<String> {
         let mut open = self.open.keys().filter(|x| **x != self.document);
@@ -447,11 +447,13 @@ impl Names {
     /// Why the edits for a file's new name are others than Go's.
     fn known_of_files(&self, own: &Value, of_go: &Value) -> Option<String> {
         let (own, of_go) = (own.as_array()?, of_go.as_array()?);
+        let read = |x: &Value| self.read(&self.document, x[0].as_str()?);
+        let names: BTreeSet<String> = own.iter().filter_map(read).map(|x| x.text).collect();
         let mut why = BTreeSet::new();
         for edit in of_go.iter().filter(|x| !own.contains(x)) {
-            let place = self.read(&self.document, edit[0].as_str()?)?;
+            let place = read(edit)?;
             why.insert(match () {
-                _ if place.text.contains("::") || !place.is_name => {
+                _ if !names.contains(&place.text) => {
                     "Go writes the new name over a path that goes on below the file"
                 }
                 _ if place.file.starts_with('_') => "Go edits a folder that no other request reads",
@@ -470,7 +472,7 @@ impl Names {
         let (line, col) = at.split_once(':')?;
         let (line, col): (usize, usize) = (line.parse().ok()?, col.parse().ok()?);
         let text = self.text(path);
-        let line = text.split('\n').nth(line - 1)?.get(col - 1..)?;
+        let line = text.line(line).get(col - 1..)?;
         let token = lex(line.as_bytes()).into_iter().next()?;
         let is_name = matches!(token.kind, TokenKind::Ident | TokenKind::TypeIdent);
         let len = line.find(|x: char| !x.is_alphanumeric() && x != '_');
@@ -491,6 +493,9 @@ fn refusal(own: &Value, of_go: &Value, word: Option<&str>) -> Option<String> {
         _ if word == Some("old") => "Go renames `old`, which is a word of the language",
         _ if is(&own, "part of an import path") && of_go.is_none() => {
             "Go renames a part of an import path"
+        }
+        _ if is(&own, "outside this project") && of_go.is_none() => {
+            "Go renames a field that another package declares"
         }
         _ if is(&own, "in the standard library") && of_go.is_none() => {
             "Go renames a field that std declares"
