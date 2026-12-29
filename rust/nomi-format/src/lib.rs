@@ -39,7 +39,7 @@ mod string;
 mod tree;
 mod types;
 
-use nomi_syntax::ast::{AttachedTest, ImportStmt, Node};
+use nomi_syntax::ast::{AttachedTest, ImportStmt, Node, NodeKind};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::{lex, shebang};
 use nomi_syntax::parser::{parse_file, File};
@@ -89,6 +89,20 @@ pub fn render_import(import: &ImportStmt) -> String {
     import::sort_names(&mut sorted);
     let body = import::emit_body(&sorted);
     layout::render(&body, doc::WIDTH)
+}
+
+/// `imports` sorted, each on lines of its own. They are grouped as they are,
+/// and what is no import, and any comment above one, is left out.
+pub fn render_imports(mut imports: Vec<Node>) -> String {
+    import::sort_runs(&mut imports);
+    import::unwrap_single_blocks(&mut imports);
+    let lines = imports.iter().filter_map(|x| match &x.kind {
+        NodeKind::ImportStmt(x) => Some(import::emit_import(x)),
+        NodeKind::ImportBlock(x) => Some(import::emit_import_block(x)),
+        _ => None,
+    });
+    let lines = lines.map(|x| layout::render(&x, doc::WIDTH));
+    lines.collect::<Vec<_>>().join("\n")
 }
 
 /// The code of a test in a doc comment, without the `//!` before each line.
