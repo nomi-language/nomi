@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::LazyLock;
 
 use nomi_build::input::Gap;
 use nomi_check::arena::FileId;
@@ -83,9 +82,8 @@ impl From<Refused> for Unmade {
 }
 
 fn std_sources() -> Result<&'static Sources, Unmade> {
-    static STD: LazyLock<Result<Sources, Failure>> = LazyLock::new(crate::std::sources);
     let of_std = |why: &Failure| why.clone().at(Pos::default()).to_string();
-    STD.as_ref().map_err(|why| Unmade::Other(of_std(why)))
+    crate::std::shared().map_err(|why| Unmade::Other(of_std(why)))
 }
 
 /// Reads the program that starts in the file at `entry`.

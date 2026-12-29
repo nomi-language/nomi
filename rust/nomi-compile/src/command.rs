@@ -22,6 +22,8 @@ mod program;
 mod run;
 mod test;
 
+pub(crate) use files::{in_go, shown};
+
 /// The status that a command ends the process with, or the error it ends
 /// with, which is status 1.
 type Ended = Result<u8, String>;
@@ -90,14 +92,38 @@ const SEE_HELP: &str = "run `nomi help` for usage";
 /// The depth of an expression is the depth of the calls that read it.
 const STACK: usize = 256 << 20;
 
+/// Why nothing came of [`on_its_own_stack`].
+pub(crate) enum Broken {
+    Panic,
+    Thread(std::io::Error),
+}
+
+impl std::fmt::Display for Broken {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Broken::Panic => f.write_str("the compiler broke down"),
+            Broken::Thread(why) => why.fmt(f),
+        }
+    }
+}
+
+/// Does what reads expressions of any depth, on a thread with room for it.
+pub(crate) fn on_its_own_stack<T: Send>(work: impl FnOnce() -> T + Send) -> Result<T, Broken> {
+    std::thread::scope(|scope| {
+        let thread = std::thread::Builder::new().stack_size(STACK);
+        let thread = thread.spawn_scoped(scope, work).map_err(Broken::Thread)?;
+        thread.join().map_err(|_| Broken::Panic)
+    })
+}
+
 /// Runs the command that `args`, the words after the program's name, ask for,
 /// over this process's streams, and answers the status to exit with.
 pub fn run(args: Vec<String>) -> u8 {
-    let thread = std::thread::Builder::new().stack_size(STACK);
-    let ended = match thread.spawn(move || command(&args)).map(|x| x.join()) {
-        Ok(Ok(ended)) => ended,
-        Ok(Err(_)) => return 2, // the panic has said why
-        Err(why) => Err(format!("nomi: {why}")),
+    crate::compiler::register();
+    let ended = match on_its_own_stack(|| command(&args)) {
+        Ok(ended) => ended,
+        Err(Broken::Panic) => return 2, // it has said why
+        Err(Broken::Thread(why)) => Err(format!("nomi: {why}")),
     };
     ended.unwrap_or_else(|why| {
         say(Standard::Error, &why);

@@ -136,6 +136,46 @@ pub fn starting_in(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loa
     read(std, walk, reading)
 }
 
+/// A program with files that are not on the disk.
+pub struct Held<'h> {
+    /// The directory that its imports are found from.
+    pub root: &'h Path,
+    /// The module it starts in, which is one of `files`.
+    pub entry: &'h str,
+    /// The text of each module, which stands before a file on the disk.
+    pub files: &'h BTreeMap<String, String>,
+    /// What stands in the place of the manifest at `root`.
+    pub manifest: Option<Manifest>,
+}
+
+/// Reads such a program, and adds it to `std`. A file that has syntax errors
+/// is read past them.
+pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
+    let settings = Settings::of_command(locale_data);
+    let project = Project::load(of.root, &settings);
+    let mut project = project.map_err(|why| Unread::Disk(why.to_string()))?;
+    let own = &mut project.packages[0];
+    if let Some(manifest) = of.manifest {
+        own.names.insert(manifest.name.clone(), String::new());
+        own.manifest = Some(Arc::new(manifest));
+    }
+    let root = own.root.clone();
+    let at = |module: &str| root.join(format!("{module}.nomi"));
+    let texts = of.files.iter().map(|(module, text)| (at(module), text));
+    let texts: BTreeMap<PathBuf, &String> = texts.collect();
+    let reading = Reading {
+        settings,
+        bound: None,
+        text: &|path| match texts.get(path) {
+            Some(text) => Ok(text.to_string()),
+            None => fs::read_to_string(path),
+        },
+    };
+    let mut walk = Walk::of(project, root.clone(), &at(of.entry));
+    walk.held = texts.keys().cloned().collect();
+    read(std, walk, &reading)
+}
+
 /// The files that the program in `entry` loads beside it, as far as its
 /// project and its text can be read.
 pub fn beside(entry: &Path) -> Vec<PathBuf> {
@@ -165,6 +205,8 @@ pub fn beside(entry: &Path) -> Vec<PathBuf> {
 struct Walk {
     project: Project,
     root: PathBuf,
+    /// The files that stand before the disk's ([`Held`]).
+    held: HashSet<PathBuf>,
     seen: HashSet<String>,
     work: Vec<(Target, PathBuf)>,
 }
@@ -181,6 +223,10 @@ impl Walk {
     fn new(entry: &Path, reading: &Reading) -> Result<Walk, Problem> {
         let root = files::root_of(entry, reading.bound);
         let project = Project::load(&root, &reading.settings)?;
+        Ok(Walk::of(project, root, entry))
+    }
+
+    fn of(project: Project, root: PathBuf, entry: &Path) -> Walk {
         let module = entry.with_extension("");
         let module = module.strip_prefix(&root).unwrap_or(&module);
         let module = module.iter().map(|x| x.to_string_lossy().into_owned());
@@ -189,12 +235,13 @@ impl Walk {
             path: module.collect(),
             is_named: false,
         };
-        Ok(Walk {
+        Walk {
             project,
             root,
+            held: HashSet::new(),
             seen: HashSet::new(),
             work: vec![(start, entry.to_path_buf())],
-        })
+        }
     }
 
     fn next(&mut self) -> Option<Next> {
@@ -213,7 +260,16 @@ impl Walk {
 
     /// Goes on to what the imports of a file in `package` lead to.
     fn follow(&mut self, tree: &[Node], package: usize) {
-        self.work.extend(imported(tree, &self.project, package));
+        let found = imported(tree, package, &self.project, &|x| self.file(x));
+        self.work.extend(found);
+    }
+
+    fn file(&self, target: &Target) -> Option<PathBuf> {
+        let held = self.root.join(target.path.join("/") + ".nomi");
+        match target.package == 0 && self.held.contains(&held) {
+            true => Some(held),
+            false => self.project.file(target),
+        }
     }
 }
 
@@ -228,6 +284,7 @@ fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unre
         let key = &walk.project.packages[next.package].key;
         let file = match sources.add(key, &next.module, &text) {
             Ok(file) => file,
+            Err(_) if !walk.held.is_empty() => sources.add_broken(key, &next.module, &text),
             Err(why) if sources.entry.is_none() => {
                 let all = every_error(&text, why.at(Pos::default()));
                 let all = of_syntax(&next.path, &text, &all);
@@ -351,11 +408,16 @@ fn disk(path: &Path, why: io::Error) -> Unread {
     Unread::Disk(format!("{}: {why}", path.display()))
 }
 
-/// The files that the imports in `tree`, a file of the package at `from`, lead to:
-/// what each path names, and what is used below the name it binds. A path's
+/// The files, each found with `file`, that the imports in `tree`, a file of
+/// the package at `from`, lead to: what each path names, and what is used below the name it binds. A path's
 /// last names can be declarations of the module that the ones before them
 /// name.
-fn imported(tree: &[Node], project: &Project, from: usize) -> Vec<(Target, PathBuf)> {
+fn imported(
+    tree: &[Node],
+    from: usize,
+    project: &Project,
+    file: &dyn Fn(&Target) -> Option<PathBuf>,
+) -> Vec<(Target, PathBuf)> {
     let mut out = Vec::new();
     for node in tree {
         walk(node.view(), &mut |_, shape| {
@@ -370,7 +432,7 @@ fn imported(tree: &[Node], project: &Project, from: usize) -> Vec<(Target, PathB
             let names: Vec<&str> = names.collect();
             let find = |path: &[&str]| {
                 let target = project.target(from, path)?;
-                let file = project.file(&target)?;
+                let file = file(&target)?;
                 Some((target, file))
             };
             let least = (import.file_segments as usize).max(1);

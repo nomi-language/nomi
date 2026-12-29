@@ -10,7 +10,7 @@ use nomi_rt::{hash_key, Find, Halt, List, Map, RecordKind, Shared, Step, Value, 
 
 use crate::drive::{Drive, Pumped};
 use crate::failure;
-use crate::output::Output;
+use crate::output::{write_standard, Output};
 use crate::parts::whole_payload;
 use crate::program::{Failure, Program};
 use crate::render::row_text;
@@ -68,6 +68,34 @@ pub fn run_on(program: &Shared<Program>, steps: u64, pace: impl Into<Pace>, host
         outcome: ended(Stop::unended()),
         output: Output::default(),
     })
+}
+
+/// Runs a program for another one, with no arguments and no input, and answers
+/// what it printed, or how it failed. It is given `env` beside the process's
+/// environment. What it writes to standard error goes to the process's.
+pub fn run_for_another(
+    program: &Shared<Program>,
+    env: Vec<(String, String)>,
+) -> Result<Result<Vec<u8>, String>, Outcome> {
+    let printed = Arc::new(Mutex::new(Vec::new()));
+    let to = printed.clone();
+    let host = Host {
+        env,
+        output: Some(Box::new(move |on, octets| match on {
+            Standard::Output => locked(&to).extend_from_slice(octets),
+            Standard::Error => write_standard(on, octets),
+        })),
+        ..Host::default()
+    };
+    let pace = Pace::from(Clock::Real);
+    let world = Shared::new(World::new(program.clone(), u64::MAX, pace, host));
+    let mut line = MainLine::new(world.clone());
+    let drive = Drive::start(world, async move { run_main(&mut line).await });
+    drive.finish(pace.workers);
+    let ending = drive.take().unwrap_or_else(|| Err(Stop::unended()));
+    let error = ending.map_err(ended)?.error;
+    let printed = std::mem::take(&mut *locked(&printed));
+    Ok(error.map_or(Ok(printed), Err))
 }
 
 /// A program's run that whoever holds it drives, a pump at a time. It needs
@@ -164,6 +192,8 @@ pub(crate) struct Ending {
     pub(crate) status: i32,
     /// What its failure prints.
     pub(crate) report: String,
+    /// The failure in short, for a program that ran this one.
+    error: Option<String>,
     /// The report is the program's own, an `Exit`'s or a failed assertion's,
     /// and says nothing of a cleanup that fails.
     own: bool,
@@ -174,6 +204,7 @@ impl Ending {
         Ending {
             status: 0,
             report: String::new(),
+            error: None,
             own: false,
         }
     }
@@ -181,6 +212,7 @@ impl Ending {
     fn failed(report: String) -> Ending {
         Ending {
             status: 1,
+            error: Some(report.clone()),
             report,
             own: false,
         }
@@ -218,6 +250,11 @@ pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
         }
     }
     let failures = clean_up(line).await?;
+    let error = ending.as_ref().and_then(|x| x.error.clone());
+    let error = match (error, &failures) {
+        (Some(error), Some(failures)) => Some(format!("{error}; cleanup error: {failures}")),
+        (error, failures) => error.or_else(|| failures.clone()),
+    };
     let mut ending = match (ending.take(), failures) {
         (None, None) => Ending::ok(),
         (None, Some(failures)) => Ending::failed(format!("nomi: {failures}")),
@@ -232,6 +269,7 @@ pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
     if let Some((_, status)) = stopped {
         ending.status = status;
     }
+    ending.error = error;
     if !ending.report.is_empty() {
         ending.report.push('\n');
     }
@@ -282,6 +320,7 @@ async fn main_run(line: &mut MainLine) -> Result<Ending, Stop> {
         return Ok(Ending {
             status: 1,
             report: report.trim_end_matches('\n').to_owned(),
+            error: Some(assertion.to_string()),
             own: true,
         });
     }
@@ -316,8 +355,11 @@ pub(crate) async fn boot(
 /// and the scope its tasks run on.
 fn startup(line: &MainLine) -> Result<Value, Halt> {
     let mut env = Map::default();
-    for (name, value) in std::env::vars_os() {
-        let [name, value] = [name, value].map(|text| Value::string(&*text.to_string_lossy()));
+    let own = std::env::vars_os();
+    let own = own.map(|x| <[_; 2]>::from(x).map(|x| x.to_string_lossy().into_owned()));
+    let given = line.world.env.iter().cloned().map(<[_; 2]>::from);
+    for [name, value] in own.chain(given) {
+        let [name, value] = [name, value].map(Value::string);
         let mut find = Find::new(*hash_key(), env, name);
         // No impl takes part in a String key.
         env = match find.step(&(), None)? {
@@ -347,6 +389,7 @@ async fn failed(line: &mut MainLine, payload: Value, failure: &Failure) -> Resul
             (Some(Value::Int(code)), Some(Value::String(message))) => Ok(Ending {
                 status: code.saturated() as i32,
                 report: message.to_string(),
+                error: Some(message.to_string()),
                 own: true,
             }),
             _ => Err(malformed("an Exit without a code and a message")),
@@ -463,6 +506,42 @@ mod tests {
             outcome(&program).2,
             format!("line 9: unreachable: main; cleanup error: {report}")
         );
+    }
+
+    #[test]
+    fn a_program_that_another_ran_answers_its_output_or_its_error() {
+        let another = |program| run_for_another(&program, Vec::new());
+        let ends = booted(false, |f| f.unit());
+        assert_eq!(another(ends), Ok(Ok(b"second\nfirst\n".to_vec())));
+        let cleanup = "cleanup error: line 7: deferred cleanup failed: line 3: \
+                       unreachable: closed; cleanup error: line 6: deferred cleanup \
+                       failed: line 3: unreachable: closed";
+        // Unlike the report of one, the error is a line, with the cleanup's.
+        let asserts = booted(true, |f| {
+            f.line = 9;
+            let no = f.bool(false);
+            f.assert(nomi_image::AssertKeyword::Assert, no, "no");
+        });
+        let error = format!("line 9: assertion failed; {cleanup}");
+        assert_eq!(another(asserts), Ok(Err(error)));
+        // Another may ask for its own environment.
+        let mut b = Build::new();
+        let [app, boot, main] = ["m.App", "boot", "main"].map(|n| b.symbol(n));
+        b.func(boot, 1, false, |f| {
+            let env = f.field(Temp(1), "env");
+            let app = f.structure(app, &["env"], &[env]);
+            let ok = f.ok(app);
+            f.ret(ok);
+        });
+        b.boot(boot);
+        b.func(main, 0, false, |f| {
+            let env = f.app_field("$env");
+            f.show(env);
+            f.unit();
+        });
+        let env = vec![("NOMI_ANOTHER".to_owned(), "given".to_owned())];
+        let out = run_for_another(&b.program(), env).unwrap().unwrap();
+        assert!(utf8(out).contains("NOMI_ANOTHER => given"));
     }
 
     #[test]
