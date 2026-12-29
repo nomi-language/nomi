@@ -73,19 +73,23 @@ pub fn tokens(program: &Program, sources: &Sources, file: FileId) -> Vec<Token> 
     for (id, decl) in program.decls.iter() {
         if decl.file == file && decl.node.is_some() {
             add(decl.pos, Some(kind_of_decl(program, id)));
-            let name = program.names.text(decl.name);
+            let name = program.text(decl.name);
             if name.contains('.') && !is_member(program, id) {
                 dotted.insert(decl.pos, name.len());
             }
         }
     }
     for (_, local) in program.locals.iter().filter(|x| x.1.file == file) {
-        add(local.pos, Some(kind_of_local(local.kind)));
+        // One that is a type alone has no name in the text.
+        let name = name_at(&sources[file], local.pos).map(|x| x.1);
+        if name == Some(program.text(local.name)) {
+            add(local.pos, Some(kind_of_local(local.kind)));
+        }
     }
     for (id, param) in program.types.params.iter() {
         // An impl that `derive` makes has the parameters of its type.
         let name = name_at(&sources[file], param.pos).map(|x| x.1);
-        if param.file == file && name == Some(program.names.text(param.name)) {
+        if param.file == file && name == Some(program.text(param.name)) {
             add(param.pos, kind_of(program, Means::Param(id)));
         }
     }
