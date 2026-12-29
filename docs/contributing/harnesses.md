@@ -444,11 +444,9 @@ NOMI_ENGINE=rust NOMI_ENGINE_BIN=rust/target/release/nomi-engine nomi run <file>
 there with `unsupported: host compiler.check`. `nomi-engine-compiler` is the
 same engine with the Rust compiler in it, and `NOMI_ENGINE_BIN` can name it. It
 is a binary of `nomi-compile`, since `nomi-vm` does not depend on the compiler:
-the binary registers one (`nomi_host::compile_with`), and `nomi-rs` does the
-same (`rust/nomi-compile/src/compiler.rs`). `compiler.hover` is unsupported in
-both. An image that the Go `nomi test` writes names no project root, so in one
-of its tests `compiler.run_file` answers an error, and a source finds no
-package or file of the project.
+the binary registers one (`nomi_host::compile_with`), and `nomi-rs` and
+`nomi-dap` do the same (`rust/nomi-compile/src/compiler.rs`). `compiler.hover`
+is unsupported in all three.
 
 ```sh
 cargo build --release --manifest-path rust/Cargo.toml -p nomi-compile --bin nomi-engine-compiler
@@ -499,9 +497,11 @@ runs the program as `nomi-engine run` does and every argument is the program's.
 The file needs neither `nomi` nor `nomi-engine` where it runs. The image, with
 the files the program embeds, is read into memory at the start.
 
-`nomi build` refuses `--web`, `--no-vm`, a `--target` other than the machine's
-own, and a program that uses `std::compiler`. `nomi build-vm` is
-refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
+A program that uses `std::compiler` is appended to the `nomi-engine-compiler`
+beside the engine, and without one there `nomi build` says that it needs one.
+
+`nomi build` refuses `--web`, `--no-vm` and a `--target` other than the
+machine's own. `nomi build-vm` is refused whole. An executable started with `NOMI_PROFILE` stops with status 3.
 
 On macOS the linker signs the engine's binary ad hoc, as Go's does `nomi-vm`.
 The appended bytes are not under the signature. The system runs the file all the
@@ -1246,17 +1246,21 @@ and `NOMI_EFFECTS_DIFFER=<file>` writes both sides of each row that differs.
 
 ### The Rust command
 
-The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `fmt` and
-`build`, with no Go. The commands are `nomi_compile::command`, and the binary only calls
-it. It is not a user's command. It refuses the other commands of `nomi`, and
-each flag it does not do, by name. It exits with 1 where `nomi` does, and with 3
+The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
+`fmt`, `add`, `remove`, `update`, `fetch`, `outdated`, `lsp` and `dap`, with no
+Go. It is the crate `nomi-cli`, whose `main.rs` has the one table of commands.
+Those that load a program are in `nomi_compile::command`. The package commands
+are `nomi_project::packages`, the servers `nomi-lsp` and `nomi-dap`. `nomi-dap`
+builds on Unix only, and so does `nomi-rs`. It is not a user's command. It
+refuses the other commands of `nomi`, and each flag it does not do, by name. It exits with 1 where `nomi` does, and with 3
 when the program needs something that the Rust compiler or engine lacks. Its
 `check` reports each function that `nomi-build` has a gap for as an error at its
 source. It lowers every function of the program, so it may report one that
-nothing reaches, and it does not see what only the engine lacks.
+nothing reaches, and it does not see what only the engine lacks. Its `test`
+reports a test that has such a gap as `BLOCKED`, and exits with 1.
 
 ```sh
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- test tests/02-testing
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-cli -- test tests/02-testing
 ```
 
 `nomi-rs build` attaches the image to the engine binary, `nomi-engine`. It takes
@@ -1264,18 +1268,20 @@ the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
 `PATH`. A program that uses `std::compiler` is attached to the
 `nomi-engine-compiler` beside that one. `--image` writes the image alone.
 
-`commands_do_the_same` (`rust/nomi-compile/tests/commands/main.rs`) runs each
+`commands_do_the_same` (`rust/nomi-cli/tests/commands/main.rs`) runs each
 command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
 requires the same standard output, standard error and exit status, and the same
 files left behind. `differ.txt` lists the lines that differ, each with its
 reason, and the test fails when that list is another. `programs.rs` holds the
-small programs that the lines name. A new flag or message gets a line. Both
-paths are absolute, and without `NOMI_GO` the test checks nothing:
+small programs that the lines name. A new flag or message gets a line. No
+request leaves the machine: a line that names a package names one of
+`example.com`, which `NOMI_TEST_PACKAGE_HOSTS` puts at a port of this machine
+where nothing listens. Both paths are absolute, and without `NOMI_GO` the test checks nothing:
 
 ```sh
 go build -o <go nomi> ./cmd/nomi
 cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm -p nomi-compile
-NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test commands -- --nocapture
+NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test commands -- --nocapture
 ```
 
 `NOMI_BUILD_ONLY=<text>` runs only the lines that hold the text, and prints what

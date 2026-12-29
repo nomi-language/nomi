@@ -2,7 +2,9 @@
 // nomi-engine), in the place of internal/vm, for `nomi run`, `nomi test` and
 // `nomi dap` under NOMI_ENGINE=rust. `nomi build` appends a program to the engine's binary
 // as it does to nomi-vm, and the engine finds it there
-// (rust/nomi-vm/src/attached.rs).
+// (rust/nomi-vm/src/attached.rs). A program that uses std::compiler is appended
+// to the nomi-engine-compiler beside it, which has the compiler
+// ([Engine.WithCompiler]).
 //
 // The compiler writes a program's image (vmhost.Program.EngineImage) to a
 // file, and the engine runs it with this process's standard streams,

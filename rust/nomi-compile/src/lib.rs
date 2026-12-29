@@ -16,8 +16,8 @@
 //! [`effects`] walks the image for the effects that the program can have, and
 //! holds it to its `nomi.toml`'s lists.
 //!
-//! [`command`] is the `nomi` command over these: it finds a program, compiles
-//! it, and runs it, tests it or writes it as an executable. [`compiler`] is
+//! [`command`] has the commands of `nomi` over these: they find a program,
+//! compile it, and run it, test it or write it as an executable. [`compiler`] is
 //! what a program that runs reaches through `std::compiler`.
 //!
 //! The adapter decides nothing. What neither the syntax nor the checker says

@@ -30,4 +30,4 @@ pub use nomi_text::diff::replay_header;
 pub use nomi_text::literal::unquote_string_literal;
 
 pub use layout::{format_assertion_failure, format_early_return_failure, write_assertion_failure};
-pub use report::{case_label, ok_line, Case, CaseCount, Counts, LoadFailure, Reporter};
+pub use report::{case_label, ok_line, Blocked, Case, CaseCount, Counts, LoadFailure, Reporter};

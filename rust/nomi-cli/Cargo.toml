@@ -1,0 +1,20 @@
+[package]
+name = "nomi-cli"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "nomi-rs"
+path = "src/main.rs"
+
+[dependencies]
+nomi-compile = { path = "../nomi-compile" }
+nomi-dap = { path = "../nomi-dap" }
+nomi-host = { path = "../nomi-host" }
+nomi-lsp = { path = "../nomi-lsp" }
+nomi-project = { path = "../nomi-project" }
+nomi-syntax = { path = "../nomi-syntax" }
+nomi-text = { path = "../nomi-text" }
+nomi-vm = { path = "../nomi-vm" }
