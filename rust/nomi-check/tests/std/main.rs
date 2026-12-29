@@ -95,7 +95,7 @@ fn std_sources() -> Sources {
     static STD: LazyLock<Sources> = LazyLock::new(|| {
         let mut sources = Sources::default();
         add_modules(&mut sources, &std_dir(), "std");
-        sources.set_locale_data(locale_data());
+        sources.set_locale_data(locale_data);
         sources
     });
     STD.clone()

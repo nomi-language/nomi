@@ -14,10 +14,8 @@ const MODULES: &[(&str, &str)] = &include!(concat!(env!("OUT_DIR"), "/modules.rs
 /// Std's files, parsed. A program's own are added to them.
 pub fn sources() -> Result<Sources, Failure> {
     let mut sources = Sources::default();
-    for (module, text) in MODULES {
-        sources.add("std", module, text)?;
-    }
-    sources.set_locale_data(locale_data());
+    sources.add_all("std", MODULES)?;
+    sources.set_locale_data(locale_data);
     Ok(sources)
 }
 

@@ -4,6 +4,7 @@
 //! fills names syntax by a file and a node's id, and a stage that needs the
 //! syntax itself walks the tree here.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use nomi_locale::Data;
@@ -190,8 +191,8 @@ pub struct Sources {
     catalogs: HashMap<(FileId, Box<str>), Arc<Translations>>,
     /// The packages in the program's own directory, beside its own.
     held: HashSet<Box<str>>,
-    /// What is known of every locale.
-    pub(crate) locale_data: Option<&'static Data>,
+    /// What reads what is known of every locale.
+    pub(crate) locale_data: Option<fn() -> &'static Data>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
 }
@@ -206,6 +207,50 @@ impl Sources {
             damaged: Vec::new(),
         };
         Ok(self.put(package, module, text, read))
+    }
+
+    /// [`Sources::add`] of many modules, each with its text. They are parsed
+    /// on as many threads as the machine runs at once.
+    pub fn add_all(&mut self, package: &str, modules: &[(&str, &str)]) -> Result<(), Failure> {
+        let next = AtomicUsize::new(0);
+        let parse = || {
+            let mut out = Vec::new();
+            loop {
+                let at = next.fetch_add(1, Ordering::Relaxed);
+                let Some((_, text)) = modules.get(at) else {
+                    return out;
+                };
+                out.push((at, parse_file(&lex(text.as_bytes()))));
+            }
+        };
+        let threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let mut parsed = std::thread::scope(|scope| {
+            let others = (1..threads.min(modules.len())).map_while(|_| {
+                // This thread parses what no other one is there for.
+                let thread = std::thread::Builder::new();
+                thread.spawn_scoped(scope, parse).ok()
+            });
+            let others: Vec<_> = others.collect();
+            let mut parsed = parse();
+            for other in others {
+                match other.join() {
+                    Ok(more) => parsed.extend(more),
+                    Err(panic) => std::panic::resume_unwind(panic),
+                }
+            }
+            parsed
+        });
+        parsed.sort_unstable_by_key(|x| x.0);
+        for (at, file) in parsed {
+            let (module, text) = modules[at];
+            let read = Recovered {
+                nodes: file?.nodes,
+                errors: Vec::new(),
+                damaged: Vec::new(),
+            };
+            self.put(package, module, text, read);
+        }
+        Ok(())
     }
 
     /// [`Sources::add`] for a text that may have syntax errors, as one that is
@@ -262,8 +307,8 @@ impl Sources {
 
     /// Gives what is known of every locale: its plural rules, and the genders
     /// and the cases of its nouns. What the texts of phrases, nouns and
-    /// catalogs say is checked only with it.
-    pub fn set_locale_data(&mut self, data: &'static Data) {
+    /// catalogs say is checked only with it, and nothing else asks for it.
+    pub fn set_locale_data(&mut self, data: fn() -> &'static Data) {
         self.locale_data = Some(data);
     }
 
