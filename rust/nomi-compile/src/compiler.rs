@@ -368,8 +368,8 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         )),
     })?;
     made.carry(crate::std::locales_of(loaded.manifest.as_deref()));
-    let bytes = made.bytes().map_err(|why| refused(&why))?;
-    nomi_vm::Program::load(&bytes).map(|x| Made::Program(Arc::new(x)))
+    let region = made.region().map_err(|why| refused(&why))?;
+    nomi_vm::Program::of(made.image, &region).map(|x| Made::Program(Arc::new(x)))
 }
 
 fn in_line(x: &Found, program: &Program) -> String {

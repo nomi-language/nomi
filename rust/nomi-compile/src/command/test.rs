@@ -384,10 +384,14 @@ fn run_file(file: &Path, of: &Selection, how: &How, stopper: &Stopper) -> Result
         None => Passes::of(file, how.which, how.limit, &format!("{locales:?}")),
     };
     let plan = Plan::new(&image, &is_taken, passes.as_ref(), how.reaching.as_ref());
+    let entry = image.image.entry.map(|x| &image.image[x]);
+    let names = entry.iter().flat_map(|x| x.tests.iter());
+    let names = names.map(|x| String::from_utf8_lossy(&image.image[x.name]).into_owned());
+    let names: Vec<String> = names.collect();
     let mut ran = run_image(
         file,
         cwd,
-        &image,
+        image,
         plan.only(&places, of),
         how.limit,
         stopper,
@@ -404,11 +408,7 @@ fn run_file(file: &Path, of: &Selection, how: &How, stopper: &Stopper) -> Result
             });
             passes.keep(&test.case.name, pass);
         }
-        let entry = image.image.entry.map(|x| &image.image[x]);
-        let names = entry.iter().flat_map(|x| x.tests.iter());
-        let names = names.map(|x| String::from_utf8_lossy(&image.image[x.name]));
-        let names: Vec<_> = names.collect();
-        passes.store(names.iter().map(|x| &**x));
+        passes.store(names.iter().map(String::as_str));
     }
     tests = with_unrun(tests, &places, &plan, &missing);
     Ok(FileRun {
@@ -512,7 +512,7 @@ impl Plan {
 fn run_image(
     file: &Path,
     cwd: Option<String>,
-    image: &Compiled,
+    image: Compiled,
     only: Option<Vec<String>>,
     limit: Option<Duration>,
     stopper: &Stopper,
@@ -520,12 +520,12 @@ fn run_image(
     if only.as_ref().is_some_and(Vec::is_empty) {
         return Ok(Cases::default());
     }
-    let image = image.bytes().map_err(Unmade::Other)?;
+    let region = image.region().map_err(Unmade::Other)?;
     let stopped = |outcome: nomi_vm::Outcome| {
         let why = outcome.end().1;
         Unmade::Gap(why.unwrap_or_else(|| "the engine ended before the tests did".into()))
     };
-    let program = Program::load(&image).map_err(|halt| stopped(halt.into()))?;
+    let program = Program::of(image.image, &region).map_err(|halt| stopped(halt.into()))?;
     let unit = Unit {
         program: Arc::new(program),
         main: false,

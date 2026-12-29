@@ -190,6 +190,13 @@ impl Compiled {
     /// The image, with the files it carries after its code.
     pub fn bytes(&self) -> Result<Vec<u8>, String> {
         let mut out = nomi_image::encode(&self.image);
+        out.extend(self.region()?);
+        Ok(out)
+    }
+
+    /// What the files that it carries hold, one after another.
+    pub fn region(&self) -> Result<Vec<u8>, String> {
+        let mut out = Vec::new();
         for file in &self.files {
             let path = Path::new(&*file.source);
             let held = ::std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
