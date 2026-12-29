@@ -1,7 +1,7 @@
 //! The rows whose answers are texts, and why the ones that are not Go's are
 //! not.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use serde_json::Value;
@@ -56,12 +56,28 @@ pub fn of_hover(at: &str, own: &Value, of_go: &Value) -> Option<String> {
     // An operator's hover says "Uses `impl Equatable for Int`".
     let is_effect =
         |x: &str| EFFECTS.iter().any(|y| x.starts_with(y)) && !x.starts_with("Uses `impl ");
-    let kept = theirs.split("\n\n").filter(|x| !is_effect(x));
-    let kept = kept.collect::<Vec<_>>().join("\n\n");
+    let parted = |x: &str| -> (Vec<String>, String) {
+        let (effects, kept): (Vec<&str>, Vec<&str>) =
+            x.split("\n\n").partition(|x| is_effect(x));
+        let effects = effects.into_iter().map(String::from).collect();
+        (effects, kept.join("\n\n"))
+    };
+    let ((effects, mine), (of_go_effects, kept)) = (parted(mine), parted(theirs));
     if kept == mine && own["range"] == of_go["range"] {
-        return Some("Go says the effects, which it finds by lowering the program".into());
+        return Some(of_effects(&effects, &of_go_effects).into());
     }
-    of_texts(mine, &kept).map(str::to_string)
+    of_texts(&mine, &kept).map(str::to_string)
+}
+
+/// How the effects that a hover says are others than Go's.
+fn of_effects(own: &[String], of_go: &[String]) -> &'static str {
+    let sorted = |x: &[String]| x.iter().cloned().collect::<BTreeSet<_>>();
+    match (own, of_go) {
+        ([], _) => "Go says the effects, which it finds by lowering the program",
+        (_, []) => "Go says no effects",
+        _ if sorted(own) == sorted(of_go) => "Go says the effects in another order",
+        _ => "Go says other effects",
+    }
 }
 
 /// Whether the place `at` is after the name of the type `Json.ShapeError` that

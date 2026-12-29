@@ -565,7 +565,6 @@ impl Checker {
                 view,
                 file,
                 stop,
-                takes_related: self.takes_related,
             });
         }
     }

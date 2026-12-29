@@ -135,15 +135,6 @@ fn is_same(a: &Value, b: &Value) -> bool {
     a["code"] == b["code"] && a["message"] == b["message"]
 }
 
-/// Another place that an error names.
-struct Beside<'b> {
-    uri: String,
-    lines: &'b Lines<'b>,
-    /// Where it starts, and where it ends when that is known.
-    at: (Pos, Pos),
-    what: &'b str,
-}
-
 fn end_of(start: Pos, end: Pos) -> Pos {
     match end.is_known() {
         true => end,
@@ -151,22 +142,10 @@ fn end_of(start: Pos, end: Pos) -> Pos {
     }
 }
 
-impl Beside<'_> {
-    /// Adds it to `related`, or as a line to the message for an editor that
-    /// shows no such place.
-    fn add_to(self, takes_related: bool, message: &mut String, related: &mut Vec<Value>) {
-        let Beside { uri, what, .. } = &self;
-        let (start, end) = self.at;
-        if takes_related {
-            let range = self.lines.range(start, end_of(start, end)).json();
-            let location = json!({"uri": uri, "range": range});
-            related.push(json!({"location": location, "message": what}));
-        } else {
-            let name = uri.rsplit('/').next().unwrap_or_default();
-            let Pos { line, col } = start;
-            message.push_str(&format!("\nnote: {what} ({name}:{line}:{col})"));
-        }
-    }
+/// Another place that an error names, from `start` to `end` when that is known.
+fn beside(uri: String, text: &str, (start, end): (Pos, Pos), what: &str) -> Value {
+    let range = Lines::new(text).range(start, end_of(start, end)).json();
+    json!({"location": {"uri": uri, "range": range}, "message": what})
 }
 
 impl Shown<'_> {
@@ -227,13 +206,15 @@ impl Shown<'_> {
             let Some(uri) = self.view.uri(beside.file) else {
                 continue;
             };
-            let beside = Beside {
-                uri,
-                lines: &Lines::new(&sources[beside.file].text),
-                at: (beside.pos, beside.end),
-                what: &beside.what.message(program),
-            };
-            beside.add_to(self.takes_related, &mut message, &mut related);
+            let what = beside.what.message(program);
+            if self.takes_related {
+                let text = &sources[beside.file].text;
+                related.push(self::beside(uri, text, (beside.pos, beside.end), &what));
+            } else {
+                let name = uri.rsplit('/').next().unwrap_or_default();
+                let Pos { line, col } = beside.pos;
+                message += &format!("\nnote: {what} ({name}:{line}:{col})");
+            }
         }
         let mut out = diagnostic(range, severity, source, x.problem.code(), &message);
         if !related.is_empty() {
@@ -261,13 +242,9 @@ pub fn of_panic(why: &Panic) -> Value {
 }
 
 /// What the lowering of the program that starts in `file` says there. An error
-/// in another file is where this one leads to it, or at the top.
-pub fn of_lowering(
-    view: &View,
-    file: FileId,
-    reports: &[Report],
-    takes_related: bool,
-) -> Vec<Value> {
+/// in another file is where this one leads to it, or at the top. The other
+/// places that one names are beside it for every editor, as Go has them.
+pub fn of_lowering(view: &View, file: FileId, reports: &[Report]) -> Vec<Value> {
     let lines = Lines::new(view.text(file));
     let range = |x: &Place| lines.range(x.pos, end_of(x.pos, x.end));
     let own = view.path(file).unwrap_or_default().display().to_string();
@@ -291,23 +268,17 @@ pub fn of_lowering(
             message: x.message.clone(),
         };
         let is_at = |x: &&Place| x.path == own;
-        let mut add = |range: Range, mut message: String, related: &[Place]| {
-            let mut all = Vec::new();
-            for of in related {
+        let mut add = |range: Range, message: String, related: &[Place]| {
+            let one = |of: &Place| {
                 let path = Path::new(&of.path);
                 // A manifest is no file of the program.
                 let text = match view.file(path) {
                     Some(file) => view.text(file).to_string(),
                     None => fs::read_to_string(path).unwrap_or_default(),
                 };
-                let beside = Beside {
-                    uri: uri::of(path),
-                    lines: &Lines::new(&text),
-                    at: (of.pos, of.end),
-                    what: &of.message,
-                };
-                beside.add_to(takes_related, &mut message, &mut all);
-            }
+                beside(uri::of(path), &text, (of.pos, of.end), &of.message)
+            };
+            let all: Vec<Value> = related.iter().map(one).collect();
             let mut one = diagnostic(range, severity, NOMI, code, &message);
             if !all.is_empty() {
                 one["relatedInformation"] = all.into();

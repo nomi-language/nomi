@@ -26,7 +26,8 @@ use nomi_effects::{refused, Declared, Diagnostic, From, Place, Reach, Spot, Synt
 use nomi_image::Image;
 use nomi_project::{Project, Settings};
 use nomi_syntax::ast::{
-    Call, Dbg, FieldAccess, FuncDef, Head, ImplBlock, Node, NodeKind, OnceBinding, Visibility,
+    Call, Dbg, FieldAccess, FuncDef, Head, ImplBlock, KeywordDecl, Node, NodeKind, OnceBinding,
+    Visibility,
 };
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
@@ -363,6 +364,10 @@ impl<'a> Text<'a> {
                             out.declared.insert((start.0, func.fn_col as i32), name);
                         } else if let Some(once) = cast::<OnceBinding>(shape) {
                             out.declared.insert(start, (start, once.name.len(), true));
+                        } else if let Some(decl) = cast::<KeywordDecl>(shape) {
+                            let of = at(decl.name_pos);
+                            let name = (of, decl.name.len(), &*decl.keyword == "noun");
+                            out.declared.extend([(start, name), (of, name)]);
                         }
                     }
                     true

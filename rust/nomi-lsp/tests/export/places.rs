@@ -326,7 +326,7 @@ impl Names {
         }
         let shown = std::env::var("NOMI_LSP_SHOW").unwrap_or_default();
         if let Some(why) = self.known(kind, &path, at, own, of_go) {
-            if shown == why {
+            if shown.split('|').any(|x| x == why) {
                 self.show((kind, id), row, own, of_go);
             }
             return why;

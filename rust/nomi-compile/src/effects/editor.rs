@@ -5,9 +5,9 @@
 //! program's: its tests, what it exports and what it makes public. The rest of
 //! what was checked is no part of it.
 //!
-//! One image holds it all: the program, and after it each public generic
-//! function, held at what its type parameters are bound by. What is only of
-//! the program reads the first part.
+//! One image holds it all: the program, and after it each generic function,
+//! held at what its type parameters are bound by. What is only of the program
+//! reads the first part.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -60,12 +60,16 @@ pub fn lowered(loaded: &Loaded, program: Program, settings: Settings) -> Option<
     let name = |file: FileId| super::name_of(sources, &names, file);
     let own = Some(own.into_iter().collect());
     let world = World::of_part(sources, program, &name, &root, own, left_out).ok()?;
-    let functions = held.open(&world);
+    // A check asks of the public ones alone.
+    let is_public = |file: FileId, pos| held.text.has(&name(file), pos);
+    let mut functions = world.open(&is_public);
+    let public = functions.len();
+    functions.extend(world.open(&|file, pos| !is_public(file, pos)));
     let mut made = image_with(&world, &functions).ok()?;
     if is_stopped() {
         return None;
     }
-    let undetermined = undetermined(&world, &functions, &made);
+    let undetermined = undetermined(&world, &functions[..public], &made);
     let effects = held.program();
     let has_tests = cases::declares(&sources[entry].tree);
     let walks = effects.every_walk(&made.image, made.own.funcs, has_tests);
@@ -131,7 +135,12 @@ fn refused_lines(
 
 /// The lines of `node`, when it is a function or a test with `pos` in it.
 fn around(node: &Node, pos: Pos) -> Option<std::ops::RangeInclusive<u32>> {
-    let is_one = matches!(node.kind, NodeKind::FuncDef(_) | NodeKind::TestDecl(_));
+    let is_one = match &node.kind {
+        NodeKind::FuncDef(_) | NodeKind::TestDecl(_) => true,
+        // It stands for a function.
+        NodeKind::KeywordDecl(x) => &*x.keyword == "phrase",
+        _ => false,
+    };
     let span = node.head.span;
     let is_in = span.is_known() && span.start <= pos && pos < span.end;
     (is_one && is_in).then(|| span.start.line..=span.end.line)

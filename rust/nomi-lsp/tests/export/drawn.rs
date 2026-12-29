@@ -267,13 +267,11 @@ fn why(at: &Asked, place: &str, own: Option<&Value>, of_go: Option<&Value>) -> S
         "hints" => of_hint(at, place, own, of_go),
         _ => of_value(at, of_go),
     };
-    if let Some(why) = known {
-        return why.to_string();
-    }
     let is_wrong = ["broken/", "snippets/"].iter().any(|x| id.starts_with(x))
         || text.contains("// expect type-error");
     let shown = std::env::var("NOMI_LSP_SHOW");
-    if shown.is_ok_and(|x| x == kind || x == "drawn") {
+    let is_shown = |x: &str| known.map_or(x == kind || x == "drawn", |why| x == why);
+    if shown.is_ok_and(|x| x.split('|').any(is_shown)) {
         let line = place.split(':').next().and_then(|x| x.parse().ok());
         let line = text.line(line.unwrap_or(1));
         let show = |x: Option<&Value>| x.map_or("nothing".to_string(), Value::to_string);
@@ -283,10 +281,11 @@ fn why(at: &Asked, place: &str, own: Option<&Value>, of_go: Option<&Value>) -> S
             show(of_go)
         );
     }
-    match is_wrong {
-        true => "a program with an error, which Go goes on past another way".to_string(),
-        false => "another answer".to_string(),
-    }
+    let known = known.unwrap_or(match is_wrong {
+        true => "a program with an error, which Go goes on past another way",
+        false => "another answer",
+    });
+    known.to_string()
 }
 
 fn of_hint(
@@ -428,9 +427,13 @@ fn of_token(
     if after.starts_with("Json.DecodeError") && theirs[1] == "struct" {
         return Some("Go colors the first part of a dotted name as the whole");
     }
-    let left = theirs.iter().filter(|x| **x != json!("effect"));
-    let left: Value = left.cloned().collect();
-    (*own == left).then_some("Go marks what has effects, which it finds by lowering the program")
+    let is_kept = |x: &&Value| **x != json!("effect");
+    let left = |of: &[Value]| -> Vec<Value> { of.iter().filter(is_kept).cloned().collect() };
+    let own = own.as_array()?;
+    (left(own) == left(theirs)).then_some(match own.len() > theirs.len() {
+        true => "Go marks no effects there",
+        false => "Go marks what has effects, which it finds by lowering the program",
+    })
 }
 
 impl Names {

@@ -35,8 +35,6 @@ pub struct Job {
     pub view: Arc<View>,
     pub file: FileId,
     pub stop: Stop,
-    /// Whether the editor shows the other places that an error names.
-    pub takes_related: bool,
 }
 
 /// What came of a [`Job`].
@@ -195,6 +193,6 @@ fn lowered(job: &Job, settings: &Settings) -> Found {
         let new = || (view.sources.shared(file), Vec::new());
         said.0.entry(path).or_insert_with(new).1.push(mark);
     }
-    let errors = diagnostics::of_lowering(view, job.file, &found.reports, job.takes_related);
+    let errors = diagnostics::of_lowering(view, job.file, &found.reports);
     Found { errors, said }
 }

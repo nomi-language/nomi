@@ -287,6 +287,9 @@ impl Program<'_> {
                 fills: false,
             });
         }
+        // The code that no text holds is at the top of its file, where no
+        // text makes a call.
+        out.retain(|x| (x.at.line, x.at.col) != (1, 1));
         out
     }
 
@@ -568,6 +571,7 @@ impl Calls<'_> {
             let tally = dispatch.get(&at).copied();
             let is_all = tally.is_some_and(|x| x.0 == x.1);
             let is_some = tally.is_some_and(|x| x.1 > 0);
+            let mut pos = instr.pos();
             let (acts, some) = match instr {
                 Instr::Iter(_) => (is_given(instr, &held), None),
                 Instr::Render(x) => {
@@ -579,7 +583,10 @@ impl Calls<'_> {
                 }
                 Instr::Call(_) | Instr::Defer(_) => {
                     let is_given = is_given(instr, &held);
-                    if crosses(instr).is_some() {
+                    if let Some(call) = crosses(instr) {
+                        // A deferred call is where it is written, and not at
+                        // its `defer`.
+                        pos = call.pos;
                         (self.walk.crosses_acting(instr) || is_given, None)
                     } else if direct.contains(&at) || is_given || is_all {
                         (true, None)
@@ -597,7 +604,7 @@ impl Calls<'_> {
             };
             if acts {
                 out.push(ActingCall {
-                    at: self.walk.place(instr.pos()),
+                    at: self.walk.place(pos),
                     holder: func,
                     some,
                 });
