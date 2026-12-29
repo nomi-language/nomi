@@ -1,6 +1,6 @@
 //! Names that one declaration, literal or pattern writes twice.
 
-use std::collections::hash_map::{Entry, HashMap};
+use std::collections::hash_map::Entry;
 
 use nomi_syntax::ast::{
     EnumDef, ExternFunc, FuncDef, ImplBlock, InterfaceDef, Lambda, Node, NodeKind, Param,
@@ -13,6 +13,7 @@ use crate::diagnostic::{Diagnostic, Problem};
 use crate::print::spelled;
 use crate::related::Beside;
 use crate::source::Extent;
+use crate::table::HashMap;
 
 use super::Rules;
 
@@ -92,7 +93,7 @@ fn place(ty: Option<&TypeExpr>, kind: &str) -> Box<str> {
 
 /// The names after the first of each, with where that one is.
 fn again<'n>(names: Vec<(&'n str, Pos)>) -> impl Iterator<Item = (Box<str>, Pos, Pos)> + 'n {
-    let mut seen = HashMap::new();
+    let mut seen = HashMap::default();
     let names = names.into_iter().filter(|x| !matches!(x.0, "" | "_"));
     names.filter_map(move |(name, pos)| match seen.entry(name) {
         Entry::Vacant(x) => {

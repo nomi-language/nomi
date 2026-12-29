@@ -10,8 +10,6 @@
 //! A name an import cannot resolve is bound to [`Target::Unresolved`]: the
 //! import has the error, and the uses of the name get none.
 
-use std::collections::HashSet;
-
 use nomi_syntax::ast::{
     Block, Head, ImportStmt, Node, NodeId, NodeKind, TypeExpr, TypeKind, VariantKind, Visibility,
 };
@@ -31,6 +29,7 @@ use crate::related::Beside;
 use crate::rules::decls;
 use crate::source::{Extent, Reached, Sources};
 use crate::suggest::did_you_mean;
+use crate::table::{HashMap, HashSet};
 
 /// The interfaces `derive` can write an impl of, and the function it writes
 /// for those that need one a caller can name.
@@ -118,7 +117,7 @@ pub(crate) fn dependencies_first(sources: &Sources) -> Vec<FileId> {
         }
         out.push(file);
     }
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut out = Vec::new();
     for file in sources.ids() {
         reach(sources, file, &mut seen, &mut out);
@@ -883,7 +882,7 @@ impl<'a> Scoping<'a> {
 
     /// The types `file` declares at its top level, with their syntax.
     fn types_of(&self, file: FileId) -> Vec<(&'a Node, DeclId)> {
-        let by_node: std::collections::HashMap<NodeId, DeclId> = self
+        let by_node: HashMap<NodeId, DeclId> = self
             .program
             .decls
             .iter()

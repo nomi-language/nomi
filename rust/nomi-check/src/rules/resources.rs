@@ -15,8 +15,6 @@
 //! into what a call does. What a type's `release` and `commit` call is in
 //! [`Closer`]s, which the body stage works out before it checks any body.
 
-use std::collections::{HashMap, HashSet};
-
 use nomi_syntax::ast::{
     Binding, Block, Break, Call as WrittenCall, Case, Continue, Defer, FieldAccess, FuncDef,
     GroupedExpr, Head, Ident, If, Lambda, ListLit, MapLit, Node, NodeId, NodeKind, PatternBinding,
@@ -32,6 +30,7 @@ use crate::known::Item;
 use crate::names::is_discard;
 use crate::program::{DeclKind, Meaning, Means};
 use crate::related::Beside;
+use crate::table::{HashMap, HashSet};
 
 use super::{at_block, bare, every, is_value, passed, walk_at, At, Rules, Site};
 
@@ -351,10 +350,10 @@ impl<'a> Resources<'_, '_, 'a> {
         let program = self.rules.program();
         let is = |item| ret.is_some_and(|x| program.is_item(x, item));
         let mut of = Of {
-            tails: HashSet::new(),
-            dropped: HashSet::new(),
+            tails: HashSet::default(),
+            dropped: HashSet::default(),
             propagates: test || is(Item::Result) || is(Item::Option),
-            names: HashSet::new(),
+            names: HashSet::default(),
         };
         let nothing = test || ret.is_none() || is(Item::Unit);
         mark_tails(block, &mut of.tails);

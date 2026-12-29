@@ -9,8 +9,6 @@
 //! loop is for. So a call in tail position counts only where nothing before
 //! it on its path calls anything.
 
-use std::collections::HashMap;
-
 use nomi_syntax::ast::{
     Binary, Binding, Dbg, FieldAccess, FuncDef, InterfaceMethod, Node, NodeId, NodeKind, Param,
     StringInterp, StringPart,
@@ -26,6 +24,7 @@ use crate::elaborate::Fill;
 use crate::known::Item;
 use crate::program::{DeclKind, LocalKind, Meaning, Means, Shape};
 use crate::source::Extent;
+use crate::table::HashMap;
 use crate::types::TypeKind;
 
 use super::{bare, At, Rules, Site};
@@ -217,7 +216,7 @@ const MOST_BINDINGS: usize = 16;
 impl<'a> Rules<'_, 'a> {
     pub(super) fn recursion(&mut self) {
         let mut funcs: Vec<Func<'a>> = Vec::new();
-        let mut values = HashMap::new();
+        let mut values = HashMap::default();
         self.every(&mut |at| {
             let Some(head) = at.head else {
                 return;
@@ -234,8 +233,8 @@ impl<'a> Rules<'_, 'a> {
             summaries: vec![Summary::Unasked; funcs.len()],
             funcs: &funcs,
             values,
-            calls: HashMap::new(),
-            exits: HashMap::new(),
+            calls: HashMap::default(),
+            exits: HashMap::default(),
             depth: 0,
         };
         let mut found = Vec::new();

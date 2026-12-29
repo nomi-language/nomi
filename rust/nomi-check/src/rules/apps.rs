@@ -9,7 +9,6 @@
 //! [`Walks`] finds what code reaches: the calls in it, the functions and
 //! lambdas it passes to them, and those that what it calls may give back.
 
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use nomi_syntax::ast::{
@@ -24,6 +23,7 @@ use crate::declare::{Declaring, Part};
 use crate::diagnostic::Problem;
 use crate::elaborate::{Call, Reach};
 use crate::program::{DeclKind, Means, Program};
+use crate::table::{HashMap, HashSet};
 
 use super::entry::is_entry_boot;
 use super::{at_block, every, At, Rules, Site};
@@ -107,7 +107,7 @@ impl Unbooted {
 /// entry gives.
 pub(crate) fn apps(declared: &mut Declaring<'_>) {
     let files: Vec<FileId> = declared.sources.ids().collect();
-    let mut found = HashSet::new();
+    let mut found = HashSet::default();
     for file in files {
         let boot = Rules { declared, file }.entry_boot();
         found.extend(boot.and_then(|x| x.app));
@@ -295,7 +295,7 @@ impl<'a> Walks<'a> {
         let mut own = Walk::new(self, declared);
         own.enter(file, code);
         let own = own.ran;
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         let mut out = Vec::new();
         let mut take = |ran: &Ran| {
             for (file, node, read) in &ran.reads {
@@ -307,7 +307,7 @@ impl<'a> Walks<'a> {
         take(&own);
         let mut calls = own.calls;
         let mut next = 0;
-        let mut visited = HashSet::new();
+        let mut visited = HashSet::default();
         while let Some(&decl) = calls.get(next) {
             next += 1;
             if visited.insert(decl) {
@@ -425,14 +425,14 @@ impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
         }
         if let Some(call) = cast::<WrittenCall>(at.shape) {
             let func = At::node(&call.func);
-            self.follow(file, func, &mut HashSet::new());
+            self.follow(file, func, &mut HashSet::default());
             // A variant keeps what it is given and runs none of it.
             let program = &*self.declared.program;
             let of = self.means(file, func);
             let holds =
                 matches!(of, Some(Means::Decl(x)) if program.decls[x].kind == DeclKind::Variant);
             for arg in call.args.iter().filter(|_| !holds) {
-                self.follow(file, At::node(arg), &mut HashSet::new());
+                self.follow(file, At::node(arg), &mut HashSet::default());
             }
         }
         at.below(&mut |x| self.run(file, x));

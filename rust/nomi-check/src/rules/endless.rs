@@ -6,8 +6,6 @@
 //! pipes, calls and bindings. A parameter, a field and what a function of
 //! the program gives are left to the machine.
 
-use std::collections::HashMap;
-
 use nomi_syntax::ast::{Binding, Break, Continue, FuncDef, Node, NodeKind, TypeExpr};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
@@ -17,6 +15,7 @@ use crate::known::Item;
 use crate::program::{DeclKind, Means};
 use crate::related::Beside;
 use crate::source::{starts_at, Extent};
+use crate::table::HashMap;
 
 use super::{bare, At, Rules, Site};
 
@@ -91,7 +90,7 @@ type Source = (Box<str>, Pos);
 
 impl<'a> Rules<'_, 'a> {
     pub(super) fn endless(&mut self) {
-        let mut values = Values::new();
+        let mut values = Values::default();
         let mut sites: Vec<Site<'a>> = Vec::new();
         self.every(&mut |at| {
             if let (Some(head), Some(x)) = (at.head, cast::<Binding>(at.shape)) {

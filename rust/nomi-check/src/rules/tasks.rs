@@ -13,7 +13,7 @@
 //!
 //! Both rules look at one region at a time, and follow no call.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 
 use nomi_syntax::ast::{
     Binary, Binding, Block, Break, Case, ConcurrentBlock, ExprStmt, FieldAccess, FuncDef,
@@ -29,6 +29,7 @@ use crate::diagnostic::Problem;
 use crate::elaborate::Call;
 use crate::known::Item;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape};
+use crate::table::{HashMap, HashSet};
 use crate::types::{each_part, TypeKind};
 
 use super::entry::is_entry_boot;
@@ -358,8 +359,8 @@ struct Handle {
 /// Reports the tasks and the scopes of the entry `file` that go astray.
 pub(crate) fn tasks(declared: &mut Declaring<'_>, file: FileId) {
     let rules = Rules { declared, file };
-    let mut owners = HashMap::new();
-    let mut values = HashMap::new();
+    let mut owners = HashMap::default();
+    let mut values = HashMap::default();
     rules.every(&mut |at| {
         let (Some(head), params) = (
             at.head,
@@ -385,8 +386,8 @@ pub(crate) fn tasks(declared: &mut Declaring<'_>, file: FileId) {
         rules,
         owners,
         values,
-        judged: HashSet::new(),
-        escaped: HashSet::new(),
+        judged: HashSet::default(),
+        escaped: HashSet::default(),
         found: Vec::new(),
     };
     of.regions();
@@ -492,19 +493,19 @@ impl<'a> Tasks<'_, 'a> {
         }
         let mut walk = Settling {
             of: self,
-            declared: HashMap::new(),
+            declared: HashMap::default(),
             handles: handles.iter().map(|x| x.pos).collect(),
-            settled: HashSet::new(),
-            results: HashSet::new(),
-            settlers: HashSet::new(),
-            uses: HashMap::new(),
-            gaps: HashMap::new(),
+            settled: HashSet::default(),
+            results: HashSet::default(),
+            settlers: HashSet::default(),
+            uses: HashMap::default(),
+            gaps: HashMap::default(),
         };
         for x in &handles {
             walk.declared.entry(x.stmt).or_default().push(x.pos);
         }
         if result {
-            let mut results = HashSet::new();
+            let mut results = HashSet::default();
             self.each_part(region, false, &mut |at| {
                 let name = cast::<Ident>(at.shape).and(at.head);
                 results.extend(name.map(|x| x.pos));
@@ -659,7 +660,7 @@ impl<'a> Tasks<'_, 'a> {
         handles: &[(Pos, Box<str>)],
         lender: Option<&str>,
     ) -> bool {
-        let mut owned = HashMap::new();
+        let mut owned = HashMap::default();
         for (pos, name) in handles {
             let (what, name) = (Owned::Task, name.clone());
             let captured = false;
@@ -907,7 +908,7 @@ impl<'a> Tasks<'_, 'a> {
     /// Whether a value of `ty` that leaves a block holds a task, in what it
     /// is made of or, when `itself` is set, by being one.
     fn holds_task(&mut self, ty: TypeId, itself: bool) -> bool {
-        self.finds_task(ty, itself, &mut HashSet::new())
+        self.finds_task(ty, itself, &mut HashSet::default())
     }
 
     fn finds_task(&mut self, ty: TypeId, inside: bool, seen: &mut HashSet<TypeId>) -> bool {

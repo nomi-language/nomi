@@ -16,8 +16,6 @@ mod signature;
 mod types;
 pub mod values;
 
-use std::collections::{HashMap, HashSet};
-
 use nomi_syntax::ast::{
     Block, EnumVariant, InterfaceMethod, Node, NodeId, NodeKind, Param as AstParam, Syntax,
     TypeParam, WhereConstraint,
@@ -31,6 +29,7 @@ use crate::print::spelled;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape, TypeDecl, Use};
 use crate::scope::dependencies_first;
 use crate::source::{Extent, Sources};
+use crate::table::{HashMap, HashSet};
 use crate::types::{Param, TypeKind};
 
 use annotation::{Bare, Env};
@@ -41,15 +40,15 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
     let mut stage = Declaring {
         sources,
         program,
-        parts: HashMap::new(),
-        by_node: HashMap::new(),
-        params: HashMap::new(),
-        wheres: HashMap::new(),
-        asked: HashSet::new(),
+        parts: HashMap::default(),
+        by_node: HashMap::default(),
+        params: HashMap::default(),
+        wheres: HashMap::default(),
+        asked: HashSet::default(),
         working: Vec::new(),
         depth: 0,
-        cyclic: HashSet::new(),
-        headers: HashMap::new(),
+        cyclic: HashSet::default(),
+        headers: HashMap::default(),
         aliases: Vec::new(),
     };
     let start = stage.program.diagnostics.len();

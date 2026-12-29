@@ -9,8 +9,6 @@
 //! uses the parameter only as an argument, as the head of a pipe or in a
 //! string. No call in the file passes the function type arguments.
 
-use std::collections::HashSet;
-
 use nomi_syntax::ast::{
     Binary, Call, FieldAccess, FuncDef, GenericType, GroupedExpr, Ident, NamedArg, Node, NodeKind,
     Param, SimpleType, StringInterp, TypeExpr, TypeIdent, TypeKind as Written, TypeParam, Unary,
@@ -27,6 +25,7 @@ use crate::diagnostic::{Diagnostic, Edit, Fix, Problem};
 use crate::print::spelled;
 use crate::program::{Meaning, Means, Program, Shape};
 use crate::source::{starts_at, Extent};
+use crate::table::HashSet;
 use crate::types::{FuncType, TypeKind};
 
 use super::visibility::rank;
@@ -83,7 +82,7 @@ fn mentions(ty: &TypeExpr, name: &str) -> usize {
 
 /// The names of the functions that a call in `tree` passes type arguments.
 fn called_with_types(tree: &[Node]) -> HashSet<&str> {
-    let mut out = HashSet::new();
+    let mut out = HashSet::default();
     super::every(tree, &mut |at| {
         let call = cast::<Call>(at.shape).filter(|x| !x.type_args.is_empty());
         match call.map(|x| &x.func.kind) {

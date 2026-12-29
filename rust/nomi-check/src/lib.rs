@@ -233,6 +233,7 @@ pub mod scope;
 pub mod source;
 pub mod subtype;
 mod suggest;
+mod table;
 mod template;
 pub mod types;
 pub mod unchosen;
@@ -241,12 +242,11 @@ pub mod unproven;
 pub mod unreached;
 pub mod variance;
 
-use std::collections::HashMap;
-
 use nomi_syntax::token::Pos;
 
 use diagnostic::{Diagnostic, Problem};
 use mispattern::Mispattern;
+use table::HashMap;
 
 /// Runs every stage over `sources`.
 pub fn check(sources: &source::Sources) -> program::Program {
@@ -333,7 +333,7 @@ pub fn check_bodies_of(
 /// Gives each problem that names only a point the token that starts there:
 /// most are said at a name or a keyword.
 fn whole_tokens(sources: &source::Sources, problems: &mut [Diagnostic]) {
-    let mut ends: HashMap<arena::FileId, HashMap<Pos, Pos>> = HashMap::new();
+    let mut ends: HashMap<arena::FileId, HashMap<Pos, Pos>> = HashMap::default();
     for x in problems.iter_mut().filter(|x| !x.end.is_known()) {
         let ends = ends
             .entry(x.file)

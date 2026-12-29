@@ -1,7 +1,5 @@
 //! How tests are named and what their tables may hold.
 
-use std::collections::HashMap;
-
 use nomi_syntax::ast::{
     Assertion, FuncDef, GroupSubtests, Lambda, Node, NodeKind, PatternDestructure, Subtests,
     Syntax, TestDecl, TryOp,
@@ -14,6 +12,7 @@ use crate::body::syntax::starts_at;
 use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::program::Program;
+use crate::table::HashMap;
 use crate::types::TypeKind;
 
 use super::{at_block, bare, is_value, walk_at, walk_tree, At, Rules};
@@ -274,7 +273,7 @@ impl<'a> Rules<'_, 'a> {
             }
             true
         });
-        self.named_twice(self.tree(), "", &mut HashMap::new(), &mut out);
+        self.named_twice(self.tree(), "", &mut HashMap::default(), &mut out);
         for (pos, what) in out {
             self.report(pos, Problem::Mistested(what));
         }

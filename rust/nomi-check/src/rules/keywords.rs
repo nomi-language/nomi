@@ -7,7 +7,7 @@
 //!
 //! [`Sources::set_locale_data`]: crate::source::Sources::set_locale_data
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 
 use nomi_phrase::{Declared, Kind, Param as Written, Problem as Misworded, Span, Use};
 use nomi_syntax::ast::{KeywordDecl, Node, NodeKind, Param, VariantKind};
@@ -23,6 +23,7 @@ use crate::print::spelled;
 use crate::program::{Meaning, Program, Shape};
 use crate::scope::head_name;
 use crate::source::{Extent, Locale, Locales, Sources};
+use crate::table::HashSet;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unworded {
@@ -563,7 +564,7 @@ pub(crate) fn agreement(sources: &Sources) -> BTreeMap<FileId, Vec<Diagnostic>> 
     }
     let (nouns, phrases): (Vec<_>, Vec<_>) = all.iter().partition(|x| &*x.2.keyword == "noun");
     let read: Vec<Declared> = nouns.iter().map(|x| read_of(sources, x)).collect();
-    let mut said = HashSet::new();
+    let mut said = HashSet::default();
     for x in phrases {
         let params: Vec<Written> = x.2.params.iter().map(noun_or_other).collect();
         for found in read_of(sources, x).disagreements(data, &params, &read) {

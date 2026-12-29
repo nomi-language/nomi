@@ -1,7 +1,7 @@
 //! What the checker knows of a program: one table for each kind of thing,
 //! filled a stage at a time.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 
 use nomi_syntax::ast::{NodeId, VariantKind, Visibility};
 use nomi_syntax::token::Pos;
@@ -16,6 +16,7 @@ use crate::names::{Name, Names};
 use crate::rules::resources::Closing;
 use crate::source::Extent;
 use crate::source::Sources;
+use crate::table::{HashMap, HashSet};
 use crate::types::Types;
 use crate::variance::Variance;
 
@@ -537,7 +538,7 @@ impl Program {
     pub fn add_scope(&mut self, parent: Option<ScopeId>) -> ScopeId {
         self.scopes.push(Scope {
             parent,
-            names: HashMap::new(),
+            names: HashMap::default(),
         })
     }
 

@@ -8,7 +8,7 @@
 //! branch that is not taken counts.
 
 use std::collections::hash_map::Entry;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::VecDeque;
 use std::rc::Rc;
 
 use nomi_syntax::ast::{Binary, Call as WrittenCall, FuncDef, Lambda, NodeKind, Tap, Then};
@@ -20,6 +20,7 @@ use crate::declare::{Declaring, Part};
 use crate::diagnostic::Problem;
 use crate::names::Name;
 use crate::program::{DeclKind, Meaning, Means, Program};
+use crate::table::{HashMap, HashSet};
 use crate::types::TypeKind;
 
 use super::apps::{body_of, Placed, Walks};
@@ -138,7 +139,7 @@ fn named(program: &Program, decl: DeclId) -> String {
 impl<'a> Rules<'_, 'a> {
     /// The shortest way from `once` back to itself.
     fn chain(&self, once: DeclId, known: &mut Arcs, walks: &mut Walks<'a>) -> Option<Vec<Link>> {
-        let mut before: HashMap<DeclId, (DeclId, Arc)> = HashMap::new();
+        let mut before: HashMap<DeclId, (DeclId, Arc)> = HashMap::default();
         let mut queue = VecDeque::from([once]);
         while let Some(at) = queue.pop_front() {
             let arcs = known.entry(at).or_insert_with(|| self.arcs(at, walks));
@@ -185,7 +186,7 @@ impl<'a> Rules<'_, 'a> {
         let mut walk = Walk {
             rules: self,
             file,
-            called: HashSet::new(),
+            called: HashSet::default(),
             placed: walks.placed(self.declared, file),
             arcs: Vec::new(),
         };

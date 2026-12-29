@@ -4,8 +4,6 @@
 //! It runs once every body of the program is checked, since a file may be
 //! imported for its impls alone, which any other file may use.
 
-use std::collections::{HashMap, HashSet};
-
 use nomi_syntax::ast::{
     Binary, Binding, CaseBranch, ConcurrentBlock, DotVariant, DotVariantType, ExternFunc,
     FieldAccess, FuncDef, GenericType, GroupSubtests, Head, Ident, If, ImportStmt, InterfaceMethod,
@@ -24,6 +22,7 @@ use crate::mispattern::Mispattern;
 use crate::names::{is_discard, Name};
 use crate::program::{DeclKind, ImplOrigin, LocalKind, Means, Program, Target};
 use crate::scope::{imports, name_of, Import};
+use crate::table::{HashMap, HashSet};
 
 use crate::OfFile;
 
@@ -112,7 +111,7 @@ struct Reads {
 impl Reads {
     fn of(declared: &Declaring<'_>) -> Reads {
         let program = &*declared.program;
-        let mut lines: HashSet<(FileId, Pos)> = HashSet::new();
+        let mut lines: HashSet<(FileId, Pos)> = HashSet::default();
         for file in declared.sources.ids() {
             for import in imports(&declared.sources[file].tree) {
                 walk(View::Node(import.head, import.stmt), &mut |head, _| {
@@ -122,9 +121,9 @@ impl Reads {
             }
         }
         let mut out = Reads {
-            targets: HashMap::new(),
-            locals: HashSet::new(),
-            impls: HashSet::new(),
+            targets: HashMap::default(),
+            locals: HashSet::default(),
+            impls: HashSet::default(),
         };
         // What the language gives a type implements an interface it names.
         for (_, of) in program.impls.iter() {
@@ -321,7 +320,7 @@ struct Known<'r> {
 /// Adds to `files` what each of them names and nothing reads.
 pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile]) {
     let reads = Reads::of(declared);
-    let mut locals: HashMap<FileId, HashMap<Pos, LocalId>> = HashMap::new();
+    let mut locals: HashMap<FileId, HashMap<Pos, LocalId>> = HashMap::default();
     for (id, local) in declared.program.locals.iter() {
         locals.entry(local.file).or_default().insert(local.pos, id);
     }
@@ -410,7 +409,7 @@ impl<'a> Rules<'_, 'a> {
     /// only the whole program could say.
     fn unused_imports(&self, known: &Known<'_>) -> (Found, Found) {
         let (mut found, mut late) = (Vec::new(), Vec::new());
-        let none = HashSet::new();
+        let none = HashSet::default();
         let targets = known.reads.targets.get(&self.file).unwrap_or(&none);
         let mut words = None;
         let all: Vec<Item> = imports(self.tree()).flat_map(items).collect();
