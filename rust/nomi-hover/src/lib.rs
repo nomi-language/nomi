@@ -42,8 +42,8 @@
 //!
 //! A hover has no line for the effects of a function, and none for the value
 //! of a literal that only running code finds. Both need the lowered program.
-//! It says nothing in the text of a `phrase` or a `noun`, and not what a
-//! conversion costs, which the checker does not record.
+//! It does not say what a conversion costs, which the checker does not record,
+//! and has nothing in the text of a `phrase` or a `noun` with an error.
 //!
 //! The Go code (`internal/hoverdoc`) is the specification of the text.
 
@@ -54,6 +54,7 @@ pub mod keyword_docs;
 mod keywords;
 mod lambdas;
 mod literals;
+mod locales;
 mod modules;
 mod names;
 mod operators;
@@ -94,7 +95,8 @@ pub struct At<'a> {
 
 /// What to show at a place. Nothing where there is only text.
 pub fn hover_at(at: At) -> Option<Hover> {
-    if let Some(found) = keywords::hover(at).or_else(|| shapes::hover(at)) {
+    let found = keywords::hover(at).or_else(|| locales::hover(at));
+    if let Some(found) = found.or_else(|| shapes::hover(at)) {
         return Some(found);
     }
     let own = tagged::tag(at).or_else(|| literals::hover(at));

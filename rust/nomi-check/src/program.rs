@@ -732,6 +732,11 @@ impl Program {
             }
     }
 
+    /// What the node `node` of `file` declares.
+    pub fn declared_by(&self, file: FileId, node: NodeId) -> Option<DeclId> {
+        self.by_node.get(&(file, node)).copied()
+    }
+
     pub fn meaning(&self, decl: DeclId) -> &Meaning {
         self.meanings.get(decl.index()).unwrap_or(&Meaning::Unknown)
     }

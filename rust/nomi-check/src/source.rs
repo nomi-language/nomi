@@ -220,6 +220,19 @@ pub struct Locale {
     pub gendered: bool,
 }
 
+impl Locales {
+    /// Whether `locale` shows the text of a locale above it where it has none.
+    /// `is_translated` is of a locale that has one.
+    pub fn falls_back(&self, locale: &Locale, is_translated: impl Fn(&str) -> bool) -> bool {
+        let is_held = |tag: &str| {
+            let mut listed = self.listed.iter();
+            listed.any(|x| *x.tag == *tag && !x.partial) && is_translated(tag)
+        };
+        let mut above = locale.above.iter();
+        above.any(|x| *x == self.source || is_held(x))
+    }
+}
+
 /// A catalog, and the text it is read from.
 struct Translations {
     catalog: Catalog,
@@ -276,6 +289,11 @@ impl Sources {
             self.checked = Some(Arc::new(program));
         }
         self.checked.is_some()
+    }
+
+    /// What is known of every locale, when something has said how to read it.
+    pub fn locale_data(&self) -> Option<&'static Data> {
+        self.locale_data.map(|x| x())
     }
 
     pub(crate) fn is_stopped(&self) -> bool {

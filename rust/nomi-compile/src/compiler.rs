@@ -538,6 +538,51 @@ mod tests {
         }
     }
 
+    /// What a place in the text of a phrase or a noun says, which reads what is
+    /// known of the locale.
+    #[test]
+    fn a_hover_in_the_text_of_a_phrase() {
+        let disk = Disk::new("phrase");
+        let phrase = "phrase items(\n  // How many are in it.\n  count: Int,\n) `\n  .input {$count :integer select=plural}\n  .match $count\n  one {{{$count} item}}\n  * {{{$count} items}}\n  `\n";
+        let noun = "noun coin `.input {$count :integer} .match $count one {{coin}} * {{coins}}`\n";
+        let rest = "phrase spent(coin: Noun) `Spent {$coin :nomi:noun case=nominative}.`\n\nfn main()\n  _ = (items(1), spent(coin))\nend\n";
+        let source = format!("{phrase}{noun}{rest}");
+        for (before, says) in [
+            ("  .inp", "`.input {$name :function options}` annotates a parameter"),
+            (
+                "  .match $cou",
+                "```nomi\ncount: Int\n```\n\nA parameter of `items`.\n\nHow many are in it.\n\nAnnotated by `.input {$count :integer select=plural}`.",
+            ),
+            (":integ", "```\n:integer\n```\n\nWrites a number as a whole number"),
+            (" sele", "`select`, an option of `:integer`\n\nHow the value selects"),
+            (
+                "  on",
+                "`one` is a plural category in English (`en`): `$count` takes this arm for 1.",
+            ),
+            (
+                "item}}\n  ",
+                "`*` is the catch-all key: the arm `$count` takes when no other key matches it. MessageFormat 2 requires a variant whose keys are all `*`.\n\nIn English (`en`) it covers `other` (0, 2, 3, 4, …).",
+            ),
+            ("coin `.input {$co", "```nomi\ncount: Int\n```\n\nHow many: a phrase that writes `coin`"),
+            ("noun ca", "`case`, an option of `:nomi:noun`\n\nThe grammatical case"),
+            (
+                "(it",
+                "```nomi\nfn items(count: Int) -> Phrase\n```\n\n**Text by locale**\n\n`en` English, the source\n\n```\n.input",
+            ),
+            (
+                "spent(co",
+                "```nomi\nnoun coin: Noun\n```\n\n**Forms by locale**\n\n`en` English, the source: nominative\n",
+            ),
+        ] {
+            let at = source.rfind(before).expect(before) + before.len();
+            let marked = format!("{}ˇ{}", &source[..at], &source[at..]);
+            let of = Toolchain.hover(disk.root(), &marked);
+            let of = of.unwrap_or_else(|halt| panic!("{halt:?}"));
+            let of = of.unwrap_or_else(|why| panic!("{before}: {why}"));
+            assert!(of.markdown.starts_with(says), "{before}: {}", of.markdown);
+        }
+    }
+
     #[test]
     fn a_projects_own_files_stand_before_the_disks() {
         let disk = Disk::new("project");

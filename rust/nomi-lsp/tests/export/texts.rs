@@ -38,17 +38,6 @@ const EFFECTS: [&str; 6] = [
     "Sets `",
 ];
 
-/// What Go says of a place in the text of a phrase or a noun.
-const MESSAGE: [&str; 7] = [
-    "**Text by locale**",
-    "**Forms by locale**",
-    "MessageFormat 2 requires",
-    "Annotated by `.input",
-    "plural category",
-    "How many: a phrase that writes",
-    ", an option of `:",
-];
-
 /// Why a hover at `at` is another than Go's, when the reason is known.
 pub fn of_hover(at: &str, own: &Value, of_go: &Value) -> Option<String> {
     let theirs = of_go["text"].as_str();
@@ -101,12 +90,6 @@ fn is_of_template(theirs: &str) -> bool {
 
 /// Why Go has the text `theirs` where there is no answer.
 fn of_missing(theirs: &str) -> Option<&'static str> {
-    let is_message = MESSAGE.iter().any(|x| theirs.contains(x))
-        || theirs.starts_with("```\n:")
-        || theirs.starts_with("`.")
-        || theirs.starts_with("`{")
-        || theirs.starts_with('`') && theirs.contains(" is a variant of ")
-        || theirs.contains("\n\nA parameter of `");
     if theirs.starts_with("```nomi\n_: ") {
         return Some("Go shows the wildcard that it makes of `..`");
     }
@@ -123,7 +106,7 @@ fn of_missing(theirs: &str) -> Option<&'static str> {
     if is_float(first(theirs)) {
         return Some("Go measures a literal by its value, and not by its text");
     }
-    is_message.then_some("Go reads the text of a phrase or a noun")
+    None
 }
 
 fn of_texts(mine: &str, theirs: &str) -> Option<&'static str> {
@@ -162,7 +145,12 @@ fn of_texts(mine: &str, theirs: &str) -> Option<&'static str> {
         return Some("Go shows the value of a literal, which it finds by running the program");
     }
     if has("**Text by locale**") || has("**Forms by locale**") {
-        return Some("Go reads the text of a phrase or a noun");
+        let is_word =
+            mine.starts_with("```nomi\nphrase name(") || mine.starts_with("```nomi\nnoun name");
+        return Some(match is_word {
+            true => "Go shows the declaration for the word `phrase` or `noun`",
+            false => "Go shows the texts of a phrase for its parameters",
+        });
     }
     if theirs.contains("\n\nOpens `") {
         return Some("Go shows the impl it makes of a type's functions over the first of them");

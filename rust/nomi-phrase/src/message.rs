@@ -26,6 +26,8 @@ pub(crate) struct Declaration {
     pub local: bool,
     pub name: At<String>,
     pub value: At<Expression>,
+    /// All of it, from its keyword on.
+    pub span: Span,
 }
 
 /// One arm of a `.match`. A key that is `None` is `*`.
@@ -132,14 +134,25 @@ impl Message {
 
     /// Every expression, in the order of the text.
     pub fn expressions(&self) -> impl Iterator<Item = &At<Expression>> {
-        let variants = self.variants.iter().map(|variant| &variant.pattern);
-        let parts = [&self.pattern].into_iter().chain(variants).flatten();
-        let placeholders = parts.filter_map(|part| match part {
+        let placeholders = self.parts().filter_map(|part| match part {
             Part::Expression(expression) => Some(expression),
             _ => None,
         });
         let declared = self.declarations.iter().map(|of| &of.value);
         declared.chain(placeholders)
+    }
+
+    pub fn markups(&self) -> impl Iterator<Item = &Markup> {
+        self.parts().filter_map(|part| match part {
+            Part::Markup(markup) => Some(markup),
+            _ => None,
+        })
+    }
+
+    /// The parts of its patterns.
+    fn parts(&self) -> impl Iterator<Item = &Part> {
+        let variants = self.variants.iter().map(|variant| &variant.pattern);
+        [&self.pattern].into_iter().chain(variants).flatten()
     }
 }
 
@@ -213,10 +226,11 @@ impl<'a> Reader<'a> {
         let mut message = Message::default();
         loop {
             self.space();
+            let start = self.at;
             if self.eat(".input") {
-                message.declarations.push(self.input()?);
+                message.declarations.push(self.input(start)?);
             } else if self.eat(".local") {
-                message.declarations.push(self.local()?);
+                message.declarations.push(self.local(start)?);
             } else if self.eat(".match") {
                 self.matcher(&mut message)?;
                 return Ok(message);
@@ -244,7 +258,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    fn input(&mut self) -> Read<Declaration> {
+    fn input(&mut self, from: usize) -> Read<Declaration> {
         self.space();
         if !self.sees("{") {
             return self.wrong(
@@ -271,10 +285,11 @@ impl<'a> Reader<'a> {
             local: false,
             name,
             value,
+            span: Span::new(from, self.at),
         })
     }
 
-    fn local(&mut self) -> Read<Declaration> {
+    fn local(&mut self, from: usize) -> Read<Declaration> {
         if !self.space() {
             return self.wrong("expected a space after `.local`");
         }
@@ -292,6 +307,7 @@ impl<'a> Reader<'a> {
             local: true,
             name,
             value: self.expression()?,
+            span: Span::new(from, self.at),
         })
     }
 

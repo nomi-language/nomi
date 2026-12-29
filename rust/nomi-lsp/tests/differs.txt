@@ -14884,7 +14884,8 @@ files/tests/19-locales/phrase_functions_test.nomi definition (28): Go answers wh
 files/tests/19-locales/phrase_functions_test.nomi highlight (9): Go leaves out some of the uses
 files/tests/19-locales/phrase_functions_test.nomi hover (11): Go says the effects, which it finds by lowering the program
 files/tests/19-locales/phrase_functions_test.nomi hover (11): Go shows the value of a literal, which it finds by running the program
-files/tests/19-locales/phrase_functions_test.nomi hover (40): Go reads the text of a phrase or a noun
+files/tests/19-locales/phrase_functions_test.nomi hover (4): Go shows the declaration for the word `phrase` or `noun`
+files/tests/19-locales/phrase_functions_test.nomi hover (7): Go shows the texts of a phrase for its parameters
 files/tests/19-locales/phrase_functions_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
 files/tests/19-locales/phrase_functions_test.nomi outgoing_calls (4): Go has the calls that a phrase compiles to
 files/tests/19-locales/phrase_functions_test.nomi prepare_rename (16): both refuse, for two reasons
@@ -14900,7 +14901,8 @@ files/tests/19-locales/plural_test.nomi prepare_rename (1): both refuse, for two
 files/tests/19-locales/plural_test.nomi references (1): Go joins things that share a name
 files/tests/19-locales/plural_test.nomi signature (7): Go answers in the parameters that a declaration writes, and for a broken call
 files/tests/19-locales/plural_test.nomi signature (9): Go looks a callee up by its bare name in the file's scope, and finds no other
-files/tests/19-locales/shop/cart.nomi hover (34): Go reads the text of a phrase or a noun
+files/tests/19-locales/shop/cart.nomi hover (4): Go shows the declaration for the word `phrase` or `noun`
+files/tests/19-locales/shop/cart.nomi hover (5): Go shows the texts of a phrase for its parameters
 files/tests/19-locales/shop/cart.nomi implementation (5): Go answers a parameter of a phrase as it does the phrase
 files/tests/19-locales/shop/cart.nomi links: Go has what it makes for a declaration, on a line the file does not have
 files/tests/19-locales/shop/cart.nomi outgoing_calls (4): Go has the calls that a phrase compiles to
@@ -14909,7 +14911,6 @@ files/tests/19-locales/shop/cart.nomi signature (15): Go answers in the paramete
 files/tests/19-locales/shop/cart_test.nomi definition (60): Go answers what nothing defines with itself
 files/tests/19-locales/shop/cart_test.nomi highlight (31): Go leaves out some of the uses
 files/tests/19-locales/shop/cart_test.nomi hover (17): Go shows the value of a literal, which it finds by running the program
-files/tests/19-locales/shop/cart_test.nomi hover (29): Go reads the text of a phrase or a noun
 files/tests/19-locales/shop/cart_test.nomi implementation (2): Go leaves out what std derives
 files/tests/19-locales/shop/cart_test.nomi prepare_rename (23): both refuse, for two reasons
 files/tests/19-locales/shop/cart_test.nomi references (1): Go leaves out some of the uses
@@ -14920,7 +14921,6 @@ files/tests/19-locales/shop/loaded_catalog_test.nomi definition (61): Go answers
 files/tests/19-locales/shop/loaded_catalog_test.nomi highlight (10): Go answers what nothing defines with itself
 files/tests/19-locales/shop/loaded_catalog_test.nomi highlight (2): Go leaves out some of the uses
 files/tests/19-locales/shop/loaded_catalog_test.nomi hover (10): Go shows the value of a literal, which it finds by running the program
-files/tests/19-locales/shop/loaded_catalog_test.nomi hover (14): Go reads the text of a phrase or a noun
 files/tests/19-locales/shop/loaded_catalog_test.nomi hover (34): Go says the effects, which it finds by lowering the program
 files/tests/19-locales/shop/loaded_catalog_test.nomi prepare_rename (21): both refuse, for two reasons
 files/tests/19-locales/shop/loaded_catalog_test.nomi references (1): Go has another file at the line and column of an answer
@@ -14932,7 +14932,6 @@ files/tests/19-locales/shop/loaded_catalog_test.nomi signature (58): Go looks a 
 files/tests/19-locales/shop/loaded_catalog_test.nomi signature (9): Go answers in the parameters that a declaration writes, and for a broken call
 files/tests/19-locales/shop/locale_load_test.nomi definition (9): Go answers what nothing defines with itself
 files/tests/19-locales/shop/locale_load_test.nomi highlight (4): Go leaves out some of the uses
-files/tests/19-locales/shop/locale_load_test.nomi hover (1): Go reads the text of a phrase or a noun
 files/tests/19-locales/shop/locale_load_test.nomi hover (5): Go shows the value of a literal, which it finds by running the program
 files/tests/19-locales/shop/locale_load_test.nomi hover (6): Go says the effects, which it finds by lowering the program
 files/tests/19-locales/shop/locale_load_test.nomi implementation (4): Go leaves out what std derives
@@ -14941,7 +14940,8 @@ files/tests/19-locales/shop/locale_load_test.nomi references (1): Go has another
 files/tests/19-locales/shop/locale_load_test.nomi references (1): Go joins things that share a name
 files/tests/19-locales/shop/locale_load_test.nomi signature (2): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/tests/19-locales/shop/order.nomi hover (3): Go has no answer for the name or the word there
-files/tests/19-locales/shop/order.nomi hover (69): Go reads the text of a phrase or a noun
+files/tests/19-locales/shop/order.nomi hover (6): Go shows the declaration for the word `phrase` or `noun`
+files/tests/19-locales/shop/order.nomi hover (7): Go shows the texts of a phrase for its parameters
 files/tests/19-locales/shop/order.nomi implementation (7): Go answers a parameter of a phrase as it does the phrase
 files/tests/19-locales/shop/order.nomi links: Go has what it makes for a declaration, on a line the file does not have
 files/tests/19-locales/shop/order.nomi outgoing_calls (6): Go has the calls that a phrase compiles to
@@ -14952,9 +14952,8 @@ files/tests/19-locales/shop/order.nomi rename (1): both refuse, for two reasons
 files/tests/19-locales/shop/order.nomi signature (23): Go answers in the parameters that a declaration writes, and for a broken call
 files/tests/19-locales/shop/order_test.nomi definition (66): Go answers what nothing defines with itself
 files/tests/19-locales/shop/order_test.nomi highlight (2): Go leaves out some of the uses
+files/tests/19-locales/shop/order_test.nomi hover (35): Go says the effects, which it finds by lowering the program
 files/tests/19-locales/shop/order_test.nomi hover (37): Go shows the value of a literal, which it finds by running the program
-files/tests/19-locales/shop/order_test.nomi hover (6): Go says the effects, which it finds by lowering the program
-files/tests/19-locales/shop/order_test.nomi hover (72): Go reads the text of a phrase or a noun
 files/tests/19-locales/shop/order_test.nomi implementation (2): Go leaves out what std derives
 files/tests/19-locales/shop/order_test.nomi outgoing_calls (3): Go has the calls that a phrase compiles to
 files/tests/19-locales/shop/order_test.nomi prepare_rename (41): both refuse, for two reasons
@@ -16693,7 +16692,8 @@ files/tree-sitter-nomi/test/highlight/in.nomi prepare_rename (1): both refuse, f
 files/tree-sitter-nomi/test/highlight/in.nomi signature (14): Go answers in the parameters that a declaration writes, and for a broken call
 files/tree-sitter-nomi/test/highlight/is.nomi definition (1): Go answers what nothing defines with itself
 files/tree-sitter-nomi/test/highlight/is.nomi signature (8): Go answers in the parameters that a declaration writes, and for a broken call
-files/tree-sitter-nomi/test/highlight/keyword_declarations.nomi hover (5): Go reads the text of a phrase or a noun
+files/tree-sitter-nomi/test/highlight/keyword_declarations.nomi hover (1): Go shows the declaration for the word `phrase` or `noun`
+files/tree-sitter-nomi/test/highlight/keyword_declarations.nomi hover (1): Go shows the texts of a phrase for its parameters
 files/tree-sitter-nomi/test/highlight/keyword_declarations.nomi links: Go has what it makes for a declaration, on a line the file does not have
 files/tree-sitter-nomi/test/highlight/keyword_declarations.nomi outgoing_calls (1): Go has another file at the line and column of an answer
 files/tree-sitter-nomi/test/highlight/keyword_declarations.nomi signature (3): Go answers in the parameters that a declaration writes, and for a broken call
@@ -17333,7 +17333,6 @@ snippets/lsp/TestCodeAction_AddPluralForms/06 links: Go has what it makes for a 
 snippets/lsp/TestCodeAction_AddPluralForms/07 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestCodeAction_AddPluralForms/08 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/01 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/01 hover (1): Go reads the text of a phrase or a noun
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/01 hover (1): Go shows the value of a literal, which it finds by running the program
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/01 hover (3): Go says the effects, which it finds by lowering the program
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/01 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
@@ -17341,12 +17340,14 @@ snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/01 prepare_rename (1): both
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/01 signature (2): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/01 signature (3): Go leaves out the type parameters of a host function
-snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 hover (4): Go reads the text of a phrase or a noun
+snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 hover (1): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 hover (1): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 implementation (1): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 outgoing_calls (1): Go has another file at the line and column of an answer
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 signature (3): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/03 hover (4): Go reads the text of a phrase or a noun
+snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/03 hover (1): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/03 hover (1): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/03 implementation (1): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/03 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/03 outgoing_calls (1): Go has another file at the line and column of an answer
@@ -22905,21 +22906,21 @@ snippets/lsp/TestNodesToDocumentSymbols_Interface/01 type_definition (1): Go has
 snippets/lsp/TestNodesToDocumentSymbols_TypeAliases/01 references (8): Go has no answer
 snippets/lsp/TestNodesToDocumentSymbols_TypeAliases/01 rename (6): Go has no answer
 snippets/lsp/TestNodesToDocumentSymbols_TypeAliases/01 type_definition (2): Go has no answer
-snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 hover (29): Go reads the text of a phrase or a noun
+snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 hover (3): Go has no answer for the name or the word there
 snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/02 hover (1): Go reads the text of a phrase or a noun
-snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 links "order.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 prepare_rename (1): both refuse, for two reasons
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 signature (3): Go leaves out the type parameters of a host function
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 signature (4): Go looks a callee up by its bare name in the file's scope, and finds no other
-snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 hover (28): Go reads the text of a phrase or a noun
+snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 hover (3): Go has no answer for the name or the word there
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 links: Go has what it makes for a declaration, on a line the file does not have
@@ -22928,14 +22929,14 @@ snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 prepare_rename (2)
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/03 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/04 hover (1): Go shows the value of a literal, which it finds by running the program
-snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/04 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/04 hover (3): Go says the effects, which it finds by lowering the program
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/04 links "order.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/04 prepare_rename (1): both refuse, for two reasons
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/04 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/04 signature (3): Go leaves out the type parameters of a host function
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/04 signature (4): Go looks a callee up by its bare name in the file's scope, and finds no other
-snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/05 hover (28): Go reads the text of a phrase or a noun
+snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/05 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/05 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/05 hover (3): Go has no answer for the name or the word there
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/05 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/05 links: Go has what it makes for a declaration, on a line the file does not have
@@ -22943,14 +22944,14 @@ snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/05 outgoing_calls (2)
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/05 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/05 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestNouns_TheProjectChecks/01 hover (1): Go shows the value of a literal, which it finds by running the program
-snippets/lsp/TestNouns_TheProjectChecks/01 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestNouns_TheProjectChecks/01 hover (3): Go says the effects, which it finds by lowering the program
 snippets/lsp/TestNouns_TheProjectChecks/01 links "order.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestNouns_TheProjectChecks/01 prepare_rename (1): both refuse, for two reasons
 snippets/lsp/TestNouns_TheProjectChecks/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestNouns_TheProjectChecks/01 signature (3): Go leaves out the type parameters of a host function
 snippets/lsp/TestNouns_TheProjectChecks/01 signature (4): Go looks a callee up by its bare name in the file's scope, and finds no other
-snippets/lsp/TestNouns_TheProjectChecks/02 hover (28): Go reads the text of a phrase or a noun
+snippets/lsp/TestNouns_TheProjectChecks/02 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestNouns_TheProjectChecks/02 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestNouns_TheProjectChecks/02 hover (3): Go has no answer for the name or the word there
 snippets/lsp/TestNouns_TheProjectChecks/02 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestNouns_TheProjectChecks/02 links: Go has what it makes for a declaration, on a line the file does not have
@@ -23192,43 +23193,45 @@ snippets/lsp/TestPatternMatch_WrapsCall/02 signature (4): Go answers in the para
 snippets/lsp/TestPhraseHover_InACatalog/01 hover (1): Go finds the uses of a name in a manifest
 snippets/lsp/TestPhraseHover_InACatalog/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhraseHover_InASourceBody/01 links: Go has what it makes for a declaration, on a line the file does not have
-snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 hover (4): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 hover (1): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 hover (1): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 implementation (1): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 outgoing_calls (1): Go has another file at the line and column of an answer
 snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 signature (3): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_CatalogHoverComparesTheSourceTexts/01 hover (2): Go finds the uses of a name in a manifest
-snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/01 hover (25): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/01 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/01 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/01 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/01 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/01 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/02 hover (1): Go reads the text of a phrase or a noun
-snippets/lsp/TestPhrases_NavigationGoesToTheDeclarationAndItsEntries/01 hover (5): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_NavigationGoesToTheDeclarationAndItsEntries/01 hover (1): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_NavigationGoesToTheDeclarationAndItsEntries/01 hover (1): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_NavigationGoesToTheDeclarationAndItsEntries/01 implementation (1): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_NavigationGoesToTheDeclarationAndItsEntries/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_NavigationGoesToTheDeclarationAndItsEntries/01 outgoing_calls (1): Go has another file at the line and column of an answer
 snippets/lsp/TestPhrases_NavigationGoesToTheDeclarationAndItsEntries/01 signature (3): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 hover (24): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 hover (5): Go says the effects, which it finds by lowering the program
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 hover (24): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/03 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/03 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/03 hover (2): Go shows the value of a literal, which it finds by running the program
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/03 hover (5): Go says the effects, which it finds by lowering the program
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/03 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
@@ -23236,18 +23239,19 @@ snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/03 prepare_rename (2): 
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/03 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/03 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/03 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 hover (24): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 hover (24): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/06 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/06 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/06 hover (2): Go shows the value of a literal, which it finds by running the program
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/06 hover (5): Go says the effects, which it finds by lowering the program
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/06 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
@@ -23255,40 +23259,40 @@ snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/06 prepare_rename (2): 
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/06 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/06 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/06 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/07 hover (24): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/07 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/07 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/07 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/07 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/07 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/07 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/08 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/08 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/08 hover (5): Go says the effects, which it finds by lowering the program
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/08 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/08 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/08 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/08 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/08 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 hover (24): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/10 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 hover (24): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/03 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 hover (2): Go shows the value of a literal, which it finds by running the program
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 hover (5): Go says the effects, which it finds by lowering the program
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
@@ -23296,13 +23300,13 @@ snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 prepare_rename (2): both 
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/05 hover (24): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/05 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/05 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/05 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/05 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/05 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/05 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/01 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/01 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/01 hover (2): Go shows the value of a literal, which it finds by running the program
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/01 hover (5): Go says the effects, which it finds by lowering the program
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/01 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
@@ -23310,19 +23314,20 @@ snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/01 prepare_rename
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/01 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/01 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 hover (24): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 hover (2): Go reads the text of a phrase or a noun
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/04 hover (24): Go reads the text of a phrase or a noun
+snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/04 hover (2): Go shows the declaration for the word `phrase` or `noun`
+snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/04 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/04 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/04 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/04 outgoing_calls (2): Go has the calls that a phrase compiles to
@@ -24321,9 +24326,7 @@ snippets/lsp/runFnHoverCases/13 rename (4): Go has no answer
 snippets/lsp/runFnHoverCases/13 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/runFnHoverCases/13 signature (2): Go leaves out the type parameters of a host function
 snippets/lsp/runFnHoverCases/13 signature (6): Go looks a callee up by its bare name in the file's scope, and finds no other
-snippets/lsp/runMF2HoverCases/01 hover (1): a program with an error, which Go goes on past another way
 snippets/lsp/runMF2HoverCases/01 hover (10): Go finds the uses of a name in a manifest
-snippets/lsp/runMF2HoverCases/01 hover (12): Go reads the text of a phrase or a noun
 snippets/lsp/runMF2HoverCases/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/runPipeHoverCases/01 definition (2): Go answers what nothing defines with itself
 snippets/lsp/runPipeHoverCases/01 hover (2): Go puts other types in a generic signature, or none

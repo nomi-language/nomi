@@ -17,7 +17,7 @@ use crate::examples::examples;
 use crate::signature::{self, For};
 use crate::tree::{bound_lambda, declaration, field_at, record_at, variant, Function};
 use crate::types::Values;
-use crate::{add, fence, flow, modules, type_params, At, Hover};
+use crate::{add, fence, flow, locales, modules, type_params, At, Hover};
 
 /// The hover of the name at a place.
 pub fn hover(at: At) -> Option<Hover> {
@@ -347,6 +347,7 @@ pub(crate) fn with_docs(at: At, decl: DeclId, mut out: String) -> String {
     if let Some(examples) = examples(own.shape).filter(|_| !is_member) {
         add(&mut out, &examples);
     }
+    add(&mut out, &locales::texts(at, decl).unwrap_or_default());
     out
 }
 

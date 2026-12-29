@@ -8,5 +8,6 @@ publish.workspace = true
 [dependencies]
 nomi-check = { path = "../nomi-check" }
 nomi-format = { path = "../nomi-format" }
+nomi-phrase = { path = "../nomi-phrase" }
 nomi-query = { path = "../nomi-query" }
 nomi-syntax = { path = "../nomi-syntax" }

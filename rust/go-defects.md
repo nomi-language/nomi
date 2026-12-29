@@ -385,6 +385,12 @@ No crate has a place for the rest yet:
 - **A keyword shows its general text where its construct is not found:** the
   `fn` of some lambdas has the text of a declaration, and the `or` between two
   patterns that of the operator.
+- **The words `phrase` and `noun` have no general text:** the hover of one shows
+  the declaration, as that of its name does. `internal/hoverdoc` has a text for
+  each, and the declaration's comes first. (`nomi-hover` shows it.)
+- **The parameter of a phrase has the phrase's own texts** below it, since the
+  parameter's symbol has the function for its node. (`nomi-hover` shows them on
+  the phrase.)
 - **A hover on the text of an `Html` literal can show `std::html`,** as
   `html$`, a name that the compiler adds and the file does not have.
 - **A module of std has no link to its reference page** when a file of std
