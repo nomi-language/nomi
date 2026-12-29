@@ -333,6 +333,17 @@ rows of the export that differ for it:
 - **A completion offers `json$` and `html$`,** names that the compiler adds.
 - **The literals offered for a type leave out those in the doc of the first
   function in its body.**
+- **Accepting a completion may leave a `}` behind.** Where the file imports from
+  a module with its names on lines of their own, `sqlkit.{` to `}`, the edit that
+  adds to that import ends at the last name (`addImportEdit`,
+  `internal/lsp/code_action.go`), and the text no longer parses. It should end
+  after the `}`.
+- **A completion says nothing of a variant whose enum the file does not name.**
+  After `mode: .` it has `variant of RoundingMode` and no documentation. It
+  should have what it has once the enum is imported.
+- **The documentation of a completion leaves out the impls of a type** in a text
+  that does not check, and names the `OptionFrom` that a rule gives a type in
+  some files and not in others.
 - **An error where the text ends may be over the first word of the file,** as
   "expected type name after 'struct'" is. The parser gives it no place. It
   should be over the last word.

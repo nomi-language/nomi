@@ -645,6 +645,56 @@ fn what_can_be_typed() {
     assert_eq!(labels, ["doubled"]);
 }
 
+/// The labels of what completes at a place.
+fn labels(session: &mut Session, uri: &str, place: (u32, u32)) -> Vec<String> {
+    let found = session.ask_at("textDocument/completion", uri, place, json!({}));
+    let found = found.unwrap();
+    let items = found["items"].as_array().into_iter().flatten();
+    items.map(|x| x["label"].as_str().unwrap().into()).collect()
+}
+
+/// A manifest and a catalog that are typed and not saved.
+#[test]
+fn what_can_be_typed_beside_the_source() {
+    let cart = "pub phrase greeting(name: String) `Hello, {$name}!`\n\npub phrase bye() `Bye`\n";
+    let catalog = "[greeting]\nsource = \"Hello, {$name}!\"\ntext = \"Hej, {$\"\n";
+    let manifest = "[package]\nname = \"shop\"\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n";
+    let folder = Folder::new(
+        "beside",
+        &[
+            ("cart.nomi", cart),
+            ("locales/pl/cart.toml", ""),
+            ("nomi.toml", manifest),
+        ],
+    );
+    let (at_catalog, at_manifest) = (folder.uri("locales/pl/cart.toml"), folder.uri("nomi.toml"));
+    let mut session = Session::new(&folder.0);
+    session.open(&at_catalog, catalog);
+    assert_eq!(labels(&mut session, &at_catalog, (2, 14)), ["$name"]);
+    session.edit(&at_catalog, &format!("{catalog}\n["));
+    assert_eq!(labels(&mut session, &at_catalog, (4, 1)), ["bye"]);
+
+    session.open(&at_manifest, manifest);
+    let typed = format!("{manifest}\n[effects.self]\neffects = [\"std::f");
+    session.edit(&at_manifest, &typed);
+    let found = labels(&mut session, &at_manifest, (7, 19));
+    assert!(found.contains(&"std::fs".to_string()), "{found:?}");
+    assert!(labels(&mut session, &at_manifest, (1, 8)).is_empty());
+}
+
+/// A project does not load while the directory of a dependency is not there.
+#[test]
+fn what_can_be_typed_without_a_dependency() {
+    let main = "import std::io\n\nfn main()\n    io.pri\nend\n";
+    let manifest = "[package]\nname = \"shop\"\n\n[dependencies]\nsql = { dir = \"../none\" }\n";
+    let files = [("main.nomi", main), ("nomi.toml", manifest)];
+    let folder = Folder::new("missing", &files);
+    let uri = folder.uri("main.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&uri, main);
+    assert_eq!(labels(&mut session, &uri, (3, 10)), ["print", "eprint"]);
+}
+
 #[test]
 fn the_calls_of_a_function() {
     let main = format!("import std::io\n{MAIN}");

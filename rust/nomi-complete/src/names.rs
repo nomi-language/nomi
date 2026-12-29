@@ -53,7 +53,9 @@ impl<'a> Request<'a> {
     /// The names of values that the cursor sees, with the prelude's own.
     pub fn values(&self) -> Vec<Candidate> {
         let mut out = self.in_scope(|x| self.is_value(x));
-        if self.lookup("prelude").is_none() {
+        // To the files of std it is a module of their own package.
+        let is_std = self.sources.is_std(self.file);
+        if self.lookup("prelude").is_none() && !is_std {
             out.push(Candidate {
                 detail: "module prelude".to_string(),
                 locality: 2,

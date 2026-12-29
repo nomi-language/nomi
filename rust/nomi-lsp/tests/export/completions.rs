@@ -268,6 +268,9 @@ impl Asked<'_> {
         if (1..=names.len()).any(is_package) {
             return "Go offers what a package inside the package has".into();
         }
+        if text(item, "detail").starts_with("example from ") {
+            return NOT_IN_A_BODY.into();
+        }
         format!("lacks {}", what(item))
     }
 }
@@ -285,6 +288,9 @@ fn import_of(item: &Value) -> Option<String> {
     Some(import.trim_end_matches(')').to_string())
 }
 
+const NOT_IN_A_BODY: &str = "Go leaves out the literals in the doc of a type's first function";
+const NOT_NAMED: &str = "Go says nothing of a variant whose enum the file does not name";
+
 /// Why the detail of the item `own` is another than that of `of_go`.
 fn detail(own: &Value, of_go: &Value) -> String {
     let (own, of_go) = (text(own, "detail"), text(of_go, "detail"));
@@ -296,6 +302,9 @@ fn detail(own: &Value, of_go: &Value) -> String {
     if of_go.contains("(import ") && own.starts_with(start) {
         return "Go says less of a file that is not open".into();
     }
+    if of_go.starts_with("variant of ") && !own.contains(' ') {
+        return NOT_NAMED.into();
+    }
     if of_go.contains("_>") || of_go.contains("_,") || of_go.contains("?1") {
         return "Go has a type that is not known yet".into();
     }
@@ -304,6 +313,9 @@ fn detail(own: &Value, of_go: &Value) -> String {
 
 /// Why Go, which has `of_go`, does not have `item`.
 fn adds(item: &Value, of_go: &[Value]) -> String {
+    if text(item, "detail").starts_with("example from ") {
+        return NOT_IN_A_BODY.into();
+    }
     let label = text(item, "label");
     if label.starts_with("ToJson.") || label.starts_with("Localize.") {
         return "Go leaves out the stages of ToJson and of Localize".into();
@@ -352,8 +364,11 @@ fn of_docs(own: Option<&str>, of_go: Option<&str>, item: &Value) -> String {
     }
     match (own, of_go) {
         (None, _) => "no documentation",
+        (_, None) if text(item, "detail").starts_with("variant of ") => NOT_NAMED,
         (_, None) => "Go has no documentation",
-        _ => "another documentation",
+        (Some(own), Some(of_go)) => {
+            crate::texts::of_docs(own, of_go).unwrap_or("another documentation")
+        }
     }
     .into()
 }
