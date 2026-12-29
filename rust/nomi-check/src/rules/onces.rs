@@ -12,7 +12,6 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 
 use nomi_syntax::ast::{Binary, Call as WrittenCall, FuncDef, Lambda, NodeKind, Tap, Then};
-use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId};
@@ -209,10 +208,10 @@ struct Walk<'r, 'd, 'a> {
 
 impl<'a> Walk<'_, '_, 'a> {
     fn run(&mut self, at: At<'a>) {
-        if cast::<Lambda>(at.shape).is_some() || cast::<FuncDef>(at.shape).is_some() {
+        if at.cast::<Lambda>().is_some() || at.cast::<FuncDef>().is_some() {
             return;
         }
-        let applied = match (cast::<Then>(at.shape), cast::<Tap>(at.shape)) {
+        let applied = match (at.cast::<Then>(), at.cast::<Tap>()) {
             (Some(x), _) => Some(&x.lambda),
             (_, Some(x)) => {
                 if let Some(name) = &x.name {
@@ -225,13 +224,13 @@ impl<'a> Walk<'_, '_, 'a> {
         if let Some(lambda) = applied {
             return self.run(at_block(&lambda.kind.body));
         }
-        if let Some(call) = cast::<WrittenCall>(at.shape) {
+        if let Some(call) = at.cast::<WrittenCall>() {
             if let NodeKind::Lambda(x) = &call.func.kind {
                 self.run(at_block(&x.body));
             }
             self.called.extend(At::node(&call.func).name_pos());
         }
-        if let Some(x) = cast::<Binary>(at.shape).filter(|x| x.op.0 == "|>") {
+        if let Some(x) = at.cast::<Binary>().filter(|x| x.op.0 == "|>") {
             self.called.extend(At::node(&x.right).name_pos());
         }
         if let Some(pos) = at.name_pos() {

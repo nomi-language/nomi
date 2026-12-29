@@ -103,7 +103,7 @@ impl<'a> Rules<'_, 'a> {
             let Some(decl) = decl else {
                 return;
             };
-            if let Some(x) = cast::<FuncDef>(at.shape) {
+            if let Some(x) = at.cast::<FuncDef>() {
                 if let Some(body) = &x.body {
                     self.calls(decl, &body.kind, &mut leads);
                 }
@@ -144,7 +144,7 @@ impl<'a> Rules<'_, 'a> {
             return;
         }
         walk(body.stmts.view(), &mut |head, shape| {
-            let at = At { head, shape };
+            let at = At::new(head, shape);
             let site = Site::of(at);
             let call = site.and_then(|x| Some((x, self.call_at(x)?)));
             let to = call.and_then(|x| Some((x.0, x.1, x.1.decl?)));

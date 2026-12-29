@@ -198,7 +198,7 @@
 //! so replacing one leaves the others parsed. The ids are only good for one
 //! `Program`: to keep a stage's tables over an edit, the declarations of
 //! each file need ids that do not depend on the files before it. Nothing
-//! does this yet. Checking all of std takes about 130 ms.
+//! does this yet. Checking all of std takes about 300 ms.
 
 pub mod advice;
 pub mod arena;

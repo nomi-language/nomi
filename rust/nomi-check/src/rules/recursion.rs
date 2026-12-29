@@ -14,7 +14,7 @@ use nomi_syntax::ast::{
     StringInterp, StringPart,
 };
 use nomi_syntax::parser::MAX_DEPTH;
-use nomi_syntax::shape::{cast, walk, Field};
+use nomi_syntax::shape::{walk, Field};
 use nomi_syntax::token::Pos;
 
 use crate::arena::DeclId;
@@ -221,7 +221,7 @@ impl<'a> Rules<'_, 'a> {
             let Some(head) = at.head else {
                 return;
             };
-            if let Some(x) = cast::<Binding>(at.shape) {
+            if let Some(x) = at.cast::<Binding>() {
                 values.insert(head.pos, &*x.value);
             }
             let decl = self.declared.by_node.get(&(self.file, head.id));
@@ -263,7 +263,7 @@ impl<'a> Rules<'_, 'a> {
         let program = self.program();
         let of = &program.decls[decl];
         let text = |x: DeclId| program.text(program.decls[x].name);
-        if let Some(x) = cast::<FuncDef>(at.shape) {
+        if let Some(x) = at.cast::<FuncDef>() {
             let owner = of.holder.and_then(|x| program.impls[x].receiver);
             return Some(Func {
                 decl,
@@ -279,7 +279,7 @@ impl<'a> Rules<'_, 'a> {
                 reported: true,
             });
         }
-        let x = cast::<InterfaceMethod>(at.shape)?;
+        let x = at.cast::<InterfaceMethod>()?;
         let interface = of.parent?;
         let Meaning::Member(member) = program.meaning(decl) else {
             return None;
@@ -445,7 +445,7 @@ impl<'a> Walk<'_, '_, 'a> {
         let own = self.funcs[i].decl;
         let program = self.rules.program();
         let name = program.decls[own].name;
-        let named = cast::<FieldAccess>(at.shape).and_then(|x| {
+        let named = at.cast::<FieldAccess>().and_then(|x| {
             let of = At::node(&x.object);
             match self.rules.means(of.head?.pos)? {
                 Means::Decl(decl) => Some(decl),
@@ -523,7 +523,7 @@ impl<'a> Walk<'_, '_, 'a> {
         let mut found = Vec::new();
         self.walk_body(i, &mut |at| {
             let is_own = |x: &Node| self.param(i, x).is_some();
-            let compared = cast::<Binary>(at.shape).filter(|x| ops.contains(&x.op.0));
+            let compared = at.cast::<Binary>().filter(|x| ops.contains(&x.op.0));
             let compared = compared.filter(|x| is_own(&x.left) && is_own(&x.right));
             let (pos, what) = if let Some(x) = compared {
                 let (left, right) = (value_text(&x.left), value_text(&x.right));
@@ -581,7 +581,7 @@ impl<'a> Walk<'_, '_, 'a> {
                     },
                 ));
             };
-            if let Some(x) = cast::<StringInterp>(at.shape).filter(|_| display) {
+            if let Some(x) = at.cast::<StringInterp>().filter(|_| display) {
                 for part in &x.parts {
                     if let StringPart::Expr(x) = part {
                         if is_own(&x.expr) {
@@ -591,7 +591,7 @@ impl<'a> Walk<'_, '_, 'a> {
                     }
                 }
             }
-            let shown = cast::<Dbg>(at.shape).and_then(|x| x.expr.as_deref());
+            let shown = at.cast::<Dbg>().and_then(|x| x.expr.as_deref());
             if let (Some(x), Some(head)) = (shown.filter(|x| !display && is_own(x)), at.head) {
                 add(Extent::from(head), format!("dbg {}", value_text(x)), false);
             }
@@ -897,7 +897,7 @@ impl<'a> Walk<'_, '_, 'a> {
 
 fn walk_all<'a>(view: nomi_syntax::shape::View<'a>, visit: &mut dyn FnMut(At<'a>)) {
     walk(view, &mut |head, shape| {
-        visit(At { head, shape });
+        visit(At::new(head, shape));
         true
     });
 }

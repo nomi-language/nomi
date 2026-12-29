@@ -162,11 +162,11 @@ impl<'a> Rules<'_, 'a> {
             }
         };
         self.every(&mut |at| {
-            if let Some(x) = cast::<FieldAccess>(at.shape) {
+            if let Some(x) = at.cast::<FieldAccess>() {
                 if matches!(self.means(x.object.head.pos), Some(Means::Module(_))) {
                     qualified(x.field.head.pos);
                 }
-            } else if let Some(x) = cast::<QualifiedType>(at.shape) {
+            } else if let Some(x) = at.cast::<QualifiedType>() {
                 qualified(x.member.head.pos);
             }
         });

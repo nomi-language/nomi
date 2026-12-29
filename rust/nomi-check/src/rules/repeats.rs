@@ -6,7 +6,6 @@ use nomi_syntax::ast::{
     EnumDef, ExternFunc, FuncDef, ImplBlock, InterfaceDef, Lambda, Node, NodeKind, Param,
     StructDef, StructField, StructLit, StructPattern, Syntax, TypeExpr, TypeKind, VariantKind,
 };
-use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 
 use crate::diagnostic::{Diagnostic, Problem};
@@ -117,10 +116,9 @@ impl Rules<'_, '_> {
         };
         let mut given = Vec::new();
         self.every(&mut |at| {
-            let shape = at.shape;
-            if let Some(x) = cast::<StructDef>(shape) {
+            if let Some(x) = at.cast::<StructDef>() {
                 twice("field", format!("struct `{}`", x.name), fields(&x.fields));
-            } else if let Some(x) = cast::<EnumDef>(shape) {
+            } else if let Some(x) = at.cast::<EnumDef>() {
                 let mut names = Vec::new();
                 for variant in &x.variants {
                     let of = &variant.kind;
@@ -131,7 +129,7 @@ impl Rules<'_, '_> {
                     }
                 }
                 twice("variant", format!("enum `{}`", x.name), names);
-            } else if let Some(x) = cast::<InterfaceDef>(shape) {
+            } else if let Some(x) = at.cast::<InterfaceDef>() {
                 for method in &x.methods {
                     let of = &method.kind;
                     twice("parameter", format!("`fn {}`", of.name), params(&of.params));
@@ -139,7 +137,7 @@ impl Rules<'_, '_> {
                 let names = x.methods.iter().map(|x| (&*x.kind.name, x.head.pos));
                 let place = format!("interface `{}`", x.name);
                 twice("function", place, names.collect());
-            } else if let Some(x) = cast::<ImplBlock>(shape) {
+            } else if let Some(x) = at.cast::<ImplBlock>() {
                 let (Some(interface), Some(receiver)) = (&x.interface, &x.receiver) else {
                     return;
                 };
@@ -150,18 +148,18 @@ impl Rules<'_, '_> {
                 });
                 let place = format!("`impl {} for {}`", spelled(interface), spelled(receiver));
                 twice("function", place, names.collect());
-            } else if let Some(x) = cast::<FuncDef>(shape) {
+            } else if let Some(x) = at.cast::<FuncDef>() {
                 twice("parameter", format!("`fn {}`", x.name), params(&x.params));
-            } else if let Some(x) = cast::<ExternFunc>(shape) {
+            } else if let Some(x) = at.cast::<ExternFunc>() {
                 let place = format!("`host fn {}`", x.name);
                 twice("parameter", place, params(&x.params));
-            } else if let Some(x) = cast::<Lambda>(shape) {
+            } else if let Some(x) = at.cast::<Lambda>() {
                 twice("parameter", "this lambda".into(), params(&x.params));
-            } else if let Some(x) = cast::<StructLit>(shape) {
+            } else if let Some(x) = at.cast::<StructLit>() {
                 let names = x.fields.iter().map(|x| (&*x.name, x.pos)).collect();
                 let place = place(x.type_name.as_deref(), "literal");
                 given.extend(again(names).map(|x| (x, Box::clone(&place))));
-            } else if let Some(x) = cast::<StructPattern>(shape) {
+            } else if let Some(x) = at.cast::<StructPattern>() {
                 let names = x.fields.iter().map(|x| (&*x.name, x.name_pos)).collect();
                 let place = place(x.type_name.as_deref(), "pattern");
                 given.extend(again(names).map(|x| (x, Box::clone(&place))));

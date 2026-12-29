@@ -20,7 +20,7 @@ use nomi_syntax::ast::{
     GroupSubtests, GroupedExpr, Ident, If, Lambda, ListLit, Node, NodeId, NodeKind, OnceBinding,
     PatternBinding, Return, StructLit, Subtests, TupleLit,
 };
-use nomi_syntax::shape::{cast, walk, Field};
+use nomi_syntax::shape::{walk, Field};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ParamId, TypeId};
@@ -364,7 +364,7 @@ pub(crate) fn tasks(declared: &mut Declaring<'_>, file: FileId) {
     rules.every(&mut |at| {
         let (Some(head), params) = (
             at.head,
-            match (cast::<FuncDef>(at.shape), cast::<Lambda>(at.shape)) {
+            match (at.cast::<FuncDef>(), at.cast::<Lambda>()) {
                 (Some(x), _) => &x.params[..],
                 (_, Some(x)) => &x.params[..],
                 _ => &[],
@@ -378,7 +378,7 @@ pub(crate) fn tasks(declared: &mut Declaring<'_>, file: FileId) {
             let names = names.into_iter().flatten().map(|x| x.pos);
             owners.extend(names.chain([param.pos]).map(|x| (x, head.id)));
         }
-        if let Some(x) = cast::<Binding>(at.shape) {
+        if let Some(x) = at.cast::<Binding>() {
             values.insert(head.pos, &*x.value);
         }
     });
@@ -418,17 +418,17 @@ impl<'a> Tasks<'_, 'a> {
             }
             let mut all = Vec::new();
             walk(node.view(), &mut |head, shape| {
-                all.push(At { head, shape });
+                all.push(At::new(head, shape));
                 true
             });
             for at in all {
-                if let Some(x) = cast::<FuncDef>(at.shape) {
+                if let Some(x) = at.cast::<FuncDef>() {
                     if let Some(body) = &x.body {
                         self.region(at_block(body), true);
                     }
-                } else if let Some(x) = cast::<Lambda>(at.shape) {
+                } else if let Some(x) = at.cast::<Lambda>() {
                     self.region(at_block(&x.body), true);
-                } else if let Some(x) = cast::<ConcurrentBlock>(at.shape) {
+                } else if let Some(x) = at.cast::<ConcurrentBlock>() {
                     if !x.body.kind.stmts.is_empty() {
                         let handles = self.region(at_block(&x.body), false);
                         let scope = x.scope.as_ref();
@@ -437,9 +437,7 @@ impl<'a> Tasks<'_, 'a> {
                     }
                 } else if let Some(site) = whole_call(at) {
                     self.lent(At::node(&site.call.func), Some(site));
-                } else if cast::<FieldAccess>(at.shape).is_some()
-                    || cast::<Ident>(at.shape).is_some()
-                {
+                } else if at.cast::<FieldAccess>().is_some() || at.cast::<Ident>().is_some() {
                     self.lent(at, None);
                 }
             }
@@ -507,7 +505,7 @@ impl<'a> Tasks<'_, 'a> {
         if result {
             let mut results = HashSet::default();
             self.each_part(region, false, &mut |at| {
-                let name = cast::<Ident>(at.shape).and(at.head);
+                let name = at.cast::<Ident>().and(at.head);
                 results.extend(name.map(|x| x.pos));
                 true
             });
@@ -715,7 +713,7 @@ impl<'a> Tasks<'_, 'a> {
     fn carriers(&self, body: &'a Block, owned: &mut HashMap<Pos, Carried>) {
         for stmt in &body.stmts {
             walk_at(At::node(stmt), &mut |at| {
-                if let Some(x) = cast::<FuncDef>(at.shape) {
+                if let Some(x) = at.cast::<FuncDef>() {
                     let carried = x.body.as_ref();
                     let carried = carried.and_then(|x| self.captures(at_block(x), owned));
                     let decl = at.head.and_then(|x| {
@@ -730,7 +728,7 @@ impl<'a> Tasks<'_, 'a> {
                 if is_region(at) {
                     return false;
                 }
-                if let (Some(x), Some(head)) = (cast::<Binding>(at.shape), at.head) {
+                if let (Some(x), Some(head)) = (at.cast::<Binding>(), at.head) {
                     let ty = self.type_of(At::node(&x.value));
                     let types = &self.rules.program().types;
                     let is_func = ty.is_some_and(|x| types.as_func(x).is_some());
@@ -754,7 +752,7 @@ impl<'a> Tasks<'_, 'a> {
     fn captures(&self, body: At<'a>, owned: &HashMap<Pos, Carried>) -> Option<Carried> {
         let mut found: Option<Carried> = None;
         walk_at(body, &mut |at| {
-            if let (None, Some(_), Some(head)) = (&found, cast::<Ident>(at.shape), at.head) {
+            if let (None, Some(_), Some(head)) = (&found, at.cast::<Ident>(), at.head) {
                 let of = self.defined(head.pos).and_then(|x| owned.get(&x));
                 found = of.map(|x| Carried {
                     captured: true,
@@ -784,10 +782,10 @@ impl<'a> Tasks<'_, 'a> {
 
     /// `own` is whether a `return` here ends the block.
     fn leavers_in(&self, at: At<'a>, scope: Option<Pos>, mut own: bool, out: &mut Vec<At<'a>>) {
-        if cast::<FuncDef>(at.shape).is_some() {
+        if at.cast::<FuncDef>().is_some() {
             return;
         }
-        let ends = match (cast::<Return>(at.shape), cast::<Break>(at.shape)) {
+        let ends = match (at.cast::<Return>(), at.cast::<Break>()) {
             (Some(x), _) => x.value.as_deref(),
             (_, Some(x)) => x.value.as_deref(),
             _ => None,
@@ -795,7 +793,7 @@ impl<'a> Tasks<'_, 'a> {
         if own {
             out.extend(ends.map(At::node));
         }
-        own &= cast::<Lambda>(at.shape).is_none();
+        own &= at.cast::<Lambda>().is_none();
         // A pipe's stage is a call of its own, with the value it passes.
         if let Some(site) = whole_call(at) {
             out.extend(self.handed(site, scope).into_iter().map(At::node));
@@ -842,10 +840,10 @@ impl<'a> Tasks<'_, 'a> {
                     name: "".into(),
                     captured: false,
                 })
-            } else if cast::<Ident>(part.shape).is_some() {
+            } else if part.cast::<Ident>().is_some() {
                 let defined = part.head.and_then(|x| self.defined(x.pos));
                 defined.and_then(|x| owned.get(&x)).cloned()
-            } else if let Some(x) = cast::<Lambda>(part.shape) {
+            } else if let Some(x) = part.cast::<Lambda>() {
                 self.captures(at_block(&x.body), owned)
             } else {
                 None
@@ -864,22 +862,22 @@ impl<'a> Tasks<'_, 'a> {
             let mut parts = nodes.into_iter().map(|x| At::node(passed(x)));
             parts.all(|x| self.each_part(x, holders, visit))
         };
-        if let Some(x) = cast::<ExprStmt>(at.shape) {
+        if let Some(x) = at.cast::<ExprStmt>() {
             return all(vec![&x.expr]);
         }
-        if let Some(x) = cast::<GroupedExpr>(at.shape) {
+        if let Some(x) = at.cast::<GroupedExpr>() {
             return all(vec![&x.expr]);
         }
-        if let Some(x) = cast::<TupleLit>(at.shape) {
+        if let Some(x) = at.cast::<TupleLit>() {
             return all(x.items.iter().collect());
         }
-        if let Some(x) = cast::<ListLit>(at.shape) {
+        if let Some(x) = at.cast::<ListLit>() {
             let spreads = x.spreads.iter().map(|x| &*x.head);
             let mut parts: Vec<&Node> = x.items.iter().chain(spreads).collect();
             parts.sort_by_key(|x| x.head.pos);
             return all(parts);
         }
-        if let (Some(x), true) = (cast::<StructLit>(at.shape), holders) {
+        if let (Some(x), true) = (at.cast::<StructLit>(), holders) {
             let fields = x.fields.iter().chain(&x.positional).map(|x| &*x.value);
             return all(x.spread.as_deref().into_iter().chain(fields).collect());
         }
@@ -890,16 +888,16 @@ impl<'a> Tasks<'_, 'a> {
                 return all(site.call.args.iter().collect());
             }
         }
-        if let Some(x) = cast::<If>(at.shape) {
+        if let Some(x) = at.cast::<If>() {
             return self.each_part(at_block(&x.then), holders, visit)
                 && x.otherwise
                     .as_deref()
                     .is_none_or(|x| self.each_part(At::node(x), holders, visit));
         }
-        if let Some(x) = cast::<Block>(at.shape) {
+        if let Some(x) = at.cast::<Block>() {
             return all(x.stmts.last().into_iter().collect());
         }
-        if let Some(x) = cast::<Case>(at.shape) {
+        if let Some(x) = at.cast::<Case>() {
             return all(x.branches.iter().map(|x| &*x.kind.body).collect());
         }
         visit(at)
@@ -1072,10 +1070,10 @@ enum Pattern<'a> {
 }
 
 fn bound_from(at: At<'_>) -> Option<(Pattern<'_>, &Node)> {
-    if let Some(x) = cast::<Binding>(at.shape) {
+    if let Some(x) = at.cast::<Binding>() {
         return Some((Pattern::Name(&x.name), &x.value));
     }
-    let x = cast::<PatternBinding>(at.shape)?;
+    let x = at.cast::<PatternBinding>()?;
     Some((Pattern::Of(&x.pattern), &x.value))
 }
 
@@ -1085,9 +1083,9 @@ fn whole_call(at: At<'_>) -> Option<Site<'_>> {
 }
 
 fn is_region(at: At<'_>) -> bool {
-    cast::<ConcurrentBlock>(at.shape).is_some()
-        || cast::<Lambda>(at.shape).is_some()
-        || cast::<FuncDef>(at.shape).is_some()
+    at.cast::<ConcurrentBlock>().is_some()
+        || at.cast::<Lambda>().is_some()
+        || at.cast::<FuncDef>().is_some()
 }
 
 /// What a part of a region settles on every path through it that reaches its
@@ -1140,20 +1138,20 @@ struct Branch {
 impl<'a> Settling<'_, '_, 'a> {
     fn walk(&mut self, at: At<'a>, settling: bool, used: &Use) -> Settled {
         let line = at.pos().line;
-        if cast::<FuncDef>(at.shape).is_some() {
+        if at.cast::<FuncDef>().is_some() {
             return Settled::default();
         }
-        if cast::<Ident>(at.shape).is_some() {
+        if at.cast::<Ident>().is_some() {
             return self.name(at.pos(), settling, used);
         }
-        if let Some(x) = cast::<FieldAccess>(at.shape) {
+        if let Some(x) = at.cast::<FieldAccess>() {
             return self.walk(At::node(&x.object), settling, used);
         }
-        if let Some(x) = cast::<Binding>(at.shape) {
+        if let Some(x) = at.cast::<Binding>() {
             let used = Use::Bound(x.name.clone());
             return self.walk(At::node(&x.value), settling, &used);
         }
-        if let Some(x) = cast::<Lambda>(at.shape) {
+        if let Some(x) = at.cast::<Lambda>() {
             let body = self.walk(at_block(&x.body), settling, &Use::Read);
             let own = at.head.map(|x| x.id);
             self.settlers
@@ -1164,7 +1162,7 @@ impl<'a> Settling<'_, '_, 'a> {
         if let Some(site) = whole_call(at) {
             return self.call(site, settling, used).1;
         }
-        if let Some(x) = cast::<Block>(at.shape) {
+        if let Some(x) = at.cast::<Block>() {
             let mut settled = Settled::default();
             for stmt in &x.stmts {
                 settled = settled.with(self.walk(At::node(stmt), settling, used));
@@ -1172,7 +1170,7 @@ impl<'a> Settling<'_, '_, 'a> {
             self.close(x, &settled);
             return settled;
         }
-        if let Some(x) = cast::<If>(at.shape) {
+        if let Some(x) = at.cast::<If>() {
             let cond = x.cond.as_deref();
             let cond = cond.map(|x| self.walk(At::node(x), settling, used));
             let then = self.walk(at_block(&x.then), settling, used);
@@ -1196,7 +1194,7 @@ impl<'a> Settling<'_, '_, 'a> {
             ];
             return cond.unwrap_or_default().with(self.join(&branches));
         }
-        if let Some(x) = cast::<Case>(at.shape) {
+        if let Some(x) = at.cast::<Case>() {
             let value = x.value.as_deref();
             let value = value.map(|x| self.walk(At::node(x), settling, used));
             let mut branches = Vec::new();
@@ -1216,7 +1214,7 @@ impl<'a> Settling<'_, '_, 'a> {
             }
             return value.unwrap_or_default().with(self.join(&branches));
         }
-        if let Some(x) = cast::<Binary>(at.shape).filter(|x| x.op.0 == "|>") {
+        if let Some(x) = at.cast::<Binary>().filter(|x| x.op.0 == "|>") {
             let stage = At::node(&x.right);
             let (settles, settled, by) = match whole_call(stage) {
                 Some(site) => {
@@ -1352,15 +1350,15 @@ impl<'a> Settling<'_, '_, 'a> {
 /// Whether `child`, right below `parent`, is evaluated only sometimes or
 /// later.
 fn is_later(parent: At<'_>, child: At<'_>) -> bool {
-    if let Some(x) = cast::<Binary>(parent.shape) {
+    if let Some(x) = parent.cast::<Binary>() {
         let right = child.head.map(|x| x.id) == Some(x.right.head.id);
         return right && matches!(x.op.0, "and" | "or");
     }
-    if let Some(x) = cast::<PatternBinding>(parent.shape) {
+    if let Some(x) = parent.cast::<PatternBinding>() {
         return child.head.map(|x| x.id) != Some(x.value.head.id);
     }
-    cast::<nomi_syntax::ast::BindingElse>(parent.shape).is_some()
-        || cast::<Subtests>(parent.shape).is_some()
-        || cast::<GroupSubtests>(parent.shape).is_some()
-        || cast::<OnceBinding>(parent.shape).is_some()
+    parent.cast::<nomi_syntax::ast::BindingElse>().is_some()
+        || parent.cast::<Subtests>().is_some()
+        || parent.cast::<GroupSubtests>().is_some()
+        || parent.cast::<OnceBinding>().is_some()
 }

@@ -93,7 +93,7 @@ impl<'a> Rules<'_, 'a> {
         let mut values = Values::default();
         let mut sites: Vec<Site<'a>> = Vec::new();
         self.every(&mut |at| {
-            if let (Some(head), Some(x)) = (at.head, cast::<Binding>(at.shape)) {
+            if let (Some(head), Some(x)) = (at.head, at.cast::<Binding>()) {
                 values.insert(head.pos, &*x.value);
             }
             // A pipe comes before the call it is into, which it is one with.
@@ -222,7 +222,7 @@ impl<'a> Rules<'_, 'a> {
         walk(x.body.view(), &mut |head, shape| {
             stops |= cast::<Break>(shape).is_some()
                 || cast::<Continue>(shape).is_some()
-                || self.signaling(At { head, shape }).is_some();
+                || self.signaling(At::new(head, shape)).is_some();
             !stops && cast::<FuncDef>(shape).is_none()
         });
         stops

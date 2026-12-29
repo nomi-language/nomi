@@ -6,7 +6,6 @@
 //! asks the same of a block's last statement, whose block has no value.
 
 use nomi_syntax::ast::{Block, If, Node, NodeId, NodeKind, TestDecl};
-use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 
 use crate::body::syntax::{operands, starts_at};
@@ -188,13 +187,13 @@ impl<'a> Rules<'_, 'a> {
     /// `setup` is the block of a group's `setup`, whose `with` is for the
     /// tests after it.
     fn blocks(&self, at: At<'a>, setup: Option<NodeId>, found: &mut Vec<(Pos, Useless)>) {
-        let setup = match cast::<TestDecl>(at.shape) {
+        let setup = match at.cast::<TestDecl>() {
             Some(x) => x.setup.as_ref().map(|x| x.head.id),
             None => setup,
         };
         at.below(&mut |x| {
             self.blocks(x, setup, found);
-            if let Some(block) = cast::<Block>(x.shape) {
+            if let Some(block) = x.cast::<Block>() {
                 let of_setup = x.head.is_some_and(|x| Some(x.id) == setup);
                 found.extend(self.useless(block, of_setup));
             }
