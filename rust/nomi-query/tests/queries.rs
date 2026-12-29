@@ -11,8 +11,8 @@ use nomi_check::arena::FileId;
 use nomi_check::program::{Label, LocalKind, Means, Program};
 use nomi_check::source::Sources;
 use nomi_query::{
-    definition, frames_at, impls_of, label_at, meaning_at, names_at, nodes_at, spell_type, uses_of,
-    written,
+    definition, frames_at, impls_of, is_callee, label_at, meaning_at, names_at, nodes_at,
+    spell_type, uses_of, written,
 };
 use nomi_syntax::token::Pos;
 
@@ -255,6 +255,33 @@ fn the_nodes_around_a_place_are_its_declarations_to_its_own() {
     let at = around(of.at("Point, by", 0));
     assert_eq!(at, ["FuncDef", "SimpleType"]);
     assert!(around(Pos::new(5, 1)).is_empty(), "between declarations");
+}
+
+#[test]
+fn a_call_is_found_wherever_a_pipe_has_it() {
+    let of = check_with(
+        &[],
+        "\
+fn half(n: Int) -> Option<Int>
+    Some(n)
+end
+
+fn applied(n: Int, f: (Int) -> Option<Int>) -> Option<Int>
+    f(n)
+end
+
+fn twice(n: Int) -> Option<Int>
+    n
+    |> case half()
+        Some(x) -> applied(x, half)
+        None    -> half(1)
+    end
+end
+",
+    );
+    of.is_right();
+    let is_callee = |nth| is_callee(&of.sources, of.file, of.at("half", nth));
+    assert_eq!([1, 2, 3].map(is_callee), [true, false, true]);
 }
 
 #[test]

@@ -10,7 +10,7 @@
 //! - [`place`]: the nodes around a place, and the name at it.
 //! - [`meaning`]: what the name at a place stands for, where that is defined,
 //!   and every use of it.
-//! - [`call`]: which function a call or an operator runs.
+//! - [`call`]: which function a call, an operator or a literal's tag runs.
 //! - [`scope`]: the names that a place sees.
 //! - [`spelled`]: a type as a file writes it.
 //! - [`typed`]: the type that a name leads to.
