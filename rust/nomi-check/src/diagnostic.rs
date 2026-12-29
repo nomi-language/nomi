@@ -1877,7 +1877,11 @@ impl Problem {
                         Some((dir, leaf)) => (dir.replace("::", "/") + "/", leaf),
                         None => ("this file's directory".to_string(), below),
                     };
-                    format!("no module `{path}`: no file {leaf}.nomi in {dir}")
+                    match program.in_session {
+                        // What is typed is in no directory.
+                        Some(_) => format!("no module `{path}`: no file {leaf}.nomi"),
+                        None => format!("no module `{path}`: no file {leaf}.nomi in {dir}"),
+                    }
                 }
                 Missing::Dependency => {
                     let (package, file) = path.split_once("::").unwrap_or((path, path));

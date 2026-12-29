@@ -761,7 +761,10 @@ fn target(program: &Program, call: &Call) -> Result<Target, Halt> {
     };
     if call.crosses {
         let name = program.symbol(sym);
-        let native = intrinsics::find(name)?;
+        let native = match program.kept.as_ref().and_then(|x| x.answers(name)) {
+            Some(native) => native,
+            None => intrinsics::find(name)?,
+        };
         return Ok(Target::Native(match program.all_marks() {
             Some(_) => debug::recorded(name, native),
             None => native,

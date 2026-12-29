@@ -248,9 +248,11 @@ impl RenderHooks for Hooks<'_> {
         };
         let held = || {
             let impls = match self.parts.leaves {
-                Leaves::Debug => return None,
+                // An input may give a type its first impl after the code that
+                // renders it.
+                Leaves::Debug if self.program.kept.is_none() => return None,
                 Leaves::Display => &self.program.displays,
-                Leaves::Row => &self.program.row_debugs,
+                Leaves::Debug | Leaves::Row => &self.program.row_debugs,
             };
             match record {
                 Some(r) => impl_of(impls, r),

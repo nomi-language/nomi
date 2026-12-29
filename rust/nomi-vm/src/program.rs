@@ -12,6 +12,7 @@ use nomi_image::{
 use nomi_rt::{Bytes, Halt, Prelude, Record, RecordKind, Shared, Str, TypeDesc, Value};
 
 use crate::debug::Marks;
+use crate::inputs::Kept;
 use crate::link::Code;
 use crate::phrases;
 use crate::render::Parts;
@@ -69,9 +70,11 @@ pub struct Program {
     /// Its own phrases and nouns, found when something first asks for them.
     phrases: OnceLock<PhraseTables>,
     /// What each embedded file holds, by its SHA-256.
-    embedded: HashMap<Str, Bytes>,
+    pub(crate) embedded: HashMap<Str, Bytes>,
     /// The statements, when the program is debugged.
     marks: Option<Marks>,
+    /// What answers the program's own `host fn`s, when something does.
+    pub(crate) kept: Option<Kept>,
     /// Whether a subtype's rule that fails fails its caller too. In a run it
     /// says that the value does not hold it.
     pub(crate) rules_fail: bool,
@@ -128,6 +131,7 @@ impl Program {
             prelude,
             locales: OnceLock::new(),
             read_locales: Box::new(Program::carried_locales),
+            kept: None,
             rules_fail: false,
             phrases: OnceLock::new(),
             embedded: HashMap::new(),
@@ -274,6 +278,12 @@ impl Program {
     /// A symbol's printed name.
     pub(crate) fn symbol(&self, id: SymbolId) -> &Str {
         self.str(self.image[id].name)
+    }
+
+    /// What tells a symbol's declaration from any other: its linkage name, and
+    /// the printed one for a symbol that has none.
+    pub(crate) fn declared_as(&self, id: SymbolId) -> (&[u8], &str) {
+        (&self.image[self.image[id].link], &**self.symbol(id))
     }
 
     pub(crate) fn func_name(&self, id: FuncId) -> &Str {

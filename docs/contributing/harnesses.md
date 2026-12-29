@@ -1297,7 +1297,7 @@ and `NOMI_EFFECTS_DIFFER=<file>` writes both sides of each row that differs.
 The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
 `effects`, `fmt`, `types`, `new`, `init`, `add`, `remove`, `update`, `fetch`,
 `outdated`, `cache`, `lsp`, `dap`, `tool`, `phrases`, `version` and `help`, with
-no Go. It is the crate `nomi-cli`, whose `main.rs` has the one table of commands. Those that load a
+no Go. With no word it is the REPL, and so is `nomi-rs repl`. It is the crate `nomi-cli`, whose `main.rs` has the one table of commands. Those that load a
 program to run it are in `nomi_compile::command`. The package commands are
 `nomi_project::packages`, the servers `nomi-lsp` and `nomi-dap`, and the others
 are modules of `nomi-cli`. `nomi-dap` builds on Unix only, and so does
@@ -1355,6 +1355,30 @@ NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-p
 
 `NOMI_BUILD_ONLY=<text>` runs only the lines that hold the text, and prints what
 both sides did for each that differs.
+
+### The Rust REPL
+
+`nomi_compile::repl` is the session behind `nomi-rs` with no word. It is held
+to Go's by transcripts. `rust/nomi-cli/tests/repl/scripts.txt` has the scripts,
+each of the lines that someone types. `TestReplExport`
+(`cmd/nomi/repl_export_test.go`) runs each in a session of Go's REPL with a piped
+input, and writes what it says, with the stream of each line, to the empty
+directory that `NOMI_REPL_EXPORT` names, an absolute path. Without the
+variable it is skipped. `a_session_says_what_gos_does`
+(`rust/nomi-cli/tests/repl/main.rs`) requires the same of the Rust session.
+`differ.txt` lists the scripts whose transcripts differ, each with its reason,
+and the test fails when that list is another. A change to what either REPL
+prints or takes gets a script.
+
+```sh
+NOMI_REPL_EXPORT=<an empty directory> go test ./cmd/nomi -run '^TestReplExport$' -count=1
+NOMI_REPL_EXPORT=<the directory> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test repl -- --nocapture
+```
+
+`NOMI_REPL_ONLY=<text>` runs only the scripts whose names hold the text, and
+prints both transcripts of each that differs. A script has no terminal, so the
+prompts are not compared. At a terminal the Rust REPL has no history and leaves
+the editing of a line to the terminal.
 
 ## Golden files
 

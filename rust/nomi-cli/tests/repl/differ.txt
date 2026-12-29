@@ -1,0 +1,6 @@
+# The scripts whose transcripts are not Go's, each with the reason.
+a boot declared again: a boot that fails stays in force in Go (rust/go-defects.md)
+a failed import then its use: Go offers a prelude name for a name that a module lacks, in a file too
+a generic impl is written again for an earlier caller: the earlier caller goes on with neither impl in Go (rust/go-defects.md)
+a written equatable beside a derived hashable 1: the Rust checker says only that the derive is wrong, in a file too, and an earlier input's error is not said again
+an impl for an instance of a generic type: the earlier caller goes on with neither impl in Go (rust/go-defects.md)

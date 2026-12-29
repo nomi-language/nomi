@@ -710,6 +710,19 @@ No crate has a place for the rest yet:
   (`discoverProject`), so `ProgramRoots` takes the file for one that nothing
   imports. (`nomi-compile` copies it, in `load::beside`.)
 
+## The REPL (`nomi-compile`)
+
+- **An interface with a default function cannot be typed.** `lexer.IsComplete`
+  takes the `end` of the function for the end of the interface, so the input
+  ends there and is refused. (`nomi_syntax::complete` copies it.)
+- **A generic impl that is written again leaves an earlier caller with
+  neither.** After `impl Display for Box<T>` twice, or `impl Display for
+  Box<Int>` twice, a function that an earlier input wrote renders a `Box<Int>`
+  by its shape. It should call the new impl, as for a type with no parameters,
+  and as the Rust REPL does.
+- **A `boot` that fails stays in force.** Its input fails, and so does every
+  one after it. An input that fails should change nothing, as in the Rust REPL.
+
 ## Starting a project and TypeScript types (`nomi-cli`)
 
 - **A new member mixes the line ends of a workspace's file.** `nomi new` and

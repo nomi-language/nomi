@@ -142,7 +142,7 @@ pub(crate) fn check(world: &World<'_>, made: &Made, setting: Setting<'_>) -> Vec
 }
 
 /// Reads the locale data that the program carries.
-fn locales(
+pub(crate) fn locales(
     manifest: Option<&Manifest>,
 ) -> impl Fn() -> Result<Arc<Data>, String> + Send + Sync + 'static {
     let listed = manifest.filter(|x| x.locales.is_some()).cloned();

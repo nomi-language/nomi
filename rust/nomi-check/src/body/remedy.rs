@@ -552,6 +552,8 @@ impl Checker<'_, '_> {
             let of = program.decls[decl].file;
             let at = match of == file {
                 true => String::new(),
+                // It is all one text to who typed it.
+                false if sources.are_one(of, file) => String::new(),
                 false => format!(" in `{}`", sources[of].file_name()),
             };
             format!("add `derive {name}` to `{shown}`{at} or ")

@@ -10,6 +10,7 @@
 //!   [`ast`] generate the walk, so it reaches every field.
 //! * [`diagnostic`] is what the parser reports: an error with its code, hints
 //!   and fix.
+//! * [`complete`] says whether a text typed a line at a time is whole.
 //! * [`precedence`] is the one table of the operators' binding levels.
 //! * [`keyword`] holds the reserved and the contextual words.
 //!
@@ -17,6 +18,7 @@
 //! specification: `tests/differential.rs` compares the two.
 
 pub mod ast;
+pub mod complete;
 pub mod diagnostic;
 pub mod keyword;
 pub mod lexer;

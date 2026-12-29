@@ -18,6 +18,7 @@ use std::process::ExitCode;
 mod cache;
 mod packages;
 mod phrases;
+mod repl;
 mod start;
 mod tool;
 mod types;
@@ -195,6 +196,14 @@ const COMMANDS: &[Command] = &[
         takes: Takes::Words,
         run: terminal,
     },
+    // Go has it with no word at all.
+    Command {
+        name: "repl",
+        aliases: &[],
+        usage: repl::USAGE,
+        takes: Takes::Words,
+        run: repl::repl,
+    },
     Command {
         name: "version",
         aliases: &["--version"],
@@ -266,7 +275,7 @@ fn main() -> ExitCode {
 /// the status to exit with.
 fn command(args: &[String]) -> Ended {
     let Some((name, args)) = args.split_first() else {
-        return Err(refused("nomi", "the REPL"));
+        return repl::repl(&[]);
     };
     if let Some(command) = find(name) {
         let own = match command.takes {
@@ -349,7 +358,7 @@ fn help(args: &[String]) -> Ended {
     Ok(0)
 }
 
-/// [`SUMMARY`] without the entries of the REPL and of [`ABSENT`]. An entry
+/// [`SUMMARY`] without the entries of [`ABSENT`]. An entry
 /// starts with its command, further left than the lines that go on with it.
 fn summary() -> String {
     let mut out = String::new();
@@ -357,7 +366,7 @@ fn summary() -> String {
     for line in SUMMARY.split_inclusive('\n') {
         if let Some(entry) = line.strip_prefix("  nomi ") {
             let name = entry.split(' ').next().unwrap_or_default();
-            is_here = !name.is_empty() && refuse_absent(name).is_ok();
+            is_here = refuse_absent(name).is_ok();
         } else if line.starts_with("  --") {
             is_here = true;
         }
