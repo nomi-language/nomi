@@ -86,6 +86,9 @@ const ARITH: &[(&str, ArithOp)] = &[
     ("shift_right", ArithOp::Shr),
 ];
 
+/// The interface that orders two values, by its module.
+const COMPARABLE: (&str, &str) = ("std/comparable", "Comparable");
+
 /// What answers a call of a std function in place of its body.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Route {
@@ -434,6 +437,11 @@ impl Builder<'_> {
         if let Type::Tuple(_) = &*self.tables.kind(l.ty) {
             return self.tuple_order(at, l, r);
         }
+        if let Some(out) = self.through_bound(COMPARABLE, "compare", l.ty)? {
+            let ordering = self.checker.std_type(COMPARABLE.0, "Ordering")?;
+            let ty = self.tables.ty(Type::Named(ordering, [].into()));
+            return Ok(self.emit_call(at, out, vec![l.t, r.t], ty));
+        }
         let of = self.wanted("Comparable", &[], "compare", l.ty)?;
         let decl = self.tables.func(of.func);
         let result = self.plain(decl.result);
@@ -442,6 +450,11 @@ impl Builder<'_> {
             let Some(elem) = self.elem(l.ty) else {
                 return gap("the order of a collection of nothing");
             };
+            // The host is given the function that orders two elements. There
+            // is none for a type parameter, so std's own body is called.
+            if self.open && self.dynamic(elem) {
+                return Ok(self.call_instance(at, of, &[l, r]));
+            }
             args.push(self.comparator(at, elem)?);
             return Ok(self.host(at, &name, args, result));
         }
