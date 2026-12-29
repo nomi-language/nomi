@@ -2,6 +2,8 @@
 //! them, or do not parse, which no tracked `.nomi` file may be.
 
 /// Each path from the directory that a command line runs in, and its text.
+/// What the Go command alone refuses is in `dist`, which no command looks for
+/// programs in.
 pub const FILES: &[(&str, &str)] = &[
     ("hello.nomi", HELLO),
     ("args.nomi", ARGS),
@@ -20,6 +22,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("notes.txt", "Not Nomi.\n"),
     ("some_test.nomi", SOME_TEST),
     ("slow_test.nomi", SLOW_TEST),
+    ("dist/late_test.nomi", LATE_TEST),
     ("refused_test.nomi", REFUSED_TEST),
     ("empty/readme.md", "Nothing.\n"),
     ("one/nomi.toml", ONE),
@@ -39,8 +42,8 @@ pub const FILES: &[(&str, &str)] = &[
         "[package]\nname = \"wrong\"\nentry_point = \"main\"\n",
     ),
     ("wrong/main.nomi", HELLO),
-    ("effects/nomi.toml", EFFECTS),
-    ("effects/main.nomi", HELLO),
+    ("dist/effects/nomi.toml", EFFECTS),
+    ("dist/effects/main.nomi", HELLO),
     ("many/nomi-workspace.toml", "members = [\"a\", \"b\"]\n"),
     (
         "many/a/nomi.toml",
@@ -51,6 +54,39 @@ pub const FILES: &[(&str, &str)] = &[
     ("many/b/nomi.toml", "[package]\nname = \"b\"\n"),
     ("many/b/b_test.nomi", PASSING),
     ("many/apart_test.nomi", PASSING),
+    ("warned.nomi", WARNED),
+    ("torn.nomi", TORN),
+    ("dist/dated.nomi", DATED),
+    ("torn_files/nomi.toml", "[package]\nname = \"torn_files\"\nentry_points = [\"main\"]\n"),
+    ("torn_files/main.nomi", TORN_FILES),
+    ("torn_files/one.nomi", "import two\n\npub fn a() -> Int\n    (1\nend\n"),
+    ("torn_files/two.nomi", "pub fn b( -> Int\n    2\nend\n\nstruct\n"),
+    ("phrases/nomi.toml", PHRASES),
+    ("phrases/main.nomi", PHRASES_MAIN),
+    ("phrases/locales/pl/main.toml", PHRASES_PL),
+    ("carrying/nomi.toml", "[package]\nname = \"carrying\"\nentry_points = [\"main\"]\n"),
+    ("carrying/main.nomi", CARRYING),
+    ("carrying/main_test.nomi", "import main\n\ntest \"none is there\"\n    assert main.count() == 0\nend\n"),
+    ("holding/nomi.toml", HOLDING),
+    ("holding/main.nomi", HOLDING_MAIN),
+    ("holding/parts/nomi.toml", "[package]\nname = \"parts\"\n"),
+    ("holding/parts/names.nomi", PARTS),
+    ("astray/nomi.toml", "[package]\nname = \"astray\"\nentry_points = [\"main\"]\n"),
+    ("astray/main.nomi", ASTRAY),
+    ("astray/other.nomi", ASTRAY_OTHER),
+    ("mainless/nomi.toml", "[package]\nname = \"mainless\"\nentry_points = [\"main\"]\n"),
+    ("mainless/main.nomi", "pub fn one() -> Int\n    \"1\"\nend\n"),
+    ("mainless/tools/count.nomi", "pub fn one() -> Int\n    1\nend\n"),
+    ("leading/nomi.toml", "[package]\nname = \"leading\"\nentry_points = [\"main\"]\n\n[dependencies]\nled = { dir = \"led\" }\n"),
+    ("leading/main.nomi", HELLO),
+    ("leading/led/nomi.toml", "[package]\nname = \"led\"\n  licence = \"MIT\"  \n"),
+    ("later/nomi.toml", "[package]\nname = \"later\"\nnomi = \"99.0.0\"\n"),
+    ("later/main.nomi", HELLO),
+    ("ring/a.nomi", "import b\n\npub fn a() -> Int\n    1\nend\n\npub fn c() -> Int\n    b.b()\nend\n"),
+    ("ring/b.nomi", "import a\n\npub fn b() -> Int\n    a.a()\nend\n"),
+    ("shared/helper.nomi", "pub fn one() -> Int\n    \"1\"\nend\n"),
+    ("shared/x.nomi", "import helper\n\npub fn x() -> Int\n    helper.one()\nend\n"),
+    ("shared/y.nomi", "import helper\n\npub fn y() -> Int\n    helper.one()\nend\n"),
 ];
 
 const HELLO: &str = r#"import std::io
@@ -216,6 +252,64 @@ test "never ends"
 end
 "#;
 
+/// Each is past its time in another way, but for the last.
+const LATE_TEST: &str = r#"import
+    std::duration.Duration
+    std::tasks.Task
+    std::testing.Clock
+    std::timer
+end
+
+fn forever(n: Int) -> Int
+    forever(n + 1)
+end
+
+fn deep(n: Int) -> Int
+    if n == 0 then forever(0) else 1 + deep(n - 1)
+end
+
+fn wait()
+    timer.sleep(Duration.hours(1))
+end
+
+test "is deep"
+    assert deep(20) == 1
+end
+
+group "waits"
+    test "at its end"
+        assert 1 == 1
+        timer.sleep(Duration.hours(1))
+    end
+
+    test "in a function"
+        wait()
+        assert 1 == 1
+    end
+
+    test "for a task that waits"
+        concurrent scope
+            x = Task.spawn(scope, fn -> wait())
+            Task.await(x)
+            assert 1 == 1
+        end
+    end
+end
+
+group "by a clock that waits for no one"
+    clock Clock.Virtual
+
+    test "computes"
+        assert forever(0) == 1
+    end
+
+    test "passes"
+        wait()
+        assert 1 == 1
+    end
+end
+"#;
+
 const REFUSED_TEST: &str = r#"test "does not check"
     assert missing(1) == 1
 end
@@ -292,3 +386,169 @@ fn main()
     list("no project", compiler.check_project(Project{entry_point: "a", files: {}, manifest: Some("[package]\nwhat = 1\n")}))
 end
 "##;
+
+/// A run prints the first of its warnings, and a check both.
+const WARNED: &str = r#"import std::io
+
+interface Named
+    fn name(value: self) -> String
+end
+
+fn label<T>(value: T) -> String where T: Named
+    "a ${T.name(value)}"
+end
+
+struct Box
+    n: Int
+end
+
+impl Named for Box
+    fn name(value: Box) -> String
+        "box ${value.n}"
+    end
+end
+
+fn greet(name: String) -> String
+    "Hello, $name" + name
+end
+
+fn main()
+    io.print(label(Box{n: 1}))
+    io.print(greet("you"))
+end
+"#;
+
+const TORN: &str = r#"import std::io
+
+struct P
+    x: Int
+    y Int
+end
+
+fn one( -> Int
+    1
+end
+
+fn two() -> Int
+    if true
+        [1, 2
+    end
+end
+
+fn main()
+    io.print("a"
+end
+"#;
+
+/// The date is none, which the Go command finds as it loads the program.
+const DATED: &str = r#"import std::io
+import std::calendar.Date
+
+fn main()
+    io.print("${Date"2026-02-30"}")
+end
+"#;
+
+const TORN_FILES: &str = r#"import std::io
+import one
+
+fn main()
+    io.print(one.a())
+end
+"#;
+
+const PHRASES: &str = r#"[package]
+name = "phrases"
+entry_points = ["main"]
+
+[i18n]
+source_locale = "en"
+locales = ["en", "pl"]
+"#;
+
+const PHRASES_MAIN: &str = r#"import std::io
+import std::locale.Locale
+
+phrase items(count: Int) `
+    .input {$count :integer}
+    .match $count
+    one {{{$count} item}}
+    few {{{$count} items}}
+    * {{{$count} items}}
+    `
+
+phrase gone() `Gone.`
+
+fn main()
+    io.print(Phrase.format(items(1), Locale"en"))
+    io.print(Phrase.format(gone(), Locale"en"))
+end
+"#;
+
+const PHRASES_PL: &str = r#"[items]
+source = '''
+.input {$count :integer}
+.match $count
+one {{{$count} item}}
+few {{{$count} items}}
+* {{{$count} items}}
+'''
+text = '''
+.input {$count :integer}
+.match $count
+one {{{$count} rzecz}}
+* {{{$count} rzeczy}}
+'''
+"#;
+
+const CARRYING: &str = r#"import std::embed.Files
+import std::io
+
+embed site `web/dist`
+
+pub fn count() -> Int
+    List.length(Files.paths(site))
+end
+
+fn main()
+    io.print("${count()}")
+end
+"#;
+
+const HOLDING: &str = r#"[package]
+name = "holding"
+entry_points = ["main"]
+
+[dependencies]
+parts = { dir = "parts" }
+"#;
+
+const HOLDING_MAIN: &str = r#"import std::io
+import parts::names
+
+fn main()
+    io.print(names.greet("you"))
+end
+"#;
+
+const PARTS: &str = r#"pub fn greet(name: String) -> String
+    "Hello, $name" + name
+end
+"#;
+
+const ASTRAY: &str = r#"import std::io
+import other
+
+fn main()
+    io.print(other.one())
+end
+"#;
+
+const ASTRAY_OTHER: &str = r#"pub fn one() -> Int
+    1
+end
+
+fn main()
+    _ = 1
+end
+"#;

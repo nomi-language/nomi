@@ -243,8 +243,7 @@ pub mod variance;
 
 use std::collections::HashMap;
 
-use nomi_syntax::lexer;
-use nomi_syntax::token::{Pos, TokenKind};
+use nomi_syntax::token::Pos;
 
 use diagnostic::{Diagnostic, Problem};
 use mispattern::Mispattern;
@@ -336,21 +335,9 @@ pub fn check_bodies_of(
 fn whole_tokens(sources: &source::Sources, problems: &mut [Diagnostic]) {
     let mut ends: HashMap<arena::FileId, HashMap<Pos, Pos>> = HashMap::new();
     for x in problems.iter_mut().filter(|x| !x.end.is_known()) {
-        let ends = ends.entry(x.file).or_insert_with(|| {
-            let tokens = lexer::lex(sources[x.file].text.as_bytes()).into_iter();
-            let tokens = tokens.filter(|x| {
-                let blank = matches!(
-                    x.kind,
-                    TokenKind::Newline
-                        | TokenKind::Eof
-                        | TokenKind::BlankLine
-                        | TokenKind::Comment
-                        | TokenKind::DocComment
-                );
-                !blank && !x.text.is_empty()
-            });
-            tokens.map(|x| (x.pos, x.finish())).collect()
-        });
+        let ends = ends
+            .entry(x.file)
+            .or_insert_with(|| render::token_ends(&sources[x.file].text));
         x.end = ends.get(&x.pos).copied().unwrap_or_default();
     }
 }

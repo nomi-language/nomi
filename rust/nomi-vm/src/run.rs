@@ -170,7 +170,7 @@ pub(crate) async fn run_whole_program(mut line: MainLine) -> Outcome {
 pub(crate) fn ended(stop: Stop) -> Outcome {
     match stop {
         Stop::OverBudget => Outcome::OverBudget,
-        Stop::OverTime => Outcome::Unsupported("a time limit that is reached".to_owned()),
+        Stop::OverTime(_) => Outcome::Unsupported("a time limit that is reached".to_owned()),
         Stop::Halt(halt) => halt.into(),
     }
 }

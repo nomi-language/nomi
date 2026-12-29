@@ -144,7 +144,7 @@ pub fn build(args: &[String]) -> Ended {
         return Err(format!("nomi build: {out} is a directory, so the program cannot be written there; name the file to write with -o"));
     }
     let failed = |why: program::Unmade| {
-        say(Standard::Error, why.text());
+        say(Standard::Error, &why.text());
         Ok(why.status())
     };
     let loaded = match program::read(&entry) {
@@ -160,14 +160,18 @@ pub fn build(args: &[String]) -> Ended {
             name.to_string_lossy().into_owned()
         }
     };
-    let checked = match program::checked(loaded, &name) {
+    let checked = match program::checked(loaded) {
         Ok(checked) => checked,
         Err(why) => return failed(why),
     };
     let main = checked.loaded.require_main("build");
     main.and_then(|()| no_leftovers(&checked))
         .map_err(|why| format!("nomi build: {why}"))?;
-    let image = match checked.image() {
+    let refused_by_a_build = checked.refused_by_a_build();
+    if !refused_by_a_build.is_empty() {
+        return failed(program::Unmade::Errors(refused_by_a_build));
+    }
+    let image = match checked.image(&name) {
         Ok(image) => image,
         Err(why) => return failed(why),
     };

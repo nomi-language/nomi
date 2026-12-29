@@ -117,8 +117,12 @@ impl<T: Send + 'static> Drive<T> {
         let mut held = None;
         let mut left = quota;
         let came = loop {
+            let mut stood = Vec::new();
             let (picked, starts) = world.schedule(|scheduler| {
                 let picked = scheduler.pick(&mut held, left);
+                if let Pick::OverTime = picked {
+                    stood = scheduler.main_stack(&world.program);
+                }
                 let mut starts = false;
                 if let Pick::Run(..) = picked {
                     world.call(scheduler);
@@ -140,7 +144,7 @@ impl<T: Send + 'static> Drive<T> {
                 Pick::Alarm(id, Alarm::Wake) => world.wake(id, Ok(Value::Bool(false))),
                 Pick::Alarm(_, Alarm::Put(queue, value)) => queue.push(world, value, false),
                 Pick::OverBudget => self.fail(held, Stop::OverBudget, &mut held),
-                Pick::OverTime => self.fail(held, Stop::OverTime, &mut held),
+                Pick::OverTime => self.fail(held, Stop::OverTime(stood), &mut held),
                 Pick::Quota => break Pumped::Quota,
                 Pick::Later(time) => break Pumped::Idle(time),
                 Pick::Over => break Pumped::Over,

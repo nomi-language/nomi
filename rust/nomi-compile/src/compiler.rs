@@ -27,6 +27,7 @@ use nomi_syntax::token::Pos;
 use nomi_text::quote::quote;
 
 use crate::command::{in_go, on_its_own_stack, shown};
+use crate::entries::misplaced;
 use crate::load::{held, Held, Loaded};
 use crate::{lower, Refused};
 
@@ -195,7 +196,15 @@ fn diagnostics(of: Held, all: bool) -> Result<Vec<Diagnostic>, Halt> {
     let found = program.diagnostics.iter();
     let found = found.filter(|x| all || Some(x.file) == sources.entry);
     let shown = |x: &Found| diagnostic(x.pos, x.problem.message(&program), &x.hints(&program));
-    Ok(found.map(shown).collect())
+    // A project is held to its manifest, and a source alone is no file of one.
+    let misplaced = if all {
+        misplaced(&loaded, "")
+    } else {
+        Vec::new()
+    };
+    let misplaced = misplaced.into_iter();
+    let misplaced = misplaced.map(|x| diagnostic(x.pos, x.message, &[]));
+    Ok(misplaced.chain(found.map(shown)).collect())
 }
 
 /// What the compiler made of a source that is to run.
@@ -253,7 +262,7 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
     let root = loaded.root.display().to_string();
     let made = lower(&loaded.sources, program, &names.collect(), &root);
     let mut made = made.map_err(|why| match why {
-        Refused::Checker(errors) => refused(&errors.lines),
+        Refused::Checker(errors) => refused(&crate::lines(&errors)),
         Refused::Builder(gap) => Halt::unsupported(format!(
             "compiler.run: the VM cannot run the nested program: {}",
             gap.0
@@ -409,6 +418,18 @@ mod tests {
         assert_eq!(
             check(project("other", &files, None)),
             ["0:0: compiler.check_project entry \"other\" is not present in files"]
+        );
+        let files = [
+            ("main", "import b\n\nfn main()\n  _ = dbg b.one()\nend\n"),
+            ("b", "pub fn one() -> Int\n  1\nend\n"),
+        ];
+        let manifest = "[package]\nname = \"a\"\nentry_points = [\"b\"]\n";
+        assert_eq!(
+            check(project("main", &files, Some(manifest))),
+            [
+                "3:4: main has a `fn main` but is not declared in nomi.toml entry_points; add \"main\" to entry_points, or move `fn main` to an entry file or to a tool under tools/",
+                "1:1: b is declared in nomi.toml entry_points but has no `fn main`; add one, or remove \"b\" from entry_points",
+            ]
         );
         let manifest = "[package]\nname = \"a\"\nwhat = 1\n";
         assert_eq!(

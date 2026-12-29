@@ -96,7 +96,7 @@ fn some_text(text: String) -> Json {
 }
 
 /// The members that are not null, on a line.
-fn record(members: Vec<(&str, Json)>) -> String {
+pub(crate) fn record(members: Vec<(&str, Json)>) -> String {
     let members = members.into_iter().filter(|x| x.1 != Json::Null);
     let record = Json::Object(members.map(|(name, x)| (name.to_string(), x)).collect());
     format!("{record}\n")

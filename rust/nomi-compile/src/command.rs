@@ -1,5 +1,5 @@
-//! The `nomi` command with no Go: `run`, `test`, `fmt` and `build`, which do
-//! what `cmd/nomi` does for the same words (docs/tooling.md), with the same
+//! The `nomi` command with no Go: `run`, `test`, `check`, `fmt` and `build`,
+//! which do what `cmd/nomi` does for the same words (docs/tooling.md), with the same
 //! output and the same status. The binary `nomi-rs` gives [`run`] its words
 //! and exits with the status that comes back.
 //!
@@ -15,6 +15,7 @@ use nomi_text::quote::quote;
 use nomi_vm::{write_standard, Standard};
 
 mod build;
+mod check;
 mod files;
 mod fmt;
 mod program;
@@ -45,6 +46,11 @@ const COMMANDS: &[Command] = &[
         run: test::test,
     },
     Command {
+        name: "check",
+        usage: check::USAGE,
+        run: check::check,
+    },
+    Command {
         name: "build",
         usage: build::USAGE,
         run: build::build,
@@ -58,7 +64,6 @@ const COMMANDS: &[Command] = &[
 
 /// The commands of `nomi` that are not here.
 const ABSENT: &[&str] = &[
-    "check",
     "effects",
     "types",
     "new",

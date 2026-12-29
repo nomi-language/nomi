@@ -239,8 +239,9 @@
 //! body with the app that the boot answered, the drain of its scope, then what
 //! the boot deferred. It gives what came of them to `nomi-report`, which owns
 //! the report's text. A test that meets something the engine does not
-//! implement, or runs past the time limit it was given, is blocked: its tasks
-//! are given up, what the boot deferred runs, and the next test starts. A
+//! implement is blocked, and one that runs past the time limit it was given
+//! fails and says where it was (`limit.rs`): its tasks are given up, what the
+//! boot deferred runs, and the next test starts. A
 //! record with a blocked test is unsupported (`record.rs`), since its report
 //! is not the recorded one.
 //!
@@ -311,6 +312,7 @@ mod intrinsics;
 mod iter;
 mod json;
 mod known;
+mod limit;
 mod link;
 mod live;
 mod machine;
