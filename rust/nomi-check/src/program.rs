@@ -43,6 +43,9 @@ pub struct Program {
     pub impls: Arena<ImplId, Impl>,
     /// The impls of an interface for a type, by the type and the interface.
     pub answers: HashMap<(DeclId, DeclId), Vec<ImplId>>,
+    /// The names in scope for a session's next input, whether or not its file
+    /// imports them.
+    pub(crate) in_session: Vec<Name>,
     /// The names every file outside std starts with.
     pub prelude: Option<ScopeId>,
     pub known: Known,
@@ -724,7 +727,7 @@ impl Program {
         visibility: Visibility,
         home: FileId,
     ) -> bool {
-        home == file
+        sources.are_one(home, file)
             || match visibility {
                 Visibility::Public => true,
                 Visibility::Internal => sources[home].package == sources[file].package,

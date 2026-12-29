@@ -811,6 +811,7 @@ impl<'a> Coherence<'_, 'a> {
                     types.push((file, pos, Incoherence::OfType { ty: name, written }))
                 }
                 Some(_) => types.push((file, pos, Incoherence::OfType { ty: name, written })),
+                None if of.is_some_and(|x| self.sources().are_one(x.file, file)) => {}
                 None => {
                     let file_name = self.module(file);
                     let what = Incoherence::Elsewhere {

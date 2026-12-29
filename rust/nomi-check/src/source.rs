@@ -255,6 +255,8 @@ pub struct Sources {
     /// What a check found of the files, all of them std's, which are the first
     /// ones of a clone that has more.
     pub(crate) checked: Option<Arc<Program>>,
+    /// For the files of a session, the names that its next input has in scope.
+    pub(crate) session: Option<Arc<[Box<str>]>>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
 }
@@ -376,6 +378,21 @@ impl Sources {
     /// said of the program's files beside its errors is said of its files too.
     pub fn hold(&mut self, package: &str) {
         self.held.insert(package.into());
+    }
+
+    /// Says that the program's own files are the inputs of a session, which
+    /// read to whoever writes them as one file. Each sees what is private to
+    /// another and what is inside its opaque types, and may give functions and
+    /// derives to a type that another declares. An import of one may go
+    /// unused. `names` are those in scope for the next input, which its file
+    /// imports only as far as it says them: a hint offers them all.
+    pub fn read_as_one(&mut self, names: Vec<Box<str>>) {
+        self.session = Some(names.into());
+    }
+
+    /// Whether `a` and `b` are one file to whoever writes them.
+    pub(crate) fn are_one(&self, a: FileId, b: FileId) -> bool {
+        a == b || self.session.is_some() && !self.is_std(a) && !self.is_std(b)
     }
 
     /// Whether `file` is in the program's own directory.

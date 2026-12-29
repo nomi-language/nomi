@@ -335,7 +335,10 @@ impl<'a> Checker<'_, 'a> {
         let base = self.base(want);
         if let Some((decl, _)) = self.named(base) {
             let of = &self.declared.program.decls[decl];
-            if of.kind == DeclKind::Distinct && (!of.opaque || of.file == self.file()) {
+            if of.kind == DeclKind::Distinct && {
+                let sources = self.declared.sources;
+                !of.opaque || sources.are_one(of.file, self.file())
+            } {
                 let under = self.under(base);
                 return (Some(want), under);
             }

@@ -336,7 +336,10 @@ pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile], scopes:
         };
         let rules = Rules { declared, file };
         let error = |(pos, unused)| Diagnostic::new(file, pos, Problem::Unused(unused));
-        let (mut names, late) = rules.unused_imports(&known);
+        let (mut names, late) = match rules.declared.sources.session {
+            Some(_) => (Vec::new(), Vec::new()),
+            None => rules.unused_imports(&known),
+        };
         names.extend(rules.in_prelude());
         names.extend(rules.unread(&known));
         of.names.extend(names.into_iter().map(error));
