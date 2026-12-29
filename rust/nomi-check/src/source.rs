@@ -283,7 +283,8 @@ impl Sources {
     }
 
     /// [`Sources::add`] of a file that `from` has, which shares its tree. None
-    /// when the text there is another, or does not parse.
+    /// when the text there is another or does not parse, and for a file of std,
+    /// since a new one drops what is kept of std's check.
     pub fn add_kept(
         &mut self,
         from: &Sources,
@@ -293,7 +294,7 @@ impl Sources {
     ) -> Option<FileId> {
         let kept = &from.files[from.find(module)?];
         let is_same = &*kept.package == package && &*kept.text == text;
-        if !is_same || !kept.errors.is_empty() {
+        if !is_same || package == "std" || !kept.errors.is_empty() {
             return None;
         }
         let id = self.files.push(kept.clone());
