@@ -8,11 +8,13 @@ use nomi_syntax::lexer::lex;
 use nomi_syntax::token::{Pos, TokenKind};
 use serde_json::{json, Value};
 
-use crate::{Client, Failed, Names, Row};
+use crate::{texts, Client, Failed, Names, Row};
 
 /// The kinds, each with its method. There are many rows of them, so the list
 /// has how many of a program's differ for one reason.
-pub const PLACES: [(&str, &str); 11] = [
+pub const PLACES: [(&str, &str); 13] = [
+    ("hover", "textDocument/hover"),
+    ("signature", "textDocument/signatureHelp"),
     ("definition", "textDocument/definition"),
     ("type_definition", "textDocument/typeDefinition"),
     ("implementation", "textDocument/implementation"),
@@ -227,6 +229,12 @@ impl Names {
 
     /// An answer of one of [`PLACES`] about the document at `path`.
     fn places(&self, kind: &str, path: &str, answer: &Value) -> Value {
+        if kind == "hover" {
+            return self.hovered(path, answer);
+        }
+        if kind == "signature" {
+            return helped(answer);
+        }
         if kind == "prepare_rename" {
             if answer.is_null() {
                 return Value::Null;
@@ -257,6 +265,19 @@ impl Names {
             _ => self.place(&self.document, x).into(),
         };
         items.map(one).collect()
+    }
+
+    /// A hover as the export writes it.
+    fn hovered(&self, path: &str, answer: &Value) -> Value {
+        if answer.is_null() {
+            return Value::Null;
+        }
+        let text = answer["contents"]["value"].as_str().unwrap_or_default();
+        let root = format!("{}/", self.root.display());
+        json!({
+            "range": self.text(path).written(&answer["range"]),
+            "text": text.replace(&root, ""),
+        })
     }
 
     /// A place of an answer about the document at `path`, with its text.
@@ -336,6 +357,12 @@ impl Names {
     ) -> Option<String> {
         if kind == "file_rename" {
             return self.known_of_files(own, of_go);
+        }
+        if kind == "hover" {
+            return texts::of_hover(own, of_go);
+        }
+        if kind == "signature" {
+            return texts::of_signature(own, of_go);
         }
         if kind.ends_with("calls") {
             return known_of_calls(own, of_go);
@@ -491,6 +518,28 @@ impl Names {
         let len = line.find(|x: char| !x.is_alphanumeric() && x != '_');
         is_name.then(|| line[..len.unwrap_or(line.len())].to_string())
     }
+}
+
+/// The help for a call as the export writes it.
+fn helped(answer: &Value) -> Value {
+    if answer.is_null() {
+        return Value::Null;
+    }
+    let signatures = answer["signatures"].as_array().into_iter().flatten();
+    let signatures = signatures.map(|x| {
+        let parameters = x["parameters"].as_array().into_iter().flatten();
+        let parameters: Value = parameters.map(|x| x["label"].clone()).collect();
+        let mut out = json!({"label": x["label"], "parameters": parameters});
+        if let Some(doc) = x["documentation"]["value"].as_str() {
+            out["doc"] = doc.into();
+        }
+        out
+    });
+    json!({
+        "signatures": signatures.collect::<Value>(),
+        "active": answer["activeSignature"],
+        "parameter": answer["activeParameter"],
+    })
 }
 
 /// Why one of the two refuses a rename, or says another thing about it.

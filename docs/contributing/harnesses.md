@@ -985,8 +985,10 @@ NOMI_LSP_EXPORT=<empty dir> NOMI_LSP_EXPORT_ONLY=quick go test ./internal/lsp -r
 The crate `nomi-lsp` holds the language server. Its design is in its crate doc.
 It publishes diagnostics and answers for outlines, workspace symbols, lenses,
 links and formatting. It leads to definitions, types and implementations, finds
-references, highlights and calls, and renames names and files. It says what it
-answers when it starts, and an editor asks for nothing else.
+references, highlights and calls, and renames names and files. It shows hovers
+and the signature of a call, whose text the crate `nomi-hover` writes without
+knowing the protocol. It says what it answers when it starts, and an editor asks
+for nothing else.
 
 `rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
 `rust/nomi-lsp/tests/export/` opens each program of a `TestLSPExport` tree in
@@ -995,7 +997,9 @@ that `rust/nomi-lsp/tests/differs.txt` does not list, or when a listed one
 agrees. A request about a place has many rows, so for those a line of the list
 has how many of a program's differ for one reason. `NOMI_LSP_UPDATE=1` writes
 the list. `NOMI_LSP_SHOW=1` prints both answers of a row whose reason is not
-known, and `NOMI_LSP_SHOW=places` those of the requests about a place. An export
+known, and `NOMI_LSP_SHOW=places` those of the requests about a place.
+`NOMI_LSP_SHOW=hover` prints those of one kind, and
+`NOMI_LSP_KINDS=hover,signature` asks the rows of those kinds alone. An export
 of fewer programs is held to the lines of its own.
 
 The parser's errors are held this way too. What the checker reports is only
