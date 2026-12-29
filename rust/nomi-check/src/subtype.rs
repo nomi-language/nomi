@@ -173,29 +173,56 @@ impl Program {
             return;
         }
         seen.push(ty);
-        let named = self
-            .types
-            .as_named(ty)
-            .map(|(decl, args)| (decl, args.to_vec()));
-        let of = named.and_then(|(decl, args)| Some((self.type_decl(decl)?.clone(), args)));
-        if let Some((of, args)) = &of {
-            if let Shape::Distinct {
-                inner: Some(inner), ..
-            } = of.shape
-            {
-                let inner = match args.len() == of.params.len() {
-                    true => self.types.substitute(inner, &of.params, args),
-                    false => inner,
-                };
-                self.add_rules(inner, seen, out);
-            }
-        }
-        for parent in self.parents(ty) {
-            self.add_rules(parent, seen, out);
+        for under in self.under(ty).0 {
+            self.add_rules(under, seen, out);
         }
         if self.is_ruled(ty) {
             out.push(ty);
         }
+    }
+
+    /// The types `ty` is over, and whether it wraps one: a `type` does, and a
+    /// subtype has parents.
+    fn under(&mut self, ty: TypeId) -> (Vec<TypeId>, bool) {
+        let named = self.types.as_named(ty);
+        let named = named.map(|(decl, args)| (decl, args.to_vec()));
+        let of = named.and_then(|(decl, args)| Some((self.type_decl(decl)?.clone(), args)));
+        let Some((of, args)) = of else {
+            return (self.parents(ty), false);
+        };
+        let Shape::Distinct {
+            inner: Some(inner), ..
+        } = of.shape
+        else {
+            return (self.parents(ty), false);
+        };
+        let inner = match args.len() == of.params.len() {
+            true => self.types.substitute(inner, &of.params, &args),
+            false => inner,
+        };
+        (vec![inner], true)
+    }
+
+    /// The first way down from `ty` to `to`, which it is over: each type
+    /// before `to`, `ty` first, and whether it wraps the next or is a subtype
+    /// of it. Empty when there is none.
+    pub fn way(&mut self, ty: TypeId, to: TypeId) -> Vec<(TypeId, bool)> {
+        let mut way = Vec::new();
+        self.find_way(ty, to, &mut way);
+        way
+    }
+
+    fn find_way(&mut self, ty: TypeId, to: TypeId, way: &mut Vec<(TypeId, bool)>) -> bool {
+        if ty == to || way.iter().any(|x| x.0 == ty) {
+            return ty == to;
+        }
+        let (under, wraps) = self.under(ty);
+        way.push((ty, wraps));
+        if under.into_iter().any(|x| self.find_way(x, to, way)) {
+            return true;
+        }
+        way.pop();
+        false
     }
 
     /// Whether `ty`'s declaration has a rule of its own.
