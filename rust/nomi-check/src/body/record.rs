@@ -462,8 +462,9 @@ impl<'a> Checker<'_, 'a> {
             if let Some(have) = have {
                 let owner = self.shown(of);
                 let what = Misfit::Field { name, owner };
-                self.must_fit(what, &written.value, field.ty, have);
-                fields.push((name, have));
+                if self.must_fit(what, &written.value, field.ty, have) {
+                    fields.push((name, have));
+                }
             }
         }
         self.refuse_update(node, of);
@@ -494,6 +495,15 @@ impl<'a> Checker<'_, 'a> {
         })
     }
 
+    /// Checks the values of an update whose fields are not to be known.
+    fn updating_all(&mut self, x: &'a StructLit) {
+        let unknown = self.program().types.unknown();
+        for written in &x.fields {
+            let old = Old::of(unknown, false, &written.value);
+            self.updating(old, |c| c.expr(&written.value));
+        }
+    }
+
     /// `{..base, x: 1}`, which is what its base is. A value may read `old`.
     fn update(&mut self, node: &'a Node, x: &'a StructLit, base: &'a Node) -> Ty {
         let path = self.updated(node, x.spread_pos, base);
@@ -507,11 +517,7 @@ impl<'a> Checker<'_, 'a> {
             })
         });
         let Some(fields) = fields else {
-            let unknown = self.program().types.unknown();
-            for written in &x.fields {
-                let old = Old::of(unknown, false, &written.value);
-                self.updating(old, |c| c.expr(&written.value));
-            }
+            self.updating_all(x);
             let ty = whole.filter(|&x| !self.is_refused(x))?;
             if self.is(Some(ty), Item::Map) {
                 if x.fields.is_empty() {
@@ -538,6 +544,13 @@ impl<'a> Checker<'_, 'a> {
             self.problem_helped(x.spread_pos, problem, help, None);
             return None;
         };
+        if let (Some(whole), Some(first)) = (whole, x.fields.first()) {
+            let name = self.intern(&first.name);
+            if self.refuse_opaque_field(first.pos, whole, name) {
+                self.updating_all(x);
+                return Some(whole);
+            }
+        }
         if x.fields.is_empty() {
             self.spread_alone(x.spread_pos, base, "a struct spread with no fields");
         } else if let Some(whole) = whole {

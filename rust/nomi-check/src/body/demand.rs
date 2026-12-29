@@ -679,6 +679,8 @@ impl<'a> Checker<'_, 'a> {
 
     /// Demands of each part of a type what its `derive` in `files` needs.
     pub(super) fn derived_parts(&mut self, files: &[FileId]) {
+        // What is said of a part that is no declared type comes last.
+        let mut later: Vec<Diagnostic> = Vec::new();
         for id in self.program().impls.ids().collect::<Vec<_>>() {
             let of = self.program().impls[id].clone();
             if of.origin != ImplOrigin::Derive || !files.contains(&of.file) {
@@ -713,8 +715,12 @@ impl<'a> Checker<'_, 'a> {
             if self.program().known.is(interface, Item::FromJson) && self.unwritten(decl) {
                 continue;
             }
+            let mut unsaid = Vec::new();
             for part in self.program().parts_of(receiver) {
                 let found = self.lacking(part.ty, interface, false);
+                if own && !found.is_empty() {
+                    later.extend(self.read_as(part.ty, (interface, decl)));
+                }
                 let pos = match own {
                     true => part.pos,
                     false => self.program().impls[id].pos,
@@ -724,7 +730,9 @@ impl<'a> Checker<'_, 'a> {
                     ty: self.name_of(decl),
                     part: part.name.clone().into(),
                 };
+                let before = self.program().diagnostics.len();
                 let found = self.unsaid(found, (None, pos), Some(&field), false);
+                unsaid.append(&mut self.program().diagnostics.split_off(before));
                 let asks = Asks::Derive {
                     interface: self.program().decls[interface].name,
                     ty: self.program().decls[decl].name,
@@ -735,7 +743,40 @@ impl<'a> Checker<'_, 'a> {
                     self.lack(pos, lack);
                 }
             }
+            later.append(&mut unsaid);
         }
+        self.program().diagnostics.append(&mut later);
+    }
+
+    /// What a derived `FromJson` of the struct `decl` says a second time of a
+    /// field of `ty` that has none, at the struct's name: its function reads
+    /// each field with a call that asks for the impl (rust/go-defects.md).
+    fn read_as(&mut self, ty: TypeId, (interface, decl): (DeclId, DeclId)) -> Vec<Diagnostic> {
+        let program = self.program();
+        let of = program.type_decl(decl).map(|x| &x.shape);
+        let reads = program.known.is(interface, Item::FromJson);
+        if !reads || !matches!(of, Some(Shape::Struct { .. })) {
+            return Vec::new();
+        }
+        let pos = program.decls[decl].pos;
+        let before = program.diagnostics.len();
+        let lack = match program.interfaces_of(ty) {
+            Some(_) => {
+                self.unguaranteed((ty, interface), (None, pos), None, false)
+                    .1
+            }
+            None => {
+                let bound = program.types.named(interface, &[]);
+                Lack::Bound {
+                    ty,
+                    param: self.intern("T"),
+                    bound,
+                    asked: bound,
+                }
+            }
+        };
+        self.lack(pos, lack);
+        self.program().diagnostics.split_off(before)
     }
 
     /// Notes what the rule of each generic type in `files` is tried at.

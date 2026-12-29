@@ -1650,7 +1650,9 @@ impl<'a> Checker<'_, 'a> {
         let Some(decl) = callee.decl.filter(|_| callee.builds) else {
             return false;
         };
-        let dot = callee.func.is_some_and(|x| matches!(x.kind, NodeKind::DotVariant(_)));
+        let dot = callee
+            .func
+            .is_some_and(|x| matches!(x.kind, NodeKind::DotVariant(_)));
         let program = &*self.declared.program;
         let over = match program.meaning(decl) {
             Meaning::Type(x) => !matches!(x.shape, Shape::Struct { .. }),

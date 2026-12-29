@@ -314,11 +314,7 @@ struct Known<'r> {
 
 /// Adds to `files` what each of them names and nothing reads. `scopes` is
 /// what the names of the program do wrong.
-pub(crate) fn unused(
-    declared: &mut Declaring<'_>,
-    files: &mut [OfFile],
-    scopes: &[Diagnostic],
-) {
+pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile], scopes: &[Diagnostic]) {
     let reads = Reads::of(declared);
     for of in files {
         let file = of.file;

@@ -241,6 +241,20 @@ impl<'a> Checker<'_, 'a> {
         Some((name, format!("{home}.nomi").into()))
     }
 
+    /// Reports an update at `at` that names `field` of an `of`, where that is
+    /// an opaque struct of another file.
+    pub(super) fn refuse_opaque_field(&mut self, at: Pos, of: TypeId, field: Name) -> bool {
+        let base = self.base(of);
+        let base = self.inner_of(base).map_or(base, |x| self.base(x));
+        let decl = self.named(base).map(|x| x.0);
+        let Some((whole, home)) = decl.and_then(|x| self.opaque_outside(x)) else {
+            return false;
+        };
+        let refusal = Refusal::OpaqueField { field, whole, home };
+        self.problem(at, Problem::Refused(refusal));
+        true
+    }
+
     /// Reports `variant` built where its enum, or the type it embeds, does
     /// not let one be.
     pub(super) fn refuse_opaque_variant(&mut self, at: Pos, variant: DeclId) -> bool {

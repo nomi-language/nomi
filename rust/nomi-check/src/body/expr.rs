@@ -470,10 +470,12 @@ impl<'a> Checker<'_, 'a> {
         node: &'a Node,
         want: TypeId,
         have: TypeId,
-    ) {
-        if !self.fits(want, have) {
+    ) -> bool {
+        let fits = self.fits(want, have);
+        if !fits {
             self.mismatch(what, node, want, have);
         }
+        fits
     }
 
     /// `with App.field = value`

@@ -461,6 +461,11 @@ No crate has a place for the rest yet:
   itself. For a variant of any other enum that holds nothing the message is
   "variant A carries no data; use the bare pattern A", and it should be here
   too.
+- **A derived `FromJson` of a struct says twice that a field has none**, once
+  at the field and once at the struct's name, as an unmet `where T: FromJson`
+  of the function that reads it. An enum and a `type` say it once. `nomi-check`
+  copies it (`read_as` in `body/demand.rs`). The field's own error should be
+  the only one.
 
 ## Tasks (`nomi-vm`)
 

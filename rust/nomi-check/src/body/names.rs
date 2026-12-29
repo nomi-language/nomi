@@ -45,7 +45,7 @@ impl Checker<'_, '_> {
                 Frame::Local(..) => {}
             }
         }
-        target(program.lookup(self.body.env.scope, name)?.target)
+        target(program.lookup_value(self.body.env.scope, name)?.target)
     }
 
     /// Runs `check` in a scope of its own, inside `block`'s when it is one

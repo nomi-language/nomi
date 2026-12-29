@@ -616,7 +616,9 @@ impl<'a> Coherence<'_, 'a> {
         let mut own: Vec<(DeclId, DeclId)> = Vec::new();
         for id in self.own() {
             let block = self.block(id);
-            let Some(ty) = block.receiver.filter(|_| block.interface.is_none()) else {
+            // An impl of what nothing declares gives the type no functions.
+            let types = block.interface.is_none() && block.origin != ImplOrigin::Block;
+            let Some(ty) = block.receiver.filter(|_| types) else {
                 continue;
             };
             let functions = block.items.iter().copied();

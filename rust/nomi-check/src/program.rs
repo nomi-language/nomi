@@ -615,23 +615,29 @@ impl Program {
         })
     }
 
-    /// What `name` stands for in `scope` or a scope around it. An import that
-    /// finds nothing hides no name: it is the answer when there is no other.
+    /// What `name` stands for in `scope` or a scope around it.
     pub fn lookup(&self, scope: ScopeId, name: Name) -> Option<&Binding> {
-        let mut at = Some(scope);
-        let mut unresolved = None;
-        while let Some(scope) = at {
-            let scope = &self.scopes[scope];
-            match scope.names.get(&name) {
-                Some(binding) if binding.target == Target::Unresolved => {
-                    unresolved = unresolved.or(Some(binding));
-                }
-                Some(binding) => return Some(binding),
-                None => {}
-            }
-            at = scope.parent;
+        self.bindings(scope, name).next()
+    }
+
+    /// [`Program::lookup`] of a name in an expression, where an import that
+    /// finds nothing hides no name: it is the answer when there is no other.
+    pub fn lookup_value(&self, scope: ScopeId, name: Name) -> Option<&Binding> {
+        let mut all = self.bindings(scope, name);
+        let first = all.next()?;
+        if first.target != Target::Unresolved {
+            return Some(first);
         }
-        unresolved
+        let other = all.find(|x| x.target != Target::Unresolved);
+        Some(other.unwrap_or(first))
+    }
+
+    /// The bindings of `name` in `scope` and the scopes around it, the
+    /// nearest first.
+    fn bindings(&self, scope: ScopeId, name: Name) -> impl Iterator<Item = &Binding> {
+        let parent = |x: &ScopeId| self.scopes[*x].parent;
+        let scopes = std::iter::successors(Some(scope), parent);
+        scopes.filter_map(move |x| self.scopes[x].names.get(&name))
     }
 
     /// The type `name` stands for in `scope`, or in the module `scope` binds
