@@ -130,7 +130,7 @@ func (p *Program) TestImage() (image []byte, cases int, err error) {
 	}
 	// Whole, since a pruned module holds no test (ir.Module.Pruned).
 	mods := p.res.IRModules()
-	im := ir.Image{Modules: mods, Entry: slices.Index(mods, p.entry), HasMain: p.HasMain()}
+	im := ir.Image{Modules: mods, Entry: slices.Index(mods, p.entry), HasMain: p.HasMain(), Root: p.prog.Root}
 	image, err = p.withFiles(im, localeNeeds(vm.ReachedCrossings(p.entry, mods, roots, boots), mods))
 	return image, len(plan), err
 }

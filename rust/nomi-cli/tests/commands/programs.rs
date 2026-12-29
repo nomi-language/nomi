@@ -76,6 +76,11 @@ pub const FILES: &[(&str, &str)] = &[
     ("holding/main.nomi", HOLDING_MAIN),
     ("holding/parts/nomi.toml", "[package]\nname = \"parts\"\n"),
     ("holding/parts/names.nomi", PARTS),
+    ("needing/nomi.toml", NEEDING),
+    ("needing/main.nomi", NEEDING_MAIN),
+    ("locked/nomi.toml", NEEDING),
+    ("locked/main.nomi", NEEDING_MAIN),
+    ("locked/nomi.lock", LOCKED),
     ("astray/nomi.toml", "[package]\nname = \"astray\"\nentry_points = [\"main\"]\n"),
     ("astray/main.nomi", ASTRAY),
     ("astray/other.nomi", ASTRAY_OTHER),
@@ -598,6 +603,27 @@ const PARTS: &str = r#"pub fn greet(name: String) -> String
     "Hello, $name" + name
 end
 "#;
+
+/// What needs a package of a host, and has no lock of it or has one.
+const NEEDING: &str = r#"[package]
+name = "needing"
+entry_points = ["main"]
+
+[dependencies]
+kit = { repo = "example.com/owner/kit", version = "v1.0.0" }
+"#;
+
+const NEEDING_MAIN: &str = r#"import std::io
+import kit::words
+
+fn main()
+    io.print(words.one())
+end
+"#;
+
+const LOCKED: &str = "example.com/owner/kit . v1.0.0 \
+0123456789012345678901234567890123456789 \
+sha256:0123456789012345678901234567890123456789012345678901234567890123 direct\n";
 
 const ASTRAY: &str = r#"import std::io
 import other

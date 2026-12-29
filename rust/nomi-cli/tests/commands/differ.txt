@@ -4,14 +4,22 @@
 # What the Rust engine and compiler lack.
 repository: test tests/02-testing :: compiler.hover is unsupported, which 2 tests call, and a misplaced |> subtests has a second syntax error
 
+# The Rust builder has no form for these, so the test is BLOCKED.
+repository: test tests/04-scalars-and-text/bitwise_test.nomi --line 194 :: nomi-build does not lower the operator <<< of a type parameter
+
 # The lists of effects in nomi.toml are not read. Go holds a program to them
 # with a walk over its lowered form, whose port is a crate of its own,
 # nomi-effects, that the command is to call.
 run dist/effects :: nothing holds a program to its lists of effects before nomi-effects does, so it runs
 check dist/effects :: nothing holds a program to its lists of effects before nomi-effects does, so it passes
 
-# The Go command attaches a program to nomi-engine, which has no compiler.
-build compiles.nomi && $ compiles :: Go refuses a program that uses std::compiler
+# Go says after both which effects the code of each dependency has, by the same
+# walk.
+in one: add ../holding/parts :: the effects of a dependency's code are not said before nomi-effects is called
+in holding: add ./parts :: the effects of a dependency's code are not said before nomi-effects is called
+
+# What only a debugger's own command line shows.
+dap-terminal missing.sock :: an error of the system is in Rust's words
 
 # Flags that are refused.
 run --profile hello.nomi :: --profile is refused

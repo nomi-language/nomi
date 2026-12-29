@@ -145,8 +145,9 @@ impl Checked {
         reports(&self.loaded.sources, &self.program, &all, &self.paths)
     }
 
-    /// Its image, which calls each file as `name` says.
-    pub fn image(self, name: Named) -> Result<Compiled, Unmade> {
+    /// Its image, which calls each file as `name` says, and what the image is
+    /// made without.
+    pub fn image(self, name: Named) -> Result<(Compiled, Vec<Missing>), Unmade> {
         let names = named(&self.loaded, name);
         let Loaded {
             sources,
@@ -163,49 +164,63 @@ impl Checked {
         };
         let mut made = lower(&sources, self.program, setting)?;
         made.carry(crate::std::locales_of(manifest.as_deref()));
-        Ok(made)
+        let missing = missing(&sources, &self.paths, &made);
+        Ok((made, missing))
     }
+}
 
-    /// The error of each function that the image is made without.
-    pub fn gaps(self) -> Result<Vec<Report>, Unmade> {
-        let sources = self.loaded.sources.clone();
-        let paths = self.paths.clone();
-        let made = self.image(&|x| shown(x))?;
-        let tests = sources.entry.map(|x| listed(&sources[x].tree));
-        let tests = tests.unwrap_or_default();
-        let mut out: Vec<Report> = Vec::new();
-        for x in &made.gaps {
-            let Some(file) = sources.find(&x.module) else {
-                continue;
-            };
-            let path = match paths.get(&file) {
-                Some(path) => path.clone(),
-                None => format!("{}.nomi", x.module),
-            };
-            let (what, text) = (&x.what, &sources[file].text);
-            let is_it =
-                |test: &&(String, Place)| *what == format!("test {}", quote(test.0.as_bytes()));
-            let pos = match x.pos.line {
-                0 => tests.iter().find(is_it).map_or(Pos::default(), |x| {
-                    let line = text.lines().nth(x.1.line as usize - 1);
-                    let indent = line.map_or(0, |x| x.len() - x.trim_start().len());
-                    Pos::new(x.1.line, indent as u32 + 1)
-                }),
-                line => Pos::new(line as u32, x.pos.col as u32),
-            };
-            let message = format!("the body of {what} is not supported yet, so {what} cannot run");
-            let mut report = Report::new(&path, text, pos, message);
-            report
-                .hints
-                .push(format!("nomi-rs does not lower it: {}", x.why.0));
-            // Two instances of a function are one declaration.
-            if !out.contains(&report) {
-                out.push(report);
-            }
-        }
-        out.sort_by(|x, y| (&x.path, x.pos).cmp(&(&y.path, y.pos)));
-        Ok(out)
+/// A function that an image is made without.
+#[derive(PartialEq)]
+pub struct Missing {
+    /// What it is, `test "adds"`.
+    pub what: String,
+    pub error: Report,
+}
+
+/// What the builder calls the body of the test `name`.
+pub fn test_called(name: &str) -> String {
+    format!("test {}", quote(name.as_bytes()))
+}
+
+fn missing(sources: &Sources, paths: &BTreeMap<FileId, String>, made: &Compiled) -> Vec<Missing> {
+    if made.gaps.is_empty() {
+        return Vec::new();
     }
+    let tests = sources.entry.map(|x| listed(&sources[x].tree));
+    let tests = tests.unwrap_or_default();
+    let mut out: Vec<Missing> = Vec::new();
+    for x in &made.gaps {
+        let Some(file) = sources.find(&x.module) else {
+            continue;
+        };
+        let path = match paths.get(&file) {
+            Some(path) => path.clone(),
+            None => format!("{}.nomi", x.module),
+        };
+        let (what, text) = (&x.what, &sources[file].text);
+        let is_it = |test: &&(String, Place)| *what == test_called(&test.0);
+        let pos = match x.pos.line {
+            0 => tests.iter().find(is_it).map_or(Pos::default(), |x| {
+                let line = text.lines().nth(x.1.line as usize - 1);
+                let indent = line.map_or(0, |x| x.len() - x.trim_start().len());
+                Pos::new(x.1.line, indent as u32 + 1)
+            }),
+            line => Pos::new(line as u32, x.pos.col as u32),
+        };
+        let message = format!("the body of {what} is not supported yet, so {what} cannot run");
+        let mut error = Report::new(&path, text, pos, message);
+        error
+            .hints
+            .push(format!("nomi-rs does not lower it: {}", x.why.0));
+        let what = what.clone();
+        let it = Missing { what, error };
+        // Two instances of a function are one declaration.
+        if !out.contains(&it) {
+            out.push(it);
+        }
+    }
+    out.sort_by(|x, y| (&x.error.path, x.error.pos).cmp(&(&y.error.path, y.error.pos)));
+    out
 }
 
 impl Loaded {

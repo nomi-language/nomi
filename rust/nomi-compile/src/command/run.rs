@@ -35,8 +35,7 @@ const IMAGE_FILE: &[u8] = b"NOMIC\0\0\0";
 pub fn run(args: &[String]) -> Ended {
     let own = args.iter().take_while(|x| is_flag(x)).count();
     let (flags, args) = args.split_at(own);
-    // Nothing is ever fetched here.
-    if let Some(flag) = flags.iter().find(|x| *x != "--offline") {
+    if let Some(flag) = flags.first() {
         let name = flag.split('=').next().unwrap_or_default();
         return Err(match ABSENT.contains(&name) {
             true => refused("nomi run", name),
@@ -71,7 +70,7 @@ pub fn program(path: &str, args: &[String]) -> Ended {
     let main = checked.loaded.require_main("run");
     main.map_err(|why| format!("nomi run: {why}"))?;
     let image = match checked.image(&|x| shown(x)) {
-        Ok(image) => image.bytes()?,
+        Ok((image, _)) => image.bytes()?,
         Err(why) => return failed(why),
     };
     let outcome = match Program::load(&image) {

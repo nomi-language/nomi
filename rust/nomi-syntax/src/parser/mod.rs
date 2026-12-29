@@ -37,6 +37,8 @@ mod testing;
 mod type_decl;
 mod types;
 
+pub use import::imported;
+
 use std::collections::HashSet;
 
 use crate::ast::*;

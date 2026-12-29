@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use nomi_host::{Display, FileSystem, Standard};
 use nomi_image::{FuncId, Pos, TestCase, TestGroup};
-use nomi_report::{Case, EarlyReturnFailure, Failure, Reporter};
+use nomi_report::{Blocked, Case, EarlyReturnFailure, Failure, Reporter};
 use nomi_rt::{Halt, Shared, Value, Values};
 
 use crate::assertion::Verdict;
@@ -278,7 +278,10 @@ async fn run_case(
         failure,
         output: printed.out,
         rows: printed.rows,
-        blocked: blocked.as_ref().map(|what| format!("unsupported: {what}")),
+        blocked: blocked.as_ref().map(|what| Blocked {
+            why: format!("unsupported: {what}"),
+            line: None,
+        }),
     };
     Ok((case, blocked))
 }

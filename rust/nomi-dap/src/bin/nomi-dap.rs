@@ -5,6 +5,7 @@
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
+    nomi_compile::compiler::register();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let ended = match &args[..] {
         [] => nomi_dap::serve(),
