@@ -1,7 +1,7 @@
 //! The rows whose answers are texts, and why the ones that are not Go's are
 //! not.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::path::Path;
 
 use serde_json::Value;
@@ -38,8 +38,9 @@ const EFFECTS: [&str; 6] = [
     "Sets `",
 ];
 
-/// Why a hover at `at` is another than Go's, when the reason is known.
-pub fn of_hover(at: &str, own: &Value, of_go: &Value) -> Option<String> {
+/// Why a hover at `at` in the program `id` is another than Go's, when the
+/// reason is known.
+pub fn of_hover(id: &str, at: &str, own: &Value, of_go: &Value) -> Option<String> {
     let theirs = of_go["text"].as_str();
     if theirs.is_some_and(|x| is_past(at, of_go["range"].as_str(), x)) {
         return Some("Go gives the last part of a type's name the length of the whole".into());
@@ -64,19 +65,40 @@ pub fn of_hover(at: &str, own: &Value, of_go: &Value) -> Option<String> {
     };
     let ((effects, mine), (of_go_effects, kept)) = (parted(mine), parted(theirs));
     if kept == mine && own["range"] == of_go["range"] {
-        return Some(of_effects(&effects, &of_go_effects).into());
+        return Some(of_effects(id, &effects, &of_go_effects).into());
     }
     of_texts(&mine, &kept).map(str::to_string)
 }
 
-/// How the effects that a hover says are others than Go's.
-fn of_effects(own: &[String], of_go: &[String]) -> &'static str {
-    let sorted = |x: &[String]| x.iter().cloned().collect::<BTreeSet<_>>();
+/// Go answers of each open file as it lowers it, and this server once it has
+/// lowered them all.
+pub const EARLY: &str = "Go had not lowered every open file, and this server has";
+/// Such as what comes after a `todo`.
+pub const GO_LOWERS_NONE: &str = "Go lowers no program with this error, or not this code";
+pub const LOWERS_NONE: &str = "this server's compiler does not lower the function";
+pub const DEFAULTS: &str = "Go has the effects of a default with another declaration";
+pub const FORMAT: &str = "Go counts `compiler.format` as acting, which is pure";
+const OF_STD: &str = "Go counts the implementations that std has of an interface";
+
+/// Whether the program `id` is one whose defaults act.
+pub fn has_defaults(id: &str) -> bool {
+    let all = ["testdata/defaults.nomi", "sibling_generic_member_default/"];
+    all.iter().any(|x| id.contains(x))
+}
+
+/// Why the effects that a hover in the program `id` says are others than Go's.
+fn of_effects(id: &str, own: &[String], of_go: &[String]) -> &'static str {
+    let held = "Has effects on what it is passed.";
+    let has = |start: &str| of_go.iter().any(|x| x.starts_with(start));
+    if has_defaults(id) {
+        return DEFAULTS;
+    }
     match (own, of_go) {
-        ([], _) => "Go says the effects, which it finds by lowering the program",
-        (_, []) => "Go says no effects",
-        _ if sorted(own) == sorted(of_go) => "Go says the effects in another order",
-        _ => "Go says other effects",
+        ([], _) if !id.starts_with("files/") => LOWERS_NONE,
+        (_, []) if !id.starts_with("files/") => GO_LOWERS_NONE,
+        ([], [only]) if only == held => FORMAT,
+        _ if has("May have effects") || has(held) && !own.iter().any(|x| x == held) => OF_STD,
+        _ => EARLY,
     }
 }
 

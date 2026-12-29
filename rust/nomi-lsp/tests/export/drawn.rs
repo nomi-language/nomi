@@ -11,7 +11,7 @@ use nomi_syntax::shape::{cast, walk, Field, View};
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
-use crate::{Client, Failed, Names, Row, Text};
+use crate::{texts, Client, Failed, Names, Row, Text};
 
 /// The kinds, each with its method.
 pub const DRAWN: [(&str, &str); 3] = [
@@ -430,9 +430,13 @@ fn of_token(
     let is_kept = |x: &&Value| **x != json!("effect");
     let left = |of: &[Value]| -> Vec<Value> { of.iter().filter(is_kept).cloned().collect() };
     let own = own.as_array()?;
-    (left(own) == left(theirs)).then_some(match own.len() > theirs.len() {
-        true => "Go marks no effects there",
-        false => "Go marks what has effects, which it finds by lowering the program",
+    let is_more = own.len() > theirs.len();
+    (left(own) == left(theirs)).then_some(match id.starts_with("files/") {
+        _ if texts::has_defaults(id) => texts::DEFAULTS,
+        true if is_more => texts::EARLY,
+        true => texts::FORMAT,
+        false if is_more => texts::GO_LOWERS_NONE,
+        false => texts::LOWERS_NONE,
     })
 }
 

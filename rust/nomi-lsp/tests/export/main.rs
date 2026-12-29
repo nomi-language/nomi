@@ -510,16 +510,6 @@ fn why_checker(own: &Value, of_go: &Value) -> String {
     "another".into()
 }
 
-/// The codes of the errors that come from lowering a program, and from running
-/// its typed literals and the rules of its subtypes.
-const LATER: [&str; 5] = [
-    "invalid-literal",
-    "literal-breaks-rule",
-    "effect-not-allowed",
-    "effect-not-declared",
-    "not-supported-yet",
-];
-
 /// Why the errors under the parser's name are others than Go's, when each
 /// difference is one that is known.
 fn why_errors(own: &Value, of_go: &Value) -> Option<String> {
@@ -534,20 +524,22 @@ fn why_errors(own: &Value, of_go: &Value) -> Option<String> {
             let is_it = |x: &Value| x["message"] == error["message"] && x["code"] == error["code"];
             own.iter().position(|x| (is_empty || is_first) && is_it(x))
         });
-        match (same, error["code"].as_str()) {
-            (Some(at), _) if own[at] == *error => _ = own.remove(at),
-            (Some(at), _) => {
+        match same {
+            Some(at) if own[at] == *error => _ = own.remove(at),
+            Some(at) => {
                 own.remove(at);
                 why.insert(match is_empty {
                     true => "Go's range is empty",
                     false => "Go shows an error at the end of the text over its first word",
                 });
             }
-            (None, Some(code)) if LATER.contains(&code) => {
-                why.insert("Go lowers the program and runs what its literals stand for too");
-            }
-            (None, _) => return None,
+            None => return None,
         }
+    }
+    let had = own.len();
+    own.retain(|x| x["code"] != "not-supported-yet");
+    if own.len() < had {
+        why.insert(texts::LOWERS_NONE);
     }
     let why: Vec<&str> = why.into_iter().collect();
     own.is_empty().then(|| why.join("; "))
