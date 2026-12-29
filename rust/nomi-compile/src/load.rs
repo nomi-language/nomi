@@ -126,7 +126,7 @@ pub fn starting_in(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loa
     let module = module.iter().map(|x| x.to_string_lossy().into_owned());
     let find = |project: &Project, target: &Target| project.file(target);
     let start = (module.collect(), entry.to_path_buf());
-    reached(std, project, start, reading.text, &find)
+    reached(std, project, start, reading.text, &find, &Sources::add)
 }
 
 /// A program with files that are not on the disk.
@@ -141,7 +141,8 @@ pub struct Held<'h> {
     pub manifest: Option<Manifest>,
 }
 
-/// Reads such a program, and adds it to `std`.
+/// Reads such a program, and adds it to `std`. A file that has syntax errors
+/// is read past them.
 pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
     let settings = Settings::of_command(locale_data);
     let mut project = Project::load(of.root, &settings).map_err(of_project)?;
@@ -164,21 +165,29 @@ pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
         held.or_else(|| project.file(target))
     };
     let module = of.entry.split('/').map(String::from).collect();
-    reached(std, project, (module, at(of.entry)), &text, &find)
+    let start = (module, at(of.entry));
+    let add = |to: &mut Sources, package: &str, module: &str, text: &str| {
+        Ok(to.add_broken(package, module, text))
+    };
+    reached(std, project, start, &text, &find, &add)
 }
 
 fn of_project(why: nomi_project::Problem) -> Unread {
     Unread::Disk(why.to_string())
 }
 
+/// Puts a package's module in the sources, by its text.
+type Add<'a> = dyn Fn(&mut Sources, &str, &str, &str) -> Result<FileId, Failure> + 'a;
+
 /// The files of `project` that the one `start` names leads to, each found with
-/// `find` and read with `text`, beside `std`.
+/// `find`, read with `text` and put beside `std` with `add`.
 fn reached(
     std: &Sources,
     project: Project,
     start: (Vec<String>, PathBuf),
     text: &dyn Fn(&Path) -> io::Result<String>,
     find: &dyn Fn(&Project, &Target) -> Option<PathBuf>,
+    add: &Add,
 ) -> Result<Loaded, Unread> {
     let root = project.own().root.clone();
     let mut sources = std.clone();
@@ -199,7 +208,7 @@ fn reached(
         }
         let text = text(&path).map_err(|e| disk(&path, e))?;
         let key = &project.packages[target.package].key;
-        let added = sources.add(key, &module, &text);
+        let added = add(&mut sources, key, &module, &text);
         let file = added.map_err(|why| Unread::Refused(path.clone(), why))?;
         sources.entry.get_or_insert(file);
         paths.insert(file, path);

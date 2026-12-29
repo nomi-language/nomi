@@ -7,6 +7,7 @@ run malformed.nomi :: a syntax error has no source line
 test malformed.nomi :: a syntax error has no source line
 
 # What the Rust engine and compiler lack.
+repository: test tests/02-testing :: compiler.hover is unsupported, which 2 tests call, and a misplaced |> subtests has a second syntax error
 test --timeout 200ms slow_test.nomi :: a test past its time limit is blocked, and Go fails it and says where it was
 run effects :: the lists of effects in nomi.toml are not read, so the program runs
 

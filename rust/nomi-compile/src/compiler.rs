@@ -27,7 +27,7 @@ use nomi_syntax::token::Pos;
 use nomi_text::quote::quote;
 
 use crate::command::{in_go, on_its_own_stack, shown};
-use crate::load::{held, Held, Loaded, Unread};
+use crate::load::{held, Held, Loaded};
 use crate::{lower, Refused};
 
 /// Gives the programs that this process runs the compiler.
@@ -58,7 +58,7 @@ impl Compiler for Toolchain {
                 files: &files,
                 manifest: None,
             };
-            diagnostics("compiler.check", of, false)
+            diagnostics(of, false)
         })
     }
 
@@ -99,7 +99,7 @@ impl Compiler for Toolchain {
                 files: &files,
                 manifest,
             };
-            diagnostics("compiler.check_project", of, true)
+            diagnostics(of, true)
         })
     }
 
@@ -175,25 +175,16 @@ fn diagnostic(pos: Pos, message: String, hints: &[String]) -> Diagnostic {
 }
 
 /// The program `of`, or what is wrong with the project it is in.
-fn read(what: &str, of: Held) -> Result<Result<Loaded, String>, Halt> {
+fn read(of: Held) -> Result<Result<Loaded, String>, Halt> {
     let std = crate::std::shared();
     let std = std.map_err(|why| Halt::malformed(why.clone().at(Pos::default()).to_string()))?;
-    match held(std, of) {
-        Ok(loaded) => Ok(Ok(loaded)),
-        Err(Unread::Disk(why)) => Ok(Err(why)),
-        // Go reads what it can of such a file.
-        Err(Unread::Refused(path, _)) => {
-            let path = shown(&path);
-            let why = format!("{what}: an import of {path}, which has a syntax error");
-            Err(Halt::unsupported(why))
-        }
-    }
+    Ok(held(std, of).map_err(|why| why.lines()))
 }
 
 /// What is wrong with the file that `of` starts in, or with every file of the
 /// program.
-fn diagnostics(what: &str, of: Held, all: bool) -> Result<Vec<Diagnostic>, Halt> {
-    let loaded = match read(what, of)? {
+fn diagnostics(of: Held, all: bool) -> Result<Vec<Diagnostic>, Halt> {
+    let loaded = match read(of)? {
         Ok(loaded) => loaded,
         Err(why) => return Ok(vec![diagnostic(Pos { line: 1, col: 1 }, why, &[])]),
     };
@@ -225,7 +216,7 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         manifest: None,
     };
     let errors = |lines: String| Ok(Made::Errors(format!("analysis errors:\n  {lines}")));
-    let loaded = match read("compiler.run", of)? {
+    let loaded = match read(of)? {
         Ok(loaded) => loaded,
         Err(why) => return errors(format!("line 1, col 1: {why}")),
     };
@@ -235,19 +226,25 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
             "compiler.run: the VM's front end refused a source the shared front end accepted: {why}"
         ))
     };
-    if !program.diagnostics.is_empty() {
-        let own = program.diagnostics.iter();
-        let own = own.filter(|x| Some(x.file) == loaded.sources.entry);
-        let own: Vec<&Found> = own.collect();
+    let own = program.diagnostics.iter();
+    let own = own.filter(|x| Some(x.file) == loaded.sources.entry);
+    let own: Vec<&Found> = own.collect();
+    if let Some(first) = own.first() {
         let lines = joined(own.iter().map(|x| in_line(x, &program)));
-        return match own.first() {
-            None => {
-                let of_others = program.diagnostics.iter();
-                Err(refused(&joined(of_others.map(|x| in_line(x, &program)))))
-            }
-            Some(x) if matches!(x.problem, Problem::Underivable(_)) => Ok(Made::Errors(lines)),
-            Some(_) => errors(lines),
+        return match first.problem {
+            Problem::Underivable(_) => Ok(Made::Errors(lines)),
+            _ => errors(lines),
         };
+    }
+    for (&file, path) in &loaded.paths {
+        if let Some(ParseError { pos, message, .. }) = loaded.sources[file].errors.first() {
+            let at = format!("{}:{}:{}", shown(path), pos.line, pos.col);
+            return Err(refused(&format!("{at}: {message}")));
+        }
+    }
+    if !program.diagnostics.is_empty() {
+        let of_others = program.diagnostics.iter();
+        return Err(refused(&joined(of_others.map(|x| in_line(x, &program)))));
     }
     if loaded.require_main("run").is_err() {
         return Ok(Made::Nothing);
@@ -382,11 +379,11 @@ mod tests {
         // What is wrong with a file that it imports is not its own.
         disk.write("helper.nomi", "pub fn one() -> Int\n  \"a\"\nend\n");
         assert_eq!(check(own), [""; 0]);
-        disk.write("helper.nomi", "pub fn one(\n");
-        match Toolchain.check(disk.root(), own) {
-            Err(Halt::Unsupported(why)) => assert!(why.ends_with("which has a syntax error")),
-            other => panic!("{other:?}"),
-        }
+        disk.write(
+            "helper.nomi",
+            "fn _b()\n  x = \nend\n\npub fn one() -> Int\n  1\nend\n",
+        );
+        assert_eq!(check(own), [""; 0]);
     }
 
     #[test]
