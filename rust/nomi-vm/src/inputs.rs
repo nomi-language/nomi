@@ -65,6 +65,8 @@ pub struct Input<'a> {
     /// it replaces any.
     pub instead: Instead<'a>,
     pub replaces: bool,
+    /// Whether it runs under the boot of the inputs before it, when it has none.
+    pub boots: bool,
     /// How many lines the session wrote above what was typed, in each file.
     pub above: &'a [(String, u32)],
 }
@@ -108,8 +110,13 @@ impl Inputs {
     /// An input that failed has replaced nothing.
     pub fn run(&mut self, more: &Image, input: Input<'_>) -> Result<Option<String>, Outcome> {
         let before = input.replaces.then(|| self.image.clone());
+        let start = self.image.modules.len();
         let grown = self.image.extend(more, input.instead, input.above);
         grown.map_err(|x| Outcome::MachineError(x.to_string()))?;
+        if !input.boots {
+            let old = self.image.modules.iter_mut().take(start);
+            old.for_each(|x| x.boot = None);
+        }
         let files = input.files.into_iter();
         let files = files.map(|(sum, held)| (Str::from(sum), Bytes::from(&held[..])));
         self.files.extend(files);
@@ -142,7 +149,14 @@ impl Inputs {
                 let next = world.before(program, from, self.sink(), u64::MAX, pace);
                 self.world = Some(Shared::new(next));
             }
-            _ => self.world = Some(world),
+            (failed, _) => {
+                if failed {
+                    // What it declared is of no other input. Its functions stay
+                    // where they are, since a `once` it computed may hold one.
+                    self.image.modules.truncate(start);
+                }
+                self.world = Some(world);
+            }
         }
         let report = ending.map_err(ended)?.report;
         Ok(Some(report).filter(|x| !x.is_empty()))
