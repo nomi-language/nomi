@@ -1020,9 +1020,9 @@ took the longest. A set holds what a change to these modules can move:
 |---|---|---|---|
 | `broken` | 9 s | A file at each stage of being typed | `document`, `diagnostics`, `position`, the parser |
 | `edits` | 2 s | A project of which three files are open | `checker`, `view`, `reading`, `library` |
-| `snippets` | 11 s | What the Go server's tests ask, in small programs | A module that answers a request: `definition`, `references`, `rename`, `calls`, `implementation` and the like; `nomi-query` |
+| `snippets` | 11 s | What the Go server's tests ask, in small programs | A module that answers a request: `definition`, `references`, `rename`, `calls`, `hover` and the like; `nomi-query`, `nomi-hover` |
 | `projects` | 33 s | A whole project, its manifest and its catalogs | `index`, `file_rename`, `links`, `uri`, `library` |
-| `files/<directory>` | 37 s for `lib` | Every name of the repository's own files there | `symbols`, `lenses`, `references`, `view`; `nomi-query` and the checker |
+| `files/<directory>` | 37 s for `lib` | Every name of the repository's own files there | `symbols`, `lenses`, `references`, `view`; `nomi-query`, `nomi-hover` and the checker |
 
 `rust/nomi-lsp/tests/early.rs` holds what the server says of an edited file
 before it has checked the program. It removes a line from files of the
