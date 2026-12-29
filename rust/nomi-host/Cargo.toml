@@ -30,7 +30,9 @@ sha3 = "0.11"
 # has what comes from the C library and no system call: the names of users, the
 # addresses of the network interfaces and Linux's locks on a part of a file. It
 # has the C library's own names too, for macOS's locks.
+# `listenfd` makes a socket of a descriptor that a service manager passed.
 [target.'cfg(unix)'.dependencies]
+listenfd = "1.0"
 nix = { version = "0.32", default-features = false, features = ["fs", "net", "user"] }
 rustix = { version = "1.1", default-features = false, features = ["std", "event", "fs", "process", "system", "termios"] }
 
