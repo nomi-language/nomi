@@ -186,7 +186,7 @@ impl<'a> Checker<'_, 'a> {
             for (i, param) in x.params.iter().enumerate() {
                 let peers = c.body.peers.get(&id);
                 let of_peers = peers.and_then(|x| x.get(i).copied().flatten());
-                let ty = c.lambda_param(param, of_peers);
+                let ty = c.lambda_param(param, of_peers, false);
                 let says_none = param.type_annotation.is_none() && param.default.is_none();
                 if ty.is_none() && says_none && param.destructure.is_none() && alone {
                     let name = c.intern(&param.name);
@@ -222,8 +222,9 @@ impl<'a> Checker<'_, 'a> {
         }))
     }
 
-    /// Defines a lambda's parameter, whose place gives it `want`.
-    fn lambda_param(&mut self, param: &'a Param, want: Ty) -> Ty {
+    /// Defines a lambda's parameter, whose place gives it `want`. One is
+    /// `extra` when its place asks for a function of fewer, which is the error.
+    fn lambda_param(&mut self, param: &'a Param, want: Ty, extra: bool) -> Ty {
         let env = self.type_env();
         let written = param.type_annotation.as_deref();
         let mut ty = match written {
@@ -242,7 +243,7 @@ impl<'a> Checker<'_, 'a> {
             if ty.is_none() {
                 let before = self.program().diagnostics.len();
                 ty = self.declared.pattern_type(&env, pattern);
-                if param.default.is_some() {
+                if extra || param.default.is_some() {
                     self.program().diagnostics.truncate(before);
                 }
             }
@@ -253,7 +254,13 @@ impl<'a> Checker<'_, 'a> {
                     None => c.expr(default),
                 });
             }
-            self.must_match(pattern, ty, Matched::Param);
+            match ty {
+                Some(_) => self.must_match(pattern, ty, Matched::Param),
+                None => {
+                    self.bound_once(pattern);
+                    self.pattern(pattern, None);
+                }
+            }
             return ty;
         }
         if let Some(default) = &param.default {
@@ -331,7 +338,7 @@ impl<'a> Checker<'_, 'a> {
                     }
                     other => other,
                 };
-                let ty = c.lambda_param(param, asked);
+                let ty = c.lambda_param(param, asked, i >= want.params.len());
                 if i < want.params.len() || param.default.is_none() {
                     params.push(ty.unwrap_or_else(|| c.hole()));
                 }

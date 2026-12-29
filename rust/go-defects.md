@@ -485,6 +485,11 @@ No crate has a place for the rest yet:
 - **An unknown name in the `where` of a type with a rule is said twice**, once
   more at the type's name, where the checker writes its `option_from`.
   (`said_again` in `nomi-check`'s `declare/mod.rs`.)
+- **An impl for `List<String>` answers for a `List<Display>`.** With
+  `impl Shown for List<String>`, `Shown.shown(l)` of an `l: List<Display>` and a
+  call that asks `where T: Shown` of it are accepted, and the engine then says
+  that the call is not supported yet. Both should be refused. `nomi-check`
+  copies it (`Mode::Same` in `Infer::answers`).
 - **A path below a directory of std is said to have no directory.** After
   `import std`, `std::html::nosuch.x()` is refused with "there is no directory
   std/html/", which std has. Go lists no directory of std's when it writes

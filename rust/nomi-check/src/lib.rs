@@ -158,12 +158,36 @@
 //!
 //! # What is left out
 //!
-//! The kinds of error the crate never reports are listed in
-//! `tests/std/unported.txt`, the others that differ from Go's in
-//! `tests/std/programs.txt`, and `tests/std/details.txt` counts the hints and
-//! fixes that do. A catalog that nothing reads, for a locale the package does
-//! not list or a Nomi file it does not have, is not reported: it is found by
-//! reading the package's directory, and is of no file of the program.
+//! The crate reports every kind of error that Go does in the programs the test
+//! has; `tests/std/unported.txt` lists those it never reports, and is empty.
+//! The errors that differ are in `tests/std/programs.txt`, and
+//! `tests/std/details.txt` counts the hints and fixes that do. The errors
+//! differ for these reasons:
+//!
+//! - A type that nothing decided is `_` here, and `?`, `?1` or Go's own
+//!   `%!s(<nil>)` there.
+//! - Go names the field of a derived `ToJson` or `FromJson` as the field's
+//!   type is written, before it looks its names up. This crate names the type
+//!   that is meant, and says nothing of one that is unknown.
+//! - Go reports what follows from an error it has reported: a value of a
+//!   subtype whose parent is unknown, a lambda whose result is unknown, a name
+//!   inside a literal without field names, a tag inside an expression written
+//!   at file level.
+//! - This crate reports what follows from one: a `.Variant` in a call that no
+//!   impl answers, and the result of a call through an alias of a name that an
+//!   import did not find.
+//! - Go shows the file of an interface that shares its name with another.
+//! - Go reads `True` and `False` as `Bool`'s in a program that declares types
+//!   of those names, and takes a second import of a name that found no file
+//!   for the one that did.
+//! - The test checks the bodies of a program's own files alone, so a read of the
+//!   app's fields through a function of std is not seen. [`check`] sees it.
+//! - Errors of files that import each other, or of a name that an import did
+//!   not find, come in another order.
+//!
+//! A catalog that nothing reads, for a locale the package does not list or a
+//! Nomi file it does not have, is not reported: it is found by reading the
+//! package's directory, and is of no file of the program.
 //!
 //! # A file with syntax errors
 //!

@@ -628,7 +628,16 @@ impl<'a> Checker<'_, 'a> {
         };
         let by_parts = self.program().answers_by_parts(only.by);
         let before = self.body.infer.snapshot();
-        self.unify(Mode::Same, only.receiver, ty);
+        // A part that is derived for is the impl's own type: the values of an
+        // interface may be of a type the impl is not for.
+        let mode = match self.body.derive {
+            Some(_) => Mode::Strict,
+            None => Mode::Same,
+        };
+        if !self.unify(mode, only.receiver, ty) {
+            self.body.infer.rollback(before);
+            return of.found.push(this);
+        }
         let mut asked = Vec::new();
         let params = self.program().head(only.by).map(|x| x.params.clone());
         for (param, &var) in params.unwrap_or_default().into_iter().zip(&only.vars) {
@@ -718,7 +727,9 @@ impl<'a> Checker<'_, 'a> {
             let mut unsaid = Vec::new();
             for part in self.program().parts_of(receiver) {
                 let found = self.lacking(part.ty, interface, false);
-                if own && !found.is_empty() {
+                // The error of a declared type inside the field's is enough.
+                let again = |x: &Lacking| x.ty == part.ty || self.named(x.ty).is_none();
+                if own && found.iter().any(again) && !self.implements(part.ty, interface) {
                     later.extend(self.read_as(part.ty, (interface, decl)));
                 }
                 let pos = match own {
@@ -749,7 +760,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// What a derived `FromJson` of the struct `decl` says a second time of a
-    /// field of `ty` that has none, at the struct's name: its function reads
+    /// field whose own type `ty` has none, at the struct's name: its function reads
     /// each field with a call that asks for the impl (rust/go-defects.md).
     fn read_as(&mut self, ty: TypeId, (interface, decl): (DeclId, DeclId)) -> Vec<Diagnostic> {
         let program = self.program();

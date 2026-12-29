@@ -153,3 +153,22 @@ fn a_default_that_does_not_fit_every_use_of_its_type_is_refused() {
     let expected = ["8:20 field 'bad' of A: expected List<T>, got List<Int>"];
     assert_eq!(errors(text), expected);
 }
+
+#[test]
+fn a_map_keyed_by_an_interface_has_no_json() {
+    let text = "import std::json.ToJson\n\nstruct A\n    m: List<Map<Hashable, Int>>\n    \
+                n: Map<String, Int>\nend\n\nderive ToJson for A\n";
+    let expected = [
+        "4:5 no impl of `ToJson` for `Map<Hashable, Int>` (required via `derive ToJson for A`, \
+         field `m`)",
+    ];
+    assert_eq!(errors(text), expected);
+}
+
+#[test]
+fn a_function_that_takes_too_much_has_one_error() {
+    let text = "fn use(f: (Int) -> Int) -> Int\n    f(1)\nend\n\nfn main()\n    \
+                _ = use(fn _, 1 -> 2)\nend\n";
+    let expected = ["6:13 argument 1: expected (Int) -> Int, got (Int, _) -> Int"];
+    assert_eq!(errors(text), expected);
+}

@@ -917,13 +917,19 @@ impl<'a> Checker<'_, 'a> {
             keys = keys.map(|x| self.narrow_literals(x, &found.0));
             values = values.map(|x| self.narrow_literals(x, &found.1));
         }
+        let empty = x.entries.is_empty();
         // A `.Variant` without its enum leaves the whole without a type.
         let bare = |x: &Diagnostic| matches!(x.problem, Problem::VariantWithoutEnum { .. });
         if self.program().diagnostics[before..].iter().any(bare) {
             return None;
         }
-        let key = keys.unwrap_or_else(|| self.hole());
-        let value = values.unwrap_or_else(|| self.hole());
+        // An entry with an error says nothing of its side, now or later.
+        let mut side = |x: Ty| match x {
+            Some(x) => x,
+            None if empty => self.hole(),
+            None => self.program().types.unknown(),
+        };
+        let (key, value) = (side(keys), side(values));
         self.std(Item::Map, &[key, value])
     }
 
