@@ -210,7 +210,7 @@ pub fn parameter(param: &Param, ty: Option<&str>) -> String {
 
 /// The name of a parameter, or what is written for one: the pattern that
 /// takes it apart, or its type.
-fn param_name(param: &Param) -> String {
+pub fn param_name(param: &Param) -> String {
     match (&param.destructure, &param.type_annotation) {
         (Some(pattern), _) => self::pattern(pattern),
         (None, Some(ty)) if param.type_only => spelled(ty),

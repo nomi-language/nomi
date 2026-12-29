@@ -11,6 +11,7 @@ use nomi_syntax::ast::{
     EnumDef, FieldAccess, KeywordDecl, Node, NodeKind, OnceBinding, Param, TypeIdent,
 };
 use nomi_syntax::shape::{cast, Shape as Syntax};
+use nomi_syntax::token::Pos;
 
 use crate::examples::examples;
 use crate::signature::{self, For};
@@ -50,6 +51,57 @@ pub fn hover(at: At) -> Option<Hover> {
         start,
         end: start.right(len),
     })
+}
+
+/// What a completion shows of a name.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Described {
+    /// One line: the first of its signature.
+    pub signature: String,
+    /// What its hover says below the signature, in Markdown.
+    pub doc: String,
+}
+
+/// What a completion in `at.file` shows of `name`, which means `means` there.
+/// It is the hover of the name where it is defined.
+pub fn described(at: At, name: &str, means: Means) -> Described {
+    let named = Named {
+        // No place in the text has the name yet.
+        pos: Pos::new(u32::MAX, 1),
+        means,
+        ty: None,
+        defines: true,
+    };
+    let markdown = match means {
+        Means::Decl(decl) => of_decl(at, named, decl),
+        Means::Param(param) => Some(type_params::hover(at.program, at.sources, param)),
+        Means::Local(id) => Some(local(at, named, id)),
+        Means::Module(_) | Means::Directory(_) => Some(modules::hover(at, named, name)),
+        Means::Field { .. } | Means::Wildcard | Means::Old => None,
+    };
+    let markdown = markdown.unwrap_or_default();
+    let fenced = markdown
+        .strip_prefix("```nomi\n")
+        .and_then(|x| x.split_once("\n```"));
+    if let Some((code, doc)) = fenced {
+        let line = code.lines().next().unwrap_or_default().trim();
+        return Described {
+            signature: line.trim_end_matches('{').trim_end().to_string(),
+            doc: doc.trim().to_string(),
+        };
+    }
+    let (first, doc) = markdown.split_once("\n\n").unwrap_or((&markdown, ""));
+    let first = first.trim();
+    match first.is_empty() || first.contains('\n') {
+        true => Described {
+            signature: String::new(),
+            doc: markdown.trim().to_string(),
+        },
+        false => Described {
+            signature: first.replace('`', ""),
+            doc: doc.trim().to_string(),
+        },
+    }
 }
 
 /// The hover of the label of an argument, `size:` in `area(size: 2)`.
