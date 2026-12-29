@@ -710,6 +710,22 @@ No crate has a place for the rest yet:
   and as the Rust REPL does.
 - **A `boot` that fails stays in force.** Its input fails, and so does every
   one after it. An input that fails should change nothing, as in the Rust REPL.
+- **Ctrl-W after the first word deletes the rest of the line too.** With the
+  cursor after `one` in `one two`, the line is empty then, and Ctrl-Y does not
+  bring it back. ` two` should stay, and Ctrl-Y should bring back `one`. It is
+  `BackEscapeWord` of github.com/chzyer/readline. (`nomi-cli` copies it, in
+  `repl/editor.rs`.)
+- **An earlier line that is entered as a search found it is kept as an empty
+  one.** Ctrl-R, a few letters and Enter run the line, but the history has an
+  empty line for it, which the up arrow shows and which is written to
+  `~/.nomi_history`. The line should be kept. (`nomi-cli` copies it, in
+  `repl/history.rs`.)
+- **A program run in the REPL has no standard input.** `io.read_line()` is
+  `Ok(None)` at once at a terminal too, where it should wait for a line.
+  (`nomi-cli` copies it, in `repl.rs`.)
+- **The Delete key on an empty line ends the REPL.** The library reads it as
+  Ctrl-D. It should do nothing there. (`nomi-cli` copies it, in
+  `repl/keys.rs`.)
 
 ## Starting a project and TypeScript types (`nomi-cli`)
 

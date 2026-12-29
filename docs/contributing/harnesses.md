@@ -1376,8 +1376,9 @@ NOMI_REPL_EXPORT=<the directory> cargo test --release --manifest-path rust/Cargo
 
 `NOMI_REPL_ONLY=<text>` runs only the scripts whose names hold the text, and
 prints both transcripts of each that differs. A script has no terminal, so the
-prompts are not compared. At a terminal the Rust REPL has no history and leaves
-the editing of a line to the terminal.
+prompts and the editing of a line are not compared. The Rust REPL's own tests
+(`rust/nomi-cli/src/repl/editor/tests.rs`) type keys at its editor and check the
+line, the history file and what a terminal shows.
 
 ## Golden files
 
