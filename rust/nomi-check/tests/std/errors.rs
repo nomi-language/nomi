@@ -5,7 +5,18 @@ use crate::std_sources;
 
 /// The errors in `text`, each as its line, its column and its message.
 fn errors(text: &str) -> Vec<String> {
+    errors_beside(&[], text)
+}
+
+/// The errors in `text`, which may import `others`, each a name and a text.
+fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
     let mut sources = std_sources();
+    for (name, other) in others {
+        assert!(
+            sources.add("", name, other).is_ok(),
+            "{other} does not parse"
+        );
+    }
     let added = sources.add("", "main", text);
     assert!(added.is_ok(), "{text} does not parse");
     sources.entry = added.ok();
@@ -75,4 +86,70 @@ fn errors_say_what_go_says() {
     for (text, expected) in cases {
         assert_eq!(errors(text), *expected, "{text}");
     }
+}
+
+#[test]
+fn an_opaque_struct_is_updated_in_its_own_file_alone() {
+    let counter = "pub opaque struct Counter\n    value: Int\nend\n\n\
+                   pub fn new() -> Counter\n    Counter{value: 0}\nend\n\n\
+                   pub fn next(c: Counter) -> Counter\n    {..c, value: old + 1}\nend\n";
+    let refused = |field: &str| {
+        format!(
+            "cannot update field '{field}' of opaque type 'Counter' outside `counter.nomi` — use \
+             an exported constructor function"
+        )
+    };
+    let updates = [
+        ("{..b, inner: {.., value: 9}}", 23, "value"),
+        ("Struct.update(b, {inner: {.., value: 9}})", 35, "value"),
+        ("{..b.inner, value: 9}", 17, "value"),
+        ("{..b.inner, other: 9}", 17, "other"),
+    ];
+    for (update, col, field) in updates {
+        let text = format!(
+            "import counter.{{self, Counter}}\n\nstruct Box\n    inner: Counter\nend\n\n\
+             fn main()\n    b = Box{{inner: counter.next(counter.new())}}\n    _ = {update}\nend\n"
+        );
+        let expected = [format!("9:{} {}", col + 4, refused(field))];
+        assert_eq!(
+            errors_beside(&[("counter", counter)], &text),
+            expected,
+            "{update}"
+        );
+    }
+}
+
+#[test]
+fn a_bare_spread_of_another_kind_is_refused_at_the_spread() {
+    let cases = [
+        (
+            "tags: Set[.., 1]",
+            "26 set spread `..` requires a set, got List<Int>",
+        ),
+        (
+            "tags: Vector[.., 1]",
+            "29 vector spread `..` requires a vector, got List<Int>",
+        ),
+        ("n: [.., 1]", "20 list spread `..` requires a list, got Int"),
+        (
+            "tags: {.., 1 => 1}",
+            "23 map spread `..` requires a map, got List<Int>",
+        ),
+    ];
+    for (field, error) in cases {
+        let text = format!(
+            "struct A\n    tags: List<Int>\n    n: Int\nend\n\nfn main()\n    \
+             a = A{{tags: [1], n: 1}}\n    _a = {{..a, {field}}}\nend\n"
+        );
+        assert_eq!(errors(&text), [format!("8:{error}")], "{field}");
+    }
+}
+
+#[test]
+fn a_default_that_does_not_fit_every_use_of_its_type_is_refused() {
+    let text = "interface Zeroed\n    fn zero() -> self\nend\n\n\
+                struct A<T> where T: Zeroed\n    ok: List<T> = []\n    made: T = T.zero()\n    \
+                bad: List<T> = [1]\nend\n";
+    let expected = ["8:20 field 'bad' of A: expected List<T>, got List<Int>"];
+    assert_eq!(errors(text), expected);
 }
