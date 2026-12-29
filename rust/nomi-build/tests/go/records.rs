@@ -76,6 +76,7 @@ impl Exports {
         &self,
         make: impl Fn(&Path, &[u8]) -> Result<Made, String> + Sync,
     ) -> Result<Vec<Came>, String> {
+        fix_seed();
         let index = read(&self.programs.join("index.json"))?;
         let index = parse(&index)?;
         let programs = index.list("programs").iter();
@@ -95,8 +96,6 @@ impl Exports {
         let mut made: Vec<Remade> = made.collect::<Result<_, _>>()?;
         made.sort_by(|a, b| a.id.cmp(&b.id));
 
-        // The records come from a Go test binary, which fixes this seed.
-        std::env::set_var("NOMI_HASH_SEED", "nomi-test");
         std::panic::set_hook(Box::new(|_| {}));
         let judged = made.into_iter().map(|record| {
             let ran = match record.whole {
@@ -214,6 +213,13 @@ pub fn hold(list: &Path, lines: BTreeSet<String>) -> Result<(), String> {
 
 pub fn read(path: &Path) -> Result<String, String> {
     std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// The records come from a Go test binary, which fixes this seed. The first
+/// hash of the process reads it, and a compiler that tries a program's literals
+/// can make that one.
+pub fn fix_seed() {
+    std::env::set_var("NOMI_HASH_SEED", "nomi-test");
 }
 
 /// Runs `work` on each of `items`, on every core, with room for deep code.

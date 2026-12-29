@@ -627,6 +627,9 @@ pub struct Literal {
     pub tag: Ty,
     pub slot: Ty,
     pub parts: Vec<Part>,
+    /// All of it, from its tag, or from its quote when it has none. The end
+    /// is no place when the parser recorded none.
+    pub whole: Span,
     /// Where its text starts.
     pub at: Point,
     /// Where its last hole is, or the literal.

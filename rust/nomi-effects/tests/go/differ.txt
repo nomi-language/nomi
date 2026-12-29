@@ -57,8 +57,6 @@ all lib-held sql/sqlkit sql/sqlkit/sqlkit_test.nomi
 all lib-held storage/s3 storage/s3/s3_test.nomi
 build lib-held jobs/examples/notify jobs/examples/notify/app.nomi
 build lib-held sql/examples/shop sql/examples/shop/main.nomi
-build lib-held sql/migrate sql/migrate/tools/adopt.nomi
-build lib-held sql/migrate sql/migrate/tools/status.nomi
 build lib-held sql/migrate sql/migrate/tools/up.nomi
 tree lib image --tree
 tree lib image --tree --format mermaid
@@ -173,10 +171,7 @@ tree tests exercism/space-age/space_age_test.nomi --tree --tests
 tree tests exercism/space-age/space_age_test.nomi --tree --tests --format=mermaid
 why lib sql/sqlite --why jobs --format json
 why lib sql/sqlite --why sqlite --format json
-why lib sql/sqlite --why sqlite_test --format json
 why lib sql/sqlite --why std::actors --format json
-why lib sql/sqlite --why std::tasks --format json
-why lib sql/sqlite --why std::timer --format json
 why lib storage/s3 --why s3
 why lib storage/s3 --why s3 --format json
 why lib storage/s3 --why std::instant

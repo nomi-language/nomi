@@ -29,7 +29,7 @@ use nomi_text::quote::quote;
 use crate::command::{in_go, on_its_own_stack, shown};
 use crate::entries::misplaced;
 use crate::load::{held, Held, Loaded};
-use crate::{lower, Refused};
+use crate::{lower, Refused, Setting};
 
 /// Gives the programs that this process runs the compiler.
 pub fn register() {
@@ -260,7 +260,14 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
     }
     let names = loaded.paths.iter().map(|(&file, at)| (file, shown(at)));
     let root = loaded.root.display().to_string();
-    let made = lower(&loaded.sources, program, &names.collect(), &root);
+    let names = names.collect();
+    let setting = Setting {
+        names: &names,
+        paths: &names,
+        root: &root,
+        manifest: loaded.manifest.as_deref(),
+    };
+    let made = lower(&loaded.sources, program, setting);
     let mut made = made.map_err(|why| match why {
         Refused::Checker(errors) => refused(&crate::lines(&errors)),
         Refused::Builder(gap) => Halt::unsupported(format!(

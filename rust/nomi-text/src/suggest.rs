@@ -39,7 +39,9 @@ fn is_suggestable(name: &str) -> bool {
     !name.is_empty() && !name.starts_with('_') && name.chars().all(plain)
 }
 
-fn distance(a: &str, b: &str) -> usize {
+/// How many edits make `b` of `a`: a letter more, less or another, or two next
+/// to each other swapped.
+pub fn distance(a: &str, b: &str) -> usize {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
     let mut older = vec![0; b.len() + 1];
     let mut old: Vec<usize> = (0..=b.len()).collect();

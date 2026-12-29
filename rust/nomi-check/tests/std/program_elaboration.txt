@@ -33,7 +33,7 @@ go ExpectedTypes alone StructLit 2
 go ExpectedTypes differs Call 5
 go ExpectedTypes differs FieldAccess 13
 go ExpectedTypes differs Ident 11
-go ExpectedTypes differs IntLit 24
+go ExpectedTypes differs IntLit 25
 go ExpectedTypes differs Lambda 1
 go ExpectedTypes differs ListLit 3
 go ExpectedTypes differs PercentLit 1
@@ -52,9 +52,10 @@ go IrrefutablePatterns alone StructPattern 1
 go IrrefutablePatterns differs ListPattern 1
 go Operators alone Binary 1
 go Operators differs Binary 2
-go Operators differs Dbg 2
+go Operators differs Dbg 4
 go Sites alone name 1
 go Sites differs name 8
+go SubtypeLiterals differs Call 2
 go SubtypeLiterals differs ListLit 1
 go SubtypeLiterals missing Call 1
 go TargetStructs alone StructLit 5

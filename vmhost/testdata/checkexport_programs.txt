@@ -929,3 +929,295 @@ end
 [package]
 name = "lost"
 entry_points = ["main"]
+
+=== literals that a subtype's rule refuses
+type UserId PositiveInt end
+
+type Account UserId
+  when fn UserId(id) -> id < 100
+end
+
+subtype Low NonNegativeInt
+  when fn n -> n < 10
+end
+
+subtype Lowest Low
+  when fn n -> n < 2
+end
+
+subtype Name String
+  when fn s -> String.length(s) <= 4
+end
+
+fn both(n: NonNegativeInt and NonZeroInt) -> Int
+  n
+end
+
+fn deep(n: Lowest and NonZeroInt) -> Int
+  n
+end
+
+fn main()
+  dbg UserId(0)
+  dbg Account(UserId(100))
+  dbg Low(12)
+  dbg Low(-1)
+  low: Lowest = 5
+  dbg low
+  dbg Lowest(-3)
+  dbg both(0)
+  dbg both(-1)
+  dbg deep(0)
+  dbg deep(-1)
+  dbg deep(4)
+  names: List<Name> = ["ann", "robert"]
+  dbg names
+end
+
+=== literals of a struct that its rule refuses
+struct Span
+  low: Int
+  high: Int
+  when fn s -> s.low <= s.high
+end
+
+type Held Span end
+
+subtype Short Held
+  when fn Held(span) -> span.high < 100
+end
+
+fn main()
+  dbg Span{low: 1, high: 3}
+  dbg Span{low: 4, high: 2}
+  dbg Held({low: 9, high: 1})
+  short: Short = Held({low: 9, high: 1})
+  long: Short = Held({low: 1, high: 100})
+  dbg (short, long)
+end
+
+=== a rule that fails, and one that does not end
+subtype Eighth Int
+  when fn n -> List.length(Iter.to_list(0..n)) > 0 and small?(n)
+end
+
+subtype Endless Int
+  when fn n -> turn(n) == n
+end
+
+fn small?(n: Int) -> Bool
+  sizes = {4 => True}
+  must Map.get(sizes, n)
+end
+
+fn turn(n: Int) -> Int
+  turn(n + 1)
+end
+
+fn main()
+  dbg Eighth(4)
+  dbg Eighth(8)
+  dbg Endless(1)
+end
+
+=== typed literals that their types refuse
+import
+  std::calendar.Date
+  std::literals.{Fragment, Literal}
+  std::parse.Parse
+  std::regex.Regex
+end
+
+type Even Int end
+
+enum Problem
+  Odd(Int)
+  Unread{text: String, at: Int}
+end
+
+impl Literal<String, Result<Even, Problem>> for Even
+  fn from_fragments(fragments: List<Fragment<String>>) -> Result<Even, Problem>
+    case fragments
+      [.Static("two")]   -> Ok(Even(2))
+      [.Static("three")] -> Err(Problem.Odd(3))
+      [.Static("loop")]  -> from_fragments(fragments)
+      [.Static("fail")]  -> Ok(Even(must Parse.parse<Int>("no number")))
+      _                 -> Err(Problem.Unread{text: "?", at: 1})
+    end
+  end
+end
+
+type Shout String end
+
+impl Literal<String, Shout> for Shout
+  fn from_fragments(fragments: List<Fragment<String>>) -> Shout
+    case fragments
+      [.Static(text)] -> Shout(must Iter.get(String.split(text, "o"), 1))
+      _              -> Shout("")
+    end
+  end
+end
+
+once days = Date"2026-02-29"
+
+fn main()
+  dbg days
+  dbg Date"2026-02-28"
+  dbg Even"two"
+  dbg Even"three"
+  dbg Even"other"
+  dbg Even"loop"
+  dbg Even"fail"
+  dbg Shout"loud"
+  dbg Shout""
+  dbg Regex"""
+    [a-z
+    b]+(
+    """
+  dbg Regex`aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa(`
+end
+
+=== the place in a checked literal that its check names
+import std::literals.{CheckedLiteral, Fragment, LiteralError}
+
+type Plain String end
+
+impl CheckedLiteral<String, Plain> for Plain
+  fn check(statics: List<String>) -> Result<Unit, LiteralError>
+    find(statics, 0)
+  end
+
+  fn build(fragments: List<Fragment<String>>) -> Plain
+    _ = fragments
+    Plain("")
+  end
+end
+
+fn find(statics: List<String>, fragment: Int) -> Result<Unit, LiteralError>
+  case statics
+    []             -> Ok(Unit)
+    [first, ..rest] ->
+      case String.split(first, "!")
+        [before, _, ..] -> Err(LiteralError{fragment:, offset: String.length(before), message: "no `!`"})
+        _ when String.ends_with?(first, "?") -> Err(LiteralError{fragment:, offset: String.length(first), message: "no `?` at an end"})
+        _ -> find(rest, fragment + 1)
+      end
+  end
+end
+
+fn main()
+  x = "a"
+  dbg Plain"fine ${x} here"
+  dbg Plain"ab!"
+  dbg Plain"a\n\u{41}é!"
+  dbg Plain"ok ${String.uppercase("}")} and !"
+  dbg Plain"what? ${x}, or?${x}"
+  dbg Plain`raw \ !`
+  dbg Plain"""
+    one
+      two ${x}
+    three!
+    """
+  bare: Plain = "not ! this"
+  dbg bare
+end
+
+=== a check of a literal that fails or does not end
+import std::literals.{CheckedLiteral, Fragment, LiteralError}
+
+type Slow String end
+
+impl CheckedLiteral<String, Slow> for Slow
+  fn check(statics: List<String>) -> Result<Unit, LiteralError>
+    case statics
+      ["fail"] -> Ok(must List.first([]))
+      _        -> check(statics)
+    end
+  end
+
+  fn build(fragments: List<Fragment<String>>) -> Slow
+    _ = fragments
+    Slow("")
+  end
+end
+
+fn main()
+  dbg Slow"fail"
+  dbg Slow"loop"
+end
+
+=== custom currencies with no manifest
+import
+  std::currency.Currency
+  std::money.Money
+end
+
+fn main()
+  dbg Currency"PTS:0"
+  dbg Currency.custom("PTS", 0)
+  dbg Money"5 PTS:0"
+  dbg Currency"XX"
+end
+
+=== the rule of a generic type with what the program has for it
+import std::io
+
+interface Named
+    fn name(n: self) -> String
+end
+
+struct Loud
+    n: Int
+end
+
+impl Display for Loud
+    fn to_string(l: Loud) -> String
+        io.print("shown")
+        "loud ${l.n}"
+    end
+end
+
+impl Named for Loud
+    fn name(l: Loud) -> String
+        String.repeat("${l.n}", 3)
+    end
+end
+
+struct Box<T>
+    v: T
+end
+
+impl<T> Hashable for Box<T> where T: Hashable
+    fn hash(b: Box<T>) -> Int
+        io.print("boxed")
+        Hashable.hash(b.v)
+    end
+end
+
+impl<T> Equatable for Box<T> where T: Equatable
+    fn equal?(a: Box<T>, b: Box<T>) -> Bool
+        a.v == b.v
+    end
+end
+
+subtype Shown<T> List<T> where T: Display
+    when fn xs -> Iter.all_match?(xs, fn x -> Display.to_string(x) != "")
+end
+
+subtype Tagged<T> List<T> where T: Named
+    when fn xs -> Iter.all_match?(xs, fn x -> Named.name(x) != "")
+end
+
+subtype Counted<T> List<T> where T: Hashable
+    when fn xs -> Iter.all_match?(xs, fn x -> Hashable.hash(x) != 0)
+end
+
+type Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
+
+fn main()
+    io.print("hi")
+    io.print("${Hashable.hash(Box{v: 1})}")
+    dbg Short[1, 2, 3]
+end

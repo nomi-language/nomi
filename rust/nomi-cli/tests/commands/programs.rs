@@ -57,6 +57,11 @@ pub const FILES: &[(&str, &str)] = &[
     ("warned.nomi", WARNED),
     ("torn.nomi", TORN),
     ("dist/dated.nomi", DATED),
+    ("ported_test.nomi", PORTED),
+    ("coined/nomi.toml", COINED),
+    ("coined/main.nomi", COINED_MAIN),
+    ("spoken/nomi.toml", SPOKEN),
+    ("spoken/main.nomi", SPOKEN_MAIN),
     ("torn_files/nomi.toml", "[package]\nname = \"torn_files\"\nentry_points = [\"main\"]\n"),
     ("torn_files/main.nomi", TORN_FILES),
     ("torn_files/one.nomi", "import two\n\npub fn a() -> Int\n    (1\nend\n"),
@@ -451,6 +456,64 @@ import std::calendar.Date
 
 fn main()
     io.print("${Date"2026-02-30"}")
+end
+"#;
+
+const PORTED: &str = r#"subtype Port Int
+    when fn n -> n >= 1 and n <= 65535
+end
+
+fn main()
+    dbg Port(70000)
+end
+
+test "a port"
+    port: Port = 0
+    assert port == 0
+end
+"#;
+
+const COINED: &str = r#"[package]
+name = "coined"
+entry_points = ["main"]
+
+[money]
+custom_currencies = ["PTS:0", "GEM:2"]
+"#;
+
+const COINED_MAIN: &str = r#"import
+    std::currency.Currency
+    std::money.Money
+end
+
+fn main()
+    dbg Currency"PTS:0"
+    dbg Currency"PTS:2"
+    dbg Currency"PTX:0"
+    dbg Currency"COINS:3"
+    dbg Money"5 GEM:2"
+    dbg Money"5 GEM:0"
+    dbg Currency.custom("PTS", 0)
+    dbg Currency.custom("PTS", 3)
+    dbg Currency.custom(minor_digits: 1, code: "ZZZZ")
+    dbg Currency.custom("USD", 2)
+end
+"#;
+
+const SPOKEN: &str = r#"[package]
+name = "spoken"
+entry_points = ["main"]
+
+[i18n]
+source_locale = "en"
+locales = ["en", "fr"]
+"#;
+
+const SPOKEN_MAIN: &str = r#"fn main()
+    dbg Locale"fr-CA"
+    dbg Locale"de"
+    dbg Locale"und"
+    dbg Locale"xx-bad-bad-bad-1"
 end
 "#;
 

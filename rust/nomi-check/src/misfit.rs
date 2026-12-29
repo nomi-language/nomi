@@ -89,7 +89,7 @@ impl From<&'static str> for Misfit {
 }
 
 /// `a` or `an`, before a type or a name.
-pub(crate) fn article(name: &str) -> &'static str {
+pub fn article(name: &str) -> &'static str {
     let you = ["Uni", "Uu", "Ur", "Us", "Ut", "Eu"];
     let an = name.starts_with(['A', 'E', 'I', 'O', 'U']);
     match an && !you.iter().any(|x| name.starts_with(x)) {

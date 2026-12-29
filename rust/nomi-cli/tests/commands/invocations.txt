@@ -125,6 +125,10 @@ run mainless
 run phrases
 run leading/main.nomi
 run dist/dated.nomi
+run ported_test.nomi
+test ported_test.nomi
+test --format json ported_test.nomi
+build ported_test.nomi
 
 # check: one file.
 check hello.nomi
@@ -156,6 +160,10 @@ check --format json notes.txt
 check missing.nomi
 check --format json missing.nomi
 check dist/dated.nomi
+check ported_test.nomi
+check --format json ported_test.nomi
+check coined
+check spoken
 check wrong/main.nomi
 check --format json wrong/main.nomi
 check later/main.nomi
