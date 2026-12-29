@@ -340,7 +340,7 @@ fn help(args: &[String]) -> Ended {
     Ok(0)
 }
 
-/// [`SUMMARY`] without the entries of the REPL and of [`ABSENT`]. An entry
+/// [`SUMMARY`] without the entries of [`ABSENT`]. An entry
 /// starts with its command, further left than the lines that go on with it.
 fn summary() -> String {
     let mut out = String::new();
@@ -348,7 +348,7 @@ fn summary() -> String {
     for line in SUMMARY.split_inclusive('\n') {
         if let Some(entry) = line.strip_prefix("  nomi ") {
             let name = entry.split(' ').next().unwrap_or_default();
-            is_here = !name.is_empty() && refuse_absent(name).is_ok();
+            is_here = refuse_absent(name).is_ok();
         } else if line.starts_with("  --") {
             is_here = true;
         }
