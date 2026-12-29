@@ -329,3 +329,23 @@ fn a_type_in_a_body_has_no_functions() {
     assert_eq!(errors_in(body), expected);
 }
 
+#[test]
+fn a_pub_import_lists_public_items_alone() {
+    let engine = "pub fn fast() -> Int\n    slow()\nend\n\nfn slow() -> Int\n    1\nend\n";
+    let cases: [(&str, &[&str]); 3] = [
+        (
+            "pub import engine.{fast, slow as late}\n",
+            &["1:26 `slow` is internal, and `pub import` re-exports public items only"],
+        ),
+        ("pub import engine.{fast}\n", &[]),
+        (
+            "import engine.{slow}\n\nfn main()\n    _ = slow()\nend\n",
+            &[],
+        ),
+    ];
+    for (text, expected) in cases {
+        let errors = errors_beside(&[("engine", engine)], text);
+        assert_eq!(errors, expected, "{text}");
+    }
+}
+

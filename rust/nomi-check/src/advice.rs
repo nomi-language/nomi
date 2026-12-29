@@ -90,6 +90,9 @@ impl Problem {
                     let tail = if file { ".nomi" } else { "" };
                     vec![text(name), format!("{home}{tail}")]
                 }
+                Unseen::Reexported { name, level } => {
+                    vec![text(name), word(*level).to_string()]
+                }
                 Unseen::Exposed { in_body: true, .. } => Vec::new(),
                 Unseen::Exposed { name, level, .. } => {
                     vec![text(name), word(*level).to_string()]
@@ -419,7 +422,12 @@ impl Problem {
                         None => hint,
                     }
                 }
-                Unseen::Name { .. } => "write `pub` to name it from other packages".into(),
+                Unseen::Name { .. } => {
+                    "write `pub` on its declaration to name it from another package".into()
+                }
+                Unseen::Reexported { .. } => {
+                    "write `pub` on its declaration, or import it without `pub`".into()
+                }
                 _ => return Vec::new(),
             },
             Problem::Nonconforming(x) => return of_impl(program, x),

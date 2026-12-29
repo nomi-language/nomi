@@ -1184,6 +1184,7 @@ impl<'a> Scoping<'a> {
         self.program.files[file].imported.push(ImportedName {
             name,
             pos,
+            written: None,
             target,
             visibility: Visibility::Internal,
         });
@@ -1349,9 +1350,11 @@ impl<'a> Scoping<'a> {
             };
             self.no_module(file, import, &path[..segments]);
             for (i, node) in stmt.names.iter().enumerate() {
+                let written = node.head.pos;
                 let node = stmt.aliases.get(i).and_then(Option::as_ref).unwrap_or(node);
                 let name = self.program.names.intern(name_of(node));
-                self.bind_import(file, scope, name, node, Target::Unresolved, stmt.public);
+                let at = (node, written);
+                self.bind_import(file, scope, name, at, Target::Unresolved, stmt.public);
             }
             if let (true, Some(last)) = (stmt.include_parent, stmt.module_path.last()) {
                 let name = self.program.names.intern(name_of(last));
@@ -1431,7 +1434,8 @@ impl<'a> Scoping<'a> {
                 let uses = &mut self.program.uses;
                 uses.insert((file, node.head.pos), Use { means, ty });
             }
-            let took = self.bind_import(file, scope, bound, at, target, stmt.public);
+            let took =
+                self.bind_import(file, scope, bound, (at, node.head.pos), target, stmt.public);
             if took && owners.is_empty() {
                 self.import_dotted(file, scope, home, written, bound, at.head.pos);
             }
@@ -1461,7 +1465,7 @@ impl<'a> Scoping<'a> {
         file: FileId,
         scope: ScopeId,
         name: Name,
-        node: &Node,
+        (node, written): (&Node, Pos),
         target: Target,
         public: bool,
     ) -> bool {
@@ -1474,6 +1478,7 @@ impl<'a> Scoping<'a> {
         self.program.files[file].imported.push(ImportedName {
             name,
             pos,
+            written: Some(written),
             target,
             visibility,
         });
@@ -1654,6 +1659,7 @@ impl<'a> Scoping<'a> {
                 self.program.files[file].imported.push(ImportedName {
                     name,
                     pos,
+                    written: None,
                     target,
                     visibility: Visibility::Internal,
                 });
@@ -1671,6 +1677,7 @@ impl<'a> Scoping<'a> {
             self.program.files[file].imported.push(ImportedName {
                 name,
                 pos: import.stmt.self_pos,
+                written: None,
                 target,
                 visibility: Visibility::Internal,
             });

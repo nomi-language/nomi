@@ -31,6 +31,8 @@ pub enum Unseen {
         private: bool,
         home: Box<str>,
     },
+    /// An item that a `pub import` lists and that is not public.
+    Reexported { name: Name, level: Visibility },
     /// A declaration's signature names a type that fewer files see.
     Exposed {
         what: Box<str>,
@@ -73,6 +75,7 @@ impl Unseen {
         match self {
             Unseen::Name { private: true, .. } => "private-declaration",
             Unseen::Name { .. } => "internal-declaration",
+            Unseen::Reexported { .. } => "reexport-not-public",
             Unseen::Exposed { in_body: true, .. } => "",
             Unseen::Exposed { .. } => "exposes-type",
             Unseen::Member { .. } => "member-more-visible-than-type",
@@ -91,6 +94,11 @@ impl Unseen {
                 (false, "") => format!("`{}` is internal to the program's own package", text(name)),
                 (false, _) => format!("`{}` is internal to package `{home}`", text(name)),
             },
+            Unseen::Reexported { name, level } => format!(
+                "`{}` is {}, and `pub import` re-exports public items only",
+                text(name),
+                word(*level)
+            ),
             Unseen::Exposed {
                 what,
                 level,
@@ -154,11 +162,13 @@ impl<'a> Rules<'_, 'a> {
         let program = self.program();
         let mut found = Vec::new();
         for x in &program.files[self.file].imported {
-            found.extend(x.target.decl().map(|decl| (x.pos, decl)));
+            let again = x.written.is_some() && x.visibility == Visibility::Public;
+            let pos = x.written.unwrap_or(x.pos);
+            found.extend(x.target.decl().map(|decl| (pos, decl, again)));
         }
         let mut qualified = |pos: Pos| {
             if let Some(Means::Decl(decl)) = self.means(pos) {
-                found.push((pos, decl));
+                found.push((pos, decl, false));
             }
         };
         self.every(&mut |at| {
@@ -171,7 +181,7 @@ impl<'a> Rules<'_, 'a> {
             }
         });
         let sources = self.declared.sources;
-        for (pos, decl) in found {
+        for (pos, decl, again) in found {
             let of = &self.program().decls[decl];
             let (level, home, name) = (of.visibility, of.file, of.name);
             if !self.program().sees(sources, self.file, level, home) {
@@ -182,6 +192,9 @@ impl<'a> Rules<'_, 'a> {
                     private,
                     home,
                 };
+                self.report(pos, Problem::Unseen(Box::new(unseen)));
+            } else if again && level != Visibility::Public {
+                let unseen = Unseen::Reexported { name, level };
                 self.report(pos, Problem::Unseen(Box::new(unseen)));
             }
         }

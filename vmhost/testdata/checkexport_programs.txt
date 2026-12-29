@@ -1882,3 +1882,96 @@ fn unknown_base(r: Missing, m: Missing) -> Int
     1
 end
 
+=== a pub import of what is not public
+// FILE: main.nomi
+pub import engine.{fast, slow, hidden, Engine, Gear, Speed, limit, Loud, Alias}
+pub import engine.{slow as slower, hidden as shown, fast as faster}
+pub import facade.{fast as fast_again}
+pub import engine.Kind.{self, Small}
+pub import engine.Tight.{self, Loose}
+import engine.{slow as slow_here}
+
+fn main()
+    _ = slow_here()
+end
+// FILE: engine.nomi
+pub fn fast() -> Int
+    1
+end
+
+fn slow() -> Int
+    hidden()
+end
+
+private fn hidden() -> Int
+    1
+end
+
+struct Engine
+    n: Int
+end
+
+pub struct Gear
+    n: Int
+end
+
+type Speed Int end
+
+once limit = 1
+
+interface Loud
+    fn loud(x: self) -> Int
+end
+
+typealias Alias Int
+
+pub enum Kind
+    Small
+    Large
+end
+
+enum Tight
+    Loose
+    Taut
+end
+// FILE: facade.nomi
+pub import engine.{fast}
+
+=== a pub import of what is not public in other packages
+// FILE: main.nomi
+pub import hammer.{hit, strike, swing}
+pub import std::io.{print}
+import
+    hammer
+    std::iter.{Iter as Each}
+end
+pub import
+    hammer.{strike as again}
+    std::tasks.{Task}
+end
+
+fn main()
+    _ = hammer.hit()
+end
+// FILE: gear/nomi.toml
+[package]
+name = "hammer"
+// FILE: gear/hammer.nomi
+pub fn hit() -> Int
+    strike()
+end
+
+fn strike() -> Int
+    swing()
+end
+
+private fn swing() -> Int
+    1
+end
+// FILE: nomi.toml
+[package]
+name = "app"
+
+[dependencies]
+hammer = { dir = "gear" }
+
