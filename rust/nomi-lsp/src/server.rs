@@ -1,7 +1,7 @@
 //! What the server does with each message.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -9,11 +9,13 @@ use std::thread;
 use std::time::Duration;
 
 use nomi_compile::std::locale_data;
+use nomi_project::files::root_of;
 use nomi_project::Settings;
 use serde_json::{json, Value};
 
 use crate::calls;
 use crate::checker::{Change, Checker, Task, Unread, KEPT};
+use crate::completion::{self, Completions};
 use crate::definition::definition;
 use crate::document::Document;
 use crate::file_rename;
@@ -22,7 +24,7 @@ use crate::implementation::implementation;
 use crate::index::{covers, Index, Read};
 use crate::lenses::lenses;
 use crate::library::Library;
-use crate::links::links;
+use crate::links::{self, links};
 use crate::reading::{At, Reader};
 use crate::recover::caught;
 use crate::references::{highlights, references};
@@ -72,6 +74,7 @@ pub struct Server {
     /// The threads that work behind the requests, once the client is there.
     workers: Option<Workers>,
     requests: Requests,
+    completions: Arc<Completions>,
     /// The inlay hints that the editor wants.
     pub hints: Hints,
     /// How long a request waits for what the server has not worked out yet,
@@ -110,6 +113,7 @@ impl Server {
             views: Arc::new(Views::new(KEPT)),
             workers: None,
             requests: Requests::default(),
+            completions: Arc::default(),
             hints: Hints::default(),
             wait: WAIT,
         }
@@ -181,6 +185,7 @@ impl Server {
         self.stage = Stage::Running;
         self.folder = params["rootUri"].as_str().and_then(uri::path);
         self.hints.apply(&params["initializationOptions"]);
+        self.completions = Arc::new(Completions::new(&params["capabilities"]));
         let publish = &params["capabilities"]["textDocument"]["publishDiagnostics"];
         let unread = Unread::default();
         let checker = Checker::new(
@@ -216,6 +221,10 @@ impl Server {
                 "documentLinkProvider": {},
                 "documentFormattingProvider": true,
                 "hoverProvider": true,
+                "completionProvider": {
+                    "triggerCharacters": completion::TRIGGERS,
+                    "resolveProvider": true,
+                },
                 "signatureHelpProvider": {
                     "triggerCharacters": ["(", ","],
                     "retriggerCharacters": [",", " "],
@@ -358,6 +367,7 @@ impl Server {
             library: self.library.clone(),
             settings: self.settings.clone(),
             folder: self.folder.clone(),
+            completions: self.completions.clone(),
         };
         let key = id.to_string();
         let canceled = Arc::new(AtomicBool::new(false));
@@ -397,6 +407,8 @@ enum Asked {
     Links,
     Formatting,
     Hover,
+    Completion,
+    CompletionItem,
     SignatureHelp,
     Search,
     Definition,
@@ -420,6 +432,8 @@ impl Asked {
             "textDocument/documentLink" => Asked::Links,
             "textDocument/formatting" => Asked::Formatting,
             "textDocument/hover" => Asked::Hover,
+            "textDocument/completion" => Asked::Completion,
+            "completionItem/resolve" => Asked::CompletionItem,
             "textDocument/signatureHelp" => Asked::SignatureHelp,
             "workspace/symbol" => Asked::Search,
             "textDocument/definition" => Asked::Definition,
@@ -450,6 +464,7 @@ struct Snapshot {
     library: Arc<Library>,
     settings: Settings,
     folder: Option<PathBuf>,
+    completions: Arc<Completions>,
 }
 
 impl Snapshot {
@@ -458,13 +473,14 @@ impl Snapshot {
         match asked {
             Asked::Search => {
                 let query = params["query"].as_str().unwrap_or_default();
-                return Ok(self.index.search(query, &open, self.reader.wait));
+                return Ok(self.index.search(query, &open, self.reading()));
             }
             Asked::FileRename => {
                 let moves = &params["files"];
                 let folder = self.folder.as_deref();
                 return file_rename::edits(&self.reader, &open, folder, &self.settings, moves);
             }
+            Asked::CompletionItem => return Ok(self.completions.resolve(params)),
             Asked::IncomingCalls | Asked::OutgoingCalls => {
                 return Ok(self.calls(asked, &params["item"]).unwrap_or(Value::Null));
             }
@@ -490,8 +506,22 @@ impl Snapshot {
             ),
             Asked::Formatting => formatted(document),
             Asked::PrepareCalls => of_place(&calls::prepare),
-            Asked::Search | Asked::FileRename | Asked::IncomingCalls | Asked::OutgoingCalls => {
-                Value::Null
+            Asked::Search
+            | Asked::FileRename
+            | Asked::CompletionItem
+            | Asked::IncomingCalls
+            | Asked::OutgoingCalls => Value::Null,
+            Asked::Completion => {
+                let packages =
+                    links::packages(&document.path, self.folder.as_deref(), &self.settings);
+                let root = root_of(&document.path, self.folder.as_deref());
+                of_place(&|at| {
+                    let is_outside = |x: &Path| at.view.file(x).is_none();
+                    let (index, limit) = (&self.index, self.reading());
+                    let outside = index.outside(&root, is_outside, &open, limit);
+                    let completions = &self.completions;
+                    completions.at(at, document, &packages, &outside, params)
+                })
             }
             Asked::Hover => of_place(&hover),
             Asked::SignatureHelp => of_place(&signature_help),
@@ -522,6 +552,13 @@ impl Snapshot {
 }
 
 impl Snapshot {
+    /// How long a request waits for the index to have read the folder. Without
+    /// one it reads nothing.
+    fn reading(&self) -> Duration {
+        let folder = self.folder.as_ref();
+        folder.map_or(Duration::ZERO, |_| self.reader.wait)
+    }
+
     /// The calls of the `item` of a hierarchy, or the ones that it makes. Its
     /// file may not be open.
     fn calls(&self, asked: Asked, item: &Value) -> Option<Value> {

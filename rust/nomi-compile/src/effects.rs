@@ -14,13 +14,16 @@ use std::rc::Rc;
 
 use nomi_build::program::image_with;
 use nomi_check::arena::FileId;
+use nomi_check::diagnostic::{Edit, Fix};
 use nomi_check::program::Program;
 use nomi_check::render::{Place as Shown, Report};
 use nomi_check::source::Sources;
 use nomi_effects::{refused, Diagnostic, From, Place, Reach, Spot, Syntax, Undetermined, Walked};
 use nomi_image::Image;
 use nomi_project::{Project, Settings};
-use nomi_syntax::ast::{Call, FieldAccess, FuncDef, ImplBlock, Node, NodeKind, Visibility};
+use nomi_syntax::ast::{
+    Call, Dbg, FieldAccess, FuncDef, Head, ImplBlock, Node, NodeKind, Visibility,
+};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
@@ -33,6 +36,7 @@ use crate::{made, name_of, Compiled, Refused, Setting};
 /// What the walk reads of a program beside its image.
 pub struct Held<'a> {
     project: Project,
+    settings: Settings,
     names: &'a BTreeMap<FileId, String>,
     loaded: &'a Loaded,
     text: Text<'a>,
@@ -57,6 +61,7 @@ impl<'a> Held<'a> {
         let text = Text::new(&loaded.sources, names);
         Ok(Held {
             project,
+            settings,
             names,
             loaded,
             text,
@@ -82,6 +87,7 @@ impl<'a> Held<'a> {
             name: name.or_else(entry).unwrap_or_default(),
             files: paths.map(named).collect(),
             syntax: &self.text,
+            settings: &self.settings,
         }
     }
 
@@ -203,8 +209,9 @@ fn reports(all: Option<Vec<Diagnostic>>) -> Vec<Report> {
 /// A line and a column, both from 1.
 type At = (i32, i32);
 
-/// Where each call of a file has its callee, by the call's place.
-type Callees = HashMap<At, Option<At>>;
+/// Where what each call of a file calls starts and ends, by the call's place,
+/// and where what else a report can point at does.
+type Callees = HashMap<At, Option<(At, At)>>;
 
 /// What a refusal reads of the program's text, by what the image calls each
 /// file.
@@ -213,8 +220,7 @@ struct Text<'a> {
     sources: &'a Sources,
     /// Where each public function's name is, and its `fn`.
     public: HashSet<Place>,
-    /// The calls of each file that was asked of: where each is, and where what
-    /// it calls starts.
+    /// The calls of each file that was asked of.
     callees: RefCell<HashMap<FileId, Rc<Callees>>>,
 }
 
@@ -296,9 +302,23 @@ impl<'a> Text<'a> {
             for node in &self.sources[file].tree {
                 walk(node.view(), &mut |head, shape| {
                     if let Some(head) = head.filter(|x| x.pos.is_known()) {
-                        let call = cast::<Call>(shape);
-                        let starts = call.and_then(|x| leftmost(&x.func)).map(at);
-                        out.entry(at(head.pos)).or_insert(starts);
+                        let ends = |x: &Head, start: At| match x.span.is_known() {
+                            true => at(x.span.end),
+                            false => start,
+                        };
+                        let start = at(head.pos);
+                        let shown = if let Some(call) = cast::<Call>(shape) {
+                            let of = leftmost(&call.func).map(at);
+                            of.map(|x| (x, ends(&call.func.head, x)))
+                        } else if cast::<FieldAccess>(shape).is_some() {
+                            Some((start, ends(head, start)))
+                        } else if cast::<Dbg>(shape).is_some() {
+                            // The keyword is what is called.
+                            Some((start, (start.0, start.1 + "dbg".len() as i32)))
+                        } else {
+                            None
+                        };
+                        out.entry(start).or_insert(shown);
                     }
                     true
                 });
@@ -338,11 +358,12 @@ fn leftmost(node: &Node) -> Option<Pos> {
 }
 
 impl Syntax for Text<'_> {
-    fn callee(&self, of: &Place) -> Option<Place> {
+    fn callee(&self, of: &Place) -> Option<(Place, At)> {
         let file = *self.files.get(&of.file)?;
-        let (line, col) = self.callees(file).get(&(of.line, of.col)).copied()??;
+        let callees = self.callees(file);
+        let ((line, col), end) = callees.get(&(of.line, of.col)).copied()??;
         let file = of.file.clone();
-        Some(Place { file, line, col })
+        Some((Place { file, line, col }, end))
     }
 
     fn is_public(&self, at: &Place) -> bool {
@@ -364,11 +385,21 @@ pub fn report(x: &Diagnostic) -> Report {
     out.code = x.code;
     out.args = x.args.clone();
     out.hints = x.hints.clone();
-    out.related = Vec::from_iter(x.related.iter().map(|(at, message)| Shown {
-        path: path(at),
-        pos: pos(at),
-        end: Pos::default(),
-        message: message.clone(),
+    out.fix = x.fix.as_ref().map(|x| Fix {
+        title: x.title.clone(),
+        edits: vec![Edit {
+            start: Pos::new(x.start.0, x.start.1),
+            end: Pos::new(x.end.0, x.end.1),
+            text: x.text.clone(),
+        }],
+        rename: false,
+        path: Some(x.path.display().to_string()),
+    });
+    out.related = Vec::from_iter(x.related.iter().map(|x| Shown {
+        path: path(&x.at),
+        pos: pos(&x.at),
+        end: Pos::new(x.end.0 as u32, x.end.1 as u32),
+        message: x.message.clone(),
     }));
     out
 }

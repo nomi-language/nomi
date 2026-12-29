@@ -47,6 +47,15 @@
 //! `nomi-hover` has the text of both, from the same checked program, and
 //! [`hover`] gives it a range.
 //!
+//! # Completion
+//!
+//! `nomi-complete` has the items. They are of the document's current text with
+//! the names and the types of the last checked program, so a completion is
+//! right while the text does not parse. The files of the package that the
+//! program does not read, because nothing imports them yet, come from [`index`]. [`completion`] writes the items, and
+//! keeps the documentation of the last list for `completionItem/resolve`.
+//! [`import_edit`] has the edit that adds an import.
+//!
 //! # Places
 //!
 //! The syntax and the checker count bytes and the protocol UTF-16 units. Only
@@ -58,6 +67,8 @@
 //! or a catalog that is open and not saved is read from the disk, and an import
 //! finds no document that was never saved. A name in a manifest has no
 //! references. The settings of the inlay hints are kept, and no hint is made.
+//! Nothing completes in a manifest or in a catalog, and nothing in a project
+//! that does not load, as one whose dependency is not there.
 //! A hover has no line for the effects of a function and none for the value
 //! that a literal has when it runs, which need the lowered program, and says
 //! nothing in the text of a `phrase` or a `noun`. A pattern of an `embed` leads
@@ -68,12 +79,14 @@
 
 pub mod calls;
 pub mod checker;
+pub mod completion;
 pub mod definition;
 pub mod diagnostics;
 pub mod document;
 pub mod file_rename;
 pub mod hover;
 pub mod implementation;
+pub mod import_edit;
 pub mod index;
 pub mod lenses;
 pub mod library;

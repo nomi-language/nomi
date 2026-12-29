@@ -26,10 +26,10 @@ pub(crate) const NO_CACHE: &str =
     "no package cache: NOMI_PACKAGE_CACHE is unset, and the environment names no home directory";
 
 /// The file whose time of change is when the cache was last pruned.
-const MARK: &str = ".pruned";
+pub(crate) const MARK: &str = ".pruned";
 
-const HOUR: Duration = Duration::from_secs(3600);
-const DAY: Duration = Duration::from_secs(24 * 3600);
+pub(crate) const HOUR: Duration = Duration::from_secs(3600);
+pub const DAY: Duration = Duration::from_secs(24 * 3600);
 
 /// How long an entry that nothing uses is kept.
 pub const UNUSED: Duration = Duration::from_secs(14 * 24 * 3600);
@@ -49,7 +49,7 @@ pub fn root() -> Result<PathBuf, String> {
     Ok(dir.join("nomi/packages"))
 }
 
-fn set(name: &str) -> Option<std::ffi::OsString> {
+pub(crate) fn set(name: &str) -> Option<std::ffi::OsString> {
     std::env::var_os(name).filter(|x| !x.is_empty())
 }
 
@@ -383,6 +383,17 @@ fn is_old(path: &Path, name: &str, unused: Duration) -> bool {
     age(path).is_some_and(|x| x >= unused)
 }
 
+/// The names in `dir` that are of directories.
+pub fn directories_in(dir: &Path) -> Vec<String> {
+    let all = crate::paths::names(dir).unwrap_or_default().into_iter();
+    all.filter(|x| x.1).map(|x| x.0).collect()
+}
+
+/// Whether `name` is digits of a hash.
+pub fn is_hex(name: &str) -> bool {
+    { name.bytes() }.all(|x| matches!(x, b'0'..=b'9' | b'a'..=b'f'))
+}
+
 /// Marks the cache's directory `dir` as pruned now. It is false for one that
 /// is not there or cannot be marked, which is not to be pruned.
 pub fn mark_pruned(dir: &Path) -> bool {
@@ -436,7 +447,8 @@ pub fn age(path: &Path) -> Option<Duration> {
     SystemTime::now().duration_since(changed).ok()
 }
 
-pub(crate) fn hex(octets: &[u8]) -> String {
+/// `octets` in lowercase digits.
+pub fn hex(octets: &[u8]) -> String {
     octets.iter().map(|x| format!("{x:02x}")).collect()
 }
 

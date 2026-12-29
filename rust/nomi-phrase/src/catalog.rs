@@ -465,9 +465,57 @@ pub(crate) fn literal(text: &str) -> String {
     out + "\""
 }
 
+/// `text` as the string of an entry's key. The line breaks around it are left
+/// out, but for one at the end of several lines, which puts the closing quotes
+/// on a line of their own.
+fn block(text: &str) -> String {
+    let text = text.trim_matches('\n');
+    let end = if text.contains('\n') { "\n" } else { "" };
+    literal(&format!("{text}{end}"))
+}
+
+/// The catalog `text` with `source` as the text that the translation of `name`
+/// was made from.
+pub fn set_source(text: &str, name: &str, source: &str) -> Result<String, String> {
+    let catalog = Catalog::read(text);
+    if let Some(problem) = catalog.problems.first() {
+        let why = &problem.message;
+        return Err(format!("the catalog does not read: {why}"));
+    }
+    let entry = catalog.entry(name);
+    let entry = entry.ok_or_else(|| format!("the catalog has no entry for `{name}`"))?;
+    let line = format!("source = {}", block(source));
+    if let Some(had) = &entry.source {
+        let (before, after) = (&text[..had.key.start], &text[had.span.end..]);
+        return Ok(format!("{before}{line}{after}"));
+    }
+    Ok(match text[entry.span.end..].find('\n') {
+        Some(at) => {
+            let (before, after) = text.split_at(entry.span.end + at + 1);
+            format!("{before}{line}\n{after}")
+        }
+        None => format!("{text}\n{line}\n"),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_source_is_written_where_the_entry_has_or_lacks_one() {
+        let set = |text: &str| set_source(text, "a", "\nx\ny\n");
+        let written = "source = '''\nx\ny\n'''";
+        let had = set("[a] # one\ntext = 'z'\nsource = 'w' # old\n[b]\n");
+        let want = format!("[a] # one\ntext = 'z'\n{written} # old\n[b]\n");
+        assert_eq!(had, Ok(want));
+        let lacked = set("[a] # one\ntext = 'z'\n");
+        assert_eq!(lacked, Ok(format!("[a] # one\n{written}\ntext = 'z'\n")));
+        assert_eq!(set("[a]"), Ok(format!("[a]\n{written}\n")));
+        let none = "the catalog has no entry for `a`";
+        assert_eq!(set("[b]\n"), Err(none.to_string()));
+        assert!(set("[a]\ntext = 5\n").is_err_and(|x| x.starts_with("the catalog does not")));
+    }
 
     #[test]
     fn a_catalog_reads_past_what_is_wrong_in_it() {

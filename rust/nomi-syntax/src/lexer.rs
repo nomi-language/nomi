@@ -1030,7 +1030,7 @@ fn strip_indent(text: &str, indent: &str, at_line_start: bool) -> String {
 
 /// Whether a line end after a token of this kind can end a statement. After
 /// any other the expression goes on.
-fn can_end_statement(kind: TokenKind) -> bool {
+pub(crate) fn can_end_statement(kind: TokenKind) -> bool {
     use TokenKind::*;
     text_is_value(kind)
         || matches!(

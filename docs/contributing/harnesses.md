@@ -988,7 +988,8 @@ It publishes diagnostics and answers for outlines, workspace symbols, lenses,
 links and formatting. It leads to definitions, types and implementations, finds
 references, highlights and calls, and renames names and files. It shows hovers
 and the signature of a call, whose text the crate `nomi-hover` writes without
-knowing the protocol. It says what it answers when it starts, and an editor asks
+knowing the protocol, and completes a text with the items of the crate
+`nomi-complete`, which does not know it either. It says what it answers when it starts, and an editor asks
 for nothing else.
 
 `rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
@@ -1001,7 +1002,10 @@ the list. `NOMI_LSP_SHOW=1` prints both answers of a row whose reason is not
 known, and `NOMI_LSP_SHOW=places` those of the requests about a place.
 `NOMI_LSP_SHOW=hover` prints those of one kind, a reason in place of a kind
 prints the rows that have it, and
-`NOMI_LSP_KINDS=hover,signature` asks the rows of those kinds alone. An export
+`NOMI_LSP_KINDS=hover,signature` asks the rows of those kinds alone. For
+`completion` it prints the items that only one server has, and for `resolve`
+both documentations. The items of a list are compared as a set first, and then
+in their order. An export
 of fewer programs is held to the lines of its own.
 
 The parser's errors are held this way too. What the checker reports is only
@@ -1022,7 +1026,7 @@ took the longest. A set holds what a change to these modules can move:
 |---|---|---|---|
 | `broken` | 9 s | A file at each stage of being typed | `document`, `diagnostics`, `position`, the parser |
 | `edits` | 2 s | A project of which three files are open | `checker`, `view`, `reading`, `library` |
-| `snippets` | 11 s | What the Go server's tests ask, in small programs | A module that answers a request: `definition`, `references`, `rename`, `calls`, `hover` and the like; `nomi-query`, `nomi-hover` |
+| `snippets` | 11 s | What the Go server's tests ask, in small programs | A module that answers a request: `definition`, `references`, `rename`, `calls`, `hover`, `completion` and the like; `nomi-query`, `nomi-hover`, `nomi-complete` |
 | `projects` | 33 s | A whole project, its manifest and its catalogs | `index`, `file_rename`, `links`, `uri`, `library` |
 | `files/<directory>` | 37 s for `lib` | Every name of the repository's own files there | `symbols`, `lenses`, `references`, `view`; `nomi-query`, `nomi-hover` and the checker |
 
@@ -1294,8 +1298,8 @@ and `NOMI_EFFECTS_DIFFER=<file>` writes both sides of each row that differs.
 
 The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
 `effects`, `fmt`, `types`, `new`, `init`, `add`, `remove`, `update`, `fetch`,
-`outdated`, `cache`, `lsp`, `dap`, `version` and `help`, with no Go. It is the crate
-`nomi-cli`, whose `main.rs` has the one table of commands. Those that load a
+`outdated`, `cache`, `lsp`, `dap`, `tool`, `phrases`, `version` and `help`, with
+no Go. With no word it is the REPL, and so is `nomi-rs repl`. It is the crate `nomi-cli`, whose `main.rs` has the one table of commands. Those that load a
 program to run it are in `nomi_compile::command`. The package commands are
 `nomi_project::packages`, the servers `nomi-lsp` and `nomi-dap`, and the others
 are modules of `nomi-cli`. `nomi-dap` builds on Unix only, and so does
@@ -1307,6 +1311,13 @@ that the Rust compiler or engine lacks. Its `check` reports each function that
 source. It lowers every function of the program, so it may report one that
 nothing reaches, and it does not see what only the engine lacks. Its `test`
 reports a test that has such a gap as `BLOCKED`, and exits with 1.
+
+`nomi-rs test` keeps passes as `nomi test` does, and leaves out the same tests.
+`nomi_effects::Cases` walks what the code of each test reaches, and
+`nomi_compile::command::passes` keeps a record for each test file in the
+artifact cache. The records are of a kind of their own there (`passes-rs`),
+since Go's sums are of Go's encoding of a function. A record is of one build of
+`nomi-rs`, so a new build runs every test.
 
 `nomi_compile::command::program` holds each program to the lists of effects in
 its `nomi.toml` when it makes the image, for `run`, `test`, `check` and
@@ -1326,7 +1337,8 @@ the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
 `commands_do_the_same` (`rust/nomi-cli/tests/commands/main.rs`) runs each
 command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
 requires the same standard output, standard error and exit status, and the same
-files left behind or removed. `differ.txt` lists the lines that differ, each with its
+files left behind or removed. Neither command keeps passes there, but in a line
+that sets `NOMI_ARTIFACT_CACHE` to nothing. `differ.txt` lists the lines that differ, each with its
 reason, and the test fails when that list is another. `programs.rs` holds the
 small programs that the lines name. A new flag or message gets a line. No
 request leaves the machine: a line that names a package names one of
@@ -1345,6 +1357,30 @@ NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-p
 
 `NOMI_BUILD_ONLY=<text>` runs only the lines that hold the text, and prints what
 both sides did for each that differs.
+
+### The Rust REPL
+
+`nomi_compile::repl` is the session behind `nomi-rs` with no word. It is held
+to Go's by transcripts. `rust/nomi-cli/tests/repl/scripts.txt` has the scripts,
+each of the lines that someone types. `TestReplExport`
+(`cmd/nomi/repl_export_test.go`) runs each in a session of Go's REPL with a piped
+input, and writes what it says, with the stream of each line, to the empty
+directory that `NOMI_REPL_EXPORT` names, an absolute path. Without the
+variable it is skipped. `a_session_says_what_gos_does`
+(`rust/nomi-cli/tests/repl/main.rs`) requires the same of the Rust session.
+`differ.txt` lists the scripts whose transcripts differ, each with its reason,
+and the test fails when that list is another. A change to what either REPL
+prints or takes gets a script.
+
+```sh
+NOMI_REPL_EXPORT=<an empty directory> go test ./cmd/nomi -run '^TestReplExport$' -count=1
+NOMI_REPL_EXPORT=<the directory> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test repl -- --nocapture
+```
+
+`NOMI_REPL_ONLY=<text>` runs only the scripts whose names hold the text, and
+prints both transcripts of each that differs. A script has no terminal, so the
+prompts are not compared. At a terminal the Rust REPL has no history and leaves
+the editing of a line to the terminal.
 
 ## Golden files
 

@@ -13,14 +13,15 @@ use nomi_vm::{write_standard, Standard};
 pub mod build;
 pub mod check;
 pub mod effects;
-mod files;
+pub mod files;
 pub mod fmt;
+pub mod passes;
 mod program;
 pub mod run;
 pub mod test;
 
 pub use files::is_program;
-pub(crate) use files::{in_go, shown};
+pub(crate) use files::shown;
 
 const ALL_CALLS: &str = "--all-calls";
 

@@ -17,7 +17,7 @@ use crate::value::{Answer, Tried};
 use crate::{Acting, Pure, Reply};
 
 /// The operating system, as Go names it.
-fn os() -> &'static str {
+pub fn os() -> &'static str {
     match std::env::consts::OS {
         "macos" => "darwin",
         os => os,
@@ -25,7 +25,7 @@ fn os() -> &'static str {
 }
 
 /// The processor, as Go names it.
-fn arch() -> &'static str {
+pub fn arch() -> &'static str {
     match std::env::consts::ARCH {
         "aarch64" => "arm64",
         "x86_64" => "amd64",
@@ -118,7 +118,7 @@ fn user() -> Told<Vec<String>> {
         Ok(Some(user)) => Ok(vec![user.name, id.to_string()]),
         Ok(None) => Err(format!("user: unknown userid {id}")),
         Err(error) => {
-            let error = said(&error.into());
+            let error = words(&error.into());
             Err(format!("user: lookup userid {id}: {error}"))
         }
     })
@@ -148,15 +148,16 @@ fn hostname() -> Place {
 fn executable() -> Place {
     let path = match std::env::current_exe() {
         Ok(path) => path,
-        Err(error) => return Ok(Err(said(&error))),
+        Err(error) => return Ok(Err(words(&error))),
     };
     let path = path.into_os_string().into_string();
     path.map(Ok)
         .map_err(|_| Halt::unsupported("a path that is not UTF-8"))
 }
 
-/// An error of the operating system in Go's words.
-fn said(error: &std::io::Error) -> String {
+/// An error of the operating system in Go's words: the system's with a small
+/// letter first, and no number.
+pub fn words(error: &std::io::Error) -> String {
     let text = error.to_string();
     let text = text.split(" (os error").next().unwrap_or_default();
     let mut chars = text.chars();
@@ -240,7 +241,7 @@ fn zone_file(file: &str, missing_is_utc: bool, read_link: impl Fn(&str) -> ReadL
                     _ if error.kind() == ErrorKind::NotFound => Err(format!("{at} is not there")),
                     _ => Err(format!(
                         "{at} cannot be read: readlink {at}: {}",
-                        said(&error)
+                        words(&error)
                     )),
                 })
             }

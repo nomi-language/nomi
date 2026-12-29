@@ -1,0 +1,1883 @@
+=== a binding shadows for later inputs
+x = 1
+x = x + 1
+x
+x = "now a string"
+x
+=== a closure keeps its captured value
+k = 10
+add = fn n: Int -> n + k
+k = 100
+add(1)
+g = add
+g(0)
+k
+=== a derive after a written debug reaches earlier renderings
+struct R
+  x: Int
+end
+struct S
+  r: R
+end
+fn early(r: R) -> String
+  "${Debug.inspect(r)} ${Debug.inspect([r])} ${Debug.inspect(S{r:})} ${Debug.inspect(Some(r))}"
+end
+impl Debug for R
+  fn inspect(r: R) -> String
+    "one ${r.x}"
+  end
+end
+fn later(r: R) -> String
+  "${Debug.inspect(r)} ${Debug.inspect([r])} ${Debug.inspect(S{r:})} ${Debug.inspect(Some(r))}"
+end
+fn traced(r: R) -> R
+  dbg r
+end
+early(R{x: 1})
+later(R{x: 1})
+_ = traced(R{x: 1})
+derive Debug for R
+early(R{x: 2})
+later(R{x: 2})
+_ = traced(R{x: 2})
+impl Debug for R
+  fn inspect(r: R) -> String
+    "two ${r.x}"
+  end
+end
+early(R{x: 3})
+later(R{x: 3})
+_ = traced(R{x: 3})
+=== a derive after a written display reaches earlier renderings
+struct R
+  x: Int
+end
+struct S
+  r: R
+end
+impl Display for R
+  fn to_string(r: R) -> String
+    "one ${r.x}"
+  end
+end
+derive Display for S
+fn early(r: R) -> String
+  "${r} ${[r]} ${S{r:}} ${Some(r)}"
+end
+early(R{x: 1})
+derive Display for R
+fn later(r: R) -> String
+  "${r} ${[r]} ${S{r:}} ${Some(r)}"
+end
+early(R{x: 2})
+later(R{x: 2})
+impl Display for R
+  fn to_string(r: R) -> String
+    "two ${r.x}"
+  end
+end
+early(R{x: 3})
+later(R{x: 3})
+=== a derive after a written equatable reaches earlier comparisons
+struct R
+  x: Int
+end
+struct S
+  r: R
+end
+impl Equatable for R
+  fn equal?(a: R, b: R) -> Bool
+    Int.remainder(a.x, 10) == Int.remainder(b.x, 10)
+  end
+end
+impl Hashable for R
+  fn hash(r: R) -> Int
+    Int.remainder(r.x, 10)
+  end
+end
+fn early(a: R, b: R) -> String
+  "${a == b} ${[a] == [b]} ${S{r: a} == S{r: b}} ${Some(a) == Some(b)} ${Equatable.equal?(a, b)} ${Set.size(Set[a, b])}"
+end
+early(R{x: 1}, R{x: 11})
+derive Equatable for R
+fn later(a: R, b: R) -> String
+  "${a == b} ${[a] == [b]} ${S{r: a} == S{r: b}} ${Some(a) == Some(b)} ${Equatable.equal?(a, b)} ${Set.size(Set[a, b])}"
+end
+early(R{x: 1}, R{x: 11})
+later(R{x: 1}, R{x: 11})
+impl Equatable for R
+  fn equal?(a: R, b: R) -> Bool
+    a.x > 0 and b.x > 0
+  end
+end
+early(R{x: 1}, R{x: 11})
+later(R{x: 1}, R{x: 11})
+=== a derive after a written hashable reaches earlier hashes
+struct R
+  x: Int
+end
+struct S
+  r: R
+end
+impl Hashable for R
+  fn hash(_r: R) -> Int
+    7
+  end
+end
+fn held(h: Hashable) -> Int
+  Hashable.hash(h)
+end
+fn early(a: R, b: R) -> String
+  "${Hashable.hash(a) == Hashable.hash(b)} ${R.hash(a) == R.hash(b)} ${Hashable.hash([a]) == Hashable.hash([b])} ${Hashable.hash(S{r: a}) == Hashable.hash(S{r: b})} ${Hashable.hash(Some(a)) == Hashable.hash(Some(b))} ${held(a) == held(b)}"
+end
+early(R{x: 1}, R{x: 2})
+derive Hashable for R
+fn later(a: R, b: R) -> String
+  "${Hashable.hash(a) == Hashable.hash(b)} ${R.hash(a) == R.hash(b)} ${Hashable.hash([a]) == Hashable.hash([b])} ${Hashable.hash(S{r: a}) == Hashable.hash(S{r: b})} ${Hashable.hash(Some(a)) == Hashable.hash(Some(b))} ${held(a) == held(b)}"
+end
+early(R{x: 1}, R{x: 2})
+later(R{x: 1}, R{x: 2})
+impl Hashable for R
+  fn hash(_r: R) -> Int
+    9
+  end
+end
+early(R{x: 1}, R{x: 2})
+later(R{x: 1}, R{x: 2})
+=== a failed redefinition keeps the earlier impl
+struct P
+  x: Int
+end
+impl Display for P
+  fn to_string(p: P) -> String
+    "one ${p.x}"
+  end
+end
+impl Display for P
+  fn to_string(p: P) -> String
+    missing_name
+  end
+end
+"${P{x: 1}}"
+=== a function defined earlier is called later
+fn double(n: Int) -> Int
+  n * 2
+end
+double(21)
+x = double(2)
+x
+=== a function keeps the binding it was written against
+x = 5
+fn add(a: Int) -> Int
+  a + x
+end
+add(1)
+x = 100
+add(1)
+x
+fn add2(a: Int) -> Int
+  a + x
+end
+add2(1)
+add(1)
+=== a function valued binding is used by a later function
+inc = fn n: Int -> n + 1
+fn twice(n: Int) -> Int
+  inc(inc(n))
+end
+twice(1)
+inc = fn n: Int -> n + 100
+twice(1)
+inc(1)
+op = twice
+op(0)
+=== a hint offers an earlier inputs name
+abc = 3
+abd
+fn hello() -> Int
+  1
+end
+helo()
+once zed: Int = 4
+zef
+struct Poynt
+  x: Int
+end
+Point{x: 1}
+=== a later debug impl reaches earlier renderings
+struct R
+  x: Int
+end
+struct S
+  r: R
+end
+fn show(r: R) -> String
+  Debug.inspect(r)
+end
+fn parts(rs: List<R>, s: S, m: Option<R>) -> String
+  "${Debug.inspect(rs)} ${Debug.inspect(s)} ${Debug.inspect(m)}"
+end
+fn traced(r: R) -> R
+  dbg r
+end
+show(R{x: 1})
+impl Debug for R
+  fn inspect(r: R) -> String
+    "custom ${r.x}"
+  end
+end
+show(R{x: 2})
+parts([R{x: 3}], S{r: R{x: 4}}, Some(R{x: 5}))
+_ = traced(R{x: 6})
+derive Debug for R
+show(R{x: 7})
+parts([R{x: 8}], S{r: R{x: 9}}, Some(R{x: 10}))
+=== a later derive replaces the types impl
+import std::json.{Json, ToJson, FromJson}
+struct R
+  x: Int
+end
+fn show(r: R) -> String
+  Debug.inspect(r)
+end
+derive Debug for R
+R{x: 5}
+[R{x: 6}]
+impl Debug for R
+  fn inspect(r: R) -> String
+    "custom ${r.x}"
+  end
+end
+show(R{x: 7})
+derive Debug for R
+show(R{x: 8})
+impl Display for R
+  fn to_string(r: R) -> String
+    "hand ${r.x}"
+  end
+end
+"${R{x: 1}}"
+derive Display for R
+"${R{x: 2}}"
+impl Equatable for R
+  fn equal?(_: R, _: R) -> Bool
+    True
+  end
+end
+fn same?(a: R, b: R) -> Bool
+  a == b
+end
+same?(R{x: 1}, R{x: 2})
+derive Equatable for R
+same?(R{x: 1}, R{x: 2})
+derive Comparable for R
+R{x: 1} < R{x: 2}
+derive Comparable for R
+R{x: 3} < R{x: 2}
+derive Hashable for R
+Map.get({R{x: 1} => 1}, R{x: 1})
+derive Hashable for R
+Map.get({R{x: 2} => 2}, R{x: 2})
+derive ToJson for R
+Json.encode_as(R{x: 1})
+derive ToJson for R
+Json.encode_as(R{x: 2})
+derive FromJson for R
+Json.decode_as<R>("{\"x\": 3}")
+enum Coin
+  Penny
+  Nickel
+end
+derive Variants for Coin
+Coin.variants()
+=== a later input derives for an earlier type
+struct Pt
+  x: Int
+end
+derive Comparable for Pt
+[Pt{x: 2}, Pt{x: 1}] |> Iter.sort() |> Iter.to_list()
+derive Hashable for Pt
+m = {Pt{x: 1} => "one"}
+Map.get(m, Pt{x: 1})
+=== a later input leaves an earlier default out 1
+fn e(a: Int, b: Int = 10, c: Int = 100) -> Int
+  a + b + c
+end
+e(1)
+e(1, c: 5)
+fn h() -> Int
+  e(2)
+end
+h()
+once t: Int = 7
+fn ten() -> Int
+  10
+end
+fn f(a: Int, b: Int = ten() + t) -> Int
+  a + b
+end
+f(1)
+fn g<T>(a: T, b: Int = 10) -> (T, Int)
+  (a, b)
+end
+g("x")
+struct P
+  x: Int
+end
+impl P
+  fn add(p: P, b: Int = 10) -> Int
+    p.x + b
+  end
+end
+P.add(P{x: 1})
+=== a later input leaves an earlier default out 2
+pub fn e(a: Int, b: Int = 10, c: Int = 100) -> Int
+  a + b + c
+end
+e(1)
+e(1, c: 5)
+fn h() -> Int
+  e(2)
+end
+h()
+once t: Int = 7
+fn ten() -> Int
+  10
+end
+pub fn f(a: Int, b: Int = ten() + t) -> Int
+  a + b
+end
+f(1)
+pub fn g<T>(a: T, b: Int = 10) -> (T, Int)
+  (a, b)
+end
+g("x")
+pub struct P
+  x: Int
+end
+impl P
+  pub fn add(p: P, b: Int = 10) -> Int
+    p.x + b
+  end
+end
+P.add(P{x: 1})
+=== a later input leaves an earlier default out 3
+private fn e(a: Int, b: Int = 10, c: Int = 100) -> Int
+  a + b + c
+end
+e(1)
+e(1, c: 5)
+fn h() -> Int
+  e(2)
+end
+h()
+once t: Int = 7
+fn ten() -> Int
+  10
+end
+private fn f(a: Int, b: Int = ten() + t) -> Int
+  a + b
+end
+f(1)
+private fn g<T>(a: T, b: Int = 10) -> (T, Int)
+  (a, b)
+end
+g("x")
+private struct P
+  x: Int
+end
+impl P
+  private fn add(p: P, b: Int = 10) -> Int
+    p.x + b
+  end
+end
+P.add(P{x: 1})
+=== a lazy iter is kept
+it = [1, 2] |> Iter.map(fn v -> v + 1)
+Iter.to_list(it)
+Iter.to_list(it)
+=== a noun and a phrase are declared and formatted
+noun shoe `.input {$count :integer} .match $count one {{shoe}} * {{shoes}}`
+phrase shoe_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$count}`
+Phrase.format(shoe_count(shoe, 1), Locale"en")
+Phrase.format(shoe_count(shoe, 3), Locale"en")
+=== a once is forced on first use
+import std::io
+fn noisy() -> Int
+  io.print("computed")
+  7
+end
+once o = noisy()
+1
+fn plus(n: Int) -> Int
+  n + o
+end
+plus(1)
+o
+once o = 100
+o
+plus(1)
+once f: (Int) -> Int = plus
+f(2)
+=== a private declaration is read to its end 1
+fn f() -> Int
+  1
+end
+struct S
+  x: Int
+end
+once o: Int =
+  2
+once p: Int = begin
+  3
+end
+=== a private declaration is read to its end 2
+pub fn f() -> Int
+  1
+end
+pub struct S
+  x: Int
+end
+pub once o: Int =
+  2
+pub once p: Int = begin
+  3
+end
+=== a private declaration is read to its end 3
+private fn f() -> Int
+  1
+end
+private struct S
+  x: Int
+end
+private once o: Int =
+  2
+private once p: Int = begin
+  3
+end
+=== a recursive function is versioned whole
+fn count(n: Int) -> Int
+  if n == 0 then
+    0
+  else
+    1 + count(n - 1)
+  end
+end
+fn use_count() -> Int
+  count(3)
+end
+fn count(n: Int) -> Int
+  if n == 0 then
+    0
+  else
+    10 + count(n - 1)
+  end
+end
+use_count()
+count(3)
+=== a redeclared phrase or noun is a new definition
+noun shoe `.input {$count :integer} .match $count one {{shoe}} * {{shoes}}`
+phrase shoe_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$count}`
+fn old() -> String
+  Phrase.format(shoe_count(shoe, 1), Locale"en")
+end
+phrase shoe_count(item: Noun, count: Int) `now {$count} {$item :nomi:noun count=$count}`
+Phrase.format(shoe_count(shoe, 3), Locale"en")
+old()
+noun shoe `.input {$count :integer} .match $count one {{boot}} * {{boots}}`
+Phrase.format(shoe_count(shoe, 3), Locale"en")
+old()
+fn shoe_count() -> Int
+  5
+end
+shoe_count()
+old()
+=== a redeclared type is a new version
+struct P
+  x: Int
+end
+fn px(p: P) -> Int
+  p.x
+end
+struct Line
+  a: P
+end
+once origin: P = P{x: 0}
+p = P{x: 1}
+ps = [P{x: 2}]
+struct P
+  y: Int
+end
+px(p)
+p
+ps
+Line{a: origin}
+q = P{y: 5}
+q.y
+r = p
+px(r)
+=== a redefined function compiled into an earlier one is replaced
+struct P
+  x: Int
+end
+impl P
+  fn get(p: P) -> Int
+    p.x
+  end
+end
+fn use_get(p: P) -> Int
+  P.get(p) + 1
+end
+fn twice(p: P) -> Int
+  use_get(p) * 2
+end
+g = twice
+g(P{x: 3})
+impl P
+  fn get(p: P) -> Int
+    p.x * 10
+  end
+end
+g(P{x: 3})
+use_get(P{x: 3})
+=== a redefined impl reaches earlier functions
+struct P
+  x: Int
+end
+impl Display for P
+  fn to_string(p: P) -> String
+    "one ${p.x}"
+  end
+end
+fn show(p: P) -> String
+  "${p}"
+end
+show(P{x: 1})
+impl Display for P
+  fn to_string(p: P) -> String
+    "two ${p.x}"
+  end
+end
+show(P{x: 1})
+impl P
+  fn get(p: P) -> Int
+    p.x
+  end
+end
+fn use_get(p: P) -> Int
+  P.get(p)
+end
+use_get(P{x: 3})
+impl P
+  fn get(p: P) -> Int
+    p.x * 10
+  end
+end
+use_get(P{x: 3})
+interface Shape
+  fn area(s: self) -> Int
+end
+impl Shape for P
+  fn area(p: P) -> Int
+    p.x
+  end
+end
+fn total(s: Shape) -> Int
+  Shape.area(s) + 1
+end
+total(P{x: 4})
+area_of = fn s: Shape -> Shape.area(s) + 2
+p = P{x: 4}
+area_of(p)
+impl Shape for P
+  fn area(p: P) -> Int
+    p.x * 10
+  end
+end
+total(P{x: 4})
+area_of(p)
+=== a redefined impl replaces the earlier one
+struct P
+  x: Int
+end
+impl Display for P
+  fn to_string(p: P) -> String
+    "one ${p.x}"
+  end
+end
+"${P{x: 1}}"
+impl Display for P
+  fn to_string(p: P) -> String
+    "two ${p.x}"
+  end
+end
+"${P{x: 2}}"
+impl P
+  fn get(p: P) -> Int
+    p.x
+  end
+end
+P.get(P{x: 3})
+impl P
+  fn get(p: P) -> Int
+    p.x * 10
+  end
+end
+P.get(P{x: 3})
+interface Shape
+  fn area(s: self) -> Int
+end
+impl Shape for P
+  fn area(p: P) -> Int
+    p.x * p.x
+  end
+end
+fn total(s: Shape) -> Int
+  Shape.area(s)
+end
+total(P{x: 4})
+=== a rejected phrase changes nothing
+noun shoe `.input {$count :integer} .match $count one {{shoe}} * {{shoes}}`
+phrase shoe_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$count}`
+phrase shoe_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$missing}`
+Phrase.format(shoe_count(shoe, 3), Locale"en")
+=== a rejected redefinition changes nothing
+fn f() -> Int
+  1
+end
+fn f() -> Int
+  "s"
+end
+f()
+=== a std uuid carries between inputs
+import std::uuid.Uuid
+id = Uuid"0190A0B2-7F3C-7C3E-8A1B-1F2E3D4C5B6A"
+m = {id => 1}
+id == Uuid"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a"
+Map.get(m, Uuid"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a")
+Comparable.compare(id, Uuid.nil())
+[id, Uuid.nil()] |> Iter.sort() |> Iter.to_list()
+"${id}"
+=== a todo is reported and the session goes on
+k = 1
+n: Int = begin
+  _ = k
+  todo "now"
+end
+fn f(n: Int) -> Int
+  _ = k
+  todo "later"
+end
+f(1)
+2 + 2
+=== a type defined earlier is used later
+struct Point
+  x: Int
+  y: Int
+
+  fn sum(p: Point) -> Int
+    p.x + p.y
+  end
+end
+p = Point{x: 1, y: 2}
+Point.sum(p)
+p.y
+=== a value of a std type out of scope is kept 1
+import std::calendar
+d = calendar.Date.new(2020, 1, 2)
+x = 1
+x
+d
+=== a value of a std type out of scope is kept 2
+import std::duration.Duration
+d = Duration.seconds(2)
+d
+Duration.as_millis(d)
+=== a written equatable beside a derived hashable 1
+struct R
+  x: Int
+end
+derive Hashable for R
+impl Equatable for R
+  fn equal?(a: R, b: R) -> Bool
+    a.x == b.x
+  end
+end
+Set[R{x: 1}]
+=== a written equatable beside a derived hashable 2
+struct R
+  x: Int
+end
+impl Equatable for R
+  fn equal?(a: R, b: R) -> Bool
+    a.x == b.x
+  end
+end
+derive Hashable for R
+=== an earlier generic is instantiated later
+fn pair<T>(x: T) -> (T, T)
+  (x, x)
+end
+pair(1)
+pair("s")
+struct Box<T>
+  v: T
+end
+b = Box{v: [1, 2]}
+b
+Box{v: pair(True)}
+=== an effect happens once
+import std::io
+fn noisy() -> Int
+  io.print("computed")
+  7
+end
+v = noisy()
+v + 1
+v + 2
+once o = noisy() * 10
+o
+o + 1
+=== an embed of a missing folder warns
+import std::embed.Files
+embed notes `absent`
+Files.paths(notes)
+=== an embed reads the working directory
+import std::embed.Files
+embed notes `notes`
+Files.paths(notes)
+Files.read_text(notes, "notes/a.txt")
+=== an enum carries between inputs
+enum Color
+  Red
+  Green
+end
+c = Color.Green
+c
+c == Color.Red
+fn name(c: Color) -> String
+  case c
+    Color.Red -> "red"
+    Color.Green -> "green"
+  end
+end
+name(c)
+=== an error does not poison the session
+x = 5
+undefined_name + 1
+x + 1
+y = x / must NonZeroInt.option_from(x - x)
+y
+x
+=== an identical redeclaration keeps the type
+struct P
+  x: Int
+end
+fn px(p: P) -> Int
+  p.x
+end
+p = P{x: 1}
+struct P
+  x: Int
+end
+px(P{x: 2})
+[p, P{x: 3}]
+=== an impl stays with its type version
+struct P
+  x: Int
+end
+impl Display for P
+  fn to_string(p: P) -> String
+    "old ${p.x}"
+  end
+end
+p = P{x: 1}
+struct P
+  y: Int
+end
+"${p}"
+"${P{y: 2}}"
+impl Display for P
+  fn to_string(p: P) -> String
+    "new ${p.y}"
+  end
+end
+"${P{y: 3}}"
+"${p}"
+impl Display for P
+  fn to_string(p: P) -> String
+    "newer ${p.y}"
+  end
+end
+"${P{y: 4}}"
+"${p}"
+=== an import is used by later inputs
+import std::io
+io.print("hi")
+x = 2
+io.print(Int.to_string(x))
+=== an unknown declaration keyword is reported as one
+widget w `x`
+=== bindings carry between inputs
+x = 5
+x + 1
+(a, b) = (x, "two")
+b
+a * 2
+[1, 2, 3]
+=== bool bindings carry between inputs
+x = True
+once z: Bool = False
+not x
+x and z
+=== errors name the inputs line
+x = 1
+fn f() -> Int
+  1
+  missing_name
+end
+=== importing an inherent function by name is rejected
+import std::duration.{seconds}
+x = 1
+x
+=== later inputs run under an earlier boot
+struct App
+  n: Int
+end
+fn boot(_startup: Startup) -> Result<App, String>
+  Ok(App{n: 3})
+end
+App.n
+fn twice() -> Int
+  App.n * 2
+end
+twice()
+x = 5
+x + App.n
+=== mixing type versions names each input
+struct P
+  x: Int
+end
+fn px(p: P) -> Int
+  p.x
+end
+struct P
+  x: Int
+  y: Int
+end
+px(P{x: 1, y: 2})
+=== positions are the lines the user typed
+import std::assertions.AssertionFailure
+k = 1
+dbg k
+m = begin
+  a = k + 1
+  dbg a
+end
+fn traced(n: Int) -> Int
+  t = n + k
+  dbg t
+end
+traced(5)
+fn checked(n: Int) -> Result<Int, AssertionFailure>
+  _ = k
+  assert n > k
+  Ok(n)
+end
+Result.err?(checked(0))
+case checked(0)
+  Ok(_) -> 0
+  Err(e) -> e.line
+end
+fn bad() -> Int
+  _ = k
+  missing_name
+end
+k + missing_name
+=== private and opaque reach later inputs
+private fn secret(n: Int) -> Int
+  n * 2
+end
+secret(4)
+f = secret
+f(5)
+fn g() -> Int
+  secret(1)
+end
+g()
+private once p: Int = 5
+p
+private struct P
+  x: Int
+
+  private fn twice(p: P) -> Int
+    p.x * 2
+  end
+end
+private once origin: P = P{x: 9}
+origin.x
+q = P{x: 4}
+q
+P.twice(origin)
+opaque struct Box
+  v: Int
+end
+b = Box{v: 3}
+b.v
+Box{v:} = b
+v
+opaque type Meters Int end
+m = Meters(4)
+Meters(k) = m
+k
+opaque enum Shape
+  Sq(Int)
+  Dot
+end
+s = Shape.Sq(2)
+case s
+  Shape.Sq(n) -> n
+  Shape.Dot -> 0
+end
+=== redefinitions apply to later inputs
+fn f() -> Int
+  1
+end
+fn g() -> Int
+  f() + 1
+end
+fn f() -> String
+  "s"
+end
+g()
+f()
+fn f() -> Int
+  10
+end
+g()
+fn h() -> Int
+  f() + 1
+end
+h()
+=== the users modifiers are the ones judged
+struct P
+  x: Int
+end
+once a: P = P{x: 1}
+a
+pub once b: P = P{x: 2}
+pub once c: Int = 3
+c
+=== a whole function of std by its owner
+import std::duration.Duration
+d = Duration.seconds(2)
+Duration.as_millis(d)
+import std::duration
+duration.seconds(1)
+Duration.as_seconds(d)
+=== several statements of a line
+x = 1; y = 2
+x + y
+1 + 1; 2 + 2
+=== every kind of value prints
+1
+1.5
+"text"
+'a'
+True
+None
+Some(3)
+[1, 2]
+{"a" => 1}
+#{1, 2}
+(1, "b")
+Unit
+fn x: Int -> x
+1..3
+12.50D
+Ok(1)
+=== blank lines are skipped
+
+1
+
+   
+2
+=== an input that never ends says nothing
+1
+fn f() -> Int
+  1
+=== a string of several lines
+s = """
+  one
+  two
+  """
+s
+String.length(s)
+=== an input goes on after an operator or an open bracket
+1 +
+  2
+[1,
+ 2,
+ 3]
+[1, 2, 3]
+|> Iter.map(fn x -> x * 2)
+|> Iter.to_list()
+x = if 1 > 2 then
+  "a"
+else
+  "b"
+end
+x
+case Some(4)
+  Some(n) -> n
+  None -> 0
+end
+=== a comment
+// nothing
+1 // one
+=== there are no colon commands
+:help
+:quit
+:type 1
+:reset
+1
+=== the word main
+fn main()
+  Unit
+end
+1
+=== errors of the parser
+fn
+x = = 2
+)
+"unended
+struct
+1 +* 2
+=== errors of names and types
+nope
+nope.x
+1 + "a"
+Int.nope(1)
+x: String = 5
+x
+String.length(1)
+List.nope
+f(1)
+=== a misspelled name of an earlier input
+counter = 3
+countr
+fn compute() -> Int
+  1
+end
+compite()
+struct Person
+  name: String
+end
+Persn{name: "A"}
+=== a value that is not used
+1
+[1]
+_ = 3
+begin
+  1
+  2
+end
+=== an unused binding is no warning
+fn f() -> Int
+  unused = 3
+  1
+end
+f()
+=== patterns bind
+(a, [b, ..rest]) = (1, [2, 3, 4])
+a + b
+rest
+struct P
+  x: Int
+  y: Int
+end
+P{x:, y: z} = P{x: 1, y: 2}
+x + z
+(p, q) = (P{x: 5, y: 6}, None)
+p
+=== a binding with an else
+Some(n) = Some(3) else
+  _ -> 0
+end
+n
+=== a value of an empty list
+xs = []
+xs
+o = None
+o
+=== a function takes the place of a value and the other way
+f = 3
+fn f() -> Int
+  4
+end
+f()
+f = 5
+f
+=== a redefined function of another arity
+fn f(a: Int) -> Int
+  a
+end
+f(1)
+fn f(a: Int, b: Int) -> Int
+  a + b
+end
+f(1, 2)
+f(1)
+=== mutual recursion within one input is of one input
+fn even_(n: Int) -> Bool
+  if n == 0 then True else odd_(n - 1)
+end
+=== an import typed again
+import std::io
+import std::io
+io.print("one")
+import std::io.{print}
+print("two")
+io.print("three")
+=== an import that fails
+import std::nope
+import nope
+import std::io.{nope}
+import std::io as i
+i.print("yes")
+io.print("no")
+=== an import of an earlier input's file
+fn f() -> Int
+  1
+end
+import repl_in1
+repl_in1.f()
+=== output and its order
+import std::io
+io.print("a")
+io.eprint("b")
+io.write("c")
+io.print("d")
+fn say(s: String) -> Int
+  io.print(s)
+  1
+end
+say("e") + say("f")
+v = say("g")
+v
+=== an effect on a line that fails to check
+import std::io
+io.print("not said"); nope
+=== a file is read and written
+import std::fs
+fs.read_text("notes/a.txt")
+fs.write_text("made.txt", "hello")
+fs.read_text("made.txt")
+fs.read_text("absent.txt")
+text = fs.read_text("notes/a.txt")
+text
+=== reading the input
+import std::io
+io.read_line()
+=== the environment is reached
+import std::env
+env.get("NOMI_REPL_ABSENT")
+=== a failure while running
+fn f(n: Int) -> Int
+  must None
+end
+f(1)
+todo "x"
+must None
+1
+xs = [1]
+must List.get(xs, 4)
+=== a failure keeps what was printed before it
+import std::io
+fn f() -> Int
+  io.print("before")
+  must None
+end
+x = f()
+x
+=== a stack that has no end
+fn f(n: Int) -> Int
+  1 + f(n + 1)
+end
+2
+=== tasks
+concurrent
+  a = 1 + 1
+  b = 2 + 2
+end
+a + b
+import std::task.Task
+t = Task.start(fn -> 1)
+ConcurrentScope.new()
+[1, 2, 3] |> Task.map(fn x -> x * 2)
+=== a task that sleeps
+import std::time
+import std::duration.Duration
+time.sleep(Duration.millis(1))
+1
+=== an enum declared again
+enum Color
+  Red
+  Green
+end
+c = Color.Red
+c
+enum Color
+  Red
+  Blue
+end
+c
+Color.Blue
+c == Color.Red
+=== generic types and functions
+struct Pair<A, B>
+  a: A
+  b: B
+end
+p = Pair{a: 1, b: "x"}
+p
+fn swap<A, B>(p: Pair<A, B>) -> Pair<B, A>
+  Pair{a: p.b, b: p.a}
+end
+swap(p)
+swap(swap(p)) == p
+=== an interface of an earlier input
+interface Area
+  fn area(self: Self) -> Int
+end
+struct Sq
+  n: Int
+end
+impl Area for Sq
+  fn area(s: Sq) -> Int
+    s.n * s.n
+  end
+end
+Area.area(Sq{n: 3})
+fn total<T: Area>(xs: List<T>) -> Int
+  xs |> Iter.map(Area.area) |> Iter.sum()
+end
+total([Sq{n: 1}, Sq{n: 2}])
+=== a type of an earlier input in a container
+struct P
+  x: Int
+end
+ps = [P{x: 1}, P{x: 2}]
+m = {"a" => P{x: 3}}
+f = fn p: P -> p.x
+Iter.map(ps, f) |> Iter.to_list()
+m
+=== a subtype
+subtype Port of Int
+  self >= 1 and self <= 65535
+end
+p = Port(80)
+p
+Port(0)
+Port.option_from(0)
+=== an alias
+type Id = Int
+x: Id = 4
+x
+=== a test block
+test "one"
+  assert 1 == 1
+end
+1
+=== an assertion
+assert 1 == 1
+assert 1 == 2
+refute True
+=== a string of the names of earlier inputs
+name = "Ada"
+n = 2
+"${name} ${n + 1}"
+"plain name"
+=== a unicode text
+"héllo → 日本"
+s = "é"
+String.length(s)
+=== docs before a function
+/// Doubles.
+fn double(n: Int) -> Int
+  n * 2
+end
+double(2)
+=== a long chain of versions
+x = 0
+x = x + 1
+x = x + 1
+x = x + 1
+fn f() -> Int
+  x
+end
+x = x + 1
+f()
+x
+=== dates and money
+import std::calendar.Date
+d = Date.new(2020, 1, 2)
+d
+import std::money
+=== a warning
+fn f(n: Int) -> Int
+  case n
+    1 -> 1
+    _ -> 2
+    3 -> 4
+  end
+end
+f(1)
+=== functions added to an earlier type
+struct P
+  x: Int
+
+  fn get(p: P) -> Int
+    p.x
+  end
+end
+p = P{x: 2}
+P.get(p)
+impl P
+  fn double(p: P) -> Int
+    p.x * 2
+  end
+end
+P.double(p)
+fn user(p: P) -> Int
+  P.double(p)
+end
+impl P
+  fn double(p: P) -> Int
+    p.x * 200
+  end
+end
+P.double(p)
+user(p)
+P.get(p)
+impl P
+  fn triple(p: P) -> Int
+    P.double(p) + p.x
+  end
+end
+P.triple(p)
+P.double(p)
+=== functions of a type body written again
+struct P
+  x: Int
+
+  fn get(p: P) -> Int
+    p.x
+  end
+end
+fn user(p: P) -> Int
+  P.get(p)
+end
+impl P
+  fn get(p: P) -> Int
+    p.x + 100
+  end
+end
+user(P{x: 1})
+P.get(P{x: 1})
+=== an opaque type with an impl of a later input
+opaque struct Box
+  v: Int
+end
+b = Box{v: 1}
+b
+[b]
+derive Debug for Box
+b
+impl Debug for Box
+  fn inspect(b: Box) -> String
+    "Box of ${b.v}"
+  end
+end
+b
+[b]
+=== an impl for an instance of a generic type
+struct Box<T>
+  v: T
+end
+impl Display for Box<Int>
+  fn to_string(b: Box<Int>) -> String
+    "int ${b.v}"
+  end
+end
+"${Box{v: 1}}"
+fn show(b: Box<Int>) -> String
+  "${b}"
+end
+impl Display for Box<Int>
+  fn to_string(b: Box<Int>) -> String
+    "INT ${b.v}"
+  end
+end
+show(Box{v: 2})
+=== a generic impl written again
+struct Box<T>
+  v: T
+end
+impl<T: Display> Display for Box<T>
+  fn to_string(b: Box<T>) -> String
+    "one ${b.v}"
+  end
+end
+fn show(b: Box<Int>) -> String
+  "${b}"
+end
+show(Box{v: 1})
+impl<T: Display> Display for Box<T>
+  fn to_string(b: Box<T>) -> String
+    "two ${b.v}"
+  end
+end
+show(Box{v: 1})
+"${Box{v: "s"}}"
+=== an impl of a user interface is replaced for a generic caller
+interface Named
+  fn name(self: Self) -> String
+end
+struct A
+  x: Int
+end
+impl Named for A
+  fn name(a: A) -> String
+    "a${a.x}"
+  end
+end
+fn all<T: Named>(xs: List<T>) -> List<String>
+  xs |> Iter.map(Named.name) |> Iter.to_list()
+end
+fn early() -> List<String>
+  all([A{x: 1}])
+end
+early()
+held: List<Named> = [A{x: 5}]
+impl Named for A
+  fn name(a: A) -> String
+    "b${a.x}"
+  end
+end
+early()
+all([A{x: 2}])
+Named.name(A{x: 3})
+Iter.map(held, Named.name) |> Iter.to_list()
+=== an interface with a default function
+interface Greets
+  fn name(self: Self) -> String
+
+  fn greet(self: Self) -> String
+    "hi ${Greets.name(self)}"
+  end
+end
+struct A
+  x: Int
+end
+impl Greets for A
+  fn name(_: A) -> String
+    "a"
+  end
+end
+Greets.greet(A{x: 1})
+impl Greets for A
+  fn name(_: A) -> String
+    "b"
+  end
+
+  fn greet(self: A) -> String
+    "own ${Greets.name(self)}"
+  end
+end
+Greets.greet(A{x: 1})
+impl Greets for A
+  fn name(_: A) -> String
+    "c"
+  end
+end
+Greets.greet(A{x: 1})
+=== an input that fails while running commits nothing
+struct R
+  x: Int
+end
+"${Debug.inspect(R{x: 1})}"
+y = 1; z = must List.get([1], 3)
+y
+once later = must List.get([1], 3)
+later
+later
+1
+=== a value of a type that no source can write
+f = fn x -> x
+xs = List.map([1], fn x -> x)
+g = fn (a: Int) -> { a: a, b: "x" }
+g(1)
+r = { a: 1, b: "x" }
+r.a
+r
+=== a nested type of two versions
+struct P
+  x: Int
+end
+f = fn p: P -> p.x
+a = P{x: 1}
+struct P
+  x: String
+end
+b = P{x: "s"}
+(a, b)
+f(a)
+f(b)
+=== a stream of actors
+import std::actor
+counter = 1
+counter
+=== a money value and a decimal
+1.10D + 2.20D
+d = 1.10D
+d * 2.0D
+=== json of an earlier type
+import std::json.{Json, ToJson, FromJson}
+struct P
+  x: Int
+  derive ToJson, FromJson
+end
+s = Json.encode_as(P{x: 4})
+s
+Json.decode_as<P>(s)
+p = P{x: 5}
+Json.encode_as(p)
+=== a match on an earlier enum
+enum Shape
+  Circle(Float)
+  Square{side: Int}
+  Dot
+end
+shapes = [Shape.Circle(1.5), Shape.Square{side: 2}, Shape.Dot]
+shapes
+fn area(s: Shape) -> Float
+  case s
+    Shape.Circle(r) -> r * 2.0
+    Shape.Square{side:} -> Float.from_int(side)
+    Shape.Dot -> 0.0
+  end
+end
+shapes |> Iter.map(area) |> Iter.to_list()
+=== an operator of an earlier type
+struct V
+  x: Int
+end
+impl Add<V, V> for V
+  fn add(a: V, b: V) -> V
+    V{x: a.x + b.x}
+  end
+end
+a = V{x: 1}
+a + a
+fn both(a: V) -> V
+  a + a + a
+end
+impl Add<V, V> for V
+  fn add(a: V, b: V) -> V
+    V{x: a.x * 10 + b.x}
+  end
+end
+both(a)
+a + a
+=== a failed import then its use
+import std::duration.{Duration, Nope}
+Duration.seconds(1)
+import std::duration.{Duration}
+Duration.seconds(1)
+=== an import that a later one takes the place of
+import std::io as out
+import std::env as out
+out.get("NOMI_REPL_ABSENT")
+=== a name of std declared again
+struct List
+  x: Int
+end
+Option = 3
+fn print(x: Int) -> Int
+  x + 1
+end
+print(2)
+=== an unknown escape and a tab
+"a\qb"
+"tab	in"
+'ab'
+=== windows line ends
+x = 1
+x + 1
+=== an interface of an earlier input, implemented and generic
+interface Area
+  fn area(shape: self) -> Int
+end
+struct Sq
+  n: Int
+end
+impl Area for Sq
+  fn area(shape: Sq) -> Int
+    shape.n * shape.n
+  end
+end
+Area.area(Sq{n: 3})
+fn total<T>(xs: List<T>) -> Int where T: Area
+  xs |> Iter.map(Area.area) |> Iter.sum()
+end
+total([Sq{n: 1}, Sq{n: 2}])
+struct Circle
+  r: Int
+end
+impl Area for Circle
+  fn area(shape: Circle) -> Int
+    shape.r * 3
+  end
+end
+total([Circle{r: 1}])
+mixed: List<Area> = [Sq{n: 2}, Circle{r: 2}]
+fn early() -> Int
+  total([Sq{n: 5}])
+end
+early()
+impl Area for Sq
+  fn area(shape: Sq) -> Int
+    shape.n * 1000
+  end
+end
+early()
+total([Sq{n: 1}, Sq{n: 2}])
+Iter.map(mixed, fn x: Area -> Area.area(x)) |> Iter.to_list()
+=== a default function of an interface
+interface Greets
+  fn name(it: self) -> String
+
+  fn greet(it: self) -> String
+    "hi ${Greets.name(it)}"
+  end
+end
+struct A
+  x: Int
+end
+impl Greets for A
+  fn name(_: A) -> String
+    "a"
+  end
+end
+Greets.greet(A{x: 1})
+fn early() -> String
+  Greets.greet(A{x: 1})
+end
+early()
+impl Greets for A
+  fn name(_: A) -> String
+    "b"
+  end
+
+  fn greet(it: A) -> String
+    "own ${Greets.name(it)}"
+  end
+end
+Greets.greet(A{x: 1})
+early()
+impl Greets for A
+  fn name(_: A) -> String
+    "c"
+  end
+end
+Greets.greet(A{x: 1})
+early()
+=== a generic impl is written again for an earlier caller
+struct Box<T>
+  v: T
+end
+impl Display for Box<T> where T: Display
+  fn to_string(b: Box<T>) -> String
+    "one ${b.v}"
+  end
+end
+fn show(b: Box<Int>) -> String
+  "${b}"
+end
+show(Box{v: 1})
+impl Display for Box<T> where T: Display
+  fn to_string(b: Box<T>) -> String
+    "two ${b.v}"
+  end
+end
+show(Box{v: 1})
+"${Box{v: "s"}}"
+=== tasks of a scope and in a map
+import std::tasks.Task
+import std::duration.Duration
+concurrent scope
+  a = Task.spawn(scope, fn -> 1 + 1)
+  b = Task.spawn(scope, fn -> 2 + 2)
+  Task.await(a) + Task.await(b)
+end
+fn both(n: Int) -> Int
+  concurrent scope
+    a = Task.spawn(scope, fn -> n)
+    b = Task.spawn(scope, fn -> n * 2)
+    Task.await(a) + Task.await(b)
+  end
+end
+both(5)
+x = both(6)
+x
+[1, 2, 3] |> Task.map(both)
+Task.sleep(Duration.milliseconds(1))
+Task.with_timeout(Duration.seconds(5), fn -> 3)
+=== a failure of each kind while running
+fn f(_n: Int) -> Int
+  must None
+end
+f(1)
+g = fn -> f(2)
+g()
+xs = [1]
+must Iter.get(xs, 4)
+must Err("why")
+fn deep(n: Int) -> Int
+  if n == 0 then f(0) else 1 + deep(n - 1)
+end
+deep(3)
+xs
+=== a failing input commits nothing
+y = 1; z = must Iter.get([1], 3)
+y
+once later: Int = must Iter.get([1], 3)
+later
+later
+1
+=== a warning of a check
+fn f(n: Int) -> Int
+  case n
+    1 -> 1
+    _ -> 2
+  end
+end
+f(1)
+import std::io
+io.capture(fn -> io.print("x"))
+=== a subtype and a type of an earlier input
+subtype Port of Int
+  self >= 1 and self <= 65535
+end
+subtype Port Int
+  self >= 1 and self <= 65535
+end
+type Id Int end
+i = Id(4)
+i
+Id(n) = i
+n
+=== json of an earlier type goes both ways
+import std::json.{Json, ToJson, FromJson}
+struct P
+  x: Int
+end
+derive ToJson for P
+derive FromJson for P
+s = Json.encode_as(P{x: 4})
+s
+Json.decode_as<P>(s)
+fn enc(p: P) -> String
+  Json.encode_as(p)
+end
+enc(P{x: 6})
+=== an operator of an earlier type is written again
+struct V
+  x: Int
+end
+impl Add<V, V> for V
+  fn add(lhs: V, rhs: V) -> V
+    V{x: lhs.x + rhs.x}
+  end
+end
+a = V{x: 1}
+a + a
+fn both(a: V) -> V
+  a + a + a
+end
+both(a)
+impl Add<V, V> for V
+  fn add(lhs: V, rhs: V) -> V
+    V{x: lhs.x * 10 + rhs.x}
+  end
+end
+both(a)
+a + a
+=== an order of an earlier type is written again
+struct V
+  x: Int
+end
+impl Comparable for V
+  fn compare(a: V, b: V) -> Ordering
+    Comparable.compare(a.x, b.x)
+  end
+end
+fn top(xs: List<V>) -> Option<V>
+  Iter.max(xs)
+end
+top([V{x: 1}, V{x: 2}])
+V{x: 1} < V{x: 2}
+impl Comparable for V
+  fn compare(a: V, b: V) -> Ordering
+    Comparable.compare(b.x, a.x)
+  end
+end
+top([V{x: 1}, V{x: 2}])
+V{x: 1} < V{x: 2}
+[V{x: 1}, V{x: 2}] |> Iter.sort() |> Iter.to_list()
+=== a boot declared again
+struct App
+  n: Int
+end
+fn boot(_startup: Startup) -> Result<App, String>
+  Ok(App{n: 3})
+end
+App.n
+fn boot(_startup: Startup) -> Result<App, String>
+  Ok(App{n: 4})
+end
+App.n
+fn boot(_startup: Startup) -> Result<App, String>
+  Err("no")
+end
+1
+=== an actor
+import std::actors.{Actor, ActorRef}
+1
+=== the arguments and the environment
+fn boot(startup: Startup) -> Result<{n: Int}, String>
+  Ok({n: List.length(Startup.args(startup))})
+end
+1
+=== a function that returns a function
+fn adder(n: Int) -> (Int) -> Int
+  fn m: Int -> m + n
+end
+add2 = adder(2)
+add2(3)
+adders = [adder(1), adder(10)]
+adders |> Iter.map(fn f: (Int) -> Int -> f(1)) |> Iter.to_list()
+fn adder(n: Int) -> (Int) -> Int
+  fn m: Int -> m * n
+end
+add2(3)
+adder(4)(5)
+=== random numbers and time are reached
+import std::random
+import std::instant.Instant
+t = Instant.now()
+t == t
+=== a long text is not cut
+Iter.repeat("ab", 200) |> Iter.join("")
+1..100 |> Iter.to_list()

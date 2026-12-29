@@ -1,0 +1,112 @@
+//! The artifact cache: what a command keeps of a program, so that it need not
+//! work it out again.
+//!
+//! A record is one file, `<kind>/<the key's first two digits>/<key>`, and a
+//! key is a SHA-256 in lowercase hex. The Go command's records are laid out so
+//! too (internal/artifactcache, internal/progcache), in the same directory and
+//! under other kinds, and each command prunes and cleans both. One that this
+//! command cannot read or write is as good as none.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use crate::cache::{
+    self, age, directories_in, hex, is_hex, mark_pruned, prune_entries, Pruned, DAY, HOUR, UNUSED,
+};
+use crate::disk::{self, PRIVATE};
+
+/// The variable that names the cache's directory, or is `off` for no cache.
+pub const VARIABLE: &str = "NOMI_ARTIFACT_CACHE";
+
+/// How long a program's record is kept that nothing uses.
+const UNUSED_RECORD: Duration = Duration::from_secs(5 * 24 * 3600);
+
+/// The cache's directory, or None when it is off or the environment has no
+/// place for it.
+pub fn root() -> Option<PathBuf> {
+    match cache::set(VARIABLE) {
+        Some(dir) if dir == *"off" => None,
+        Some(dir) => Some(dir.into()),
+        None => Some(cache::user_directory().ok()?.join("nomi/artifacts")),
+    }
+}
+
+/// The place of one record.
+#[derive(Clone, Debug)]
+pub struct Record {
+    /// The directory of its kind.
+    kind: PathBuf,
+    path: PathBuf,
+}
+
+impl Record {
+    /// The record of `kind` that `key` names, in the user's cache.
+    pub fn of(kind: &str, key: &[u8]) -> Option<Record> {
+        let kind = root()?.join(kind);
+        let key = hex(&nomi_crypto::sha256(key));
+        let path = kind.join(&key[..2]).join(&key);
+        Some(Record { kind, path })
+    }
+
+    pub fn read(&self) -> Option<Vec<u8>> {
+        let data = fs::read(&self.path).ok()?;
+        // It is marked as used, once an hour.
+        if age(&self.path).is_some_and(|x| x >= HOUR) {
+            let file = fs::File::options().append(true).open(&self.path);
+            let now = std::time::SystemTime::now();
+            // One that is not marked is pruned sooner.
+            let _ = file.and_then(|x| x.set_modified(now));
+        }
+        Some(data)
+    }
+
+    /// Writes it, and once a day removes the old records of its kind.
+    pub fn store(&self, data: &[u8]) {
+        if disk::replace(&self.path, data, PRIVATE).is_ok()
+            && age(&self.kind.join(cache::MARK)).is_none_or(|x| x >= DAY)
+        {
+            prune_kind(&self.kind);
+        }
+    }
+}
+
+/// Removes the records below `kind` that nothing uses. A kind that has no
+/// directory of a key's first two digits is laid out in another way.
+fn prune_kind(kind: &Path) -> Pruned {
+    let mut out = Pruned::default();
+    let mut records = directories_in(kind);
+    records.retain(|x| x.len() == 2 && is_hex(x));
+    if !records.is_empty() && mark_pruned(kind) {
+        for records in records {
+            out.add(prune_entries(&kind.join(records), UNUSED_RECORD));
+        }
+    }
+    out
+}
+
+/// What a build of the compiler keeps of std goes after a day, a program's
+/// records after five, and compiled WebAssembly after two weeks.
+pub fn prune_now(root: &Path) -> Pruned {
+    let mut out = prune_entries(&root.join("std"), DAY);
+    for kind in directories_in(root) {
+        out.add(prune_kind(&root.join(kind)));
+    }
+    let modules = root.join("wasm");
+    if mark_pruned(&modules) {
+        out.add(prune_entries(&modules, UNUSED));
+    }
+    out
+}
+
+/// The first entry below `dir` that no command writes to the cache.
+pub fn foreign(dir: &Path) -> std::io::Result<Option<PathBuf>> {
+    cache::foreign_entry(dir, &mut |kind, _, of| match of.is_dir() {
+        false => Ok(Some(kind.to_path_buf())),
+        true => cache::foreign_entry(kind, &mut |path, name, _| {
+            let hash = name.split('.').next().unwrap_or_default();
+            let is_own = hash.len() >= 2 && is_hex(hash);
+            Ok((!is_own).then(|| path.to_path_buf()))
+        }),
+    })
+}

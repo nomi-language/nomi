@@ -153,8 +153,8 @@ pub fn refusals<'c>(
 /// The smallest lists that every call of `walks` is within, by whether the
 /// tests reach it. `entries` are the entries of `[dependencies]` that get a
 /// list, and `modules` the project's modules that do.
-pub fn tightest(
-    walks: &[(bool, Vec<Charged>)],
+pub fn tightest<'c>(
+    walks: impl IntoIterator<Item = (bool, &'c [Charged])>,
     entries: &[String],
     modules: Option<&[String]>,
 ) -> Effects {
@@ -176,7 +176,7 @@ pub fn tightest(
     let mut entries = keyed(entries);
     let mut held = modules.map(keyed);
     for (is_tests, calls) in walks {
-        let at = usize::from(*is_tests);
+        let at = usize::from(is_tests);
         for call in calls.iter().filter(|x| is_listed(&x.name)) {
             let mut add = |x: &mut Pair| _ = x.0[at].insert(call.name.clone());
             let home = &call.home;

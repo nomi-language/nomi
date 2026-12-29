@@ -13,6 +13,9 @@
 //!   one, and answers the right ones encoded, for [`format_raw`] to read, and
 //!   the reason each other one is refused.
 //!
+//! [`set_source`] writes the text that a translation was made from into a
+//! catalog.
+//!
 //! The compiler asks the rest. [`Catalog`] reads the translations of a file,
 //! and [`Declared`] checks a declaration with its translations and makes the
 //! table that a program carries for it. A check needs the plural rules, the
@@ -48,7 +51,7 @@ mod names;
 mod problem;
 mod table;
 
-pub use catalog::Catalog;
+pub use catalog::{set_source, Catalog};
 pub use declared::{Declared, Disagreement, Phrase, Translation, Use};
 pub use entry::GENDER;
 pub use format::{format_raw, noun_raw};

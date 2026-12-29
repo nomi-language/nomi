@@ -12,6 +12,7 @@ use nomi_syntax::ast::{
     EnumDef, FieldAccess, KeywordDecl, Node, NodeKind, OnceBinding, Param, TypeIdent, VariantKind,
 };
 use nomi_syntax::shape::{cast, Shape as Syntax};
+use nomi_syntax::token::Pos;
 
 use crate::examples::examples;
 use crate::signature::{self, For};
@@ -72,6 +73,63 @@ fn dotted(at: At) -> Option<At> {
     let is_type = matches!(of.means, Means::Decl(x) if program.decls[x].kind.is_type());
     let (start, _) = query::written(program, sources, (file, of.pos), of.means);
     (is_type && start < pos).then_some(At { pos: part, ..at })
+}
+
+/// What a completion shows of a name.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Described {
+    /// One line: the first of its signature.
+    pub signature: String,
+    /// What its hover says below the signature, in Markdown.
+    pub doc: String,
+}
+
+/// What a completion in `at.file` shows of `name`, which means `means` there.
+/// It is the hover of the name where it is defined, without what comes
+/// after the doc comment.
+pub fn described(at: At, name: &str, means: Means) -> Described {
+    let named = Named {
+        // No place in the text has the name yet.
+        pos: Pos::new(u32::MAX, 1),
+        means,
+        ty: None,
+        defines: true,
+    };
+    let markdown = match means {
+        Means::Decl(decl) => of_decl(at, named, decl).or_else(|| derived(at, decl)),
+        Means::Param(param) => Some(type_params::hover(at.program, at.sources, param)),
+        Means::Local(id) => Some(local(at, named, id)),
+        Means::Module(_) | Means::Directory(_) => Some(modules::hover(at, named, name)),
+        Means::Field { .. } | Means::Wildcard | Means::Old => None,
+    };
+    let markdown = markdown.unwrap_or_default();
+    let ending = match means {
+        Means::Decl(decl) => ending(at, decl),
+        _ => String::new(),
+    };
+    let markdown = markdown.strip_suffix(&*ending).unwrap_or(&markdown);
+    let fenced = markdown
+        .strip_prefix("```nomi\n")
+        .and_then(|x| x.split_once("\n```"));
+    if let Some((code, doc)) = fenced {
+        let line = code.lines().next().unwrap_or_default().trim();
+        return Described {
+            signature: line.trim_end_matches('{').trim_end().to_string(),
+            doc: doc.trim().to_string(),
+        };
+    }
+    let (first, doc) = markdown.split_once("\n\n").unwrap_or((markdown, ""));
+    let first = first.trim();
+    match first.is_empty() || first.contains('\n') {
+        true => Described {
+            signature: String::new(),
+            doc: markdown.trim().to_string(),
+        },
+        false => Described {
+            signature: first.replace('`', ""),
+            doc: doc.trim().to_string(),
+        },
+    }
 }
 
 /// The hover of the label of an argument, `size:` in `area(size: 2)`.
@@ -252,6 +310,29 @@ fn made(at: At, decl: DeclId, given: &crate::types::Instance) -> Option<String> 
     Some(out)
 }
 
+/// The function that a `derive` makes, as its interface declares it for the
+/// type.
+fn derived(at: At, decl: DeclId) -> Option<String> {
+    let program = at.program;
+    let member = interface_function(program, decl)?;
+    let of = For::Receiver(signature::owner(program, decl)?);
+    let signature = signature::function(program, at.sources, member, of)?;
+    let mut out = fence(&signature.text());
+    add(&mut out, &role(program, decl, &program.decls[decl]));
+    Some(out)
+}
+
+/// The function of an interface that the impl's function `decl` is for.
+pub fn interface_function(program: &Program, decl: DeclId) -> Option<DeclId> {
+    let of = &program.decls[decl];
+    let interface = program.impls[of.holder?].interface?;
+    let Shape::Interface { members, .. } = &program.type_decl(interface)?.shape else {
+        return None;
+    };
+    let is_it = |x: &&DeclId| program.decls[**x].name == of.name;
+    members.iter().find(is_it).copied()
+}
+
 /// The function of an impl that `call`, of the interface's function `member`,
 /// runs, and the type of the value it is for. Nothing when no impl writes it.
 fn dispatched(program: &Program, call: &Call, member: DeclId) -> Option<(DeclId, String)> {
@@ -343,10 +424,24 @@ pub(crate) fn with_docs(at: At, decl: DeclId, mut out: String) -> String {
         return out;
     };
     add(&mut out, doc(own.shape));
-    let is_member = at.program.decls[decl].kind == DeclKind::Member;
-    if let Some(examples) = examples(own.shape).filter(|_| !is_member) {
-        add(&mut out, &examples);
+    if at.program.decls[decl].kind != DeclKind::Member {
+        out.push_str(&ending(at, decl));
     }
+    out
+}
+
+/// What the hover of `decl` has after its doc comment, with the blank line
+/// before it: its examples, and the texts of a phrase or a noun.
+fn ending(at: At, decl: DeclId) -> String {
+    let path = declaration(at.program, at.sources, decl).unwrap_or_default();
+    let mut out = String::new();
+    add(
+        &mut out,
+        &path
+            .last()
+            .and_then(|x| examples(x.shape))
+            .unwrap_or_default(),
+    );
     add(&mut out, &locales::texts(at, decl).unwrap_or_default());
     out
 }

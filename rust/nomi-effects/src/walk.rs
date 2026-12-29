@@ -6,6 +6,7 @@
 //! whether or not it is called.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
 
 use nomi_image::*;
 
@@ -62,7 +63,7 @@ pub fn main_roots(image: &Image) -> (Vec<FuncId>, Vec<SymbolId>) {
     (funcs, module.boot.into_iter().collect())
 }
 
-fn entry(image: &Image) -> Option<&Module> {
+pub(crate) fn entry(image: &Image) -> Option<&Module> {
     image.entry.map(|x| &image[x])
 }
 
@@ -75,7 +76,7 @@ pub(crate) struct Way<'i> {
 }
 
 pub struct Walk<'i> {
-    pub(crate) linked: Linked<'i>,
+    pub(crate) linked: Rc<Linked<'i>>,
     /// The functions reached by their position, then their name, then when the
     /// walk reached them. Two instances of a generic function have the same
     /// position and name.
@@ -94,8 +95,13 @@ pub struct Walk<'i> {
 
 impl<'i> Walk<'i> {
     pub fn new(image: &'i Image, roots: Roots) -> Walk<'i> {
+        Walk::of(Rc::new(Linked::new(image)), roots)
+    }
+
+    pub(crate) fn of(linked: Rc<Linked<'i>>, roots: Roots) -> Walk<'i> {
+        let image = linked.image;
         let mut w = Walk {
-            linked: Linked::new(image),
+            linked,
             order: Vec::new(),
             kinds: HashMap::new(),
             parents: HashMap::new(),

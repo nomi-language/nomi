@@ -168,6 +168,8 @@ pub struct Fix {
     pub edits: Vec<Edit>,
     /// Whether the one edit is of a name that is written elsewhere too.
     pub rename: bool,
+    /// The file that the edits are of, when it is not the diagnostic's.
+    pub path: Option<String>,
 }
 
 /// The text between two places replaced.
@@ -185,6 +187,7 @@ impl Fix {
             title,
             edits,
             rename,
+            path: None,
         }
     }
 }
@@ -1874,7 +1877,11 @@ impl Problem {
                         Some((dir, leaf)) => (dir.replace("::", "/") + "/", leaf),
                         None => ("this file's directory".to_string(), below),
                     };
-                    format!("no module `{path}`: no file {leaf}.nomi in {dir}")
+                    match program.in_session {
+                        // What is typed is in no directory.
+                        Some(_) => format!("no module `{path}`: no file {leaf}.nomi"),
+                        None => format!("no module `{path}`: no file {leaf}.nomi in {dir}"),
+                    }
                 }
                 Missing::Dependency => {
                     let (package, file) = path.split_once("::").unwrap_or((path, path));

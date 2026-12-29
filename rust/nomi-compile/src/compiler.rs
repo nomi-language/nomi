@@ -28,7 +28,7 @@ use nomi_syntax::parser::parse_resilient;
 use nomi_syntax::token::Pos;
 use nomi_text::quote::quote;
 
-use crate::command::{in_go, on_its_own_stack, shown};
+use crate::command::{on_its_own_stack, shown};
 use crate::entries::misplaced;
 use crate::load::{held, Held, Loaded};
 use crate::world::is_whole;
@@ -405,7 +405,8 @@ fn file(root: &str, entry: &str) -> Result<String, String> {
     }
     let path = PathBuf::from(root).join(format!("{}.nomi", names.join("/")));
     let read = std::fs::read(&path);
-    let read = read.map_err(|why| format!("open {}: {}", path.display(), in_go(&why)))?;
+    let read =
+        read.map_err(|why| format!("open {}: {}", path.display(), nomi_host::words(&why)))?;
     Ok(String::from_utf8_lossy(&read).into_owned())
 }
 

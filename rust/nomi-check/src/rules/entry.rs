@@ -8,7 +8,7 @@ use nomi_syntax::ast::{AttachedTest, FuncDef, Node, NodeId, NodeKind, TestDecl};
 use nomi_syntax::shape::{walk, Field};
 use nomi_syntax::token::Pos;
 
-use crate::arena::{DeclId, TypeId};
+use crate::arena::{DeclId, FileId, TypeId};
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic::Problem;
 use crate::known::Item;
@@ -100,7 +100,7 @@ impl<'a> Rules<'_, 'a> {
         let tree = self.tree();
         let main = function_of(tree, "main");
         if let Some((node, boot)) = function_of(tree, "boot") {
-            let found = match (main, self.boot(node, boot)) {
+            let found = match (main, self.boot(self.file, node, boot)) {
                 (None, _) => Some((node.head.pos.into(), Misstart::BootElsewhere)),
                 (Some(_), boot) => boot.and_then(|x| x.wrong),
             };
@@ -153,12 +153,17 @@ impl<'a> Rules<'_, 'a> {
         args.first().copied().filter(|_| is)
     }
 
-    /// The `boot` of this file, when the file is an entry.
+    /// The `boot` that this file runs under, when the file is an entry.
     pub(super) fn entry_boot(&self) -> Option<Boot> {
         let tree = self.tree();
         function_of(tree, "main")?;
-        let (node, boot) = function_of(tree, "boot")?;
-        self.boot(node, boot)
+        if let Some((node, boot)) = function_of(tree, "boot") {
+            return self.boot(self.file, node, boot);
+        }
+        let sources = self.declared.sources;
+        let file = sources.session_boot().filter(|&x| x != self.file)?;
+        let (node, boot) = function_of(&sources[file].tree, "boot")?;
+        self.boot(file, node, boot)
     }
 
     /// The type of the value that the `boot` `decl` makes.
@@ -183,13 +188,9 @@ impl<'a> Rules<'_, 'a> {
         }
     }
 
-    fn boot(&self, node: &Node, x: &FuncDef) -> Option<Boot> {
+    fn boot(&self, file: FileId, node: &Node, x: &FuncDef) -> Option<Boot> {
         let program = self.program();
-        let decl = *self
-            .declared
-            .program
-            .by_node
-            .get(&(self.file, node.head.id))?;
+        let decl = *self.declared.program.by_node.get(&(file, node.head.id))?;
         let Meaning::Function(of) = program.meaning(decl) else {
             return None;
         };

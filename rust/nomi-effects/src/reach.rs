@@ -85,12 +85,17 @@ impl Reach {
         self.packages.extend(required.iter().map(|x| x.key.clone()));
         self.entries.extend(program.entries());
         self.modules.extend(program.modules());
-        add(&mut self.problems, program.list_problems());
+        add(&mut self.problems, program.list_problems(&[]));
         add(&mut self.undetermined, program.undetermined(undetermined));
         for walk in walks {
             self.trees.add(program, &walk);
             self.walks.push((walk.is_tests, walk.calls));
         }
+    }
+
+    /// The calls of each walk, and whether it is of tests.
+    fn held(&self) -> impl Iterator<Item = (bool, &[Charged])> {
+        self.walks.iter().map(|x| (x.0, &x.1[..]))
     }
 
     /// The smallest lists that everything the programs have is within. A
@@ -100,19 +105,18 @@ impl Reach {
         let is_keyed = own.is_some_and(|x| x.modules.is_some() || x.entries_required);
         let modules: Option<Vec<_>> = is_keyed.then(|| self.modules.iter().cloned().collect());
         let entries: Vec<_> = self.entries.iter().cloned().collect();
-        tightest(&self.walks, &entries, modules.as_deref())
+        tightest(self.held(), &entries, modules.as_deref())
     }
 
     /// Each call that `lists` do not allow.
     pub fn refused(&self, lists: &Effects) -> Vec<Refusal<'_>> {
-        let walks = self.walks.iter().map(|x| (x.0, &x.1[..]));
-        let all = refusals(walks, lists, &|x| self.declared.get(x));
+        let all = refusals(self.held(), lists, &|x| self.declared.get(x));
         all.into_iter().map(|x| x.1).collect()
     }
 
     /// The effects of each entry of `[dependencies]`, by its key.
     pub fn of_entries(&self) -> Vec<EntryReach> {
-        let of = tightest(&self.walks, &Vec::from_iter(self.entries.clone()), None);
+        let of = tightest(self.held(), &Vec::from_iter(self.entries.clone()), None);
         let of = of.dependencies.unwrap_or_default();
         let in_tests = |key: &str| of.entries_in_tests.get(key).cloned().unwrap_or_default();
         let entry = |(key, effects): (&String, &Vec<String>)| EntryReach {

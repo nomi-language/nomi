@@ -390,6 +390,7 @@ pub(crate) fn crc32(bytes: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::code_of;
     use crate::wire::List;
 
     const NAME: StrId = StrId(1);
@@ -749,6 +750,52 @@ mod tests {
         let read = decode(&code).unwrap();
         assert_eq!(read, image);
         assert_eq!(encode(&read), code);
+    }
+
+    /// The sample's function in an image that holds everything in another
+    /// place, and says it is somewhere else in the source.
+    fn moved(change: impl Fn(&mut Func)) -> Vec<u8> {
+        let mut image = sample();
+        image.strings.push((*b"a debugger's name").into());
+        let func = &mut image.funcs[0];
+        func.pos = pos(90);
+        let mut blocks: Vec<Block> = func.blocks.iter().cloned().collect();
+        let mut instrs: Vec<Instr> = blocks[0].instrs.iter().cloned().collect();
+        for x in &mut instrs {
+            match x {
+                Instr::Const(x) => x.pos = pos(91),
+                Instr::Subtests(x) => x.name_line = 92,
+                _ => {}
+            }
+        }
+        blocks[0].instrs = instrs.into();
+        blocks[0].stmts = List::NIL;
+        func.blocks = blocks.into();
+        func.vars = vec![Var {
+            name: StrId(3),
+            temp: Temp(1),
+            ty: NAME,
+            scope: pos(93),
+            decl: pos(93),
+        }]
+        .into();
+        change(func);
+        code_of(&image, FUNC)
+    }
+
+    #[test]
+    fn code_that_only_moved_is_the_same() {
+        let was = code_of(&sample(), FUNC);
+        assert!(was == moved(|_| ()));
+        assert!(was != moved(|x| x.next = Temp(301)));
+        assert!(was != moved(|x| x.name = StrId(2)));
+
+        // The name of a local says nothing, and a linkage name does.
+        let mut image = sample();
+        image.symbols[0].name = StrId(2);
+        assert!(was == code_of(&image, FUNC));
+        image.symbols[0].link = NAME;
+        assert!(was != code_of(&image, FUNC));
     }
 
     #[test]

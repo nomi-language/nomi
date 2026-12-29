@@ -2,7 +2,7 @@
 
 use nomi_check::arena::{DeclId, ParamId, TypeId};
 use nomi_check::program::{DeclKind, Program, Shape};
-use nomi_check::types::TypeKind;
+use nomi_check::types::{TypeKind, Types};
 use nomi_syntax::ast::{TypeExpr, TypeKind as Syntax};
 
 /// What a place gives each type parameter.
@@ -12,6 +12,8 @@ pub type Instance = [(ParamId, TypeId)];
 #[derive(Clone, Copy)]
 pub struct Values<'a> {
     pub program: &'a Program,
+    /// Where the types are: the program's own, or a copy of them that has more.
+    pub types: &'a Types,
     /// The type parameters that the place gives a type. Any other is `_`:
     /// its name is of another declaration, and says nothing here.
     pub given: &'a Instance,
@@ -25,6 +27,7 @@ impl<'a> Values<'a> {
     pub fn new(program: &'a Program) -> Values<'a> {
         Values {
             program,
+            types: &program.types,
             given: &[],
             receiver: None,
             widens: false,
@@ -33,6 +36,12 @@ impl<'a> Values<'a> {
 
     pub fn text(&self, ty: TypeId) -> String {
         self.write(ty, true)
+    }
+
+    /// [`Values::text`], where a type parameter that the place gives no type
+    /// has its own name.
+    pub fn named(&self, ty: TypeId) -> String {
+        self.write(ty, false)
     }
 
     fn list(&self, items: &[TypeId], separator: &str, erases: bool) -> String {
@@ -44,7 +53,7 @@ impl<'a> Values<'a> {
     /// erased.
     fn write(&self, ty: TypeId, erases: bool) -> String {
         let program = self.program;
-        match program.types.kind(ty) {
+        match self.types.kind(ty) {
             TypeKind::Param(param) => {
                 if let Some(&(_, given)) = self.given.iter().find(|x| x.0 == *param) {
                     // What is given is of the place, and has none of the

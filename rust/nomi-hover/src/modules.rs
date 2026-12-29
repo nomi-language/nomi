@@ -94,6 +94,15 @@ fn imported(at: At, named: Named, import: &ImportStmt, below: &str, is_path: boo
 /// A module or a directory where its name is used, `users` in
 /// `admin::users.count()`.
 fn used(at: At, named: Named, name: &str) -> String {
+    // A completion offers a module by a path: the end of its import's, or one
+    // that starts with the name of an import.
+    let below = format!("::{name}");
+    let mut modules = at.program.files[at.file].modules.iter();
+    let whole = modules.find(|x| *x.spelled == *name || x.spelled.ends_with(&below));
+    let whole = whole.filter(|_| name.contains("::"));
+    if let Some(import) = whole.and_then(|x| import_of(&at.sources[at.file], x.node)) {
+        return imported(at, named, import, "", false);
+    }
     let line = at.sources[at.file].line(named.pos.line).unwrap_or_default();
     let after = line
         .get(named.pos.col as usize - 1 + name.len()..)
@@ -118,6 +127,10 @@ fn used(at: At, named: Named, name: &str) -> String {
             return used(at, whole, last);
         }
     }
+    let (first, name) = match name.split_once("::") {
+        Some((of, rest)) if first.is_none() => (Some(of), rest),
+        _ => (first, name),
+    };
     let import = || {
         // A block may give the name to a module of its own.
         if let Some(import) = in_a_block(at, named.pos, first.unwrap_or(name)) {

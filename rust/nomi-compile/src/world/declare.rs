@@ -434,14 +434,7 @@ impl<'a> World<'a> {
         let interface = p.impls[id].interface.and_then(|x| p.known.item(x));
         let rename = || match p.made.get(&id) {
             Some(made::Made::Parts { case: Some(case) }) => {
-                let name = p.text(p.decls[*case].name);
-                match name.rsplit('.').next() {
-                    Some("Camel") => Rename::Camel,
-                    Some("Pascal") => Rename::Pascal,
-                    Some("Kebab") => Rename::Kebab,
-                    Some("ScreamingSnake") => Rename::ScreamingSnake,
-                    _ => Rename::Snake,
-                }
+                Rename::of_case(p.text(p.decls[*case].name))
             }
             _ => Rename::Snake,
         };
