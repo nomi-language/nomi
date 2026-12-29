@@ -140,6 +140,11 @@ pub fn parse_all(tokens: &[Token]) -> Result<Vec<Node>, Vec<ParseError>> {
     Err(out)
 }
 
+/// Reads the declarations of a whole file that have no error.
+pub fn parse_sound(tokens: &[Token]) -> Vec<Node> {
+    Parser::new(&paths::join(tokens), false).recovering().0
+}
+
 /// Reads a whole file past its errors.
 pub fn parse_resilient(tokens: &[Token]) -> Recovered {
     let joined = paths::join(tokens);

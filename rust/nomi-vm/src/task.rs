@@ -254,6 +254,11 @@ impl Token {
         self.canceled.has_happened()
     }
 
+    /// Cancels it while nothing waits and nothing is under it.
+    pub(crate) fn cancel_before_a_run(&self) {
+        self.canceled.take();
+    }
+
     pub(crate) fn cancel(self: &Shared<Token>, world: &World) {
         let mut pending = VecDeque::from([self.clone()]);
         while let Some(token) = pending.pop_front() {

@@ -25,6 +25,7 @@ fn whole(b: Build) -> Unit {
         label: String::new(),
         files: FileSystem::disk(None),
         display: None,
+        stopper: Stopper::default(),
     }
 }
 
@@ -631,6 +632,7 @@ fn one_report_covers_every_image_and_follows_what_main_printed() {
             label: String::new(),
             files: FileSystem::disk(None),
             display: None,
+            stopper: Stopper::default(),
         }
     };
     let run = run_tests(

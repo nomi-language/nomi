@@ -12,6 +12,7 @@ use crate::output::Output;
 use crate::program::Program;
 use crate::run::Ran;
 use crate::schedule::Clock;
+use crate::stopper::Stopper;
 use crate::suite::{run_tests, TestFile, Unit};
 
 /// A manifest as it is read.
@@ -86,6 +87,7 @@ impl Listed {
                 label: self.label.clone(),
                 files: FileSystem::disk(self.cwd.clone()),
                 display: None,
+                stopper: Stopper::default(),
             }
         }))
     }

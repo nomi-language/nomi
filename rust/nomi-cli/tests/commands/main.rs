@@ -20,6 +20,10 @@
 //! command runs an executable that one of them wrote, and `put <from> <to>` there
 //! copies a file over another.
 //!
+//! ` ~ ` after a command comes before a step taken while it runs. `put` is one,
+//! `stop` sends it SIGINT, and any other is text that is waited for, on either
+//! stream, after the text waited for before it.
+//!
 //! No request leaves this machine. The packages that a line names are of
 //! `example.com`, for which nothing listens at a port of this machine, and the
 //! package cache and the user's home are directories of the line's own.
@@ -28,12 +32,12 @@ mod programs;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
-use std::io::Write as _;
+use std::io::{Read, Write as _};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
-use std::time::{Duration, SystemTime};
+use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant, SystemTime};
 
 /// Neither command keeps the tests that passed, but in a line that sets this to
 /// nothing, which is a cache in the line's own home.
@@ -161,6 +165,8 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
     }
     let mut out = String::new();
     for command in words.split(" && ") {
+        let mut steps = command.split(" ~ ");
+        let command = steps.next().unwrap_or_default();
         let (command, input) = command.split_once(" < ").unwrap_or((command, ""));
         let mut words = command.split_whitespace().peekable();
         let mut env = vec![HOSTS, ARTIFACTS];
@@ -198,14 +204,23 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         if let Some(mut to) = child.stdin.take() {
             let _ = to.write_all(input.replace("\\n", "\n").as_bytes());
         }
-        let ended = child.wait_with_output()?;
-        let _ = writeln!(
-            out,
-            "{}\n(stderr)\n{}\n(status {:?})",
-            String::from_utf8_lossy(&ended.stdout),
-            String::from_utf8_lossy(&ended.stderr),
-            ended.status.code()
-        );
+        let printed = [Printed::default(), Printed::default()];
+        let [stdout, stderr] = &printed;
+        let (from, to) = (child.stdout.take(), child.stderr.take());
+        let done = std::thread::scope(|scope| {
+            scope.spawn(move || stdout.take(from));
+            scope.spawn(move || stderr.take(to));
+            let done = steps.try_for_each(|x| step(x, &printed, &child, &dir));
+            if done.is_err() {
+                let _ = child.kill();
+            }
+            done
+        });
+        let ended = child.wait()?;
+        done?;
+        let [stdout, stderr] = printed.map(|x| x.text());
+        let code = ended.code();
+        let _ = writeln!(out, "{stdout}\n(stderr)\n{stderr}\n(status {code:?})");
     }
     left(&made, &made, &mut out)?;
     for (path, _) in programs::FILES {
@@ -220,6 +235,71 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         }
     }
     Ok(out)
+}
+
+/// What a command has printed on one of its streams.
+#[derive(Default)]
+struct Printed {
+    octets: Mutex<Vec<u8>>,
+    /// How much of it a step has waited for.
+    waited: AtomicUsize,
+}
+
+impl Printed {
+    fn take(&self, from: Option<impl Read>) {
+        let mut chunk = [0; 4096];
+        let Some(mut from) = from else { return };
+        while let Ok(count @ 1..) = from.read(&mut chunk) {
+            self.octets().extend_from_slice(&chunk[..count]);
+        }
+    }
+
+    fn octets(&self) -> MutexGuard<'_, Vec<u8>> {
+        self.octets.lock().unwrap_or_else(|x| x.into_inner())
+    }
+
+    fn text(&self) -> String {
+        String::from_utf8_lossy(&self.octets()).into_owned()
+    }
+
+    /// Whether it has `text` after what was waited for before.
+    fn has(&self, text: &str) -> bool {
+        let octets = self.octets();
+        let from = self.waited.load(Ordering::Relaxed);
+        let mut places = octets[from..].windows(text.len());
+        let at = places.position(|x| x == text.as_bytes());
+        if let Some(at) = at {
+            self.waited.store(from + at + text.len(), Ordering::Relaxed);
+        }
+        at.is_some()
+    }
+}
+
+/// Takes a step while `child` runs in `dir`.
+fn step(step: &str, printed: &[Printed; 2], child: &Child, dir: &Path) -> std::io::Result<()> {
+    let words: Vec<&str> = step.split_whitespace().collect();
+    match words[..] {
+        ["put", from, to] => std::fs::copy(dir.join(from), dir.join(to)).map(|_| ()),
+        ["stop"] => {
+            let id = child.id().to_string();
+            Command::new("kill")
+                .args(["-INT", &id])
+                .status()
+                .map(|_| ())
+        }
+        _ => {
+            let began = Instant::now();
+            while !printed.iter().any(|x| x.has(step)) {
+                if began.elapsed() > Duration::from_secs(60) {
+                    let [stdout, stderr] = printed.each_ref().map(|x| x.text());
+                    let why = format!("{step:?} was not printed after\n{stdout}\n{stderr}");
+                    return Err(std::io::Error::other(why));
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Ok(())
+        }
+    }
 }
 
 /// Writes the name of each file below `dir` that was not there or has changed,

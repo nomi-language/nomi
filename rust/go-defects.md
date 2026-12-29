@@ -686,6 +686,18 @@ No crate has a place for the rest yet:
   (`discoverProject`), so `ProgramRoots` takes the file for one that nothing
   imports. (`nomi-compile` copies it, in `load::beside`.)
 
+- **`--watch` does not see the repair of a file of which nothing parses.** The
+  same walk passes over an imported file with no declarations, so after an edit
+  that leaves it with a syntax error in its only declaration, it is no longer
+  one of the files that are watched. The watch waits until another file
+  changes. It should run again when the file is repaired. (`nomi-compile`
+  copies it, in `load::beside`.)
+- **A run that computes when `--watch` stops it cleans nothing up.** A file
+  changes or Ctrl-C comes, and what `main` and `boot` deferred does not run,
+  since the fuel that stops the computing is the cleanup's too (`within.go`). It
+  does run for a `main` that waits. It should run for both, as in the Rust
+  engine. What the cleanup prints is shown by neither.
+
 ## The REPL (`nomi-compile`)
 
 - **An interface with a default function cannot be typed.** `lexer.IsComplete`

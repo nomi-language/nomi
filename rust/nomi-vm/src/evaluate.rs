@@ -76,7 +76,7 @@ impl From<Stop> for Stopped {
     fn from(stop: Stop) -> Stopped {
         match stop {
             Stop::Halt(halt) => halt.into(),
-            Stop::OverBudget | Stop::OverTime(_) => Stopped::OverBudget,
+            Stop::OverBudget | Stop::OverTime(_) | Stop::Asked => Stopped::OverBudget,
         }
     }
 }

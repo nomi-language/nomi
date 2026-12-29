@@ -274,6 +274,10 @@
 //! run, whichever task reaches it, with [`Outcome::Unsupported`] when it is reached, and never before. An
 //! image the compiler does not make stops it with [`Outcome::MachineError`].
 //!
+//! Whoever started a run can stop it too, with the [`Stopper`] it gave the run
+//! (`stopper.rs`). That cancels the main line as the program cancels a task,
+//! and then the program shuts down as it does when `main` is over.
+//!
 //! # Holding it to the Go engine
 //!
 //! `tests/records.rs` runs recorded programs and test reports and compares
@@ -364,6 +368,7 @@ mod served;
 mod signals;
 mod slot;
 mod sort;
+mod stopper;
 mod subtests;
 mod suite;
 mod tail;
@@ -391,10 +396,12 @@ pub use inputs::{Input, Inputs};
 pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
-pub use output::{write_standard, Output, Sink};
+pub use output::{drop_standard, write_standard, Output, Sink};
 pub use program::Program;
 pub use record::Record;
 pub use run::{run, run_for_another, run_on, Outcome, Ran, Session};
 pub use schedule::{Clock, Pace};
+pub use signals::hear_command_stops;
+pub use stopper::Stopper;
 pub use suite::{run_tests, run_unit, text_report, Cases, Reports, TestFile, Tested, Unit};
 pub use world::Host;
