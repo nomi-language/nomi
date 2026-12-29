@@ -6,6 +6,13 @@ help test
 help build
 help check
 help fmt
+help add
+help remove
+help update
+help fetch
+help outdated
+help lsp
+help dap
 run --help
 test -h
 help nothing
@@ -23,6 +30,8 @@ repository: test internal/irbuild/testdata/assert_shape.nomi
 repository: test std/duration.nomi
 repository: test std/bitwise.nomi
 repository: test --format json std/bitwise.nomi
+
+repository: test tests/04-scalars-and-text/bitwise_test.nomi --line 194
 
 # test: selection, the report and what it refuses.
 test some_test.nomi
@@ -224,6 +233,60 @@ in many: fmt -w
 # std::compiler.
 run compiles.nomi
 build compiles.nomi && $ compiles
+
+# The servers.
+lsp --help
+lsp --stdin
+dap --help
+dap 1
+dap-terminal
+dap-terminal missing.sock
+
+# Packages: what is on this machine.
+add --help
+add
+add --nothing
+add ./missing
+in one: add ../holding/parts
+in one: add ../holding/parts --as pieces
+in one: add ../holding/parts ../many/b
+in none: add ../empty
+in holding: add ./parts
+in holding: remove parts
+in holding: remove nothing
+in holding: remove
+in holding: update
+in holding: update parts
+in holding: update nothing
+in holding: outdated
+in holding: outdated extra
+in holding: fetch
+fetch holding
+fetch --update holding
+fetch --offline holding
+fetch missing
+fetch empty
+fetch wrong
+fetch --nothing
+
+# Packages: what no server answers for.
+fetch needing
+fetch --offline needing
+fetch locked
+in needing: update
+in needing: outdated
+in one: add example.com/owner/kit@v1.0.0
+run needing
+run --offline needing
+run --offline locked
+in needing: main.nomi
+check needing
+check --offline needing
+check --offline needing --format json
+check --offline locked/main.nomi
+test --offline needing
+build --offline needing
+fmt -l needing
 
 # build.
 build hello.nomi && $ hello a b

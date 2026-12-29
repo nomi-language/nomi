@@ -186,7 +186,8 @@ end
 
 // nomi-vm stands in for the engine, since both read the trailer of an
 // executable. The program reaches no optional family, so `nomi build` appends
-// it to the lean nomi-vm by itself too, and the executables are one.
+// it to the lean nomi-vm by itself too, and the executables are one. The one
+// that uses std::compiler goes to the binary beside the engine that has it.
 func TestRustEngine_BuildsWhatNomiBuildBuilds(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; builds a runner; -short")
@@ -194,15 +195,20 @@ func TestRustEngine_BuildsWhatNomiBuildBuilds(t *testing.T) {
 	dir := filepath.Dir(writeEmbedProject(t))
 	mustWrite(t, filepath.Join(dir, "wrong.nomi"), "fn main()\n  nothing()\nend\n")
 	plain := buildEnv(t.TempDir())
-	vm := filepath.Join(dir, exe("lean-vm"))
-	if b := runProcess(t, plain, dir, "", nomiBin, "build-vm", "--no-network", "-o", vm); b.exit != 0 {
-		t.Fatalf("nomi build-vm: %+v", b)
+	alone := t.TempDir()
+	mustWrite(t, filepath.Join(alone, "compiles.nomi"), compilingProgram)
+	engines := t.TempDir()
+	vm := filepath.Join(engines, exe("lean-vm"))
+	for out, variant := range map[string]string{vm: "--no-network", filepath.Join(engines, exe("nomi-engine-compiler")): "--compiler"} {
+		if b := runProcess(t, plain, dir, "", nomiBin, "build-vm", variant, "-o", out); b.exit != 0 {
+			t.Fatalf("nomi build-vm %s: %+v", variant, b)
+		}
 	}
 	env := append(plain, "NOMI_ENGINE=rust", "NOMI_ENGINE_BIN="+vm)
-	build := func(env []string, out string) []byte {
+	build := func(env []string, dir, source, out string) []byte {
 		t.Helper()
-		if b := runProcess(t, env, dir, "", nomiBin, "build", "main.nomi", "-o", out); b.exit != 0 {
-			t.Fatalf("nomi build -o %s: %+v", out, b)
+		if b := runProcess(t, env, dir, "", nomiBin, "build", source, "-o", out); b.exit != 0 {
+			t.Fatalf("nomi build %s -o %s: %+v", source, out, b)
 		}
 		data, err := os.ReadFile(filepath.Join(dir, out))
 		if err != nil {
@@ -210,8 +216,10 @@ func TestRustEngine_BuildsWhatNomiBuildBuilds(t *testing.T) {
 		}
 		return data
 	}
-	if !bytes.Equal(build(env, exe("on")), build(plain, exe("off"))) {
-		t.Error("with NOMI_ENGINE_BIN naming nomi-vm, `nomi build` does not write the executable it writes by itself")
+	for _, of := range [][2]string{{dir, "main.nomi"}, {alone, "compiles.nomi"}} {
+		if !bytes.Equal(build(env, of[0], of[1], exe("on")), build(plain, of[0], of[1], exe("off"))) {
+			t.Errorf("with NOMI_ENGINE_BIN naming nomi-vm, `nomi build %s` does not write the executable it writes by itself", of[1])
+		}
 	}
 	want := runProcess(t, plain, dir, "", nomiBin, "build", "wrong.nomi")
 	if got := runProcess(t, env, dir, "", nomiBin, "build", "wrong.nomi"); got != want || got.exit != 1 {
@@ -219,13 +227,15 @@ func TestRustEngine_BuildsWhatNomiBuildBuilds(t *testing.T) {
 	}
 }
 
+const compilingProgram = "import std::compiler\n\nfn main()\n  _ = compiler.check(\"\")\nend\n"
+
 func TestRustEngine_RefusesInOneLine(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "main.nomi"), "fn main()\n  ()\nend\n")
-	mustWrite(t, filepath.Join(dir, "compiles.nomi"), "import std::compiler\n\nfn main()\n  _ = compiler.check(\"\")\nend\n")
+	mustWrite(t, filepath.Join(dir, "compiles.nomi"), compilingProgram)
 	env := engineEnv(t)
 	for _, tc := range []struct {
 		env  []string
@@ -244,7 +254,7 @@ func TestRustEngine_RefusesInOneLine(t *testing.T) {
 		{nil, []string{"build", "main.nomi", "--web"}, "nomi build: the Rust engine does not support --web; unset NOMI_ENGINE to use it"},
 		{nil, []string{"build", "main.nomi", "--no-vm"}, "nomi build: the Rust engine does not support --no-vm; unset NOMI_ENGINE to use it"},
 		{nil, []string{"build", "main.nomi", "--target", "wasip1/wasm"}, "nomi build: the Rust engine does not support --target wasip1/wasm; unset NOMI_ENGINE to use it"},
-		{nil, []string{"build", "compiles.nomi"}, "nomi build: the Rust engine does not support a program that uses std::compiler; unset NOMI_ENGINE to use it"},
+		{nil, []string{"build", "compiles.nomi"}, "nomi build: no " + exe("nomi-engine-compiler") + " in " + filepath.Dir(testBin) + ", which a program that uses std::compiler needs"},
 		{nil, []string{"build-vm"}, "nomi build-vm: the Rust engine does not support a runner with no program; unset NOMI_ENGINE to use it"},
 		{[]string{"NOMI_ENGINE=go"}, []string{"run", "main.nomi"}, "nomi run: NOMI_ENGINE=go names no engine; use NOMI_ENGINE=rust, or leave it unset"},
 		{[]string{"NOMI_ENGINE_BIN=nomi-no-such-engine"}, []string{"run", "main.nomi"}, "nomi run: NOMI_ENGINE_BIN=nomi-no-such-engine: " + exec.ErrNotFound.Error()},

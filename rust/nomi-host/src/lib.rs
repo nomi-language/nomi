@@ -51,7 +51,8 @@
 //! takes requests off its connections and `reply` frames what answers them;
 //! `client` follows redirects, `pool` keeps its connections, `proxy` has the
 //! ones it goes through, `flight` is one of its requests and `trace` what it
-//! tells of them. `handshake` opens a WebSocket and `websocket` carries its
+//! tells of them. `get` asks for a page over it for a caller that is no program.
+//! `handshake` opens a WebSocket and `websocket` carries its
 //! frames. `http` has the functions of `http/host` that open no connection,
 //! with `cookie` and the `jar` a client keeps cookies in, `mime` for headers,
 //! `sniff` for what kind of file octets are, `router` for Go's `ServeMux`,
@@ -114,6 +115,7 @@ mod dynamic;
 mod encoding;
 mod files;
 mod flight;
+mod get;
 mod gotime;
 mod handshake;
 mod hash;
@@ -178,6 +180,7 @@ pub use ask::{Ask, Wants};
 pub use canvas::Display;
 pub use compiler::{compile_with, Compiler, Diagnostic, Project, Runs, Texts};
 pub use files::FileSystem;
+pub use get::{get, Page};
 pub use nomi_locale::Data as Locales;
 pub use nomi_phrase::Tables as PhraseTables;
 pub use processes::Fake as FakeProcesses;

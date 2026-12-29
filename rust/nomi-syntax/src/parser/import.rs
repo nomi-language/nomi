@@ -2,6 +2,7 @@
 
 use super::comments::{add_leading, ListComments};
 use super::*;
+use crate::lexer::lex;
 
 /// The names between an import's braces.
 #[derive(Default)]
@@ -19,6 +20,27 @@ fn name_of(segment: &Node) -> &str {
         NodeKind::TypeIdent(x) => &x.name,
         _ => "",
     }
+}
+
+/// The first name of each import in `text`, a source that may not parse whole,
+/// and the import's line.
+pub fn imported(text: &str) -> Vec<(u32, String)> {
+    let first = |line: u32, import: &ImportStmt| {
+        let name = import.module_path.first().map(name_of)?;
+        (!name.is_empty()).then(|| (line, name.to_string()))
+    };
+    let mut out = Vec::new();
+    for node in parse_resilient(&lex(text.as_bytes())).nodes {
+        match &node.kind {
+            NodeKind::ImportStmt(x) => out.extend(first(node.pos().line, x)),
+            NodeKind::ImportBlock(x) => {
+                let entries = x.entries.iter();
+                out.extend(entries.filter_map(|x| first(x.pos().line, &x.kind)));
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 fn joined(segments: &[Node]) -> String {

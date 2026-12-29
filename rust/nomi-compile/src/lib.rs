@@ -13,8 +13,8 @@
 //! before a run, and `texts` what a failed `check` prints of its operands.
 //! `records` words what a run of tests came to, for a tool that reads it.
 //!
-//! [`command`] is the `nomi` command over these: it finds a program, compiles
-//! it, and runs it, tests it or writes it as an executable. [`compiler`] is
+//! [`command`] has the commands of `nomi` over these: they find a program,
+//! compile it, and run it, test it or write it as an executable. [`compiler`] is
 //! what a program that runs reaches through `std::compiler`.
 //!
 //! The adapter decides nothing. What neither the syntax nor the checker says
