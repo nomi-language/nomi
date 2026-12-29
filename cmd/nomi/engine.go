@@ -110,15 +110,6 @@ func buildBeyondTheEngine(b buildArgs) string {
 	return ""
 }
 
-// programBeyondTheEngine names what a program reaches that the Rust engine
-// has none of, or is "".
-func programBeyondTheEngine(kept keptBuild) string {
-	if kept.UsesCompiler {
-		return "a program that uses std::compiler"
-	}
-	return ""
-}
-
 // testFilesOn runs every case of files on engine, each for at most limit when
 // it is not zero, and the engine prints the report, with what this process's
 // says of a file that does not load. It reads and writes no stored pass. An

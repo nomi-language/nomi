@@ -8,16 +8,16 @@ use std::time::Duration;
 use nomi_check::diagnostic::Diagnostic;
 use nomi_host::FileSystem;
 use nomi_regex::Regex;
-use nomi_report::{Case, Counts, LoadFailure, Reporter};
+use nomi_report::{Blocked, Case, Counts, LoadFailure, Reporter};
 use nomi_text::quote::quote;
 use nomi_vm::{run_unit, write_standard, Cases, Clock, Program, Standard, Unit};
 
 use super::files::{self, shown};
-use super::program::{checked, read, read_std, warn, Unmade};
+use super::program::{checked, read, read_std, test_called, warn, Missing, Unmade};
 use super::{is_flag, refused, unknown_flag, Ended, Words};
 use crate::cases::{listed, nearest, on_line, Place};
 use crate::load::test_directory;
-use crate::records;
+use crate::{lines, records};
 
 pub const USAGE: &str = "usage: nomi test [path] [--line N] [--run <regexp>] [--reaching <file>:<line>] [--format text|json] [--timeout <duration>] [--all | --changed] [--watch]";
 
@@ -214,13 +214,12 @@ fn none_on_line(file: &Path, line: i64) -> Option<String> {
 }
 
 pub fn test(args: &[String]) -> Ended {
-    let args: Vec<String> = args.iter().filter(|x| *x != "--offline").cloned().collect();
     let Options {
         path,
         mut of,
         is_json,
         limit,
-    } = options(&args)?;
+    } = options(args)?;
     if std::env::var_os("NOMI_ENV").is_none() {
         std::env::set_var("NOMI_ENV", "test");
     }
@@ -310,10 +309,8 @@ fn run_file(
         return Ok((places, Cases::default()));
     }
     let only = (!of.is_all()).then(|| places.iter().map(|x| x.0.clone()).collect());
-    let image = checked
-        .image(&|x| shown(x))?
-        .bytes()
-        .map_err(Unmade::Other)?;
+    let (image, missing) = checked.image(&|x| shown(x))?;
+    let image = image.bytes().map_err(Unmade::Other)?;
     let stopped = |outcome: nomi_vm::Outcome| {
         let why = outcome.end().1;
         Unmade::Gap(why.unwrap_or_else(|| "the engine ended before the tests did".into()))
@@ -327,7 +324,37 @@ fn run_file(
         display: None,
     };
     let ran = run_unit(&unit, only, limit, u64::MAX, Clock::Real);
-    ran.map(|ran| (places, ran)).map_err(|x| stopped(x.outcome))
+    let mut ran = ran.map_err(|x| stopped(x.outcome))?;
+    ran.cases = with_missing(ran.cases, &places, &missing);
+    Ok((places, ran))
+}
+
+/// `ran` and, blocked, each test of `places` that the image has no body of,
+/// in the order that the file has them.
+fn with_missing(ran: Vec<Case>, places: &[(String, Place)], missing: &[Missing]) -> Vec<Case> {
+    if missing.is_empty() {
+        return ran;
+    }
+    let mut ran = ran.into_iter().peekable();
+    let mut out = Vec::new();
+    for (name, _) in places {
+        while let Some(case) = ran.next_if(|x| x.name == *name) {
+            out.push(case);
+        }
+        let called = test_called(name);
+        if let Some(it) = missing.iter().find(|x| x.what == called) {
+            out.push(Case {
+                name: name.clone(),
+                blocked: Some(Blocked {
+                    why: lines(std::slice::from_ref(&it.error)),
+                    line: Some(it.error.pos.line),
+                }),
+                ..Case::default()
+            });
+        }
+    }
+    out.extend(ran);
+    out
 }
 
 /// The report, as text or as a JSON object for each line.

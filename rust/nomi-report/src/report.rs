@@ -6,7 +6,15 @@ use nomi_text::diff::paint;
 use crate::failure::Failure;
 use crate::layout::{line, style, write_failure_body};
 
-/// One test that ran.
+/// Why the engine could not run a test.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Blocked {
+    pub why: String,
+    /// The line of the test's own file that it is about, when it is of one.
+    pub line: Option<u32>,
+}
+
+/// One test that ran, or was to run.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Case {
     pub name: String,
@@ -18,7 +26,7 @@ pub struct Case {
     pub rows: usize,
     /// Why the engine could not run it, when it could not. Then it neither
     /// passed nor failed.
-    pub blocked: Option<String>,
+    pub blocked: Option<Blocked>,
 }
 
 /// How many cases a test counts as, and how many of them failed: each
@@ -160,7 +168,7 @@ impl<'a> Reporter<'a> {
             let name = case_label(file, &case.name);
             let failure = case.failure.as_ref();
             match &case.blocked {
-                Some(why) => self.blocked(&name, std::slice::from_ref(why), &case.output),
+                Some(x) => self.blocked(&name, std::slice::from_ref(&x.why), &case.output),
                 None => {
                     let count = CaseCount::new(case.rows, failure);
                     self.result(&name, failure, &case.output, count);

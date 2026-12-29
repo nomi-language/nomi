@@ -43,8 +43,6 @@ fn options(args: &[String]) -> Result<Options, String> {
     while let Some(word) = words.next() {
         let needs = || format!("nomi build: {word} needs a value\n{USAGE}");
         match word {
-            // Nothing is ever fetched here.
-            "--offline" => continue,
             "--all-calls" => all_calls = true,
             "--web" => web = true,
             "--no-vm" => no_vm = true,
@@ -172,7 +170,7 @@ pub fn build(args: &[String]) -> Ended {
         return failed(program::Unmade::Errors(refused_by_a_build));
     }
     let image = match checked.image(&name) {
-        Ok(image) => image,
+        Ok((image, _)) => image,
         Err(why) => return failed(why),
     };
     // Only the image of a program that uses std::compiler names a root.
