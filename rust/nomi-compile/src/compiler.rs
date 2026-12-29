@@ -678,6 +678,87 @@ mod tests {
     }
 
     #[test]
+    fn an_update_takes_its_arguments_in_order_and_shows_what_changed() {
+        let disk = Disk::new("update");
+        let source = r#"import
+    std::io
+    std::testing
+    std::assertions.AssertionFailure
+end
+
+struct Pair
+    a: Int
+    b: Int
+end
+
+struct Wrap
+    n: Int
+    p: Pair
+end
+
+fn said(n: Int) -> Int
+    io.print("said ${n}")
+    n
+end
+
+fn start() -> Wrap
+    io.print("start")
+    Wrap{n: 1, p: Pair{a: 1, b: 2}}
+end
+
+fn shows(checked: Result<Bool, AssertionFailure>)
+    case checked
+        Ok(_)  -> io.print("ok")
+        Err(x) -> io.print(AssertionFailure.format(x))
+    end
+end
+
+fn main()
+    w = start()
+
+    shows(testing.check(Struct.update(w, {p: {.., a: 5}, n: old + 1}) == w))
+    shows(testing.check(Struct.update(w, {n: 5}) == w))
+
+    first = Struct.update(updates: {p: Pair{a: 0, b: said(2)}, n: said(3)}, original: start())
+    io.print("${first.n} ${first.p.b}")
+    held = Struct.update(updates: {n: old + said(6), p: Pair{a: said(5), b: 0}}, original: start())
+    io.print("${held.n} ${held.p.a}")
+end
+"#;
+        let want = r#"start
+line 37: check failed
+  check Struct.update(w, {p: {.., a: 5}, n: old + 1}) == w
+  values:
+    w
+      = Wrap{n: 1, p: Pair{a: 1, b: 2}}
+    {p: {.., a: 5}, n: old + 1}
+      = {n: 2, p: Pair{a: 5, b: 2}}
+    Struct.update(w, {p: {.., a: 5}, n: old + 1})
+      = Wrap{n: 2, p: Pair{a: 5, b: 2}}
+    w
+      = Wrap{n: 1, p: Pair{a: 1, b: 2}}
+line 38: check failed
+  check Struct.update(w, {n: 5}) == w
+  values:
+    w
+      = Wrap{n: 1, p: Pair{a: 1, b: 2}}
+    Struct.update(w, {n: 5})
+      = Wrap{n: 5, p: Pair{a: 1, b: 2}}
+    w
+      = Wrap{n: 1, p: Pair{a: 1, b: 2}}
+said 2
+said 3
+start
+3 2
+said 5
+start
+said 6
+7 5
+"#;
+        assert_eq!(disk.run(source), Ok(want.into()));
+    }
+
+    #[test]
     fn a_file_of_the_project_runs_with_the_environment_it_is_given() {
         let disk = Disk::new("file");
         disk.write(

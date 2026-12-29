@@ -223,6 +223,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
 ## Test reports (`nomi-report`, `nomi-vm`)
 
 - `assert holds?(even?, 3)` prints a useless row, `even? = <func: even?>`.
+- An assertion's row for a named argument of `Struct.update` has the name in
+  it, `updates: {n: 5}`, where the row of any other call has the value alone.
+  (`nomi-build` leaves the name out.)
 - A `subtests` row whose helper runs its own `subtests` reports "2 of 2
   subtests failed" and none of the inner rows.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
