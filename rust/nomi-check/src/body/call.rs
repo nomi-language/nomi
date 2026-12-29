@@ -122,7 +122,7 @@ impl<'a> Checker<'_, 'a> {
         if let NodeKind::SelfExpr(_) = &x.func.kind {
             return self.self_call(node, x);
         }
-        let callee = self.callee(&x.func, x.args.len());
+        let callee = self.callee(x, false);
         let args = x.args.iter();
         let args: Vec<Arg<'a>> = args
             .map(|node| Arg {
@@ -153,8 +153,12 @@ impl<'a> Checker<'_, 'a> {
         found.ty
     }
 
-    /// What `func` calls with `count` arguments.
-    pub(super) fn callee(&mut self, func: &'a Node, count: usize) -> Called<'a> {
+    /// What `x` calls, which a pipe may give one more argument.
+    pub(super) fn callee(&mut self, x: &'a ast::Call, piped: bool) -> Called<'a> {
+        let func = &*x.func;
+        // A value has no names for its parameters.
+        let named = |x: &Node| matches!(x.kind, NodeKind::NamedArg(_));
+        let count = (!x.args.iter().any(named)).then(|| x.args.len() + usize::from(piped));
         let before = self.program().diagnostics.len();
         if let Some(mut callee) = self.callee_at(func, count) {
             if let NodeKind::SelfExpr(_) = &func.kind {
@@ -245,8 +249,9 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// What `func` calls, and the type of the name that says so.
-    fn callee_at(&mut self, func: &'a Node, count: usize) -> Option<Callee<'a>> {
+    /// What `func` calls, and the type of the name that says so. One of no
+    /// known type is a function of `count` arguments, when that is given.
+    fn callee_at(&mut self, func: &'a Node, count: Option<usize>) -> Option<Callee<'a>> {
         if let NodeKind::DotVariant(x) = &func.kind {
             let ty = self.dot_variant(func.head.pos, &x.name);
             self.record(func, ty);
@@ -286,13 +291,13 @@ impl<'a> Checker<'_, 'a> {
     }
 
     /// A value that is called.
-    fn callee_value(&mut self, ty: TypeId, count: usize) -> Option<Callee<'a>> {
+    fn callee_value(&mut self, ty: TypeId, count: Option<usize>) -> Option<Callee<'a>> {
         let mut ty = self.resolved(ty);
         if let Some(inner) = self.inner_of(ty) {
             ty = self.resolved(inner);
         }
         if let TypeKind::Var(_) = self.kind(ty) {
-            let params: Vec<TypeId> = (0..count).map(|_| self.hole()).collect();
+            let params: Vec<TypeId> = (0..count?).map(|_| self.hole()).collect();
             let ret = self.hole();
             let f = self.program().types.func(&params, ret);
             self.unify(Mode::Same, ty, f);
@@ -370,7 +375,7 @@ impl<'a> Checker<'_, 'a> {
             }
             Meaning::Once(_) => {
                 let ty = self.once_type(decl)?;
-                return self.callee_value(ty, 0);
+                return self.callee_value(ty, Some(0));
             }
             Meaning::Unknown => return None,
         };

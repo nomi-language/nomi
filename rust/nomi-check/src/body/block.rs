@@ -592,7 +592,7 @@ impl<'a> Checker<'_, 'a> {
             let exits = self.body.exits.replace(Vec::new());
             let ty = self.expr(setup);
             let left = std::mem::replace(&mut self.body.exits, exits).unwrap_or_default();
-            if let Some(ty) = self.result_of(ty, left) {
+            if let Some(ty) = self.result_of(setup.head.pos, ty, left) {
                 context = ty;
             }
         }

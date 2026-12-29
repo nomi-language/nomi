@@ -159,6 +159,13 @@ impl<'a> Checker<'_, 'a> {
 
     // Names.
 
+    /// The type parameter that `name` is before a `.`.
+    fn type_param(&self, name: Name) -> Option<ParamId> {
+        let mut others = self.body.qualifiers.iter().rev();
+        let other = || others.find(|x| x.0 == name).map(|x| x.1);
+        self.body.env.param(name).or_else(other)
+    }
+
     /// What `node`, a name with or without a qualifier, stands for. `callee`
     /// is whether it is about to be called.
     pub(super) fn reference(&mut self, node: &'a Node, callee: bool) -> Reference {
@@ -167,7 +174,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Ident(x) => self.name(pos, &x.name, callee),
             NodeKind::TypeIdent(x) => {
                 let name = self.intern(&x.name);
-                if let Some(param) = self.body.env.param(name) {
+                if let Some(param) = self.type_param(name) {
                     self.used(pos, Means::Param(param), None);
                     if let Some(problem) = self.declared.unsaid(&self.body.env, param) {
                         self.problem(pos, problem);
@@ -760,7 +767,7 @@ impl<'a> Checker<'_, 'a> {
             },
             NodeKind::TypeIdent(x) => {
                 let name = self.intern(&x.name);
-                if let Some(param) = self.body.env.param(name) {
+                if let Some(param) = self.type_param(name) {
                     let before = self.program().diagnostics.len();
                     let ty = self.reference(node, true).ty;
                     self.record(node, ty);
@@ -774,6 +781,14 @@ impl<'a> Checker<'_, 'a> {
                         return self.type_owner(node, pos, decl);
                     }
                 }
+                // A constructor has no fields, whatever its type is made with.
+                let found = self.reference(node, false);
+                let ty = match found.ty.map(|x| self.kind(x)) {
+                    Some(TypeKind::Func(_)) => found.ty,
+                    _ => self.instantiated(node, found),
+                };
+                self.record(node, ty);
+                return Owner::Value(ty);
             }
             NodeKind::FieldAccess(x) => {
                 if let Owner::Module(file) = self.module_owner(&x.object) {
@@ -1492,12 +1507,16 @@ impl<'a> Checker<'_, 'a> {
             opening.met = takes.params.iter().copied().zip(given).collect();
         }
         let interface = self.program().decls[decl].parent;
+        let of = interface.and_then(|x| self.program().type_decl(x));
+        // The impl that the use reaches says what an interface's are.
+        let said = of.map_or(Vec::new(), |x| x.params.clone());
         self.past_makers(&mut opening, interface, &wheres);
         self.solve_bounds(&opening, &wheres);
         self.refers(node, found, Some((Some(&opening), asked.params.len())));
         let vars = opening.params.iter().zip(&opening.vars);
         let vars: Vec<(ParamId, TypeId)> = vars.map(|(&x, &var)| (x, var)).collect();
-        let unsolved = vars.into_iter().filter(|&(param, var)| {
+        let unsolved = vars.into_iter().filter(|x| !said.contains(&x.0));
+        let unsolved = unsolved.filter(|&(param, var)| {
             self.program().types.mentions(generic, param) && self.unsolved(Some(var))
         });
         let unsolved: Vec<ParamId> = unsolved.map(|x| x.0).collect();

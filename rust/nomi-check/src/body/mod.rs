@@ -340,6 +340,10 @@ struct Body<'a> {
     function: Option<DeclId>,
     /// The interface's function whose default body this is.
     member: Option<DeclId>,
+    /// The parameters of the type whose field's default this is. They qualify
+    /// a function, as in `T.zero()`, and are types of their own to no
+    /// annotation in it, since the default stands for every use of the type.
+    qualifiers: Vec<(Name, ParamId)>,
     /// The `derive` whose parts are being checked, as written.
     derive: Option<String>,
     /// The type whose rule this is.
@@ -393,6 +397,7 @@ impl Body<'_> {
             interface: None,
             function: None,
             member: None,
+            qualifiers: Vec::new(),
             derive: None,
             ruled: None,
             stage_params: Vec::new(),

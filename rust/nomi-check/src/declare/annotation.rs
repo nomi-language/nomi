@@ -179,6 +179,9 @@ impl Declaring<'_> {
                         Some(self.program.types.param(param))
                     }
                     None => {
+                        if let Some(interface) = env.interface {
+                            self.used(env.file, pos, Means::Decl(interface));
+                        }
                         self.report(env.file, pos, 0, Problem::SelfOutsideInterface);
                         None
                     }

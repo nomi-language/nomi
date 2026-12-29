@@ -440,6 +440,16 @@ impl<'a> Coherence<'_, 'a> {
         tree.iter().find(|x| x.head.id == block.node)
     }
 
+    /// Whether `block` is an impl of what nothing declares, which gives the
+    /// type no functions.
+    fn of_unknown(&self, block: &Impl) -> bool {
+        block.origin == ImplOrigin::Block
+            && self.node(block).is_some_and(|node| match &node.kind {
+                NodeKind::ImplBlock(x) => x.interface.is_some(),
+                _ => false,
+            })
+    }
+
     /// Where an error about an impl is.
     fn pos(&self, block: &Impl) -> Pos {
         let derived = self.node(block).and_then(|node| match &node.kind {
@@ -616,8 +626,7 @@ impl<'a> Coherence<'_, 'a> {
         let mut own: Vec<(DeclId, DeclId)> = Vec::new();
         for id in self.own() {
             let block = self.block(id);
-            // An impl of what nothing declares gives the type no functions.
-            let types = block.interface.is_none() && block.origin != ImplOrigin::Block;
+            let types = block.interface.is_none() && !self.of_unknown(block);
             let Some(ty) = block.receiver.filter(|_| types) else {
                 continue;
             };

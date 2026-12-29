@@ -623,8 +623,15 @@ impl<'a> Checker<'_, 'a> {
             let place = Closed::Once(c.name_of(decl));
             let ty = c.closed_to(place, |c| c.expr(&x.value));
             c.decided(node.head.pos, &x.name, ty);
-            let ty = ty.map(|ty| c.once_range_type(&x.value, ty));
-            ty.map(|ty| c.closed(ty))
+            let ty = c.once_range_type(&x.value, ty?);
+            // What is reported to be open is known to no use of it.
+            if c.wholly_open(ty) {
+                let ty = c.resolved(ty);
+                return Some(c.program().types.map(ty, &mut |types, x| {
+                    matches!(types.kind(x), TypeKind::Var(_)).then(|| types.unknown())
+                }));
+            }
+            Some(c.closed(ty))
         });
         self.working.pop();
         self.program().set_meaning(decl, Meaning::Once(ty?));
@@ -773,7 +780,7 @@ impl<'a> Checker<'_, 'a> {
         let env = self.declared.outer_env(own);
         closer.calls = self.in_body(env, |c| {
             let before = c.point();
-            let callee = c.callee(&call.func, call.args.len());
+            let callee = c.callee(call, false);
             let decl = callee.ok().and_then(|x| x.decl);
             c.back_to(before);
             decl
@@ -888,11 +895,10 @@ impl<'a> Checker<'_, 'a> {
             holder = self.program().decls[of].parent;
         }
         let shown: Box<str> = shown.into();
-        // A default stands for every use of the type, so that no annotation in
-        // it names the type's parameters.
         let mut env = self.declared.env(owner);
-        env.params.clear();
+        let qualifiers = std::mem::take(&mut env.params);
         self.in_body(env, |c| {
+            c.body.qualifiers = qualifiers;
             for (slot, (written, field)) in fields.iter().zip(of).enumerate() {
                 if let Some(default) = &written.kind.default {
                     let place = ("field", &*written.kind.name, written.head.pos);

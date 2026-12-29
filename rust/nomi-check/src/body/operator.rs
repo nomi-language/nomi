@@ -1173,7 +1173,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn pipe_call(&mut self, stage: &'a Node, x: &'a ast::Call, left: &'a Node, want: Ty) -> Ty {
-        let callee = self.callee(&x.func, x.args.len() + 1);
+        let callee = self.callee(x, true);
         let mut args = vec![Arg {
             node: left,
             checked: None,

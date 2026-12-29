@@ -41,7 +41,12 @@ impl<'a> Checker<'_, 'a> {
     /// which may not be that.
     pub(super) fn expr_as(&mut self, node: &'a Node, want: TypeId) -> Ty {
         let want = self.resolved(want);
-        let outer = self.body.expected.replace(want);
+        let outer = self.body.expected;
+        // A place whose type nothing declares asks for what the one around it
+        // does.
+        if *self.kind(want) != TypeKind::Unknown {
+            self.body.expected = Some(want);
+        }
         self.depth += 1;
         let ty = self.expr_kind_as(node, want);
         self.depth -= 1;
@@ -117,7 +122,10 @@ impl<'a> Checker<'_, 'a> {
                 self.std(Item::Bool, &[])
             }
             NodeKind::Ascription(x) => {
-                let ty = self.annotated(&x.ty)?;
+                let Some(ty) = self.annotated(&x.ty) else {
+                    self.expr(&x.value);
+                    return None;
+                };
                 self.same_type(node, &x.value, &x.ty, ty);
                 let have = self.expr_as(&x.value, ty);
                 if let Some(have) = have {
