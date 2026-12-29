@@ -9,14 +9,12 @@
 //! [`Walks`] finds what code reaches: the calls in it, the functions and
 //! lambdas it passes to them, and those that what it calls may give back.
 
-use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use nomi_syntax::ast::{
     AttachedTest, Binding, Call as WrittenCall, FieldAccess, FuncDef, Ident, Lambda, ListLit, Node,
     NodeId, NodeKind, StructLit, TestDecl, TupleLit, TypeIdent,
 };
-use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, LocalId};
@@ -24,9 +22,10 @@ use crate::declare::{Declaring, Part};
 use crate::diagnostic::Problem;
 use crate::elaborate::{Call, Reach};
 use crate::program::{DeclKind, Means, Program};
+use crate::table::{HashMap, HashSet};
 
 use super::entry::is_entry_boot;
-use super::{at_block, every, At, Rules, Site};
+use super::{at_block, At, Rules, Site};
 
 /// A read of an application's field that no `boot` stands behind.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -107,7 +106,7 @@ impl Unbooted {
 /// entry gives.
 pub(crate) fn apps(declared: &mut Declaring<'_>) {
     let files: Vec<FileId> = declared.sources.ids().collect();
-    let mut found = HashSet::new();
+    let mut found = HashSet::default();
     for file in files {
         let boot = Rules { declared, file }.entry_boot();
         found.extend(boot.and_then(|x| x.app));
@@ -149,7 +148,7 @@ impl<'a> Found<'_, 'a> {
     fn item(&mut self, node: &'a Node) {
         let mut attached = Vec::new();
         At::node(node).below(&mut |x| {
-            if let (Some(head), Some(test)) = (x.head, cast::<AttachedTest>(x.shape)) {
+            if let (Some(head), Some(test)) = (x.head, x.cast::<AttachedTest>()) {
                 attached.push((head.pos, at_block(&test.body)));
             }
         });
@@ -295,7 +294,7 @@ impl<'a> Walks<'a> {
         let mut own = Walk::new(self, declared);
         own.enter(file, code);
         let own = own.ran;
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         let mut out = Vec::new();
         let mut take = |ran: &Ran| {
             for (file, node, read) in &ran.reads {
@@ -307,7 +306,7 @@ impl<'a> Walks<'a> {
         take(&own);
         let mut calls = own.calls;
         let mut next = 0;
-        let mut visited = HashSet::new();
+        let mut visited = HashSet::default();
         while let Some(&decl) = calls.get(next) {
             next += 1;
             if visited.insert(decl) {
@@ -342,10 +341,9 @@ impl<'a> Walks<'a> {
 impl<'a> Placed<'a> {
     fn of(declared: &Declaring<'a>, file: FileId) -> Placed<'a> {
         let program = &*declared.program;
-        let sources = declared.sources;
         let mut out = Placed::default();
-        every(&sources[file].tree, &mut |at| {
-            if let (Some(head), Some(x)) = (at.head, cast::<Binding>(at.shape)) {
+        for at in declared.nodes(file).iter() {
+            if let (Some(head), Some(x)) = (at.head, at.cast::<Binding>()) {
                 out.values.insert(head.pos, &*x.value);
             }
             let (used, name) = match Site::of(at) {
@@ -362,7 +360,7 @@ impl<'a> Placed<'a> {
             if let (Some(decl), Some(name)) = (used.and_then(|x| program.answering(x)), name) {
                 out.reached.insert(name, decl);
             }
-        });
+        }
         out
     }
 }
@@ -417,22 +415,22 @@ impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
     /// Goes over `at` and what is in it, but for the functions and lambdas
     /// it holds, which run where something calls them.
     fn run(&mut self, file: FileId, at: At<'a>) {
-        if cast::<FuncDef>(at.shape).is_some() || cast::<Lambda>(at.shape).is_some() {
+        if at.cast::<FuncDef>().is_some() || at.cast::<Lambda>().is_some() {
             return;
         }
-        if cast::<FieldAccess>(at.shape).is_some() {
+        if at.cast::<FieldAccess>().is_some() {
             self.read(file, at);
         }
-        if let Some(call) = cast::<WrittenCall>(at.shape) {
+        if let Some(call) = at.cast::<WrittenCall>() {
             let func = At::node(&call.func);
-            self.follow(file, func, &mut HashSet::new());
+            self.follow(file, func, &mut HashSet::default());
             // A variant keeps what it is given and runs none of it.
             let program = &*self.declared.program;
             let of = self.means(file, func);
             let holds =
                 matches!(of, Some(Means::Decl(x)) if program.decls[x].kind == DeclKind::Variant);
             for arg in call.args.iter().filter(|_| !holds) {
-                self.follow(file, At::node(arg), &mut HashSet::new());
+                self.follow(file, At::node(arg), &mut HashSet::default());
             }
         }
         at.below(&mut |x| self.run(file, x));
@@ -469,11 +467,11 @@ impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
     /// Goes over what running the value `at` may run. `seen` holds the names
     /// followed on the way.
     fn follow(&mut self, file: FileId, at: At<'a>, seen: &mut HashSet<Named>) {
-        if let Some(x) = cast::<Lambda>(at.shape) {
+        if let Some(x) = at.cast::<Lambda>() {
             self.enter(file, at_block(&x.body));
             return;
         }
-        if let Some(x) = cast::<WrittenCall>(at.shape) {
+        if let Some(x) = at.cast::<WrittenCall>() {
             self.given_back(file, At::node(&x.func), seen);
             return;
         }
@@ -483,7 +481,7 @@ impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
         }
         let means = match self.means(file, at) {
             None | Some(Means::Field { .. }) => {
-                if let Some(x) = cast::<FieldAccess>(at.shape) {
+                if let Some(x) = at.cast::<FieldAccess>() {
                     self.follow(file, At::node(&x.object), seen);
                 }
                 return;
@@ -527,8 +525,8 @@ impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
     }
 
     fn held(&mut self, file: FileId, at: At<'a>, seen: &mut HashSet<Named>) {
-        let is_name = cast::<Ident>(at.shape).is_some() || cast::<TypeIdent>(at.shape).is_some();
-        let runs = cast::<Lambda>(at.shape).is_some() || cast::<WrittenCall>(at.shape).is_some();
+        let is_name = at.cast::<Ident>().is_some() || at.cast::<TypeIdent>().is_some();
+        let runs = at.cast::<Lambda>().is_some() || at.cast::<WrittenCall>().is_some();
         if is_name || runs {
             self.follow(file, at, seen);
         }
@@ -564,7 +562,7 @@ enum Named {
 }
 
 fn is_literal(at: At<'_>) -> bool {
-    cast::<StructLit>(at.shape).is_some()
-        || cast::<ListLit>(at.shape).is_some()
-        || cast::<TupleLit>(at.shape).is_some()
+    at.cast::<StructLit>().is_some()
+        || at.cast::<ListLit>().is_some()
+        || at.cast::<TupleLit>().is_some()
 }

@@ -357,8 +357,7 @@ impl Stray {
 
 /// Reports what the impls of the whole program are not to be together.
 pub(crate) fn run(declared: &mut Declaring<'_>) {
-    let all = declared.program.impls.ids().collect();
-    let mut stage = Coherence { declared, all };
+    let mut stage = Coherence { declared };
     stage.duplicates();
     stage.functions();
     stage.blocks();
@@ -377,8 +376,7 @@ enum Receiver {
 /// Reports the impl `node` of `file` when others of its interface for its
 /// type leave open which one a call means.
 pub(crate) fn overlaps(declared: &mut Declaring<'_>, file: FileId, node: &Node) {
-    let all = declared.program.impls.ids().collect();
-    Coherence { declared, all }.overlaps(file, node);
+    Coherence { declared }.overlaps(file, node);
 }
 
 /// An interface's arguments in an impl, where the impl has types.
@@ -389,7 +387,6 @@ type Instance = (Arguments, Vec<ImplId>);
 
 struct Coherence<'d, 'a> {
     declared: &'d mut Declaring<'a>,
-    all: Vec<ImplId>,
 }
 
 impl<'a> Coherence<'_, 'a> {
@@ -408,7 +405,7 @@ impl<'a> Coherence<'_, 'a> {
     /// The impls of the program's own files.
     fn own(&self) -> Vec<ImplId> {
         let own = |id: &ImplId| &*self.sources()[self.block(*id).file].package != "std";
-        self.all.iter().copied().filter(own).collect()
+        self.program().impls.ids().filter(own).collect()
     }
 
     fn report(&mut self, file: FileId, pos: Pos, what: Incoherence) {
@@ -471,7 +468,7 @@ impl<'a> Coherence<'_, 'a> {
 
     fn duplicates(&mut self) {
         let mut groups: BTreeMap<_, Vec<ImplId>> = BTreeMap::new();
-        for &id in &self.all {
+        for id in self.program().impls.ids() {
             let block = self.block(id);
             let (Some(interface), Some(receiver)) = (block.interface, block.receiver) else {
                 continue;
@@ -683,7 +680,7 @@ impl<'a> Coherence<'_, 'a> {
 
     /// The impls that give `ty` an interface, by the interface's name.
     fn given(&self, ty: DeclId) -> Vec<(ImplId, DeclId)> {
-        let all = self.all.iter().copied();
+        let all = self.program().impls.ids();
         let of = all.filter(|&id| self.block(id).receiver == Some(ty));
         let of = of.filter_map(|id| Some((id, self.block(id).interface?)));
         let mut of: Vec<_> = of.collect();
@@ -820,9 +817,9 @@ impl<'a> Coherence<'_, 'a> {
     }
 
     fn overlaps(&mut self, file: FileId, node: &Node) {
-        let mut own = self.all.iter().copied();
-        let own = own.find(|&x| (self.block(x).file, self.block(x).node) == (file, node.head.id));
-        let Some((own, block)) = own.map(|x| (x, self.block(x).clone())) else {
+        let program = self.program();
+        let own = program.impls_of(file).find(|x| x.1.node == node.head.id);
+        let Some((own, block)) = own.map(|(id, x)| (id, x.clone())) else {
             return;
         };
         let (Some(interface), Some(ty)) = (block.interface, block.receiver) else {
@@ -842,12 +839,9 @@ impl<'a> Coherence<'_, 'a> {
             return;
         };
         let mut others: Vec<(TypeId, bool)> = Vec::new();
-        for id in self.all.clone() {
-            let of = self.block(id);
-            if (of.interface, of.receiver) != (Some(interface), Some(ty)) {
-                continue;
-            }
-            let std = &*self.sources()[of.file].package == "std";
+        let all = self.program().answers.get(&(ty, interface)).cloned();
+        for id in all.unwrap_or_default() {
+            let std = &*self.sources()[self.block(id).file].package == "std";
             let Some(other) = self.program().head(id).cloned() else {
                 continue;
             };

@@ -4,8 +4,6 @@
 //! A program with one has no other error said of it, since what the derive
 //! would write is missing everywhere it is used.
 
-use std::collections::{HashMap, HashSet};
-
 use nomi_syntax::ast::{ImplConformance, Node, NodeKind, StructLit, TypeExpr, VariantKind};
 use nomi_syntax::token::Pos;
 
@@ -16,6 +14,7 @@ use crate::known::Item;
 use crate::print::spelled;
 use crate::program::{Meaning, Means, Program, Shape, Target};
 use crate::scope::{derivable, head_name};
+use crate::table::{HashMap, HashSet};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Underivable {
@@ -159,7 +158,7 @@ pub(crate) fn derives(declared: &mut Declaring<'_>) {
     let sources = declared.sources;
     for file in sources.ids() {
         let tree = &sources[file].tree;
-        let mut types: HashMap<&str, &Node> = HashMap::new();
+        let mut types: HashMap<&str, &Node> = HashMap::default();
         for node in tree {
             let name = match &node.kind {
                 NodeKind::StructDef(x) => &x.name,
@@ -171,7 +170,7 @@ pub(crate) fn derives(declared: &mut Declaring<'_>) {
             };
             types.entry(name).or_insert(node);
         }
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::default();
         for node in tree {
             let NodeKind::ImplConformance(x) = &node.kind else {
                 continue;
@@ -325,7 +324,7 @@ fn options(
     if spelled(ty) != format!("{}.Options", spelled(written)) {
         return vec![(None, BadOptions::OfAnother(spelled(ty).into()))];
     }
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let mut out = Vec::new();
     for field in &literal.fields {
         let name: Box<str> = (&*field.name).into();

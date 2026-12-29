@@ -4,15 +4,13 @@
 //! It runs once every body of the program is checked, since a file may be
 //! imported for its impls alone, which any other file may use.
 
-use std::collections::{HashMap, HashSet};
-
 use nomi_syntax::ast::{
     Binary, Binding, CaseBranch, ConcurrentBlock, DotVariant, DotVariantType, ExternFunc,
-    FieldAccess, FuncDef, GenericType, GroupSubtests, Head, Ident, If, ImportStmt, InterfaceMethod,
-    Is, KeywordDecl, Lambda, Node, NodeKind, OrPattern, Param, PatternBinding, PatternDestructure,
+    FieldAccess, FuncDef, GenericType, GroupSubtests, Ident, If, ImportStmt, InterfaceMethod, Is,
+    KeywordDecl, Lambda, Node, NodeKind, OrPattern, Param, PatternBinding, PatternDestructure,
     QualifiedType, SimpleType, Subtests, TaggedString, TestDecl, Todo, TypeIdent,
 };
-use nomi_syntax::shape::{cast, walk, Field, Shape, View};
+use nomi_syntax::shape::{cast, walk, Field, View};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ImplId, LocalId};
@@ -24,6 +22,7 @@ use crate::mispattern::Mispattern;
 use crate::names::{is_discard, Name};
 use crate::program::{DeclKind, ImplOrigin, LocalKind, Means, Program, Target};
 use crate::scope::{imports, name_of, Import};
+use crate::table::{HashMap, HashSet};
 
 use crate::OfFile;
 
@@ -112,7 +111,7 @@ struct Reads {
 impl Reads {
     fn of(declared: &Declaring<'_>) -> Reads {
         let program = &*declared.program;
-        let mut lines: HashSet<(FileId, Pos)> = HashSet::new();
+        let mut lines: HashSet<(FileId, Pos)> = HashSet::default();
         for file in declared.sources.ids() {
             for import in imports(&declared.sources[file].tree) {
                 walk(View::Node(import.head, import.stmt), &mut |head, _| {
@@ -122,9 +121,9 @@ impl Reads {
             }
         }
         let mut out = Reads {
-            targets: HashMap::new(),
-            locals: HashSet::new(),
-            impls: HashSet::new(),
+            targets: HashMap::default(),
+            locals: HashSet::default(),
+            impls: HashSet::default(),
         };
         // What the language gives a type implements an interface it names.
         for (_, of) in program.impls.iter() {
@@ -252,35 +251,34 @@ impl Words {
             let ends = dots.chain([path.len()]);
             out.heads.extend(ends.map(|x| path[..x].to_string()));
         };
-        let visit = &mut |of: Option<&Head>, shape: &dyn Shape| {
-            if cast::<ImportStmt>(shape).is_some() {
+        rules.declared.nodes(rules.file).walk(&mut |at| {
+            if at.cast::<ImportStmt>().is_some() {
                 return false;
             }
             let mut name = None;
-            if let Some(x) = cast::<FieldAccess>(shape) {
+            if let Some(x) = at.cast::<FieldAccess>() {
                 match &x.object.kind {
                     NodeKind::FilePath(x) => head(&mut out, &x.segments[0].name),
                     _ => head(&mut out, &At::node(&x.object).name_text()),
                 }
-            } else if let Some(x) = cast::<QualifiedType>(shape) {
+            } else if let Some(x) = at.cast::<QualifiedType>() {
                 head(&mut out, &x.module);
-            } else if cast::<Binary>(shape).is_some_and(|x| x.op.0 == "in") {
+            } else if at.cast::<Binary>().is_some_and(|x| x.op.0 == "in") {
                 head(&mut out, "Contains");
-            } else if let Some(x) = cast::<Ident>(shape) {
+            } else if let Some(x) = at.cast::<Ident>() {
                 name = Some(&x.name);
-            } else if let Some(x) = cast::<TypeIdent>(shape) {
+            } else if let Some(x) = at.cast::<TypeIdent>() {
                 name = Some(&x.name);
-            } else if let Some(x) = cast::<SimpleType>(shape) {
+            } else if let Some(x) = at.cast::<SimpleType>() {
                 name = Some(&x.name);
-            } else if let Some(x) = cast::<GenericType>(shape) {
+            } else if let Some(x) = at.cast::<GenericType>() {
                 name = Some(&x.name);
-            } else if let Some(x) = cast::<TaggedString>(shape) {
+            } else if let Some(x) = at.cast::<TaggedString>() {
                 name = Some(&x.tag);
-            } else if cast::<DotVariant>(shape).is_some() || cast::<DotVariantType>(shape).is_some()
-            {
-                out.short.extend(of.map(|x| x.pos));
+            } else if at.cast::<DotVariant>().is_some() || at.cast::<DotVariantType>().is_some() {
+                out.short.extend(at.head.map(|x| x.pos));
             }
-            if let (Some(name), Some(of)) = (name, of) {
+            if let (Some(name), Some(of)) = (name, at.head) {
                 if rules.means(of.pos).is_none() && !known.undefined.contains(&of.pos) {
                     out.unreached
                         .entry(name.to_string())
@@ -289,10 +287,7 @@ impl Words {
                 }
             }
             true
-        };
-        for node in rules.tree() {
-            walk(node.view(), visit);
-        }
+        });
         out
     }
 
@@ -321,19 +316,16 @@ struct Known<'r> {
 /// Adds to `files` what each of them names and nothing reads.
 pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile]) {
     let reads = Reads::of(declared);
-    let mut locals: HashMap<FileId, HashMap<Pos, LocalId>> = HashMap::new();
-    for (id, local) in declared.program.locals.iter() {
-        locals.entry(local.file).or_default().insert(local.pos, id);
-    }
     for of in files {
         let file = of.file;
         let at = |is: fn(&Problem) -> bool| {
             let found = of.bodies.iter().filter(|x| is(&x.problem));
             found.map(|x| x.pos).collect()
         };
+        let locals = declared.program.locals_of(file);
         let known = Known {
             reads: &reads,
-            locals: locals.remove(&file).unwrap_or_default(),
+            locals: locals.map(|(id, x)| (x.pos, id)).collect(),
             undefined: at(|x| matches!(x, Problem::UndefinedName { .. })),
             shadows: at(|x| matches!(x, Problem::Pattern(Mispattern::ShadowsOnce { .. }))),
         };
@@ -410,7 +402,7 @@ impl<'a> Rules<'_, 'a> {
     /// only the whole program could say.
     fn unused_imports(&self, known: &Known<'_>) -> (Found, Found) {
         let (mut found, mut late) = (Vec::new(), Vec::new());
-        let none = HashSet::new();
+        let none = HashSet::default();
         let targets = known.reads.targets.get(&self.file).unwrap_or(&none);
         let mut words = None;
         let all: Vec<Item> = imports(self.tree()).flat_map(items).collect();
@@ -491,11 +483,11 @@ impl<'a> Rules<'_, 'a> {
     /// `home`.
     fn uses_impls_of(&self, home: FileId, reads: &Reads) -> bool {
         let program = self.program();
-        program.impls.iter().any(|(id, of)| {
+        program.impls_of(home).any(|(id, of)| {
             let Some(receiver) = of.receiver.filter(|_| of.origin == ImplOrigin::Block) else {
                 return false;
             };
-            if of.file != home || program.decls[receiver].file == home {
+            if program.decls[receiver].file == home {
                 return false;
             }
             let mut files = self.declared.sources.ids().filter(|&x| x != home);
@@ -562,45 +554,44 @@ impl<'a> Rules<'_, 'a> {
         let mut out = Sites::default();
         let written = |body: &dyn Field| !holds_todo(self, body);
         self.every(&mut |at| {
-            let shape = at.shape;
-            if let Some(x) = cast::<FuncDef>(shape) {
+            if let Some(x) = at.cast::<FuncDef>() {
                 let body = x.body.as_ref();
                 out.function(&x.params, body.is_some_and(|x| written(x)));
-            } else if let Some(x) = cast::<Lambda>(shape) {
+            } else if let Some(x) = at.cast::<Lambda>() {
                 out.function(&x.params, written(&x.body));
-            } else if let Some(x) = cast::<InterfaceMethod>(shape) {
+            } else if let Some(x) = at.cast::<InterfaceMethod>() {
                 let body = x.body.as_ref();
                 out.function(&x.params, body.is_some_and(|x| written(x)));
-            } else if let Some(x) = cast::<ExternFunc>(shape) {
+            } else if let Some(x) = at.cast::<ExternFunc>() {
                 out.function(&x.params, false);
-            } else if let Some(x) = cast::<KeywordDecl>(shape) {
+            } else if let Some(x) = at.cast::<KeywordDecl>() {
                 out.function(&x.params, false);
-            } else if let Some(x) = cast::<Is>(shape) {
+            } else if let Some(x) = at.cast::<Is>() {
                 out.excuse(&x.pattern);
-            } else if let Some(x) = cast::<Binding>(shape) {
+            } else if let Some(x) = at.cast::<Binding>() {
                 out.written.extend(at.head.map(|of| (of.pos, &*x.name)));
-            } else if let Some(x) = cast::<PatternDestructure>(shape) {
+            } else if let Some(x) = at.cast::<PatternDestructure>() {
                 out.bind(&x.pattern);
-            } else if let Some(x) = cast::<PatternBinding>(shape) {
+            } else if let Some(x) = at.cast::<PatternBinding>() {
                 out.bind(&x.pattern);
-            } else if let Some(x) = cast::<GroupSubtests>(shape) {
+            } else if let Some(x) = at.cast::<GroupSubtests>() {
                 if let Some(pattern) = &x.pattern {
                     out.bind(pattern);
                 }
-            } else if let Some(x) = cast::<Subtests>(shape) {
+            } else if let Some(x) = at.cast::<Subtests>() {
                 if let Some(pattern) = &x.pattern {
                     out.bind(pattern);
                 }
-            } else if let Some(x) = cast::<ConcurrentBlock>(shape) {
+            } else if let Some(x) = at.cast::<ConcurrentBlock>() {
                 let scope = x.scope.iter();
                 out.written
                     .extend(scope.map(|x| (x.head.pos, &*x.kind.name)));
-            } else if let Some(x) = cast::<CaseBranch>(shape) {
+            } else if let Some(x) = at.cast::<CaseBranch>() {
                 out.bind(&x.pattern);
                 if !written(&x.body) {
                     out.excuse(&x.pattern);
                 }
-            } else if let Some(x) = cast::<If>(shape) {
+            } else if let Some(x) = at.cast::<If>() {
                 let compares = |x: &Node| matches!(x.kind, NodeKind::IdentPattern(_));
                 if let Some(pattern) = &x.cond_pattern {
                     out.bind(pattern);
@@ -608,14 +599,14 @@ impl<'a> Rules<'_, 'a> {
                         out.excuse(pattern);
                     }
                 }
-            } else if let Some(x) = cast::<TestDecl>(shape) {
+            } else if let Some(x) = at.cast::<TestDecl>() {
                 if let (Some(pattern), Some(body)) = (&x.context_pattern, &x.body) {
                     out.bind(pattern);
                     if !written(body) {
                         out.excuse(pattern);
                     }
                 }
-            } else if let Some(x) = cast::<OrPattern>(shape) {
+            } else if let Some(x) = at.cast::<OrPattern>() {
                 // The first alternative stands for the names of all.
                 for other in x.alternatives.iter().skip(1) {
                     out.excuse(other);

@@ -18,7 +18,6 @@
 //! what is dead.
 
 use std::borrow::Cow;
-use std::collections::HashMap;
 
 use nomi_syntax::ast::TypeKind as Written;
 use nomi_syntax::ast::{EnumPattern, ListPattern, Node, NodeId, NodeKind, StructPattern, TypeExpr};
@@ -30,6 +29,7 @@ use crate::known::Item;
 use crate::names::Name;
 use crate::program::Shape;
 use crate::range::Family;
+use crate::table::HashMap;
 use crate::types::TypeKind;
 
 use super::flow::Above;
@@ -805,7 +805,7 @@ impl<'a> Checker<'_, 'a> {
         ty: Ty,
         above: &Above<'a>,
     ) -> bool {
-        let each = cover.has_or().then(HashMap::new);
+        let each = cover.has_or().then(HashMap::default);
         let mut reached = Some(Reached(each));
         let rows = above.covers.iter();
         let rows = rows.map(|x| vec![Cow::Borrowed(x)]).collect();

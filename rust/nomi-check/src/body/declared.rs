@@ -2,15 +2,16 @@
 //! What the text alone rules out is in [`crate::rules::decls`], with the
 //! messages of both.
 
-use nomi_syntax::ast::{ConjunctionType, FuncDef, ImplBlock, Node, NodeId, NodeKind, TypeDef};
-use nomi_syntax::shape::cast;
+use nomi_syntax::ast::{
+    ConjunctionType, FuncDef, ImplBlock, Node, NodeId, NodeKind, TestDecl, TypeDef,
+};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{FileId, ImplId, TypeId};
 use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::rules::decls::{base_name, InBody, Misdeclared};
-use crate::rules::{every, walk_tree};
+use crate::rules::At;
 
 use super::Checker;
 
@@ -30,10 +31,10 @@ impl<'a> Checker<'_, 'a> {
     /// a subtype that stands in a body.
     pub(super) fn declared_types(&mut self, file: FileId) {
         self.body.env = self.declared.file_env(file);
-        let tree = &self.declared.sources[file].tree;
+        let nodes = self.declared.nodes(file);
         let mut joined = Vec::new();
-        walk_tree(tree, &mut |at| {
-            let found = cast::<ConjunctionType>(at.shape);
+        nodes.walk(&mut |at| {
+            let found = at.cast::<ConjunctionType>();
             joined.extend(found);
             found.is_none()
         });
@@ -41,19 +42,20 @@ impl<'a> Checker<'_, 'a> {
             self.joined(file, x);
         }
         let mut found = Vec::new();
-        for node in tree {
-            if !matches!(
-                node.kind,
-                NodeKind::FuncDef(_) | NodeKind::TestDecl(_) | NodeKind::ImplBlock(_)
-            ) {
-                continue;
-            }
-            every(std::slice::from_ref(node), &mut |at| {
-                let x = cast::<TypeDef>(at.shape).filter(|x| !x.subtype && x.rule.is_none());
+        let has_bodies = |x: At<'_>| {
+            x.cast::<FuncDef>().is_some()
+                || x.cast::<TestDecl>().is_some()
+                || x.cast::<ImplBlock>().is_some()
+        };
+        for all in nodes.tops().filter(|x| has_bodies(x[0])) {
+            for at in all {
+                let x = at
+                    .cast::<TypeDef>()
+                    .filter(|x| !x.subtype && x.rule.is_none());
                 if let (Some(x), Some(head)) = (x, at.head()) {
                     found.push((head, x));
                 }
-            });
+            }
         }
         for (head, x) in found {
             let decl = self.declared.by_node.get(&(file, head.id)).copied();
@@ -141,8 +143,8 @@ impl<'a> Checker<'_, 'a> {
     /// The impl that the block `node` writes.
     pub(super) fn impl_at(&mut self, file: FileId, node: NodeId) -> Option<ImplId> {
         let program = self.program();
-        let mut ids = program.impls.ids();
-        ids.find(|&x| (program.impls[x].file, program.impls[x].node) == (file, node))
+        let mut own = program.impls_of(file);
+        own.find(|x| x.1.node == node).map(|x| x.0)
     }
 
     /// Reports an impl that the type it is for cannot have.

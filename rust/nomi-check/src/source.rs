@@ -4,7 +4,6 @@
 //! fills names syntax by a file and a node's id, and a stage that needs the
 //! syntax itself walks the tree here.
 
-use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use nomi_locale::Data;
@@ -17,6 +16,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, FileId};
 use crate::diagnostic::Missing;
+use crate::table::{HashMap, HashSet};
 
 /// A module's file.
 pub struct Source {

@@ -471,9 +471,9 @@ impl<'a> Checker<'_, 'a> {
         }
         let file = self.file();
         let program = self.program();
-        let mut beside = program.impls.iter().map(|x| x.1);
+        let mut beside = program.impls_of(file).map(|x| x.1);
         let written = beside.find_map(|x| {
-            let here = x.file == file && x.receiver == Some(receiver);
+            let here = x.receiver == Some(receiver);
             let mut items = x.items.iter().copied().filter(|_| here);
             items.find(|&x| program.decls[x].name == name)
         });

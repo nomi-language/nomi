@@ -1,7 +1,7 @@
 //! What the checker knows of a program: one table for each kind of thing,
 //! filled a stage at a time.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
 
 use nomi_syntax::ast::{NodeId, VariantKind, Visibility};
 use nomi_syntax::token::Pos;
@@ -16,6 +16,7 @@ use crate::names::{Name, Names};
 use crate::rules::resources::Closing;
 use crate::source::Extent;
 use crate::source::Sources;
+use crate::table::{HashMap, HashSet};
 use crate::types::Types;
 use crate::variance::Variance;
 
@@ -39,6 +40,10 @@ pub struct Program {
     /// The names every file outside std starts with.
     pub prelude: Option<ScopeId>,
     pub known: Known,
+
+    /// What each file has in `decls`, `impls` and `locals`, by its [`FileId`].
+    /// `add_decl`, `add_impl` and `add_local` are what adds to any of them.
+    by_file: Vec<Entries>,
 
     // The declaration stage.
     pub types: Types,
@@ -106,6 +111,15 @@ pub struct Program {
     /// file, and then the rest, by the files' paths. Only the first is said
     /// of another package's files.
     pub warnings: Vec<Diagnostic>,
+}
+
+/// The entries of one file in the tables that are over the whole program, in
+/// their order there.
+#[derive(Default)]
+struct Entries {
+    decls: Vec<DeclId>,
+    impls: Vec<ImplId>,
+    locals: Vec<LocalId>,
 }
 
 /// What a name written in the text stands for.
@@ -530,6 +544,56 @@ impl Program {
         Some((self.known.item(owner?)?, self.text(of.name)))
     }
 
+    fn entries(&mut self, file: FileId) -> &mut Entries {
+        let at = file.index();
+        if self.by_file.len() <= at {
+            self.by_file.resize_with(at + 1, Entries::default);
+        }
+        &mut self.by_file[at]
+    }
+
+    pub(crate) fn add_decl(&mut self, decl: Decl) -> DeclId {
+        let file = decl.file;
+        let id = self.decls.push(decl);
+        self.entries(file).decls.push(id);
+        id
+    }
+
+    pub(crate) fn add_impl(&mut self, block: Impl) -> ImplId {
+        let file = block.file;
+        let id = self.impls.push(block);
+        self.entries(file).impls.push(id);
+        id
+    }
+
+    pub(crate) fn add_local(&mut self, local: Local) -> LocalId {
+        let file = local.file;
+        let id = self.locals.push(local);
+        self.entries(file).locals.push(id);
+        id
+    }
+
+    /// The declarations of `file`, in the order of the table.
+    pub(crate) fn decls_of(&self, file: FileId) -> impl Iterator<Item = (DeclId, &Decl)> {
+        let of = self.by_file.get(file.index());
+        let ids = of.into_iter().flat_map(|x| &x.decls);
+        ids.map(|&x| (x, &self.decls[x]))
+    }
+
+    /// The impls of `file`, in the order of the table.
+    pub(crate) fn impls_of(&self, file: FileId) -> impl Iterator<Item = (ImplId, &Impl)> {
+        let of = self.by_file.get(file.index());
+        let ids = of.into_iter().flat_map(|x| &x.impls);
+        ids.map(|&x| (x, &self.impls[x]))
+    }
+
+    /// The locals of `file`, in the order of the table.
+    pub(crate) fn locals_of(&self, file: FileId) -> impl Iterator<Item = (LocalId, &Local)> {
+        let of = self.by_file.get(file.index());
+        let ids = of.into_iter().flat_map(|x| &x.locals);
+        ids.map(|&x| (x, &self.locals[x]))
+    }
+
     pub fn text(&self, name: Name) -> &str {
         self.names.text(name)
     }
@@ -537,7 +601,7 @@ impl Program {
     pub fn add_scope(&mut self, parent: Option<ScopeId>) -> ScopeId {
         self.scopes.push(Scope {
             parent,
-            names: HashMap::new(),
+            names: HashMap::default(),
         })
     }
 

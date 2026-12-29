@@ -16,7 +16,8 @@ mod signature;
 mod types;
 pub mod values;
 
-use std::collections::{HashMap, HashSet};
+use std::cell::OnceCell;
+use std::rc::Rc;
 
 use nomi_syntax::ast::{
     Block, EnumVariant, InterfaceMethod, Node, NodeId, NodeKind, Param as AstParam, Syntax,
@@ -25,12 +26,14 @@ use nomi_syntax::ast::{
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
-use crate::arena::{DeclId, FileId, ParamId, TypeId};
+use crate::arena::{DeclId, FileId, Id, ParamId, TypeId};
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::print::spelled;
 use crate::program::{DeclKind, Meaning, Means, Program, Shape, TypeDecl, Use};
+use crate::rules::Nodes;
 use crate::scope::dependencies_first;
 use crate::source::{Extent, Sources};
+use crate::table::{HashMap, HashSet};
 use crate::types::{Param, TypeKind};
 
 use annotation::{Bare, Env};
@@ -41,16 +44,17 @@ pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declari
     let mut stage = Declaring {
         sources,
         program,
-        parts: HashMap::new(),
-        by_node: HashMap::new(),
-        params: HashMap::new(),
-        wheres: HashMap::new(),
-        asked: HashSet::new(),
+        parts: HashMap::default(),
+        by_node: HashMap::default(),
+        params: HashMap::default(),
+        wheres: HashMap::default(),
+        asked: HashSet::default(),
         working: Vec::new(),
         depth: 0,
-        cyclic: HashSet::new(),
-        headers: HashMap::new(),
+        cyclic: HashSet::default(),
+        headers: HashMap::default(),
         aliases: Vec::new(),
+        nodes: sources.ids().map(|_| OnceCell::new()).collect(),
     };
     let start = stage.program.diagnostics.len();
     stage.index();
@@ -127,6 +131,8 @@ pub(crate) struct Declaring<'a> {
     pub(crate) headers: HashMap<(FileId, NodeId), Vec<Diagnostic>>,
     /// What is wrong with what aliases stand for, which is said last.
     aliases: Vec<Diagnostic>,
+    /// Every node of each file that a rule has asked for, by its [`FileId`].
+    nodes: Vec<OnceCell<Rc<Nodes<'a>>>>,
 }
 
 /// The type parameters and the `where` of a type's declaration, and what an
@@ -267,6 +273,12 @@ impl<'a> Declaring<'a> {
                 put(item.head.id, Part::Node(item));
             }
         }
+    }
+
+    /// Every node and record of `file`.
+    pub(crate) fn nodes(&self, file: FileId) -> Rc<Nodes<'a>> {
+        let nodes = || Rc::new(Nodes::of(&self.sources[file].tree));
+        self.nodes[file.index()].get_or_init(nodes).clone()
     }
 
     fn types(&self) -> Vec<DeclId> {
