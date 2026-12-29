@@ -1,0 +1,27 @@
+# The requests that the two servers answer otherwise, each with the start of what
+# `nomi-rs mcp` says (main.rs).
+
+# A line that is no JSON, and an argument of another type than its schema says,
+# are refused by both. Go's texts are those of its JSON package, and name Go's
+# types.
+{"jsonrpc":"2.0","id":8,"method": => "EOF while parsing a value at line 1 column 33"
+[] => "a message is an object"
+{"jsonrpc":"2.0","id":9,"method":3} => "`method` is not a string: 3"
+{"id":10,"jsonrpc":"2.0","method":"tools/call","params":"check"} => "the arguments are not an object"
+{"jsonrpc":"2.0","id":10,"method":"tools/call"} => "a call has no params"
+{"id":21,"jsonrpc":"2.0","method":"tools/call","params":{"name":"check","arguments":{"path":3}}} => "`path` is not a string: 3"
+{"id":24,"jsonrpc":"2.0","method":"tools/call","params":{"name":"check","arguments":[]}} => "the arguments are not an object"
+{"id":48,"jsonrpc":"2.0","method":"tools/call","params":{"name":"type_at","arguments":{"file":"main.nomi","line":"8","col":5}}} => "`line` is not a whole number…
+{"id":49,"jsonrpc":"2.0","method":"tools/call","params":{"name":"type_at","arguments":{"file":"main.nomi","line":1.5,"col":5}}} => "`line` is not a whole number…
+{"id":72,"jsonrpc":"2.0","method":"tools/call","params":{"name":"definition","arguments":{"file":"main.nomi","line":"8","col":5}}} => "`line` is not a whole num…
+{"id":73,"jsonrpc":"2.0","method":"tools/call","params":{"name":"definition","arguments":{"file":"main.nomi","line":1.5,"col":5}}} => "`line` is not a whole num…
+{"id":96,"jsonrpc":"2.0","method":"tools/call","params":{"name":"references","arguments":{"file":"main.nomi","line":"8","col":5}}} => "`line` is not a whole num…
+{"id":97,"jsonrpc":"2.0","method":"tools/call","params":{"name":"references","arguments":{"file":"main.nomi","line":1.5,"col":5}}} => "`line` is not a whole num…
+{"id":147,"jsonrpc":"2.0","method":"tools/call","params":{"name":"search_std","arguments":{"query":3}}} => "`query` is not a string: 3"
+{"id":164,"jsonrpc":"2.0","method":"tools/call","params":{"name":"run_tests","arguments":{"path":"prices_test.nomi","line":"7"}}} => "`line` is not a whole numb…
+{"id":181,"jsonrpc":"2.0","method":"tools/call","params":{"name":"format","arguments":{"source":3}}} => "`source` is not a string: 3"
+{"id":278,"jsonrpc":"2.0","method":"tools/call","params":{"name":"explain","arguments":{"code":3}}} => "`code` is not a string: 3"
+
+# The uses of a module have the name in `prices.Item` of an import, which Go's
+# language server leaves out.
+{"id":76,"jsonrpc":"2.0","method":"tools/call","params":{"name":"references","arguments":{"file":"main.nomi","line":9,"col":13}}} => "{\n  \"locations\": [\n   …

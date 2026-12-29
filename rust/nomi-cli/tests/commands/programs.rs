@@ -230,6 +230,64 @@ pub const FILES: &[(&str, &str)] = &[
     ("dist/watch/endless/t/slow_test.nomi", ENDLESS_TEST),
     ("dist/watch/endless/t/quick.txt", PASSING),
     ("dist/watch/endless/image.nomic", "NOMIC\0\0\0rest"),
+    // The editors' programs. An `hx` that builds shows the configuration that it
+    // is given.
+    (
+        "tools/hx",
+        r#"#!/bin/sh
+echo "hx $*"
+if [ "$1" = --grammar ]; then
+    while read -r line; do echo "  $line"; done < "$XDG_CONFIG_HOME/helix/languages.toml"
+    for dir in "$XDG_CONFIG_HOME"/helix/runtime/*/*; do echo "  ${dir#"$XDG_CONFIG_HOME"}"; done
+    echo built > "$XDG_CONFIG_HOME/helix/runtime/grammars/nomi.so"
+fi
+echo "hx is done" >&2
+"#,
+    ),
+    (
+        "tools/cc",
+        r#"#!/bin/sh
+echo "cc $*"
+for to; do :; done
+echo built > "$to"
+"#,
+    ),
+    (
+        "tools/code",
+        "#!/bin/sh\necho other.one\necho Nomi-Language.nomi\n",
+    ),
+    ("failing/hx", "#!/bin/sh\necho no >&2\nexit 3\n"),
+    ("failing/cc", "#!/bin/sh\necho no >&2\nexit 4\n"),
+    ("failing/code", "#!/bin/sh\necho nomi-language.nomi\nexit 1\n"),
+    // What the homes of some users have.
+    (
+        "helix_user/.config/helix/languages.toml",
+        "use-grammars = { except = [ \"a\" ] }\n\n[[language]]\nname = \"a\"",
+    ),
+    (
+        "helix_block/.config/helix/languages.toml",
+        "a = 1\n\n# BEGIN NOMI HELIX SUPPORT  \nold = 1\n# END NOMI HELIX SUPPORT\r\nb = 2\n",
+    ),
+    (
+        "helix_begin/.config/helix/languages.toml",
+        "# BEGIN NOMI HELIX SUPPORT\n",
+    ),
+    (
+        "helix_end/.config/helix/languages.toml",
+        "# END NOMI HELIX SUPPORT\n",
+    ),
+    (
+        "nvim_other/.local/share/nvim/site/pack/nomi/start/other/plugin/a.lua",
+        "-- a\n",
+    ),
+    (
+        "zed_other/Library/Application Support/Zed/extensions/installed/nomi/extension.toml",
+        "id = \"nomi\"\n",
+    ),
+    (
+        "zed_old/Library/Application Support/Zed/extensions/installed/nomi/nomi-version",
+        "v0.0.1 (1a2b3c4)\n",
+    ),
 ];
 
 /// The paths of [`FILES`], and directories of theirs, that were last changed a

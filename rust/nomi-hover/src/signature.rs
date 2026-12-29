@@ -216,9 +216,13 @@ pub fn written(of: &Function) -> String {
         parameter(x, ty.as_deref()) + &default(x.default.as_deref())
     };
     let params: Vec<String> = of.params.iter().map(one).collect();
-    let ret = of.ret.map_or(of.answers.to_string(), spelled);
+    let ret = match of.ret {
+        Some(ret) => format!(" -> {}", spelled(ret)),
+        None if of.answers.is_empty() => String::new(),
+        None => format!(" -> {}", of.answers),
+    };
     format!(
-        "fn {}{}({}) -> {ret}{}{}",
+        "fn {}{}({}){ret}{}{}",
         of.name,
         type_params(of.type_params),
         params.join(", "),

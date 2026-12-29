@@ -15,10 +15,12 @@
 //! with the files of [`programs::FILES`], new for each line. `in <dir>:` before
 //! them runs them in that directory of it, and `repository:` at the root of
 //! this repository, where a command must write nothing. `NAME=value` sets a
-//! variable, `< text` is the standard input, `&&` comes before another command
+//! variable, to a path in the files' directory when the value starts with `./`.
+//! `< text` is the standard input, `&&` comes before another command
 //! that runs whatever the one before it did, `$ file` in the place of a
 //! command runs an executable that one of them wrote, and `put <from> <to>` there
-//! copies a file over another.
+//! copies a file over another. `link <to> <at>` there makes a link, with `^` in
+//! the place of a space.
 //!
 //! ` ~ ` after a command comes before a step taken while it runs. `put` is one,
 //! `stop` sends it SIGINT, and any other is text that is waited for, on either
@@ -32,7 +34,10 @@ mod programs;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
+use std::fs::Permissions;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{Read, Write as _};
+use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -45,6 +50,10 @@ const ARTIFACTS: (&str, &str) = ("NOMI_ARTIFACT_CACHE", "off");
 
 /// Where both sides look for the packages of `example.com`.
 const HOSTS: (&str, &str) = ("NOMI_TEST_PACKAGE_HOSTS", "example.com=http://127.0.0.1:1");
+
+/// How much text a file that was left is compared as. Of a longer one there is
+/// a sum.
+const LONGEST: usize = 1 << 16;
 
 #[test]
 fn commands_do_the_same() -> Result<(), String> {
@@ -214,6 +223,9 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         let path = made.join(path);
         std::fs::create_dir_all(path.parent().unwrap_or(&made))?;
         std::fs::write(&path, text)?;
+        if text.starts_with("#!") {
+            std::fs::set_permissions(&path, Permissions::from_mode(0o755))?;
+        }
     }
     for path in programs::OLD {
         let month = Duration::from_secs(30 * 24 * 3600);
@@ -226,12 +238,15 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         let command = steps.next().unwrap_or_default();
         let (command, input) = command.split_once(" < ").unwrap_or((command, ""));
         let mut words = command.split_whitespace().peekable();
-        let mut env = vec![HOSTS, ARTIFACTS];
+        let env = [HOSTS, ARTIFACTS].map(|x| (x.0, x.1.to_string()));
+        let mut env = env.to_vec();
         while let Some(set) = words.peek().and_then(|x| x.split_once('=')) {
             if !set.0.chars().all(|c| c.is_ascii_uppercase() || c == '_') {
                 break;
             }
-            env.push(set);
+            let within = |x: &str| made.join(x).display().to_string();
+            let value = set.1.strip_prefix("./").map(within);
+            env.push((set.0, value.unwrap_or(set.1.to_string())));
             words.next();
         }
         let words: Vec<&str> = words.collect();
@@ -239,12 +254,18 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             std::fs::copy(dir.join(from), dir.join(to))?;
             continue;
         }
+        if let ["link", to, at] = words[..] {
+            let at = dir.join(at.replace('^', " "));
+            std::fs::create_dir_all(at.parent().unwrap_or(&dir))?;
+            symlink(dir.join(to), at)?;
+            continue;
+        }
         let program = match words[..] {
             ["$", file, ..] => dir.join(file),
             _ => nomi.to_path_buf(),
         };
         if words.first() == Some(&"build") {
-            env.push(("NOMI_ENGINE", "rust"));
+            env.push(("NOMI_ENGINE", "rust".to_string()));
         }
         let args = if words.first() == Some(&"$") { 2 } else { 0 };
         let mut child = Command::new(program)
@@ -252,6 +273,11 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             .current_dir(&dir)
             .env("NOMI_PACKAGE_CACHE", &cache)
             .env("HOME", &home)
+            .env_remove("CC")
+            // Each comes before the home, and names the user's own directory.
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("XDG_DATA_HOME")
+            .env_remove("FLATPAK_XDG_DATA_HOME")
             .envs(env)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -371,12 +397,24 @@ fn left(made: &Path, dir: &Path, out: &mut String) -> std::io::Result<()> {
             continue;
         }
         let name = path.strip_prefix(made).unwrap_or(&path).display();
+        if let Ok(to) = path.read_link() {
+            let _ = writeln!(out, "(left {name}, a link to {})", to.display());
+            continue;
+        }
         let held = std::fs::read(&path)?;
         let mut had = programs::FILES.iter();
         if had.any(|x| made.join(x.0) == path && x.1.as_bytes() == held) {
             continue;
         }
-        let text = String::from_utf8(held).unwrap_or_else(|_| "(not text)".into());
+        let text = match String::from_utf8(held) {
+            Ok(text) if text.len() > LONGEST => {
+                let mut sum = DefaultHasher::new();
+                text.hash(&mut sum);
+                format!("({} bytes, {:x})", text.len(), sum.finish())
+            }
+            Ok(text) => text,
+            Err(_) => "(not text)".into(),
+        };
         let _ = writeln!(out, "(left {name})\n{text}");
     }
     Ok(())

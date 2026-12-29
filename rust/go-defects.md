@@ -885,3 +885,25 @@ No crate has a place for the rest yet:
   as one of a program and says that `Add` is a reserved name. The Rust command
   refuses the name of std's package. Both should write the types, or say that
   std has none to write.
+
+## The server for coding agents (`nomi-mcp`)
+
+- **A type that is asked for with a parenthesis that nothing closes ends
+  `nomi mcp`.** `search_std` with `Int -> (B` overflows the stack
+  (`parseType`), and the client loses its server. It should find nothing.
+  (`nomi-mcp` finds nothing.)
+- **`search_std` shows the `option_from` that a rule gives a type with a name
+  that no program writes.** It is `fn option_from(value: base(PositiveInt)) ->
+  Option<PositiveInt>` where it should be `value: Int`, so `Int ->
+  Option<PositiveInt>` does not find it. (`nomi-mcp` copies it, in
+  `search.rs`.)
+- **A search for a function that answers a subtype finds those that answer its
+  base.** `Int -> PositiveInt` has every function from `Int` to `Int` in its
+  answer, and none of those need give a `PositiveInt`. (`nomi-mcp` copies it, in
+  `types.rs`.)
+- **`type_at`, `definition` and `references` read an old text of a file that no
+  tool has named.** The server sends its language server the new text of the
+  file that the call names, and says nothing of the others. A type that comes
+  from another file is the one it had when that was first read. The server
+  should say that a file changed on the disk. (`nomi-mcp` copies it, in
+  `language.rs`.)

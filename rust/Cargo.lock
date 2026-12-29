@@ -1004,11 +1004,13 @@ dependencies = [
  "nomi-dap",
  "nomi-host",
  "nomi-lsp",
+ "nomi-mcp",
  "nomi-phrase",
  "nomi-project",
  "nomi-syntax",
  "nomi-text",
  "nomi-vm",
+ "serde_json",
 ]
 
 [[package]]
@@ -1190,6 +1192,22 @@ dependencies = [
  "nomi-project",
  "nomi-query",
  "nomi-syntax",
+ "serde_json",
+]
+
+[[package]]
+name = "nomi-mcp"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-compile",
+ "nomi-format",
+ "nomi-host",
+ "nomi-hover",
+ "nomi-lsp",
+ "nomi-project",
+ "nomi-syntax",
+ "nomi-text",
  "serde_json",
 ]
 
