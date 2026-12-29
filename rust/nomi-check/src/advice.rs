@@ -132,6 +132,7 @@ impl Problem {
                 _ => Vec::new(),
             },
             Problem::Astray(x) => x.args(),
+            Problem::Misdeclared(x) => x.args(),
             Problem::Mistested(x) => x.args(),
             Problem::Unworded(x) => x.args(),
             Problem::Underivable(x) => x.args(),

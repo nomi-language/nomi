@@ -262,3 +262,31 @@ fn a_module_path_names_the_module_and_not_a_function_called_the_same() {
     let means = used.next().map(|x| x.1.means);
     assert!(matches!(means, Some(Means::Module(_))), "{means:?}");
 }
+
+/// The errors of a function whose body is `body`, below some declarations.
+fn errors_in(body: &str) -> Vec<String> {
+    let above = "struct Home\n    city: String\nend\n\nstruct Person\n    name: String\n    \
+                 visits: Int\n    home: Home\nend\n\n\
+                 fn ada() -> Person\n    Person{name: \"Ada\", visits: 1, home: Home{city: \"x\"}}\n\
+                 end\n\nfn main()\n";
+    let lines = above.lines().count();
+    let errors = errors(&format!("{above}{body}end\n")).into_iter().map(|x| {
+        let (line, rest) = x.split_once(':').expect("a line");
+        let line: usize = line.parse().expect("a number");
+        format!("{}:{rest}", line - lines)
+    });
+    errors.collect()
+}
+
+#[test]
+fn a_type_in_a_body_has_no_functions() {
+    let body = "    struct Row\n        n: Int\n\n        fn read(r: Row) -> Int\n            \
+                missing\n        end\n    end\n\n    _ = Row{n: 1}.n\n    _ = Row.read(Row{n: 1})\n";
+    let expected = [
+        "4:9 `Row` is declared in a function body, and a type declared in a body has no \
+         functions: declare `Row` at file level to give it `read`",
+        "10:13 type 'Row' has no member 'read'",
+    ];
+    assert_eq!(errors_in(body), expected);
+}
+

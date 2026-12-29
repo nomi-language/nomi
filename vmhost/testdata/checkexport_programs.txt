@@ -1536,3 +1536,139 @@ import
     std::io.{prnt}
     std::iter.{Lisst}
 end
+
+=== a type in a body with functions of its own
+import std::io
+
+struct Outer
+    n: Int
+
+    fn twice(o: Outer) -> Int
+        o.n * 2
+    end
+end
+
+fn main()
+    struct Point
+        x: Int
+
+        fn moved(p: Point) -> Point
+            {..p, x: old + 1}
+        end
+
+        once origin = Point{x: 0}
+    end
+
+    type Meters Int
+
+        pub fn double(m: Meters) -> Meters
+            Meters(m) = m
+            Meters(m * 2)
+        end
+    end
+
+    subtype Small Int
+        when fn n -> n < 10
+
+        fn first() -> Int
+            1
+        end
+    end
+
+    enum Side
+        Left
+        Right
+
+        fn other(s: Side) -> Side
+            case s
+                .Left -> .Right
+                .Right -> .Left
+            end
+        end
+    end
+
+    struct Plain
+        x: Int
+    end
+
+    io.print("${Outer.twice(Outer{n: 1})} ${Plain{x: 1}.x} ${Point{x: 1}.x} ${Meters(1)} ${Side.Left}")
+end
+
+fn nested() -> Int
+    f = fn n ->
+        struct Held
+            n: Int
+
+            fn read(h: Held) -> Int
+                h.n + missing
+            end
+        end
+
+        Held{n:}.n
+    end
+    f(1)
+end
+
+test "a type in a test"
+    struct Row
+        n: Int
+
+        fn read(r: Row) -> Int
+            r.n
+        end
+    end
+
+    assert Row{n: 1}.n == 1
+end
+
+=== a call of a function that a type in a body declares
+fn main()
+    struct Point
+        x: Int
+
+        fn moved(p: Point) -> Point
+            p
+        end
+    end
+
+    _ = Point.moved(Point{x: 1})
+end
+
+=== mistakes in the functions of a type in a body
+import std::io
+
+fn main()
+    struct Row
+        n: Int
+
+        fn unread(r: Row, other: Int) -> Int
+            kept = 1
+            2
+        end
+
+        fn idle(r: Row) -> Int
+            r.n
+            return r.n
+            3
+        end
+
+        fn forever(r: Row) -> Int
+            forever(r)
+        end
+
+        fn wrong(r: Row) -> Nope
+            x = "a" + 1
+            _ = {..r, n: old}
+            [1, 2, 3].each(fn unused -> 1)
+        end
+
+        fn wrong(r: Row) -> Int
+            case r.n
+                1 -> 2
+            end
+        end
+    end
+
+    io.print("${Row{n: 1}.n}")
+end
+

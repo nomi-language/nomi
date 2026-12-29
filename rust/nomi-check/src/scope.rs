@@ -638,7 +638,8 @@ impl<'a> Scoping<'a> {
         ty: DeclId,
         items: &'a [Node],
     ) {
-        if items.is_empty() {
+        // A type that a body declares has no functions, which is reported there.
+        if items.is_empty() || scope != self.program.files[file].scope {
             return;
         }
         let id = self.add_impl(file, ImplOrigin::TypeBody, at(node), Some(ty), None);
