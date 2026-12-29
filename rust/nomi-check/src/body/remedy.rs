@@ -322,10 +322,7 @@ impl Checker<'_, '_> {
             true => format!("`{shown}` has"),
             false => format!("`{shown}` holds `{held}`, which has"),
         };
-        let has = match self.derives_hash(part) {
-            true => "its own `Equatable` and only a derived `Hashable`",
-            false => "its own `Equatable` and no `Hashable`",
-        };
+        let has = program.own_equality(part).has();
         format!("{who} {has}; {}", self.own_hash(part))
     }
 
@@ -335,10 +332,6 @@ impl Checker<'_, '_> {
         let decl = program.types.as_named(ty)?.0;
         let ids = program.answers.get(&(decl, self.known(item)?))?;
         ids.first().copied()
-    }
-
-    fn derives_hash(&self, ty: TypeId) -> bool {
-        self.gives(ty, Item::Hashable).is_some()
     }
 
     /// What to write for `ty` to have a hash, or who can: it writes an
@@ -357,7 +350,7 @@ impl Checker<'_, '_> {
             let help = hashable.map(|x| program.others_only(&name, x, (owner, "std"), true));
             return help.unwrap_or_default();
         }
-        let place = if self.derives_hash(ty) {
+        let place = if program.own_equality(ty).derives_hash {
             ", in place of the derive"
         } else {
             ""

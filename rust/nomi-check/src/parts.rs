@@ -4,6 +4,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, TypeId};
 use crate::known::Item;
+use crate::lack::{Lack, OwnEquality};
 use crate::program::{DeclKind, ImplOrigin, Meaning, Program, Shape, TypeDecl, Variant};
 use crate::types::{each_part, TypeKind};
 
@@ -218,6 +219,67 @@ impl Program {
         none.or_else(|| self.unlike(ty, Item::Hashable, true, &mut Vec::new()))
     }
 
+    /// The first `Set` or `Map` in `ty` whose element or key cannot be one.
+    /// What a function takes or a value of an interface holds is built
+    /// somewhere else.
+    pub(crate) fn unkeyable(&mut self, ty: TypeId) -> Option<Lack> {
+        let of = self.collection(ty);
+        let apart = matches!(
+            self.types.kind(of),
+            TypeKind::Func(_) | TypeKind::Conjunction(_)
+        );
+        if apart || self.as_interface(of).is_some() {
+            return None;
+        }
+        if self.is_std(of, Item::Set) || self.is_std(of, Item::Map) {
+            let key = self.types.as_named(of)?.1.first().copied()?;
+            if let Some(part) = self.without_equality(key, true) {
+                let hash = None;
+                return Some(Lack::Key {
+                    of,
+                    key,
+                    part,
+                    hash,
+                });
+            }
+            if let Some(part) = self.without_hash(key, true) {
+                let hash = Some(self.own_equality(part));
+                return Some(Lack::Key {
+                    of,
+                    key,
+                    part,
+                    hash,
+                });
+            }
+        }
+        let mut parts = Vec::new();
+        each_part(self.types.kind(ty), &mut |x| parts.push(x));
+        parts.into_iter().find_map(|x| self.unkeyable(x))
+    }
+
+    /// What `ty` is over, through each subtype and each `type`.
+    pub(crate) fn collection(&mut self, ty: TypeId) -> TypeId {
+        let mut of = self.subtype_base(ty);
+        while let Some(inner) = self.inner_of(of) {
+            of = self.subtype_base(inner);
+        }
+        of
+    }
+
+    /// What `ty`, which writes an `Equatable` and no `Hashable`, has.
+    pub(crate) fn own_equality(&self, ty: TypeId) -> OwnEquality {
+        let named = self.types.as_named(ty);
+        let own = named.map(|x| self.own(x.0, Item::Hashable));
+        OwnEquality {
+            derives_hash: own.is_some_and(|x| x != Own::Nothing),
+        }
+    }
+
+    pub(crate) fn is_std(&self, ty: TypeId, item: Item) -> bool {
+        let named = self.types.as_named(ty);
+        named.is_some_and(|x| self.known.is(x.0, item))
+    }
+
     fn unlike(
         &mut self,
         ty: TypeId,
@@ -275,7 +337,6 @@ impl Program {
     }
 
     fn is_iter(&self, ty: TypeId) -> bool {
-        let named = self.types.as_named(ty);
-        named.is_some_and(|x| self.known.is(x.0, Item::Iter))
+        self.is_std(ty, Item::Iter)
     }
 }

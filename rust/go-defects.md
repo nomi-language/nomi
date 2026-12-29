@@ -223,6 +223,9 @@ Add an entry whenever a port copies behavior that looks like a defect.
 ## Test reports (`nomi-report`, `nomi-vm`)
 
 - `assert holds?(even?, 3)` prints a useless row, `even? = <func: even?>`.
+- An assertion's row for a named argument of `Struct.update` has the name in
+  it, `updates: {n: 5}`, where the row of any other call has the value alone.
+  (`nomi-build` leaves the name out.)
 - A `subtests` row whose helper runs its own `subtests` reports "2 of 2
   subtests failed" and none of the inner rows.
 - A test that fails an assertion, and whose boot cleanup also traps, prints
@@ -246,6 +249,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **The end of a multi-line string inside `${...}`** is recorded at the last
   byte of its closing delimiter, where every other token's end is one past
   it.
+- **The end of a one-line string inside `${...}`** is not recorded, so it is
+  taken to be as far from the start as the string's value is long, without its
+  quotes and escapes. What follows it in a literal around it is placed too far
+  left: in `Html"<p>${Some(Html"<i>x</i>")}</p>"` the inner literal's
+  `assemble` is at the `i` of `</i>`, and the error about `</b>` in
+  `Html"<p>${"x"}</b>"` is two columns before it. `scan_token` should record
+  the end of each string, as `scan` does for one outside a literal.
 - **Two parse errors have no position:** `expected ')' after arguments` and
   `expected type annotation`, where the text ends too soon. `nomi check`
   prints them without a file or a line.
@@ -565,6 +575,11 @@ No crate has a place for the rest yet:
   that imports `Debug` gets `T: Debug`. `buildTypeParamsWithFA` looks the
   bound's name up in the file and leaves out one it does not find. The bound
   should not depend on the file's imports. (`nomi-check` copies it.)
+- **The name that an import lacks is said to be near one that the import
+  cannot name.** Go looks among every name in scope in the file, so `import
+  std::duration.{Nope}` answers "did you mean 'None'?", which the prelude has,
+  and a program is offered the name of a module that the file imports. The
+  names should be those that the file declares. (`nomi-check` copies it.)
 - **Of the types on a cycle, only one has the error.** For `type A B end` and
   `type B A end` it is `B`, the later. For aliases each one on the cycle has
   it. The two should agree. (`nomi-check` copies it.)

@@ -185,6 +185,9 @@ struct Checker<'c, 'a> {
     loose: Vec<Diagnostic>,
     /// The types that lack an impl, each time one is asked for.
     unmet: Vec<Diagnostic>,
+    /// The errors of a `Set` or a `Map` that cannot have its key, by their
+    /// index, each with the function it is in.
+    unkeyed: Vec<(Option<DeclId>, usize)>,
 }
 
 /// One entry of what a body has in scope.
@@ -469,6 +472,7 @@ impl<'c, 'a> Checker<'c, 'a> {
             late: Vec::new(),
             loose: Vec::new(),
             unmet: Vec::new(),
+            unkeyed: Vec::new(),
         })
     }
 
@@ -725,6 +729,7 @@ impl<'a> Checker<'_, 'a> {
         let inside = matches!(node.kind, NodeKind::GroupedExpr(_) | NodeKind::ExprStmt(_));
         let ty = ty.filter(|_| !inside);
         if let Some(ty) = ty {
+            self.keys_built(node, ty);
             self.hold_to_rule(node, ty);
         }
         if let Some(ty) = ty.filter(|_| self.is_constant(node)) {

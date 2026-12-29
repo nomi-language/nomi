@@ -78,6 +78,12 @@ impl Problem {
                 let ((ty, asked), (_, bound)) = (shown(*asked), shown(*bound));
                 vec![ty, asked, text(param), bound]
             }
+            Problem::Lack(Lack::Key {
+                key,
+                part,
+                hash: Some(_),
+                ..
+            }) => vec![program.display(*key), program.display(*part)],
             Problem::Unseen(x) => match &**x {
                 Unseen::Name { name, home, .. } => {
                     let file = matches!(&**x, Unseen::Name { private: true, .. });

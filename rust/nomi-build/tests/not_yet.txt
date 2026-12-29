@@ -13,7 +13,6 @@ internal/analysis/failure_display_test.go:16 11/12
 internal/analysis/func_value_defaults_test.go:166 14/19
 internal/analysis/impl_block_args_at_test.go:14 0/1
 internal/analysis/iter_narrow_test.go:163 6/7
-internal/analysis/named_arg_constructor_test.go:241 1/2
 internal/analysis/operator_one_rule_test.go:473 4/5
 internal/analysis/solved_records_test.go:94 0/1
 internal/analysis/structural_bounds_test.go:192 3/4
@@ -87,7 +86,6 @@ internal/irbuild/irdivergedarms_test.go:570 30/31
 internal/irbuild/irdivergedarms_test.go:892 10/11
 internal/irbuild/irdynamic_test.go:12 6/7
 internal/irbuild/irelsebinding_test.go:179 6/7
-internal/irbuild/irembedsiter_test.go:14 4/5
 internal/irbuild/irerasedscalar_test.go:15 12/13
 internal/irbuild/irexistentialbinding_test.go:32 24/25
 internal/irbuild/irfunc_test.go:89 2/3
@@ -329,8 +327,6 @@ tests/02-testing/assertion_rendering_test.nomi 11/12
 tests/04-scalars-and-text/interpolate_composite_test.nomi 16/22
 tests/04-scalars-and-text/not_test.nomi 12/13
 tests/06-collections/empty_literal_ordering_test.nomi 7/11
-tests/07-structs-and-enums/nested_update/nested_update_test.nomi 32/35
-tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi 24/28
 tests/08-pattern-matching/option_result_test.nomi 3/6
 tests/08-pattern-matching/variant_payloads_test.nomi 7/8
 tests/09-functions-and-control-flow/call_semantics_test.nomi 45/47
@@ -452,17 +448,14 @@ vmhost/loop_with_test.go:10 3/4
 vmhost/lowering_reproducers_test.go:1045 3/4
 vmhost/lowering_reproducers_test.go:1082 22/23
 vmhost/lowering_reproducers_test.go:1129 2/3
-vmhost/lowering_reproducers_test.go:1193 1/2
 vmhost/lowering_reproducers_test.go:1237 1/2
 vmhost/lowering_reproducers_test.go:326 3/4
 vmhost/lowering_reproducers_test.go:353 3/4
 vmhost/lowering_reproducers_test.go:633 1/2
 vmhost/lowering_reproducers_test.go:657 1/2
 vmhost/lowering_reproducers_test.go:770 1/2
-vmhost/lowering_reproducers_test.go:946 0/1
 vmhost/map_spread_test.go:15 3/6
 vmhost/named_arg_coercion_test.go:15 27/29
-vmhost/named_arg_constructor_test.go:11 4/5
 vmhost/named_call_embedded_test.go:15 7/8
 vmhost/optionfrom_resolved_test.go:176 3/4
 vmhost/or_pattern_test.go:15 20/21

@@ -180,7 +180,10 @@ impl<'a> Checker<'_, 'a> {
                     self.conforms(env, node, x);
                 }
             }
-            NodeKind::ImplConformance(x) => self.attached(file, node, &x.attached_tests),
+            NodeKind::ImplConformance(x) => {
+                self.derived_hash(file, node, x);
+                self.attached(file, node, &x.attached_tests);
+            }
             NodeKind::TestDecl(x) => {
                 let env = self.declared.file_env(file);
                 self.in_body(env, |c| {
