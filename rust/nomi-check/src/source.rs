@@ -234,6 +234,25 @@ pub struct Sources {
 }
 
 impl Sources {
+    /// [`Sources::add`] of a file that `from` has, which shares its tree. None
+    /// when the text there is another, or does not parse.
+    pub fn add_kept(
+        &mut self,
+        from: &Sources,
+        package: &str,
+        module: &str,
+        text: &str,
+    ) -> Option<FileId> {
+        let kept = &from.files[from.find(module)?];
+        let is_same = &*kept.package == package && &*kept.text == text;
+        if !is_same || !kept.errors.is_empty() {
+            return None;
+        }
+        let id = self.files.push(kept.clone());
+        self.modules.insert(module.into(), id);
+        Some(id)
+    }
+
     /// Parses `text` and adds it as `module` of `package`, or answers its
     /// first error.
     pub fn add(&mut self, package: &str, module: &str, text: &str) -> Result<FileId, Failure> {
