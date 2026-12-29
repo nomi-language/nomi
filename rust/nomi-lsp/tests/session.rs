@@ -973,3 +973,15 @@ fn what_an_edit_costs() {
     let memory = String::from_utf8(ps.unwrap().stdout).unwrap();
     println!("the server has {} KB", memory.trim());
 }
+
+/// The functions of the interfaces that the `where` of a function gives its
+/// type parameter.
+#[test]
+fn what_can_follow_a_type_parameter() {
+    let text = "fn show<T>(x: T) -> List<String> where T: Display\n    T.\nend\n";
+    let folder = Folder::new("bounds", &[("main.nomi", text)]);
+    let uri = folder.uri("main.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&uri, text);
+    assert_eq!(labels(&mut session, &uri, (1, 6)), ["to_string"]);
+}
