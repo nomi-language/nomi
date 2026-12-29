@@ -17,13 +17,14 @@ use nomi_syntax::shape::{cast, walk, Field, View};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, ImplId, ScopeId};
+use crate::body::syntax::names_among;
 use crate::diagnostic::{Diagnostic, Problem};
 use crate::known::{Item, ITEMS};
-use crate::names::Name;
+use crate::names::{is_discard, Name};
 use crate::print::spelled;
 use crate::program::{
-    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, Means, ModuleImport,
-    Program, Target, Use,
+    Binding, Decl, DeclKind, FileScope, Impl, ImplOrigin, ImportedName, LocalKind, Means,
+    ModuleImport, Program, Target, Use,
 };
 use crate::related::Beside;
 use crate::rules::decls;
@@ -84,7 +85,9 @@ pub fn run(sources: &Sources, program: &mut Program) {
     }
     for file in sources.ids() {
         let scope = stage.program.files[file].scope;
+        let mut loose = HashMap::default();
         for node in &sources[file].tree {
+            stage.loose(file, scope, node, &mut loose);
             stage.blocks(file, scope, node.view());
         }
     }
@@ -440,6 +443,36 @@ impl<'a> Scoping<'a> {
         });
     }
 
+    /// Reports a binding among the declarations of `file` whose name the file
+    /// has already, from a declaration or from a statement before it, whose
+    /// names are `bound`.
+    fn loose(
+        &mut self,
+        file: FileId,
+        scope: ScopeId,
+        node: &'a Node,
+        bound: &mut HashMap<&'a str, Pos>,
+    ) {
+        let pattern = match &node.kind {
+            NodeKind::Binding(x) if !is_discard(&x.name) => {
+                let (name, pos) = (self.program.names.intern(&x.name), node.head.pos);
+                let before = bound.entry(&x.name).or_insert(pos);
+                if *before != pos {
+                    let first = Some((file, *before));
+                    self.already_defined((file, pos), name, LocalKind::Binding.label(), first);
+                } else {
+                    self.redeclares(file, scope, name, pos);
+                }
+                return;
+            }
+            NodeKind::PatternDestructure(x) => &x.pattern,
+            NodeKind::PatternBinding(x) => &x.pattern,
+            _ => return,
+        };
+        let names = names_among(pattern, false).into_iter();
+        bound.extend(names.map(|x| (x.name, x.pos)));
+    }
+
     fn add(&mut self, file: FileId, scope: ScopeId, written: Written<'_>) -> DeclId {
         let name = self.program.names.intern(written.name);
         self.program.add_decl(Decl {
@@ -505,14 +538,25 @@ impl<'a> Scoping<'a> {
                 kind => kind.label(),
             },
         };
-        let mut found = Diagnostic::new(file, pos, Problem::AlreadyDefined { name, prior: label });
         let first = prior.target.decl().map(|x| &self.program.decls[x]);
-        if let Some(first) = first.filter(|x| x.file == file || !self.sources.is_std(x.file)) {
-            let at = Extent::of_name(first.pos, self.program.text(name));
-            found = found.beside(first.file, at, Beside::FirstDefined(name));
+        let first = first.map(|x| (x.file, x.pos));
+        self.already_defined((file, pos), name, label, first);
+        true
+    }
+
+    fn already_defined(
+        &mut self,
+        (file, pos): (FileId, Pos),
+        name: Name,
+        prior: &'static str,
+        first: Option<(FileId, Pos)>,
+    ) {
+        let mut found = Diagnostic::new(file, pos, Problem::AlreadyDefined { name, prior });
+        if let Some(first) = first.filter(|x| x.0 == file || !self.sources.is_std(x.0)) {
+            let at = Extent::of_name(first.1, self.program.text(name));
+            found = found.beside(first.0, at, Beside::FirstDefined(name));
         }
         self.program.diagnostics.push(found);
-        true
     }
 
     /// Makes `Json.Error` a member of `Json`, when this file declares both.

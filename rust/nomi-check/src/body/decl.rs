@@ -166,9 +166,9 @@ impl<'a> Checker<'_, 'a> {
                 self.may_implement(file, node, x);
                 self.program().diagnostics.extend(header);
                 self.impl_sees_params(file, &node.head, x);
+                coherence::overlaps(self.declared, file, node);
                 self.items(file, &x.items);
                 if named {
-                    coherence::overlaps(self.declared, file, node);
                     let env = self.declared.file_env(file);
                     self.conforms(env, node, x);
                 }
@@ -665,7 +665,7 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.in_body(env, |c| {
             c.params_before(of.decl, of.slot);
             let ty = c.expr(default).map(|x| c.resolved(x));
-            ty.filter(|&x| !c.open(x))
+            ty.filter(|&x| !c.open(x) && !c.is_untyped(x))
         });
         // The declaration's own check says what is wrong with the value.
         self.program().diagnostics.truncate(before);
@@ -673,6 +673,11 @@ impl<'a> Checker<'_, 'a> {
             self.fill_default(of.decl, of.slot, ty);
         }
         ty.is_some()
+    }
+
+    /// Whether `ty` holds the type of a place that has none yet.
+    fn is_untyped(&mut self, ty: TypeId) -> bool {
+        self.any_part(ty, |_, kind| *kind == TypeKind::Unknown)
     }
 
     /// Reports the place at `slot` of `decl`, a `what` at `pos`, when its
@@ -690,8 +695,9 @@ impl<'a> Checker<'_, 'a> {
         let ty = self.expr(default);
         let told = self.program().diagnostics.len() > before;
         self.program().diagnostics.truncate(before);
-        let depends = ty.is_none() && !told;
-        let ty = ty.map(|x| self.resolved(x));
+        let untyped = ty.is_none_or(|x| self.is_untyped(x));
+        let depends = untyped && !told;
+        let ty = ty.filter(|_| !untyped).map(|x| self.resolved(x));
         let text = self.written(default);
         let name = name.into();
         let what = Misdeclared::Untold {

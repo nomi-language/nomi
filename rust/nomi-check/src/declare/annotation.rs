@@ -12,6 +12,7 @@ use crate::names::{is_snake_case, Name};
 use crate::program::{DeclKind, Meaning, Means, Shape, Target};
 use crate::source::Extent;
 use crate::types::{FuncType, TypeKind};
+use crate::unreached::Holder;
 
 use super::{Declaring, Demand};
 
@@ -337,7 +338,7 @@ impl Declaring<'_> {
         let name = self.program.names.intern(path);
         let found = self.program.lookup(env.scope, name).map(|x| x.target);
         let Some(Target::Module(file)) = found else {
-            self.unreached(env, pos, (path, member));
+            self.unreached(env, pos, (path, member), None);
             return;
         };
         let mut at = pos;
@@ -347,10 +348,19 @@ impl Declaring<'_> {
         }
     }
 
-    /// Reports the `path` written at `pos`, which names no file, once.
-    pub(crate) fn unreached(&mut self, env: &Env, pos: Pos, (path, member): (&str, &str)) {
+    /// Reports the `path` written at `pos`, which names no file, once. `held`
+    /// is the local that has its first name.
+    pub(crate) fn unreached(
+        &mut self,
+        env: &Env,
+        pos: Pos,
+        (path, member): (&str, &str),
+        held: Option<Holder>,
+    ) {
         let seen = (env.file, env.scope);
-        let of = self.program.unreached(self.sources, seen, (path, member));
+        let of = self
+            .program
+            .unreached(self.sources, seen, (path, member), held);
         let Some((what, help)) = of else {
             return;
         };

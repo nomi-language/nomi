@@ -205,6 +205,16 @@ pub enum LocalKind {
     Binding,
 }
 
+impl LocalKind {
+    /// What a message calls one.
+    pub fn label(self) -> &'static str {
+        match self {
+            LocalKind::Param => "parameter",
+            LocalKind::Binding => "binding",
+        }
+    }
+}
+
 /// A place whose type is that of the value written there: a parameter or a
 /// field with a default and no annotation, or a `once`. Its type is
 /// [`TypeKind::Unknown`] until the value has one.
@@ -605,17 +615,23 @@ impl Program {
         })
     }
 
-    /// What `name` stands for in `scope` or a scope around it.
+    /// What `name` stands for in `scope` or a scope around it. An import that
+    /// finds nothing hides no name: it is the answer when there is no other.
     pub fn lookup(&self, scope: ScopeId, name: Name) -> Option<&Binding> {
         let mut at = Some(scope);
+        let mut unresolved = None;
         while let Some(scope) = at {
             let scope = &self.scopes[scope];
-            if let Some(binding) = scope.names.get(&name) {
-                return Some(binding);
+            match scope.names.get(&name) {
+                Some(binding) if binding.target == Target::Unresolved => {
+                    unresolved = unresolved.or(Some(binding));
+                }
+                Some(binding) => return Some(binding),
+                None => {}
             }
             at = scope.parent;
         }
-        None
+        unresolved
     }
 
     /// The type `name` stands for in `scope`, or in the module `scope` binds

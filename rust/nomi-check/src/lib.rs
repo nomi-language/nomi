@@ -292,7 +292,7 @@ pub fn check_bodies_of(
     }
     rules::exports::names(&mut declared, sources);
     let twice = std::mem::take(&mut declared.program.diagnostics);
-    rules::unused::unused(&mut declared, &mut found.files);
+    rules::unused::unused(&mut declared, &mut found.files, &found.scopes);
     let mut walks = rules::apps::Walks::default();
     let mut arcs = rules::onces::Arcs::default();
     for of in &mut found.files {

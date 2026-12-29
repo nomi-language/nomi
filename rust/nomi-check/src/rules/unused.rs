@@ -64,11 +64,7 @@ impl Unused {
         let text = |name: &Name| program.text(*name);
         match self {
             Unused::Local { name, kind, .. } => {
-                let what = match kind {
-                    LocalKind::Param => "parameter",
-                    LocalKind::Binding => "binding",
-                };
-                format!("{what} '{name}' is never read")
+                format!("{} '{name}' is never read", kind.label())
             }
             Unused::Module(name) => format!(
                 "imported module '{}' is unused — remove the import",
@@ -311,10 +307,18 @@ struct Known<'r> {
     /// The patterns' names that a `once` has too, which is an error of its
     /// own.
     shadows: HashSet<Pos>,
+    /// The bindings whose name stands for another declaration, which has all
+    /// its reads.
+    taken: HashSet<Pos>,
 }
 
-/// Adds to `files` what each of them names and nothing reads.
-pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile]) {
+/// Adds to `files` what each of them names and nothing reads. `scopes` is
+/// what the names of the program do wrong.
+pub(crate) fn unused(
+    declared: &mut Declaring<'_>,
+    files: &mut [OfFile],
+    scopes: &[Diagnostic],
+) {
     let reads = Reads::of(declared);
     for of in files {
         let file = of.file;
@@ -328,6 +332,11 @@ pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile]) {
             locals: locals.map(|(id, x)| (x.pos, id)).collect(),
             undefined: at(|x| matches!(x, Problem::UndefinedName { .. })),
             shadows: at(|x| matches!(x, Problem::Pattern(Mispattern::ShadowsOnce { .. }))),
+            taken: {
+                let is = |x: &&Diagnostic| matches!(x.problem, Problem::AlreadyDefined { .. });
+                let found = scopes.iter().filter(|x| x.file == file).filter(is);
+                found.map(|x| x.pos).collect()
+            },
         };
         let rules = Rules { declared, file };
         let error = |(pos, unused)| Diagnostic::new(file, pos, Problem::Unused(unused));
@@ -534,7 +543,7 @@ impl<'a> Rules<'_, 'a> {
             return Vec::new();
         }
         let words = Words::of(self, known);
-        unread.retain(|&(pos, name)| !words.read_after(name, pos));
+        unread.retain(|&(pos, name)| known.taken.contains(&pos) || !words.read_after(name, pos));
         unread.sort();
         let found = unread.into_iter().map(|(pos, name)| {
             let unused = Unused::Local {
