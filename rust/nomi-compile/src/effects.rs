@@ -323,6 +323,8 @@ fn leftmost(node: &Node) -> Option<Pos> {
             let x: &FieldAccess = x;
             leftmost(&x.object)
         }
+        // Go points at the function's name after a file named by its path.
+        NodeKind::FilePath(_) => return None,
         _ => None,
     };
     inner.or(Some(node.head.pos).filter(|x| x.is_known()))

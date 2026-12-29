@@ -13,6 +13,8 @@ pub(crate) type ByType = BTreeMap<String, SymbolId>;
 pub(crate) struct Linked<'i> {
     pub image: &'i Image,
     text: Vec<Cow<'i, str>>,
+    /// The tests' names, which are those of their functions.
+    tests: HashMap<FuncId, StrId>,
     /// The functions of the entry's module, and of the others, where a symbol
     /// that two of them hold names none.
     own: HashMap<SymbolId, FuncId>,
@@ -34,6 +36,7 @@ impl<'i> Linked<'i> {
         let mut out = Linked {
             image,
             text: text.collect(),
+            tests: HashMap::new(),
             own: HashMap::new(),
             others: HashMap::new(),
             once: HashMap::new(),
@@ -94,6 +97,8 @@ impl<'i> Linked<'i> {
         self.row_debugs.extend(row_debugs);
         self.equates.extend(equates);
         self.hashes.extend(hashes);
+        let tests = module.tests.iter().map(|x| (x.func, x.name));
+        self.tests.extend(tests);
         if let Some(boot) = module.boot_decl.boot {
             self.boots.insert(boot, module.boot_decl.render);
         }
@@ -108,7 +113,8 @@ impl<'i> Linked<'i> {
     }
 
     pub fn name(&self, func: FuncId) -> &str {
-        self.str(self.image[func].name)
+        let test = self.tests.get(&func).copied();
+        self.str(test.unwrap_or(self.image[func].name))
     }
 
     pub fn file(&self, func: FuncId) -> &str {

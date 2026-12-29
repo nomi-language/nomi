@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use nomi_check::source::Sources;
 use nomi_compile::effects::report as printed;
 use nomi_compile::std::locale_data;
-use nomi_compile::{lines, text};
+use nomi_compile::lines;
 use nomi_effects::report::Mode;
 use nomi_effects::{dependency, report, Reach};
 use nomi_project::Settings;
@@ -45,6 +45,23 @@ fn with_host<T>(manifest: &RefCell<String>, with: impl FnOnce(&report::Host) -> 
     })
 }
 
+/// `text` with no type arguments in the name of a function. Go's builder names
+/// an instance `Rows<Order>.fold`, and `nomi-build` names each `Rows.fold`.
+fn plain(text: &str) -> String {
+    let mut out = String::new();
+    let (mut depth, mut last) = (0, ' ');
+    for c in text.chars() {
+        let opens = c == '<' && (depth > 0 || last.is_alphanumeric());
+        depth += usize::from(opens);
+        if depth == 0 {
+            out.push(c);
+        }
+        depth -= usize::from(c == '>' && depth > 0);
+        last = c;
+    }
+    out
+}
+
 /// A project of the export.
 struct Project<'j> {
     json: &'j Json,
@@ -71,6 +88,7 @@ impl<'j> Project<'j> {
         let mut chains = Vec::new();
         for (_, all) in json.get("chains").and_then(Json::members).unwrap_or(&[]) {
             let all = strings(Some(all));
+            let all: Vec<_> = all.iter().map(|x| plain(x)).collect();
             let first = all[0].clone();
             chains.extend(all.into_iter().map(|x| (x, first.clone())));
         }
@@ -86,7 +104,7 @@ impl<'j> Project<'j> {
 
     /// `text` with nothing in it that can differ between two runs.
     fn settled(&self, text: &str) -> String {
-        let mut text = text.replace(&*self.tree.to_string_lossy(), "$TREE");
+        let mut text = plain(&text.replace(&*self.tree.to_string_lossy(), "$TREE"));
         for (at, (from, _)) in self.chains.iter().enumerate() {
             text = text.replace(from, &format!("<chain {at}>"));
         }
@@ -167,7 +185,7 @@ impl<'j> Project<'j> {
             let kind = match args_of.mode {
                 Mode::Report => "lists",
                 Mode::Write => "write",
-                Mode::Check => "check",
+                Mode::Check => "--check",
                 Mode::Why(_) => "why",
                 Mode::Tree { .. } => "tree",
             };
@@ -231,10 +249,9 @@ impl<'j> Project<'j> {
         let Ok(ours) = ours else { return };
         for (kind, ours) in ours.refusals() {
             let go = go.get(kind).filter(|x| **x != Json::Null);
-            // A check of all the calls has Go's whole list. The rest have
-            // the text.
+            // The short form, which a test's Go prints.
             let go = go.map_or(String::new(), |x| string(x, "text").to_string());
-            self.row(kind, file.into(), &go, &text(&ours));
+            self.row(kind, file.into(), &go, &lines(&ours));
         }
         let all = go.get("check").filter(|x| **x != Json::Null);
         let all = all.map(|x| strings(x.get("all"))).unwrap_or_default();

@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use nomi_project::manifest::{Effects, FILE};
@@ -225,12 +226,14 @@ impl Reach {
 
     /// Puts `lists` in the project's manifest, and answers their tables.
     pub(crate) fn write(&self, lists: &Effects, host: &Host) -> Result<String, String> {
-        let Some(root) = &self.root else {
-            return Err(format!("this program has no {FILE}; nomi init writes one"));
-        };
-        let path = root.join(FILE);
-        let text = fs::read_to_string(&path);
-        let text = text.map_err(|x| format!("open {}: {x}", path.display()))?;
+        let path = self.root.join(FILE);
+        let text = fs::read_to_string(&path).map_err(|x| {
+            let why = match x.kind() {
+                ErrorKind::NotFound => "no such file or directory".to_string(),
+                _ => x.to_string(),
+            };
+            format!("open {}: {why}", path.display())
+        })?;
         let done = written(&path, &text, lists, host.settings);
         let (edited, tables) = done.map_err(|x| format!("{}: {x}", path.display()))?;
         (host.save)(&path, &edited)?;

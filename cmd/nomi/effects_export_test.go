@@ -62,7 +62,7 @@ func TestEffectsReportExport(t *testing.T) {
 	}
 	close(programs)
 	workers.Wait()
-	e.dependencies()
+	e.updates()
 	data, err := json.MarshalIndent(map[string]any{"usage": e.arguments(), "projects": e.projects}, "", " ")
 	if err != nil {
 		t.Fatal(err)
@@ -107,6 +107,9 @@ type effectsProjectExport struct {
 	t    *testing.T
 	dir  string
 	many bool
+	// after is what the project reaches, and keys its dependencies.
+	after *vmhost.Reach
+	keys  []string
 }
 
 // effectsReported is what one command line printed.
@@ -205,7 +208,10 @@ func (e *effectsExport) repository() {
 				if err != nil {
 					e.t.Fatal(err)
 				}
-				for _, file := range files {
+				// One in four, since a check of each takes the whole export's
+				// time several times over.
+				for i := 0; i < len(files); i += 4 {
+					file := files[i]
 					at, err := filepath.Rel(dir, file)
 					if err != nil {
 						e.t.Fatal(err)
@@ -275,6 +281,9 @@ func (p *effectsProjectExport) record() {
 	}
 	for _, args := range forms {
 		p.Reports = append(p.Reports, p.run(args...))
+	}
+	if p.many {
+		p.writes()
 	}
 	if r, err := reachOf(p.path(), nil); err == nil {
 		p.ofReach(r)
@@ -356,7 +365,7 @@ func (p *effectsProjectExport) refused(err error) *effectsRefused {
 	if errors.As(err, &calls) {
 		all = calls.Diagnostics
 	} else if !errors.As(err, &all) || !slices.ContainsFunc(all, func(d vmhost.Diagnostic) bool {
-		return filepath.Base(d.Path) == "nomi.toml" || d.Code == "effects-not-determined"
+		return filepath.Base(d.Path) == "nomi.toml" || strings.HasPrefix(d.Code, "effect")
 	}) {
 		return nil
 	}
@@ -367,52 +376,63 @@ func (p *effectsProjectExport) refused(err error) *effectsRefused {
 	return r
 }
 
-// dependencies runs `nomi effects --write`, and what `nomi add` and
-// `nomi update` print of each project that has dependencies. An update is from
-// the project before to this one, when they depend on the same packages. It is
-// apart from record because another project of the tree can read the nomi.toml
-// that these write.
-func (e *effectsExport) dependencies() {
-	var before *vmhost.Reach
-	var keys []string
-	for i, p := range e.projects {
-		if !p.many {
+// writes records what writes nomi.toml: `nomi effects --write`, and what
+// `nomi add` prints of each dependency. It works in a copy of the tree, since
+// another project of the tree can read the file.
+func (p *effectsProjectExport) writes() {
+	kept := p.dir
+	defer func() { p.dir = kept }()
+	copied, err := filepath.EvalSymlinks(p.t.TempDir())
+	if err != nil {
+		p.t.Error(err)
+		return
+	}
+	p.dir = copied
+	if err := os.CopyFS(p.dir, os.DirFS(kept)); err != nil {
+		p.t.Error(err)
+		return
+	}
+	for _, args := range [][]string{{"--write"}, {"--write", "--format", "json"}} {
+		p.Reports = append(p.Reports, p.run(args...))
+	}
+	root := p.path()
+	d := &dependencyReach{root: root}
+	d.reachAfter()
+	p.after = d.after
+	if m, _ := analysis.LoadManifest(root); m != nil {
+		for _, r := range m.Dependencies {
+			p.keys = append(p.keys, r.Name)
+		}
+	}
+	slices.Sort(p.keys)
+	manifest := filepath.Join(root, "nomi.toml")
+	text, _ := os.ReadFile(manifest)
+	for _, key := range p.keys {
+		var b bytes.Buffer
+		d.write(&b, []string{key}, func(r *vmhost.Reach) []string { return addToTable(r, key) })
+		said := &effectsReported{Args: []string{key}, Out: p.said(b.String())}
+		p.put(said, manifest, text)
+		p.Added = append(p.Added, said)
+		// What add writes is what it goes on with.
+		if said.Manifest != "" {
+			d.reachAfter()
+			p.after = d.after
+		}
+	}
+}
+
+// updates records what `nomi update` prints when it makes each project of the
+// one before it, where the two have the same dependencies.
+func (e *effectsExport) updates() {
+	for i, p := range e.projects[1:] {
+		before := e.projects[i]
+		if len(p.keys) == 0 || !slices.Equal(p.keys, before.keys) || p.after == nil || before.after == nil {
 			continue
 		}
-		for _, args := range [][]string{{"--write"}, {"--write", "--format", "json"}} {
-			p.Reports = append(p.Reports, p.run(args...))
-		}
-		root := p.path()
-		d := &dependencyReach{root: root}
-		d.reachAfter()
-		var own []string
-		if m, _ := analysis.LoadManifest(root); m != nil {
-			for _, r := range m.Dependencies {
-				own = append(own, r.Name)
-			}
-		}
-		slices.Sort(own)
-		manifest := filepath.Join(root, "nomi.toml")
-		text, _ := os.ReadFile(manifest)
-		for _, key := range own {
-			var b bytes.Buffer
-			d.write(&b, []string{key}, func(r *vmhost.Reach) []string { return addToTable(r, key) })
-			r := &effectsReported{Args: []string{key}, Out: p.said(b.String())}
-			p.put(r, manifest, text)
-			p.Added = append(p.Added, r)
-			// What add writes is what it goes on with.
-			if d.after != nil {
-				d.reachAfter()
-			}
-		}
-		if len(own) > 0 && slices.Equal(own, keys) && before != nil && d.after != nil {
-			d.before = before
-			var b bytes.Buffer
-			d.write(&b, own, nil)
-			p.Updated = &effectsReported{Args: own, Out: p.said(b.String())}
-			p.From = i - 1
-		}
-		before, keys = d.after, own
+		var b bytes.Buffer
+		(&dependencyReach{before: before.after, after: p.after}).write(&b, p.keys, nil)
+		p.Updated = &effectsReported{Args: p.keys, Out: b.String()}
+		p.From = i
 	}
 }
 

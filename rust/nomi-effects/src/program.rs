@@ -183,7 +183,8 @@ impl<'a> Program<'a> {
         self.syntax.callee(at).unwrap_or_else(|| at.clone())
     }
 
-    /// The functions of `image` that another package can call.
+    /// The functions of `image` that another package can call, a file at a time
+    /// in the order of their paths.
     fn public(&self, image: &Image) -> Vec<FuncId> {
         let all = image.modules.iter().flat_map(|x| x.funcs.iter().copied());
         let is_public = |x: &FuncId| {
@@ -192,7 +193,9 @@ impl<'a> Program<'a> {
             let (line, col) = (at.line, at.col);
             self.syntax.is_public(&Place { file, line, col })
         };
-        all.filter(is_public).collect()
+        let mut out: Vec<_> = all.filter(is_public).collect();
+        out.sort_by_key(|x| &image[image[*x].pos.file]);
+        out
     }
 
     /// What the package with `key` says that its own code may do.

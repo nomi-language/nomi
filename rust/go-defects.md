@@ -342,6 +342,14 @@ No crate has a place for the rest yet:
   name, line, column and effect. So the calls at `lib.nomi:3:5` of two packages
   are reported as the first. They should be told apart by the whole path.
   (`Charged::key`)
+- **An effect of a `noun` or a phrase is reported at line 1073889280.** The
+  checker makes a call for the declaration, at a line that no file has, and the
+  refusal of `std::phrase` is printed there. It should be at the declaration.
+  `nomi-build` gives such a call no better place: it is at the file's start.
+- **The refusal of `lib::file.func(...)` points inside the call.** `nodeStart`
+  (`vmhost/effects.go`) has no arm for a file that is named by its path, so the
+  error is at the `.` before the function's name. It should be at the start, as
+  for `file.func(...)`. (`leftmost` in `nomi_compile::effects`)
 - **A program's errors leave some out without a word.** When a call is refused,
   `EffectError.Shown` gives the calls alone, and not the public functions whose
   effects are not known, which `nomi check` gives once the calls are fixed. It

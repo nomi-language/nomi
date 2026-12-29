@@ -17,8 +17,8 @@ use crate::tree::Trees;
 /// What the programs of one project have.
 #[derive(Default)]
 pub struct Reach {
-    /// The project's directory, or None when it has no `nomi.toml`.
-    pub root: Option<PathBuf>,
+    /// The project's directory.
+    pub root: PathBuf,
     pub project: String,
     /// The packages that the programs have files of beside the project's.
     pub packages: BTreeSet<String>,
@@ -74,7 +74,7 @@ impl Reach {
         let own = program.project.own();
         if self.project.is_empty() {
             self.project = program.name.clone();
-            self.root = own.manifest.as_ref().map(|_| own.root.clone());
+            self.root = own.root.clone();
             self.lists = program.lists().cloned();
         }
         let required = program.required();
