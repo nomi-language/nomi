@@ -342,6 +342,7 @@ impl Session {
             files,
             instead: &instead,
             replaces: !plan.retires.is_empty(),
+            boots: plan.boot.is_some(),
             above: &above,
         };
         let ran = self.engine.run(&built.image, given);
@@ -380,7 +381,8 @@ impl Session {
         *source = Source::of(input, plan);
         let mut sources = self.std.clone();
         load::describe_own(&mut sources, self.root.clone());
-        sources.read_as_one(plan.in_scope());
+        let boot = plan.boot.map(module);
+        sources.read_as_one(plan.in_scope(), boot.as_deref());
         let mut names = BTreeMap::new();
         let own = (&plan.number, &source.text);
         let earlier = self.files.iter().map(|(n, x)| (n, &x.text));
