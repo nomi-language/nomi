@@ -32,6 +32,13 @@ pub(crate) struct Linked<'i> {
 
 impl<'i> Linked<'i> {
     pub fn new(image: &'i Image) -> Linked<'i> {
+        Linked::of_first(image, image.funcs.len())
+    }
+
+    /// [`Linked::new`] of an image that had only its first `count` functions,
+    /// which name none of the others.
+    pub fn of_first(image: &'i Image, count: usize) -> Linked<'i> {
+        let is_there = |x: &FuncId| (x.0 as usize) < count;
         let text = image.strings.iter().map(|x| String::from_utf8_lossy(x));
         let mut out = Linked {
             image,
@@ -49,7 +56,7 @@ impl<'i> Linked<'i> {
         };
         let entry = image.entry.and_then(|x| image.modules.get(x.0 as usize));
         if let Some(module) = entry {
-            for &func in &module.funcs {
+            for &func in module.funcs.iter().filter(|x| is_there(x)) {
                 if let Some(sym) = image[func].sym {
                     out.own.insert(sym, func);
                 }
@@ -58,7 +65,7 @@ impl<'i> Linked<'i> {
         }
         let others = image.modules.iter();
         for module in others.filter(|&x| !entry.is_some_and(|y| std::ptr::eq(x, y))) {
-            for &func in &module.funcs {
+            for &func in module.funcs.iter().filter(|x| is_there(x)) {
                 let Some(sym) = image[func].sym else { continue };
                 let held = out.others.entry(sym);
                 held.and_modify(|x| *x = None).or_insert(Some(func));

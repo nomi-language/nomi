@@ -32,6 +32,7 @@ use crate::inputs::Reads;
 use crate::lenses::lenses;
 use crate::library::Library;
 use crate::links::{self, links};
+use crate::lowering::{self, Lowerer, Lowerings};
 use crate::reading::{At, Reader};
 use crate::recover::caught;
 use crate::references::{highlights, references};
@@ -81,6 +82,7 @@ pub struct Server {
     inputs: HashMap<String, Arc<Document>>,
     index: Arc<Index>,
     views: Arc<Views>,
+    lowerings: Arc<Lowerings>,
     /// The threads that work behind the requests, once the client is there.
     workers: Option<Workers>,
     requests: Requests,
@@ -96,6 +98,20 @@ struct Workers {
     checker: Sender<Task>,
     unread: Unread,
     index: Sender<Read>,
+}
+
+impl Workers {
+    fn check(&self, task: Task) {
+        self.unread.sent(&task);
+        // A checker that has stopped takes nothing.
+        _ = self.checker.send(task);
+    }
+}
+
+impl Drop for Workers {
+    fn drop(&mut self) {
+        self.check(Task::End);
+    }
 }
 
 /// The requests that have no answer yet, by id, each with whether the client
@@ -122,6 +138,7 @@ impl Server {
             inputs: HashMap::new(),
             index: Arc::default(),
             views: Arc::new(Views::new(KEPT)),
+            lowerings: Arc::default(),
             workers: None,
             requests: Requests::default(),
             completions: Arc::default(),
@@ -198,6 +215,9 @@ impl Server {
         self.hints.apply(&params["initializationOptions"]);
         self.completions = Arc::new(Completions::new(&params["capabilities"]));
         let publish = &params["capabilities"]["textDocument"]["publishDiagnostics"];
+        let tokens = &params["capabilities"]["workspace"]["semanticTokens"];
+        let refreshes = tokens["refreshSupport"] == json!(true);
+        let (jobs, of_lowerer) = channel();
         let unread = Unread::default();
         let checker = Checker::new(
             self.library.clone(),
@@ -206,9 +226,12 @@ impl Server {
             publish["relatedInformation"] == json!(true),
             self.views.clone(),
             unread.clone(),
+            Lowerer::new(jobs, self.lowerings.clone(), refreshes),
             self.out.clone(),
         );
         let (tasks, of_checker) = channel();
+        let (settings, ends) = (self.settings.clone(), tasks.clone());
+        spawn("lowering", move || lowering::run(&settings, &of_lowerer, &ends));
         spawn("checker", move || checker.run(&of_checker));
         let (reads, of_index) = channel();
         let (index, to_checker) = (self.index.clone(), tasks.clone());
@@ -305,10 +328,18 @@ impl Server {
         }
     }
 
+    /// Waits until nothing is left to check, to publish or to lower, for as
+    /// long as a request waits. Says whether that came. An editor asks for
+    /// nothing like it.
+    pub fn rest(&self) -> bool {
+        let (answer, answers) = channel();
+        self.check(Task::Rest(answer));
+        answers.recv_timeout(self.wait).is_ok()
+    }
+
     fn check(&self, task: Task) {
         if let Some(workers) = &self.workers {
-            workers.unread.sent(&task);
-            _ = workers.checker.send(task);
+            workers.check(task);
         }
     }
 
@@ -386,6 +417,7 @@ impl Server {
             input: uri.and_then(|x| self.inputs.get(x).cloned()),
             inputs: self.inputs.values().cloned().collect(),
             index: self.index.clone(),
+            lowerings: self.lowerings.clone(),
             library: self.library.clone(),
             settings: self.settings.clone(),
             hints: self.hints,
@@ -493,6 +525,7 @@ struct Snapshot {
     input: Option<Arc<Document>>,
     inputs: Vec<Arc<Document>>,
     index: Arc<Index>,
+    lowerings: Arc<Lowerings>,
     library: Arc<Library>,
     settings: Settings,
     hints: Hints,
@@ -566,13 +599,15 @@ impl Snapshot {
                 let completions = &self.completions;
                 completions.at(&at, document, &packages, &outside, params)
             }
-            Asked::Hover => of_place(&hover),
+            Asked::Hover => of_place(&|x| hover(x, &self.lowerings.marks(x))),
             Asked::SignatureHelp => of_place(&signature_help),
             Asked::Definition => of_place(&definition),
             Asked::TypeDefinition => of_place(&type_definition),
             Asked::Implementation => of_place(&implementation),
             Asked::Highlights => of_place(&highlights),
-            Asked::Tokens => of_own(&tokens::semantic_tokens),
+            Asked::Tokens => {
+                of_own(&|x| tokens::semantic_tokens(x, &self.lowerings.marks(x)))
+            }
             Asked::InlineValues => {
                 let stopped = &params["context"]["stoppedLocation"];
                 of_own(&|x| inline_values(x, &params["range"], stopped))

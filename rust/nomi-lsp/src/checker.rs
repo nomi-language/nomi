@@ -29,6 +29,14 @@
 //! of its package: `main.nomi`, then the entry points and the tools. A file
 //! that none reaches is its own entry.
 //!
+//! # What the lowered program says
+//!
+//! Once the open files are published, and an edit is some time ago, each is
+//! lowered as the program that starts in it, on a thread of its own
+//! (`lowering`), so no request and no check waits for that. The next change of
+//! any text ends it. What it finds is published with what the checks say, until
+//! the next lowering of the file: in between it is of the text before.
+//!
 //! What is wrong in a catalog of translations is published for the catalog,
 //! by its text on the disk.
 //!
@@ -57,6 +65,7 @@ use crate::diagnostics::{self, Shown};
 use crate::document::Document;
 use crate::index::{self, covers};
 use crate::library::{module_of, Library};
+use crate::lowering::{Job, Lowered, Lowerer, Taken};
 use crate::recover::{caught, Panic};
 use crate::rpc;
 use crate::uri;
@@ -65,6 +74,10 @@ use crate::view::{Unchecked, View, Views};
 /// How long an edit waits for the next one, so a run of typing is checked
 /// once, at its end.
 const DELAY: Duration = Duration::from_millis(50);
+
+/// How long an edit waits before its program is lowered, which nobody waits
+/// for. The Go server waits as long.
+const SETTLED: Duration = Duration::from_millis(400);
 
 /// How many programs are kept for the requests, of those that open files are
 /// checked in.
@@ -89,25 +102,37 @@ pub enum Task {
     /// A request that waits for the program a file is checked in, as it is
     /// with everything that was said before.
     Ask(Ask),
+    /// The end of the lowering that ran.
+    Lowered(Lowered),
+    /// Gets something once nothing is left to check, to publish or to lower.
+    Rest(Sender<()>),
+    /// The server stops. The thread that lowers holds a sender too, and waits
+    /// for this one, so the end of the channel would never come.
+    End,
 }
 
 impl Task {
     /// Whether a check that began before it may be of an old text.
     fn changes(&self) -> bool {
-        !matches!(self, Task::Ask(_) | Task::Closed(_))
+        matches!(
+            self,
+            Task::Open(_) | Task::Edit(_) | Task::Close(_) | Task::Disk(_) | Task::End
+        )
     }
 }
 
 /// How many tasks that change a text were sent and not taken yet. While there
-/// are any, a check ends as soon as it can.
+/// are any, a check ends as soon as it can. The second is how many there ever
+/// were: a lowering, which another thread does, ends at the next one.
 #[derive(Clone, Default)]
-pub struct Unread(Arc<AtomicUsize>);
+pub struct Unread(Arc<AtomicUsize>, Arc<AtomicUsize>);
 
 impl Unread {
     /// Counts `task`, which is sent next.
     pub fn sent(&self, task: &Task) {
         if task.changes() {
             self.0.fetch_add(1, Ordering::Relaxed);
+            self.1.fetch_add(1, Ordering::Relaxed);
         }
     }
 
@@ -124,6 +149,12 @@ impl Unread {
     fn stop(&self) -> Stop {
         let unread = self.clone();
         Arc::new(move || unread.are_there())
+    }
+
+    /// Says yes from the next change on.
+    fn at_next(&self) -> Stop {
+        let (all, now) = (self.1.clone(), self.1.load(Ordering::Relaxed));
+        Arc::new(move || all.load(Ordering::Relaxed) != now)
     }
 }
 
@@ -230,6 +261,14 @@ pub struct Checker {
     faulty: BTreeSet<PathBuf>,
     /// When the last edit has waited long enough.
     due: Instant,
+    lowerer: Lowerer,
+    /// The open files to lower, in order.
+    unlowered: VecDeque<PathBuf>,
+    /// When the last edit has waited long enough for that, and its file.
+    settled: Instant,
+    typed: Option<PathBuf>,
+    /// Who waits for a rest.
+    resting: Vec<Sender<()>>,
 }
 
 impl Checker {
@@ -240,6 +279,7 @@ impl Checker {
         takes_related: bool,
         views: Arc<Views>,
         unread: Unread,
+        lowerer: Lowerer,
         out: Sender<Value>,
     ) -> Checker {
         Checker {
@@ -262,14 +302,28 @@ impl Checker {
             later: BTreeSet::new(),
             faulty: BTreeSet::new(),
             due: Instant::now(),
+            lowerer,
+            unlowered: VecDeque::new(),
+            settled: Instant::now(),
+            typed: None,
+            resting: Vec::new(),
         }
     }
 
     /// Does what `tasks` say, until the server stops.
     pub fn run(mut self, tasks: &Receiver<Task>) {
         loop {
-            let is_idle = self.first.is_empty() && self.later.is_empty();
-            let wait = self.due.checked_duration_since(Instant::now());
+            let is_checked = self.first.is_empty() && self.later.is_empty();
+            let can_lower = self.can_lower();
+            let is_idle = is_checked && !can_lower;
+            if is_idle && !self.lowerer.is_busy() && self.asks.is_empty() {
+                self.resting.drain(..).for_each(|x| _ = x.send(()));
+            }
+            let until = match is_checked {
+                true => self.settled,
+                false => self.due,
+            };
+            let wait = until.checked_duration_since(Instant::now());
             let task = match (self.asks.is_empty(), wait) {
                 (true, _) if is_idle => tasks.recv().map_err(|_| RecvTimeoutError::Disconnected),
                 (true, Some(wait)) => tasks.recv_timeout(wait),
@@ -279,6 +333,7 @@ impl Checker {
                 }),
             };
             match task {
+                Ok(Task::End) => return,
                 Ok(task) => self.take(task),
                 Err(RecvTimeoutError::Timeout) => self.step(),
                 Err(RecvTimeoutError::Disconnected) => return,
@@ -292,7 +347,7 @@ impl Checker {
             self.early = None;
         }
         match &task {
-            Task::Ask(_) | Task::Closed(_) => {}
+            Task::Ask(_) | Task::Closed(_) | Task::Lowered(_) | Task::Rest(_) => {}
             // A text changes only the programs with its file.
             Task::Open(x) | Task::Edit(x) if self.has_grouped(&x.path) => {
                 self.wholes.forget(&x.path);
@@ -307,6 +362,8 @@ impl Checker {
             Task::Open(document) => self.edit(document),
             Task::Edit(document) => {
                 self.due = Instant::now() + DELAY;
+                self.settled = Instant::now() + SETTLED;
+                self.typed = Some(document.path.clone());
                 self.edited = Some(document.path.clone());
                 self.edit(document);
             }
@@ -314,11 +371,16 @@ impl Checker {
                 self.open.remove(&document.path);
                 self.first.retain(|x| *x != document.path);
                 self.said.remove(&document.path);
+                self.unlowered.retain(|x| *x != document.path);
+                self.lowerer.forget(&document.path);
                 self.forget(|x| x.reaches(&document.path));
                 // An open document's errors are always published.
                 self.faulty.insert(document.path.clone());
                 self.later.insert(document.path.clone());
             }
+            Task::Lowered(of) => self.lowered(of),
+            Task::Rest(answer) => self.resting.push(answer),
+            Task::End => {}
             Task::Closed(files) => {
                 let open = &self.open;
                 self.later
@@ -435,6 +497,10 @@ impl Checker {
             self.hurry();
             return;
         }
+        if self.can_lower() && Instant::now() >= self.settled {
+            self.lower();
+            return;
+        }
         let next = self.first.front().or(self.later.first());
         let Some(path) = next.cloned() else {
             return;
@@ -459,9 +525,74 @@ impl Checker {
                 uri::of(&path)
             }
         };
+        let entry = self.said.get(&path).map(|x| &x.entry);
+        let checked = entry.and_then(|x| self.programs.get(x));
+        if document.is_some() && matches!(checked, Some(Checked::Whole(_))) {
+            self.unlowered.retain(|x| *x != path);
+            // What was edited comes before what was not.
+            match self.typed.as_ref() == Some(&path) {
+                true => self.unlowered.push_front(path.clone()),
+                false => self.unlowered.push_back(path.clone()),
+            }
+        }
         let early = self.early.take_if(|x| x.path == path);
         if early.is_none_or(|x| x.found != found) {
-            self.publish(uri, &found);
+            self.publish(uri, &path, &found);
+        }
+    }
+
+    /// Whether an open file is to be lowered next. What is published comes
+    /// first, and one is lowered at a time.
+    fn can_lower(&self) -> bool {
+        self.first.is_empty() && !self.unlowered.is_empty() && !self.lowerer.is_busy()
+    }
+
+    /// Has the next of the open files lowered.
+    fn lower(&mut self) {
+        let Some(path) = self.unlowered.pop_front() else {
+            return;
+        };
+        let stop = self.unread.at_next();
+        let entry = self.said.get(&path).map(|x| x.entry.clone());
+        let Some(view) = entry.and_then(|x| self.view(&x)) else {
+            // Its program was not kept, and the check of it was stopped.
+            self.first.push_back(path);
+            return;
+        };
+        if let Some(file) = view.file(&path) {
+            self.lowerer.start(Job {
+                path,
+                view,
+                file,
+                stop,
+                takes_related: self.takes_related,
+            });
+        }
+    }
+
+    /// Takes what a lowering found.
+    fn lowered(&mut self, of: Lowered) {
+        let path = of.path.clone();
+        let uri = self.open.get(&path).map(|x| x.uri.clone());
+        let had = self.lowerer.errors(&path).to_vec();
+        match self.lowerer.take(of, uri.is_some()) {
+            Taken::Stopped => {
+                let is_said = self.said.contains_key(&path);
+                if is_said && !self.first.contains(&path) && !self.unlowered.contains(&path) {
+                    self.unlowered.push_back(path);
+                }
+                return;
+            }
+            Taken::Moved => {
+                let method = "workspace/semanticTokens/refresh";
+                _ = self.out.send(rpc::request("nomi-3", method, Value::Null));
+            }
+            Taken::Same => {}
+        }
+        if let (Some(uri), Some(said)) = (uri, self.said.get(&path)) {
+            if had != self.lowerer.errors(&path) {
+                self.publish(uri, &path, &said.found);
+            }
         }
     }
 
@@ -478,12 +609,15 @@ impl Checker {
         let early = self.edited.take().and_then(|x| self.early(x));
         if let Some(early) = early {
             let uri = self.open[&early.path].uri.clone();
-            self.publish(uri, &early.found);
+            self.publish(uri, &early.path, &early.found);
             self.early = Some(early);
         }
     }
 
-    fn publish(&self, uri: String, found: &[Value]) {
+    /// Publishes `found`, what a check says of the file at `path`, with what
+    /// its last lowering says.
+    fn publish(&self, uri: String, path: &Path, found: &[Value]) {
+        let found = [found, self.lowerer.errors(path)].concat();
         let params = json!({"uri": uri, "diagnostics": found});
         let message = rpc::notification("textDocument/publishDiagnostics", params);
         // Nothing reads it once the server has stopped.

@@ -332,6 +332,10 @@ fn run(programs: &[PathBuf], temp: &Path, library: &Arc<Library>) -> Result<Vec<
         let document = json!({"uri": uri::of(&root.join(path)), "text": text});
         client.tell("textDocument/didOpen", json!({"textDocument": document}));
     }
+    // Go's answers are from after its work behind them.
+    if !client.server.rest() {
+        return Err("the server does not come to rest".into());
+    }
 
     programs.iter().map(|dir| rows(&mut client, dir)).collect()
 }
@@ -590,12 +594,15 @@ impl Client {
         })
     }
 
-    /// What is first published for `uri`.
+    /// What was published last for `uri`.
     fn published(&mut self, uri: &str) -> Result<Value, Failed> {
         let is_it = |x: &Value| {
             x["method"] == "textDocument/publishDiagnostics" && x["params"]["uri"] == uri
         };
-        Ok(self.next(is_it)?["params"]["diagnostics"].clone())
+        self.kept.extend(self.messages.try_iter());
+        let last = self.kept.iter().rfind(|x| is_it(x));
+        let last = last.ok_or("nothing is published")?;
+        Ok(last["params"]["diagnostics"].clone())
     }
 
     fn next(&mut self, is_it: impl Fn(&Value) -> bool) -> Result<Value, Failed> {

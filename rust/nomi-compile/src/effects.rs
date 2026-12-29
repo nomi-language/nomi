@@ -5,6 +5,9 @@
 //! type. So [`Whole`] has a second image for that walk, with each generic
 //! function held at the interfaces that its type parameters are bound by. A
 //! program with none of them needs no second one.
+//!
+//! An editor shows what a check finds and the effects at each place, of the
+//! program that starts in any file of a checked one: [`lowered`].
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -12,17 +15,18 @@ use std::fs;
 use std::path::Path;
 use std::rc::Rc;
 
-use nomi_build::program::image_with;
+use nomi_build::input::Instance;
+use nomi_build::program::{image_with, Made};
 use nomi_check::arena::FileId;
 use nomi_check::diagnostic::{Edit, Fix};
 use nomi_check::program::Program;
 use nomi_check::render::{Place as Shown, Report};
 use nomi_check::source::Sources;
-use nomi_effects::{refused, Diagnostic, From, Place, Reach, Spot, Syntax, Undetermined, Walked};
+use nomi_effects::{refused, Declared, Diagnostic, From, Place, Reach, Spot, Syntax, Undetermined, Walked};
 use nomi_image::Image;
 use nomi_project::{Project, Settings};
 use nomi_syntax::ast::{
-    Call, Dbg, FieldAccess, FuncDef, Head, ImplBlock, Node, NodeKind, Visibility,
+    Call, Dbg, FieldAccess, FuncDef, Head, ImplBlock, Node, NodeKind, OnceBinding, Visibility,
 };
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
@@ -31,7 +35,12 @@ use crate::cases;
 use crate::load::Loaded;
 use crate::std::locale_data;
 use crate::syntax::last_name;
+use crate::world::World;
 use crate::{made, name_of, Compiled, Refused, Setting};
+
+mod editor;
+
+pub use editor::{lowered, Lowered};
 
 /// What the walk reads of a program beside its image.
 pub struct Held<'a> {
@@ -56,7 +65,15 @@ impl<'a> Held<'a> {
         loaded: &'a Loaded,
         names: &'a BTreeMap<FileId, String>,
     ) -> Result<Held<'a>, String> {
-        let settings = Settings::of_command(locale_data);
+        Held::with(loaded, names, Settings::of_command(locale_data))
+    }
+
+    /// [`Held::new`] of a project that is read as `settings` say.
+    pub fn with(
+        loaded: &'a Loaded,
+        names: &'a BTreeMap<FileId, String>,
+        settings: Settings,
+    ) -> Result<Held<'a>, String> {
         let project = Project::load(&loaded.root, &settings).map_err(|x| x.to_string())?;
         let text = Text::new(&loaded.sources, names);
         Ok(Held {
@@ -95,40 +112,52 @@ impl<'a> Held<'a> {
     /// check needs beside it.
     pub fn lower(&self, program: Program, setting: Setting) -> Result<Whole, Refused> {
         let sources = &self.loaded.sources;
-        let name = |file: FileId| name_of(sources, self.names, file);
         let (world, made) = made(sources, program, setting)?;
-        let functions = world.open(&|file, pos| self.text.has(&name(file), pos));
+        let functions = self.open(&world);
         let mut whole = Whole::from(Compiled::from(made));
         if functions.is_empty() {
             return Ok(whole);
         }
         let made = image_with(&world, &functions).map_err(Refused::Builder)?;
-        let tables = nomi_build::input::Checker::tables(&world);
-        for (of, func) in functions.iter().zip(made.open) {
-            let why = match func {
-                Err(why) => Some(why.0),
-                Ok(func) => nomi_effects::lacks(&made.image, func).map(|name| {
-                    let mut gaps = made.gaps.iter();
-                    let why = gaps.find(|x| x.name == name);
-                    why.map_or_else(|| format!("{name} has no body"), |x| x.why.0.clone())
-                }),
-            };
-            if let Some(why) = why {
-                let decl = tables.func(of.func);
-                whole.undetermined.push(Undetermined {
-                    at: Place {
-                        file: tables.file(decl.file).name.to_string(),
-                        line: decl.pos.line,
-                        col: decl.pos.col,
-                    },
-                    name: decl.path.to_string(),
-                    why,
-                });
-            }
-        }
+        whole.undetermined = undetermined(&world, &functions, &made);
         whole.open = Some(made.image);
         Ok(whole)
     }
+
+    /// The generic functions that a file of another package can call.
+    fn open(&self, world: &World) -> Vec<Instance> {
+        let name = |file: FileId| name_of(&self.loaded.sources, self.names, file);
+        world.open(&|file, pos| self.text.has(&name(file), pos))
+    }
+}
+
+/// Which of `functions`, that `made` was asked for, no walk can go through.
+fn undetermined(world: &World, functions: &[Instance], made: &Made) -> Vec<Undetermined> {
+    let tables = nomi_build::input::Checker::tables(world);
+    let mut out = Vec::new();
+    for (of, func) in functions.iter().zip(&made.open) {
+        let why = match func {
+            Err(why) => Some(why.0.clone()),
+            Ok(func) => nomi_effects::lacks(&made.image, *func).map(|name| {
+                let mut gaps = made.gaps.iter();
+                let why = gaps.find(|x| x.name == name);
+                why.map_or_else(|| format!("{name} has no body"), |x| x.why.0.clone())
+            }),
+        };
+        if let Some(why) = why {
+            let decl = tables.func(of.func);
+            out.push(Undetermined {
+                at: Place {
+                    file: tables.file(decl.file).name.to_string(),
+                    line: decl.pos.line,
+                    col: decl.pos.col,
+                },
+                name: decl.path.to_string(),
+                why,
+            });
+        }
+    }
+    out
 }
 
 /// An image that no check of the lists is made of.
@@ -209,9 +238,17 @@ fn reports(all: Option<Vec<Diagnostic>>) -> Vec<Report> {
 /// A line and a column, both from 1.
 type At = (i32, i32);
 
-/// Where what each call of a file calls starts and ends, by the call's place,
-/// and where what else a report can point at does.
-type Callees = HashMap<At, Option<(At, At)>>;
+/// What is read of a file's text, by place.
+#[derive(Default)]
+struct Read {
+    /// Where what each call calls starts and ends, by the call's place, and
+    /// where what else a report can point at does.
+    callees: HashMap<At, Option<(At, At)>>,
+    dbgs: HashSet<At>,
+    /// The name of each function and `once`, by its place and by that of the
+    /// `fn`: where it is, how long, and whether it is a `once`.
+    declared: HashMap<At, (At, usize, bool)>,
+}
 
 /// What a refusal reads of the program's text, by what the image calls each
 /// file.
@@ -220,8 +257,8 @@ struct Text<'a> {
     sources: &'a Sources,
     /// Where each public function's name is, and its `fn`.
     public: HashSet<Place>,
-    /// The calls of each file that was asked of.
-    callees: RefCell<HashMap<FileId, Rc<Callees>>>,
+    /// Each file that was asked of.
+    read: RefCell<HashMap<FileId, Rc<Read>>>,
 }
 
 fn at(pos: Pos) -> At {
@@ -236,7 +273,7 @@ impl<'a> Text<'a> {
             files,
             sources,
             public: HashSet::new(),
-            callees: RefCell::default(),
+            read: RefCell::default(),
         };
         out.find_public();
         out
@@ -295,10 +332,10 @@ impl<'a> Text<'a> {
         self.public.contains(&Place { file, line, col })
     }
 
-    fn callees(&self, file: FileId) -> Rc<Callees> {
-        let mut all = self.callees.borrow_mut();
+    fn read(&self, file: FileId) -> Rc<Read> {
+        let mut all = self.read.borrow_mut();
         let make = || {
-            let mut out = HashMap::new();
+            let mut out = Read::default();
             for node in &self.sources[file].tree {
                 walk(node.view(), &mut |head, shape| {
                     if let Some(head) = head.filter(|x| x.pos.is_known()) {
@@ -314,11 +351,19 @@ impl<'a> Text<'a> {
                             Some((start, ends(head, start)))
                         } else if cast::<Dbg>(shape).is_some() {
                             // The keyword is what is called.
+                            out.dbgs.insert(start);
                             Some((start, (start.0, start.1 + "dbg".len() as i32)))
                         } else {
                             None
                         };
-                        out.entry(start).or_insert(shown);
+                        out.callees.entry(start).or_insert(shown);
+                        if let Some(func) = cast::<FuncDef>(shape) {
+                            let name = (start, func.name.len(), false);
+                            out.declared.insert(start, name);
+                            out.declared.insert((start.0, func.fn_col as i32), name);
+                        } else if let Some(once) = cast::<OnceBinding>(shape) {
+                            out.declared.insert(start, (start, once.name.len(), true));
+                        }
                     }
                     true
                 });
@@ -360,8 +405,8 @@ fn leftmost(node: &Node) -> Option<Pos> {
 impl Syntax for Text<'_> {
     fn callee(&self, of: &Place) -> Option<(Place, At)> {
         let file = *self.files.get(&of.file)?;
-        let callees = self.callees(file);
-        let ((line, col), end) = callees.get(&(of.line, of.col)).copied()??;
+        let read = self.read(file);
+        let ((line, col), end) = read.callees.get(&(of.line, of.col)).copied()??;
         let file = of.file.clone();
         Some((Place { file, line, col }, end))
     }
@@ -369,11 +414,40 @@ impl Syntax for Text<'_> {
     fn is_public(&self, at: &Place) -> bool {
         self.public.contains(at)
     }
+
+    fn declared(&self, of: &Place) -> Option<Declared> {
+        let read = self.read(*self.files.get(&of.file)?);
+        let &((line, col), len, is_once) = read.declared.get(&(of.line, of.col))?;
+        let file = of.file.clone();
+        Some(Declared {
+            at: Place { file, line, col },
+            end: (line, col + len as i32),
+            is_once,
+        })
+    }
+
+    fn is_dbg(&self, at: &Place) -> bool {
+        let file = self.files.get(&at.file);
+        file.is_some_and(|&x| self.read(x).dbgs.contains(&(at.line, at.col)))
+    }
+
+    fn text(&self, at: &Place, end: At) -> Option<String> {
+        let file = *self.files.get(&at.file)?;
+        let number = |x: i32| usize::try_from(x - 1).ok();
+        let line = self.sources[file].text.lines().nth(number(at.line)?)?;
+        let is_one = at.line == end.0;
+        let text = line.get(number(at.col)?..number(end.1)?);
+        text.filter(|_| is_one).map(String::from)
+    }
 }
 
 /// `x`, as a command prints it.
 pub fn report(x: &Diagnostic) -> Report {
-    let text = |path: &Path| fs::read_to_string(path).unwrap_or_default();
+    report_in(x, &|path| fs::read_to_string(path).unwrap_or_default())
+}
+
+/// [`report`], where `text` reads a file.
+fn report_in(x: &Diagnostic, text: &dyn Fn(&Path) -> String) -> Report {
     let pos = |at: &Spot| Pos::new(at.line as u32, at.col as u32);
     let path = |at: &Spot| at.path.display().to_string();
     let mut out = Report::new(

@@ -240,6 +240,10 @@ impl Checker for World<'_> {
         &self.tables
     }
 
+    fn is_stopped(&self) -> bool {
+        self.sources.stop.as_ref().is_some_and(|x| x())
+    }
+
     fn entry(&self) -> &str {
         &self.sources[self.entry].module
     }
@@ -292,6 +296,16 @@ impl Checker for World<'_> {
             Code::Once(id) => Some(self.once_decl(*id)),
             Code::Test(_) | Code::Startup(_) => None,
         };
+        let place = match code {
+            Code::Test(n) => Some((self.entry, self.case(*n)?.at.line)),
+            _ => decl.map(|x| {
+                let of = &self.program.borrow().decls[x];
+                (of.file, of.pos.line)
+            }),
+        };
+        if place.is_some_and(|(file, line)| self.is_left_out(file, line)) {
+            return gap("it has an error");
+        }
         if let Some(decl) = decl {
             self.have_checked(decl);
         }

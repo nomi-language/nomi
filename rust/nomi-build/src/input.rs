@@ -595,6 +595,11 @@ pub struct TestBoot {
 pub trait Checker {
     fn tables(&self) -> &Tables;
 
+    /// Whether nobody wants the image any more.
+    fn is_stopped(&self) -> bool {
+        false
+    }
+
     /// The module of the file the program starts in.
     fn entry(&self) -> &str;
 
