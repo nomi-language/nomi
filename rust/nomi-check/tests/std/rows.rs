@@ -12,8 +12,6 @@ use nomi_check::program::{
 use nomi_check::source::Sources;
 use nomi_check::types::TypeKind;
 use nomi_syntax::ast::{Node, NodeId, NodeKind, VariantKind, Visibility};
-use nomi_syntax::lexer::lex;
-use nomi_syntax::parser::parse_file;
 use nomi_syntax::shape::Shape as _;
 use nomi_syntax::token::Pos;
 

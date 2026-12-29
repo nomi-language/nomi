@@ -1,5 +1,5 @@
 131 means + for a hint of Go's
-103 means + for a name that Go omits
+106 means + for a name that Go omits
 166 means - and + for a label of a record
 236 means - at no name
 1688 means - for an import that leads nowhere
@@ -7,9 +7,9 @@
 267 means - in a statement at file level
 50 means - in the rule of a type that is refused
 41 names + for a name that its scope binds again later
-3372 names + for the parameters of a type
+3374 names + for the parameters of a type
 120 names + in a test above a declaration
-2073 names + in a type's rule
+2089 names + in a type's rule
 31 names - after the `end` of a lambda
 std__actors__host means std/actors/host.nomi:1400 + SymbolParam inbox std/actors/host.nomi:1400-1405
 std__actors__host means std/actors/host.nomi:2406 + SymbolParam inbox std/actors/host.nomi:2406-2411
