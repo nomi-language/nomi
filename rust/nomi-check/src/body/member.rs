@@ -12,10 +12,10 @@ use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
 use crate::rules::visibility::{home_of, Unseen};
-use crate::source::Extent;
+use crate::source::{Extent, Reached};
 use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
-use crate::unreached::Unreached;
+use crate::unreached::{Holder, Unreached};
 
 use super::names::Found;
 use super::pattern::FieldType;
@@ -159,6 +159,13 @@ impl<'a> Checker<'_, 'a> {
 
     // Names.
 
+    /// The type parameter that `name` is before a `.`.
+    fn type_param(&self, name: Name) -> Option<ParamId> {
+        let mut others = self.body.qualifiers.iter().rev();
+        let other = || others.find(|x| x.0 == name).map(|x| x.1);
+        self.body.env.param(name).or_else(other)
+    }
+
     /// What `node`, a name with or without a qualifier, stands for. `callee`
     /// is whether it is about to be called.
     pub(super) fn reference(&mut self, node: &'a Node, callee: bool) -> Reference {
@@ -167,7 +174,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::Ident(x) => self.name(pos, &x.name, callee),
             NodeKind::TypeIdent(x) => {
                 let name = self.intern(&x.name);
-                if let Some(param) = self.body.env.param(name) {
+                if let Some(param) = self.type_param(name) {
                     self.used(pos, Means::Param(param), None);
                     if let Some(problem) = self.declared.unsaid(&self.body.env, param) {
                         self.problem(pos, problem);
@@ -228,23 +235,25 @@ impl<'a> Checker<'_, 'a> {
                 self.declaration(pos, decl, callee)
             }
             // The placeholder is read as one in a file of its name too.
-            Some(Found::Module(_)) if name == "todo" => Reference {
+            Some(Found::Module(_) | Found::Unresolved) if name == "todo" => Reference {
                 ty: self.never(),
                 ..Reference::default()
             },
             Some(Found::Module(file)) => {
                 self.used(pos, Means::Module(file), None);
-                let path = name.into();
-                let help = format!("name one of its members, as in `{name}.function(x)`");
-                let problem = Problem::Unreached(Unreached::File { path });
-                self.problem_helped(pos, problem, [help], None);
+                self.file_as_value(pos, name);
                 Reference::default()
             }
             Some(Found::Directory(spelled)) => {
                 self.directory(pos, (name, spelled), true);
                 Reference::default()
             }
-            Some(Found::Unresolved) => Reference::default(),
+            Some(Found::Unresolved) => {
+                if self.import_of(name).is_some() {
+                    self.file_as_value(pos, name);
+                }
+                Reference::default()
+            }
             None => {
                 if let Some(decl) = self.sibling(name) {
                     return self.declaration(pos, decl, callee);
@@ -263,6 +272,67 @@ impl<'a> Checker<'_, 'a> {
                 Reference::default()
             }
         }
+    }
+
+    fn file_as_value(&mut self, pos: Pos, name: &str) {
+        let path = name.into();
+        let help = format!("name one of its members, as in `{name}.function(x)`");
+        let problem = Problem::Unreached(Unreached::File { path });
+        self.problem_helped(pos, problem, [help], None);
+    }
+
+    /// The path of the import that binds a file or a directory as `name`
+    /// among the declarations of the file.
+    fn import_of(&self, name: &str) -> Option<&str> {
+        let program = &*self.declared.program;
+        let name = program.names.find(name)?;
+        let mut all = program.files[self.file()].modules.iter();
+        all.find(|x| x.bound == name).map(|x| &*x.spelled)
+    }
+
+    /// The local or the declaration that `name` stands for here.
+    fn holder(&self, name: &str) -> Option<Holder> {
+        let program = &*self.declared.program;
+        let (what, pos) = match self.find(name)? {
+            Found::Local(id) => {
+                let local = &program.locals[id];
+                (local.kind.label(), local.pos)
+            }
+            Found::Decl(id) => {
+                let decl = &program.decls[id];
+                (decl.kind.label(), decl.pos)
+            }
+            Found::Module(_) | Found::Directory(_) | Found::Unresolved => return None,
+        };
+        Some(Holder {
+            what,
+            line: pos.line,
+        })
+    }
+
+    /// How to reach `member` of the file that an import binds as `object`,
+    /// whose name a value has here.
+    fn shadowed_file_help(&self, object: &Node, member: &str) -> Option<String> {
+        let NodeKind::Ident(x) = &object.kind else {
+            return None;
+        };
+        let path = self.import_of(&x.name)?;
+        let segments: Vec<&str> = path.split("::").collect();
+        if let Reached::Directory(_) = self.declared.sources.reach(self.file(), &segments) {
+            return None;
+        }
+        let by = self.holder(&x.name)?;
+        let instead = match segments[..] {
+            [.., above, last] => format!(
+                "import `{}` in place of `{path}` and write `{above}::{last}.{member}`",
+                &path[..path.len() - last.len() - 2]
+            ),
+            _ => "import the file under another name with `as`".to_string(),
+        };
+        Some(format!(
+            "`{}` here is {by}, not the file {path}; {instead}",
+            x.name
+        ))
     }
 
     /// Whether a statement among the declarations of the file binds `text`,
@@ -623,9 +693,7 @@ impl<'a> Checker<'_, 'a> {
             Shape::Distinct {
                 inner: Some(inner), ..
             } => {
-                if self.refuse_opaque(pos, decl) {
-                    return None;
-                }
+                self.refuse_opaque(pos, decl);
                 let inner = self.program().types.substitute(inner, &of.params, &holes);
                 Some(self.program().types.func(&[inner], whole))
             }
@@ -694,11 +762,12 @@ impl<'a> Checker<'_, 'a> {
                     self.directory(pos, (&x.name, spelled), false);
                     return Owner::Value(None);
                 }
+                Some(Found::Unresolved) => return Owner::Value(None),
                 _ => {}
             },
             NodeKind::TypeIdent(x) => {
                 let name = self.intern(&x.name);
-                if let Some(param) = self.body.env.param(name) {
+                if let Some(param) = self.type_param(name) {
                     let before = self.program().diagnostics.len();
                     let ty = self.reference(node, true).ty;
                     self.record(node, ty);
@@ -712,6 +781,14 @@ impl<'a> Checker<'_, 'a> {
                         return self.type_owner(node, pos, decl);
                     }
                 }
+                // A constructor has no fields, whatever its type is made with.
+                let found = self.reference(node, false);
+                let ty = match found.ty.map(|x| self.kind(x)) {
+                    Some(TypeKind::Func(_)) => found.ty,
+                    _ => self.instantiated(node, found),
+                };
+                self.record(node, ty);
+                return Owner::Value(ty);
             }
             NodeKind::FieldAccess(x) => {
                 if let Owner::Module(file) = self.module_owner(&x.object) {
@@ -762,6 +839,9 @@ impl<'a> Checker<'_, 'a> {
 
     /// The file a path written in an expression names.
     fn path_file(&self, x: &FilePath) -> Option<FileId> {
+        if self.holder(&x.segments.first()?.name).is_some() {
+            return None;
+        }
         match self.find(&spelled_path(x)) {
             Some(Found::Module(file)) => Some(file),
             _ => None,
@@ -792,7 +872,9 @@ impl<'a> Checker<'_, 'a> {
         if let Some(first) = x.segments.first() {
             let env = self.type_env();
             let path = spelled_path(x);
-            self.declared.unreached(&env, first.pos, (&path, member));
+            let held = self.holder(&first.name);
+            self.declared
+                .unreached(&env, first.pos, (&path, member), held);
         }
     }
 
@@ -1205,7 +1287,9 @@ impl<'a> Checker<'_, 'a> {
             let ty = self.resolved(base);
             let is_record = matches!(self.kind(ty), TypeKind::Record(_));
             let is_struct = matches!(self.shape_of(ty), Some(Shape::Struct { .. }));
+            let shadowed = self.shadowed_file_help(object, text);
             let (help, fix) = match *self.kind(ty) {
+                _ if shadowed.is_some() => (shadowed.into_iter().collect(), None),
                 TypeKind::Param(param) => (vec![self.param_field_help(param, object, text)], None),
                 _ => {
                     let fields = match is_record || is_struct {
@@ -1355,6 +1439,13 @@ impl<'a> Checker<'_, 'a> {
         if open.is_empty() {
             return Some(ty);
         }
+        self.uninstantiated(node, decl, &open);
+        None
+    }
+
+    /// Reports the generic function `decl`, named at `node` as a value, whose
+    /// parameters `open` nothing says.
+    fn uninstantiated(&mut self, node: &'a Node, decl: DeclId, open: &[ParamId]) {
         let member = self.program().decls[decl].kind;
         let of_owner = match &node.kind {
             NodeKind::FieldAccess(x) => match (&x.object.kind, member) {
@@ -1373,7 +1464,6 @@ impl<'a> Checker<'_, 'a> {
         let params = open.iter().map(|&x| self.program().types.params[x].name);
         let params = params.collect();
         self.problem(node.head.pos, Problem::Uninstantiated { name, params });
-        None
     }
 
     /// Checks a name where a `want` is asked for: a generic function becomes
@@ -1401,18 +1491,42 @@ impl<'a> Checker<'_, 'a> {
         let mut open = Vec::new();
         let want = self.opened(want, &mut open);
         let mut opening = self.opening(&params);
+        let generic = ty;
         let ty = self.open_type(&opening, ty);
-        self.attempt(Mode::Assign, want, ty);
+        let fits = self.attempt(Mode::Assign, want, ty);
         if let (TypeKind::Func(takes), TypeKind::Func(given)) =
             (self.kind(ty).clone(), self.kind(want).clone())
         {
+            // One that does not fit is shown at what its parameters take.
+            if !fits && takes.params.len() == given.params.len() {
+                for (&takes, &given) in takes.params.iter().zip(&given.params) {
+                    self.attempt(Mode::Assign, takes, given);
+                }
+            }
             let given = given.params.iter().map(|&x| self.resolved(x));
             opening.met = takes.params.iter().copied().zip(given).collect();
         }
         let interface = self.program().decls[decl].parent;
+        let of = interface.and_then(|x| self.program().type_decl(x));
+        // The impl that the use reaches says what an interface's are.
+        let said = of.map_or(Vec::new(), |x| x.params.clone());
         self.past_makers(&mut opening, interface, &wheres);
         self.solve_bounds(&opening, &wheres);
         self.refers(node, found, Some((Some(&opening), asked.params.len())));
+        let vars = opening.params.iter().zip(&opening.vars);
+        let vars: Vec<(ParamId, TypeId)> = vars.map(|(&x, &var)| (x, var)).collect();
+        let unsolved = vars.into_iter().filter(|x| !said.contains(&x.0));
+        let unsolved = unsolved.filter(|&(param, var)| {
+            self.program().types.mentions(generic, param) && self.unsolved(Some(var))
+        });
+        let unsolved: Vec<ParamId> = unsolved.map(|x| x.0).collect();
+        if !unsolved.is_empty() {
+            if !fits {
+                return Some(generic);
+            }
+            self.uninstantiated(node, decl, &unsolved);
+            return None;
+        }
         let ty = self.close(&opening, ty);
         if let (true, TypeKind::Func(x)) = (self.is_check(decl), self.kind(ty).clone()) {
             let subject = x.params.first().copied();

@@ -222,7 +222,12 @@ impl<'a> Checker<'_, 'a> {
             receiver = has.params[i];
         }
         let declared = &mut *self.declared;
-        let shown = declared.member_type(of.interface, &member, receiver, &of.shown);
+        // A type that nothing declares has no name to show.
+        let named = match declared.program.types.kind(receiver) {
+            TypeKind::Unknown => declared.program.types.param(of.self_param),
+            _ => receiver,
+        };
+        let shown = declared.member_type(of.interface, &member, named, &of.shown);
         let asked = declared.member_type(of.interface, &member, receiver, &of.args);
         let (Some(shown), Some(asked)) = (shown, asked) else {
             return;
@@ -257,8 +262,14 @@ impl<'a> Checker<'_, 'a> {
                 self.unlike_asked(of, (pos, decl), &member, how);
             }
         }
-        if !self.matches(asked.ret, has.ret, &vars, &own) {
-            let (have, want) = (has.ret, shown.ret);
+        // As in Go, a return type that nothing declares is read as Unit
+        // (rust/go-defects.md).
+        let have = match self.is_refused(has.ret) {
+            true => self.unit(),
+            false => has.ret,
+        };
+        if !self.matches(asked.ret, have, &vars, &own) {
+            let want = shown.ret;
             let how = Nonconformity::Return { have, want };
             self.unlike_asked(of, (pos, decl), &member, how);
         }

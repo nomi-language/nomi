@@ -527,6 +527,15 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    /// The `self` of the default that this body is, and its interface's type.
+    fn this(&mut self) -> Option<(TypeId, TypeId)> {
+        let (interface, this) = self.body.interface?;
+        let params = self.program().type_decl(interface)?.params.clone();
+        let types = &mut self.program().types;
+        let args: Vec<TypeId> = params.into_iter().map(|x| types.param(x)).collect();
+        Some((types.param(this), types.named(interface, &args)))
+    }
+
     /// Reports that `ty` has no impl of an operator's `interface`.
     fn no_operator(
         &mut self,
@@ -537,6 +546,8 @@ impl<'a> Checker<'_, 'a> {
     ) {
         if let TypeKind::Param(_) | TypeKind::Func(_) = self.kind(ty) {
             let interface = self.name_of(interface);
+            let this = self.this().filter(|x| x.0 == ty);
+            let ty = this.map_or(ty, |x| x.1);
             self.problem(pos, Problem::NoOperator { interface, ty, op });
             return;
         }
@@ -1162,7 +1173,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn pipe_call(&mut self, stage: &'a Node, x: &'a ast::Call, left: &'a Node, want: Ty) -> Ty {
-        let callee = self.callee(&x.func, x.args.len() + 1);
+        let callee = self.callee(x, true);
         let mut args = vec![Arg {
             node: left,
             checked: None,

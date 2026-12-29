@@ -12,6 +12,7 @@ use crate::elaborate::{Step, StepKind};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::{article, Misfit};
+use crate::names::Name;
 use crate::program::{LocalKind, Means, Shape};
 use crate::source::Extent;
 use crate::types::{FuncType, TypeKind};
@@ -485,15 +486,19 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
+    pub(super) fn opaque_help_of(&self, name: Name, home: &str) -> String {
+        format!(
+            "{} is opaque outside `{home}`: build one with a function that file exports",
+            self.text(name)
+        )
+    }
+
     /// How this file gets a `ty` when an opaque type keeps it from writing
     /// one.
     pub(super) fn opaque_help(&mut self, ty: TypeId) -> Option<String> {
         let decl = self.named(ty)?.0;
         if let Some((name, home)) = self.opaque_outside(decl) {
-            return Some(format!(
-                "{} is opaque outside {home}: build one with a function that file exports",
-                self.text(name)
-            ));
+            return Some(self.opaque_help_of(name, &home));
         }
         let under = self.literal_of(ty)?;
         let decl = self.named(under)?.0;
@@ -506,7 +511,7 @@ impl<'a> Checker<'_, 'a> {
             false => format!("is built from {one}"),
         };
         Some(format!(
-            "{name} {is}, which is opaque outside {home}: get {one} from a function that file \
+            "{name} {is}, which is opaque outside `{home}`: get {one} from a function that file \
              exports, and check it with `{name}.option_from(...)`"
         ))
     }

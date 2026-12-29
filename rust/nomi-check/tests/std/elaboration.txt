@@ -1,6 +1,3 @@
-1 Coercions std/storage/testing.nomi:7497:Block/0/0/1:Call
-1 Conversions std/storage/testing.nomi:7497-7524:Lambda
-1 Conversions std/storage/testing.nomi:7497:Block/0/0:Call
 1 ExpectedTypes std/actors.nomi:32178:Block/0/0:IntLit
 1 ExpectedTypes std/comparable.nomi:4926-4945:Call
 1 ExpectedTypes std/csv.nomi:6182-6210:Call
@@ -15,6 +12,4 @@
 1 Sites std/html.nomi:3014
 1 Sites std/html.nomi:3265
 1 Sites std/html.nomi:3266
-1 Sites std/storage/testing.nomi:7503
 1 Sites std/strings.nomi:20500
-1 Sites std/terminal.nomi:11760

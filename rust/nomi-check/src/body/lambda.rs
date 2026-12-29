@@ -1,6 +1,7 @@
 //! Lambdas, and what leaves a body: `return`, `break` and `try`.
 
 use nomi_syntax::ast::{Block, Head, Lambda, Node, NodeKind, Param, Syntax};
+use nomi_syntax::token::Pos;
 
 use crate::arena::{ParamId, TypeId};
 use crate::declare::annotation::Bare;
@@ -35,7 +36,8 @@ fn holds_struct(node: &Node) -> bool {
 impl<'a> Checker<'_, 'a> {
     /// Runs `check` as a body that returns `ret`, and works the types of its
     /// `return`s and `try`s into its own.
-    pub(super) fn in_function(&mut self, ret: Ty, check: impl FnOnce(&mut Self) -> Ty) -> Ty {
+    /// `at` is where it is.
+    fn in_function(&mut self, at: Pos, ret: Ty, check: impl FnOnce(&mut Self) -> Ty) -> Ty {
         let boundary = std::mem::replace(&mut self.body.boundary, Boundary::Lambda);
         let outer = std::mem::replace(&mut self.body.ret, ret);
         let unwinds = self.body.unwinds.replace(Vec::new());
@@ -43,7 +45,7 @@ impl<'a> Checker<'_, 'a> {
         let ty = check(self);
         let unwound = std::mem::replace(&mut self.body.unwinds, unwinds).unwrap_or_default();
         let left = std::mem::replace(&mut self.body.exits, exits).unwrap_or_default();
-        let mut ty = self.result_of(ty, left);
+        let mut ty = self.result_of(at, ty, left);
         let settled = ret.filter(|&x| self.nothing_left(ty) && !self.unsolved(Some(x)));
         self.unwound(settled.or(ty), unwound);
         if let Some(found) = ty {
@@ -54,8 +56,8 @@ impl<'a> Checker<'_, 'a> {
         ty
     }
 
-    /// The type of a body that ends in `ty` and also leaves by `exits`.
-    pub(super) fn result_of(&mut self, ty: Ty, mut exits: Vec<Exit>) -> Ty {
+    /// The type of a body at `at` that ends in `ty` and also leaves by `exits`.
+    pub(super) fn result_of(&mut self, at: Pos, ty: Ty, mut exits: Vec<Exit>) -> Ty {
         if exits.is_empty() {
             return ty;
         }
@@ -64,7 +66,7 @@ impl<'a> Checker<'_, 'a> {
         if let Some(declared) = declared {
             let own = Exit {
                 ty,
-                pos: exits[0].pos,
+                pos: at,
                 is_break: false,
             };
             exits.insert(0, own);
@@ -141,10 +143,10 @@ impl<'a> Checker<'_, 'a> {
         self.unify(Mode::Same, error, first);
     }
 
-    fn lambda_body(&mut self, body: &'a Syntax<Block>, ret: Ty, want: Ty) -> Ty {
+    fn lambda_body(&mut self, at: Pos, body: &'a Syntax<Block>, ret: Ty, want: Ty) -> Ty {
         let expected = self.body.expected.take();
         let no_value = ret.is_some_and(|x| self.is_unit(x));
-        let ty = self.in_function(ret, |c| {
+        let ty = self.in_function(at, ret, |c| {
             if no_value && tail(&body.kind).is_some_and(ends_in_dbg) {
                 c.returning_block(body)
             } else {
@@ -184,7 +186,7 @@ impl<'a> Checker<'_, 'a> {
             for (i, param) in x.params.iter().enumerate() {
                 let peers = c.body.peers.get(&id);
                 let of_peers = peers.and_then(|x| x.get(i).copied().flatten());
-                let ty = c.lambda_param(param, of_peers);
+                let ty = c.lambda_param(param, of_peers, false);
                 let says_none = param.type_annotation.is_none() && param.default.is_none();
                 if ty.is_none() && says_none && param.destructure.is_none() && alone {
                     let name = c.intern(&param.name);
@@ -195,7 +197,7 @@ impl<'a> Checker<'_, 'a> {
                 params.push(ty.unwrap_or_else(|| c.hole()));
             }
             let problems = c.program().diagnostics.len();
-            let ret = c.lambda_body(&x.body, None, None);
+            let ret = c.lambda_body(head.pos, &x.body, None, None);
             let ret = c.result_or_unit(ret, problems)?;
             (!unknown).then(|| c.lambda_type(x, &params, ret))
         })
@@ -220,8 +222,9 @@ impl<'a> Checker<'_, 'a> {
         }))
     }
 
-    /// Defines a lambda's parameter, whose place gives it `want`.
-    fn lambda_param(&mut self, param: &'a Param, want: Ty) -> Ty {
+    /// Defines a lambda's parameter, whose place gives it `want`. One is
+    /// `extra` when its place asks for a function of fewer, which is the error.
+    fn lambda_param(&mut self, param: &'a Param, want: Ty, extra: bool) -> Ty {
         let env = self.type_env();
         let written = param.type_annotation.as_deref();
         let mut ty = match written {
@@ -240,7 +243,7 @@ impl<'a> Checker<'_, 'a> {
             if ty.is_none() {
                 let before = self.program().diagnostics.len();
                 ty = self.declared.pattern_type(&env, pattern);
-                if param.default.is_some() {
+                if extra || param.default.is_some() {
                     self.program().diagnostics.truncate(before);
                 }
             }
@@ -251,7 +254,13 @@ impl<'a> Checker<'_, 'a> {
                     None => c.expr(default),
                 });
             }
-            self.must_match(pattern, ty, Matched::Param);
+            match ty {
+                Some(_) => self.must_match(pattern, ty, Matched::Param),
+                None => {
+                    self.bound_once(pattern);
+                    self.pattern(pattern, None);
+                }
+            }
             return ty;
         }
         if let Some(default) = &param.default {
@@ -329,7 +338,7 @@ impl<'a> Checker<'_, 'a> {
                     }
                     other => other,
                 };
-                let ty = c.lambda_param(param, asked);
+                let ty = c.lambda_param(param, asked, i >= want.params.len());
                 if i < want.params.len() || param.default.is_none() {
                     params.push(ty.unwrap_or_else(|| c.hole()));
                 }
@@ -348,7 +357,7 @@ impl<'a> Checker<'_, 'a> {
             let tail = c.tail_want(Some(ret), &x.body.kind);
             let problems = c.program().diagnostics.len();
             let outer = std::mem::replace(&mut c.body.no_state, no_state);
-            let ty = c.lambda_body(&x.body, Some(ret), tail);
+            let ty = c.lambda_body(head.pos, &x.body, Some(ret), tail);
             c.body.break_ty = break_ty;
             c.body.no_state = outer;
             let mut ty = c.result_or_unit(ty, problems)?;

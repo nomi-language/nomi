@@ -10,6 +10,19 @@ use crate::diagnostic::{joined, Edit, Fix, Missing};
 use crate::program::{Program, Target};
 use crate::source::{Listing, Reached, Sources};
 
+/// What has the name of an import where a body reads it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Holder {
+    pub what: &'static str,
+    pub line: u32,
+}
+
+impl std::fmt::Display for Holder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "the {} on line {}", self.what, self.line)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unreached {
     /// Nothing binds its first name.
@@ -21,6 +34,13 @@ pub enum Unreached {
         bound: Box<str>,
         /// What follows the import's path.
         rest: Box<str>,
+        is_file: bool,
+    },
+    /// `by` has its first name, which `import` binds elsewhere in the file.
+    Shadowed {
+        name: Box<str>,
+        by: Holder,
+        import: Box<str>,
         is_file: bool,
     },
     /// It names a file, where a value is needed.
@@ -69,6 +89,15 @@ impl Unreached {
                      `{bound}`"
                 )
             }
+            Unreached::Shadowed {
+                name,
+                by,
+                import,
+                is_file,
+            } => {
+                let what = if *is_file { "file" } else { "directory" };
+                format!("`{name}` here is {by}, not the {what} {import}")
+            }
             Unreached::File { path } => format!("`{path}` is a file, not a value"),
             Unreached::Directory { path, value } => {
                 let what = if *value { "value" } else { "file" };
@@ -104,6 +133,13 @@ impl Unreached {
             Unreached::BoundAs {
                 path, bound, rest, ..
             } => (path, &**bound, &**rest),
+            Unreached::Shadowed { by, is_file, .. } => {
+                let import = if *is_file { "file" } else { "directory" };
+                return Some(format!(
+                    "rename the {}, or import the {import} under another name with `as`",
+                    by.what
+                ));
+            }
             _ => return None,
         };
         if !rest.is_empty() {
@@ -224,18 +260,21 @@ fn below_import(
 
 impl Program {
     /// Why the `path` written where `scope` is seen reaches no file, or none
-    /// when its import has an error of its own.
+    /// when its import has an error of its own. `held` is the local that has
+    /// its first name there.
     pub(crate) fn unreached(
         &self,
         sources: &Sources,
         (file, scope): (FileId, ScopeId),
         (path, member): (&str, &str),
+        held: Option<Holder>,
     ) -> Option<(Unreached, Option<String>)> {
         let member = if member.is_empty() { "name" } else { member };
         let (head, below) = path.split_once("::")?;
         let imports = &self.files[file].modules;
         let name = self.names.find(head);
-        let found = name.and_then(|x| self.lookup(scope, x));
+        let found = name.filter(|_| held.is_none());
+        let found = found.and_then(|x| self.lookup(scope, x));
         match found.map(|x| x.target) {
             Some(Target::Unresolved) => return None,
             Some(at @ (Target::Module(_) | Target::Directory(_))) => {
@@ -253,22 +292,39 @@ impl Program {
             }
             _ => {}
         }
+        let is_file = |import: &crate::program::ModuleImport| {
+            let segments: Vec<&str> = import.spelled.split("::").collect();
+            !matches!(sources.reach(file, &segments), Reached::Directory(_))
+        };
         let starts = |x: &&crate::program::ModuleImport| {
             let rest = path.strip_prefix(&*x.spelled);
             rest.is_some_and(|x| x.is_empty() || x.starts_with("::"))
         };
         let Some(import) = imports.iter().find(starts) else {
-            let what = Unreached::NotImported { path: path.into() };
+            let decl = found.and_then(|x| x.target.decl()).map(|x| &self.decls[x]);
+            let decl = decl.map(|x| Holder {
+                what: x.kind.label(),
+                line: x.pos.line,
+            });
+            let bound = imports.iter().find(|x| Some(x.bound) == name);
+            let what = match (bound, held.or(decl)) {
+                (Some(import), Some(by)) => Unreached::Shadowed {
+                    name: head.into(),
+                    by,
+                    import: import.spelled.clone(),
+                    is_file: is_file(import),
+                },
+                _ => Unreached::NotImported { path: path.into() },
+            };
             let help = what.help(member);
             return Some((what, help));
         };
-        let segments: Vec<&str> = import.spelled.split("::").collect();
         let what = Unreached::BoundAs {
             path: path.into(),
             import: import.spelled.clone(),
             bound: self.text(import.bound).into(),
             rest: path[import.spelled.len()..].into(),
-            is_file: !matches!(sources.reach(file, &segments), Reached::Directory(_)),
+            is_file: is_file(import),
         };
         let help = what.help(member);
         Some((what, help))
