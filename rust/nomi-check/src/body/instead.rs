@@ -306,7 +306,7 @@ impl<'a> Checker<'_, 'a> {
     /// The enums in scope with a variant `name`, those of this file first.
     fn enums_with(&mut self, name: Name) -> Vec<String> {
         let (scope, file) = (self.body.env.scope, self.file());
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let mut found: Vec<(bool, &str, Pos, &str)> = Vec::new();
         for owner in program.names_seen(scope, |x| x == Some(DeclKind::Enum)) {
             let Some(decl) = program.find_type(scope, None, owner) else {

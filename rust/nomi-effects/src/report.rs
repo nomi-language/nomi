@@ -152,6 +152,34 @@ pub struct Said {
     pub is_failed: bool,
 }
 
+/// Reports on each package of a workspace, as `nomi effects` does at its root:
+/// `of` answers the report of one, and `print` is given the text of each as it
+/// comes. A member is its directory and what a report calls it. Answers
+/// whether the command fails, which one report's failure makes it. An error
+/// ends it.
+pub fn of_members(
+    args: &Args,
+    members: &[(PathBuf, String)],
+    of: &mut dyn FnMut(&Args) -> Result<Said, String>,
+    print: &mut dyn FnMut(&str),
+) -> Result<bool, String> {
+    let mut is_failed = false;
+    for (at, (path, name)) in members.iter().enumerate() {
+        // A report in JSON names its project itself.
+        if args.form != Form::Json {
+            let above = if at > 0 { "\n" } else { "" };
+            print(&format!("{above}{name}:\n"));
+        }
+        let said = of(&Args {
+            path: path.clone(),
+            ..args.clone()
+        })?;
+        print(&said.text);
+        is_failed |= said.is_failed;
+    }
+    Ok(is_failed)
+}
+
 /// One report on the lists.
 struct Report<'r> {
     of: &'r Reach,

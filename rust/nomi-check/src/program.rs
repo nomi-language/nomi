@@ -8,6 +8,8 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, DeclId, FileId, Id, ImplId, LocalId, ParamId, ScopeId, TypeId};
 use crate::aside::Aside;
+use crate::body::Kept;
+use crate::declare::Rest;
 use crate::diagnostic::{Diagnostic, Fix, Problem};
 use crate::elaborate::Elaboration;
 use crate::known::{Item, Known};
@@ -20,12 +22,16 @@ use crate::table::{HashMap, HashSet};
 use crate::types::Types;
 use crate::variance::Variance;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Program {
+    /// How much of the tables below was there before the stages started.
+    pub(crate) before: Before,
     pub names: Names,
 
     // The scope stage.
     pub decls: Arena<DeclId, Decl>,
+    /// The declaration each node is.
+    pub(crate) by_node: HashMap<(FileId, NodeId), DeclId>,
     /// A declaration by the member name of what declares it: a variant of an
     /// enum, a member of an interface, a public function in a type's body,
     /// and `Error` of `Json.Error`.
@@ -101,6 +107,9 @@ pub struct Program {
     pub apps: HashSet<DeclId>,
     /// The types whose values a body gives back, with what does it.
     pub closing: HashMap<DeclId, Closing>,
+    /// What the stages know that a body checked after them needs.
+    pub(crate) rest: Rest,
+    pub(crate) kept: Kept,
     /// Each type that something asks an interface of.
     pub(crate) demanded: HashSet<(DeclId, DeclId)>,
 
@@ -113,9 +122,18 @@ pub struct Program {
     pub warnings: Vec<Diagnostic>,
 }
 
+/// How many files, declarations and impls a program had from the check that it
+/// goes on from ([`Sources::keep_checked`]). A stage goes over the others.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Before {
+    files: usize,
+    decls: usize,
+    impls: usize,
+}
+
 /// The entries of one file in the tables that are over the whole program, in
 /// their order there.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Entries {
     decls: Vec<DeclId>,
     impls: Vec<ImplId>,
@@ -292,7 +310,7 @@ impl DeclKind {
 }
 
 /// The names one place of the text sees, and the scope around it.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Scope {
     pub parent: Option<ScopeId>,
     pub names: HashMap<Name, Binding>,
@@ -330,6 +348,7 @@ impl Target {
 }
 
 /// A file's own scope and what it imports.
+#[derive(Clone)]
 pub struct FileScope {
     /// The module's key, `std/iter`.
     pub module: Box<str>,
@@ -340,6 +359,7 @@ pub struct FileScope {
     pub imported: Vec<ImportedName>,
 }
 
+#[derive(Clone)]
 pub struct ModuleImport {
     /// The path as written, `jobs::testing`.
     pub spelled: Box<str>,
@@ -348,6 +368,7 @@ pub struct ModuleImport {
     pub pos: Pos,
 }
 
+#[derive(Clone)]
 pub struct ImportedName {
     pub name: Name,
     pub pos: Pos,
@@ -554,6 +575,35 @@ impl Program {
         Some((self.known.item(owner?)?, self.text(of.name)))
     }
 
+    /// Says that what the tables hold is of an earlier check.
+    pub(crate) fn go_on(&mut self) {
+        self.before = Before {
+            files: self.files.len(),
+            decls: self.decls.len(),
+            impls: self.impls.len(),
+        };
+    }
+
+    /// The files of `sources` that no earlier check has seen.
+    pub(crate) fn new_files(&self, sources: &Sources) -> Vec<FileId> {
+        sources.ids().skip(self.before.files).collect()
+    }
+
+    /// The declarations that no earlier check has made.
+    pub(crate) fn new_decls(&self) -> Vec<DeclId> {
+        self.decls.ids().skip(self.before.decls).collect()
+    }
+
+    /// Whether no earlier check has made `decl`.
+    pub(crate) fn is_new(&self, decl: DeclId) -> bool {
+        decl.index() >= self.before.decls
+    }
+
+    /// The impls that no earlier check has made.
+    pub(crate) fn new_impls(&self) -> Vec<ImplId> {
+        self.impls.ids().skip(self.before.impls).collect()
+    }
+
     fn entries(&mut self, file: FileId) -> &mut Entries {
         let at = file.index();
         if self.by_file.len() <= at {
@@ -563,8 +613,11 @@ impl Program {
     }
 
     pub(crate) fn add_decl(&mut self, decl: Decl) -> DeclId {
-        let file = decl.file;
+        let (file, node) = (decl.file, decl.node);
         let id = self.decls.push(decl);
+        if let Some(node) = node {
+            self.by_node.insert((file, node), id);
+        }
         self.entries(file).decls.push(id);
         id
     }

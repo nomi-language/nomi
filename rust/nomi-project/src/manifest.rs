@@ -255,7 +255,7 @@ const TOOLS: &str = "tools";
 
 /// Whether `file` is a tool: one under `tools/` that is no test, and in no
 /// `internal/`, where what the tools share goes.
-fn is_tool(file: &str) -> bool {
+pub fn is_tool(file: &str) -> bool {
     let Some(rest) = file.strip_prefix("tools/") else {
         return false;
     };

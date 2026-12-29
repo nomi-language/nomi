@@ -46,6 +46,17 @@ pub fn error_lines(name: &str, why: &ParseError) -> String {
     Report::of_syntax(name, "", why).short(&|x| x.to_string())
 }
 
+/// The members of the workspace whose root is `dir`, when it is one's, each as
+/// the path that leads to it by `dir`.
+pub fn members(dir: &Path) -> Result<Option<Vec<PathBuf>>, String> {
+    Ok(workspace(dir)?.map(|x| x.members_by(dir)))
+}
+
+fn workspace(dir: &Path) -> Result<Option<Workspace>, String> {
+    let settings = Settings::of_command(locale_data);
+    Workspace::at(dir, &settings).map_err(|x| x.to_string())
+}
+
 /// Whether `dir` is the root of a workspace.
 pub fn is_workspace(dir: &Path) -> bool {
     dir.join(nomi_project::workspace::FILE).is_file()
@@ -129,8 +140,7 @@ fn entry_point(cmd: &str, usage: &str, dir: &Path) -> Result<PathBuf, String> {
     let shown_dir = dir.display();
     // A message names what is in `.` without it.
     let dir = dir.strip_prefix(".").unwrap_or(dir);
-    if let Some(workspace) = Workspace::at(dir, &settings).map_err(said)? {
-        let members = workspace.members_by(dir);
+    if let Some(members) = members(dir)? {
         let members: Vec<String> = members.iter().map(|x| shown(x)).collect();
         let members = listed(&members);
         return Err(format!("{shown_dir} is a workspace's root, which is not a package; name a member's directory or program: {members}"));
@@ -311,9 +321,7 @@ type Find<'a, E> = &'a mut dyn FnMut(&Path) -> Result<Vec<PathBuf>, E>;
 /// The files that `find` answers for each member of the workspace whose root
 /// is `dir`, each once and none of a package that is on its own.
 fn in_workspace<E: From<String>>(dir: &Path, find: Find<E>) -> Result<Option<Vec<PathBuf>>, E> {
-    let settings = Settings::of_command(locale_data);
-    let workspace = Workspace::at(dir, &settings).map_err(|x| x.to_string())?;
-    let Some(workspace) = workspace else {
+    let Some(workspace) = workspace(dir)? else {
         return Ok(None);
     };
     let (mut out, mut seen) = (Vec::new(), HashSet::new());

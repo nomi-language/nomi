@@ -334,7 +334,12 @@ impl<'a> Resources<'_, '_, 'a> {
 
     /// What the function at `node` gives.
     fn result_of(&self, node: NodeId) -> Option<TypeId> {
-        let decl = *self.rules.declared.by_node.get(&(self.rules.file, node))?;
+        let decl = *self
+            .rules
+            .declared
+            .program
+            .by_node
+            .get(&(self.rules.file, node))?;
         let program = self.rules.program();
         match program.meaning(decl) {
             Meaning::Function(of) => program.types.as_func(of.ty).map(|x| x.ret),

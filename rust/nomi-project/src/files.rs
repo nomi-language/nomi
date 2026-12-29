@@ -61,6 +61,11 @@ pub fn whole(path: &Path) -> PathBuf {
     absolute(path)
 }
 
+/// `dir` and the slash path `path` below it, each `..` taken out by its text.
+pub fn joined(dir: &Path, path: &str) -> PathBuf {
+    below(dir, path)
+}
+
 /// `path` as a message spells it: from the working directory when it is below
 /// that, and else as it is.
 pub fn shown(path: &Path) -> String {
@@ -77,23 +82,40 @@ pub fn shown(path: &Path) -> String {
 /// its name. A link is a file, whatever it leads to. No directory that is
 /// named in `skipped` is read.
 pub fn nomi_files(dir: &Path, skipped: &[&str]) -> io::Result<Vec<PathBuf>> {
+    let is_named = |x: &Path| skipped.iter().any(|y| x.ends_with(y));
+    nomi_files_but(dir, &is_named).map_err(|(_, why)| why)
+}
+
+/// [`nomi_files`] with no file of a directory below `dir` that `skips` is true
+/// for. An error names what could not be read.
+pub fn nomi_files_but(
+    dir: &Path,
+    skips: &dyn Fn(&Path) -> bool,
+) -> Result<Vec<PathBuf>, (PathBuf, io::Error)> {
     let mut out = Vec::new();
     // Go's walk reads no link, not even the one it is given.
-    if fs::symlink_metadata(dir)?.is_dir() {
-        add_nomi_files(dir, skipped, &mut out)?;
+    let kind = fs::symlink_metadata(dir).map_err(|why| (dir.to_path_buf(), why))?;
+    if kind.is_dir() {
+        add_nomi_files(dir, skips, &mut out)?;
     }
     Ok(out)
 }
 
-fn add_nomi_files(dir: &Path, skipped: &[&str], out: &mut Vec<PathBuf>) -> io::Result<()> {
-    let mut entries = fs::read_dir(dir)?.collect::<io::Result<Vec<_>>>()?;
+fn add_nomi_files(
+    dir: &Path,
+    skips: &dyn Fn(&Path) -> bool,
+    out: &mut Vec<PathBuf>,
+) -> Result<(), (PathBuf, io::Error)> {
+    let failed = |why| (dir.to_path_buf(), why);
+    let entries = fs::read_dir(dir).and_then(|x| x.collect::<io::Result<Vec<_>>>());
+    let mut entries = entries.map_err(failed)?;
     entries.sort_by_key(|x| x.file_name());
     for entry in entries {
         let name = entry.file_name();
         let path = below(dir, &name.to_string_lossy());
-        if entry.file_type()?.is_dir() {
-            if !skipped.iter().any(|x| name == *x) {
-                add_nomi_files(&path, skipped, out)?;
+        if entry.file_type().map_err(failed)?.is_dir() {
+            if !skips(&path) {
+                add_nomi_files(&path, skips, out)?;
             }
         } else if name.to_string_lossy().ends_with(".nomi") {
             out.push(path);

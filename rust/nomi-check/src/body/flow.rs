@@ -542,7 +542,7 @@ impl<'a> Checker<'_, 'a> {
             }
             let facts = c.facts_where(above.facts.clone(), |c| proves(c, true));
             if let (NodeKind::AsPattern(x), Some(_)) = (&arm.pattern.kind, value) {
-                if let Some(&local) = c.locals.get(&(c.file(), x.name_pos)) {
+                if let Some(&local) = c.kept.locals.get(&(c.file(), x.name_pos)) {
                     c.bind_facts(local, &facts);
                 }
             }

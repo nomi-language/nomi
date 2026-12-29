@@ -23,7 +23,7 @@ impl<'a> Checker<'_, 'a> {
     /// the default says it is a `type` over something.
     pub(super) fn self_inner(&self) -> Ty {
         let member = self.body.member?;
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let Meaning::Member(of) = program.meaning(member) else {
             return None;
         };

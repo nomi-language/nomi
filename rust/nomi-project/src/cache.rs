@@ -5,9 +5,12 @@
 //! The list is written before the tree is renamed to its place, so a tree with
 //! a list is whole. The files are read-only. The hash that `nomi.lock` has is
 //! held to the list alone, so a file that is changed in its place is not found.
+//!
+//! What every cache of `nomi` has in common is here too: how large it is, what
+//! in it is no entry of a cache, and which entries are old.
 
 use std::fs::{self, File};
-use std::io::ErrorKind;
+use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -23,30 +26,52 @@ pub(crate) const NO_CACHE: &str =
     "no package cache: NOMI_PACKAGE_CACHE is unset, and the environment names no home directory";
 
 /// The file whose time of change is when the cache was last pruned.
-const PRUNED: &str = ".pruned";
+const MARK: &str = ".pruned";
 
 const HOUR: Duration = Duration::from_secs(3600);
 const DAY: Duration = Duration::from_secs(24 * 3600);
 
-/// How long a repository that nothing uses is kept.
-const UNUSED: Duration = Duration::from_secs(14 * 24 * 3600);
+/// How long an entry that nothing uses is kept.
+pub const UNUSED: Duration = Duration::from_secs(14 * 24 * 3600);
 
 /// The user's cache, or None when the environment has no place for it.
 pub(crate) fn of_user() -> Option<PathBuf> {
-    let set = |name| std::env::var_os(name).filter(|x| !x.is_empty());
+    root().ok()
+}
+
+/// The package cache's directory.
+pub fn root() -> Result<PathBuf, String> {
     if let Some(dir) = set(VARIABLE) {
-        return Some(dir.into());
+        return Ok(dir.into());
     }
+    let dir = user_directory();
+    let dir = dir.map_err(|why| format!("no package cache: {VARIABLE} is unset and {why}"))?;
+    Ok(dir.join("nomi/packages"))
+}
+
+fn set(name: &str) -> Option<std::ffi::OsString> {
+    std::env::var_os(name).filter(|x| !x.is_empty())
+}
+
+/// Where the system has the caches of a user.
+pub fn user_directory() -> Result<PathBuf, String> {
     let home = || set("HOME").map(PathBuf::from);
-    let dir = if cfg!(windows) {
-        set("LocalAppData")?.into()
-    } else if cfg!(target_os = "macos") {
-        home()?.join("Library/Caches")
-    } else {
-        let named = set("XDG_CACHE_HOME").map(PathBuf::from);
-        named.or_else(|| Some(home()?.join(".cache")))?
-    };
-    Some(dir.join("nomi/packages"))
+    if cfg!(windows) {
+        let dir = set("LocalAppData").map(PathBuf::from);
+        return dir.ok_or_else(|| "%LocalAppData% is not defined".to_string());
+    }
+    if cfg!(target_os = "macos") {
+        let home = home().ok_or("$HOME is not defined")?;
+        return Ok(home.join("Library/Caches"));
+    }
+    match set("XDG_CACHE_HOME").map(PathBuf::from) {
+        Some(dir) if dir.is_absolute() => Ok(dir),
+        Some(_) => Err("path in $XDG_CACHE_HOME is relative".to_string()),
+        None => match home() {
+            Some(home) => Ok(home.join(".cache")),
+            None => Err("neither $XDG_CACHE_HOME nor $HOME are defined".to_string()),
+        },
+    }
 }
 
 /// What the cache holds of a package.
@@ -255,37 +280,158 @@ fn remove_incomplete(cache: &Path, package: &Release) -> Result<(), String> {
 /// Removes each repository that nothing has used for two weeks, and what a
 /// fetch left unfinished an hour ago. It is done once a day.
 pub(crate) fn prune(cache: &Path) {
-    let mark = cache.join(PRUNED);
-    if !cache.is_dir() || age(&mark).is_some_and(|x| x < DAY) {
-        return;
-    }
-    if disk::replace(&mark, b"", PRIVATE).is_ok() {
-        prune_below(cache);
+    if age(&cache.join(MARK)).is_none_or(|x| x >= DAY) {
+        prune_now(cache);
     }
 }
 
-fn prune_below(dir: &Path) {
+/// [`prune`], whenever it was last done.
+pub fn prune_now(cache: &Path) -> Pruned {
+    let mut out = Pruned::default();
+    if mark_pruned(cache) {
+        prune_below(cache, &mut out);
+    }
+    out
+}
+
+fn prune_below(dir: &Path, out: &mut Pruned) {
     for (name, is_dir) in crate::paths::names(dir).unwrap_or_default() {
         let path = dir.join(&name);
-        let kept = match name.starts_with(TEMPORARY) {
-            true => HOUR,
-            false if name.contains('@') => UNUSED,
-            false => {
-                if is_dir {
-                    prune_below(&path);
-                }
-                continue;
+        if !name.starts_with(TEMPORARY) && !name.contains('@') {
+            if is_dir {
+                prune_below(&path, out);
             }
-        };
-        if age(&path).is_some_and(|x| x >= kept) {
-            // The next prune tries again.
-            let _ = disk::remove_tree(&path);
+        } else if is_old(&path, &name, UNUSED) {
+            out.remove(&path);
         }
     }
 }
 
+/// The first entry below `dir` that the package cache does not write.
+pub fn foreign(dir: &Path) -> io::Result<Option<PathBuf>> {
+    foreign_entry(dir, &mut |path, name, kind| {
+        let is_own = match name.contains('@') {
+            false if kind.is_dir() => return foreign(path),
+            false => false,
+            true if name.ends_with("+files") => kind.is_file(),
+            true => kind.is_dir(),
+        };
+        Ok((!is_own).then(|| path.to_path_buf()))
+    })
+}
+
+/// What a prune removed.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Pruned {
+    pub entries: usize,
+    /// How many octets its files had.
+    pub size: u64,
+}
+
+impl Pruned {
+    pub fn add(&mut self, more: Pruned) {
+        self.entries += more.entries;
+        self.size += more.size;
+    }
+
+    /// Removes the entry at `path`. The next prune tries one that stays again.
+    pub fn remove(&mut self, path: &Path) {
+        let size = size(path).unwrap_or_default();
+        if disk::remove_tree(path).is_ok() {
+            let entries = 1;
+            self.add(Pruned { entries, size });
+        }
+    }
+}
+
+/// How many octets the files at `path` and below it have. No link is followed.
+pub fn size(path: &Path) -> io::Result<u64> {
+    let kind = match fs::symlink_metadata(path) {
+        Err(why) if why.kind() == ErrorKind::NotFound => return Ok(0),
+        kind => kind?,
+    };
+    if !kind.is_dir() {
+        return Ok(if kind.is_file() { kind.len() } else { 0 });
+    }
+    let mut out = 0;
+    for entry in fs::read_dir(path)? {
+        out += size(&entry?.path())?;
+    }
+    Ok(out)
+}
+
+/// Removes the entries of the cache's directory `dir` that nothing has used
+/// for `unused`.
+pub fn prune_entries(dir: &Path, unused: Duration) -> Pruned {
+    let mut out = Pruned::default();
+    for (name, _) in crate::paths::names(dir).unwrap_or_default() {
+        let path = dir.join(&name);
+        if name != MARK && is_old(&path, &name, unused) {
+            out.remove(&path);
+        }
+    }
+    out
+}
+
+/// Whether the entry `name` at `path` has gone unused for `unused`. One that
+/// is being written has an hour.
+fn is_old(path: &Path, name: &str, unused: Duration) -> bool {
+    let unused = match name.starts_with(TEMPORARY) {
+        true => HOUR,
+        false => unused,
+    };
+    age(path).is_some_and(|x| x >= unused)
+}
+
+/// Marks the cache's directory `dir` as pruned now. It is false for one that
+/// is not there or cannot be marked, which is not to be pruned.
+pub fn mark_pruned(dir: &Path) -> bool {
+    dir.is_dir() && disk::replace(&dir.join(MARK), b"", PRIVATE).is_ok()
+}
+
+/// What is no entry of a cache: a path, its name and its kind have the path of
+/// what no cache writes, when that is so.
+type Foreign<'a> = &'a mut dyn FnMut(&Path, &str, fs::FileType) -> io::Result<Option<PathBuf>>;
+
+/// The first entry of the cache's directory `dir` that `find` has a path for.
+/// What is being written, and the mark of a prune, are every cache's.
+pub fn foreign_entry(dir: &Path, find: Foreign) -> io::Result<Option<PathBuf>> {
+    let kind = match fs::metadata(dir) {
+        Err(why) if why.kind() == ErrorKind::NotFound => return Ok(None),
+        kind => kind?,
+    };
+    if !kind.is_dir() {
+        return Ok(Some(dir.to_path_buf()));
+    }
+    let mut all = fs::read_dir(dir)?.collect::<io::Result<Vec<_>>>()?;
+    all.sort_by_key(|x| x.file_name());
+    for entry in all {
+        let (name, kind) = (entry.file_name(), entry.file_type()?);
+        let name = name.to_string_lossy();
+        if name.starts_with(TEMPORARY) || name == MARK && kind.is_file() {
+            continue;
+        }
+        if let Some(path) = find(&entry.path(), &name, kind)? {
+            return Ok(Some(path));
+        }
+    }
+    Ok(None)
+}
+
+/// Removes all that the cache's directory `dir` holds, and keeps `dir`.
+pub fn clean(dir: &Path) -> io::Result<()> {
+    let all = match fs::read_dir(dir) {
+        Err(why) if why.kind() == ErrorKind::NotFound => return Ok(()),
+        all => all?.collect::<io::Result<Vec<_>>>()?,
+    };
+    let removed = all.iter().map(|x| disk::remove_tree(&x.path()));
+    // Each is tried, whatever came of the ones before it.
+    let removed: Vec<_> = removed.collect();
+    removed.into_iter().collect()
+}
+
 /// How long ago `path` was changed.
-fn age(path: &Path) -> Option<Duration> {
+pub fn age(path: &Path) -> Option<Duration> {
     let changed = fs::symlink_metadata(path).and_then(|x| x.modified()).ok()?;
     SystemTime::now().duration_since(changed).ok()
 }
@@ -347,7 +493,7 @@ mod tests {
         File::open(&fresh)?.set_modified(old)?;
         prune(cache);
         assert!(fresh.exists(), "it was pruned a moment ago");
-        File::open(cache.join(PRUNED))?.set_modified(old)?;
+        File::open(cache.join(MARK))?.set_modified(old)?;
         prune(cache);
         assert_eq!(there(), [false, false, false, true]);
         Ok(())

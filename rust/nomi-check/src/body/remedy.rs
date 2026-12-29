@@ -110,7 +110,7 @@ impl Checker<'_, '_> {
         let base = self.program().subtype_base(ty);
         let base = self.program().display(base);
         let make = format!("make {} {base}", article(&base));
-        let of = Ruled::new(&*self.declared.program, ty);
+        let of = Ruled::new(&self.declared.program, ty);
         match self.kind(ty) {
             TypeKind::Intersection(_) => {
                 format!(
@@ -161,7 +161,7 @@ impl Checker<'_, '_> {
         if !equality {
             return self.block_help(ty, interface, of, None);
         }
-        let program = &mut *self.declared.program;
+        let program = &mut self.declared.program;
         let decl = program.types.as_named(ty)?.0;
         if program.in_a_body(decl) {
             return self.block_help(ty, interface, of, None);
@@ -216,7 +216,7 @@ impl Checker<'_, '_> {
         );
         if compares {
             if let Some(part) = self.program().without_equality(ty, true) {
-                let program = &*self.declared.program;
+                let program = &self.declared.program;
                 let what = program.unequal(part).0;
                 return Some(match part == ty {
                     true => format!("{what} has no equality"),
@@ -250,7 +250,7 @@ impl Checker<'_, '_> {
     /// The call that does what an impl of the std interface `known` for `ty`
     /// would.
     fn instead(&self, ty: TypeId, known: Option<Item>) -> Option<&'static str> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let of = program.known.item(program.types.as_named(ty)?.0);
         let mut instead = INSTEAD.iter();
         let found = instead.find(|x| known == Some(x.0) && of == Some(x.1));
@@ -268,7 +268,7 @@ impl Checker<'_, '_> {
         }
         let check = match self.kind(subtype) {
             TypeKind::Intersection(_) => {
-                let of = Ruled::new(&*self.declared.program, subtype);
+                let of = Ruled::new(&self.declared.program, subtype);
                 format!("a pattern for each of {}", of.over())
             }
             _ => format!(
@@ -276,7 +276,7 @@ impl Checker<'_, '_> {
                 self.program().display_decl(subtype)
             ),
         };
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let interface = program.display(asked);
         Some(format!(
             "{} is read through an impl of {interface} that one generic type's instances share, \
@@ -316,7 +316,7 @@ impl Checker<'_, '_> {
     /// The `Hashable` to write for `part`, which `ty` is or holds and which
     /// writes an `Equatable` of its own.
     fn write_hash(&mut self, ty: TypeId, part: TypeId, shown: &str) -> String {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let held = program.display(part);
         let who = match part == ty {
             true => format!("`{shown}` has"),
@@ -331,7 +331,7 @@ impl Checker<'_, '_> {
 
     /// The impl that gives the type `ty` the interface `item`.
     fn gives(&self, ty: TypeId, item: Item) -> Option<ImplId> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let decl = program.types.as_named(ty)?.0;
         let ids = program.answers.get(&(decl, self.known(item)?))?;
         ids.first().copied()
@@ -344,7 +344,7 @@ impl Checker<'_, '_> {
     /// What to write for `ty` to have a hash, or who can: it writes an
     /// `Equatable` of its own.
     pub(super) fn own_hash(&self, ty: TypeId) -> String {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let decl = program.types.as_named(ty).map(|x| x.0);
         let written = self.gives(ty, Item::Equatable);
         let receiver = written.and_then(|x| program.head(x)).map(|x| x.receiver);
@@ -436,7 +436,7 @@ impl Checker<'_, '_> {
             for need in needs {
                 let interface = self.known(need)?;
                 if !self.implements(ty, interface) {
-                    let program = &*self.declared.program;
+                    let program = &self.declared.program;
                     return Some(format!(
                         "`{name}` is read from text and written as text field by field, so each \
                          field's type implements `Parse` and `Display`, and `{}`, the type of \
@@ -457,7 +457,7 @@ impl Checker<'_, '_> {
         let interface = self.program().as_interface(asked)?.0;
         self.named(ty)?;
         let infer = &mut self.body.infer;
-        let found = infer.candidates(self.declared.program, interface, ty);
+        let found = infer.candidates(&mut self.declared.program, interface, ty);
         let [only] = &found[..] else {
             return None;
         };
@@ -493,7 +493,7 @@ impl Checker<'_, '_> {
     ) -> Option<String> {
         let file = self.file();
         let known = self.program().known.item(interface);
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let (shown, name) = (&shown.0, &shown.1);
         let decl = program.types.as_named(ty).map(|x| x.0);
         let sources = self.declared.sources;
@@ -577,7 +577,7 @@ impl Checker<'_, '_> {
                 continue;
             }
             let has = self.declared.member_type(interface, &member, ty, args);
-            let program = &*self.declared.program;
+            let program = &self.declared.program;
             if let Some(has) = has.and_then(|x| program.types.as_func(x)) {
                 out.push(program.signature(decl, &member, has));
             }

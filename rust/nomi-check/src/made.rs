@@ -151,7 +151,7 @@ pub struct Tried {
 
 /// Records what each impl that no text writes does.
 pub(crate) fn run(declared: &mut Declaring<'_>) {
-    for id in declared.program.impls.ids().collect::<Vec<_>>() {
+    for id in declared.program.new_impls() {
         let of = declared.program.impls[id].clone();
         let made = match of.origin {
             ImplOrigin::Block | ImplOrigin::TypeBody => continue,
@@ -161,7 +161,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>) {
                 let json = of.interface.and_then(|x| declared.program.known.item(x));
                 let json = matches!(json, Some(Item::ToJson | Item::FromJson));
                 let case = match options.map(|x| &x.kind) {
-                    Some(NodeKind::StructLit(x)) if json => case(declared.program, x),
+                    Some(NodeKind::StructLit(x)) if json => case(&declared.program, x),
                     _ => None,
                 };
                 Made::Parts { case }

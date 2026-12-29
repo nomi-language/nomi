@@ -211,8 +211,8 @@ fn option_or_result(t: &Tables, ty: Ty) -> Option<Ty> {
     }
 }
 
-/// `first_name` as a derive spells it.
-fn renamed(name: &str, rename: Rename) -> String {
+/// The key that a derived impl gives the field `name` in JSON.
+pub fn renamed(name: &str, rename: Rename) -> String {
     let upper = |s: &str, all: bool| -> String {
         let mut chars = s.chars();
         let first = chars.next().map(|c| c.to_ascii_uppercase());

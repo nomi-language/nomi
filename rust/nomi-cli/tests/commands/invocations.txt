@@ -18,6 +18,124 @@ test -h
 help nothing
 nothing
 --nothing
+help
+--help
+-h
+help help
+help run test
+help new
+help init
+help version
+help cache
+help types
+help upgrade
+upgrade --nothing
+
+# version.
+version
+--version
+version --help
+version --nothing
+version one two
+
+# new and init, which start a project.
+new
+new --help
+new --force hello
+new hello
+new hello && run hello
+new hello && check hello
+new hello place
+new hello here/and/there
+new hello one
+new hello notes.txt
+new hello bare
+new Hello
+new std
+new 1st
+new github.com/example/hello
+new hello place more
+in many: new c
+in many: new c d/c
+in many: new a
+in many: new c .
+in many_crlf: new c
+in many_listed: new c
+in many_listed: new old
+init
+init --help
+init --force
+init hello
+init hello more
+init Hello
+in one: init one
+in bare: init
+in bare: init bare
+in tooled: init tooled
+in many: init many
+in many: new c && init many
+in empty: init empty && run
+
+# types.
+types
+types --help
+types --nothing
+types -o
+types nowhere
+types notes.txt
+types empty
+types hello.nomi
+types refused.nomi
+types torn.nomi
+types one
+in many: types
+in many: types a
+types many
+in typed: types kinds.nomi
+in typed: types main.nomi kinds.nomi
+in typed: types kinds.nomi -o kinds.d.ts
+in typed: types . -o=nowhere/kinds.d.ts
+types untyped/shapes.nomi
+types untyped/users/account.nomi untyped/teams
+in torn_files: types main.nomi
+types untyped
+types --offline needing
+repository: types std/json.nomi
+repository: types cmd/nomi/testdata/types/shop
+repository: types cmd/nomi/testdata/types/shop/models.nomi cmd/nomi/testdata/types/shop/api
+repository: types cmd/nomi/testdata/types/shop/requests.nomi
+repository: types cmd/nomi/testdata/types/shop/views/plain.nomi
+repository: types cmd/nomi/testdata/types/shop/views/hidden.nomi
+
+# cache.
+cache
+cache --help
+cache nothing
+cache clean nothing
+cache prune nothing
+cache clean std more
+cache --all
+NOMI_ARTIFACT_CACHE=caches/artifacts NOMI_PACKAGE_CACHE=caches/packages NOMI_RUNNER_CACHE_ROOT=caches/runners NOMI_STD_CACHE_ROOT=caches/std cache
+NOMI_ARTIFACT_CACHE=caches/artifacts NOMI_PACKAGE_CACHE=caches/packages NOMI_RUNNER_CACHE_ROOT=caches/runners NOMI_STD_CACHE_ROOT=caches/std cache clean
+NOMI_ARTIFACT_CACHE=caches/artifacts NOMI_PACKAGE_CACHE=caches/packages NOMI_RUNNER_CACHE_ROOT=caches/runners NOMI_STD_CACHE_ROOT=caches/std cache prune
+NOMI_ARTIFACT_CACHE=caches/artifacts cache clean artifacts
+NOMI_ARTIFACT_CACHE=caches/artifacts cache prune artifacts
+NOMI_PACKAGE_CACHE=caches/packages cache clean packages
+NOMI_PACKAGE_CACHE=caches/packages cache prune packages
+NOMI_RUNNER_CACHE_ROOT=caches/runners cache clean runners
+NOMI_RUNNER_CACHE_ROOT=caches/runners cache prune runners
+NOMI_RUNNER_CACHE_ROOT=caches/runners NOMI_RUNNER_CACHE_MAX_ENTRIES=0 cache prune runners
+NOMI_STD_CACHE_ROOT=caches/std cache clean std
+NOMI_STD_CACHE_ROOT=caches/std cache prune std
+NOMI_ARTIFACT_CACHE=one cache clean artifacts
+NOMI_PACKAGE_CACHE=one cache clean
+NOMI_RUNNER_CACHE_ROOT=bare cache prune runners
+NOMI_STD_CACHE_ROOT=caches cache clean std
+NOMI_PACKAGE_CACHE=notes.txt cache
+NOMI_PACKAGE_CACHE=notes.txt cache clean packages
+NOMI_PACKAGE_CACHE=nowhere cache prune packages
+cache prune
+cache clean
 
 # test: chapters, std modules and fixtures of this repository.
 repository: test tests/02-testing
@@ -213,6 +331,110 @@ check --format
 check --format xml
 check --nothing
 check a b
+
+# The lists of effects in nomi.toml.
+run dist/held
+run --all-calls dist/held
+NOMI_DIAGNOSTICS=short run dist/held
+in dist/held: run
+run dist/tight
+run dist/torn
+test dist/effects
+test dist/held
+test --all-calls dist/held
+test --format json dist/held
+test --run says dist/held
+test --run adds dist/held
+test --run looks dist/held
+test --line 10 dist/held/main_test.nomi
+check --all-calls dist/effects
+check dist/effects --format json
+check --format short dist/effects
+check dist/effects/main.nomi
+check dist/effects/dated.nomi
+check dist/effects/refused.nomi
+check dist/held
+check --all-calls dist/held
+check --format json dist/held
+check dist/held/main.nomi
+check dist/held/main_test.nomi
+check dist/tight
+check dist/torn
+check --all-calls hello.nomi
+build dist/effects
+build --all-calls dist/held
+build dist/held
+build dist/tight && $ tight
+in dist/held: add ./store
+in dist/held: remove store
+
+# effects.
+effects --help
+help effects
+effects
+effects hello.nomi
+effects --format json hello.nomi
+effects dist/held
+in dist/held: effects
+in dist/held/store: effects
+effects dist/held/main.nomi
+effects dist/held --format json
+effects dist/held --check
+effects dist/held --check --format=json
+effects dist/held --write
+effects dist/held --write && check dist/held && effects dist/held --check
+effects dist/held --write --format json
+effects dist/held --why std::fs
+effects dist/held --why store
+effects dist/held --why held --format json
+effects dist/held --why std::http
+effects dist/held --why
+effects dist/held --tree
+effects dist/held --tree --tests
+effects dist/held --tree --format mermaid
+effects dist/tight
+effects dist/tight --check
+effects dist/tight --write
+effects dist/torn
+effects dist/torn --check
+effects dist/effects
+effects dist/effects/dated.nomi
+effects --offline holding
+effects holding --write
+effects holding --check
+effects many
+effects many --check
+effects many --write
+effects many --format json
+effects many --why std::io
+effects many --why std::nothing
+effects many --tree --tests
+in many: effects
+effects one
+effects two
+effects carrying
+effects wrong
+effects refused.nomi
+effects malformed.nomi
+effects unfinished.nomi
+effects warned.nomi
+effects torn_files
+effects shared
+effects some_test.nomi --tree --tests
+effects hello.nomi --write
+effects notes.txt
+effects missing
+effects empty
+effects needing
+effects --offline needing
+effects --all-calls hello.nomi
+effects --format xml
+effects --write --check
+effects --tests
+effects --nothing
+effects a b
+repository: effects std/int.nomi
+repository: effects lib/sql/migrate --check
 
 # fmt.
 repository: fmt -l std/int.nomi std/io.nomi tests/02-testing tour/src

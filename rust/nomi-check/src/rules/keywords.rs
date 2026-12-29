@@ -235,7 +235,7 @@ pub(crate) fn worded(declared: &mut Declaring<'_>, file: FileId, node: &Node, x:
         file,
         said: Vec::new(),
     };
-    let decl = declared.by_node.get(&(file, node.head.id)).copied();
+    let decl = declared.program.by_node.get(&(file, node.head.id)).copied();
     if let Some(given) = found.declaration(declared, node, x) {
         if let (true, Some(decl)) = (found.said.is_empty(), decl) {
             declared.program.given.insert(decl, given);
@@ -293,7 +293,7 @@ impl Found {
         let sources = declared.sources;
         let english = Locales::default();
         let locales = sources.package(file).map_or(&english, |x| &x.locales);
-        let decl = declared.by_node.get(&(file, node.head.id)).copied();
+        let decl = declared.program.by_node.get(&(file, node.head.id)).copied();
         let text = x.body.as_ref().map(|x| &*x.kind.value);
         let name = format!("{}.{}", sources[file].short_name(), x.name);
         let of = of(sources, file, locales, &name, text.unwrap_or_default());
@@ -303,7 +303,7 @@ impl Found {
             .iter()
             .map(|x| takes(x, phrase.uses(&x.name)))
             .collect();
-        let program = &mut *declared.program;
+        let program = &mut declared.program;
         let types = match decl.map(|x| program.meaning(x)) {
             Some(Meaning::Function(of)) => program.types.as_func(of.ty).map(|x| x.params.to_vec()),
             _ => None,
@@ -337,7 +337,7 @@ impl Found {
             self.say(x.name_pos, what);
             return None;
         };
-        let data = sources.locale_data;
+        let data = sources.locale_data.map(|x| x());
         let read = Some(&params[..]).filter(|_| !noun);
         if let Some(data) = data {
             if noun
@@ -545,7 +545,7 @@ fn noun_or_other(x: &Param) -> Written {
 /// given any: what does not fit, by the file it is said of.
 pub(crate) fn agreement(sources: &Sources) -> BTreeMap<FileId, Vec<Diagnostic>> {
     let mut out: BTreeMap<FileId, Vec<Diagnostic>> = BTreeMap::new();
-    let Some(data) = sources.locale_data else {
+    let Some(locale_data) = sources.locale_data else {
         return out;
     };
     let english = Locales::default();
@@ -563,6 +563,10 @@ pub(crate) fn agreement(sources: &Sources) -> BTreeMap<FileId, Vec<Diagnostic>> 
         }
     }
     let (nouns, phrases): (Vec<_>, Vec<_>) = all.iter().partition(|x| &*x.2.keyword == "noun");
+    if phrases.is_empty() {
+        return out;
+    }
+    let data = locale_data();
     let read: Vec<Declared> = nouns.iter().map(|x| read_of(sources, x)).collect();
     let mut said = HashSet::default();
     for x in phrases {

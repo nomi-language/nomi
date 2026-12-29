@@ -1,8 +1,8 @@
 //! From a program's sources to its image, with no Go.
 //!
-//! [`std::sources`] parses std, which is in the binary. [`load`] reads a
-//! program's files beside it. [`compile`] checks them all (`nomi-check`) and
-//! lowers what the program reaches (`nomi-build`).
+//! [`std::sources`] parses and declares std, which is in the binary. [`load`]
+//! reads a program's files beside it. [`compile`] checks them all (`nomi-check`)
+//! and lowers what the program reaches (`nomi-build`).
 //!
 //! Between the two is [`world::World`], which answers the builder's questions
 //! (`nomi_build::input::Checker`) from the checker's tables. `world` holds the
@@ -112,7 +112,7 @@ pub fn compile(sources: &Sources, setting: Setting) -> Result<Compiled, Refused>
 
 /// The checker's tables of a program that has no error.
 pub fn check(sources: &Sources, names: &BTreeMap<FileId, String>) -> Result<Program, Refused> {
-    let program = nomi_check::check(sources);
+    let program = nomi_check::check_to_lower(sources, |x| world::is_whole(sources, x));
     if program.diagnostics.is_empty() {
         return Ok(program);
     }
@@ -136,14 +136,25 @@ pub fn reports<'d>(
 /// The image of the program that `program` has the checker's tables of, each
 /// of whose literals is right.
 pub fn lower(sources: &Sources, program: Program, setting: Setting) -> Result<Compiled, Refused> {
+    let (_, made) = made(sources, program, setting)?;
+    Ok(made.into())
+}
+
+/// What the builder reads of such a program too, for one that asks it for more
+/// than the image.
+fn made<'a>(
+    sources: &'a Sources,
+    program: Program,
+    setting: Setting,
+) -> Result<(World<'a>, Made), Refused> {
     let name = |file: FileId| name_of(sources, setting.names, file);
     let world = World::new(sources, program, &name, setting.root).map_err(Refused::Builder)?;
     let made = nomi_build::program::image(&world).map_err(Refused::Builder)?;
     let wrong = literals::check(&world, &made, setting);
-    if !wrong.is_empty() {
-        return Err(Refused::Checker(wrong));
+    match wrong.is_empty() {
+        true => Ok((world, made)),
+        false => Err(Refused::Checker(wrong)),
     }
-    Ok(made.into())
 }
 
 fn name_of(sources: &Sources, names: &BTreeMap<FileId, String>, file: FileId) -> String {

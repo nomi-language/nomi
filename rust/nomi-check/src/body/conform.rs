@@ -72,7 +72,7 @@ impl<'a> Checker<'_, 'a> {
         let written = written.map_or(String::new(), |x| x.1).into();
         self.in_body(env, |c| {
             let own = c.program().types.params_of(&params);
-            let holes = c.body.infer.arguments(c.declared.program, &params);
+            let holes = c.body.infer.arguments(&mut c.declared.program, &params);
             let given = head.args.iter().filter(|_| head.written);
             let given: Vec<Option<TypeId>> = given.copied().collect();
             let or = |others: &[TypeId]| -> Vec<TypeId> {
@@ -97,7 +97,12 @@ impl<'a> Checker<'_, 'a> {
             let mut supplied = Vec::new();
             for (item, params) in functions {
                 let file = c.file();
-                let decl = c.declared.by_node.get(&(file, item.head.id)).copied();
+                let decl = c
+                    .declared
+                    .program
+                    .by_node
+                    .get(&(file, item.head.id))
+                    .copied();
                 if let Some(decl) = decl {
                     supplied.push(c.program().decls[decl].name);
                     c.conforming_function(&of, decl, item, params);
@@ -140,7 +145,7 @@ impl<'a> Checker<'_, 'a> {
             }
             _ => None,
         };
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let member = program.members.get(&(of.interface, what.function));
         let member = member.map(|&x| &program.decls[x]);
         let member =
@@ -164,7 +169,7 @@ impl<'a> Checker<'_, 'a> {
     ) {
         let declared = &mut *self.declared;
         let shown = declared.member_type(of.interface, member, of.head.receiver, &of.shown);
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let mut help = None;
         if let Some(has) = shown.and_then(|x| program.types.as_func(x)) {
             let args: Vec<String> = of.shown.iter().map(|&x| program.display(x)).collect();
@@ -232,7 +237,7 @@ impl<'a> Checker<'_, 'a> {
         let (Some(shown), Some(asked)) = (shown, asked) else {
             return;
         };
-        let program = &mut *self.declared.program;
+        let program = &mut self.declared.program;
         let vars = self.body.infer.arguments(program, &member.type_params);
         let asked = program.types.substitute(asked, &member.type_params, &vars);
         let types = &program.types;

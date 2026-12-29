@@ -196,7 +196,11 @@ impl<'a> Rules<'_, 'a> {
     }
 
     fn exposed(&mut self, node: &'a Node, owner: Option<DeclId>) {
-        let decl = self.declared.by_node.get(&(self.file, node.head.id));
+        let decl = self
+            .declared
+            .program
+            .by_node
+            .get(&(self.file, node.head.id));
         let Some(&decl) = decl else {
             return;
         };
@@ -248,7 +252,7 @@ impl<'a> Rules<'_, 'a> {
                 items = &x.items;
                 for variant in x.variants.iter().filter(|_| !opaque) {
                     let id = (self.file, variant.head.id);
-                    let of = self.declared.by_node.get(&id);
+                    let of = self.declared.program.by_node.get(&id);
                     let types = match of.map(|&x| self.program().meaning(x)) {
                         Some(Meaning::Variant(x)) => {
                             x.fields.iter().map(|x| (x.pos, x.ty)).collect()
@@ -302,7 +306,11 @@ impl<'a> Rules<'_, 'a> {
             NodeKind::OnceBinding(_) => "once",
             _ => return,
         };
-        let decl = self.declared.by_node.get(&(self.file, item.head.id));
+        let decl = self
+            .declared
+            .program
+            .by_node
+            .get(&(self.file, item.head.id));
         let Some(&decl) = decl else {
             return;
         };

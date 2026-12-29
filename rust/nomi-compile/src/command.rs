@@ -1,5 +1,5 @@
 //! The commands of `nomi` that load a program or format one: `run`, `test`,
-//! `check`, `build` and `fmt`. Each does what `cmd/nomi` does for the same
+//! `check`, `build`, `effects` and `fmt`. Each does what `cmd/nomi` does for the same
 //! words (docs/tooling.md), with the same output and the same status. The
 //! binary `nomi-rs` (`nomi-cli`) has the table of every command.
 //!
@@ -12,6 +12,7 @@ use nomi_vm::{write_standard, Standard};
 
 pub mod build;
 pub mod check;
+pub mod effects;
 mod files;
 pub mod fmt;
 mod program;
@@ -20,6 +21,8 @@ pub mod test;
 
 pub use files::is_program;
 pub(crate) use files::{in_go, shown};
+
+const ALL_CALLS: &str = "--all-calls";
 
 /// The status that a command ends the process with, or the error it ends
 /// with, which is status 1.
@@ -66,6 +69,16 @@ pub fn is_flag(word: &str) -> bool {
 pub fn unknown_flag(cmd: &str, word: &str, usage: &str) -> String {
     let word = quote(word.as_bytes());
     format!("{cmd}: unknown flag {word}\n{usage}")
+}
+
+/// Has every call that the lists refuse printed, and not the first of each
+/// effect, when `word` is the flag for that. Answers whether it is.
+fn takes_all_calls(word: &str) -> bool {
+    let is_it = word == ALL_CALLS;
+    if is_it {
+        std::env::set_var(nomi_effects::ALL_CALLS, "1");
+    }
+    is_it
 }
 
 /// The refusal of what the Go command does and this one does not.

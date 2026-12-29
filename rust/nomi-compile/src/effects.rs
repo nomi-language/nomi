@@ -28,8 +28,7 @@ use crate::cases;
 use crate::load::Loaded;
 use crate::std::locale_data;
 use crate::syntax::last_name;
-use crate::world::World;
-use crate::{name_of, Compiled, Refused};
+use crate::{made, name_of, Compiled, Refused, Setting};
 
 /// What the walk reads of a program beside its image.
 pub struct Held<'a> {
@@ -86,19 +85,14 @@ impl<'a> Held<'a> {
         }
     }
 
-    /// The image of the program, and what a check needs beside it.
-    pub fn lower(&self, program: Program) -> Result<Whole, Refused> {
+    /// The image of the program, each of whose literals is right, and what a
+    /// check needs beside it.
+    pub fn lower(&self, program: Program, setting: Setting) -> Result<Whole, Refused> {
         let sources = &self.loaded.sources;
         let name = |file: FileId| name_of(sources, self.names, file);
-        let root = self.loaded.root.display().to_string();
-        let world = World::new(sources, program, &name, &root).map_err(Refused::Builder)?;
-        let made = nomi_build::program::image(&world).map_err(Refused::Builder)?;
+        let (world, made) = made(sources, program, setting)?;
         let functions = world.open(&|file, pos| self.text.has(&name(file), pos));
-        let mut whole = Whole {
-            made: made.into(),
-            open: None,
-            undetermined: Vec::new(),
-        };
+        let mut whole = Whole::from(Compiled::from(made));
         if functions.is_empty() {
             return Ok(whole);
         }
@@ -128,6 +122,17 @@ impl<'a> Held<'a> {
         }
         whole.open = Some(made.image);
         Ok(whole)
+    }
+}
+
+/// An image that no check of the lists is made of.
+impl std::convert::From<Compiled> for Whole {
+    fn from(made: Compiled) -> Whole {
+        Whole {
+            made,
+            open: None,
+            undetermined: Vec::new(),
+        }
     }
 }
 

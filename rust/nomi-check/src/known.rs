@@ -119,7 +119,7 @@ known_items! {
 
 /// The declarations a program's std holds. One is absent when the program
 /// was made without its module, as a small test's is.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Known {
     decls: HashMap<Item, DeclId>,
     items: HashMap<DeclId, Item>,

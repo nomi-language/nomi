@@ -2,12 +2,13 @@
 
 use super::unfit::Place;
 use nomi_syntax::ast::{
-    AttachedTest, Block, Head, ImplBlock, Node, NodeKind, Param, Span, StructField, Syntax,
+    AttachedTest, Block, EnumVariant, Head, ImplBlock, Node, NodeKind, Param, Span, StructField,
+    Syntax,
 };
 use nomi_syntax::parser::MAX_DEPTH;
 use nomi_syntax::token::Pos;
 
-use crate::arena::{DeclId, FileId, ParamId, TypeId};
+use crate::arena::{DeclId, FileId, ImplId, ParamId, TypeId};
 use crate::coherence;
 use crate::declare::annotation::Env;
 use crate::declare::Part;
@@ -94,7 +95,12 @@ impl<'a> Checker<'_, 'a> {
 
     /// Checks the bodies in one declaration.
     pub(super) fn item(&mut self, file: FileId, node: &'a Node) {
-        let decl = self.declared.by_node.get(&(file, node.head.id)).copied();
+        let decl = self
+            .declared
+            .program
+            .by_node
+            .get(&(file, node.head.id))
+            .copied();
         self.type_sees_params(file, &node.head, decl);
         match &node.kind {
             NodeKind::FuncDef(x) => {
@@ -129,10 +135,8 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::EnumDef(x) => {
                 for variant in &x.variants {
-                    let id = (file, variant.head.id);
-                    let of = self.declared.by_node.get(&id).copied();
-                    if let (Some(decl), Some(variant_decl)) = (decl, of) {
-                        self.field_defaults(decl, variant_decl, &variant.kind.fields);
+                    if let Some(decl) = decl {
+                        self.variant_defaults(file, decl, variant);
                     }
                 }
                 self.attached(file, node, &x.attached_tests);
@@ -152,7 +156,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::InterfaceDef(x) => {
                 for method in &x.methods {
                     let id = (file, method.head.id);
-                    if let Some(decl) = self.declared.by_node.get(&id).copied() {
+                    if let Some(decl) = self.declared.program.by_node.get(&id).copied() {
                         let body = method.kind.body.as_deref();
                         self.default_body(&method.head, decl, &method.kind.params, body);
                     }
@@ -194,6 +198,88 @@ impl<'a> Checker<'_, 'a> {
                 rules::embeds::embeds(self.declared, file, node, x);
             }
             _ => self.loose_statement(file, node),
+        }
+    }
+
+    /// Checks what `decl` holds that the builder reads: what
+    /// [`Checker::item`] does, without the tests above it and what is only to
+    /// report. A declaration in a block is a part of the body around it.
+    pub(super) fn left_body(&mut self, decl: DeclId) {
+        let file = self.program().decls[decl].file;
+        match self.declared.part(decl) {
+            Some(Part::Node(node)) => {
+                match &node.kind {
+                    NodeKind::FuncDef(x) => {
+                        if let Some(body) = &x.body {
+                            self.function(&node.head, decl, &x.params, body);
+                        }
+                    }
+                    NodeKind::ExternFunc(x) => self.host_function(decl, &x.params),
+                    NodeKind::OnceBinding(x) => {
+                        self.once(decl, &x.value, x.type_annotation.is_some());
+                    }
+                    NodeKind::StructDef(x) => self.field_defaults(decl, decl, &x.fields),
+                    NodeKind::EnumDef(x) => {
+                        for variant in &x.variants {
+                            self.variant_defaults(file, decl, variant);
+                        }
+                    }
+                    _ => {}
+                }
+                self.rule_of(file, node);
+            }
+            Some(Part::Method(x)) => {
+                let body = x.kind.body.as_deref();
+                self.default_body(&x.head, decl, &x.kind.params, body);
+            }
+            Some(Part::Variant(_)) | None => {}
+        }
+    }
+
+    /// Notes how the functions of each impl in the files left stand for its
+    /// interface's, where one of those has type parameters.
+    pub(super) fn left_impls(&mut self) {
+        for id in self.program().impls.ids().collect::<Vec<_>>() {
+            let of = &self.declared.program.impls[id];
+            let (file, node) = (of.file, of.node);
+            let is_block = of.origin == ImplOrigin::Block;
+            if !is_block || !self.kept.left.contains(&file) || !self.has_generic(id) {
+                continue;
+            }
+            let of = self.declared.sources[file].tree.iter();
+            let Some(node) = of.into_iter().find(|x| x.head.id == node) else {
+                continue;
+            };
+            if let NodeKind::ImplBlock(x) = &node.kind {
+                let env = self.declared.file_env(file);
+                self.conforms(env, node, x);
+            }
+        }
+    }
+
+    /// Whether `id` is of an interface with a function that has type
+    /// parameters.
+    fn has_generic(&self, id: ImplId) -> bool {
+        let program = &self.declared.program;
+        let interface = program.impls[id].interface;
+        let of = interface.and_then(|x| program.type_decl(x));
+        let Some(Shape::Interface { members, .. }) = of.map(|x| &x.shape) else {
+            return false;
+        };
+        let mut members = members.iter().filter_map(|&x| program.member(x));
+        members.any(|x| !x.type_params.is_empty())
+    }
+
+    /// The defaults of the fields of `variant`, one of the enum `decl`.
+    fn variant_defaults(&mut self, file: FileId, decl: DeclId, variant: &'a Syntax<EnumVariant>) {
+        let of = self
+            .declared
+            .program
+            .by_node
+            .get(&(file, variant.head.id))
+            .copied();
+        if let Some(of) = of {
+            self.field_defaults(decl, of, &variant.kind.fields);
         }
     }
 
@@ -311,7 +397,9 @@ impl<'a> Checker<'_, 'a> {
     /// Notes that an impl's block sees its type parameters.
     fn impl_sees_params(&mut self, file: FileId, node: &Head, x: &ImplBlock) {
         let items = x.items.iter().map(|x| (file, x.head.id));
-        let decl = items.filter_map(|x| self.declared.by_node.get(&x)).next();
+        let decl = items
+            .filter_map(|x| self.declared.program.by_node.get(&x))
+            .next();
         let holder = decl.and_then(|&x| self.declared.program.decls[x].holder);
         let head = holder.and_then(|x| self.declared.program.head(x));
         let params = head.map_or(Vec::new(), |x| x.params.clone());
@@ -558,7 +646,7 @@ impl<'a> Checker<'_, 'a> {
     fn once(&mut self, decl: DeclId, value: &'a Node, annotated: bool) {
         if !annotated {
             self.once_type(decl);
-            if let Some(why) = self.loops.get(&decl).cloned() {
+            if let Some(why) = self.kept.loops.get(&decl).cloned() {
                 let pos = self.program().decls[decl].pos;
                 self.problem(pos, Problem::Cyclic(why));
             }
@@ -597,21 +685,21 @@ impl<'a> Checker<'_, 'a> {
                 let through = ring[i..].iter().chain(&ring[..=i]).cloned().collect();
                 let name = self.name_of(once);
                 let why = Cyclic::Type { name, through };
-                self.loops.entry(once).or_insert(why);
+                self.kept.loops.entry(once).or_insert(why);
             }
             return None;
         }
         if self.depth > MAX_DEPTH {
             let name = self.name_of(decl);
-            self.loops.entry(decl).or_insert(Cyclic::Deep { name });
+            self.kept.loops.entry(decl).or_insert(Cyclic::Deep { name });
         }
-        if let Some(Cyclic::Deep { .. }) = self.loops.get(&decl) {
+        if let Some(Cyclic::Deep { .. }) = self.kept.loops.get(&decl) {
             return None;
         }
-        if !self.typed.insert(decl) {
+        if !self.kept.typed.insert(decl) {
             return None;
         }
-        let Some(&Part::Node(node)) = self.declared.parts.get(&decl) else {
+        let Some(Part::Node(node)) = self.declared.part(decl) else {
             return None;
         };
         let NodeKind::OnceBinding(x) = &node.kind else {
@@ -650,6 +738,7 @@ impl<'a> Checker<'_, 'a> {
     /// have none are tried again while one is found.
     pub(super) fn untyped(&mut self) {
         let mut left = self.program().untyped.clone();
+        left.retain(|x| self.program().is_new(x.decl));
         loop {
             let count = left.len();
             left.retain(|&x| !self.type_default(x));
@@ -657,7 +746,7 @@ impl<'a> Checker<'_, 'a> {
                 break;
             }
         }
-        self.untold = left;
+        self.kept.untold.extend(left);
     }
 
     /// Gives the place `of` the type of its value. False when the value
@@ -698,7 +787,7 @@ impl<'a> Checker<'_, 'a> {
         (what, name, pos): (&'static str, &str, Pos),
         default: &'a Node,
     ) -> bool {
-        if !self.untold.contains(&Untyped { decl, slot }) {
+        if !self.kept.untold.contains(&Untyped { decl, slot }) {
             return false;
         }
         let before = self.program().diagnostics.len();
@@ -724,7 +813,7 @@ impl<'a> Checker<'_, 'a> {
     /// Works out what releases and commits the values of each type.
     pub(super) fn closings(&mut self) {
         let mut found: Vec<(DeclId, bool, Closer)> = Vec::new();
-        for id in self.program().impls.ids().collect::<Vec<_>>() {
+        for id in self.program().new_impls() {
             let program = self.program();
             let of = &program.impls[id];
             let (Some(ty), Some(interface)) = (of.receiver, of.interface) else {
@@ -759,7 +848,7 @@ impl<'a> Checker<'_, 'a> {
             text: itself.join(".").into(),
             bare: false,
         };
-        let Some(&Part::Node(node)) = self.declared.parts.get(&own) else {
+        let Some(Part::Node(node)) = self.declared.part(own) else {
             return closer;
         };
         let NodeKind::FuncDef(of) = &node.kind else {
@@ -820,7 +909,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The field at `slot` of a struct or of a variant, as written.
     fn written_field(&self, decl: DeclId, slot: usize) -> Option<&'a Syntax<StructField>> {
-        match self.declared.parts.get(&decl)? {
+        match self.declared.part(decl)? {
             Part::Node(node) => match &node.kind {
                 NodeKind::StructDef(x) => x.fields.get(slot),
                 _ => None,
@@ -928,7 +1017,12 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::TypeDef(x) => &x.rule,
             _ => return,
         };
-        let decl = self.declared.by_node.get(&(file, node.head.id)).copied();
+        let decl = self
+            .declared
+            .program
+            .by_node
+            .get(&(file, node.head.id))
+            .copied();
         let (Some(rule), Some(decl)) = (rule.as_deref(), decl) else {
             return;
         };

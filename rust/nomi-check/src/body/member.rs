@@ -86,9 +86,10 @@ struct Dotted<'a> {
 impl<'a> Checker<'_, 'a> {
     /// Notes the functions each type has.
     pub(super) fn index_provided(&mut self) {
-        let program = &*self.declared.program;
-        let mut found = std::mem::take(&mut self.provided);
-        for (_, block) in program.impls.iter() {
+        let program = &self.declared.program;
+        let mut found = std::mem::take(&mut self.kept.provided);
+        for id in program.new_impls() {
+            let block = &program.impls[id];
             let Some(receiver) = block.receiver else {
                 continue;
             };
@@ -123,13 +124,13 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         }
-        self.provided = found;
+        self.kept.provided = found;
     }
 
     /// The function `name` of the type `decl`: its own, or the one of the one
     /// interface that gives it one.
     pub(super) fn type_function(&mut self, decl: DeclId, name: Name) -> Option<DeclId> {
-        let provided = self.provided.get(&(decl, name))?;
+        let provided = self.kept.provided.get(&(decl, name))?;
         if let Some(own) = provided.iter().find(|x| x.interface.is_none()) {
             return own.item;
         }
@@ -149,7 +150,7 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         let name = self.name_of(decl);
-        let provided = self.provided.get(&(ty, name))?;
+        let provided = self.kept.provided.get(&(ty, name))?;
         if provided.len() < 2 || provided[0].item != Some(decl) {
             return None;
         }
@@ -284,7 +285,7 @@ impl<'a> Checker<'_, 'a> {
     /// The path of the import that binds a file or a directory as `name`
     /// among the declarations of the file.
     fn import_of(&self, name: &str) -> Option<&str> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let name = program.names.find(name)?;
         let mut all = program.files[self.file()].modules.iter();
         all.find(|x| x.bound == name).map(|x| &*x.spelled)
@@ -292,7 +293,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The local or the declaration that `name` stands for here.
     fn holder(&self, name: &str) -> Option<Holder> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let (what, pos) = match self.find(name)? {
             Found::Local(id) => {
                 let local = &program.locals[id];
@@ -350,7 +351,7 @@ impl<'a> Checker<'_, 'a> {
     /// Whether `text` is the name of an import that found nothing, which has
     /// an error of its own.
     pub(super) fn imported_nothing(&self, text: &str) -> bool {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let name = program.names.find(text);
         let found = name.and_then(|x| program.lookup(self.body.env.scope, x));
         found.is_some_and(|x| x.target == Target::Unresolved)
@@ -384,7 +385,7 @@ impl<'a> Checker<'_, 'a> {
     /// meant to be.
     pub(super) fn name_help(&self, text: &str) -> Option<String> {
         let scope = self.body.env.scope;
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let named = |x: Option<DeclKind>| x.is_some_and(|x| x.is_type() || x == DeclKind::Variant);
         let import = program.type_import(text);
         import.or_else(|| did_you_mean(text, program.names_seen(scope, named)))
@@ -415,7 +416,7 @@ impl<'a> Checker<'_, 'a> {
             }
             _ => {}
         }
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         if let Some(import) = program.module_import(text) {
             return (Some(import), None);
         }
@@ -441,7 +442,7 @@ impl<'a> Checker<'_, 'a> {
     /// The interfaces in scope that have the function `text`, which a call
     /// names before it.
     fn dispatch_help(&self, pos: Pos, text: &str) -> (Option<String>, Option<Fix>) {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let interface = |x: Option<DeclKind>| x == Some(DeclKind::Interface);
         let mut owners = program.names_seen(self.body.env.scope, interface);
         owners.retain(|x| {
@@ -501,7 +502,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn unqualified(&mut self, text: &str, fields: bool) -> Option<Problem> {
         let name = self.program().names.find(text)?;
         let scope = self.declared.program.files[self.file()].scope;
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let mut owners = Vec::new();
         for binding in program.scopes[scope].names.values() {
             let Some(decl) = binding.target.decl() else {
@@ -584,7 +585,7 @@ impl<'a> Checker<'_, 'a> {
     /// The interface that the function `decl` is written for in this file, or
     /// is a default of. One that is imported is called by its name.
     fn interface_of(&self, decl: DeclId) -> Option<DeclId> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let of = &program.decls[decl];
         let scope = program.module_scope(self.file());
         let own = scope.names.get(&of.name).filter(|x| !x.imported);
@@ -856,7 +857,7 @@ impl<'a> Checker<'_, 'a> {
             value,
         };
         let spelled: Vec<&str> = self.text(spelled).split("::").collect();
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let listing = program.listing(self.declared.sources, self.file(), &spelled);
         let file = listing.files.first().map_or("file", |x| &**x);
         let help = format!("{name}::{file}");
@@ -1045,7 +1046,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Whether `member` is a type's own function that this file does not see.
     fn is_hidden(&self, member: DeclId) -> bool {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let of = &program.decls[member];
         let own = of
             .holder
@@ -1074,7 +1075,7 @@ impl<'a> Checker<'_, 'a> {
     /// The interfaces that give the type `decl` a function `name`, in the
     /// order of their names.
     pub(super) fn providers(&mut self, decl: DeclId, name: Name) -> Vec<DeclId> {
-        let provided = self.provided.get(&(decl, name));
+        let provided = self.kept.provided.get(&(decl, name));
         let provided = provided.map_or(&[][..], Vec::as_slice);
         let mut out: Vec<DeclId> = Vec::new();
         for of in provided.iter().filter_map(|x| x.interface) {
@@ -1086,7 +1087,7 @@ impl<'a> Checker<'_, 'a> {
             let debug = self.known(Item::Debug).filter(|x| !out.contains(x));
             out.extend(debug);
         }
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let shown = |x: &DeclId| {
             let of = &program.decls[*x];
             let file = &program.files[of.file].module;
@@ -1623,7 +1624,7 @@ impl<'a> Checker<'_, 'a> {
     /// The interface's function that `decl` answers, one that an impl has and
     /// no text writes. A type's own `option_from` is as `OptionFrom`'s.
     fn answered_by(&self, decl: DeclId) -> Option<DeclId> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let holder = program.decls[decl].holder?;
         program.made.get(&holder)?;
         let own = || program.known.get(Item::OptionFrom);

@@ -97,7 +97,7 @@ impl<'a> Rules<'_, 'a> {
         let mut types = Vec::new();
         self.every(&mut |at| {
             let decl = at.head.and_then(|x| {
-                let of = self.declared.by_node.get(&(self.file, x.id));
+                let of = self.declared.program.by_node.get(&(self.file, x.id));
                 of.copied()
             });
             let Some(decl) = decl else {
@@ -248,7 +248,7 @@ impl<'a> Rules<'_, 'a> {
     /// The parts of a type with the type that its declaration writes for
     /// each: a tuple of parts is one for each.
     fn written_parts(&self, decl: DeclId) -> Vec<Written<'a>> {
-        let Some(Part::Node(node)) = self.declared.parts.get(&decl) else {
+        let Some(Part::Node(node)) = self.declared.part(decl) else {
             return Vec::new();
         };
         let mut out = Vec::new();

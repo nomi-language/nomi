@@ -148,7 +148,7 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         for variants in [false, true] {
-            let program = &*self.declared.program;
+            let program = &self.declared.program;
             let is = |x: Option<DeclKind>| match x {
                 Some(DeclKind::Variant) => variants,
                 Some(DeclKind::Function | DeclKind::HostFunction | DeclKind::Once) => !variants,
