@@ -281,12 +281,17 @@ Add an entry whenever a port copies behavior that looks like a defect.
 
 ## The language server
 
-`TestLSPExport` writes what the Go server answers. `nomi-lsp` copies these two:
+`TestLSPExport` writes what the Go server answers. `nomi-lsp` and `nomi-complete` copy these:
 
 - **An outline shows names no source has.** The detail of a function that takes
   a parameter apart, `fn sum((a, b): (Int, Int))`, is `(__destr_1_8: (Int, Int))`,
   and a phrase's result is `phrase$.Phrase`. It should show the pattern and
   `Phrase`.
+- **A module below another in std completes with its path, `http/testing`.**
+  Accepting it, or `http/testing.request`, writes that into the program, which
+  is no name in Nomi, and it is offered with its import where the file has one.
+  The path of an import after `std::` is completed as `std::http/testing` too.
+  It should be `testing` after an import, and `http::testing` in a path.
 - **The link of `std::http::testing` opens `std/testing.nomi`,** as does that of
   each `testing` module of std. `importLinkTarget`
   (`internal/lsp/document_link.go`) looks a module up by one segment of the
@@ -302,6 +307,25 @@ rows of the export that differ for it:
   at a string, a comment or a line break, and a typed literal whose tag is not in
   scope. An editor underlines nothing, or one character of its own choice. The
   range should be the token's.
+- **A completion offers a name that is bound further down** in the block,
+  which does not exist at the cursor yet.
+- **A pipe does not offer `ToJson.to_json` and `Localize.localize`** for a value
+  whose type has them, where it offers `ToSql.to_sql` with its import.
+- **A completion shows a type that is not known yet as `Map<_, _>` or
+  `NonEmptyMap<?1, ?2>`,** where a later line of the program settles it.
+- **A completion says less of a file that is not open.** A type has no
+  signature, and a function has none of its `where` and its `-> Unit`:
+  `fn same?<T>(a: T, b: T) -> Bool` should end with `where T: Equatable`.
+- **A completion offers files of a package inside the package,** whose path no
+  import takes: `listed_locales::main`, where `listed_locales/` has a
+  `nomi.toml` of its own.
+- **A completion offers no function of a module whose import starts with the
+  package's own name.** After `import sqlite::internal::engine` in the package
+  `sqlite` it has `engine` and not `engine.stop`: it looks for the module under
+  `internal/engine` and takes the name for another's.
+- **A completion offers `json$` and `html$`,** names that the compiler adds.
+- **The literals offered for a type leave out those in the doc of the first
+  function in its body.**
 - **An error where the text ends may be over the first word of the file,** as
   "expected type name after 'struct'" is. The parser gives it no place. It
   should be over the last word.
@@ -339,6 +363,32 @@ rows of the export that differ for it:
   re-exported function, and `Display.to_string(e)`, where definition leads to
   the impl. A call by an alias is marked with the length of the function's own
   name, and a phrase calls functions at lines that no file has.
+- **A hint names the wrong parameter.** `hintCall`
+  (`internal/lsp/inlay_hints.go`) counts the arguments as written. After a pipe
+  the first of them fills the second parameter and is shown the first one's
+  name, and a parameter with a default that is left out moves the names after
+  it. It should read where the checker placed each argument.
+- **A called parameter is shown the names of the function that has it.** In
+  `fn apply(f: fn(Int) -> Int, x: Int)` the call `f(x)` is written `f(f: x)`.
+  A function's type names no parameter, so there should be no hint.
+- **A parameter's name is written at the operator of its argument.** In
+  `area(a + b)` it stands before the `+`. It should stand before `a`.
+- **A hint repeats a type.** A binding written `n: Int = 1` is shown
+  `n: Int: Int`. It should have none.
+- **A hint shows a name that the compiler makes** for a parameter taken apart,
+  `__destr_1_8:`. It should have none.
+- **Some expressions have no hints:** those in a `concurrent` block, a range, a
+  spread, a condition of a `case` with no value, a default and a nested
+  function. The walk does not enter them. A call of a function that an
+  interface gives a type, `Int.min(a, b)`, has none either.
+- **A hint shows a type that is not worked out,** as `: Map<?1, ?2>`.
+- **Some semantic tokens have the wrong length or the wrong kind.** One of no
+  length is made for what the text does not write, and one for a name with a dot
+  can be as long as another name. What `semanticTokens` does not find is
+  colored as a variable. Some names after a dot, a parameter of a host function
+  and a type parameter of a type have no token.
+- **Inline values show `subtype literal`,** the name of the function that the
+  compiler makes for a subtype's rule, and a type that a `case` names.
 
 It copies these:
 
@@ -385,8 +435,69 @@ No crate has a place for the rest yet:
 - **A keyword shows its general text where its construct is not found:** the
   `fn` of some lambdas has the text of a declaration, and the `or` between two
   patterns that of the operator.
+- **The words `phrase` and `noun` have no general text:** the hover of one shows
+  the declaration, as that of its name does. `internal/hoverdoc` has a text for
+  each, and the declaration's comes first. (`nomi-hover` shows it.)
+- **The parameter of a phrase has the phrase's own texts** below it, since the
+  parameter's symbol has the function for its node. (`nomi-hover` shows them on
+  the phrase.)
 - **A hover on the text of an `Html` literal can show `std::html`,** as
   `html$`, a name that the compiler adds and the file does not have.
+- **A module of std has no link to its reference page** when a file of std
+  imports it, as `bytes` beside `std/bytes.nomi`. `stdModuleName` wants the
+  `std::` of the import. (`nomi-hover` links each module of std.)
+- **The last part of a dotted type's name has the length of the whole.** In
+  `Result<Uuid, Json.ShapeError>` the hover of `Json.ShapeError` is also on the
+  five bytes after it, and in `Day.Hours(n)` it is on `n`.
+- **The docs of a struct are missing from a literal of it** when the file does
+  not name the struct, as `{x: 0, y: 0}` for a field of the type `Position`.
+  `targetStruct` looks the name up in the file. (`nomi-hover` shows the doc.)
+- **A hover shows names that the compiler makes.** A character that a function
+  takes apart is `__destr_34_19: Codepoint`, a list that `option_from` takes is
+  for `value: base(Pair)`, an empty vector that nothing gives a type is a
+  `Vector<?5>`, and the text and slots of an `Html` literal show `assemble`,
+  `slot_text` and the other functions of `std::html` that write it.
+  (`nomi-hover` shows the pattern `Codepoint(n)` and the type `List<Int>`, and
+  no function of a literal.)
+- **`self` in the import of a doc example shows the text of the word,** and not
+  the module, which it does outside an example.
+- **A name that a module takes from another shows the import,** `import leaf`,
+  where it is a function or a type of `leaf`. (`nomi-hover` shows that.)
+- **A type parameter with its bound in a `where` clause says that it has no
+  bounds:** the `T` of `impl Show for List<T> where T: Show` where the impl
+  names it, and the `K` of an interface's function. In the body of the impl it
+  has them. (`nomi-hover` has the bounds in each place.)
+- **A type parameter inside another type is written by its name,** in a hover
+  that writes `_` for it alone: the fields of a `Held<T>` are `state: _` and
+  `waiting: Vector<Waiter<T>>`.
+- **What a constructor takes is said to be of the type it makes.** The list of
+  `Pair([5, 6])` is "a `Pair`, from argument 1 of `Pair`". It is a `List<Int>`.
+- **A variant that holds a tuple is `Tree.Node((Tree, Int, Tree))`** where a
+  pattern names it, and `Tree.Node(Tree, Int, Tree)` in its enum. A payload that
+  the enum writes as `io.Error` or by an alias loses that name there too. A
+  variant that is named through an alias shows the alias. (`nomi-hover` writes
+  each as the enum does.)
+- **A parameter of a `host fn` has no signature below it,** as another
+  function's has.
+- **A `break` does not say which callback it leaves** in some callbacks of
+  `Iter.loop` and `Iter.reduce`.
+- **A field shows the doc of another struct's field.** `Ran.value` of
+  `std/http/testing.nomi` has no doc, and its hover in another file has the one
+  that `Ran.value` of `std/fs/testing.nomi` has. `info.content_type` of
+  `std::storage` has a doc, and its hover shows none.
+- **A subtype with no rule of its own says that its rule is an empty one:**
+  "checked as a UserId when the program is compiled: ``", where `UserId` is over
+  `PositiveInt`. (`nomi-hover` shows the type whose rule checks the literal.)
+- **A function that an impl has says so in some calls alone.** `Int.remainder`
+  has "*impl* `Remainder.remainder`" below it in a lambda whose parameter has no
+  type yet, and nothing in most other calls.
+- **The bounds of a type parameter are written twice** in the body of a function
+  of std: `<T: Comparable and Comparable and Steppable<S>>`.
+- **`if … then return` shows the text of the word** and not of the construct
+  around it, and so do a `return` in it and the `fn` of a lambda that is an
+  argument of a call in a struct's field.
+- **`level: Level) -> Bool` in `std/log.nomi` shows the variant `Value.Bool`** on
+  `Bool`, which the file has by the same name.
 - **A hover's cost grows with the square of the file.** `hoverdoc.SyntaxAt` walks
   the whole file, and for each lambda a call is given `TokenAt` looks at every
   token. A hover in `std/calendar.nomi`, of 112 KB, takes about 40 ms.

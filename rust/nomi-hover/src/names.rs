@@ -1,22 +1,24 @@
 //! The hover of a name.
 
-use nomi_check::arena::{DeclId, LocalId, TypeId};
+use nomi_check::arena::{DeclId, LocalId, ParamId, TypeId};
 use nomi_check::elaborate::{Call, Reach};
 use nomi_check::print::spelled;
 use nomi_check::program::{
     Decl, DeclKind, ImplOrigin, Label, LocalKind, Meaning, Means, Program, Shape,
 };
+use nomi_check::types::TypeKind;
 use nomi_query::{self as query, Named};
 use nomi_syntax::ast::{
-    EnumDef, FieldAccess, KeywordDecl, Node, NodeKind, OnceBinding, Param, TypeIdent,
+    EnumDef, FieldAccess, KeywordDecl, Node, NodeKind, OnceBinding, Param, TypeIdent, VariantKind,
 };
 use nomi_syntax::shape::{cast, Shape as Syntax};
+use nomi_syntax::token::Pos;
 
 use crate::examples::examples;
 use crate::signature::{self, For};
 use crate::tree::{bound_lambda, declaration, field_at, record_at, variant, Function};
 use crate::types::Values;
-use crate::{add, fence, modules, type_params, At, Hover};
+use crate::{add, fence, flow, locales, modules, type_params, At, Hover};
 
 /// The hover of the name at a place.
 pub fn hover(at: At) -> Option<Hover> {
@@ -26,6 +28,9 @@ pub fn hover(at: At) -> Option<Hover> {
         file,
         pos,
     } = at;
+    if let Some(part) = dotted(at) {
+        return hover(part);
+    }
     let Some(named) = query::meaning_at(program, sources, file, pos) else {
         return label(at).or_else(|| modules::missing(at));
     };
@@ -52,6 +57,81 @@ pub fn hover(at: At) -> Option<Hover> {
     })
 }
 
+/// The last part of the name of a type `Signal.Level`, for a place at its dot.
+fn dotted(at: At) -> Option<At> {
+    let At {
+        program,
+        sources,
+        file,
+        pos,
+    } = at;
+    let line = sources[file].line(pos.line)?;
+    line.get(pos.col as usize - 1..)
+        .filter(|x| x.starts_with('.'))?;
+    let part = pos.right(1);
+    let of = query::meaning_at(program, sources, file, part)?;
+    let is_type = matches!(of.means, Means::Decl(x) if program.decls[x].kind.is_type());
+    let (start, _) = query::written(program, sources, (file, of.pos), of.means);
+    (is_type && start < pos).then_some(At { pos: part, ..at })
+}
+
+/// What a completion shows of a name.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Described {
+    /// One line: the first of its signature.
+    pub signature: String,
+    /// What its hover says below the signature, in Markdown.
+    pub doc: String,
+}
+
+/// What a completion in `at.file` shows of `name`, which means `means` there.
+/// It is the hover of the name where it is defined, without what comes
+/// after the doc comment.
+pub fn described(at: At, name: &str, means: Means) -> Described {
+    let named = Named {
+        // No place in the text has the name yet.
+        pos: Pos::new(u32::MAX, 1),
+        means,
+        ty: None,
+        defines: true,
+    };
+    let markdown = match means {
+        Means::Decl(decl) => of_decl(at, named, decl).or_else(|| derived(at, decl)),
+        Means::Param(param) => Some(type_params::hover(at.program, at.sources, param)),
+        Means::Local(id) => Some(local(at, named, id)),
+        Means::Module(_) | Means::Directory(_) => Some(modules::hover(at, named, name)),
+        Means::Field { .. } | Means::Wildcard | Means::Old => None,
+    };
+    let markdown = markdown.unwrap_or_default();
+    let ending = match means {
+        Means::Decl(decl) => ending(at, decl),
+        _ => String::new(),
+    };
+    let markdown = markdown.strip_suffix(&*ending).unwrap_or(&markdown);
+    let fenced = markdown
+        .strip_prefix("```nomi\n")
+        .and_then(|x| x.split_once("\n```"));
+    if let Some((code, doc)) = fenced {
+        let line = code.lines().next().unwrap_or_default().trim();
+        return Described {
+            signature: line.trim_end_matches('{').trim_end().to_string(),
+            doc: doc.trim().to_string(),
+        };
+    }
+    let (first, doc) = markdown.split_once("\n\n").unwrap_or((markdown, ""));
+    let first = first.trim();
+    match first.is_empty() || first.contains('\n') {
+        true => Described {
+            signature: String::new(),
+            doc: markdown.trim().to_string(),
+        },
+        false => Described {
+            signature: first.replace('`', ""),
+            doc: doc.trim().to_string(),
+        },
+    }
+}
+
 /// The hover of the label of an argument, `size:` in `area(size: 2)`.
 fn label(at: At) -> Option<Hover> {
     let (start, name) = query::name_at(&at.sources[at.file], at.pos)?;
@@ -74,17 +154,54 @@ fn of_decl(at: At, named: Named, decl: DeclId) -> Option<String> {
         DeclKind::Function | DeclKind::HostFunction | DeclKind::Member => function(at, named, decl),
         DeclKind::Variant => of_variant(at, named, decl, false),
         DeclKind::Once => once(at, decl),
+        DeclKind::Distinct => match constructor(at, named, decl) {
+            Some(text) => Some(text),
+            None => type_of(at, decl, true),
+        },
         _ => type_of(at, decl, true),
     }
+}
+
+/// The function that the name of the distinct type `decl` is as a value.
+fn constructor(at: At, named: Named, decl: DeclId) -> Option<String> {
+    let program = at.program;
+    if query::is_callee(at.sources, at.file, named.pos) {
+        return None;
+    }
+    let path = query::nodes_at(&at.sources[at.file], named.pos);
+    let mut own = path.iter().rev().filter(|x| {
+        let access = cast::<FieldAccess>(x.shape);
+        x.shape.name() == "TypeIdent" || access.is_some_and(|x| x.field.head.pos == named.pos)
+    });
+    let ty = own.find_map(|x| program.values.get(&(at.file, x.head.id)))?;
+    let ty = program.types.as_func(*ty)?;
+    let values = Values::new(program);
+    let params: Vec<String> = ty.params.iter().map(|x| values.text(*x)).collect();
+    let name = program.text(program.decls[decl].name);
+    let (params, ret) = (params.join(", "), values.text(ty.ret));
+    Some(fence(&format!("fn {name}({params}) -> {ret}")))
 }
 
 /// A function's signature, for the call at a place, and then what it is of
 /// and its doc.
 fn function(at: At, named: Named, decl: DeclId) -> Option<String> {
     let (program, sources) = (at.program, at.sources);
+    if let Some(text) = flow::checked(at, named.pos) {
+        return Some(text);
+    }
     let call = (!named.defines)
         .then(|| query::call_at(program, sources, at.file, named.pos))
         .flatten();
+    // `String.contains?` is a function for each type that it looks for, and the
+    // call says which.
+    let is_same = |x: &DeclId| {
+        let (own, of) = (&program.decls[*x], &program.decls[decl]);
+        own.name == of.name && own.kind == of.kind && own.node.is_some()
+    };
+    let decl = call
+        .and_then(|x| query::runs_for(program, x).or(x.decl))
+        .filter(|x| is_same(x))
+        .unwrap_or(decl);
     // The call of an interface's function shows the impl that it runs.
     if let Some((runs, receiver)) = call.and_then(|x| dispatched(program, x, decl)) {
         let signature = signature::function(program, sources, runs, For::Receiver(&receiver))?;
@@ -97,6 +214,9 @@ fn function(at: At, named: Named, decl: DeclId) -> Option<String> {
         false => x.instance.clone(),
     });
     let given = given.unwrap_or_default();
+    if program.decls[decl].node.is_none() {
+        return made(at, decl, &given);
+    }
     let answers = call.and_then(|x| answers(program, x, decl));
     let is_open = given.iter().any(|x| program.types.has_params(x.1));
     if !given.is_empty() && (answers.is_some() || !is_open) {
@@ -109,9 +229,6 @@ fn function(at: At, named: Named, decl: DeclId) -> Option<String> {
         return Some(with_docs(at, decl, fence(&signature.text())));
     }
     let of = &program.decls[decl];
-    if of.node.is_none() {
-        return made(program, decl, of);
-    }
     let owner = signature::owner(program, decl);
     let signature = signature::function(program, sources, decl, For::Declared(owner))?;
     let mut out = fence(&signature.text());
@@ -124,9 +241,34 @@ fn function(at: At, named: Named, decl: DeclId) -> Option<String> {
     Some(with_docs(at, decl, out))
 }
 
-/// The `option_from` that a rule gives a type, which no text writes.
-fn made(program: &Program, decl: DeclId, of: &Decl) -> Option<String> {
+/// Whether `decl` is the `option_from` that a rule gives a type.
+pub(crate) fn is_option_from(program: &Program, decl: DeclId) -> bool {
+    let block = program.decls[decl].holder.map(|x| program.impls[x].origin);
+    matches!(
+        block,
+        Some(ImplOrigin::OwnOptionFrom | ImplOrigin::OptionFrom)
+    )
+}
+
+/// A function that no text writes: the `option_from` that a rule gives a type,
+/// or one that a `derive` makes. `given` is what its call has for the type
+/// parameters.
+fn made(at: At, decl: DeclId, given: &crate::types::Instance) -> Option<String> {
+    let program = at.program;
+    let of = &program.decls[decl];
     let block = &program.impls[of.holder?];
+    let name = signature::owner(program, decl)?;
+    if matches!(block.origin, ImplOrigin::Derive | ImplOrigin::NameOnlyDebug) {
+        let Shape::Interface { members, .. } = &program.type_decl(block.interface?)?.shape else {
+            return None;
+        };
+        let mut members = members.iter().copied();
+        let member = members.find(|x| program.decls[*x].name == of.name)?;
+        let own = signature::function(program, at.sources, member, For::Receiver(name))?;
+        let mut out = fence(&own.text());
+        add(&mut out, &role(program, decl, of));
+        return Some(out);
+    }
     let answers = match block.origin {
         ImplOrigin::OwnOptionFrom => "",
         ImplOrigin::OptionFrom => "`OptionFrom.option_from` for {}, which its rule supplies: ",
@@ -136,11 +278,27 @@ fn made(program: &Program, decl: DeclId, of: &Decl) -> Option<String> {
         return None;
     };
     let ty = program.types.as_func(own.ty)?;
-    let takes = ty.params.first().map(|x| program.display(*x))?;
-    let ret = program.display(ty.ret);
-    let name = signature::owner(program, decl)?;
-    let mut out = fence(&format!("fn option_from(value: {takes}) -> {ret}"));
-    add(&mut out, &role(program, decl, of));
+    let values = Values {
+        given,
+        ..Values::new(program)
+    };
+    let text = |ty: TypeId| match given.is_empty() {
+        true => program.display(ty),
+        false => values.text(ty),
+    };
+    let takes = ty.params.first().map(|x| text(*x))?;
+    let ret = text(ty.ret);
+    let bounds: Vec<String> = given
+        .iter()
+        .map(|x| (signature::bounds_of(program, x.0, &[]), x.1))
+        .filter(|x| !x.0.is_empty())
+        .map(|x| format!("{}: {}", values.text(x.1), x.0.join(" and ")))
+        .collect();
+    let bounds = signature::clause(&bounds);
+    let mut out = fence(&format!("fn option_from(value: {takes}) -> {ret}{bounds}"));
+    if given.is_empty() {
+        add(&mut out, &role(program, decl, of));
+    }
     let answers = answers.replace("{}", name);
     add(
         &mut out,
@@ -150,6 +308,29 @@ fn made(program: &Program, decl: DeclId, of: &Decl) -> Option<String> {
         ),
     );
     Some(out)
+}
+
+/// The function that a `derive` makes, as its interface declares it for the
+/// type.
+fn derived(at: At, decl: DeclId) -> Option<String> {
+    let program = at.program;
+    let member = interface_function(program, decl)?;
+    let of = For::Receiver(signature::owner(program, decl)?);
+    let signature = signature::function(program, at.sources, member, of)?;
+    let mut out = fence(&signature.text());
+    add(&mut out, &role(program, decl, &program.decls[decl]));
+    Some(out)
+}
+
+/// The function of an interface that the impl's function `decl` is for.
+pub fn interface_function(program: &Program, decl: DeclId) -> Option<DeclId> {
+    let of = &program.decls[decl];
+    let interface = program.impls[of.holder?].interface?;
+    let Shape::Interface { members, .. } = &program.type_decl(interface)?.shape else {
+        return None;
+    };
+    let is_it = |x: &&DeclId| program.decls[**x].name == of.name;
+    members.iter().find(is_it).copied()
 }
 
 /// The function of an impl that `call`, of the interface's function `member`,
@@ -243,10 +424,25 @@ pub(crate) fn with_docs(at: At, decl: DeclId, mut out: String) -> String {
         return out;
     };
     add(&mut out, doc(own.shape));
-    let is_member = at.program.decls[decl].kind == DeclKind::Member;
-    if let Some(examples) = examples(own.shape).filter(|_| !is_member) {
-        add(&mut out, &examples);
+    if at.program.decls[decl].kind != DeclKind::Member {
+        out.push_str(&ending(at, decl));
     }
+    out
+}
+
+/// What the hover of `decl` has after its doc comment, with the blank line
+/// before it: its examples, and the texts of a phrase or a noun.
+fn ending(at: At, decl: DeclId) -> String {
+    let path = declaration(at.program, at.sources, decl).unwrap_or_default();
+    let mut out = String::new();
+    add(
+        &mut out,
+        &path
+            .last()
+            .and_then(|x| examples(x.shape))
+            .unwrap_or_default(),
+    );
+    add(&mut out, &locales::texts(at, decl).unwrap_or_default());
     out
 }
 
@@ -371,10 +567,22 @@ fn narrows(program: &Program, own: &str, parents: &[TypeId]) -> String {
             _ => Vec::new(),
         }
     };
+    // `NonEmptyRange<Float>` narrows a `Range<Float>`.
+    let mut given: Vec<(ParamId, TypeId)> = Vec::new();
     let mut chain = vec![own.to_string()];
     let mut next = parents.to_vec();
     while let [one] = next[..] {
-        chain.push(program.display(one));
+        chain.push(match given.is_empty() {
+            true => program.display(one),
+            false => {
+                let values = Values {
+                    given: &given,
+                    ..Values::new(program)
+                };
+                values.text(one)
+            }
+        });
+        given = args_of(program, one, &given);
         next = above(one);
     }
     if next.is_empty() {
@@ -388,16 +596,42 @@ fn narrows(program: &Program, own: &str, parents: &[TypeId]) -> String {
         order.into_iter().rev().partition(|x| above(*x).is_empty());
     further.extend(bases);
     let further: Vec<String> = further.iter().map(|x| program.display(*x)).collect();
-    let further: Vec<String> = further
-        .into_iter()
-        .filter(|x| !direct.contains(x))
-        .collect();
+    // `Ordered<T>` and `Unique<U>` are both over a `List<T>`, each by its own
+    // parameter.
+    let mut shown: Vec<String> = Vec::new();
+    for text in further {
+        if !direct.contains(&text) && !shown.contains(&text) {
+            shown.push(text);
+        }
+    }
+    let further = shown;
     let quoted = |x: &[String]| joined(&x.iter().map(|x| format!("`{x}`")).collect::<Vec<_>>());
     let mut out = format!(": `{own}` is a subtype of {}", quoted(&direct));
     if !further.is_empty() {
         out.push_str(&format!(", and through them {}", quoted(&further)));
     }
     out
+}
+
+/// What the type `ty` gives its parameters, when none of it is a parameter of
+/// the declaration that names it. `given` has what the place gives those.
+fn args_of(program: &Program, ty: TypeId, given: &[(ParamId, TypeId)]) -> Vec<(ParamId, TypeId)> {
+    let Some((decl, args)) = program.types.as_named(ty) else {
+        return Vec::new();
+    };
+    let own = |x: &TypeId| {
+        let param = given.iter().find(|y| match program.types.kind(*x) {
+            TypeKind::Param(x) => *x == y.0,
+            _ => false,
+        });
+        param.map_or(*x, |x| x.1)
+    };
+    let args: Vec<TypeId> = args.iter().map(own).collect();
+    if args.iter().any(|x| program.types.has_params(*x)) {
+        return Vec::new();
+    }
+    let params = program.type_decl(decl).map_or(&[][..], |x| &x.params);
+    params.iter().copied().zip(args).collect()
 }
 
 /// Adds each type of `of` to `out` after the types above it.
@@ -433,7 +667,8 @@ pub(crate) fn of_variant(at: At, named: Named, decl: DeclId, is_expected: bool) 
             let params = program.type_decl(of)?.params.iter().copied();
             given = params.zip(args.iter().copied()).collect();
             // A pattern in a generic function shows the variant as declared.
-            if given.iter().any(|x| program.types.has_params(x.1)) {
+            let is_open = |x: TypeId| matches!(program.types.kind(x), TypeKind::Param(_));
+            if given.iter().any(|x| is_open(x.1)) {
                 given.clear();
             }
         }
@@ -483,7 +718,10 @@ fn variant_text(
         }
         _ => out.push_str(&signature::payload(&own.kind)),
     }
-    let has_data = own.kind.kind != nomi_syntax::ast::VariantKind::Bare;
+    let has_data = matches!(
+        own.kind.kind,
+        VariantKind::Positional | VariantKind::Embedded
+    );
     if is_given && has_data {
         let ty = program
             .types
@@ -543,7 +781,7 @@ fn once(at: At, decl: DeclId) -> Option<String> {
 pub(crate) fn constant(of: &Node) -> Option<String> {
     Some(match &of.kind {
         NodeKind::IntLit(x) => x.value.to_string(),
-        NodeKind::FloatLit(x) => x.value.to_string(),
+        NodeKind::FloatLit(x) => float(x.value),
         NodeKind::DecimalLit(x) => x.lexeme.to_string(),
         NodeKind::PercentLit(x) => x.lexeme.to_string(),
         NodeKind::CodepointLit(x) => format!("'{}'", x.lexeme),
@@ -553,6 +791,20 @@ pub(crate) fn constant(of: &Node) -> Option<String> {
         }
         _ => return None,
     })
+}
+
+/// A Float in digits, and with an exponent when it is far from 1.
+fn float(of: f64) -> String {
+    let text = format!("{of:e}");
+    let parts = text.split_once('e');
+    let parts = parts.and_then(|x| Some((x.0, x.1.parse::<i32>().ok()?)));
+    match parts {
+        Some((digits, by)) if !(-4..6.max(digits.len() as i32 - 1)).contains(&by) => {
+            let sign = if by < 0 { '-' } else { '+' };
+            format!("{digits}e{sign}{:02}", by.abs())
+        }
+        _ => of.to_string(),
+    }
 }
 
 /// The fields of the struct `ty`, unless it hides them.
@@ -674,6 +926,7 @@ fn field(at: At, named: Named) -> Option<String> {
     };
     let program = at.program;
     let ty = named.ty.or_else(|| declared_field(program, named.means));
+    let ty = ty.filter(|x| !matches!(program.types.kind(*x), TypeKind::Unknown));
     let name = program.text(name);
     let mut out = fence(&match ty {
         Some(ty) => format!("{name}: {}", Values::new(program).text(ty)),

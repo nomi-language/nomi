@@ -178,7 +178,7 @@ use nomi_zones::DateTime;
 
 pub use ask::{Ask, Wants};
 pub use canvas::Display;
-pub use compiler::{compile_with, Compiler, Diagnostic, Project, Runs, Texts};
+pub use compiler::{compile_with, Compiler, Diagnostic, Hover, Project, Runs, Texts};
 pub use files::FileSystem;
 pub use get::{get, Page};
 pub use nomi_locale::Data as Locales;

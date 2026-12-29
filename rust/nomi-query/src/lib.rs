@@ -14,6 +14,7 @@
 //! - [`scope`]: the names that a place sees.
 //! - [`spelled`]: a type as a file writes it.
 //! - [`typed`]: the type that a name leads to.
+//! - [`mod@tokens`]: what each name of a file is, for its color.
 //!
 //! A program with syntax errors is asked like any other. What the parser
 //! passed over has no node and no name.
@@ -35,6 +36,7 @@ pub mod meaning;
 pub mod place;
 pub mod scope;
 pub mod spelled;
+pub mod tokens;
 pub mod typed;
 
 pub use call::{call_at, is_callee, literal_at, operator_at, runs_for};
@@ -45,4 +47,5 @@ pub use meaning::{
 pub use place::{name_at, nodes_at, Around};
 pub use scope::{frames_at, names_at, target, Visible};
 pub use spelled::spell_type;
+pub use tokens::{tokens, Token, TokenKind};
 pub use typed::{declared, type_declared};

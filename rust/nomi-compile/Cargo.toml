@@ -12,6 +12,7 @@ nomi-crypto = { path = "../nomi-crypto" }
 nomi-effects = { path = "../nomi-effects" }
 nomi-format = { path = "../nomi-format" }
 nomi-host = { path = "../nomi-host" }
+nomi-hover = { path = "../nomi-hover" }
 nomi-image = { path = "../nomi-image" }
 nomi-locale = { path = "../nomi-locale" }
 nomi-num = { path = "../nomi-num" }

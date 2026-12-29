@@ -47,6 +47,22 @@ pub struct Use {
     pub bare: bool,
 }
 
+/// What a locale's catalog has for a declaration.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Translation<'a> {
+    /// A phrase's text, or a noun's gender and its form in each case, each by
+    /// its key.
+    Current(Vec<(&'a str, &'a str)>),
+    /// Its entry was translated from another text than there is now.
+    Stale,
+    /// Its entry does not say which text it was translated from.
+    Unrecorded,
+    /// Its entry is of a phrase, and has no text.
+    NoText,
+    /// There is no entry.
+    Missing,
+}
+
 /// A phrase's texts, before the types of its parameters are said.
 pub struct Phrase {
     name: String,
@@ -70,8 +86,28 @@ impl Declared<'_> {
 
     /// Whether `locale` has a translation of the text there is now.
     pub fn is_translated(&self, locale: &str, noun: bool) -> bool {
-        let mut entries = self.entries();
-        entries.any(|(tag, x)| tag == locale && (noun || x.text.is_some()) && self.is_current(x))
+        matches!(self.translation(locale, noun), Translation::Current(_))
+    }
+
+    /// What `locale` has for it.
+    pub fn translation(&self, locale: &str, noun: bool) -> Translation<'_> {
+        let Some((_, entry)) = self.entries().find(|x| x.0 == locale) else {
+            return Translation::Missing;
+        };
+        if !noun && entry.text.is_none() {
+            return Translation::NoText;
+        }
+        if entry.source.is_none() {
+            return Translation::Unrecorded;
+        }
+        if !self.is_current(entry) {
+            return Translation::Stale;
+        }
+        let text = entry.text.iter().filter(|_| !noun);
+        let text = text.map(|x| ("text", &*x.text));
+        let forms = entry.fields.iter().filter(|_| noun);
+        let forms = forms.map(|(key, x)| (&**key, &*x.text));
+        Translation::Current(text.chain(forms).collect())
     }
 
     fn name(&self) -> &str {

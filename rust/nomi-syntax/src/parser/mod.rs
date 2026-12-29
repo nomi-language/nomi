@@ -37,6 +37,7 @@ mod testing;
 mod type_decl;
 mod types;
 
+pub use expr::ORDINALS;
 pub use import::imported;
 
 use std::collections::HashSet;

@@ -7,7 +7,7 @@ use super::*;
 use crate::precedence::{self, Side, INFIX_OPERATORS, NOT_OPERAND};
 
 /// The names that read a tuple's items.
-const ORDINALS: [&str; 20] = [
+pub const ORDINALS: [&str; 20] = [
     "first",
     "second",
     "third",

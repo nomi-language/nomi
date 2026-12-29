@@ -8,7 +8,7 @@
 use nomi_check::arena::{DeclId, TypeId};
 use nomi_check::known::Item;
 use nomi_check::print::spelled;
-use nomi_check::program::{DeclKind, LocalKind, Means, Shape as Declared};
+use nomi_check::program::{DeclKind, LocalKind, Meaning, Means, Program, Shape as Declared};
 use nomi_query::Named;
 use nomi_syntax::ast::*;
 use nomi_syntax::shape::{cast, Shape};
@@ -302,6 +302,11 @@ fn by_name(site: &Site, name: &TypeExpr) -> Option<(Named, DeclId, bool)> {
     Some((named, decl, is_variant))
 }
 
+fn is_struct(program: &Program, ty: TypeId) -> bool {
+    let decl = program.types.as_named(ty).map(|x| program.decls[x.0].kind);
+    decl == Some(DeclKind::Struct)
+}
+
 fn struct_literal(site: &Site, i: usize, of: &StructLit) -> Option<String> {
     let id = site.path[i].head.id;
     let program = site.at.program;
@@ -314,7 +319,8 @@ fn struct_literal(site: &Site, i: usize, of: &StructLit) -> Option<String> {
             return names::of_variant(site.moved(named.pos), named, decl, is_dot);
         }
         let body = names::type_of(site.at, decl, true)?;
-        return Some(match ty.filter(has_args) {
+        let ty = ty.filter(|x| has_args(x) && is_struct(program, *x));
+        return Some(match ty {
             Some(ty) => format!("{}\n\n---\n\n{body}", fence(&site.text(ty))),
             None => body,
         });
@@ -348,17 +354,22 @@ fn collection(site: &Site, i: usize, name: Option<&TypeExpr>, is_list: bool) -> 
         }
         return Some(out);
     };
-    let (named, decl, is_variant) = by_name(site, name)?;
+    // The example of a module of std can name what the module does not.
+    let Some((named, decl, is_variant)) = by_name(site, name) else {
+        return Some(fence(&site.text(ty?)));
+    };
     if is_variant {
         let is_dot = matches!(name.kind, TypeKind::DotVariantType(_));
         return names::of_variant(site.moved(named.pos), named, decl, is_dot);
     }
     let program = site.at.program;
     let of = program.type_decl(decl)?;
-    let Declared::Distinct {
-        inner: Some(inner), ..
-    } = of.shape
-    else {
+    let inner = match &of.shape {
+        Declared::Distinct { inner, .. } => *inner,
+        _ if is_list => None,
+        _ => crate::types::base(program, decl),
+    };
+    let Some(inner) = inner else {
         return match is_list {
             true => Some(fence(&site.text(ty?))),
             false => names::type_of(site.at, decl, true),
@@ -555,7 +566,15 @@ fn local(site: &Site, pos: Pos) -> Option<(LocalKind, Option<TypeId>)> {
 fn list_pattern(site: &Site, i: usize, of: &ListPattern) -> Option<String> {
     let what = value_text(site, i);
     let bare = what.trim_start_matches("a ");
-    let kind = kind_of(site, site.matched(site.path[i].head.id));
+    // A pattern named by a variant is over what the variant holds.
+    let held = || {
+        let (_, decl, _) = by_name(site, of.type_name.as_deref()?).filter(|x| x.2)?;
+        match site.at.program.meaning(decl) {
+            Meaning::Variant(x) => x.data,
+            _ => None,
+        }
+    };
+    let kind = kind_of(site, held().or(site.matched(site.path[i].head.id)));
     let has_rest = of.tail_spread.is_some();
     let rest = of.tail_spread.as_deref();
     if kind == "set" {
@@ -769,11 +788,7 @@ fn pun_in(site: &Site, i: usize, of: &dyn Shape) -> Option<Mark> {
             .targets
             .get(&(site.at.file, id))
             .copied();
-        let is_struct = |x: &TypeId| {
-            let decl = program.types.as_named(*x).map(|x| program.decls[x.0].kind);
-            decl == Some(DeclKind::Struct)
-        };
-        match target.or(ty).filter(is_struct) {
+        match target.or(ty).filter(|x| is_struct(program, *x)) {
             Some(ty) => format!("`{}`", site.text(ty)),
             None => "an anonymous struct".to_string(),
         }

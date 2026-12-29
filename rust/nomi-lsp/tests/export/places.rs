@@ -211,7 +211,7 @@ impl Names {
     }
 
     /// The document and the place that a row asks about.
-    fn asked<'r>(&self, row: &'r Value) -> (String, &'r str) {
+    pub fn asked<'r>(&self, row: &'r Value) -> (String, &'r str) {
         let at = row["at"].as_str().unwrap_or_default();
         match at.rmatch_indices(':').nth(1) {
             Some((colon, _)) => (at[..colon].to_string(), &at[colon + 1..]),
@@ -220,11 +220,21 @@ impl Names {
     }
 
     /// The position of `12:8` in the document at `path`.
-    fn position(&self, path: &str, at: &str) -> Option<Value> {
+    pub fn position(&self, path: &str, at: &str) -> Option<Value> {
         let (line, col) = at.split_once(':')?;
         let pos = Pos::new(line.parse().ok()?, col.parse().ok()?);
         let at = self.text(path).position(pos);
         Some(json!({"line": at.line, "character": at.character}))
+    }
+
+    /// The text before `12:8` in the document at `path`.
+    pub fn before(&self, path: &str, at: &str) -> Option<String> {
+        let (line, col) = at.split_once(':')?;
+        let (line, col): (usize, usize) = (line.parse().ok()?, col.parse().ok()?);
+        let text = self.text(path);
+        let mut out: Vec<&str> = (1..line).map(|x| text.line(x)).collect();
+        out.push(text.line(line).get(..col - 1)?);
+        Some(out.join("\n"))
     }
 
     /// An answer of one of [`PLACES`] about the document at `path`.
@@ -314,7 +324,11 @@ impl Names {
         if path.ends_with(".toml") {
             return "Go finds the uses of a name in a manifest".into();
         }
+        let shown = std::env::var("NOMI_LSP_SHOW").unwrap_or_default();
         if let Some(why) = self.known(kind, &path, at, own, of_go) {
+            if shown == why {
+                self.show((kind, id), row, own, of_go);
+            }
             return why;
         }
         // One of std beside no other has no module that it imports.
@@ -326,24 +340,29 @@ impl Names {
         }
         let is_wrong = ["broken/", "snippets/"].iter().any(|x| id.starts_with(x))
             || self.text(&path).contains("// expect type-error");
-        let shown = std::env::var("NOMI_LSP_SHOW");
-        if shown.is_ok_and(|x| x == kind || x == "places" && !is_wrong) {
-            let line = at.split(':').next().and_then(|x| x.parse::<usize>().ok());
-            let text = self.text(&path);
-            let line = text.lines().nth(line.unwrap_or(1) - 1);
-            let line = line.unwrap_or_default();
-            let at = row["at"].as_str().unwrap_or_default();
-            let to = row["to"].as_str().unwrap_or_default();
-            let to = match &row["files"] {
-                Value::Null => to.to_string(),
-                files => files.to_string(),
-            };
-            println!("{kind} {id} {at} | {line}\n  own {own}\n  go  {of_go}\n  {to}");
+        if shown == kind || shown == "places" && !is_wrong {
+            self.show((kind, id), row, own, of_go);
         }
         match is_wrong {
             true => "a program with an error, which Go goes on past another way".to_string(),
             false => "another answer".to_string(),
         }
+    }
+
+    /// Prints a row with its line and both answers.
+    fn show(&self, (kind, id): (&str, &str), row: &Value, own: &Value, of_go: &Value) {
+        let (path, at) = self.asked(row);
+        let line = at.split(':').next().and_then(|x| x.parse::<usize>().ok());
+        let text = self.text(&path);
+        let line = text.lines().nth(line.unwrap_or(1) - 1);
+        let line = line.unwrap_or_default();
+        let at = row["at"].as_str().unwrap_or_default();
+        let to = row["to"].as_str().unwrap_or_default();
+        let to = match &row["files"] {
+            Value::Null => to.to_string(),
+            files => files.to_string(),
+        };
+        println!("{kind} {id} {at} | {line}\n  own {own}\n  go  {of_go}\n  {to}");
     }
 
     /// The reason for a difference that is known.
@@ -359,7 +378,7 @@ impl Names {
             return self.known_of_files(own, of_go);
         }
         if kind == "hover" {
-            return texts::of_hover(own, of_go);
+            return texts::of_hover(at, own, of_go);
         }
         if kind == "signature" {
             return texts::of_signature(own, of_go);

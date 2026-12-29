@@ -12,6 +12,7 @@ use nomi_syntax::ast::{Binary, Is, NodeId, RangeLit, TypeExpr, Unary};
 use crate::signature;
 use crate::site::Site;
 use crate::tree::Function;
+use crate::types::Values;
 use crate::{add, fence};
 
 /// What an operator is for.
@@ -180,7 +181,16 @@ fn impl_line(
     let params = head.map_or(&[][..], |x| &x.params);
     // An impl for a type is what answers for its subtypes.
     let own = head.map(|x| x.receiver).filter(|_| params.is_empty());
-    let receiver = site.text(own.unwrap_or(through.receiver));
+    let receiver = match own {
+        Some(own) => site.text(own),
+        None => {
+            let values = Values {
+                widens: true,
+                ..Values::new(program)
+            };
+            values.text(through.receiver)
+        }
+    };
     if is_derived {
         let of = &program.impls[id].receiver;
         let is_struct = of.is_some_and(|x| program.decls[x].kind == DeclKind::Struct);
@@ -247,11 +257,10 @@ fn equality(
     }
     let ty = ty?;
     let kind = program.types.kind(ty);
-    if let TypeKind::Named(decl, _) = kind {
-        let is_item = |x: &Item| program.known.is(*decl, *x);
+    if let TypeKind::Named(decl, args) = kind {
         let is_host = program.decls[*decl].kind == DeclKind::HostType;
-        let whole = [Item::Bool, Item::Unit, Item::String, Item::Int];
-        if whole.iter().any(is_item) || is_host && !is_collection(site, ty) {
+        // A `Regex<C>` and a `Type<T>` are over a value of their own.
+        if is_host && args.is_empty() && !is_collection(site, ty) {
             return Some("Compares the values.".to_string());
         }
     }
@@ -265,7 +274,7 @@ fn equality(
         TypeKind::Named(decl, _) => match program.decls[*decl].kind {
             DeclKind::Enum => "the variant and its payload",
             DeclKind::Struct => "field by field",
-            DeclKind::Distinct => "the value it wraps",
+            DeclKind::Distinct | DeclKind::HostType => "the value it wraps",
             _ => return None,
         },
         _ => return None,

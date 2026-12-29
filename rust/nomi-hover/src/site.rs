@@ -4,7 +4,7 @@
 use nomi_check::arena::{DeclId, TypeId};
 use nomi_check::elaborate::{Call as Called, Fill, Place, Within};
 use nomi_check::known::Item;
-use nomi_check::program::{Meaning, Means};
+use nomi_check::program::{DeclKind, Meaning, Means};
 use nomi_check::types::TypeKind;
 use nomi_query::{self as query, Around, Named};
 use nomi_syntax::ast::{Binary, Call, Lambda, Node, NodeId, NodeKind, Param, Syntax, TestDecl};
@@ -130,6 +130,17 @@ impl<'a> Site<'a> {
         let slots = &self.call(self.path[above].head.id)?.slots;
         let slot = slots.iter().position(|x| *x == Fill::Argument(index))?;
         let means = self.callee(&call.func)?.means;
+        // `Key.Pos(1, 2)` writes the parts of the one tuple that it takes.
+        let of = match means {
+            Means::Decl(decl) => Some(decl),
+            _ => None,
+        };
+        let parts = call.args.len() > 1 && of.is_some_and(|x| self.takes_one(x));
+        let is_type = |x: &DeclId| self.at.program.decls[*x].kind == DeclKind::Distinct;
+        let makes = of.filter(is_type).map(|x| (self.path[above].head.id, x));
+        if parts && makes.is_some() {
+            return None;
+        }
         let params = match means {
             Means::Decl(decl) => self.declared(decl).map(|x| x.params),
             Means::Local(id) => {
@@ -143,8 +154,26 @@ impl<'a> Site<'a> {
             slot,
             param: params.and_then(|x| x.get(slot)),
             is_local: matches!(means, Means::Local(_)),
-            ty: self.takes(&call.func, self.path[above].head.id, slot),
+            is_made: of.is_some_and(|x| names::is_option_from(self.at.program, x)),
+            makes,
+            ty: match parts {
+                true => self.value(own).map(|x| self.text(x)),
+                false => self.takes(&call.func, self.path[above].head.id, slot),
+            },
         })
+    }
+
+    /// Whether `decl` makes a value from one other: a `type`, or a variant
+    /// with one payload.
+    fn takes_one(&self, decl: DeclId) -> bool {
+        let program = self.at.program;
+        match program.meaning(decl) {
+            Meaning::Variant(x) => {
+                let of = program.types.as_func(x.ty);
+                of.is_some_and(|x| x.params.len() == 1)
+            }
+            _ => program.decls[decl].kind == DeclKind::Distinct,
+        }
     }
 
     /// What a parameter of what `of` names takes, in the call `id`. A type
@@ -206,7 +235,7 @@ impl<'a> Site<'a> {
             Within::Function(decl) => format!("fn {}", name(decl)),
             Within::Lambda => "lambda".to_string(),
             Within::Test(id) => format!("test {:?}", group(id)?),
-            Within::Setup(id) => format!("setup for group {:?}", group(id)?),
+            Within::Setup(id) => format!("setup of group {:?}", group(id)?),
             Within::Attached(id) => {
                 let of = self.path.iter().find(|x| x.head.id == id)?;
                 format!("attached test for {}", name_of(of.shape))
@@ -236,6 +265,10 @@ pub(crate) struct Filled<'a> {
     pub param: Option<&'a Param>,
     /// Whether a local is called.
     pub is_local: bool,
+    /// Whether an `option_from` is called that a rule gives a type.
+    pub is_made: bool,
+    /// The call and the type it calls, when that is a `type` or a `subtype`.
+    pub makes: Option<(NodeId, DeclId)>,
     /// What it takes: see [`Site::takes`].
     pub ty: Option<String>,
 }
@@ -243,6 +276,9 @@ pub(crate) struct Filled<'a> {
 impl Filled<'_> {
     /// `size: Int`, or None for a value that is called.
     pub fn text(&self) -> Option<String> {
+        if self.is_made {
+            return Some(format!("value: {}", self.ty.as_ref()?));
+        }
         let of = self.param.filter(|_| !self.is_local)?;
         let ty = of.type_annotation.as_ref();
         let ty = ty.map(|x| nomi_check::print::spelled(x));

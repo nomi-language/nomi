@@ -1,7 +1,7 @@
 //! How a declaration is spelled: the text a hover, a signature's help and a
 //! completion show for it.
 
-use nomi_check::arena::{DeclId, TypeId};
+use nomi_check::arena::{DeclId, ParamId, TypeId};
 use nomi_check::print::spelled;
 use nomi_check::program::{Meaning, Program};
 use nomi_check::source::Sources;
@@ -199,6 +199,34 @@ fn called(
     }
 }
 
+/// What the parameters of the function `decl` are called, in order. One that
+/// takes its argument apart is "".
+pub fn names<'a>(program: &Program, sources: &'a Sources, decl: DeclId) -> Vec<&'a str> {
+    let path = declaration(program, sources, decl).unwrap_or_default();
+    let own = path.last().and_then(|x| Function::of(x.shape));
+    let params = own.map_or(&[][..], |x| x.params);
+    params.iter().map(|x| &*x.name).collect()
+}
+
+/// The signature of a function as it is written, for one that no check has
+/// read.
+pub fn written(of: &Function) -> String {
+    let one = |x: &Param| {
+        let ty = x.type_annotation.as_deref().map(spelled);
+        parameter(x, ty.as_deref()) + &default(x.default.as_deref())
+    };
+    let params: Vec<String> = of.params.iter().map(one).collect();
+    let ret = of.ret.map_or(of.answers.to_string(), spelled);
+    format!(
+        "fn {}{}({}) -> {ret}{}{}",
+        of.name,
+        type_params(of.type_params),
+        params.join(", "),
+        bounds(of.type_params),
+        wheres(of.wheres)
+    )
+}
+
 /// A parameter as it is written, with its type.
 pub fn parameter(param: &Param, ty: Option<&str>) -> String {
     match ty {
@@ -210,7 +238,7 @@ pub fn parameter(param: &Param, ty: Option<&str>) -> String {
 
 /// The name of a parameter, or what is written for one: the pattern that
 /// takes it apart, or its type.
-fn param_name(param: &Param) -> String {
+pub fn param_name(param: &Param) -> String {
     match (&param.destructure, &param.type_annotation) {
         (Some(pattern), _) => self::pattern(pattern),
         (None, Some(ty)) if param.type_only => spelled(ty),
@@ -302,6 +330,24 @@ pub fn type_params(of: &[TypeParam]) -> String {
     }
 }
 
+/// The interfaces that the type parameter `of` has as its bounds, each once:
+/// its own, and those that the `where` clauses of a function add.
+pub(crate) fn bounds_of(
+    program: &Program,
+    of: ParamId,
+    wheres: &[(ParamId, Box<[TypeId]>)],
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let more = wheres.iter().filter(|x| x.0 == of).flat_map(|x| &x.1);
+    for bound in program.types.params[of].bounds.iter().chain(more) {
+        let text = program.display(*bound);
+        if !out.contains(&text) {
+            out.push(text);
+        }
+    }
+    out
+}
+
 /// The bounds that type parameters have beside their names, as a clause.
 fn bounds(of: &[TypeParam]) -> String {
     let bound = of.iter().filter(|x| !x.bounds.is_empty());
@@ -330,7 +376,8 @@ fn wheres_with(of: &[WhereConstraint], given: &dyn Fn(&str) -> Option<String>) -
     clause(&all)
 }
 
-fn clause(all: &[String]) -> String {
+/// ` where A, B`, or nothing.
+pub(crate) fn clause(all: &[String]) -> String {
     match all.is_empty() {
         true => String::new(),
         false => format!(" where {}", all.join(", ")),

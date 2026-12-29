@@ -12,7 +12,7 @@ use crate::table::Signature;
 
 /// The key of a noun's entry that gives its gender. The others but `source`
 /// name a case.
-pub(crate) const GENDER: &str = "gender";
+pub const GENDER: &str = "gender";
 
 /// The declaration an entry translates.
 pub(crate) struct Origin<'a> {

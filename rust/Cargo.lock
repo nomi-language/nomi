@@ -1021,6 +1021,7 @@ dependencies = [
  "nomi-effects",
  "nomi-format",
  "nomi-host",
+ "nomi-hover",
  "nomi-image",
  "nomi-locale",
  "nomi-num",
@@ -1032,6 +1033,17 @@ dependencies = [
  "nomi-syntax",
  "nomi-text",
  "nomi-vm",
+]
+
+[[package]]
+name = "nomi-complete"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-format",
+ "nomi-hover",
+ "nomi-query",
+ "nomi-syntax",
 ]
 
 [[package]]
@@ -1142,6 +1154,7 @@ version = "0.0.0"
 dependencies = [
  "nomi-check",
  "nomi-format",
+ "nomi-phrase",
  "nomi-query",
  "nomi-syntax",
 ]
@@ -1165,6 +1178,7 @@ version = "0.0.0"
 dependencies = [
  "nomi-check",
  "nomi-compile",
+ "nomi-complete",
  "nomi-crypto",
  "nomi-format",
  "nomi-hover",
@@ -1209,6 +1223,7 @@ name = "nomi-query"
 version = "0.0.0"
 dependencies = [
  "nomi-check",
+ "nomi-phrase",
  "nomi-syntax",
 ]
 

@@ -42,6 +42,8 @@ fn named_at(sources: &Sources, file: FileId, pos: Pos) -> Option<(NodeId, Option
         .iter()
         .position(|x| match cast::<FieldAccess>(x.shape) {
             Some(access) => access.field.head.pos == start,
+            // The name of `.Full` is after its dot.
+            None if x.shape.name() == "DotVariant" => x.head.pos.right(1) == start,
             None => x.head.pos == start && matches!(x.shape.name(), "Ident" | "TypeIdent"),
         })?;
     let own = path[named].head.id;

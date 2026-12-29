@@ -6,8 +6,9 @@ use nomi_check::made::Given;
 use nomi_check::program::{Means, Program, Target};
 use nomi_check::source::{Source, Sources};
 use nomi_query::{self as query, Named};
-use nomi_syntax::ast::{EmbedDecl, ImportStmt, Node, NodeKind, Visibility};
-use nomi_syntax::shape::{cast, Shape};
+use nomi_syntax::ast::{EmbedDecl, ImportBlock, ImportStmt, Node, NodeKind, Visibility};
+use nomi_syntax::shape::{cast, Shape, View};
+use nomi_syntax::token::Pos;
 
 use crate::{add, fence, At, Hover};
 
@@ -93,6 +94,15 @@ fn imported(at: At, named: Named, import: &ImportStmt, below: &str, is_path: boo
 /// A module or a directory where its name is used, `users` in
 /// `admin::users.count()`.
 fn used(at: At, named: Named, name: &str) -> String {
+    // A completion offers a module by a path: the end of its import's, or one
+    // that starts with the name of an import.
+    let below = format!("::{name}");
+    let mut modules = at.program.files[at.file].modules.iter();
+    let whole = modules.find(|x| *x.spelled == *name || x.spelled.ends_with(&below));
+    let whole = whole.filter(|_| name.contains("::"));
+    if let Some(import) = whole.and_then(|x| import_of(&at.sources[at.file], x.node)) {
+        return imported(at, named, import, "", false);
+    }
     let line = at.sources[at.file].line(named.pos.line).unwrap_or_default();
     let after = line
         .get(named.pos.col as usize - 1 + name.len()..)
@@ -117,7 +127,15 @@ fn used(at: At, named: Named, name: &str) -> String {
             return used(at, whole, last);
         }
     }
+    let (first, name) = match name.split_once("::") {
+        Some((of, rest)) if first.is_none() => (Some(of), rest),
+        _ => (first, name),
+    };
     let import = || {
+        // A block may give the name to a module of its own.
+        if let Some(import) = in_a_block(at, named.pos, first.unwrap_or(name)) {
+            return Some(import);
+        }
         let bound = at.program.names.find(first.unwrap_or(name))?;
         let mut all = at.program.files[at.file].modules.iter();
         let node = all.find(|x| x.bound == bound)?.node;
@@ -169,6 +187,31 @@ pub(crate) fn missing(at: At) -> Option<Hover> {
         markdown: format!("module `{}`", file_path(import).join("::")),
         start,
         end: start.right(name.len()),
+    })
+}
+
+/// The import of a block around `pos` that binds the module name `name`.
+fn in_a_block<'a>(at: At<'a>, pos: Pos, name: &str) -> Option<&'a ImportStmt> {
+    let binds = |x: &&ImportStmt| {
+        let alias = x.module_alias.as_deref();
+        x.names.is_empty() && alias.or(x.module_path.last()).map(segment) == Some(name)
+    };
+    let path = query::nodes_at(&at.sources[at.file], pos);
+    path.iter().rev().find_map(|around| {
+        let mut found = None;
+        around.shape.fields(&mut |_, view| {
+            let View::List(list) = view else { return };
+            list.each(&mut |view| {
+                let View::Node(_, shape) = view else { return };
+                let one = cast::<ImportStmt>(shape).filter(binds);
+                let of_block = || {
+                    let entries = cast::<ImportBlock>(shape)?.entries.iter();
+                    entries.map(|x| &x.kind).find(binds)
+                };
+                found = found.or(one).or_else(of_block);
+            });
+        });
+        found
     })
 }
 
