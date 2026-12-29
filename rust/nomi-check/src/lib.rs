@@ -224,6 +224,15 @@
 //! `Program`: to keep a stage's tables of them over an edit, the declarations
 //! of each file need ids that do not depend on the files before it.
 //!
+//! # A session
+//!
+//! The inputs of a REPL are files that read to who types them as one
+//! ([`source::Sources::read_as_one`]). One question, `Sources::are_one`,
+//! decides it for each rule that asks whose file something is: what is
+//! private, the inside of an opaque type, where an impl or a derive may be, and
+//! what a hint names. Each input was checked as an entry, so an error or a
+//! warning is only of the newest.
+//!
 //! # What a run checks
 //!
 //! Std's bodies and rules are four fifths of a check of all of std and a small

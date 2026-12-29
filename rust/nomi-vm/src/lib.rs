@@ -297,6 +297,18 @@
 //! the program has come to, and nothing it does is the program's or is
 //! recorded for a step back.
 //!
+//! # A program that grows
+//!
+//! A session of inputs is one program, which each input adds to
+//! ([`Inputs`]). An input comes as the image of a whole program. What the
+//! session's image lacks is added to it, where every function keeps its
+//! number, so a value that an input left holds the function it held. Each
+//! input's `main` runs in a world that goes on from the one before.
+//!
+//! An impl that takes the place of another gives the old one's functions its
+//! bodies. A rendering for `Debug` in code from before a type's first
+//! `impl Debug` names none, so in a session it asks the program's tables too.
+//!
 //! # A program that runs a program
 //!
 //! `std::compiler` needs the compiler, which depends on this crate. The binary
