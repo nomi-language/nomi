@@ -16,8 +16,8 @@ use nomi_text::quote::quote;
 use nomi_vm::{write_standard, Json};
 
 use super::files::{self, shown, Checks};
-use super::program::{checked, read, read_std, warn, Unmade};
-use super::{is_flag, refused, say, unknown_flag, Ended, Standard, Words};
+use super::program::{checked, read, read_std, warn, For, Missing, Unmade};
+use super::{is_flag, say, takes_all_calls, unknown_flag, Ended, Standard, Words, ALL_CALLS};
 use crate::records;
 use crate::{cases, text, DIAGNOSTICS};
 
@@ -46,12 +46,15 @@ fn options(args: &[String]) -> Result<Options, String> {
                     "nomi check: unknown format {form}; use full, short or json\n{USAGE}"
                 ));
             }
-            is_json |= form == "json";
+            if form == "json" {
+                is_json = true;
+                // Each has a record.
+                takes_all_calls(ALL_CALLS);
+            }
             std::env::set_var(DIAGNOSTICS, form);
         } else if word == "--hints" {
             hints = true;
-        } else if word == "--all-calls" {
-            return Err(refused("nomi check", word));
+        } else if takes_all_calls(word) {
         } else if is_flag(word) {
             return Err(unknown_flag("nomi check", word, USAGE));
         } else if path.is_some() {
@@ -84,19 +87,14 @@ pub fn check(args: &[String]) -> Ended {
         return Ok(0);
     }
     let mut failed = Failed::default();
-    let mut said = HashSet::new();
     for file in &of.programs {
         match one(file, hints, &mut |all| warn(&all)) {
             Ok(()) => say(Standard::Output, &format!("ok {}", shown(file))),
-            Err(why) => {
+            Err(why) if of.is_file && !matches!(why.said, Unmade::Errors(_)) => {
                 failed.add(file, &why);
-                let text = match (of.is_file, &why.said) {
-                    (true, Unmade::Errors(_)) => why.said.text(),
-                    (true, _) => format!("nomi check: {}", why.said.text()),
-                    (false, _) => failure(file, &why.said, &mut said),
-                };
-                say(Standard::Error, &text);
+                say(Standard::Error, &format!("nomi check: {}", why.said.text()));
             }
+            Err(why) => failed.say(file, &why, of.is_file),
         }
     }
     for (helper, by) in failed.none_of(&of) {
@@ -108,8 +106,8 @@ pub fn check(args: &[String]) -> Ended {
 }
 
 /// Why a program does not pass.
-struct Refusal {
-    said: Unmade,
+pub(super) struct Refusal {
+    pub said: Unmade,
     /// Nothing is wrong with the program: nomi-rs does not lower all of it.
     is_gap: bool,
 }
@@ -149,27 +147,46 @@ fn one(file: &Path, hints: bool, warn: &mut dyn FnMut(Vec<Report>)) -> Result<()
             advice = checked.warnings(|x| !x.is_of_a_run() && is_said(x));
         }
     }
-    let (_, missing) = checked.image(&|x| shown(x))?;
-    if !missing.is_empty() {
-        let gaps = missing.into_iter().map(|x| x.error).collect();
-        return Err(Refusal {
-            said: Unmade::Errors(gaps),
-            is_gap: true,
-        });
-    }
+    let (_, missing) = checked.image(&|x| shown(x), For::Check)?;
+    refuse(missing)?;
     warn(advice);
     Ok(())
 }
 
+/// Refuses a program that nomi-rs does not lower the whole of.
+pub(super) fn refuse(missing: Vec<Missing>) -> Result<(), Refusal> {
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let gaps = missing.into_iter().map(|x| x.error).collect();
+    Err(Refusal {
+        said: Unmade::Errors(gaps),
+        is_gap: true,
+    })
+}
+
 /// The programs that did not pass.
 #[derive(Default)]
-struct Failed {
+pub(super) struct Failed {
     files: HashSet<PathBuf>,
     /// One is wrong, and not only more than nomi-rs lowers.
     is_wrong: bool,
+    /// The errors that were printed.
+    said: HashSet<String>,
 }
 
 impl Failed {
+    /// Prints why the program in `file` did not pass, and adds it. `is_alone`
+    /// when a command names the file, whose errors then say where they are.
+    pub fn say(&mut self, file: &Path, why: &Refusal, is_alone: bool) {
+        self.add(file, why);
+        let text = match &why.said {
+            Unmade::Errors(_) if is_alone => why.said.text(),
+            _ => failure(file, &why.said, &mut self.said),
+        };
+        say(Standard::Error, &text);
+    }
+
     fn add(&mut self, file: &Path, why: &Refusal) {
         self.files.insert(file.to_path_buf());
         self.is_wrong |= !why.is_gap;
@@ -183,7 +200,7 @@ impl Failed {
         passed.filter_map(|(helper, by)| Some((helper.as_path(), by.first()?.as_path())))
     }
 
-    fn status(&self) -> u8 {
+    pub fn status(&self) -> u8 {
         match (self.files.is_empty(), self.is_wrong) {
             (true, _) => 0,
             (_, true) => 1,

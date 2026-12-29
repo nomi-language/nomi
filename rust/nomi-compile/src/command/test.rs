@@ -13,8 +13,8 @@ use nomi_text::quote::quote;
 use nomi_vm::{run_unit, write_standard, Cases, Clock, Program, Standard, Unit};
 
 use super::files::{self, shown};
-use super::program::{checked, read, read_std, test_called, warn, Missing, Unmade};
-use super::{is_flag, refused, unknown_flag, Ended, Words};
+use super::program::{checked, read, read_std, test_called, warn, For, Missing, Unmade};
+use super::{is_flag, refused, takes_all_calls, unknown_flag, Ended, Words};
 use crate::cases::{listed, nearest, on_line, Place};
 use crate::load::test_directory;
 use crate::{lines, records};
@@ -57,10 +57,11 @@ fn options(args: &[String]) -> Result<Options, String> {
                 all = true;
                 continue;
             }
-            "--watch" | "--all-calls" => {
+            "--watch" => {
                 left_out.get_or_insert(word);
                 continue;
             }
+            _ if takes_all_calls(word) => continue,
             // Which tests are unchanged is known by what the code of each
             // reaches, and nothing here keeps that from run to run.
             "--changed" => {
@@ -309,7 +310,8 @@ fn run_file(
         return Ok((places, Cases::default()));
     }
     let only = (!of.is_all()).then(|| places.iter().map(|x| x.0.clone()).collect());
-    let (image, missing) = checked.image(&|x| shown(x))?;
+    let is_taken = |name: &str| places.iter().any(|x| x.0 == name);
+    let (image, missing) = checked.image(&|x| shown(x), For::Tests(&is_taken))?;
     let image = image.bytes().map_err(Unmade::Other)?;
     let stopped = |outcome: nomi_vm::Outcome| {
         let why = outcome.end().1;

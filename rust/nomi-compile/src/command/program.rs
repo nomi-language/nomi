@@ -9,6 +9,7 @@ use nomi_check::diagnostic::Diagnostic;
 use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
+use nomi_effects::Reach;
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::token::Pos;
 use nomi_text::quote::quote;
@@ -16,6 +17,7 @@ use nomi_text::quote::quote;
 use super::files::shown;
 use super::{say, Standard};
 use crate::cases::{listed, Place};
+use crate::effects::{names, Held};
 use crate::entries::misplaced;
 use crate::load::{self, Loaded, Unread};
 use crate::{check, lines, lower, reports, text, Compiled, Refused, Setting};
@@ -111,7 +113,7 @@ pub struct Checked {
 }
 
 pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
-    let paths = named(&loaded, &|x| x.display().to_string());
+    let paths = names(&loaded, &|x| x.display().to_string());
     let entry = loaded.sources.entry.and_then(|x| paths.get(&x));
     let misplaced = entry.map(|x| misplaced(&loaded, x)).unwrap_or_default();
     match check(&loaded.sources, &paths) {
@@ -126,9 +128,17 @@ pub fn checked(loaded: Loaded) -> Result<Checked, Unmade> {
     }
 }
 
-fn named(loaded: &Loaded, name: Named) -> BTreeMap<FileId, String> {
-    let paths = loaded.paths.iter();
-    paths.map(|(&file, at)| (file, name(at))).collect()
+/// What a command makes an image for, which says what of the program the lists
+/// in the project's `nomi.toml` are to allow.
+pub enum For<'a> {
+    Check,
+    Run,
+    /// The tests that it takes, by their names.
+    Tests(&'a dyn Fn(&str) -> bool),
+    Build,
+    /// What `nomi effects` tells of. The lists stop nothing, and what the
+    /// program reaches is added to this.
+    Effects(&'a mut Reach),
 }
 
 impl Checked {
@@ -146,25 +156,50 @@ impl Checked {
     }
 
     /// Its image, which calls each file as `name` says, and what the image is
-    /// made without.
-    pub fn image(self, name: Named) -> Result<(Compiled, Vec<Missing>), Unmade> {
-        let names = named(&self.loaded, name);
-        let Loaded {
-            sources,
-            root,
-            manifest,
-            ..
-        } = self.loaded;
-        let root = root.display().to_string();
+    /// made without. There is none of a program that its lists do not allow.
+    pub fn image(self, name: Named, what: For) -> Result<(Compiled, Vec<Missing>), Unmade> {
+        let Checked {
+            loaded,
+            program,
+            paths,
+        } = self;
+        let names = names(&loaded, name);
+        let manifest = loaded.manifest.as_deref();
+        let root = loaded.root.display().to_string();
         let setting = Setting {
             names: &names,
-            paths: &self.paths,
+            paths: &paths,
             root: &root,
-            manifest: manifest.as_deref(),
+            manifest,
         };
-        let mut made = lower(&sources, self.program, setting)?;
-        made.carry(crate::std::locales_of(manifest.as_deref()));
-        let missing = missing(&sources, &self.paths, &made);
+        // A program that no list holds is not walked.
+        let has_lists = manifest.is_some_and(|x| x.effects.is_some());
+        let held = match has_lists || matches!(what, For::Effects(_)) {
+            true => Some(Held::new(&loaded, &names)?),
+            false => None,
+        };
+        let whole = match (&held, &what) {
+            (Some(held), For::Check | For::Effects(_)) => held.lower(program, setting)?,
+            _ => lower(&loaded.sources, program, setting)?.into(),
+        };
+        let image = &whole.made.image;
+        let refused = match (&held, what) {
+            (None, _) => Vec::new(),
+            (Some(held), For::Check) => held.refused_by_check(&whole),
+            (Some(held), For::Run) => held.refused_by_run(image),
+            (Some(held), For::Tests(is_taken)) => held.refused_by_tests(image, is_taken),
+            (Some(held), For::Build) => held.refused_by_build(image),
+            (Some(held), For::Effects(reach)) => {
+                held.add_to(reach, &whole);
+                Vec::new()
+            }
+        };
+        if !refused.is_empty() {
+            return Err(Unmade::Errors(refused));
+        }
+        let mut made = whole.made;
+        made.carry(crate::std::locales_of(manifest));
+        let missing = missing(&loaded.sources, &paths, &made);
         Ok((made, missing))
     }
 }

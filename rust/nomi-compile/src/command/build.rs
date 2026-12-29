@@ -12,8 +12,8 @@ use nomi_text::quote::quote;
 use nomi_vm::attached_trailer;
 
 use super::files::{self, shown};
-use super::program::{self, Checked};
-use super::{is_flag, refused, say, unknown_flag, Ended, Standard, Words};
+use super::program::{self, Checked, For};
+use super::{is_flag, refused, say, takes_all_calls, unknown_flag, Ended, Standard, Words};
 
 pub const USAGE: &str = "usage: nomi build [file|dir] [-o <out>] [--target <os>/<arch> | --web [--static <dir>] | --no-vm] [--allow-unsupported <class>]
 
@@ -38,12 +38,11 @@ struct Options {
 fn options(args: &[String]) -> Result<Options, String> {
     let (mut path, mut out, mut target) = (None, None, None);
     let (mut web, mut no_vm, mut is_static, mut is_image) = (false, false, false, false);
-    let mut all_calls = false;
     let mut words = Words::of(args);
     while let Some(word) = words.next() {
         let needs = || format!("nomi build: {word} needs a value\n{USAGE}");
         match word {
-            "--all-calls" => all_calls = true,
+            _ if takes_all_calls(word) => {}
             "--web" => web = true,
             "--no-vm" => no_vm = true,
             "--image" => is_image = true,
@@ -86,7 +85,6 @@ fn options(args: &[String]) -> Result<Options, String> {
         }
         (_, true, ..) => refused("nomi build", "--web"),
         (.., Some(x)) if *x != host => refused("nomi build", &format!("--target {x}")),
-        _ if all_calls => refused("nomi build", "--all-calls"),
         _ => {
             return Ok(Options {
                 path: path.unwrap_or_else(files::here),
@@ -169,7 +167,7 @@ pub fn build(args: &[String]) -> Ended {
     if !refused_by_a_build.is_empty() {
         return failed(program::Unmade::Errors(refused_by_a_build));
     }
-    let image = match checked.image(&name) {
+    let image = match checked.image(&name, For::Build) {
         Ok((image, _)) => image,
         Err(why) => return failed(why),
     };

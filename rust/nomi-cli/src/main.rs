@@ -17,7 +17,7 @@ use std::process::ExitCode;
 mod packages;
 
 use nomi_compile::command::{
-    build, check, fmt, is_flag, is_program, on_its_own_stack, refused, run, say, test,
+    build, check, effects, fmt, is_flag, is_program, on_its_own_stack, refused, run, say, test,
     unknown_flag, Broken, Ended,
 };
 use nomi_text::quote::quote;
@@ -67,6 +67,12 @@ const COMMANDS: &[Command] = &[
         usage: build::USAGE,
         takes: Takes::Program,
         run: build::build,
+    },
+    Command {
+        name: "effects",
+        usage: effects::USAGE,
+        takes: Takes::Program,
+        run: effects::effects,
     },
     Command {
         name: "fmt",
@@ -130,7 +136,6 @@ const TERMINAL: &str = "usage: nomi dap-terminal <socket>";
 
 /// The commands of `nomi` that are not here.
 const ABSENT: &[&str] = &[
-    "effects",
     "types",
     "new",
     "init",

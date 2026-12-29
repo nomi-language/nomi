@@ -1259,7 +1259,7 @@ and `NOMI_EFFECTS_DIFFER=<file>` writes both sides of each row that differs.
 ### The Rust command
 
 The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
-`fmt`, `add`, `remove`, `update`, `fetch`, `outdated`, `lsp` and `dap`, with no
+`effects`, `fmt`, `add`, `remove`, `update`, `fetch`, `outdated`, `lsp` and `dap`, with no
 Go. It is the crate `nomi-cli`, whose `main.rs` has the one table of commands.
 Those that load a program are in `nomi_compile::command`. The package commands
 are `nomi_project::packages`, the servers `nomi-lsp` and `nomi-dap`. `nomi-dap`
@@ -1270,6 +1270,12 @@ when the program needs something that the Rust compiler or engine lacks. Its
 source. It lowers every function of the program, so it may report one that
 nothing reaches, and it does not see what only the engine lacks. Its `test`
 reports a test that has such a gap as `BLOCKED`, and exits with 1.
+
+`nomi_compile::command::program` holds each program to the lists of effects in
+its `nomi.toml` when it makes the image, for `run`, `test`, `check` and
+`build` alike. A program that no list holds is not walked. What `nomi update`
+says of effects is compared in "Effects" alone, since no line has a package that
+a server can update.
 
 ```sh
 cargo run --release --manifest-path rust/Cargo.toml -p nomi-cli -- test tests/02-testing

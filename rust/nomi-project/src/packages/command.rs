@@ -312,6 +312,7 @@ impl Command<'_> {
                 (root, Some(only))
             }
         };
+        self.session.host.updating(&root);
         let updated = edit::update(&root, only.as_deref(), self.session);
         let updated = updated.map_err(|why| self.failed(why))?;
         let mut text = String::new();
