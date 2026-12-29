@@ -512,6 +512,11 @@ build compiles.nomi && $ compiles
 
 # The servers.
 lsp --help
+lsp --stdin
+dap --help
+dap 1
+dap-terminal
+dap-terminal missing.sock
 
 # mcp, whose answers are compared in tests/mcp.
 mcp --help
@@ -519,11 +524,66 @@ mcp hello.nomi
 mcp --stdio
 mcp
 mcp < {"jsonrpc":"2.0","method":"notifications/initialized"}
-lsp --stdin
-dap --help
-dap 1
-dap-terminal
-dap-terminal missing.sock
+
+# editor, in a home and a configuration of the line's own. `tools/` has an `hx`,
+# a `cc` and a `code` that say what they were run with, and `failing/` ones that
+# fail.
+help editor
+editor --help
+editor remove
+editor --nothing
+editor install
+editor uninstall
+editor install helix nvim
+editor install emacs
+editor uninstall emacs
+editor install --nothing helix
+editor uninstall --force helix
+editor install --installed helix
+HOME= editor
+HOME= editor install helix
+HOME= editor uninstall zed
+HOME=./home editor
+HOME=./home PATH=./nowhere editor install helix && HOME=./home editor
+HOME=./home PATH=./tools editor install helix
+HOME=./home PATH=./failing editor install helix
+HOME=./home PATH=./tools editor install --dry-run helix
+HOME=./home PATH=./tools editor install helix && HOME=./home PATH=./tools editor install helix && HOME=./home editor uninstall --dry-run helix && HOME=./home editor uninstall helix && HOME=./home editor
+HOME=./home editor uninstall helix
+XDG_CONFIG_HOME=./config HOME=./home PATH=./nowhere editor install helix
+HOME=./helix_user PATH=./tools editor install helix && HOME=./helix_user editor uninstall helix
+HOME=./helix_block PATH=./tools editor install helix && HOME=./helix_block editor uninstall helix
+HOME=./helix_begin PATH=./tools editor install helix
+HOME=./helix_begin editor uninstall helix
+HOME=./helix_end PATH=./tools editor install helix
+HOME=./home PATH=./nowhere editor install nvim
+HOME=./home PATH=./tools editor install nvim && HOME=./home editor
+HOME=./home PATH=./failing editor install nvim
+HOME=./home PATH=./tools editor install nvim --dry-run
+HOME=./home PATH=./tools CC=cc editor install nvim && HOME=./home PATH=./tools editor install nvim && HOME=./home editor uninstall nvim --dry-run && HOME=./home editor uninstall nvim && HOME=./home editor
+HOME=./home CC=nothing PATH=./tools editor install nvim
+HOME=./home editor uninstall nvim
+XDG_DATA_HOME=./data HOME=./home PATH=./nowhere editor install nvim && XDG_DATA_HOME=./data HOME=./home editor
+HOME=./nvim_other PATH=./nowhere editor install nvim && HOME=./nvim_other editor uninstall nvim
+HOME=./home editor install zed
+HOME=./home editor install --force zed
+HOME=./home editor install zed --dry-run
+HOME=./home editor uninstall zed
+HOME=./zed_other editor
+HOME=./zed_other editor uninstall zed
+HOME=./zed_other PATH=./nowhere editor install --installed
+HOME=./zed_old editor
+HOME=./zed_old version
+HOME=./zed_old editor uninstall zed && HOME=./zed_old editor
+link zed_other/here zed_linked/Library/Application^Support/Zed/extensions/installed/nomi && HOME=./zed_linked editor && HOME=./zed_linked editor uninstall zed
+HOME=./home PATH=./nowhere editor install vscode
+HOME=./home PATH=./nowhere editor uninstall vscode
+HOME=./home PATH=./tools editor uninstall vscode
+HOME=./home PATH=./nowhere editor install --installed
+HOME=./home PATH=./failing editor install --installed
+HOME=./home PATH=./tools editor install --installed
+HOME=./home PATH=./tools editor install helix && HOME=./home PATH=./tools editor install nvim && HOME=./home PATH=./nowhere editor install --installed
+HOME=./home PATH=./tools editor install nvim && HOME=./home PATH=./nowhere editor install --installed --dry-run
 
 # Packages: what is on this machine.
 add --help

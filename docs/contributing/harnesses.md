@@ -1327,20 +1327,30 @@ and `NOMI_EFFECTS_DIFFER=<file>` writes both sides of each row that differs.
 
 The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
 `effects`, `fmt`, `types`, `new`, `init`, `add`, `remove`, `update`, `fetch`,
-`outdated`, `cache`, `lsp`, `dap`, `mcp`, `tool`, `phrases`, `version` and
-`help`, with no Go. With no word it is the REPL, and so is `nomi-rs repl`. It
-is the crate `nomi-cli`, whose `main.rs` has the one table of commands. Those
-that load a program to run it are in `nomi_compile::command`. The package
-commands are `nomi_project::packages`, the servers `nomi-lsp`, `nomi-dap` and
-`nomi-mcp`, and the others are modules of `nomi-cli`. `nomi-dap` builds on Unix
-only, and so does `nomi-rs`. It is not a user's command. It refuses the other
-commands of `nomi`, and each flag it does not do, by name, and its `help`
-leaves those commands out. It exits with 1 where `nomi` does, and with 3 when
-the program needs something that the Rust compiler or engine lacks. Its `check`
-reports each function that `nomi-build` has a gap for as an error at its
-source. It lowers every function of the program, so it may report one that
-nothing reaches, and it does not see what only the engine lacks. Its `test`
-reports a test that has such a gap as `BLOCKED`, and exits with 1.
+`outdated`, `cache`, `lsp`, `dap`, `mcp`, `editor`, `tool`, `phrases`,
+`version` and `help`, with no Go. With no word it is the REPL, and so is
+`nomi-rs repl`. It is the crate `nomi-cli`, whose `main.rs` has the one table
+of commands. Those that load a program to run it are in
+`nomi_compile::command`. The package commands are `nomi_project::packages`, the
+servers `nomi-lsp`, `nomi-dap` and `nomi-mcp`, and the others are modules of
+`nomi-cli`. `nomi-dap` builds on Unix only, and so does `nomi-rs`. It is not a
+user's command. It refuses the other commands of `nomi`, and each flag it does
+not do, by name, and its `help` leaves those commands out. It exits with 1
+where `nomi` does, and with 3 when the program needs something that the Rust
+compiler or engine lacks. Its `check` reports each function that `nomi-build`
+has a gap for as an error at its source. It lowers every function of the
+program, so it may report one that nothing reaches, and it does not see what
+only the engine lacks. Its `test` reports a test that has such a gap as
+`BLOCKED`, and exits with 1.
+
+`nomi-rs editor` installs Helix's and Neovim's support from the files of
+`editors/` and `tree-sitter-nomi/`, which `rust/nomi-cli/build.rs` puts in the
+binary. It has no part that is built for a release, so it refuses to install
+Zed's and VS Code's as a Go build from source does, and it leaves VS Code's
+extension to VS Code to remove. The lines of `invocations.txt` run it with a home
+of their own and small scripts for `hx`, `cc` and `code`. To run it by hand
+elsewhere than in the user's own directories, `XDG_CONFIG_HOME` and
+`XDG_DATA_HOME` are cleared too, since they come before `HOME`.
 
 `nomi-rs test` keeps passes as `nomi test` does, and leaves out the same tests.
 `nomi_effects::Cases` walks what the code of each test reaches, and

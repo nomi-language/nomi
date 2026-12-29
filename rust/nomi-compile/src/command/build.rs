@@ -255,7 +255,7 @@ fn plain_engine() -> Result<PathBuf, String> {
 }
 
 /// The executable that a shell runs for `name`.
-fn on_path(name: &Path) -> Option<PathBuf> {
+pub fn on_path(name: &Path) -> Option<PathBuf> {
     if name.components().count() != 1 {
         return Some(name.to_path_buf()).filter(|x| runs(x));
     }

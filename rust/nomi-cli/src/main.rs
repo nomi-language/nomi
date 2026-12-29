@@ -16,6 +16,7 @@
 use std::process::ExitCode;
 
 mod cache;
+mod editor;
 mod packages;
 mod phrases;
 mod repl;
@@ -190,6 +191,13 @@ const COMMANDS: &[Command] = &[
         run: dap,
     },
     Command {
+        name: "editor",
+        aliases: &[],
+        usage: editor::USAGE,
+        takes: Takes::Words,
+        run: editor::editor,
+    },
+    Command {
         name: "mcp",
         aliases: &[],
         usage: MCP,
@@ -235,10 +243,6 @@ const TERMINAL: &str = "usage: nomi dap-terminal <socket>";
 /// The commands of `nomi` that are not here, each with the reason.
 const ABSENT: &[(&str, &str)] = &[
     ("build-vm", "the runner it builds is of the Go engine"),
-    (
-        "editor",
-        "it installs what the Go command holds of each editor",
-    ),
     ("upgrade", "it downloads a release"),
 ];
 

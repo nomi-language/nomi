@@ -21,3 +21,7 @@ upgrade --nothing :: upgrade is refused
 build --web hello.nomi :: both refuse --web, and Go's says to unset NOMI_ENGINE
 build --no-vm hello.nomi :: both refuse --no-vm, and Go's says to unset NOMI_ENGINE
 build --target windows/amd64 hello.nomi :: both refuse the target, and Go's says to unset NOMI_ENGINE
+
+# VS Code's extension is VS Code's to remove.
+HOME=./home PATH=./nowhere editor uninstall vscode :: the Rust command runs no `code` that removes an extension
+HOME=./home PATH=./tools editor uninstall vscode :: the Rust command runs no `code` that removes an extension
