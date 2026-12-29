@@ -170,6 +170,13 @@ pub(crate) enum Disagreement<'a> {
     Arm(&'a str, Problem),
 }
 
+/// The cases that a text asks for nouns in.
+pub(crate) fn cases(message: &Message) -> impl Iterator<Item = &str> {
+    let functions = message.expressions().filter_map(|e| e.function.as_ref());
+    let uses = functions.filter(|function| function.name == "nomi:noun");
+    uses.map(|function| function.literal("case").unwrap_or(NOMINATIVE))
+}
+
 /// Holds a phrase's text to every noun of a program: each has every form the
 /// text asks for, and a selector on a noun's gender has an arm for each gender
 /// that one has.
@@ -180,9 +187,7 @@ pub(crate) fn agreement<'a>(
     nouns: &[ReadNoun],
 ) -> Vec<Disagreement<'a>> {
     let text = &signature.name;
-    let functions = message.expressions().filter_map(|e| e.function.as_ref());
-    let uses = functions.filter(|function| function.name == "nomi:noun");
-    let cases = uses.map(|function| function.literal("case").unwrap_or(NOMINATIVE));
+    let cases = cases(message);
     let cases: Vec<&str> = cases.filter(|case| language.has_case(case)).collect();
     let mut genders: Vec<&str> = Vec::new();
     let mut out = Vec::new();

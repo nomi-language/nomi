@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use nomi_check::arena::{FileId, ImplId};
 use nomi_check::program::{Means, Program};
 use nomi_check::source::{Sources, Stop};
-use nomi_compile::load::{self, Reading};
+use nomi_compile::load::{self, Loaded, Reading};
 use nomi_query::Place;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
@@ -56,7 +56,25 @@ impl View {
         if stop() {
             return Err(Unchecked::Stopped);
         }
-        let mut loaded = loaded.map_err(|x| Unchecked::Unread(x.lines()))?;
+        let loaded = loaded.map_err(|x| Unchecked::Unread(x.lines()))?;
+        View::of(library, loaded, only, stop).ok_or(Unchecked::Stopped)
+    }
+
+    /// Checks the file at `path` with the others of its package, whose project
+    /// does not load. None when a file of it is not read either.
+    pub fn alone(library: &Arc<Library>, path: &Path, reading: &Reading) -> Option<View> {
+        let loaded = load::alone(&library.sources, path, reading).ok()?;
+        let never: Stop = Arc::new(|| false);
+        View::of(library, loaded, Some(path), &never)
+    }
+
+    /// The program `loaded`, checked, or None when `stop` ends that.
+    fn of(
+        library: &Arc<Library>,
+        mut loaded: Loaded,
+        only: Option<&Path>,
+        stop: &Stop,
+    ) -> Option<View> {
         loaded.sources.stop = Some(stop.clone());
         // Std's bodies are not checked: they are this binary's own.
         let wanted = |file| {
@@ -65,10 +83,10 @@ impl View {
         };
         let program = nomi_check::check_bodies_of(&loaded.sources, wanted);
         if stop() {
-            return Err(Unchecked::Stopped);
+            return None;
         }
         loaded.sources.stop = None;
-        Ok(View {
+        Some(View {
             files: loaded.paths.iter().map(|x| (x.1.clone(), *x.0)).collect(),
             sources: loaded.sources,
             program,

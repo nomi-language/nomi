@@ -39,6 +39,13 @@ pub(crate) struct Schema {
     table: Table,
 }
 
+impl Schema {
+    /// The keys outside every table, and the tables.
+    pub fn keys(&self) -> impl Iterator<Item = &'static str> {
+        self.table.keys.iter().map(|x| x.0)
+    }
+}
+
 const fn table(name: &'static str, keys: &'static [(&'static str, Shape)]) -> Table {
     let about = "";
     Table { name, keys, about }

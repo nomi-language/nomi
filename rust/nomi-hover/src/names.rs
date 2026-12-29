@@ -9,7 +9,8 @@ use nomi_check::program::{
 use nomi_check::types::TypeKind;
 use nomi_query::{self as query, Named};
 use nomi_syntax::ast::{
-    EnumDef, FieldAccess, KeywordDecl, Node, NodeKind, OnceBinding, Param, TypeIdent, VariantKind,
+    EnumDef, FieldAccess, KeywordDecl, Node, NodeKind, OnceBinding, Param, TypeDef, TypeIdent,
+    VariantKind,
 };
 use nomi_syntax::shape::{cast, Shape as Syntax};
 use nomi_syntax::token::Pos;
@@ -521,11 +522,30 @@ fn note(program: &Program, decl: DeclId) -> String {
     if let Shape::Subtype { parents, .. } = &of.shape {
         out.push_str(&narrows(program, name, parents));
     }
-    out.push_str(&format!(
+    out.push_str(&checked_when(name));
+    out
+}
+
+/// When a value of the type `name`, which has a rule, is checked.
+fn checked_when(name: &str) -> String {
+    format!(
         ". A literal where a {name} is expected is checked when the program is compiled; \
          `{name}.option_from(...)` checks a value when it runs."
-    ));
-    out
+    )
+}
+
+/// What a hover says below the doc of the subtype that `of` writes, as far as
+/// its text tells: the types above those that it names are left out. Nothing
+/// for a type that is no subtype.
+pub fn subtype_note(of: &TypeDef) -> String {
+    let Some(first) = of.inner_type_expr.as_ref().filter(|_| of.subtype) else {
+        return String::new();
+    };
+    let parents = [&**first].into_iter().chain(&of.more_parents);
+    let parents: Vec<String> = parents.map(|x| format!("`{}`", spelled(x))).collect();
+    let (name, when) = (&of.name, checked_when(&of.name));
+    let parents = joined(&parents);
+    format!("*subtype*: `{name}` is a subtype of {parents}{when}")
 }
 
 /// Whether a value of the distinct type `decl` is checked when it is made: by

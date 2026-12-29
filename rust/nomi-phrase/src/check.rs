@@ -63,7 +63,7 @@ const TIME_OPTIONS: &[&str] = &[
 ];
 
 /// What the checks read of the locale a text is in.
-pub(crate) struct Language<'a> {
+pub struct Language<'a> {
     /// The locale's tag.
     pub tag: String,
     /// Its language's English name.
@@ -97,8 +97,16 @@ impl<'a> Language<'a> {
         }
     }
 
+    /// Up to three whole numbers of the plural `category`, none above a
+    /// thousand.
+    pub fn examples(&self, category: &str) -> Vec<String> {
+        let mut out = examples(&self.cardinal, category, true);
+        out.retain(|x| x.len() < 5);
+        out
+    }
+
     /// Whether its nouns have cases.
-    pub fn declines(&self) -> bool {
+    pub(crate) fn declines(&self) -> bool {
         !self.grammar.cases.is_empty()
     }
 
@@ -131,7 +139,7 @@ impl<'a> Language<'a> {
     }
 
     /// `Polish has `one`, `few` and `many``
-    pub fn has(&self, what: &[impl AsRef<str>]) -> String {
+    pub(crate) fn has(&self, what: &[impl AsRef<str>]) -> String {
         format!("{} has {}", self.name, join(what, "and"))
     }
 }
@@ -140,8 +148,8 @@ impl<'a> Language<'a> {
 /// names, and the function that its declaration gives it.
 #[derive(Clone)]
 pub(crate) struct Binding<'a> {
-    param: &'a Param,
-    function: Option<&'a At<Function>>,
+    pub param: &'a Param,
+    pub function: Option<&'a At<Function>>,
     literal: bool,
     /// Whether the text declares it.
     declared: bool,
@@ -890,15 +898,11 @@ impl<'a> Checker<'a> {
             let what = format!("`{key}` is not a {mode} category in {of}");
             self.say(*span, what, language.has(&categories));
         }
-        for category in categories {
-            if category == "other" || keys.iter().any(|key| key.0 == category) {
+        for category in needed(rules, integers) {
+            if keys.iter().any(|key| key.0 == category) {
                 continue;
             }
             let examples = examples(rules, category, integers);
-            if integers && examples.is_empty() {
-                // No whole number is of the category.
-                continue;
-            }
             let selects = if examples.len() > 1 {
                 "select"
             } else {
@@ -922,6 +926,15 @@ struct Arms<'a, T> {
     /// What there is, said beside a key that is none of them.
     known: String,
     missing: &'a dyn Fn(&str) -> String,
+}
+
+/// The categories that need an arm: `*` is for `other`, and a category may be
+/// of no whole number.
+pub(crate) fn needed(rules: &PluralRules, integers: bool) -> Vec<&'static str> {
+    let mut out = rules.categories();
+    let is_some = |x: &str| !integers || !examples(rules, x, true).is_empty();
+    out.retain(|x| *x != "other" && is_some(x));
+    out
 }
 
 /// What a variable that is no parameter holds.
