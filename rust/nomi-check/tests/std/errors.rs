@@ -395,3 +395,14 @@ fn an_assertion_is_no_stage() {
     ];
     assert_eq!(errors(text), want);
 }
+
+/// The text alone shows a name that is written twice, so that is said before
+/// what the bodies do wrong.
+#[test]
+fn a_name_written_twice_comes_before_the_bodies() {
+    let text = "fn add(a: Int, a: Int) -> Int\n  missing + a\nend\n\nfn main()\n  add(1, 2)\nend\n";
+    let found = errors(text);
+    let at = |what: &str| found.iter().position(|x| x.contains(what));
+    let (twice, missing) = (at("declared twice"), at("undefined variable"));
+    assert!(twice.is_some() && twice < missing, "{found:?}");
+}

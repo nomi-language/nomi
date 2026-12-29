@@ -316,6 +316,7 @@ use nomi_syntax::token::Pos;
 
 use diagnostic::{Diagnostic, Problem};
 use mispattern::Mispattern;
+use rules::repeats::Miswritten;
 use table::HashMap;
 use unreached::Unreached;
 
@@ -514,7 +515,11 @@ impl Found {
                     | Problem::TagIsInterface { .. }
                     | Problem::Unreached(_)
                     | Problem::Pattern(Mispattern::BoundTwice { .. }) => out.push(x),
-                    Problem::Idle(_) => idle.push(x),
+                    // The text alone shows these, so no body is checked first.
+                    Problem::Idle(_)
+                    | Problem::Miswritten(Miswritten::Declared { .. } | Miswritten::Given { .. }) => {
+                        idle.push(x)
+                    }
                     _ => later.push(x),
                 }
             }

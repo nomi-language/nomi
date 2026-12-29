@@ -2111,3 +2111,25 @@ fn main()
     io.print((d, Some(d)))
     dbg [d]
 end
+
+=== parameters and fields written twice, with errors in the bodies
+fn add(a: Int, a: Int) -> Int
+    missing + a
+end
+
+struct P
+    x: Int
+    y: Int
+    x: String
+
+    fn go(p: P, p: P) -> Int
+        gone
+    end
+end
+
+fn main()
+    f = fn x, x -> nope + x
+    _ = P{x: 1, x: 2}
+    _ = f
+    return
+end
