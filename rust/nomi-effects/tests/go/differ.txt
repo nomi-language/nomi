@@ -1,1 +1,416 @@
-# The rows of reports.json that this crate answers otherwise, under why.
+# The rows of reports.json that this crate answers otherwise, under why. The walk
+# of one image is Go's (walks_are_go_s), so each is of what nomi-build makes.
+
+# nomi-build does not lower a public generic function that calls an interface's
+# function through its type parameter with no value of the type, as `T.make()`,
+# nor a comparison of two such values. So its effects are not determined, and a
+# list refuses it where Go names the call.
+--check AbstractBodies HoldACallThroughTheBound --check
+--check AbstractBodies HoldACallThroughTheBound --check --format json
+--check EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --check
+--check EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --check --format json
+--check EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --check
+--check EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --check --format json
+--check EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --check
+--check EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --check --format json
+--check EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --check
+--check EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --check --format json
+--check EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --check
+--check EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --check --format json
+--check EffectRoots APureGenericOfEveryShapeIsDetermined --check
+--check EffectRoots APureGenericOfEveryShapeIsDetermined --check --format json
+--check EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --check
+--check EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering 2 --check
+--check EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering 2 --check --format json
+--check lib-held sql/sqlkit --check
+all AbstractBodies HoldACallThroughTheBound genlib.nomi
+all EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type genlib.nomi
+all EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 genlib.nomi
+all EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type genlib.nomi
+all EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's genlib.nomi
+all EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's genlib.nomi
+all EffectRoots APureGenericOfEveryShapeIsDetermined genlib.nomi
+all EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering 2 genlib.nomi
+all EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering genlib.nomi
+all lib-held sql/sqlkit sql/sqlkit/runtime.nomi
+all lib-held sql/sqlkit sql/sqlkit/sqlkit_test.nomi
+check AbstractBodies HoldACallThroughTheBound genlib.nomi
+check EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type genlib.nomi
+check EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 genlib.nomi
+check EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type genlib.nomi
+check EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's genlib.nomi
+check EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's genlib.nomi
+check EffectRoots APureGenericOfEveryShapeIsDetermined genlib.nomi
+check EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering 2 genlib.nomi
+check EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering genlib.nomi
+lists AbstractBodies HoldACallThroughTheBound
+lists AbstractBodies HoldACallThroughTheBound --format json
+lists EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type
+lists EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --format json
+lists EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type
+lists EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --format json
+lists EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2
+lists EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --format json
+lists EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's
+lists EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --format json
+lists EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's
+lists EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --format json
+lists EffectRoots APureGenericOfEveryShapeIsDetermined
+lists EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering
+lists EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering 2
+lists lib-held sql/sqlkit
+tree AbstractBodies HoldACallThroughTheBound --tree
+tree AbstractBodies HoldACallThroughTheBound --tree --format mermaid
+tree AbstractBodies HoldACallThroughTheBound --tree --tests
+tree AbstractBodies HoldACallThroughTheBound --tree --tests --format=mermaid
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --tree
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --tree --format mermaid
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --tree --tests
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --tree --tests --format=mermaid
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --tree
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --tree --format mermaid
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --tree --tests
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --tree --tests --format=mermaid
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --tree
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --tree --format mermaid
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --tree --tests
+tree EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --tree --tests --format=mermaid
+tree EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --tree
+tree EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --tree --format mermaid
+tree EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --tree --tests
+tree EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --tree --tests --format=mermaid
+tree EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --tree
+tree EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --tree --format mermaid
+tree EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --tree --tests
+tree EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --tree --tests --format=mermaid
+tree EffectRoots APureGenericOfEveryShapeIsDetermined --tree
+tree EffectRoots APureGenericOfEveryShapeIsDetermined --tree --format mermaid
+tree EffectRoots APureGenericOfEveryShapeIsDetermined --tree --tests
+tree EffectRoots APureGenericOfEveryShapeIsDetermined --tree --tests --format=mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --tree
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --tree --format mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --tree --tests
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --tree --tests --format=mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering 2 --tree
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering 2 --tree --format mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering 2 --tree --tests
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering 2 --tree --tests --format=mermaid
+why AbstractBodies HoldACallThroughTheBound --why genlib
+why AbstractBodies HoldACallThroughTheBound --why genlib --format json
+why AbstractBodies HoldACallThroughTheBound --why nothing
+why AbstractBodies HoldACallThroughTheBound --why nothing --format json
+why AbstractBodies HoldACallThroughTheBound --why std::fs
+why AbstractBodies HoldACallThroughTheBound --why std::fs --format json
+why AbstractBodies HoldACallThroughTheBound --why std::nothing
+why AbstractBodies HoldACallThroughTheBound --why std::nothing --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --why genlib
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --why genlib --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --why nothing
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --why nothing --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --why std::fs
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --why std::fs --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --why std::nothing
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --why std::nothing --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --why genlib
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --why genlib --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --why nothing
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --why nothing --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --why std::fs
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --why std::fs --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --why std::nothing
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --why std::nothing --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --why genlib
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --why genlib --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --why nothing
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --why nothing --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --why std::fs
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --why std::fs --format json
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --why std::nothing
+why EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --why std::nothing --format json
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --why genlib
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --why genlib --format json
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --why impls
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --why impls --format json
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --why nothing
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --why nothing --format json
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --why std::fs
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --why std::fs --format json
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --why std::nothing
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --why std::nothing --format json
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --why genlib
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --why genlib --format json
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --why impls
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --why impls --format json
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --why nothing
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --why nothing --format json
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --why std::fs
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --why std::fs --format json
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --why std::nothing
+why EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --why std::nothing --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --why genlib
+why EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --why genlib --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --why money
+why EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --why money --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --why std::fs
+why EffectRoots AStdBoundReachesAnotherFilesImplementation an ordering --why std::fs --format json
+write AbstractBodies HoldACallThroughTheBound --write
+write AbstractBodies HoldACallThroughTheBound --write --format json
+write EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --write
+write EffectRoots ACallThroughTheBoundCountsEveryImplementation a function that takes no value of the type --write --format json
+write EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --write
+write EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type --write --format json
+write EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --write
+write EffectRoots ACallThroughTheBoundCountsEveryImplementation a std interface's function that takes no value of the type 2 --write --format json
+write EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --write
+write EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation a std interface's --write --format json
+write EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --write
+write EffectRoots ACallThroughTheBoundReachesAnotherFilesImplementation the program's own interface's --write --format json
+
+# nomi-build's body of a generic function does not name the interface's function
+# when a type parameter's value goes to Debug or Comparable. So the way
+# from the function to an implementation is missing. The implementation is walked
+# by itself, and what it does is refused there.
+all EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 genlib.nomi
+all EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 genlib.nomi
+all EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 genlib.nomi
+check EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 genlib.nomi
+check EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 genlib.nomi
+check EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 genlib.nomi
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare --tree
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare --tree --format mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare --tree --tests
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare --tree --tests --format=mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 --tree
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 --tree --format mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 --tree --tests
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 --tree --tests --format=mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect --tree
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect --tree --format mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect --tree --tests
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect --tree --tests --format=mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 --tree
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 --tree --format mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 --tree --tests
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 --tree --tests --format=mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect --tree
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect --tree --format mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect --tree --tests
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect --tree --tests --format=mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 --tree
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 --tree --format mermaid
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 --tree --tests
+tree EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 --tree --tests --format=mermaid
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 --why genlib
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 --why genlib --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 --why money
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 --why money --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 --why std::fs
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Comparable.compare 2 --why std::fs --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 --why genlib
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 --why genlib --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 --why money
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 --why money --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 --why std::fs
+why EffectRoots AStdBoundReachesAnotherFilesImplementation Debug.inspect 2 --why std::fs --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 --why genlib
+why EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 --why genlib --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 --why money
+why EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 --why money --format json
+why EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 --why std::fs
+why EffectRoots AStdBoundReachesAnotherFilesImplementation io.inspect 2 --why std::fs --format json
+
+# Go reports a `noun` at a line that no file has (rust/go-defects.md). Rust has
+# it at the file's start, where two or more are one call.
+--check tests-held 19-locales/shop --check
+--check tests-held 19-locales/shop --check --format json
+all tests-held 19-locales/shop 19-locales/shop/order_test.nomi
+check tests-held 19-locales/shop 19-locales/shop/order_test.nomi
+lists tests-held 19-locales/shop
+lists tests-held 19-locales/shop --format json
+test tests-held 19-locales/shop 19-locales/shop/order_test.nomi
+tree tests 19-locales/shop --tree
+tree tests 19-locales/shop --tree --format mermaid
+tree tests 19-locales/shop --tree --tests
+tree tests 19-locales/shop --tree --tests --format=mermaid
+tree tests 19-locales/shop/cart_test.nomi --tree --tests
+tree tests 19-locales/shop/cart_test.nomi --tree --tests --format=mermaid
+tree tests-held 19-locales/shop --tree
+tree tests-held 19-locales/shop --tree --format mermaid
+tree tests-held 19-locales/shop --tree --tests
+tree tests-held 19-locales/shop --tree --tests --format=mermaid
+why tests 19-locales/shop --why order
+why tests 19-locales/shop --why order --format json
+why tests 19-locales/shop --why shop
+why tests 19-locales/shop --why shop --format json
+why tests 19-locales/shop --why std::phrase
+why tests 19-locales/shop --why std::phrase --format json
+why tests-held 19-locales/shop --why order
+why tests-held 19-locales/shop --why order --format json
+why tests-held 19-locales/shop --why shop
+why tests-held 19-locales/shop --why shop --format json
+why tests-held 19-locales/shop --why std::phrase
+why tests-held 19-locales/shop --why std::phrase --format json
+write tests-held 19-locales/shop --write --format json
+
+# The same lines, with the functions of the image in another order.
+tree tests exercism/matrix/matrix_test.nomi --tree --tests
+tree tests exercism/robot-name/robot_name_test.nomi --tree --tests
+why lib sql/sqlite --why sqlite
+why lib sql/sqlite --why std::actors
+why lib-held sql/sqlite --why sqlite
+why lib-held sql/sqlite --why std::actors
+
+# The image holds other functions, or in another order: Go's has one for each
+# instance, and derived functions that nothing calls, that nomi-build's has not. The
+# walk keeps the first way to each call, so the way that is named differs too.
+all lib-held jobs/examples/notify jobs/examples/notify/app.nomi
+all lib-held jobs/examples/notify jobs/examples/notify/app_test.nomi
+all lib-held sql/examples/shop sql/examples/shop/main.nomi
+all lib-held sql/examples/shop sql/examples/shop/shop_test.nomi
+all lib-held sql/migrate sql/migrate/migrate_test.nomi
+all lib-held sql/migrate sql/migrate/tools/adopt.nomi
+all lib-held sql/migrate sql/migrate/tools/status.nomi
+all lib-held sql/migrate sql/migrate/tools/up.nomi
+all lib-held storage/s3 storage/s3/s3_test.nomi
+build lib-held jobs/examples/notify jobs/examples/notify/app.nomi
+build lib-held sql/examples/shop sql/examples/shop/main.nomi
+build lib-held sql/migrate sql/migrate/tools/adopt.nomi
+build lib-held sql/migrate sql/migrate/tools/status.nomi
+build lib-held sql/migrate sql/migrate/tools/up.nomi
+tree lib image --tree
+tree lib image --tree --format mermaid
+tree lib image --tree --tests
+tree lib image --tree --tests --format=mermaid
+tree lib jobs/examples/notify --tree
+tree lib jobs/examples/notify --tree --format mermaid
+tree lib jobs/examples/notify --tree --tests
+tree lib jobs/examples/notify --tree --tests --format=mermaid
+tree lib jobs/examples/sqlite_worker --tree --tests
+tree lib jobs/examples/sqlite_worker --tree --tests --format=mermaid
+tree lib sql/examples/shop --tree
+tree lib sql/examples/shop --tree --format mermaid
+tree lib sql/examples/shop --tree --tests
+tree lib sql/examples/shop --tree --tests --format=mermaid
+tree lib sql/migrate --tree
+tree lib sql/migrate --tree --format mermaid
+tree lib sql/migrate --tree --tests
+tree lib sql/migrate --tree --tests --format=mermaid
+tree lib sql/postgres --tree
+tree lib sql/postgres --tree --format mermaid
+tree lib sql/postgres --tree --tests
+tree lib sql/postgres --tree --tests --format=mermaid
+tree lib sql/sqlite --tree
+tree lib sql/sqlite --tree --format mermaid
+tree lib sql/sqlite --tree --tests
+tree lib sql/sqlite --tree --tests --format=mermaid
+tree lib sql/sqlkit --tree
+tree lib sql/sqlkit --tree --format mermaid
+tree lib sql/sqlkit --tree --tests
+tree lib sql/sqlkit --tree --tests --format=mermaid
+tree lib storage/minio --tree
+tree lib storage/minio --tree --format mermaid
+tree lib storage/minio --tree --tests
+tree lib storage/minio --tree --tests --format=mermaid
+tree lib storage/s3 --tree
+tree lib storage/s3 --tree --format mermaid
+tree lib storage/s3 --tree --tests
+tree lib storage/s3 --tree --tests --format=mermaid
+tree lib-held image --tree
+tree lib-held image --tree --format mermaid
+tree lib-held image --tree --tests
+tree lib-held image --tree --tests --format=mermaid
+tree lib-held jobs/examples/notify --tree
+tree lib-held jobs/examples/notify --tree --format mermaid
+tree lib-held jobs/examples/notify --tree --tests
+tree lib-held jobs/examples/notify --tree --tests --format=mermaid
+tree lib-held jobs/examples/sqlite_worker --tree --tests
+tree lib-held jobs/examples/sqlite_worker --tree --tests --format=mermaid
+tree lib-held sql/examples/shop --tree
+tree lib-held sql/examples/shop --tree --format mermaid
+tree lib-held sql/examples/shop --tree --tests
+tree lib-held sql/examples/shop --tree --tests --format=mermaid
+tree lib-held sql/migrate --tree
+tree lib-held sql/migrate --tree --format mermaid
+tree lib-held sql/migrate --tree --tests
+tree lib-held sql/migrate --tree --tests --format=mermaid
+tree lib-held sql/postgres --tree
+tree lib-held sql/postgres --tree --format mermaid
+tree lib-held sql/postgres --tree --tests
+tree lib-held sql/postgres --tree --tests --format=mermaid
+tree lib-held sql/sqlite --tree
+tree lib-held sql/sqlite --tree --format mermaid
+tree lib-held sql/sqlite --tree --tests
+tree lib-held sql/sqlite --tree --tests --format=mermaid
+tree lib-held sql/sqlkit --tree
+tree lib-held sql/sqlkit --tree --format mermaid
+tree lib-held sql/sqlkit --tree --tests
+tree lib-held sql/sqlkit --tree --tests --format=mermaid
+tree lib-held storage/minio --tree
+tree lib-held storage/minio --tree --format mermaid
+tree lib-held storage/minio --tree --tests
+tree lib-held storage/minio --tree --tests --format=mermaid
+tree lib-held storage/s3 --tree
+tree lib-held storage/s3 --tree --format mermaid
+tree lib-held storage/s3 --tree --tests
+tree lib-held storage/s3 --tree --tests --format=mermaid
+tree tests 11-interfaces-and-impls/module_qualified_impl_dispatch/module_qualified_impl_dispatch_test.nomi --tree --tests
+tree tests 11-interfaces-and-impls/module_qualified_impl_dispatch/module_qualified_impl_dispatch_test.nomi --tree --tests --format=mermaid
+tree tests 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi --tree --tests
+tree tests 12-derives-and-standard-interfaces/cross_file_derives/cross_file_derives_test.nomi --tree --tests --format=mermaid
+tree tests 12-derives-and-standard-interfaces/variants/variants_test.nomi --tree --tests
+tree tests 12-derives-and-standard-interfaces/variants/variants_test.nomi --tree --tests --format=mermaid
+tree tests 14-modules-and-packaging/derives_for_tests/todos_test.nomi --tree --tests
+tree tests 14-modules-and-packaging/derives_for_tests/todos_test.nomi --tree --tests --format=mermaid
+tree tests 15-app-and-defer/logging/logging_test.nomi --tree --tests
+tree tests 15-app-and-defer/logging/logging_test.nomi --tree --tests --format=mermaid
+tree tests 16-concurrency/actor/block_test.nomi --tree --tests
+tree tests 16-concurrency/actor/block_test.nomi --tree --tests --format=mermaid
+tree tests 16-concurrency/actor/scope_test.nomi --tree --tests
+tree tests 16-concurrency/actor/scope_test.nomi --tree --tests --format=mermaid
+tree tests 16-concurrency/actor/when_ready_test.nomi --tree --tests
+tree tests 16-concurrency/actor/when_ready_test.nomi --tree --tests --format=mermaid
+tree tests 16-concurrency/concurrent_runtime_test.nomi --tree --tests
+tree tests 16-concurrency/jobs/trapped_claim_test.nomi --tree --tests
+tree tests 16-concurrency/jobs/trapped_claim_test.nomi --tree --tests --format=mermaid
+tree tests 16-concurrency/task_helpers_test.nomi --tree --tests
+tree tests 16-concurrency/task_scope/task_scope_test.nomi --tree --tests
+tree tests 16-concurrency/task_scope/task_scope_test.nomi --tree --tests --format=mermaid
+tree tests 20-data-access/websocket_chat/chat_test.nomi --tree --tests
+tree tests exercism/custom-set/custom_set_test.nomi --tree --tests
+tree tests exercism/custom-set/custom_set_test.nomi --tree --tests --format=mermaid
+tree tests exercism/kindergarten-garden/kindergarten_garden_test.nomi --tree --tests
+tree tests exercism/kindergarten-garden/kindergarten_garden_test.nomi --tree --tests --format=mermaid
+tree tests exercism/matrix/matrix_test.nomi --tree --tests --format=mermaid
+tree tests exercism/nucleotide-count/nucleotide_count_test.nomi --tree --tests
+tree tests exercism/nucleotide-count/nucleotide_count_test.nomi --tree --tests --format=mermaid
+tree tests exercism/resistor-color/resistor_color_test.nomi --tree --tests
+tree tests exercism/resistor-color/resistor_color_test.nomi --tree --tests --format=mermaid
+tree tests exercism/robot-name/robot_name_test.nomi --tree --tests --format=mermaid
+tree tests exercism/space-age/space_age_test.nomi --tree --tests
+tree tests exercism/space-age/space_age_test.nomi --tree --tests --format=mermaid
+why lib sql/sqlite --why jobs --format json
+why lib sql/sqlite --why sqlite --format json
+why lib sql/sqlite --why sqlite_test --format json
+why lib sql/sqlite --why std::actors --format json
+why lib sql/sqlite --why std::tasks --format json
+why lib sql/sqlite --why std::timer --format json
+why lib storage/s3 --why s3
+why lib storage/s3 --why s3 --format json
+why lib storage/s3 --why std::instant
+why lib storage/s3 --why std::instant --format json
+why lib-held sql/sqlite --why jobs --format json
+why lib-held sql/sqlite --why sqlite --format json
+why lib-held sql/sqlite --why std::actors --format json
+why lib-held storage/s3 --why s3
+why lib-held storage/s3 --why s3 --format json
+why lib-held storage/s3 --why std::instant
+why lib-held storage/s3 --why std::instant --format json
+
+# nomi-build has no body for a shift of a type parameter's value.
+lists tests 04-scalars-and-text/bitwise_test.nomi --format json
+tree tests 04-scalars-and-text/bitwise_test.nomi --tree --tests
+tree tests 04-scalars-and-text/bitwise_test.nomi --tree --tests --format=mermaid
+why tests 04-scalars-and-text/bitwise_test.nomi --why bitwise_test
+why tests 04-scalars-and-text/bitwise_test.nomi --why nothing
+why tests 04-scalars-and-text/bitwise_test.nomi --why std::compiler
+why tests 04-scalars-and-text/bitwise_test.nomi --why std::nothing

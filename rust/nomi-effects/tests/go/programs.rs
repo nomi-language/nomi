@@ -33,15 +33,18 @@ pub fn read(std: &Sources, file: &Path) -> Result<Read, String> {
 
 impl Read {
     /// What each command refuses the program for.
-    pub fn refusals(&self) -> [(&'static str, Vec<Report>); 4] {
+    pub fn refusals(&self) -> Vec<(&'static str, Vec<Report>)> {
         self.held(|held| {
             let image = &self.whole.made.image;
-            [
+            let mut all = vec![
                 ("check", held.refused_by_check(&self.whole)),
                 ("run", held.refused_by_run(image)),
                 ("test", held.refused_by_tests(image, &|_| true)),
-                ("build", held.refused_by_build(image)),
-            ]
+            ];
+            if self.loaded.require_main("build").is_ok() {
+                all.push(("build", held.refused_by_build(image)));
+            }
+            all
         })
     }
 

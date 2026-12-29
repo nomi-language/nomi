@@ -273,8 +273,7 @@ func (p *effectsProjectExport) record() {
 	}
 	forms := [][]string{{"--format", "json"}}
 	if p.many {
-		forms = append(forms, []string{}, []string{"--check"}, []string{"--check", "--format", "json"}, []string{"--tree"}, []string{"--tree", "--format", "mermaid"},
-			[]string{"--why", "std::nothing"}, []string{"--why", "nothing"}, []string{"--why=nothing", "--format", "json"})
+		forms = append(forms, []string{}, []string{"--check"}, []string{"--check", "--format", "json"})
 		for _, file := range files {
 			p.Programs = append(p.Programs, p.held(file))
 		}
@@ -304,7 +303,11 @@ func (p *effectsProjectExport) ofReach(r *vmhost.Reach) {
 	}
 	record(func(w io.Writer) error { writeTree(w, r.Trees(), true); return nil }, "--tree", "--tests")
 	record(func(w io.Writer) error { writeMermaid(w, r.Trees(), true); return nil }, "--tree", "--tests", "--format=mermaid")
-	names := map[string]bool{}
+	if p.many {
+		record(func(w io.Writer) error { writeTree(w, r.Trees(), false); return nil }, "--tree")
+		record(func(w io.Writer) error { writeMermaid(w, r.Trees(), false); return nil }, "--tree", "--format", "mermaid")
+	}
+	names := map[string]bool{"std::nothing": true, "nothing": true}
 	chains := map[string]map[string]bool{}
 	for _, w := range r.Walks {
 		for _, c := range w.Calls {

@@ -158,6 +158,7 @@ impl<'j> Project<'j> {
             let why = string(x.1, "failed");
             format!("{} does not check: {why}", at.display())
         });
+        let failed = failed.or_else(|| read.iter().find_map(|x| x.as_ref().err().cloned()));
         let mut reach = Reach::default();
         for one in read.iter().flatten() {
             one.held(|held| held.add_to(&mut reach, &one.whole));
@@ -191,6 +192,7 @@ impl<'j> Project<'j> {
             };
             let ours = match reach {
                 Ok(reach) => with_host(&manifest, |host| reach.report(&args_of, is_file, host)),
+                Err(why) if programs_of_go(self.json) == 0 => Err(why.clone()),
                 Err(_) => Err("nomi check: failed".to_string()),
             };
             let (ours, error) = match ours {
@@ -257,6 +259,12 @@ impl<'j> Project<'j> {
         let all = all.map(|x| strings(x.get("all"))).unwrap_or_default();
         self.row("all", file.into(), &all.join("\n"), &lines(&ours.every()));
     }
+}
+
+/// How many programs of a project Go names, which is none for one file.
+fn programs_of_go(project: &Json) -> usize {
+    let all = project.get("programs").and_then(Json::items);
+    all.unwrap_or_default().len()
 }
 
 /// The rows that `differ.txt` names, each a kind and a name.
