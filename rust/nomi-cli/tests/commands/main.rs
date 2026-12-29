@@ -21,7 +21,7 @@
 //!
 //! No request leaves this machine. The packages that a line names are of
 //! `example.com`, for which nothing listens at a port of this machine, and the
-//! package cache is a directory of the line's own.
+//! package cache and the user's home are directories of the line's own.
 
 mod programs;
 
@@ -32,17 +32,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::time::{Duration, SystemTime};
 
-/// One side of the comparison.
-struct Side {
-    nomi: PathBuf,
-    /// What only this side is told.
-    env: &'static [(&'static str, &'static str)],
-}
-
-/// The Go command runs every test, as `nomi-rs` does, and attaches a program
-/// to the same engine.
-const GO: &[(&str, &str)] = &[("NOMI_ARTIFACT_CACHE", "off")];
+/// The Go command runs every test, as `nomi-rs` does.
+const ARTIFACTS: (&str, &str) = ("NOMI_ARTIFACT_CACHE", "off");
 
 /// Where both sides look for the packages of `example.com`.
 const HOSTS: (&str, &str) = ("NOMI_TEST_PACKAGE_HOSTS", "example.com=http://127.0.0.1:1");
@@ -52,16 +45,7 @@ fn commands_do_the_same() -> Result<(), String> {
     let Some(go) = std::env::var_os("NOMI_GO") else {
         return Ok(());
     };
-    let sides = [
-        Side {
-            nomi: go.into(),
-            env: GO,
-        },
-        Side {
-            nomi: env!("CARGO_BIN_EXE_nomi-rs").into(),
-            env: &[],
-        },
-    ];
+    let sides: [PathBuf; 2] = [go.into(), env!("CARGO_BIN_EXE_nomi-rs").into()];
     let only = std::env::var("NOMI_BUILD_ONLY").unwrap_or_default();
     let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/commands");
     let lines = lines(&tests.join("invocations.txt"))?;
@@ -71,7 +55,7 @@ fn commands_do_the_same() -> Result<(), String> {
     let work = || loop {
         let i = next.fetch_add(1, Ordering::Relaxed);
         let Some(line) = lines.get(i) else { return };
-        let did = sides.each_ref().map(|side| run(side, line, i));
+        let did = sides.each_ref().map(|nomi| run(nomi, line, i));
         if did[0] != did[1] {
             let mut all = differing.lock().unwrap_or_else(|x| x.into_inner());
             all.insert(line.to_string(), did);
@@ -115,6 +99,20 @@ fn commands_do_the_same() -> Result<(), String> {
     }
 }
 
+/// What `nomi-rs help` leaves entries out of is what `nomi help` prints.
+#[test]
+fn the_summary_is_of_go() -> Result<(), String> {
+    let Some(go) = std::env::var_os("NOMI_GO") else {
+        return Ok(());
+    };
+    let said = Command::new(go).arg("help").output();
+    let said = said.map_err(|why| why.to_string())?.stdout;
+    match said == include_bytes!("../../src/help.txt") {
+        true => Ok(()),
+        false => Err("src/help.txt is not what `nomi help` prints".to_string()),
+    }
+}
+
 fn lines(path: &Path) -> Result<Vec<String>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let lines = text.lines().map(str::trim);
@@ -122,20 +120,21 @@ fn lines(path: &Path) -> Result<Vec<String>, String> {
     Ok(lines.map(String::from).collect())
 }
 
-/// What `side` does with the words of `line`, the `i`th: all it prints, its
-/// statuses, and the files it leaves.
-fn run(side: &Side, line: &str, i: usize) -> String {
-    match said(side, line, i) {
+/// What the command `nomi` does with the words of `line`, the `i`th: all it
+/// prints, its statuses, and the files it leaves and removes.
+fn run(nomi: &Path, line: &str, i: usize) -> String {
+    match said(nomi, line, i) {
         Ok(said) => said,
         Err(why) => format!("the test could not run it: {why}"),
     }
 }
 
-fn said(side: &Side, line: &str, i: usize) -> std::io::Result<String> {
+fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
     let root = std::env::temp_dir().canonicalize()?;
     // Both sides have the same directory, since what they print names it.
     let made = root.join(format!("nomi-commands-{}-{i}", std::process::id()));
     let cache = root.join(format!("nomi-commands-{}-{i}-cache", std::process::id()));
+    let home = root.join(format!("nomi-commands-{}-{i}-home", std::process::id()));
     let (dir, words) = match line.split_once(": ") {
         Some(("repository", words)) => (
             Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -151,14 +150,18 @@ fn said(side: &Side, line: &str, i: usize) -> std::io::Result<String> {
     for (path, text) in programs::FILES {
         let path = made.join(path);
         std::fs::create_dir_all(path.parent().unwrap_or(&made))?;
-        std::fs::write(path, text)?;
+        std::fs::write(&path, text)?;
+    }
+    for path in programs::OLD {
+        let month = Duration::from_secs(30 * 24 * 3600);
+        let file = std::fs::File::open(made.join(path))?;
+        file.set_modified(SystemTime::now() - month)?;
     }
     let mut out = String::new();
     for command in words.split(" && ") {
         let (command, input) = command.split_once(" < ").unwrap_or((command, ""));
         let mut words = command.split_whitespace().peekable();
-        let mut env = vec![HOSTS];
-        env.extend(side.env);
+        let mut env = vec![HOSTS, ARTIFACTS];
         while let Some(set) = words.peek().and_then(|x| x.split_once('=')) {
             if !set.0.chars().all(|c| c.is_ascii_uppercase() || c == '_') {
                 break;
@@ -169,7 +172,7 @@ fn said(side: &Side, line: &str, i: usize) -> std::io::Result<String> {
         let words: Vec<&str> = words.collect();
         let program = match words[..] {
             ["$", file, ..] => dir.join(file),
-            _ => side.nomi.clone(),
+            _ => nomi.to_path_buf(),
         };
         if words.first() == Some(&"build") {
             env.push(("NOMI_ENGINE", "rust"));
@@ -179,6 +182,7 @@ fn said(side: &Side, line: &str, i: usize) -> std::io::Result<String> {
             .args(&words[args..])
             .current_dir(&dir)
             .env("NOMI_PACKAGE_CACHE", &cache)
+            .env("HOME", &home)
             .envs(env)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -198,9 +202,16 @@ fn said(side: &Side, line: &str, i: usize) -> std::io::Result<String> {
         );
     }
     left(&made, &made, &mut out)?;
+    for (path, _) in programs::FILES {
+        if !made.join(path).exists() {
+            let _ = writeln!(out, "(removed {path})");
+        }
+    }
     std::fs::remove_dir_all(&made)?;
-    if cache.exists() {
-        std::fs::remove_dir_all(&cache)?;
+    for dir in [&cache, &home] {
+        if dir.exists() {
+            std::fs::remove_dir_all(dir)?;
+        }
     }
     Ok(out)
 }

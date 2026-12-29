@@ -5,7 +5,12 @@
 
 use std::ops::Range;
 
+use nomi_text::quote::quote;
+
 use crate::lines::{parts, without_comment};
+
+/// How long a line may be that has a whole list.
+const WIDTH: usize = 80;
 
 /// Lines that follow each other in a table, or in a list that has each element
 /// on a line of its own: an entry with the comments right above it, or comments
@@ -58,6 +63,13 @@ pub fn find(lines: &[&str], path: &[&str]) -> Option<Table> {
         end,
         body: runs(lines, header + 1..end, false).unwrap_or_default(),
     })
+}
+
+/// What is before the first table: the keys of a `nomi-workspace.toml`.
+pub fn top(lines: &[&str]) -> Vec<Run> {
+    let is_header = |x: &&str| without_comment(x).trim().starts_with('[');
+    let end = lines.iter().position(is_header).unwrap_or(lines.len());
+    runs(lines, 0..end, false).unwrap_or_default()
 }
 
 /// The lines `of` as runs of keys, or of the elements of a list. None when a
@@ -235,5 +247,50 @@ pub fn kept(
             }
         }
     }
+    out
+}
+
+/// The lines of `run`, whose value is the list `was`, with the list `names`.
+/// One that has a line for each element keeps those that stay, with their
+/// comments, and gets the others at its end. Any other is written whole.
+pub fn with_list(lines: &[&str], run: &Run, was: &[String], names: &[String]) -> Vec<String> {
+    let Some(key) = &run.key else {
+        return whole(lines, run.lines.clone());
+    };
+    let mut out = whole(lines, run.lines.start..key.line);
+    let added = names.iter().filter(|x| !was.contains(x));
+    let (first, last) = (line(lines, key.line), line(lines, run.lines.end - 1));
+    if let Some(elements) = &key.elements {
+        let mut indent = "    ";
+        out.push(first.to_string());
+        out.extend(kept(lines, elements, &mut |run, key| {
+            if !key.names.iter().all(|x| names.contains(x)) {
+                return None;
+            }
+            indent = &lines[key.line][..key.value.start];
+            Some(whole(lines, run.lines.clone()))
+        }));
+        out.extend(added.map(|x| format!("{indent}{},", quote(x.as_bytes()))));
+        out.push(last.to_string());
+        return out;
+    }
+    let stay = was.iter().filter(|x| names.contains(x));
+    let names: Vec<String> = stay.chain(added).cloned().collect();
+    let (before, after) = (&first[..key.value.start], &last[key.value.end..]);
+    out.extend(list(before, &names, after));
+    out
+}
+
+/// A list between `before` and `after`: on one line where it fits, or else
+/// with each name on its own, and `after` on the first.
+pub fn list(before: &str, names: &[String], after: &str) -> Vec<String> {
+    let names: Vec<String> = names.iter().map(|x| quote(x.as_bytes())).collect();
+    let one = format!("{before}[{}]{after}", names.join(", "));
+    if one.len() <= WIDTH || names.len() < 2 {
+        return vec![one];
+    }
+    let mut out = vec![format!("{before}[{after}")];
+    out.extend(names.iter().map(|x| format!("    {x},")));
+    out.push("]".to_string());
     out
 }

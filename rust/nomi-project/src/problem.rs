@@ -146,6 +146,15 @@ impl fmt::Display for Problem {
     }
 }
 
+/// `a, b and c`.
+pub fn listed(names: &[String]) -> String {
+    match names {
+        [] => "nothing".to_string(),
+        [one] => one.clone(),
+        [more @ .., last] => format!("{} and {last}", more.join(", ")),
+    }
+}
+
 /// What follows the problem: the entry that names the package, and that a
 /// fetched one is not the reader's to edit.
 impl fmt::Display for Reached {

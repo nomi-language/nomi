@@ -217,6 +217,19 @@ pub enum Rename {
     ScreamingSnake,
 }
 
+impl Rename {
+    /// The one that the variant `name` of `Json.Case` asks for.
+    pub fn of_case(name: &str) -> Rename {
+        match name {
+            "Camel" => Rename::Camel,
+            "Pascal" => Rename::Pascal,
+            "Kebab" => Rename::Kebab,
+            "ScreamingSnake" => Rename::ScreamingSnake,
+            _ => Rename::Snake,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct FnDecl {
     pub name: Str,

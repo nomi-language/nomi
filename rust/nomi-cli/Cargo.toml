@@ -10,6 +10,8 @@ name = "nomi-rs"
 path = "src/main.rs"
 
 [dependencies]
+nomi-build = { path = "../nomi-build" }
+nomi-check = { path = "../nomi-check" }
 nomi-compile = { path = "../nomi-compile" }
 nomi-dap = { path = "../nomi-dap" }
 nomi-host = { path = "../nomi-host" }

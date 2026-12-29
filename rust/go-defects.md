@@ -656,3 +656,18 @@ No crate has a place for the rest yet:
   should be. The walk of the imports passes over a file with no declarations
   (`discoverProject`), so `ProgramRoots` takes the file for one that nothing
   imports. (`nomi-compile` copies it, in `load::beside`.)
+
+## Starting a project and TypeScript types (`nomi-cli`)
+
+- **A new member mixes the line ends of a workspace's file.** `nomi new` and
+  `nomi init` add the package to `members` in lines that end with a line feed
+  alone, also where every line of `nomi-workspace.toml` ends with a carriage
+  return and a line feed. They should end as the others do.
+- **`nomi types` writes a subtype as `unknown`**, with a comment that its
+  `ToJson` is written by hand, and a subtype of std such as `PositiveInt` as
+  `unknown`. Each becomes the JSON of its base, so `subtype Port Int` should be
+  a `number`.
+- **`nomi types` of a file of std refuses std's own types.** Go checks the file
+  as one of a program and says that `Add` is a reserved name. The Rust command
+  refuses the name of std's package. Both should write the types, or say that
+  std has none to write.
