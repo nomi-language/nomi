@@ -14,7 +14,7 @@ use crate::declare::Declaring;
 use crate::diagnostic::Problem;
 use crate::known::Item;
 use crate::print::spelled;
-use crate::program::{Meaning, Program, Shape};
+use crate::program::{Meaning, Means, Program, Shape, Target};
 use crate::scope::{derivable, head_name};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -188,6 +188,7 @@ pub(crate) fn derives(declared: &mut Declaring<'_>) {
             for (pos, what) in found {
                 declared.report(file, pos, 0, Problem::Underivable(Box::new(what)));
             }
+            name_options(declared, file, x);
         }
     }
 }
@@ -340,6 +341,70 @@ fn options(
         out.push((Some(field.pos), bad));
     }
     out
+}
+
+/// Notes what the names in the options of `x` stand for:
+/// `ToJson.Options{rename_all: Json.Case.Camel}`.
+fn name_options(declared: &mut Declaring<'_>, file: FileId, x: &ImplConformance) {
+    let options = x.options.as_deref().map(|x| &x.kind);
+    let Some(NodeKind::StructLit(literal)) = options else {
+        return;
+    };
+    let program = &*declared.program;
+    let named = || {
+        let ty = literal.type_name.as_deref()?;
+        let name = program.names.find(&head_name(ty)?.1)?;
+        let interface = program.known.get(Item::ToJson)?;
+        let home = program.files[program.decls[interface].file].scope;
+        match program.scopes[home].names.get(&name)?.target {
+            Target::Decl(of) => Some((ty.head.pos, of)),
+            _ => None,
+        }
+    };
+    let Some((pos, of)) = named() else {
+        return;
+    };
+    let mut found = vec![(pos, of)];
+    let field = literal.fields.iter().find(|x| &*x.name == "rename_all");
+    let label = field.and_then(|field| {
+        let Shape::Struct { fields, .. } = &program.type_decl(of)?.shape else {
+            return None;
+        };
+        let name = program.names.find(&field.name)?;
+        let to = fields.iter().find(|x| x.name == name)?;
+        let file = program.decls[of].file;
+        let means = Means::Field {
+            file,
+            name,
+            pos: to.pos,
+        };
+        Some((field.pos, means, to.ty))
+    });
+    let variant = case(program, literal);
+    if let (Some(field), Some(variant)) = (field, variant) {
+        let owners = [Item::Json, Item::JsonCase].map(|x| program.known.get(x));
+        let mut places = Vec::new();
+        places_of(&field.value, &mut places);
+        let all = owners.into_iter().chain([Some(variant)]).rev();
+        let pairs = places.into_iter().rev().zip(all);
+        found.extend(pairs.filter_map(|(pos, x)| Some((pos, x?))));
+    }
+    for (pos, of) in found {
+        declared.used(file, pos, Means::Decl(of));
+    }
+    if let Some((pos, means, ty)) = label {
+        declared.used_as(file, pos, means, Some(ty));
+    }
+}
+
+/// Where each name of `Json.Case.Camel` is.
+fn places_of(node: &Node, out: &mut Vec<Pos>) {
+    if let NodeKind::FieldAccess(x) = &node.kind {
+        places_of(&x.object, out);
+        out.push(x.field.head.pos);
+    } else {
+        out.push(node.head.pos);
+    }
 }
 
 /// The variant of `Json.Case` that a derive's options rename fields by.

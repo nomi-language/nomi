@@ -277,7 +277,8 @@ impl Sources {
         self.packages.get(&self[file].package)
     }
 
-    pub(crate) fn catalog(&self, file: FileId, locale: &str) -> Option<&Catalog> {
+    /// The entries of the catalog of `file` for `locale`.
+    pub fn catalog(&self, file: FileId, locale: &str) -> Option<&Catalog> {
         self.catalogs
             .get(&(file, locale.into()))
             .map(|x| &x.catalog)
