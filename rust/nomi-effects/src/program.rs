@@ -31,8 +31,6 @@ pub trait Syntax {
     /// Whether a file of another package can call the function that is
     /// declared at `at`.
     fn is_public(&self, at: &Place) -> bool;
-    /// The line of `at`, and where the token there ends.
-    fn line(&self, at: &Place) -> (String, Option<(i32, i32)>);
 }
 
 /// Where a walk of a program starts.

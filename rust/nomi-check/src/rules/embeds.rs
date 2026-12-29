@@ -34,6 +34,11 @@ pub enum Unembedded {
     NoMatch {
         text: Box<str>,
     },
+    /// A pattern whose base does not exist. Only a build refuses it.
+    NoBase {
+        text: Box<str>,
+        base: Box<str>,
+    },
     /// A pattern that names files under another package's directory.
     UnderPackage {
         path: Box<str>,
@@ -76,6 +81,9 @@ impl Unembedded {
             Unembedded::NoMatch { text } => {
                 format!("the `embed` pattern `{text}` matches no file")
             }
+            Unembedded::NoBase { text, base } => {
+                format!("the `embed` pattern `{text}` matches no file: `{base}` does not exist")
+            }
             Unembedded::UnderPackage { path } => format!(
                 "cannot embed files under `{path}`: it is another package, with its own nomi.toml"
             ),
@@ -101,6 +109,11 @@ impl Unembedded {
             Unembedded::NoMatch { .. } => {
                 Some("a pattern names files from the package root, as an import path does".into())
             }
+            Unembedded::NoBase { .. } => Some(
+                "a build holds the files an `embed` names; make them before `nomi build` (`nomi \
+                 run` and `nomi check` only warn)"
+                    .into(),
+            ),
             Unembedded::Path {
                 bad: BadPath::Link, ..
             } => {

@@ -543,3 +543,18 @@ No crate has a place for the rest yet:
   prints `<package> v1.0.0 (added: an updated package requires it)` for a
   package that `nomi.toml` names, since the lock did not have it. Only one that
   a dependency brought should have the note. (`Command::update`)
+
+## The command (`nomi-compile`)
+
+- **A `fn main` in a file that is no entry point is reported in the wrong
+  file.** When `other.nomi` has one and `main.nomi` imports it, the error is
+  shown at the line and column of that function, but in `main.nomi`.
+  `CheckEntryPlacement` gives the error no file, so it is the entry's. It
+  should be in `other.nomi`. (`nomi-compile` copies it, in `entries.rs`.)
+- **A file of which nothing parses is checked twice in a directory.** Its
+  importer reports its errors, and then it is checked by itself and
+  `its errors are printed above` is said of it. A file with an error that still
+  has one declaration that parses is checked through its importer, as any
+  should be. The walk of the imports passes over a file with no declarations
+  (`discoverProject`), so `ProgramRoots` takes the file for one that nothing
+  imports. (`nomi-compile` copies it, in `load::beside`.)

@@ -8,18 +8,19 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fs;
 use std::path::Path;
 use std::rc::Rc;
 
 use nomi_build::program::image_with;
 use nomi_check::arena::FileId;
 use nomi_check::program::Program;
+use nomi_check::render::{Place as Shown, Report};
 use nomi_check::source::Sources;
-use nomi_effects::{From, Place, Syntax, Undetermined, Walked};
+use nomi_effects::{Diagnostic, From, Place, Spot, Syntax, Undetermined, Walked};
 use nomi_image::Image;
 use nomi_project::{Project, Settings};
 use nomi_syntax::ast::{Call, FieldAccess, FuncDef, ImplBlock, Node, NodeKind, Visibility};
-use nomi_syntax::lexer::lex;
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
@@ -104,8 +105,8 @@ impl<'a> Held<'a> {
                 Err(why) => Some(why.0),
                 Ok(func) => nomi_effects::lacks(&made.image, func).map(|name| {
                     let mut gaps = made.gaps.iter();
-                    let why = gaps.find(|x| x.0 == name);
-                    why.map_or_else(|| format!("{name} has no body"), |x| x.1 .0.clone())
+                    let why = gaps.find(|x| x.name == name);
+                    why.map_or_else(|| format!("{name} has no body"), |x| x.why.0.clone())
                 }),
             };
             if let Some(why) = why {
@@ -285,19 +286,29 @@ impl Syntax for Text<'_> {
     fn is_public(&self, at: &Place) -> bool {
         self.public.contains(at)
     }
+}
 
-    fn line(&self, of: &Place) -> (String, Option<At>) {
-        let Some(&file) = self.files.get(&of.file) else {
-            return Default::default();
-        };
-        let text = &*self.sources[file].text;
-        let line = usize::try_from(of.line - 1).ok();
-        let line = line.and_then(|x| text.split('\n').nth(x)).unwrap_or("");
-        let line = line.strip_suffix('\r').unwrap_or(line);
-        let tokens = lex(text.as_bytes());
-        let token = tokens.iter().find(|x| at(x.pos) == (of.line, of.col) && !x.text.is_empty());
-        (line.to_string(), token.map(|x| at(x.finish())))
-    }
+/// `x`, as a command prints it.
+pub fn report(x: &Diagnostic) -> Report {
+    let text = |path: &Path| fs::read_to_string(path).unwrap_or_default();
+    let pos = |at: &Spot| Pos::new(at.line as u32, at.col as u32);
+    let path = |at: &Spot| at.path.display().to_string();
+    let mut out = Report::new(
+        &path(&x.at),
+        &text(&x.at.path),
+        pos(&x.at),
+        x.message.clone(),
+    );
+    out.code = x.code;
+    out.args = x.args.clone();
+    out.hints = x.hints.clone();
+    out.related = Vec::from_iter(x.related.iter().map(|(at, message)| Shown {
+        path: path(at),
+        pos: pos(at),
+        end: Pos::default(),
+        message: message.clone(),
+    }));
+    out
 }
 
 /// The name that the image gives a file, from the path it was read from.

@@ -143,11 +143,8 @@ impl Program<'_> {
 
     /// An error where the program's text is at `at`.
     fn at(&self, at: &Place, message: String, hints: Vec<String>) -> Diagnostic {
-        let (text, end) = self.syntax.line(at);
         Diagnostic {
             at: self.spot(at),
-            end,
-            text,
             message,
             code: "",
             args: Vec::new(),

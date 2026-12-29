@@ -36,18 +36,12 @@ impl Found<'_> {
     }
 
     fn add(&mut self, line: Option<u32>, message: String, hint: String) {
-        let line = line.unwrap_or(0);
-        let nth = (line as usize).checked_sub(1);
-        let text = nth.and_then(|x| self.text.split('\n').nth(x));
-        let text = text.map(|x| x.strip_suffix('\r').unwrap_or(x));
         self.out.push(Diagnostic {
             at: Spot {
                 path: self.at.to_path_buf(),
-                line: line as i32,
+                line: line.unwrap_or(0) as i32,
                 col: 0,
             },
-            end: None,
-            text: text.unwrap_or_default().to_string(),
             message,
             code: "",
             args: Vec::new(),

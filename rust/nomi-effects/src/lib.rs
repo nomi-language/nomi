@@ -21,7 +21,7 @@ mod walk;
 
 pub use calls::{Calls, EffectCall, Lead, Place};
 pub use crossings::{crossing, Cost, Crossing, Kind};
-pub use diagnostic::{printed, Diagnostic, Spot};
+pub use diagnostic::{Diagnostic, Spot};
 pub use edge::{reach_text, Edge, Step};
 pub use evaluate::Evaluation;
 pub use names::{allows, is_listed, std_names};

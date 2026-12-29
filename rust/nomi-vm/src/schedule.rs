@@ -31,6 +31,7 @@ use nomi_image::{FuncId, Pos};
 use nomi_rt::{Fault, Halt, Shared, Value, Values};
 
 use crate::frame::Ready;
+use crate::limit::{self, Called};
 use crate::native::{Cx, Native, Next};
 use crate::program::Program;
 use crate::queue::Queue;
@@ -49,6 +50,9 @@ const LONG_SLICE: u64 = 10_000;
 
 /// The longest turn when the runs are shuffled.
 const SHORT_SLICE: u64 = 50;
+
+/// How long past the deadline a worker may go on with its turn.
+const TURN_AT_MOST: Duration = Duration::from_millis(100);
 
 /// How long a program that is over lets its tasks go on, and how long the
 /// canceled ones then have to end (rt/programscope.go).
@@ -317,8 +321,13 @@ impl Scheduler {
     }
 
     fn next(&mut self, quota: u64) -> Pick {
-        if self.is_late() {
-            return Pick::OverTime;
+        if let Some(late) = self.late_by() {
+            // Where the main line stands is asked for then, so the turns that
+            // others are in the middle of end first.
+            return match TURN_AT_MOST.checked_sub(late) {
+                Some(left) if self.busy > 0 => Pick::Later(Some(left)),
+                _ => Pick::OverTime,
+            };
         }
         if let Some((id, alarm)) = self.due() {
             return Pick::Alarm(id, alarm);
@@ -338,8 +347,23 @@ impl Scheduler {
         }
     }
 
-    fn is_late(&self) -> bool {
-        self.deadline.is_some_and(|at| at <= Instant::now())
+    /// How long ago the deadline was.
+    fn late_by(&self) -> Option<Duration> {
+        Instant::now().checked_duration_since(self.deadline?)
+    }
+
+    /// Where the main line stands, the innermost call first. One that waits
+    /// for something in the program is where a task that goes on stands.
+    pub(crate) fn main_stack(&self, program: &Program) -> Vec<Called> {
+        let mut stack = Vec::new();
+        let Some((main, wait)) = self.runs().find(|(run, _)| run.task.is_main()) else {
+            return stack;
+        };
+        if let (Some(_), Some(run)) = (wait.and_then(|wait| wait.on.as_ref()), self.ready.front()) {
+            stack = limit::called(program, &run.stack);
+        }
+        stack.extend(limit::called(program, &main.stack));
+        stack
     }
 
     /// Counts a worker busy in the era that is now, whatever it held.
@@ -549,8 +573,8 @@ pub(crate) enum Stop {
     Halt(Halt),
     /// The program took more steps than it was allowed.
     OverBudget,
-    /// The main line was not over by its deadline.
-    OverTime,
+    /// The main line was not over by its deadline, and stood there.
+    OverTime(Vec<Called>),
 }
 
 impl Stop {

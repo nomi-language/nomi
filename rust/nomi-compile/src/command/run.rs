@@ -4,6 +4,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use nomi_check::diagnostic::Diagnostic;
 use nomi_vm::{run_on, write_standard, Clock, Host, Program};
 
 use super::files::{self, shown};
@@ -58,17 +59,18 @@ pub fn program(path: &str, args: &[String]) -> Ended {
     }
     let entry = files::program("run", USAGE, path)?;
     let failed = |why: program::Unmade| {
-        say(Standard::Error, why.text());
+        say(Standard::Error, &why.text());
         Ok(why.status())
     };
-    let checked = program::read(&entry).and_then(|x| program::checked(x, &|x| shown(x)));
+    let checked = program::read(&entry).and_then(program::checked);
     let checked = match checked {
         Ok(checked) => checked,
         Err(why) => return failed(why),
     };
+    program::warn(&checked.warnings(Diagnostic::is_of_a_run));
     let main = checked.loaded.require_main("run");
     main.map_err(|why| format!("nomi run: {why}"))?;
-    let image = match checked.image() {
+    let image = match checked.image(&|x| shown(x)) {
         Ok(image) => image.bytes()?,
         Err(why) => return failed(why),
     };

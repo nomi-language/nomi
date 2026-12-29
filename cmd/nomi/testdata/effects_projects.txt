@@ -7594,3 +7594,40 @@ test "totals"
     _ = fs.read_text("rates.txt")
     assert pricing.total() != ""
 end
+=== Workspace each member has a report of its own
+--- nomi-workspace.toml
+members = ["app", "pricing"]
+--- app/nomi.toml
+[package]
+name = "app"
+entry_points = ["main"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
+
+[effects.self]
+effects = ["std::io"]
+
+[effects.dependencies]
+effects = []
+--- app/main.nomi
+import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.total())
+end
+--- pricing/nomi.toml
+[package]
+name = "pricing"
+--- pricing/rules.nomi
+import std::fs
+
+pub fn total() -> String
+    case fs.read_text("total.txt")
+        Ok(text) -> text
+        Err(_) -> "none"
+    end
+end
