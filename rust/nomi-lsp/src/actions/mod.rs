@@ -3,7 +3,7 @@
 //!
 //! A fix answers a diagnostic that the client sends with the request. It is
 //! for the problem that the diagnostic was published for, which is found again
-//! by its place and its message ([`Doc::is_shown_as`]), so a fix is made from
+//! by its place and its message ([`Shown::is_of`]), so a fix is made from
 //! what the parser or the checker holds and never from a message. A problem
 //! that carries its own edit is offered as it is ([`fixes`]).
 //!
@@ -11,14 +11,23 @@
 //! tree with the formatter, or puts pieces of the text together, and has the
 //! result formatted when the text before it was ([`Doc::rewritten`]).
 
+mod branches;
+mod code;
+mod defaults;
+mod fills;
 mod fixes;
+mod generate;
 mod imports;
+mod pipes;
+mod variables;
 
+use std::cell::OnceCell;
 use std::ops::Range;
 use std::path::Path;
 
 use nomi_check::arena::FileId;
 use nomi_check::diagnostic::Diagnostic;
+use nomi_query::names_at;
 use nomi_syntax::ast::Node;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
@@ -27,6 +36,7 @@ use crate::document::Document;
 use crate::position::{Lines, Position};
 use crate::reading::{At, Reader};
 use crate::view::View;
+use code::Code;
 
 pub const QUICK_FIX: &str = "quickfix";
 pub const EXTRACT: &str = "refactor.extract";
@@ -63,6 +73,7 @@ pub fn actions(at: &At, document: &Document, asked: &Asked) -> Value {
         text: &document.text,
         nodes: &at.view.sources[at.file].tree,
         lines: &lines,
+        is_formatted: OnceCell::new(),
     };
     let diagnostics = asked.context["diagnostics"].as_array();
     let shown: Vec<Shown> = { diagnostics.into_iter().flatten() }
@@ -73,7 +84,34 @@ pub fn actions(at: &At, document: &Document, asked: &Asked) -> Value {
     if wants(QUICK_FIX) && !shown.is_empty() {
         out.extend(imports::removals(&doc, &shown));
         out.extend(imports::additions(&doc, &shown));
+        out.extend(fills::fills(&doc, &shown));
+        out.extend(fixes::returns(&doc, &shown));
         out.extend(fixes::carried(&doc, &shown, asked));
+    }
+    let start = lines.pos(position(&asked.range["start"]));
+    let end = lines.pos(position(&asked.range["end"]));
+    if let Some(code) = Code::new(&doc, start, end) {
+        if wants(QUICK_FIX) {
+            out.extend(generate::functions(&code, &shown));
+        }
+        if !code.is_damaged() {
+            type Offers = fn(&Code) -> Vec<Offer>;
+            let all: [(&'static str, Offers); 6] = [
+                (REWRITE, pipes::to_pipe),
+                (REWRITE, pipes::from_pipe),
+                (REWRITE, branches::matches),
+                (REWRITE, branches::turned),
+                (EXTRACT, variables::extracted),
+                (INLINE, variables::inlined),
+            ];
+            for (kind, offers) in all.into_iter().filter(|x| wants(x.0)) {
+                let offers = offers(&code).into_iter();
+                out.extend(offers.filter_map(|x| doc.change(x.title, kind, x.text)));
+            }
+        }
+    }
+    if wants(REWRITE) {
+        out.extend(defaults::annotation(&doc, start));
     }
     if wants(ORGANIZE) {
         out.extend(imports::organize(&doc));
@@ -141,6 +179,13 @@ pub fn position(json: &Value) -> Position {
     }
 }
 
+/// A change to the code, which is not for a diagnostic.
+pub struct Offer {
+    title: String,
+    /// The whole text after it.
+    text: String,
+}
+
 /// What the editor lists, with the edits that it makes.
 pub struct Action<'r> {
     title: String,
@@ -175,8 +220,10 @@ pub struct Doc<'r> {
     uri: &'r str,
     path: &'r Path,
     text: &'r str,
-    nodes: &'r [Node],
+    nodes: &'r Vec<Node>,
     lines: &'r Lines<'r>,
+    /// Whether the text is what the formatter writes.
+    is_formatted: OnceCell<bool>,
 }
 
 impl<'r> Doc<'r> {
@@ -206,6 +253,91 @@ impl<'r> Doc<'r> {
             of: vec![of.json],
             is_preferred: Some(true),
             edit: self.edits(edits),
+        }
+    }
+
+    /// The `WorkspaceEdit` that makes the document's text `text`, by the lines
+    /// that differ. The text is formatted when the document was. None when
+    /// nothing differs.
+    fn rewritten(&self, text: String) -> Option<Value> {
+        let formatted = |x: &str| {
+            let out = nomi_format::format(x.as_bytes()).ok()?;
+            String::from_utf8(out).ok()
+        };
+        let was = || formatted(self.text).is_some_and(|x| x == self.text);
+        let text = match self.is_formatted.get_or_init(was) {
+            true => formatted(&text).unwrap_or(text),
+            false => text,
+        };
+        if text == self.text {
+            return None;
+        }
+        let old: Vec<&str> = self.text.split_inclusive('\n').collect();
+        let new: Vec<&str> = text.split_inclusive('\n').collect();
+        let same = |x: (&&str, &&str)| x.0 == x.1;
+        let above = old.iter().zip(&new).take_while(|x| same(*x)).count();
+        let (old, new) = (&old[above..], &new[above..]);
+        let both = old.iter().rev().zip(new.iter().rev());
+        let below = both.take_while(|x| same(*x)).count();
+        let bytes = |x: &[&str]| x.iter().map(|x| x.len()).sum::<usize>();
+        let start = self.text.len() - bytes(old);
+        let end = self.text.len() - bytes(&old[old.len() - below..]);
+        let new = new[..new.len() - below].concat();
+        Some(self.edits(vec![self.edit(start..end, new)]))
+    }
+
+    /// The action that makes the document's text `text`.
+    fn change(
+        &self,
+        title: impl Into<String>,
+        kind: &'static str,
+        text: String,
+    ) -> Option<Action<'r>> {
+        Some(Action {
+            title: title.into(),
+            kind,
+            of: Vec::new(),
+            is_preferred: (kind == QUICK_FIX).then_some(true),
+            edit: self.rewritten(text)?,
+        })
+    }
+
+    /// The text with `text` in place of the bytes at `place`.
+    fn with(&self, place: Range<usize>, text: &str) -> String {
+        [&self.text[..place.start], text, &self.text[place.end..]].concat()
+    }
+
+    /// Where the line that holds the byte `at` starts.
+    fn line_start(&self, at: usize) -> usize {
+        self.text[..at].rfind('\n').map_or(0, |x| x + 1)
+    }
+
+    /// What the line that holds the byte `at` is indented by.
+    fn indent(&self, at: usize) -> &'r str {
+        let line = &self.text[self.line_start(at)..];
+        let rest = line.trim_start_matches([' ', '\t']);
+        &line[..line.len() - rest.len()]
+    }
+
+    /// Whether something is before the byte `at` on its line.
+    fn is_within_line(&self, at: usize) -> bool {
+        !self.text[self.line_start(at)..at].trim().is_empty()
+    }
+
+    /// What a change writes at `pos` where the user has to say more, which
+    /// checks as a value of any type. It gives a reason where `todo` alone is
+    /// a name, one that is in scope or one that `binds`, the text of a
+    /// signature or a pattern around it, has.
+    fn placeholder(&self, pos: Pos, binds: &str) -> &'static str {
+        let is_part = |x: char| !(x.is_ascii_alphanumeric() || x == '_');
+        let program = &self.view.program;
+        let is_bound = || {
+            let mut names = names_at(program, self.file, pos).into_iter();
+            names.any(|x| program.text(x.name) == "todo")
+        };
+        match binds.split(is_part).any(|x| x == "todo") || is_bound() {
+            true => "todo \"fill in\"",
+            false => "todo",
         }
     }
 

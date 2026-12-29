@@ -2,6 +2,7 @@
 
 use nomi_check::aside::Aside;
 use nomi_check::diagnostic::{Problem, Severity};
+use nomi_check::rules::returns::Idle;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
@@ -77,6 +78,40 @@ pub fn carried<'r>(doc: &Doc<'r>, shown: &[Shown<'r>], asked: &Asked) -> Vec<Act
             let of = group.iter().find(|x| shown.is_of(x.pos, &x.message));
             out.extend(of.and_then(|x| offered(doc, shown, x, asked)));
         }
+    }
+    out
+}
+
+/// The fix of a `return` that does nothing. Its line goes when it is alone
+/// there, and the comment after it stays. The body of an arm and a branch on
+/// one line need a value, so there it becomes `Unit`.
+pub fn returns<'r>(doc: &Doc<'r>, shown: &[Shown<'r>]) -> Vec<Action<'r>> {
+    let program = &doc.view.program;
+    let idle: Vec<_> = { doc.problems() }
+        .filter(|x| matches!(x.problem, Problem::Idle(Idle::Return { .. })))
+        .map(|x| (x.pos, x.problem.message(program)))
+        .collect();
+    let mut out = Vec::new();
+    for shown in shown {
+        if !idle.iter().any(|x| shown.is_of(x.0, &x.1)) {
+            continue;
+        }
+        let start = doc.lines.offset(shown.start);
+        let line = doc.whole_lines(start..start);
+        let before = &doc.text[line.start..start];
+        let Some(after) = doc.text[start..line.end].strip_prefix("return") else {
+            continue;
+        };
+        let end = start + "return".len();
+        let gap = after.len() - after.trim_start_matches([' ', '\t']).len();
+        let is_first = before.trim().is_empty();
+        let (place, text) = match after.trim() {
+            "" if is_first => (line, ""),
+            x if is_first && x.starts_with("//") => (start..end + gap, ""),
+            _ if before.ends_with(' ') => (start..end, "Unit"),
+            _ => continue,
+        };
+        out.push(doc.fix("Remove the `return`", shown, vec![doc.edit(place, text)]));
     }
     out
 }
