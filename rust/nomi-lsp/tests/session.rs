@@ -124,10 +124,23 @@ impl Session {
         self.answer(&id)
     }
 
+    /// Asks about the place at `(line, character)` of a document, with `more`.
+    fn ask_at(
+        &mut self,
+        method: &str,
+        uri: &str,
+        (line, character): (u32, u32),
+        mut more: Value,
+    ) -> Result<Value, Value> {
+        more["textDocument"] = json!({"uri": uri});
+        more["position"] = json!({"line": line, "character": character});
+        self.ask(method, more)
+    }
+
     fn answer(&mut self, id: &Value) -> Result<Value, Value> {
         let said = self.next(|x| x["id"] == *id && x.get("method").is_none());
         match said.get("error") {
-            Some(error) => Err(error["code"].clone()),
+            Some(error) => Err(error.clone()),
             None => Ok(said["result"].clone()),
         }
     }
@@ -203,6 +216,11 @@ impl Session {
     }
 }
 
+/// The code of an answer that is an error.
+fn code(answer: Result<Value, Value>) -> Option<i64> {
+    answer.err()?["code"].as_i64()
+}
+
 const MAIN: &str =
     "import shapes.area\n\nfn main()\n    area(2) |> Int.to_string() |> io.print()\nend\n";
 const SHAPES: &str = "pub fn area(side: Int) -> Int\n    side * side\nend\n";
@@ -240,7 +258,7 @@ fn a_session() {
     session.close(&at_shapes);
     session.settles(&at_main, &[]);
     assert_eq!(session.ask("shutdown", Value::Null), Ok(Value::Null));
-    assert_eq!(session.ask("shutdown", Value::Null), Err(json!(-32600)));
+    assert_eq!(code(session.ask("shutdown", Value::Null)), Some(-32600));
     assert_eq!(session.exit(), 0);
 }
 
@@ -255,29 +273,159 @@ fn a_file_that_does_not_parse() {
     session.settles(&at_main, &[]);
     session.settles(&at_shapes, &[]);
 
-    // The other file is checked with what this one said before.
-    session.edit(
-        &at_shapes,
-        "pub fn area(side: Int) -> Int\n    side *\nend\n",
-    );
+    // The other file is checked with what the parser reads of this one, and a
+    // request reads that too.
+    let broken = "pub fn half(side: Int) -> Int\n    side /\nend\n";
+    session.edit(&at_shapes, &format!("{SHAPES}\n{broken}"));
     let found = session.published(&at_shapes);
     assert_eq!(found.len(), 1, "{found:?}");
     let wrong = main.replace("area(2)", "area(True)");
     session.edit(&at_main, &wrong);
     session.settles(&at_main, &[(4, "Int")]);
+    let found = session.ask_at("textDocument/definition", &at_main, (4, 4), json!({}));
+    assert_eq!(places(&found.unwrap()), [(at_shapes.clone(), 0, 7, 11)]);
 
-    // One that never parsed has its own errors, and its program none.
+    // One of which nothing parses has its own error, and declares nothing.
     let fresh = Folder::new(
         "fresh",
         &[("main.nomi", &main), ("shapes.nomi", "pub fn (\n")],
     );
     let (at_main, at_shapes) = (fresh.uri("main.nomi"), fresh.uri("shapes.nomi"));
     session.open(&at_main, &main);
-    session.settles(&at_main, &[]);
+    session.settles(&at_main, &[(1, "area")]);
     session.open(&at_shapes, "pub fn (\n");
     assert_eq!(session.published(&at_shapes).len(), 1);
     session.edit(&at_shapes, SHAPES);
     session.settles(&at_shapes, &[]);
+}
+
+/// The places of an answer: the file, the line, and the columns.
+fn places(answer: &Value) -> Vec<(String, u64, u64, u64)> {
+    let all = answer.as_array().into_iter().flatten();
+    let all = all.map(|x| {
+        let (start, end) = (&x["range"]["start"], &x["range"]["end"]);
+        let number = |x: &Value| x.as_u64().unwrap();
+        let uri = x["uri"].as_str().unwrap_or_default().to_string();
+        let columns = (number(&start["character"]), number(&end["character"]));
+        (uri, number(&start["line"]), columns.0, columns.1)
+    });
+    all.collect()
+}
+
+#[test]
+fn the_places_of_a_name() {
+    let main = format!("import std::io\n{MAIN}");
+    let shapes = format!("{SHAPES}\npub fn volume(side: Int) -> Int\n    area(side) * side\nend\n");
+    let folder = Folder::new("places", &[("main.nomi", &main), ("shapes.nomi", &shapes)]);
+    let (at_main, at_shapes) = (folder.uri("main.nomi"), folder.uri("shapes.nomi"));
+    let mut session = Session::new(&folder.0);
+    session.open(&at_main, &main);
+
+    // The other file is not open.
+    let defined = (at_shapes.clone(), 0, 7, 11);
+    let found = session.ask_at("textDocument/definition", &at_main, (4, 5), json!({}));
+    assert_eq!(places(&found.unwrap()), std::slice::from_ref(&defined));
+    let uses = [
+        (at_main.clone(), 1, 14, 18),
+        (at_main.clone(), 4, 4, 8),
+        defined,
+        (at_shapes.clone(), 5, 4, 8),
+    ];
+    let with = json!({"context": {"includeDeclaration": true}});
+    let found = session.ask_at("textDocument/references", &at_main, (4, 5), with);
+    assert_eq!(places(&found.unwrap()), uses);
+    let found = session.ask_at(
+        "textDocument/documentHighlight",
+        &at_main,
+        (4, 5),
+        json!({}),
+    );
+    let here = [(String::new(), 1, 14, 18), (String::new(), 4, 4, 8)];
+    assert_eq!(places(&found.unwrap()), here);
+
+    // An answer is from the edit that was sent before the request.
+    let moved = format!("// A line above.\n{main}");
+    session.edit(&at_main, &moved);
+    let found = session.ask_at(
+        "textDocument/documentHighlight",
+        &at_main,
+        (5, 5),
+        json!({}),
+    );
+    let here = [(String::new(), 2, 14, 18), (String::new(), 5, 4, 8)];
+    assert_eq!(places(&found.unwrap()), here);
+
+    // A rename has the same places, and takes no name that is there already.
+    let to = |x: &str| json!({"newName": x});
+    let found = session.ask_at("textDocument/rename", &at_main, (5, 5), to("surface"));
+    let changes = found.unwrap()["changes"].clone();
+    let lines = |uri: &str| {
+        places(&changes[uri])
+            .iter()
+            .map(|x| x.1)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        (lines(&at_main), lines(&at_shapes)),
+        (vec![2, 5], vec![0, 5])
+    );
+    assert_eq!(changes[&at_main][0]["newText"], "surface");
+    let found = session.ask_at("textDocument/rename", &at_main, (5, 5), to("volume"));
+    let why = found.unwrap_err()["message"].clone();
+    let expected =
+        "'area' cannot be renamed to 'volume', which is a name here already, at shapes.nomi:5:8";
+    assert_eq!(why, expected);
+    let found = session.ask_at("textDocument/prepareRename", &at_main, (5, 20), json!({}));
+    let why = found.unwrap_err()["message"].clone();
+    assert_eq!(why, "'to_string' is declared in the standard library");
+}
+
+#[test]
+fn the_calls_of_a_function() {
+    let main = format!("import std::io\n{MAIN}");
+    let folder = Folder::new("calls", &[("main.nomi", &main), ("shapes.nomi", SHAPES)]);
+    let at_main = folder.uri("main.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&at_main, &main);
+    let found = session.ask_at(
+        "textDocument/prepareCallHierarchy",
+        &at_main,
+        (4, 5),
+        json!({}),
+    );
+    let item = found.unwrap()[0].clone();
+    assert_eq!(
+        (&item["name"], &item["detail"]),
+        (&json!("area"), &json!("(side: Int) -> Int"))
+    );
+    let found = session.ask("callHierarchy/incomingCalls", json!({"item": item}));
+    let call = found.unwrap()[0].clone();
+    assert_eq!(call["from"]["name"], "main");
+    assert_eq!(
+        call["fromRanges"][0]["start"],
+        json!({"line": 4, "character": 4})
+    );
+    let found = session.ask("callHierarchy/outgoingCalls", json!({"item": call["from"]}));
+    let found = found.unwrap();
+    let names = found.as_array().unwrap().iter().map(|x| &x["to"]["name"]);
+    assert_eq!(names.collect::<Vec<_>>(), ["area", "to_string", "print"]);
+}
+
+#[test]
+fn a_file_that_gets_another_name() {
+    let main = "import\n    std::io\n    shapes\nend\n\nfn main()\n    io.print(\"${shapes.area(2)}\")\nend\n";
+    let folder = Folder::new("moved", &[("main.nomi", main), ("shapes.nomi", SHAPES)]);
+    let at_main = folder.uri("main.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&at_main, main);
+    let file =
+        json!({"oldUri": folder.uri("shapes.nomi"), "newUri": folder.uri("forms/flat.nomi")});
+    let found = session.ask("workspace/willRenameFiles", json!({"files": [file]}));
+    let edits = found.unwrap()["changes"][&at_main].clone();
+    let texts = edits.as_array().unwrap().iter().map(|x| &x["newText"]);
+    assert_eq!(texts.collect::<Vec<_>>(), ["forms::flat", "flat"]);
+    let ends: Vec<_> = places(&edits).iter().map(|x| (x.1, x.2, x.3)).collect();
+    assert_eq!(ends, [(2, 4, 10), (6, 16, 22)]);
 }
 
 #[test]
@@ -345,12 +493,12 @@ fn the_closed_files_of_the_folder() {
 fn what_a_client_does_wrong() {
     let mut session = Session::start();
     let early = session.ask("textDocument/hover", json!({}));
-    assert_eq!(early, Err(json!(-32002)));
+    assert_eq!(code(early), Some(-32002));
     session
         .ask("initialize", json!({"capabilities": {}}))
         .unwrap();
-    assert_eq!(session.ask("initialize", json!({})), Err(json!(-32600)));
-    assert_eq!(session.ask("nomi/none", json!({})), Err(json!(-32601)));
+    assert_eq!(code(session.ask("initialize", json!({}))), Some(-32600));
+    assert_eq!(code(session.ask("nomi/none", json!({}))), Some(-32601));
     let nothing = json!({"textDocument": {"uri": "file:///not/open.nomi"}});
     let answer = session.ask("textDocument/documentSymbol", nothing);
     assert_eq!(answer, Ok(Value::Null));
@@ -363,7 +511,7 @@ fn what_a_client_does_wrong() {
         .unwrap()
         .write_all(body)
         .unwrap();
-    assert_eq!(session.answer(&Value::Null), Err(json!(-32700)));
+    assert_eq!(code(session.answer(&Value::Null)), Some(-32700));
 
     // A request is answered once, taken back or not.
     let text = "fn f() -> Int\n    1\nend\n".repeat(2000);
@@ -375,7 +523,7 @@ fn what_a_client_does_wrong() {
     session.send(json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
     session.tell("$/cancelRequest", json!({"id": id}));
     let answer = session.answer(&id);
-    assert!(answer.is_ok() || answer == Err(json!(-32800)), "{answer:?}");
+    assert!(matches!(code(answer), None | Some(-32800)));
     // The client leaves with no `shutdown`.
     assert_eq!(session.exit(), 1);
 }

@@ -1,0 +1,165 @@
+usage:
+  nomi                                  start the REPL (bindings, functions and types carry between inputs)
+  nomi run [file|dir] [args]            run a program on the VM, from its source or
+                                        from a compiled program (.nomic) nomi build --no-vm wrote;
+                                        a package's directory whose nomi.toml lists one
+                                        entry point runs that entry, and with no file
+                                        or directory the current directory is the one
+                                        named
+  nomi run --watch [file|dir] [args]    run the program, and stop it and run it again
+                                        whenever a file it is built from changes
+  nomi run --profile[=<file>] [file|dir] [args]
+                                        run the program and report where its time went
+                                        when it ends; =<file> also writes a pprof profile
+  nomi run --web [--port N] [--open] [--static <dir>] [file|dir]
+                                        serve the program in a browser on localhost
+                                        (port 8000 or the next free one), and rebuild
+                                        and reload the page when its source changes;
+                                        serves the files of the web/ folder beside the
+                                        program (or --static's) too, a web/index.html
+                                        in place of the generated page
+  nomi <file> [args]                    the same as nomi run, for a file that ends in
+                                        .nomi or starts with #!; with a first line of
+                                        #!/usr/bin/env nomi it runs as an executable script
+  nomi test [path] [--line N] [--run <regexp>] [--reaching <file>:<line>] [--format text|json] [--timeout <duration>] [--all | --changed] [--watch]
+                                        run test files on the VM; --line runs the test
+                                        declared on line N of the file given; --run only the
+                                        cases whose names (as the report prints them,
+                                        after "file :: ") the regexp matches; --reaching
+                                        only those whose code can run the function at
+                                        that line; --watch runs them
+                                        again whenever a .nomi file under path, or a
+                                        file the tests load, changes; a case that runs
+                                        longer than --timeout (default 10s, 0 for none)
+                                        is stopped and fails; a case with no effects
+                                        whose code is that of its last pass is not run
+                                        and is reported unchanged; --all runs every
+                                        case, --changed skips unchanged cases with
+                                        effects too
+  nomi check [--format full|short|json] [--hints] [path]
+                                        analyze and lower without running, test
+                                        files and their cases included, the current
+                                        directory's with no path; short prints
+                                        path:line:col: lines, not source snippets
+                                        (NOMI_DIAGNOSTICS=short does so for every command),
+                                        and json JSON Lines for a tool;
+                                        --hints also reports the editor's hints
+  nomi effects [--write | --check | --why <name> | --tree [--tests]] [--format text|json|mermaid] [path]
+                                        print the effects the program has,
+                                        its own code and its dependencies; --write writes
+                                        the tightest [effects.self] and
+                                        [effects.dependencies] tables that pass into
+                                        nomi.toml; --check exits 1 when nomi.toml's
+                                        tables are not those, wider or narrower;
+                                        --why lists the calls that have an effect,
+                                        or that a module's files make; --tree prints
+                                        the calls from main and the tests down to
+                                        each effect, as text or mermaid; json prints
+                                        the report as one JSON object
+  nomi types <paths> [-o <file>]        write TypeScript declarations of the JSON that
+                                        the types of the named files and directories
+                                        cross as, for a frontend; stdout by default
+  nomi fmt [-w|-l|-d|-check] [paths]    format source, to standard output; -w writes each
+                                        file, -l lists the files that would change, -d prints
+                                        the changes, -check lists them and exits 1 if any would;
+                                        with no path, formats standard input
+  nomi new <name> [dir]                 start a project: nomi.toml and a main.nomi, in
+                                        dir (default: the name)
+  nomi init <name>                      make the current directory a project: write its
+                                        nomi.toml, listing each file with a fn main as an
+                                        entry point
+  nomi add [<name>=]<repository>[/<subdir>][@version]
+                                        add a dependency to nomi.toml's [dependencies],
+                                        such as nomi add github.com/owner/name: its
+                                        latest release tag when no version is given,
+                                        or a commit's 40 hex digits after @,
+                                        fetched and locked in nomi.lock; prints the
+                                        effects its code has
+  nomi add [<name>=]<directory>         add the Nomi package in a directory, such as
+                                        nomi add ../shared
+  nomi remove <name>                    remove a dependency that no file imports
+  nomi update [name]                    move one dependency, or all of them, to its
+                                        repository's latest release of the same line:
+                                        the same major version, or from v0.1 to v1 the
+                                        same minor version; a 0.0.x release is a line
+                                        of its own, so it stays, and a later release
+                                        is named; with no name, raise every
+                                        repository only a dependency names too,
+                                        recorded in nomi.lock
+  nomi outdated [dir]                   list each repository of the build with a
+                                        later release: its version, the latest in its
+                                        line, the latest of all, and what reaches it
+  nomi fetch [--update] [dir]           fetch the packages the project needs and lock
+                                        them in nomi.lock, so --offline works later;
+                                        --update selects the versions from the
+                                        manifests alone, as with no nomi.lock
+  --offline                             on run, test, check, build, effects, types, add and fetch:
+                                        fetch nothing, and name what is missing
+
+  --all-calls                           on run, test, check and build: print every call
+                                        nomi.toml's [effects] lists refuse, not
+                                        the first of each name
+  nomi build [file|dir] [-o <out>] [--target <os>/<arch>] [--allow-unsupported <class>]
+                                        build a single executable: nomi-vm with the
+                                        program's IR appended (runs at nomi run speed);
+                                        a package's directory builds its one entry point,
+                                        and with no file or directory the current
+                                        directory is the one named;
+                                        a program that reaches a call its target cannot
+                                        make (files in a browser) is refused, unless
+                                        --allow-unsupported names the call's class
+  nomi build [file|dir] --no-vm [-o <out>]
+                                        write the compiled program alone, as <file>.nomic,
+                                        which any nomi-vm of the same program format
+                                        runs: nomi-vm app.nomic [args]
+  nomi build [file|dir] --web [-o <dir>] [--static <dir>]
+                                        build a folder that runs the program in a browser,
+                                        with the files of its web/ folder (or --static's)
+                                        copied in
+  nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+                                        write nomi-vm itself, with no program (default nomi-vm);
+                                        --no-network writes the smaller one for programs
+                                        that make no network or WebAssembly call, and
+                                        --compiler the one that runs programs importing
+                                        std::compiler
+  nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+                                        write the WASI reactor with no program (default nomi-vm-reactor.wasm),
+                                        which a runner instantiates per .nomic and hands it
+                                        through nomi_load, with nomi-wasi.js (and its types,
+                                        nomi-wasi.d.ts) beside it: the loader that runs .nomic
+                                        programs in it in a browser or Node
+  nomi lsp [--stdio]                    serve the Language Server Protocol on stdin and
+                                        stdout, for an editor
+  nomi dap                              serve the Debug Adapter Protocol on stdin and
+                                        stdout, for an editor's debugger
+  nomi mcp                              serve the Model Context Protocol on stdin and
+                                        stdout, so a coding agent can check, test,
+                                        format and search Nomi through the compiler
+  nomi tool <package> <name> [args]     run a package's tool, tools/<name>.nomi,
+                                        such as a code generator
+  nomi editor [install [--force] [--installed] | uninstall] [--dry-run] [<editor>]
+                                        set up Helix, Neovim, VS Code or Zed for
+                                        Nomi from the files this nomi carries, or
+                                        remove that; with no words, list each
+                                        editor and whether it is set up; --force
+                                        replaces a Zed extension nomi did not write;
+                                        install --installed, with no editor, is every
+                                        editor that has Nomi support already
+  nomi upgrade [--check] [<version>]    replace this nomi with the latest release,
+                                        or the one named, checked against the
+                                        release's checksums, then rewrite the
+                                        editors' support nomi set up; --check
+                                        prints what it would do
+  nomi phrases accept <locale> <phrase> mark a locale's translation of a phrase
+                                        current, recording the phrase's text as
+                                        the source it was translated from
+  nomi cache [clean|prune [packages|artifacts|runners|std]]
+                                        print each cache's directory and size;
+                                        clean removes what every cache holds, or
+                                        the one named, read-only package trees
+                                        included; prune removes what nothing
+                                        has used for long enough
+  nomi help [command]                   print this, or a command's usage, as
+                                        nomi <command> --help does
+  nomi version                          print the version, and each editor whose
+                                        Nomi support is from another version

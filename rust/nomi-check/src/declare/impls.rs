@@ -3,7 +3,8 @@
 
 use nomi_syntax::ast::{ImplConformance, Node, NodeKind, TypeExpr, TypeKind as Written};
 
-use crate::arena::{DeclId, FileId, Id, ImplId, ParamId, TypeId};
+use crate::arena::{DeclId, Id, ImplId, ParamId, TypeId};
+use crate::body::pattern::last_name;
 use crate::diagnostic::Problem;
 use crate::infer::{Infer, Mode};
 use crate::known::Item;
@@ -281,7 +282,7 @@ impl<'a> Declaring<'a> {
             params.push(param);
         }
         if let Some(x) = written {
-            self.derive_uses((of.file, x), decl, interface, &params);
+            self.derive_uses(&env, x, (decl, interface), &params);
             self.add_params(&mut env, &params);
             let wheres = self.where_bounds(&env, &x.where_clauses, "impl block");
             self.apply_wheres(&wheres);
@@ -312,11 +313,12 @@ impl<'a> Declaring<'a> {
     /// Notes what the names in a `derive` stand for.
     fn derive_uses(
         &mut self,
-        (file, x): (FileId, &ImplConformance),
-        decl: DeclId,
-        interface: DeclId,
+        env: &Env,
+        x: &ImplConformance,
+        (decl, interface): (DeclId, DeclId),
         params: &[ParamId],
     ) {
+        let file = env.file;
         let known = |x: &TypeExpr| head_name(x).map(|x| x.1);
         let name = self.program.decls[interface].name;
         let name = Some(self.program.text(name));
@@ -324,17 +326,28 @@ impl<'a> Declaring<'a> {
         if let Some(written) = written {
             let ty = self.program.types.named(interface, &[]);
             self.names_type(file, written, ty);
-            self.used(file, written.head.pos, Means::Decl(interface));
+            self.derive_use(env, written, interface);
         }
         if let Some(receiver) = x.receiver.as_deref() {
-            self.used(file, receiver.head.pos, Means::Decl(decl));
-            if let Written::QualifiedType(x) = &receiver.kind {
-                self.used(file, x.member.head.pos, Means::Decl(decl));
-            }
+            self.derive_use(env, receiver, decl);
             for (arg, &param) in written_args(receiver).iter().zip(params) {
                 self.used(file, arg.head.pos, Means::Param(param));
             }
         }
+    }
+
+    /// Notes the type `decl` that a `derive` writes, and a module before it.
+    fn derive_use(&mut self, env: &Env, written: &TypeExpr, decl: DeclId) {
+        let mut pos = written.head.pos;
+        if let Written::QualifiedType(x) = &written.kind {
+            match x.module.starts_with(char::is_uppercase) {
+                // `Json.Error` is one name, noted at both of its parts.
+                true => self.used(env.file, pos, Means::Decl(decl)),
+                false => self.note_module(env, pos, (&x.module, last_name(written))),
+            }
+            pos = x.member.head.pos;
+        }
+        self.used(env.file, pos, Means::Decl(decl));
     }
 
     /// Types the functions the checker writes for an interface: each has the

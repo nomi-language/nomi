@@ -10,8 +10,10 @@
 //! - [`place`]: the nodes around a place, and the name at it.
 //! - [`meaning`]: what the name at a place stands for, where that is defined,
 //!   and every use of it.
+//! - [`call`]: which function a call, an operator or a literal's tag runs.
 //! - [`scope`]: the names that a place sees.
 //! - [`spelled`]: a type as a file writes it.
+//! - [`typed`]: the type that a name leads to.
 //!
 //! A program with syntax errors is asked like any other. What the parser
 //! passed over has no node and no name.
@@ -28,12 +30,19 @@
 //! [`Sources`]: nomi_check::source::Sources
 //! [`Pos`]: nomi_syntax::token::Pos
 
+pub mod call;
 pub mod meaning;
 pub mod place;
 pub mod scope;
 pub mod spelled;
+pub mod typed;
 
-pub use meaning::{defined_at, definition, impls_of, label_at, meaning_at, uses_of, Named};
+pub use call::{call_at, is_callee, literal_at, operator_at, runs_for};
+pub use meaning::{
+    arguments_of, beside, defined_at, definition, impls_of, is_of_record, label_at, meaning_at,
+    name_of, parameter, sites, uses_of, written, written_at, Named, Place,
+};
 pub use place::{name_at, nodes_at, Around};
-pub use scope::{frames_at, names_at, Visible};
+pub use scope::{frames_at, names_at, target, Visible};
 pub use spelled::spell_type;
+pub use typed::{declared, type_declared};

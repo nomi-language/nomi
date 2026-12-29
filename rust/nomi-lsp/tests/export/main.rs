@@ -10,10 +10,13 @@
 //! The parser's errors are held to Go's this way too. What the checker says is
 //! `nomi-check`'s, and its own tests hold it. Here it is only counted.
 
+use std::cell::RefCell;
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
+use std::ops::Deref;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::{Arc, Mutex};
@@ -26,6 +29,10 @@ use nomi_lsp::server::Server;
 use nomi_lsp::uri;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
+
+mod places;
+
+use places::PLACES;
 
 type Failed = Box<dyn std::error::Error + Send + Sync>;
 
@@ -48,6 +55,7 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
     };
     let mut programs = Vec::new();
     find(Path::new(&export), &mut programs)?;
+    let programs = sessions(programs)?;
     let library = Arc::new(Library::load().map_err(|x| x.to_string())?);
     let temp = std::env::temp_dir().join(format!("nomi-lsp-export-{}", std::process::id()));
     let next = AtomicUsize::new(0);
@@ -60,20 +68,21 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
                     return;
                 };
                 let ran = run(program, &temp.join(n.to_string()), &library);
-                let ran = ran.map_err(|why| format!("{}: {why}", program.display()));
+                let ran = ran.map_err(|why| format!("{}: {why}", program[0].display()));
                 found.lock().unwrap().push(ran);
             });
         }
     });
     _ = fs::remove_dir_all(&temp);
     let found = found.into_inner()?;
-    let found: Vec<Ran> = found.into_iter().collect::<Result<_, _>>()?;
+    let found: Vec<Vec<Ran>> = found.into_iter().collect::<Result<_, _>>()?;
+    let found: Vec<Ran> = found.into_iter().flatten().collect();
 
     let mut counts = BTreeMap::<(&str, &str), usize>::new();
     for row in found.iter().flat_map(|x| &x.rows) {
-        *counts.entry((row.kind, &row.why)).or_default() += 1;
+        *counts.entry((row.kind, &row.why)).or_default() += row.count;
     }
-    println!("{} programs", found.len());
+    println!("{} sessions of {} programs", programs.len(), found.len());
     for ((kind, why), n) in counts {
         println!(
             "{n:6} {kind}: {}",
@@ -84,7 +93,10 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
         .iter()
         .flat_map(|x| x.rows.iter().map(move |y| (x, y)));
     let differs = differs.filter(|x| !x.1.why.is_empty() && x.1.kind != CHECKER);
-    let lines = differs.map(|(x, y)| format!("{} {}: {}", x.id, y.name, y.why));
+    let lines = differs.map(|(x, y)| match PLACES.iter().any(|x| x.0 == y.kind) {
+        true => format!("{} {} ({}): {}", x.id, y.name, y.count, y.why),
+        false => format!("{} {}: {}", x.id, y.name, y.why),
+    });
     let ids: BTreeSet<&str> = found.iter().map(|x| &*x.id).collect();
     hold(lines.collect(), &ids)
 }
@@ -124,6 +136,29 @@ fn find(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), Failed> {
     Ok(())
 }
 
+/// The programs that one server is asked about, one after another: those of a
+/// directory whose files are all open, and else each by itself.
+fn sessions(programs: Vec<PathBuf>) -> Result<Vec<Vec<PathBuf>>, Failed> {
+    let mut out: BTreeMap<String, Vec<PathBuf>> = BTreeMap::new();
+    for dir in programs {
+        let program: Value = serde_json::from_str(&fs::read_to_string(dir.join("program.json"))?)?;
+        let is_shared = program["all"] == json!(true)
+            && program["open"].is_null()
+            && program["files"].is_null()
+            && program["folder"].is_null()
+            && program["no_related"].is_null();
+        let key = match program["base"].as_str() {
+            Some(base) if is_shared && !base.is_empty() => base.to_string(),
+            _ => dir.display().to_string(),
+        };
+        out.entry(key).or_default().push(dir);
+    }
+    // The longest are begun first, so that none is left alone at the end.
+    let mut out: Vec<Vec<PathBuf>> = out.into_values().collect();
+    out.sort_by_key(|x| std::cmp::Reverse(x.len()));
+    Ok(out)
+}
+
 /// What came of a program's rows.
 struct Ran {
     id: String,
@@ -136,6 +171,8 @@ struct Row {
     name: String,
     /// Why the answer is another than Go's, or "" when it is the same.
     why: String,
+    /// How many rows this is.
+    count: usize,
 }
 
 /// The rows of what the checker says, which are counted alone.
@@ -146,9 +183,14 @@ fn repository() -> PathBuf {
     root.canonicalize().unwrap_or(root)
 }
 
-fn run(dir: &Path, temp: &Path, library: &Arc<Library>) -> Result<Ran, Failed> {
+fn text(x: &Value) -> String {
+    x.as_str().unwrap_or_default().to_string()
+}
+
+/// Opens the first of `programs`, and asks the rows of each.
+fn run(programs: &[PathBuf], temp: &Path, library: &Arc<Library>) -> Result<Vec<Ran>, Failed> {
+    let dir = &programs[0];
     let program: Value = serde_json::from_str(&fs::read_to_string(dir.join("program.json"))?)?;
-    let text = |x: &Value| x.as_str().unwrap_or_default().to_string();
     let base = text(&program["base"]);
     let root = match base.is_empty() {
         true => temp.to_path_buf(),
@@ -162,16 +204,6 @@ fn run(dir: &Path, temp: &Path, library: &Arc<Library>) -> Result<Ran, Failed> {
             fs::write(path, text.as_str().unwrap_or_default())?;
         }
     }
-    let of_go = |kind: &str| -> Result<Vec<Value>, Failed> {
-        let path = dir.join(format!("{kind}.jsonl"));
-        if !path.exists() {
-            return Ok(Vec::new());
-        }
-        let rows = fs::read_to_string(path)?;
-        let rows = rows.lines().map(serde_json::from_str);
-        Ok(rows.collect::<Result<_, _>>()?)
-    };
-
     // The documents the client has open.
     let main = text(&program["document"]);
     let mut open: BTreeMap<String, String> = BTreeMap::new();
@@ -188,13 +220,6 @@ fn run(dir: &Path, temp: &Path, library: &Arc<Library>) -> Result<Ran, Failed> {
             place.insert(read()?);
         }
     }
-    if let (Some(text), Some(sum)) = (open.get(&main), program["sha256"].as_str()) {
-        let own = nomi_crypto::sha256(text.as_bytes()).into_iter();
-        if own.map(|x| format!("{x:02x}")).collect::<String>() != sum {
-            return Err("the export is of another source tree".into());
-        }
-    }
-
     let (out, messages) = channel();
     let mut client = Client {
         server: Server::new(library.clone(), out),
@@ -204,6 +229,8 @@ fn run(dir: &Path, temp: &Path, library: &Arc<Library>) -> Result<Ran, Failed> {
             root: root.clone(),
             document: main.clone(),
             open,
+            texts: RefCell::default(),
+            repository: repository(),
         },
     };
     let folder = root.join(text(&program["folder"]));
@@ -215,14 +242,42 @@ fn run(dir: &Path, temp: &Path, library: &Arc<Library>) -> Result<Ran, Failed> {
             "capabilities": {"textDocument": {"publishDiagnostics": publish}},
         }),
     )?;
-    let searches = of_go("workspace_symbols")?;
-    if !searches.is_empty() {
+    client.server.wait = LIMIT;
+    if programs
+        .iter()
+        .any(|x| x.join("workspace_symbols.jsonl").exists())
+    {
         // The server reads the folder, which only these rows need.
         client.tell("initialized", json!({}));
     }
     for (path, text) in &client.names.open.clone() {
         let document = json!({"uri": uri::of(&root.join(path)), "text": text});
         client.tell("textDocument/didOpen", json!({"textDocument": document}));
+    }
+
+    programs.iter().map(|dir| rows(&mut client, dir)).collect()
+}
+
+/// The rows of the program in `dir`, whose documents `client` has open.
+fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
+    let program: Value = serde_json::from_str(&fs::read_to_string(dir.join("program.json"))?)?;
+    let root = client.names.root.clone();
+    let main = text(&program["document"]);
+    client.names.document = main.clone();
+    let of_go = |kind: &str| -> Result<Vec<Value>, Failed> {
+        let path = dir.join(format!("{kind}.jsonl"));
+        if !path.exists() {
+            return Ok(Vec::new());
+        }
+        let rows = fs::read_to_string(path)?;
+        let rows = rows.lines().map(serde_json::from_str);
+        Ok(rows.collect::<Result<_, _>>()?)
+    };
+    if let (Some(text), Some(sum)) = (client.names.open.get(&main), program["sha256"].as_str()) {
+        let own = nomi_crypto::sha256(text.as_bytes()).into_iter();
+        if own.map(|x| format!("{x:02x}")).collect::<String>() != sum {
+            return Err("the export is of another source tree".into());
+        }
     }
 
     let mut out = Ran {
@@ -242,8 +297,18 @@ fn run(dir: &Path, temp: &Path, library: &Arc<Library>) -> Result<Ran, Failed> {
             };
             let at = row["at"].as_str().or(row["query"].as_str());
             let name = at.map_or(kind.to_string(), |x| format!("{kind} {x:?}"));
-            out.rows.push(Row { kind, name, why });
+            out.rows.push(Row {
+                kind,
+                name,
+                why,
+                count: 1,
+            });
         }
+    }
+    for (kind, method) in PLACES {
+        let id = out.id.clone();
+        out.rows
+            .extend(places::ask(client, &id, (kind, method), of_go(kind)?)?);
     }
     for row in of_go("diagnostics")? {
         let path = row["at"].as_str().unwrap_or(&main).to_string();
@@ -269,7 +334,12 @@ fn run(dir: &Path, temp: &Path, library: &Arc<Library>) -> Result<Ran, Failed> {
                 Some(at) => format!("{kind} {at:?}"),
                 None => kind.to_string(),
             };
-            out.rows.push(Row { kind, name, why });
+            out.rows.push(Row {
+                kind,
+                name,
+                why,
+                count: 1,
+            });
         }
     }
     Ok(out)
@@ -406,12 +476,18 @@ impl Client {
     }
 
     fn ask(&mut self, method: &str, params: Value) -> Result<Value, Failed> {
+        let answer = self.asked(method, params)?;
+        answer.map_err(|error| format!("{method}: {error}").into())
+    }
+
+    /// What the server answers, or its error.
+    fn asked(&mut self, method: &str, params: Value) -> Result<Result<Value, Value>, Failed> {
         self.server.handle(rpc::request("asked", method, params));
-        let said = self.next(|x| x["id"] == "asked")?;
-        match said.get("error") {
-            Some(error) => Err(format!("{method}: {error}").into()),
-            None => Ok(said["result"].clone()),
-        }
+        let mut said = self.next(|x| x["id"] == "asked")?;
+        Ok(match said.get("error") {
+            Some(error) => Err(error.clone()),
+            None => Ok(said["result"].take()),
+        })
     }
 
     /// What is first published for `uri`.
@@ -443,6 +519,8 @@ struct Names {
     /// The file whose places are written without it.
     document: String,
     open: BTreeMap<String, String>,
+    texts: RefCell<HashMap<String, Rc<Text>>>,
+    repository: PathBuf,
 }
 
 impl Names {
@@ -451,13 +529,12 @@ impl Names {
             return Value::Null;
         };
         let text = self.text(path);
-        let lines = Lines::new(&text);
-        let range = |x: &Value| Value::from(written(&lines, x));
+        let range = |x: &Value| Value::from(text.written(x));
         let symbol = |x: &Value| {
             let uri = x["location"]["uri"].as_str().unwrap_or_default();
             let file = self.file(uri);
             let text = self.text(&file);
-            let at = written(&Lines::new(&text), &x["location"]["range"]);
+            let at = text.written(&x["location"]["range"]);
             json!({"name": x["name"], "kind": x["kind"], "at": format!("{file}:{at}")})
         };
         let one = |x: &Value| match kind {
@@ -477,7 +554,7 @@ impl Names {
                 json!([range(&x["range"]), self.file(target)])
             }
             "formatting" => {
-                let range = written(&lines, &x["range"]);
+                let range = text.written(&x["range"]);
                 let place = match path == self.document {
                     true => range,
                     false => format!("{path}:{range}"),
@@ -501,35 +578,55 @@ impl Names {
         items.iter().map(one).collect()
     }
 
-    fn related(&self, path: &str, x: &Value) -> Value {
-        let location = &x["location"];
+    /// `12:8-12:13` in the file at `path`, and after its name in another.
+    fn place(&self, path: &str, location: &Value) -> String {
         let file = self.file(location["uri"].as_str().unwrap_or_default());
-        let text = match file.strip_prefix("<std>/") {
-            Some(name) => fs::read_to_string(repository().join("std").join(name)),
-            None => Ok(self.text(&file)),
-        };
-        let text = text.unwrap_or_default();
-        let at = written(&Lines::new(&text), &location["range"]);
-        let place = match file == path {
+        let at = self.text(&file).written(&location["range"]);
+        match file == path {
             true => at,
             false => format!("{file}:{at}"),
-        };
-        json!([place, x["message"]])
+        }
     }
 
-    fn text(&self, path: &str) -> String {
-        let read = || fs::read_to_string(self.root.join(path)).unwrap_or_default();
-        self.open.get(path).cloned().unwrap_or_else(read)
+    fn related(&self, path: &str, x: &Value) -> Value {
+        json!([self.place(path, &x["location"]), x["message"]])
+    }
+
+    /// The text of a file, which is read once.
+    fn text(&self, path: &str) -> Rc<Text> {
+        if let Some(text) = self.texts.borrow().get(path) {
+            return text.clone();
+        }
+        let read = |x: PathBuf| fs::read_to_string(x).unwrap_or_default();
+        let text = Rc::new(Text::new(match self.open.get(path) {
+            Some(text) => text.clone(),
+            None => read(self.path(path)),
+        }));
+        self.texts
+            .borrow_mut()
+            .insert(path.to_string(), text.clone());
+        text
+    }
+
+    /// The file that the export calls `name`.
+    fn path(&self, name: &str) -> PathBuf {
+        if let Some(name) = name.strip_prefix("<std>/") {
+            return self.repository.join("std").join(name);
+        }
+        match name.strip_prefix("<root>/") {
+            Some(name) => self.repository.join(name),
+            None => self.root.join(name),
+        }
     }
 
     /// What the export calls the file at `uri`.
     fn file(&self, uri: &str) -> String {
         let path = uri::path(uri).unwrap_or_default();
-        let repository = repository();
+        let repository = &self.repository;
         for (root, name) in [
             (&self.root, ""),
             (&repository.join("std"), "<std>/"),
-            (&repository, "<root>/"),
+            (repository, "<root>/"),
         ] {
             if let Ok(below) = path.strip_prefix(root) {
                 return format!("{name}{}", below.display());
@@ -556,16 +653,56 @@ fn outlined(symbol: &Value, range: &impl Fn(&Value) -> Value) -> Value {
     json!(out)
 }
 
-/// `12:8-12:13`
-fn written(lines: &Lines, range: &Value) -> String {
-    let place = |x: &Value| {
-        let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
-        let at = Position {
-            line: number(&x["line"]),
-            character: number(&x["character"]),
+/// A text, with where each of its lines starts.
+struct Text {
+    text: String,
+    starts: Vec<usize>,
+}
+
+impl Deref for Text {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.text
+    }
+}
+
+impl Text {
+    fn new(text: String) -> Text {
+        let ends = text.match_indices('\n').map(|x| x.0 + 1);
+        let starts = std::iter::once(0).chain(ends).collect();
+        Text { text, starts }
+    }
+
+    /// The line `n`, from 1, without its line feed.
+    fn line(&self, n: usize) -> &str {
+        let start = |n: usize| self.starts.get(n).copied();
+        let from = n.checked_sub(1).and_then(start);
+        let from = from.unwrap_or(self.text.len());
+        let end = start(n).map_or(self.text.len(), |x| x - 1);
+        &self.text[from..end.max(from)]
+    }
+
+    /// The position of `pos`. A line is a text of its own to it.
+    fn position(&self, pos: Pos) -> Position {
+        let line = Lines::new(self.line(pos.line as usize));
+        let at = line.position(Pos::new(1, pos.col));
+        let line = pos.line.saturating_sub(1);
+        Position { line, ..at }
+    }
+
+    /// `12:8-12:13`
+    fn written(&self, range: &Value) -> String {
+        let place = |x: &Value| {
+            let number = |x: &Value| x.as_u64().unwrap_or_default() as u32;
+            let line = number(&x["line"]) + 1;
+            let at = Position {
+                line: 0,
+                character: number(&x["character"]),
+            };
+            let at = Lines::new(self.line(line as usize)).pos(at);
+            format!("{line}:{}", at.col)
         };
-        let Pos { line, col } = lines.pos(at);
-        format!("{line}:{col}")
-    };
-    format!("{}-{}", place(&range["start"]), place(&range["end"]))
+        format!("{}-{}", place(&range["start"]), place(&range["end"]))
+    }
 }

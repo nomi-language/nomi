@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use super::{edit, fetch, reselect, Session};
 use crate::manifest::{self, Needs, Requirement};
 use crate::paths::{absolute, below, from_to, names};
+use crate::problem::listed;
 use crate::version::{compare, is_version, line_rule};
 use crate::workspace::{self, Workspace};
 
@@ -160,13 +161,14 @@ impl Command<'_> {
     /// The project, when it is a package, whose manifest the command edits.
     fn package(&self) -> Result<PathBuf, String> {
         let root = self.project(".")?;
-        let found = Workspace::at(&root, &self.session.settings);
-        let Some(found) = found.map_err(|why| self.failed(why))? else {
-            return Ok(root);
-        };
-        let members: Vec<_> = found.members.iter().map(|x| self.shown(x)).collect();
-        let (name, root) = (self.name, self.shown(&root));
-        Err(self.failed(format!("{root} is a workspace's root, which is not a package; run nomi {name} in the member whose nomi.toml it changes: {}", listed(&members))))
+        let instead = format!(
+            "run nomi {} in the member whose nomi.toml it changes",
+            self.name
+        );
+        let shown = |x: &Path| self.shown(x);
+        let refused = Workspace::refuse_root(&root, &self.session.settings, &instead, &shown);
+        refused.map_err(|why| self.failed(why))?;
+        Ok(root)
     }
 
     fn fetch(&self, dir: &str, is_reselecting: bool) -> Result<Done, String> {
@@ -368,13 +370,14 @@ impl Command<'_> {
             "latest",
             "reached",
         ]
-        .map(String::from)];
+        .map(String::from)
+        .to_vec()];
         rows.extend(behind.into_iter().map(|x| {
             let reached = match x.via.is_empty() {
                 true => "direct".to_string(),
                 false => format!("through {}", listed(&x.via)),
             };
-            [x.repo, x.version, x.in_line, x.newest, reached]
+            vec![x.repo, x.version, x.in_line, x.newest, reached]
         }));
         let text = match rows.len() {
             1 => "every repository of the build is at its latest release\n".to_string(),
@@ -388,17 +391,24 @@ impl Command<'_> {
     }
 }
 
-/// The rows with each column as wide as its widest text and two blanks more,
-/// but for the last.
-fn columns(rows: &[[String; 5]]) -> String {
-    let width = |at: usize| { rows.iter() }.map(|x| x[at].chars().count()).max();
-    let widths = [0, 1, 2, 3].map(|x| width(x).unwrap_or(0) + 2);
+/// The rows as lines. Each text but a row's last is as wide as the widest in
+/// its column, and two blanks more. A column goes on only for as long as each
+/// row has a text after the one in it.
+pub fn columns(rows: &[Vec<String>]) -> String {
     let mut out = String::new();
-    for row in rows {
-        for (text, width) in row.iter().zip(widths) {
+    for (at, row) in rows.iter().enumerate() {
+        let Some((last, texts)) = row.split_last() else {
+            continue;
+        };
+        for (column, text) in texts.iter().enumerate() {
+            let is_in = |x: &&Vec<String>| x.len() > column + 1;
+            let above = rows[..at].iter().rev().take_while(is_in);
+            let of_column = above.chain(rows[at..].iter().take_while(is_in));
+            let width = of_column.map(|x| x[column].chars().count()).max();
+            let width = width.unwrap_or_default() + 2;
             out += &format!("{text:width$}");
         }
-        out += &format!("{}\n", row[4]);
+        out += &format!("{last}\n");
     }
     out
 }
@@ -410,14 +420,6 @@ fn is_directory(arg: &str) -> bool {
     matches!(arg, "." | "..")
         || Path::new(arg).is_absolute()
         || starts.iter().any(|x| arg.starts_with(x))
-}
-
-fn listed(names: &[String]) -> String {
-    match names {
-        [] => "nothing".to_string(),
-        [one] => one.clone(),
-        [more @ .., last] => format!("{} and {last}", more.join(", ")),
-    }
 }
 
 fn plural(count: usize) -> &'static str {

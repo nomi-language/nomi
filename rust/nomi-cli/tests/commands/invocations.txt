@@ -18,6 +18,124 @@ test -h
 help nothing
 nothing
 --nothing
+help
+--help
+-h
+help help
+help run test
+help new
+help init
+help version
+help cache
+help types
+help upgrade
+upgrade --nothing
+
+# version.
+version
+--version
+version --help
+version --nothing
+version one two
+
+# new and init, which start a project.
+new
+new --help
+new --force hello
+new hello
+new hello && run hello
+new hello && check hello
+new hello place
+new hello here/and/there
+new hello one
+new hello notes.txt
+new hello bare
+new Hello
+new std
+new 1st
+new github.com/example/hello
+new hello place more
+in many: new c
+in many: new c d/c
+in many: new a
+in many: new c .
+in many_crlf: new c
+in many_listed: new c
+in many_listed: new old
+init
+init --help
+init --force
+init hello
+init hello more
+init Hello
+in one: init one
+in bare: init
+in bare: init bare
+in tooled: init tooled
+in many: init many
+in many: new c && init many
+in empty: init empty && run
+
+# types.
+types
+types --help
+types --nothing
+types -o
+types nowhere
+types notes.txt
+types empty
+types hello.nomi
+types refused.nomi
+types torn.nomi
+types one
+in many: types
+in many: types a
+types many
+in typed: types kinds.nomi
+in typed: types main.nomi kinds.nomi
+in typed: types kinds.nomi -o kinds.d.ts
+in typed: types . -o=nowhere/kinds.d.ts
+types untyped/shapes.nomi
+types untyped/users/account.nomi untyped/teams
+in torn_files: types main.nomi
+types untyped
+types --offline needing
+repository: types std/json.nomi
+repository: types cmd/nomi/testdata/types/shop
+repository: types cmd/nomi/testdata/types/shop/models.nomi cmd/nomi/testdata/types/shop/api
+repository: types cmd/nomi/testdata/types/shop/requests.nomi
+repository: types cmd/nomi/testdata/types/shop/views/plain.nomi
+repository: types cmd/nomi/testdata/types/shop/views/hidden.nomi
+
+# cache.
+cache
+cache --help
+cache nothing
+cache clean nothing
+cache prune nothing
+cache clean std more
+cache --all
+NOMI_ARTIFACT_CACHE=caches/artifacts NOMI_PACKAGE_CACHE=caches/packages NOMI_RUNNER_CACHE_ROOT=caches/runners NOMI_STD_CACHE_ROOT=caches/std cache
+NOMI_ARTIFACT_CACHE=caches/artifacts NOMI_PACKAGE_CACHE=caches/packages NOMI_RUNNER_CACHE_ROOT=caches/runners NOMI_STD_CACHE_ROOT=caches/std cache clean
+NOMI_ARTIFACT_CACHE=caches/artifacts NOMI_PACKAGE_CACHE=caches/packages NOMI_RUNNER_CACHE_ROOT=caches/runners NOMI_STD_CACHE_ROOT=caches/std cache prune
+NOMI_ARTIFACT_CACHE=caches/artifacts cache clean artifacts
+NOMI_ARTIFACT_CACHE=caches/artifacts cache prune artifacts
+NOMI_PACKAGE_CACHE=caches/packages cache clean packages
+NOMI_PACKAGE_CACHE=caches/packages cache prune packages
+NOMI_RUNNER_CACHE_ROOT=caches/runners cache clean runners
+NOMI_RUNNER_CACHE_ROOT=caches/runners cache prune runners
+NOMI_RUNNER_CACHE_ROOT=caches/runners NOMI_RUNNER_CACHE_MAX_ENTRIES=0 cache prune runners
+NOMI_STD_CACHE_ROOT=caches/std cache clean std
+NOMI_STD_CACHE_ROOT=caches/std cache prune std
+NOMI_ARTIFACT_CACHE=one cache clean artifacts
+NOMI_PACKAGE_CACHE=one cache clean
+NOMI_RUNNER_CACHE_ROOT=bare cache prune runners
+NOMI_STD_CACHE_ROOT=caches cache clean std
+NOMI_PACKAGE_CACHE=notes.txt cache
+NOMI_PACKAGE_CACHE=notes.txt cache clean packages
+NOMI_PACKAGE_CACHE=nowhere cache prune packages
+cache prune
+cache clean
 
 # test: chapters, std modules and fixtures of this repository.
 repository: test tests/02-testing

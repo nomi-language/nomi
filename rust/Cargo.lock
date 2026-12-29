@@ -998,6 +998,8 @@ dependencies = [
 name = "nomi-cli"
 version = "0.0.0"
 dependencies = [
+ "nomi-build",
+ "nomi-check",
  "nomi-compile",
  "nomi-dap",
  "nomi-host",
@@ -1153,6 +1155,7 @@ dependencies = [
  "nomi-crypto",
  "nomi-format",
  "nomi-project",
+ "nomi-query",
  "nomi-syntax",
  "serde_json",
 ]

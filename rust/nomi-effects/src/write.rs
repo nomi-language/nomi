@@ -7,14 +7,13 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use nomi_project::layout::{find, is_blank, is_spaced, kept, line, whole, Key, Run, Table};
+use nomi_project::layout::{find, is_blank, is_spaced, kept, line, list, whole, with_list, Table};
 use nomi_project::manifest::{Effects, Manifest, Requirement};
 use nomi_project::packages::table;
 use nomi_project::Settings;
 use nomi_text::quote::quote;
 
-use crate::lists::{changes, quoted};
-use crate::names::WIDTH;
+use crate::lists::changes;
 
 /// A key of a table, with the names that its list has now and had.
 struct Row {
@@ -212,61 +211,16 @@ fn table_lines(lines: &[&str], at: Option<&Table>, header: String, rows: &[Row])
         if row.is_kept || is_same(&row.was, &row.names) {
             return Some(whole(lines, run.lines.clone()));
         }
-        Some(value_lines(lines, run, key, row))
+        Some(with_list(lines, run, &row.was, &row.names))
     }));
     let added = rows
         .iter()
         .filter(|x| !x.is_kept && !there.contains(&x.path));
     let added: Vec<_> = added
-        .flat_map(|x| list_lines(&format!("{} = ", x.text), &x.names, ""))
+        .flat_map(|x| list(&format!("{} = ", x.text), &x.names, ""))
         .collect();
     if is_spaced(lines, body) && !added.is_empty() && out.len() > 1 {
         out.push(String::new());
     }
     [out, added].concat()
-}
-
-/// The lines of a key with another list. One that has a line for each element
-/// keeps those that stay, with their comments, and gets the others at its end.
-/// Any other is written whole.
-fn value_lines(lines: &[&str], run: &Run, key: &Key, row: &Row) -> Vec<String> {
-    let mut out = whole(lines, run.lines.start..key.line);
-    let added = row.names.iter().filter(|x| !row.was.contains(x));
-    let (first, last) = (line(lines, key.line), line(lines, run.lines.end - 1));
-    if let Some(elements) = &key.elements {
-        let mut indent = "    ";
-        out.push(first.to_string());
-        out.extend(kept(lines, elements, &mut |run, key| {
-            if !key.names.iter().all(|x| row.names.contains(x)) {
-                return None;
-            }
-            indent = &lines[key.line][..key.value.start];
-            Some(whole(lines, run.lines.clone()))
-        }));
-        out.extend(added.map(|x| format!("{indent}{},", quote(x.as_bytes()))));
-        out.push(last.to_string());
-        return out;
-    }
-    let names = row.was.iter().filter(|x| row.names.contains(x));
-    let names: Vec<String> = names.chain(added).cloned().collect();
-    let (before, after) = (&first[..key.value.start], &last[key.value.end..]);
-    out.extend(list_lines(before, &names, after));
-    out
-}
-
-/// A list between `before` and `after`: on one line where it fits, or else
-/// with each name on its own, and `after` on the first.
-fn list_lines(before: &str, names: &[String], after: &str) -> Vec<String> {
-    let one = format!("{before}[{}]{after}", quoted(names));
-    if one.len() <= WIDTH || names.len() < 2 {
-        return vec![one];
-    }
-    let mut out = vec![format!("{before}[{after}")];
-    out.extend(
-        names
-            .iter()
-            .map(|x| format!("    {},", quote(x.as_bytes()))),
-    );
-    out.push("]".to_string());
-    out
 }

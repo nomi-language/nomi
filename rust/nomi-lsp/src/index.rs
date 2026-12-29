@@ -125,7 +125,7 @@ fn has(name: &str, query: &[char]) -> bool {
 
 /// The files of Nomi below `folder`, but for those of [`is_skipped`]
 /// directories and of a standard library.
-fn files(folder: &Path) -> Vec<PathBuf> {
+pub fn files(folder: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let mut work = vec![folder.to_path_buf()];
     while let Some(dir) = work.pop() {
