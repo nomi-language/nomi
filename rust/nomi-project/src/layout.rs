@@ -128,7 +128,10 @@ fn runs(lines: &[&str], of: Range<usize>, is_list: bool) -> Option<Vec<Run>> {
 /// The text that is alone on `line`, the one at `at`, with its comma.
 fn element(line: &str, at: usize) -> Option<Key> {
     let start = line.len() - line.trim_start_matches([' ', '\t']).len();
-    let quote = line[start..].chars().next().filter(|x| ['"', '\''].contains(x))?;
+    let quote = line[start..]
+        .chars()
+        .next()
+        .filter(|x| ['"', '\''].contains(x))?;
     let mut end = None;
     let mut chars = line[start + 1..].char_indices();
     while let Some((x, c)) = chars.next() {

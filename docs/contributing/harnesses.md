@@ -1223,12 +1223,14 @@ Three tests in `rust/nomi-effects/tests/go/` compare it with Go:
 `TestEffectsExport` (`internal/vm/effects_export_test.go`) writes the first two.
 `TestEffectsReportExport` (`cmd/nomi/effects_export_test.go`) writes the last,
 for the packages under `lib/` and `tests/`, with lists that allow nothing too,
-and for the projects in `cmd/nomi/testdata/effects_projects.txt`. A new rule for
+for one in four of the single files under `tests/`, and for the projects in `cmd/nomi/testdata/effects_projects.txt`. A new rule for
 the lists gets a project there: `=== <name>`, and `--- <path>` before each file.
 
 Where the instances of a generic function hold one call, Go takes the way to it
 from any of them (`rust/go-defects.md`). So the export has every such way, and
-the test takes each for the first.
+the test takes each for the first. It also leaves the type arguments out of
+both sides' function names, since Go's builder writes `Rows<Order>.fold` where
+`nomi-build` writes `Rows.fold`.
 
 All paths are absolute, and without the variables each test checks nothing. The
 images are those that `TestIRImage_Export` writes ("The builder"):

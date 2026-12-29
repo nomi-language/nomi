@@ -9,8 +9,8 @@ use std::sync::Mutex;
 
 use nomi_check::source::Sources;
 use nomi_compile::effects::report as printed;
-use nomi_compile::std::locale_data;
 use nomi_compile::lines;
+use nomi_compile::std::locale_data;
 use nomi_effects::report::Mode;
 use nomi_effects::{dependency, report, Reach};
 use nomi_project::Settings;
@@ -285,14 +285,12 @@ fn reports_are_go_s() {
     let workers = std::thread::available_parallelism().map_or(4, |x| x.get());
     std::thread::scope(|scope| {
         for _ in 0..workers {
-            let work = || {
-                loop {
-                    let at = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(one) = all.get(at) else { return };
-                    let mut one = Project::new(one, &export);
-                    *reached[at].lock().unwrap() = Some(one.compare(&std));
-                    rows.lock().unwrap().append(&mut one.rows);
-                }
+            let work = || loop {
+                let at = next.fetch_add(1, Ordering::Relaxed);
+                let Some(one) = all.get(at) else { return };
+                let mut one = Project::new(one, &export);
+                *reached[at].lock().unwrap() = Some(one.compare(&std));
+                rows.lock().unwrap().append(&mut one.rows);
             };
             // A program can nest deeper than a thread's own stack holds.
             let of = std::thread::Builder::new().stack_size(256 << 20);

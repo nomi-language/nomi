@@ -130,7 +130,10 @@ fn answer(image: &Image) -> Vec<String> {
             continue;
         }
         let found = Evaluation::of(image, &[func]);
-        let is_whole = !found.effects.iter().any(|x| x.contains(" cannot run here ("));
+        let is_whole = !found
+            .effects
+            .iter()
+            .any(|x| x.contains(" cannot run here ("));
         if let Some(why) = found.refusal().filter(|_| is_whole) {
             row(&["refusal", &name(func), &why]);
         }

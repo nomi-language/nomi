@@ -67,7 +67,10 @@ impl<'a> Held<'a> {
     pub fn program(&self) -> nomi_effects::Program<'_> {
         let paths = self.loaded.paths.iter();
         let named = |(file, path): (&FileId, &std::path::PathBuf)| {
-            (name_of(&self.loaded.sources, self.names, *file), path.clone())
+            (
+                name_of(&self.loaded.sources, self.names, *file),
+                path.clone(),
+            )
         };
         let manifest = self.project.own().manifest.as_ref();
         let name = manifest.map(|x| x.name.clone()).filter(|x| !x.is_empty());
@@ -169,11 +172,7 @@ impl Held<'_> {
     }
 
     /// Of a run of the tests whose names `is_taken` takes.
-    pub fn refused_by_tests(
-        &self,
-        image: &Image,
-        is_taken: &dyn Fn(&str) -> bool,
-    ) -> Vec<Report> {
+    pub fn refused_by_tests(&self, image: &Image, is_taken: &dyn Fn(&str) -> bool) -> Vec<Report> {
         let refused = self.refused(image, From::Tests(is_taken));
         reports(refused.map(|x| x.asked()))
     }
@@ -199,6 +198,9 @@ fn reports(all: Option<Vec<Diagnostic>>) -> Vec<Report> {
 /// A line and a column, both from 1.
 type At = (i32, i32);
 
+/// Where each call of a file has its callee, by the call's place.
+type Callees = HashMap<At, Option<At>>;
+
 /// What a refusal reads of the program's text, by what the image calls each
 /// file.
 struct Text<'a> {
@@ -208,7 +210,7 @@ struct Text<'a> {
     public: HashSet<Place>,
     /// The calls of each file that was asked of: where each is, and where what
     /// it calls starts.
-    callees: RefCell<HashMap<FileId, Rc<HashMap<At, Option<At>>>>>,
+    callees: RefCell<HashMap<FileId, Rc<Callees>>>,
 }
 
 fn at(pos: Pos) -> At {
@@ -282,7 +284,7 @@ impl<'a> Text<'a> {
         self.public.contains(&Place { file, line, col })
     }
 
-    fn callees(&self, file: FileId) -> Rc<HashMap<At, Option<At>>> {
+    fn callees(&self, file: FileId) -> Rc<Callees> {
         let mut all = self.callees.borrow_mut();
         let make = || {
             let mut out = HashMap::new();

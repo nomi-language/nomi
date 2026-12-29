@@ -182,9 +182,7 @@ pub fn tightest(
             let home = &call.home;
             if home.package.is_empty() {
                 add(&mut own);
-                held.as_mut()
-                    .and_then(|x| x.get_mut(&home.import))
-                    .map(add);
+                held.as_mut().and_then(|x| x.get_mut(&home.import)).map(add);
             } else {
                 add(&mut deps);
                 for key in &home.through {

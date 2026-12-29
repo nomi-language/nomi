@@ -162,7 +162,9 @@ impl Reach {
         let from = [&self.project].into_iter().chain(&self.packages);
         let from: Vec<&str> = from.map(String::as_str).collect();
         let from = from.join(", ");
-        Err(format!("{lacks}; it has {has}, and its code comes from {from}"))
+        Err(format!(
+            "{lacks}; it has {has}, and its code comes from {from}"
+        ))
     }
 
     /// What `nomi effects --why` prints of `all`, which are for `name`.

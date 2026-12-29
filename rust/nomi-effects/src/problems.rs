@@ -110,8 +110,13 @@ impl Program<'_> {
         let is_missing = |x: &String| !of.entries.contains_key(x) && self.declared(x).is_none();
         let missing = self.entries().into_iter().filter(is_missing);
         for key in missing.filter(|_| of.entries_required) {
-            let line = of_key(&found.text, &["effects", "dependencies", "entries_required"]);
-            let what = format!("[{table}] entries_required: the [dependencies] entry {key} has no effects key");
+            let line = of_key(
+                &found.text,
+                &["effects", "dependencies", "entries_required"],
+            );
+            let what = format!(
+                "[{table}] entries_required: the [dependencies] entry {key} has no effects key"
+            );
             let hint = format!("add effects = [...] to {key} under [dependencies] in nomi.toml, or give {key} an [effects.self] table in its own nomi.toml");
             found.add(line, what, hint);
         }
@@ -143,9 +148,8 @@ impl Program<'_> {
                 ),
             };
             let line = of_key(&found.text, &path);
-            let what = format!(
-                "[effects.self.modules] names {key}, which is no module of this project"
-            );
+            let what =
+                format!("[effects.self.modules] names {key}, which is no module of this project");
             found.add(line, what, hint);
         }
         let has = |x: &String| own.modules.as_ref().is_some_and(|y| y.contains_key(x));
@@ -174,7 +178,8 @@ fn add_modules(root: &Path, dir: &Path, out: &mut BTreeSet<String>) {
         let (path, name) = (entry.path(), entry.file_name());
         let name = name.to_string_lossy();
         if entry.file_type().is_ok_and(|x| x.is_dir()) {
-            let is_out = name.starts_with(['.', '_']) || ["testdata", "node_modules"].contains(&&*name);
+            let is_out =
+                name.starts_with(['.', '_']) || ["testdata", "node_modules"].contains(&&*name);
             if !is_out && !path.join(FILE).is_file() {
                 add_modules(root, &path, out);
             }

@@ -352,6 +352,9 @@ No crate has a place for the rest yet:
   name, line, column and effect. So the calls at `lib.nomi:3:5` of two packages
   are reported as the first. They should be told apart by the whole path.
   (`Charged::key`)
+- **`nomi effects --tree` counts a `boot` and its failure as tests.** A file that
+  tests boot from is headed `background.nomi: 2 tests`, though it has no test.
+  It should name the boot without a count.
 - **An effect of a `noun` or a phrase is reported at line 1073889280.** The
   checker makes a call for the declaration, at a line that no file has, and the
   refusal of `std::phrase` is printed there. It should be at the declaration.

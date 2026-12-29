@@ -185,11 +185,7 @@ fn count(n: usize, one: &str, many: &str) -> String {
 }
 
 fn pure(n: usize) -> String {
-    count(
-        n,
-        "function with no effects",
-        "functions with no effects",
-    )
+    count(n, "function with no effects", "functions with no effects")
 }
 
 impl Root {
@@ -393,7 +389,8 @@ impl<'t> Lines<'t> {
             self.chain(step, head, &prefix);
         }
         if node.pure > 0 {
-            self.lines.push((next().0 + &pure(node.pure), String::new()));
+            self.lines
+                .push((next().0 + &pure(node.pure), String::new()));
         }
     }
 

@@ -150,11 +150,16 @@ impl Program<'_> {
     /// held to a list.
     pub(crate) fn undetermined(&self, all: &[Undetermined]) -> Vec<Diagnostic> {
         let is_held = self.lists().is_some_and(|x| x.own.is_some());
-        let all = all.iter().filter(|x| is_held && self.syntax.is_public(&x.at));
+        let all = all
+            .iter()
+            .filter(|x| is_held && self.syntax.is_public(&x.at));
         let error = |x: &Undetermined| {
             let name = &x.name;
             let message = format!("the effects of `{name}` for every type it may be called at are not known, so [effects.self] cannot hold it");
-            let why = format!("its body, with its type parameters held as their bounds, does not lower: {}", x.why);
+            let why = format!(
+                "its body, with its type parameters held as their bounds, does not lower: {}",
+                x.why
+            );
             let other = "a call that gives it types is checked at those types".to_string();
             Diagnostic {
                 code: "effects-not-determined",
@@ -168,12 +173,14 @@ impl Program<'_> {
     fn error(&self, x: &Refusal, walk: &Walked) -> Diagnostic {
         let (name, package) = (&x.call.name, &x.call.home.package);
         let entry = x.entry.as_deref().unwrap_or_default();
-        let say = |who: &str, holder: &str, them: &str| message(who, name, holder, them, &x.allowed);
+        let say =
+            |who: &str, holder: &str, them: &str| message(who, name, holder, them, &x.allowed);
         let of_package = format!("{package} has");
         let (list, message) = match (x.list, &x.entry) {
-            (List::Own, _) if x.is_tests => {
-                (OWN, say("this package's tests have", "[effects.self]", " them"))
-            }
+            (List::Own, _) if x.is_tests => (
+                OWN,
+                say("this package's tests have", "[effects.self]", " them"),
+            ),
             (List::Own, _) => {
                 let who = "this package's own code has";
                 (OWN, say(who, "[effects.self]", " it"))

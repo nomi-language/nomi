@@ -392,7 +392,6 @@ impl<'i> Walk<'i> {
         let kind = self.kinds.get(&func)?;
         Some((*kind, self.parents.get(&func).copied()))
     }
-
 }
 
 impl<'i> Linked<'i> {

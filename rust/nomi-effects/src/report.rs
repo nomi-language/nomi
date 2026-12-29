@@ -304,8 +304,14 @@ impl Report<'_> {
                 };
                 if problems.is_empty() {
                     out += &match self.of.refused(lists).len() {
-                        0 => "nomi check passes; an unused name allows an effect nothing here has\n".to_string(),
-                        n => format!("nomi check refuses {}; nomi effects --write writes {what}\n", calls(n)),
+                        0 => {
+                            "nomi check passes; an unused name allows an effect nothing here has\n"
+                                .to_string()
+                        }
+                        n => format!(
+                            "nomi check refuses {}; nomi effects --write writes {what}\n",
+                            calls(n)
+                        ),
                     };
                 }
                 out

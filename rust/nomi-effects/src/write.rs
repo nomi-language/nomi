@@ -109,7 +109,9 @@ fn with_entries(
     let of = of.map_or([&none, &none], |x| [&x.entries, &x.entries_in_tests]);
     let is_there = |key: &&String| was.iter().any(|x| x.name == **key);
     if let Some(key) = of.iter().flat_map(|x| x.keys()).find(|x| !is_there(x)) {
-        return Err(format!("[dependencies] has no entry {key} to hold its effects; add it with nomi add"));
+        return Err(format!(
+            "[dependencies] has no entry {key} to hold its effects; add it with nomi add"
+        ));
     }
     let set = |list: &BTreeMap<String, Vec<String>>, key: &str, had: &Option<Vec<String>>| {
         let names = list.get(key)?;
@@ -212,7 +214,9 @@ fn table_lines(lines: &[&str], at: Option<&Table>, header: String, rows: &[Row])
         }
         Some(value_lines(lines, run, key, row))
     }));
-    let added = rows.iter().filter(|x| !x.is_kept && !there.contains(&x.path));
+    let added = rows
+        .iter()
+        .filter(|x| !x.is_kept && !there.contains(&x.path));
     let added: Vec<_> = added
         .flat_map(|x| list_lines(&format!("{} = ", x.text), &x.names, ""))
         .collect();
