@@ -155,9 +155,6 @@ fn literal_errors(id: &str, dir: &Path, whole: bool) -> Result<Option<Errors>, S
         return Ok(None);
     }
     let (sources, names, manifest) = program(dir)?;
-    // TEMP
-    let mark = Path::new("/private/tmp/claude-501/-Users-davidbaldwin-Personal-projects-nomi-main/78f86e33-1771-4b49-97e6-806e3cf43fd6/scratchpad/lits/ids").join(id.replace('/', "_"));
-    std::fs::write(&mark, "").unwrap();
     let paths = names.iter();
     let paths = paths.map(|(&file, x)| (file, x.trim_start_matches("<root>/").to_string()));
     let paths = paths.collect();
@@ -175,7 +172,6 @@ fn literal_errors(id: &str, dir: &Path, whole: bool) -> Result<Option<Errors>, S
         Err(Refused::Builder(_)) => return Ok(None),
         Err(Refused::Checker(all)) => all,
     };
-    std::fs::remove_file(&mark).unwrap(); // TEMP
     let own = own.iter().map(|x| {
         format!(
             "{id} {}:{}:{}-{}:{} [{}] {} | {}",

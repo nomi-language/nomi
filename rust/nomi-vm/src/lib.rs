@@ -288,10 +288,8 @@
 //! A compiler has some functions of a program answer before there is a run of
 //! it: what reads a literal, and the rule of a subtype. An [`Evaluator`]
 //! (`evaluate.rs`) calls one function at a time, each in a world of its own
-//! with a number of steps. A function that comes to a call that acts on the
-//! world, or to an app field, stops there, before it does anything
-//! ([`nomi_rt::Impure`]). The two tables of `intrinsics.rs` and the kinds of
-//! [`nomi_host::HostFn`] say which calls act.
+//! with a number of steps. Its caller finds first, with `nomi-effects`, that
+//! the function has no effects.
 //!
 //! # A program that runs a program
 //!

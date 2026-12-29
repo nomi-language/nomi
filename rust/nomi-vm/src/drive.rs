@@ -201,7 +201,7 @@ impl<T: Send + 'static> Drive<T> {
         if run.era != world.era() {
             return;
         }
-        if let Err(halt @ (Halt::Unsupported(_) | Halt::Malformed(_) | Halt::Impure(_))) = ended {
+        if let Err(halt @ (Halt::Unsupported(_) | Halt::Malformed(_))) = ended {
             // The engine cannot go on, whichever task it met this in.
             return self.fail(Some(run.era), Stop::Halt(halt), held);
         }

@@ -37,8 +37,7 @@ pub fn get(url: &str, within: Duration) -> Result<Page, String> {
         }
         Err(Halt::Unsupported(why) | Halt::Malformed(why)) => Err(why),
         Err(Halt::Fault(why)) => Err(why.to_string()),
-        // No program asks, so none is tried for its values.
-        Err(Halt::Canceled | Halt::Impure(_)) => Err("canceled".into()),
+        Err(Halt::Canceled) => Err("canceled".into()),
     }
 }
 

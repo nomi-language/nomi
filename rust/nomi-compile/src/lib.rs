@@ -139,7 +139,7 @@ pub fn lower(sources: &Sources, program: Program, setting: Setting) -> Result<Co
     let name = |file: FileId| name_of(sources, setting.names, file);
     let world = World::new(sources, program, &name, setting.root).map_err(Refused::Builder)?;
     let made = nomi_build::program::image(&world).map_err(Refused::Builder)?;
-    let wrong = literals::check(&world, &made.literals, setting);
+    let wrong = literals::check(&world, &made, setting);
     if !wrong.is_empty() {
         return Err(Refused::Checker(wrong));
     }

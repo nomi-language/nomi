@@ -183,7 +183,6 @@ impl From<Halt> for Outcome {
             Halt::Malformed(what) => Outcome::MachineError(what),
             Halt::Fault(fault) => Outcome::MachineError(fault.to_string()),
             Halt::Canceled => Outcome::MachineError("a canceled main line".to_owned()),
-            Halt::Impure(_) => Outcome::MachineError("a run that only makes a value".to_owned()),
         }
     }
 }

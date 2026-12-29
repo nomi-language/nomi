@@ -12,32 +12,32 @@
 //! The program's image is as if none of this had been done. A run calls the
 //! same functions again, once for each literal, and comes to the same values.
 //!
-//! A function may take [`STEPS`] instructions. One that comes to a call that
-//! acts on the world, or to an app field, stops there and its literal is
-//! refused. Go looks for those in all that the function can reach, before it
-//! calls it, and refuses two more kinds: a call whose cost grows with its
-//! argument, and one that reads a hash, which differs between runs. Nothing
-//! looks for them here, so a rule that has one passes.
+//! No function is called that has effects, reads an app field or a hash, or
+//! calls one whose cost grows with its argument. Those are found first, in all
+//! that it can reach ([`nomi_effects::Evaluation`]), and its literal is
+//! refused, or its rule where that is declared. Any other may take [`STEPS`]
+//! instructions.
 
 mod currencies;
 mod position;
 mod subtypes;
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use nomi_build::body;
 use nomi_build::input::{Checker, Point, Ty, Type};
-use nomi_build::program::{checks, Checks, Literal};
+use nomi_build::program::{checks, Checks, Literal, Made, Missing};
 use nomi_check::arena::{DeclId, FileId, Id};
 use nomi_check::program::{Program, Shape};
 use nomi_check::render::Report;
-use nomi_image::FuncId;
+use nomi_effects::{lacks, Evaluation};
+use nomi_image::{FuncId, Image};
 use nomi_locale::Data;
 use nomi_project::Manifest;
-use nomi_rt::{Impure, RecordKind, Value};
+use nomi_rt::{RecordKind, Value};
 use nomi_syntax::token::Pos;
-use nomi_vm::{held, Evaluator, Outcome, Stopped};
+use nomi_vm::{held, Evaluator, Stopped};
 
 use crate::world::World;
 
@@ -48,6 +48,12 @@ const STEPS: u64 = 50_000_000;
 const SAID_STEPS: &str = "1000000 steps";
 
 const INVALID: &str = "invalid-literal";
+const SEEDED: &str = "seeded-hash";
+
+const SEEDED_HINT: &str =
+    "the compiler runs it once, and a hash (`Hashable.hash`, `String.hash`) is keyed by a seed \
+     each run draws, so its answer could differ when the program runs; compare the values \
+     themselves, or build a Map or Set, whose answers do not depend on the seed";
 
 const WITHOUT_APP: &str = "a literal is built when the program is checked, and an app field \
                            exists only while the program runs";
@@ -74,30 +80,37 @@ pub struct Setting<'s> {
     pub manifest: Option<&'s Manifest>,
 }
 
-/// The errors of the literals of the program that `world` is, of which its
-/// image holds `literals`.
-pub(crate) fn check(world: &World<'_>, literals: &[Literal], setting: Setting<'_>) -> Vec<Report> {
+/// The errors of the literals of the program that `world` is, and `made` its
+/// image.
+pub(crate) fn check(world: &World<'_>, made: &Made, setting: Setting<'_>) -> Vec<Report> {
     let files: Vec<FileId> = world.sources.ids().filter(|&x| world.is_own(x)).collect();
     let files: Vec<FileId> = files
         .into_iter()
         .filter(|&x| &*world.sources[x].package != "std")
         .collect();
     let mut own: Vec<(FileId, &Literal)> = Vec::new();
-    for x in literals {
+    for x in &made.literals {
         let file = files.iter().find(|&&file| world.file_id(file) == x.file);
         own.extend(file.map(|&file| (file, x)));
     }
     let entry = world.entry_file();
     own.sort_by_key(|(file, x)| (*file != entry, file.index(), x.of.whole.start));
     let sites = world.sites.held.iter();
-    let sites: Vec<u32> = sites
-        .filter(|x| files.contains(&x.file))
-        .flat_map(|x| x.made.into_iter().chain(x.rules.iter().map(|x| x.1)))
-        .collect();
+    let sites = sites.filter(|x| files.contains(&x.file));
+    let sites = sites.flat_map(|x| x.made.into_iter().chain(x.rules.iter().map(|x| x.1)));
+    let rules = {
+        let p = world.program.borrow();
+        let own = |x: &&(DeclId, _)| files.contains(&p.decls[x.0].file);
+        let rules = world.sites.ruled.iter().filter(own);
+        rules.flat_map(|x| x.1.iter().copied()).collect::<Vec<_>>()
+    };
+    let sites: Vec<u32> = sites.chain(rules).collect();
     let mut pass = Pass {
         world,
         setting,
         run: None,
+        barred: HashMap::new(),
+        rules: Vec::new(),
     };
     let mut out = Vec::new();
     if !own.is_empty() || !sites.is_empty() {
@@ -106,8 +119,16 @@ pub(crate) fn check(world: &World<'_>, literals: &[Literal], setting: Setting<'_
             image,
             literals,
             sites,
-            ..
+            gaps,
         } = checks(world, &list, &sites);
+        let called = literals.iter().filter_map(|x| x.0);
+        let called: Vec<FuncId> = called.chain(sites.values().copied()).collect();
+        let clean = Evaluation::of(&image, &called) == Evaluation::default();
+        if !clean {
+            pass.barred = pass.barred_of(&image, &called, &gaps);
+        }
+        let tries = (!clean).then_some((&image, &sites));
+        pass.rules = pass.barred_rules(&files, tries, made);
         pass.run = Evaluator::new(image, STEPS, locales(setting.manifest)).ok();
         let mut refused = HashSet::new();
         for ((file, x), funcs) in own.iter().zip(literals) {
@@ -139,14 +160,120 @@ struct Pass<'p, 'a> {
     world: &'p World<'a>,
     setting: Setting<'p>,
     run: Option<Evaluator>,
+    /// The functions that are not to be called.
+    barred: HashMap<FuncId, Unvalued>,
+    /// The types whose rule is not to be, whether or not a literal needs it.
+    rules: Vec<(DeclId, Barred)>,
+}
+
+/// Why a function gives no value.
+#[derive(Clone)]
+enum Unvalued {
+    Barred(Barred),
+    /// It failed, as this says.
+    Failed(String),
+    OverSteps,
+    /// It reaches what is not lowered, or what the engine cannot do.
+    Lacks(String),
+}
+
+/// What a function does that one called for its value may not.
+#[derive(Clone)]
+struct Barred {
+    by: By,
+    /// Each time it does.
+    list: String,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum By {
+    Effects,
+    AppFields,
+    Cost,
+    Seed,
+}
+
+impl Barred {
+    fn says(&self) -> String {
+        let list = &self.list;
+        match self.by {
+            By::Effects => format!("has effects ({list})"),
+            By::AppFields => format!("reads {list}"),
+            By::Cost => format!("calls a function whose cost grows with its argument ({list})"),
+            By::Seed => format!("reads a hash, which differs between runs ({list})"),
+        }
+    }
+
+    /// The code of an error for this, and its hint, which are `code` and
+    /// `hint` when it is no hash.
+    fn told(&self, code: &'static str, hint: Option<String>) -> (&'static str, Option<String>) {
+        match self.by {
+            By::Seed => (SEEDED, Some(SEEDED_HINT.into())),
+            _ => (code, hint),
+        }
+    }
 }
 
 impl Pass<'_, '_> {
-    fn call(&self, func: FuncId, args: Vec<Value>) -> Result<Value, Stopped> {
-        match &self.run {
-            Some(run) => run.call(func, args),
-            None => Err(Stopped::Unable(Outcome::MachineError("no image".into()))),
+    /// Those of `called` that are not to be called.
+    fn barred_of(
+        &self,
+        image: &Image,
+        called: &[FuncId],
+        gaps: &[Missing],
+    ) -> HashMap<FuncId, Unvalued> {
+        let why = |func: FuncId| {
+            if let Some(name) = lacks(image, func) {
+                let why = gaps.iter().find(|x| x.name == name);
+                let why = why.map_or("it has no body", |x| &x.why.0);
+                return Some(Unvalued::Lacks(format!("{name}: {why}")));
+            }
+            Some(Unvalued::Barred(
+                self.barred_by(&Evaluation::of(image, &[func]))?,
+            ))
+        };
+        let all = called.iter().filter_map(|&x| Some((x, why(x)?)));
+        all.collect()
+    }
+
+    /// The first kind of thing that `found` has.
+    fn barred_by(&self, found: &Evaluation) -> Option<Barred> {
+        let joined = |all: &BTreeSet<String>| {
+            let all: Vec<&str> = all.iter().map(String::as_str).collect();
+            all.join("; ")
+        };
+        let (by, list) = match found {
+            x if !x.effects.is_empty() => (By::Effects, joined(&x.effects)),
+            x if !x.app_fields.is_empty() => {
+                let all: BTreeSet<String> =
+                    x.app_fields.iter().map(|x| self.app_field(x)).collect();
+                let all: Vec<String> = all.iter().map(|x| format!("`{x}`")).collect();
+                (By::AppFields, all.join(", "))
+            }
+            x if !x.unbounded.is_empty() => (By::Cost, joined(&x.unbounded)),
+            x if !x.seeded.is_empty() => (By::Seed, joined(&x.seeded)),
+            _ => return None,
+        };
+        Some(Barred { by, list })
+    }
+
+    /// What `func` answers, when it may be called.
+    fn value(&self, func: FuncId) -> Result<Value, Unvalued> {
+        match self.barred.get(&func) {
+            Some(why) => Err(why.clone()),
+            None => self.call(func, Vec::new()),
         }
+    }
+
+    fn call(&self, func: FuncId, args: Vec<Value>) -> Result<Value, Unvalued> {
+        let Some(run) = &self.run else {
+            return Err(Unvalued::Lacks("the engine does not load it".into()));
+        };
+        run.call(func, args).map_err(|why| match why {
+            Stopped::Failed(why) => Unvalued::Failed(why),
+            Stopped::OverBudget => Unvalued::OverSteps,
+            Stopped::Unable(why) => Unvalued::Lacks(why.end().1.unwrap_or_default()),
+        })
     }
 
     fn path(&self, file: FileId) -> String {
@@ -172,7 +299,7 @@ impl Pass<'_, '_> {
         out
     }
 
-    /// How an app field is written: after the type that declares it.
+    /// An app field after the type that declares it.
     fn app_field(&self, name: &str) -> String {
         let p = self.world.program.borrow();
         let has = |decl: &&DeclId| match p.type_decl(**decl).map(|x| &x.shape) {
@@ -180,8 +307,8 @@ impl Pass<'_, '_> {
             _ => false,
         };
         match p.apps.iter().filter(has).min_by_key(|x| x.index()) {
-            Some(&app) => format!("`{}.{name}`", p.text(p.decls[app].name)),
-            None => format!("`{name}`"),
+            Some(&app) => format!("{}.{name}", p.text(p.decls[app].name)),
+            None => name.to_string(),
         }
     }
 
@@ -195,36 +322,42 @@ impl Pass<'_, '_> {
     ) -> Option<Report> {
         let of = &*x.of;
         // One that is not lowered is reported where the program reaches it.
-        let answer = self.call(func?, Vec::new());
+        let answer = self.value(func?);
         if of.checked.is_some() {
             return self.checked_literal(file, of, answer, failure, refused);
         }
         let label = format!("typed literal {}", label(of, false));
         let place = (file, pos(of.whole.start), pos(of.whole.end));
         let invalid = |message, hint| Some(self.report(place, INVALID, message, hint));
-        let not_run = |why: String| {
+        let not_run = |code, why: String, hint: Option<String>| {
             let message = format!("{label} cannot be checked at compile time: its handler {why}");
-            let hint = format!(
-                "a typed literal without `${{...}}` slots is checked at compile time; to build \
-                 the value when the program runs, call one of `{}`'s functions instead, such as \
-                 its `parse`, and handle its result",
-                tag(of)
-            );
-            invalid(message, Some(hint))
+            Some(self.report(place, code, message, hint))
         };
+        let instead = format!(
+            "a typed literal without `${{...}}` slots is checked at compile time; to build the \
+             value when the program runs, call one of `{}`'s functions instead, such as its \
+             `parse`, and handle its result",
+            tag(of)
+        );
+        let instead = Some(instead);
         let answer = match answer {
             Ok(answer) => answer,
-            Err(Stopped::Impure(Impure::Calls { func, acts })) => {
-                return not_run(format!("has effects ({func} calls {acts})"));
+            Err(Unvalued::Barred(what)) => {
+                let mut why = what.says();
+                if what.by == By::AppFields {
+                    why = format!("{why}: {WITHOUT_APP}");
+                }
+                let (code, hint) = what.told(INVALID, instead);
+                return not_run(code, why, hint);
             }
-            Err(Stopped::Impure(Impure::Reads(name))) => {
-                return not_run(format!("reads {}: {WITHOUT_APP}", self.app_field(&name)));
+            Err(Unvalued::OverSteps) => {
+                let why = format!("did not finish within {SAID_STEPS}");
+                return not_run(INVALID, why, instead);
             }
-            Err(Stopped::OverBudget) => {
-                return not_run(format!("did not finish within {SAID_STEPS}"));
+            Err(Unvalued::Failed(why)) => {
+                return not_run(INVALID, format!("failed: {why}"), instead);
             }
-            Err(Stopped::Failed(why)) => return not_run(format!("failed: {why}")),
-            Err(Stopped::Unable(_)) => return None,
+            Err(Unvalued::Lacks(_)) => return None,
         };
         let (module, name) = self.succeeds(x.ty)?;
         let (variant, payload) = held(&answer)?;
@@ -302,7 +435,7 @@ impl Pass<'_, '_> {
         &self,
         file: FileId,
         of: &body::Literal,
-        answer: Result<Value, Stopped>,
+        answer: Result<Value, Unvalued>,
         failure: Option<FuncId>,
         refused: &mut HashSet<DeclId>,
     ) -> Option<Report> {
@@ -312,51 +445,54 @@ impl Pass<'_, '_> {
             true => format!("typed literal {}", label(of, false)),
             false => format!("`{}` literal {}", tag(of), label(of, true)),
         };
-        let at = |at: Pos, message, hint| {
-            Some(self.report((file, at, Pos::default()), INVALID, message, hint))
+        let told = |at: Pos, code, message, hint| {
+            Some(self.report((file, at, Pos::default()), code, message, hint))
         };
+        let at = |at: Pos, message| told(at, INVALID, message, None);
         let start = pos(of.whole.start);
         let not_run = |why: String| {
             let (_, name) = self.check_of(file, of)?;
-            at(
-                start,
-                format!("{label} cannot be checked: {name} {why}"),
-                None,
-            )
+            at(start, format!("{label} cannot be checked: {name} {why}"))
         };
         let answer = match answer {
             Ok(answer) => answer,
-            Err(Stopped::Unable(_)) => return None,
-            Err(Stopped::Failed(why)) => return not_run(format!("failed: {why}")),
-            Err(Stopped::OverBudget) => {
+            Err(Unvalued::Lacks(_)) => return None,
+            Err(Unvalued::Failed(why)) => return not_run(format!("failed: {why}")),
+            Err(Unvalued::OverSteps) => {
                 return not_run(format!("did not finish within {SAID_STEPS}"));
             }
-            Err(Stopped::Impure(what)) => {
+            Err(Unvalued::Barred(what)) => {
                 let (decl, name) = self.check_of(file, of)?;
                 // It is wrong of the check, so one literal says it.
                 if !refused.insert(decl) {
                     return None;
                 }
-                let what = match what {
-                    Impure::Calls { func, acts } => format!(
-                        "has effects ({func} calls {acts}); a checked literal's check runs when \
-                         the program is checked"
-                    ),
-                    Impure::Reads(x) => format!("reads {}: {WITHOUT_APP}", self.app_field(&x)),
+                const WHEN: &str = "a checked literal's check runs when the program is checked";
+                let why = match what.by {
+                    By::Effects => format!("; {WHEN}"),
+                    By::AppFields => format!(": {WITHOUT_APP}"),
+                    By::Cost => format!("; {WHEN}, and must be bounded"),
+                    By::Seed => format!("; {WHEN}, and must give the same answer in every run"),
                 };
-                let p = self.world.program.borrow();
-                let place = match p.decls[decl].file == file {
-                    true => p.decls[decl].pos,
-                    false => start,
+                let message = format!("{name} {}{why}", what.says());
+                let place = {
+                    let p = self.world.program.borrow();
+                    let own = p.decls[decl].file == file;
+                    if own {
+                        p.decls[decl].pos
+                    } else {
+                        start
+                    }
                 };
-                return at(place, format!("{name} {what}"), Some(PURE_CHECK.into()));
+                let (code, hint) = what.told(INVALID, Some(PURE_CHECK.into()));
+                return told(place, code, message, hint);
             }
         };
         let (variant, error) = held(&answer)?;
         let error = error.filter(|_| variant != "Ok")?;
         let place = position::of(text, of, is_tagged, &error);
         let why = self.message(error, failure);
-        at(place, format!("{label} is invalid: {why}"), None)
+        at(place, format!("{label} is invalid: {why}"))
     }
 
     /// The function that checks a literal, and its name.

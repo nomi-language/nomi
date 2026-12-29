@@ -45,13 +45,15 @@ impl Pass<'_, '_> {
         Some((why, hint))
     }
 
-    /// What the package of `file` lists. A file that is on no disk is of the
-    /// program's own package, and one that no manifest is above of none.
+    /// What the package of `file` lists. None for one that no manifest is
+    /// above, and for one of another package whose place on a disk is not
+    /// known.
     fn listed(&self, file: FileId) -> Option<Listed> {
         let path = self.path(file);
         let path = Path::new(&path);
         if !path.is_absolute() {
-            return self.setting.manifest.map(|x| Listed {
+            let is_own = self.world.sources[file].package.is_empty();
+            return self.setting.manifest.filter(|_| is_own).map(|x| Listed {
                 currencies: x.custom_currencies.clone(),
                 toml: "nomi.toml".into(),
             });

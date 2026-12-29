@@ -27,17 +27,6 @@ pub enum Halt {
     Unsupported(String),
     /// The image is not one the compiler makes.
     Malformed(String),
-    /// What is worked out while a program is compiled is more than its value.
-    Impure(Impure),
-}
-
-/// What only a program that runs may do.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Impure {
-    /// A function calls one that acts on the world, each by its printed name.
-    Calls { func: String, acts: String },
-    /// It reads this app field.
-    Reads(String),
 }
 
 impl Halt {

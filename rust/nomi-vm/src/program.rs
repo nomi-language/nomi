@@ -72,9 +72,9 @@ pub struct Program {
     embedded: HashMap<Str, Bytes>,
     /// The statements, when the program is debugged.
     marks: Option<Marks>,
-    /// Its functions are called for their values while a program is compiled.
-    /// One stops where it would act on the world or read an app field.
-    pub(crate) only_values: bool,
+    /// Whether a subtype's rule that fails fails its caller too. In a run it
+    /// says that the value does not hold it.
+    pub(crate) rules_fail: bool,
 }
 
 impl Program {
@@ -128,7 +128,7 @@ impl Program {
             prelude,
             locales: OnceLock::new(),
             read_locales: Box::new(Program::carried_locales),
-            only_values: false,
+            rules_fail: false,
             phrases: OnceLock::new(),
             embedded: HashMap::new(),
             marks: None,

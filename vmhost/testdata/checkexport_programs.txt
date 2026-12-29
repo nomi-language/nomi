@@ -1158,3 +1158,66 @@ fn main()
   dbg Money"5 PTS:0"
   dbg Currency"XX"
 end
+
+=== the rule of a generic type with what the program has for it
+import std::io
+
+interface Named
+    fn name(n: self) -> String
+end
+
+struct Loud
+    n: Int
+end
+
+impl Display for Loud
+    fn to_string(l: Loud) -> String
+        io.print("shown")
+        "loud ${l.n}"
+    end
+end
+
+impl Named for Loud
+    fn name(l: Loud) -> String
+        String.repeat("${l.n}", 3)
+    end
+end
+
+struct Box<T>
+    v: T
+end
+
+impl<T> Hashable for Box<T> where T: Hashable
+    fn hash(b: Box<T>) -> Int
+        io.print("boxed")
+        Hashable.hash(b.v)
+    end
+end
+
+impl<T> Equatable for Box<T> where T: Equatable
+    fn equal?(a: Box<T>, b: Box<T>) -> Bool
+        a.v == b.v
+    end
+end
+
+subtype Shown<T> List<T> where T: Display
+    when fn xs -> Iter.all_match?(xs, fn x -> Display.to_string(x) != "")
+end
+
+subtype Tagged<T> List<T> where T: Named
+    when fn xs -> Iter.all_match?(xs, fn x -> Named.name(x) != "")
+end
+
+subtype Counted<T> List<T> where T: Hashable
+    when fn xs -> Iter.all_match?(xs, fn x -> Hashable.hash(x) != 0)
+end
+
+type Short<T> List<T>
+    when fn xs -> List.length(xs) < 3
+end
+
+fn main()
+    io.print("hi")
+    io.print("${Hashable.hash(Box{v: 1})}")
+    dbg Short[1, 2, 3]
+end

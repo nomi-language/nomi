@@ -1195,12 +1195,14 @@ NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release -
 ```
 
 `literals_are_refused_as_go_refuses_them`, beside it, needs the first export
-alone. It compiles each program that the checker accepts, and requires the
-errors of its literals to be Go's, with the same text, code, hints and places,
-in the same order. `nomi_compile::literals` finds them, by a call of what reads
-each literal or of the rule that is for it. Go's are the export's rows whose
-phase is `literal`. `rust/nomi-compile/tests/literals.txt` lists each error that
-one side alone reports. A new form gets a program in
+alone. It compiles each program that Go refuses for a literal and for nothing
+else, and requires the errors of its literals to be Go's, with the same text,
+code, hints and places, in the same order. `NOMI_LITERALS_ALL=1` has it compile
+the programs that Go accepts too, which is some ten minutes. `nomi_compile`'s
+`literals` finds the errors, by a call of what reads each literal or of the rule
+that is for it. Go's are the export's rows whose phase is `literal`.
+`rust/nomi-compile/tests/literals.txt` lists each error that one side alone
+reports, and none does. A new form gets a program in
 `vmhost/testdata/checkexport_programs.txt`. What a `nomi.toml` decides, the
 custom currencies and the locales, is in the command's comparison.
 

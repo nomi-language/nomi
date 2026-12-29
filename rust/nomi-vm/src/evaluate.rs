@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use nomi_host::Locales;
 use nomi_image::{FuncId, Image};
-use nomi_rt::{Halt, Impure, Shared, Value};
+use nomi_rt::{Halt, Shared, Value};
 
 use crate::drive::Drive;
 use crate::parts::whole_payload;
@@ -15,7 +15,8 @@ use crate::run::Outcome;
 use crate::schedule::{Clock, MainLine, Pace, Stop};
 use crate::world::{Host, World};
 
-/// An image whose functions are called one at a time.
+/// An image whose functions are called one at a time. It does what a function
+/// asks of the world, so one that has effects is not to be called.
 pub struct Evaluator {
     program: Shared<Program>,
     steps: u64,
@@ -26,8 +27,6 @@ pub struct Evaluator {
 pub enum Stopped {
     /// It failed, as this says.
     Failed(String),
-    /// It came to what only a program that runs may do.
-    Impure(Impure),
     /// It took more steps than it may.
     OverBudget,
     /// The engine could not call it to its end.
@@ -38,7 +37,6 @@ impl From<Halt> for Stopped {
     fn from(halt: Halt) -> Stopped {
         match halt {
             Halt::Fault(fault) => Stopped::Failed(fault.to_string()),
-            Halt::Impure(what) => Stopped::Impure(what),
             halt => Stopped::Unable(halt.into()),
         }
     }
@@ -63,7 +61,7 @@ impl Evaluator {
         locales: impl Fn() -> Result<Arc<Locales>, String> + Send + Sync + 'static,
     ) -> Result<Evaluator, Stopped> {
         let mut program = Program::new(image)?;
-        program.only_values = true;
+        program.rules_fail = true;
         program.read_locales_with(move || locales().map_err(Halt::malformed));
         Ok(Evaluator {
             program: Shared::new(program),
@@ -118,17 +116,9 @@ mod tests {
     #[test]
     fn a_function_answers_or_says_why_it_does_not() {
         let mut b = Build::new();
-        let names = ["same", "prints", "reads", "fails", "turns", "main"];
-        let [same, prints, reads, fails, turns, main] = names.map(|n| b.symbol(n));
+        let names = ["same", "fails", "turns", "main"];
+        let [same, fails, turns, main] = names.map(|n| b.symbol(n));
         b.func(same, 1, false, |f| f.ret(Temp(1)));
-        b.func(prints, 1, false, |f| {
-            f.intrinsic("io.print", &[Temp(1)]);
-            f.unit();
-        });
-        b.func(reads, 0, false, |f| {
-            let name = f.app_field("$name");
-            f.ret(name);
-        });
         b.func(fails, 0, false, |f| {
             f.line = 3;
             f.unreachable("no");
@@ -142,17 +132,7 @@ mod tests {
         let e = evaluator(b);
         let call = |name, args| e.call(found(&e, name), args);
         let text = Value::string("a");
-        assert!(matches!(call("same", vec![text.clone()]), Ok(Value::String(x)) if &*x == "a"));
-        let [func, acts] = ["prints", "io.print"].map(Into::into);
-        let calls = Impure::Calls { func, acts };
-        assert_eq!(
-            call("prints", vec![text]).unwrap_err(),
-            Stopped::Impure(calls)
-        );
-        assert_eq!(
-            call("reads", vec![]).unwrap_err(),
-            Stopped::Impure(Impure::Reads("name".into()))
-        );
+        assert!(matches!(call("same", vec![text]), Ok(Value::String(x)) if &*x == "a"));
         assert_eq!(
             call("fails", vec![]).unwrap_err(),
             Stopped::Failed("line 3: unreachable: no".into())

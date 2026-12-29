@@ -1,18 +1,20 @@
 //! The literals that a rule is held against (vmhost/subtypes.go).
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
+use nomi_build::input::{Checker, FnId, Home};
+use nomi_build::program::Made;
 use nomi_check::arena::{DeclId, FileId, Id, TypeId};
 use nomi_check::misfit::article;
 use nomi_check::program::{DeclKind, Shape};
 use nomi_check::render::Report;
-use nomi_image::FuncId;
-use nomi_rt::Impure;
+use nomi_effects::{lacks, Evaluation};
+use nomi_image::{FuncId, Image};
 use nomi_syntax::ast::{Call, NodeId, NodeKind, StructDef, TypeDef};
 use nomi_syntax::token::Pos;
-use nomi_vm::{held, Stopped};
+use nomi_vm::held;
 
-use super::{Pass, SAID_STEPS};
+use super::{Barred, By, Pass, Unvalued, SAID_STEPS};
 use crate::sites::{node, Held};
 use crate::syntax::{place, At};
 use crate::texts::ungrouped;
@@ -57,12 +59,8 @@ struct Broken {
     way: Vec<(String, bool)>,
 }
 
-/// Why a literal is not let through.
-enum Refused {
-    /// The rule can be run for no literal.
-    Rule(DeclId, Impure),
-    Literal(&'static str, String, Option<String>),
-}
+/// Why a literal is not let through: a code, a message and a hint.
+type Refused = (&'static str, String, Option<String>);
 
 impl<'a> Pass<'_, 'a> {
     /// The errors of the rules that no literal can be held against, and then
@@ -73,30 +71,101 @@ impl<'a> Pass<'_, 'a> {
         sites: &HashMap<u32, FuncId>,
         within: &[(FileId, Pos)],
     ) -> Vec<Report> {
-        let mut rules = BTreeMap::new();
-        let mut literals = Vec::new();
+        let mut out = Vec::new();
         let mut refused = HashSet::new();
+        for (decl, what) in &self.rules {
+            let Some((file, pos)) = self.rule_pos(*decl) else {
+                continue;
+            };
+            refused.insert(*decl);
+            let why = match what.by {
+                By::Effects => "a rule is a pure function of the value it checks",
+                By::AppFields => WITHOUT_APP,
+                By::Cost => "a rule must be bounded",
+                By::Seed => "a rule must give the same answer in every run",
+            };
+            let name = {
+                let p = self.world.program.borrow();
+                p.text(p.decls[*decl].name).to_string()
+            };
+            let message = format!("the rule of {name} {}: {why}", what.says());
+            let (code, hint) = what.told(BREAKS, Some(PURE_RULE.into()));
+            out.push(self.report((file, pos, Pos::default()), code, message, hint));
+        }
         for x in &self.held(files) {
             let last = x.rules.last().and_then(|x| self.declared(x.0));
             if last.is_some_and(|x| refused.contains(&x)) {
                 continue;
             }
-            match self.subtype(x, files, sites, within) {
-                None => {}
-                Some(Refused::Rule(decl, what)) => {
-                    if refused.insert(decl) {
-                        let report = self.of_rule(decl, what);
-                        let key = (report.path.clone(), report.pos.line, report.pos.col);
-                        rules.insert(key, report);
-                    }
-                }
-                Some(Refused::Literal(code, message, hint)) => {
-                    let (start, end) = extent(x.at);
-                    literals.push(self.report((x.file, start, end), code, message, hint));
-                }
+            if let Some((code, message, hint)) = self.subtype(x, sites, within) {
+                let (start, end) = extent(x.at);
+                out.push(self.report((x.file, start, end), code, message, hint));
             }
         }
-        rules.into_values().chain(literals).collect()
+        out
+    }
+
+    /// The rules that do what one called for its value may not. A rule is
+    /// tried where it is declared, in the image of `tries` when one of those
+    /// does so. A generic type's is also what the program has for other types:
+    /// each instance of it, and each function of an impl of an interface that
+    /// its parameters are bound by.
+    pub(super) fn barred_rules(
+        &self,
+        files: &[FileId],
+        tries: Option<(&Image, &HashMap<u32, FuncId>)>,
+        made: &Made,
+    ) -> Vec<(DeclId, Barred)> {
+        let mut out = Vec::new();
+        for (decl, all) in &self.world.sites.ruled {
+            if !files.contains(&self.world.program.borrow().decls[*decl].file) {
+                continue;
+            }
+            let mut found = tries.map_or_else(Evaluation::default, |(image, sites)| {
+                let funcs = all.iter().filter_map(|x| sites.get(x).copied());
+                of_whole(image, funcs.collect())
+            });
+            let more = of_whole(&made.image, self.instances(*decl, made));
+            found.effects.extend(more.effects);
+            found.app_fields.extend(more.app_fields);
+            found.unbounded.extend(more.unbounded);
+            found.seeded.extend(more.seeded);
+            out.extend(self.barred_by(&found).map(|x| (*decl, x)));
+        }
+        out
+    }
+
+    /// The functions of a program that the rule of a generic type can be, or
+    /// can call.
+    fn instances(&self, decl: DeclId, made: &Made) -> Vec<FuncId> {
+        let bounds: HashSet<String> = {
+            let p = self.world.program.borrow();
+            let params = p
+                .type_decl(decl)
+                .map(|x| x.params.clone())
+                .unwrap_or_default();
+            if params.is_empty() {
+                return Vec::new();
+            }
+            let bounds = params.iter().flat_map(|&x| &p.types.params[x].bounds);
+            let bounds = bounds.filter_map(|&x| p.types.as_named(x));
+            bounds
+                .map(|x| p.text(p.decls[x.0].name).to_string())
+                .collect()
+        };
+        let id = self.world.type_id(decl).ok();
+        let own = id.and_then(|x| self.world.option_from(x).ok());
+        let t = self.world.tables();
+        let is_one = |func: FnId| match t.func(func).home {
+            _ if Some(func) == own => true,
+            Home::Impl(x) => {
+                let interface = t.implementation(x).interface.clone();
+                interface.is_some_and(|x| bounds.contains(&*x))
+            }
+            _ => false,
+        };
+        let all = made.functions.iter().filter(|x| is_one(x.0.func));
+        all.map(|x| x.1).collect()
     }
 
     /// The literals that rules are for. The checker says of `UserId(0)` that it
@@ -205,30 +274,9 @@ impl<'a> Pass<'_, 'a> {
         Some((of.file, pos))
     }
 
-    /// The error of a rule that does more than say whether a value is right.
-    fn of_rule(&self, decl: DeclId, what: Impure) -> Report {
-        let p = self.world.program.borrow();
-        let name = p.text(p.decls[decl].name);
-        let message = match what {
-            Impure::Calls { func, acts } => format!(
-                "the rule of {name} has effects ({func} calls {acts}): a rule is a pure function \
-                 of the value it checks"
-            ),
-            Impure::Reads(field) => {
-                let field = self.app_field(&field);
-                format!("the rule of {name} reads {field}: {WITHOUT_APP}")
-            }
-        };
-        let of = p.decls[decl].file;
-        let (file, pos) = self.rule_pos(decl).unwrap_or((of, Pos::default()));
-        let place = (file, pos, Pos::default());
-        self.report(place, BREAKS, message, Some(PURE_RULE.into()))
-    }
-
     fn subtype(
         &self,
         x: &Literal<'_>,
-        files: &[FileId],
         sites: &HashMap<u32, FuncId>,
         within: &[(FileId, Pos)],
     ) -> Option<Refused> {
@@ -245,33 +293,35 @@ impl<'a> Pass<'_, 'a> {
                 "a literal of a subtype is checked by running its rule when the program is \
                  compiled; until its rule can run, {instead}"
             );
-            Some(Refused::Literal(UNCHECKED, message, Some(hint)))
+            Some((UNCHECKED, message, Some(hint)))
         };
-        let call = |site: u32| match sites.get(&site) {
-            Some(&func) => self.call(func, Vec::new()),
-            None => Err(Stopped::Unable(nomi_vm::Outcome::Unsupported(
-                "its value is not lowered".into(),
-            ))),
+        let value = |site: u32| match sites.get(&site) {
+            Some(&func) => self.value(func),
+            None => Err(Unvalued::Lacks("its value is not lowered".into())),
         };
-        match x.made.map_or(Ok(()), |x| call(x).map(drop)) {
-            Ok(()) => {}
-            Err(Stopped::Impure(what)) => {
-                let why = match what {
-                    Impure::Calls { func, acts } => format!("has effects ({func} calls {acts})"),
-                    Impure::Reads(field) => {
-                        let field = self.app_field(&field);
-                        format!("reads {field}, which exists only while the program runs")
-                    }
-                };
+        let made = x.made.map(|site| match value(site) {
+            // Its cost is one that a run pays too.
+            Err(Unvalued::Barred(what)) if what.by == By::Cost => sites
+                .get(&site)
+                .map_or(Err(Unvalued::OverSteps), |&x| self.call(x, Vec::new())),
+            answer => answer,
+        });
+        match made {
+            None | Some(Ok(_)) => {}
+            Some(Err(Unvalued::Barred(what))) => {
+                let mut why = what.says();
+                if what.by == By::AppFields {
+                    why += ", which exists only while the program runs";
+                }
                 let message = format!(
                     "this {ty} literal cannot be checked when the program is compiled: it leaves \
                      out a field whose default {why}"
                 );
                 let hint = format!("write the field as a literal, or {instead}");
-                return Some(Refused::Literal(BREAKS, message, Some(hint)));
+                return Some((BREAKS, message, Some(hint)));
             }
-            Err(Stopped::Unable(why)) => return unable(said(why)),
-            Err(why) => {
+            Some(Err(Unvalued::Lacks(why))) => return unable(why),
+            Some(Err(why)) => {
                 // A typed literal in it that is wrong has its own error.
                 let (start, end) = extent(x.at);
                 let inside = |x: &&(FileId, Pos)| (start..=end).contains(&x.1);
@@ -280,18 +330,18 @@ impl<'a> Pass<'_, 'a> {
                     return None;
                 }
                 let why = match why {
-                    Stopped::Failed(why) => why,
+                    Unvalued::Failed(why) => why,
                     _ => format!("it did not finish within {SAID_STEPS}"),
                 };
                 let message = format!(
                     "internal: the check for this {ty} literal could not be built: making its \
                      value failed: {why}"
                 );
-                return Some(Refused::Literal(UNCHECKED, message, Some(A_BUG.into())));
+                return Some((UNCHECKED, message, Some(A_BUG.into())));
             }
         }
         for &(rule, site) in &x.rules {
-            let answer = call(site);
+            let answer = value(site);
             if matches!(&answer, Ok(x) if held(x).is_none_or(|x| x.0 != "None")) {
                 continue;
             }
@@ -302,40 +352,37 @@ impl<'a> Pass<'_, 'a> {
                 of.text,
                 article(step)
             );
-            let (message, hint) = match answer {
-                Ok(_) => (of.breaks(&broken), Some(of.at_run_time())),
-                Err(Stopped::Failed(why)) => {
+            let (code, message, hint) = match answer {
+                Ok(_) => (BREAKS, of.breaks(&broken), Some(of.at_run_time())),
+                Err(Unvalued::Failed(why)) => {
                     let not = of.not_a(&broken);
                     let message = format!(
                         "{} is not {not}: {step}'s rule `{text}` failed: {why}",
                         of.text
                     );
-                    (message, None)
+                    (BREAKS, message, None)
                 }
-                Err(Stopped::OverBudget) => (
-                    format!("{not_run} did not finish within {SAID_STEPS}"),
-                    None,
-                ),
-                Err(Stopped::Unable(why)) => return unable(said(why)),
-                Err(Stopped::Impure(what)) => {
-                    let decl = self.declared(rule);
-                    let own = |x: &DeclId| self.rule_pos(*x).is_some_and(|x| files.contains(&x.0));
-                    if let Some(decl) = decl.filter(own) {
-                        return Some(Refused::Rule(decl, what));
-                    }
-                    match what {
-                        Impure::Calls { func, acts } => (
-                            format!("{not_run} has effects ({func} calls {acts})"),
-                            Some("a rule must be a pure function of its value".into()),
-                        ),
-                        Impure::Reads(field) => {
-                            let field = self.app_field(&field);
-                            (format!("{not_run} reads {field}: {WITHOUT_APP}"), None)
+                Err(Unvalued::OverSteps) => {
+                    let message = format!("{not_run} did not finish within {SAID_STEPS}");
+                    (BREAKS, message, None)
+                }
+                Err(Unvalued::Lacks(why)) => return unable(why),
+                Err(Unvalued::Barred(what)) => {
+                    let mut message = format!("{not_run} {}", what.says());
+                    let hint = match what.by {
+                        By::Effects => Some("a rule must be a pure function of its value"),
+                        By::Cost => Some("a rule must be bounded"),
+                        By::AppFields => {
+                            message = format!("{message}: {WITHOUT_APP}");
+                            None
                         }
-                    }
+                        By::Seed => None,
+                    };
+                    let (code, hint) = what.told(BREAKS, hint.map(Into::into));
+                    (code, message, hint)
                 }
             };
-            return Some(Refused::Literal(BREAKS, message, hint));
+            return Some((code, message, hint));
         }
         None
     }
@@ -379,8 +426,13 @@ impl<'a> Pass<'_, 'a> {
     }
 }
 
-fn said(why: nomi_vm::Outcome) -> String {
-    why.end().1.unwrap_or_default()
+/// What those of `funcs` do that reach nothing `image` lacks.
+fn of_whole(image: &Image, mut funcs: Vec<FuncId>) -> Evaluation {
+    funcs.retain(|&x| lacks(image, x).is_none());
+    match funcs.is_empty() {
+        true => Evaluation::default(),
+        false => Evaluation::of(image, &funcs),
+    }
 }
 
 fn extent(at: At<'_>) -> (Pos, Pos) {

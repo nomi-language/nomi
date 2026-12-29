@@ -29,8 +29,8 @@ use nomi_image::{
 };
 use nomi_num::{Decimal, Int};
 use nomi_rt::{
-    short_type_name, Halt, Handle, Impure, List, Opaque, Record, RecordKind, Shared, Str, TypeDesc,
-    Value, Values,
+    short_type_name, Halt, Handle, List, Opaque, Record, RecordKind, Shared, Str, TypeDesc, Value,
+    Values,
 };
 
 use crate::again::{self, Move};
@@ -652,7 +652,7 @@ fn link(
         },
         Instr::FuncValue(function) => Link::Function(Box::new(function.clone())),
         Instr::Call(call) => Link::Call(Box::new(Calling {
-            target: target(program, func, call)?,
+            target: target(program, call)?,
             call: call.clone(),
             tail: tail(call),
             again: None,
@@ -665,7 +665,7 @@ fn link(
                 .callee
                 .is_some_and(|sym| **program.symbol(sym) == *BLOCK_END),
             calling: Calling {
-                target: target(program, func, &defer.call)?,
+                target: target(program, &defer.call)?,
                 call: defer.call.clone(),
                 tail: false,
                 again: None,
@@ -753,7 +753,7 @@ pub(crate) fn marker(program: &Program, sym: nomi_image::SymbolId) -> Result<Val
         .ok_or_else(|| Halt::malformed("a marker with fields"))
 }
 
-fn target(program: &Program, func: &Func, call: &Call) -> Result<Target, Halt> {
+fn target(program: &Program, call: &Call) -> Result<Target, Halt> {
     let sym = match (call.form, call.callee) {
         (CalleeForm::Indirect, _) => return Ok(Target::Indirect),
         (_, None) => return Err(Halt::malformed("a call of nothing")),
@@ -762,15 +762,9 @@ fn target(program: &Program, func: &Func, call: &Call) -> Result<Target, Halt> {
     if call.crosses {
         let name = program.symbol(sym);
         let native = intrinsics::find(name)?;
-        if native.acts && program.only_values {
-            return Err(Halt::Impure(Impure::Calls {
-                func: program.str(func.name).to_string(),
-                acts: name.to_string(),
-            }));
-        }
         return Ok(Target::Native(match program.all_marks() {
-            Some(_) => debug::recorded(name, native.run),
-            None => native.run,
+            Some(_) => debug::recorded(name, native),
+            None => native,
         }));
     }
     match call.form {
@@ -845,13 +839,7 @@ fn reference(program: &Program, func: &Func, r: &Ref) -> Result<Link, Halt> {
                 Halt::malformed(format!("{} is no parameter", &**name))
             })
         }
-        RefKind::AppField => {
-            let field = app_field(program, r.sym);
-            match program.only_values {
-                true => Err(Halt::Impure(Impure::Reads(field.to_string()))),
-                false => Ok(Link::AppField(field)),
-            }
-        }
+        RefKind::AppField => Ok(Link::AppField(app_field(program, r.sym))),
         RefKind::Scope => Ok(Link::Save),
         RefKind::TypeWitness => {
             let witness = Handle::new(Shared::new(Witness::of(program.symbol(r.sym))));

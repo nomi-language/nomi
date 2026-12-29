@@ -27,7 +27,7 @@ enum Of {
     Literal(Ty),
     /// The value keeps the rules of the type.
     Check(Ty),
-    /// The rule of a generic subtype, at the type it is tried at.
+    /// The rule of a type that has one, at the type it is tried at.
     Rule(DeclId, Ty),
 }
 
@@ -53,6 +53,9 @@ pub struct Sites {
     /// others are only for this compiler, which tries each by a call.
     pub in_image: usize,
     pub held: Vec<Held>,
+    /// The types of the program that have a rule, each with what tries it: at
+    /// itself, or at each of the types that a generic one is tried at.
+    pub ruled: Vec<(DeclId, Vec<u32>)>,
 }
 
 pub fn of(world: &World<'_>) -> Sites {
@@ -126,10 +129,36 @@ pub fn of(world: &World<'_>) -> Sites {
         held[literal].rules[rule].1 = out.len() as u32;
         out.push(SiteOf { file, at, of });
     }
+    let own = p.rules.keys().filter(|&&x| world.is_own(p.decls[x].file));
+    let own = own.filter_map(|&x| Some((p.decls[x].file, p.decls[x].node?, x)));
+    let mut own: Vec<_> = own.collect();
+    own.sort_by_key(|x| order((x.0, x.1)));
+    let mut ruled = Vec::new();
+    for (file, at, decl) in own {
+        let Ok(id) = world.type_id(decl) else {
+            continue;
+        };
+        let args: Vec<Vec<Ty>> = match p.tried.get(&decl) {
+            Some(all) => {
+                let all = all.iter().map(|x| x.args.iter());
+                all.map(|x| x.map(|&x| world.ty(&p, x)).collect()).collect()
+            }
+            None => vec![Vec::new()],
+        };
+        let mut tries = Vec::new();
+        for args in args {
+            let ty = world.tables().ty(Type::Named(id, args.into()));
+            tries.push(out.len() as u32);
+            let of = Of::Rule(decl, ty);
+            out.push(SiteOf { file, at, of });
+        }
+        ruled.push((decl, tries));
+    }
     Sites {
         all: out,
         in_image,
         held,
+        ruled,
     }
 }
 

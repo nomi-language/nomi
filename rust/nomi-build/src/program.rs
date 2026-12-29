@@ -21,6 +21,8 @@ pub struct Made {
     pub files: Vec<Embedded>,
     /// Each function that is not in it. A run that calls one stops there.
     pub gaps: Vec<Missing>,
+    /// The declared functions in it, each at the types it is for.
+    pub functions: Vec<(Instance, FuncId)>,
     /// The literals in it that are only their text.
     pub literals: Vec<Literal>,
     /// What each function that [`image_with`] was asked for is.
@@ -247,10 +249,17 @@ pub fn image_with(checker: &dyn Checker, open: &[Instance]) -> Result<Made> {
         }
     };
     let open = open.iter().map(answer).collect();
+    let functions = made.into_iter().filter_map(|(item, func)| match item {
+        Item::Function(of) => Some((of, func)),
+        _ => None,
+    });
+    let mut functions: Vec<_> = functions.collect();
+    functions.sort_by_key(|x| x.1);
     Ok(Made {
         image: modules.into_image(image, own),
         files,
         gaps: gaps.into_iter().map(|x| x.1).collect(),
+        functions,
         literals,
         open,
     })
