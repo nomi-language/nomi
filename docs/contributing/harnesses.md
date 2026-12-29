@@ -1202,8 +1202,9 @@ every locale's data. `nomi build` cuts the data to what the program calls, which
 ### The Rust command
 
 The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `fmt` and
-`build`, with no Go. The commands are `nomi_compile::command`, and the binary only calls
-it. It is not a user's command. It refuses the other commands of `nomi`, and
+`build`, with no Go. It is the crate `nomi-cli`, whose `main.rs` has the one
+table of commands. Those that load a program are in `nomi_compile::command`. It
+is not a user's command. It refuses the other commands of `nomi`, and
 each flag it does not do, by name. It exits with 1 where `nomi` does, and with 3
 when the program needs something that the Rust compiler or engine lacks. Its
 `check` reports each function that `nomi-build` has a gap for as an error at its
@@ -1211,7 +1212,7 @@ source. It lowers every function of the program, so it may report one that
 nothing reaches, and it does not see what only the engine lacks.
 
 ```sh
-cargo run --release --manifest-path rust/Cargo.toml -p nomi-compile -- test tests/02-testing
+cargo run --release --manifest-path rust/Cargo.toml -p nomi-cli -- test tests/02-testing
 ```
 
 `nomi-rs build` attaches the image to the engine binary, `nomi-engine`. It takes
@@ -1219,7 +1220,7 @@ the one `NOMI_ENGINE_BIN` names, then the one beside itself, then the one on
 `PATH`. A program that uses `std::compiler` is attached to the
 `nomi-engine-compiler` beside that one. `--image` writes the image alone.
 
-`commands_do_the_same` (`rust/nomi-compile/tests/commands/main.rs`) runs each
+`commands_do_the_same` (`rust/nomi-cli/tests/commands/main.rs`) runs each
 command line of `invocations.txt` with a built Go `nomi` and with `nomi-rs`. It
 requires the same standard output, standard error and exit status, and the same
 files left behind. `differ.txt` lists the lines that differ, each with its
@@ -1230,7 +1231,7 @@ paths are absolute, and without `NOMI_GO` the test checks nothing:
 ```sh
 go build -o <go nomi> ./cmd/nomi
 cargo build --release --manifest-path rust/Cargo.toml -p nomi-vm -p nomi-compile
-NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test commands -- --nocapture
+NOMI_GO=<go nomi> NOMI_ENGINE_BIN=<the engine> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test commands -- --nocapture
 ```
 
 `NOMI_BUILD_ONLY=<text>` runs only the lines that hold the text, and prints what

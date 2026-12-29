@@ -994,6 +994,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-cli"
+version = "0.0.0"
+dependencies = [
+ "nomi-compile",
+ "nomi-dap",
+ "nomi-host",
+ "nomi-lsp",
+ "nomi-project",
+ "nomi-syntax",
+ "nomi-text",
+ "nomi-vm",
+]
+
+[[package]]
 name = "nomi-compile"
 version = "0.0.0"
 dependencies = [
