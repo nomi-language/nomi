@@ -323,6 +323,7 @@ mod failure;
 mod fold;
 mod frame;
 mod function;
+mod inputs;
 mod intrinsics;
 mod iter;
 mod json;
@@ -374,6 +375,7 @@ pub use debug::{
 pub use drive::Pumped;
 pub use engine::engine;
 pub use evaluate::{held, Evaluator, Standing, Stopped};
+pub use inputs::{Input, Inputs};
 pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
