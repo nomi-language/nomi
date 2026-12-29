@@ -1110,9 +1110,13 @@ dependencies = [
  "nomi-compile",
  "nomi-effects",
  "nomi-format",
+ "nomi-host",
  "nomi-hover",
  "nomi-image",
+ "nomi-project",
  "nomi-syntax",
+ "nomi-text",
+ "serde_json",
 ]
 
 [[package]]

@@ -929,3 +929,10 @@ No crate has a place for the rest yet:
   from another file is the one it had when that was first read. The server
   should say that a file changed on the disk. (`nomi-mcp` copies it, in
   `language.rs`.)
+
+## The page generator (`nomi-docgen`)
+
+- **A page with the headings `A`, `A 1` and `A` never ends.** The id of the
+  third is `a-1`, which the second has, and `slugger.slug` of
+  `cmd/nomi-docgen` tries `a-1` again each time. It should try `a-2`.
+  (`nomi-docgen` does.)

@@ -1,16 +1,20 @@
 //! What the functions of a module of std do outside the program, and which
 //! of its examples a browser cannot run.
 //!
-//! Both are read from the module as a run of its tests lowers it, by the walk
-//! that a check of a program's lists makes (`nomi-effects`).
+//! The first is read from the module as a run of its tests lowers it, by the
+//! walk that a check of a program's lists makes (`nomi-effects`). The second
+//! starts from the same walk, and a run of the example decides.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap};
 
 use nomi_build::lower::is_iter_operation;
 use nomi_check::arena::DeclId;
 use nomi_check::program::DeclKind;
+use nomi_compile::command::test::OfStd;
 use nomi_compile::{cases, effects, load, Refused};
 use nomi_effects::{crossing, Cases, Edge, Kind, Roots, Walk};
+use nomi_host::Asked;
 use nomi_image::{FuncId, Image};
 use nomi_syntax::token::Pos;
 
@@ -19,45 +23,28 @@ use crate::entries::{Entry, Module, Std};
 /// The host functions that a machine in a browser has none of, each with what
 /// it does. Go has them by the `Class` of a row
 /// (`internal/stdlibbindings`), of which js/wasm lacks these three.
-const NOT_IN_BROWSER: [(&str, Lacks); 12] = [
-    ("http/host.dial_with", Lacks::Connect),
-    ("http/host.lookup", Lacks::Connect),
-    ("http/host.tls_dial", Lacks::Connect),
-    ("http/host.udp_dial", Lacks::Connect),
-    ("http/host.inherited_listeners", Lacks::Listen),
-    ("http/host.inherited_sockets", Lacks::Listen),
-    ("http/host.listen", Lacks::Listen),
-    ("http/host.listen_tls", Lacks::Listen),
-    ("http/host.net_listen_with", Lacks::Listen),
-    ("http/host.tls_listen", Lacks::Listen),
-    ("http/host.udp_bind", Lacks::Listen),
-    ("process/host.start", Lacks::Processes),
+const NOT_IN_BROWSER: [(&str, Asked); 12] = [
+    ("http/host.dial_with", Asked::Connect),
+    ("http/host.lookup", Asked::Connect),
+    ("http/host.tls_dial", Asked::Connect),
+    ("http/host.udp_dial", Asked::Connect),
+    ("http/host.inherited_listeners", Asked::Listen),
+    ("http/host.inherited_sockets", Asked::Listen),
+    ("http/host.listen", Asked::Listen),
+    ("http/host.listen_tls", Asked::Listen),
+    ("http/host.net_listen_with", Asked::Listen),
+    ("http/host.tls_listen", Asked::Listen),
+    ("http/host.udp_bind", Asked::Listen),
+    ("process/host.start", Asked::Processes),
 ];
 
-/// Something that a program does which a browser cannot.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Lacks {
-    Connect,
-    Listen,
-    Processes,
-}
-
-impl Lacks {
-    pub fn name(self) -> &'static str {
-        match self {
-            Lacks::Connect => "connect",
-            Lacks::Listen => "listen",
-            Lacks::Processes => "processes",
-        }
-    }
-
-    /// What an example with it does.
-    pub fn does(self) -> &'static str {
-        match self {
-            Lacks::Connect => "opens network connections",
-            Lacks::Listen => "serves network requests",
-            Lacks::Processes => "starts programs",
-        }
+/// What the page calls a kind of thing that a browser cannot do, and what an
+/// example that does it does.
+pub fn names(of: Asked) -> (&'static str, &'static str) {
+    match of {
+        Asked::Connect => ("connect", "opens network connections"),
+        Asked::Listen => ("listen", "serves network requests"),
+        Asked::Processes => ("processes", "starts programs"),
     }
 }
 
@@ -68,6 +55,9 @@ pub struct Lowered {
     acts: BTreeSet<(i32, i32)>,
     /// The name of the test at each line.
     tests: HashMap<u32, String>,
+    module: String,
+    /// The tests, once one is run.
+    to_run: OnceCell<Option<OfStd>>,
 }
 
 impl Lowered {
@@ -97,6 +87,8 @@ impl Lowered {
             acts,
             tests: tests.map(|x| (x.1.line, x.0)).collect(),
             image,
+            module: name.to_string(),
+            to_run: OnceCell::new(),
         })
     }
 
@@ -116,8 +108,13 @@ impl Lowered {
         }
     }
 
-    /// What the example at `at` can do that a browser cannot.
-    pub fn lacks(&self, at: Pos) -> BTreeSet<Lacks> {
+    /// What the example at `at` does that a browser cannot.
+    ///
+    /// The walk tells what it could do. A call through an interface reaches
+    /// each impl, and one that a fake answers counts. So an example that the
+    /// walk names is run, as `nomi test` runs it, and does what its run asked
+    /// of the system. One that fails does all that it could.
+    pub fn lacks(&self, at: Pos) -> BTreeSet<Asked> {
         let Some(name) = self.tests.get(&at.line) else {
             return BTreeSet::new();
         };
@@ -127,7 +124,18 @@ impl Lowered {
         };
         let reach = cases.reach(case);
         let of = |key: &str| NOT_IN_BROWSER.iter().find(|x| x.0 == key).map(|x| x.1);
-        reach.hosts().filter_map(of).collect()
+        let could: BTreeSet<Asked> = reach.hosts().filter_map(of).collect();
+        if could.is_empty() {
+            return could;
+        }
+        let tests = self.to_run.get_or_init(|| OfStd::new(&self.module).ok());
+        let before = could.iter().map(|x| (*x, x.count()));
+        let before: Vec<(Asked, u64)> = before.collect();
+        if !tests.as_ref().is_some_and(|x| x.passes(name)) {
+            return could;
+        }
+        let asked = before.into_iter().filter(|x| x.0.count() > x.1);
+        asked.map(|x| x.0).collect()
     }
 }
 

@@ -5,13 +5,14 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use nomi_check::program::DeclKind;
 use nomi_compile::Refused;
 use nomi_format::render_attached;
+use nomi_host::Asked;
 use nomi_hover::{attached, in_reference};
 use nomi_syntax::ast::EnumDef;
 use nomi_syntax::shape::cast;
 
-use crate::effects::{Lacks, Lowered};
+use crate::effects::{names, Lowered};
 use crate::entries::{entries, groups, shared_labels, Entry, Group, Module, Std};
-use crate::markdown::{escaped, lines_with_fences};
+use crate::markdown::{escaped, lines};
 use crate::Files;
 
 /// The pages, by file name, and the index that lists them.
@@ -63,10 +64,7 @@ fn page(std: Std, module: Module, links: &Links) -> Result<Option<String>, Refus
     add(&mut out, intro);
     out += &format!("Import with `import std::{path}`.\n\n");
     if entries.iter().any(acts) {
-        out += &format!(
-            "Entries marked \"Has effects\" have effects, and a project with [effects \
-             lists](/tooling/effects/#effects-lists) must allow `std::{path}` to use one.\n\n"
-        );
+        out += &overview(module);
     }
     out += &exports(module, &entries);
     add(&mut out, guide);
@@ -92,6 +90,15 @@ fn page(std: Std, module: Module, links: &Links) -> Result<Option<String>, Refus
         }
     }
     Ok(Some(out))
+}
+
+/// What a page says of its entries that have an effect.
+pub fn overview(module: Module) -> String {
+    format!(
+        "Entries marked \"Has effects\" have effects, and a project with [effects \
+         lists](/tooling/effects/#effects-lists) must allow `std::{}` to use one.\n\n",
+        module.path()
+    )
 }
 
 /// Adds the paragraphs of `text`, when it has any.
@@ -136,6 +143,23 @@ fn entry_heading(module: Module, entry: &Entry, shared: &HashSet<String>) -> Str
     out
 }
 
+/// What a page says of the declaration of `entry`. `effect` is the line that
+/// one with an effect has under its signature.
+pub fn declared(
+    std: Std,
+    module: Module,
+    entry: &Entry,
+    lowered: &Lowered,
+    effect: &str,
+) -> Option<String> {
+    let mut out = in_reference(std.program, std.sources, entry.decl)?;
+    if lowered.acts(std, module, entry) {
+        let end = out.find("\n```").map_or(0, |x| x + "\n```".len());
+        out.insert_str(end, &format!("\n\n{effect}"));
+    }
+    Some(out + "\n\n")
+}
+
 fn body<'l>(
     std: Std,
     module: Module,
@@ -143,7 +167,11 @@ fn body<'l>(
     lowered: &Lowered,
     link: &dyn Fn(&str) -> Option<&'l str>,
 ) -> String {
-    let Some(mut out) = in_reference(std.program, std.sources, entry.decl) else {
+    let effect = format!(
+        "<p class=\"nomi-ref-reach\">Has effects: <code>std::{}</code>.</p>",
+        module.path()
+    );
+    let Some(mut out) = declared(std, module, entry, lowered, &effect) else {
         return String::new();
     };
     let of = entry.interface.map(|x| format!("{x}.{}", entry.name));
@@ -153,16 +181,6 @@ fn body<'l>(
             &format!("*impl* [`{of}`]({link})"),
         );
     }
-    if lowered.acts(std, module, entry) {
-        let line = format!(
-            "\n\n<p class=\"nomi-ref-reach\">Has effects: <code>std::{}</code>.</p>",
-            module.path()
-        );
-        // Under the signature.
-        let end = out.find("\n```").map_or(0, |x| x + "\n```".len());
-        out.insert_str(end, &line);
-    }
-    out += "\n\n";
     if let Some(variants) = variants(entry) {
         out += &format!("<p class=\"nomi-ref-context\">Variants</p>\n\n{variants}");
     }
@@ -176,7 +194,7 @@ fn body<'l>(
 }
 
 /// The example `code`, which the page can run when it lacks nothing.
-fn example(module: Module, code: &str, lacks: &BTreeSet<Lacks>) -> String {
+fn example(module: Module, code: &str, lacks: &BTreeSet<Asked>) -> String {
     let name = module.name;
     if lacks.is_empty() {
         return format!(
@@ -184,11 +202,8 @@ fn example(module: Module, code: &str, lacks: &BTreeSet<Lacks>) -> String {
              </code></pre>\n\n"
         );
     }
-    let joined = |text: fn(Lacks) -> &'static str, between: &str| {
-        let all: Vec<&str> = lacks.iter().map(|&x| text(x)).collect();
-        all.join(between)
-    };
-    let (names, does) = (joined(Lacks::name, " "), joined(Lacks::does, " and "));
+    let (names, does): (Vec<&str>, Vec<&str>) = lacks.iter().map(|&x| names(x)).unzip();
+    let (names, does) = (names.join(" "), does.join(" and "));
     format!(
         "<pre data-nomi-stdlib-module=\"{name}\" data-nomi-browser-lacks=\"{names}\">\
          <code class=\"language-nomi\">{code}</code></pre>\n\n\
@@ -293,11 +308,11 @@ pub fn module_doc(text: &str) -> String {
 /// with, and the rest, its guide.
 fn split_at_heading(doc: &str) -> (&str, &str) {
     let mut at = 0;
-    for (line, is_code) in lines_with_fences(doc) {
-        if !is_code && line.starts_with("## ") {
+    for line in lines(doc) {
+        if !line.is_code && line.text.starts_with("## ") {
             return (doc[..at].trim(), doc[at..].trim());
         }
-        at += line.len() + 1;
+        at += line.text.len() + 1;
     }
     (doc.trim(), "")
 }
