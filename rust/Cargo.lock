@@ -1015,6 +1015,7 @@ dependencies = [
  "nomi-build",
  "nomi-check",
  "nomi-crypto",
+ "nomi-effects",
  "nomi-format",
  "nomi-host",
  "nomi-image",
@@ -1075,6 +1076,18 @@ dependencies = [
  "nomi-text",
  "nomi-vm",
  "serde_json",
+]
+
+[[package]]
+name = "nomi-effects"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-compile",
+ "nomi-image",
+ "nomi-project",
+ "nomi-text",
+ "nomi-vm",
 ]
 
 [[package]]

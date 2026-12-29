@@ -13,6 +13,7 @@ use nomi_check::render::{self, Report};
 use nomi_check::source::{
     Entry, EntryKind, Folder, Imports, Locale, Locales, Package, Sources, Stamp,
 };
+pub use nomi_project::files::shown;
 use nomi_project::{files, Manifest, Problem, Project, Settings, Target};
 use nomi_syntax::ast::{ImportStmt, Node, NodeKind};
 use nomi_syntax::diagnostic::ParseError;
@@ -97,18 +98,6 @@ impl Reading<'_> {
             text: &|path| fs::read_to_string(path),
         }
     }
-}
-
-/// `path` as a message spells it: from the working directory when it is below
-/// that, and else as it is.
-pub fn shown(path: &Path) -> String {
-    let here = std::env::current_dir().unwrap_or_default();
-    let path = match path.strip_prefix(here) {
-        Ok(below) if below.as_os_str().is_empty() => Path::new("."),
-        Ok(below) => below,
-        Err(_) => path,
-    };
-    path.display().to_string()
 }
 
 /// The module of std that the file at `path` is, when it is in the sources

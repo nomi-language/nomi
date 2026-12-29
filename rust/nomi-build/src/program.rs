@@ -23,6 +23,8 @@ pub struct Made {
     pub gaps: Vec<Missing>,
     /// The literals in it that are only their text.
     pub literals: Vec<Literal>,
+    /// What each function that [`image_with`] was asked for is.
+    pub open: Vec<Result<FuncId>>,
 }
 
 /// A literal that is only its text, whose type's own function reads it.
@@ -44,6 +46,7 @@ pub struct Checks {
     pub literals: Vec<(Option<FuncId>, Option<FuncId>)>,
     /// What tries each site.
     pub sites: HashMap<u32, FuncId>,
+    /// Each function that is not in it.
     pub gaps: Vec<Missing>,
 }
 
@@ -66,13 +69,14 @@ pub struct Missing {
 struct Lowered {
     modules: Modules,
     made: HashMap<Item, FuncId>,
-    gaps: Vec<Missing>,
+    gaps: Vec<(Item, Missing)>,
     literals: Vec<Literal>,
 }
 
 fn lowered(b: &mut Builder, mut work: Vec<Item>) -> Lowered {
     let mut out = Lowered::default();
-    let mut seen: HashSet<Item> = work.iter().cloned().collect();
+    let mut seen = HashSet::new();
+    work.retain(|x| seen.insert(x.clone()));
     let mut at = 0;
     while let Some(item) = work.get(at).cloned() {
         at += 1;
@@ -94,11 +98,11 @@ fn lowered(b: &mut Builder, mut work: Vec<Item>) -> Lowered {
                     _ => module.funcs.push(func),
                 }
             }
-            Some(Err(why)) => out.gaps.push(b.missing(&item, why)),
+            Some(Err(why)) => out.gaps.push((item.clone(), b.missing(&item, why))),
             None => {}
         }
         if let Err(why) = out.modules.add_rows(b, &item) {
-            out.gaps.push(b.missing(&item, why));
+            out.gaps.push((item.clone(), b.missing(&item, why)));
         }
         let reached = b.take_reached().into_iter();
         work.extend(reached.filter(|next| seen.insert(next.clone())));
@@ -130,15 +134,24 @@ pub fn checks(checker: &dyn Checker, literals: &[Literal], sites: &[u32]) -> Che
         image: of.modules.into_image(b.pool.image, own),
         literals,
         sites,
-        gaps: of.gaps,
+        gaps: of.gaps.into_iter().map(|x| x.1).collect(),
     }
 }
 
 /// Lowers the program `checker` answers for.
 pub fn image(checker: &dyn Checker) -> Result<Made> {
+    image_with(checker, &[])
+}
+
+/// [`image`], with the functions of `open` and what they reach. Nothing of a
+/// program calls them so: each is a generic function whose type parameters
+/// are held as an interface, which says what it does at every type.
+pub fn image_with(checker: &dyn Checker, open: &[Instance]) -> Result<Made> {
     let mut b = Builder::new(checker);
     let entry = checker.entry().to_string();
-    let work = b.roots()?;
+    let mut work = b.roots()?;
+    let open: Vec<_> = open.iter().cloned().map(Item::Function).collect();
+    work.extend(open.iter().cloned());
     let Lowered {
         mut modules,
         made,
@@ -226,11 +239,20 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
         modules.list[own].test_boots = boots;
     }
     let Pool { image, files, .. } = b.pool;
+    let answer = |x: &Item| match made.get(x) {
+        Some(&func) => Ok(func),
+        None => {
+            let why = gaps.iter().find(|y| y.0 == *x);
+            Err(why.map_or_else(|| Gap("it has no body".into()), |x| x.1.why.clone()))
+        }
+    };
+    let open = open.iter().map(answer).collect();
     Ok(Made {
         image: modules.into_image(image, own),
         files,
-        gaps,
+        gaps: gaps.into_iter().map(|x| x.1).collect(),
         literals,
+        open,
     })
 }
 

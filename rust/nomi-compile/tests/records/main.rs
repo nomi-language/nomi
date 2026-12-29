@@ -83,7 +83,9 @@ fn literals_are_refused_as_go_refuses_them() -> Result<(), String> {
         .iter()
         .map(|x| (x.text("id"), x.text("dir")));
     let all: Vec<(&str, &str)> = all.filter(|x| x.0.contains(&only)).collect();
-    let found = each(&all, |(id, dir)| literal_errors(id, &programs.join(dir), whole));
+    let found = each(&all, |(id, dir)| {
+        literal_errors(id, &programs.join(dir), whole)
+    });
     let (mut same, mut compared, mut differ) = (0, 0, BTreeSet::new());
     for found in found {
         let Some((go, own)) = found? else {

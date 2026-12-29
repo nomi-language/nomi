@@ -7,7 +7,7 @@
 /// The line that writes the key at `path`: a table's header, or the key's in
 /// its table. `[effects]` with `self.effects = []` under it writes
 /// `effects.self.effects`.
-pub(crate) fn of_key(text: &str, path: &[&str]) -> Option<u32> {
+pub fn of_key(text: &str, path: &[&str]) -> Option<u32> {
     let mut header = Vec::new();
     // The first line that writes something in the table that `path` names.
     let mut inside = None;
@@ -42,7 +42,7 @@ pub(crate) fn of_key(text: &str, path: &[&str]) -> Option<u32> {
 }
 
 /// The line that writes `value` in the list at `path`, or else the key's.
-pub(crate) fn of_entry(text: &str, value: &str, path: &[&str]) -> Option<u32> {
+pub fn of_entry(text: &str, value: &str, path: &[&str]) -> Option<u32> {
     let start = of_key(text, path)?;
     let quoted = [format!("\"{value}\""), format!("'{value}'")];
     let lines = text.split('\n').enumerate().skip(start as usize - 1);

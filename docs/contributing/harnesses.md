@@ -1209,6 +1209,51 @@ the test requires the bytes that Go's image carries. Any other image carries
 every locale's data. `nomi build` cuts the data to what the program calls, which
 `nomi-rs build` does not.
 
+### Effects
+
+The crate `nomi-effects` says what effects a program can have and holds it to
+the lists in `nomi.toml`. Its crate doc says how. It reads an image and plain
+data, and `nomi_compile::effects` gives it both from a program's sources.
+
+Three tests in `rust/nomi-effects/tests/go/` compare it with Go:
+
+- `tables_are_go_s` requires `src/crossings.txt`, what each host function is to
+  the walk, and `src/std_names.txt`, the names a list may hold.
+  `NOMI_EFFECTS_UPDATE=1` writes both, which a new host function or std module
+  needs.
+- `walks_are_go_s` requires the functions that a walk of each recorded image
+  reaches, each effect with the way to it, and what stops a function from being
+  evaluated.
+- `reports_are_go_s` starts from sources. For each project it requires what
+  `nomi effects` prints with each flag, what the lists refuse in `check`, `run`,
+  `test` and `build`, and what `nomi add` and `nomi update` print of a
+  dependency. `differ.txt` lists the rows that differ, each with its reason, and
+  the test fails when that list is another.
+
+`TestEffectsExport` (`internal/vm/effects_export_test.go`) writes the first two.
+`TestEffectsReportExport` (`cmd/nomi/effects_export_test.go`) writes the last,
+for the packages under `lib/` and `tests/`, with lists that allow nothing too,
+for one in four of the single files under `tests/`, and for the projects in `cmd/nomi/testdata/effects_projects.txt`. A new rule for
+the lists gets a project there: `=== <name>`, and `--- <path>` before each file.
+
+Where the instances of a generic function hold one call, Go takes the way to it
+from any of them (`rust/go-defects.md`). So the export has every such way, and
+the test takes each for the first. It also leaves the type arguments out of
+both sides' function names, since Go's builder writes `Rows<Order>.fold` where
+`nomi-build` writes `Rows.fold`.
+
+All paths are absolute, and without the variables each test checks nothing. The
+images are those that `TestIRImage_Export` writes ("The builder"):
+
+```sh
+NOMI_EFFECTS_EXPORT=<empty dir> NOMI_IMAGES=<images> go test ./internal/vm -run '^TestEffectsExport$' -count=1 -timeout 30m
+NOMI_EFFECTS_EXPORT=<that dir> go test ./cmd/nomi -run '^TestEffectsReportExport$' -count=1 -timeout 30m
+NOMI_EFFECTS_EXPORT=<that dir> NOMI_IMAGES=<images> cargo test --release --manifest-path rust/Cargo.toml -p nomi-effects -- --nocapture
+```
+
+`NOMI_EFFECTS_ONLY=<text>` compares only the projects whose name has the text,
+and `NOMI_EFFECTS_DIFFER=<file>` writes both sides of each row that differs.
+
 ### The Rust command
 
 The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
