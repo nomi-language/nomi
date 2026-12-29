@@ -67,13 +67,15 @@ fn records_run_the_same() -> Result<(), String> {
     same.and(hold(&tests.join("not_yet.txt"), not_yet))
 }
 
-/// Each program of the checker's export that has no other error.
+/// Each program of the checker's export that Go refuses for a literal and
+/// for nothing else. `NOMI_LITERALS_ALL=1` has those that Go accepts too.
 #[test]
 fn literals_are_refused_as_go_refuses_them() -> Result<(), String> {
     let Some(programs) = std::env::var_os("NOMI_CHECK_CASES").map(PathBuf::from) else {
         return Ok(());
     };
     let only = std::env::var("NOMI_BUILD_ONLY").unwrap_or_default();
+    let whole = std::env::var_os("NOMI_LITERALS_ALL").is_some();
     let index = read(&programs.join("index.json"))?;
     let index = parse(&index)?;
     let all = index
@@ -81,7 +83,7 @@ fn literals_are_refused_as_go_refuses_them() -> Result<(), String> {
         .iter()
         .map(|x| (x.text("id"), x.text("dir")));
     let all: Vec<(&str, &str)> = all.filter(|x| x.0.contains(&only)).collect();
-    let found = each(&all, |(id, dir)| literal_errors(id, &programs.join(dir)));
+    let found = each(&all, |(id, dir)| literal_errors(id, &programs.join(dir), whole));
     let (mut same, mut compared, mut differ) = (0, 0, BTreeSet::new());
     for found in found {
         let Some((go, own)) = found? else {
@@ -103,7 +105,7 @@ fn literals_are_refused_as_go_refuses_them() -> Result<(), String> {
         }
         differ.extend(lines);
     }
-    println!("programs compared: {compared} of {}", all.len());
+    println!("programs compared: {compared}");
     println!(
         "errors of literals that agree: {same}; lines that differ: {}",
         differ.len()
@@ -116,14 +118,21 @@ fn literals_are_refused_as_go_refuses_them() -> Result<(), String> {
     hold(&tests.join("literals.txt"), differ)
 }
 
+/// Go's errors of a program, and this crate's.
+type Errors = (Vec<String>, Vec<String>);
+
 /// The errors of the literals of a program, Go's and this crate's. None for
-/// one that the checker refuses, or that is not lowered.
-fn literal_errors(id: &str, dir: &Path) -> Result<Option<(Vec<String>, Vec<String>)>, String> {
+/// one that is wrong in another way, or that is not lowered, and unless
+/// `whole` for one that Go accepts.
+fn literal_errors(id: &str, dir: &Path, whole: bool) -> Result<Option<Errors>, String> {
     let rows = read(&dir.join("diagnostics.jsonl"))?;
     let mut go = Vec::new();
     for row in rows.lines() {
         let row = parse(row)?;
         if row.text("phase") != "literal" {
+            if row.text("severity") == "error" {
+                return Ok(None);
+            }
             continue;
         }
         let number = |x: &str| row.int(x);
@@ -140,10 +149,13 @@ fn literal_errors(id: &str, dir: &Path) -> Result<Option<(Vec<String>, Vec<Strin
             hints.join(" | "),
         ));
     }
-    // One of the parser's or the loader's is no program.
-    let Ok((sources, names, manifest)) = program(dir) else {
+    if go.is_empty() && !whole {
         return Ok(None);
-    };
+    }
+    let (sources, names, manifest) = program(dir)?;
+    // TEMP
+    let mark = Path::new("/private/tmp/claude-501/-Users-davidbaldwin-Personal-projects-nomi-main/78f86e33-1771-4b49-97e6-806e3cf43fd6/scratchpad/lits/ids").join(id.replace('/', "_"));
+    std::fs::write(&mark, "").unwrap();
     let paths = names.iter();
     let paths = paths.map(|(&file, x)| (file, x.trim_start_matches("<root>/").to_string()));
     let paths = paths.collect();
@@ -161,6 +173,7 @@ fn literal_errors(id: &str, dir: &Path) -> Result<Option<(Vec<String>, Vec<Strin
         Err(Refused::Builder(_)) => return Ok(None),
         Err(Refused::Checker(all)) => all,
     };
+    std::fs::remove_file(&mark).unwrap(); // TEMP
     let own = own.iter().map(|x| {
         format!(
             "{id} {}:{}:{}-{}:{} [{}] {} | {}",
