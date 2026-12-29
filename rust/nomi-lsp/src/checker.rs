@@ -51,6 +51,15 @@ use crate::view::{View, Views};
 /// once, at its end.
 const DELAY: Duration = Duration::from_millis(50);
 
+/// How many programs are kept for the requests, of those that open files are
+/// checked in.
+pub const KEPT: usize = 4;
+
+/// How many are kept of those with all the files of a package. A search reads
+/// one of every package that writes the name, and checks those that are not
+/// kept. This many take 350 MB when they are small.
+const PACKAGES: usize = 64;
+
 pub enum Task {
     /// A document that was opened.
     Open(Arc<Document>),
@@ -125,9 +134,9 @@ pub struct Checker {
     programs: BTreeMap<PathBuf, Checked>,
     /// The last programs whole, for the requests.
     views: Arc<Views>,
-    /// The groups of files below a root, and the program of all the files of
-    /// one, until something changes.
+    /// The groups of files below a root, until another file is there.
     groups: BTreeMap<PathBuf, Arc<Vec<Group>>>,
+    /// The program of all the files of a group, until one of them changes.
     wholes: Views,
     /// The requests that wait, in order.
     asks: VecDeque<Ask>,
@@ -160,7 +169,7 @@ impl Checker {
             programs: BTreeMap::new(),
             views,
             groups: BTreeMap::new(),
-            wholes: Views::default(),
+            wholes: Views::new(PACKAGES),
             asks: VecDeque::new(),
             first: VecDeque::new(),
             later: BTreeSet::new(),
@@ -191,9 +200,16 @@ impl Checker {
     }
 
     fn take(&mut self, task: Task) {
-        if !matches!(task, Task::Ask(_) | Task::Closed(_)) {
-            self.groups.clear();
-            self.wholes = Views::default();
+        match &task {
+            Task::Ask(_) | Task::Closed(_) => {}
+            // A text changes only the programs with its file.
+            Task::Open(x) | Task::Edit(x) if self.has_grouped(&x.path) => {
+                self.wholes.forget(&x.path);
+            }
+            _ => {
+                self.groups.clear();
+                self.wholes.clear();
+            }
         }
         match task {
             Task::Ask(ask) => self.asks.push_back(ask),
@@ -228,6 +244,14 @@ impl Checker {
                 }
             }
         }
+    }
+
+    /// Whether the file at `path` is in every list of groups that it belongs in.
+    fn has_grouped(&self, path: &Path) -> bool {
+        self.groups.iter().all(|(root, groups)| {
+            let has = |x: &Group| x.files.iter().any(|x| x == path);
+            !covers(root, path) || groups.iter().any(has)
+        })
     }
 
     fn edit(&mut self, document: Arc<Document>) {
@@ -433,8 +457,11 @@ impl Checker {
                 groups
             }
         };
+        // The ones that are kept come first, before others take their place.
+        let mut order: Vec<(usize, &Group)> = groups.iter().enumerate().collect();
+        order.sort_by_key(|x| !self.wholes.has(&x.1.root));
         let mut out = Vec::new();
-        for group in groups.iter() {
+        for (n, group) in order {
             let has = |x: &PathBuf| self.text(x).is_ok_and(|x| has_name(&x, name));
             let own = own.filter(|_| group.root == root);
             if own.is_none() && !group.files.iter().any(has) {
@@ -456,10 +483,11 @@ impl Checker {
             };
             if let Some(view) = view {
                 let files = group.files.iter().filter_map(|x| view.file(x)).collect();
-                out.push(Part { view, files });
+                out.push((n, Part { view, files }));
             }
         }
-        out
+        out.sort_by_key(|x| x.0);
+        out.into_iter().map(|x| x.1).collect()
     }
 
     /// The files below `root`, by the root of each.

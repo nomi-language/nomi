@@ -2,7 +2,11 @@
 //!
 //! A [`View`] never changes. The checker makes one of each program that it
 //! checks, and a request that holds one goes on with it whatever is edited.
-//! [`Views`] keeps the last ones.
+//! [`Views`] keeps the last ones, as many as its owner says.
+//!
+//! A program of a few small files takes 5.4 MB, which is its own table of what
+//! std declares, and about 30 ms to check. The one of a package that is large
+//! takes more for its own files.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -19,10 +23,6 @@ use serde_json::{json, Value};
 use crate::library::{module_of, Library};
 use crate::position::{Lines, Range};
 use crate::uri;
-
-/// How many programs [`Views`] keeps. Each has a table of std's declarations,
-/// some 10 MB.
-const KEPT: usize = 4;
 
 pub struct View {
     pub sources: Sources,
@@ -202,16 +202,40 @@ impl<'v> Written<'v> {
 }
 
 /// The programs that were checked last, by the file each starts in.
-#[derive(Default)]
-pub struct Views(Mutex<Vec<(PathBuf, Arc<View>)>>);
+pub struct Views {
+    held: Mutex<Vec<(PathBuf, Arc<View>)>>,
+    most: usize,
+}
 
 impl Views {
+    /// Keeps the last `most`.
+    pub fn new(most: usize) -> Views {
+        let held = Mutex::default();
+        Views { held, most }
+    }
+
+    /// Drops every one with the file at `path`.
+    pub fn forget(&self, path: &Path) {
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        held.retain(|x| !x.1.files.contains_key(path));
+    }
+
+    pub fn clear(&self) {
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        held.clear();
+    }
+
     /// Puts `view` in the place of the one of the same entry.
     pub fn put(&self, entry: &Path, view: Arc<View>) {
-        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         held.retain(|x| x.0 != entry);
         held.insert(0, (entry.to_path_buf(), view));
-        held.truncate(KEPT);
+        held.truncate(self.most);
+    }
+
+    pub fn has(&self, entry: &Path) -> bool {
+        let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        held.iter().any(|x| x.0 == entry)
     }
 
     pub fn get(&self, entry: &Path) -> Option<Arc<View>> {
@@ -224,7 +248,7 @@ impl Views {
     }
 
     fn find(&self, is_it: impl Fn(&Path, &View) -> bool) -> Option<Arc<View>> {
-        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         let at = held.iter().position(|x| is_it(&x.0, &x.1))?;
         // What is asked for again is kept before what is not.
         held[..=at].rotate_right(1);

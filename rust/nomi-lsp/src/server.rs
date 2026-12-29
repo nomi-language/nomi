@@ -13,7 +13,7 @@ use nomi_project::Settings;
 use serde_json::{json, Value};
 
 use crate::calls;
-use crate::checker::{Change, Checker, Task};
+use crate::checker::{Change, Checker, Task, KEPT};
 use crate::definition::definition;
 use crate::document::Document;
 use crate::file_rename;
@@ -105,7 +105,7 @@ impl Server {
             folder: None,
             documents: HashMap::new(),
             index: Arc::default(),
-            views: Arc::default(),
+            views: Arc::new(Views::new(KEPT)),
             workers: None,
             requests: Requests::default(),
             hints: Hints::default(),
