@@ -1,7 +1,7 @@
 //! `nomi.toml`'s lists: which of them a call is over, the smallest that a
 //! program is within, and how two sets of them differ.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use nomi_project::manifest::{DependencyEffects, Effects, OwnEffects};
 use nomi_text::quote::quote;
@@ -128,6 +128,26 @@ pub fn refusal<'c>(
     out.ceiling_denies = false;
     out.allowed = ceiling.unwrap_or_default();
     Some(out)
+}
+
+/// Each call of `walks` that `lists`, with what its package says of its own
+/// files, refuse, and which walk it is of. A call that two walks reach is
+/// refused once.
+pub fn refusals<'c>(
+    walks: impl IntoIterator<Item = (bool, &'c [Charged])>,
+    lists: &Effects,
+    declared: &dyn Fn(&str) -> Option<&'c OwnEffects>,
+) -> Vec<(usize, Refusal<'c>)> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for (at, (is_tests, calls)) in walks.into_iter().enumerate() {
+        for call in calls {
+            let of = refusal(call, is_tests, lists, declared(&call.home.package));
+            let of = of.filter(|_| seen.insert(call.key()));
+            out.extend(of.map(|x| (at, x)));
+        }
+    }
+    out
 }
 
 /// The smallest lists that every call of `walks` is within, by whether the

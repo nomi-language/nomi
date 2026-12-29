@@ -9,3 +9,10 @@ publish.workspace = true
 nomi-image = { path = "../nomi-image" }
 nomi-project = { path = "../nomi-project" }
 nomi-text = { path = "../nomi-text" }
+
+# The programs of the comparison with Go start from sources, and the crate that
+# makes images of those has this one. That is no cycle: only the tests do.
+[dev-dependencies]
+nomi-check = { path = "../nomi-check" }
+nomi-compile = { path = "../nomi-compile" }
+nomi-vm = { path = "../nomi-vm" }

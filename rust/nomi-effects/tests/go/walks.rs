@@ -9,19 +9,24 @@ use nomi_image::{decode, FuncId, Image};
 
 use crate::{directory, read};
 
+/// The crate's own tables, each with its name in the export.
 #[test]
-fn crossings_are_go_s() {
-    let Some(dir) = directory("NOMI_EFFECTS_EXPORT") else {
-        return;
-    };
-    let committed = concat!(env!("CARGO_MANIFEST_DIR"), "/src/crossings.txt");
-    let go = read(dir.join("crossings.txt"));
+fn tables_are_go_s() {
+    if let Some(dir) = directory("NOMI_EFFECTS_EXPORT") {
+        is_go_s(&dir.join("crossings.txt"), "crossings.txt");
+        is_go_s(&dir.join("names.txt"), "std_names.txt");
+    }
+}
+
+fn is_go_s(go: &Path, committed: &str) {
+    let committed = format!("{}/src/{committed}", env!("CARGO_MANIFEST_DIR"));
+    let go = read(go.into());
     if std::env::var_os("NOMI_EFFECTS_UPDATE").is_some() {
-        std::fs::write(committed, &go).unwrap();
+        std::fs::write(&committed, &go).unwrap();
     }
     assert!(!go.is_empty());
     assert!(
-        go == read(committed.into()),
+        go == read((&committed).into()),
         "{committed} is not the export's; NOMI_EFFECTS_UPDATE=1 writes it"
     );
 }
@@ -125,6 +130,10 @@ fn answer(image: &Image) -> Vec<String> {
             continue;
         }
         let found = Evaluation::of(image, &[func]);
+        let is_whole = !found.effects.iter().any(|x| x.contains(" cannot run here ("));
+        if let Some(why) = found.refusal().filter(|_| is_whole) {
+            row(&["refusal", &name(func), &why]);
+        }
         for (why, calls) in [("effect", &found.effects), ("unbounded", &found.unbounded)] {
             for call in calls.iter().filter(|x| !x.contains(" cannot run here (")) {
                 row(&["eval", &name(func), why, call]);

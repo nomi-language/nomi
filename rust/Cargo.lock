@@ -1066,9 +1066,12 @@ dependencies = [
 name = "nomi-effects"
 version = "0.0.0"
 dependencies = [
+ "nomi-check",
+ "nomi-compile",
  "nomi-image",
  "nomi-project",
  "nomi-text",
+ "nomi-vm",
 ]
 
 [[package]]

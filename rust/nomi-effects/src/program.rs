@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Component, Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use nomi_image::{FuncId, Image};
 use nomi_project::manifest::{Effects, OwnEffects};
@@ -65,7 +65,7 @@ pub struct Charged {
     pub call: EffectCall,
     /// What a list names the effect by.
     pub name: String,
-    pub home: Rc<Home>,
+    pub home: Arc<Home>,
     /// Where a report shows the call: where what it calls starts.
     pub at: Place,
 }
@@ -158,11 +158,11 @@ impl<'a> Program<'a> {
                 late: &late,
             },
         ));
-        let mut homes: HashMap<String, Rc<Home>> = HashMap::new();
+        let mut homes: HashMap<String, Arc<Home>> = HashMap::new();
         let calls = std::mem::take(&mut from.calls).into_iter().map(|call| {
             let file = &call.at.file;
             let home = homes.entry(file.clone());
-            let home = home.or_insert_with(|| Rc::new(self.home(file))).clone();
+            let home = home.or_insert_with(|| Arc::new(self.home(file))).clone();
             Charged {
                 name: call.name(),
                 at: self.shown(&call.at),

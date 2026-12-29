@@ -1,23 +1,52 @@
-//! What effects a program can have, and what reaches each.
+//! What effects a program can have, what reaches each, and whether the lists
+//! in `nomi.toml` allow them.
+//!
+//! The crate reads an image and plain data. It parses and checks no Nomi, and
+//! `nomi_compile::effects` gives it a program from its sources.
 //!
 //! [`Walk`] follows an image from where the program starts to every function
-//! it can run, and [`Calls`] names each call among them that has an effect.
-//! [`Evaluation`] says what stops a function from being run where nothing may
-//! happen.
+//! it can run. [`Calls`] names each call among them that has an effect, by the
+//! module of std that the code outside std called. [`Program::walk`] does both
+//! and says which package each call is charged to.
+//!
+//! # What the callers ask
+//!
+//! - [`refused`] holds a program to its lists, before it is run, tested,
+//!   checked or built.
+//! - [`Reach`] is what the programs of a project have together, and
+//!   [`Reach::report`] what `nomi effects` prints of it.
+//! - [`dependency`] is what `nomi add` and `nomi update` say of a dependency.
+//! - [`Evaluation`] says what stops a function from being run where nothing may
+//!   happen, such as a debugger's expression.
+//!
+//! No function here prints, and none writes a file but through the
+//! [`report::Host`] it is given.
+//!
+//! # The order
+//!
+//! Functions and calls are in the order of the source. The instances of one
+//! generic function are at one place with one name, and they are in the order
+//! that the walk reached them, so a report is the same each time.
 
 mod calls;
 mod crossings;
+pub mod dependency;
 mod diagnostic;
 mod edge;
 mod evaluate;
 mod held;
+mod json;
 mod linked;
 pub mod lists;
 mod names;
 mod problems;
 mod program;
+mod reach;
 mod refusal;
+pub mod report;
+mod tree;
 mod walk;
+mod write;
 
 pub use calls::{Calls, EffectCall, Lead, Place};
 pub use crossings::{crossing, Cost, Crossing, Kind};
@@ -26,5 +55,7 @@ pub use edge::{reach_text, Edge, Step};
 pub use evaluate::Evaluation;
 pub use names::{allows, is_listed, std_names};
 pub use program::{Charged, From, Home, Program, Syntax, Walked};
+pub use reach::{EntryReach, Reach, Why};
 pub use refusal::{refused, Refused, Undetermined, ALL_CALLS};
 pub use walk::{lacks, main_roots, test_roots, Roots, Walk};
+pub use write::written;

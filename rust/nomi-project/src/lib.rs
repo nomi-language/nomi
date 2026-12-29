@@ -35,6 +35,7 @@ mod cache;
 mod disk;
 pub mod files;
 mod graph;
+pub mod layout;
 pub mod lines;
 pub mod lock;
 pub mod manifest;

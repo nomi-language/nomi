@@ -10,8 +10,8 @@ use crate::EffectCall;
 /// in order.
 const STD: &str = include_str!("std_names.txt");
 
-/// How wide a report's list of names is.
-const WIDTH: usize = 80;
+/// How wide a list of names is, in a report and in a manifest.
+pub(crate) const WIDTH: usize = 80;
 
 /// The other way out of a refusal.
 pub(crate) const REMOVE: &str = ", or remove the call";

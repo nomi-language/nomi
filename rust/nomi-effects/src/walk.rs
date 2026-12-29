@@ -380,6 +380,13 @@ impl<'i> Walk<'i> {
         }
     }
 
+    /// Where the walk started, by position, with how.
+    pub(crate) fn starts(&self) -> impl Iterator<Item = (FuncId, Edge)> + '_ {
+        let all = self.order.iter().copied();
+        all.filter(|x| !self.parents.contains_key(x))
+            .map(|x| (x, self.kinds[&x]))
+    }
+
     /// The edge that first reached `func`, and the function it is from.
     pub fn arrival(&self, func: FuncId) -> Option<(Edge, Option<FuncId>)> {
         let kind = self.kinds.get(&func)?;

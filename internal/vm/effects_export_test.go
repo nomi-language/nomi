@@ -12,14 +12,16 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/compilerhosts"
+	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/stdlibadapters"
 )
 
 // TestEffectsExport is this package's part of the effects export (the harness
 // guide, "Effects"): what each crossing is to the effect walk, in
-// crossings.txt, and what the walk answers over each image TestIRImage_Export
-// wrote, in images.txt. NOMI_EFFECTS_EXPORT names the directory, and
+// crossings.txt, the std modules an effects list may name, in names.txt, and
+// what the walk answers over each image TestIRImage_Export wrote, in
+// images.txt. NOMI_EFFECTS_EXPORT names the directory, and
 // NOMI_IMAGES the images.
 func TestEffectsExport(t *testing.T) {
 	out, images := os.Getenv("NOMI_EFFECTS_EXPORT"), os.Getenv("NOMI_IMAGES")
@@ -37,6 +39,11 @@ func TestEffectsExport(t *testing.T) {
 	var table strings.Builder
 	exportCrossings(&table)
 	put("crossings.txt", &table)
+	var names strings.Builder
+	for _, name := range effects.StdNames() {
+		names.WriteString(name + "\n")
+	}
+	put("names.txt", &names)
 
 	var manifests []string
 	err := filepath.WalkDir(images, func(path string, _ os.DirEntry, err error) error {
@@ -134,6 +141,7 @@ func exportCrossings(b *strings.Builder) {
 //	reached  a function, the edge that first reached it, and what from
 //	call     an effect call, with its chain
 //	eval     for a function outside std, what an evaluation of it is refused for
+//	refusal  the text of that refusal, as a debugger gives it
 //
 // Two instances of a generic function have one position and one name, so rows
 // can be equal, and which comes first says nothing. They are sorted.
@@ -193,6 +201,14 @@ func exportWalk(b *strings.Builder, im ir.Image) {
 			continue
 		}
 		found := w.m.Effects(f)
+		switch {
+		case slices.ContainsFunc(found.Effects, func(call string) bool { return strings.Contains(call, " cannot run here (") }):
+			// What an image lacks, each builder says in its own words.
+		case len(found.Effects) > 0:
+			row("refusal", name(f), (&EffectsError{Effects: found.Effects}).Error())
+		case len(found.Unbounded) > 0:
+			row("refusal", name(f), (&UnboundedError{Calls: found.Unbounded}).Error())
+		}
 		for _, x := range []struct {
 			why   string
 			calls []string

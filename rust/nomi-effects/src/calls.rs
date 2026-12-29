@@ -6,7 +6,7 @@
 //! each way into it from code outside std is a call that has the effect.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use nomi_image::*;
 
@@ -38,7 +38,7 @@ pub struct EffectCall {
     /// How the code at the call reaches it.
     pub edge: Edge,
     /// The functions from a root to the one that holds the call.
-    pub chain: Rc<[Step]>,
+    pub chain: Arc<[Step]>,
     /// No list names it.
     pub unlisted: bool,
     /// The function whose body holds it.
@@ -206,7 +206,7 @@ impl<'i> Calls<'i> {
         let beneath = beneath(&walk, &given);
         let mut calls = Vec::new();
         for &func in walk.order.iter().filter(|&&x| !l.is_std(x)) {
-            let mut chain: Option<Rc<[Step]>> = None;
+            let mut chain: Option<Arc<[Step]>> = None;
             let mut add = |std: &str, crossing: &str, at: Pos, callee: String, edge, unlisted| {
                 let chain = chain.get_or_insert_with(|| walk.chain(func).into());
                 calls.push(EffectCall {

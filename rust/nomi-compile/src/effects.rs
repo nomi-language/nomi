@@ -17,13 +17,14 @@ use nomi_check::arena::FileId;
 use nomi_check::program::Program;
 use nomi_check::render::{Place as Shown, Report};
 use nomi_check::source::Sources;
-use nomi_effects::{Diagnostic, From, Place, Spot, Syntax, Undetermined, Walked};
+use nomi_effects::{refused, Diagnostic, From, Place, Reach, Spot, Syntax, Undetermined, Walked};
 use nomi_image::Image;
 use nomi_project::{Project, Settings};
 use nomi_syntax::ast::{Call, FieldAccess, FuncDef, ImplBlock, Node, NodeKind, Visibility};
 use nomi_syntax::shape::{cast, walk, Field};
 use nomi_syntax::token::Pos;
 
+use crate::cases;
 use crate::load::Loaded;
 use crate::std::locale_data;
 use crate::syntax::last_name;
@@ -135,12 +136,64 @@ impl Whole {
         let open = self.open.as_ref().unwrap_or(&self.made.image);
         let mut out = vec![program.walk(open, From::Public)];
         let sources = &held.loaded.sources;
-        let has_tests = sources.entry.is_some_and(|x| crate::cases::declares(&sources[x].tree));
+        let has_tests = sources
+            .entry
+            .is_some_and(|x| cases::declares(&sources[x].tree));
         if has_tests {
             out.push(program.walk(&self.made.image, From::Tests(&|_| true)));
         }
         out
     }
+}
+
+impl Held<'_> {
+    /// Adds what the program has to `reach`, which is of its project.
+    pub fn add_to(&self, reach: &mut Reach, of: &Whole) {
+        reach.add(&self.program(), of.checked(self), &of.undetermined);
+    }
+}
+
+/// The errors of a program that its lists do not let a command go on with.
+impl Held<'_> {
+    pub fn refused_by_check(&self, of: &Whole) -> Vec<Report> {
+        let program = self.program();
+        if !program.is_held() {
+            return Vec::new();
+        }
+        let refused = refused(&program, &of.checked(self), &of.undetermined);
+        reports(refused.map(|x| x.asked()))
+    }
+
+    pub fn refused_by_run(&self, image: &Image) -> Vec<Report> {
+        reports(self.refused(image, From::Main).map(|x| x.asked()))
+    }
+
+    /// Of a run of the tests whose names `is_taken` takes.
+    pub fn refused_by_tests(
+        &self,
+        image: &Image,
+        is_taken: &dyn Fn(&str) -> bool,
+    ) -> Vec<Report> {
+        let refused = self.refused(image, From::Tests(is_taken));
+        reports(refused.map(|x| x.asked()))
+    }
+
+    /// A build gives every error.
+    pub fn refused_by_build(&self, image: &Image) -> Vec<Report> {
+        reports(self.refused(image, From::Main).map(|x| x.all))
+    }
+
+    fn refused(&self, image: &Image, from: From) -> Option<nomi_effects::Refused> {
+        let program = self.program();
+        if !program.is_held() {
+            return None;
+        }
+        refused(&program, &[program.walk(image, from)], &[])
+    }
+}
+
+fn reports(all: Option<Vec<Diagnostic>>) -> Vec<Report> {
+    all.iter().flatten().map(report).collect()
 }
 
 /// A line and a column, both from 1.

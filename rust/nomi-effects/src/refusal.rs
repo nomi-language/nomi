@@ -1,7 +1,7 @@
 //! A program held to its `nomi.toml`'s lists.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use nomi_project::manifest::FILE;
@@ -9,7 +9,7 @@ use nomi_text::quote::quote;
 
 use crate::calls::Place;
 use crate::diagnostic::{Diagnostic, Spot};
-use crate::lists::{refusal, List, Refusal};
+use crate::lists::{refusals, List, Refusal};
 use crate::names::{effect_list, joined, message, REMOVE};
 use crate::program::{Program, Walked};
 
@@ -100,21 +100,14 @@ pub fn refused(
         calls: Vec::new(),
     };
     if out.all.is_empty() {
-        let mut seen = HashSet::new();
-        for walk in walks {
-            for call in &walk.calls {
-                let declared = program.declared(&call.home.package);
-                let of = refusal(call, walk.is_tests, lists, declared);
-                let Some(of) = of.filter(|_| seen.insert(call.key())) else {
-                    continue;
-                };
-                out.all.push(program.error(&of, walk));
-                let entry = of.entry.as_deref().unwrap_or_default();
-                let (name, package) = (&call.name, &call.home.package);
-                let tests = walk.is_tests;
-                let group = format!("{name}\0{:?}\0{package}\0{entry}\0{tests}", of.list);
-                out.calls.push((name.clone(), group));
-            }
+        let calls = walks.iter().map(|x| (x.is_tests, &x.calls[..]));
+        for (at, of) in refusals(calls, lists, &|x| program.declared(x)) {
+            out.all.push(program.error(&of, &walks[at]));
+            let entry = of.entry.as_deref().unwrap_or_default();
+            let (name, package) = (&of.call.name, &of.call.home.package);
+            let tests = of.is_tests;
+            let group = format!("{name}\0{:?}\0{package}\0{entry}\0{tests}", of.list);
+            out.calls.push((name.clone(), group));
         }
         if walks.iter().any(|x| x.is_public) {
             out.all.extend(program.undetermined(undetermined));

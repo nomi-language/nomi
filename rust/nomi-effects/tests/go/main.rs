@@ -2,6 +2,8 @@
 //! names (docs/contributing/harnesses.md, "Effects"). `NOMI_EFFECTS_EXPORT`
 //! is the export's directory and `NOMI_IMAGES` the images that it walked.
 
+mod programs;
+mod reports;
 mod walks;
 
 use std::path::PathBuf;
