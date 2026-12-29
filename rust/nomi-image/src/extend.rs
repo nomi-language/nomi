@@ -53,8 +53,10 @@ impl Image {
         instead: Instead<'_>,
         above: &[(String, u32)],
     ) -> Result<()> {
-        let mut places = Places::default();
-        places.strings = self.take_strings(more);
+        let mut places = Places {
+            strings: self.take_strings(more),
+            ..Places::default()
+        };
         let above = above.iter().filter_map(|(name, n)| {
             let at = more.strings.iter().position(|x| **x == *name.as_bytes())?;
             Some((StrId(places.strings[at]), *n as i32))
@@ -126,14 +128,14 @@ impl Image {
     fn take_strings(&mut self, more: &Image) -> Vec<u32> {
         let own = self.strings.iter().enumerate();
         let known: HashMap<Box<[u8]>, u32> = own.map(|(i, x)| (x.clone(), i as u32)).collect();
-        let mut place = |x: &Box<[u8]>| match known.get(x) {
+        let mut place = |x: &[u8]| match known.get(x) {
             Some(&at) => at,
             None => {
-                self.strings.push(x.clone());
+                self.strings.push(x.into());
                 self.strings.len() as u32 - 1
             }
         };
-        more.strings.iter().map(&mut place).collect()
+        more.strings.iter().map(|x| place(x)).collect()
     }
 
     /// A symbol with a linkage name is one with this image's of that name. One
@@ -441,5 +443,128 @@ fn placed<'x, K: Eq + Hash, T: Wire + 'x>(
             known.extend(key.map(|x| (x, next)));
             next += 1;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An image of the functions `links`, each of which calls the one after it,
+    /// at a line that is its place. `pad` strings come before the names.
+    fn image(pad: usize, links: &[&str]) -> Image {
+        let mut out = Image::empty();
+        out.strings
+            .extend((0..pad).map(|x| x.to_string().into_bytes().into()));
+        let mut text = |x: &str| {
+            out.strings.push(x.as_bytes().into());
+            StrId(out.strings.len() as u32 - 1)
+        };
+        let file = text("a.nomi");
+        let symbols = links.iter().map(|link| {
+            let name = link.rsplit('.').next().unwrap_or(link);
+            let mut part = link.split(['.', ' ']).skip(1);
+            let interface = part.next().filter(|_| link.contains(' '));
+            let interface = interface.map(&mut text);
+            Symbol {
+                link: text(link),
+                name: text(name),
+                imp: interface.map(|interface| ImplFunc {
+                    ty: text("R"),
+                    interface,
+                    func: text(name),
+                }),
+            }
+        });
+        out.symbols = symbols.collect();
+        for (i, symbol) in out.symbols.iter().enumerate() {
+            let pos = Pos {
+                file,
+                line: i as i32 + 10,
+                end_line: i as i32 + 10,
+                ..Pos::default()
+            };
+            let next = (i + 1) % links.len();
+            let call = Instr::Call(Call {
+                pos,
+                dst: Temp(1),
+                form: CalleeForm::Direct,
+                callee: Some(SymbolId(next as u32)),
+                func: Temp::NONE,
+                key_at: -1,
+                args: List::NIL,
+                tail: false,
+                crosses: false,
+            });
+            out.funcs.push(Func {
+                pos,
+                label: StrId(0),
+                name: symbol.name,
+                sym: Some(SymbolId(i as u32)),
+                next: Temp(1),
+                params: List::NIL,
+                types: List::from(vec![None, None]),
+                blocks: List::from(vec![Block {
+                    pos,
+                    label: StrId(0),
+                    fault: None,
+                    instrs: List::from(vec![call]),
+                    term: None,
+                    stmts: List::NIL,
+                }]),
+                defs: List::NIL,
+                vars: List::NIL,
+                pipes: List::NIL,
+            });
+        }
+        out
+    }
+
+    /// Each function's linkage name and line, and what it calls.
+    fn calls(image: &Image) -> Vec<(&str, i32, &str)> {
+        let link = |x: SymbolId| image.text(image[x].link);
+        let of = image.funcs.iter().map(|func| {
+            let callee = match &func.blocks[0].instrs[0] {
+                Instr::Call(x) => x.callee.map(link),
+                Instr::Render(x) if x.kind == RenderKind::Debug => Some("a rendering"),
+                _ => None,
+            };
+            let own = func.sym.map(link);
+            (own.unwrap_or(""), func.pos.line, callee.unwrap_or(""))
+        });
+        of.collect()
+    }
+
+    #[test]
+    fn what_is_held_stays_and_the_rest_is_added() {
+        let mut held = image(0, &["a.f", "a.g"]);
+        let nothing = |_: &str| Vec::new();
+        let more = image(3, &["b.h", "a.g", "a.f"]);
+        let above = [("a.nomi".to_string(), 4)];
+        assert_eq!(held.extend(&more, &nothing, &above), Ok(()));
+        let want = [("a.f", 10, "a.g"), ("a.g", 11, "a.f"), ("b.h", 6, "a.g")];
+        assert_eq!(calls(&held), want);
+        let before = held.clone();
+        assert_eq!(held.extend(&more, &nothing, &above), Ok(()));
+        assert_eq!(held.funcs, before.funcs);
+        assert_eq!(held.strings, before.strings);
+        assert_eq!(held.symbols, before.symbols);
+    }
+
+    #[test]
+    fn a_replaced_function_has_the_body_of_the_new_one_or_answers_by_shape() {
+        let old = "a.Debug for R.inspect";
+        let instead = |link: &str| match link == old {
+            true => vec!["b.Debug for R.inspect".to_string()],
+            false => Vec::new(),
+        };
+        let mut written = image(0, &[old, "a.g"]);
+        let more = image(1, &["b.Debug for R.inspect", "b.x"]);
+        assert_eq!(written.extend(&more, &instead, &[]), Ok(()));
+        assert_eq!(calls(&written)[0], (old, 10, "b.x"));
+
+        let mut derived = image(0, &[old, "a.g"]);
+        assert_eq!(derived.extend(&image(1, &["b.x"]), &instead, &[]), Ok(()));
+        assert_eq!(calls(&derived)[0], (old, 10, "a rendering"));
     }
 }
