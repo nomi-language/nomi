@@ -12,6 +12,7 @@ use nomi_check::program::{Label, LocalKind, Means, Program};
 use nomi_check::source::Sources;
 use nomi_query::{
     definition, frames_at, impls_of, label_at, meaning_at, names_at, nodes_at, spell_type, uses_of,
+    written,
 };
 use nomi_syntax::token::Pos;
 
@@ -352,4 +353,62 @@ end
         .map(|x| of.program.text(of.program.decls[x].name))
         .collect();
     assert_eq!(names, ["Cat", "Dog"]);
+}
+
+#[test]
+fn an_operator_is_found_wherever_its_value_is() {
+    let text = "\
+fn cheer(loud: Bool, base: String) -> String
+    if loud then base + \"!\" else base
+end
+
+group \"a setup before a test\"
+    setup {n: 1}
+
+    test \"reads it\", {n:}
+        assert n == 1 * 2
+    end
+end
+";
+    let of = check_with(&[], text);
+    of.is_right();
+    let last = |text: &str| {
+        let nodes = nodes_at(&of.sources[of.file], of.at(text, 0));
+        let last = nodes.last().expect("a node");
+        assert_eq!(last.head.pos, of.at(text, 0), "{text}");
+        last.shape.name()
+    };
+    for operator in ["+ \"!\"", "== 1", "* 2"] {
+        assert_eq!(last(operator), "Binary");
+    }
+}
+
+#[test]
+fn a_type_with_a_dot_in_its_name_is_one_name() {
+    let text = "\
+enum Signal.Level
+    Low
+end
+
+fn low(of: Signal.Level) -> Signal.Level
+    case of
+        .Low -> Signal.Level.Low
+    end
+end
+";
+    let of = check_with(&[], text);
+    of.is_right();
+    let decl = of.means(of.at("Signal.Level", 0));
+    assert!(matches!(decl, Means::Decl(_)), "{decl:?}");
+    for nth in 0..4 {
+        let whole = of.at("Signal.Level", nth);
+        for pos in [whole, whole.right(7)] {
+            let named = meaning_at(&of.program, &of.sources, of.file, pos);
+            let named = named.expect("a name");
+            assert_eq!(named.means, decl, "{pos:?}");
+            let at = (of.file, named.pos);
+            let whole = (whole, "Signal.Level".len());
+            assert_eq!(written(&of.program, &of.sources, at, decl), whole);
+        }
+    }
 }

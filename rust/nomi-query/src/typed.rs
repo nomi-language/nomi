@@ -43,6 +43,11 @@ pub fn type_declared(
         Means::Wildcard | Means::Old => named.ty?,
         Means::Module(_) | Means::Directory(_) | Means::Param(_) => return None,
     };
+    declared(program, ty)
+}
+
+/// The declaration of `ty`.
+pub fn declared(program: &Program, ty: TypeId) -> Option<DeclId> {
     match program.types.kind(ty) {
         TypeKind::Named(decl, _) => Some(*decl),
         _ => None,

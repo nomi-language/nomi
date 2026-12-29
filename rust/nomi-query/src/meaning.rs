@@ -3,14 +3,14 @@
 use nomi_check::arena::{DeclId, FileId, ImplId, LocalId, ParamId, TypeId};
 use nomi_check::names::Name;
 use nomi_check::program::{
-    Field, ImplOrigin, Label, LocalKind, Meaning, Means, Program, Shape, Use,
+    Decl, Field, ImplOrigin, Label, LocalKind, Meaning, Means, Program, Shape, Use,
 };
 use nomi_check::source::Sources;
 use nomi_syntax::ast::{ImplConformance, Param, TypeKind};
 use nomi_syntax::shape::{cast, View};
 use nomi_syntax::token::Pos;
 
-use crate::place::{name_at, nodes_at};
+use crate::place::{line, name_at, nodes_at};
 use crate::scope::target;
 
 /// Where a name is written: its file, and where it starts.
@@ -30,9 +30,76 @@ pub struct Named {
 }
 
 /// What the name at `pos` stands for. A name that both uses and defines
-/// something, as an import's does, stands for what it uses.
+/// something, as an import's does, stands for what it uses. Of the name of a
+/// type `Signal.Level`, which has a dot, the `Signal` that stands for nothing
+/// of its own is a part.
 pub fn meaning_at(program: &Program, sources: &Sources, file: FileId, pos: Pos) -> Option<Named> {
-    let (pos, name) = name_at(&sources[file], pos)?;
+    let (start, name) = name_at(&sources[file], pos)?;
+    let own = meaning_of(program, file, start, name);
+    own.or_else(|| {
+        let line = line(&sources[file], pos)?;
+        let in_name = |x: char| x.is_ascii_alphanumeric() || x == '_' || x == '.';
+        let (before, after) = line.split_at_checked(start.col as usize - 1)?;
+        let first = before.len() - before.trim_end_matches(in_name).len();
+        let last = after.find(|x| !in_name(x)).unwrap_or(after.len());
+        let text = &line[before.len() - first..before.len() + last];
+        let mut at = start.col - first as u32;
+        text.split('.').find_map(|part| {
+            let place = Pos::new(start.line, at);
+            at += part.len() as u32 + 1;
+            let mut named = meaning_of(program, file, place, part)?;
+            let (whole, len) = written(program, sources, (file, place), named.means);
+            named.pos = whole;
+            (whole <= start && start < whole.right(len)).then_some(named)
+        })
+    })
+}
+
+/// Where the name of `of` that is at `place` starts, and how many bytes it
+/// has. The checker notes a type `Signal.Level` at one part of its name, and a
+/// module `db::schema` at each.
+pub fn written(program: &Program, sources: &Sources, place: Place, of: Means) -> (Pos, usize) {
+    let (file, pos) = place;
+    let path = || {
+        let Means::Module(_) = of else { return None };
+        let line = line(&sources[file], pos)?;
+        let in_path = |x: char| x.is_ascii_alphanumeric() || x == '_' || x == ':';
+        let (before, after) = line.split_at_checked(pos.col as usize - 1)?;
+        let mut at = before.trim_end_matches(in_path).len();
+        let end = line.len() - after.trim_start_matches(in_path).len();
+        let mut found: Option<(usize, usize)> = None;
+        for part in line[at..end].split("::") {
+            let place = (file, Pos::new(pos.line, at as u32 + 1));
+            if program.uses.get(&place).is_some_and(|x| x.means == of) {
+                found = Some((found.map_or(at, |x| x.0), at + part.len()));
+            }
+            at += part.len() + 2;
+        }
+        let (start, end) = found?;
+        Some((Pos::new(pos.line, start as u32 + 1), end - start))
+    };
+    let dotted = || {
+        let Means::Decl(decl) = of else { return None };
+        let whole = program.text(program.decls[decl].name);
+        let (owner, _) = whole.rsplit_once('.')?;
+        let line = line(&sources[file], pos)?;
+        let starts = [pos.col, pos.col.saturating_sub(owner.len() as u32 + 1)];
+        let is_it = |x: &u32| {
+            let text = x.checked_sub(1).and_then(|x| line.get(x as usize..));
+            text.is_some_and(|x| x.starts_with(whole))
+        };
+        let start = starts.into_iter().find(is_it)?;
+        Some((Pos::new(pos.line, start), whole.len()))
+    };
+    let own = || {
+        let name = name_at(&sources[file], pos).filter(|x| x.0 == pos);
+        (pos, name.map_or(1, |x| x.1.len()))
+    };
+    dotted().or_else(path).unwrap_or_else(own)
+}
+
+/// What the name `name`, which starts at `pos`, stands for.
+fn meaning_of(program: &Program, file: FileId, pos: Pos, name: &str) -> Option<Named> {
     if let Some(&Use { means, ty }) = program.uses.get(&(file, pos)) {
         let defines = definition(program, means) == Some((file, pos));
         return Some(Named {
@@ -68,12 +135,17 @@ pub fn label_at(program: &Program, sources: &Sources, file: FileId, pos: Pos) ->
 /// What the name `name`, which starts at `pos`, defines there. A name that the
 /// checker makes stands at the text it is made for, which is another.
 pub fn defined_at(program: &Program, file: FileId, pos: Pos, name: &str) -> Option<Means> {
-    let name = program.names.find(name)?;
     let place = (file, pos);
     let mut decls = program.decls.iter().filter(|x| x.1.node.is_some());
-    if let Some((id, _)) = decls.find(|(_, x)| (x.file, x.pos, x.name) == (file, pos, name)) {
+    let is_it = |x: &Decl| {
+        let whole = program.text(x.name);
+        let first = || whole.split('.').next() == Some(name);
+        (x.file, x.pos) == place && (whole == name || first())
+    };
+    if let Some((id, _)) = decls.find(|x| is_it(x.1)) {
         return Some(Means::Decl(id));
     }
+    let name = program.names.find(name)?;
     // A body that is checked twice defines its names twice, and the last are
     // the ones its uses name.
     let locals = program.locals.iter();

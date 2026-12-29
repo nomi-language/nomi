@@ -2,7 +2,7 @@
 
 use nomi_check::arena::{DeclId, FileId};
 use nomi_check::elaborate::{Call, Reach, Through};
-use nomi_check::program::{Program, Shape};
+use nomi_check::program::{ImplOrigin, Program, Shape};
 use nomi_check::source::Sources;
 use nomi_syntax::ast::{self, Binary, FieldAccess, NodeId, Unary};
 use nomi_syntax::shape::cast;
@@ -76,7 +76,7 @@ pub fn runs_for(program: &Program, call: &Call) -> Option<DeclId> {
     runs(program, call.through.as_ref()?, call.decl?)
 }
 
-/// The function that reads the literal whose tag is at `pos`.
+/// The function that gives the literal whose tag is at `pos` its value.
 pub fn literal_at(program: &Program, sources: &Sources, file: FileId, pos: Pos) -> Option<DeclId> {
     let (start, tag) = name_at(&sources[file], pos)?;
     // The literal's own place is where its text starts, after the tag.
@@ -85,11 +85,18 @@ pub fn literal_at(program: &Program, sources: &Sources, file: FileId, pos: Pos) 
     let is_it = |x: &&Around| x.shape.name() == "TaggedString" && x.head.pos == text;
     let literal = path.iter().find(is_it)?;
     let read = program.elaboration.tagged.get(&(file, literal.head.id))?;
-    program.impls[read.by].items.first().copied()
+    let interface = program.type_decl(program.impls[read.by].interface?)?;
+    let Shape::Interface { members, .. } = &interface.shape else {
+        return None;
+    };
+    // `CheckedLiteral` has `build` after what checks the text.
+    Some(program.runs(read.by, *members.last()?))
 }
 
 fn runs(program: &Program, through: &Through, member: DeclId) -> Option<DeclId> {
     match through.reach? {
+        // No text has the impl of a type that prints as its name.
+        Reach::Impl(x) if program.impls[x].origin == ImplOrigin::NameOnlyDebug => None,
         Reach::Impl(block) => Some(program.runs(block, member)),
         Reach::Structure | Reach::Held | Reach::Instance => None,
     }

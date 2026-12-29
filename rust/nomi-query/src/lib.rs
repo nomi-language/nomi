@@ -40,9 +40,9 @@ pub mod typed;
 pub use call::{call_at, literal_at, operator_at, runs_for};
 pub use meaning::{
     arguments_of, beside, defined_at, definition, impls_of, is_of_record, label_at, meaning_at,
-    name_of, parameter, sites, uses_of, written_at, Named, Place,
+    name_of, parameter, sites, uses_of, written, written_at, Named, Place,
 };
 pub use place::{name_at, nodes_at, Around};
 pub use scope::{frames_at, names_at, target, Visible};
 pub use spelled::spell_type;
-pub use typed::type_declared;
+pub use typed::{declared, type_declared};

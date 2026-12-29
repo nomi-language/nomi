@@ -14,13 +14,16 @@ pub struct Around<'a> {
     pub shape: &'a dyn Shape,
 }
 
+/// The line that `pos` is on, without its line feed.
+pub(crate) fn line(source: &Source, pos: Pos) -> Option<&str> {
+    let before = pos.line.checked_sub(1)?;
+    source.text.split('\n').nth(before as usize)
+}
+
 /// The name that `pos` is in, and where it starts. A place after a name's
 /// last byte is not in it.
 pub fn name_at(source: &Source, pos: Pos) -> Option<(Pos, &str)> {
-    let line = source
-        .text
-        .split('\n')
-        .nth(pos.line.checked_sub(1)? as usize)?;
+    let line = line(source, pos)?;
     let at = pos.col.checked_sub(1)? as usize;
     let bytes = line.as_bytes();
     let in_name = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_';
@@ -86,8 +89,14 @@ fn starts(node: Around<'_>) -> Option<Pos> {
         let pos = held.iter().map(|x| x.head.pos).filter(|x| x.is_known());
         return pos.chain([extent.start]).min();
     }
-    let own = Some(node.head.pos).filter(|x| x.is_known());
-    held.into_iter().filter_map(starts).chain(own).min()
+    let inner = held.into_iter().filter_map(starts).min();
+    // A block is where its statements are: its own place is that of what it is
+    // the block of. A statement around a value has a line and no column.
+    let own = Some(node.head.pos).filter(|x| x.is_known() && x.col > 0);
+    match node.shape.name() {
+        "Block" => inner.or(own),
+        _ => inner.into_iter().chain(own).min(),
+    }
 }
 
 /// The nodes a field holds, past the lists and the records around them.
