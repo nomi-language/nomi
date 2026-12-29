@@ -1729,9 +1729,9 @@ impl Builder<'_> {
         }
         let mut held = false;
         let t = self.tables;
-        let (interface, method) = match kind {
-            RenderKind::Debug => ("Debug", "inspect"),
-            _ => ("Display", "to_string"),
+        let (module, interface, method) = match kind {
+            RenderKind::Debug => ("std/debug", "Debug", "inspect"),
+            _ => ("std/display", "Display", "to_string"),
         };
         let parts: Vec<Ty> = match &*t.kind(ty) {
             Type::List(t) | Type::Set(t) | Type::Vector(t) => vec![*t],
@@ -1751,11 +1751,16 @@ impl Builder<'_> {
                 };
                 if let Some(of) = own {
                     seen.push(ty);
-                    let decl = t.func(of.func);
-                    if decl.host {
-                        return gap("a part the host shows");
-                    }
-                    let func = self.callee(of);
+                    // The host's function has no body for the machine to run,
+                    // so it runs one that calls it, as for a type that is held
+                    // as the interface.
+                    let func = match t.func(of.func).host {
+                        true => {
+                            let of = self.of_interface((module, interface), method, ty)?;
+                            self.held_symbol(of, self.file)
+                        }
+                        false => self.callee(of),
+                    };
                     let (name, inst) = self.instance_key(ty);
                     let (ty, inst) = (self.pool.str(&name), self.pool.str(&inst));
                     out.push(PartImpl { ty, inst, func });
