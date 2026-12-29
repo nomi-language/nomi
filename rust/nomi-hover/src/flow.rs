@@ -11,7 +11,7 @@ use nomi_syntax::token::Pos;
 
 use crate::pipes::outcome;
 use crate::site::Site;
-use crate::{add, fence};
+use crate::{add, fence, At};
 
 /// The hover of the word at the site's place, when a node starts with it or
 /// has it.
@@ -217,8 +217,39 @@ fn asserted(site: &Site, i: usize, word: &str) -> Option<String> {
         .elaboration
         .assertions
         .get(&(site.at.file, id))?;
-    let refutes = word == "refute";
-    let (requires, failure, output) = if site.args(step.ty, Item::Bool).is_some() {
+    let (requires, failure, output) = requirement(site, step.ty, word == "refute");
+    let output = site.value(id).map_or(output, |x| site.text(x));
+    Some(format!(
+        "{}\n\nRequires {requires}. On `{failure}`, returns `AssertionFailure`{}.",
+        arrow(word, &site.text(step.ty), &output),
+        unwinds(site, step.within)
+    ))
+}
+
+/// The hover of the name of `testing.check` at `pos`, in a call of it.
+pub(crate) fn checked(at: At, pos: Pos) -> Option<String> {
+    let site = Site::new(at);
+    let assertions = &at.program.elaboration.assertions;
+    let mut around = site.path.iter().rev();
+    let (id, step) = around.find_map(|x| {
+        let name = match &cast::<Call>(x.shape)?.func.kind {
+            NodeKind::FieldAccess(x) => x.field.head.pos,
+            _ => cast::<Call>(x.shape)?.func.head.pos,
+        };
+        let step = assertions.get(&(at.file, x.head.id))?;
+        (name == pos).then_some((x.head.id, step))
+    })?;
+    let (requires, failure, _) = requirement(&site, step.ty, false);
+    let head = arrow("check", &site.text(step.ty), &site.text(site.value(id)?));
+    Some(format!(
+        "{head}\n\nRequires {requires}. On `{failure}`, returns `Result.Err(AssertionFailure)`."
+    ))
+}
+
+/// What an assertion on a value of the type `ty` requires, what fails it, and
+/// what it answers.
+fn requirement(site: &Site, ty: TypeId, refutes: bool) -> (String, String, String) {
+    if site.args(ty, Item::Bool).is_some() {
         let (requires, failure) = if refutes {
             ("False", "True")
         } else {
@@ -229,13 +260,13 @@ fn asserted(site: &Site, i: usize, word: &str) -> Option<String> {
             failure.to_string(),
             "Bool".to_string(),
         )
-    } else if let Some([ok, err]) = site.args(step.ty, Item::Result) {
+    } else if let Some([ok, err]) = site.args(ty, Item::Result) {
         let (ok, err) = (site.text(*ok), site.text(*err));
         match refutes {
             true => ("`Err(_)`".to_string(), format!("Ok: {ok}"), err),
             false => ("`Ok(_)`".to_string(), format!("Err: {err}"), ok),
         }
-    } else if let Some([some]) = site.args(step.ty, Item::Option) {
+    } else if let Some([some]) = site.args(ty, Item::Option) {
         let some = site.text(*some);
         match refutes {
             true => (
@@ -249,13 +280,7 @@ fn asserted(site: &Site, i: usize, word: &str) -> Option<String> {
         let failure = "Assertable.failure(...) returns Some".to_string();
         let requires = "`Assertable.failure(...)` to return `None`".to_string();
         (requires, failure, "Unit".to_string())
-    };
-    let output = site.value(id).map_or(output, |x| site.text(x));
-    Some(format!(
-        "{}\n\nRequires {requires}. On `{failure}`, returns `AssertionFailure`{}.",
-        arrow(word, &site.text(step.ty), &output),
-        unwinds(site, step.within)
-    ))
+    }
 }
 
 /// The type of what a group's `setup` gives its tests.
@@ -305,7 +330,15 @@ fn test(site: &Site, i: usize, of: &TestDecl, starts: bool) -> Option<String> {
     Some(format!(
         "{}\n\nRuns only under `nomi test` as `test {name:?}`. {binds} Assertions unwind to this \
          test.",
-        arrow("test", &given, "Unit")
+        arrow(
+            "test",
+            if of.context_pattern.is_some() {
+                &given
+            } else {
+                "Unit"
+            },
+            "Unit"
+        )
     ))
 }
 

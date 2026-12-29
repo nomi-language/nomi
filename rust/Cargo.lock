@@ -1021,6 +1021,7 @@ dependencies = [
  "nomi-effects",
  "nomi-format",
  "nomi-host",
+ "nomi-hover",
  "nomi-image",
  "nomi-locale",
  "nomi-num",
@@ -1153,6 +1154,7 @@ version = "0.0.0"
 dependencies = [
  "nomi-check",
  "nomi-format",
+ "nomi-phrase",
  "nomi-query",
  "nomi-syntax",
 ]
@@ -1264,6 +1266,7 @@ version = "0.0.0"
 name = "nomi-vm"
 version = "0.0.0"
 dependencies = [
+ "nomi-crypto",
  "nomi-host",
  "nomi-image",
  "nomi-num",

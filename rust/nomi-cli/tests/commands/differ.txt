@@ -2,7 +2,6 @@
 # with the reason (main.rs).
 
 # What the Rust engine and compiler lack.
-repository: test tests/02-testing :: compiler.hover is unsupported, which 2 tests call, and a misplaced |> subtests has a second syntax error
 
 # What only a debugger's own command line shows.
 dap-terminal missing.sock :: an error of the system is in Rust's words
@@ -19,7 +18,6 @@ help upgrade :: upgrade is refused
 upgrade --nothing :: upgrade is refused
 
 # Flags that are refused.
-run --profile hello.nomi :: --profile is refused
 build --web hello.nomi :: both refuse --web, and Go's says to unset NOMI_ENGINE
 build --no-vm hello.nomi :: both refuse --no-vm, and Go's says to unset NOMI_ENGINE
 build --target windows/amd64 hello.nomi :: both refuse the target, and Go's says to unset NOMI_ENGINE

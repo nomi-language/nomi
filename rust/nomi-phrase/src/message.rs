@@ -26,6 +26,8 @@ pub(crate) struct Declaration {
     pub local: bool,
     pub name: At<String>,
     pub value: At<Expression>,
+    /// All of it, from its keyword on.
+    pub span: Span,
 }
 
 /// One arm of a `.match`. A key that is `None` is `*`.
@@ -295,10 +297,11 @@ impl<'a> Reader<'a> {
         let mut message = Message::default();
         loop {
             self.space();
+            let start = self.at;
             if self.keyword(".input") {
-                message.declarations.push(self.input()?);
+                message.declarations.push(self.input(start)?);
             } else if self.keyword(".local") {
-                message.declarations.push(self.local()?);
+                message.declarations.push(self.local(start)?);
             } else if self.keyword(".match") {
                 self.matcher(&mut message)?;
                 return Ok(message);
@@ -326,7 +329,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    fn input(&mut self) -> Read<Declaration> {
+    fn input(&mut self, from: usize) -> Read<Declaration> {
         self.space();
         if !self.sees("{") {
             return self.wrong(
@@ -353,10 +356,11 @@ impl<'a> Reader<'a> {
             local: false,
             name,
             value,
+            span: Span::new(from, self.at),
         })
     }
 
-    fn local(&mut self) -> Read<Declaration> {
+    fn local(&mut self, from: usize) -> Read<Declaration> {
         if !self.space() {
             return self.wrong("expected a space after `.local`");
         }
@@ -376,6 +380,7 @@ impl<'a> Reader<'a> {
             local: true,
             name,
             value: self.expression()?,
+            span: Span::new(from, self.at),
         })
     }
 

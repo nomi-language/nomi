@@ -4,6 +4,8 @@
 //! for ([`Host::stops_on_signals`](crate::Host::stops_on_signals)). The first
 //! drains the program's scope while `main` goes on, as the end of `main` does,
 //! and `run.rs` then runs what the boot deferred. The second ends the process.
+//! They ask it of a command instead when its process runs one program after
+//! another ([`hear_command_stops`]).
 //!
 //! SIGHUP, SIGUSR1, SIGUSR2 and SIGWINCH are values of a queue that a task
 //! subscribed with (`std::signals`). A [`Feed`] is one signal for one queue. A
@@ -19,6 +21,7 @@
 
 use std::future::Future;
 use std::pin::pin;
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Mutex, Weak};
 use std::task::Poll;
 
@@ -28,6 +31,7 @@ use nomi_rt::{Halt, Handle, Shared, Value, Values};
 use crate::frame::Stack;
 use crate::native::{Answer, Cx};
 use crate::queue::Queue;
+use crate::run::Outcome;
 use crate::schedule::{drain_call, main_task, Stop};
 use crate::task::{Due, Event, Own, Run, Task, Token, Who};
 use crate::world::{locked, World};
@@ -40,8 +44,17 @@ static WANTED: Mutex<Wanted> = Mutex::new(Wanted {
 
 struct Wanted {
     feeds: Vec<Feed>,
-    /// The program that SIGINT and SIGTERM stop.
-    stops: Option<Weak<World>>,
+    /// What SIGINT and SIGTERM stop.
+    stops: Option<Stops>,
+}
+
+enum Stops {
+    Program(Weak<World>),
+    Command {
+        /// Is given the status that the process is to end with.
+        tell: Sender<i32>,
+        told: Option<i32>,
+    },
 }
 
 struct Feed {
@@ -156,9 +169,18 @@ pub(crate) fn hear_stops(world: &World) -> Result<(), Halt> {
     if !watch::HEARS {
         return Ok(());
     }
-    locked(&WANTED).stops = Some(world.shared());
+    locked(&WANTED).stops = Some(Stops::Program(world.shared()));
     *locked(&world.stopping) = Stopping::Heard;
     watch::STOPS.into_iter().try_for_each(watch::catch)
+}
+
+/// SIGINT and SIGTERM stop the command that calls this, which is given the
+/// status to end the process with. A second one ends the process at once.
+pub fn hear_command_stops() -> Result<Receiver<i32>, Outcome> {
+    let (tell, told) = channel();
+    locked(&WANTED).stops = Some(Stops::Command { tell, told: None });
+    watch::STOPS.into_iter().try_for_each(watch::catch)?;
+    Ok(told)
 }
 
 /// Goes on with what `main` does until it is over, or until the drain of a
@@ -227,10 +249,24 @@ fn stop(world: &World, status: i32) -> bool {
 fn came(signal: i32) {
     let mut wanted = locked(&WANTED);
     if watch::STOPS.contains(&signal) {
-        let world = wanted.stops.as_ref().and_then(Weak::upgrade);
-        drop(wanted);
         // The status a shell gives a process that the signal ended.
-        if !world.is_some_and(|world| stop(&world, 128 + signal)) {
+        let status = 128 + signal;
+        let is_heard = match &mut wanted.stops {
+            Some(Stops::Command {
+                told: Some(first), ..
+            }) => std::process::exit(*first),
+            Some(Stops::Command { tell, told }) => {
+                *told = Some(status);
+                tell.send(status).is_ok()
+            }
+            Some(Stops::Program(world)) => {
+                let world = world.upgrade();
+                drop(wanted);
+                world.is_some_and(|world| stop(&world, status))
+            }
+            None => false,
+        };
+        if !is_heard {
             watch::default_action(signal);
         }
         return;

@@ -58,9 +58,10 @@ mod tests;
 mod travel;
 mod wire;
 
+pub(crate) use frames::{shown, Doing, Shown};
 pub use frames::{FrameId, Position, StackFrame, Typed, Variable};
 pub use inspect::{Child, Inspected};
-pub(crate) use marks::{shown_name, Mark, Marks};
+pub(crate) use marks::{base, shown_name, Mark, Marks};
 pub(crate) use pipes::Tap;
 pub use session::{read_path, Captured, DebugSession, DebugThread, Debugged, Debuggee, Resume};
 pub use targets::{StepTarget, TargetId};
@@ -68,7 +69,6 @@ pub(crate) use travel::recorded;
 pub use wire::{debug_over, Wires};
 
 use frames::{variables, visible, Defined, Point};
-use marks::base;
 use pipes::Taps;
 use targets::Entering;
 use travel::{Passes, Travel};

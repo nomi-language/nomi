@@ -178,7 +178,7 @@ use nomi_zones::DateTime;
 
 pub use ask::{Ask, Wants};
 pub use canvas::Display;
-pub use compiler::{compile_with, Compiler, Diagnostic, Project, Runs, Texts};
+pub use compiler::{compile_with, Compiler, Diagnostic, Hover, Project, Runs, Texts};
 pub use files::FileSystem;
 pub use get::{get, Page};
 pub use nomi_locale::Data as Locales;
@@ -187,7 +187,10 @@ pub use processes::Fake as FakeProcesses;
 pub use server::stop_with;
 pub use streams::{Buffer, Got, Reader};
 pub use system::{arch, os, words};
-pub use terminal::{input_is_ready, is_terminal, restore as restore_terminal};
+pub use terminal::{
+    columns, input_is_ready, is_terminal, raw_mode, restore as restore_terminal, suspend, Held,
+};
+pub use width::width as display_width;
 pub use writers::Standard;
 
 use builder::Builder;

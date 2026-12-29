@@ -1,7 +1,7 @@
 //! A type as a hover shows it.
 
 use nomi_check::arena::{DeclId, ParamId, TypeId};
-use nomi_check::program::{DeclKind, Program};
+use nomi_check::program::{DeclKind, Program, Shape};
 use nomi_check::types::{TypeKind, Types};
 use nomi_syntax::ast::{TypeExpr, TypeKind as Syntax};
 
@@ -19,6 +19,8 @@ pub struct Values<'a> {
     pub given: &'a Instance,
     /// What an interface's `self` is called.
     pub receiver: Option<&'a str>,
+    /// Whether a subtype is shown as the type it narrows, whose impls it has.
+    pub widens: bool,
 }
 
 impl<'a> Values<'a> {
@@ -28,6 +30,7 @@ impl<'a> Values<'a> {
             types: &program.types,
             given: &[],
             receiver: None,
+            widens: false,
         }
     }
 
@@ -69,6 +72,20 @@ impl<'a> Values<'a> {
                 }
             }
             TypeKind::Unknown | TypeKind::Var(_) => "_".to_string(),
+            TypeKind::Named(decl, args) if self.widens && base(program, *decl).is_some() => {
+                let of = program.type_decl(*decl).map_or(&[][..], |x| &x.params);
+                let own = |ty: &TypeId| {
+                    let is_it = |x: &&(ParamId, TypeId)| matches!(program.types.kind(*ty), TypeKind::Param(y) if *y == x.0);
+                    self.given.iter().find(is_it).map_or(*ty, |x| x.1)
+                };
+                let given: Vec<_> = of.iter().copied().zip(args.iter().map(own)).collect();
+                let of_base = Values {
+                    given: &given,
+                    ..*self
+                };
+                let base = base(program, *decl);
+                base.map_or(String::new(), |x| of_base.write(x, erases))
+            }
             TypeKind::Named(decl, args) => {
                 let of = &program.decls[*decl];
                 let name = program.text(of.name);
@@ -102,6 +119,14 @@ impl<'a> Values<'a> {
                 self.list(items, " and ", erases)
             }
         }
+    }
+}
+
+/// The type that the subtype `decl` narrows, the first of several.
+pub fn base(program: &Program, decl: DeclId) -> Option<TypeId> {
+    match &program.type_decl(decl)?.shape {
+        Shape::Subtype { parents, .. } => parents.first().copied(),
+        _ => None,
     }
 }
 
