@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use nomi_build::body::{Block, Check, Site};
 use nomi_build::input::*;
-use nomi_check::arena::{DeclId, FileId, Id};
+use nomi_check::arena::{self, DeclId, FileId, Id};
 use nomi_syntax::ast::*;
 use nomi_syntax::shape::{cast, Field};
 use nomi_syntax::token::Pos;
@@ -31,9 +31,31 @@ enum Of {
     Rule(DeclId, Ty),
 }
 
-/// What a load checks: the values in the order of the text, and then the
-/// declarations.
-pub fn of(world: &World<'_>) -> Vec<SiteOf> {
+/// A literal that a load holds to the rules of its type. Each number is one of
+/// a site.
+pub struct Held {
+    pub file: FileId,
+    pub at: NodeId,
+    pub ty: arena::TypeId,
+    /// What only makes the value. A plain literal has none.
+    pub made: Option<u32>,
+    /// The types whose rules they are, each after those it is over.
+    pub rules: Vec<(arena::TypeId, u32)>,
+}
+
+/// What a load of the program tries.
+#[derive(Default)]
+pub struct Sites {
+    pub all: Vec<SiteOf>,
+    /// How many of them are in the program's image: the values in the order
+    /// of the text, and then the declarations. The machine that loads one in
+    /// Go calls an `option_from` by itself on a value it has made, so the
+    /// others are only for this compiler, which tries each by a call.
+    pub in_image: usize,
+    pub held: Vec<Held>,
+}
+
+pub fn of(world: &World<'_>) -> Sites {
     let p = world.program.borrow();
     let order = |(file, at): (FileId, NodeId)| {
         let head = world.node((file, at)).map(|x| x.head);
@@ -42,6 +64,9 @@ pub fn of(world: &World<'_>) -> Vec<SiteOf> {
         (file.index(), key)
     };
     let mut out = Vec::new();
+    let mut held: Vec<Held> = Vec::new();
+    // The sites that are in no image, each with its place in `held`.
+    let mut others = Vec::new();
     let ruled = p.elaboration.ruled.iter();
     let mut ruled: Vec<_> = ruled.filter(|x| world.is_own(x.0 .0)).collect();
     ruled.sort_by_key(|x| order(*x.0));
@@ -53,13 +78,30 @@ pub fn of(world: &World<'_>) -> Vec<SiteOf> {
         let node = world.node((file, at));
         let plain = node.is_some_and(|x| plain_literal(x));
         let read = rules.iter().find(|x| !x.1).or(rules.first());
-        let mut add = |of| out.push(SiteOf { file, at, of });
-        if let Some(&(ty, _)) = read.filter(|_| !plain) {
-            add(Of::Literal(ty));
+        let mut add = |of| {
+            out.push(SiteOf { file, at, of });
+            out.len() as u32 - 1
+        };
+        let made = read.filter(|_| !plain);
+        let made = made.map(|&(ty, _)| add(Of::Literal(ty)));
+        let mut checks = Vec::new();
+        for (&of, &(ty, apart)) in ruled.of.iter().zip(&rules) {
+            let of_rule = Of::Check(ty);
+            match apart {
+                true => checks.push((of, add(of_rule))),
+                false => {
+                    others.push((held.len(), checks.len(), of_rule));
+                    checks.push((of, 0));
+                }
+            }
         }
-        for &(ty, _) in rules.iter().filter(|x| x.1) {
-            add(Of::Check(ty));
-        }
+        held.push(Held {
+            file,
+            at,
+            ty: ruled.ty,
+            made,
+            rules: checks,
+        });
     }
     let mut tried = Vec::new();
     for (&decl, all) in &p.tried {
@@ -78,7 +120,17 @@ pub fn of(world: &World<'_>) -> Vec<SiteOf> {
             .into_iter()
             .map(|(_, file, at, of)| SiteOf { file, at, of }),
     );
-    out
+    let in_image = out.len();
+    for (literal, rule, of) in others {
+        let Held { file, at, .. } = held[literal];
+        held[literal].rules[rule].1 = out.len() as u32;
+        out.push(SiteOf { file, at, of });
+    }
+    Sites {
+        all: out,
+        in_image,
+        held,
+    }
 }
 
 /// Whether the rule of `ty` is called by itself: it is for some type
@@ -120,7 +172,7 @@ fn plain_literal(at: At<'_>) -> bool {
 }
 
 /// The expression at `at`, which the table of a file holds by its kind.
-fn node(at: At<'_>) -> Option<Node> {
+pub fn node(at: At<'_>) -> Option<Node> {
     macro_rules! of {
         ($($kind:ident)*) => {
             $(if let Some(x) = cast::<$kind>(at.shape) {

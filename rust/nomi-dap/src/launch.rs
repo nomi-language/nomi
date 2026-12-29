@@ -9,7 +9,7 @@ use nomi_check::source::Sources;
 use nomi_compile::cases::{listed, nearest, on_line, Place};
 use nomi_compile::load::{self, module_at, shown, test_directory};
 use nomi_compile::std::{locale_data, locales_of};
-use nomi_compile::{check, lower, text, Refused};
+use nomi_compile::{check, lower, text, Refused, Setting};
 use nomi_project::{files, Manifest, Settings};
 use nomi_syntax::lexer::lex;
 use nomi_syntax::parser::parse_file;
@@ -168,7 +168,13 @@ pub fn launch(std: &Sources, config: &Config) -> Result<Launched, String> {
     }
     let names = named(&|x| x.display().to_string());
     let root = loaded.root.display().to_string();
-    let mut made = lower(&loaded.sources, program, &names, &root).map_err(said)?;
+    let setting = Setting {
+        names: &names,
+        paths: &names,
+        root: &root,
+        manifest: loaded.manifest.as_deref(),
+    };
+    let mut made = lower(&loaded.sources, program, setting).map_err(said)?;
     made.carry(locales_of(loaded.manifest.as_deref()));
     let program = Program::load(&made.bytes()?).map_err(|halt| {
         let (_, why) = nomi_vm::Outcome::from(halt).end();

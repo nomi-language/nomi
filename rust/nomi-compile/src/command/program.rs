@@ -18,7 +18,7 @@ use super::{say, Standard};
 use crate::cases::{listed, Place};
 use crate::entries::misplaced;
 use crate::load::{self, Loaded, Unread};
-use crate::{check, lines, lower, reports, text, Compiled, Refused};
+use crate::{check, lines, lower, reports, text, Compiled, Refused, Setting};
 
 /// What the refusal of a program with exported functions and no `main` says.
 const EXPORTS: &str = "; its exported functions are called by a host, so build it for a page with `nomi build --web`, or as a WASI reactor with `nomi build --target wasip1/wasm`";
@@ -155,7 +155,13 @@ impl Checked {
             ..
         } = self.loaded;
         let root = root.display().to_string();
-        let mut made = lower(&sources, self.program, &names, &root)?;
+        let setting = Setting {
+            names: &names,
+            paths: &self.paths,
+            root: &root,
+            manifest: manifest.as_deref(),
+        };
+        let mut made = lower(&sources, self.program, setting)?;
         made.carry(crate::std::locales_of(manifest.as_deref()));
         Ok(made)
     }

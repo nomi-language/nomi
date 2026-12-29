@@ -240,11 +240,11 @@ impl Checker for World<'_> {
     }
 
     fn sites(&self) -> u32 {
-        self.sites.len() as u32
+        self.sites.in_image as u32
     }
 
     fn site(&self, n: u32) -> Result<Site> {
-        match self.sites.get(n as usize) {
+        match self.sites.all.get(n as usize) {
             Some(of) => sites::read(self, of),
             None => gap("a check the program has none of"),
         }

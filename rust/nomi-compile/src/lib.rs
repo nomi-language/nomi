@@ -11,6 +11,11 @@
 //! syntax, and puts in each expression what the checker recorded of it.
 //! `cases` finds the program's tests, `sites` the values that are worked out
 //! before a run, and `texts` what a failed `check` prints of its operands.
+//!
+//! After it, `literals` tries each literal that a function of its type reads
+//! or a rule is for, by a run of that function, and the wrong ones are errors
+//! as the checker's are ([`Refused::Checker`]).
+//!
 //! `records` words what a run of tests came to, for a tool that reads it.
 //!
 //! [`command`] is the `nomi` command over these: it finds a program, compiles
@@ -25,6 +30,7 @@ pub mod cases;
 pub mod command;
 pub mod compiler;
 mod entries;
+mod literals;
 pub mod load;
 mod reader;
 pub mod records;
@@ -46,6 +52,8 @@ use nomi_check::program::Program;
 use nomi_check::render::Report;
 use nomi_check::source::Sources;
 use nomi_image::{Image, StrId};
+
+pub use literals::Setting;
 
 use world::World;
 
@@ -92,16 +100,10 @@ pub enum Refused {
     Builder(Gap),
 }
 
-/// Compiles the program that starts in the entry of `sources`. `names` is
-/// what a position calls each file of its own, and `root` the directory of
-/// its package.
-pub fn compile(
-    sources: &Sources,
-    names: &BTreeMap<FileId, String>,
-    root: &str,
-) -> Result<Compiled, Refused> {
-    let program = check(sources, names)?;
-    lower(sources, program, names, root)
+/// Compiles the program that starts in the entry of `sources`.
+pub fn compile(sources: &Sources, setting: Setting) -> Result<Compiled, Refused> {
+    let program = check(sources, setting.paths)?;
+    lower(sources, program, setting)
 }
 
 /// The checker's tables of a program that has no error.
@@ -127,16 +129,16 @@ pub fn reports<'d>(
         .collect()
 }
 
-/// The image of the program that `program` has the checker's tables of.
-pub fn lower(
-    sources: &Sources,
-    program: Program,
-    names: &BTreeMap<FileId, String>,
-    root: &str,
-) -> Result<Compiled, Refused> {
-    let name = |file: FileId| name_of(sources, names, file);
-    let world = World::new(sources, program, &name, root).map_err(Refused::Builder)?;
+/// The image of the program that `program` has the checker's tables of, each
+/// of whose literals is right.
+pub fn lower(sources: &Sources, program: Program, setting: Setting) -> Result<Compiled, Refused> {
+    let name = |file: FileId| name_of(sources, setting.names, file);
+    let world = World::new(sources, program, &name, setting.root).map_err(Refused::Builder)?;
     let made = nomi_build::program::image(&world).map_err(Refused::Builder)?;
+    let wrong = literals::check(&world, &made.literals, setting);
+    if !wrong.is_empty() {
+        return Err(Refused::Checker(wrong));
+    }
     Ok(Compiled {
         image: made.image,
         files: made.files,

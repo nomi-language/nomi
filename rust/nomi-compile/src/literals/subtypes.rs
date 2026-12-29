@@ -1,0 +1,500 @@
+//! The literals that a rule is held against (vmhost/subtypes.go).
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+use nomi_check::arena::{DeclId, FileId, Id, TypeId};
+use nomi_check::misfit::article;
+use nomi_check::program::{DeclKind, Shape};
+use nomi_check::render::Report;
+use nomi_image::FuncId;
+use nomi_rt::Impure;
+use nomi_syntax::ast::{Call, NodeId, NodeKind, StructDef, TypeDef};
+use nomi_syntax::token::Pos;
+use nomi_vm::{held, Stopped};
+
+use super::{Pass, SAID_STEPS};
+use crate::sites::{node, Held};
+use crate::syntax::{place, At};
+use crate::texts::ungrouped;
+
+const BREAKS: &str = "literal-breaks-rule";
+const UNCHECKED: &str = "unchecked-literal";
+
+const WITHOUT_APP: &str = "a rule is checked with the value alone, and an app field exists only \
+                           while the program runs";
+
+const PURE_RULE: &str =
+    "a rule runs when the program is compiled, on each literal checked as the type; it may read \
+     an effect-free `once` and call pure functions that read no hash and whose cost its value's \
+     size bounds, and nothing else";
+
+const A_BUG: &str = "this is a bug in Nomi, not in your program; please report it at \
+                     https://github.com/nomi-language/nomi/issues";
+
+/// A literal with the rules that an error of it is about.
+struct Literal<'a> {
+    file: FileId,
+    at: At<'a>,
+    ty: TypeId,
+    made: Option<u32>,
+    rules: Vec<(TypeId, u32)>,
+}
+
+/// A literal as its errors name it.
+struct Named {
+    text: String,
+    ty: String,
+    /// It is made of parts, and is named by its type.
+    compound: bool,
+}
+
+/// The type whose rule it breaks.
+struct Broken {
+    ty: String,
+    rule: String,
+    /// The types from the literal's down to this one, without it, and whether
+    /// each wraps the next.
+    way: Vec<(String, bool)>,
+}
+
+/// Why a literal is not let through.
+enum Refused {
+    /// The rule can be run for no literal.
+    Rule(DeclId, Impure),
+    Literal(&'static str, String, Option<String>),
+}
+
+impl<'a> Pass<'_, 'a> {
+    /// The errors of the rules that no literal can be held against, and then
+    /// those of the literals. `within` is where the typed literals are.
+    pub(super) fn subtypes(
+        &self,
+        files: &[FileId],
+        sites: &HashMap<u32, FuncId>,
+        within: &[(FileId, Pos)],
+    ) -> Vec<Report> {
+        let mut rules = BTreeMap::new();
+        let mut literals = Vec::new();
+        let mut refused = HashSet::new();
+        for x in &self.held(files) {
+            let last = x.rules.last().and_then(|x| self.declared(x.0));
+            if last.is_some_and(|x| refused.contains(&x)) {
+                continue;
+            }
+            match self.subtype(x, files, sites, within) {
+                None => {}
+                Some(Refused::Rule(decl, what)) => {
+                    if refused.insert(decl) {
+                        let report = self.of_rule(decl, what);
+                        let key = (report.path.clone(), report.pos.line, report.pos.col);
+                        rules.insert(key, report);
+                    }
+                }
+                Some(Refused::Literal(code, message, hint)) => {
+                    let (start, end) = extent(x.at);
+                    literals.push(self.report((x.file, start, end), code, message, hint));
+                }
+            }
+        }
+        rules.into_values().chain(literals).collect()
+    }
+
+    /// The literals that rules are for. The checker says of `UserId(0)` that it
+    /// is a UserId, and of `0` that it is what a UserId wraps. The rules of the
+    /// first hold those of the second, and the errors are about the `0`, as a
+    /// UserId (`checkSubtypeLiteralAs` in internal/analysis/subtype_check.go).
+    fn held(&self, files: &[FileId]) -> Vec<Literal<'a>> {
+        let held = self.world.sites.held.iter();
+        let held: Vec<&Held> = held.filter(|x| files.contains(&x.file)).collect();
+        let by_place: HashMap<_, _> = held.iter().map(|x| ((x.file, x.at), *x)).collect();
+        let mut within = HashSet::new();
+        let mut out = Vec::new();
+        for x in held {
+            let Some(at) = self.world.node((x.file, x.at)) else {
+                continue;
+            };
+            let mut of = Literal {
+                file: x.file,
+                at,
+                ty: x.ty,
+                made: x.made,
+                rules: x.rules.clone(),
+            };
+            if let Some((of_type, arg)) = self.wrapped(x, at) {
+                let same = self.declared(x.ty) == Some(of_type);
+                let inner = by_place.get(&(x.file, arg));
+                if self.is_checked(of_type) {
+                    within.insert((x.file, arg));
+                    let arg = self.world.node((x.file, arg));
+                    of.at = arg.filter(|_| same).unwrap_or(at);
+                } else if let Some(inner) = inner {
+                    // The type has no rule but its struct's.
+                    of.rules.retain(|x| !inner.rules.iter().any(|y| y.0 == x.0));
+                }
+            }
+            out.push(((x.file, x.at), of));
+        }
+        let entry = self.world.entry_file();
+        out.retain(|(key, x)| !within.contains(key) && !x.rules.is_empty());
+        let mut out: Vec<Literal> = out.into_iter().map(|x| x.1).collect();
+        out.sort_by_key(|x| (x.file != entry, x.file.index(), x.at.head.pos));
+        out
+    }
+
+    /// The type that a literal with a type's name in front of one value names,
+    /// and that value.
+    fn wrapped(&self, x: &Held, at: At<'_>) -> Option<(DeclId, NodeId)> {
+        let [arg] = &at.is::<Call>()?.args[..] else {
+            return None;
+        };
+        let arg = match &arg.kind {
+            NodeKind::NamedArg(x) => &x.value,
+            _ => arg,
+        };
+        let inner = ungrouped(arg);
+        let is_plain = matches!(
+            inner.kind,
+            NodeKind::IntLit(_)
+                | NodeKind::FloatLit(_)
+                | NodeKind::DecimalLit(_)
+                | NodeKind::StringLit(_)
+                | NodeKind::Unary(_)
+        );
+        let arg = if is_plain { arg } else { inner };
+        let p = self.world.program.borrow();
+        let called = p.elaboration.calls.get(&(x.file, x.at))?.decl?;
+        let is_type = matches!(p.decls[called].kind, DeclKind::Distinct);
+        is_type.then_some((called, arg.head.id))
+    }
+
+    /// Whether a value of a type is made one through a rule: the type has one,
+    /// or wraps a type that is made so.
+    fn is_checked(&self, decl: DeclId) -> bool {
+        let p = self.world.program.borrow();
+        let mut seen = HashSet::new();
+        let mut at = decl;
+        while seen.insert(at) {
+            let shape = p.type_decl(at).map(|x| x.shape.clone());
+            let inner = match shape {
+                Some(Shape::Subtype { .. }) => return true,
+                Some(Shape::Distinct { .. }) if p.rules.contains_key(&at) => return true,
+                Some(Shape::Distinct { inner, .. }) => inner,
+                _ => return false,
+            };
+            let Some(inner) = inner else { return false };
+            match p.types.as_named(inner).map(|x| x.0) {
+                Some(next) => at = next,
+                None => return p.is_subtype(inner),
+            }
+        }
+        false
+    }
+
+    fn declared(&self, ty: TypeId) -> Option<DeclId> {
+        let p = self.world.program.borrow();
+        p.types.as_named(ty).map(|x| x.0)
+    }
+
+    /// Where the rule of `decl` is, when a file of the program's has it.
+    fn rule_pos(&self, decl: DeclId) -> Option<(FileId, Pos)> {
+        let p = self.world.program.borrow();
+        let of = &p.decls[decl];
+        let at = self.world.node((of.file, of.node?))?;
+        let of_type = at.is::<TypeDef>().map(|x| x.rule_pos);
+        let pos = of_type.or(at.is::<StructDef>().map(|x| x.rule_pos))?;
+        Some((of.file, pos))
+    }
+
+    /// The error of a rule that does more than say whether a value is right.
+    fn of_rule(&self, decl: DeclId, what: Impure) -> Report {
+        let p = self.world.program.borrow();
+        let name = p.text(p.decls[decl].name);
+        let message = match what {
+            Impure::Calls { func, acts } => format!(
+                "the rule of {name} has effects ({func} calls {acts}): a rule is a pure function \
+                 of the value it checks"
+            ),
+            Impure::Reads(field) => {
+                let field = self.app_field(&field);
+                format!("the rule of {name} reads {field}: {WITHOUT_APP}")
+            }
+        };
+        let of = p.decls[decl].file;
+        let (file, pos) = self.rule_pos(decl).unwrap_or((of, Pos::default()));
+        let place = (file, pos, Pos::default());
+        self.report(place, BREAKS, message, Some(PURE_RULE.into()))
+    }
+
+    fn subtype(
+        &self,
+        x: &Literal<'_>,
+        files: &[FileId],
+        sites: &HashMap<u32, FuncId>,
+        within: &[(FileId, Pos)],
+    ) -> Option<Refused> {
+        let of = self.named(x);
+        let ty = &of.ty;
+        let owner = ty.split('<').next().unwrap_or(ty);
+        let instead = format!("build the value with `{owner}.option_from(...)`");
+        let unable = |why: String| {
+            let message = format!(
+                "this {ty} literal cannot be checked when the program is compiled: its check \
+                 reaches what the compiler does not support yet ({why})"
+            );
+            let hint = format!(
+                "a literal of a subtype is checked by running its rule when the program is \
+                 compiled; until its rule can run, {instead}"
+            );
+            Some(Refused::Literal(UNCHECKED, message, Some(hint)))
+        };
+        let call = |site: u32| match sites.get(&site) {
+            Some(&func) => self.call(func, Vec::new()),
+            None => Err(Stopped::Unable(nomi_vm::Outcome::Unsupported(
+                "its value is not lowered".into(),
+            ))),
+        };
+        match x.made.map_or(Ok(()), |x| call(x).map(drop)) {
+            Ok(()) => {}
+            Err(Stopped::Impure(what)) => {
+                let why = match what {
+                    Impure::Calls { func, acts } => format!("has effects ({func} calls {acts})"),
+                    Impure::Reads(field) => {
+                        let field = self.app_field(&field);
+                        format!("reads {field}, which exists only while the program runs")
+                    }
+                };
+                let message = format!(
+                    "this {ty} literal cannot be checked when the program is compiled: it leaves \
+                     out a field whose default {why}"
+                );
+                let hint = format!("write the field as a literal, or {instead}");
+                return Some(Refused::Literal(BREAKS, message, Some(hint)));
+            }
+            Err(Stopped::Unable(why)) => return unable(said(why)),
+            Err(why) => {
+                // A typed literal in it that is wrong has its own error.
+                let (start, end) = extent(x.at);
+                let inside = |x: &&(FileId, Pos)| (start..=end).contains(&x.1);
+                let mut within = within.iter().filter(|y| y.0 == x.file);
+                if within.any(|x| inside(&x)) {
+                    return None;
+                }
+                let why = match why {
+                    Stopped::Failed(why) => why,
+                    _ => format!("it did not finish within {SAID_STEPS}"),
+                };
+                let message = format!(
+                    "internal: the check for this {ty} literal could not be built: making its \
+                     value failed: {why}"
+                );
+                return Some(Refused::Literal(UNCHECKED, message, Some(A_BUG.into())));
+            }
+        }
+        for &(rule, site) in &x.rules {
+            let answer = call(site);
+            if matches!(&answer, Ok(x) if held(x).is_none_or(|x| x.0 != "None")) {
+                continue;
+            }
+            let broken = self.broken(x.ty, rule);
+            let (step, text) = (&broken.ty, &broken.rule);
+            let not_run = format!(
+                "{} cannot be checked as {} {step} when the program is compiled: its rule `{text}`",
+                of.text,
+                article(step)
+            );
+            let (message, hint) = match answer {
+                Ok(_) => (of.breaks(&broken), Some(of.at_run_time())),
+                Err(Stopped::Failed(why)) => {
+                    let not = of.not_a(&broken);
+                    let message = format!(
+                        "{} is not {not}: {step}'s rule `{text}` failed: {why}",
+                        of.text
+                    );
+                    (message, None)
+                }
+                Err(Stopped::OverBudget) => (
+                    format!("{not_run} did not finish within {SAID_STEPS}"),
+                    None,
+                ),
+                Err(Stopped::Unable(why)) => return unable(said(why)),
+                Err(Stopped::Impure(what)) => {
+                    let decl = self.declared(rule);
+                    let own = |x: &DeclId| self.rule_pos(*x).is_some_and(|x| files.contains(&x.0));
+                    if let Some(decl) = decl.filter(own) {
+                        return Some(Refused::Rule(decl, what));
+                    }
+                    match what {
+                        Impure::Calls { func, acts } => (
+                            format!("{not_run} has effects ({func} calls {acts})"),
+                            Some("a rule must be a pure function of its value".into()),
+                        ),
+                        Impure::Reads(field) => {
+                            let field = self.app_field(&field);
+                            (format!("{not_run} reads {field}: {WITHOUT_APP}"), None)
+                        }
+                    }
+                }
+            };
+            return Some(Refused::Literal(BREAKS, message, hint));
+        }
+        None
+    }
+
+    fn named(&self, x: &Literal<'_>) -> Named {
+        let node = node(x.at);
+        let ty = self.world.program.borrow().display(x.ty);
+        Named {
+            text: node
+                .as_ref()
+                .map(nomi_format::render_node)
+                .unwrap_or_default(),
+            ty,
+            compound: node.is_some_and(|x| {
+                matches!(
+                    x.kind,
+                    NodeKind::StructLit(_)
+                        | NodeKind::ListLit(_)
+                        | NodeKind::MapLit(_)
+                        | NodeKind::RangeLit(_)
+                        | NodeKind::TupleLit(_)
+                        | NodeKind::Call(_)
+                )
+            }),
+        }
+    }
+
+    fn broken(&self, ty: TypeId, rule: TypeId) -> Broken {
+        let mut p = self.world.program.borrow_mut();
+        let way = p.way(ty, rule);
+        let decl = p.types.as_named(rule).map(|x| x.0);
+        let text = decl.and_then(|x| p.rules.get(&x));
+        Broken {
+            ty: p.display(rule),
+            rule: text.map(|x| x.to_string()).unwrap_or_default(),
+            way: way
+                .iter()
+                .map(|&(x, wraps)| (p.display(x), wraps))
+                .collect(),
+        }
+    }
+}
+
+fn said(why: nomi_vm::Outcome) -> String {
+    why.end().1.unwrap_or_default()
+}
+
+fn extent(at: At<'_>) -> (Pos, Pos) {
+    let span = at.head.span;
+    match span.is_known() {
+        true => (span.start, span.end),
+        false => (super::pos(place(at.head).pos), Pos::default()),
+    }
+}
+
+impl Named {
+    /// The member whose rule is broken, or is over the one that is.
+    fn member<'b>(&self, broken: &'b Broken) -> Option<&'b str> {
+        if self.compound || members(&self.ty).len() < 2 || broken.ty == self.ty {
+            return None;
+        }
+        Some(broken.way.get(1).map_or(&*broken.ty, |x| &*x.0))
+    }
+
+    /// What it is not.
+    fn not_a(&self, broken: &Broken) -> String {
+        match self.member(broken) {
+            Some(x) => format!("{} {x}, as {} requires", article(x), self.ty),
+            None => format!("{} {}", article(&self.ty), self.ty),
+        }
+    }
+
+    fn breaks(&self, broken: &Broken) -> String {
+        let (Named { text, ty, .. }, Broken { ty: step, rule, .. }) = (self, broken);
+        let not = self.not_a(broken);
+        let is_false = format!("`{rule}` is false");
+        if let Some(member) = self.member(broken) {
+            if member == step {
+                return format!("{text} is not {not}: {is_false}");
+            }
+            let below = broken.way.iter().skip(2).map(|x| &*x.0);
+            let below: Vec<&str> = below.chain([&**step]).collect();
+            let below = below.join(", which is a subtype of ");
+            return format!(
+                "{text} is not {not}: {member} is a subtype of {below}, and {step}'s rule \
+                 {is_false}"
+            );
+        }
+        match (self.compound, step == ty) {
+            (true, true) => format!("this {ty} literal breaks its rule: {is_false}"),
+            (true, false) if broken.way.iter().any(|x| x.1) => format!(
+                "this {ty} literal breaks the rule of {step}: {}, and its rule {is_false}",
+                broken.path()
+            ),
+            (true, false) => {
+                format!(
+                    "this {ty} literal breaks the rule of {step}, a supertype of it: {is_false}"
+                )
+            }
+            (false, true) => format!("{text} is not {not}: {is_false}"),
+            (false, false) => format!(
+                "{text} is not {not}: {}, and {step}'s rule {is_false}",
+                broken.path()
+            ),
+        }
+    }
+
+    /// How a value that is known only when the program runs is made one.
+    fn at_run_time(&self) -> String {
+        const START: &str = "a literal is checked when the program is compiled; a value known \
+                             only when it runs";
+        let owner = |x: &str| x.split('<').next().unwrap_or(x).to_string();
+        let members = members(&self.ty);
+        if members.len() < 2 {
+            let (owner, ty) = (owner(&self.ty), &self.ty);
+            return format!("{START} goes through `{owner}.option_from(...)`, an `Option<{ty}>`");
+        }
+        let calls = members.into_iter().map(owner);
+        let calls: Vec<String> = calls.map(|x| format!("`{x}.option_from(...)`")).collect();
+        let calls = calls.join(" and ");
+        format!("{START} is {} when each of {calls} is Some", self.ty)
+    }
+}
+
+impl Broken {
+    /// How the literal's type comes to this one: `Positive is a subtype of
+    /// NonNegative`, `UserId wraps PositiveInt, which is a subtype of …`.
+    fn path(&self) -> String {
+        let names = self.way.iter().map(|x| &*x.0).skip(1);
+        let next = names.chain([&*self.ty]);
+        let mut out = self.way.first().map(|x| x.0.clone()).unwrap_or_default();
+        for (i, (next, (_, wraps))) in next.zip(&self.way).enumerate() {
+            out += if i > 0 { ", which" } else { "" };
+            out += if *wraps {
+                " wraps "
+            } else {
+                " is a subtype of "
+            };
+            out += next;
+        }
+        out
+    }
+}
+
+/// `text`, a type, at each ` and ` outside its brackets.
+fn members(text: &str) -> Vec<&str> {
+    const AND: &str = " and ";
+    let (mut out, mut depth, mut start) = (Vec::new(), 0, 0);
+    for (i, c) in text.char_indices() {
+        match c {
+            '<' | '(' | '[' | '{' => depth += 1,
+            '>' | ')' | ']' | '}' => depth -= 1,
+            ' ' if depth == 0 && text[i..].starts_with(AND) => {
+                out.push(&text[start..i]);
+                start = i + AND.len();
+            }
+            _ => {}
+        }
+    }
+    out.push(&text[start..]);
+    out
+}
