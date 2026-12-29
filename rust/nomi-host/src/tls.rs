@@ -46,8 +46,7 @@ impl Opaque for Certificate {
 fn file(path: &str) -> Result<Vec<u8>, String> {
     use std::io::Read;
 
-    let says =
-        |did: &str, error: Error| format!("{did} {path}: {}", crate::connection::words(&error));
+    let says = |did: &str, error: Error| format!("{did} {path}: {}", crate::system::words(&error));
     let mut file = std::fs::File::open(path).map_err(|error| says("open", error))?;
     let mut octets = Vec::new();
     let read = file.read_to_end(&mut octets);

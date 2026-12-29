@@ -179,8 +179,45 @@ test --format
 test --nothing
 test a b
 test --all --changed
+test --all --all --changed
 test --changed some_test.nomi
+
+# The tests that are not run again, since their code has not changed.
+NOMI_ARTIFACT_CACHE= test dist/kept && NOMI_ARTIFACT_CACHE= test dist/kept && NOMI_ARTIFACT_CACHE= test --changed dist/kept && NOMI_ARTIFACT_CACHE= test --all dist/kept
+NOMI_ARTIFACT_CACHE= test --format json dist/kept && NOMI_ARTIFACT_CACHE= test --format json dist/kept && NOMI_ARTIFACT_CACHE= test --format json --changed dist/kept && NOMI_ARTIFACT_CACHE= test --format json --all dist/kept
+NOMI_ARTIFACT_CACHE= test --changed dist/kept && put dist/kept/lower.txt dist/kept/halves_test.nomi && NOMI_ARTIFACT_CACHE= test --changed --format json dist/kept
+NOMI_ARTIFACT_CACHE= test --changed dist/kept && put dist/kept/halves.txt dist/kept/halves.nomi && NOMI_ARTIFACT_CACHE= test --changed --format json dist/kept
+NOMI_ARTIFACT_CACHE= test dist/kept && put dist/kept/halves.txt dist/kept/halves.nomi && NOMI_ARTIFACT_CACHE= test dist/kept && put dist/kept/halves.txt dist/kept/halves.nomi && NOMI_ARTIFACT_CACHE= test dist/kept
+NOMI_ARTIFACT_CACHE= test --timeout 1m dist/kept && NOMI_ARTIFACT_CACHE= test --timeout 2m --format json dist/kept
+NOMI_ARTIFACT_CACHE= test --run halves dist/kept && NOMI_ARTIFACT_CACHE= test --format json dist/kept
+NOMI_ARTIFACT_CACHE= test dist/kept && NOMI_ARTIFACT_CACHE= test --run rows dist/kept && NOMI_ARTIFACT_CACHE= test --line 13 dist/kept/halves_test.nomi && NOMI_ARTIFACT_CACHE= test dist/kept
+NOMI_ARTIFACT_CACHE= test --format json some_test.nomi && NOMI_ARTIFACT_CACHE= test --format json some_test.nomi
+repository: NOMI_ARTIFACT_CACHE= test --format json std/bitwise.nomi && NOMI_ARTIFACT_CACHE= test --format json std/bitwise.nomi
+NOMI_ARTIFACT_CACHE= test dist/held && NOMI_ARTIFACT_CACHE= test --run adds dist/held && NOMI_ARTIFACT_CACHE= test --run adds dist/held
+NOMI_ARTIFACT_CACHE= test dist/kept && test dist/kept
+
+# The tests that reach a function.
 test --reaching some_test.nomi:3 some_test.nomi
+test --reaching some_test.nomi:4 some_test.nomi
+test --reaching dist/kept/halves.nomi:2 dist/kept
+test --reaching=dist/kept/halves.nomi:5 dist/kept
+test --reaching dist/kept/halves.nomi:6 --format json dist/kept
+test --reaching dist/kept/halves.nomi:4 dist/kept
+test --reaching dist/kept/halves.nomi:4 --format json dist/kept
+test --reaching dist/kept/halves_test.nomi:12 dist/kept
+test --reaching nowhere.nomi:3 dist/kept
+test --reaching halves.nomi:2 dist/kept
+test --reaching dist/kept/halves.nomi:2 --run lambda dist/kept
+test --reaching dist/kept/halves.nomi:2 torn.nomi
+in dist/kept: test --reaching ./../kept/halves.nomi:2
+NOMI_ARTIFACT_CACHE= test dist/kept && NOMI_ARTIFACT_CACHE= test --reaching dist/kept/halves.nomi:2 --format json dist/kept
+repository: test --reaching std/bitwise.nomi:60 std/bitwise.nomi
+test --reaching dist/kept/halves.nomi dist/kept
+test --reaching dist/kept/halves.nomi:x dist/kept
+test --reaching dist/kept/halves.nomi:0 dist/kept
+test --reaching :3 dist/kept
+test --reaching a:b:3 dist/kept
+test --reaching
 test refused_test.nomi
 NOMI_DIAGNOSTICS=short test refused_test.nomi
 test malformed.nomi
@@ -546,3 +583,56 @@ build --no-vm --web hello.nomi
 build --web --target linux/amd64 hello.nomi
 build --nothing
 build a b
+
+# The programs that a package has for its users.
+tool
+tool --help
+help tool
+tool kit
+tool --offline kit say
+tool kit --offline
+tool kit say
+in dist/tooled: tool kit say a --help --offline -x
+in dist/tooled: tool kit --help
+in dist/tooled: tool kit say
+in dist/tooled/below: tool kit say b
+in dist/tooled: tool toolkit say
+in dist/tooled: tool tooled own
+in dist/tooled: tool kit own
+in dist/tooled: tool kit deep/fails
+in dist/tooled: tool kit deep//fails
+in dist/tooled: tool kit refused
+in dist/tooled: tool kit ../table
+in dist/tooled: tool kit /say
+in dist/tooled: tool kit a\\b
+in dist/tooled/kit: tool toolkit say c
+in dist/tooled: NOMI_TOOL_PACKAGE=other run kit/tools/say.nomi
+in many: tool a say
+in needing: tool nothing say
+in needing: tool needing say
+
+# What a translator does to a catalog.
+phrases
+phrases -h
+help phrases
+phrases accept fr
+phrases refuse fr greeting
+phrases accept fr greeting
+in dist/said: phrases accept fr greeting
+in dist/said: phrases accept fr greeting && phrases accept fr greeting
+in dist/said/lib: phrases accept fr short
+in dist/said: phrases accept fr quoted
+in dist/said: phrases accept fr bye
+in dist/said: phrases accept fr a:bye
+in dist/said: phrases accept fr a.nomi:bye
+in dist/said: phrases accept fr lib/b:bye
+in dist/said: phrases accept fr b:short
+in dist/said: phrases accept fr greeting:
+in dist/said: phrases accept fr bare
+in dist/said: phrases accept fr nothing
+in dist/said: phrases accept de greeting
+in dist/said: phrases accept de lib/b:bye
+in dist/said: phrases accept en greeting
+in dist/said: phrases accept pl greeting
+in phrases: phrases accept pl items
+in one: phrases accept fr greeting

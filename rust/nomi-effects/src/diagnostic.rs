@@ -2,6 +2,8 @@
 
 use std::path::PathBuf;
 
+use crate::fix::Fix;
+
 /// A place in a file on the disk.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Spot {
@@ -12,6 +14,15 @@ pub struct Spot {
     pub col: i32,
 }
 
+/// Another place that an error speaks of, and what it says of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Related {
+    pub at: Spot,
+    /// The line and the column that it ends before.
+    pub end: (i32, i32),
+    pub message: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
     pub at: Spot,
@@ -20,6 +31,7 @@ pub struct Diagnostic {
     pub code: &'static str,
     pub args: Vec<String>,
     pub hints: Vec<String>,
-    /// The places that it speaks of, each with what is said of it.
-    pub related: Vec<(Spot, String)>,
+    pub related: Vec<Related>,
+    /// What a tool offers to do about it.
+    pub fix: Option<Fix>,
 }

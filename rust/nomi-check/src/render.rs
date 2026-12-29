@@ -85,6 +85,7 @@ impl Report {
                 title: x.title.clone(),
                 edits: x.edits.iter().map(edit).collect(),
                 rename: x.rename,
+                path: None,
             }),
             ..Report::new(path, text, why.pos, why.message.clone())
         }

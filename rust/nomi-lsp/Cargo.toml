@@ -10,6 +10,7 @@ nomi-check = { path = "../nomi-check" }
 nomi-compile = { path = "../nomi-compile" }
 nomi-crypto = { path = "../nomi-crypto" }
 nomi-format = { path = "../nomi-format" }
+nomi-hover = { path = "../nomi-hover" }
 nomi-project = { path = "../nomi-project" }
 nomi-query = { path = "../nomi-query" }
 nomi-syntax = { path = "../nomi-syntax" }

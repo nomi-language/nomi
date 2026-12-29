@@ -4,6 +4,7 @@
 use std::fmt;
 use std::ops::Deref;
 
+use crate::code::Named;
 use crate::model::{Pos, StrId};
 
 /// Why bytes are not an image, and where.
@@ -263,9 +264,19 @@ pub(crate) struct Writer {
     pub out: Vec<u8>,
     last: Pos,
     file: Option<StrId>,
+    /// For the code of a function alone, which has no position, and whose
+    /// references are numbered in the order it makes them.
+    pub named: Option<Named>,
 }
 
 impl Writer {
+    pub fn of_code() -> Writer {
+        Writer {
+            named: Some(Named::default()),
+            ..Writer::default()
+        }
+    }
+
     pub fn uv(&mut self, mut v: u64) {
         while v >= 0x80 {
             self.out.push(v as u8 | 0x80);
@@ -462,6 +473,9 @@ impl Wire for Pos {
     }
 
     fn write(&self, w: &mut Writer) {
+        if w.named.is_some() {
+            return;
+        }
         let same = w.file == Some(self.file);
         let flag = |on: bool, bit: u8| if on { bit } else { 0 };
         w.out

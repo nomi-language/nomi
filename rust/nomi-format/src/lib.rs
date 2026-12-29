@@ -14,7 +14,7 @@
 //!   place for one, the layout holds it until its line can end in it.
 //!
 //! [`render_node`] writes one node alone, as the report of an assertion shows
-//! an expression.
+//! an expression, and [`render_attached`] the code of a test in a doc comment.
 //!
 //! The parser limits how deep a text nests, but not how long a chain is, and
 //! each link of one is a call deeper here. A chain of some 4,000 operators or
@@ -39,7 +39,7 @@ mod string;
 mod tree;
 mod types;
 
-use nomi_syntax::ast::Node;
+use nomi_syntax::ast::{AttachedTest, Node};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::{lex, shebang};
 use nomi_syntax::parser::{parse_file, File};
@@ -81,6 +81,13 @@ pub fn format(source: &[u8]) -> Result<Vec<u8>, Failure> {
 /// more than one line.
 pub fn render_node(node: &Node) -> String {
     layout::render(&emit::emit(node), doc::WIDTH)
+}
+
+/// The code of a test in a doc comment, without the `//!` before each line.
+pub fn render_attached(test: &AttachedTest) -> String {
+    let body = &test.body.kind.stmts;
+    let text = layout::render(&emit::emit_statements(body, false), doc::WIDTH);
+    text.strip_suffix('\n').unwrap_or(&text).to_string()
 }
 
 /// `line` without the spaces and tabs at its end.

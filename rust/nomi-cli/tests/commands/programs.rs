@@ -1,6 +1,53 @@
 //! The files that the command lines name. Some are not as the formatter writes
 //! them, or do not parse, which no tracked `.nomi` file may be.
 
+/// The text of [`HALVES_TEST`], which `concat!` takes.
+macro_rules! halves_test {
+    () => {
+        r#"import
+    std::io
+    std::testing
+    halves
+end
+
+test "halves"
+    assert halves.half(4) == 2
+end
+
+test "doubles in a lambda"
+    doubled = Iter.map([1, 2], fn n -> halves.double(n)) |> Iter.to_list()
+    assert doubled == [2, 4]
+end
+
+test "says"
+    io.print("said")
+    assert halves.half(2) == 1
+end
+
+test "hashes"
+    assert Hashable.hash("a") == Hashable.hash("a")
+end
+
+test "rows"
+    subtests [(2, 1), (4, 2)], (n, want)
+        assert halves.half(n) == want
+    end
+end
+
+test "is wrong"
+    assert halves.half(3) == 3
+end
+
+test "checks"
+    case testing.check(halves.half(3) == 3)
+        Ok(_)  -> assert False
+        Err(_) -> assert True
+    end
+end
+"#
+    };
+}
+
 /// Each path from the directory that a command line runs in, and its text.
 /// What the Go command alone refuses is in `dist`, which no command looks for
 /// programs in.
@@ -46,6 +93,10 @@ pub const FILES: &[(&str, &str)] = &[
     ("dist/effects/main.nomi", HELLO),
     ("dist/effects/refused.nomi", REFUSED),
     ("dist/effects/dated.nomi", DATED),
+    ("dist/kept/halves.nomi", HALVES),
+    ("dist/kept/halves.txt", OTHER_HALVES),
+    ("dist/kept/halves_test.nomi", HALVES_TEST),
+    ("dist/kept/lower.txt", concat!("// A line above them all.\n", halves_test!())),
     ("dist/held/nomi.toml", HELD),
     ("dist/held/main.nomi", HELD_MAIN),
     ("dist/held/main_test.nomi", HELD_TEST),
@@ -80,6 +131,23 @@ pub const FILES: &[(&str, &str)] = &[
     ("phrases/nomi.toml", PHRASES),
     ("phrases/main.nomi", PHRASES_MAIN),
     ("phrases/locales/pl/main.toml", PHRASES_PL),
+    ("dist/said/nomi.toml", SAID),
+    ("dist/said/a.nomi", "phrase greeting(name: String) `Hello, {$name}.`\n\nphrase bye() `Bye.`\n\nphrase bare()\n"),
+    ("dist/said/lib/b.nomi", "phrase bye() `So long.`\n\nphrase short() `\n    One.\n    Two.\n    `\n\nphrase quoted() `It's '''so'''`\n"),
+    ("dist/said/.hidden/c.nomi", "phrase short() `Hidden.`\n"),
+    ("dist/said/words/d.nomi", "phrase short() `In a catalog's place.`\n"),
+    ("dist/said/words/fr/a.toml", "# Of a.\n[greeting] # as said\ntext = 'Bonjour, {$name}.'\n\n[bye]\nsource = 'By.' # old\ntext = 'Au revoir.'"),
+    ("dist/said/words/fr/lib/b.toml", "[short]\ntext = 'x'\n[quoted]\ntext = 'y'"),
+    ("dist/said/words/de/a.toml", "[greeting]\ntext = 5\n"),
+    ("dist/tooled/nomi.toml", TOOLED),
+    ("dist/tooled/words.nomi", "pub fn word() -> String\n    \"tooled\"\nend\n"),
+    ("dist/tooled/tools/own.nomi", OWN_TOOL),
+    ("dist/tooled/below/notes.txt", "Not Nomi.\n"),
+    ("dist/tooled/kit/nomi.toml", "[package]\nname = \"toolkit\"\n"),
+    ("dist/tooled/kit/table.nomi", "pub fn table(name: String) -> String\n    \"the table of \" + name\nend\n"),
+    ("dist/tooled/kit/tools/say.nomi", KIT_TOOL),
+    ("dist/tooled/kit/tools/deep/fails.nomi", FAILED_MAIN),
+    ("dist/tooled/kit/tools/refused.nomi", REFUSED),
     ("carrying/nomi.toml", "[package]\nname = \"carrying\"\nentry_points = [\"main\"]\n"),
     ("carrying/main.nomi", CARRYING),
     ("carrying/main_test.nomi", "import main\n\ntest \"none is there\"\n    assert main.count() == 0\nend\n"),
@@ -414,6 +482,29 @@ test "rows"
     end
 end
 "#;
+
+const HALVES: &str = r#"pub fn half(n: Int) -> Int
+    n / 2
+end
+
+pub fn double(n: Int) -> Int
+    n * 2
+end
+"#;
+
+/// One of the two functions is another, and answers the same for what is even.
+const OTHER_HALVES: &str = r#"pub fn half(n: Int) -> Int
+    n - n / 2
+end
+
+pub fn double(n: Int) -> Int
+    n * 2
+end
+"#;
+
+/// Tests with no effect, one with, one that reads a hash, one that fails and
+/// one that is given the line of an assertion.
+const HALVES_TEST: &str = halves_test!();
 
 const SLOW_TEST: &str = r#"fn forever(n: Int) -> Int
     forever(n + 1)
@@ -770,6 +861,51 @@ import one
 
 fn main()
     io.print(one.a())
+end
+"#;
+
+const SAID: &str = r#"[package]
+name = "said"
+
+[i18n]
+source_locale = "en"
+locales = ["en", "fr"]
+partial_locales = ["de"]
+catalogs = "words"
+"#;
+
+const TOOLED: &str = r#"[package]
+name = "tooled"
+
+[dependencies]
+kit = { dir = "kit" }
+"#;
+
+const OWN_TOOL: &str = r#"import std::io
+import words
+
+fn main()
+    io.print("a tool of " + words.word())
+end
+"#;
+
+/// Prints the name that the project gives its package, and its arguments.
+const KIT_TOOL: &str = r#"import std::io
+import table
+
+struct App
+    name: String
+    args: List<String>
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    name = Map.get(Startup.env(startup), "NOMI_TOOL_PACKAGE") |> Option.with_default("none")
+    Ok(App{name: name, args: Startup.args(startup)})
+end
+
+fn main()
+    io.print(table.table(App.name))
+    io.print(String.join(App.args, ", "))
 end
 "#;
 

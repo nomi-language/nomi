@@ -6,6 +6,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
 use nomi_check::render::Report;
+use nomi_host::words;
 pub use nomi_project::files::{starts_with, whole};
 use nomi_project::{files, Manifest, Settings, Workspace};
 use nomi_syntax::ast::Node;
@@ -24,20 +25,10 @@ const NO_TESTS: &[&str] = &[".git", "node_modules", "dist", ".astro"];
 
 /// Why the system did not do `what` to `path`, in Go's words.
 pub fn refusal(what: &str, path: &Path, why: &io::Error) -> String {
-    let (path, said) = (path.display(), in_go(why));
+    let (path, said) = (path.display(), words(why));
     match why.kind() {
         ErrorKind::NotFound => format!("{path}: {said}"),
         _ => format!("{what} {path}: {said}"),
-    }
-}
-
-/// What Go calls an error of the system.
-pub fn in_go(why: &io::Error) -> String {
-    match why.kind() {
-        ErrorKind::NotFound => "no such file or directory".into(),
-        ErrorKind::PermissionDenied => "permission denied".into(),
-        ErrorKind::IsADirectory => "is a directory".into(),
-        _ => why.to_string(),
     }
 }
 
@@ -266,7 +257,7 @@ pub fn checks(path: &Path) -> Result<Checks, Unmade> {
 /// that, as a run has it: what it reads of an application is there only under
 /// the entry that boots one. Where files load each other and no other does,
 /// the first is a program.
-fn programs_of(all: BTreeSet<PathBuf>) -> Checks {
+pub fn programs_of(all: BTreeSet<PathBuf>) -> Checks {
     let mut loads = HashMap::new();
     let mut loaded = HashSet::new();
     for file in all.iter().filter(|x| module_at(x).is_none()) {

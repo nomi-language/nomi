@@ -39,7 +39,7 @@ pub fn fetch_with(fetch: Fetch) {
 /// The project at `root`, whose packages are fetched when there is what does
 /// that. A problem of its own manifest comes first, since a fetch names no
 /// line of one.
-fn project(root: &Path, settings: &Settings) -> Result<Project, Problem> {
+pub fn project(root: &Path, settings: &Settings) -> Result<Project, Problem> {
     static FETCHED: Mutex<BTreeMap<PathBuf, Result<(), Problem>>> = Mutex::new(BTreeMap::new());
     if let Some(fetch) = FETCH.get() {
         if Manifest::load(root, settings)?.is_some() {
@@ -90,6 +90,9 @@ pub struct Reading<'r> {
     /// Whether a file that does not parse is read, for what the parser
     /// recovers of it. `Source::errors` has why.
     pub takes_broken: bool,
+    /// The files of an earlier read. One whose text is the same is not parsed
+    /// again.
+    pub kept: Option<&'r Sources>,
 }
 
 impl Reading<'_> {
@@ -100,6 +103,7 @@ impl Reading<'_> {
             bound: None,
             text: &|path| fs::read_to_string(path),
             takes_broken: false,
+            kept: None,
         }
     }
 }
@@ -120,9 +124,8 @@ pub fn module_at(path: &Path) -> Option<String> {
 /// The directory that a relative path is under in the tests of `file`: its
 /// package's root, or its own directory.
 pub fn test_directory(file: &Path) -> PathBuf {
-    let is_root = |x: &&Path| x.join(nomi_project::manifest::FILE).is_file();
     let own = file.parent().unwrap_or(Path::new(""));
-    own.ancestors().find(is_root).unwrap_or(own).to_path_buf()
+    files::package_above(own).unwrap_or(own).to_path_buf()
 }
 
 /// The program that is the module `module` of std, whose tests are run.
@@ -196,6 +199,7 @@ pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
             None => fs::read_to_string(path),
         },
         takes_broken: true,
+        kept: None,
     };
     let mut walk = Walk::of(project, root.clone(), &[at(of.entry)]);
     walk.held = texts.keys().cloned().collect();
@@ -314,7 +318,10 @@ fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unre
     while let Some(next) = walk.next() {
         let text = (reading.text)(&next.path).map_err(|e| disk(&next.path, e))?;
         let key = &walk.project.packages[next.package].key;
-        let file = match sources.add(key, &next.module, &text) {
+        let kept = reading.kept;
+        let kept = kept.and_then(|x| sources.add_kept(x, key, &next.module, &text));
+        let added = kept.map_or_else(|| sources.add(key, &next.module, &text), Ok);
+        let file = match added {
             Ok(file) => file,
             Err(_) if reading.takes_broken => sources.add_broken(key, &next.module, &text),
             Err(why) if sources.entry.is_none() => {

@@ -13,17 +13,22 @@
 //!
 //! [`Image::extend`] adds one image to another that runs, whose ids stay.
 //!
+//! [`code_of`] is a function without its positions, for a comparison with the
+//! same function of another image.
+//!
 //! [`decode`] accepts only what the Go encoder can write, so an image it
 //! accepts encodes back to the same bytes. It checks every reference to a
 //! string, symbol, type, table or function. As the Go decoder, it does not
 //! check that a block or a temporary a function names exists: that is the
 //! producer's lint.
 
+mod code;
 mod extend;
 mod image;
 mod model;
 mod wire;
 
+pub use code::code_of;
 pub use extend::Instead;
 pub use image::*;
 pub use model::*;

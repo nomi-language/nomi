@@ -186,6 +186,7 @@ pub use nomi_phrase::Tables as PhraseTables;
 pub use processes::Fake as FakeProcesses;
 pub use server::stop_with;
 pub use streams::{Buffer, Got, Reader};
+pub use system::{arch, os, words};
 pub use terminal::{input_is_ready, is_terminal, restore as restore_terminal};
 pub use writers::Standard;
 

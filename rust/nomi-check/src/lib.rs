@@ -218,11 +218,13 @@
 //! Each stage's answer for a file depends on that file and on the earlier
 //! stages' answers for the files it reaches, which is what a cache per stage
 //! would be keyed by. [`check_bodies_of`] checks the bodies of some files
-//! alone. A clone of [`source::Sources`] shares the parsed files,
-//! so replacing one leaves the others parsed. It shares what is known of std
-//! too (below). The ids of a program's own files are only good for one
-//! `Program`: to keep a stage's tables of them over an edit, the declarations
-//! of each file need ids that do not depend on the files before it.
+//! alone. A clone of [`source::Sources`] shares the parsed files, and
+//! [`source::Sources::add_kept`] takes one of an earlier read, so replacing one
+//! leaves the others parsed. It shares what is known of std too (below). A
+//! check that an edit has made outdated ends by [`source::Sources::stop`]. The
+//! ids of a program's own files are only good for one `Program`: to keep a
+//! stage's tables of them over an edit, the declarations of each file need ids
+//! that do not depend on the files before it.
 //!
 //! # A session
 //!
@@ -378,6 +380,9 @@ fn stages(
     let bodies = declared.program.diagnostics.len();
     rules::apps::apps(&mut declared);
     let ends = body::run(&mut declared, &files);
+    if sources.is_stopped() {
+        return declared.leave();
+    }
     if leaves {
         body::leave(&mut declared, sources.ids().filter(|&x| !wanted(x)));
     }

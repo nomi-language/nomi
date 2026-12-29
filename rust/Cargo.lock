@@ -1004,6 +1004,7 @@ dependencies = [
  "nomi-dap",
  "nomi-host",
  "nomi-lsp",
+ "nomi-phrase",
  "nomi-project",
  "nomi-syntax",
  "nomi-text",
@@ -1087,6 +1088,7 @@ version = "0.0.0"
 dependencies = [
  "nomi-check",
  "nomi-compile",
+ "nomi-crypto",
  "nomi-image",
  "nomi-project",
  "nomi-text",
@@ -1135,6 +1137,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-hover"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-format",
+ "nomi-query",
+ "nomi-syntax",
+]
+
+[[package]]
 name = "nomi-image"
 version = "0.0.0"
 
@@ -1155,6 +1167,7 @@ dependencies = [
  "nomi-compile",
  "nomi-crypto",
  "nomi-format",
+ "nomi-hover",
  "nomi-project",
  "nomi-query",
  "nomi-syntax",

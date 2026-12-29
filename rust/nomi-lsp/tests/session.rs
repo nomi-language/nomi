@@ -262,6 +262,56 @@ fn a_session() {
     assert_eq!(session.exit(), 0);
 }
 
+/// The edited file is published before its program is checked. That check has
+/// not seen that `totals` uses the impl of `shows`, and leaves the import to
+/// the one that has.
+#[test]
+fn an_edited_file_comes_first() {
+    let main = "import\n    std::io\n    shows\n    things.Thing\n    totals.total\nend\n\nfn main()\n    io.print(total(Thing{size: 2}))\nend\n";
+    let shows = "import things.Thing\n\nimpl Display for Thing\n    fn to_string(_: Thing) -> String\n        \"a thing\"\n    end\nend\n";
+    let totals =
+        "import things.Thing\n\npub fn total(thing: Thing) -> String\n    \"${thing}\"\nend\n";
+    let folder = Folder::new(
+        "first",
+        &[
+            ("main.nomi", main),
+            ("shows.nomi", shows),
+            ("things.nomi", "pub struct Thing\n    size: Int\nend\n"),
+            ("totals.nomi", totals),
+        ],
+    );
+    let at_main = folder.uri("main.nomi");
+    let mut session = Session::new(&folder.0);
+    session.open(&at_main, main);
+    assert_eq!(session.published(&at_main), []);
+
+    session.edit(&at_main, &main.replace("size: 2", "size: True"));
+    let found = session.published(&at_main);
+    assert!(
+        matches!(&found[..], [(8, x)] if x.contains("Bool")),
+        "{found:?}"
+    );
+    session.settle();
+    // The whole check finds the same, so nothing more is said.
+    session.drain();
+    assert!(session.kept.is_empty());
+
+    // An import that no file needs is said once every file is checked, and
+    // then stays while the file is edited.
+    let unused = |x: &(u64, String)| x.1.contains("unused");
+    let more = main.replace("    shows\n", "    shows\n    std::path\n    spare\n");
+    folder.write("spare.nomi", "pub fn spare() -> Int\n    1\nend\n");
+    session.edit(&at_main, &more);
+    let found = session.published(&at_main);
+    assert!(!found.iter().any(unused), "{found:?}");
+    let found = session.published(&at_main);
+    assert_eq!(found.iter().filter(|x| unused(x)).count(), 2, "{found:?}");
+    session.settle();
+    session.edit(&at_main, &format!("{more}\n"));
+    let found = session.published(&at_main);
+    assert_eq!(found.iter().filter(|x| unused(x)).count(), 2, "{found:?}");
+}
+
 #[test]
 fn a_file_that_does_not_parse() {
     let main = format!("import std::io\n{MAIN}");
@@ -378,6 +428,38 @@ fn the_places_of_a_name() {
     let found = session.ask_at("textDocument/prepareRename", &at_main, (5, 20), json!({}));
     let why = found.unwrap_err()["message"].clone();
     assert_eq!(why, "'to_string' is declared in the standard library");
+}
+
+#[test]
+fn what_a_place_says() {
+    let folder = Folder::new("hover", &[("main.nomi", MAIN), ("shapes.nomi", SHAPES)]);
+    let uri = folder.uri("main.nomi");
+    let line = MAIN.lines().position(|x| x.contains("area(")).unwrap() as u32;
+    let text = MAIN.lines().nth(line as usize).unwrap();
+    let name = text.find("area(").unwrap() as u32;
+    let mut session = Session::new(&folder.0);
+    session.open(&uri, MAIN);
+    let found = session.ask_at("textDocument/hover", &uri, (line, name), json!({}));
+    let found = found.unwrap();
+    assert_eq!(found["contents"]["kind"], "markdown");
+    let says = found["contents"]["value"].as_str().unwrap();
+    assert!(
+        says.starts_with("```nomi\nfn area(side: Int) -> Int\n```"),
+        "{says}"
+    );
+    let range = json!({
+        "start": {"line": line, "character": name},
+        "end": {"line": line, "character": name + 4},
+    });
+    assert_eq!(found["range"], range);
+    let place = (line, name + 5);
+    let found = session.ask_at("textDocument/signatureHelp", &uri, place, json!({}));
+    let found = found.unwrap();
+    assert_eq!(found["signatures"][0]["label"], "fn area(side: Int) -> Int");
+    assert_eq!(found["activeParameter"], 0);
+    // Nothing is there.
+    let found = session.ask_at("textDocument/hover", &uri, (line, 0), json!({}));
+    assert_eq!(found, Ok(Value::Null));
 }
 
 #[test]
@@ -606,7 +688,7 @@ fn what_an_edit_costs() {
     ] {
         assert!(text.contains(old), "{what} is in the text");
         for is_settled in [true, false] {
-            let mut took = Vec::new();
+            let (mut took, mut whole) = (Vec::new(), Vec::new());
             for n in 2..11 {
                 if is_settled {
                     session.settle();
@@ -617,16 +699,34 @@ fn what_an_edit_costs() {
                 session.edit(uri, &text.replacen(old, &new, 1));
                 assert_eq!(session.published(uri), []);
                 took.push(sent.elapsed());
+                if is_settled {
+                    // It waits for the whole program.
+                    let place = (0, 0);
+                    let answer = session.ask_at("textDocument/definition", uri, place, json!({}));
+                    answer.unwrap();
+                    whole.push(sent.elapsed());
+                }
             }
             took.sort();
+            whole.sort();
             let after = if is_settled {
                 "at rest"
             } else {
                 "one after another"
             };
             println!("{what}, {after}: median {:?}, most {:?}", took[4], took[8]);
+            if is_settled {
+                println!(
+                    "  and its program: median {:?}, most {:?}",
+                    whole[4], whole[8]
+                );
+            }
         }
         session.edit(uri, text);
         assert_eq!(session.published(uri), []);
     }
+    let id = session.server.id().to_string();
+    let ps = Command::new("ps").args(["-o", "rss=", "-p", &id]).output();
+    let memory = String::from_utf8(ps.unwrap().stdout).unwrap();
+    println!("the server has {} KB", memory.trim());
 }

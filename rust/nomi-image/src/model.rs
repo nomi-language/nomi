@@ -22,7 +22,11 @@ macro_rules! ids {
             }
 
             fn write(&self, w: &mut Writer) {
-                w.uv(u64::from(self.0) + 1);
+                let id = match &mut w.named {
+                    Some(named) => named.$count.of(self.0),
+                    None => self.0,
+                };
+                w.uv(u64::from(id) + 1);
             }
         }
     )*};
@@ -59,7 +63,11 @@ impl Wire for StrId {
     }
 
     fn write(&self, w: &mut Writer) {
-        w.uv(u64::from(self.0));
+        let id = match &mut w.named {
+            Some(named) => named.strings.of(self.0),
+            None => self.0,
+        };
+        w.uv(u64::from(id));
     }
 }
 
