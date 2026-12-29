@@ -420,7 +420,7 @@ fn of<'a>(
 
 /// Where the byte `at` of the text of `x` is. A text in triple backticks
 /// starts on the line after them, and each line of it at one column.
-fn body_place(x: &KeywordDecl, start: Pos, at: usize) -> Pos {
+pub fn body_place(x: &KeywordDecl, start: Pos, at: usize) -> Pos {
     let Some(body) = &x.body else {
         return start;
     };
