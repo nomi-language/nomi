@@ -34,6 +34,7 @@ use nomi_image::{BlockId, Func, FuncId, Instr, StmtKind, Temp};
 use nomi_report::{format_assertion_failure, AssertionFailure};
 use nomi_rt::{Fault, Shared, Value, RESULT};
 
+use crate::evaluate::Standing;
 use crate::failure;
 use crate::frame::{Ready, Seen, Stack};
 use crate::link::{is_scalar, Code, Link, Operand, Seen as Read, Step};
@@ -43,7 +44,7 @@ use crate::program::Program;
 use crate::render::row_text;
 use crate::scope::Runs;
 use crate::task::{Due, Run, Who};
-use crate::world::locked;
+use crate::world::{locked, World};
 
 mod frames;
 mod inspect;
@@ -57,7 +58,7 @@ mod tests;
 mod travel;
 mod wire;
 
-pub use frames::{FrameId, Position, StackFrame, Variable};
+pub use frames::{FrameId, Position, StackFrame, Typed, Variable};
 pub use inspect::{Child, Inspected};
 pub(crate) use marks::{shown_name, Mark, Marks};
 pub(crate) use pipes::Tap;
@@ -66,7 +67,7 @@ pub use targets::{StepTarget, TargetId};
 pub(crate) use travel::recorded;
 pub use wire::{debug_over, Wires};
 
-use frames::{variables, Defined, Point};
+use frames::{variables, visible, Defined, Point};
 use marks::base;
 use pipes::Taps;
 use targets::Entering;
@@ -163,6 +164,8 @@ pub struct Arrival<'a> {
     pub pos: &'a Position,
     /// The names that can be read there.
     pub names: &'a [Variable],
+    /// What an [`Evaluator`](crate::Evaluator) calls a function with there.
+    pub standing: &'a Standing,
     /// Which run of the program this is. Going back runs it again, and a
     /// count of arrivals starts again with it.
     pub run: u64,
@@ -544,6 +547,36 @@ impl Debugger {
         named
     }
 
+    /// The names that can be read where a breakpoint of a line stops, each with
+    /// its type, and that place. `None` when it stops nowhere. The program need
+    /// not have come there. Of a line that several functions have, as the
+    /// instances of a generic one do, it is the first's.
+    pub fn names_on(&self, file: &str, line: i32) -> Option<(Position, Vec<Typed>)> {
+        let marks = self.0.program.all_marks()?;
+        let place = marks.landing(&self.0.program, file, line)?;
+        let on = marks.marks.iter();
+        let on = on.filter(|mark| (mark.pos.file, mark.pos.line) == place);
+        Some(self.names_at(on.min_by_key(|mark| mark.pos.col)?))
+    }
+
+    /// [`Debugger::names_on`] for a breakpoint of a function.
+    pub fn names_in(&self, function: &str) -> Option<(Position, Vec<Typed>)> {
+        let marks = self.0.program.all_marks()?;
+        let first = marks.called(function).next()?.first;
+        Some(self.names_at(marks.get(first)?))
+    }
+
+    fn names_at(&self, mark: &Mark) -> (Position, Vec<Typed>) {
+        let program = &self.0.program;
+        let seen = visible(&program.image[mark.func], mark.pos, |_| true);
+        let text = |x| program.str(x).to_string();
+        let names = seen.into_iter().map(|var| Typed {
+            name: text(var.name),
+            ty: text(var.ty),
+        });
+        (Position::of(program, mark.pos), names.collect())
+    }
+
     pub fn set_exceptions(&self, exceptions: Exceptions) {
         self.0.change(|state| state.exceptions = exceptions);
     }
@@ -558,6 +591,10 @@ impl Debugger {
     /// waits for. A program that is stopped takes no notice.
     pub fn pause(&self) {
         self.0.change(|state| state.pause = state.halted.is_none());
+    }
+
+    pub(crate) fn program(&self) -> &Shared<Program> {
+        &self.0.program
     }
 }
 
@@ -652,7 +689,14 @@ impl Debug {
 
     /// Whether the run stops at the statement `number`, which the innermost
     /// call is at. `entered` says that the call has come to none before.
-    pub(crate) fn reaches(&self, number: u32, entered: bool, thread: u32, stack: &Stack) -> bool {
+    pub(crate) fn reaches(
+        &self,
+        number: u32,
+        entered: bool,
+        thread: u32,
+        stack: &Stack,
+        world: &World,
+    ) -> bool {
         let Some(mark) = self.program.all_marks().and_then(|marks| marks.get(number)) else {
             return false;
         };
@@ -661,7 +705,7 @@ impl Debug {
             block: mark.block.0,
             index: mark.index,
         };
-        let hits = || self.hits(number, entered, mark, point, stack);
+        let hits = || self.hits(number, entered, mark, point, (stack, world));
         if self.travel.replays() {
             let asks = self.travel.is_going() && self.travel.asks_breakpoints();
             let hit = asks.then(hits).flatten();
@@ -715,7 +759,7 @@ impl Debug {
         entered: bool,
         mark: &Mark,
         point: Point,
-        stack: &Stack,
+        at: (&Stack, &World),
     ) -> Option<Stop> {
         let (lines, entries) = {
             let state = self.state();
@@ -725,7 +769,7 @@ impl Debug {
         };
         match lines.is_empty() && entries.is_empty() {
             true => None,
-            false => self.decided(&lines, &entries, mark, point, stack),
+            false => self.decided(&lines, &entries, mark, point, at),
         }
     }
 
@@ -743,25 +787,27 @@ impl Debug {
         entries: &[(usize, Option<Decides>)],
         mark: &Mark,
         point: Point,
-        stack: &Stack,
+        (stack, world): (&Stack, &World),
     ) -> Option<Stop> {
-        let mut names = None;
+        let mut there = None;
         let pos = Position::of(&self.program, point.pos);
         let mut stop = Stop::new(Reason::Breakpoint, String::new());
         let mut stops = |decides: &Option<Decides>| {
             let Some(decides) = decides else {
                 return true;
             };
-            let names = names.get_or_insert_with(|| match stack.seen().first() {
-                Some(Seen::Nomi(_, cells)) => {
+            let (names, standing) = there.get_or_insert_with(|| match stack.seen().first() {
+                Some(Seen::Nomi(at, cells)) => {
                     let defined = self.defined(mark.func);
-                    variables(&self.program, &defined, mark.func, cells, point)
+                    let names = variables(&self.program, &defined, mark.func, cells, point);
+                    (names, Standing::of(world, at))
                 }
-                _ => Vec::new(),
+                _ => (Vec::new(), Standing::default()),
             });
             let hit = decides(&Arrival {
                 pos: &pos,
                 names,
+                standing,
                 run: self.travel.run(),
                 replays: self.travel.replays(),
             });

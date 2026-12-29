@@ -157,6 +157,31 @@ impl Program {
         Ok(program)
     }
 
+    /// The program of `image`, which has the functions of `running` first, as
+    /// that numbers them, and then more. The values that a run of `running` has
+    /// are values of it: a function that one holds is named by its number, and
+    /// everything else by its text.
+    pub(crate) fn extending(running: &Shared<Program>, image: Image) -> Result<Program, Halt> {
+        let mut program = Program::new(image)?;
+        let shape = |program: &Program, func: FuncId| {
+            let body = &program.image[func];
+            let place = (body.pos.line, body.pos.col);
+            let size = (body.params.len(), body.blocks.len(), body.next);
+            (program.func_name(func).clone(), place, size)
+        };
+        let count = running.image.funcs.len();
+        let mut all = (0..count as u32).map(FuncId);
+        let is_longer = program.image.funcs.len() >= count;
+        if !is_longer || all.any(|x| shape(running, x) != shape(&program, x)) {
+            let why = "its image does not number the functions of the program as the program's own";
+            return Err(Halt::malformed(why));
+        }
+        program.embedded = running.embedded.clone();
+        let running = running.clone();
+        program.read_locales_with(move || running.shared_locales().clone());
+        Ok(program)
+    }
+
     /// The program with its functions to be linked for a debugger.
     pub(crate) fn debugged(mut self) -> Program {
         self.marks = Some(Marks::of(&self));
@@ -169,8 +194,11 @@ impl Program {
     }
 
     pub(crate) fn locales(&self) -> Result<&Locales, Halt> {
-        let locales = self.locales.get_or_init(|| (self.read_locales)(self));
-        locales.as_deref().map_err(Halt::clone)
+        self.shared_locales().as_deref().map_err(Halt::clone)
+    }
+
+    fn shared_locales(&self) -> &Result<Arc<Locales>, Halt> {
+        self.locales.get_or_init(|| (self.read_locales)(self))
     }
 
     /// The directory its imports were found from.

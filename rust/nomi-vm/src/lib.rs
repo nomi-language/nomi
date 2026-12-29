@@ -291,6 +291,12 @@
 //! with a number of steps. Its caller finds first, with `nomi-effects`, that
 //! the function has no effects.
 //!
+//! A debugger has one call a function where a debugged program stands
+//! ([`Evaluator::call_at`]), of an image that has the program's functions and
+//! more after them. That world is beside the program's: it starts with what
+//! the program has come to, and nothing it does is the program's or is
+//! recorded for a step back.
+//!
 //! # A program that runs a program
 //!
 //! `std::compiler` needs the compiler, which depends on this crate. The binary
@@ -362,11 +368,12 @@ pub use capture::{CaptureView, ReplayView};
 pub use debug::{
     debug_over, read_path, Arrival, Breakpoint, Captured, Child, DebugSession, DebugThread,
     Debugged, Debuggee, Debugger, Decides, Exceptions, FrameId, FunctionBreakpoint, Hit, Inspected,
-    Named, Position, Reason, Resume, StackFrame, StepTarget, Stop, TargetId, Variable, Wires,
+    Named, Position, Reason, Resume, StackFrame, StepTarget, Stop, TargetId, Typed, Variable,
+    Wires,
 };
 pub use drive::Pumped;
 pub use engine::engine;
-pub use evaluate::{held, Evaluator, Stopped};
+pub use evaluate::{held, Evaluator, Standing, Stopped};
 pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;

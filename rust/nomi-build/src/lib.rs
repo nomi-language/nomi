@@ -53,6 +53,15 @@
 //! and what holds a value to a rule. [`program::checks`] lowers those alone,
 //! by the same loop, for a compiler that calls them before there is a run.
 //!
+//! # A program with more at its end
+//!
+//! A debugger evaluates an expression in a program that runs, whose closures
+//! hold the numbers of its functions. [`program::image_ending_in`] lowers the
+//! program with a function that is new, and everything that only that function
+//! reaches, after all else. Two builds of one text come out alike, so the
+//! functions before it have the numbers they had. A symbol, a type and a String
+//! may have others: what runs matches those by their text.
+//!
 //! # A function, a block, a temporary
 //!
 //! [`Builder::function`] lowers one [`lower::Item`]. A `Frame` holds the

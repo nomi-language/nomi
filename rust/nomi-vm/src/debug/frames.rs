@@ -1,9 +1,7 @@
 //! What a stopped program looks like: the calls of each task, and the names
 //! that each call can read.
 
-use std::collections::HashMap;
-
-use nomi_image::{Func, FuncId, Instr, Pos, Temp, Term};
+use nomi_image::{Func, FuncId, Instr, Pos, Temp, Term, Var};
 use nomi_rt::{Shared, Value};
 
 use super::inspect::Inspected;
@@ -64,6 +62,13 @@ pub struct FrameId {
     pub(crate) stops: u64,
 }
 
+impl FrameId {
+    /// The thread that it is of.
+    pub fn thread(self) -> u32 {
+        self.thread
+    }
+}
+
 /// A name that a frame can read.
 #[derive(Clone, Debug)]
 pub struct Variable {
@@ -75,6 +80,13 @@ pub struct Variable {
     pub text: Option<String>,
     /// Where it is bound, when that is known.
     pub bound: Option<Position>,
+}
+
+/// A name and its type, as Nomi writes it.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Typed {
+    pub name: String,
+    pub ty: String,
 }
 
 /// Where a function stands: an instruction of a block of the image.
@@ -294,6 +306,25 @@ pub(crate) fn read<'a>(
         .or(kept)
 }
 
+/// The names of a function that hold at `pos`, and are as `is_set` says. Of two
+/// bindings of one name it is the inner one.
+pub(super) fn visible(func: &Func, pos: Pos, is_set: impl Fn(&Var) -> bool) -> Vec<&Var> {
+    let mut bound: Vec<&Var> = Vec::new();
+    for var in func.vars.iter() {
+        let (at, scope) = ((pos.line, pos.col), &var.scope);
+        let start = (scope.line, scope.col);
+        if start > at || at > (scope.end_line, scope.end_col) || !is_set(var) {
+            continue;
+        }
+        match bound.iter_mut().find(|x| x.name == var.name) {
+            Some(inner) if start > (inner.scope.line, inner.scope.col) => *inner = var,
+            Some(_) => {}
+            None => bound.push(var),
+        }
+    }
+    bound
+}
+
 /// The names that a call can read where it stands, in the order they were
 /// bound. Of two bindings of one name it reads the inner one.
 pub(crate) fn variables(
@@ -304,21 +335,8 @@ pub(crate) fn variables(
     point: Point,
 ) -> Vec<Variable> {
     let body = &program.image[func];
-    let (line, col) = (point.pos.line, point.pos.col);
-    let mut bound: HashMap<_, &nomi_image::Var> = HashMap::new();
-    for var in body.vars.iter() {
-        let scope = &var.scope;
-        let holds = (scope.line, scope.col) <= (line, col)
-            && (line, col) <= (scope.end_line, scope.end_col);
-        if !holds || !defined.before(body, point, var.temp) {
-            continue;
-        }
-        let inner = bound.entry(var.name).or_insert(var);
-        if (scope.line, scope.col) > (inner.scope.line, inner.scope.col) {
-            *inner = var;
-        }
-    }
-    let mut bound: Vec<_> = bound.into_values().collect();
+    let is_set = |var: &Var| defined.before(body, point, var.temp);
+    let mut bound = visible(body, point.pos, is_set);
     bound.sort_by_key(|var| (var.scope.line, var.scope.col, program.str(var.name)));
     let shown = bound.into_iter().filter_map(|var| {
         let value = read(program, func, cells, var.temp)?;

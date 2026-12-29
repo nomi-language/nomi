@@ -15,6 +15,7 @@ use super::travel::{At, Due, Seeks};
 use super::{Debug, Debugger, Ends, Halted, Reason, Stepping, Stop};
 use crate::capture::CaptureView;
 use crate::drive::{Drive, Pumped};
+use crate::evaluate::Standing;
 use crate::frame::{Activation, Seen};
 use crate::output::Output;
 use crate::run::{run_whole_program, Outcome, Ran};
@@ -468,6 +469,14 @@ impl DebugSession {
         })
     }
 
+    /// What an [`Evaluator`](crate::Evaluator) calls a function with in a
+    /// frame. A frame that has no names has none.
+    pub fn standing(&self, frame: FrameId) -> Option<Standing> {
+        let world = self.drive.world();
+        let of = self.call(frame, |_, at, _, _| vec![Standing::of(world, at)]);
+        of.into_iter().next()
+    }
+
     /// Looks at a frame that is a Nomi call's, and of this stop.
     fn call<T>(
         &self,
@@ -495,7 +504,8 @@ impl DebugSession {
     }
 
     /// The value of a name, or of a field in it: `account.owner.name`. `None`
-    /// for any other expression, which needs the compiler.
+    /// for any other expression, which an
+    /// [`Evaluator`](crate::Evaluator) answers.
     pub fn read(&self, frame: FrameId, path: &str) -> Option<Inspected> {
         read_path(&self.variables(frame), path).map(|(_, value)| value)
     }
@@ -608,7 +618,7 @@ fn is_thread(run: &Run, thread: u32) -> bool {
 }
 
 /// What a name, or a path of fields from one, reads among `names`: that name,
-/// and the value. `None` for any other expression, which needs the compiler.
+/// and the value. `None` for any other expression.
 pub fn read_path<'a>(names: &'a [Variable], path: &str) -> Option<(&'a Variable, Inspected)> {
     let mut parts = path.trim().split('.');
     if !parts.clone().all(is_name) {
