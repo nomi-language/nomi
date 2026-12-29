@@ -1035,6 +1035,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-complete"
+version = "0.0.0"
+dependencies = [
+ "nomi-check",
+ "nomi-format",
+ "nomi-hover",
+ "nomi-query",
+ "nomi-syntax",
+]
+
+[[package]]
 name = "nomi-crypto"
 version = "0.0.0"
 dependencies = [
@@ -1165,6 +1176,7 @@ version = "0.0.0"
 dependencies = [
  "nomi-check",
  "nomi-compile",
+ "nomi-complete",
  "nomi-crypto",
  "nomi-format",
  "nomi-hover",

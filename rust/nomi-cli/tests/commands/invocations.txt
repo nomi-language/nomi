@@ -31,6 +31,11 @@ help types
 help upgrade
 upgrade --nothing
 
+# The REPL, which no word starts. Its sessions are compared in tests/repl.
+NOMI_NOTHING=1 < x = 2\nx * 3\nnope\nfn f() -> Int\n  x\nend\nf()\n
+NOMI_NOTHING=1 < import std::io\nio.read_line()\nio.print("after")\n
+NOMI_NOTHING=1
+
 # version.
 version
 --version

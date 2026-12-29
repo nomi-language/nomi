@@ -71,6 +71,24 @@ impl Program {
         out
     }
 
+    /// `ty` as a message shows it, with the module before the name of each
+    /// declaration of a module that `from` answers for. None for a type with a
+    /// part that nothing has settled.
+    pub fn display_from(&self, ty: TypeId, from: impl Fn(&str) -> bool) -> Option<String> {
+        let (mut decls, mut open) = (Vec::new(), false);
+        self.types.walk(ty, &mut |kind| match kind {
+            TypeKind::Named(decl, _) => decls.push(*decl),
+            TypeKind::Unknown | TypeKind::Var(_) => open = true,
+            _ => {}
+        });
+        let is_primitive = |x| self.known.item(x).is_some_and(|x| PRIMITIVES.contains(&x));
+        let is_from = |x| from(&self.files[self.decls[x].file].module) && !is_primitive(x);
+        decls.retain(|&x| is_from(x));
+        let mut out = String::new();
+        self.write_display(ty, &decls, &mut out);
+        (!open).then_some(out)
+    }
+
     /// Two types as one message shows them. Where both read the same, each
     /// name that is of two declarations has its module before it.
     pub fn display_both(&self, a: TypeId, b: TypeId) -> (String, String) {
@@ -110,7 +128,7 @@ impl Program {
 
     /// `ty` and `interface` as a message says that one lacks the other. The
     /// module of one is before its name when another of its name is what has
-    /// the impl.
+    /// the impl. An input of a session says one name of one type.
     pub(crate) fn display_lacking(&self, ty: TypeId, interface: DeclId) -> (String, String) {
         let mut qualified = Vec::new();
         if let Some((decl, _)) = self.types.as_named(ty) {
@@ -118,7 +136,7 @@ impl Program {
             let of_interface = self.answers.keys().filter(|x| x.1 == interface);
             if self.namesakes(interface, of_type) {
                 qualified.push(interface);
-            } else if self.namesakes(decl, of_interface.map(|x| x.0)) {
+            } else if self.in_session.is_none() && self.namesakes(decl, of_interface.map(|x| x.0)) {
                 qualified.push(decl);
             }
         }

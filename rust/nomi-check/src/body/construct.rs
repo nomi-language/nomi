@@ -236,7 +236,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn opaque_outside(&mut self, whole: DeclId) -> Option<(Name, Box<str>)> {
         let decl = &self.program().decls[whole];
         let (opaque, home, name) = (decl.opaque, decl.file, decl.name);
-        if !opaque || home == self.file() {
+        if !opaque || self.declared.sources.are_one(home, self.file()) {
             return None;
         }
         let module = &self.declared.sources[home].module;

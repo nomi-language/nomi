@@ -278,24 +278,50 @@ impl World {
             standard: self.standard,
             ..Host::default()
         };
-        let known = self.bindings.iter().enumerate();
-        let known: HashMap<&str, &Value> = known
-            .filter_map(|(at, cell)| {
-                let (sym, _) = self.program.initializer(at)?;
-                Some((&**self.program.symbol(sym), cell.value()?))
-            })
-            .collect();
-        let bindings = (0..program.bindings()).map(|at| {
-            let sym = program.initializer(at).map(|x| x.0);
-            let value = sym.and_then(|sym| known.get(&**program.symbol(sym)));
-            value.map_or_else(Cell::default, |&value| Cell::of(value.clone()))
-        });
         World {
-            bindings: bindings.collect(),
+            bindings: self.bindings_for(&program),
             app: Mutex::new(self.app()),
             embedded: Mutex::new(locked(&self.embedded).clone()),
             ..World::new(program, steps, pace, host)
         }
+    }
+
+    /// A world for `program`, which goes on from this one's once that is over:
+    /// what [`World::again`] keeps, the files it named and the bindings that
+    /// `computed` has. It writes to `output`, since one that is over writes
+    /// nowhere.
+    pub(crate) fn before(
+        &self,
+        program: Shared<Program>,
+        computed: &World,
+        output: Sink,
+        steps: u64,
+        pace: Pace,
+    ) -> World {
+        World {
+            output: Mutex::new(output),
+            bindings: computed.bindings_for(&program),
+            embedded: Mutex::new(locked(&self.embedded).clone()),
+            program,
+            ..self.again(steps, pace)
+        }
+    }
+
+    /// The bindings of `program`, with the values that this world has computed.
+    fn bindings_for(&self, program: &Program) -> Vec<Cell> {
+        let known = self.bindings.iter().enumerate();
+        let known: HashMap<(&[u8], &str), &Value> = known
+            .filter_map(|(at, cell)| {
+                let (sym, _) = self.program.initializer(at)?;
+                Some((self.program.declared_as(sym), cell.value()?))
+            })
+            .collect();
+        let of = (0..program.bindings()).map(|at| {
+            let sym = program.initializer(at).map(|x| x.0);
+            let value = sym.and_then(|sym| known.get(&program.declared_as(sym)));
+            value.map_or_else(Cell::default, |&value| Cell::of(value.clone()))
+        });
+        of.collect()
     }
 
     /// Writes to a standard stream, whole. The run of a debugged program that

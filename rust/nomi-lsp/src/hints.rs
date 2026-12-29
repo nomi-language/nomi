@@ -214,7 +214,7 @@ impl<'a> Found<'a> {
     }
 
     fn text(&self, ty: TypeId) -> String {
-        Values::new(self.program()).text_inside(ty)
+        Values::new(self.program()).named(ty)
     }
 
     /// The type of a name that is written without one.
@@ -339,9 +339,7 @@ impl<'a> Found<'a> {
             let file = self.at.file;
             let ty = |of: NodeId| values.get(&(file, of)).copied();
             let shown = Values::new(self.program());
-            let hints = self
-                .pipes
-                .hints(first, &stages, &ty, &|x| shown.text_inside(x));
+            let hints = self.pipes.hints(first, &stages, &ty, &|x| shown.named(x));
             self.out.extend(hints);
         }
         self.below(first.view());
