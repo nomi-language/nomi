@@ -292,7 +292,7 @@ Add an entry whenever a port copies behavior that looks like a defect.
   (`internal/lsp/document_link.go`) looks a module up by one segment of the
   path. It should look up the whole path, `http/testing`.
 
-It answers these four rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
+It answers these rightly, and `rust/nomi-lsp/tests/differs.txt` lists the
 rows of the export that differ for it:
 
 - **An outline and a file's links hold what the compiler makes.** The `impl` of
@@ -309,9 +309,6 @@ rows of the export that differ for it:
   protocol counts UTF-16 units, so a name after a character outside ASCII is
   placed too far right. The export's projects have every file open and do not
   show it.
-
-No crate has a place for the rest yet:
-
 - **Renaming a local also edits another file** of the project that has the same
   name at the same line and column. `matchesIdentity`
   (`internal/lsp/references.go`) takes a symbol with no file for one of any
@@ -323,6 +320,37 @@ No crate has a place for the rest yet:
   program means or stops it compiling. Renaming `announce` to `d` at 78:12 of
   `internal/irbuild/testdata/erased_operand_row.nomi` writes `d(d)` where `d` is
   the test's value. It should be refused with the place that has the name.
+- **Renaming a parameter leaves the labels of its arguments.** After `size` in
+  `fn area(size: Int)` is `side`, `area(size: 2)` names no parameter.
+- **Renaming a punned label writes one name for two.** The value that
+  `.Valid{addr:}` binds, renamed to `at`, makes `.Valid{at:}`, which names no
+  field. It should be `.Valid{addr: at}`.
+- **Renaming an interface writes over its `self`.** A `self` type in the
+  interface is a reference to it, so `fn show(x: self)` becomes
+  `fn show(x: Shown)`.
+- **A rename takes `old`,** a word of the language in an update, and the path of
+  an import that has an `as`. Both leave a program that does not compile.
+- **A file's new name leaves some uses of the old one,** as the `shapes` of
+  `shapes.Point{x: 1}`. When `sqlite.nomi` is renamed, two edits that overlap
+  write the new name over the path `sqlite::jobs`, which is another file's.
+- **Some of a type's uses with a dot in its name are placed one part late,** so
+  a highlight of `Probe.Local` marks `Local) -> B`.
+- **A hierarchy leaves out calls**: those in a parameter's default, those of a
+  re-exported function, and `Display.to_string(e)`, where definition leads to
+  the impl. A call by an alias is marked with the length of the function's own
+  name, and a phrase calls functions at lines that no file has.
+
+It copies these:
+
+- **A file's new name leaves the imports inside a body.** `importEntries`
+  (`internal/lsp/file_rename.go`) reads the imports at the top of a file alone.
+- **Without a `nomi.toml` a project is one directory.** References and renames
+  asked for in `api/http.nomi` leave out `main.nomi` above it, which imports it.
+  A rename then stops that file compiling. The root should be the folder that
+  the editor has open.
+
+No crate has a place for the rest yet:
+
 - **Signature help answers in a comment and in a string.** `findCallContext`
   looks back through the text for a `(` and the word before it. In the doc
   comment `The hour (0 to 23)` of `std/calendar.nomi` it shows the signature of
@@ -600,6 +628,19 @@ No crate has a place for the rest yet:
   prints `<package> v1.0.0 (added: an updated package requires it)` for a
   package that `nomi.toml` names, since the lock did not have it. Only one that
   a dependency brought should have the note. (`Command::update`)
+
+## Literals (`nomi-compile`)
+
+- **A bracket in a string inside a hole moves the place of an error.** The
+  check of a checked literal names a character of its text, and `scanStatic`
+  (`vmhost/checked_literals.go`) finds it in the file by counting the brackets
+  of each hole before it, those in the hole's own strings too. The error of
+  `Plain"ok ${f("}")} and !"` is shown at the start of the literal, and not at
+  its `!`. The parser knows where each hole ends, and should say.
+- **A typed literal in a generic function that nothing calls is not tried.**
+  The builder finds a literal when it lowers the function around it, and lowers
+  a generic one for its calls. `Date"2026-02-34"` in one that no call reaches
+  passes, where a subtype's literal beside it is refused.
 
 ## The command (`nomi-compile`)
 

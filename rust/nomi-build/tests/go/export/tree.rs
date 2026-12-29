@@ -1395,6 +1395,10 @@ impl<'w, 'a> Reader<'w, 'a> {
         let _ = ty;
         let last = self.interp_extent(node, at).end;
         Ok(ExprKind::Literal(Rc::new(Literal {
+            whole: Span {
+                start: Point { col, ..at },
+                end: Point::default(),
+            },
             at,
             last,
             name: format!("{shown} at {}:{col}", at.line).into(),

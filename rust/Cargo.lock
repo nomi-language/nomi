@@ -1153,6 +1153,7 @@ dependencies = [
  "nomi-crypto",
  "nomi-format",
  "nomi-project",
+ "nomi-query",
  "nomi-syntax",
  "serde_json",
 ]

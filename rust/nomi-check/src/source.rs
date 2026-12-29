@@ -5,7 +5,7 @@
 //! syntax itself walks the tree here.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use nomi_locale::Data;
 use nomi_phrase::Catalog;
@@ -35,9 +35,23 @@ pub struct Source {
     pub errors: Vec<ParseError>,
     /// The declarations that the parser passed over a part of.
     pub damaged: Vec<Span>,
+    /// Where each line of the text starts, once one is asked for.
+    starts: OnceLock<Vec<usize>>,
 }
 
 impl Source {
+    /// The line `n` of the text, from 1, without its line feed.
+    pub fn line(&self, n: u32) -> Option<&str> {
+        let starts = self.starts.get_or_init(|| {
+            let feeds = self.text.match_indices('\n').map(|x| x.0 + 1);
+            std::iter::once(0).chain(feeds).collect()
+        });
+        let n = n as usize;
+        let start = *starts.get(n.checked_sub(1)?)?;
+        let end = starts.get(n).map_or(self.text.len(), |x| x - 1);
+        self.text.get(start..end)
+    }
+
     /// Whether `pos` is in a declaration that is only partly read. A problem
     /// there says what the parser missed, and nothing of the text.
     pub(crate) fn is_damaged(&self, pos: Pos) -> bool {
@@ -49,6 +63,29 @@ impl Source {
     pub(crate) fn written(&self, node: &Node) -> String {
         let text = self.between(starts_at(node), node.head.span.end);
         text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    /// The rule of a type, as it is written. One of more than one line is on
+    /// one, without the `end` of a lambda of one expression, when it still
+    /// parses there (`RuleText` in internal/analysis/subtype.go).
+    pub(crate) fn rule(&self, rule: &Node) -> String {
+        let written = self.between(starts_at(rule), rule.head.span.end);
+        if !written.contains('\n') {
+            return written;
+        }
+        let words: Vec<&str> = written.split_whitespace().collect();
+        let mut joined = words.join(" ");
+        if matches!(&rule.kind, NodeKind::Lambda(x) if x.body.kind.stmts.len() == 1) {
+            joined = joined.strip_suffix(" end").unwrap_or(&joined).to_string();
+        }
+        if parse_file(&lex(format!("rule = {joined}\n").as_bytes())).is_ok() {
+            return joined;
+        }
+        let depth = |line: &str| line.len() - line.trim_start().len();
+        let last = written.lines().last().map_or(0, depth);
+        let lines = written.lines();
+        let lines = lines.map(|x| x.get(last.min(depth(x))..).unwrap_or_default());
+        lines.collect::<Vec<_>>().join("\n")
     }
 
     /// The text from `start` to `end`.
@@ -288,6 +325,7 @@ impl Sources {
             tree: read.nodes,
             errors: read.errors,
             damaged: read.damaged,
+            starts: OnceLock::new(),
         }));
         self.modules.insert(module.into(), id);
         id
@@ -341,7 +379,8 @@ impl Sources {
         self.packages.get(&self[file].package)
     }
 
-    pub(crate) fn catalog(&self, file: FileId, locale: &str) -> Option<&Catalog> {
+    /// The entries of the catalog of `file` for `locale`.
+    pub fn catalog(&self, file: FileId, locale: &str) -> Option<&Catalog> {
         self.catalogs
             .get(&(file, locale.into()))
             .map(|x| &x.catalog)

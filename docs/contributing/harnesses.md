@@ -984,16 +984,19 @@ NOMI_LSP_EXPORT=<empty dir> NOMI_LSP_EXPORT_ONLY=quick go test ./internal/lsp -r
 
 The crate `nomi-lsp` holds the language server. Its design is in its crate doc.
 It publishes diagnostics and answers for outlines, workspace symbols, lenses,
-links and formatting. It says what it answers when it starts, and an editor
-asks for nothing else.
+links and formatting. It leads to definitions, types and implementations, finds
+references, highlights and calls, and renames names and files. It says what it
+answers when it starts, and an editor asks for nothing else.
 
 `rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
-`rust/nomi-lsp/tests/export.rs` opens each program of a `TestLSPExport` tree in
+`rust/nomi-lsp/tests/export/` opens each program of a `TestLSPExport` tree in
 a server and asks every question the server takes. It fails when a row differs
 that `rust/nomi-lsp/tests/differs.txt` does not list, or when a listed one
-agrees. `NOMI_LSP_UPDATE=1` writes the list, and `NOMI_LSP_SHOW=1` prints both
-answers of a row whose reason is not known. An export of fewer programs is held
-to the lines of its own.
+agrees. A request about a place has many rows, so for those a line of the list
+has how many of a program's differ for one reason. `NOMI_LSP_UPDATE=1` writes
+the list. `NOMI_LSP_SHOW=1` prints both answers of a row whose reason is not
+known, and `NOMI_LSP_SHOW=places` those of the requests about a place. An export
+of fewer programs is held to the lines of its own.
 
 The parser's errors are held this way too. What the checker reports is only
 counted: "The checker" above holds it. The export must be of the same source
@@ -1193,6 +1196,18 @@ With the two exports of "The builder", and the same variables:
 ```sh
 NOMI_CHECK_CASES=<the first dir> NOMI_IMAGES=<the second> cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test records -- --nocapture
 ```
+
+`literals_are_refused_as_go_refuses_them`, beside it, needs the first export
+alone. It compiles each program that Go refuses for a literal and for nothing
+else, and requires the errors of its literals to be Go's, with the same text,
+code, hints and places, in the same order. `NOMI_LITERALS_ALL=1` has it compile
+the programs that Go accepts too, which is some ten minutes. `nomi_compile`'s
+`literals` finds the errors, by a call of what reads each literal or of the rule
+that is for it. Go's are the export's rows whose phase is `literal`.
+`rust/nomi-compile/tests/literals.txt` lists each error that one side alone
+reports, and none does. A new form gets a program in
+`vmhost/testdata/checkexport_programs.txt`. What a `nomi.toml` decides, the
+custom currencies and the locales, is in the command's comparison.
 
 The image of a program that lists locales carries the data that those reach, and
 the test requires the bytes that Go's image carries. Any other image carries

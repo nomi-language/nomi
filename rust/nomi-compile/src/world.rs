@@ -25,7 +25,7 @@ use nomi_syntax::token::Pos;
 
 use crate::cases::{self, Case};
 use crate::reader;
-use crate::sites::{self, SiteOf};
+use crate::sites::{self, Sites};
 use crate::syntax::{last_name, nodes, place, point, type_text, At, Nodes};
 
 mod answers;
@@ -57,7 +57,7 @@ pub struct World<'a> {
     types: RefCell<HashMap<arena::TypeId, Ty>>,
     tests: Vec<Case<'a>>,
     startups: Vec<Case<'a>>,
-    sites: Vec<SiteOf>,
+    pub sites: Sites,
 }
 
 /// The two sides' ids of each declaration. The build's are in the order of
@@ -115,7 +115,7 @@ impl<'a> World<'a> {
             types: RefCell::default(),
             tests: Vec::new(),
             startups: Vec::new(),
-            sites: Vec::new(),
+            sites: Sites::default(),
         };
         world.own = world.own_files();
         for file in sources.ids() {
@@ -204,6 +204,11 @@ impl<'a> World<'a> {
 
     pub fn node(&self, key: Key) -> Option<At<'a>> {
         self.index.nodes[key.0.index()].get(&key.1).copied()
+    }
+
+    /// Every node of `file`, one of the program's own, in no order.
+    pub fn nodes_of(&self, file: arena::FileId) -> impl Iterator<Item = At<'a>> + '_ {
+        self.index.nodes[file.index()].values().copied()
     }
 
     pub fn function(&self, decl: DeclId) -> Result<FnId> {

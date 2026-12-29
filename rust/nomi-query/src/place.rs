@@ -1,8 +1,8 @@
 //! The text and the syntax at a place.
 
 use nomi_check::source::Source;
-use nomi_syntax::ast::Head;
-use nomi_syntax::shape::{Field, Shape, View};
+use nomi_syntax::ast::{Case, Head, If};
+use nomi_syntax::shape::{cast, Field, Shape, View};
 use nomi_syntax::token::Pos;
 
 /// A node around a place.
@@ -17,10 +17,7 @@ pub struct Around<'a> {
 /// The name that `pos` is in, and where it starts. A place after a name's
 /// last byte is not in it.
 pub fn name_at(source: &Source, pos: Pos) -> Option<(Pos, &str)> {
-    let line = source
-        .text
-        .split('\n')
-        .nth(pos.line.checked_sub(1)? as usize)?;
+    let line = source.line(pos.line)?;
     let at = pos.col.checked_sub(1)? as usize;
     let bytes = line.as_bytes();
     let in_name = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_';
@@ -77,17 +74,29 @@ fn holding<'a>(nodes: &[Around<'a>], pos: Pos) -> Option<Around<'a>> {
 
 /// Where the text of a node starts. A node's own place may be further in, as
 /// that of `a + b` is at its operator, and the tests above a declaration are
-/// before its extent.
+/// before its extent. The keyword of `x |> case f()` is before `f()`, which is
+/// the stage above the `case` and no part of it.
 fn starts(node: Around<'_>) -> Option<Pos> {
     let mut held = Vec::new();
     node.shape.fields(&mut |_, view| below(view, &mut held));
     let extent = node.head.span;
+    let is_after = cast::<Case>(node.shape).is_some_and(|x| x.stage_prefix)
+        || cast::<If>(node.shape).is_some_and(|x| x.stage_prefix);
+    if is_after {
+        return held.into_iter().filter_map(starts).min();
+    }
     if extent.is_known() {
         let pos = held.iter().map(|x| x.head.pos).filter(|x| x.is_known());
         return pos.chain([extent.start]).min();
     }
-    let own = Some(node.head.pos).filter(|x| x.is_known());
-    held.into_iter().filter_map(starts).chain(own).min()
+    let inner = held.into_iter().filter_map(starts).min();
+    // A block is where its statements are: its own place is that of what it is
+    // the block of. A statement around a value has a line and no column.
+    let own = Some(node.head.pos).filter(|x| x.is_known() && x.col > 0);
+    match node.shape.name() {
+        "Block" => inner.or(own),
+        _ => inner.into_iter().chain(own).min(),
+    }
 }
 
 /// The nodes a field holds, past the lists and the records around them.

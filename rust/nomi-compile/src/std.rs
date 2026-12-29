@@ -1,7 +1,7 @@
 //! Std's sources, which are in this crate's binary (`build.rs` lists them),
 //! and the locale data a program carries.
 
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use nomi_check::source::Sources;
 use nomi_locale::Data;
@@ -65,7 +65,16 @@ pub fn locales_of(manifest: Option<&Manifest>) -> Vec<u8> {
 /// Every locale's data, read. None is missing: a test holds the reader to
 /// these files.
 pub fn locale_data() -> &'static Data {
-    static ALL: LazyLock<Data> =
-        LazyLock::new(|| Data::decode(&every_locale()).unwrap_or_default());
+    static_locale_data()
+}
+
+/// [`locale_data`], for what holds it.
+pub fn shared_locale_data() -> Arc<Data> {
+    Arc::clone(static_locale_data())
+}
+
+fn static_locale_data() -> &'static Arc<Data> {
+    static ALL: LazyLock<Arc<Data>> =
+        LazyLock::new(|| Arc::new(Data::decode(&every_locale()).unwrap_or_default()));
     &ALL
 }

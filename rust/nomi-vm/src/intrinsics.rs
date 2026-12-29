@@ -438,14 +438,15 @@ pub(crate) fn find(name: &str) -> Result<Intrinsic, Halt> {
             let reader = nomi_host::Reader::pulled("<chunks>", Chunks::of(chunks));
             Ok(Answer::Value(Value::Handle(Handle::new(reader))))
         },
-        // A subtype's rule that fails says the value does not hold it.
+        // A subtype's rule that fails says the value does not hold it. A
+        // compiler that calls one says how it failed.
         "vm.when_rule" => |cx, _, args| {
             let [function, argument] = two(args)?;
             cx.start(Apply {
                 function,
                 argument,
                 then: |_, holds| holds,
-                failed: Some(Value::Bool(false)),
+                failed: (!cx.program.rules_fail).then_some(Value::Bool(false)),
             })
         },
         "fs/host.run_on" => |cx, _, args| {

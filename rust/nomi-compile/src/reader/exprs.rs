@@ -410,6 +410,10 @@ impl<'a> Reader<'_, 'a> {
         let col = (at.col - written.len() as i32).max(1);
         let checked = format!("{written} literal at {}:{col}", at.line);
         Ok(ExprKind::Literal(Rc::new(Literal {
+            whole: Span {
+                start: Point { col, ..at },
+                end: point(node.head.span.end).unwrap_or_default(),
+            },
             at,
             last,
             name: format!("{shown} at {}:{col}", at.line).into(),

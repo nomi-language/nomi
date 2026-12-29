@@ -47,6 +47,12 @@
 //! `nomi-compile` answers from the tables of `nomi-check`. The tests here
 //! answer from the Go checker's export (`tests/go/export`).
 //!
+//! # What a load tries
+//!
+//! [`program::image`] lowers a program, with what reads each of its literals
+//! and what holds a value to a rule. [`program::checks`] lowers those alone,
+//! by the same loop, for a compiler that calls them before there is a run.
+//!
 //! # A function, a block, a temporary
 //!
 //! [`Builder::function`] lowers one [`lower::Item`]. A `Frame` holds the

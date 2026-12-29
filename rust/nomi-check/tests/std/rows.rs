@@ -12,8 +12,6 @@ use nomi_check::program::{
 use nomi_check::source::Sources;
 use nomi_check::types::TypeKind;
 use nomi_syntax::ast::{Node, NodeId, NodeKind, VariantKind, Visibility};
-use nomi_syntax::lexer::lex;
-use nomi_syntax::parser::parse_file;
 use nomi_syntax::shape::Shape as _;
 use nomi_syntax::token::Pos;
 
@@ -511,7 +509,9 @@ impl<'a> Writer<'a> {
                 out.put("Fields", self.fields(fields));
                 generics(&mut out);
                 opaque(&mut out);
-                self.rule(of, &mut out);
+                if let Some(rule) = program.rules.get(&decl) {
+                    out.put_text("Rule", rule);
+                }
             }
             Shape::Enum { variants } => {
                 let variants = variants.iter().map(|&x| self.variant(x));
@@ -530,7 +530,9 @@ impl<'a> Writer<'a> {
                 out.put_true("WrittenAsParts", *written_as_parts);
                 opaque(&mut out);
                 generics(&mut out);
-                self.rule(of, &mut out);
+                if let Some(rule) = program.rules.get(&decl) {
+                    out.put_text("Rule", rule);
+                }
             }
             Shape::Subtype { parents, .. } => {
                 if let Some(&parent) = parents.first() {
@@ -538,7 +540,9 @@ impl<'a> Writer<'a> {
                 }
                 opaque(&mut out);
                 generics(&mut out);
-                self.rule(of, &mut out);
+                if let Some(rule) = program.rules.get(&decl) {
+                    out.put_text("Rule", rule);
+                }
                 out.put_true("Subtype", true);
                 let more = parents.iter().skip(1).map(|&x| text(&self.ty(x)));
                 out.put_list("MoreParents", more.collect());
@@ -619,27 +623,6 @@ impl<'a> Writer<'a> {
         out.put_true("Extern", x.host);
         out.done()
     }
-
-    /// A type's rule as Go keeps it: its text with each run of space as one.
-    fn rule(&self, of: &Decl, out: &mut Object) {
-        let source = &self.sources[of.file];
-        let node = source.tree.iter().find(|x| Some(x.head.id) == of.node);
-        let rule = match node.map(|x| &x.kind) {
-            Some(NodeKind::StructDef(x)) => &x.rule,
-            Some(NodeKind::TypeDef(x)) => &x.rule,
-            _ => return,
-        };
-        let Some(rule) = rule else {
-            return;
-        };
-        let span = rule.head.span;
-        let start = self.offset(of.file, span.start);
-        let end = self.offset(of.file, span.end);
-        if let (Some(start), Some(end)) = (start, end) {
-            let one = one_statement(rule);
-            out.put_text("Rule", &rule_text(&source.text[start..end], one));
-        }
-    }
 }
 
 /// Which row a declaration has. A variant has none of its own.
@@ -651,32 +634,4 @@ fn row_kind(kind: DeclKind) -> Option<&'static str> {
         kind if kind.is_type() => Some("type"),
         _ => None,
     }
-}
-
-/// Whether a rule is a lambda of one statement.
-fn one_statement(rule: &Node) -> bool {
-    match &rule.kind {
-        NodeKind::Lambda(x) => x.body.kind.stmts.len() == 1,
-        _ => false,
-    }
-}
-
-/// A rule on one line when it still parses there, and as written otherwise.
-fn rule_text(written: &str, one_statement: bool) -> String {
-    if !written.contains('\n') {
-        return written.to_string();
-    }
-    let words: Vec<&str> = written.split_whitespace().collect();
-    let mut joined = words.join(" ");
-    if one_statement {
-        joined = joined.strip_suffix(" end").unwrap_or(&joined).to_string();
-    }
-    if parse_file(&lex(format!("rule = {joined}\n").as_bytes())).is_ok() {
-        return joined;
-    }
-    let depth = |line: &str| line.len() - line.trim_start().len();
-    let last = written.lines().last().map_or(0, depth);
-    let lines = written.lines();
-    let lines = lines.map(|x| x.get(last.min(depth(x))..).unwrap_or_default());
-    lines.collect::<Vec<_>>().join("\n")
 }

@@ -243,7 +243,7 @@ impl<'a> Declaring<'a> {
         }
     }
 
-    /// Notes the rule of each type that has one, as it is written.
+    /// Notes the text of the rule of each type that has one.
     fn rules(&mut self) {
         for id in self.program.new_decls() {
             let rule = match self.node(id).map(|x| &x.kind) {
@@ -253,7 +253,7 @@ impl<'a> Declaring<'a> {
             };
             if let Some(rule) = rule {
                 let file = self.program.decls[id].file;
-                let rule = self.sources[file].written(rule).into();
+                let rule = self.sources[file].rule(rule).into();
                 self.program.rules.insert(id, rule);
             }
         }

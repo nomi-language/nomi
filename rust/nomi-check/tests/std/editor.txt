@@ -1,15 +1,15 @@
 131 means + for a hint of Go's
-103 means + for a name that Go omits
+106 means + for a name that Go omits
 166 means - and + for a label of a record
 236 means - at no name
-1686 means - for an import that leads nowhere
+1687 means - for an import that leads nowhere
 72 means - for the `self` of an import
 267 means - in a statement at file level
 50 means - in the rule of a type that is refused
 41 names + for a name that its scope binds again later
-3372 names + for the parameters of a type
+3374 names + for the parameters of a type
 120 names + in a test above a declaration
-2073 names + in a type's rule
+2089 names + in a type's rule
 31 names - after the `end` of a lambda
 std__actors__host means std/actors/host.nomi:1400 + SymbolParam inbox std/actors/host.nomi:1400-1405
 std__actors__host means std/actors/host.nomi:2406 + SymbolParam inbox std/actors/host.nomi:2406-2411
@@ -45,77 +45,105 @@ files/cmd__nomi__testdata__types__shop__models.nomi means cmd/nomi/testdata/type
 files/internal__analysis__testdata__qualified_alias_app__listing.nomi written internal/analysis/testdata/qualified_alias_app/listing.nomi:318 - items.Item
 files/internal__analysis__testdata__qualified_alias_app__main.nomi written internal/analysis/testdata/qualified_alias_app/listing.nomi:318 - items.Item
 files/internal__irbuild__testdata__appnostage__reader.nomi means internal/irbuild/testdata/appnostage/reader.nomi:270 - SymbolField tag internal/irbuild/testdata/appnostage/settings.nomi:24-27
-files/internal__irbuild__testdata__dotted_distinct.nomi means internal/irbuild/testdata/dotted_distinct.nomi:1000 - SymbolEnum Probe.Reading internal/irbuild/testdata/dotted_distinct.nomi:691-696
-files/internal__irbuild__testdata__dotted_values.nomi means internal/irbuild/testdata/dotted_values.nomi:3051 - SymbolEnum Probe.Reading internal/irbuild/testdata/dotted_values.nomi:1784-1789
 files/internal__irbuild__testdata__field_default_nested_fn.nomi names internal/irbuild/testdata/field_default_nested_fn.nomi:280 + inner@231
 files/internal__irbuild__testdata__field_default_nested_fn.nomi names internal/irbuild/testdata/field_default_nested_fn.nomi:387 + double@372
 files/internal__irbuild__testdata__field_default_nested_fn.nomi names internal/irbuild/testdata/field_default_nested_fn.nomi:528 + pick@512
 files/internal__irbuild__testdata__field_default_nested_fn.nomi names internal/irbuild/testdata/field_default_nested_fn.nomi:611 + pick@512
 files/internal__irbuild__testdata__field_default_nested_fn.nomi names internal/irbuild/testdata/field_default_nested_fn.nomi:779 + name@775
 files/internal__irbuild__testdata__field_default_nested_fn.nomi names internal/irbuild/testdata/field_default_nested_fn.nomi:859 + name@775
+files/internal__irbuild__testdata__io_files.nomi means internal/irbuild/testdata/io_files.nomi:2388 + SymbolEnum Error std/io.nomi:6558-6563
 files/internal__irbuild__testdata__prelude_unsolved.nomi written internal/irbuild/testdata/prelude_unsolved.nomi:4536 + Option<Result<Int, String>>
+files/internal__irbuild__testdata__sibling_enum_case__app__by_module.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:278 + SymbolEnum Status internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:257-263
+files/internal__irbuild__testdata__sibling_enum_case__app__by_module.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:333 + SymbolModule ticket internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi
 files/internal__irbuild__testdata__sibling_enum_case__app__by_module.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:417 + SymbolEnumVariant Blocked internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:297-304
 files/internal__irbuild__testdata__sibling_enum_case__app__by_module.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:479 + SymbolEnumVariant Paired internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:313-319
 files/internal__irbuild__testdata__sibling_enum_case__app__by_module.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:545 + SymbolEnumVariant Noted internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:335-340
 files/internal__irbuild__testdata__sibling_enum_case__app__by_module.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:607 + SymbolEnumVariant Closed internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:350-356
+files/internal__irbuild__testdata__sibling_enum_case__app__by_module.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:668 + SymbolEnum Status internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:257-263
+files/internal__irbuild__testdata__sibling_enum_case__app__main.nomi means internal/irbuild/testdata/sibling_enum_case/app/main.nomi:792 + SymbolModule severity internal/irbuild/testdata/sibling_enum_case/tracker/severity.nomi
+files/internal__irbuild__testdata__sibling_enum_case__app__main.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:278 + SymbolEnum Status internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:257-263
+files/internal__irbuild__testdata__sibling_enum_case__app__main.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:333 + SymbolModule ticket internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi
 files/internal__irbuild__testdata__sibling_enum_case__app__main.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:417 + SymbolEnumVariant Blocked internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:297-304
 files/internal__irbuild__testdata__sibling_enum_case__app__main.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:479 + SymbolEnumVariant Paired internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:313-319
 files/internal__irbuild__testdata__sibling_enum_case__app__main.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:545 + SymbolEnumVariant Noted internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:335-340
 files/internal__irbuild__testdata__sibling_enum_case__app__main.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:607 + SymbolEnumVariant Closed internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:350-356
+files/internal__irbuild__testdata__sibling_enum_case__app__main.nomi means internal/irbuild/testdata/sibling_enum_case/app/by_module.nomi:668 + SymbolEnum Status internal/irbuild/testdata/sibling_enum_case/app/ticket.nomi:257-263
 files/internal__irbuild__testdata__sibling_private_typearg__main.nomi means internal/irbuild/testdata/sibling_private_typearg/main.nomi:444 + SymbolEnumVariant Full internal/irbuild/testdata/sibling_private_typearg/span.nomi:343-347
+files/internal__irbuild__testdata__sibling_private_typearg__main.nomi means internal/irbuild/testdata/sibling_private_typearg/main.nomi:477 + SymbolModule span internal/irbuild/testdata/sibling_private_typearg/span.nomi
+files/internal__irbuild__testdata__std_module_qualified.nomi means internal/irbuild/testdata/std_module_qualified.nomi:763 + SymbolModule random std/random.nomi
+files/lib__jobs__examples__notify__app.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__jobs__examples__notify__app.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__jobs__examples__notify__app_test.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__jobs__examples__notify__app_test.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__migrate__migrate_test.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__migrate__migrate_test.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__migrate__tools__adopt.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__migrate__tools__adopt.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__migrate__tools__internal__cli.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__migrate__tools__internal__cli.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__migrate__tools__status.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__migrate__tools__status.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__migrate__tools__up.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__migrate__tools__up.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
 files/lib__sql__postgres__describe.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__postgres__describe_test.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__postgres__describe_test.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__postgres__jobs.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__postgres__jobs.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__postgres__jobs_test.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__postgres__jobs_test.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__postgres__pooled.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__postgres__pooled.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__postgres__pooled_test.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__postgres__pooled_test.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__postgres__postgres.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__postgres__postgres.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__postgres__postgres_test.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__postgres__postgres_test.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
 files/lib__sql__postgres__scratch.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
 files/lib__sql__postgres__session.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__postgres__session_test.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__postgres__session_test.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
 files/lib__sql__postgres__wire.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/lib__sql__postgres__wire_test.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__postgres__wire_test.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
 files/lib__sql__sqlite__fault_test.nomi means lib/sql/sqlite/fault_test.nomi:825 + SymbolEnumVariant Engine std/sql.nomi:31198-31204
+files/lib__sql__sqlite__sqlite_test.nomi means lib/sql/sqlite/sqlite_test.nomi:12023 + SymbolModule sql std/sql.nomi
+files/lib__sql__sqlkit__tools__generate.nomi means lib/sql/postgres/pooled.nomi:7940 + SymbolModule actors std/actors.nomi
 files/lib__sql__sqlkit__tools__generate.nomi means lib/sql/postgres/wire.nomi:18967 + SymbolEnumVariant Connection std/sql.nomi:30561-30571
+files/tests__01-foundations__standard_streams__streams.nomi means tests/01-foundations/standard_streams/streams.nomi:560 + SymbolEnum Error std/io.nomi:6558-6563
+files/tests__04-scalars-and-text__bits_test.nomi means tests/04-scalars-and-text/bits_test.nomi:1783 + SymbolModule bits std/bits.nomi
+files/tests__05-calendar-and-time__past_an_instant_test.nomi means tests/05-calendar-and-time/past_an_instant_test.nomi:2063 + SymbolEnum Error std/http.nomi:65996-66001
 files/tests__10-generics-and-type-wrappers__default_type_arguments__default_type_arguments_test.nomi means tests/10-generics-and-type-wrappers/default_type_arguments/shapes.nomi:210 + SymbolType L tests/10-generics-and-type-wrappers/default_type_arguments/shapes.nomi:210-211
 files/tests__10-generics-and-type-wrappers__default_type_arguments__shapes.nomi means tests/10-generics-and-type-wrappers/default_type_arguments/shapes.nomi:210 + SymbolType L tests/10-generics-and-type-wrappers/default_type_arguments/shapes.nomi:210-211
 files/tests__10-generics-and-type-wrappers__generic_distinct_test.nomi means tests/10-generics-and-type-wrappers/generic_distinct_test.nomi:180 + SymbolType T tests/10-generics-and-type-wrappers/generic_distinct_test.nomi:180-181
 files/tests__10-generics-and-type-wrappers__subtypes_test.nomi means tests/10-generics-and-type-wrappers/subtypes_test.nomi:248 + SymbolType T tests/10-generics-and-type-wrappers/subtypes_test.nomi:248-249
 files/tests__11-interfaces-and-impls__module_qualified_impl_dispatch__module_qualified_impl_dispatch_test.nomi means tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:476 - SymbolStruct FromJson.Options std/json.nomi:10275-10283
+files/tests__11-interfaces-and-impls__module_qualified_impl_dispatch__module_qualified_impl_dispatch_test.nomi means tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:476 + SymbolField rename_all std/json.nomi:10296-10306
 files/tests__11-interfaces-and-impls__module_qualified_impl_dispatch__module_qualified_impl_dispatch_test.nomi means tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:498 - SymbolEnum Json.Case std/json.nomi:9902-9906
+files/tests__11-interfaces-and-impls__module_qualified_impl_dispatch__module_qualified_impl_dispatch_test.nomi means tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:498 + SymbolEnumVariant Camel std/json.nomi:9926-9931
 files/tests__11-interfaces-and-impls__module_qualified_impl_dispatch__users.nomi means tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:476 - SymbolStruct FromJson.Options std/json.nomi:10275-10283
+files/tests__11-interfaces-and-impls__module_qualified_impl_dispatch__users.nomi means tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:476 + SymbolField rename_all std/json.nomi:10296-10306
 files/tests__11-interfaces-and-impls__module_qualified_impl_dispatch__users.nomi means tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:498 - SymbolEnum Json.Case std/json.nomi:9902-9906
+files/tests__11-interfaces-and-impls__module_qualified_impl_dispatch__users.nomi means tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:498 + SymbolEnumVariant Camel std/json.nomi:9926-9931
 files/tests__12-derives-and-standard-interfaces__generic_debug__main.nomi means tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:71 - SymbolType T tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:~impl Display for Box<T>:ImplBlock.Generics.0
 files/tests__12-derives-and-standard-interfaces__generic_debug__main.nomi means tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:71 + SymbolType T tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:48-54
-files/tests__14-modules-and-packaging__directory_imports__directory_imports_test.nomi means tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi:819 - SymbolModule db::schema tests/14-modules-and-packaging/directory_imports/db/schema.nomi
 files/tests__14-modules-and-packaging__directory_imports__directory_imports_test.nomi means tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi:1783 - SymbolDirectory admin ?:51:20
 files/tests__14-modules-and-packaging__directory_imports__directory_imports_test.nomi means tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi:1783 + SymbolModule users tests/14-modules-and-packaging/directory_imports/views/admin/users.nomi
-files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi means tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:2216 - SymbolEnum Probe.Reading tests/14-modules-and-packaging/dotted_type_names/telemetry.nomi:243-248
-files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi means tests/14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi:2888 - SymbolEnum Probe.Reading tests/14-modules-and-packaging/dotted_type_names/telemetry.nomi:243-248
-files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi means tests/14-modules-and-packaging/dotted_type_names/signal.nomi:247 - SymbolEnum Signal.Level tests/14-modules-and-packaging/dotted_type_names/signal.nomi:247-253
-files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi means tests/14-modules-and-packaging/dotted_type_names/signal.nomi:254 - SymbolEnum Signal.Level tests/14-modules-and-packaging/dotted_type_names/signal.nomi:247-253
-files/tests__14-modules-and-packaging__dotted_type_names__dotted_type_names_test.nomi means tests/14-modules-and-packaging/dotted_type_names/telemetry.nomi:243 - SymbolEnum Probe.Reading tests/14-modules-and-packaging/dotted_type_names/telemetry.nomi:243-248
-files/tests__14-modules-and-packaging__dotted_type_names__signal.nomi means tests/14-modules-and-packaging/dotted_type_names/signal.nomi:247 - SymbolEnum Signal.Level tests/14-modules-and-packaging/dotted_type_names/signal.nomi:247-253
-files/tests__14-modules-and-packaging__dotted_type_names__signal.nomi means tests/14-modules-and-packaging/dotted_type_names/signal.nomi:254 - SymbolEnum Signal.Level tests/14-modules-and-packaging/dotted_type_names/signal.nomi:247-253
-files/tests__14-modules-and-packaging__dotted_type_names__telemetry.nomi means tests/14-modules-and-packaging/dotted_type_names/telemetry.nomi:243 - SymbolEnum Probe.Reading tests/14-modules-and-packaging/dotted_type_names/telemetry.nomi:243-248
+files/tests__14-modules-and-packaging__module_qualified_literals__module_qualified_literals_test.nomi means tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi:2053 + SymbolModule shapes tests/14-modules-and-packaging/module_qualified_literals/shapes.nomi
+files/tests__14-modules-and-packaging__module_qualified_literals__module_qualified_literals_test.nomi means tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi:3371 + SymbolEnum Shape tests/14-modules-and-packaging/module_qualified_literals/shapes.nomi:236-241
 files/tests__15-app-and-defer__effects__greeter.nomi means tests/15-app-and-defer/effects/greeter.nomi:103 - SymbolField logger tests/15-app-and-defer/effects/app.nomi:849-855
-files/tests__18-json-and-dynamic__json_derive_test.nomi means tests/18-json-and-dynamic/json_derive_test.nomi:224 - SymbolEnum Json std/json.nomi:1926-1930
 files/tests__18-json-and-dynamic__json_derive_test.nomi means tests/18-json-and-dynamic/json_derive_test.nomi:457 - SymbolEnum Json.Case std/json.nomi:9902-9906
-files/tests__18-json-and-dynamic__json_enum_derive_test.nomi means tests/18-json-and-dynamic/json_enum_derive_test.nomi:340 - SymbolStruct ToJson.Options std/json.nomi:10105-10111
+files/tests__18-json-and-dynamic__json_derive_test.nomi means tests/18-json-and-dynamic/json_derive_test.nomi:457 + SymbolEnumVariant Camel std/json.nomi:9926-9931
 files/tests__18-json-and-dynamic__json_enum_derive_test.nomi means tests/18-json-and-dynamic/json_enum_derive_test.nomi:432 - SymbolStruct FromJson.Options std/json.nomi:10275-10283
+files/tests__18-json-and-dynamic__json_enum_derive_test.nomi means tests/18-json-and-dynamic/json_enum_derive_test.nomi:432 + SymbolField rename_all std/json.nomi:10296-10306
+files/tests__19-locales__locale_test.nomi means tests/19-locales/locale_test.nomi:895 + SymbolEnum Error std/locale.nomi:13721-13726
+files/tests__19-locales__money_test.nomi means tests/19-locales/money_test.nomi:3254 + SymbolModule currency std/currency.nomi
 files/tests__exercism__grep__grep.nomi means tests/exercism/grep/grep.nomi:1693 - SymbolInterfaceMethod contains? std/contains.nomi:1591-1600
 files/tests__exercism__grep__grep_test.nomi means tests/exercism/grep/grep.nomi:1693 - SymbolInterfaceMethod contains? std/contains.nomi:1591-1600
 files/tests__exercism__react__react.nomi names tests/exercism/react/react.nomi:1402 + unknown@1336
 files/tests__exercism__react__react_test.nomi names tests/exercism/react/react.nomi:1402 + unknown@1336
-files/tree-sitter-nomi__test__highlight__full_paths.nomi means tree-sitter-nomi/test/highlight/full_paths.nomi:545 - SymbolModule std::json std/json.nomi
+files/tree-sitter-nomi__test__highlight__full_paths.nomi means tree-sitter-nomi/test/highlight/full_paths.nomi:555 + SymbolEnum Json std/json.nomi:1926-1930
 go/cmd__nomi__main_test.go_1371 written main.nomi:17 + Result<Int, Int>
 go/cmd__nomi__main_test.go_1371 written main.nomi:54 + Result<Int, Int>
 go/cmd__nomi__repl_files_test.go_10 means main.nomi:83 - SymbolBinding b main.nomi:83-84
@@ -233,8 +261,6 @@ go/internal__analysis__builder_test.go_497 means main.nomi:49 - SymbolType Int s
 go/internal__analysis__builder_test.go_497 means main.nomi:49 + SymbolType Int main.nomi:10-13
 go/internal__analysis__builder_test.go_833 means main.nomi:101 + SymbolField status main.nomi:23-29
 go/internal__analysis__builder_test.go_833 means main.nomi:114 + SymbolField message main.nomi:36-43
-go/internal__analysis__builder_test.go_955 means main.nomi:36 - SymbolEnum Json.Case main.nomi:36-40
-go/internal__analysis__builder_test.go_955 means main.nomi:41 - SymbolEnum Json.Case main.nomi:36-40
 go/internal__analysis__builder_test.go_971 means main.nomi:46 - SymbolModule Json main.nomi
 go/internal__analysis__called_open_param_test.go_101 written main.nomi:89 + (Int) -> Int
 go/internal__analysis__called_open_param_test.go_101 written main.nomi:102 + Int
@@ -325,9 +351,8 @@ go/internal__analysis__default_type_args_endless_test.go_36 means main.nomi:57 +
 go/internal__analysis__default_type_args_endless_test.go_36 means main.nomi:67 + SymbolType U main.nomi:53-54
 go/internal__analysis__default_type_args_test.go_83 means main.nomi:18 - SymbolType List std/lists.nomi:2810-2814
 go/internal__analysis__default_type_args_test.go_84 means main.nomi:9 - SymbolType Int std/int.nomi:6942-6945
-go/internal__analysis__derive_identity_test.go_204 means main.nomi:41 + SymbolInterface ToJson std/json.nomi:15139-15145
-go/internal__analysis__derive_identity_test.go_83 means main.nomi:388 - SymbolInterface ToJson std/json.nomi:15139-15145
-go/internal__analysis__derive_identity_test.go_83 means main.nomi:478 - SymbolInterface ToJson std/json.nomi:15139-15145
+go/internal__analysis__derive_identity_test.go_186 means main.nomi:53 + SymbolInterface ToJson std/json.nomi:15139-15145
+go/internal__analysis__derive_identity_test.go_204 means main.nomi:46 + SymbolInterface ToJson std/json.nomi:15139-15145
 go/internal__analysis__derive_interface_field_test.go_50 means main.nomi:25 - SymbolInterface Display std/display.nomi:1023-1030
 go/internal__analysis__derive_lowering_test.go_447 means main.nomi:53 - SymbolType T main.nomi:~impl Display for Box<T>:ImplBlock.Generics.0
 go/internal__analysis__derive_lowering_test.go_447 means main.nomi:53 + SymbolType T main.nomi:30-36
@@ -579,12 +604,11 @@ go/internal__analysis__file_paths_test.go_193 means main.nomi:26 - SymbolDirecto
 go/internal__analysis__file_paths_test.go_193 means main.nomi:55 - SymbolDirectory std main.nomi:7-10
 go/internal__analysis__file_paths_test.go_203 means main.nomi:7 - SymbolDirectory std main.nomi:7-10
 go/internal__analysis__file_paths_test.go_203 means main.nomi:7 + SymbolDirectory std 
+go/internal__analysis__file_paths_test.go_482 means main.nomi:141 + SymbolEnum JobState std/jobs/testing.nomi:1839-1847
 go/internal__analysis__file_paths_test.go_550 written main.nomi:118 - http::host.Client
 go/internal__analysis__generic_alias_test.go_12 means main.nomi:353 + SymbolType T main.nomi:349-350
 go/internal__analysis__generic_alias_test.go_12 means main.nomi:462 + SymbolType T main.nomi:462-463
 go/internal__analysis__generic_alias_test.go_76 means main.nomi:16 - SymbolType String std/strings.nomi:3530-3536
-go/internal__analysis__generic_arity_test.go_318 means main.nomi:11 - SymbolStruct Probe.Held main.nomi:11-16
-go/internal__analysis__generic_arity_test.go_318 means main.nomi:17 - SymbolStruct Probe.Held main.nomi:11-16
 go/internal__analysis__generic_chain_literal_test.go_16 means main.nomi:147 + SymbolType T main.nomi:147-148
 go/internal__analysis__generic_chain_literal_test.go_162 means main.nomi:11 + SymbolType T main.nomi:11-12
 go/internal__analysis__generic_chain_literal_test.go_162 means main.nomi:19 + SymbolType T main.nomi:11-12
@@ -858,8 +882,6 @@ go/internal__analysis__type_name_value_test.go_179 means main.nomi:32 - SymbolTy
 go/internal__analysis__type_name_value_test.go_179 means main.nomi:41 - SymbolType Token main.nomi:5-10
 go/internal__analysis__type_name_value_test.go_186 means main.nomi:24 - SymbolBinding x main.nomi:24-25
 go/internal__analysis__type_name_value_test.go_186 means main.nomi:28 - SymbolType Token main.nomi:5-10
-go/internal__analysis__type_resolver_test.go_418 means main.nomi:38 - SymbolEnum Holder.Flag main.nomi:31-37
-go/internal__analysis__type_resolver_test.go_418 means main.nomi:75 - SymbolEnum Holder.Box main.nomi:68-74
 go/internal__analysis__type_walk_fixes_test.go_43 means main.nomi:23 - SymbolType Int std/int.nomi:6942-6945
 go/internal__analysis__type_walk_fixes_test.go_44 means main.nomi:24 - SymbolType Int std/int.nomi:6942-6945
 go/internal__analysis__type_walk_fixes_test.go_55 means main.nomi:24 - SymbolType String std/strings.nomi:3530-3536
@@ -883,10 +905,6 @@ go/internal__analysis__written_impl_equality_test.go_14 means main.nomi:567 + Sy
 go/internal__analysis__written_impl_equality_test.go_14 means main.nomi:651 - SymbolType T main.nomi:~impl Equatable for Box<T>:ImplBlock.Generics.0
 go/internal__analysis__written_impl_equality_test.go_14 means main.nomi:651 + SymbolType T main.nomi:626-632
 go/internal__frontend__embed_paths_test.go_18 means main.nomi:19 - SymbolBinding _ main.nomi:19-20
-go/internal__frontend__shared_std_test.go_144 means main.nomi:34 - SymbolEnum Json.Extra main.nomi:34-38
-go/internal__frontend__shared_std_test.go_144 means main.nomi:39 - SymbolEnum Json.Extra main.nomi:34-38
-go/internal__frontend__shared_std_test.go_145 means main.nomi:9 - SymbolEnum Option.Extra main.nomi:9-15
-go/internal__frontend__shared_std_test.go_145 means main.nomi:16 - SymbolEnum Option.Extra main.nomi:9-15
 go/internal__hostgen__typeparam_test.go_55 means main.nomi:410 + SymbolParam fallback main.nomi:410-418
 go/internal__irbuild__attachedgenericvariant_test.go_22 means main.nomi:527 + SymbolEnumVariant Named shapes.nomi:38-43
 go/internal__irbuild__blockdeclaredtypes_test.go_104 names main.nomi:299 - Debug@241
@@ -910,31 +928,25 @@ go/internal__irbuild__blockdeclaredtypes_test.go_104 names main.nomi:705 - Debug
 go/internal__irbuild__blockdeclaredtypes_test.go_104 names main.nomi:730 - Debug@241
 go/internal__irbuild__blockimport_test.go_36 means main.nomi:64 - SymbolModule d main.nomi
 go/internal__irbuild__blockimport_test.go_36 means main.nomi:64 + SymbolModule duration std/duration.nomi
+go/internal__irbuild__boolvariant_test.go_10 means main.nomi:117 + SymbolModule bool std/bool.nomi
 go/internal__irbuild__declorder_test.go_34 means main.nomi:141 - SymbolType T main.nomi:~impl Equatable for Tree<T>:ImplBlock.Generics.0
 go/internal__irbuild__declorder_test.go_34 means main.nomi:141 + SymbolType T main.nomi:115-121
 go/internal__irbuild__declorder_test.go_44 means main.nomi:71 - SymbolType A main.nomi:~impl Equatable for Pair<A, B>:ImplBlock.Generics.0
 go/internal__irbuild__declorder_test.go_44 means main.nomi:71 + SymbolType A main.nomi:45-51
 go/internal__irbuild__declorder_test.go_44 means main.nomi:74 - SymbolType B main.nomi:~impl Equatable for Pair<A, B>:ImplBlock.Generics.1
 go/internal__irbuild__declorder_test.go_44 means main.nomi:74 + SymbolType B main.nomi:45-51
-go/internal__irbuild__dotteddistinct_test.go_18 means main.nomi:23 - SymbolType Day.Hours main.nomi:23-26
-go/internal__irbuild__dotteddistinct_test.go_18 means main.nomi:27 - SymbolType Day.Hours main.nomi:23-26
-go/internal__irbuild__dotteddistinctparam_test.go_10 means main.nomi:39 - SymbolType Civil.Days main.nomi:39-44
 go/internal__irbuild__dotteddistinctparam_test.go_10 means main.nomi:84 - SymbolType Civil.Days main.nomi:39-44
 go/internal__irbuild__dotteddistinctparam_test.go_10 means main.nomi:84 + SymbolBinding n main.nomi:84-85
 go/internal__irbuild__dotteddistinctparam_test.go_10 written main.nomi:84 + Int
 go/internal__irbuild__dotteddistinctparam_test.go_10 means main.nomi:183 - SymbolType Civil.Days main.nomi:39-44
 go/internal__irbuild__dotteddistinctparam_test.go_10 means main.nomi:183 + SymbolBinding n main.nomi:183-184
 go/internal__irbuild__dotteddistinctparam_test.go_10 written main.nomi:183 + Int
-go/internal__irbuild__dottedgenericstruct_test.go_9 means main.nomi:23 - SymbolStruct Tree.Node main.nomi:23-27
 go/internal__irbuild__functypearg_test.go_36 names main.nomi:229 - n@223
 go/internal__irbuild__genericdefault_test.go_8 names main.nomi:56 + y@51
 go/internal__irbuild__ifacedefaultslots_test.go_36 means main.nomi:164 - SymbolBinding ring main.nomi:14-18
-go/internal__irbuild__irbacklogcalls_test.go_18 means main.nomi:59 - SymbolEnum Probe.Reading main.nomi:53-58
 go/internal__irbuild__ircalldefaults_test.go_44 names main.nomi:63 + x@53
 go/internal__irbuild__irholecall_test.go_10 written main.nomi:165 + Result<Int, Int>
 go/internal__irbuild__irio_test.go_7 written main.nomi:307 + () -> List<Int>
-go/internal__irbuild__irjson_test.go_7 means main.nomi:154 - SymbolStruct ToJson.Options std/json.nomi:10105-10111
-go/internal__irbuild__irjson_test.go_7 means main.nomi:181 - SymbolEnumVariant Camel std/json.nomi:9926-9931
 go/internal__irbuild__irlambda_test.go_402 names main.nomi:70 + x@69
 go/internal__irbuild__irlambda_test.go_402 names main.nomi:79 + x@69
 go/internal__irbuild__irlambda_test.go_402 names main.nomi:84 + x@69
@@ -960,6 +972,8 @@ go/internal__irbuild__partequality_test.go_19 means main.nomi:0 - SymbolBinding 
 go/internal__irbuild__qualifiedalias_test.go_44 written main.nomi:43 - List<items.Item>
 go/internal__irbuild__qualifiedalias_test.go_44 written main.nomi:122 - items.Item
 go/internal__irbuild__qualifiedalias_test.go_44 written main.nomi:127 - items.Item
+go/internal__irbuild__stdmodulequalified_test.go_40 means main.nomi:54 + SymbolEnum Json std/json.nomi:1926-1930
+go/internal__irbuild__stdmodulequalified_test.go_40 means main.nomi:145 + SymbolModule json std/json.nomi
 go/internal__irbuild__stdmodulequalified_test.go_40 means main.nomi:155 + SymbolEnumVariant Obj std/json.nomi:2014-2017
 go/internal__irbuild__todoarmjoin_test.go_15 written main.nomi:131 + List<Int>
 go/internal__irbuild__typealias_test.go_21 means main.nomi:19 - SymbolType Int std/int.nomi:6942-6945
@@ -1003,7 +1017,6 @@ go/internal__lsp__completion_impl_stubs_test.go_177 names main.nomi:51 - T@50
 go/internal__lsp__completion_items_test.go_112 written main.nomi:11 + (Int) -> Unit
 go/internal__lsp__definition_test.go_280 means main.nomi:47 - SymbolEnumVariant True std/bool.nomi:675-679
 go/internal__lsp__definition_test.go_280 means main.nomi:47 + SymbolType True main.nomi:14-18
-go/internal__lsp__definition_test.go_604 means main.nomi:124 - SymbolInterface ToJson std/json.nomi:15139-15145
 go/internal__lsp__diagnostics_test.go_570 error  - 4:13: `assert` can return AssertionFailure, but the enclosing function returns Unit
 go/internal__lsp__embed_test.go_152 written main.nomi:70 - Result<String, embed$.Error>
 go/internal__lsp__hover_test.go_162 error  + 1:11: orphan impl: `Debug` (declared in package "std") for `AssertionFailure` (declared in package "std") cannot be implemented in package "." (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
@@ -1029,10 +1042,10 @@ go/internal__lsp__subtype_test.go_36 names main.nomi:10 - x@3
 go/internal__lsp__subtype_test.go_36 names main.nomi:12 - x@3
 go/internal__semtokens__full_path_test.go_14 means main.nomi:7 - SymbolDirectory std main.nomi:7-10
 go/internal__semtokens__full_path_test.go_14 means main.nomi:7 + SymbolDirectory std 
-go/internal__semtokens__semtokens_test.go_159 means main.nomi:119 - SymbolStruct ToJson.Options std/json.nomi:10105-10111
-go/internal__semtokens__semtokens_test.go_159 means main.nomi:146 - SymbolEnum Json std/json.nomi:1926-1930
 go/internal__semtokens__semtokens_test.go_159 means main.nomi:210 - SymbolStruct FromJson.Options std/json.nomi:10275-10283
+go/internal__semtokens__semtokens_test.go_159 means main.nomi:210 + SymbolField rename_all std/json.nomi:10296-10306
 go/internal__semtokens__semtokens_test.go_159 means main.nomi:232 - SymbolEnum Json.Case std/json.nomi:9902-9906
+go/internal__semtokens__semtokens_test.go_159 means main.nomi:232 + SymbolEnumVariant Camel std/json.nomi:9926-9931
 go/internal__semtokens__semtokens_test.go_440 means main.nomi:72 - SymbolEnumVariant True std/bool.nomi:675-679
 go/internal__semtokens__semtokens_test.go_440 means main.nomi:72 + SymbolType True main.nomi:14-18
 go/internal__semtokens__semtokens_test.go_440 means main.nomi:86 - SymbolEnumVariant False std/bool.nomi:658-663
@@ -1100,6 +1113,7 @@ go/vmhost__effects_shapes_test.go_70 means main.nomi:71 - SymbolEnum Error std/i
 go/vmhost__empty_collection_test.go_12 written main.nomi:1633 - (Int) -> Map<String, PositiveInt>
 go/vmhost__empty_collection_test.go_12 written main.nomi:1633 + (Int) -> Map<String, Int>
 go/vmhost__export_test.go_214 means main.nomi:146 - SymbolStruct ToJson.Options std/json.nomi:10105-10111
+go/vmhost__export_test.go_214 means main.nomi:146 + SymbolField rename_all std/json.nomi:10124-10134
 go/vmhost__feature_matrix_test.go_379 names main.nomi:4 - n@3
 go/vmhost__feature_matrix_test.go_379 names main.nomi:6 - n@3
 go/vmhost__feature_matrix_test.go_379 names main.nomi:10 - n@3
@@ -1178,6 +1192,8 @@ go/vmhost__lowering_gen_test.go_1614 names main.nomi:18 - s@3
 go/vmhost__lowering_gen_test.go_1614 names main.nomi:19 - s@3
 go/vmhost__marked_tests_later_test.go_13 means main.nomi:48 + SymbolFunction main main.nomi:48-52
 go/vmhost__missing_impl_home_test.go_118 written app/main.nomi:293 - Tag
+go/vmhost__module_error_test.go_14 means main.nomi:441 + SymbolModule random std/random.nomi
+go/vmhost__module_error_test.go_14 means main.nomi:581 + SymbolEnum Error std/uuid.nomi:4800-4805
 go/vmhost__money_image_test.go_91 means main.nomi:203 - SymbolFunction shown main.nomi:3-8
 go/vmhost__money_image_test.go_91 means main.nomi:272 - SymbolFunction shown main.nomi:3-8
 go/vmhost__nested_test_decl_test.go_16 error  - 5:9: `assert` can return AssertionFailure, but the enclosing function returns Int
@@ -1317,16 +1333,13 @@ go/vmhost__validated_over_validated_test.go_296 means main.nomi:836 + SymbolType
 go/vmhost__validated_over_validated_test.go_347 means main.nomi:145 - SymbolEnumVariant True std/bool.nomi:675-679
 go/vmhost__written_impl_bound_test.go_100 means main.nomi:46 + SymbolType P main.nomi:46-47
 spec/spec_L11915 means main.nomi:368 - SymbolFunction assemble std/html.nomi:12874-12882
-spec/spec_L1199 means main.nomi:23 - SymbolType Civil.Days main.nomi:23-28
-spec/spec_L1199 means main.nomi:29 - SymbolType Civil.Days main.nomi:23-28
 spec/spec_L1199 means main.nomi:151 - SymbolType Civil.Days main.nomi:23-28
 spec/spec_L1199 means main.nomi:151 + SymbolBinding n main.nomi:151-152
 spec/spec_L1199 written main.nomi:151 + Int
-spec/spec_L9920 means main.nomi:225 - SymbolInterface ToJson std/json.nomi:15139-15145
 tour/tour__examples__grep.md_L12 means grep.nomi:1693 - SymbolInterfaceMethod contains? std/contains.nomi:1591-1600
 tour/tour__examples__react.md_L12 names react.nomi:1402 + unknown@1336
 tour/tour__files.md_L446 means main.nomi:1029 + SymbolEnumVariant NoSpace std/io.nomi:8041-8048
 tour/tour__json-and-dynamic.md_L17 means main.nomi:146 - SymbolStruct ToJson.Options std/json.nomi:10105-10111
-tour/tour__json-and-dynamic.md_L17 means main.nomi:214 - SymbolStruct FromJson.Options std/json.nomi:10275-10283
+tour/tour__json-and-dynamic.md_L17 means main.nomi:146 + SymbolField rename_all std/json.nomi:10124-10134
 tour/tour__modules-and-imports.md_L174 means main.nomi:39 - SymbolDirectory views main.nomi:39-44
 tour/tour__modules-and-imports.md_L174 means main.nomi:39 + SymbolDirectory views 

@@ -87,6 +87,9 @@ pub struct Reading<'r> {
     pub bound: Option<&'r Path>,
     /// The text of a source file, which an editor can hold and not the disk.
     pub text: &'r dyn Fn(&Path) -> io::Result<String>,
+    /// Whether a file that does not parse is read, for what the parser
+    /// recovers of it. `Source::errors` has why.
+    pub takes_broken: bool,
 }
 
 impl Reading<'_> {
@@ -96,6 +99,7 @@ impl Reading<'_> {
             settings: Settings::of_command(locale_data),
             bound: None,
             text: &|path| fs::read_to_string(path),
+            takes_broken: false,
         }
     }
 }
@@ -138,17 +142,22 @@ pub fn std_module(std: &Sources, module: &str) -> Loaded {
 pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
     let entry = files::whole(entry);
     let reading = Reading::of_disk();
-    let walk = Walk::new(&entry, &reading).map_err(|why| {
+    let walk = Walk::new(std::slice::from_ref(&entry), &reading).map_err(|why| {
         let report = of_project(&entry, &why);
         Unread::Refused(PathBuf::from(&report.path), vec![report])
     })?;
     read(std, walk, &reading)
 }
 
-/// Reads the program that starts in the file `entry`, a path from the root of
-/// its file system, and adds it to `std`.
-pub fn starting_in(std: &Sources, entry: &Path, reading: &Reading) -> Result<Loaded, Unread> {
-    let walk = Walk::new(entry, reading).map_err(|why| Unread::Disk(why.to_string()))?;
+/// Reads the program that starts in the files `entries` of one package, each a
+/// path from the root of its file system, and adds it to `std`. The first is
+/// the one that a run starts in.
+pub fn starting_in(
+    std: &Sources,
+    entries: &[PathBuf],
+    reading: &Reading,
+) -> Result<Loaded, Unread> {
+    let walk = Walk::new(entries, reading).map_err(|why| Unread::Disk(why.to_string()))?;
     read(std, walk, reading)
 }
 
@@ -186,8 +195,9 @@ pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
             Some(text) => Ok(text.to_string()),
             None => fs::read_to_string(path),
         },
+        takes_broken: true,
     };
-    let mut walk = Walk::of(project, root.clone(), &at(of.entry));
+    let mut walk = Walk::of(project, root.clone(), &[at(of.entry)]);
     walk.held = texts.keys().cloned().collect();
     read(std, walk, &reading)
 }
@@ -196,7 +206,7 @@ pub fn held(std: &Sources, of: Held) -> Result<Loaded, Unread> {
 /// project and its text can be read.
 pub fn beside(entry: &Path) -> Vec<PathBuf> {
     let reading = Reading::of_disk();
-    let Ok(mut walk) = Walk::new(entry, &reading) else {
+    let Ok(mut walk) = Walk::new(&[entry.to_path_buf()], &reading) else {
         return Vec::new();
     };
     let mut out = Vec::new();
@@ -236,27 +246,33 @@ struct Next {
 }
 
 impl Walk {
-    fn new(entry: &Path, reading: &Reading) -> Result<Walk, Problem> {
-        let root = files::root_of(entry, reading.bound);
+    fn new(entries: &[PathBuf], reading: &Reading) -> Result<Walk, Problem> {
+        let first = entries.first().map_or(Path::new(""), |x| x);
+        let root = files::root_of(first, reading.bound);
         let project = project(&root, &reading.settings)?;
-        Ok(Walk::of(project, root, entry))
+        Ok(Walk::of(project, root, entries))
     }
 
-    fn of(project: Project, root: PathBuf, entry: &Path) -> Walk {
-        let module = entry.with_extension("");
-        let module = module.strip_prefix(&root).unwrap_or(&module);
-        let module = module.iter().map(|x| x.to_string_lossy().into_owned());
-        let start = Target {
-            package: 0,
-            path: module.collect(),
-            is_named: false,
+    fn of(project: Project, root: PathBuf, entries: &[PathBuf]) -> Walk {
+        let start = |entry: &PathBuf| {
+            let module = entry.with_extension("");
+            let module = module.strip_prefix(&root).unwrap_or(&module);
+            let module = module.iter().map(|x| x.to_string_lossy().into_owned());
+            let start = Target {
+                package: 0,
+                path: module.collect(),
+                is_named: false,
+            };
+            (start, entry.clone())
         };
+        // The last of the work is done first.
+        let work = entries.iter().rev().map(start).collect();
         Walk {
             project,
             root,
             held: HashSet::new(),
             seen: HashSet::new(),
-            work: vec![(start, entry.to_path_buf())],
+            work,
         }
     }
 
@@ -300,7 +316,7 @@ fn read(std: &Sources, mut walk: Walk, reading: &Reading) -> Result<Loaded, Unre
         let key = &walk.project.packages[next.package].key;
         let file = match sources.add(key, &next.module, &text) {
             Ok(file) => file,
-            Err(_) if !walk.held.is_empty() => sources.add_broken(key, &next.module, &text),
+            Err(_) if reading.takes_broken => sources.add_broken(key, &next.module, &text),
             Err(why) if sources.entry.is_none() => {
                 let all = every_error(&text, why.at(Pos::default()));
                 let all = of_syntax(&next.path, &text, &all);
