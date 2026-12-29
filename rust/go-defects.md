@@ -340,7 +340,33 @@ No crate has a place for the rest yet:
   hover on an effect in a `nomi.toml`. Twelve runs of `nomi effects --why
   std::actors lib/sql/sqlite` printed six answers: the calls are the same, and
   the way to one is another each time. It should be the same way each time.
-  The export leaves it out.
+  The cause is `inOrder` (`internal/vm/reach.go`), which lists the reached
+  functions from a Go map and sorts them by position and then name with a sort
+  that is not stable. The instances of one generic function
+  (`taking_turn<T>` in `sqlite.nomi`) have the same of both, so they come in
+  any order, and `Reach.Why` keeps the first one's way to the call. The help of
+  a refused call changes in the same way. `nomi-effects` puts equal ones in the
+  order that the walk reached them, and its export has every way to such a call.
+- **Two dependencies' calls can count as one.** A report calls a file outside
+  the project by its name alone, and `NotAllowed` and `Why` take a call once per
+  name, line, column and effect. So the calls at `lib.nomi:3:5` of two packages
+  are reported as the first. They should be told apart by the whole path.
+  (`Charged::key`)
+- **`nomi effects --tree` counts a `boot` and its failure as tests.** A file that
+  tests boot from is headed `background.nomi: 2 tests`, though it has no test.
+  It should name the boot without a count.
+- **An effect of a `noun` or a phrase is reported at line 1073889280.** The
+  checker makes a call for the declaration, at a line that no file has, and the
+  refusal of `std::phrase` is printed there. It should be at the declaration.
+  `nomi-build` gives such a call no better place: it is at the file's start.
+- **The refusal of `lib::file.func(...)` points inside the call.** `nodeStart`
+  (`vmhost/effects.go`) has no arm for a file that is named by its path, so the
+  error is at the `.` before the function's name. It should be at the start, as
+  for `file.func(...)`. (`leftmost` in `nomi_compile::effects`)
+- **A program's errors leave some out without a word.** When a call is refused,
+  `EffectError.Shown` gives the calls alone, and not the public functions whose
+  effects are not known, which `nomi check` gives once the calls are fixed. It
+  should give both. (`Refused::shown`)
 
 ## The checker
 

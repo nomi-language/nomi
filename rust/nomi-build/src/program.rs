@@ -18,6 +18,8 @@ pub struct Made {
     pub files: Vec<Embedded>,
     /// Each function that is not in it. A run that calls one stops there.
     pub gaps: Vec<Missing>,
+    /// What each function that [`image_with`] was asked for is.
+    pub open: Vec<Result<FuncId>>,
 }
 
 /// A function that is not in an image.
@@ -36,13 +38,24 @@ pub struct Missing {
 
 /// Lowers the program `checker` answers for.
 pub fn image(checker: &dyn Checker) -> Result<Made> {
+    image_with(checker, &[])
+}
+
+/// [`image`], with the functions of `open` and what they reach. Nothing of a
+/// program calls them so: each is a generic function whose type parameters
+/// are held as an interface, which says what it does at every type.
+pub fn image_with(checker: &dyn Checker, open: &[Instance]) -> Result<Made> {
     let mut b = Builder::new(checker);
     let mut work = b.roots()?;
-    let mut seen: HashSet<Item> = work.iter().cloned().collect();
+    let open: Vec<_> = open.iter().cloned().map(Item::Function).collect();
+    work.extend(open.iter().cloned());
+    let mut seen = HashSet::new();
+    work.retain(|x| seen.insert(x.clone()));
     let entry = checker.entry().to_string();
     let mut modules = Modules::default();
     let mut made = HashMap::new();
     let mut gaps = Vec::new();
+    let mut refused = HashMap::new();
     let mut at = 0;
     while let Some(item) = work.get(at).cloned() {
         at += 1;
@@ -57,7 +70,12 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
                     _ => module.funcs.push(func),
                 }
             }
-            Some(Err(why)) => gaps.push(b.missing(&item, why)),
+            Some(Err(why)) => {
+                if open.contains(&item) {
+                    refused.insert(item.clone(), why.clone());
+                }
+                gaps.push(b.missing(&item, why));
+            }
             None => {}
         }
         if let Err(why) = modules.add_rows(&mut b, &item) {
@@ -152,7 +170,17 @@ pub fn image(checker: &dyn Checker) -> Result<Made> {
     } = b.pool;
     image.modules = modules.list.into_iter().map(Unit::module).collect();
     image.entry = Some(ModuleId(own as u32));
-    Ok(Made { image, files, gaps })
+    let answer = |x: &Item| match (made.get(x), refused.remove(x)) {
+        (Some(&func), _) => Ok(func),
+        (None, why) => Err(why.unwrap_or_else(|| Gap("it has no body".into()))),
+    };
+    let open = open.iter().map(answer).collect();
+    Ok(Made {
+        image,
+        files,
+        gaps,
+        open,
+    })
 }
 
 /// How a host calls the exported `func`. It cannot when a part is missing.

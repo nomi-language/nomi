@@ -144,6 +144,56 @@ impl<'a> World<'a> {
         out
     }
 
+    /// The program's generic functions among those that `is_asked`, each with
+    /// every type parameter held as its bounds: as the one interface, or as a
+    /// value of them all. A parameter with no bound is held as `Debug`, which
+    /// every type implements.
+    pub fn open(&self, is_asked: &dyn Fn(arena::FileId, Pos) -> bool) -> Vec<Instance> {
+        let p = &mut *self.program.borrow_mut();
+        let debug = p.known.get(Item::Debug).map(|x| p.types.named(x, &[]));
+        let mut out = Vec::new();
+        for (n, &decl) in self.index.fn_decls.iter().enumerate() {
+            let (func, of) = (FnId(n as u32), &p.decls[decl]);
+            let is_member = matches!(self.tables.func(func).home, Home::Interface(_));
+            if is_member || !self.is_own(of.file) || !is_asked(of.file, of.pos) {
+                continue;
+            }
+            let params = self.instance_params(p, decl);
+            let wheres = match p.meaning(decl) {
+                Meaning::Function(x) => p.types.as_func(x.ty).map(|x| x.wheres.clone()),
+                _ => None,
+            };
+            let wheres = wheres.unwrap_or_default();
+            let mut held = Vec::new();
+            for &param in &params {
+                let mut bounds = p.types.params[param].bounds.clone();
+                let own = wheres.iter().filter(|x| x.0 == param);
+                bounds.extend(own.flat_map(|x| x.1.iter().copied()));
+                bounds.sort_unstable();
+                bounds.dedup();
+                held.extend(match &bounds[..] {
+                    [] => debug,
+                    [only] => Some(*only),
+                    more => Some(p.conjunction(more)),
+                });
+            }
+            if params.is_empty() || held.len() != params.len() {
+                continue;
+            }
+            // A bound may name another parameter, `T: Into<U>`.
+            let whole = |x: &arena::TypeId| p.types.substitute(*x, &params, &held);
+            let held: Vec<_> = held.iter().map(whole).collect();
+            let args = params.iter().zip(held);
+            let args = args.map(|(x, ty)| (self.param(p, *x), self.ty(p, ty)));
+            out.push(Instance {
+                func,
+                args: args.collect(),
+                via: None,
+            });
+        }
+        out
+    }
+
     /// The type a check of the rules of `ty` reads.
     pub fn checked(&self, ty: Ty) -> Result<Ty> {
         let kind = self.tables.kind(ty);

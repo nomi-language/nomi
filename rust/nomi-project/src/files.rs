@@ -61,6 +61,18 @@ pub fn whole(path: &Path) -> PathBuf {
     absolute(path)
 }
 
+/// `path` as a message spells it: from the working directory when it is below
+/// that, and else as it is.
+pub fn shown(path: &Path) -> String {
+    let here = std::env::current_dir().unwrap_or_default();
+    let path = match path.strip_prefix(here) {
+        Ok(below) if below.as_os_str().is_empty() => Path::new("."),
+        Ok(below) => below,
+        Err(_) => path,
+    };
+    path.display().to_string()
+}
+
 /// Each `.nomi` file below the directory `dir`, a directory's in the place of
 /// its name. A link is a file, whatever it leads to. No directory that is
 /// named in `skipped` is read.

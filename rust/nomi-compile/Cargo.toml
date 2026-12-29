@@ -9,6 +9,7 @@ publish.workspace = true
 nomi-build = { path = "../nomi-build" }
 nomi-check = { path = "../nomi-check" }
 nomi-crypto = { path = "../nomi-crypto" }
+nomi-effects = { path = "../nomi-effects" }
 nomi-format = { path = "../nomi-format" }
 nomi-host = { path = "../nomi-host" }
 nomi-image = { path = "../nomi-image" }

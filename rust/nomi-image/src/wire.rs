@@ -515,6 +515,11 @@ macro_rules! tagged {
             pub fn kind(&self) -> &'static str {
                 match self { $($name::$variant(_) => stringify!($variant),)* }
             }
+
+            /// Where it is in the source.
+            pub fn pos(&self) -> $crate::model::Pos {
+                match self { $($name::$variant(x) => x.pos,)* }
+            }
         }
 
         impl $crate::wire::Wire for $name {
