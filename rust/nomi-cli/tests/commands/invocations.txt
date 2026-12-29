@@ -13,6 +13,7 @@ help fetch
 help outdated
 help lsp
 help dap
+help mcp
 run --help
 test -h
 help nothing
@@ -511,6 +512,13 @@ build compiles.nomi && $ compiles
 
 # The servers.
 lsp --help
+
+# mcp, whose answers are compared in tests/mcp.
+mcp --help
+mcp hello.nomi
+mcp --stdio
+mcp
+mcp < {"jsonrpc":"2.0","method":"notifications/initialized"}
 lsp --stdin
 dap --help
 dap 1

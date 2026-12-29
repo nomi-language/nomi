@@ -1071,6 +1071,31 @@ NOMI_EXPORT_DAP=<empty dir> go test ./internal/dap -run '^Test(Session|Travel|Fu
 NOMI_DAP_CONVERSATIONS=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-dap -- --nocapture
 ```
 
+### The Rust server for coding agents
+
+The crate `nomi-mcp` is `nomi mcp` with no Go. Its design is in its crate doc.
+`TestMCPExport` (`internal/mcp/export_test.go`) writes a small project, asks Go's
+server for the list of tools and calls each tool on it, and keeps each request
+with its answer. `rust/nomi-cli/tests/mcp/main.rs` writes the project again, sends
+the same requests to `nomi-rs mcp` and requires the same answers. `differs.txt`
+beside it lists each request that has another one, and why. The test fails when
+another request has one or a listed one has not. `NOMI_MCP_BOTH=1` prints both
+answers of a request that differs.
+
+The answers hold the paths of the project, so the Rust test writes it at the
+same place. Both paths are absolute:
+
+```sh
+NOMI_EXPORT_MCP=<empty dir> go test ./internal/mcp -run '^TestMCPExport$' -count=1
+NOMI_MCP_STEPS=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test mcp -- --nocapture
+```
+
+What a code of a diagnostic means is in `rust/nomi-mcp/src/explanations.txt`,
+which has Go's texts (`internal/mcp/explain.go`). The export asks for each, so a
+text that only one of the two has is a difference. `every_code_is_explained`
+(`rust/nomi-mcp/tests/explanations.rs`) fails when the Rust checker or parser has
+a code with none.
+
 ### Cryptography and compression
 
 The crate `nomi-crypto` holds the host functions of `std::signatures`,
@@ -1302,16 +1327,17 @@ and `NOMI_EFFECTS_DIFFER=<file>` writes both sides of each row that differs.
 
 The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
 `effects`, `fmt`, `types`, `new`, `init`, `add`, `remove`, `update`, `fetch`,
-`outdated`, `cache`, `lsp`, `dap`, `tool`, `phrases`, `version` and `help`, with
-no Go. With no word it is the REPL, and so is `nomi-rs repl`. It is the crate `nomi-cli`, whose `main.rs` has the one table of commands. Those that load a
-program to run it are in `nomi_compile::command`. The package commands are
-`nomi_project::packages`, the servers `nomi-lsp` and `nomi-dap`, and the others
-are modules of `nomi-cli`. `nomi-dap` builds on Unix only, and so does
-`nomi-rs`. It is not a user's command. It refuses the other commands of `nomi`,
-and each flag it does not do, by name, and its `help` leaves those commands out.
-It exits with 1 where `nomi` does, and with 3 when the program needs something
-that the Rust compiler or engine lacks. Its `check` reports each function that
-`nomi-build` has a gap for as an error at its
+`outdated`, `cache`, `lsp`, `dap`, `mcp`, `tool`, `phrases`, `version` and
+`help`, with no Go. With no word it is the REPL, and so is `nomi-rs repl`. It
+is the crate `nomi-cli`, whose `main.rs` has the one table of commands. Those
+that load a program to run it are in `nomi_compile::command`. The package
+commands are `nomi_project::packages`, the servers `nomi-lsp`, `nomi-dap` and
+`nomi-mcp`, and the others are modules of `nomi-cli`. `nomi-dap` builds on Unix
+only, and so does `nomi-rs`. It is not a user's command. It refuses the other
+commands of `nomi`, and each flag it does not do, by name, and its `help`
+leaves those commands out. It exits with 1 where `nomi` does, and with 3 when
+the program needs something that the Rust compiler or engine lacks. Its `check`
+reports each function that `nomi-build` has a gap for as an error at its
 source. It lowers every function of the program, so it may report one that
 nothing reaches, and it does not see what only the engine lacks. Its `test`
 reports a test that has such a gap as `BLOCKED`, and exits with 1.
