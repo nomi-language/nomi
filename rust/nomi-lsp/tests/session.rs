@@ -462,6 +462,50 @@ fn what_a_place_says() {
     assert_eq!(found, Ok(Value::Null));
 }
 
+/// The tokens of `uri`, each its line, column, length and type.
+fn tokens(session: &mut Session, uri: &str) -> Vec<(u64, u64, u64, u64)> {
+    let params = json!({"textDocument": {"uri": uri}});
+    let answer = session.ask("textDocument/semanticTokens/full", params);
+    let data = answer.unwrap()["data"].clone();
+    let data = data.as_array().unwrap().iter().map(|x| x.as_u64().unwrap());
+    let data: Vec<u64> = data.collect();
+    let (mut line, mut column) = (0, 0);
+    let one = |x: &[u64]| {
+        column = if x[0] > 0 { x[1] } else { column + x[1] };
+        line += x[0];
+        (line, column, x[2], x[3])
+    };
+    data.chunks_exact(5).map(one).collect()
+}
+
+#[test]
+fn the_colors_of_names() {
+    let folder = Folder::new("tokens", &[("main.nomi", MAIN), ("shapes.nomi", SHAPES)]);
+    let (at_main, at_shapes) = (folder.uri("main.nomi"), folder.uri("shapes.nomi"));
+    let mut session = Session::new(&folder.0);
+    session.open(&at_main, MAIN);
+    let (function, parameter) = (0, 6);
+    let line = MAIN.lines().position(|x| x.contains("area(")).unwrap();
+    let column = MAIN.lines().nth(line).unwrap().find("area(").unwrap();
+    let call = (line as u64, column as u64, 4, function);
+    assert!(tokens(&mut session, &at_main).contains(&call));
+    session.open(&at_shapes, SHAPES);
+    session.settle();
+
+    // The tokens after an edit are those of the edit, and those of another
+    // file are of what the edit makes of it.
+    let renamed = SHAPES
+        .replace("(side: Int)", "(length: Int)")
+        .replace("side", "length");
+    session.edit(&at_shapes, &format!("// A line above.\n{renamed}"));
+    let found = tokens(&mut session, &at_shapes);
+    assert!(found.contains(&(1, 7, 4, function)), "{found:?}");
+    assert!(found.contains(&(1, 12, 6, parameter)), "{found:?}");
+    session.edit(&at_shapes, "// Nothing.\n");
+    assert_eq!(tokens(&mut session, &at_shapes), []);
+    assert!(!tokens(&mut session, &at_main).contains(&call));
+}
+
 #[test]
 fn the_calls_of_a_function() {
     let main = format!("import std::io\n{MAIN}");
@@ -689,6 +733,7 @@ fn what_an_edit_costs() {
         assert!(text.contains(old), "{what} is in the text");
         for is_settled in [true, false] {
             let (mut took, mut whole) = (Vec::new(), Vec::new());
+            let mut colors = Vec::new();
             for n in 2..11 {
                 if is_settled {
                     session.settle();
@@ -697,6 +742,11 @@ fn what_an_edit_costs() {
                 session.drain();
                 let sent = Instant::now();
                 session.edit(uri, &text.replacen(old, &new, 1));
+                if !is_settled {
+                    // An editor asks for them right after an edit.
+                    assert_ne!(tokens(&mut session, uri), []);
+                    colors.push(sent.elapsed());
+                }
                 assert_eq!(session.published(uri), []);
                 took.push(sent.elapsed());
                 if is_settled {
@@ -715,6 +765,10 @@ fn what_an_edit_costs() {
                 "one after another"
             };
             println!("{what}, {after}: median {:?}, most {:?}", took[4], took[8]);
+            colors.sort();
+            if let [.., most] = colors[..] {
+                println!("  and its tokens: median {:?}, most {most:?}", colors[4]);
+            }
             if is_settled {
                 println!(
                     "  and its program: median {:?}, most {:?}",

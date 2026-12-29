@@ -30,6 +30,7 @@ use crate::rename::{self, rename};
 use crate::rpc::{self, Error};
 use crate::settings::Hints;
 use crate::symbols::outline;
+use crate::tokens;
 use crate::type_definition::type_definition;
 use crate::uri;
 use crate::view::Views;
@@ -227,6 +228,7 @@ impl Server {
                 "documentHighlightProvider": true,
                 "renameProvider": {"prepareProvider": true},
                 "callHierarchyProvider": true,
+                "semanticTokensProvider": tokens::provider(),
                 "workspace": {"fileOperations": {"willRename": {"filters": file_rename::filters()}}},
             },
             "serverInfo": {"name": "nomi", "version": env!("CARGO_PKG_VERSION")},
@@ -410,6 +412,7 @@ enum Asked {
     IncomingCalls,
     OutgoingCalls,
     FileRename,
+    Tokens,
 }
 
 impl Asked {
@@ -433,6 +436,7 @@ impl Asked {
             "callHierarchy/incomingCalls" => Asked::IncomingCalls,
             "callHierarchy/outgoingCalls" => Asked::OutgoingCalls,
             "workspace/willRenameFiles" => Asked::FileRename,
+            "textDocument/semanticTokens/full" => Asked::Tokens,
             _ => return None,
         })
     }
@@ -475,6 +479,10 @@ impl Snapshot {
         };
         let at = || self.reader.at(document, &params["position"]);
         let of_place = |answer: &dyn Fn(&At) -> Value| at().map_or(Value::Null, |x| answer(&x));
+        let of_own = |answer: &dyn Fn(&At) -> Value| {
+            let own = self.reader.own(document);
+            own.map_or(Value::Null, |x| answer(&x))
+        };
         let lines = document.lines();
         let nodes = || &document.parsed().nodes;
         Ok(match asked {
@@ -499,6 +507,7 @@ impl Snapshot {
             Asked::TypeDefinition => of_place(&type_definition),
             Asked::Implementation => of_place(&implementation),
             Asked::Highlights => of_place(&highlights),
+            Asked::Tokens => of_own(&tokens::semantic_tokens),
             Asked::References => {
                 let with_definition = params["context"]["includeDeclaration"] == json!(true);
                 of_place(&|at| references(&self.reader, at, &document.path, with_definition))

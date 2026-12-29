@@ -220,7 +220,7 @@ impl Names {
     }
 
     /// The position of `12:8` in the document at `path`.
-    fn position(&self, path: &str, at: &str) -> Option<Value> {
+    pub fn position(&self, path: &str, at: &str) -> Option<Value> {
         let (line, col) = at.split_once(':')?;
         let pos = Pos::new(line.parse().ok()?, col.parse().ok()?);
         let at = self.text(path).position(pos);

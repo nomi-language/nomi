@@ -987,7 +987,7 @@ It publishes diagnostics and answers for outlines, workspace symbols, lenses,
 links and formatting. It leads to definitions, types and implementations, finds
 references, highlights and calls, and renames names and files. It shows hovers
 and the signature of a call, whose text the crate `nomi-hover` writes without
-knowing the protocol. It says what it answers when it starts, and an editor asks
+knowing the protocol. It gives each name its semantic token. It says what it answers when it starts, and an editor asks
 for nothing else.
 
 `rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
@@ -995,7 +995,9 @@ for nothing else.
 a server and asks every question the server takes. It fails when a row differs
 that `rust/nomi-lsp/tests/differs.txt` does not list, or when a listed one
 agrees. A request about a place has many rows, so for those a line of the list
-has how many of a program's differ for one reason. `NOMI_LSP_UPDATE=1` writes
+has how many of a program's differ for one reason. The items of an answer about
+a whole document, as its semantic tokens, are counted in the same way.
+`NOMI_LSP_UPDATE=1` writes
 the list. `NOMI_LSP_SHOW=1` prints both answers of a row whose reason is not
 known, and `NOMI_LSP_SHOW=places` those of the requests about a place.
 `NOMI_LSP_SHOW=hover` prints those of one kind, and
@@ -1034,7 +1036,7 @@ check.
 
 `what_an_edit_costs` measures the time from an edit to its diagnostics in a
 generated project, first those of the edited file and then those of its whole
-program. It prints the times and the server's memory and holds them to nothing:
+program, and to its semantic tokens. It prints the times and the server's memory and holds them to nothing:
 
 ```sh
 NOMI_GENPROJECT_DIR=<empty dir> NOMI_GENPROJECT_LINES=50000 go test ./internal/projectgen -run '^TestWriteGeneratedProject$' -count=1 -v

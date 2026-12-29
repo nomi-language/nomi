@@ -34,6 +34,10 @@
 //! That is of an earlier text, so a rename refuses it and asks to be sent
 //! again.
 //!
+//! An editor asks for the colors of names ([`tokens`]) after each edit. They
+//! need no body of another file, so [`reading::Reader::own`] gives them the
+//! check of the edited file by itself, and they do not wait for the program.
+//!
 //! # A name's places
 //!
 //! `nomi-query` says what a name stands for. [`references::mentions`] finds
@@ -41,6 +45,7 @@
 //! callers are made of it. A program does not reach every file of a project,
 //! so it reads one for each package, and knows a thing of one in another by
 //! where it is defined. The next search reads the same ones ([`view::Views`]).
+//! It says what each name of a file is too, which [`tokens`] numbers.
 //!
 //! # Hovers and signature help
 //!
@@ -60,7 +65,8 @@
 //! references. The settings of the inlay hints are kept, and no hint is made.
 //! A hover has no line for the effects of a function and none for the value
 //! that a literal has when it runs, which need the lowered program, and says
-//! nothing in the text of a `phrase` or a `noun`. A pattern of an `embed` leads
+//! nothing in the text of a `phrase` or a `noun`. The modifier `effect` marks no
+//! name for the same reason, and the text of a catalog has no colors. A pattern of an `embed` leads
 //! to no file: the checker says which files the whole declaration holds, and
 //! not which pattern matched one. The label of a record's field is known at its
 //! own place alone: no declaration joins it to the others, so it has no
@@ -87,6 +93,7 @@ pub mod rpc;
 pub mod server;
 pub mod settings;
 pub mod symbols;
+pub mod tokens;
 pub mod type_definition;
 pub mod uri;
 pub mod view;
