@@ -237,14 +237,20 @@ impl CaseReach<'_> {
         self.walk.missing.is_empty()
     }
 
+    /// The key of the host function of each call to one that the test can
+    /// make.
+    pub fn hosts(&self) -> impl Iterator<Item = &str> {
+        let linked = &self.walk.linked;
+        let instrs = self.walk.functions().iter().flat_map(|&x| linked.instrs(x));
+        let calls = instrs.filter_map(crosses);
+        calls.map(|x| x.callee.map_or("", |x| linked.symbol(x)))
+    }
+
     /// Whether the test's code alone decides its result: it has no effect, and
     /// it reads no hash, which has another key in another run.
     pub fn is_pure(&self) -> bool {
-        let linked = &self.walk.linked;
-        let instrs = self.walk.functions().iter().flat_map(|&x| linked.instrs(x));
-        instrs.filter_map(crosses).all(|call| {
-            let of = call.callee.and_then(|x| crossing(linked.symbol(x)));
-            of.is_some_and(|x| x.kind == Kind::Pure && x.cost != Cost::Seeded)
+        self.hosts().all(|key| {
+            crossing(key).is_some_and(|x| x.kind == Kind::Pure && x.cost != Cost::Seeded)
         })
     }
 

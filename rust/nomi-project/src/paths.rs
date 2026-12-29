@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 /// A slash path with no `.`, no empty name and no name before a `..`.
-pub(crate) fn clean(path: &str) -> String {
+pub fn clean(path: &str) -> String {
     let root = path.starts_with('/');
     let mut out: Vec<&str> = Vec::new();
     for name in path.split('/') {

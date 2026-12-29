@@ -1103,6 +1103,26 @@ text that only one of the two has is a difference. `every_code_is_explained`
 (`rust/nomi-mcp/tests/explanations.rs`) fails when the Rust checker or parser has
 a code with none, but for the three of the hints that `nomi check --hints` adds.
 
+### The Rust page generator
+
+The crate `nomi-docgen` writes what `cmd/nomi-docgen` writes, with the same
+modes. `rust/nomi-docgen/tests/pages.rs` requires each file to be Go's, and a
+list in it names each file that is not, and why. The Examples section and the
+cheat sheet's page are compared with those in the repository. The other files
+are not in it, so Go's tool writes them first, and `NOMI_DOCGEN_PAGES` names
+their directory. Without it the test compares only the first two. The mode
+`-llms` reads the tour that it writes to, so that one is a copy:
+
+```sh
+go run ./cmd/nomi-docgen <dir>/reference
+go run ./cmd/nomi-docgen -spec docs/spec.md <dir>/spec
+go run ./cmd/nomi-docgen -style docs/style.md <dir>/writing
+go run ./cmd/nomi-docgen -tooling docs/tooling.md <dir>/tooling
+mkdir -p <dir>/tour/src/content && cp tour/astro.config.mjs <dir>/tour && cp -R tour/src/content/docs <dir>/tour/src/content
+go run ./cmd/nomi-docgen -llms . <dir>/tour
+NOMI_DOCGEN_PAGES=<dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-docgen -- --nocapture
+```
+
 ### Cryptography and compression
 
 The crate `nomi-crypto` holds the host functions of `std::signatures`,

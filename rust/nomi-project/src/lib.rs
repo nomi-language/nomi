@@ -55,6 +55,7 @@ use nomi_locale::Data;
 
 pub use files::Directory;
 pub use manifest::Manifest;
+pub use paths::clean as clean_path;
 pub use problem::{listed, Problem, Reached};
 pub use version::{Id, Release};
 pub use workspace::Workspace;

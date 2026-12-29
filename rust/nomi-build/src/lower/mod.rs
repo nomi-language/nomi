@@ -26,6 +26,7 @@ use crate::valtype::shown_type;
 
 pub use item::Item;
 use item::Site;
+pub use iter::known as is_iter_operation;
 
 pub use crate::input::Instance;
 

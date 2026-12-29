@@ -39,7 +39,7 @@ use crate::load::Loaded;
 use crate::std::locale_data;
 use crate::syntax::last_name;
 use crate::world::World;
-use crate::{made, name_of, Compiled, Refused, Setting};
+use crate::{check, made, name_of, Compiled, Refused, Setting};
 
 mod editor;
 
@@ -60,6 +60,18 @@ pub struct Whole {
     /// The image with the generic functions, when it is another.
     open: Option<Image>,
     pub undetermined: Vec<Undetermined>,
+}
+
+/// The image of the module of std that `loaded` is, with its generic
+/// functions held as [`Whole`] holds a program's.
+pub fn of_std(loaded: &Loaded) -> Result<Image, Refused> {
+    let (sources, names) = (&loaded.sources, BTreeMap::new());
+    let program = check(sources, &names)?;
+    let name = |file: FileId| name_of(sources, &names, file);
+    let world = World::new(sources, program, &name, "").map_err(Refused::Builder)?;
+    let functions = world.open(&|_, _| true);
+    let made = image_with(&world, &functions).map_err(Refused::Builder)?;
+    Ok(made.image)
 }
 
 impl<'a> Held<'a> {

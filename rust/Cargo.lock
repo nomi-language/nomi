@@ -1102,6 +1102,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-docgen"
+version = "0.0.0"
+dependencies = [
+ "nomi-build",
+ "nomi-check",
+ "nomi-compile",
+ "nomi-effects",
+ "nomi-format",
+ "nomi-host",
+ "nomi-hover",
+ "nomi-image",
+ "nomi-project",
+ "nomi-syntax",
+ "nomi-text",
+ "serde_json",
+]
+
+[[package]]
 name = "nomi-effects"
 version = "0.0.0"
 dependencies = [
