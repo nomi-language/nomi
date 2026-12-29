@@ -22,7 +22,7 @@ use nomi_project::{Manifest, Settings};
 use nomi_rt::Halt;
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer::lex;
-use nomi_syntax::parser::parse_all;
+use nomi_syntax::parser::parse_resilient;
 use nomi_syntax::token::Pos;
 use nomi_text::quote::quote;
 
@@ -156,7 +156,7 @@ fn module(name: &str) -> String {
 }
 
 fn syntax_errors(source: &str) -> Vec<ParseError> {
-    parse_all(&lex(source.as_bytes())).err().unwrap_or_default()
+    parse_resilient(&lex(source.as_bytes())).errors
 }
 
 fn joined(lines: impl Iterator<Item = String>) -> String {
@@ -386,6 +386,11 @@ mod tests {
                 "3:1: unexpected `end`",
                 "5:1: unexpected the end of the file in pattern"
             ]
+        );
+        // What the parser recovers from is said once.
+        assert_eq!(
+            check("test \"t\"\n  x = [1] |> subtests n\n    assert n > 0\n  end\nend\n"),
+            ["2:14: a `|> subtests` stage has no value, so its pipeline must be a statement of its own"]
         );
         // What is wrong with a file that it imports is not its own.
         disk.write("helper.nomi", "pub fn one() -> Int\n  \"a\"\nend\n");
