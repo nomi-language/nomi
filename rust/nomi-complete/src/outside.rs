@@ -41,6 +41,8 @@ fn declaration(node: &Node) -> Option<Declared> {
     let (kind, name, visibility, doc) = match &node.kind {
         NodeKind::FuncDef(x) => (DeclKind::Function, &x.name, x.visibility, &x.doc),
         NodeKind::ExternFunc(x) => (DeclKind::HostFunction, &x.name, x.visibility, &x.doc),
+        // A phrase, which its callers call as a function.
+        NodeKind::KeywordDecl(x) => (DeclKind::Function, &x.name, x.visibility, &x.doc),
         NodeKind::StructDef(x) => (DeclKind::Struct, &x.name, x.visibility, &x.doc),
         NodeKind::EnumDef(x) => (DeclKind::Enum, &x.name, x.visibility, &x.doc),
         NodeKind::TypeDef(x) => (DeclKind::Distinct, &x.name, x.visibility, &x.doc),
@@ -73,7 +75,7 @@ fn declaration(node: &Node) -> Option<Declared> {
 impl Request<'_> {
     /// What an import of a file outside the program brings: its module, its
     /// types, and its functions through the module.
-    pub fn from_outside(&self, values: bool) -> Vec<Candidate> {
+    pub fn outside_candidates(&self, values: bool) -> Vec<Candidate> {
         let mut out = Vec::new();
         for Outside { path, declared } in self.outside {
             let Some(module) = path.last() else {
@@ -128,5 +130,40 @@ impl Request<'_> {
             ..Candidate::new(&x.name, x.kind)
         };
         declared.map(item).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_is_known_by_what_it_writes() {
+        let source = "/// Counts.\n\
+            fn count<T>(xs: List<T>, from: Int = 0) -> Int where T: Debug\n    1\nend\n\n\
+            fn log(text: String)\n    Unit\nend\n\n\
+            private fn hidden() -> Int\n    1\nend\n\n\
+            phrase hello(name: String) `Hi {$name}`\n\n\
+            struct Level\n    n: Int\nend\n";
+        let tokens = nomi_syntax::lexer::lex(source.as_bytes());
+        let parsed = nomi_syntax::parser::parse_resilient(&tokens);
+        let found = declared(&parsed.nodes);
+        let of = |x: &Declared| (x.detail.clone(), x.doc.clone(), x.required.join(" "));
+        let row = |detail: &str, doc: &str, required: &str| {
+            (detail.to_string(), doc.to_string(), required.to_string())
+        };
+        assert_eq!(
+            found.iter().map(of).collect::<Vec<_>>(),
+            [
+                row(
+                    "fn count<T>(xs: List<T>, from: Int = 0) -> Int where T: Debug",
+                    "Counts.",
+                    "xs"
+                ),
+                row("fn log(text: String) -> Unit", "", "text"),
+                row("fn hello(name: String) -> Phrase", "", "name"),
+                row("struct Level", "", ""),
+            ]
+        );
     }
 }

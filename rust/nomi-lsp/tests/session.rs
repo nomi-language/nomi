@@ -473,7 +473,7 @@ fn what_can_be_typed() {
     let uri = folder.uri("main.nomi");
     let mut session = Session::new(&folder.0);
     session.open(&uri, text);
-    let mut items = |session: &mut Session, place| {
+    let items = |session: &mut Session, place| {
         let found = session.ask_at("textDocument/completion", &uri, place, json!({}));
         found.unwrap()["items"].as_array().unwrap().clone()
     };

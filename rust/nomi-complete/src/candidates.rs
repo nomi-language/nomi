@@ -125,7 +125,7 @@ impl<'a> Request<'a> {
                 out = self.values();
                 out.extend(self.keywords(&[STATEMENT, EXPRESSION].concat()));
                 out.extend(self.constructors());
-                out.extend(self.from_imports(true));
+                out.extend(self.import_candidates(true));
             }
             Kind::Expr => {
                 out = self.values();
@@ -133,7 +133,7 @@ impl<'a> Request<'a> {
                 out.extend(self.old());
                 out.extend(self.constructors());
                 out.extend(self.named_arguments());
-                out.extend(self.from_imports(true));
+                out.extend(self.import_candidates(true));
             }
             Kind::Stage(piped) => out = self.stages(piped),
             Kind::Boot => {
@@ -152,7 +152,7 @@ impl<'a> Request<'a> {
                 let param = self.place.param.as_deref();
                 out.extend(param.and_then(|x| self.param_type(x)));
                 out.extend(self.in_scope(|x| self.is_type(x) || self.is_import(x)));
-                out.extend(self.from_imports(false));
+                out.extend(self.import_candidates(false));
             }
             Kind::Pattern => out = self.pattern_heads(),
             Kind::Arm(case, branch) => out = self.arms(case, *branch),

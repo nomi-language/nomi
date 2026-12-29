@@ -73,7 +73,7 @@ impl<'a> Request<'a> {
     /// What the file reaches with one more import: a module, a type, and a
     /// function through its module. They are offered from the first letter on,
     /// so the editor asks again as the word grows.
-    pub fn from_imports(&self, values: bool) -> Vec<Candidate> {
+    pub fn import_candidates(&self, values: bool) -> Vec<Candidate> {
         self.grows.set(true);
         let mut out = Vec::new();
         if self.typed().is_empty() {
@@ -128,7 +128,7 @@ impl<'a> Request<'a> {
                 }
             }
         }
-        out.extend(self.from_outside(values));
+        out.extend(self.outside_candidates(values));
         out
     }
 
