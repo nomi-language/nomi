@@ -4,13 +4,15 @@
 //! declares, for a search of the folder. It hands the files on to the checker,
 //! which finds what is wrong with them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use nomi_complete::Outside;
+use nomi_project::files::package_above;
 use serde_json::{json, Value};
 
 use crate::checker::Task;
@@ -29,9 +31,15 @@ pub struct Index {
 
 #[derive(Default)]
 struct Held {
-    files: BTreeMap<PathBuf, Vec<Declared>>,
+    files: BTreeMap<PathBuf, File>,
     /// Whether the whole folder was read.
     is_whole: bool,
+}
+
+struct File {
+    declared: Vec<Declared>,
+    /// What a completion can offer of it with an import.
+    offered: Arc<Vec<nomi_complete::Declared>>,
 }
 
 /// What the index's thread does next.
@@ -70,7 +78,10 @@ impl Index {
     fn file(&self, path: &Path) {
         let found = fs::read_to_string(path).ok().map(|text| {
             let nodes = parse(&text).nodes;
-            declared(&nodes, &Lines::new(&text))
+            File {
+                declared: declared(&nodes, &Lines::new(&text)),
+                offered: Arc::new(nomi_complete::declared(&nodes)),
+            }
         });
         let files = &mut self.held().files;
         match found {
@@ -79,16 +90,61 @@ impl Index {
         }
     }
 
+    /// What there is, after the first read of the folder or after `limit`.
+    fn whole(&self, limit: Duration) -> MutexGuard<'_, Held> {
+        let waited = self
+            .read
+            .wait_timeout_while(self.held(), limit, |held| !held.is_whole);
+        waited.unwrap_or_else(PoisonError::into_inner).0
+    }
+
+    /// The files of the package at `root` that `is_outside` answers for, as an
+    /// import names them. The text of an `open` one is the editor's. It waits
+    /// as [`Index::search`] does.
+    pub fn outside(
+        &self,
+        root: &Path,
+        is_outside: impl Fn(&Path) -> bool,
+        open: &[&Document],
+        limit: Duration,
+    ) -> Vec<Outside> {
+        // A package in a directory of this one is another.
+        let mut packages: HashMap<PathBuf, bool> = HashMap::new();
+        let mut import = |path: &Path| {
+            let below = path.strip_prefix(root).ok()?.with_extension("");
+            let dir = path.parent()?.to_path_buf();
+            let is_own = *packages.entry(dir).or_insert_with_key(|dir| {
+                package_above(dir).is_none_or(|package| root.starts_with(package))
+            });
+            let names = below.iter().map(|x| x.to_string_lossy().into_owned());
+            (is_own && is_outside(path)).then(|| names.collect::<Vec<_>>())
+        };
+        let mut out = Vec::new();
+        for document in open {
+            if let Some(path) = import(&document.path) {
+                let declared = Arc::new(nomi_complete::declared(&document.parsed().nodes));
+                out.push(Outside { path, declared });
+            }
+        }
+        for (file, of) in &self.whole(limit).files {
+            if open.iter().any(|x| x.path == *file) {
+                continue;
+            }
+            if let Some(path) = import(file) {
+                let declared = of.offered.clone();
+                out.push(Outside { path, declared });
+            }
+        }
+        out.sort_by(|a, b| a.path.cmp(&b.path));
+        out
+    }
+
     /// The declarations whose names have the letters of `query` in its order,
     /// as `workspace/symbol` answers them: those of the `open` documents, and
     /// of the other files of the folder. It waits up to `limit` for the first
     /// read of the folder.
     pub fn search(&self, query: &str, open: &[&Document], limit: Duration) -> Value {
-        let held = self.held();
-        let waited = self
-            .read
-            .wait_timeout_while(held, limit, |held| !held.is_whole);
-        let held = waited.unwrap_or_else(PoisonError::into_inner).0;
+        let held = self.whole(limit);
         let query: Vec<char> = query.to_lowercase().chars().collect();
         let mut out: Vec<(Text, String, Value)> = Vec::new();
         let mut add = |uri: &str, found: &[Declared]| {
@@ -104,7 +160,7 @@ impl Index {
         }
         for (path, found) in &held.files {
             if !open.iter().any(|x| x.path == *path) {
-                add(&uri::of(path), found);
+                add(&uri::of(path), &found.declared);
             }
         }
         out.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));

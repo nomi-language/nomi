@@ -39,7 +39,7 @@ mod string;
 mod tree;
 mod types;
 
-use nomi_syntax::ast::{AttachedTest, Node};
+use nomi_syntax::ast::{AttachedTest, ImportStmt, Node};
 use nomi_syntax::diagnostic::Failure;
 use nomi_syntax::lexer::{lex, shebang};
 use nomi_syntax::parser::{parse_file, File};
@@ -81,6 +81,14 @@ pub fn format(source: &[u8]) -> Result<Vec<u8>, Failure> {
 /// more than one line.
 pub fn render_node(node: &Node) -> String {
     layout::render(&emit::emit(node), doc::WIDTH)
+}
+
+/// An import without its keyword, with its names in order.
+pub fn render_import(import: &ImportStmt) -> String {
+    let mut sorted = import.clone();
+    import::sort_names(&mut sorted);
+    let body = import::emit_body(&sorted);
+    layout::render(&body, doc::WIDTH)
 }
 
 /// The code of a test in a doc comment, without the `//!` before each line.

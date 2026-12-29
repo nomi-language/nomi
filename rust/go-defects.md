@@ -281,12 +281,17 @@ Add an entry whenever a port copies behavior that looks like a defect.
 
 ## The language server
 
-`TestLSPExport` writes what the Go server answers. `nomi-lsp` copies these two:
+`TestLSPExport` writes what the Go server answers. `nomi-lsp` and `nomi-complete` copy these:
 
 - **An outline shows names no source has.** The detail of a function that takes
   a parameter apart, `fn sum((a, b): (Int, Int))`, is `(__destr_1_8: (Int, Int))`,
   and a phrase's result is `phrase$.Phrase`. It should show the pattern and
   `Phrase`.
+- **A module below another in std completes with its path, `http/testing`.**
+  Accepting it, or `http/testing.request`, writes that into the program, which
+  is no name in Nomi, and it is offered with its import where the file has one.
+  The path of an import after `std::` is completed as `std::http/testing` too.
+  It should be `testing` after an import, and `http::testing` in a path.
 - **The link of `std::http::testing` opens `std/testing.nomi`,** as does that of
   each `testing` module of std. `importLinkTarget`
   (`internal/lsp/document_link.go`) looks a module up by one segment of the
@@ -302,6 +307,25 @@ rows of the export that differ for it:
   at a string, a comment or a line break, and a typed literal whose tag is not in
   scope. An editor underlines nothing, or one character of its own choice. The
   range should be the token's.
+- **A completion offers a name that is bound further down** in the block,
+  which does not exist at the cursor yet.
+- **A pipe does not offer `ToJson.to_json` and `Localize.localize`** for a value
+  whose type has them, where it offers `ToSql.to_sql` with its import.
+- **A completion shows a type that is not known yet as `Map<_, _>` or
+  `NonEmptyMap<?1, ?2>`,** where a later line of the program settles it.
+- **A completion says less of a file that is not open.** A type has no
+  signature, and a function has none of its `where` and its `-> Unit`:
+  `fn same?<T>(a: T, b: T) -> Bool` should end with `where T: Equatable`.
+- **A completion offers files of a package inside the package,** whose path no
+  import takes: `listed_locales::main`, where `listed_locales/` has a
+  `nomi.toml` of its own.
+- **A completion offers no function of a module whose import starts with the
+  package's own name.** After `import sqlite::internal::engine` in the package
+  `sqlite` it has `engine` and not `engine.stop`: it looks for the module under
+  `internal/engine` and takes the name for another's.
+- **A completion offers `json$` and `html$`,** names that the compiler adds.
+- **The literals offered for a type leave out those in the doc of the first
+  function in its body.**
 - **An error where the text ends may be over the first word of the file,** as
   "expected type name after 'struct'" is. The parser gives it no place. It
   should be over the last word.

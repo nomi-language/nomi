@@ -987,7 +987,8 @@ It publishes diagnostics and answers for outlines, workspace symbols, lenses,
 links and formatting. It leads to definitions, types and implementations, finds
 references, highlights and calls, and renames names and files. It shows hovers
 and the signature of a call, whose text the crate `nomi-hover` writes without
-knowing the protocol. It says what it answers when it starts, and an editor asks
+knowing the protocol, and completes a text with the items of the crate
+`nomi-complete`, which does not know it either. It says what it answers when it starts, and an editor asks
 for nothing else.
 
 `rust/nomi-lsp/tests/session.rs` runs the binary as an editor does.
@@ -999,7 +1000,10 @@ has how many of a program's differ for one reason. `NOMI_LSP_UPDATE=1` writes
 the list. `NOMI_LSP_SHOW=1` prints both answers of a row whose reason is not
 known, and `NOMI_LSP_SHOW=places` those of the requests about a place.
 `NOMI_LSP_SHOW=hover` prints those of one kind, and
-`NOMI_LSP_KINDS=hover,signature` asks the rows of those kinds alone. An export
+`NOMI_LSP_KINDS=hover,signature` asks the rows of those kinds alone. For
+`completion` it prints the items that only one server has, and for `resolve`
+both documentations. The items of a list are compared as a set first, and then
+in their order. An export
 of fewer programs is held to the lines of its own.
 
 The parser's errors are held this way too. What the checker reports is only
@@ -1020,7 +1024,7 @@ took the longest. A set holds what a change to these modules can move:
 |---|---|---|---|
 | `broken` | 9 s | A file at each stage of being typed | `document`, `diagnostics`, `position`, the parser |
 | `edits` | 2 s | A project of which three files are open | `checker`, `view`, `reading`, `library` |
-| `snippets` | 11 s | What the Go server's tests ask, in small programs | A module that answers a request: `definition`, `references`, `rename`, `calls`, `hover` and the like; `nomi-query`, `nomi-hover` |
+| `snippets` | 11 s | What the Go server's tests ask, in small programs | A module that answers a request: `definition`, `references`, `rename`, `calls`, `hover`, `completion` and the like; `nomi-query`, `nomi-hover`, `nomi-complete` |
 | `projects` | 33 s | A whole project, its manifest and its catalogs | `index`, `file_rename`, `links`, `uri`, `library` |
 | `files/<directory>` | 37 s for `lib` | Every name of the repository's own files there | `symbols`, `lenses`, `references`, `view`; `nomi-query`, `nomi-hover` and the checker |
 

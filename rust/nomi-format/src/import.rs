@@ -162,7 +162,7 @@ fn path_key(v: &ImportStmt) -> String {
 }
 
 /// The names of an import as they are before `as`, sorted.
-fn sort_names(v: &mut ImportStmt) {
+pub(crate) fn sort_names(v: &mut ImportStmt) {
     let mut aliases = std::mem::take(&mut v.aliases).into_iter();
     let names = std::mem::take(&mut v.names).into_iter();
     let mut both: Vec<_> = names.map(|name| (name, aliases.next().flatten())).collect();
@@ -332,7 +332,7 @@ pub(crate) fn emit_import(v: &ImportStmt) -> Doc<'_> {
 }
 
 /// An import without its keyword.
-fn emit_body(v: &ImportStmt) -> Doc<'_> {
+pub(crate) fn emit_body(v: &ImportStmt) -> Doc<'_> {
     let names: Vec<&str> = v.module_path.iter().map(name_of).collect();
     let (file, owners) = names.split_at((v.file_segments as usize).min(names.len()));
     let path = file.join("::");
