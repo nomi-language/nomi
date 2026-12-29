@@ -57,6 +57,9 @@ impl<'a> Checker<'_, 'a> {
         let sources = self.declared.sources;
         let mut ends = Vec::new();
         for &file in files {
+            if sources.is_stopped() {
+                break;
+            }
             rules::text(self.declared, file);
             self.declared_types(file);
             for node in &sources[file].tree {

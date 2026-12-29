@@ -295,6 +295,9 @@ pub fn check_bodies_of(
     let bodies = declared.program.diagnostics.len();
     rules::apps::apps(&mut declared);
     let ends = body::run(&mut declared, &files);
+    if sources.is_stopped() {
+        return program;
+    }
     let mut found = Found {
         whole: declared.program.diagnostics.split_off(bodies),
         types: Vec::new(),

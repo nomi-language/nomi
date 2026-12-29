@@ -214,6 +214,9 @@ impl Default for Locales {
     }
 }
 
+/// Whether nothing wants a check any more.
+pub type Stop = Arc<dyn Fn() -> bool + Send + Sync>;
+
 /// The files, which a clone shares: a program's own are added to a clone of
 /// std's.
 #[derive(Clone, Default)]
@@ -231,9 +234,16 @@ pub struct Sources {
     pub(crate) locale_data: Option<&'static Data>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
+    /// Asked between the files of a check. Once it says yes the check ends,
+    /// and the `Program` that it gives has only a part.
+    pub stop: Option<Stop>,
 }
 
 impl Sources {
+    pub(crate) fn is_stopped(&self) -> bool {
+        self.stop.as_ref().is_some_and(|x| x())
+    }
+
     /// [`Sources::add`] of a file that `from` has, which shares its tree. None
     /// when the text there is another, or does not parse.
     pub fn add_kept(
