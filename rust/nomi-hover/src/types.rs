@@ -32,6 +32,12 @@ impl<'a> Values<'a> {
         self.write(ty, true)
     }
 
+    /// [`Values::text`] inside the declaration whose type parameters `ty` has,
+    /// each by its own name.
+    pub fn text_inside(&self, ty: TypeId) -> String {
+        self.write(ty, false)
+    }
+
     fn list(&self, items: &[TypeId], separator: &str, erases: bool) -> String {
         let items: Vec<String> = items.iter().map(|&x| self.write(x, erases)).collect();
         items.join(separator)
