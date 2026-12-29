@@ -25,6 +25,7 @@ use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Str, Value};
 
 use crate::ask::{begin, later, Operation, Turn};
+use crate::asked::Asked;
 use crate::files::FileSystem;
 use crate::io_error::{answered, reply, settle, At, Did, IoError};
 use crate::streams::{locked, Input, Much, ReadOp, Reader, Reading, CHUNK};
@@ -812,6 +813,7 @@ fn start(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         }));
     }
     let Some(fake) = cx.processes() else {
+        Asked::Processes.note();
         let child = launch(&cx.files(), cx.now(), &start);
         return reply(child.map(Shared::new));
     };

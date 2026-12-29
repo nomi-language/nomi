@@ -95,6 +95,7 @@
 #![deny(unsafe_code)]
 
 mod ask;
+mod asked;
 mod bodies;
 mod builder;
 mod bytes;
@@ -177,6 +178,7 @@ use nomi_zones::civil::{Date, Naive, Offset, Time};
 use nomi_zones::DateTime;
 
 pub use ask::{Ask, Wants};
+pub use asked::Asked;
 pub use canvas::Display;
 pub use compiler::{compile_with, Compiler, Diagnostic, Hover, Project, Runs, Texts};
 pub use files::FileSystem;

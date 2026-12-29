@@ -29,6 +29,7 @@ use nomi_num::Int;
 use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 
 use crate::ask::{begin, later, watch, Away, Operation, Turn};
+use crate::asked::Asked;
 use crate::connection::{answer, conn, parts, wall_clock, Address, Conn, Line, Way, Wire};
 use crate::http::split_address;
 use crate::streams::locked;
@@ -175,8 +176,14 @@ impl Doing<'_> {
     }
 }
 
-/// Refuses on a system that has no sockets.
+/// Refuses on a system that has no sockets. What starts here has asked for
+/// one, whether there are any or not.
 fn exist(operation: &str, address: &str) -> Result<(), Refusal> {
+    let asked = match operation {
+        "dial" => Asked::Connect,
+        _ => Asked::Listen,
+    };
+    asked.note();
     system::NONE.map_or(Ok(()), |why| {
         let text = why.to_owned();
         let parts = vec![
@@ -1010,6 +1017,7 @@ fn multicast_interface(line: &Line, on: &str) -> Result<Result<(), Parts>, Halt>
 /// The sockets a service manager starts a program with, which are none unless
 /// it says otherwise (`inheritedSockets` in netconn.go).
 fn inherited() -> Result<Reply, Halt> {
+    Asked::Listen.note();
     let variable = |name| std::env::var(name).unwrap_or_default();
     let wrong = |why: String| {
         let parts = ["Other", "inherit", "LISTEN_FDS", &why].map(str::to_owned);
@@ -1036,6 +1044,7 @@ fn inherited() -> Result<Reply, Halt> {
 
 /// The answer of `net.lookup_…`.
 fn look_up(kind: &str, name: &str) -> Result<Vec<String>, Parts> {
+    Asked::Connect.note();
     match kind {
         "port" => Ok(vec![port("tcp", name)?.to_string()]),
         _ => {
