@@ -1,14 +1,14 @@
 //! The thread that checks programs and publishes what is wrong.
 //!
 //! An edit checks the whole program again. Nothing of the check before is
-//! kept but the text each file last parsed with, so no answer depends on the
-//! order of the edits.
+//! read, so no answer depends on the order of the edits.
 //!
 //! The thread does one thing at a time: it takes the tasks that wait, or
 //! checks one program, or publishes one file. A task that comes during a
 //! check is taken before anything is published, so an editor is not told
-//! where an error was before its last edit. The open documents are first, the
-//! one that changed last before the others.
+//! where an error was before its last edit. A request that waits for a program
+//! ([`Task::Ask`]) is first, and it waits for no typing to end. Then come the
+//! open documents, the one that changed last before the others.
 //!
 //! # The program a file is checked in
 //!
@@ -21,14 +21,11 @@
 //!
 //! # A file that does not parse
 //!
-//! `nomi-check` reads only files that parse. For one that does not, the
-//! parser's errors are published and nothing of the checker's. Its program is
-//! checked with the last text of it that did parse, so what is wrong with
-//! the other files stays right. When there was none, its program is not
-//! checked. The other files are then their own entries, and those that reach
-//! the broken one show the parser's errors alone.
+//! It is checked for what the parser reads of it. The parser's errors come
+//! first, and nothing is said of a declaration that the parser passed over a
+//! part of.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
@@ -37,17 +34,18 @@ use std::time::{Duration, Instant};
 
 use nomi_check::arena::FileId;
 use nomi_check::source::Sources;
-use nomi_compile::load::{self, Reading, Unread};
+use nomi_compile::load::Reading;
 use nomi_project::{files, Manifest, Settings};
 use serde_json::{json, Value};
 
 use crate::diagnostics::{self, Shown};
-use crate::document::{parse, Document};
-use crate::index::covers;
+use crate::document::Document;
+use crate::index::{self, covers};
 use crate::library::{module_of, Library};
 use crate::recover::{caught, Panic};
 use crate::rpc;
 use crate::uri;
+use crate::view::{View, Views};
 
 /// How long an edit waits for the next one, so a run of typing is checked
 /// once, at its end.
@@ -64,6 +62,32 @@ pub enum Task {
     Closed(Vec<PathBuf>),
     /// Files that something else changed on the disk.
     Disk(Vec<Change>),
+    /// A request that waits for the program a file is checked in, as it is
+    /// with everything that was said before.
+    Ask(Ask),
+}
+
+pub struct Ask {
+    /// The file that the request is about, or a folder when it looks for the
+    /// name of something that is in none.
+    pub path: PathBuf,
+    /// A name that the request looks for in all of the project. Without one it
+    /// reads the file's own program alone.
+    pub name: Option<String>,
+    /// Gets nothing when the project does not load.
+    pub answer: Sender<Vec<Part>>,
+}
+
+/// A program, and the files of the project that it is asked about.
+pub struct Part {
+    pub view: Arc<View>,
+    pub files: Vec<FileId>,
+}
+
+/// The files that share a root: a package, or a program without a manifest.
+struct Group {
+    root: PathBuf,
+    files: Vec<PathBuf>,
 }
 
 pub struct Change {
@@ -74,11 +98,8 @@ pub struct Change {
 
 /// What a check found.
 enum Checked {
-    /// The errors of each file that the program reaches, and None for one
-    /// whose text does not parse.
-    Whole(BTreeMap<PathBuf, Option<Vec<Value>>>),
-    /// A file has never parsed.
-    Blocked,
+    /// What is wrong with each file that the program reaches.
+    Whole(BTreeMap<PathBuf, Vec<Value>>),
     /// The project is not one that loads.
     Unread(String),
     Panicked(Panic),
@@ -100,10 +121,16 @@ pub struct Checker {
     takes_related: bool,
     out: Sender<Value>,
     open: BTreeMap<PathBuf, Arc<Document>>,
-    /// The text that each file last parsed with.
-    good: HashMap<PathBuf, Box<str>>,
     /// The programs that nothing changed since their check, by their entry.
     programs: BTreeMap<PathBuf, Checked>,
+    /// The last programs whole, for the requests.
+    views: Arc<Views>,
+    /// The groups of files below a root, and the program of all the files of
+    /// one, until something changes.
+    groups: BTreeMap<PathBuf, Arc<Vec<Group>>>,
+    wholes: Views,
+    /// The requests that wait, in order.
+    asks: VecDeque<Ask>,
     /// The open files to publish, in order.
     first: VecDeque<PathBuf>,
     /// The closed ones, which wait for those.
@@ -120,6 +147,7 @@ impl Checker {
         settings: Settings,
         folder: Option<PathBuf>,
         takes_related: bool,
+        views: Arc<Views>,
         out: Sender<Value>,
     ) -> Checker {
         Checker {
@@ -129,8 +157,11 @@ impl Checker {
             takes_related,
             out,
             open: BTreeMap::new(),
-            good: HashMap::new(),
             programs: BTreeMap::new(),
+            views,
+            groups: BTreeMap::new(),
+            wholes: Views::default(),
+            asks: VecDeque::new(),
             first: VecDeque::new(),
             later: BTreeSet::new(),
             faulty: BTreeSet::new(),
@@ -141,15 +172,15 @@ impl Checker {
     /// Does what `tasks` say, until the server stops.
     pub fn run(mut self, tasks: &Receiver<Task>) {
         loop {
-            let task = match self.first.front().or(self.later.first()) {
-                None => tasks.recv().map_err(|_| RecvTimeoutError::Disconnected),
-                Some(_) => match self.due.checked_duration_since(Instant::now()) {
-                    Some(wait) => tasks.recv_timeout(wait),
-                    None => tasks.try_recv().map_err(|x| match x {
-                        TryRecvError::Empty => RecvTimeoutError::Timeout,
-                        TryRecvError::Disconnected => RecvTimeoutError::Disconnected,
-                    }),
-                },
+            let is_idle = self.first.is_empty() && self.later.is_empty();
+            let wait = self.due.checked_duration_since(Instant::now());
+            let task = match (self.asks.is_empty(), wait) {
+                (true, _) if is_idle => tasks.recv().map_err(|_| RecvTimeoutError::Disconnected),
+                (true, Some(wait)) => tasks.recv_timeout(wait),
+                _ => tasks.try_recv().map_err(|x| match x {
+                    TryRecvError::Empty => RecvTimeoutError::Timeout,
+                    TryRecvError::Disconnected => RecvTimeoutError::Disconnected,
+                }),
             };
             match task {
                 Ok(task) => self.take(task),
@@ -160,7 +191,12 @@ impl Checker {
     }
 
     fn take(&mut self, task: Task) {
+        if !matches!(task, Task::Ask(_) | Task::Closed(_)) {
+            self.groups.clear();
+            self.wholes = Views::default();
+        }
         match task {
+            Task::Ask(ask) => self.asks.push_back(ask),
             Task::Open(document) => self.edit(document),
             Task::Edit(document) => {
                 self.due = Instant::now() + DELAY;
@@ -232,8 +268,36 @@ impl Checker {
         }
     }
 
-    /// Publishes the next file, or checks a program that it needs.
+    /// Answers the next request, or publishes the next file, or checks a
+    /// program that one needs.
     fn step(&mut self) {
+        if let Some(path) = self.asks.front().map(|x| x.path.clone()) {
+            let is_folder = path.is_dir();
+            let mut own = None;
+            if !is_folder {
+                let Some(entry) = self.program_of(&path) else {
+                    return;
+                };
+                let view = self.view(&entry);
+                own = view.and_then(|view| {
+                    let files = vec![view.file(&path)?];
+                    Some(Part { view, files })
+                });
+            }
+            if let Some(ask) = self.asks.pop_front() {
+                let parts = match (own, ask.name) {
+                    (Some(own), Some(name)) => {
+                        let root = files::root_of(&path, self.folder.as_deref());
+                        self.project(&root, Some(&own.view), &name)
+                    }
+                    (None, Some(name)) if is_folder => self.project(&path, None, &name),
+                    (own, _) => own.into_iter().collect(),
+                };
+                // A request that waits no more reads nothing.
+                _ = ask.answer.send(parts);
+            }
+            return;
+        }
         let next = self.first.front().or(self.later.first());
         let Some(path) = next.cloned() else {
             return;
@@ -268,7 +332,6 @@ impl Checker {
     /// checked first.
     fn found(&mut self, path: &Path, document: Option<&Document>) -> Option<Vec<Value>> {
         if let Some(document) = document {
-            let errors = &document.parsed().errors;
             if let Some(module) = module_of(path) {
                 let is_own = self.library.text(&module) == Some(&document.text);
                 return Some(match is_own {
@@ -276,26 +339,22 @@ impl Checker {
                     false => vec![diagnostics::std_differs()],
                 });
             }
-            if !errors.is_empty() {
-                return Some(diagnostics::of_parser(&document.text, errors));
-            }
         } else if !path.is_file() {
             return Some(Vec::new());
         }
         let entry = self.program_of(path)?;
-        if !self.programs.contains_key(&entry) {
-            // A catalog or a manifest that no program reads.
-            return Some(Vec::new());
-        }
-        Some(match (&self.programs[&entry], document) {
-            (Checked::Panicked(why), _) => vec![diagnostics::of_panic(why)],
-            (Checked::Unread(why), Some(x)) => vec![diagnostics::of_project(&x.text, why)],
-            (Checked::Whole(files), _) if files.get(path).is_some_and(Option::is_some) => {
-                files[path].clone().unwrap_or_default()
+        let parsed = |x: &Document| diagnostics::of_parser(&x.text, &x.parsed().errors);
+        Some(match (self.programs.get(&entry), document) {
+            (Some(Checked::Panicked(why)), _) => vec![diagnostics::of_panic(why)],
+            (Some(Checked::Unread(why)), Some(x)) => {
+                let mut found = parsed(x);
+                found.push(diagnostics::of_project(&x.text, why));
+                found
             }
-            // Nothing is known of it but how it parses.
-            (_, Some(_)) => Vec::new(),
-            (_, None) => unparsed(path),
+            (Some(Checked::Whole(files)), _) => files.get(path).cloned().unwrap_or_default(),
+            // A project that does not load is said of what is open, and no
+            // program reads a manifest.
+            (Some(Checked::Unread(_)) | None, _) => Vec::new(),
         })
     }
 
@@ -344,68 +403,126 @@ impl Checker {
         &self.programs[entry]
     }
 
-    fn check(&mut self, entry: &Path) -> Checked {
-        let open = self.open.values();
-        let broken = open.filter(|x| !x.parsed().errors.is_empty());
-        let mut standing_in: HashMap<PathBuf, Box<str>> = broken
-            .filter_map(|x| Some((x.path.clone(), self.good.get(&x.path)?.clone())))
-            .collect();
-        let loaded = loop {
-            let text = |path: &Path| match (standing_in.get(path), self.open.get(path)) {
-                (Some(good), _) => Ok(good.to_string()),
-                (None, Some(document)) => Ok(document.text.clone()),
-                (None, None) => fs::read_to_string(path),
-            };
-            let reading = Reading {
-                settings: self.settings.clone(),
-                bound: self.folder.as_deref(),
-                text: &text,
-            };
-            match load::starting_in(&self.library.sources, entry, &reading) {
-                Ok(loaded) => break loaded,
-                Err(Unread::Disk(why)) => return Checked::Unread(why),
-                Err(Unread::Refused(path, _)) => match self.good.get(&path) {
-                    Some(good) if !standing_in.contains_key(&path) => {
-                        standing_in.insert(path, good.clone());
-                    }
-                    _ => return Checked::Blocked,
-                },
+    fn text(&self, path: &Path) -> std::io::Result<String> {
+        match self.open.get(path) {
+            Some(document) => Ok(document.text.clone()),
+            None => fs::read_to_string(path),
+        }
+    }
+
+    /// The program that starts in all of `entries`, which have one root.
+    fn read(&self, entries: &[PathBuf]) -> Result<View, String> {
+        let reading = Reading {
+            settings: self.settings.clone(),
+            bound: self.folder.as_deref(),
+            text: &|path| self.text(path),
+            takes_broken: true,
+        };
+        View::check(&self.library, entries, &reading)
+    }
+
+    /// The programs that have every file below `root` which may write `name`.
+    /// `own` is that of a file with this root, and is the one for its package
+    /// when it reaches all of its files.
+    fn project(&mut self, root: &Path, own: Option<&Arc<View>>, name: &str) -> Vec<Part> {
+        let groups = match self.groups.get(root) {
+            Some(groups) => groups.clone(),
+            None => {
+                let groups = Arc::new(self.grouped(root));
+                self.groups.insert(root.to_path_buf(), groups.clone());
+                groups
             }
         };
-        let sources = &loaded.sources;
-        // Std's bodies are not checked: they are this binary's own.
-        let is_own = |file| loaded.paths.contains_key(&file);
-        let program = nomi_check::check_bodies_of(sources, is_own);
-        let shown = Shown {
-            sources,
-            program: &program,
-            takes_related: self.takes_related,
-            uri: &|file| match loaded.paths.get(&file) {
-                Some(path) => Some(uri::of(path)),
-                None => {
-                    let module = sources[file].module.strip_prefix("std/")?;
-                    Some(uri::of(&self.library.file(module)?))
-                }
-            },
-        };
-        let mut found = BTreeMap::new();
-        for (&file, path) in &loaded.paths {
-            if standing_in.contains_key(path) {
-                found.insert(path.clone(), None);
+        let mut out = Vec::new();
+        for group in groups.iter() {
+            let has = |x: &PathBuf| self.text(x).is_ok_and(|x| has_name(&x, name));
+            let own = own.filter(|_| group.root == root);
+            if own.is_none() && !group.files.iter().any(has) {
                 continue;
             }
-            self.good.insert(path.clone(), sources[file].text.clone());
-            found.insert(path.clone(), Some(shown.of(file, None)));
-            for (locale, path) in catalogs(sources, file, path) {
-                found.insert(path, Some(shown.of(file, Some(locale))));
+            let reaches_all = |x: &&Arc<View>| group.files.iter().all(|y| x.file(y).is_some());
+            let view = if let Some(own) = own.filter(reaches_all) {
+                Some(own.clone())
+            } else if let Some(view) = self.wholes.get(&group.root) {
+                Some(view)
+            } else {
+                // A package that does not load uses nothing of another.
+                let read = caught(|| self.read(&group.files));
+                let read = read.ok().and_then(Result::ok).map(Arc::new);
+                if let Some(view) = &read {
+                    self.wholes.put(&group.root, view.clone());
+                }
+                read
+            };
+            if let Some(view) = view {
+                let files = group.files.iter().filter_map(|x| view.file(x)).collect();
+                out.push(Part { view, files });
             }
         }
+        out
+    }
+
+    /// The files below `root`, by the root of each.
+    fn grouped(&self, root: &Path) -> Vec<Group> {
+        let mut files: BTreeSet<PathBuf> = index::files(root).into_iter().collect();
+        files.extend(self.open.keys().filter(|x| covers(root, x)).cloned());
+        let mut groups: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
+        for file in files {
+            let root = files::root_of(&file, self.folder.as_deref());
+            groups.entry(root).or_default().push(file);
+        }
+        let groups = groups.into_iter();
+        groups.map(|(root, files)| Group { root, files }).collect()
+    }
+
+    fn check(&mut self, entry: &Path) -> Checked {
+        let view = match self.read(&[entry.to_path_buf()]) {
+            Ok(view) => Arc::new(view),
+            Err(why) => return Checked::Unread(why),
+        };
+        let shown = Shown {
+            sources: &view.sources,
+            program: &view.program,
+            takes_related: self.takes_related,
+            uri: &|file| view.uri(file),
+        };
+        let mut found = BTreeMap::new();
+        for (&file, path) in &view.paths {
+            found.insert(path.clone(), shown.of(file, None));
+            for (locale, path) in catalogs(&view.sources, file, path) {
+                found.insert(path, shown.of(file, Some(locale)));
+            }
+        }
+        self.views.put(entry, view);
         Checked::Whole(found)
+    }
+
+    /// The program that starts in `entry`, whose check nothing changed since.
+    fn view(&mut self, entry: &Path) -> Option<Arc<View>> {
+        if !matches!(self.programs.get(entry)?, Checked::Whole(_)) {
+            return None;
+        }
+        self.views.get(entry).or_else(|| {
+            // Others were asked for since, and it is not kept.
+            self.programs.remove(entry);
+            self.checked(entry);
+            self.views.get(entry)
+        })
     }
 }
 
+/// Whether `text` has `name` as a whole word.
+fn has_name(text: &str, name: &str) -> bool {
+    let in_word = |x: Option<char>| x.is_some_and(|x| x.is_alphanumeric() || x == '_');
+    text.match_indices(name).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + name.len()..].chars().next();
+        !in_word(before) && !in_word(after)
+    })
+}
+
 /// The catalogs of `file`, which is at `path`, each with its locale.
-fn catalogs<'s>(
+pub fn catalogs<'s>(
     sources: &'s Sources,
     file: FileId,
     path: &Path,
@@ -419,10 +536,4 @@ fn catalogs<'s>(
     let depth = module.trim_start_matches('/').split('/').count();
     let root = path.ancestors().nth(depth).unwrap_or(path).to_path_buf();
     listed.map(move |x| (&*x.tag, root.join(sources.catalog_path(file, &x.tag))))
-}
-
-/// The parser's errors in the file at `path` on the disk.
-fn unparsed(path: &Path) -> Vec<Value> {
-    let text = fs::read_to_string(path).unwrap_or_default();
-    diagnostics::of_parser(&text, &parse(&text).errors)
 }

@@ -105,22 +105,29 @@ pub struct Shown<'c> {
 }
 
 impl Shown<'_> {
-    /// What is wrong with `file`, or with its catalog for `locale`.
+    /// What is wrong with `file`, or with its catalog for `locale`. What the
+    /// parser says comes first.
     pub fn of(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
+        let source = &self.sources[file];
+        let mut out = match locale {
+            None if !source.errors.is_empty() => of_parser(&source.text, &source.errors),
+            _ => Vec::new(),
+        };
         let all = self.program.diagnostics.iter();
         let all = all.chain(&self.program.warnings);
         let mut its = all
             .filter(|x| x.file == file && x.catalog.as_deref() == locale)
             .peekable();
         if its.peek().is_none() {
-            return Vec::new();
+            return out;
         }
         let text = match locale {
             None => &self.sources[file].text,
             Some(locale) => self.sources.catalog_text(file, locale).unwrap_or_default(),
         };
         let extents = Extents::new(text);
-        its.map(|x| self.one(x, &extents)).collect()
+        out.extend(its.map(|x| self.one(x, &extents)));
+        out
     }
 
     fn one(&self, x: &Diagnostic, extents: &Extents) -> Value {

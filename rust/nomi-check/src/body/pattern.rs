@@ -211,7 +211,17 @@ impl<'a> Checker<'_, 'a> {
                             }
                         }
                     }
-                    _ => {}
+                    // `json.Json.Null`: a type after a module.
+                    _ => {
+                        if let Some((module, owner)) = x.module.rsplit_once('.') {
+                            let env = self.body.env.clone();
+                            let of = self.declared.type_named(&env, Some(module), owner);
+                            if let Some(of) = of {
+                                self.declared.note_module(&env, pos, (module, owner));
+                                self.used(pos.right(module.len() + 1), Means::Decl(of), None);
+                            }
+                        }
+                    }
                 }
                 if let Some(decl) = variant {
                     self.used(x.member.head.pos, Means::Decl(decl), None);

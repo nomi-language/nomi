@@ -4,10 +4,12 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use nomi_check::source::Sources;
 use nomi_syntax::diagnostic::Failure;
+
+use crate::view::View;
 
 /// How many hexadecimal digits name a version's directory.
 const VERSION: usize = 16;
@@ -17,13 +19,22 @@ pub struct Library {
     pub sources: Sources,
     /// Where the copy of this version is.
     copy: OnceLock<PathBuf>,
+    view: OnceLock<Arc<View>>,
 }
 
 impl Library {
+    /// Std checked by itself, for a request in one of its files. The first
+    /// that asks waits for the check.
+    pub fn view(self: &Arc<Library>) -> Arc<View> {
+        let made = self.view.get_or_init(|| Arc::new(View::of_std(self)));
+        made.clone()
+    }
+
     pub fn load() -> Result<Library, Failure> {
         Ok(Library {
             sources: nomi_compile::std::sources()?,
             copy: OnceLock::new(),
+            view: OnceLock::new(),
         })
     }
 
@@ -136,7 +147,7 @@ pub fn module_of(path: &Path) -> Option<String> {
 }
 
 /// Whether `dir` holds a standard library: `std`, or a version of the copies.
-fn is_root(dir: &Path) -> bool {
+pub fn is_root(dir: &Path) -> bool {
     let name = |x: &Path| x.file_name().and_then(|x| x.to_str()).map(String::from);
     let is_version = |x: String| {
         let is_digit = |x: u8| matches!(x, b'0'..=b'9' | b'a'..=b'f');

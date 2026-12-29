@@ -43,7 +43,7 @@ pub fn links(
     links.collect()
 }
 
-fn imports(node: &Node) -> Vec<&ImportStmt> {
+pub fn imports(node: &Node) -> Vec<&ImportStmt> {
     match &node.kind {
         NodeKind::ImportStmt(x) => vec![x],
         NodeKind::ImportBlock(x) => x.entries.iter().map(|x| &x.kind).collect(),
@@ -51,7 +51,7 @@ fn imports(node: &Node) -> Vec<&ImportStmt> {
     }
 }
 
-fn name(node: &Node) -> &str {
+pub fn name(node: &Node) -> &str {
     match &node.kind {
         NodeKind::Ident(x) => &x.name,
         NodeKind::TypeIdent(x) => &x.name,
@@ -69,7 +69,7 @@ fn module(library: &Library, names: &[&str]) -> Option<(PathBuf, usize)> {
 
 /// The file of the package at `root` that the most names lead to, and how many
 /// do. The rest are declarations in it.
-fn project_file(root: &Path, own: &str, names: &[&str]) -> Option<(PathBuf, usize)> {
+pub fn project_file(root: &Path, own: &str, names: &[&str]) -> Option<(PathBuf, usize)> {
     // A path can start with the package's own name.
     let before = usize::from(names.len() > 1 && names[0] == own);
     let counts = (before + 1..=names.len()).rev();
