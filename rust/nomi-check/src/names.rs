@@ -30,7 +30,7 @@ pub fn is_pascal_case(name: &str) -> bool {
         && name.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Names {
     texts: Vec<Arc<str>>,
     index: HashMap<Arc<str>, Name>,

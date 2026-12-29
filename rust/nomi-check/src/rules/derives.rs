@@ -156,7 +156,7 @@ impl Underivable {
 /// Reports the derives of every file that nothing can write.
 pub(crate) fn derives(declared: &mut Declaring<'_>) {
     let sources = declared.sources;
-    for file in sources.ids() {
+    for file in declared.program.new_files(sources) {
         let tree = &sources[file].tree;
         let mut types: HashMap<&str, &Node> = HashMap::default();
         for node in tree {
@@ -249,7 +249,7 @@ fn of_one(
             out.push((pos, what));
             continue;
         };
-        let bad = options(declared.program, written, item, x);
+        let bad = options(&declared.program, written, item, x);
         if !bad.is_empty() {
             let interface: Box<str> = spelled(written).into();
             out.extend(bad.into_iter().map(|(pos, bad)| {
@@ -349,7 +349,7 @@ fn name_options(declared: &mut Declaring<'_>, file: FileId, x: &ImplConformance)
     let Some(NodeKind::StructLit(literal)) = options else {
         return;
     };
-    let program = &*declared.program;
+    let program = &declared.program;
     let named = || {
         let ty = literal.type_name.as_deref()?;
         let name = program.names.find(&head_name(ty)?.1)?;

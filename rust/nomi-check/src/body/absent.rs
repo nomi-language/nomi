@@ -79,12 +79,12 @@ impl<'a> Checker<'_, 'a> {
     /// through: the type, or the interface whose default it is.
     fn owner_of(&mut self, decl: DeclId, name: &str) -> Option<DeclId> {
         let name = self.intern(name);
-        let provided = self.provided.get(&(decl, name));
+        let provided = self.kept.provided.get(&(decl, name));
         let provided = provided.map_or(&[][..], Vec::as_slice);
         let written = provided.iter().any(|x| x.item.is_some());
         let first = provided.first().and_then(|x| x.interface);
         let several = provided.iter().any(|x| x.interface != first);
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let member = |x: DeclId| program.members.get(&(x, name)).copied();
         if written {
             return Some(decl);
@@ -125,12 +125,12 @@ impl<'a> Checker<'_, 'a> {
 
     /// The names of the functions and variants of `decl`.
     pub(super) fn member_names(&self, decl: DeclId) -> Vec<&str> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let mut names: Vec<Name> = Vec::new();
         if let Some(Shape::Enum { variants }) = program.type_decl(decl).map(|x| &x.shape) {
             names.extend(variants.iter().map(|&x| program.decls[x].name));
         }
-        let own = self.provided.iter().filter(|x| x.0 .0 == decl);
+        let own = self.kept.provided.iter().filter(|x| x.0 .0 == decl);
         names.extend(own.map(|x| x.0 .1));
         let members = program.members.iter().filter(|x| x.0 .0 == decl);
         names.extend(members.map(|x| x.0 .1));
@@ -206,7 +206,7 @@ impl<'a> Checker<'_, 'a> {
         if providers.len() < 2 {
             owners.push(of.clone());
         }
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         owners.extend(
             providers
                 .iter()
@@ -286,7 +286,7 @@ impl<'a> Checker<'_, 'a> {
             let has = |x: &DeclId| self.declared.program.members.contains_key(&(*x, key));
             declare.extend(of.filter(|x| has(x) && !declare.contains(x)));
         }
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let of = program.text(program.types.params[param].name).to_string();
         let shown = declare.iter().map(|&x| program.display_beside(x, &declare));
         let shown: Vec<String> = shown.collect();
@@ -385,7 +385,7 @@ impl<'a> Checker<'_, 'a> {
     /// The help for a `name` that `file` does not declare.
     pub(super) fn no_file_member_help(&mut self, file: FileId, name: &str) -> Option<String> {
         let key = self.intern(name);
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let scope = program.module_scope(file);
         let own = scope.names.iter().filter(|x| !x.1.imported);
         let types = own.filter_map(|(&name, x)| {
@@ -396,7 +396,7 @@ impl<'a> Checker<'_, 'a> {
         let mut types: Vec<(&str, DeclId)> = types.collect();
         types.sort_unstable();
         for (owner, decl) in types {
-            let provided = self.provided.get(&(decl, key));
+            let provided = self.kept.provided.get(&(decl, key));
             let provided = provided.map_or(&[][..], Vec::as_slice);
             let own = program.members.get(&(decl, key)).copied();
             let item = provided.iter().find_map(|x| Some((x.item?, x.interface)));
@@ -431,7 +431,7 @@ impl<'a> Checker<'_, 'a> {
     /// The variant of `decl` that `name`, which it does not have, is close
     /// to.
     pub(super) fn closest_variant(&self, decl: DeclId, name: &str) -> Option<String> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let Shape::Enum { variants } = &program.type_decl(decl)?.shape else {
             return None;
         };

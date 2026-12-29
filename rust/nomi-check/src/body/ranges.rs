@@ -283,10 +283,10 @@ impl<'a> Checker<'_, 'a> {
 
     /// What the rule of a subtype of `Int` says.
     fn rule_range(&mut self, decl: DeclId) -> (Range, bool) {
-        if let Some(known) = self.rules.get(&decl) {
+        if let Some(known) = self.kept.rules.get(&decl) {
             return known.clone();
         }
-        let rule = match self.declared.parts.get(&decl) {
+        let rule = match self.declared.part(decl) {
             Some(Part::Node(node)) => match &node.kind {
                 NodeKind::TypeDef(x) => x.rule.as_deref(),
                 _ => None,
@@ -295,7 +295,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let mut found = rule.map_or((Range::default(), false), rule_bounds);
         found.0 = found.0.normal(Family::Int);
-        self.rules.insert(decl, found.clone());
+        self.kept.rules.insert(decl, found.clone());
         found
     }
 

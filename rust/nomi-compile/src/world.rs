@@ -19,6 +19,7 @@ use nomi_check::program::{self as checked, DeclKind, ImplOrigin, Meaning, Progra
 use nomi_check::reach::Runs;
 use nomi_check::source::Sources;
 use nomi_check::types::{FuncType, TypeKind};
+use nomi_check::Bodies;
 use nomi_syntax::ast::{self, Node, NodeId, TypeExpr, VariantKind};
 use nomi_syntax::token::Pos;
 
@@ -35,9 +36,16 @@ pub use declare::signature;
 /// Where a declaration's text is, of either kind of table.
 type Key = (arena::FileId, NodeId);
 
+/// A function, and not a [`Bodies`], since a [`World`] is also read as one of
+/// a shorter life.
+type Check<'a> = Box<dyn Fn(&mut Program, DeclId) + 'a>;
+
 pub struct World<'a> {
     pub sources: &'a Sources,
     pub program: RefCell<Program>,
+    /// Has the program's tables hold what is found of a declaration
+    /// ([`Bodies::check`]).
+    check: Check<'a>,
     tables: Tables,
     entry: arena::FileId,
     root: String,
@@ -70,7 +78,16 @@ struct Index<'a> {
     /// The functions, by the text that declares them.
     written: HashMap<Key, DeclId>,
     /// What the bodies define, by where the text names it.
-    locals: HashMap<(arena::FileId, Pos), arena::LocalId>,
+    locals: RefCell<HashMap<(arena::FileId, Pos), arena::LocalId>>,
+}
+
+/// Whether the check of a program goes over all of `file`, and does not leave
+/// its bodies until something asks for them. A module of std that is lowered
+/// with a program is all of it the program's when std's own tests run.
+pub fn is_whole(sources: &Sources, file: arena::FileId) -> bool {
+    let entry = sources.entry.is_some_and(|x| sources.is_std(x));
+    let own = Some(file) == sources.entry || !nomi_build::names::shared(&sources[file].module);
+    !sources.is_std(file) || entry && own
 }
 
 impl<'a> World<'a> {
@@ -78,15 +95,17 @@ impl<'a> World<'a> {
     /// the directory its imports are found from.
     pub fn new(
         sources: &'a Sources,
-        program: Program,
+        mut program: Program,
         name: &dyn Fn(arena::FileId) -> String,
         root: &str,
     ) -> Result<World<'a>> {
         let Some(entry) = sources.entry else {
             return gap("a program with no file to start in");
         };
+        let bodies = RefCell::new(Bodies::of(sources, &mut program));
         let mut world = World {
             sources,
+            check: Box::new(move |program, decl| bodies.borrow_mut().check(program, decl)),
             program: RefCell::new(program),
             tables: Tables::default(),
             entry,
@@ -161,9 +180,24 @@ impl<'a> World<'a> {
                 self.index.written.insert((of.file, node), id);
             }
         }
-        for (id, of) in program.locals.iter() {
-            self.index.locals.insert((of.file, of.pos), id);
+        self.index_locals(&program, 0);
+    }
+
+    /// Notes the locals of `program` but for the first `from`.
+    fn index_locals(&self, program: &Program, from: usize) {
+        let mut locals = self.index.locals.borrow_mut();
+        for (id, of) in program.locals.iter().skip(from) {
+            locals.insert((of.file, of.pos), id);
         }
+    }
+
+    /// Has the checker's tables hold what is found of `decl`: its body, its
+    /// defaults and its rule.
+    fn have_checked(&self, decl: DeclId) {
+        let mut program = self.program.borrow_mut();
+        let before = program.locals.len();
+        (self.check)(&mut program, decl);
+        self.index_locals(&program, before);
     }
 
     // --- what an id is on the other side ------------------------------------
@@ -209,7 +243,7 @@ impl<'a> World<'a> {
 
     /// What the text defines at `pos`.
     pub fn local_at(&self, file: arena::FileId, pos: Pos) -> Option<arena::LocalId> {
-        self.index.locals.get(&(file, pos)).copied()
+        self.index.locals.borrow().get(&(file, pos)).copied()
     }
 
     /// The function that `call`, in `file`, calls by its name.

@@ -192,7 +192,7 @@ impl<'a> Checker<'_, 'a> {
                 self.bind_parts(pattern, &fact);
                 continue;
             }
-            if let Some(&local) = self.locals.get(&(self.file(), param.pos)) {
+            if let Some(&local) = self.kept.locals.get(&(self.file(), param.pos)) {
                 self.bind_fact(local, &fact);
             }
             if let (Some(_), Some(&asked)) = (&param.type_annotation, want.params.get(i)) {
@@ -222,7 +222,7 @@ impl<'a> Checker<'_, 'a> {
         match (&pattern.kind, fact) {
             (NodeKind::IdentPattern(_), fact) => {
                 let at = (self.file(), pattern.head.pos);
-                if let Some(&local) = self.locals.get(&at) {
+                if let Some(&local) = self.kept.locals.get(&at) {
                     self.bind_fact(local, fact);
                 }
             }

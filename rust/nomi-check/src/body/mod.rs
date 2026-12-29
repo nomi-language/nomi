@@ -89,37 +89,8 @@ type Ty = Option<TypeId>;
 /// Checks every body of `files`, and gives how many errors there were after
 /// each of them.
 pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> {
-    let mut checker = Checker {
-        body: Body::new(Env {
-            file: match declared.sources.ids().next() {
-                Some(file) => file,
-                None => return Vec::new(),
-            },
-            scope: match declared.program.scopes.ids().next() {
-                Some(scope) => scope,
-                None => return Vec::new(),
-            },
-            params: Vec::new(),
-            interface: None,
-            function: None,
-            in_body: true,
-        }),
-        declared,
-        twins: HashMap::default(),
-        locals: HashMap::default(),
-        working: Vec::new(),
-        loops: HashMap::default(),
-        typed: HashSet::default(),
-        provided: HashMap::default(),
-        rules: HashMap::default(),
-        ruled: HashMap::default(),
-        functions: HashMap::default(),
-        probing: false,
-        depth: 0,
-        late: Vec::new(),
-        loose: Vec::new(),
-        untold: Vec::new(),
-        unmet: Vec::new(),
+    let Some(mut checker) = Checker::new(declared) else {
+        return Vec::new();
     };
     checker.index_provided();
     checker.index_ruled();
@@ -129,12 +100,45 @@ pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> 
     checker.derived_parts(files);
     checker.tried_rules(files);
     checker.missing();
+    checker.leave();
     ends
 }
 
-struct Checker<'c, 'a> {
-    declared: &'c mut Declaring<'a>,
-    body: Body<'a>,
+/// Has each body of `files` checked when [`demand`] first asks for it.
+pub(crate) fn leave(declared: &mut Declaring<'_>, files: impl Iterator<Item = FileId>) {
+    let files = files.collect();
+    declared.program.kept.left = files;
+    let before = declared.program.diagnostics.len();
+    if let Some(mut checker) = Checker::new(declared) {
+        checker.left_impls();
+        checker.leave();
+    }
+    declared.program.diagnostics.truncate(before);
+}
+
+/// Checks the body of `decl`, the defaults of its parameters or its fields,
+/// and its rule, if the check left them and nothing has asked for them. What
+/// is wrong in one is not said.
+pub(crate) fn demand(declared: &mut Declaring<'_>, decl: DeclId) {
+    let program = &mut declared.program;
+    let of = &program.decls[decl];
+    // What a block declares is checked with the body around it.
+    let in_block = of.scope != program.files[of.file].scope;
+    let kept = &mut program.kept;
+    if in_block || !kept.left.contains(&of.file) || !kept.demanded.insert(decl) {
+        return;
+    }
+    let before = declared.program.diagnostics.len();
+    if let Some(mut checker) = Checker::new(declared) {
+        checker.left_body(decl);
+        checker.leave();
+    }
+    declared.program.diagnostics.truncate(before);
+}
+
+/// What the check of one body knows of the others.
+#[derive(Clone, Default)]
+pub(crate) struct Kept {
     /// For each type parameter one that stands for it in the types a call
     /// passes down before it has solved it. It belongs to no function, so no
     /// body takes it for its own.
@@ -142,8 +146,6 @@ struct Checker<'c, 'a> {
     /// The locals made so far. A body checked twice, as an unannotated
     /// default is, has one set.
     locals: HashMap<(FileId, Pos), LocalId>,
-    /// The `once`s being typed, each for the one before it.
-    working: Vec<DeclId>,
     /// The `once`s whose type is not found, with why.
     loops: HashMap<DeclId, Cyclic>,
     /// The `once`s without an annotation that were typed.
@@ -155,6 +157,20 @@ struct Checker<'c, 'a> {
     rules: HashMap<DeclId, (Range, bool)>,
     /// The subtypes that each function is the rule of.
     ruled: HashMap<DeclId, Vec<DeclId>>,
+    /// The places whose type their default does not tell.
+    untold: Vec<program::Untyped>,
+    /// The files whose bodies are checked when something asks for them.
+    left: HashSet<FileId>,
+    /// The declarations of those files that something has asked for.
+    demanded: HashSet<DeclId>,
+}
+
+struct Checker<'c, 'a> {
+    declared: &'c mut Declaring<'a>,
+    body: Body<'a>,
+    kept: Kept,
+    /// The `once`s being typed, each for the one before it.
+    working: Vec<DeclId>,
     /// The locals bound to a function by name, or to a lambda.
     functions: HashMap<LocalId, call::Written<'a>>,
     /// Whether a literal is being checked to see what it is by itself.
@@ -167,8 +183,6 @@ struct Checker<'c, 'a> {
     /// The unwraps of no known type, which are errors in a file without any
     /// other.
     loose: Vec<Diagnostic>,
-    /// The places whose type their default does not tell.
-    untold: Vec<crate::program::Untyped>,
     /// The types that lack an impl, each time one is asked for.
     unmet: Vec<Diagnostic>,
 }
@@ -433,9 +447,40 @@ impl<'a> Body<'a> {
     }
 }
 
+impl<'c, 'a> Checker<'c, 'a> {
+    /// None for a program of no file.
+    fn new(declared: &'c mut Declaring<'a>) -> Option<Checker<'c, 'a>> {
+        let env = Env {
+            file: declared.sources.ids().next()?,
+            scope: declared.program.scopes.ids().next()?,
+            params: Vec::new(),
+            interface: None,
+            function: None,
+            in_body: true,
+        };
+        Some(Checker {
+            body: Body::new(env),
+            kept: std::mem::take(&mut declared.program.kept),
+            declared,
+            working: Vec::new(),
+            functions: HashMap::default(),
+            probing: false,
+            depth: 0,
+            late: Vec::new(),
+            loose: Vec::new(),
+            unmet: Vec::new(),
+        })
+    }
+
+    /// Ends the check, and has the program keep what the next one needs.
+    fn leave(self) {
+        self.declared.program.kept = self.kept;
+    }
+}
+
 impl<'a> Checker<'_, 'a> {
     fn program(&mut self) -> &mut Program {
-        self.declared.program
+        &mut self.declared.program
     }
 
     fn file(&self) -> FileId {
@@ -460,7 +505,7 @@ impl<'a> Checker<'_, 'a> {
     /// `Unit` where `Int` does not do what is asked of it.
     fn closed(&mut self, ty: TypeId) -> TypeId {
         let infer = &mut self.body.infer;
-        infer.closed(self.declared.program, ty)
+        infer.closed(&mut self.declared.program, ty)
     }
 
     fn finish(&mut self) {
@@ -727,11 +772,11 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn resolved(&mut self, ty: TypeId) -> TypeId {
-        self.body.infer.resolved(self.declared.program, ty)
+        self.body.infer.resolved(&mut self.declared.program, ty)
     }
 
     fn hole(&mut self) -> TypeId {
-        self.body.infer.hole(self.declared.program)
+        self.body.infer.hole(&mut self.declared.program)
     }
 
     fn known(&self, item: Item) -> Option<DeclId> {
@@ -758,13 +803,13 @@ impl<'a> Checker<'_, 'a> {
 
     /// The arguments of `ty` when it is std's `item`.
     fn args_of(&self, ty: TypeId, item: Item) -> Option<&[TypeId]> {
-        let ty = self.body.infer.head(self.declared.program, ty);
+        let ty = self.body.infer.head(&self.declared.program, ty);
         let (decl, args) = self.declared.program.types.as_named(ty)?;
         self.declared.program.known.is(decl, item).then_some(args)
     }
 
     fn is_unit(&self, ty: TypeId) -> bool {
-        let ty = self.body.infer.head(self.declared.program, ty);
+        let ty = self.body.infer.head(&self.declared.program, ty);
         match self.kind(ty) {
             TypeKind::Tuple(items) => items.is_empty(),
             _ => self.is(Some(ty), Item::Unit),
@@ -818,7 +863,9 @@ impl<'a> Checker<'_, 'a> {
 
     fn unify(&mut self, mode: Mode, want: TypeId, have: TypeId) -> bool {
         let infer = &mut self.body.infer;
-        infer.unify(self.declared.program, mode, want, have).is_ok()
+        infer
+            .unify(&mut self.declared.program, mode, want, have)
+            .is_ok()
     }
 
     /// [`Checker::unify`], which leaves nothing solved when it fails.
@@ -835,7 +882,7 @@ impl<'a> Checker<'_, 'a> {
     fn apart(&mut self, want: TypeId, have: TypeId) -> Option<(TypeId, TypeId)> {
         let before = self.body.infer.snapshot();
         let infer = &mut self.body.infer;
-        let found = infer.unify(self.declared.program, Mode::Same, want, have);
+        let found = infer.unify(&mut self.declared.program, Mode::Same, want, have);
         self.body.infer.rollback(before);
         match found {
             Err(Mismatch::Different { want, have }) => Some((want, have)),
@@ -894,7 +941,7 @@ impl<'a> Checker<'_, 'a> {
     /// Whether `ty` holds a type `test` accepts.
     fn any_part(&mut self, ty: TypeId, test: impl Fn(&Program, &TypeKind) -> bool) -> bool {
         let ty = self.resolved(ty);
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let mut found = false;
         program
             .types

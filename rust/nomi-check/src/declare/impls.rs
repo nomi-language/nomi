@@ -28,9 +28,8 @@ fn written_args(ty: &TypeExpr) -> &[TypeExpr] {
 impl<'a> Declaring<'a> {
     /// Every impl's own types, and its functions'.
     pub(super) fn impls(&mut self) {
-        let ids: Vec<ImplId> = self.program.impls.ids().collect();
-        self.program.heads = vec![None; ids.len()];
-        for id in ids {
+        self.program.heads.resize(self.program.impls.len(), None);
+        for id in self.program.new_impls() {
             let env = self.file_env(self.program.impls[id].file);
             match self.program.impls[id].origin {
                 ImplOrigin::Block => self.block(env, id),
@@ -420,7 +419,7 @@ impl<'a> Declaring<'a> {
     /// Works out the interface's arguments for each impl that does not write
     /// them, from the types of the functions it writes.
     pub(super) fn impl_args(&mut self) {
-        for id in self.program.impls.ids().collect::<Vec<_>>() {
+        for id in self.program.new_impls() {
             let Some(interface) = self.program.impls[id].interface else {
                 continue;
             };
@@ -445,9 +444,9 @@ impl<'a> Declaring<'a> {
         let mut infer = Infer::default();
         let args: Vec<TypeId> = params
             .iter()
-            .map(|_| infer.argument(self.program))
+            .map(|_| infer.argument(&mut self.program))
             .collect();
-        let receiver = infer.argument(self.program);
+        let receiver = infer.argument(&mut self.program);
         for item in self.program.impls[id].items.clone() {
             let name = self.program.decls[item].name;
             let member = self.program.members.get(&(interface, name)).copied();
@@ -461,7 +460,7 @@ impl<'a> Declaring<'a> {
             let Some(asked) = self.member_type(interface, &member, receiver, &args) else {
                 continue;
             };
-            let asked = infer.instantiate(self.program, asked, &member.type_params);
+            let asked = infer.instantiate(&mut self.program, asked, &member.type_params);
             let types = &self.program.types;
             let (Some(asked), Some(has)) = (
                 types.as_func(asked).cloned(),
@@ -471,15 +470,15 @@ impl<'a> Declaring<'a> {
             };
             // What does not fit is reported where the impl is checked.
             for (&want, &have) in asked.params.iter().zip(&has.params) {
-                let _ = infer.unify(self.program, Mode::Same, want, have);
+                let _ = infer.unify(&mut self.program, Mode::Same, want, have);
             }
             if member.ret.is_some() {
-                let _ = infer.unify(self.program, Mode::Same, asked.ret, has.ret);
+                let _ = infer.unify(&mut self.program, Mode::Same, asked.ret, has.ret);
             }
         }
         args.into_iter()
             .map(|arg| {
-                let ty = infer.resolved(self.program, arg);
+                let ty = infer.resolved(&mut self.program, arg);
                 (!self.program.types.has_vars(ty)).then_some(ty)
             })
             .collect()

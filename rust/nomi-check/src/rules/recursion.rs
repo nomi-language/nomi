@@ -224,7 +224,7 @@ impl<'a> Rules<'_, 'a> {
             if let Some(x) = at.cast::<Binding>() {
                 values.insert(head.pos, &*x.value);
             }
-            let decl = self.declared.by_node.get(&(self.file, head.id));
+            let decl = self.declared.program.by_node.get(&(self.file, head.id));
             let of = decl.and_then(|&decl| self.func(decl, head.pos, at));
             funcs.extend(of);
         });

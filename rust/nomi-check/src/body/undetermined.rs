@@ -204,7 +204,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn signature(&mut self, call: &Call) -> Option<Signature> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         match program.meaning(call.decl?) {
             Meaning::Function(x) => {
                 let f = program.types.as_func(x.ty)?;
@@ -247,7 +247,7 @@ impl<'a> Checker<'_, 'a> {
             .bounds_on(call.decl, param)
             .into_iter()
             .any(|bound| {
-                let program = &mut *self.declared.program;
+                let program = &mut self.declared.program;
                 let Some((interface, _)) = program.as_interface(bound) else {
                     return false;
                 };
@@ -285,7 +285,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// Whether `ty` holds `param` in a collection.
     fn collects(&self, ty: TypeId, param: ParamId, within: bool) -> bool {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let within = match program.types.kind(ty) {
             TypeKind::Param(x) => return within && *x == param,
             TypeKind::Named(decl, _) => {

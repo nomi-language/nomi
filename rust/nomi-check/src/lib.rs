@@ -219,10 +219,45 @@
 //! stages' answers for the files it reaches, which is what a cache per stage
 //! would be keyed by. [`check_bodies_of`] checks the bodies of some files
 //! alone. A clone of [`source::Sources`] shares the parsed files,
-//! so replacing one leaves the others parsed. The ids are only good for one
-//! `Program`: to keep a stage's tables over an edit, the declarations of
-//! each file need ids that do not depend on the files before it. Nothing
-//! does this yet. Checking all of std takes about 300 ms.
+//! so replacing one leaves the others parsed. It shares what is known of std
+//! too (below). The ids of a program's own files are only good for one
+//! `Program`: to keep a stage's tables of them over an edit, the declarations
+//! of each file need ids that do not depend on the files before it.
+//!
+//! # What a run checks
+//!
+//! Std's bodies and rules are four fifths of a check of all of std and a small
+//! program, and a run reaches few of them. [`check_to_lower`] leaves the bodies
+//! of the files it is not asked for, and says nothing of them. [`Bodies`] checks
+//! one of them when what lowers the program first asks for it: a function, a
+//! `once`, or a type's defaults and rule. The checker asks too, for each
+//! function that a program with a `boot` may run, since that one can call the
+//! program's own code, which can read the application. `Program` keeps what the
+//! declaration and the body stage know beside its tables, so that the stages go
+//! on where they were. [`check`] leaves none, and the tests hold std to it.
+//!
+//! What a check finds of std's declarations is the same for every program, so
+//! it is found once for a process. [`source::Sources::keep_checked`] keeps the
+//! `Program` of a check of std alone, and the check of a clone of those
+//! `Sources` starts from a copy of it. Std's files come first, so what is
+//! new in each table comes after what was there, and `Program::new_files`,
+//! `new_decls` and `new_impls` are what a stage goes over. Without a kept
+//! `Program` everything is new, and the stages are the same.
+//!
+//! The time of `nomi-rs run` in milliseconds, for a program that prints one
+//! line, and of one call of `compiler.run` for a program as small. Each is the
+//! least of 20 or more, on a busy machine (a load of 25 on its 12 cores):
+//!
+//! | Part | The command | A call |
+//! |---|---|---|
+//! | Parsing std, on every core | 18 | |
+//! | Std's scopes and declarations | 34 | |
+//! | The program's check, from a copy of std's | 3 | 3 |
+//! | The builder's tables, and the image | 11 | 11 |
+//! | Encoding the image and loading it | 8 | 8 |
+//! | All of it | 87 | 19 |
+//!
+//! Checking std's bodies and rules as well takes 300 more.
 
 pub mod advice;
 pub mod arena;
@@ -283,11 +318,50 @@ pub fn check_bodies_of(
     sources: &source::Sources,
     wanted: impl Fn(arena::FileId) -> bool,
 ) -> program::Program {
-    let mut program = program::Program::default();
+    stages(sources, wanted, false)
+}
+
+/// [`check_bodies_of`], where a body of another file is checked when something
+/// asks [`Bodies`] for it, or when it may read a field of the application.
+pub fn check_to_lower(
+    sources: &source::Sources,
+    wanted: impl Fn(arena::FileId) -> bool,
+) -> program::Program {
+    stages(sources, wanted, true)
+}
+
+/// The bodies that [`check_to_lower`] left, each checked when it is first
+/// asked for.
+pub struct Bodies<'a>(declare::Declaring<'a>);
+
+impl<'a> Bodies<'a> {
+    pub fn of(sources: &'a source::Sources, program: &mut program::Program) -> Bodies<'a> {
+        let mut declared = declare::Declaring::over(sources, std::mem::take(program));
+        std::mem::swap(&mut declared.program, program);
+        Bodies(declared)
+    }
+
+    /// Puts into the tables of `program` what is found of `decl`: its body,
+    /// the defaults of its parameters or its fields, and its rule.
+    pub fn check(&mut self, program: &mut program::Program, decl: arena::DeclId) {
+        std::mem::swap(&mut self.0.program, program);
+        body::demand(&mut self.0, decl);
+        std::mem::swap(&mut self.0.program, program);
+    }
+}
+
+fn stages(
+    sources: &source::Sources,
+    wanted: impl Fn(arena::FileId) -> bool,
+    leaves: bool,
+) -> program::Program {
+    let checked = sources.checked.as_deref().cloned();
+    let mut program = checked.unwrap_or_default();
+    program.go_on();
     scope::run(sources, &mut program);
     let scoped = program.diagnostics.len();
-    let mut declared = declare::run(sources, &mut program);
-    variance::run(sources, declared.program);
+    let mut declared = declare::run(sources, program);
+    variance::run(sources, &mut declared.program);
     coherence::run(&mut declared);
     made::run(&mut declared);
     rules::derives::derives(&mut declared);
@@ -295,6 +369,9 @@ pub fn check_bodies_of(
     let bodies = declared.program.diagnostics.len();
     rules::apps::apps(&mut declared);
     let ends = body::run(&mut declared, &files);
+    if leaves {
+        body::leave(&mut declared, sources.ids().filter(|&x| !wanted(x)));
+    }
     let mut found = Found {
         whole: declared.program.diagnostics.split_off(bodies),
         types: Vec::new(),
@@ -335,6 +412,7 @@ pub fn check_bodies_of(
             .extend(disagreeing.remove(&of.file).into_iter().flatten());
     }
     rules::asides::asides(&mut declared, &files);
+    let mut program = declared.leave();
     program.diagnostics = found.in_order(sources.entry);
     whole_tokens(sources, &mut program.diagnostics);
     // A derive that nothing can write leaves out what others use, and a name

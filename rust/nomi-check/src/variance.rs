@@ -59,9 +59,9 @@ const HOLDERS: &[Item] = &[Item::List, Item::Map, Item::Set, Item::Vector, Item:
 
 /// Works out the variance of every generic type's parameters.
 pub fn run(sources: &Sources, program: &mut Program) {
-    let mut table: HashMap<DeclId, Vec<Variance>> = HashMap::default();
+    let mut table = std::mem::take(&mut program.variances);
     let mut open: Vec<(DeclId, Vec<ParamId>, Vec<TypeId>)> = Vec::new();
-    for (decl, of) in program.decls.iter() {
+    for decl in program.new_decls() {
         let Some(ty) = program.type_decl(decl).filter(|x| !x.params.is_empty()) else {
             continue;
         };
@@ -70,7 +70,7 @@ pub fn run(sources: &Sources, program: &mut Program) {
             table.insert(decl, vec![Variance::OUT; ty.params.len()]);
             continue;
         }
-        let std = &*sources[of.file].package == "std";
+        let std = &*sources[program.decls[decl].file].package == "std";
         let fixed = match &ty.shape {
             Shape::Enum { .. } | Shape::Subtype { .. } => false,
             Shape::Struct { .. } | Shape::Distinct { .. } => std,

@@ -77,7 +77,7 @@ struct Holds {
     params: bool,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Types {
     kinds: Vec<Arc<TypeKind>>,
     holds: Vec<Holds>,

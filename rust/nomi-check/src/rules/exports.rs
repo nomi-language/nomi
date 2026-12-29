@@ -189,7 +189,7 @@ fn crosses(
 ) -> Option<Uncallable> {
     let interface = declared.program.known.get(how)?;
     let part = part.into();
-    let program = &mut *declared.program;
+    let program = &mut declared.program;
     if !is_one_type(program, ty) {
         return Some(Uncallable::Open { part, ty });
     }
@@ -243,7 +243,7 @@ pub(crate) fn names(declared: &mut Declaring<'_>, sources: &Sources) {
             if !x.export {
                 continue;
             }
-            let decl = declared.by_node.get(&(file, node.head.id));
+            let decl = declared.program.by_node.get(&(file, node.head.id));
             let pos = decl.map_or(node.head.pos, |x| declared.program.decls[*x].pos);
             let Some(&(_, first, there)) = seen.iter().find(|y| y.0 == &*x.name) else {
                 seen.push((&x.name, file, pos));

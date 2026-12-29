@@ -187,7 +187,7 @@ impl<'a> Declaring<'a> {
             Some(NodeKind::EnumDef(x)) => {
                 let variants = self.members_of(decl, x.variants.iter().map(|v| &*v.kind.name));
                 for &variant in &variants {
-                    if let Some(&Part::Variant(written)) = self.parts.get(&variant) {
+                    if let Some(Part::Variant(written)) = self.part(variant) {
                         self.variant(&env, decl, variant, written);
                     }
                 }
@@ -351,7 +351,7 @@ impl<'a> Declaring<'a> {
     }
 
     fn member(&mut self, env: &Env, decl: DeclId) {
-        let Some(&Part::Method(written)) = self.parts.get(&decl) else {
+        let Some(Part::Method(written)) = self.part(decl) else {
             return;
         };
         let x = &written.kind;
