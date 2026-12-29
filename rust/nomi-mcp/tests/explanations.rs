@@ -25,24 +25,15 @@ const HINTS: [&str; 3] = [
 
 /// The codes that Go's diagnostics have and none here does, and why. All are
 /// the language server's own: `nomi check` has none of them.
-const MISSING: [(&str, &str); 5] = [
-    (
-        "custom-currency-call",
-        "Go finds it when its server lowers the open file (vmhost/currencies.go), and nomi-lsp \
-         lowers none to check it.",
-    ),
+const MISSING: [(&str, &str); 3] = [
     (
         "debug-expression",
         "The warning at each `dbg`, which nomi-lsp does not give yet.",
     ),
     (
         "internal-compiler-error",
-        "Go's server says it of a lowering that panics, and nomi-lsp lowers no file to check it.",
-    ),
-    (
-        "not-supported-yet",
-        "Go's server says it of a body that its builder declines, and nomi-lsp lowers no file to \
-         check it.",
+        "Go's server says it of a lowering that panics. nomi-lsp says each panic of its own as an \
+         internal-language-server-error, which Go's has too.",
     ),
     (
         "todo-expression",
