@@ -282,6 +282,14 @@
 //! process's own streams, as `nomi run` has it do, or the tests of the images
 //! a manifest lists (`manifest.rs`), as `nomi test` does. An executable that
 //! `nomi build` made of it finds its program in itself (`attached.rs`).
+//!
+//! # A program that runs a program
+//!
+//! `std::compiler` needs the compiler, which depends on this crate. The binary
+//! that has one registers it ([`nomi_host::compile_with`]), and it runs what it
+//! made with [`run_for_another`]. `nomi-engine` registers none, and
+//! `nomi-engine-compiler`, a binary of `nomi-compile`, is the same command
+//! ([`engine`]) with one.
 
 mod again;
 mod arith;
@@ -295,6 +303,7 @@ mod concurrency;
 mod control;
 mod debug;
 mod drive;
+mod engine;
 mod failure;
 mod fold;
 mod frame;
@@ -347,13 +356,14 @@ pub use debug::{
     Named, Position, Reason, Resume, StackFrame, StepTarget, Stop, TargetId, Variable, Wires,
 };
 pub use drive::Pumped;
+pub use engine::engine;
 pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
 pub use output::{write_standard, Output, Sink};
 pub use program::Program;
 pub use record::Record;
-pub use run::{run, run_on, Outcome, Ran, Session};
+pub use run::{run, run_for_another, run_on, Outcome, Ran, Session};
 pub use schedule::{Clock, Pace};
 pub use suite::{run_tests, run_unit, text_report, Cases, Reports, TestFile, Tested, Unit};
 pub use world::Host;
