@@ -59,6 +59,10 @@ pub use problem::{listed, Problem, Reached};
 pub use version::{Id, Release};
 pub use workspace::Workspace;
 
+/// Names the project that a dependency's tool runs in
+/// ([`Settings::main_package`]).
+pub const MAIN_PACKAGE: &str = "NOMI_MAIN_PACKAGE";
+
 /// What a load depends on beside the project's files.
 #[derive(Clone)]
 pub struct Settings {
@@ -85,7 +89,7 @@ pub struct Settings {
 impl Settings {
     /// The settings of a command, from the process's environment.
     pub fn of_command(locales: fn() -> &'static Data) -> Settings {
-        let main = std::env::var_os("NOMI_MAIN_PACKAGE");
+        let main = std::env::var_os(MAIN_PACKAGE);
         Settings {
             locales,
             release: None,

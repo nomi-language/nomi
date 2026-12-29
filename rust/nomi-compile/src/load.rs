@@ -39,7 +39,7 @@ pub fn fetch_with(fetch: Fetch) {
 /// The project at `root`, whose packages are fetched when there is what does
 /// that. A problem of its own manifest comes first, since a fetch names no
 /// line of one.
-fn project(root: &Path, settings: &Settings) -> Result<Project, Problem> {
+pub fn project(root: &Path, settings: &Settings) -> Result<Project, Problem> {
     static FETCHED: Mutex<BTreeMap<PathBuf, Result<(), Problem>>> = Mutex::new(BTreeMap::new());
     if let Some(fetch) = FETCH.get() {
         if Manifest::load(root, settings)?.is_some() {
@@ -120,9 +120,8 @@ pub fn module_at(path: &Path) -> Option<String> {
 /// The directory that a relative path is under in the tests of `file`: its
 /// package's root, or its own directory.
 pub fn test_directory(file: &Path) -> PathBuf {
-    let is_root = |x: &&Path| x.join(nomi_project::manifest::FILE).is_file();
     let own = file.parent().unwrap_or(Path::new(""));
-    own.ancestors().find(is_root).unwrap_or(own).to_path_buf()
+    files::package_above(own).unwrap_or(own).to_path_buf()
 }
 
 /// The program that is the module `module` of std, whose tests are run.

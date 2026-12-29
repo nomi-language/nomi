@@ -1266,8 +1266,8 @@ and `NOMI_EFFECTS_DIFFER=<file>` writes both sides of each row that differs.
 
 The binary `nomi-rs` does what `nomi` does for `run`, `test`, `check`, `build`,
 `effects`, `fmt`, `types`, `new`, `init`, `add`, `remove`, `update`, `fetch`,
-`outdated`, `cache`, `lsp`, `dap`, `version` and `help`, with no Go. It is the crate
-`nomi-cli`, whose `main.rs` has the one table of commands. Those that load a
+`outdated`, `cache`, `lsp`, `dap`, `tool`, `phrases`, `version` and `help`, with
+no Go. It is the crate `nomi-cli`, whose `main.rs` has the one table of commands. Those that load a
 program to run it are in `nomi_compile::command`. The package commands are
 `nomi_project::packages`, the servers `nomi-lsp` and `nomi-dap`, and the others
 are modules of `nomi-cli`. `nomi-dap` builds on Unix only, and so does

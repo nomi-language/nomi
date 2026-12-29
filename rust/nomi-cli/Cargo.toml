@@ -16,6 +16,7 @@ nomi-compile = { path = "../nomi-compile" }
 nomi-dap = { path = "../nomi-dap" }
 nomi-host = { path = "../nomi-host" }
 nomi-lsp = { path = "../nomi-lsp" }
+nomi-phrase = { path = "../nomi-phrase" }
 nomi-project = { path = "../nomi-project" }
 nomi-syntax = { path = "../nomi-syntax" }
 nomi-text = { path = "../nomi-text" }

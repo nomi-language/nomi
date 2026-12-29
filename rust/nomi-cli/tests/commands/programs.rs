@@ -131,6 +131,23 @@ pub const FILES: &[(&str, &str)] = &[
     ("phrases/nomi.toml", PHRASES),
     ("phrases/main.nomi", PHRASES_MAIN),
     ("phrases/locales/pl/main.toml", PHRASES_PL),
+    ("dist/said/nomi.toml", SAID),
+    ("dist/said/a.nomi", "phrase greeting(name: String) `Hello, {$name}.`\n\nphrase bye() `Bye.`\n\nphrase bare()\n"),
+    ("dist/said/lib/b.nomi", "phrase bye() `So long.`\n\nphrase short() `\n    One.\n    Two.\n    `\n\nphrase quoted() `It's '''so'''`\n"),
+    ("dist/said/.hidden/c.nomi", "phrase short() `Hidden.`\n"),
+    ("dist/said/words/d.nomi", "phrase short() `In a catalog's place.`\n"),
+    ("dist/said/words/fr/a.toml", "# Of a.\n[greeting] # as said\ntext = 'Bonjour, {$name}.'\n\n[bye]\nsource = 'By.' # old\ntext = 'Au revoir.'"),
+    ("dist/said/words/fr/lib/b.toml", "[short]\ntext = 'x'\n[quoted]\ntext = 'y'"),
+    ("dist/said/words/de/a.toml", "[greeting]\ntext = 5\n"),
+    ("dist/tooled/nomi.toml", TOOLED),
+    ("dist/tooled/words.nomi", "pub fn word() -> String\n    \"tooled\"\nend\n"),
+    ("dist/tooled/tools/own.nomi", OWN_TOOL),
+    ("dist/tooled/below/notes.txt", "Not Nomi.\n"),
+    ("dist/tooled/kit/nomi.toml", "[package]\nname = \"toolkit\"\n"),
+    ("dist/tooled/kit/table.nomi", "pub fn table(name: String) -> String\n    \"the table of \" + name\nend\n"),
+    ("dist/tooled/kit/tools/say.nomi", KIT_TOOL),
+    ("dist/tooled/kit/tools/deep/fails.nomi", FAILED_MAIN),
+    ("dist/tooled/kit/tools/refused.nomi", REFUSED),
     ("carrying/nomi.toml", "[package]\nname = \"carrying\"\nentry_points = [\"main\"]\n"),
     ("carrying/main.nomi", CARRYING),
     ("carrying/main_test.nomi", "import main\n\ntest \"none is there\"\n    assert main.count() == 0\nend\n"),
@@ -844,6 +861,51 @@ import one
 
 fn main()
     io.print(one.a())
+end
+"#;
+
+const SAID: &str = r#"[package]
+name = "said"
+
+[i18n]
+source_locale = "en"
+locales = ["en", "fr"]
+partial_locales = ["de"]
+catalogs = "words"
+"#;
+
+const TOOLED: &str = r#"[package]
+name = "tooled"
+
+[dependencies]
+kit = { dir = "kit" }
+"#;
+
+const OWN_TOOL: &str = r#"import std::io
+import words
+
+fn main()
+    io.print("a tool of " + words.word())
+end
+"#;
+
+/// Prints the name that the project gives its package, and its arguments.
+const KIT_TOOL: &str = r#"import std::io
+import table
+
+struct App
+    name: String
+    args: List<String>
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    name = Map.get(Startup.env(startup), "NOMI_TOOL_PACKAGE") |> Option.with_default("none")
+    Ok(App{name: name, args: Startup.args(startup)})
+end
+
+fn main()
+    io.print(table.table(App.name))
+    io.print(String.join(App.args, ", "))
 end
 "#;
 
