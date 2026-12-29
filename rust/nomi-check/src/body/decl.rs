@@ -87,6 +87,7 @@ impl<'a> Checker<'_, 'a> {
             found.extend(late);
             rules::literals(self.declared, file);
             self.value_names(file);
+            rules::unread_batches(self.declared, file);
             rules::iterations(self.declared, file);
             ends.push(self.program().diagnostics.len());
         }
@@ -131,7 +132,7 @@ impl<'a> Checker<'_, 'a> {
                     self.field_defaults(decl, decl, &x.fields);
                 }
                 self.attached(file, node, &x.attached_tests);
-                self.items(file, &x.items);
+                self.type_items(file, &x.name, &x.items);
             }
             NodeKind::EnumDef(x) => {
                 for variant in &x.variants {
@@ -140,13 +141,13 @@ impl<'a> Checker<'_, 'a> {
                     }
                 }
                 self.attached(file, node, &x.attached_tests);
-                self.items(file, &x.items);
+                self.type_items(file, &x.name, &x.items);
             }
             NodeKind::TypeDef(x) => {
                 self.narrows(file, node, x);
                 self.takes_made_name(file, node, &x.items);
                 self.attached(file, node, &x.attached_tests);
-                self.items(file, &x.items);
+                self.type_items(file, &x.name, &x.items);
             }
             NodeKind::ExternType(x) => {
                 self.attached(file, node, &x.attached_tests);
@@ -289,6 +290,28 @@ impl<'a> Checker<'_, 'a> {
     fn items(&mut self, file: FileId, items: &'a [Node]) {
         for item in items {
             self.item(file, item);
+        }
+    }
+
+    /// Checks what the body of the type `owner` declares, which is nothing the
+    /// type has when it is itself declared in a body.
+    fn type_items(&mut self, file: FileId, owner: &str, items: &'a [Node]) {
+        if !self.body.env.in_body {
+            return self.items(file, items);
+        }
+        for item in items {
+            let name = match &item.kind {
+                NodeKind::FuncDef(x) => &x.name,
+                NodeKind::ExternFunc(x) => &x.name,
+                NodeKind::OnceBinding(x) => &x.name,
+                _ => continue,
+            };
+            let what = Misdeclared::ItemInBody {
+                owner: owner.into(),
+                name: name.clone(),
+            };
+            let at = item.head.span.start;
+            self.problem(at, Problem::Misdeclared(what.into()));
         }
     }
 

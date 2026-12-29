@@ -1536,3 +1536,532 @@ import
     std::io.{prnt}
     std::iter.{Lisst}
 end
+
+=== a type in a body with functions of its own
+import std::io
+
+struct Outer
+    n: Int
+
+    fn twice(o: Outer) -> Int
+        o.n * 2
+    end
+end
+
+fn main()
+    struct Point
+        x: Int
+
+        fn moved(p: Point) -> Point
+            {..p, x: old + 1}
+        end
+
+        once origin = Point{x: 0}
+    end
+
+    type Meters Int
+
+        pub fn double(m: Meters) -> Meters
+            Meters(m) = m
+            Meters(m * 2)
+        end
+    end
+
+    subtype Small Int
+        when fn n -> n < 10
+
+        fn first() -> Int
+            1
+        end
+    end
+
+    enum Side
+        Left
+        Right
+
+        fn other(s: Side) -> Side
+            case s
+                .Left -> .Right
+                .Right -> .Left
+            end
+        end
+    end
+
+    struct Plain
+        x: Int
+    end
+
+    io.print("${Outer.twice(Outer{n: 1})} ${Plain{x: 1}.x} ${Point{x: 1}.x} ${Meters(1)} ${Side.Left}")
+end
+
+fn nested() -> Int
+    f = fn n ->
+        struct Held
+            n: Int
+
+            fn read(h: Held) -> Int
+                h.n + missing
+            end
+        end
+
+        Held{n:}.n
+    end
+    f(1)
+end
+
+test "a type in a test"
+    struct Row
+        n: Int
+
+        fn read(r: Row) -> Int
+            r.n
+        end
+    end
+
+    assert Row{n: 1}.n == 1
+end
+
+=== a call of a function that a type in a body declares
+fn main()
+    struct Point
+        x: Int
+
+        fn moved(p: Point) -> Point
+            p
+        end
+    end
+
+    _ = Point.moved(Point{x: 1})
+end
+
+=== mistakes in the functions of a type in a body
+import std::io
+
+fn main()
+    struct Row
+        n: Int
+
+        fn unread(r: Row, other: Int) -> Int
+            kept = 1
+            2
+        end
+
+        fn idle(r: Row) -> Int
+            r.n
+            return r.n
+            3
+        end
+
+        fn forever(r: Row) -> Int
+            forever(r)
+        end
+
+        fn wrong(r: Row) -> Nope
+            x = "a" + 1
+            _ = {..r, n: old}
+            [1, 2, 3].each(fn unused -> 1)
+        end
+
+        fn wrong(r: Row) -> Int
+            case r.n
+                1 -> 2
+            end
+        end
+    end
+
+    io.print("${Row{n: 1}.n}")
+end
+
+=== a name old where a field's new value says old
+struct Address
+    street: String
+    city: String
+end
+
+struct Person
+    name: String
+    visits: Int
+    address: Address
+    tags: List<String>
+end
+
+fn ada() -> Person
+    Person{name: "Ada", visits: 1, address: Address{street: "a", city: "b"}, tags: []}
+end
+
+fn take(p: Partial<Person>) -> Partial<Person>
+    p
+end
+
+fn by_binding()
+    old = "x"
+    _ = {..ada(), name: old + "!"}
+    _ = {..ada(), name: old}
+    _ = {..ada(), address: {.., city: old + "!"}, visits: 2}
+    _ = {..ada(), address: {..old, city: "x"}}
+    _ = {..ada(), address: {street: old, city: "x"}}
+    _ = {..ada(), title: old}
+    _ = {..nobody, name: old + "!"}
+    _ = {..ada(), tags: [..old, "x"]}
+    _ = Struct.update(ada(), {name: old + "!"})
+    _ = Struct.update(ada(), {name: old})
+    _ = ada() |> Struct.update({name: old + "!"})
+    _ = {..{"a" => 1}, "a" => old + 1}
+    _ = {..{"a" => [1]}, "a" => old + [1]}
+    _ = {..{"a" => {"b" => 1}}, "a" => {.., "b" => old}}
+    _ = {..ada(), name: old.trim}
+    _ = {..ada(), visits: old(1)}
+end
+
+fn by_function()
+    old = fn n: Int -> n
+    _ = {..ada(), visits: old(1)}
+    _ = {..ada(), visits: old("x")}
+    _ = {..ada(), visits: 1 |> old()}
+end
+
+fn without()
+    _ = {..ada(), name: old}
+    _ = {..ada(), name: (old)}
+    _ = {..ada(), address: {..old, city: "x"}}
+    _ = {..ada(), address: old}
+    _ = {..ada(), tags: [..old, "x"]}
+    _ = {..ada(), tags: ["y", ..old, "x"]}
+    _ = {..ada(), visits: old, name: "x"}
+    _ = Struct.update(ada(), {name: old, address: {..old, city: "x"}})
+    _ = {..{"a" => 1}, "a" => old}
+    _ = {..{"a" => [1]}, "a" => old}
+    _ = {..{"a" => [1]}, "a" => [..old, 2]}
+    _ = {..{"a" => {"b" => 1}}, "a" => {..old, "b" => 2}}
+    _ = {"b" => old, ..{"a" => 1}}
+    _ = {"b" => old, ..1}
+    _ = {..ada(), title: {..old, x: 1}}
+    _ = {..ada(), tags: same([..old, "x"])}
+    _ = {..ada(), tags: same(Set[..old]) |> Iter.to_list()}
+end
+
+fn same<T>(value: T) -> T
+    value
+end
+
+fn by_param(old: Person) -> Person
+    {..old, name: old.name + "!", visits: old.visits + 1}
+end
+
+fn by_lambda()
+    _ = {..ada(), name: Some("x") |> Option.map(fn old -> old) |> Option.with_default("")}
+    _ = {..ada(), visits: Iter.sum([1] |> Iter.map(fn old -> old + 1))}
+end
+
+fn by_pattern(p: Option<Int>)
+    case p
+        Some(old) ->
+            _ = {..ada(), visits: old + 1}
+        None ->
+            _ = {..ada(), visits: old + 1}
+    end
+    if p is Some(old) then
+        _ = {..ada(), visits: old}
+    end
+end
+
+fn elsewhere()
+    old = ada()
+    _ = {..old, name: "x"}
+    _ = Address{street: old.name, city: "x"}
+    _ = {street: old.name, city: "x"}
+    _ = take({name: old.name + "!"})
+    _ = {"b" => old.name, ..{"a" => "b"}}
+    _ = old.name
+    _ = Struct.update(old, {visits: 2})
+end
+
+fn after()
+    _ = {..ada(), name: old + "!"}
+    old = 1
+    _ = old
+end
+
+=== a function old where a field's new value says old
+struct Counter
+    n: Int
+end
+
+fn old(n: Int) -> Int
+    n
+end
+
+fn main()
+    c = Counter{n: 1}
+    _ = {..c, n: old + 1}
+    _ = {..c, n: old(1)}
+    _ = {..c, n: old(old)}
+    _ = {..c, n: old("x")}
+    _ = {..c, n: old(1, 2)}
+    _ = {..c, n: old(1) + "x"}
+    _ = {..c, n: [1] |> Iter.map(old) |> Iter.sum()}
+    _ = {..c, n: 1 |> old()}
+    _ = old(1)
+    _ = {..{"a" => 1}, "b" => old(1)}
+end
+
+=== a once old where a field's new value says old
+struct Counter
+    n: Int
+end
+
+once old = 1
+
+fn main()
+    c = Counter{n: old}
+    _ = {..c, n: old + 1}
+    _ = {..c, n: old(1)}
+    _ = {..c, n: old}
+end
+
+=== an import old where a field's new value says old
+// FILE: main.nomi
+import old
+import counts.{one as old_one, Counter}
+
+fn main()
+    c = Counter{n: old.two()}
+    _ = {..c, n: old + 1}
+    _ = {..c, n: old.two()}
+    _ = {..c, n: old}
+    _ = {..c, n: old()}
+    _ = {..c, n: Int.max(old, 1)}
+    _ = {..c, n: old_one()}
+end
+// FILE: old.nomi
+pub fn two() -> Int
+    2
+end
+// FILE: counts.nomi
+pub struct Counter
+    n: Int
+
+    fn old(c: Counter) -> Int
+        c.n
+    end
+
+    pub fn next(c: Counter) -> Counter
+        {..c, n: old + 1}
+    end
+
+    pub fn again(c: Counter) -> Counter
+        {..c, n: old(c) + 1}
+    end
+end
+
+pub fn one() -> Int
+    1
+end
+
+=== an old in an update that nothing is known of
+struct Person
+    name: String
+end
+
+fn ada() -> Person
+    Person{name: "Ada"}
+end
+
+fn lacks()
+    _ = {..ada(), title: String.trim(old)}
+    _ = {..ada(), title: old}
+    _ = {..nobody, name: String.trim(old)}
+    _ = {..1, name: old + "!"}
+    _ = Struct.update(ada(), {title: String.trim(old)})
+    _ = Struct.update(nobody, {name: String.trim(old)})
+end
+
+fn unknown_base(r: Missing, m: Missing) -> Int
+    _ = {..r, name: Some(old) |> Option.with_default("")}
+    _ = {..m, "a" => old + 1}
+    1
+end
+
+=== a pub import of what is not public
+// FILE: main.nomi
+pub import engine.{fast, slow, hidden, Engine, Gear, Speed, limit, Loud, Alias}
+pub import engine.{slow as slower, hidden as shown, fast as faster}
+pub import facade.{fast as fast_again}
+pub import engine.Kind.{self, Small}
+pub import engine.Tight.{self, Loose}
+import engine.{slow as slow_here}
+
+fn main()
+    _ = slow_here()
+end
+// FILE: engine.nomi
+pub fn fast() -> Int
+    1
+end
+
+fn slow() -> Int
+    hidden()
+end
+
+private fn hidden() -> Int
+    1
+end
+
+struct Engine
+    n: Int
+end
+
+pub struct Gear
+    n: Int
+end
+
+type Speed Int end
+
+once limit = 1
+
+interface Loud
+    fn loud(x: self) -> Int
+end
+
+typealias Alias Int
+
+pub enum Kind
+    Small
+    Large
+end
+
+enum Tight
+    Loose
+    Taut
+end
+// FILE: facade.nomi
+pub import engine.{fast}
+
+=== a pub import of what is not public in other packages
+// FILE: main.nomi
+pub import hammer.{hit, strike, swing}
+pub import std::io.{print}
+import
+    hammer
+    std::iter.{Iter as Each}
+end
+pub import
+    hammer.{strike as again}
+    std::tasks.{Task}
+end
+
+fn main()
+    _ = hammer.hit()
+end
+// FILE: gear/nomi.toml
+[package]
+name = "hammer"
+// FILE: gear/hammer.nomi
+pub fn hit() -> Int
+    strike()
+end
+
+fn strike() -> Int
+    swing()
+end
+
+private fn swing() -> Int
+    1
+end
+// FILE: nomi.toml
+[package]
+name = "app"
+
+[dependencies]
+hammer = { dir = "gear" }
+
+=== a walk of tasks that nothing reads
+import std::io
+import std::tasks
+import std::tasks.{Task, Task as Job}
+
+struct Own
+    n: Int
+
+    fn map(xs: List<Int>, f: (Int) -> Int, max_running: Int) -> Int
+        Iter.sum(Iter.map(xs, f)) + max_running
+    end
+end
+
+fn doubled(xs: List<Int>) -> Iter<Int>
+    xs |> Task.map(fn n -> n * 2, max_running: 2)
+end
+
+fn dropped()
+    _ = [1, 2] |> Task.map(fn n -> n * 2, max_running: 2)
+    _ = Task.map([1, 2], fn n -> n * 2, max_running: 2)
+    _ = (Task.map([1, 2], fn n -> n * 2, max_running: 2))
+    _ = tasks.Task.map([1, 2], fn n -> n * 2, max_running: 2)
+    _ = [1] |> Job.map(fn n -> n, max_running: 1)
+    _ = [1] |> Task.map(fn n -> n, max_running: 1) |> Task.map(fn n -> n, max_running: 1)
+    _: Iter<Int> = [1] |> Task.map(fn n -> n, max_running: 1)
+    _ = [1] |> Task.map(fn n -> missing(n), max_running: 1)
+    _ = [1] |> Task.map(fn n -> n, max_running: "1")
+    _ = [1] |> Task.map(fn n -> n)
+    f = fn ->
+        _ = [1] |> Task.map(fn n -> n, max_running: 1)
+    end
+    f()
+end
+
+fn read()
+    [1, 2] |> Task.map(fn n -> n * 2, max_running: 2) |> Iter.run()
+    _ = doubled([3]) |> Iter.to_list()
+    _ = doubled([3])
+    _ = Iter.map([1], fn n -> [n] |> Task.map(fn x -> x, max_running: 1)) |> Iter.to_list()
+    _ = Task.map_ok([1], fn n -> if n > 0 then Ok(n) else Err("no"), max_running: 1)
+    _ = Own.map([1], fn n -> n, max_running: 1)
+    _ = [[1] |> Task.map(fn x -> x, max_running: 1)]
+    _named = [1] |> Task.map(fn x -> x, max_running: 1)
+    (_, a) = ([1] |> Task.map(fn x -> x, max_running: 1), 1)
+    io.print(a)
+end
+
+test "a walk in a test"
+    _ = [1] |> Task.map(fn n -> n, max_running: 1)
+    assert 1 == 1
+end
+
+fn last() -> Int
+    _ = [1] |> Task.map(fn n -> n, max_running: 1)
+    unknown
+end
+
+=== walks of tasks among the last errors of a file
+import std::tasks.Task
+
+fn main()
+    _ = [1] |> Task.map(fn n -> n, max_running: 1)
+    return
+end
+
+fn Bad(Name: Int) -> Int
+    x = None
+    Name
+end
+
+=== a walk of tasks that nothing reads in two bodies
+import std::tasks.Task
+
+struct Held
+    n: Int = 1
+
+    fn run(h: Held)
+        _ = [h.n] |> Task.map(fn n -> n, max_running: 1)
+    end
+end
+
+fn even?(n: Int) -> Int
+    _ = [n] |> Task.map(fn n -> n, max_running: 1)
+    _ = 1 + "a"
+    n
+end
+
+fn odd(n: Int) -> Bool
+    n == 1
+end

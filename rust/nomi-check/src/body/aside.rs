@@ -16,7 +16,7 @@ use crate::source::Extent;
 
 use super::block::ungrouped;
 use super::names::Found;
-use super::syntax::path_text;
+use super::syntax::{is_old, path_text};
 use super::{Checker, Old, Ty};
 
 /// A name and the fields read of it, `ada.address.geo`. Two equal ones read
@@ -78,6 +78,18 @@ impl<'a> Checker<'_, 'a> {
         let result = check(self);
         self.body.old = outer;
         result
+    }
+
+    /// Reports a `base` that is `old`, which a new value spreads by `..`
+    /// alone.
+    pub(super) fn spreads_old(&mut self, base: &Node) {
+        if !is_old(base) || self.body.old.is_none() || self.find("old").is_some() {
+            return;
+        }
+        let start = base.head.pos;
+        let end = start.right("old".len());
+        let bare = (start, end, String::new());
+        self.misshapen_fix(base, Misshapen::SpreadsOld, "Write `..`".into(), bare);
     }
 
     /// What the update `node` of `base` is an update of. A `base` that is

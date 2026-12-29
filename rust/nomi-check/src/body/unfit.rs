@@ -12,6 +12,7 @@ use crate::elaborate::{Step, StepKind};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::{article, Misfit};
+use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{LocalKind, Means, Shape};
 use crate::source::Extent;
@@ -20,7 +21,7 @@ use crate::unproven::Ruled;
 use crate::variance::Variance;
 
 use super::names::Found;
-use super::syntax::{argument, is_number, path_text};
+use super::syntax::{argument, is_number, is_old, path_text};
 use super::Checker;
 
 /// Where a value is that does not fit, and the value when what is said of it
@@ -786,6 +787,9 @@ impl<'a> Checker<'_, 'a> {
 
     /// Notes that `value` is what an update gives a field or a key.
     pub(super) fn updates_with(&mut self, value: &Node) {
+        if is_old(value) {
+            self.misshapen(value, Misshapen::KeepsOld);
+        }
         if let NodeKind::StructLit(x) = &value.kind {
             let plain = x.type_name.is_none() && x.spread.is_none();
             if plain && !x.fields.is_empty() {

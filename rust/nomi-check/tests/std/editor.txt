@@ -2,14 +2,14 @@
 106 means + for a name that Go omits
 166 means - and + for a label of a record
 237 means - at no name
-1691 means - for an import that leads nowhere
+1695 means - for an import that leads nowhere
 72 means - for the `self` of an import
 267 means - in a statement at file level
 50 means - in the rule of a type that is refused
 41 names + for a name that its scope binds again later
 3374 names + for the parameters of a type
 120 names + in a test above a declaration
-2089 names + in a type's rule
+2090 names + in a type's rule
 31 names - after the `end` of a lambda
 std__actors__host means std/actors/host.nomi:1400 + SymbolParam inbox std/actors/host.nomi:1400-1405
 std__actors__host means std/actors/host.nomi:2406 + SymbolParam inbox std/actors/host.nomi:2406-2411
@@ -1286,6 +1286,7 @@ go/vmhost__subtype_checks_test.go_345 means main.nomi:22 + SymbolType T main.nom
 go/vmhost__subtypes_test.go_160 means main.nomi:38 + SymbolType T main.nomi:31-32
 go/vmhost__subtypes_test.go_160 means main.nomi:78 + SymbolType T main.nomi:61-62
 go/vmhost__sweep_test.go_116 names main.nomi:1079 - acc@1050 x@1055
+go/vmhost__testdata__checkexport_programs.txt_walks_of_tasks_among_the_last_errors_of_a_file written main.nomi:130 + Option<Int>
 go/vmhost__testdata__checkexport_programs.txt_what_a_path_at_a_use_is_meant_to_reach means main.nomi:67 - SymbolDirectory std main.nomi:7-10
 go/vmhost__testdata__checkexport_programs.txt_what_a_path_at_a_use_is_meant_to_reach means main.nomi:217 - SymbolDirectory parts main.nomi:18-23
 go/vmhost__testdata__checkexport_programs.txt_what_a_path_at_a_use_is_meant_to_reach means main.nomi:330 - SymbolModule shapes main.nomi

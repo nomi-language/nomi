@@ -733,6 +733,20 @@ No crate has a place for the rest yet:
   itself. For a variant of any other enum that holds nothing the message is
   "variant A carries no data; use the bare pattern A", and it should be here
   too.
+- **An internal type is re-exported by a `self`.** `pub import engine.Tight.{self}`
+  of a `Tight` without `pub` has no error, where `pub import engine.{Tight}` is
+  refused: `reexport-not-public` looks at the names in the braces only. A `self`
+  after a type is re-exported as any item is, so it should be refused too.
+  (`nomi-check` copies it.)
+- **A file may import a name that another file only imports.** Where
+  `facade.nomi` has `import engine.{fast}`, `import facade.{fast}` is accepted.
+  An import binds its names in its own file, so it should be refused as a name
+  that `facade.nomi` does not have. (`nomi-check` copies it.) A `pub import` of
+  such a name is refused by both, as `reexport-not-public` by Go, and by
+  `nomi-check` as a name that the file does not export.
+- **`_ =` is what the error of an unread `Task.map` calls every binding,** and
+  `_unread = xs |> Task.map(f, max_running: 2)` has it too. It should name the
+  binding that is there. (`nomi-check` copies it.)
 
 ## Tasks (`nomi-vm`)
 

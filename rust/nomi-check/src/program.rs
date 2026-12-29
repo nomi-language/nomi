@@ -375,6 +375,10 @@ pub struct ModuleImport {
 pub struct ImportedName {
     pub name: Name,
     pub pos: Pos,
+    /// Where a name that the import lists is written, which is before its
+    /// alias. Absent for what stands for a file or for the type before the
+    /// list.
+    pub written: Option<Pos>,
     pub target: Target,
     pub visibility: Visibility,
 }

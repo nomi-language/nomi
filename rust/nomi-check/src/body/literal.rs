@@ -747,6 +747,7 @@ impl<'a> Checker<'_, 'a> {
     fn spread(&mut self, x: &'a ListLit, kind: Item) -> Ty {
         let mut joined: Ty = None;
         for spread in &x.spreads {
+            self.spreads_old(&spread.head);
             let ty = match joined.filter(|&x| !self.open(x)) {
                 Some(item) => {
                     let want = self.std(kind, &[item])?;
@@ -940,7 +941,10 @@ impl<'a> Checker<'_, 'a> {
     fn map_update(&mut self, x: &'a MapLit, asked: Option<(TypeId, TypeId)>) -> Ty {
         let asked = asked.filter(|x| !self.unsolved(Some(x.0)) && !self.unsolved(Some(x.1)));
         let mut have = asked;
+        // What stands before every spread has no old value.
+        let first = x.spreads.first().map_or(0, |x| x.at as usize);
         for spread in &x.spreads {
+            self.spreads_old(&spread.head);
             let want = match have {
                 Some((key, value)) if !self.open(key) && !self.open(value) => {
                     self.std(Item::Map, &[key, value])
@@ -954,11 +958,12 @@ impl<'a> Checker<'_, 'a> {
                 if let Some(ty) = ty {
                     self.not_spreadable(spread, Item::Map, ty);
                 }
-                let unknown = self.program().types.unknown();
-                for entry in &x.entries {
-                    let old = || Old::of(unknown, false, &entry.value);
-                    self.updating(old(), |c| c.expr(&entry.key));
-                    self.updating(old(), |c| c.expr(&entry.value));
+                for (i, entry) in x.entries.iter().enumerate() {
+                    self.expr(&entry.key);
+                    match i < first {
+                        true => self.expr(&entry.value),
+                        false => self.new_value(&entry.value),
+                    };
                 }
                 return None;
             };
@@ -996,20 +1001,26 @@ impl<'a> Checker<'_, 'a> {
         let (mut key, mut value) = have?;
         let mut keys = vec![(None, self.resolved(key))];
         let mut values = vec![(None, self.resolved(value))];
-        for entry in &x.entries {
+        for (i, entry) in x.entries.iter().enumerate() {
             key = match asked {
                 Some((key, _)) => self.entry_as(key, &entry.key),
                 None => self.entry(key, &entry.key, "map spread key type mismatch", &mut keys),
             };
-            self.updates_with(&entry.value);
-            let old = Old::of(value, true, &entry.value);
-            value = self.updating(old, |c| match asked {
+            let mut enter = |c: &mut Self| match asked {
                 Some((_, value)) => c.entry_as(value, &entry.value),
                 None => {
                     let what = "map spread value type mismatch";
                     c.entry(value, &entry.value, what, &mut values)
                 }
-            });
+            };
+            value = match i < first {
+                true => enter(self),
+                false => {
+                    self.updates_with(&entry.value);
+                    let old = Old::of(value, true, &entry.value);
+                    self.updating(old, enter)
+                }
+            };
         }
         if keys.len() > 1 || values.len() > 1 {
             key = self.narrow_literals(key, &keys);
