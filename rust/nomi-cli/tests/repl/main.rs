@@ -31,10 +31,13 @@ fn scripts() -> Vec<(&'static str, &'static str)> {
     all.map(|x| x.split_once('\n').unwrap_or((x, ""))).collect()
 }
 
+/// What went to each stream, in order.
+type Written = Vec<(Standard, Vec<u8>)>;
+
 /// What a session over `script` in the directory `at` says, as `TestReplExport`
 /// writes it.
 fn transcript(script: &str, at: &Path) -> String {
-    let said: Arc<Mutex<Vec<(Standard, Vec<u8>)>>> = Arc::default();
+    let said: Arc<Mutex<Written>> = Arc::default();
     let to = said.clone();
     let sink = move |on: Standard, octets: &[u8]| {
         let mut said = to.lock().expect("no writer panics");

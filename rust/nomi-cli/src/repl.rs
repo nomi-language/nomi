@@ -40,6 +40,6 @@ pub fn repl(args: &[String]) -> Ended {
         // reads ahead.
         lines(stdin().lock())(goes_on)
     });
-    say(Standard::Output, "");
+    say(Standard::Output, "exit\n");
     Ok(0)
 }
