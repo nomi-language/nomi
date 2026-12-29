@@ -416,6 +416,9 @@ impl Names {
                 _ if !x.is_name || !x.text.contains(&word) => {
                     "Go has a place that does not write the name"
                 }
+                _ if x.text.contains('.') => {
+                    "Go takes another part of a path or of a name with a dot"
+                }
                 _ if kind == "rename" => "Go writes the new name over an alias",
                 _ if is_led && x.text == word && mine.iter().any(is_asked) => {
                     "Go joins things that share a name"
