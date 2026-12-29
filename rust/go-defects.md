@@ -557,6 +557,11 @@ No crate has a place for the rest yet:
   that imports `Debug` gets `T: Debug`. `buildTypeParamsWithFA` looks the
   bound's name up in the file and leaves out one it does not find. The bound
   should not depend on the file's imports. (`nomi-check` copies it.)
+- **The name that an import lacks is said to be near one that the import
+  cannot name.** Go looks among every name in scope in the file, so `import
+  std::duration.{Nope}` answers "did you mean 'None'?", which the prelude has,
+  and a program is offered the name of a module that the file imports. The
+  names should be those that the file declares. (`nomi-check` copies it.)
 - **Of the types on a cycle, only one has the error.** For `type A B end` and
   `type B A end` it is `B`, the later. For aliases each one on the cycle has
   it. The two should agree. (`nomi-check` copies it.)

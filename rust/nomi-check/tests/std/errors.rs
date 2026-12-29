@@ -181,6 +181,35 @@ fn a_function_that_takes_too_much_has_one_error() {
 }
 
 #[test]
+fn a_misspelled_import_is_near_any_name_in_scope_there() {
+    let shapes = "pub struct Circle\nend\n";
+    let home = "import\n    shapes.Circle\n    std::json as jay\nend\n\n\
+                private struct Hidden\nend\n\npub fn one() -> Int\n    1\nend\n";
+    let cases = [
+        ("std::duration", "Nope", Some("None")),
+        ("std::duration", "Durration", Some("Duration")),
+        ("std::duration", "Orderign", None),
+        ("std::io", "prnt", Some("print")),
+        ("home", "Nope", Some("None")),
+        ("home", "Lisst", Some("List")),
+        ("home", "Circel", Some("Circle")),
+        ("home", "jey", Some("jay")),
+        ("home", "hoome", Some("home")),
+        ("home", "onne", Some("one")),
+        ("home", "Hiden", None),
+    ];
+    for (module, name, near) in cases {
+        let text = format!("import {module}.{{{name}}}\n");
+        // The file whose imports are bound last comes first.
+        let program = checked(&[("home", home), ("shapes", shapes)], &text);
+        let near = near.map(|x| format!("did you mean '{x}'?"));
+        let help = program.diagnostics.first().map(|x| x.help.clone());
+        let near = Some(Vec::from_iter(near));
+        assert_eq!(help, near, "{module}.{name}");
+    }
+}
+
+#[test]
 fn a_module_path_names_the_module_and_not_a_function_called_the_same() {
     let made = "pub struct Made\nend\n\npub fn made() -> Made\n    Made{}\nend\n";
     let text = "import box\n\nfn main()\n    _ = box::made.Made{}\nend\n";

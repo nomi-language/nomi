@@ -1221,3 +1221,10 @@ fn main()
     io.print("${Hashable.hash(Box{v: 1})}")
     dbg Short[1, 2, 3]
 end
+
+=== an import of a name that its file lacks and one in scope there is near
+import
+    std::duration.{Nope, Durration, Orderign}
+    std::io.{prnt}
+    std::iter.{Lisst}
+end
