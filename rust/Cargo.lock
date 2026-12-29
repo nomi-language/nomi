@@ -1062,6 +1062,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nomi-effects"
+version = "0.0.0"
+dependencies = [
+ "nomi-image",
+]
+
+[[package]]
 name = "nomi-format"
 version = "0.0.0"
 dependencies = [
