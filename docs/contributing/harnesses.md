@@ -1095,7 +1095,7 @@ What a code of a diagnostic means is in `rust/nomi-mcp/src/explanations.txt`,
 which has Go's texts (`internal/mcp/explain.go`). The export asks for each, so a
 text that only one of the two has is a difference. `every_code_is_explained`
 (`rust/nomi-mcp/tests/explanations.rs`) fails when the Rust checker or parser has
-a code with none.
+a code with none, but for the three of the hints that `nomi check --hints` adds.
 
 ### Cryptography and compression
 
