@@ -8,9 +8,11 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use nomi_check::arena::{DeclId, FileId};
+use nomi_check::arena::FileId;
 use nomi_check::program::{DeclKind, Means};
 use nomi_query::{self as query, Place};
+use nomi_syntax::ast::FuncDef;
+use nomi_syntax::shape::cast;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
@@ -27,21 +29,31 @@ pub fn prepare(at: &At) -> Value {
 }
 
 /// The function that the name at `at` stands for.
-fn named(at: &At) -> Option<DeclId> {
+fn named(at: &At) -> Option<Means> {
     let (program, sources) = (&at.view.program, &at.view.sources);
     let named = query::meaning_at(program, sources, at.file, at.pos)?;
     called(&at.view, (at.file, named.pos), named.means)
 }
 
-/// The function that `means` is at `place`.
-fn called(view: &View, place: Place, means: Means) -> Option<DeclId> {
-    let Means::Decl(decl) = means else {
-        return None;
-    };
-    let decl = runs(view, place, decl);
-    let of = &view.program.decls[decl];
-    let is_function = matches!(of.kind, DeclKind::Function | DeclKind::HostFunction);
-    (is_function && of.node.is_some()).then_some(decl)
+/// The function that `means` is at `place`. A value that is called and may be
+/// any function is none.
+fn called(view: &View, place: Place, means: Means) -> Option<Means> {
+    match means {
+        Means::Decl(decl) => {
+            let decl = runs(view, place, decl);
+            let of = &view.program.decls[decl];
+            let is_function = matches!(of.kind, DeclKind::Function | DeclKind::HostFunction);
+            (is_function && of.node.is_some()).then_some(Means::Decl(decl))
+        }
+        Means::Local(local) => {
+            let of = &view.program.locals[local];
+            let around = query::nodes_at(&view.sources[of.file], of.pos);
+            let is_it = |x: &query::Around| x.head.pos == of.pos;
+            let mut functions = around.iter().filter(|x| cast::<FuncDef>(x.shape).is_some());
+            functions.any(is_it).then_some(means)
+        }
+        _ => None,
+    }
 }
 
 /// The items of one answer, with the parts of each file that make them.
@@ -79,11 +91,24 @@ impl<'v> Items<'v> {
         all.find(is_in).cloned()
     }
 
-    fn of_function(&mut self, decl: DeclId) -> Option<Value> {
-        let of = &self.view.program.decls[decl];
-        let place = (of.file, of.pos);
-        let symbol = self.at(place)?;
-        self.item(of.file, &symbol)
+    fn of_function(&mut self, function: Means) -> Option<Value> {
+        let program = &self.view.program;
+        let (name, file, pos) = match function {
+            Means::Decl(x) => (
+                program.decls[x].name,
+                program.decls[x].file,
+                program.decls[x].pos,
+            ),
+            Means::Local(x) => (
+                program.locals[x].name,
+                program.locals[x].file,
+                program.locals[x].pos,
+            ),
+            _ => return None,
+        };
+        let symbol = self.at((file, pos));
+        let symbol = symbol.unwrap_or_else(|| Symbol::unlisted(program.text(name), pos));
+        self.item(file, &symbol)
     }
 
     fn item(&mut self, file: FileId, of: &Symbol) -> Option<Value> {
@@ -96,11 +121,11 @@ impl<'v> Items<'v> {
 /// The answer to `callHierarchy/incomingCalls` for the item at `at`. The calls
 /// are those of the project of the file at `path`, or those of that folder.
 pub fn incoming(reader: &Reader, at: &At, path: &Path) -> Value {
-    let Some(decl) = named(at) else {
+    let Some(function) = named(at) else {
         return Value::Null;
     };
     let mut out = BTreeMap::new();
-    for Mentions { view, of, found } in mentions(reader, at, path, Means::Decl(decl)) {
+    for Mentions { view, of, found } in mentions(reader, at, path, function) {
         let mut items = Items::new(&view);
         let places = found.iter().filter(|x| !x.defines).map(|x| x.place);
         for (file, pos) in places.filter(|x| query::is_callee(&view.sources, x.0, x.1)) {
@@ -137,20 +162,20 @@ pub fn outgoing(at: &At) -> Value {
         .filter(|(place, _)| place.0 == file && whole.start <= place.1 && place.1 < whole.end);
     let mut uses: Vec<(Pos, Means)> = uses.map(|(place, x)| (place.1, x.means)).collect();
     uses.sort_unstable_by_key(|x| x.0);
-    let mut out: Vec<(DeclId, Value, Vec<Value>)> = Vec::new();
+    let mut out: Vec<(Means, Value, Vec<Value>)> = Vec::new();
     for (pos, means) in uses {
         if !query::is_callee(&view.sources, file, pos) {
             continue;
         }
-        let Some(decl) = called(view, (file, pos), means) else {
+        let Some(function) = called(view, (file, pos), means) else {
             continue;
         };
         let spot: Spot = view.spot((file, pos), means);
         let range = items.written.range(spot).json();
-        if let Some(call) = out.iter_mut().find(|x| x.0 == decl) {
+        if let Some(call) = out.iter_mut().find(|x| x.0 == function) {
             call.2.push(range);
-        } else if let Some(item) = items.of_function(decl) {
-            out.push((decl, item, vec![range]));
+        } else if let Some(item) = items.of_function(function) {
+            out.push((function, item, vec![range]));
         }
     }
     let calls = out.into_iter();

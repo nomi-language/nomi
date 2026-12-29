@@ -20,6 +20,22 @@
 //! the text alone, and are always of the current one. A check takes a clone of
 //! std's parsed files, adds the program's, and starts from nothing else.
 //!
+//! What asks about a name reads a checked program, a [`view::View`]. The
+//! checker makes one at each check and never changes it. A request gets it
+//! from a [`reading::Reader`], which asks the checker on the channel that the
+//! edits go on, so the program has every edit that the client sent before the
+//! request. After [`server::Server::wait`] it takes the last program there is.
+//! That is of an earlier text, so a rename refuses it and asks to be sent
+//! again.
+//!
+//! # A name's places
+//!
+//! `nomi-query` says what a name stands for. [`references::mentions`] finds
+//! every place of that in the project, and references, highlights, renames and
+//! callers are made of it. A program does not reach every file of a project,
+//! so it reads one for each package, and knows a thing of one in another by
+//! where it is defined.
+//!
 //! # Places
 //!
 //! The syntax and the checker count bytes and the protocol UTF-16 units. Only
@@ -28,8 +44,11 @@
 //! # What it does not do yet
 //!
 //! It answers what [`server`] says when it starts and nothing else. A manifest
-//! or a catalog that is open and not saved is read from the disk. The settings
-//! of the inlay hints are kept, and no hint is made.
+//! or a catalog that is open and not saved is read from the disk, and an import
+//! finds no document that was never saved. The settings of the inlay hints are
+//! kept, and no hint is made. The label of a record's field is known at its own
+//! place alone: no declaration joins it to the others, so it has no references
+//! and a rename refuses it.
 
 pub mod calls;
 pub mod checker;

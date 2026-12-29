@@ -80,8 +80,9 @@ impl Reader {
     }
 
     /// The programs with every file of the project of the file at `path` that
-    /// may write `name`, or of all the projects in the folder there. It waits for them however long they take, since a
-    /// part of the project is no answer.
+    /// may write `name`, or of all the projects in the folder there. It waits
+    /// for them however long they take, since a part of the project is no
+    /// answer.
     pub fn project(&self, path: &Path, name: &str) -> Vec<Part> {
         if module_of(path).is_some() {
             let view = self.library.view();

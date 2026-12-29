@@ -2,6 +2,7 @@
 //! program, and why the ones that are not Go's are not.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
 
 use nomi_lsp::position::Lines;
 use nomi_lsp::uri;
@@ -108,18 +109,56 @@ impl Written {
     }
 }
 
+/// Why the items or the calls of an answer are others than Go's.
+fn known_of_calls(own: &Value, of_go: &Value) -> Option<String> {
+    let (own, of_go) = (own.as_array()?, of_go.as_array()?);
+    // An item alone is a call with no place.
+    let calls = |x: &[Value]| -> BTreeSet<(String, String)> {
+        let calls = x.iter().flat_map(|x| {
+            let calls = x["calls"].as_array().into_iter().flatten();
+            let calls = calls.filter_map(Value::as_str).map(str::to_string);
+            let calls: Vec<String> = calls.collect();
+            let of = x["at"].as_str().unwrap_or_default().to_string();
+            match calls.is_empty() {
+                true => vec![(of, String::new())],
+                false => calls.into_iter().map(|x| (of.clone(), x)).collect(),
+            }
+        });
+        calls.collect()
+    };
+    let start = |x: &str| x.split('-').next().unwrap_or_default().to_string();
+    let (mine, theirs) = (calls(own), calls(of_go));
+    let mut why = BTreeSet::new();
+    for (of, at) in theirs.difference(&mine) {
+        why.insert(match () {
+            _ if mine.iter().any(|x| x.0 == *of && start(&x.1) == start(at)) => {
+                "Go marks an alias with the length of the function's name"
+            }
+            _ if at.is_empty() && mine.len() == 1 => "Go leads to the import of a re-exported name",
+            _ if mine.iter().any(|x| x.1 == *at) => "Go leads to another function of the name",
+            // Go gives what it makes a line after every text's last.
+            _ if at.split(':').next()?.parse::<u32>().ok()? > 1 << 30 => {
+                "Go has the calls that a phrase compiles to"
+            }
+            _ => return None,
+        });
+    }
+    if mine
+        .difference(&theirs)
+        .any(|x| theirs.iter().all(|y| start(&x.1) != start(&y.1)))
+    {
+        why.insert("Go leaves out some of the calls");
+    }
+    let why: Vec<&str> = why.into_iter().collect();
+    (!why.is_empty()).then(|| why.join("; "))
+}
+
 impl Names {
     /// What a request of `kind` sends for `row`, and the document that the
     /// places of its answer are written from. None for a row about a manifest,
     /// which is no document of these requests.
     fn params(&self, kind: &str, row: &Value) -> Option<(String, Value)> {
-        let uri = |path: &str| {
-            let path = match path.strip_prefix("<std>/") {
-                Some(name) => self.repository.join("std").join(name),
-                None => self.root.join(path),
-            };
-            uri::of(&path)
-        };
+        let uri = |path: &str| uri::of(&self.path(path));
         if kind == "file_rename" {
             let files = row["files"].as_array().into_iter().flatten();
             let name = |x: &Value| uri(x.as_str().unwrap_or_default());
@@ -284,15 +323,18 @@ impl Names {
         own: &Value,
         of_go: &Value,
     ) -> Option<String> {
-        if matches!(
-            kind,
-            "file_rename" | "calls" | "incoming_calls" | "outgoing_calls"
-        ) {
-            return None;
+        if self.is_other_std() {
+            return Some("a text of std that is not the server's own has no program".into());
+        }
+        if kind == "file_rename" {
+            return self.known_of_files(own, of_go);
+        }
+        if kind.ends_with("calls") {
+            return known_of_calls(own, of_go);
         }
         let word = self.word(path, at);
         if own["error"].is_string() || of_go["error"].is_string() || kind == "prepare_rename" {
-            return refusal(own, of_go, word.as_deref());
+            return refusal(own, of_go, word.as_deref()).or_else(|| self.unsaved());
         }
         let read = |all: &Value| -> Option<Vec<Written>> {
             let mut all = all.as_array().into_iter().flatten();
@@ -321,7 +363,7 @@ impl Names {
             return Some("Go leads a place in an `Html` literal to what writes its slot".into());
         }
         if mine.is_empty() {
-            return None;
+            return self.unsaved();
         }
         let is_part = |x: &&Written| mine.iter().any(|y| y.meets(x) && y != *x);
         if kind != "rename" && of_gos.iter().any(|x| is_part(&x)) {
@@ -385,6 +427,42 @@ impl Names {
         }
         let why: Vec<&str> = why.into_iter().collect();
         (!why.is_empty()).then(|| why.join("; "))
+    }
+
+    /// Whether the document is a file of std with another text than on the
+    /// disk, which is the one that the server has built in.
+    fn is_other_std(&self) -> bool {
+        let path = self.path(&self.document);
+        let is_std = path.starts_with(self.repository.join("std"));
+        is_std && fs::read_to_string(path).is_ok_and(|x| x != *self.text(&self.document))
+    }
+
+    /// Whether the program may import a document that was never saved.
+    fn unsaved(&self) -> Option<String> {
+        let mut open = self.open.keys().filter(|x| **x != self.document);
+        let is_it = open.any(|x| !self.root.join(x).is_file());
+        is_it.then(|| "an import of a document that is on no disk".into())
+    }
+
+    /// Why the edits for a file's new name are others than Go's.
+    fn known_of_files(&self, own: &Value, of_go: &Value) -> Option<String> {
+        let (own, of_go) = (own.as_array()?, of_go.as_array()?);
+        let mut why = BTreeSet::new();
+        for edit in of_go.iter().filter(|x| !own.contains(x)) {
+            let place = self.read(&self.document, edit[0].as_str()?)?;
+            why.insert(match () {
+                _ if place.text.contains("::") || !place.is_name => {
+                    "Go writes the new name over a path that goes on below the file"
+                }
+                _ if place.file.starts_with('_') => "Go edits a folder that no other request reads",
+                _ => return None,
+            });
+        }
+        if own.iter().any(|x| !of_go.contains(x)) {
+            why.insert("Go leaves out some of the uses");
+        }
+        let why: Vec<&str> = why.into_iter().collect();
+        Some(why.join("; "))
     }
 
     /// The name at `at`, or None for a mark, a number or a keyword.

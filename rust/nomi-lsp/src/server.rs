@@ -516,9 +516,9 @@ impl Snapshot {
         let at = self.reader.at_place(&path, text, start)?;
         Some(match asked {
             Asked::IncomingCalls => {
-                // The calls of a function of std are the project's too.
-                let folder = self.folder.as_ref().filter(|x| !path.starts_with(x));
-                calls::incoming(&self.reader, &at, folder.unwrap_or(&path))
+                // A function of std or of another package is called here too.
+                let place = self.folder.as_ref().unwrap_or(&path);
+                calls::incoming(&self.reader, &at, place)
             }
             _ => calls::outgoing(&at),
         })

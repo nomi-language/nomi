@@ -21,7 +21,7 @@ use crate::position::{Lines, Range};
 use crate::uri;
 
 /// How many programs [`Views`] keeps. Each has a table of std's declarations,
-/// some 30 MB.
+/// some 10 MB.
 const KEPT: usize = 4;
 
 pub struct View {

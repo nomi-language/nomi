@@ -598,15 +598,25 @@ impl Names {
             return text.clone();
         }
         let read = |x: PathBuf| fs::read_to_string(x).unwrap_or_default();
-        let text: Rc<str> = match (self.open.get(path), path.strip_prefix("<std>/")) {
-            (Some(text), _) => text.as_str().into(),
-            (None, Some(name)) => read(self.repository.join("std").join(name)).into(),
-            (None, None) => read(self.root.join(path)).into(),
+        let text: Rc<str> = match self.open.get(path) {
+            Some(text) => text.as_str().into(),
+            None => read(self.path(path)).into(),
         };
         self.texts
             .borrow_mut()
             .insert(path.to_string(), text.clone());
         text
+    }
+
+    /// The file that the export calls `name`.
+    fn path(&self, name: &str) -> PathBuf {
+        if let Some(name) = name.strip_prefix("<std>/") {
+            return self.repository.join("std").join(name);
+        }
+        match name.strip_prefix("<root>/") {
+            Some(name) => self.repository.join(name),
+            None => self.root.join(name),
+        }
     }
 
     /// What the export calls the file at `uri`.

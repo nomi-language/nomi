@@ -85,13 +85,16 @@ pub fn outline(nodes: &[Node], lines: &Lines) -> Value {
 }
 
 /// What makes calls in a file: its functions, those of its types and its
-/// `impl`s, its tests and its `once` values.
+/// `impl`s, its phrases, its tests and its `once` values.
 pub fn callables(nodes: &[Node]) -> Vec<Symbol> {
     let mut out = Vec::new();
     for node in nodes {
         match &node.kind {
             NodeKind::FuncDef(_) | NodeKind::ExternFunc(_) | NodeKind::OnceBinding(_) => {
                 out.extend(symbol(node));
+            }
+            NodeKind::KeywordDecl(_) => {
+                out.extend(symbol(node).filter(|x| x.kind == Kind::Function));
             }
             NodeKind::ImplBlock(x) => out.extend(functions(&x.items)),
             NodeKind::StructDef(x) => out.extend(functions(&x.items)),
@@ -116,6 +119,12 @@ fn tests(mut of: Symbol, out: &mut Vec<Symbol>) {
 }
 
 impl Symbol {
+    /// A function that no outline has, as one in a body. Its name is all
+    /// that is said of it.
+    pub fn unlisted(name: &str, at: Pos) -> Symbol {
+        Symbol::new(Kind::Function, name, at, &Head::default())
+    }
+
     fn new(kind: Kind, name: &str, at: Pos, head: &Head) -> Symbol {
         let at = Span {
             start: at,
