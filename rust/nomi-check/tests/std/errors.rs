@@ -279,6 +279,45 @@ fn errors_in(body: &str) -> Vec<String> {
 }
 
 #[test]
+fn an_old_that_a_binding_is_named_too_is_refused_in_an_update_alone() {
+    let two = "`old` here could be the binding `old` or the value this field holds; rename the \
+               binding";
+    let refused = [
+        ("{..ada(), name: old + \"!\"}", 25),
+        ("Struct.update(ada(), {name: old + \"!\"})", 37),
+        ("{..ada(), home: {.., city: old + \"!\"}}", 36),
+        ("{..ada(), home: {..old, city: \"y\"}}", 28),
+        ("{..{\"a\" => \"b\"}, \"a\" => old + \"!\"}", 33),
+    ];
+    for (update, col) in refused {
+        let body = format!("    old = \"x\"\n    _ = {update}\n");
+        assert_eq!(errors_in(&body), [format!("2:{col} {two}")], "{update}");
+        let body = format!("    _ = {update}\n");
+        let own = match update.contains("..old") {
+            true => vec![format!(
+                "1:{col} `..old` is the value this field holds: write `..`"
+            )],
+            false if update.contains("=>") => {
+                vec![format!(
+                    "1:{col} a missing key leaves `old` no String to read"
+                )]
+            }
+            false => Vec::new(),
+        };
+        assert_eq!(errors_in(&body), own, "{update} with no binding");
+    }
+    let read = [
+        "Home{city: old}",
+        "{..ada(), name: \"y\"}",
+        "{\"b\" => old, ..{\"a\" => \"b\"}}",
+    ];
+    for value in read {
+        let body = format!("    old = \"x\"\n    _ = {value}\n    _ = old\n");
+        assert!(errors_in(&body).is_empty(), "{value}");
+    }
+}
+
+#[test]
 fn a_type_in_a_body_has_no_functions() {
     let body = "    struct Row\n        n: Int\n\n        fn read(r: Row) -> Int\n            \
                 missing\n        end\n    end\n\n    _ = Row{n: 1}.n\n    _ = Row.read(Row{n: 1})\n";

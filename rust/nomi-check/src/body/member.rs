@@ -20,7 +20,7 @@ use crate::unreached::{Holder, Unreached};
 use super::names::Found;
 use super::pattern::FieldType;
 use super::solve::Opening;
-use super::syntax::names_in;
+use super::syntax::{is_old, names_in};
 use super::{Checker, Frame, Ty};
 
 /// What a name written as an expression turned out to be.
@@ -198,7 +198,17 @@ impl<'a> Checker<'_, 'a> {
 
     fn name(&mut self, pos: Pos, name: &str, callee: bool) -> Reference {
         let found = self.find(name);
-        if name == "old" && self.body.old.is_some() && !matches!(found, Some(Found::Local(_))) {
+        if name == "old" && self.body.old.is_some() {
+            if let Some(found) = found {
+                self.two_olds(pos, found);
+                match found {
+                    Found::Module(_) => self.file_as_value(pos, name),
+                    // What is called is the binding.
+                    _ if callee => return self.named_by(pos, name, found, callee),
+                    _ => {}
+                }
+                return Reference::default();
+            }
             let old = self.body.old.as_ref().map(|x| (x.ty, x.missing));
             let ty = old.and_then(|x| self.if_known(x.0));
             if let (Some(ty), true) = (ty, old.is_some_and(|x| x.1)) {
@@ -215,46 +225,7 @@ impl<'a> Checker<'_, 'a> {
             };
         }
         match found {
-            Some(Found::Local(id)) => {
-                self.used(pos, Means::Local(id), None);
-                Reference {
-                    ty: self.local_type(id),
-                    ..Reference::default()
-                }
-            }
-            Some(Found::Decl(decl)) => {
-                if let Some(interface) = self.interface_of(decl).filter(|_| callee) {
-                    if let Some(own) = self.sibling(name) {
-                        return self.declaration(pos, own, callee);
-                    }
-                    if !self.ambiguous_sibling(pos, name) {
-                        self.bare_dispatch(pos, name, interface);
-                    }
-                    return Reference::default();
-                }
-                self.needs_enum(pos, decl, false);
-                self.declaration(pos, decl, callee)
-            }
-            // The placeholder is read as one in a file of its name too.
-            Some(Found::Module(_) | Found::Unresolved) if name == "todo" => Reference {
-                ty: self.never(),
-                ..Reference::default()
-            },
-            Some(Found::Module(file)) => {
-                self.used(pos, Means::Module(file), None);
-                self.file_as_value(pos, name);
-                Reference::default()
-            }
-            Some(Found::Directory(spelled)) => {
-                self.directory(pos, (name, spelled), true);
-                Reference::default()
-            }
-            Some(Found::Unresolved) => {
-                if self.import_of(name).is_some() {
-                    self.file_as_value(pos, name);
-                }
-                Reference::default()
-            }
+            Some(found) => self.named_by(pos, name, found, callee),
             None => {
                 if let Some(decl) = self.sibling(name) {
                     return self.declaration(pos, decl, callee);
@@ -273,6 +244,67 @@ impl<'a> Checker<'_, 'a> {
                 Reference::default()
             }
         }
+    }
+
+    /// What the name `name` stands for where it is bound to `found`.
+    fn named_by(&mut self, pos: Pos, name: &str, found: Found, callee: bool) -> Reference {
+        match found {
+            Found::Local(id) => {
+                self.used(pos, Means::Local(id), None);
+                Reference {
+                    ty: self.local_type(id),
+                    ..Reference::default()
+                }
+            }
+            Found::Decl(decl) => {
+                if let Some(interface) = self.interface_of(decl).filter(|_| callee) {
+                    if let Some(own) = self.sibling(name) {
+                        return self.declaration(pos, own, callee);
+                    }
+                    if !self.ambiguous_sibling(pos, name) {
+                        self.bare_dispatch(pos, name, interface);
+                    }
+                    return Reference::default();
+                }
+                self.needs_enum(pos, decl, false);
+                self.declaration(pos, decl, callee)
+            }
+            // The placeholder is read as one in a file of its name too.
+            Found::Module(_) | Found::Unresolved if name == "todo" => Reference {
+                ty: self.never(),
+                ..Reference::default()
+            },
+            Found::Module(file) => {
+                self.used(pos, Means::Module(file), None);
+                self.file_as_value(pos, name);
+                Reference::default()
+            }
+            Found::Directory(spelled) => {
+                self.directory(pos, (name, spelled), true);
+                Reference::default()
+            }
+            Found::Unresolved => {
+                if self.import_of(name).is_some() {
+                    self.file_as_value(pos, name);
+                }
+                Reference::default()
+            }
+        }
+    }
+
+    /// Reports an `old` in the new value of a field or a key, where `found`
+    /// has that name too.
+    fn two_olds(&mut self, pos: Pos, found: Found) {
+        let means = match found {
+            Found::Local(id) => Some(Means::Local(id)),
+            Found::Decl(id) => Some(Means::Decl(id)),
+            Found::Module(id) => Some(Means::Module(id)),
+            Found::Directory(_) | Found::Unresolved => None,
+        };
+        if let Some(means) = means {
+            self.used(pos, means, None);
+        }
+        self.misshapen(pos, Misshapen::TwoOlds);
     }
 
     fn file_as_value(&mut self, pos: Pos, name: &str) {
@@ -755,6 +787,10 @@ impl<'a> Checker<'_, 'a> {
         let pos = node.head.pos;
         match &node.kind {
             NodeKind::Ident(x) => match self.find(&x.name) {
+                Some(found) if self.body.old.is_some() && is_old(node) => {
+                    self.two_olds(pos, found);
+                    return Owner::Value(None);
+                }
                 Some(Found::Module(file)) => {
                     self.used(pos, Means::Module(file), None);
                     return Owner::Module(file);

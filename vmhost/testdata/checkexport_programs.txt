@@ -1672,3 +1672,213 @@ fn main()
     io.print("${Row{n: 1}.n}")
 end
 
+=== a name old where a field's new value says old
+struct Address
+    street: String
+    city: String
+end
+
+struct Person
+    name: String
+    visits: Int
+    address: Address
+    tags: List<String>
+end
+
+fn ada() -> Person
+    Person{name: "Ada", visits: 1, address: Address{street: "a", city: "b"}, tags: []}
+end
+
+fn take(p: Partial<Person>) -> Partial<Person>
+    p
+end
+
+fn by_binding()
+    old = "x"
+    _ = {..ada(), name: old + "!"}
+    _ = {..ada(), name: old}
+    _ = {..ada(), address: {.., city: old + "!"}, visits: 2}
+    _ = {..ada(), address: {..old, city: "x"}}
+    _ = {..ada(), address: {street: old, city: "x"}}
+    _ = {..ada(), title: old}
+    _ = {..nobody, name: old + "!"}
+    _ = {..ada(), tags: [..old, "x"]}
+    _ = Struct.update(ada(), {name: old + "!"})
+    _ = Struct.update(ada(), {name: old})
+    _ = ada() |> Struct.update({name: old + "!"})
+    _ = {..{"a" => 1}, "a" => old + 1}
+    _ = {..{"a" => [1]}, "a" => old + [1]}
+    _ = {..{"a" => {"b" => 1}}, "a" => {.., "b" => old}}
+    _ = {..ada(), name: old.trim}
+    _ = {..ada(), visits: old(1)}
+end
+
+fn by_function()
+    old = fn n: Int -> n
+    _ = {..ada(), visits: old(1)}
+    _ = {..ada(), visits: old("x")}
+    _ = {..ada(), visits: 1 |> old()}
+end
+
+fn without()
+    _ = {..ada(), name: old}
+    _ = {..ada(), name: (old)}
+    _ = {..ada(), address: {..old, city: "x"}}
+    _ = {..ada(), address: old}
+    _ = {..ada(), tags: [..old, "x"]}
+    _ = {..ada(), tags: ["y", ..old, "x"]}
+    _ = {..ada(), visits: old, name: "x"}
+    _ = Struct.update(ada(), {name: old, address: {..old, city: "x"}})
+    _ = {..{"a" => 1}, "a" => old}
+    _ = {..{"a" => [1]}, "a" => old}
+    _ = {..{"a" => [1]}, "a" => [..old, 2]}
+    _ = {..{"a" => {"b" => 1}}, "a" => {..old, "b" => 2}}
+    _ = {"b" => old, ..{"a" => 1}}
+    _ = {"b" => old, ..1}
+    _ = {..ada(), title: {..old, x: 1}}
+    _ = {..ada(), tags: same([..old, "x"])}
+    _ = {..ada(), tags: same(Set[..old]) |> Iter.to_list()}
+end
+
+fn same<T>(value: T) -> T
+    value
+end
+
+fn by_param(old: Person) -> Person
+    {..old, name: old.name + "!", visits: old.visits + 1}
+end
+
+fn by_lambda()
+    _ = {..ada(), name: Some("x") |> Option.map(fn old -> old) |> Option.with_default("")}
+    _ = {..ada(), visits: Iter.sum([1] |> Iter.map(fn old -> old + 1))}
+end
+
+fn by_pattern(p: Option<Int>)
+    case p
+        Some(old) ->
+            _ = {..ada(), visits: old + 1}
+        None ->
+            _ = {..ada(), visits: old + 1}
+    end
+    if p is Some(old) then
+        _ = {..ada(), visits: old}
+    end
+end
+
+fn elsewhere()
+    old = ada()
+    _ = {..old, name: "x"}
+    _ = Address{street: old.name, city: "x"}
+    _ = {street: old.name, city: "x"}
+    _ = take({name: old.name + "!"})
+    _ = {"b" => old.name, ..{"a" => "b"}}
+    _ = old.name
+    _ = Struct.update(old, {visits: 2})
+end
+
+fn after()
+    _ = {..ada(), name: old + "!"}
+    old = 1
+    _ = old
+end
+
+=== a function old where a field's new value says old
+struct Counter
+    n: Int
+end
+
+fn old(n: Int) -> Int
+    n
+end
+
+fn main()
+    c = Counter{n: 1}
+    _ = {..c, n: old + 1}
+    _ = {..c, n: old(1)}
+    _ = {..c, n: old(old)}
+    _ = {..c, n: old("x")}
+    _ = {..c, n: old(1, 2)}
+    _ = {..c, n: old(1) + "x"}
+    _ = {..c, n: [1] |> Iter.map(old) |> Iter.sum()}
+    _ = {..c, n: 1 |> old()}
+    _ = old(1)
+    _ = {..{"a" => 1}, "b" => old(1)}
+end
+
+=== a once old where a field's new value says old
+struct Counter
+    n: Int
+end
+
+once old = 1
+
+fn main()
+    c = Counter{n: old}
+    _ = {..c, n: old + 1}
+    _ = {..c, n: old(1)}
+    _ = {..c, n: old}
+end
+
+=== an import old where a field's new value says old
+// FILE: main.nomi
+import old
+import counts.{one as old_one, Counter}
+
+fn main()
+    c = Counter{n: old.two()}
+    _ = {..c, n: old + 1}
+    _ = {..c, n: old.two()}
+    _ = {..c, n: old}
+    _ = {..c, n: old()}
+    _ = {..c, n: Int.max(old, 1)}
+    _ = {..c, n: old_one()}
+end
+// FILE: old.nomi
+pub fn two() -> Int
+    2
+end
+// FILE: counts.nomi
+pub struct Counter
+    n: Int
+
+    fn old(c: Counter) -> Int
+        c.n
+    end
+
+    pub fn next(c: Counter) -> Counter
+        {..c, n: old + 1}
+    end
+
+    pub fn again(c: Counter) -> Counter
+        {..c, n: old(c) + 1}
+    end
+end
+
+pub fn one() -> Int
+    1
+end
+
+=== an old in an update that nothing is known of
+struct Person
+    name: String
+end
+
+fn ada() -> Person
+    Person{name: "Ada"}
+end
+
+fn lacks()
+    _ = {..ada(), title: String.trim(old)}
+    _ = {..ada(), title: old}
+    _ = {..nobody, name: String.trim(old)}
+    _ = {..1, name: old + "!"}
+    _ = Struct.update(ada(), {title: String.trim(old)})
+    _ = Struct.update(nobody, {name: String.trim(old)})
+end
+
+fn unknown_base(r: Missing, m: Missing) -> Int
+    _ = {..r, name: Some(old) |> Option.with_default("")}
+    _ = {..m, "a" => old + 1}
+    1
+end
+

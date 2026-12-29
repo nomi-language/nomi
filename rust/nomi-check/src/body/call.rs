@@ -32,8 +32,8 @@ use super::member::Owner;
 use super::select::site_of;
 use super::solve::Opening;
 use super::syntax::{
-    argument, holds_number, holds_unnamed, is_collection_name, is_lambda, needs_type, starts_at,
-    tail_needs_type, takes_nothing, takes_params, Unnamed,
+    argument, holds_number, holds_unnamed, is_collection_name, is_lambda, is_old, needs_type,
+    starts_at, tail_needs_type, takes_nothing, takes_params, Unnamed,
 };
 use super::{Checker, Ty};
 use crate::related::Beside;
@@ -175,7 +175,9 @@ impl<'a> Checker<'_, 'a> {
             return Ok(callee);
         }
         let reported = self.program().diagnostics.len() > before;
-        Err((!reported).then_some(func))
+        // An `old` with two meanings is called as the binding.
+        let is_bound = self.body.old.is_some() && is_old(func);
+        Err((is_bound || !reported).then_some(func))
     }
 
     /// What is known of the parameters of `func`, which names no function.

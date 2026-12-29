@@ -15,6 +15,11 @@ pub(crate) use crate::source::starts_at;
 
 use super::block::{tail, ungrouped};
 
+/// Whether `node` is the name that an update's new value reads the old one by.
+pub(super) fn is_old(node: &Node) -> bool {
+    matches!(&node.kind, NodeKind::Ident(x) if &*x.name == "old")
+}
+
 /// The expressions right below `node` that are evaluated whenever it is. A
 /// branch, a lambda's body and the right side of an `and` are not.
 pub(crate) fn operands(node: &Node) -> Vec<&Node> {

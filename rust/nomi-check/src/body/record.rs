@@ -454,7 +454,10 @@ impl<'a> Checker<'_, 'a> {
         for written in &x.fields {
             let name = self.intern(&written.name);
             let Some(field) = declared.iter().find(|x| x.name == name).copied() else {
-                self.expr(&written.value);
+                match patch {
+                    Some(_) => self.new_value(&written.value),
+                    None => self.expr(&written.value),
+                };
                 let owner = self.shown(of);
                 self.problem(written.pos, Problem::NoLiteralField { owner, name });
                 continue;
@@ -507,15 +510,21 @@ impl<'a> Checker<'_, 'a> {
 
     /// Checks the values of an update whose fields are not to be known.
     fn updating_all(&mut self, x: &'a StructLit) {
-        let unknown = self.program().types.unknown();
         for written in &x.fields {
-            let old = Old::of(unknown, false, &written.value);
-            self.updating(old, |c| c.expr(&written.value));
+            self.new_value(&written.value);
         }
+    }
+
+    /// Checks the new value of a field or a key whose old one nothing is known
+    /// of.
+    pub(super) fn new_value(&mut self, value: &'a Node) -> Ty {
+        let old = Old::of(self.program().types.unknown(), false, value);
+        self.updating(old, |c| c.expr(value))
     }
 
     /// `{..base, x: 1}`, which is what its base is. A value may read `old`.
     fn update(&mut self, node: &'a Node, x: &'a StructLit, base: &'a Node) -> Ty {
+        self.spreads_old(base);
         let path = self.updated(node, x.spread_pos, base);
         let ty = self.expr(base);
         let whole = ty.map(|ty| self.base(ty));
@@ -572,7 +581,7 @@ impl<'a> Checker<'_, 'a> {
         for written in &x.fields {
             let name = self.intern(&written.name);
             let Some(field) = fields.iter().find(|x| x.name == name).copied() else {
-                self.expr(&written.value);
+                self.new_value(&written.value);
                 let owner = shown.clone();
                 self.problem(written.pos, Problem::NoLiteralField { owner, name });
                 continue;

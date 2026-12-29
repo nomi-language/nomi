@@ -317,6 +317,7 @@ use nomi_syntax::token::Pos;
 use diagnostic::{Diagnostic, Problem};
 use mispattern::Mispattern;
 use table::HashMap;
+use unreached::Unreached;
 
 /// Runs every stage over `sources`.
 pub fn check(sources: &source::Sources) -> program::Program {
@@ -505,6 +506,8 @@ impl Found {
             let mut idle = Vec::new();
             for x in std::mem::take(&mut of.bodies) {
                 match x.problem {
+                    // A file read as a value is found where it is read.
+                    Problem::Unreached(Unreached::File { .. }) => later.push(x),
                     // A tag and a pattern's names are looked at first.
                     Problem::NoLiteralTag { .. }
                     | Problem::TagIsBinding { .. }
