@@ -93,7 +93,11 @@ impl<'a> Place<'a> {
             line,
             at,
             start,
-            key: body.iter().filter_map(holds).last().unwrap_or_default(),
+            key: body
+                .iter()
+                .filter_map(holds)
+                .next_back()
+                .unwrap_or_default(),
             table,
         })
     }
