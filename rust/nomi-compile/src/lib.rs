@@ -20,6 +20,8 @@
 //!
 //! [`expression`] compiles what a debugger evaluates where a program stands.
 //!
+//! [`repl`] is a session of inputs, each compiled beside the ones before it.
+//!
 //! [`effects`] walks the image for the effects that the program can have, and
 //! holds it to its `nomi.toml`'s lists.
 //!
@@ -41,6 +43,7 @@ mod literals;
 pub mod load;
 mod reader;
 pub mod records;
+pub mod repl;
 mod sites;
 pub mod std;
 mod syntax;

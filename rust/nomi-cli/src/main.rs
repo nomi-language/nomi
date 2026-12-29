@@ -18,6 +18,7 @@ use std::process::ExitCode;
 mod cache;
 mod machine;
 mod packages;
+mod repl;
 mod start;
 mod types;
 mod version;
@@ -178,6 +179,14 @@ const COMMANDS: &[Command] = &[
         takes: Takes::Words,
         run: terminal,
     },
+    // Go has it with no word at all.
+    Command {
+        name: "repl",
+        aliases: &[],
+        usage: repl::USAGE,
+        takes: Takes::Words,
+        run: repl::repl,
+    },
     Command {
         name: "version",
         aliases: &["--version"],
@@ -251,7 +260,7 @@ fn main() -> ExitCode {
 /// the status to exit with.
 fn command(args: &[String]) -> Ended {
     let Some((name, args)) = args.split_first() else {
-        return Err(refused("nomi", "the REPL"));
+        return repl::repl(&[]);
     };
     if let Some(command) = find(name) {
         let own = match command.takes {

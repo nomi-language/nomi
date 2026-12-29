@@ -1,0 +1,1 @@
+# The scripts whose transcripts are not Go's, each with the reason.
