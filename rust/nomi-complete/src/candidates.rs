@@ -7,9 +7,10 @@ use nomi_syntax::parser::parse_resilient;
 
 use crate::keywords::{EXPRESSION, STATEMENT, TOP_LEVEL};
 use crate::literals::body_at;
-use crate::place::{self, Kind, Word};
+use crate::place::{self, Kind, Place, Word};
 use crate::request::{Candidate, Request};
 use crate::text::{self, Offsets};
+use crate::stubs;
 use crate::{Asked, Completion, ItemKind};
 
 /// What can stand at the cursor, or None where nothing is to be offered: in a
@@ -29,6 +30,16 @@ pub fn complete(asked: &Asked) -> Option<Completion> {
     let body = body_at(asked.text, at);
     if body.is_none() && matches!(trigger, "\"" | "`") {
         return None;
+    }
+    if body.is_none() {
+        if let Some((site, word)) = stubs::site(asked.text, word) {
+            let place = Place {
+                kind: Kind::Impl(site),
+                hit: None,
+                param: None,
+            };
+            return Request::new(asked, word, place).answer(trigger);
+        }
     }
     let parsed = place::parse(asked.text, word, true);
     let request = Request::new(asked, word, place::place(&parsed, asked.text, word));
@@ -159,6 +170,7 @@ impl<'a> Request<'a> {
             Kind::Group(has) => out = self.group_lines(has),
             Kind::Path(path) => out = self.path_segments(path),
             Kind::DeriveInterface(of) => out = self.derivable(&self.nodes(), *of),
+            Kind::Impl(site) => out = self.stubs(site),
             Kind::DeriveType(of) => out = self.derive_types(&self.nodes(), of),
         }
         out

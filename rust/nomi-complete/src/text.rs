@@ -27,13 +27,6 @@ impl Offsets {
     pub fn line_start(&self, offset: usize) -> usize {
         self.0[self.0.partition_point(|&x| x <= offset).max(1) - 1]
     }
-
-    /// Where the line after the one of `offset` starts.
-    pub fn next_line(&self, offset: usize) -> Option<usize> {
-        self.0
-            .get(self.0.partition_point(|&x| x <= offset).max(1))
-            .copied()
-    }
 }
 
 pub(crate) fn is_word(byte: u8) -> bool {

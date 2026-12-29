@@ -47,6 +47,14 @@
 //! `nomi-hover` has the text of both, from the same checked program, and
 //! [`hover`] gives it a range.
 //!
+//! # Completion
+//!
+//! `nomi-complete` has the items. They are of the document's current text with
+//! the names and the types of the last checked program, so a completion is
+//! right while the text does not parse. [`completion`] writes the items, and
+//! keeps the documentation of the last list for `completionItem/resolve`.
+//! [`import_edit`] has the edit that adds an import.
+//!
 //! # Places
 //!
 //! The syntax and the checker count bytes and the protocol UTF-16 units. Only
@@ -68,12 +76,14 @@
 
 pub mod calls;
 pub mod checker;
+pub mod completion;
 pub mod definition;
 pub mod diagnostics;
 pub mod document;
 pub mod file_rename;
 pub mod hover;
 pub mod implementation;
+pub mod import_edit;
 pub mod index;
 pub mod lenses;
 pub mod library;

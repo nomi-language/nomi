@@ -73,7 +73,7 @@ fn pascal_case(name: &str) -> String {
 }
 
 /// `user_id` for `UserId`. A run of capitals is one word: `http_client`.
-fn snake_case(name: &str) -> String {
+pub(crate) fn snake_case(name: &str) -> String {
     let bytes = name.as_bytes();
     let mut out = String::new();
     for (i, c) in name.char_indices() {

@@ -4,12 +4,12 @@
 use nomi_check::arena::FileId;
 use nomi_check::program::Means;
 use nomi_syntax::ast::{
-    FilePath, ImplBlock, ImplConformance, ImportStmt, Node, NodeKind, TypeExpr, TypeKind,
-    VariantKind, Visibility,
+    FilePath, ImplBlock, ImplConformance, ImportStmt, Node, NodeKind, TypeExpr, VariantKind, Visibility,
 };
 
 use crate::place::SENTINEL;
 use crate::request::{Candidate, Request};
+use crate::stubs::base;
 use crate::{Import, ItemKind};
 
 /// A file that an import can name.
@@ -250,7 +250,7 @@ impl<'a> Request<'a> {
     /// The interfaces that a `derive` can write, for its type when it has one:
     /// without those that the type has already, or that its shape cannot take.
     pub fn derivable(&self, nodes: &[Node], of: Option<&ImplConformance>) -> Vec<Candidate> {
-        let receiver = of.and_then(|x| x.receiver.as_deref()).map(base);
+        let receiver = of.and_then(|x| x.receiver.as_deref()).and_then(base);
         let has = self.derived(nodes);
         let decl = receiver.and_then(|x| nodes.iter().find(|y| type_name(y) == Some(x)));
         let mut out = Vec::new();
@@ -287,7 +287,7 @@ impl<'a> Request<'a> {
 
     /// The types of the file that a `derive` of its interface can name.
     pub fn derive_types(&self, nodes: &[Node], of: &ImplConformance) -> Vec<Candidate> {
-        let interface = of.interface.as_deref().map(base).unwrap_or_default();
+        let interface = of.interface.as_deref().and_then(base).unwrap_or_default();
         let has = self.derived(nodes);
         let mut out: Vec<Candidate> = Vec::new();
         for (i, node) in nodes.iter().enumerate() {
@@ -343,8 +343,8 @@ impl<'a> Request<'a> {
                 }
                 _ => continue,
             };
-            if let Some(receiver) = receiver {
-                out.extend(interfaces.iter().map(|x| (base(receiver), base(x))));
+            if let Some(receiver) = receiver.as_deref().and_then(base) {
+                out.extend(interfaces.iter().filter_map(|x| Some((receiver, base(x)?))));
             }
         }
         out
@@ -356,16 +356,6 @@ fn name_of(node: &Node) -> &str {
     match &node.kind {
         NodeKind::Ident(x) => &x.name,
         NodeKind::TypeIdent(x) => &x.name,
-        _ => "",
-    }
-}
-
-/// The name of a type without its module and its arguments.
-fn base(of: &TypeExpr) -> &str {
-    match &of.kind {
-        TypeKind::SimpleType(x) => &x.name,
-        TypeKind::GenericType(x) => &x.name,
-        TypeKind::QualifiedType(x) => base(&x.member),
         _ => "",
     }
 }

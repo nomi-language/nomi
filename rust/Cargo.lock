@@ -1176,6 +1176,7 @@ version = "0.0.0"
 dependencies = [
  "nomi-check",
  "nomi-compile",
+ "nomi-complete",
  "nomi-crypto",
  "nomi-format",
  "nomi-hover",

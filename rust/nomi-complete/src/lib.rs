@@ -21,7 +21,7 @@
 //! - `place` says what the position is, a `place::Kind`.
 //! - `candidates` asks, for that kind, the parts that know what can stand
 //!   there: `names`, `fields`, `pipe`, `arguments`, `imports`, `keywords`,
-//!   `build` and `params`.
+//!   `build`, `params` and `stubs`.
 //! - `types` has the type of an expression in the new tree, from what the
 //!   checker recorded at the same place, or from the names in it, and the type
 //!   that the place expects.
@@ -48,6 +48,7 @@ mod place;
 mod positions;
 mod rank;
 mod request;
+mod stubs;
 mod text;
 mod types;
 

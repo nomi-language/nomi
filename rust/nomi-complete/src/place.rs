@@ -17,6 +17,7 @@ use nomi_syntax::shape::{cast, Field, Shape, View};
 use nomi_syntax::token::{Token, TokenKind as T};
 
 use crate::bodies::Bodies;
+use crate::stubs::Site;
 use crate::text;
 
 /// The word at the cursor of the text that is parsed again.
@@ -149,6 +150,8 @@ pub(crate) enum Kind<'t> {
     Path(Vec<String>),
     DeriveInterface(Option<&'t ImplConformance>),
     DeriveType(&'t ImplConformance),
+    /// A declaration in the body of an `impl`.
+    Impl(Site),
 }
 
 pub(crate) struct Place<'t> {
@@ -641,6 +644,7 @@ mod tests {
             Kind::Path(path) => format!("path {}", path.join("/")),
             Kind::DeriveInterface(of) => format!("derive {}", of.is_some()),
             Kind::DeriveType(_) => "derive for".into(),
+            Kind::Impl(_) => "impl".into(),
         }
     }
 
