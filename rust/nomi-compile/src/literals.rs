@@ -105,13 +105,7 @@ pub(crate) fn check(world: &World<'_>, made: &Made, setting: Setting<'_>) -> Vec
         rules.flat_map(|x| x.1.iter().copied()).collect::<Vec<_>>()
     };
     let sites: Vec<u32> = sites.chain(rules).collect();
-    let mut pass = Pass {
-        world,
-        setting,
-        run: None,
-        barred: HashMap::new(),
-        rules: Vec::new(),
-    };
+    let mut pass = Pass::new(world, setting);
     let mut out = Vec::new();
     if !own.is_empty() || !sites.is_empty() {
         let list: Vec<Literal> = own.iter().map(|x| x.1.clone()).collect();
@@ -139,6 +133,24 @@ pub(crate) fn check(world: &World<'_>, made: &Made, setting: Setting<'_>) -> Vec
     }
     out.extend(pass.currency_calls(&files));
     out
+}
+
+/// The app field `name` after the type that declares it.
+pub(crate) fn app_field(p: &Program, name: &str) -> String {
+    let has = |decl: &&DeclId| match p.type_decl(**decl).map(|x| &x.shape) {
+        Some(Shape::Struct { fields, .. }) => fields.iter().any(|x| p.text(x.name) == name),
+        _ => false,
+    };
+    match p.apps.iter().filter(has).min_by_key(|x| x.index()) {
+        Some(&app) => format!("{}.{name}", p.text(p.decls[app].name)),
+        None => name.to_string(),
+    }
+}
+
+/// The hints of the calls of `Currency.custom` in the program's first file
+/// that name a currency its package lists.
+pub(crate) fn currency_hints(world: &World<'_>, setting: Setting<'_>) -> Vec<Report> {
+    Pass::new(world, setting).currency_hints(world.entry_file())
 }
 
 /// Reads the locale data that the program carries.
@@ -210,6 +222,18 @@ impl Barred {
         match self.by {
             By::Seed => (SEEDED, Some(SEEDED_HINT.into())),
             _ => (code, hint),
+        }
+    }
+}
+
+impl<'p, 'a> Pass<'p, 'a> {
+    fn new(world: &'p World<'a>, setting: Setting<'p>) -> Pass<'p, 'a> {
+        Pass {
+            world,
+            setting,
+            run: None,
+            barred: HashMap::new(),
+            rules: Vec::new(),
         }
     }
 }
@@ -301,15 +325,7 @@ impl Pass<'_, '_> {
 
     /// An app field after the type that declares it.
     fn app_field(&self, name: &str) -> String {
-        let p = self.world.program.borrow();
-        let has = |decl: &&DeclId| match p.type_decl(**decl).map(|x| &x.shape) {
-            Some(Shape::Struct { fields, .. }) => fields.iter().any(|x| p.text(x.name) == name),
-            _ => false,
-        };
-        match p.apps.iter().filter(has).min_by_key(|x| x.index()) {
-            Some(&app) => format!("{}.{name}", p.text(p.decls[app].name)),
-            None => name.to_string(),
-        }
+        app_field(&self.world.program.borrow(), name)
     }
 
     /// What reads the text of `x`, called.

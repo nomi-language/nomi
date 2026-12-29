@@ -1,8 +1,9 @@
 //! The colors of names, which an editor paints over those of its grammar.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
-use nomi_query::{tokens, TokenKind};
+use nomi_effects::Mark;
+use nomi_query::{tokens, Token, TokenKind};
 use nomi_syntax::ast::{AttachedTest, Node, NodeKind};
 use nomi_syntax::shape::{cast, Shape, View as Field};
 use nomi_syntax::token::Pos;
@@ -31,11 +32,12 @@ const TYPES: [&str; 15] = [
     "string",
 ];
 
-/// The modifiers, each a bit of an answer. No token has `effect` yet: it marks
-/// a call that can act, which takes the lowered program.
+/// The modifiers, each a bit of an answer. A name has `effect` when the lowered
+/// program says that what it calls, or the function it declares, can act.
 const MODIFIERS: [&str; 3] = ["readonly", "attachedTest", "effect"];
 const READONLY: u32 = 1;
 const ATTACHED_TEST: u32 = 1 << 1;
+const EFFECT: u32 = 1 << 2;
 
 /// What the server says of its tokens when it starts.
 pub fn provider() -> Value {
@@ -64,8 +66,22 @@ fn type_of(kind: TokenKind) -> &'static str {
 }
 
 /// The answer to `textDocument/semanticTokens/full`: five numbers for each
-/// token, the first two from the start of the one before it.
-pub fn semantic_tokens(at: &At) -> Value {
+/// token, the first two from the start of the one before it. `marks` is what is
+/// known of the effects in the file.
+pub fn semantic_tokens(at: &At, marks: &[Mark]) -> Value {
+    // What acts, by where it ends: the last name of what is called has the
+    // modifier.
+    let mut acting: HashMap<_, Vec<_>> = HashMap::new();
+    for mark in marks.iter().filter(|x| x.acts) {
+        let start = (mark.at.line, mark.at.col);
+        acting.entry(mark.end).or_default().push(start);
+    }
+    let acts = |token: &Token| {
+        let (line, col) = (token.pos.line as i32, token.pos.col as i32);
+        let from = |end: i32| acting.get(&(line, end)).into_iter().flatten();
+        let end = col + token.len as i32;
+        from(end).any(|x| *x <= (line, col)) || from(col).any(|x| *x == (line, col))
+    };
     let (program, sources) = (&at.view.program, &at.view.sources);
     let lines = Lines::new(at.view.text(at.file));
     let tested = tested_lines(&sources[at.file].tree);
@@ -82,6 +98,9 @@ pub fn semantic_tokens(at: &At) -> Value {
         }
         if tested.contains(&token.pos.line) {
             modifiers |= ATTACHED_TEST;
+        }
+        if acts(&token) {
+            modifiers |= EFFECT;
         }
         let from = match start.line == before.line {
             true => before.character,

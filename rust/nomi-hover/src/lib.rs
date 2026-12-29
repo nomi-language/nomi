@@ -40,8 +40,10 @@
 //!
 //! # What it does not say
 //!
-//! A hover has no line for the effects of a function, and none for the value
-//! of a literal that only running code finds. Both need the lowered program.
+//! A hover has no line for the effects of a call or a function, which take the
+//! lowered program: `nomi_effects::Program::marks` has them, and the language
+//! server adds them. It has none for the value of a literal that only running
+//! code finds.
 //! It does not say what a conversion costs, which the checker does not record.
 //!
 //! The Go code (`internal/hoverdoc`) is the specification of the text.

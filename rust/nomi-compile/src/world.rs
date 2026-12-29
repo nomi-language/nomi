@@ -8,6 +8,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use nomi_build::body::{Body, Embedded, Site};
@@ -34,6 +35,9 @@ mod declare;
 
 pub use declare::signature;
 
+/// Some lines of a file.
+pub type Lines = (arena::FileId, RangeInclusive<u32>);
+
 /// Where a declaration's text is, of either kind of table.
 type Key = (arena::FileId, NodeId);
 
@@ -53,6 +57,9 @@ pub struct World<'a> {
     /// The files whose declarations the image holds whether or not anything
     /// calls them.
     own: Vec<arena::FileId>,
+    /// The declarations and the tests that are not lowered, each by its file
+    /// and its lines.
+    left_out: Vec<Lines>,
     index: Index<'a>,
     /// What each of the checker's types is here.
     types: RefCell<HashMap<arena::TypeId, Ty>>,
@@ -96,9 +103,22 @@ impl<'a> World<'a> {
     /// the directory its imports are found from.
     pub fn new(
         sources: &'a Sources,
+        program: Program,
+        name: &dyn Fn(arena::FileId) -> String,
+        root: &str,
+    ) -> Result<World<'a>> {
+        World::of_part(sources, program, name, root, None, Vec::new())
+    }
+
+    /// [`World::new`] of the files `own` alone, without what `left_out` has.
+    /// Whoever calls a function that is not there finds a gap.
+    pub fn of_part(
+        sources: &'a Sources,
         mut program: Program,
         name: &dyn Fn(arena::FileId) -> String,
         root: &str,
+        own: Option<Vec<arena::FileId>>,
+        left_out: Vec<Lines>,
     ) -> Result<World<'a>> {
         let Some(entry) = sources.entry else {
             return gap("a program with no file to start in");
@@ -112,13 +132,14 @@ impl<'a> World<'a> {
             entry,
             root: root.into(),
             own: Vec::new(),
+            left_out,
             index: Index::default(),
             types: RefCell::default(),
             tests: Vec::new(),
             startups: Vec::new(),
             sites: Sites::default(),
         };
-        world.own = world.own_files();
+        world.own = own.unwrap_or_else(|| world.own_files());
         for file in sources.ids() {
             let source = &sources[file];
             let std = &*source.package == "std";
@@ -300,6 +321,11 @@ impl<'a> World<'a> {
 
     pub fn entry_file(&self) -> arena::FileId {
         self.entry
+    }
+
+    fn is_left_out(&self, file: arena::FileId, line: u32) -> bool {
+        let mut all = self.left_out.iter();
+        all.any(|x| x.0 == file && x.1.contains(&line))
     }
 
     pub fn is_own(&self, file: arena::FileId) -> bool {

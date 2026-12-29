@@ -1187,6 +1187,7 @@ dependencies = [
  "nomi-compile",
  "nomi-complete",
  "nomi-crypto",
+ "nomi-effects",
  "nomi-format",
  "nomi-hover",
  "nomi-phrase",

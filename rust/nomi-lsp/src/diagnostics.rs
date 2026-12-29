@@ -1,11 +1,14 @@
 //! What is wrong with a file, as the protocol writes it.
 
 use std::cell::OnceCell;
+use std::fs;
+use std::path::Path;
 
 use nomi_check::arena::FileId;
 use nomi_check::aside::Aside;
 use nomi_check::diagnostic::{Diagnostic, Problem, Severity};
 use nomi_check::lack::Lack;
+use nomi_check::render::{Place, Report};
 use nomi_check::rules::onces::Cyclic;
 use nomi_check::rules::unused::Unused;
 use nomi_syntax::diagnostic::ParseError;
@@ -15,6 +18,7 @@ use serde_json::{json, Value};
 
 use crate::position::{Lines, Range};
 use crate::recover::Panic;
+use crate::uri;
 use crate::view::View;
 
 const ERROR: u8 = 1;
@@ -131,6 +135,19 @@ fn is_same(a: &Value, b: &Value) -> bool {
     a["code"] == b["code"] && a["message"] == b["message"]
 }
 
+fn end_of(start: Pos, end: Pos) -> Pos {
+    match end.is_known() {
+        true => end,
+        false => start,
+    }
+}
+
+/// Another place that an error names, from `start` to `end` when that is known.
+fn beside(uri: String, text: &str, (start, end): (Pos, Pos), what: &str) -> Value {
+    let range = Lines::new(text).range(start, end_of(start, end)).json();
+    json!({"location": {"uri": uri, "range": range}, "message": what})
+}
+
 impl Shown<'_> {
     /// What is wrong with `file`, or with its catalog for `locale`. What the
     /// parser says comes first.
@@ -191,14 +208,8 @@ impl Shown<'_> {
             };
             let what = beside.what.message(program);
             if self.takes_related {
-                let lines = Lines::new(&sources[beside.file].text);
-                let end = match beside.end.is_known() {
-                    true => beside.end,
-                    false => beside.pos,
-                };
-                let range = lines.range(beside.pos, end).json();
-                let location = json!({"uri": uri, "range": range});
-                related.push(json!({"location": location, "message": what}));
+                let text = &sources[beside.file].text;
+                related.push(self::beside(uri, text, (beside.pos, beside.end), &what));
             } else {
                 let name = uri.rsplit('/').next().unwrap_or_default();
                 let Pos { line, col } = beside.pos;
@@ -228,6 +239,70 @@ pub fn of_project(text: &str, why: &str) -> Value {
 pub fn of_panic(why: &Panic) -> Value {
     let code = "internal-language-server-error";
     diagnostic(Range::default(), ERROR, NOMI, code, &why.to_string())
+}
+
+/// What the lowering of the program that starts in `file` says there. An error
+/// in another file is where this one leads to it, or at the top. The other
+/// places that one names are beside it for every editor, as Go has them.
+pub fn of_lowering(view: &View, file: FileId, reports: &[Report]) -> Vec<Value> {
+    let lines = Lines::new(view.text(file));
+    let range = |x: &Place| lines.range(x.pos, end_of(x.pos, x.end));
+    let own = view.path(file).unwrap_or_default().display().to_string();
+    let mut out = Vec::new();
+    for x in reports {
+        let severity = match x.severity {
+            Severity::Error => ERROR,
+            Severity::Warning => WARNING,
+            Severity::Hint => HINT,
+        };
+        let code = match x.code {
+            "" => "not-supported-yet",
+            code => code,
+        };
+        let message = helped(&x.message, &x.hints);
+        let related = x.related.clone();
+        let site = Place {
+            path: x.path.clone(),
+            pos: x.pos,
+            end: x.end,
+            message: x.message.clone(),
+        };
+        let is_at = |x: &&Place| x.path == own;
+        let mut add = |range: Range, message: String, related: &[Place]| {
+            let one = |of: &Place| {
+                let path = Path::new(&of.path);
+                // A manifest is no file of the program.
+                let text = match view.file(path) {
+                    Some(file) => view.text(file).to_string(),
+                    None => fs::read_to_string(path).unwrap_or_default(),
+                };
+                beside(uri::of(path), &text, (of.pos, of.end), &of.message)
+            };
+            let all: Vec<Value> = related.iter().map(one).collect();
+            let mut one = diagnostic(range, severity, NOMI, code, &message);
+            if !all.is_empty() {
+                one["relatedInformation"] = all.into();
+            }
+            out.push(one);
+        };
+        if x.path == own {
+            add(range(&site), message, &related);
+        } else if !x.pos.is_known() {
+            add(Range::default(), message, &related);
+        } else if related.iter().any(|x| is_at(&x)) {
+            for of in related.iter().filter(is_at) {
+                let message = format!("{}\n{message}", of.message);
+                add(range(of), message, std::slice::from_ref(&site));
+            }
+        } else {
+            let name = x.path.rsplit('/').next().unwrap_or_default();
+            let Pos { line, col } = x.pos;
+            let message = format!("in {name}:{line}:{col}: {message}");
+            let all = [vec![site], related].concat();
+            add(Range::default(), message, &all);
+        }
+    }
+    out
 }
 
 /// That an open file of std is not the one that programs are checked with.

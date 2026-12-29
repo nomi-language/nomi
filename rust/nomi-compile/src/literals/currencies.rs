@@ -4,9 +4,11 @@
 use std::path::Path;
 
 use nomi_check::arena::FileId;
+use nomi_check::diagnostic::Severity;
 use nomi_check::render::Report;
 use nomi_project::{files, Manifest, Settings};
 use nomi_syntax::ast::*;
+use nomi_syntax::token::Pos;
 use nomi_text::{quote::quote, suggest};
 
 use super::Pass;
@@ -17,6 +19,18 @@ use crate::syntax::At;
 struct Listed {
     currencies: Vec<String>,
     toml: String,
+}
+
+/// A call of `Currency.custom` that always makes one currency.
+struct Fixed {
+    place: (FileId, Pos, Pos),
+    /// As a message writes it.
+    call: String,
+    currency: String,
+}
+
+fn written(currency: &str) -> String {
+    format!("write Currency\"{currency}\", which the compiler checks")
 }
 
 impl Pass<'_, '_> {
@@ -83,6 +97,41 @@ impl Pass<'_, '_> {
     }
 
     fn currency_call(&self, file: FileId, at: At<'_>) -> Option<Report> {
+        let Fixed {
+            place,
+            call,
+            currency,
+        } = self.fixed(file, at)?;
+        let (why, near) = self.unlisted(file, &currency)?;
+        let hints = near.into_iter().chain([written(&currency)]);
+        Some(self.report(place, "unlisted-currency", format!("{call}: {why}"), hints))
+    }
+
+    /// What an editor says of the other such calls in `file`: a literal is
+    /// checked, and says the same.
+    pub(super) fn currency_hints(&self, file: FileId) -> Vec<Report> {
+        let hint = |x| {
+            let Fixed {
+                place,
+                call,
+                currency,
+            } = self.fixed(file, x)?;
+            if self.unlisted(file, &currency).is_some() {
+                return None;
+            }
+            let message = format!("{call} makes a fixed currency: {}", written(&currency));
+            let mut out = self.report(place, "custom-currency-call", message, []);
+            out.severity = Severity::Warning;
+            Some(out)
+        };
+        let mut out: Vec<_> = self.world.nodes_of(file).filter_map(hint).collect();
+        out.sort_by_key(|x| x.pos);
+        out
+    }
+
+    /// The call at `at`, when it is of `Currency.custom` and its arguments
+    /// are written out and right.
+    fn fixed(&self, file: FileId, at: At<'_>) -> Option<Fixed> {
         let call = at.is::<Call>()?;
         let NodeKind::FieldAccess(callee) = &call.func.kind else {
             return None;
@@ -113,14 +162,12 @@ impl Pass<'_, '_> {
         if nomi_locale::custom_currency_problem(locale_data(), &currency).is_some() {
             return None;
         }
-        let (why, near) = self.unlisted(file, &currency)?;
         let quoted = quote(code.as_bytes());
-        let message = format!("{}.custom({quoted}, {digits}): {why}", owner.name);
-        let fixed = format!("write Currency\"{currency}\", which the compiler checks");
-        let end = at.head.span.end;
-        let place = (file, callee.object.head.pos, end);
-        let hints = near.into_iter().chain([fixed]);
-        Some(self.report(place, "unlisted-currency", message, hints))
+        Some(Fixed {
+            place: (file, callee.object.head.pos, at.head.span.end),
+            call: format!("{}.custom({quoted}, {digits})", owner.name),
+            currency,
+        })
     }
 
     /// Whether the call at `at` is of std's `Currency.custom`.

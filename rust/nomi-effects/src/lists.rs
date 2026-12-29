@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use nomi_project::manifest::{DependencyEffects, Effects, OwnEffects};
 use nomi_text::quote::quote;
 
-use crate::names::{allows, is_listed};
+use crate::names::{allows, is_listed, joined};
 use crate::program::Charged;
 
 /// A list that a call can be over.
@@ -64,6 +64,79 @@ fn together(of: &DependencyEffects, through: &[String], is_tests: bool) -> Optio
     (!through.is_empty()).then(|| out.into_iter().collect())
 }
 
+/// What each list of `lists` that is over the files of the package of `call`
+/// allows it: an entry first, and then the table above that. None stands for
+/// one that is not there.
+type Holding = [(List, Option<Vec<String>>); 2];
+
+fn holding(call: &Charged, is_tests: bool, lists: &Effects) -> Option<Holding> {
+    let home = &call.home;
+    if home.package.is_empty() {
+        let own = lists.own.as_ref()?;
+        let ceiling = with_tests(&own.effects, &own.effects_in_tests, is_tests);
+        let entry = own.modules.as_ref().and_then(|x| x.get(&home.import));
+        return Some([(List::OwnEntry, entry.cloned()), (List::Own, Some(ceiling))]);
+    }
+    let of = lists.dependencies.as_ref()?;
+    let ceiling = of.effects.as_ref();
+    let ceiling = ceiling.map(|x| with_tests(x, &of.effects_in_tests, is_tests));
+    let entry = together(of, &home.through, is_tests);
+    Some([(List::Entry, entry), (List::Dependencies, ceiling)])
+}
+
+/// How the lists of a project stand on a call, as an editor says it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Standing {
+    pub is_refused: bool,
+    /// The one that refuses it, or each that allows it.
+    pub lists: Vec<String>,
+    /// The package whose own list refuses it.
+    pub package: Option<String>,
+}
+
+/// How `lists` and `declared` stand on `call`, by the rules of [`refusal`].
+pub(crate) fn standing(
+    call: &Charged,
+    is_tests: bool,
+    lists: &Effects,
+    declared: Option<&OwnEffects>,
+) -> Standing {
+    let home = &call.home;
+    let named = |list: List| match list {
+        List::Own => "`[effects.self]`".to_string(),
+        List::Dependencies => "`[effects.dependencies]`".to_string(),
+        List::OwnEntry => format!("the entry for `{}`", home.import),
+        List::Entry | List::Declared => {
+            let keys: Vec<_> = home.through.iter().map(|x| format!("`{x}`")).collect();
+            let which = if keys.len() == 1 { "entry" } else { "entries" };
+            format!("the {which} for {}", joined(&keys))
+        }
+    };
+    match refusal(call, is_tests, lists, declared) {
+        Some(Refusal {
+            list: List::Declared,
+            ..
+        }) => Standing {
+            is_refused: true,
+            lists: Vec::new(),
+            package: Some(home.package.clone()),
+        },
+        Some(of) => Standing {
+            is_refused: true,
+            lists: vec![named(of.list)],
+            package: None,
+        },
+        None => {
+            let all = holding(call, is_tests, lists).into_iter().flatten().rev();
+            let all = all.filter(|x| x.1.is_some()).map(|x| named(x.0));
+            Standing {
+                lists: all.collect(),
+                ..Standing::default()
+            }
+        }
+    }
+}
+
 /// How `lists`, and `declared`, what the call's package says of its own files,
 /// refuse `call`. A call over several is refused by the narrowest: its
 /// package's own, then an entry, then the table above that.
@@ -75,18 +148,8 @@ pub fn refusal<'c>(
 ) -> Option<Refusal<'c>> {
     let (name, home) = (&call.name, &call.home);
     let is_own = home.package.is_empty();
-    let (ceiling, entry, lists) = if is_own {
-        let own = lists.own.as_ref()?;
-        let ceiling = with_tests(&own.effects, &own.effects_in_tests, is_tests);
-        let entry = own.modules.as_ref().and_then(|x| x.get(&home.import));
-        (Some(ceiling), entry.cloned(), [List::OwnEntry, List::Own])
-    } else {
-        let of = lists.dependencies.as_ref()?;
-        let ceiling = of.effects.as_ref();
-        let ceiling = ceiling.map(|x| with_tests(x, &of.effects_in_tests, is_tests));
-        let entry = together(of, &home.through, is_tests);
-        (ceiling, entry, [List::Entry, List::Dependencies])
-    };
+    let holding = holding(call, is_tests, lists)?;
+    let [(entry_list, entry), (ceiling_list, ceiling)] = holding;
     let denies = |x: &Option<Vec<String>>| x.as_ref().is_some_and(|x| !allows(x, name));
     let (entry_denies, ceiling_denies) = (denies(&entry), denies(&ceiling));
     let mut out = Refusal {
@@ -116,7 +179,7 @@ pub fn refusal<'c>(
         out.entry_denies = false;
     }
     if entry_denies {
-        out.list = lists[0];
+        out.list = entry_list;
         out.entry = is_own.then(|| home.import.clone());
         out.allowed = entry.unwrap_or_default();
         return Some(out);
@@ -124,7 +187,7 @@ pub fn refusal<'c>(
     if !ceiling_denies {
         return None;
     }
-    out.list = lists[1];
+    out.list = ceiling_list;
     out.ceiling_denies = false;
     out.allowed = ceiling.unwrap_or_default();
     Some(out)

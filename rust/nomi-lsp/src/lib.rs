@@ -9,8 +9,8 @@
 //! One thread reads the messages and does what they say in order ([`server`]).
 //! It never waits. One writes, so the client gets the messages in the order
 //! they were sent. One checks the programs and publishes what is wrong
-//! ([`checker`]). One reads the closed files of the folder ([`index`]). Each
-//! request has a thread too. The client can take a request back.
+//! ([`checker`]). One lowers the open files behind it ([`lowering`]). One reads
+//! the closed files of the folder ([`index`]). Each request has a thread too. The client can take a request back.
 //!
 //! # What an answer is from
 //!
@@ -38,6 +38,20 @@
 //! need no body of another file, so [`reading::Reader::own`] gives them the
 //! check of the edited file by itself, and they do not wait for the program.
 //! The hints between the code and the values of a paused program read the same.
+//!
+//! # What the lowered program says
+//!
+//! The effects of a call, a literal that its type refuses and a body that a run
+//! would refuse are known once the program is lowered. [`lowering`] does that
+//! for each open file, as the program that starts in it, when the edits have
+//! ended for some time. A hover and the colors have the effects from then on,
+//! and wait for none. The errors are published with those of the check, and
+//! the editor is told to ask for the colors again.
+//!
+//! A call through an interface has the effects of the implementations that the
+//! program has values of. In a file alone, a function that is handed a `Conn`
+//! has none of its caller's. The errors of an `[effects]` table are said where
+//! the code is, and not in `nomi.toml`.
 //!
 //! # A name's places
 //!
@@ -94,10 +108,10 @@
 //! a completion in it, a manifest or a catalog that is open and not saved is
 //! read from the disk, and an import finds no document that was never saved. A
 //! name in a manifest has no references.
-//! A hover has no line for the effects of a function and none for the value
-//! that a literal has when it runs, which need the lowered program, and says
-//! nothing in the text of a `phrase` or a `noun`. The modifier `effect` marks no
-//! name for the same reason, and the text of a catalog has no colors. A pattern of an `embed` leads
+//! A hover does not say the value that a literal has when it runs, and says
+//! nothing in the text of a `phrase` or a `noun`. The text of a catalog has no
+//! colors. What a list of a manifest refuses is said in the source files, and
+//! not in the manifest. A pattern of an `embed` leads
 //! to no file: the checker says which files the whole declaration holds, and
 //! not which pattern matched one. The label of a record's field is known at its
 //! own place alone: no declaration joins it to the others, so it has no
@@ -125,6 +139,7 @@ pub mod inputs;
 pub mod lenses;
 pub mod library;
 pub mod links;
+pub mod lowering;
 pub mod pipes;
 pub mod position;
 pub mod reading;
