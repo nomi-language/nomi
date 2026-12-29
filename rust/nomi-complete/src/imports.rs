@@ -34,22 +34,23 @@ const DERIVABLE: &[(&str, &str)] = &[
 
 impl<'a> Request<'a> {
     /// The modules of std that have something public, and the other files of
-    /// the package, by path.
+    /// the package, by path. A file of std has both paths of another.
     pub fn importable(&self) -> Vec<Importable> {
         let own = &self.sources[self.file];
         let mut out = Vec::new();
-        for file in self.sources.ids() {
-            let of = &self.sources[file];
-            let path = match self.sources.is_std(file) {
-                true if self.is_public(file) => &*of.module,
-                false if file != self.file && of.package == own.package => {
-                    let below = of.module.strip_prefix(&*of.package);
-                    below.map_or(&*of.module, |x| x.trim_start_matches('/'))
-                }
-                _ => continue,
-            };
+        let mut add = |file, path: &str| {
             let path = path.split('/').map(String::from).collect();
             out.push(Importable { file, path });
+        };
+        for file in self.sources.ids() {
+            let of = &self.sources[file];
+            if self.sources.is_std(file) && self.is_public(file) {
+                add(file, &of.module);
+            }
+            if file != self.file && of.package == own.package {
+                let below = of.module.strip_prefix(&*of.package);
+                add(file, below.map_or(&*of.module, |x| x.trim_start_matches('/')));
+            }
         }
         out.sort_by(|a, b| a.path.cmp(&b.path));
         out
@@ -82,13 +83,11 @@ impl<'a> Request<'a> {
         for Importable { file, path } in self.importable() {
             // A nested module of std goes by its whole path, `http/testing`.
             let name = match path.split_first() {
-                Some((first, rest)) if self.sources.is_std(file) && first == "std" => {
-                    rest.join("/")
-                }
+                Some((first, rest)) if first == "std" => rest.join("/"),
                 _ => path.last().cloned().unwrap_or_default(),
             };
             let bound = self.lookup(&name);
-            let is_imported = bound == Some(Means::Module(file));
+            let is_imported = file != self.file && bound == Some(Means::Module(file));
             let import = |member: Option<String>| Import {
                 path: path.clone(),
                 member,
