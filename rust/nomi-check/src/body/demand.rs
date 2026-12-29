@@ -421,7 +421,7 @@ impl<'a> Checker<'_, 'a> {
         let name = self.program().types.params[param].name;
         let made = found.first().filter(|x| x.ty == ty).copied();
         let made = made.and_then(|x| {
-            let program = &*self.declared.program;
+            let program = &self.declared.program;
             let by = format!("`where {}: {}`", program.text(name), program.display(bound));
             self.made_base(x, by)
         });
@@ -489,7 +489,7 @@ impl<'a> Checker<'_, 'a> {
             return parts.any(|(x, need)| is_var(self, x) || self.asks_open(x, need));
         }
         let infer = &mut self.body.infer;
-        let found = infer.candidates(self.declared.program, interface, ty);
+        let found = infer.candidates(&mut self.declared.program, interface, ty);
         let [only] = &found[..] else {
             return false;
         };
@@ -498,7 +498,7 @@ impl<'a> Checker<'_, 'a> {
         self.unify(Mode::Same, only.receiver, ty);
         let mut asks = false;
         for (param, &var) in params.unwrap_or_default().into_iter().zip(&only.vars) {
-            let program = &*self.declared.program;
+            let program = &self.declared.program;
             let mut bounds = program.types.params[param].bounds.iter();
             let known = bounds.any(|&x| {
                 let of = program.as_interface(x);
@@ -619,7 +619,7 @@ impl<'a> Checker<'_, 'a> {
             return;
         }
         let infer = &mut self.body.infer;
-        let found = infer.candidates(self.declared.program, interface, ty);
+        let found = infer.candidates(&mut self.declared.program, interface, ty);
         let [only] = &found[..] else {
             if found.is_empty() {
                 of.found.push(this);
@@ -904,7 +904,7 @@ impl<'a> Checker<'_, 'a> {
     /// Reports each type that lacks an impl where it is first asked for.
     pub(super) fn missing(&mut self) {
         let mut found = std::mem::take(&mut self.unmet);
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let key = |x: &Diagnostic| match &x.problem {
             Problem::Lack(Lack::Impl { interface, ty, .. }) => {
                 let decl = program.types.as_named(*ty).map(|x| x.0);

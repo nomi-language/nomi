@@ -248,7 +248,7 @@ impl<'a> Checker<'_, 'a> {
                 let of = |c: &mut Self, x| c.program().types.as_named(x).map(|x| x.0);
                 let need = of(self, member);
                 if !held.iter().any(|&x| of(self, x) == need) {
-                    let program = &*self.declared.program;
+                    let program = &self.declared.program;
                     let shown = |x| program.display(x);
                     return Some(format!(
                         "a {} value need not implement {}, so it does not convert to {}",
@@ -328,7 +328,7 @@ impl<'a> Checker<'_, 'a> {
 
     fn only_a_match(&mut self, whole: TypeId, part: TypeId) -> String {
         let pattern = self.pattern_of(part);
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let name = |ty| {
             let decl = program.types.as_named(ty).map(|x| x.0);
             decl.map_or("", |x| program.text(program.decls[x].name))
@@ -421,7 +421,7 @@ impl<'a> Checker<'_, 'a> {
             [one] => Some(self.program().display(one)),
             _ => None,
         };
-        let of = Ruled::new(&*self.declared.program, want);
+        let of = Ruled::new(&self.declared.program, want);
         is.then(|| {
             format!(
                 "{name} is a subtype of {}; check the value with `{name}.option_from(...)`, which \
@@ -538,7 +538,7 @@ impl<'a> Checker<'_, 'a> {
             if want == have || self.open(want) || self.open(have) {
                 continue;
             }
-            let program = &*self.declared.program;
+            let program = &self.declared.program;
             let of = program.type_decl(decl);
             let name = program.text(program.decls[decl].name);
             let param = of.and_then(|x| x.params.get(i));
@@ -604,7 +604,7 @@ impl<'a> Checker<'_, 'a> {
             return None;
         }
         let mut pairs = a.params.iter().zip(&b.params);
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let is = |x: TypeId| program.as_interface(x).is_some();
         let (wide, narrow) = pairs.find(|x| is(*x.0) && !is(*x.1))?;
         Some(format!(
@@ -936,7 +936,7 @@ impl<'a> Checker<'_, 'a> {
         let file = self.body.env.file;
         let scope = self.program().files[file].scope;
         found.retain(|&x| {
-            let program = &*self.declared.program;
+            let program = &self.declared.program;
             let file = program.decls[x].file;
             let std = program.files[file].module.starts_with("std/");
             !std && program.lookup_decl(scope, program.decls[x].name) == Some(x)

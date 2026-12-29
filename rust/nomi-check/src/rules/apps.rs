@@ -18,6 +18,7 @@ use nomi_syntax::ast::{
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, FileId, LocalId};
+use crate::body::demand;
 use crate::declare::{Declaring, Part};
 use crate::diagnostic::Problem;
 use crate::elaborate::{Call, Reach};
@@ -259,7 +260,7 @@ impl<'a> Found<'_, 'a> {
 /// else does.
 fn is_boot(declared: &Declaring<'_>, decl: DeclId) -> bool {
     let file = declared.program.decls[decl].file;
-    is_entry_boot(declared.program, &declared.sources[file].tree, decl)
+    is_entry_boot(&declared.program, &declared.sources[file].tree, decl)
 }
 
 /// What one body does: the reads in it, and the functions it runs.
@@ -276,8 +277,14 @@ struct Ran {
 pub(super) struct Placed<'a> {
     /// The value of each binding.
     values: HashMap<Pos, &'a Node>,
-    /// The impl's function that a use of an interface's reaches.
-    pub(super) reached: HashMap<Pos, DeclId>,
+    /// What may use an interface's function, by where its name is.
+    uses: HashMap<Pos, Vec<Using<'a>>>,
+}
+
+/// A call, or a name that is no call.
+enum Using<'a> {
+    Call(Site<'a>),
+    Name(NodeId),
 }
 
 /// What code of the program reaches. A function is gone over once.
@@ -290,7 +297,7 @@ pub(crate) struct Walks<'a> {
 impl<'a> Walks<'a> {
     /// The reads that `code` of `file` reaches: its own, and then those of
     /// each function it runs.
-    fn reached(&mut self, declared: &Declaring<'a>, file: FileId, code: At<'a>) -> Vec<Read> {
+    fn reached(&mut self, declared: &mut Declaring<'a>, file: FileId, code: At<'a>) -> Vec<Read> {
         let mut own = Walk::new(self, declared);
         own.enter(file, code);
         let own = own.ran;
@@ -318,13 +325,13 @@ impl<'a> Walks<'a> {
         out
     }
 
-    fn function(&mut self, declared: &Declaring<'a>, decl: DeclId) -> Rc<Ran> {
+    fn function(&mut self, declared: &mut Declaring<'a>, decl: DeclId) -> Rc<Ran> {
         if let Some(ran) = self.functions.get(&decl) {
             return ran.clone();
         }
         let mut walk = Walk::new(self, declared);
-        if let Some(body) = body_of(declared, decl) {
-            walk.enter(declared.program.decls[decl].file, body);
+        if let Some((file, body)) = walk.body(decl) {
+            walk.enter(file, body);
         }
         let ran = Rc::new(walk.ran);
         self.functions.insert(decl, ran.clone());
@@ -340,28 +347,36 @@ impl<'a> Walks<'a> {
 
 impl<'a> Placed<'a> {
     fn of(declared: &Declaring<'a>, file: FileId) -> Placed<'a> {
-        let program = &*declared.program;
         let mut out = Placed::default();
         for at in declared.nodes(file).iter() {
             if let (Some(head), Some(x)) = (at.head, at.cast::<Binding>()) {
                 out.values.insert(head.pos, &*x.value);
             }
-            let (used, name) = match Site::of(at) {
+            let (using, name) = match Site::of(at) {
                 Some(site) => {
                     let name = At::node(&site.call.func).name_pos();
-                    (program.call_at(file, site), name)
+                    (Some(Using::Call(site)), name)
                 }
-                None => {
-                    let id = at.head.map(|x| (file, x.id));
-                    let references = &program.elaboration.references;
-                    (id.and_then(|x| references.get(&x)), at.name_pos())
-                }
+                None => (at.head.map(|x| Using::Name(x.id)), at.name_pos()),
             };
-            if let (Some(decl), Some(name)) = (used.and_then(|x| program.answering(x)), name) {
-                out.reached.insert(name, decl);
+            if let (Some(using), Some(name)) = (using, name) {
+                out.uses.entry(name).or_default().push(using);
             }
         }
         out
+    }
+
+    /// The impl's function that the use of an interface's at `pos` of `file`
+    /// reaches.
+    pub(super) fn reached(&self, program: &Program, file: FileId, pos: Pos) -> Option<DeclId> {
+        let mut uses = self.uses.get(&pos)?.iter().rev();
+        uses.find_map(|x| {
+            let used = match *x {
+                Using::Call(site) => program.call_at(file, site),
+                Using::Name(node) => program.elaboration.references.get(&(file, node)),
+            };
+            program.answering(used?)
+        })
     }
 }
 
@@ -391,17 +406,24 @@ pub(super) fn body_of<'a>(declared: &Declaring<'a>, decl: DeclId) -> Option<At<'
 /// One body being gone over.
 struct Walk<'w, 'd, 'a> {
     walks: &'w mut Walks<'a>,
-    declared: &'d Declaring<'a>,
+    declared: &'d mut Declaring<'a>,
     ran: Ran,
 }
 
 impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
-    fn new(walks: &'w mut Walks<'a>, declared: &'d Declaring<'a>) -> Walk<'w, 'd, 'a> {
+    fn new(walks: &'w mut Walks<'a>, declared: &'d mut Declaring<'a>) -> Walk<'w, 'd, 'a> {
         Walk {
             walks,
             declared,
             ran: Ran::default(),
         }
+    }
+
+    /// The body of the function `decl`, checked, and its file.
+    fn body(&mut self, decl: DeclId) -> Option<(FileId, At<'a>)> {
+        demand(self.declared, decl);
+        let body = body_of(self.declared, decl)?;
+        Some((self.declared.program.decls[decl].file, body))
     }
 
     /// Goes over code that runs.
@@ -425,7 +447,7 @@ impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
             let func = At::node(&call.func);
             self.follow(file, func, &mut HashSet::default());
             // A variant keeps what it is given and runs none of it.
-            let program = &*self.declared.program;
+            let program = &self.declared.program;
             let of = self.means(file, func);
             let holds =
                 matches!(of, Some(Means::Decl(x)) if program.decls[x].kind == DeclKind::Variant);
@@ -440,7 +462,7 @@ impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
         let (Some(head), Some(pos)) = (at.head, at.name_pos()) else {
             return;
         };
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let Some(of) = program.elaboration.app_reads.get(&(file, head.id)) else {
             return;
         };
@@ -489,11 +511,13 @@ impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
             Some(means) => means,
         };
         let placed = self.walks.placed(self.declared, file);
-        if let Some(&decl) = at.name_pos().and_then(|x| placed.reached.get(&x)) {
+        let program = &self.declared.program;
+        let pos = at.name_pos();
+        if let Some(decl) = pos.and_then(|x| placed.reached(program, file, x)) {
             self.call(decl);
             return;
         }
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         match means {
             Means::Local(local) if seen.insert(Named::Local(local)) => {
                 if let Some(value) = placed.values.get(&program.locals[local].pos) {
@@ -518,8 +542,8 @@ impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
         let of = &self.declared.program.decls[decl];
         let is = of.kind == DeclKind::Function && !is_boot(self.declared, decl);
         if is && seen.insert(Named::Decl(decl)) {
-            if let Some(body) = body_of(self.declared, decl) {
-                self.held(of.file, body, seen);
+            if let Some((file, body)) = self.body(decl) {
+                self.held(file, body, seen);
             }
         }
     }
@@ -535,11 +559,11 @@ impl<'w, 'd, 'a> Walk<'w, 'd, 'a> {
 
     /// An interface's function may run its default or that of any impl.
     fn dispatch(&mut self, member: DeclId) {
-        let program = &*self.declared.program;
-        let of = &program.decls[member];
-        if let Some(body) = body_of(self.declared, member) {
-            self.enter(of.file, body);
+        if let Some((file, body)) = self.body(member) {
+            self.enter(file, body);
         }
+        let program = &self.declared.program;
+        let of = &program.decls[member];
         let blocks = program.impls.iter().map(|x| x.1);
         let blocks = blocks.filter(|x| x.interface.is_some() && x.interface == of.parent);
         let items = blocks.flat_map(|x| x.items.iter().copied());

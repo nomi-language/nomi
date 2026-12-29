@@ -161,7 +161,7 @@ pub(crate) fn run(declared: &mut Declaring<'_>) {
                 let json = of.interface.and_then(|x| declared.program.known.item(x));
                 let json = matches!(json, Some(Item::ToJson | Item::FromJson));
                 let case = match options.map(|x| &x.kind) {
-                    Some(NodeKind::StructLit(x)) if json => case(declared.program, x),
+                    Some(NodeKind::StructLit(x)) if json => case(&declared.program, x),
                     _ => None,
                 };
                 Made::Parts { case }

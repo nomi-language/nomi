@@ -8,6 +8,8 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, DeclId, FileId, Id, ImplId, LocalId, ParamId, ScopeId, TypeId};
 use crate::aside::Aside;
+use crate::body::Kept;
+use crate::declare::Rest;
 use crate::diagnostic::{Diagnostic, Fix, Problem};
 use crate::elaborate::Elaboration;
 use crate::known::{Item, Known};
@@ -101,6 +103,9 @@ pub struct Program {
     pub apps: HashSet<DeclId>,
     /// The types whose values a body gives back, with what does it.
     pub closing: HashMap<DeclId, Closing>,
+    /// What the stages know that a body checked after them needs.
+    pub(crate) rest: Rest,
+    pub(crate) kept: Kept,
     /// Each type that something asks an interface of.
     pub(crate) demanded: HashSet<(DeclId, DeclId)>,
 

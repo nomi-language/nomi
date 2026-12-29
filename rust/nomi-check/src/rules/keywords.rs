@@ -303,7 +303,7 @@ impl Found {
             .iter()
             .map(|x| takes(x, phrase.uses(&x.name)))
             .collect();
-        let program = &mut *declared.program;
+        let program = &mut declared.program;
         let types = match decl.map(|x| program.meaning(x)) {
             Some(Meaning::Function(of)) => program.types.as_func(of.ty).map(|x| x.params.to_vec()),
             _ => None,

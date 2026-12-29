@@ -40,26 +40,9 @@ use annotation::{Bare, Env};
 
 /// Works out what every declaration of every file says. The body stage goes on
 /// from what this returns, since a body writes annotations too.
-pub(crate) fn run<'a>(sources: &'a Sources, program: &'a mut Program) -> Declaring<'a> {
-    let mut stage = Declaring {
-        sources,
-        program,
-        parts: HashMap::default(),
-        by_node: HashMap::default(),
-        params: HashMap::default(),
-        wheres: HashMap::default(),
-        asked: HashSet::default(),
-        working: Vec::new(),
-        depth: 0,
-        cyclic: HashSet::default(),
-        headers: HashMap::default(),
-        unjoined: HashSet::default(),
-        aliases: Vec::new(),
-        again: Vec::new(),
-        nodes: sources.ids().map(|_| OnceCell::new()).collect(),
-    };
+pub(crate) fn run(sources: &Sources, program: Program) -> Declaring<'_> {
+    let mut stage = Declaring::over(sources, program);
     let start = stage.program.diagnostics.len();
-    stage.index();
     stage.rules();
     let types = stage.types();
     stage.type_params(&types);
@@ -112,7 +95,7 @@ enum Demand {
 
 pub(crate) struct Declaring<'a> {
     pub(crate) sources: &'a Sources,
-    pub(crate) program: &'a mut Program,
+    pub(crate) program: Program,
     pub(crate) parts: HashMap<DeclId, Part<'a>>,
     /// The declaration each node is.
     pub(crate) by_node: HashMap<(FileId, NodeId), DeclId>,
@@ -153,7 +136,55 @@ struct Generics<'a> {
     what: &'static str,
 }
 
+/// What the stage found out beside the program's tables, which outlives the
+/// syntax.
+#[derive(Default)]
+pub(crate) struct Rest {
+    params: HashMap<DeclId, Vec<ParamId>>,
+    wheres: HashMap<DeclId, Wheres>,
+    asked: HashSet<Demand>,
+    cyclic: HashSet<DeclId>,
+    unjoined: HashSet<DeclId>,
+}
+
 impl<'a> Declaring<'a> {
+    /// The stage over `program`, where it was when [`Declaring::leave`] gave
+    /// the program back, or at its start.
+    pub(crate) fn over(sources: &'a Sources, mut program: Program) -> Declaring<'a> {
+        let rest = std::mem::take(&mut program.rest);
+        let mut stage = Declaring {
+            sources,
+            program,
+            parts: HashMap::default(),
+            by_node: HashMap::default(),
+            params: rest.params,
+            wheres: rest.wheres,
+            asked: rest.asked,
+            working: Vec::new(),
+            depth: 0,
+            cyclic: rest.cyclic,
+            headers: HashMap::default(),
+            unjoined: rest.unjoined,
+            aliases: Vec::new(),
+            again: Vec::new(),
+            nodes: sources.ids().map(|_| OnceCell::new()).collect(),
+        };
+        stage.index();
+        stage
+    }
+
+    /// The program, which keeps what [`Declaring::over`] goes on from.
+    pub(crate) fn leave(mut self) -> Program {
+        self.program.rest = Rest {
+            params: self.params,
+            wheres: self.wheres,
+            asked: self.asked,
+            cyclic: self.cyclic,
+            unjoined: self.unjoined,
+        };
+        self.program
+    }
+
     /// The parameters that the function `decl` writes.
     pub(crate) fn written_params(&self, decl: DeclId) -> Option<&'a [AstParam]> {
         match self.parts.get(&decl)? {

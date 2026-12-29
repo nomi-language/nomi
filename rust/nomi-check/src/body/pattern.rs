@@ -819,7 +819,7 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         let infer = &mut self.body.infer;
-        let args = infer.arguments(self.declared.program, &of.params);
+        let args = infer.arguments(&mut self.declared.program, &of.params);
         let ty = self.program().types.named(decl, &args);
         let over = self.program().subtype_base(ty);
         if !self.attempt(crate::infer::Mode::Same, over, base) {

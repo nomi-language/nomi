@@ -29,6 +29,7 @@ use nomi_text::quote::quote;
 use crate::command::{in_go, on_its_own_stack, shown};
 use crate::entries::misplaced;
 use crate::load::{held, Held, Loaded};
+use crate::world::is_whole;
 use crate::{lower, Refused};
 
 /// Gives the programs that this process runs the compiler.
@@ -229,7 +230,8 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         Ok(loaded) => loaded,
         Err(why) => return errors(format!("line 1, col 1: {why}")),
     };
-    let program = nomi_check::check(&loaded.sources);
+    let sources = &loaded.sources;
+    let program = nomi_check::check_to_lower(sources, |x| is_whole(sources, x));
     let refused = |why: &str| {
         Halt::unsupported(format!(
             "compiler.run: the VM's front end refused a source the shared front end accepted: {why}"

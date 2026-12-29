@@ -364,7 +364,7 @@ impl Program {
 
 impl<'a> Rules<'_, 'a> {
     fn program(&self) -> &Program {
-        self.declared.program
+        &self.declared.program
     }
 
     fn report(&mut self, at: impl Into<Extent>, problem: Problem) {

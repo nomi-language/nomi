@@ -198,7 +198,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(crate::program::Means::Decl(function)) = self.meaning_at(pos) else {
             return Vec::new();
         };
-        let Some(ruled) = self.ruled.get(&function).cloned() else {
+        let Some(ruled) = self.kept.ruled.get(&function).cloned() else {
             return Vec::new();
         };
         let Some(ty) = self.local_type(local).map(|x| self.resolved(x)) else {
@@ -238,7 +238,7 @@ impl<'a> Checker<'_, 'a> {
             let NodeKind::TypeDef(x) = &node.kind else {
                 continue;
             };
-            let program = &*self.declared.program;
+            let program = &self.declared.program;
             let scope = program.files[program.decls[decl].file].scope;
             let target = |scope, name: &str| {
                 let name = program.names.find(name)?;
@@ -266,7 +266,7 @@ impl<'a> Checker<'_, 'a> {
         }
         ruled.sort();
         for (_, decl, function) in ruled {
-            self.ruled.entry(function).or_default().push(decl);
+            self.kept.ruled.entry(function).or_default().push(decl);
         }
     }
 

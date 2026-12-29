@@ -184,7 +184,7 @@ impl<'a> Checker<'_, 'a> {
     /// Reports each name of a value that `file` declares which ends in `?`
     /// and is neither a `Bool` nor a function that returns one.
     pub(super) fn value_names(&mut self, file: FileId) {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let asks = |x| program.text(x).ends_with('?');
         let mut found = Vec::new();
         for (_, x) in program.locals_of(file) {

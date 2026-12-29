@@ -106,7 +106,7 @@ struct Reads {
 
 impl Reads {
     fn of(declared: &Declaring<'_>) -> Reads {
-        let program = &*declared.program;
+        let program = &declared.program;
         let mut lines: HashSet<(FileId, Pos)> = HashSet::default();
         for file in declared.sources.ids() {
             for import in imports(&declared.sources[file].tree) {

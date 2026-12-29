@@ -137,7 +137,7 @@ impl<'a> Rules<'_, 'a> {
             let fix = Fix::new(format!("Write `{}: {}`", x.value.name, x.bound), edits);
             let at = Extent::of_name(x.param.pos, &x.param.name);
             let file = self.file;
-            let program = &mut *self.declared.program;
+            let program = &mut self.declared.program;
             program.aside(file, at, what, None, Some(fix));
         }
     }
@@ -307,7 +307,7 @@ impl<'a> Rules<'_, 'a> {
             fixes.push((head.pos, &*x.expr, &*callee.object, group));
         });
         let file = self.file;
-        let program = &mut *self.declared.program;
+        let program = &mut self.declared.program;
         for (must, operand, owner, group) in fixes {
             let start = starts_at(owner);
             let Some(found) = program.asides.get(&(file, start)) else {

@@ -189,7 +189,7 @@ fn crosses(
 ) -> Option<Uncallable> {
     let interface = declared.program.known.get(how)?;
     let part = part.into();
-    let program = &mut *declared.program;
+    let program = &mut declared.program;
     if !is_one_type(program, ty) {
         return Some(Uncallable::Open { part, ty });
     }

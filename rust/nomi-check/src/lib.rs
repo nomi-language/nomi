@@ -221,8 +221,34 @@
 //! alone. A clone of [`source::Sources`] shares the parsed files,
 //! so replacing one leaves the others parsed. The ids are only good for one
 //! `Program`: to keep a stage's tables over an edit, the declarations of
-//! each file need ids that do not depend on the files before it. Nothing
-//! does this yet. Checking all of std takes about 300 ms.
+//! each file need ids that do not depend on the files before it.
+//!
+//! # What a run checks
+//!
+//! Std's bodies and rules are four fifths of a check of all of std and a small
+//! program, and a run reaches few of them. [`check_to_lower`] leaves the bodies
+//! of the files it is not asked for, and says nothing of them. [`Bodies`] checks
+//! one of them when what lowers the program first asks for it: a function, a
+//! `once`, or a type's defaults and rule. The checker asks too, for each
+//! function that a program with a `boot` may run, since that one can call the
+//! program's own code, which can read the application. `Program` keeps what the
+//! declaration and the body stage know beside its tables, so that the stages go
+//! on where they were. [`check`] leaves none, and the tests hold std to it.
+//!
+//! The time of `nomi-rs run` in milliseconds, the least of several runs on a
+//! busy machine (a load of 35 on its cores), for a program that prints one line
+//! and for `benchmarks/awfy/json.nomi`:
+//!
+//! | Part | One line | Json |
+//! |---|---|---|
+//! | Parsing std | 77 | 77 |
+//! | Decoding the locale data | 25 | 24 |
+//! | Scopes and declarations | 30 | 31 |
+//! | Bodies and rules, all of std's checked | 298 | 293 |
+//! | Bodies and rules, std's when asked for | 2 | 8 |
+//! | The builder's tables, and the image | 13 | 18 |
+//! | Encoding the image and loading it | 21 | 22 |
+//! | The run | 0 | 37 |
 
 pub mod advice;
 pub mod arena;
@@ -283,11 +309,48 @@ pub fn check_bodies_of(
     sources: &source::Sources,
     wanted: impl Fn(arena::FileId) -> bool,
 ) -> program::Program {
+    stages(sources, wanted, false)
+}
+
+/// [`check_bodies_of`], where a body of another file is checked when something
+/// asks [`Bodies`] for it, or when it may read a field of the application.
+pub fn check_to_lower(
+    sources: &source::Sources,
+    wanted: impl Fn(arena::FileId) -> bool,
+) -> program::Program {
+    stages(sources, wanted, true)
+}
+
+/// The bodies that [`check_to_lower`] left, each checked when it is first
+/// asked for.
+pub struct Bodies<'a>(declare::Declaring<'a>);
+
+impl<'a> Bodies<'a> {
+    pub fn of(sources: &'a source::Sources, program: &mut program::Program) -> Bodies<'a> {
+        let mut declared = declare::Declaring::over(sources, std::mem::take(program));
+        std::mem::swap(&mut declared.program, program);
+        Bodies(declared)
+    }
+
+    /// Puts into the tables of `program` what is found of `decl`: its body,
+    /// the defaults of its parameters or its fields, and its rule.
+    pub fn check(&mut self, program: &mut program::Program, decl: arena::DeclId) {
+        std::mem::swap(&mut self.0.program, program);
+        body::demand(&mut self.0, decl);
+        std::mem::swap(&mut self.0.program, program);
+    }
+}
+
+fn stages(
+    sources: &source::Sources,
+    wanted: impl Fn(arena::FileId) -> bool,
+    leaves: bool,
+) -> program::Program {
     let mut program = program::Program::default();
     scope::run(sources, &mut program);
     let scoped = program.diagnostics.len();
-    let mut declared = declare::run(sources, &mut program);
-    variance::run(sources, declared.program);
+    let mut declared = declare::run(sources, program);
+    variance::run(sources, &mut declared.program);
     coherence::run(&mut declared);
     made::run(&mut declared);
     rules::derives::derives(&mut declared);
@@ -295,6 +358,9 @@ pub fn check_bodies_of(
     let bodies = declared.program.diagnostics.len();
     rules::apps::apps(&mut declared);
     let ends = body::run(&mut declared, &files);
+    if leaves {
+        body::leave(&mut declared, sources.ids().filter(|&x| !wanted(x)));
+    }
     let mut found = Found {
         whole: declared.program.diagnostics.split_off(bodies),
         types: Vec::new(),
@@ -335,6 +401,7 @@ pub fn check_bodies_of(
             .extend(disagreeing.remove(&of.file).into_iter().flatten());
     }
     rules::asides::asides(&mut declared, &files);
+    let mut program = declared.leave();
     program.diagnostics = found.in_order(sources.entry);
     whole_tokens(sources, &mut program.diagnostics);
     // A derive that nothing can write leaves out what others use, and a name

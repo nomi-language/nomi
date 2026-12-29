@@ -35,7 +35,7 @@ impl Rules<'_, '_> {
                     param = Some(*x);
                 }
             });
-            let program = &mut *self.declared.program;
+            let program = &mut self.declared.program;
             program.elaboration.ruled.remove(&(self.file, head.id));
             if let Some(param) = param {
                 let param = program.types.param(param);

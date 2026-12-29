@@ -709,7 +709,7 @@ impl<'a> Checker<'_, 'a> {
                                 .to_string(),
                         ),
                         _ => {
-                            let program = &*self.declared.program;
+                            let program = &self.declared.program;
                             let names = callee.names.iter().flatten();
                             did_you_mean(program.text(name), names.map(|x| program.text(*x)))
                         }
@@ -1572,7 +1572,7 @@ impl<'a> Checker<'_, 'a> {
         for (var, new) in pairs {
             if self.is_solved(new) {
                 let ty = self.resolved(new);
-                self.body.infer.settle(self.declared.program, var, ty);
+                self.body.infer.settle(&self.declared.program, var, ty);
             }
         }
     }
@@ -1658,7 +1658,7 @@ impl<'a> Checker<'_, 'a> {
         let dot = callee
             .func
             .is_some_and(|x| matches!(x.kind, NodeKind::DotVariant(_)));
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let over = match program.meaning(decl) {
             Meaning::Type(x) => !matches!(x.shape, Shape::Struct { .. }),
             _ => false,

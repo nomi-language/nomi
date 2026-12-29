@@ -1237,7 +1237,7 @@ impl<'a> Checker<'_, 'a> {
     ) -> Vec<(ImplId, Vec<Ty>)> {
         let ty = self.resolved(ty);
         let infer = &mut self.body.infer;
-        let found = infer.answers(self.declared.program, interface, ty);
+        let found = infer.answers(&mut self.declared.program, interface, ty);
         let mut out = Vec::new();
         for answer in found {
             let before = self.body.infer.snapshot();

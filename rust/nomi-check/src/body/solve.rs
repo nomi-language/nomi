@@ -71,7 +71,10 @@ fn is_plain(node: &Node, depth: usize) -> bool {
 
 impl<'a> Checker<'_, 'a> {
     pub(super) fn opening(&mut self, params: &[ParamId]) -> Opening {
-        let vars = self.body.infer.arguments(self.declared.program, params);
+        let vars = self
+            .body
+            .infer
+            .arguments(&mut self.declared.program, params);
         Opening {
             params: params.to_vec(),
             said: vec![false; vars.len()],
@@ -92,7 +95,7 @@ impl<'a> Checker<'_, 'a> {
     /// function's `where` adds to them in that function's body.
     fn twin(&mut self, param: ParamId) -> ParamId {
         let params = &mut self.declared.program.types.params;
-        if let Some(&twin) = self.twins.get(&param) {
+        if let Some(&twin) = self.kept.twins.get(&param) {
             if params[twin].bounds != params[param].bounds {
                 params[twin].bounds = params[param].bounds.clone();
             }
@@ -102,7 +105,7 @@ impl<'a> Checker<'_, 'a> {
             twin_of: Some(param),
             ..params[param].clone()
         });
-        self.twins.insert(param, twin);
+        self.kept.twins.insert(param, twin);
         twin
     }
 
@@ -130,7 +133,7 @@ impl<'a> Checker<'_, 'a> {
         }
         let mut pairs = Vec::new();
         for (param, &var) in of.params.iter().zip(&of.vars) {
-            if let Some(&twin) = self.twins.get(param) {
+            if let Some(&twin) = self.kept.twins.get(param) {
                 pairs.push((self.program().types.param(twin), var));
             }
         }
@@ -293,7 +296,7 @@ impl<'a> Checker<'_, 'a> {
             if base != now {
                 let ty = self.swap(declared, &[(var, base)]);
                 if self.would(Mode::Assign, ty, have) {
-                    self.body.infer.settle(self.declared.program, var, base);
+                    self.body.infer.settle(&self.declared.program, var, base);
                 }
             }
         }
@@ -365,7 +368,7 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn close(&mut self, of: &Opening, ty: TypeId) -> TypeId {
         let mut pairs = Vec::new();
         for (param, &var) in of.params.iter().zip(&of.vars) {
-            if let Some(&twin) = self.twins.get(param) {
+            if let Some(&twin) = self.kept.twins.get(param) {
                 pairs.push((self.program().types.param(twin), var));
             }
         }
@@ -387,7 +390,7 @@ impl<'a> Checker<'_, 'a> {
                 self.body.steps.set(at, step);
             }
         }
-        self.body.infer.leave_open(self.declared.program, &of.vars);
+        self.body.infer.leave_open(&self.declared.program, &of.vars);
         self.resolved(ty)
     }
 

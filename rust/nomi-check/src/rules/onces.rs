@@ -175,6 +175,10 @@ impl<'a> Rules<'_, 'a> {
 
     fn arcs(&self, decl: DeclId, walks: &mut Walks<'a>) -> Vec<Arc> {
         let file = self.program().decls[decl].file;
+        // No body of std reads a `once` of the program.
+        if self.declared.sources.is_std(file) {
+            return Vec::new();
+        }
         let value = match self.declared.parts.get(&decl) {
             Some(Part::Node(node)) => match &node.kind {
                 NodeKind::OnceBinding(x) => Some(At::node(&x.value)),
@@ -189,7 +193,7 @@ impl<'a> Rules<'_, 'a> {
             placed: walks.placed(self.declared, file),
             arcs: Vec::new(),
         };
-        if let Some(value) = value.filter(|_| &*self.declared.sources[file].package != "std") {
+        if let Some(value) = value {
             walk.run(value);
         }
         walk.arcs
@@ -246,7 +250,7 @@ impl<'a> Walk<'_, '_, 'a> {
             return;
         };
         let called = self.called.contains(&pos);
-        let answering = self.placed.reached.get(&pos).copied();
+        let answering = self.placed.reached(program, self.file, pos);
         let to = match (program.decls[decl].kind, answering.filter(|_| called)) {
             (DeclKind::Once, _) => decl,
             (_, Some(of)) => of,

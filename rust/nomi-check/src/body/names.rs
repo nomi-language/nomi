@@ -25,7 +25,7 @@ impl Checker<'_, '_> {
     /// What `name` stands for here: a local first, then what a block
     /// declares or imports, then the file.
     pub(super) fn find(&self, name: &str) -> Option<Found> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let name = program.names.find(name)?;
         let target = |target| match target {
             Target::Decl(decl) => Some(Found::Decl(decl)),
@@ -110,7 +110,7 @@ impl Checker<'_, '_> {
             kind,
             ty,
         };
-        let known = self.locals.get(&(file, pos)).copied();
+        let known = self.kept.locals.get(&(file, pos)).copied();
         let id = match known {
             Some(id) => {
                 self.program().locals[id] = local;
@@ -118,7 +118,7 @@ impl Checker<'_, '_> {
             }
             None => {
                 let id = self.program().add_local(local);
-                self.locals.insert((file, pos), id);
+                self.kept.locals.insert((file, pos), id);
                 id
             }
         };

@@ -248,7 +248,7 @@ fn of_one(
             out.push((pos, what));
             continue;
         };
-        let bad = options(declared.program, written, item, x);
+        let bad = options(&declared.program, written, item, x);
         if !bad.is_empty() {
             let interface: Box<str> = spelled(written).into();
             out.extend(bad.into_iter().map(|(pos, bad)| {

@@ -286,6 +286,15 @@ impl Checker for World<'_> {
     }
 
     fn body(&self, code: &Code) -> Result<Rc<Body>> {
+        let decl = match code {
+            Code::Function(id) | Code::Default(id, _) => Some(self.fn_decl(*id)),
+            Code::FieldDefault(id, ..) | Code::Rule(id) => Some(self.type_decl(*id)),
+            Code::Once(id) => Some(self.once_decl(*id)),
+            Code::Test(_) | Code::Startup(_) => None,
+        };
+        if let Some(decl) = decl {
+            self.have_checked(decl);
+        }
         reader::body(self, code).map(Rc::new)
     }
 

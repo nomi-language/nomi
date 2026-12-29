@@ -59,7 +59,7 @@ impl<'a> Checker<'_, 'a> {
     /// `bounds` is whether a type parameter with that bound is what asks: its
     /// function may call any function of the interface.
     pub(super) fn guaranteed(&self, ty: TypeId, interface: DeclId, bounds: bool) -> Option<bool> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let own = program.members_of(ty);
         if let &TypeKind::Param(param) = program.types.kind(ty) {
             let mut params = self.body.env.params.iter();
@@ -171,7 +171,7 @@ impl<'a> Checker<'_, 'a> {
             Subject::Named(x) if is_name && !holds => Some(x.clone()),
             _ => None,
         };
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let asks = program.display_beside(interface, &program.members_of(ty));
         let (whose, help) = match program.types.kind(ty) {
             &TypeKind::Param(param) => match self.body.interface {
@@ -220,7 +220,7 @@ impl<'a> Checker<'_, 'a> {
     /// Why `ty`, an interface's type, does not meet a bound of `interface`,
     /// which it has.
     fn blocked(&mut self, ty: TypeId, interface: DeclId) -> Option<Unknowable> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         if let TypeKind::Param(_) = program.types.kind(ty) {
             return None;
         }
@@ -260,12 +260,12 @@ impl<'a> Checker<'_, 'a> {
         pos: Pos,
         op: Option<Box<str>>,
     ) -> bool {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let is_param = matches!(program.types.kind(ty), TypeKind::Param(_));
         if op.is_none() && !is_param && self.unnamed(at, interface, member) {
             return true;
         }
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         if is_param || !program.members_of(ty).contains(&interface) {
             return false;
         }
@@ -288,7 +288,7 @@ impl<'a> Checker<'_, 'a> {
         };
         let name = first.filter(|x| x.is_name).and_then(|x| x.path.clone());
         let start = first.map_or(pos, |x| x.start);
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let bound = program.display(ty);
         let held = match program.types.as_named(ty) {
             Some((decl, _)) => program.text(program.decls[decl].name).to_string(),
@@ -323,7 +323,7 @@ impl<'a> Checker<'_, 'a> {
     /// Reports a call of `member`, a function of `interface`, that names no
     /// implementor and takes no value of one.
     pub(super) fn unnamed(&mut self, at: NodeId, interface: DeclId, member: DeclId) -> bool {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let of = program.type_decl(interface).map(|x| &x.shape);
         let (Some(&Shape::Interface { self_param, .. }), Meaning::Member(of)) =
             (of, program.meaning(member))
@@ -349,7 +349,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// A default's signature with one more interface asked of `self`.
     fn default_with(&self, asks: &str) -> String {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let shown = self.body.member.map(|member| {
             let name = program.text(program.decls[member].name);
             let Meaning::Member(of) = program.meaning(member) else {
@@ -379,7 +379,7 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn returns(&self, ret: Option<TypeId>) -> String {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let ret = ret.filter(|x| !program.is_item(*x, Item::Unit));
         ret.map_or(String::new(), |x| format!(" -> {}", program.display(x)))
     }
@@ -397,7 +397,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// What bounds `param` in this body.
     pub(super) fn bounder(&self, param: ParamId) -> Bounder {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let bounded = |x: &ParamId| *x != param && !program.types.params[*x].bounds.is_empty();
         let mut others: Vec<ParamId> = self.body.env.params.iter().map(|x| x.1).collect();
         others.retain(bounded);
@@ -505,7 +505,7 @@ impl<'a> Checker<'_, 'a> {
         names: &[String],
         (params, ret): (&[TypeId], Option<TypeId>),
     ) -> String {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let params = params.iter().enumerate().map(|(i, ty)| {
             let name = names.get(i).map_or("_", String::as_str);
             format!("{name}: {}", program.display(*ty))
@@ -516,7 +516,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// `T: A and B`, with `more` after them.
     fn bounds_text(&self, param: ParamId, more: Option<&str>) -> String {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         let of = &program.types.params[param];
         let mut bounds: Vec<String> = Vec::new();
         for bound in &of.bounds {
@@ -561,7 +561,7 @@ impl<'a> Checker<'_, 'a> {
     /// the type of its parameter `name`, which is `ty`, an interface without
     /// arguments. `all` is whether every parameter of the type becomes one.
     fn signature_with(&self, ty: TypeId, name: &str, all: bool) -> Option<String> {
-        let program = &*self.declared.program;
+        let program = &self.declared.program;
         if self.body.interface.is_some() {
             return None;
         }
