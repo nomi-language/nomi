@@ -246,6 +246,13 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - **The end of a multi-line string inside `${...}`** is recorded at the last
   byte of its closing delimiter, where every other token's end is one past
   it.
+- **The end of a one-line string inside `${...}`** is not recorded, so it is
+  taken to be as far from the start as the string's value is long, without its
+  quotes and escapes. What follows it in a literal around it is placed too far
+  left: in `Html"<p>${Some(Html"<i>x</i>")}</p>"` the inner literal's
+  `assemble` is at the `i` of `</i>`, and the error about `</b>` in
+  `Html"<p>${"x"}</b>"` is two columns before it. `scan_token` should record
+  the end of each string, as `scan` does for one outside a literal.
 - **Two parse errors have no position:** `expected ')' after arguments` and
   `expected type annotation`, where the text ends too soon. `nomi check`
   prints them without a file or a line.
