@@ -111,17 +111,7 @@ fn target_of(text: &str) -> Result<String, String> {
 
 /// This machine, in Go's names.
 fn host() -> String {
-    let os = match std::env::consts::OS {
-        "macos" => "darwin",
-        os => os,
-    };
-    let arch = match std::env::consts::ARCH {
-        "x86_64" => "amd64",
-        "aarch64" => "arm64",
-        "x86" => "386",
-        arch => arch,
-    };
-    format!("{os}/{arch}")
+    format!("{}/{}", nomi_host::os(), nomi_host::arch())
 }
 
 pub fn build(args: &[String]) -> Ended {

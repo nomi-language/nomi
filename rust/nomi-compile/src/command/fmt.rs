@@ -127,7 +127,7 @@ fn standard_input() -> Ended {
 fn one(file: &Path, mode: Option<Mode>) -> Result<bool, String> {
     let name = file.display().to_string();
     let of_system = |what: &str, why: &std::io::Error| {
-        let why = files::in_go(why);
+        let why = nomi_host::words(why);
         format!("{name}: {what} {name}: {why}")
     };
     let text = match file.is_dir() {

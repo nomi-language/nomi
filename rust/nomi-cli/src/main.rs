@@ -16,7 +16,6 @@
 use std::process::ExitCode;
 
 mod cache;
-mod machine;
 mod packages;
 mod start;
 mod types;

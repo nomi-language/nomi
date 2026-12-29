@@ -19,8 +19,6 @@ use nomi_project::packages::command::columns;
 use nomi_text::quote::quote;
 use nomi_vm::{write_standard, Json, Standard};
 
-use crate::machine::in_go;
-
 pub const USAGE: &str = "usage: nomi cache [clean|prune [packages|artifacts|runners|std]]
 
 nomi cache prints each cache's directory and the size of what it holds.
@@ -164,7 +162,7 @@ pub fn cache(args: &[String]) -> Ended {
                 Ok(0) => "empty".to_string(),
                 Ok(size) => format!("removed {}", in_units(size)),
                 Err(why) => {
-                    let (name, why) = (cache.name, in_go(&why));
+                    let (name, why) = (cache.name, nomi_host::words(&why));
                     failed.push(format!("nomi cache clean: {name}: {why}"));
                     "not all removed".to_string()
                 }
@@ -200,7 +198,7 @@ fn list() -> Ended {
             rows.push(cache.off());
             continue;
         };
-        let size = size(&dir).map_err(|why| failed(in_go(&why)))?;
+        let size = size(&dir).map_err(|why| failed(nomi_host::words(&why)))?;
         rows.push(cache.row(
             &dir,
             match size {
@@ -223,7 +221,7 @@ fn directories(verb: &str, chosen: &[&Cache]) -> Result<Vec<Option<PathBuf>>, St
         let Some(named) = dir.as_ref().filter(|_| set(variable).is_some()) else {
             return Ok(dir);
         };
-        let foreign = (cache.foreign)(named).map_err(|why| failed(in_go(&why)))?;
+        let foreign = (cache.foreign)(named).map_err(|why| failed(nomi_host::words(&why)))?;
         let Some(foreign) = foreign else {
             return Ok(dir);
         };
