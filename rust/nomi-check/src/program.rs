@@ -45,7 +45,7 @@ pub struct Program {
     pub answers: HashMap<(DeclId, DeclId), Vec<ImplId>>,
     /// The names in scope for a session's next input, whether or not its file
     /// imports them.
-    pub(crate) in_session: Vec<Name>,
+    pub(crate) in_session: Option<Vec<Name>>,
     /// The names every file outside std starts with.
     pub prelude: Option<ScopeId>,
     pub known: Known,

@@ -237,6 +237,12 @@ impl Default for Locales {
     }
 }
 
+/// What the next input of a session has of the ones before it.
+pub(crate) struct Session {
+    pub names: Vec<Box<str>>,
+    boot: Option<Box<str>>,
+}
+
 /// The files, which a clone shares: a program's own are added to a clone of
 /// std's.
 #[derive(Clone, Default)]
@@ -255,8 +261,7 @@ pub struct Sources {
     /// What a check found of the files, all of them std's, which are the first
     /// ones of a clone that has more.
     pub(crate) checked: Option<Arc<Program>>,
-    /// For the files of a session, the names that its next input has in scope.
-    pub(crate) session: Option<Arc<[Box<str>]>>,
+    pub(crate) session: Option<Arc<Session>>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
 }
@@ -385,9 +390,20 @@ impl Sources {
     /// another and what is inside its opaque types, and may give functions and
     /// derives to a type that another declares. An import of one may go
     /// unused. `names` are those in scope for the next input, which its file
-    /// imports only as far as it says them: a hint offers them all.
-    pub fn read_as_one(&mut self, names: Vec<Box<str>>) {
-        self.session = Some(names.into());
+    /// imports only as far as it says them: a hint offers them all. `boot` is
+    /// the module of the file whose `boot` it runs under when it has none.
+    /// What is found is of the entry alone, since each earlier input was
+    /// checked as one.
+    pub fn read_as_one(&mut self, names: Vec<Box<str>>, boot: Option<&str>) {
+        let boot = boot.map(Box::from);
+        self.session = Some(Arc::new(Session { names, boot }));
+    }
+
+    /// The file whose `boot` the entry of a session runs under when it has
+    /// none.
+    pub(crate) fn session_boot(&self) -> Option<FileId> {
+        let boot = self.session.as_ref()?.boot.as_ref()?;
+        self.ids().find(|&x| self[x].module == *boot)
     }
 
     /// Whether `a` and `b` are one file to whoever writes them.

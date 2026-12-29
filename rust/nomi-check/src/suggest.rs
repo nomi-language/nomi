@@ -104,7 +104,7 @@ impl Program {
             at = scope.parent;
         }
         let is_type = |x: &str| x.starts_with(|c: char| c.is_ascii_uppercase());
-        let also = self.in_session.iter().map(|&x| self.text(x));
+        let also = self.in_session.iter().flatten().map(|&x| self.text(x));
         out.extend(also.filter(|x| match is_type(x) {
             true => is(Some(DeclKind::Struct)),
             false => is(Some(DeclKind::Once)),

@@ -429,6 +429,11 @@ fn stages(
     }
     let whole = |x: &Diagnostic| x.catalog.is_some() || !sources[x.file].is_damaged(x.pos);
     program.diagnostics.retain(whole);
+    if sources.session.is_some() {
+        let is_new = |x: &Diagnostic| Some(x.file) == sources.entry;
+        program.diagnostics.retain(is_new);
+        program.warnings.retain(is_new);
+    }
     program
 }
 

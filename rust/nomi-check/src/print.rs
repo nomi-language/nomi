@@ -128,7 +128,7 @@ impl Program {
 
     /// `ty` and `interface` as a message says that one lacks the other. The
     /// module of one is before its name when another of its name is what has
-    /// the impl.
+    /// the impl. An input of a session says one name of one type.
     pub(crate) fn display_lacking(&self, ty: TypeId, interface: DeclId) -> (String, String) {
         let mut qualified = Vec::new();
         if let Some((decl, _)) = self.types.as_named(ty) {
@@ -136,7 +136,7 @@ impl Program {
             let of_interface = self.answers.keys().filter(|x| x.1 == interface);
             if self.namesakes(interface, of_type) {
                 qualified.push(interface);
-            } else if self.namesakes(decl, of_interface.map(|x| x.0)) {
+            } else if self.in_session.is_none() && self.namesakes(decl, of_interface.map(|x| x.0)) {
                 qualified.push(decl);
             }
         }
