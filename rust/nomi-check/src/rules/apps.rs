@@ -393,7 +393,7 @@ impl Program {
 
 /// The body of the function `decl`, or an interface's default one.
 pub(super) fn body_of<'a>(declared: &Declaring<'a>, decl: DeclId) -> Option<At<'a>> {
-    match declared.parts.get(&decl)? {
+    match declared.part(decl)? {
         Part::Node(node) => match &node.kind {
             NodeKind::FuncDef(x) => x.body.as_ref().map(|x| at_block(x)),
             _ => None,

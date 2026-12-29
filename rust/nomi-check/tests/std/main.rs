@@ -91,18 +91,27 @@ fn locale_data() -> &'static nomi_locale::Data {
 }
 
 /// The standard library's files, parsed once for every test.
+static STD: LazyLock<Sources> = LazyLock::new(|| {
+    let mut sources = Sources::default();
+    add_modules(&mut sources, &std_dir(), "std");
+    sources.set_locale_data(locale_data);
+    sources
+});
+
+/// The files with what a check found of them, which the check of a program
+/// goes on from as it does in the command.
 fn std_sources() -> Sources {
-    static STD: LazyLock<Sources> = LazyLock::new(|| {
-        let mut sources = Sources::default();
-        add_modules(&mut sources, &std_dir(), "std");
-        sources.set_locale_data(locale_data);
+    static CHECKED: LazyLock<Sources> = LazyLock::new(|| {
+        let mut sources = STD.clone();
+        assert!(sources.keep_checked(), "std has an error");
         sources
     });
-    STD.clone()
+    CHECKED.clone()
 }
 
+/// Checks all of the standard library, from nothing.
 fn check() -> (Sources, Program) {
-    let sources = std_sources();
+    let sources = STD.clone();
     let started = Instant::now();
     let program = nomi_check::check(&sources);
     println!(

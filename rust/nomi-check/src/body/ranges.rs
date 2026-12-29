@@ -286,7 +286,7 @@ impl<'a> Checker<'_, 'a> {
         if let Some(known) = self.kept.rules.get(&decl) {
             return known.clone();
         }
-        let rule = match self.declared.parts.get(&decl) {
+        let rule = match self.declared.part(decl) {
             Some(Part::Node(node)) => match &node.kind {
                 NodeKind::TypeDef(x) => x.rule.as_deref(),
                 _ => None,

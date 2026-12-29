@@ -58,7 +58,7 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         for (head, x) in found {
-            let decl = self.declared.by_node.get(&(file, head.id)).copied();
+            let decl = self.declared.program.by_node.get(&(file, head.id)).copied();
             let ty = decl.map(|x| self.program().types.named(x, &[]));
             if ty.is_some_and(|x| self.wraps_subtype(x)) {
                 let (what, name) = (InBody::OverSubtype, x.name.clone());
@@ -103,7 +103,12 @@ impl<'a> Checker<'_, 'a> {
     /// Reports a subtype that narrows nothing, or whose parents are not over
     /// one type.
     pub(super) fn narrows(&mut self, file: FileId, node: &Node, x: &TypeDef) {
-        let decl = self.declared.by_node.get(&(file, node.head.id)).copied();
+        let decl = self
+            .declared
+            .program
+            .by_node
+            .get(&(file, node.head.id))
+            .copied();
         let Some(decl) = decl.filter(|_| x.subtype) else {
             return;
         };
@@ -209,7 +214,7 @@ impl<'a> Checker<'_, 'a> {
     /// Reports an `option_from` in the body of the type at `node` whose rule
     /// makes one.
     pub(super) fn takes_made_name(&mut self, file: FileId, node: &Node, items: &[Node]) {
-        let Some(&decl) = self.declared.by_node.get(&(file, node.head.id)) else {
+        let Some(&decl) = self.declared.program.by_node.get(&(file, node.head.id)) else {
             return;
         };
         let written = |x: &FuncDef| *x.name == *"option_from";

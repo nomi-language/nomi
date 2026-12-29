@@ -82,9 +82,9 @@ fn pattern_shape(pattern: &Node) -> &'static str {
 impl Declaring<'_> {
     /// The types of the functions and the `once`s outside impls.
     pub(super) fn functions(&mut self) {
-        let decls = self.program.decls.iter();
-        let free = decls.filter(|(_, x)| x.holder.is_none());
-        for decl in free.map(|(id, _)| id).collect::<Vec<_>>() {
+        let mut free = self.program.new_decls();
+        free.retain(|&x| self.program.decls[x].holder.is_none());
+        for decl in free {
             let env = self.outer_env(decl);
             self.function(&env, decl, &[]);
         }
@@ -93,7 +93,7 @@ impl Declaring<'_> {
     /// The type of one function or `once`. `outer` is its impl's parameters,
     /// which `env` holds too.
     pub(super) fn function(&mut self, env: &Env, decl: DeclId, outer: &[ParamId]) {
-        let Some(&Part::Node(node)) = self.parts.get(&decl) else {
+        let Some(Part::Node(node)) = self.part(decl) else {
             return;
         };
         let once = match &node.kind {

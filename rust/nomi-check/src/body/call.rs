@@ -1401,7 +1401,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(Means::Decl(decl)) = self.meaning_at(pos) else {
             return true;
         };
-        let part = self.declared.parts.get(&decl);
+        let part = self.declared.part(decl);
         !matches!(part, Some(Part::Node(x)) if matches!(&x.kind, NodeKind::FuncDef(x)
             if x.body.as_ref().is_some_and(|x| Signals::of(x).breaks.is_some())))
     }

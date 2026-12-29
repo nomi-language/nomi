@@ -644,7 +644,13 @@ impl<'a> Tasks<'_, 'a> {
         let owner = startup
             .and_then(|x| self.named(x))
             .and_then(|x| self.owners.get(&x));
-        let decl = owner.and_then(|x| self.rules.declared.by_node.get(&(self.rules.file, *x)));
+        let decl = owner.and_then(|x| {
+            self.rules
+                .declared
+                .program
+                .by_node
+                .get(&(self.rules.file, *x))
+        });
         let tree = self.rules.tree();
         decl.is_some_and(|x| is_entry_boot(self.rules.program(), tree, *x))
     }
@@ -717,7 +723,7 @@ impl<'a> Tasks<'_, 'a> {
                     let carried = x.body.as_ref();
                     let carried = carried.and_then(|x| self.captures(at_block(x), owned));
                     let decl = at.head.and_then(|x| {
-                        let by_node = &self.rules.declared.by_node;
+                        let by_node = &self.rules.declared.program.by_node;
                         by_node.get(&(self.rules.file, x.id))
                     });
                     if let (Some(carried), Some(&decl)) = (carried, decl) {

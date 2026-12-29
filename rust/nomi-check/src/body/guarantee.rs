@@ -386,7 +386,7 @@ impl<'a> Checker<'_, 'a> {
 
     /// The type parameters that `decl` itself declares, by name.
     fn own_type_params(&self, decl: DeclId) -> &'a [ast::TypeParam] {
-        match self.declared.parts.get(&decl) {
+        match self.declared.part(decl) {
             Some(Part::Node(node)) => match &node.kind {
                 NodeKind::FuncDef(x) => &x.type_params,
                 _ => &[],

@@ -27,9 +27,8 @@ fn written_args(ty: &TypeExpr) -> &[TypeExpr] {
 impl<'a> Declaring<'a> {
     /// Every impl's own types, and its functions'.
     pub(super) fn impls(&mut self) {
-        let ids: Vec<ImplId> = self.program.impls.ids().collect();
-        self.program.heads = vec![None; ids.len()];
-        for id in ids {
+        self.program.heads.resize(self.program.impls.len(), None);
+        for id in self.program.new_impls() {
             let env = self.file_env(self.program.impls[id].file);
             match self.program.impls[id].origin {
                 ImplOrigin::Block => self.block(env, id),
@@ -407,7 +406,7 @@ impl<'a> Declaring<'a> {
     /// Works out the interface's arguments for each impl that does not write
     /// them, from the types of the functions it writes.
     pub(super) fn impl_args(&mut self) {
-        for id in self.program.impls.ids().collect::<Vec<_>>() {
+        for id in self.program.new_impls() {
             let Some(interface) = self.program.impls[id].interface else {
                 continue;
             };

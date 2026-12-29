@@ -96,9 +96,9 @@ enum Demand {
 pub(crate) struct Declaring<'a> {
     pub(crate) sources: &'a Sources,
     pub(crate) program: Program,
-    pub(crate) parts: HashMap<DeclId, Part<'a>>,
-    /// The declaration each node is.
-    pub(crate) by_node: HashMap<(FileId, NodeId), DeclId>,
+    /// The syntax of what each file declares, by its [`FileId`], found when it
+    /// is first asked for.
+    parts: Vec<OnceCell<HashMap<DeclId, Part<'a>>>>,
     /// Each type's parameters.
     params: HashMap<DeclId, Vec<ParamId>>,
     /// What each type's `where` asks of its parameters.
@@ -138,7 +138,7 @@ struct Generics<'a> {
 
 /// What the stage found out beside the program's tables, which outlives the
 /// syntax.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Rest {
     params: HashMap<DeclId, Vec<ParamId>>,
     wheres: HashMap<DeclId, Wheres>,
@@ -152,11 +152,10 @@ impl<'a> Declaring<'a> {
     /// the program back, or at its start.
     pub(crate) fn over(sources: &'a Sources, mut program: Program) -> Declaring<'a> {
         let rest = std::mem::take(&mut program.rest);
-        let mut stage = Declaring {
+        Declaring {
             sources,
             program,
-            parts: HashMap::default(),
-            by_node: HashMap::default(),
+            parts: sources.ids().map(|_| OnceCell::new()).collect(),
             params: rest.params,
             wheres: rest.wheres,
             asked: rest.asked,
@@ -168,9 +167,7 @@ impl<'a> Declaring<'a> {
             aliases: Vec::new(),
             again: Vec::new(),
             nodes: sources.ids().map(|_| OnceCell::new()).collect(),
-        };
-        stage.index();
-        stage
+        }
     }
 
     /// The program, which keeps what [`Declaring::over`] goes on from.
@@ -187,7 +184,7 @@ impl<'a> Declaring<'a> {
 
     /// The parameters that the function `decl` writes.
     pub(crate) fn written_params(&self, decl: DeclId) -> Option<&'a [AstParam]> {
-        match self.parts.get(&decl)? {
+        match self.part(decl)? {
             Part::Node(node) => match &node.kind {
                 NodeKind::FuncDef(x) => Some(&x.params),
                 NodeKind::ExternFunc(x) => Some(&x.params),
@@ -201,7 +198,7 @@ impl<'a> Declaring<'a> {
 
     /// The type that the function `decl` says it gives.
     pub(crate) fn written_return(&self, decl: DeclId) -> Option<&'a nomi_syntax::ast::TypeExpr> {
-        match self.parts.get(&decl)? {
+        match self.part(decl)? {
             Part::Node(node) => match &node.kind {
                 NodeKind::FuncDef(x) => x.return_type_expr.as_deref(),
                 _ => None,
@@ -248,7 +245,7 @@ impl<'a> Declaring<'a> {
 
     /// Notes the rule of each type that has one, as it is written.
     fn rules(&mut self) {
-        for id in self.program.decls.ids().collect::<Vec<_>>() {
+        for id in self.program.new_decls() {
             let rule = match self.node(id).map(|x| &x.kind) {
                 Some(NodeKind::StructDef(x)) => x.rule.as_deref(),
                 Some(NodeKind::TypeDef(x)) => x.rule.as_deref(),
@@ -262,34 +259,35 @@ impl<'a> Declaring<'a> {
         }
     }
 
-    /// Finds each declaration's syntax.
-    fn index(&mut self) {
-        let decls = self.program.decls.iter();
-        self.by_node = decls
-            .filter_map(|(id, x)| Some(((x.file, x.node?), id)))
-            .collect();
-        let with_blocks: HashSet<FileId> = self.program.blocks.keys().map(|x| x.0).collect();
-        let sources = self.sources;
-        for file in sources.ids() {
-            let tree = &sources[file].tree;
-            self.index_nodes(file, tree);
-            if !with_blocks.contains(&file) {
-                continue;
-            }
+    /// The syntax of `decl`, which one that the checker makes has none of.
+    pub(crate) fn part(&self, decl: DeclId) -> Option<Part<'a>> {
+        let file = self.program.decls[decl].file;
+        let parts = self.parts[file.index()].get_or_init(|| self.syntax_of(file));
+        parts.get(&decl).copied()
+    }
+
+    /// The syntax of each declaration of `file`.
+    fn syntax_of(&self, file: FileId) -> HashMap<DeclId, Part<'a>> {
+        let tree = &self.sources[file].tree;
+        let mut out = HashMap::default();
+        self.index_nodes(file, tree, &mut out);
+        let blocks = &self.program.blocks;
+        if blocks.keys().any(|x| x.0 == file) {
             walk(tree.view(), &mut |head, shape| {
-                let block = head.filter(|x| self.program.blocks.contains_key(&(file, x.id)));
+                let block = head.filter(|x| blocks.contains_key(&(file, x.id)));
                 if let Some(block) = block.and_then(|_| cast::<Block>(shape)) {
-                    self.index_nodes(file, &block.stmts);
+                    self.index_nodes(file, &block.stmts, &mut out);
                 }
                 true
             });
         }
+        out
     }
 
-    fn index_nodes(&mut self, file: FileId, nodes: &'a [Node]) {
+    fn index_nodes(&self, file: FileId, nodes: &'a [Node], out: &mut HashMap<DeclId, Part<'a>>) {
         let mut put = |id: NodeId, part: Part<'a>| {
-            if let Some(&decl) = self.by_node.get(&(file, id)) {
-                self.parts.insert(decl, part);
+            if let Some(&decl) = self.program.by_node.get(&(file, id)) {
+                out.insert(decl, part);
             }
         };
         for node in nodes {
@@ -326,13 +324,13 @@ impl<'a> Declaring<'a> {
     }
 
     fn types(&self) -> Vec<DeclId> {
-        let decls = self.program.decls.iter();
-        let types = decls.filter(|(_, x)| x.kind.is_type());
-        types.map(|(id, _)| id).collect()
+        let mut types = self.program.new_decls();
+        types.retain(|&x| self.program.decls[x].kind.is_type());
+        types
     }
 
     fn node(&self, decl: DeclId) -> Option<&'a Node> {
-        match self.parts.get(&decl)? {
+        match self.part(decl)? {
             Part::Node(node) => Some(node),
             _ => None,
         }

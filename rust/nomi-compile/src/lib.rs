@@ -1,6 +1,6 @@
 //! From a program's sources to its image, with no Go.
 //!
-//! [`std::sources`] parses std, which is in the binary. [`load`] reads a
+//! [`std::sources`] parses and declares std, which is in the binary. [`load`] reads a
 //! program's files beside it. [`compile`] checks them all (`nomi-check`) and
 //! lowers what the program reaches (`nomi-build`).
 //!

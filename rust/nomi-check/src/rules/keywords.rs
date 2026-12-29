@@ -235,7 +235,7 @@ pub(crate) fn worded(declared: &mut Declaring<'_>, file: FileId, node: &Node, x:
         file,
         said: Vec::new(),
     };
-    let decl = declared.by_node.get(&(file, node.head.id)).copied();
+    let decl = declared.program.by_node.get(&(file, node.head.id)).copied();
     if let Some(given) = found.declaration(declared, node, x) {
         if let (true, Some(decl)) = (found.said.is_empty(), decl) {
             declared.program.given.insert(decl, given);
@@ -293,7 +293,7 @@ impl Found {
         let sources = declared.sources;
         let english = Locales::default();
         let locales = sources.package(file).map_or(&english, |x| &x.locales);
-        let decl = declared.by_node.get(&(file, node.head.id)).copied();
+        let decl = declared.program.by_node.get(&(file, node.head.id)).copied();
         let text = x.body.as_ref().map(|x| &*x.kind.value);
         let name = format!("{}.{}", sources[file].short_name(), x.name);
         let of = of(sources, file, locales, &name, text.unwrap_or_default());

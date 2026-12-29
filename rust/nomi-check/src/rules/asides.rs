@@ -151,7 +151,11 @@ impl<'a> Rules<'_, 'a> {
         outer: &'a [TypeParam],
         level: Visibility,
     ) -> Vec<Candidate<'a>> {
-        let decl = self.declared.by_node.get(&(self.file, node.head.id));
+        let decl = self
+            .declared
+            .program
+            .by_node
+            .get(&(self.file, node.head.id));
         let meaning = decl.map(|&x| self.program().meaning(x));
         let (Some(Meaning::Function(of)), false) = (meaning, x.export) else {
             return Vec::new();

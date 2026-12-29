@@ -156,7 +156,7 @@ impl Underivable {
 /// Reports the derives of every file that nothing can write.
 pub(crate) fn derives(declared: &mut Declaring<'_>) {
     let sources = declared.sources;
-    for file in sources.ids() {
+    for file in declared.program.new_files(sources) {
         let tree = &sources[file].tree;
         let mut types: HashMap<&str, &Node> = HashMap::default();
         for node in tree {

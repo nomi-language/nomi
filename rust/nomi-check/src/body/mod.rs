@@ -137,7 +137,7 @@ pub(crate) fn demand(declared: &mut Declaring<'_>, decl: DeclId) {
 }
 
 /// What the check of one body knows of the others.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Kept {
     /// For each type parameter one that stands for it in the types a call
     /// passes down before it has solved it. It belongs to no function, so no

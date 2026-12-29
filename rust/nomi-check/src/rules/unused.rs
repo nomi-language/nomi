@@ -469,7 +469,7 @@ impl<'a> Rules<'_, 'a> {
     /// Whether `decl` is a subtype whose rule is a function's name, so that
     /// a call of the function may prove it.
     fn names_rule(&self, decl: DeclId) -> bool {
-        let Some(Part::Node(node)) = self.declared.parts.get(&decl) else {
+        let Some(Part::Node(node)) = self.declared.part(decl) else {
             return false;
         };
         let NodeKind::TypeDef(x) = &node.kind else {

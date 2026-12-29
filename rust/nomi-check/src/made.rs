@@ -151,7 +151,7 @@ pub struct Tried {
 
 /// Records what each impl that no text writes does.
 pub(crate) fn run(declared: &mut Declaring<'_>) {
-    for id in declared.program.impls.ids().collect::<Vec<_>>() {
+    for id in declared.program.new_impls() {
         let of = declared.program.impls[id].clone();
         let made = match of.origin {
             ImplOrigin::Block | ImplOrigin::TypeBody => continue,

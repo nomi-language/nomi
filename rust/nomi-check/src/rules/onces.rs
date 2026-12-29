@@ -179,7 +179,7 @@ impl<'a> Rules<'_, 'a> {
         if self.declared.sources.is_std(file) {
             return Vec::new();
         }
-        let value = match self.declared.parts.get(&decl) {
+        let value = match self.declared.part(decl) {
             Some(Part::Node(node)) => match &node.kind {
                 NodeKind::OnceBinding(x) => Some(At::node(&x.value)),
                 _ => body_of(self.declared, decl),

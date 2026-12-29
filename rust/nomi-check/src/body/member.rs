@@ -88,7 +88,8 @@ impl<'a> Checker<'_, 'a> {
     pub(super) fn index_provided(&mut self) {
         let program = &self.declared.program;
         let mut found = std::mem::take(&mut self.kept.provided);
-        for (_, block) in program.impls.iter() {
+        for id in program.new_impls() {
+            let block = &program.impls[id];
             let Some(receiver) = block.receiver else {
                 continue;
             };

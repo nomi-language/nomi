@@ -219,9 +219,10 @@
 //! stages' answers for the files it reaches, which is what a cache per stage
 //! would be keyed by. [`check_bodies_of`] checks the bodies of some files
 //! alone. A clone of [`source::Sources`] shares the parsed files,
-//! so replacing one leaves the others parsed. The ids are only good for one
-//! `Program`: to keep a stage's tables over an edit, the declarations of
-//! each file need ids that do not depend on the files before it.
+//! so replacing one leaves the others parsed. It shares what is known of std
+//! too (below). The ids of a program's own files are only good for one
+//! `Program`: to keep a stage's tables of them over an edit, the declarations
+//! of each file need ids that do not depend on the files before it.
 //!
 //! # What a run checks
 //!
@@ -235,20 +236,28 @@
 //! declaration and the body stage know beside its tables, so that the stages go
 //! on where they were. [`check`] leaves none, and the tests hold std to it.
 //!
-//! The time of `nomi-rs run` in milliseconds, the least of several runs on a
-//! busy machine (a load of 35 on its cores), for a program that prints one line
-//! and for `benchmarks/awfy/json.nomi`:
+//! What a check finds of std's declarations is the same for every program, so
+//! it is found once for a process. [`source::Sources::keep_checked`] keeps the
+//! `Program` of a check of std alone, and the check of a clone of those
+//! `Sources` starts from a copy of it. Std's files come first, so what is
+//! new in each table comes after what was there, and `Program::new_files`,
+//! `new_decls` and `new_impls` are what a stage goes over. Without a kept
+//! `Program` everything is new, and the stages are the same.
 //!
-//! | Part | One line | Json |
+//! The time of `nomi-rs run` in milliseconds, for a program that prints one
+//! line, and of one call of `compiler.run` for a program as small. Each is the
+//! least of 20 or more, on a busy machine (a load of 25 on its 12 cores):
+//!
+//! | Part | The command | A call |
 //! |---|---|---|
-//! | Parsing std | 77 | 77 |
-//! | Decoding the locale data | 25 | 24 |
-//! | Scopes and declarations | 30 | 31 |
-//! | Bodies and rules, all of std's checked | 298 | 293 |
-//! | Bodies and rules, std's when asked for | 2 | 8 |
-//! | The builder's tables, and the image | 13 | 18 |
-//! | Encoding the image and loading it | 21 | 22 |
-//! | The run | 0 | 37 |
+//! | Parsing std, on every core | 18 | |
+//! | Std's scopes and declarations | 34 | |
+//! | The program's check, from a copy of std's | 3 | 3 |
+//! | The builder's tables, and the image | 11 | 11 |
+//! | Encoding the image and loading it | 8 | 8 |
+//! | All of it | 87 | 19 |
+//!
+//! Checking std's bodies and rules as well takes 300 more.
 
 pub mod advice;
 pub mod arena;
@@ -346,7 +355,9 @@ fn stages(
     wanted: impl Fn(arena::FileId) -> bool,
     leaves: bool,
 ) -> program::Program {
-    let mut program = program::Program::default();
+    let checked = sources.checked.as_deref().cloned();
+    let mut program = checked.unwrap_or_default();
+    program.go_on();
     scope::run(sources, &mut program);
     let scoped = program.diagnostics.len();
     let mut declared = declare::run(sources, program);

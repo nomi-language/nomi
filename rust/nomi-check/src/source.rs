@@ -17,6 +17,7 @@ use nomi_syntax::token::Pos;
 
 use crate::arena::{Arena, FileId};
 use crate::diagnostic::Missing;
+use crate::program::Program;
 use crate::table::{HashMap, HashSet};
 
 /// A module's file.
@@ -193,11 +194,26 @@ pub struct Sources {
     held: HashSet<Box<str>>,
     /// What reads what is known of every locale.
     pub(crate) locale_data: Option<fn() -> &'static Data>,
+    /// What a check found of the files, all of them std's, which are the first
+    /// ones of a clone that has more.
+    pub(crate) checked: Option<Arc<Program>>,
     /// The file a run starts at.
     pub entry: Option<FileId>,
 }
 
 impl Sources {
+    /// Checks the files, but for their bodies, so that each check of a clone
+    /// of these goes on from there. Only files of std are kept so, since they
+    /// name no others, and only when nothing is wrong with one: a check says
+    /// all that is wrong. Gives whether they are.
+    pub fn keep_checked(&mut self) -> bool {
+        let program = crate::check_bodies_of(self, |_| false);
+        if program.diagnostics.is_empty() && self.ids().all(|x| self.is_std(x)) {
+            self.checked = Some(Arc::new(program));
+        }
+        self.checked.is_some()
+    }
+
     /// Parses `text` and adds it as `module` of `package`, or answers its
     /// first error.
     pub fn add(&mut self, package: &str, module: &str, text: &str) -> Result<FileId, Failure> {
@@ -262,6 +278,9 @@ impl Sources {
     }
 
     fn put(&mut self, package: &str, module: &str, text: &str, read: Recovered) -> FileId {
+        if package == "std" {
+            self.checked = None;
+        }
         let id = self.files.push(Arc::new(Source {
             module: module.into(),
             package: package.into(),
@@ -634,5 +653,54 @@ pub(crate) fn starts_at(node: &Node) -> Pos {
         NodeKind::Ascription(x) => starts_at(&x.value),
         NodeKind::FieldAccess(x) => starts_at(&x.object),
         _ => node.head.pos,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const STD: &str = "pub struct One\nend\n";
+
+    /// `STD` as a file of std, with what a check finds of it.
+    fn checked() -> Sources {
+        let mut sources = Sources::default();
+        sources.add("std", "std/ones", STD).expect("it parses");
+        assert!(sources.keep_checked());
+        sources
+    }
+
+    #[test]
+    fn a_check_goes_on_from_what_is_kept() {
+        let mut sources = checked();
+        let file = sources.add_broken("", "main", "struct Two\nend\n");
+        let kept = sources.checked.clone().expect("it is kept");
+        let program = crate::check_bodies_of(&sources, |x| x == file);
+        let new = program.new_decls();
+        assert_eq!(new.len(), program.decls.len() - kept.decls.len());
+        assert!(!new.is_empty());
+        assert!(new.iter().all(|&x| program.decls[x].file == file));
+        assert_eq!(program.new_files(&sources), [file]);
+    }
+
+    #[test]
+    fn a_new_file_of_std_drops_what_is_kept() {
+        let mut sources = checked();
+        sources.add_broken("std", "std/ones", STD);
+        assert!(sources.checked.is_none());
+    }
+
+    #[test]
+    fn only_std_without_an_error_is_kept() {
+        let mut sources = checked();
+        sources.add_broken("", "main", "struct Two\nend\n");
+        assert!(!Sources {
+            checked: None,
+            ..sources
+        }
+        .keep_checked());
+        let mut sources = Sources::default();
+        sources.add_broken("std", "std/ones", "pub struct One\n  x: Missing\nend\n");
+        assert!(!sources.keep_checked());
     }
 }

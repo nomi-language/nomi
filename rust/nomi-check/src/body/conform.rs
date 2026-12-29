@@ -97,7 +97,12 @@ impl<'a> Checker<'_, 'a> {
             let mut supplied = Vec::new();
             for (item, params) in functions {
                 let file = c.file();
-                let decl = c.declared.by_node.get(&(file, item.head.id)).copied();
+                let decl = c
+                    .declared
+                    .program
+                    .by_node
+                    .get(&(file, item.head.id))
+                    .copied();
                 if let Some(decl) = decl {
                     supplied.push(c.program().decls[decl].name);
                     c.conforming_function(&of, decl, item, params);
