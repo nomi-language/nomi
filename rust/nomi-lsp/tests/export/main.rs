@@ -4,7 +4,8 @@
 //! Each of its programs is opened in a server of its own, and each question
 //! the server takes is asked. `tests/differs.txt` lists the rows whose answer
 //! is another, each with the reason, and the test fails when others are.
-//! `NOMI_LSP_UPDATE=1` writes the list instead. An export with fewer programs
+//! `NOMI_LSP_UPDATE=1` writes the list instead. `NOMI_LSP_KINDS=hover,signature`
+//! asks the rows of those kinds alone, and holds only their lines. An export with fewer programs
 //! is held to the lines of its own.
 //!
 //! The parser's errors are held to Go's this way too. What the checker says is
@@ -31,6 +32,7 @@ use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
 mod places;
+mod texts;
 
 use places::PLACES;
 
@@ -93,6 +95,8 @@ fn answers_are_those_of_the_go_server() -> Result<(), Failed> {
         .iter()
         .flat_map(|x| x.rows.iter().map(move |y| (x, y)));
     let differs = differs.filter(|x| !x.1.why.is_empty() && x.1.kind != CHECKER);
+    let kinds = asked_kinds();
+    let differs = differs.filter(|x| is_asked(&kinds, x.1.kind));
     let lines = differs.map(|(x, y)| match PLACES.iter().any(|x| x.0 == y.kind) {
         true => format!("{} {} ({}): {}", x.id, y.name, y.count, y.why),
         false => format!("{} {}: {}", x.id, y.name, y.why),
@@ -106,7 +110,15 @@ fn hold(lines: BTreeSet<String>, ids: &BTreeSet<&str>) -> Result<(), Failed> {
     let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/differs.txt");
     let had = fs::read_to_string(&list).unwrap_or_default();
     let had = had.lines().map(String::from);
-    let is_run = |x: &String| ids.contains(x.split(' ').next().unwrap_or_default());
+    let kinds = asked_kinds();
+    let is_run = |x: &String| {
+        let mut words = x.split(' ');
+        ids.contains(words.next().unwrap_or_default())
+            && is_asked(
+                &kinds,
+                words.next().unwrap_or_default().trim_end_matches(':'),
+            )
+    };
     let (mut had, others): (BTreeSet<_>, BTreeSet<_>) = had.partition(is_run);
     if std::env::var_os("NOMI_LSP_UPDATE").is_some() {
         let all = others.union(&lines).map(|x| format!("{x}\n"));
@@ -120,6 +132,16 @@ fn hold(lines: BTreeSet<String>, ids: &BTreeSet<&str>) -> Result<(), Failed> {
         true => Ok(()),
         false => Err(format!("{}:\n{}", list.display(), changed.join("\n")).into()),
     }
+}
+
+/// The kinds that `NOMI_LSP_KINDS` names, `hover,signature`, or none for all.
+fn asked_kinds() -> Option<Vec<String>> {
+    let kinds = std::env::var("NOMI_LSP_KINDS").ok()?;
+    Some(kinds.split(',').map(String::from).collect())
+}
+
+fn is_asked(kinds: &Option<Vec<String>>, kind: &str) -> bool {
+    kinds.as_ref().is_none_or(|x| x.iter().any(|x| x == kind))
 }
 
 /// The directories of the export's programs.
@@ -258,20 +280,30 @@ fn run(programs: &[PathBuf], temp: &Path, library: &Arc<Library>) -> Result<Vec<
     programs.iter().map(|dir| rows(&mut client, dir)).collect()
 }
 
+/// The JSON of each line of a file. A file that is not there has none.
+fn lines(path: &Path) -> Result<Vec<Value>, Failed> {
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let text = fs::read_to_string(path)?;
+    let lines = text.lines().map(serde_json::from_str);
+    Ok(lines.collect::<Result<_, _>>()?)
+}
+
 /// The rows of the program in `dir`, whose documents `client` has open.
 fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
     let program: Value = serde_json::from_str(&fs::read_to_string(dir.join("program.json"))?)?;
     let root = client.names.root.clone();
     let main = text(&program["document"]);
     client.names.document = main.clone();
+    let kinds = asked_kinds();
     let of_go = |kind: &str| -> Result<Vec<Value>, Failed> {
-        let path = dir.join(format!("{kind}.jsonl"));
-        if !path.exists() {
+        if !is_asked(&kinds, kind) {
             return Ok(Vec::new());
         }
-        let rows = fs::read_to_string(path)?;
-        let rows = rows.lines().map(serde_json::from_str);
-        Ok(rows.collect::<Result<_, _>>()?)
+        let mut rows = lines(&dir.join(format!("{kind}.jsonl")))?;
+        texts::fill(dir, kind, &mut rows)?;
+        Ok(rows)
     };
     if let (Some(text), Some(sum)) = (client.names.open.get(&main), program["sha256"].as_str()) {
         let own = nomi_crypto::sha256(text.as_bytes()).into_iter();
