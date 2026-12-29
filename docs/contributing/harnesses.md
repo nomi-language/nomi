@@ -1011,8 +1011,30 @@ The path is absolute:
 NOMI_LSP_CASES=<that dir> cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test export -- --nocapture
 ```
 
+`NOMI_LSP_ONLY` names the parts of the export to run, with a comma between
+them: a set, or a directory below one, as in `edits,files/lib/sql`. Without it
+the test runs everything. It prints how long each set took and which sessions
+took the longest. A set holds what a change to these modules can move:
+
+| Set | Time | What it asks | Run it for a change to |
+|---|---|---|---|
+| `broken` | 9 s | A file at each stage of being typed | `document`, `diagnostics`, `position`, the parser |
+| `edits` | 2 s | A project of which three files are open | `checker`, `view`, `reading`, `library` |
+| `snippets` | 11 s | What the Go server's tests ask, in small programs | A module that answers a request: `definition`, `references`, `rename`, `calls`, `hover` and the like; `nomi-query`, `nomi-hover` |
+| `projects` | 33 s | A whole project, its manifest and its catalogs | `index`, `file_rename`, `links`, `uri`, `library` |
+| `files/<directory>` | 37 s for `lib` | Every name of the repository's own files there | `symbols`, `lenses`, `references`, `view`; `nomi-query`, `nomi-hover` and the checker |
+
+`rust/nomi-lsp/tests/early.rs` holds what the server says of an edited file
+before it has checked the program. It removes a line from files of the
+repository and requires that everything said early is also said of the whole
+program. A plain run takes about 24 edits. `NOMI_LSP_EARLY=1` takes all 1,100,
+in half a minute, and is for a change to `diagnostics::needs_others` or a new
+kind of problem. `--nocapture` prints which codes were left for the whole
+check.
+
 `what_an_edit_costs` measures the time from an edit to its diagnostics in a
-generated project. It prints the times and holds them to nothing:
+generated project, first those of the edited file and then those of its whole
+program. It prints the times and the server's memory and holds them to nothing:
 
 ```sh
 NOMI_GENPROJECT_DIR=<empty dir> NOMI_GENPROJECT_LINES=50000 go test ./internal/projectgen -run '^TestWriteGeneratedProject$' -count=1 -v
