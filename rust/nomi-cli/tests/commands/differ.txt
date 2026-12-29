@@ -2,7 +2,6 @@
 # with the reason (main.rs).
 
 # What the Rust engine and compiler lack.
-repository: test tests/02-testing :: compiler.hover is unsupported, which 2 tests call, and a misplaced |> subtests has a second syntax error
 
 # What only a debugger's own command line shows.
 dap-terminal missing.sock :: an error of the system is in Rust's words

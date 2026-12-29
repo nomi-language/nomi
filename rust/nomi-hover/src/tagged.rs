@@ -3,7 +3,9 @@
 
 use nomi_check::arena::DeclId;
 use nomi_check::elaborate::Tagged;
+use nomi_check::known::Item;
 use nomi_check::program::Meaning;
+use nomi_check::types::TypeKind;
 use nomi_query::{self as query, Around};
 use nomi_syntax::ast::{Node, StringPart, TaggedString};
 use nomi_syntax::shape::cast;
@@ -54,12 +56,13 @@ fn literal<'a>(site: &Site<'a>) -> Option<Literal<'a>> {
             end,
         })
     };
-    site.path.iter().rev().find_map(own).or_else(|| {
-        // The tag is before the place of its literal.
+    // The tag is before the place of its literal.
+    let of_tag = || {
         let (start, tag) = query::name_at(&site.at.sources[site.at.file], site.at.pos)?;
         let text = Site::new(site.moved(start.right(tag.len())));
         text.path.iter().rev().find_map(own)
-    })
+    };
+    of_tag().or_else(|| site.path.iter().rev().find_map(own))
 }
 
 /// What the literal around a place says there.
@@ -118,8 +121,15 @@ fn html_slot(site: &Site, slot: &Node) -> Option<String> {
     let Meaning::Function(by) = program.meaning(of.by.decl?) else {
         return None;
     };
-    let takes = program.types.as_func(by.ty)?;
-    Some(site.text(*takes.params.last()?))
+    let by = program.types.as_func(by.ty)?;
+    let takes = *by.params.last()?;
+    // An attribute that an `Option` may leave out takes what the `Option` has.
+    if let Some([held]) = site.args(takes, Item::Option) {
+        if let TypeKind::Param(x) = program.types.kind(*held) {
+            return Some(signature::bounds_of(program, *x, &by.wheres).join(" and "));
+        }
+    }
+    Some(site.text(takes))
 }
 
 fn whole(site: &Site, literal: &Literal, read: Option<&Tagged>) -> Option<String> {

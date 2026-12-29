@@ -324,7 +324,11 @@ impl Names {
         if path.ends_with(".toml") {
             return "Go finds the uses of a name in a manifest".into();
         }
+        let shown = std::env::var("NOMI_LSP_SHOW").unwrap_or_default();
         if let Some(why) = self.known(kind, &path, at, own, of_go) {
+            if shown == why {
+                self.show((kind, id), row, own, of_go);
+            }
             return why;
         }
         // One of std beside no other has no module that it imports.
@@ -336,24 +340,29 @@ impl Names {
         }
         let is_wrong = ["broken/", "snippets/"].iter().any(|x| id.starts_with(x))
             || self.text(&path).contains("// expect type-error");
-        let shown = std::env::var("NOMI_LSP_SHOW");
-        if shown.is_ok_and(|x| x == kind || x == "places" && !is_wrong) {
-            let line = at.split(':').next().and_then(|x| x.parse::<usize>().ok());
-            let text = self.text(&path);
-            let line = text.lines().nth(line.unwrap_or(1) - 1);
-            let line = line.unwrap_or_default();
-            let at = row["at"].as_str().unwrap_or_default();
-            let to = row["to"].as_str().unwrap_or_default();
-            let to = match &row["files"] {
-                Value::Null => to.to_string(),
-                files => files.to_string(),
-            };
-            println!("{kind} {id} {at} | {line}\n  own {own}\n  go  {of_go}\n  {to}");
+        if shown == kind || shown == "places" && !is_wrong {
+            self.show((kind, id), row, own, of_go);
         }
         match is_wrong {
             true => "a program with an error, which Go goes on past another way".to_string(),
             false => "another answer".to_string(),
         }
+    }
+
+    /// Prints a row with its line and both answers.
+    fn show(&self, (kind, id): (&str, &str), row: &Value, own: &Value, of_go: &Value) {
+        let (path, at) = self.asked(row);
+        let line = at.split(':').next().and_then(|x| x.parse::<usize>().ok());
+        let text = self.text(&path);
+        let line = text.lines().nth(line.unwrap_or(1) - 1);
+        let line = line.unwrap_or_default();
+        let at = row["at"].as_str().unwrap_or_default();
+        let to = row["to"].as_str().unwrap_or_default();
+        let to = match &row["files"] {
+            Value::Null => to.to_string(),
+            files => files.to_string(),
+        };
+        println!("{kind} {id} {at} | {line}\n  own {own}\n  go  {of_go}\n  {to}");
     }
 
     /// The reason for a difference that is known.
@@ -369,7 +378,7 @@ impl Names {
             return self.known_of_files(own, of_go);
         }
         if kind == "hover" {
-            return texts::of_hover(own, of_go);
+            return texts::of_hover(at, own, of_go);
         }
         if kind == "signature" {
             return texts::of_signature(own, of_go);

@@ -435,8 +435,69 @@ No crate has a place for the rest yet:
 - **A keyword shows its general text where its construct is not found:** the
   `fn` of some lambdas has the text of a declaration, and the `or` between two
   patterns that of the operator.
+- **The words `phrase` and `noun` have no general text:** the hover of one shows
+  the declaration, as that of its name does. `internal/hoverdoc` has a text for
+  each, and the declaration's comes first. (`nomi-hover` shows it.)
+- **The parameter of a phrase has the phrase's own texts** below it, since the
+  parameter's symbol has the function for its node. (`nomi-hover` shows them on
+  the phrase.)
 - **A hover on the text of an `Html` literal can show `std::html`,** as
   `html$`, a name that the compiler adds and the file does not have.
+- **A module of std has no link to its reference page** when a file of std
+  imports it, as `bytes` beside `std/bytes.nomi`. `stdModuleName` wants the
+  `std::` of the import. (`nomi-hover` links each module of std.)
+- **The last part of a dotted type's name has the length of the whole.** In
+  `Result<Uuid, Json.ShapeError>` the hover of `Json.ShapeError` is also on the
+  five bytes after it, and in `Day.Hours(n)` it is on `n`.
+- **The docs of a struct are missing from a literal of it** when the file does
+  not name the struct, as `{x: 0, y: 0}` for a field of the type `Position`.
+  `targetStruct` looks the name up in the file. (`nomi-hover` shows the doc.)
+- **A hover shows names that the compiler makes.** A character that a function
+  takes apart is `__destr_34_19: Codepoint`, a list that `option_from` takes is
+  for `value: base(Pair)`, an empty vector that nothing gives a type is a
+  `Vector<?5>`, and the text and slots of an `Html` literal show `assemble`,
+  `slot_text` and the other functions of `std::html` that write it.
+  (`nomi-hover` shows the pattern `Codepoint(n)` and the type `List<Int>`, and
+  no function of a literal.)
+- **`self` in the import of a doc example shows the text of the word,** and not
+  the module, which it does outside an example.
+- **A name that a module takes from another shows the import,** `import leaf`,
+  where it is a function or a type of `leaf`. (`nomi-hover` shows that.)
+- **A type parameter with its bound in a `where` clause says that it has no
+  bounds:** the `T` of `impl Show for List<T> where T: Show` where the impl
+  names it, and the `K` of an interface's function. In the body of the impl it
+  has them. (`nomi-hover` has the bounds in each place.)
+- **A type parameter inside another type is written by its name,** in a hover
+  that writes `_` for it alone: the fields of a `Held<T>` are `state: _` and
+  `waiting: Vector<Waiter<T>>`.
+- **What a constructor takes is said to be of the type it makes.** The list of
+  `Pair([5, 6])` is "a `Pair`, from argument 1 of `Pair`". It is a `List<Int>`.
+- **A variant that holds a tuple is `Tree.Node((Tree, Int, Tree))`** where a
+  pattern names it, and `Tree.Node(Tree, Int, Tree)` in its enum. A payload that
+  the enum writes as `io.Error` or by an alias loses that name there too. A
+  variant that is named through an alias shows the alias. (`nomi-hover` writes
+  each as the enum does.)
+- **A parameter of a `host fn` has no signature below it,** as another
+  function's has.
+- **A `break` does not say which callback it leaves** in some callbacks of
+  `Iter.loop` and `Iter.reduce`.
+- **A field shows the doc of another struct's field.** `Ran.value` of
+  `std/http/testing.nomi` has no doc, and its hover in another file has the one
+  that `Ran.value` of `std/fs/testing.nomi` has. `info.content_type` of
+  `std::storage` has a doc, and its hover shows none.
+- **A subtype with no rule of its own says that its rule is an empty one:**
+  "checked as a UserId when the program is compiled: ``", where `UserId` is over
+  `PositiveInt`. (`nomi-hover` shows the type whose rule checks the literal.)
+- **A function that an impl has says so in some calls alone.** `Int.remainder`
+  has "*impl* `Remainder.remainder`" below it in a lambda whose parameter has no
+  type yet, and nothing in most other calls.
+- **The bounds of a type parameter are written twice** in the body of a function
+  of std: `<T: Comparable and Comparable and Steppable<S>>`.
+- **`if … then return` shows the text of the word** and not of the construct
+  around it, and so do a `return` in it and the `fn` of a lambda that is an
+  argument of a call in a struct's field.
+- **`level: Level) -> Bool` in `std/log.nomi` shows the variant `Value.Bool`** on
+  `Bool`, which the file has by the same name.
 - **A hover's cost grows with the square of the file.** `hoverdoc.SyntaxAt` walks
   the whole file, and for each lambda a call is given `TokenAt` looks at every
   token. A hover in `std/calendar.nomi`, of 112 KB, takes about 40 ms.

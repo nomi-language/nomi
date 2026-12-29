@@ -446,7 +446,8 @@ same engine with the Rust compiler in it, and `NOMI_ENGINE_BIN` can name it. It
 is a binary of `nomi-compile`, since `nomi-vm` does not depend on the compiler:
 the binary registers one (`nomi_host::compile_with`), and `nomi-rs` and
 `nomi-dap` do the same (`rust/nomi-compile/src/compiler.rs`). `compiler.hover`
-is unsupported in all three.
+is what `nomi-hover` writes, so what a hover of the Rust language server lacks
+it lacks too.
 
 ```sh
 cargo build --release --manifest-path rust/Cargo.toml -p nomi-compile --bin nomi-engine-compiler
@@ -1003,7 +1004,8 @@ a whole document, as its semantic tokens, are counted in the same way.
 `NOMI_LSP_UPDATE=1` writes
 the list. `NOMI_LSP_SHOW=1` prints both answers of a row whose reason is not
 known, and `NOMI_LSP_SHOW=places` those of the requests about a place.
-`NOMI_LSP_SHOW=hover` prints those of one kind, and
+`NOMI_LSP_SHOW=hover` prints those of one kind, a reason in place of a kind
+prints the rows that have it, and
 `NOMI_LSP_KINDS=hover,signature` asks the rows of those kinds alone. For
 `completion` it prints the items that only one server has, and for `resolve`
 both documentations. The items of a list are compared as a set first, and then
