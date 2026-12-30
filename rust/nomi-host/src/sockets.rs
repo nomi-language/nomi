@@ -8,10 +8,15 @@
 //! is dialed or accepted with a configuration, before the program has it.
 //!
 //! `system` makes them and has their options. A module in WebAssembly has no
-//! sockets. Nothing here looks up more than the addresses of a name, speaks
-//! Multipath TCP or takes the sockets a program is started with. What asks for
-//! one of these is unsupported.
+//! sockets. `resolver` asks DNS for the records of a name. Windows says which
+//! servers there are in no file, so there only the addresses of a name are
+//! looked up. Nothing here speaks Multipath TCP. What asks for one of these is
+//! unsupported.
 
+#[cfg(unix)]
+mod inherited;
+#[cfg(unix)]
+mod resolver;
 #[cfg_attr(target_family = "wasm", path = "sockets/none.rs")]
 mod system;
 
@@ -33,7 +38,7 @@ use crate::asked::Asked;
 use crate::connection::{answer, conn, parts, wall_clock, Address, Conn, Line, Way, Wire};
 use crate::http::split_address;
 use crate::streams::locked;
-use crate::system::{process_id, words};
+use crate::system::words;
 use crate::tls::{Shaking, TlsConfig};
 use crate::trace::Trace;
 use crate::value::{Answer, Tried};
@@ -546,6 +551,16 @@ impl Door {
         Door::with(network, address, Before::default(), Probes::USUAL)
     }
 
+    fn over(socket: Socket, address: Address, file: Option<PathBuf>, probes: Probes) -> Door {
+        Door {
+            socket: Mutex::new(Some(socket)),
+            address,
+            until: AtomicI64::new(0),
+            file,
+            probes,
+        }
+    }
+
     fn with(network: &str, address: &str, before: Before, probes: Probes) -> Result<Door, Refusal> {
         exist("listen", address)?;
         let doing = Doing {
@@ -553,13 +568,7 @@ impl Door {
             address,
             network,
         };
-        let over = |socket, address, file| Door {
-            socket: Mutex::new(Some(socket)),
-            address,
-            until: AtomicI64::new(0),
-            file,
-            probes,
-        };
+        let over = |socket, address, file| Door::over(socket, address, file, probes);
         #[cfg(unix)]
         if network == "unix" {
             let opened = system::listen_unix(address, before).and_then(|socket| {
@@ -1014,32 +1023,22 @@ fn multicast_interface(line: &Line, on: &str) -> Result<Result<(), Parts>, Halt>
     Ok(done.map_err(|error| parts(OPERATION, &at, &error, || words(&error))))
 }
 
-/// The sockets a service manager starts a program with, which are none unless
-/// it says otherwise (`inheritedSockets` in netconn.go).
-fn inherited() -> Result<Reply, Halt> {
-    Asked::Listen.note();
-    let variable = |name| std::env::var(name).unwrap_or_default();
-    let wrong = |why: String| {
-        let parts = ["Other", "inherit", "LISTEN_FDS", &why].map(str::to_owned);
-        answer(Tried::<(), _>(Err(parts.to_vec())))
-    };
-    let none = || answer(Tried::<_, ()>(Ok(Vec::<()>::new())));
-    let id = variable("LISTEN_PID");
-    if id.is_empty() {
-        return none();
+/// The sockets a service manager started the program with, which Windows has no
+/// way to do.
+#[cfg(unix)]
+fn inherited<K: inherited::Kind + Answer>(a: &[Value]) -> Result<Reply, Halt> {
+    if let Err(why) = exist("inherit", "") {
+        return answer(Tried::<(), _>(Err(why.parts)));
     }
-    let Ok(of) = id.parse::<u32>() else {
-        return wrong(format!("LISTEN_PID is not a process id: {id}"));
-    };
-    if of != process_id() {
-        return none();
-    }
-    let count = variable("LISTEN_FDS");
-    match count.parse::<u32>() {
-        Err(_) => wrong(format!("LISTEN_FDS is not a count: {count}")),
-        Ok(0) => none(),
-        Ok(_) => Err(Halt::unsupported("a socket the program was started with")),
-    }
+    let found = inherited::all::<K>(argument(a, 0)?);
+    let wrong = |why: String| ["Other", "inherit", "LISTEN_FDS", &why].map(str::to_owned);
+    answer(Tried(found.map_err(|why| wrong(why).to_vec())))
+}
+
+#[cfg(not(unix))]
+fn inherited<K>(_: &[Value]) -> Result<Reply, Halt> {
+    let none = exist("inherit", "").map(|()| Vec::<()>::new());
+    answer(Tried(none.map_err(|why| why.parts)))
 }
 
 /// The answer of `net.lookup_…`.
@@ -1047,6 +1046,8 @@ fn look_up(kind: &str, name: &str) -> Result<Vec<String>, Parts> {
     Asked::Connect.note();
     match kind {
         "port" => Ok(vec![port("tcp", name)?.to_string()]),
+        #[cfg(unix)]
+        "address" | "cname" | "txt" | "ns" | "mx" | "srv" => resolver::look_up(kind, name),
         _ => {
             let found = addresses(name)?;
             Ok(found
@@ -1212,7 +1213,8 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             conn(a)?;
             answer(false)
         },
-        "http/host.inherited_listeners" | "http/host.inherited_sockets" => |_, _| inherited(),
+        "http/host.inherited_listeners" => |_, a| inherited::<Shared<Listener>>(a),
+        "http/host.inherited_sockets" => |_, a| inherited::<Shared<Conn>>(a),
         "http/host.socket_set" => |_, a| {
             // An option is a C int.
             let value = number(a, 2)?.clamp(i32::MIN.into(), i32::MAX.into()) as i32;
@@ -1257,6 +1259,7 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             let (kind, name) = (text(a, 0)?, text(a, 1)?);
             match &*kind {
                 "host" | "ip" | "port" => {}
+                "address" | "cname" | "txt" | "ns" | "mx" | "srv" if cfg!(unix) => {}
                 "address" | "cname" | "txt" | "ns" | "mx" | "srv" => {
                     return Err(Halt::unsupported(format!("a DNS lookup of kind {kind}")))
                 }

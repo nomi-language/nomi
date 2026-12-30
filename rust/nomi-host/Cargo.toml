@@ -8,10 +8,15 @@ publish.workspace = true
 [dependencies]
 adler2 = "2.0"
 blake2 = "0.11"
+bytes = "1"
 crc32fast = "1.5"
 # The operating system's random bytes, `random_get` on a WASI host.
 getrandom = { version = "0.4", features = ["std", "sys_rng"] }
+# HTTP/2, whose messages are `http`'s and whose octets are `bytes`'s. It reads and
+# writes over tokio's traits, which is all of tokio that is here.
+h2 = "0.4"
 hmac = "0.13"
+http = "1"
 md-5 = "0.11"
 nomi-crypto = { path = "../nomi-crypto" }
 nomi-locale = { path = "../nomi-locale" }
@@ -25,12 +30,15 @@ pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 sha1 = "0.11"
 sha2 = "0.11"
 sha3 = "0.11"
+tokio = { version = "1", default-features = false }
 
 # What a Unix system answers that the standard library has no call for. `nix`
 # has what comes from the C library and no system call: the names of users, the
 # addresses of the network interfaces and Linux's locks on a part of a file. It
 # has the C library's own names too, for macOS's locks.
+# `listenfd` makes a socket of a descriptor that a service manager passed.
 [target.'cfg(unix)'.dependencies]
+listenfd = "1.0"
 nix = { version = "0.32", default-features = false, features = ["fs", "net", "user"] }
 rustix = { version = "1.1", default-features = false, features = ["std", "event", "fs", "process", "system", "termios"] }
 

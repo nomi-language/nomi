@@ -3,7 +3,8 @@
 //!
 //! Both go on at once, since a server may answer a request it has not read
 //! all of. Whoever waits for the response, or reads its body, sends what is
-//! left of the request too. Nothing here waits by itself.
+//! left of the request too. Nothing here waits by itself. A [`Flown`] goes
+//! over either version of HTTP: this is HTTP/1's, and `http2` has the other.
 
 use std::io::{Error, ErrorKind};
 use std::time::Instant;
@@ -14,7 +15,8 @@ use nomi_rt::{Halt, Shared, Value};
 use crate::ask::{later, Turn, Wants};
 use crate::connection::{Line, Put};
 use crate::http1::{chunk, flat, read_response, says, wrong_length, Decoder, Response, ANY};
-use crate::inbox::{Body, Inbox};
+use crate::http2;
+use crate::inbox::{Arrives as _, Body, Inbox};
 use crate::io_error::IoError;
 use crate::streams::{Chunks, CHUNK};
 use crate::trace::Trace;
@@ -46,12 +48,74 @@ pub(crate) enum Lost {
     /// The connection had ended before the server answered anything. Another
     /// one may do.
     Early(String),
+    /// The request never left, since the connection could not carry it.
+    Unsent(String),
+    /// The server says that it did not look at the request.
+    Refused(String),
     Failed(String),
     Halted(Halt),
 }
 
+/// A request on its way over either version of HTTP.
+pub(crate) enum Flown {
+    One(Box<Flight>),
+    Two(Box<http2::Flight>),
+}
+
+impl Flown {
+    /// Sends as much as goes. Answers what the program has to do first, when
+    /// it makes the body. `answer` is what the caller waited for.
+    pub(crate) fn send(
+        &mut self,
+        cx: &mut dyn Context,
+        answer: Option<&Value>,
+    ) -> Result<Option<Wants>, Halt> {
+        match self {
+            Flown::One(flight) => flight.send(cx, answer),
+            Flown::Two(flight) => flight.send(cx, answer),
+        }
+    }
+
+    /// The response's head, once it has come.
+    pub(crate) fn head(&mut self, method: &str) -> Result<Option<Response>, Lost> {
+        match self {
+            Flown::One(flight) => flight.head(method),
+            Flown::Two(flight) => flight.head(),
+        }
+    }
+
+    /// When all of the request was sent.
+    pub(crate) fn sent_at(&self) -> Option<Instant> {
+        match self {
+            Flown::One(flight) => flight.sent_at,
+            Flown::Two(flight) => flight.sent_at,
+        }
+    }
+
+    pub(crate) fn line(&self) -> &Shared<Line> {
+        match self {
+            Flown::One(flight) => &flight.line,
+            Flown::Two(flight) => flight.line(),
+        }
+    }
+
+    /// The response's body, which is compressed when it is `zipped`, and what
+    /// is left of the request.
+    pub(crate) fn arrive(self, response: &Response, zipped: bool) -> Arriving {
+        Arriving {
+            from: match self {
+                Flown::One(flight) => flight.arrive(response),
+                Flown::Two(flight) => From::Two(flight),
+            },
+            zipped: zipped.then(|| compress::Decoder::new(Format::Gzip, None)),
+            starts: true,
+            lost: None,
+        }
+    }
+}
+
 pub(crate) struct Flight {
-    pub(crate) line: Shared<Line>,
+    line: Shared<Line>,
     put: Option<Put>,
     pub(crate) rest: Rest,
     /// Until when the body waits for the server to ask for it.
@@ -60,7 +124,7 @@ pub(crate) struct Flight {
     asks: bool,
     failed: Option<String>,
     /// When all of it was sent.
-    pub(crate) sent_at: Option<Instant>,
+    sent_at: Option<Instant>,
     inbox: Inbox,
     /// The most that the head of the response takes, and what is left of that.
     room: usize,
@@ -121,9 +185,7 @@ impl Flight {
         });
     }
 
-    /// Sends as much as goes. Answers what the program has to do first, when
-    /// it makes the body. `answer` is what the caller waited for.
-    pub(crate) fn send(
+    fn send(
         &mut self,
         cx: &mut dyn Context,
         answer: Option<&Value>,
@@ -198,8 +260,7 @@ impl Flight {
         Ok(None)
     }
 
-    /// The response's head, once it has come.
-    pub(crate) fn head(&mut self, method: &str) -> Result<Option<Response>, Lost> {
+    fn head(&mut self, method: &str) -> Result<Option<Response>, Lost> {
         let more = self.inbox.fill(&self.line);
         let broke = match more {
             Ok(true) => None,
@@ -271,26 +332,24 @@ impl Flight {
         }
     }
 
-    /// The response's body, which is compressed when it is `zipped`, and what
-    /// is left of the request.
-    pub(crate) fn arrive(mut self, response: &Response, zipped: bool) -> Arriving {
+    fn arrive(mut self, response: &Response) -> From {
         let inbox = std::mem::take(&mut self.inbox);
         let framing = Decoder::new(response.head.body, ANY);
         self.closes |= response.head.closes || response.status < 200;
-        Arriving {
-            body: Body::new(&self.line, inbox, framing, None),
-            flight: self,
-            zipped: zipped.then(|| compress::Decoder::new(Format::Gzip, None)),
-            starts: true,
-            lost: None,
-        }
+        let body = Body::new(&self.line, inbox, framing, None);
+        From::One(Box::new(self), Box::new(body))
     }
+}
+
+/// What a response's body comes from.
+enum From {
+    One(Box<Flight>, Box<Body>),
+    Two(Box<http2::Flight>),
 }
 
 /// The body of a response as it comes.
 pub(crate) struct Arriving {
-    flight: Flight,
-    pub(crate) body: Body,
+    from: From,
     /// What decompresses it.
     zipped: Option<compress::Decoder>,
     /// Whether none of it has come yet.
@@ -359,14 +418,18 @@ impl Arriving {
         cx: &mut dyn Context,
         answer: Option<&Value>,
     ) -> Result<Turn<std::io::Result<Vec<u8>>>, Halt> {
-        let wants = self.flight.send(cx, answer)?;
-        Ok(match self.body.next(CHUNK) {
+        let (flight, body) = match &mut self.from {
+            From::One(flight, body) => (flight, body),
+            From::Two(flight) => return flight.came(cx, answer),
+        };
+        let wants = flight.send(cx, answer)?;
+        Ok(match body.next(CHUNK) {
             Err(error) if error.kind() == ErrorKind::WouldBlock => {
                 Turn::Wait(wants.unwrap_or_else(later))
             }
             // The program's body is asked for again with the next octets.
             got => {
-                self.flight.asks = false;
+                flight.asks = false;
                 Turn::Done(got)
             }
         })
@@ -374,16 +437,44 @@ impl Arriving {
 
     /// Whether all of the request and all of the response are through.
     pub(crate) fn is_over(&self) -> bool {
-        self.flight.sent_at.is_some() && self.body.is_read()
+        match &self.from {
+            From::One(flight, body) => flight.sent_at.is_some() && body.is_read(),
+            From::Two(flight) => flight.is_over(),
+        }
     }
 
-    /// The connection, when it may carry another request.
-    pub(crate) fn home(mut self) -> Option<Shared<Line>> {
-        let is_whole = self.is_over() && !self.flight.closes;
-        (is_whole && self.body.rest().held.is_empty()).then_some(self.flight.line)
+    /// Drops up to `most` octets of it, for the sake of the connection. One
+    /// that others share does without.
+    pub(crate) fn drain(&mut self, most: u64) {
+        if let From::One(_, body) = &mut self.from {
+            body.drain(&mut { most });
+        }
+    }
+
+    /// What came after it, once it is read.
+    pub(crate) fn trailers(&self) -> Result<Vec<String>, Halt> {
+        match &self.from {
+            From::One(_, body) => body.trailers(),
+            From::Two(flight) => flight.trailers(),
+        }
+    }
+
+    /// The connection, when it may carry another request and has to be kept
+    /// for that. One that others share is kept already.
+    pub(crate) fn home(self) -> Option<Shared<Line>> {
+        let is_over = self.is_over();
+        let From::One(flight, mut body) = self.from else {
+            return None;
+        };
+        let is_whole = is_over && !flight.closes;
+        (is_whole && body.rest().held.is_empty()).then_some(flight.line)
     }
 
     pub(crate) fn says(&self, error: &Error) -> String {
-        failure(&self.flight.line, "read", error)
+        let line = match &self.from {
+            From::One(flight, _) => &flight.line,
+            From::Two(flight) => flight.line(),
+        };
+        failure(line, "read", error)
     }
 }
