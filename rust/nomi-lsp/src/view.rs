@@ -16,6 +16,7 @@ use nomi_check::arena::{FileId, ImplId};
 use nomi_check::program::{Means, Program};
 use nomi_check::render::Report;
 use nomi_check::source::{Sources, Stop};
+use nomi_compile::entries::shown_in;
 use nomi_compile::load::{self, Loaded, Reading, Unread};
 use nomi_project::Manifest;
 use nomi_query::Place;
@@ -148,6 +149,15 @@ impl View {
             let module = module_of(path)?;
             self.sources.find(&format!("std/{module}"))
         })
+    }
+
+    /// What of `file` is not as the manifest of its package says, and where.
+    /// Nothing is said of a `fn main` that the parser passed over a part of.
+    pub fn misplaced(&self, file: FileId) -> Option<(Pos, String)> {
+        let manifest = self.manifest.as_ref()?;
+        let is_own = *self.sources[file].package == *self.sources[self.sources.entry?].package;
+        let found = is_own.then(|| shown_in(manifest, &self.sources, file))?;
+        found.filter(|x| !self.sources[file].is_damaged(x.0))
     }
 
     pub fn text(&self, file: FileId) -> &str {

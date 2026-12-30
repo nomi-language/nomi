@@ -570,7 +570,8 @@ fn tokens(session: &mut Session, uri: &str) -> Vec<(u64, u64, u64, u64)> {
 /// lowered program has come behind the check, and go with the text.
 #[test]
 fn what_a_program_says_once_it_is_lowered() {
-    let manifest = "[package]\nname = \"app\"\n\n[effects.self]\neffects = []\n";
+    let manifest =
+        "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\neffects = []\n";
     let text = "import\n    std::calendar.Date\n    std::io\nend\n\nfn greet()\n    io.print(\"hi\")\nend\n\nfn main()\n    greet()\n    _ = Date\"2026-02-30\"\nend\n";
     let folder = Folder::new("lowered", &[("nomi.toml", manifest), ("main.nomi", text)]);
     let uri = folder.uri("main.nomi");
@@ -969,7 +970,7 @@ fn a_manifest_is_a_document() {
 fn a_catalog_is_a_document() {
     let cart = "/// Greets.\npub phrase greeting(name: String) `Hello, {$name}!`\n\nfn main()\n    _ = greeting(\"Anna\")\nend\n";
     let catalog = "[greeting]\nsource = '''Hi, {$name}!'''\ntext = '''Hej, {$name}!'''\n";
-    let manifest = "[package]\nname = \"shop\"\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n";
+    let manifest = "[package]\nname = \"shop\"\nentry_points = [\"main\"]\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n";
     let files = [
         ("main.nomi", cart),
         ("locales/pl/main.toml", catalog),

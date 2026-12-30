@@ -37,7 +37,7 @@ pub mod cases;
 pub mod command;
 pub mod compiler;
 pub mod effects;
-mod entries;
+pub mod entries;
 pub mod expression;
 mod literals;
 pub mod load;

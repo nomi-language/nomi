@@ -777,18 +777,26 @@ impl Checker {
                 self.program_of(&placed.source)?;
             }
         }
-        for checked in self.programs.values() {
-            match checked {
-                Checked::Whole(files) => out
-                    .shown
-                    .extend(files.get(path).into_iter().flatten().cloned()),
-                Checked::Unread(_, Some(x)) if Path::new(&x.path) == path => {
-                    let shown = diagnostics::of_unread(&text, x, self.takes_related);
-                    out.shown.push(shown);
+        // One thing is said once: as a program that is open has it, or as the
+        // manifest's own error, or else as a closed file's program does.
+        let is_open = |x: &(&PathBuf, &Checked)| self.open.contains_key(x.0);
+        let (open, closed): (Vec<_>, Vec<_>) = self.programs.iter().partition(is_open);
+        let say = |out: &mut Findings, all: Vec<(&PathBuf, &Checked)>| {
+            for (_, checked) in all {
+                match checked {
+                    Checked::Whole(files) => {
+                        let found = files.get(path).into_iter().flatten();
+                        out.shown.extend(found.cloned());
+                    }
+                    Checked::Unread(_, Some(x)) if Path::new(&x.path) == path => {
+                        let shown = diagnostics::of_unread(&text, x, self.takes_related);
+                        out.shown.push(shown);
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
-        }
+        };
+        say(&mut out, open);
         out.add(self.lowerer.in_manifest(path));
         if let Some(document) = document.filter(|x| Kind::of(&x.path).is_manifest()) {
             out.shown
@@ -798,6 +806,7 @@ impl Checker {
                 out.add(manifests::unused(document, &reach, &self.settings));
             }
         }
+        say(&mut out, closed);
         out.sort();
         Some(out)
     }
@@ -818,9 +827,15 @@ impl Checker {
         let parsed = |x: &Document| diagnostics::of_parser(&x.text, &x.parsed().errors);
         Some(match (self.programs.get(&entry), document) {
             (Some(Checked::Panicked(why)), _) => vec![diagnostics::of_panic(why)],
-            (Some(Checked::Unread(why, _)), Some(x)) => {
+            (Some(Checked::Unread(why, at)), Some(x)) => {
                 let mut found = parsed(x);
-                found.push(diagnostics::of_project(&x.text, why));
+                let at = at.as_deref();
+                found.push(diagnostics::of_project(
+                    &x.text,
+                    why,
+                    at,
+                    self.takes_related,
+                ));
                 found
             }
             (Some(Checked::Whole(files)), _) => {

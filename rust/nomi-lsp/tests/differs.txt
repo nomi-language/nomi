@@ -4554,7 +4554,6 @@ files/cmd/nomi/testdata/modules/stringkit/pad.nomi signature (1): Go looks a cal
 files/cmd/nomi/testdata/modules/stringkit/pad.nomi signature (9): Go answers in the parameters that a declaration writes, and for a broken call
 files/cmd/nomi/testdata/modules/todo/internal/report.nomi definition (2): Go answers what nothing defines with itself
 files/cmd/nomi/testdata/modules/todo/internal/report.nomi hints (2): Go names an argument by its place, and not by the parameter that it fills
-files/cmd/nomi/testdata/modules/todo/internal/report.nomi hover (1): Go says where nomi.toml has a package
 files/cmd/nomi/testdata/modules/todo/internal/report.nomi signature (3): Go answers in the parameters that a declaration writes, and for a broken call
 files/cmd/nomi/testdata/modules/todo/item.nomi definition (3): Go answers what nothing defines with itself
 files/cmd/nomi/testdata/modules/todo/item.nomi hover (1): Go shows the impl it makes of a type's functions over the first of them
@@ -4649,7 +4648,6 @@ files/internal/analysis/testdata/lambda_return/commands.nomi hints (1): Go takes
 files/internal/analysis/testdata/lambda_return/commands.nomi signature (10): Go answers in the parameters that a declaration writes, and for a broken call
 files/internal/analysis/testdata/lambda_return/commands.nomi signature (2): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/internal/analysis/testdata/orphan_violator/main.nomi definition (1): Go answers what nothing defines with itself
-files/internal/analysis/testdata/orphan_violator/main.nomi hover (1): Go says where nomi.toml has a package
 files/internal/analysis/testdata/orphan_violator/main.nomi hover (2): Go finds another place that writes the field of a record
 files/internal/analysis/testdata/orphan_violator/main.nomi signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 files/internal/analysis/testdata/orphan_violator_nonprelude/main.nomi definition (1): Go answers what nothing defines with itself
@@ -4659,7 +4657,6 @@ files/internal/analysis/testdata/orphan_violator_nonprelude/main.nomi signature 
 files/internal/analysis/testdata/qualified_alias_app/listing.nomi definition (2): Go answers what nothing defines with itself
 files/internal/analysis/testdata/qualified_alias_app/listing.nomi definition (3): Go answers a name with itself, and not what it is a use of
 files/internal/analysis/testdata/qualified_alias_app/listing.nomi highlight (3): Go leaves out some of the uses
-files/internal/analysis/testdata/qualified_alias_app/listing.nomi hover (1): Go says where nomi.toml has a package
 files/internal/analysis/testdata/qualified_alias_app/listing.nomi prepare_rename (3): Go renames a field that another package declares
 files/internal/analysis/testdata/qualified_alias_app/listing.nomi signature (4): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/internal/analysis/testdata/qualified_alias_app/listing.nomi signature (5): Go answers in the parameters that a declaration writes, and for a broken call
@@ -4667,7 +4664,6 @@ files/internal/analysis/testdata/qualified_alias_app/main.nomi signature (1): Go
 files/internal/analysis/testdata/qualified_alias_app/main.nomi signature (2): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/internal/analysis/testdata/qualified_alias_app/main.nomi signature (3): Go leaves out the type parameters of a host function
 files/internal/analysis/testdata/qualified_alias_dep/items.nomi highlight (3): Go leaves out uses under another name
-files/internal/analysis/testdata/qualified_alias_dep/items.nomi hover (1): Go says where nomi.toml has a package
 files/internal/analysis/testdata/qualified_alias_dep/items.nomi references (1): Go leaves out uses under another name
 files/internal/dap/testdata/app_eval.nomi definition (3): Go answers what nothing defines with itself
 files/internal/dap/testdata/app_eval.nomi prepare_rename (1): both refuse, for two reasons
@@ -7091,7 +7087,6 @@ files/internal/irbuild/testdata/sibling_enum_case/app/main.nomi definition (3): 
 files/internal/irbuild/testdata/sibling_enum_case/app/main.nomi highlight (3): Go has no answer
 files/internal/irbuild/testdata/sibling_enum_case/app/main.nomi highlight (5): Go leaves out some of the uses
 files/internal/irbuild/testdata/sibling_enum_case/app/main.nomi hints (2): Go names an argument by its place, and not by the parameter that it fills
-files/internal/irbuild/testdata/sibling_enum_case/app/main.nomi hover (1): Go says where nomi.toml has a package
 files/internal/irbuild/testdata/sibling_enum_case/app/main.nomi hover (1): Go shows a type that a test narrows a value to
 files/internal/irbuild/testdata/sibling_enum_case/app/main.nomi hover (3): Go has no answer for the name or the word there
 files/internal/irbuild/testdata/sibling_enum_case/app/main.nomi prepare_rename (3): Go has nothing to rename at a name
@@ -8150,7 +8145,6 @@ files/lib/jobs/examples/notify/app.nomi hints (1): Go does not look into a `conc
 files/lib/jobs/examples/notify/app.nomi hints (1): Go repeats the type that a binding is written with
 files/lib/jobs/examples/notify/app.nomi hints (11): Go names an argument by its place, and not by the parameter that it fills
 files/lib/jobs/examples/notify/app.nomi hints (2): Go writes the name of a parameter at the operator of its argument
-files/lib/jobs/examples/notify/app.nomi hover (3): Go says where nomi.toml has a package
 files/lib/jobs/examples/notify/app.nomi hover (3): Go shows the value of a literal, which it finds by running the program
 files/lib/jobs/examples/notify/app.nomi hover (4): Go shows the fields of a struct with type arguments
 files/lib/jobs/examples/notify/app.nomi links: Go has what it makes for a declaration, on a line the file does not have
@@ -8190,7 +8184,6 @@ files/lib/jobs/examples/sqlite_worker/worker_test.nomi definition (3): Go answer
 files/lib/jobs/examples/sqlite_worker/worker_test.nomi highlight (1): Go leaves out some of the uses
 files/lib/jobs/examples/sqlite_worker/worker_test.nomi hints (10): Go does not look into a `concurrent`, a range, a spread, a condition, a default or a nested function
 files/lib/jobs/examples/sqlite_worker/worker_test.nomi hover (1): Go shows the value of a literal, which it finds by running the program
-files/lib/jobs/examples/sqlite_worker/worker_test.nomi hover (2): Go says where nomi.toml has a package
 files/lib/jobs/examples/sqlite_worker/worker_test.nomi hover (3): Go shows the call that it makes of `in` on the bracket after it
 files/lib/jobs/examples/sqlite_worker/worker_test.nomi prepare_rename (2): both refuse, for two reasons
 files/lib/jobs/examples/sqlite_worker/worker_test.nomi references (1): Go leaves out some of the uses
@@ -8364,7 +8357,6 @@ files/lib/sql/examples/shop/main.nomi definition (3): Go joins things that share
 files/lib/sql/examples/shop/main.nomi hints (1): Go does not look into a `concurrent`, a range, a spread, a condition, a default or a nested function
 files/lib/sql/examples/shop/main.nomi hints (3): Go names an argument by its place, and not by the parameter that it fills
 files/lib/sql/examples/shop/main.nomi hover (4): Go finds another place that writes the field of a record
-files/lib/sql/examples/shop/main.nomi hover (4): Go says where nomi.toml has a package
 files/lib/sql/examples/shop/main.nomi prepare_rename (2): both refuse, for two reasons
 files/lib/sql/examples/shop/main.nomi prepare_rename (3): Go joins a record's label to others of the name
 files/lib/sql/examples/shop/main.nomi references (1): Go joins things that share a name
@@ -8378,7 +8370,6 @@ files/lib/sql/examples/shop/queries.nomi definition (112): Go answers what nothi
 files/lib/sql/examples/shop/queries.nomi definition (8): Go joins things that share a name
 files/lib/sql/examples/shop/queries.nomi highlight (16): Go joins things that share a name
 files/lib/sql/examples/shop/queries.nomi hover (18): Go counts the implementations that std has of an interface
-files/lib/sql/examples/shop/queries.nomi hover (5): Go says where nomi.toml has a package
 files/lib/sql/examples/shop/queries.nomi prepare_rename (16): Go joins a record's label to others of the name
 files/lib/sql/examples/shop/queries.nomi prepare_rename (4): both refuse, for two reasons
 files/lib/sql/examples/shop/queries.nomi references (1): Go has another file at the line and column of an answer
@@ -8392,7 +8383,6 @@ files/lib/sql/examples/shop/queries.nomi type_definition (2): Go has no answer
 files/lib/sql/examples/shop/schema.nomi definition (4): Go answers a name with itself, and not what it is a use of
 files/lib/sql/examples/shop/schema.nomi definition (8): Go answers what nothing defines with itself
 files/lib/sql/examples/shop/schema.nomi highlight (4): Go leaves out some of the uses
-files/lib/sql/examples/shop/schema.nomi hover (4): Go says where nomi.toml has a package
 files/lib/sql/examples/shop/schema.nomi outgoing_calls (1): Go leaves out some of the calls
 files/lib/sql/examples/shop/schema.nomi prepare_rename (4): Go renames a field that another package declares
 files/lib/sql/examples/shop/schema.nomi prepare_rename (5): both refuse, for two reasons
@@ -8404,12 +8394,10 @@ files/lib/sql/examples/shop/schema.nomi signature (2): Go looks a callee up by i
 files/lib/sql/examples/shop/schema.nomi symbols: Go has what it makes for a declaration, on a line the file does not have
 files/lib/sql/examples/shop/schema.nomi type_definition (1): Go has no answer
 files/lib/sql/examples/shop/schema_test.nomi definition (9): Go answers what nothing defines with itself
-files/lib/sql/examples/shop/schema_test.nomi hover (1): Go says where nomi.toml has a package
 files/lib/sql/examples/shop/schema_test.nomi signature (2): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/lib/sql/examples/shop/shop.nomi definition (4): Go answers what nothing defines with itself
 files/lib/sql/examples/shop/shop.nomi hints (2): Go names an argument by its place, and not by the parameter that it fills
 files/lib/sql/examples/shop/shop.nomi hover (1): Go names a type parameter inside another type, and shows it alone as `_`
-files/lib/sql/examples/shop/shop.nomi hover (1): Go says where nomi.toml has a package
 files/lib/sql/examples/shop/shop.nomi hover (3): Go had not lowered every open file, and this server has
 files/lib/sql/examples/shop/shop.nomi hover (6): Go counts the implementations that std has of an interface
 files/lib/sql/examples/shop/shop.nomi references (1): Go joins things that share a name
@@ -8431,7 +8419,6 @@ files/lib/sql/examples/shop/shop_test.nomi hints (2): Go does not look into a `c
 files/lib/sql/examples/shop/shop_test.nomi hints (9): Go names an argument by its place, and not by the parameter that it fills
 files/lib/sql/examples/shop/shop_test.nomi hover (10): Go finds another place that writes the field of a record
 files/lib/sql/examples/shop/shop_test.nomi hover (2): Go puts other types in a generic signature, or none
-files/lib/sql/examples/shop/shop_test.nomi hover (3): Go says where nomi.toml has a package
 files/lib/sql/examples/shop/shop_test.nomi hover (7): Go shows the enum for a variant that is named through a module
 files/lib/sql/examples/shop/shop_test.nomi hover (9): Go has no answer for the name or the word there
 files/lib/sql/examples/shop/shop_test.nomi prepare_rename (10): Go renames a field that std declares
@@ -8488,7 +8475,6 @@ files/lib/sql/migrate/migrate_test.nomi hover (1): Go says what a conversion cos
 files/lib/sql/migrate/migrate_test.nomi hover (1): Go shows the wildcard that it makes of `..`
 files/lib/sql/migrate/migrate_test.nomi hover (3): Go finds another place that writes the field of a record
 files/lib/sql/migrate/migrate_test.nomi hover (5): Go shows the value of a literal, which it finds by running the program
-files/lib/sql/migrate/migrate_test.nomi hover (8): Go says where nomi.toml has a package
 files/lib/sql/migrate/migrate_test.nomi links: Go has what it makes for a declaration, on a line the file does not have
 files/lib/sql/migrate/migrate_test.nomi prepare_rename (4): both refuse, for two reasons
 files/lib/sql/migrate/migrate_test.nomi references (1): Go leaves out some of the uses
@@ -8517,7 +8503,6 @@ files/lib/sql/migrate/tools/internal/cli.nomi highlight (3): Go leaves out some 
 files/lib/sql/migrate/tools/internal/cli.nomi hints (1): Go names an argument by its place, and not by the parameter that it fills
 files/lib/sql/migrate/tools/internal/cli.nomi hover (1): Go shows the wildcard that it makes of `..`
 files/lib/sql/migrate/tools/internal/cli.nomi hover (3): Go has no answer for the name or the word there
-files/lib/sql/migrate/tools/internal/cli.nomi hover (4): Go says where nomi.toml has a package
 files/lib/sql/migrate/tools/internal/cli.nomi prepare_rename (1): Go renames a field that std declares
 files/lib/sql/migrate/tools/internal/cli.nomi prepare_rename (3): Go has nothing to rename at a name
 files/lib/sql/migrate/tools/internal/cli.nomi prepare_rename (3): both refuse, for two reasons
@@ -9344,7 +9329,6 @@ files/lib/sql/sqlkit/inputs.nomi definition (3): Go leads a part of a path to a 
 files/lib/sql/sqlkit/inputs.nomi definition (9): Go answers what nothing defines with itself
 files/lib/sql/sqlkit/inputs.nomi hints (2): Go writes the name of a parameter at the operator of its argument
 files/lib/sql/sqlkit/inputs.nomi hints (8): Go names an argument by its place, and not by the parameter that it fills
-files/lib/sql/sqlkit/inputs.nomi hover (2): Go says where nomi.toml has a package
 files/lib/sql/sqlkit/inputs.nomi hover (2): Go shows a type that a test narrows a value to
 files/lib/sql/sqlkit/inputs.nomi prepare_rename (3): both refuse, for two reasons
 files/lib/sql/sqlkit/inputs.nomi references (1): Go joins things that share a name
@@ -9418,7 +9402,6 @@ files/lib/sql/sqlkit/sqlkit.nomi hover (3): Go has no answer for the name or the
 files/lib/sql/sqlkit/sqlkit.nomi hover (4): Go counts the implementations that std has of an interface
 files/lib/sql/sqlkit/sqlkit.nomi hover (4): Go does not find the construct that a keyword is of
 files/lib/sql/sqlkit/sqlkit.nomi hover (4): Go had not lowered every open file, and this server has
-files/lib/sql/sqlkit/sqlkit.nomi hover (4): Go says where nomi.toml has a package
 files/lib/sql/sqlkit/sqlkit.nomi prepare_rename (1): Go renames a field that another package declares
 files/lib/sql/sqlkit/sqlkit.nomi prepare_rename (2): Go renames a field that std declares
 files/lib/sql/sqlkit/sqlkit.nomi prepare_rename (20): both refuse, for two reasons
@@ -9445,7 +9428,6 @@ files/lib/sql/sqlkit/sqlkit_test.nomi hints (17): Go names an argument by its pl
 files/lib/sql/sqlkit/sqlkit_test.nomi hints (2): Go writes the name of a parameter at the operator of its argument
 files/lib/sql/sqlkit/sqlkit_test.nomi hints (90): Go does not look into a `concurrent`, a range, a spread, a condition, a default or a nested function
 files/lib/sql/sqlkit/sqlkit_test.nomi hover (18): Go has no answer for the name or the word there
-files/lib/sql/sqlkit/sqlkit_test.nomi hover (3): Go says where nomi.toml has a package
 files/lib/sql/sqlkit/sqlkit_test.nomi hover (3): Go shows the enum for a variant that is named through a module
 files/lib/sql/sqlkit/sqlkit_test.nomi hover (6): Go puts other types in a generic signature, or none
 files/lib/sql/sqlkit/sqlkit_test.nomi prepare_rename (14): Go joins a record's label to others of the name
@@ -9502,7 +9484,6 @@ files/lib/sql/sqlkit/tools/generate.nomi hints (18): Go writes the name of a par
 files/lib/sql/sqlkit/tools/generate.nomi hints (76): Go names an argument by its place, and not by the parameter that it fills
 files/lib/sql/sqlkit/tools/generate.nomi hover (12): Go shows a type that a test narrows a value to
 files/lib/sql/sqlkit/tools/generate.nomi hover (2): Go says what a conversion costs, which the checker does not record
-files/lib/sql/sqlkit/tools/generate.nomi hover (2): Go says where nomi.toml has a package
 files/lib/sql/sqlkit/tools/generate.nomi hover (65): Go finds another place that writes the field of a record
 files/lib/sql/sqlkit/tools/generate.nomi hover (8): Go counts `compiler.format` as acting, which is pure
 files/lib/sql/sqlkit/tools/generate.nomi outgoing_calls (1): Go leaves out some of the calls
@@ -9537,7 +9518,6 @@ files/lib/storage/minio/minio.nomi highlight (2): Go leaves out some of the uses
 files/lib/storage/minio/minio.nomi hints (19): Go names an argument by its place, and not by the parameter that it fills
 files/lib/storage/minio/minio.nomi hints (4): Go does not look into a `concurrent`, a range, a spread, a condition, a default or a nested function
 files/lib/storage/minio/minio.nomi hints (8): Go writes the name of a parameter at the operator of its argument
-files/lib/storage/minio/minio.nomi hover (1): Go says where nomi.toml has a package
 files/lib/storage/minio/minio.nomi hover (1): Go shows a type that a test narrows a value to
 files/lib/storage/minio/minio.nomi hover (10): Go finds another place that writes the field of a record
 files/lib/storage/minio/minio.nomi hover (2): Go says less of a field in some places
@@ -9556,7 +9536,6 @@ files/lib/storage/minio/real.nomi definition (1): Go answers a name with itself,
 files/lib/storage/minio/real.nomi definition (13): Go answers what nothing defines with itself
 files/lib/storage/minio/real.nomi highlight (1): Go answers what nothing defines with itself
 files/lib/storage/minio/real.nomi hints (3): Go names an argument by its place, and not by the parameter that it fills
-files/lib/storage/minio/real.nomi hover (1): Go says where nomi.toml has a package
 files/lib/storage/minio/real.nomi hover (1): Go shows a type that a test narrows a value to
 files/lib/storage/minio/real.nomi hover (5): Go finds another place that writes the field of a record
 files/lib/storage/minio/real.nomi prepare_rename (5): both refuse, for two reasons
@@ -12980,7 +12959,6 @@ files/testdata/tools/rates/main.nomi signature (8): Go looks a callee up by its 
 files/testdata/tools/rates/tables.nomi definition (10): Go answers what nothing defines with itself
 files/testdata/tools/rates/tables.nomi signature (6): Go answers in the parameters that a declaration writes, and for a broken call
 files/testdata/tools/rates/tables_test.nomi definition (4): Go answers what nothing defines with itself
-files/testdata/tools/rates/tables_test.nomi hover (2): Go says where nomi.toml has a package
 files/tests/01-foundations/block_scoping/block_scoping_test.nomi definition (2): Go answers a mark or a keyword as it does a name beside it
 files/tests/01-foundations/block_scoping/block_scoping_test.nomi definition (39): Go answers what nothing defines with itself
 files/tests/01-foundations/block_scoping/block_scoping_test.nomi highlight (8): Go takes another part of a path or of a name with a dot
@@ -19017,34 +18995,15 @@ files/tree-sitter-nomi/test/highlight/validated_type.nomi hover (1): Go lists an
 files/tree-sitter-nomi/test/highlight/validated_type.nomi signature (1): Go looks a callee up by its bare name in the file's scope, and finds no other
 projects/internal/irbuild/testdata file_rename (1): Go leaves out some of the uses
 projects/internal/irbuild/testdata/sibling_private_typearg file_rename (1): Go leaves out some of the uses
-projects/lib/image hover (4): Go finds the uses of a name in a manifest
-projects/lib/image references (1): Go finds the uses of a name in a manifest
-projects/lib/jobs/examples/notify hover (3): Go finds the uses of a name in a manifest
-projects/lib/jobs/examples/sqlite_worker hover (3): Go finds the uses of a name in a manifest
-projects/lib/markdown hover (4): Go finds the uses of a name in a manifest
-projects/lib/markdown references (1): Go finds the uses of a name in a manifest
-projects/lib/play hover (5): Go finds the uses of a name in a manifest
-projects/lib/play references (2): Go finds the uses of a name in a manifest
-projects/lib/sql/examples/shop hover (3): Go finds the uses of a name in a manifest
-projects/lib/sql/migrate hover (3): Go finds the uses of a name in a manifest
 projects/lib/sql/postgres file_rename (1): Go writes the new name over a path that goes on below the file
-projects/lib/sql/postgres hover (3): Go finds the uses of a name in a manifest
 projects/lib/sql/sqlite file_rename (1): Go writes the new name over a path that goes on below the file
-projects/lib/sql/sqlite hover (16): Go finds the uses of a name in a manifest
-projects/lib/sql/sqlite references (13): Go finds the uses of a name in a manifest
-projects/lib/sql/sqlkit hover (3): Go finds the uses of a name in a manifest
-projects/lib/storage/minio hover (3): Go finds the uses of a name in a manifest
-projects/lib/storage/s3 hover (3): Go finds the uses of a name in a manifest
+projects/lib/sql/sqlite hover (1): Go has the calls that need an effect in another order
 projects/std file_rename (1): Go edits a folder that no other request reads; Go leaves out some of the uses
 projects/std file_rename (5): Go leaves out some of the uses
 projects/tests/14-modules-and-packaging file_rename (1): Go leaves out some of the uses
 projects/tests/14-modules-and-packaging file_rename (1): Go writes the new name over a path that goes on below the file
 projects/tests/14-modules-and-packaging/directory_imports file_rename (1): Go writes the new name over a path that goes on below the file
 projects/tests/14-modules-and-packaging/module_qualified_literals file_rename (1): Go leaves out some of the uses
-projects/tests/19-locales hover (1105): Go finds the uses of a name in a manifest
-projects/tests/19-locales tokens (1064): a catalog, which is no document of this server
-projects/tests/19-locales/shop hover (1105): Go finds the uses of a name in a manifest
-projects/tests/19-locales/shop tokens (1064): a catalog, which is no document of this server
 snippets/completion/TestClassifyCompletion/11 hints (1): Go leaves a type open
 snippets/completion/TestClassifyCompletion/29 diagnostics: Go's range is empty
 snippets/completion/TestClassifyCompletion/39 code_action (1): Go takes out an import that leads nowhere
@@ -19660,7 +19619,6 @@ snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 inline_values (1): Go ta
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 outgoing_calls (1): Go has another file at the line and column of an answer
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/02 signature (3): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/03 code_action (1): Go has actions in a manifest and in a catalog
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/03 hover (1): Go shows the declaration for the word `phrase` or `noun`
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/03 hover (1): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestCodeAction_AddPluralFormsInACatalog/03 implementation (1): Go answers a parameter of a phrase as it does the phrase
@@ -19754,7 +19712,6 @@ snippets/lsp/TestCodeLens_LinesSelectTheirTests/01 signature (4): Go answers in 
 snippets/lsp/TestCodeLens_LinesSelectTheirTests/01 signature (6): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestCodeLens_LinesSelectTheirTests/01 type_definition (1): Go has no answer
 snippets/lsp/TestCompletion_APackagesMembersAfterItsName/01 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestCompletion_APackagesMembersAfterItsName/01 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestCompletion_APackagesMembersAfterItsName/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestCompletion_AStdModulesMembersAfterItsNameOrAlias/01 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestCompletion_AStdModulesMembersAfterItsNameOrAlias/01 highlight (2): Go leaves out uses under another name
@@ -21657,26 +21614,19 @@ snippets/lsp/TestDotVariant_NavigatesLikeTheWrittenVariant/01 signature (12): Go
 snippets/lsp/TestDotVariant_NavigatesLikeTheWrittenVariant/01 type_definition (11): Go has no answer
 snippets/lsp/TestDuplicateTestNamesSurfaceAsDiagnostics/01 definition (6): Go answers what nothing defines with itself
 snippets/lsp/TestDuplicateTestNamesSurfaceAsDiagnostics/01 highlight (2): Go answers what nothing defines with itself
-snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/01 hover (2): Go finds the uses of a name in a manifest
-snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/01 references (2): Go finds the uses of a name in a manifest
-snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/02 code_action (1): what a manifest lets a module do, which this server does not check yet
 snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/02 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/02 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectFix_CodeActionClearsTheDiagnostic/02 signature (3): Go leaves out the type parameters of a host function
 snippets/lsp/TestEffectFix_EditsEachList/01 definition (4): Go answers what nothing defines with itself
-snippets/lsp/TestEffectFix_EditsEachList/01 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestEffectFix_EditsEachList/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectFix_EditsEachList/01 signature (1): Go leaves out the type parameters of a host function
 snippets/lsp/TestEffectFix_EditsEachList/02 definition (4): Go answers what nothing defines with itself
-snippets/lsp/TestEffectFix_EditsEachList/02 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestEffectFix_EditsEachList/02 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectFix_EditsEachList/02 signature (1): Go leaves out the type parameters of a host function
 snippets/lsp/TestEffectFix_EditsEachList/03 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestEffectFix_EditsEachList/03 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestEffectFix_EditsEachList/03 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectFix_EditsEachList/03 signature (3): Go leaves out the type parameters of a host function
 snippets/lsp/TestEffectFix_EditsEachList/04 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestEffectFix_EditsEachList/04 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestEffectFix_EditsEachList/04 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectFix_EditsEachList/04 signature (3): Go leaves out the type parameters of a host function
 snippets/lsp/TestEffectFix_EditsEachList/05 definition (5): Go answers what nothing defines with itself
@@ -21685,11 +21635,6 @@ snippets/lsp/TestEffectFix_EditsEachList/05 signature (1): Go leaves out the typ
 snippets/lsp/TestEffectFix_EditsEachList/06 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectFix_EditsEachList/06 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectFix_EditsEachList/06 signature (3): Go leaves out the type parameters of a host function
-snippets/lsp/TestEffectHover_ANameInNomiToml/01 code_action (5): what a manifest lets a module do, which this server does not check yet
-snippets/lsp/TestEffectHover_ANameInNomiToml/01 hover (1): Go finds the uses of a name in a manifest
-snippets/lsp/TestEffectHover_ANameInNomiToml/02 code_action (3): what a manifest lets a module do, which this server does not check yet
-snippets/lsp/TestEffectHover_ANameInNomiToml/02 hover (6): Go finds the uses of a name in a manifest
-snippets/lsp/TestEffectHover_ANameInNomiToml/02 references (1): Go finds the uses of a name in a manifest
 snippets/lsp/TestEffectHover_AProgramOpenedFromItsRecord/01 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectHover_AProgramOpenedFromItsRecord/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectHover_AProgramOpenedFromItsRecord/01 signature (3): Go leaves out the type parameters of a host function
@@ -21700,22 +21645,16 @@ snippets/lsp/TestEffectHover_EveryFileOfAProgramOpenedFromItsRecord/01 signature
 snippets/lsp/TestEffectHover_EveryFileOfAProgramOpenedFromItsRecord/02 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectHover_EveryFileOfAProgramOpenedFromItsRecord/02 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectHover_EveryFileOfAProgramOpenedFromItsRecord/02 signature (3): Go leaves out the type parameters of a host function
-snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/01 hover (2): Go finds the uses of a name in a manifest
-snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/01 references (2): Go finds the uses of a name in a manifest
-snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/02 code_action (1): what a manifest lets a module do, which this server does not check yet
 snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/02 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/02 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectHover_FollowsAnUnsavedManifest/02 signature (3): Go leaves out the type parameters of a host function
 snippets/lsp/TestEffectHover_FollowsEdits/01 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectHover_FollowsEdits/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectHover_FollowsEdits/01 signature (3): Go leaves out the type parameters of a host function
-snippets/lsp/TestEffectHover_InADependencysFile/01 code_action (1): Go has actions in a manifest and in a catalog
 snippets/lsp/TestEffectHover_InADependencysFile/01 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestEffectHover_InADependencysFile/01 hints (1): Go names an argument by its place, and not by the parameter that it fills
 snippets/lsp/TestEffectHover_InADependencysFile/01 signature (3): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestEffectHover_InADependencysFile/02 code_action (1): Go has actions in a manifest and in a catalog
 snippets/lsp/TestEffectHover_InADependencysFile/02 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestEffectHover_InADependencysFile/02 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestEffectHover_InADependencysFile/02 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectHover_InADependencysFile/02 signature (3): Go leaves out the type parameters of a host function
 snippets/lsp/TestEffectHover_StdCall/01 definition (3): Go answers what nothing defines with itself
@@ -21727,12 +21666,10 @@ snippets/lsp/TestEffectHover_StdCall/02 signature (5): Go leaves out the type pa
 snippets/lsp/TestEffectHover_StdCall/03 definition (3): Go answers what nothing defines with itself
 snippets/lsp/TestEffectHover_StdCall/03 signature (4): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectHover_StdCall/03 signature (5): Go leaves out the type parameters of a host function
-snippets/lsp/TestEffectHover_StdCall/04 code_action (1): what a manifest lets a module do, which this server does not check yet
 snippets/lsp/TestEffectHover_StdCall/04 definition (3): Go answers what nothing defines with itself
 snippets/lsp/TestEffectHover_StdCall/04 signature (4): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectHover_StdCall/04 signature (5): Go leaves out the type parameters of a host function
 snippets/lsp/TestEffectLead_MarksTheProjectsCalls/01 definition (2): Go answers what nothing defines with itself
-snippets/lsp/TestEffectLead_MarksTheProjectsCalls/01 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestEffectLead_MarksTheProjectsCalls/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestEffectLead_MarksTheProjectsCalls/01 signature (6): Go leaves out the type parameters of a host function
 snippets/lsp/TestElselessIfFix_AddsElseNone/01 definition (4): Go answers what nothing defines with itself
@@ -23559,14 +23496,11 @@ snippets/lsp/TestHover_ImportedNames/04 highlight (2): Go takes another part of 
 snippets/lsp/TestHover_ImportedNames/04 prepare_rename (2): Go has nothing to rename at a name
 snippets/lsp/TestHover_ImportedNames/04 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestHover_ImportedNames/05 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestHover_ImportedNames/05 hover (2): Go says where nomi.toml has a package
 snippets/lsp/TestHover_ImportedNames/05 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestHover_ImportedNames/06 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestHover_ImportedNames/06 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestHover_ImportedNames/06 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestHover_ImportedNames/07 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestHover_ImportedNames/07 highlight (2): Go takes another part of a path or of a name with a dot
-snippets/lsp/TestHover_ImportedNames/07 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestHover_ImportedNames/07 prepare_rename (2): Go has nothing to rename at a name
 snippets/lsp/TestHover_ImportedNames/07 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestHover_ImportedNames/08 definition (1): Go answers what nothing defines with itself
@@ -25020,17 +24954,13 @@ snippets/lsp/TestLoweringDiagnostics_CustomCurrencies/01 rename (1): both refuse
 snippets/lsp/TestLoweringDiagnostics_CustomCurrencies/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestLoweringDiagnostics_CustomCurrencies/01 signature (2): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestLoweringDiagnostics_CustomCurrencies/01 signature (4): Go leaves out the type parameters of a host function
-snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/01 code_action (1): what a manifest lets a module do, which this server does not check yet
 snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/01 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/01 signature (3): Go leaves out the type parameters of a host function
-snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/02 code_action (1): what a manifest lets a module do, which this server does not check yet
 snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/02 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/02 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestLoweringDiagnostics_EffectNotAllowed/02 signature (3): Go leaves out the type parameters of a host function
-snippets/lsp/TestLoweringDiagnostics_EffectNotDeclared/01 code_action (2): Go has actions in a manifest and in a catalog
 snippets/lsp/TestLoweringDiagnostics_EffectNotDeclared/01 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestLoweringDiagnostics_EffectNotDeclared/01 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestLoweringDiagnostics_EffectNotDeclared/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestLoweringDiagnostics_EffectNotDeclared/01 signature (3): Go leaves out the type parameters of a host function
 snippets/lsp/TestLoweringDiagnostics_InvalidLiteralWithoutSlots/01 highlight (1): Go leaves out some of the uses
@@ -25060,8 +24990,7 @@ snippets/lsp/TestLoweringErrorsSurfaceAsDiagnostics/01 symbols: Go has what it m
 snippets/lsp/TestLoweringErrorsSurfaceAsDiagnostics/01 tokens (1): Go has no token for some uses of a type's or an impl's parameter, or for its bound
 snippets/lsp/TestLoweringErrorsSurfaceAsDiagnostics/01 tokens (1): a program with an error, which Go goes on past another way
 snippets/lsp/TestLoweringErrorsSurfaceAsDiagnostics/01 type_definition (2): Go has no answer
-snippets/lsp/TestManifestCompletion/01 code_action (1): what a manifest lets a module do, which this server does not check yet
-snippets/lsp/TestManifestDocument_ADependencyInErrorIsShownWhereItIsNamed/01 hover (2): Go finds the uses of a name in a manifest
+snippets/lsp/TestManifestCompletion/02 diagnostics "app/nomi.toml": Go's reader of TOML has other words
 snippets/lsp/TestManifestDocument_AManifestErrorIsShownInEveryDocumentItStops/01 hover (3): a program with an error, which Go goes on past another way
 snippets/lsp/TestManifestDocument_AManifestErrorIsShownInEveryDocumentItStops/01 prepare_rename (3): Go has nothing to rename at a name
 snippets/lsp/TestManifestDocument_AManifestErrorIsShownInEveryDocumentItStops/01 rename (1): Go has nothing to rename at a name
@@ -25069,52 +24998,26 @@ snippets/lsp/TestManifestDocument_AManifestErrorIsShownInEveryDocumentItStops/02
 snippets/lsp/TestManifestDocument_AManifestErrorIsShownInEveryDocumentItStops/02 prepare_rename (9): Go has nothing to rename at a name
 snippets/lsp/TestManifestDocument_AManifestErrorIsShownInEveryDocumentItStops/02 rename (1): Go has nothing to rename at a name
 snippets/lsp/TestManifestDocument_AManifestErrorIsShownInEveryDocumentItStops/02 signature (3): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheFile/01 hover (1): Go finds the uses of a name in a manifest
 snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheFile/01 hover (4): a program with an error, which Go goes on past another way
 snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheFile/01 prepare_rename (9): Go has nothing to rename at a name
 snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheFile/01 rename (1): Go has nothing to rename at a name
 snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheFile/01 signature (3): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheFile/02 hover (2): Go finds the uses of a name in a manifest
 snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheFile/02 hover (4): a program with an error, which Go goes on past another way
 snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheFile/02 prepare_rename (9): Go has nothing to rename at a name
 snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheFile/02 rename (1): Go has nothing to rename at a name
 snippets/lsp/TestManifestDocument_AWorkspaceErrorIsShownInTheMemberAndOnceInTheFile/02 signature (3): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestManifestDocument_Diagnostics/01 hover (2): Go finds the uses of a name in a manifest
-snippets/lsp/TestManifestDocument_Diagnostics/02 code_action (1): Go has actions in a manifest and in a catalog
 snippets/lsp/TestManifestDocument_Diagnostics/02 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestManifestDocument_Diagnostics/02 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestManifestDocument_Diagnostics/02 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestManifestDocument_Diagnostics/02 signature (3): Go leaves out the type parameters of a host function
-snippets/lsp/TestManifestDocument_EntryNameHover/01 code_action (1): what a manifest lets a module do, which this server does not check yet
-snippets/lsp/TestManifestDocument_EntryNameHover/01 hover (2): Go finds the uses of a name in a manifest
-snippets/lsp/TestManifestDocument_MissingEntryFix/01 code_action (1): Go has actions in a manifest and in a catalog
-snippets/lsp/TestManifestDocument_MissingEntryFix/01 code_action (1): what a manifest lets a module do, which this server does not check yet
 snippets/lsp/TestManifestDocument_MissingEntryFix/01 definition (1): Go answers what nothing defines with itself
-snippets/lsp/TestManifestDocument_MissingEntryFix/01 hover (1): Go says where nomi.toml has a package
-snippets/lsp/TestManifestDocument_MissingEntryFix/01 hover (2): Go finds the uses of a name in a manifest
-snippets/lsp/TestManifestDocument_MissingEntryFix/01 references (2): Go finds the uses of a name in a manifest
 snippets/lsp/TestManifestDocument_MissingEntryFix/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestManifestDocument_MissingEntryFix/01 signature (3): Go leaves out the type parameters of a host function
-snippets/lsp/TestManifestDocument_SelfModulesCompletionAndHover/01 hover (2): Go finds the uses of a name in a manifest
 snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/01 definition (2): Go answers what nothing defines with itself
-snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/01 hover (6): Go finds the uses of a name in a manifest
-snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/01 references (4): Go finds the uses of a name in a manifest
 snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/01 signature (5): Go leaves out the type parameters of a host function
-snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/02 code_action (1): Go has actions in a manifest and in a catalog
-snippets/lsp/TestManifestDocument_SelfModulesErrorsAndFix/02 code_action (1): what a manifest lets a module do, which this server does not check yet
-snippets/lsp/TestManifestDocument_UnusedNameInASelfModulesEntry/01 code_action (1): what a manifest lets a module do, which this server does not check yet
-snippets/lsp/TestManifestDocument_UnusedNameInASelfModulesEntry/01 hover (6): Go finds the uses of a name in a manifest
-snippets/lsp/TestManifestDocument_UnusedNameInASelfModulesEntry/01 references (3): Go finds the uses of a name in a manifest
-snippets/lsp/TestManifestDocument_UnusedNames/01 code_action (5): what a manifest lets a module do, which this server does not check yet
-snippets/lsp/TestManifestDocument_UnusedNames/01 hover (8): Go finds the uses of a name in a manifest
-snippets/lsp/TestManifestDocument_UnusedNames/01 references (5): Go finds the uses of a name in a manifest
-snippets/lsp/TestManifestDocument_WorkspaceChangeRechecksMembers/01 hover (1): Go says where nomi.toml has a package
 snippets/lsp/TestManifestDocument_WorkspaceChangeRechecksMembers/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestManifestDocument_WorkspaceChangeRechecksMembers/01 signature (3): Go leaves out the type parameters of a host function
-snippets/lsp/TestManifestDocument_WorkspaceDiagnostics/01 hover (3): Go finds the uses of a name in a manifest
-snippets/lsp/TestManifestDocument_WorkspaceHover/01 hover (6): Go finds the uses of a name in a manifest
-snippets/lsp/TestManifestDocument_WorkspaceHover/02 hover (2): Go finds the uses of a name in a manifest
+snippets/lsp/TestManifestDocument_WorkspaceCompletion/03 diagnostics "nomi-workspace.toml": Go's reader of TOML has other words
 snippets/lsp/TestMissingImportPublishesOnTheImportLine/01 highlight (2): a program with an error, which Go goes on past another way
 snippets/lsp/TestMissingImportPublishesOnTheImportLine/01 hover (1): a program with an error, which Go goes on past another way
 snippets/lsp/TestMissingImportPublishesOnTheImportLine/01 prepare_rename (2): both refuse, for two reasons
@@ -25180,13 +25083,11 @@ snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 links: Go has what it m
 snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestNouns_HoverShowsTheFormsInEachLocale/01 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 code_action (2): Go has actions in a manifest and in a catalog
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 links "order.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 prepare_rename (1): both refuse, for two reasons
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 signature (3): Go leaves out the type parameters of a host function
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/01 signature (4): Go looks a callee up by its bare name in the file's scope, and finds no other
-snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 code_action (3): Go has actions in a manifest and in a catalog
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 hover (2): Go shows the declaration for the word `phrase` or `noun`
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 hover (3): Go has no answer for the name or the word there
@@ -25195,7 +25096,6 @@ snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 links: Go has what
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/02 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/03 code_action (2): Go has actions in a manifest and in a catalog
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/03 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/04 hover (1): Go shows the value of a literal, which it finds by running the program
 snippets/lsp/TestNouns_QuickFixesAddTheGenderArmAndTheForm/04 links "order.nomi": Go has what it makes for a declaration, on a line the file does not have
@@ -25450,14 +25350,8 @@ snippets/lsp/TestPatternMatch_WrapsCall/02 rename (3): Go has no answer
 snippets/lsp/TestPatternMatch_WrapsCall/02 signature (2): Go leaves out the type parameters of a host function
 snippets/lsp/TestPatternMatch_WrapsCall/02 signature (3): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPatternMatch_WrapsCall/02 signature (4): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestPhraseHover_InACatalog/01 code_action (1): Go has actions in a manifest and in a catalog
-snippets/lsp/TestPhraseHover_InACatalog/01 code_action (1): a catalog, which is no document of this server
-snippets/lsp/TestPhraseHover_InACatalog/01 hover (1): Go finds the uses of a name in a manifest
 snippets/lsp/TestPhraseHover_InACatalog/01 links: Go has what it makes for a declaration, on a line the file does not have
-snippets/lsp/TestPhraseHover_InASourceBody/01 code_action (1): Go has actions in a manifest and in a catalog
-snippets/lsp/TestPhraseHover_InASourceBody/01 code_action (1): a catalog, which is no document of this server
 snippets/lsp/TestPhraseHover_InASourceBody/01 links: Go has what it makes for a declaration, on a line the file does not have
-snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 code_action (1): Go has actions in a manifest and in a catalog
 snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 hover (1): Go shows the declaration for the word `phrase` or `noun`
 snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 hover (1): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 implementation (1): Go answers a parameter of a phrase as it does the phrase
@@ -25465,7 +25359,6 @@ snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 inline_values (
 snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 outgoing_calls (1): Go has another file at the line and column of an answer
 snippets/lsp/TestPhrases_ACatalogsDiagnosticsArePublishedOnIt/01 signature (3): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestPhrases_CatalogHoverComparesTheSourceTexts/01 hover (2): Go finds the uses of a name in a manifest
 snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/01 hover (2): Go shows the declaration for the word `phrase` or `noun`
 snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/01 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_HoverShowsTheTextInEachLocale/01 implementation (2): Go answers a parameter of a phrase as it does the phrase
@@ -25485,14 +25378,12 @@ snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 implementation (2): Go a
 snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_OnlyCatalogBuffersAreInputs/01 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 code_action (1): a catalog, which is no document of this server
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/01 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 code_action (2): a catalog, which is no document of this server
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 hover (2): Go shows the declaration for the word `phrase` or `noun`
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/02 implementation (2): Go answers a parameter of a phrase as it does the phrase
@@ -25512,7 +25403,6 @@ snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 implementation (2): 
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/04 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 code_action (2): a catalog, which is no document of this server
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 hover (2): Go shows the declaration for the word `phrase` or `noun`
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/05 implementation (2): Go answers a parameter of a phrase as it does the phrase
@@ -25544,23 +25434,19 @@ snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 implementation (2): 
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/09 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/10 code_action (3): a catalog, which is no document of this server
 snippets/lsp/TestPhrases_QuickFixAddsAMissingTranslation/10 links: Go has what it makes for a declaration, on a line the file does not have
-snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 code_action (3): Go has actions in a manifest and in a catalog
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/01 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 code_action (4): Go has actions in a manifest and in a catalog
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 hover (2): Go shows the declaration for the word `phrase` or `noun`
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 implementation (2): Go answers a parameter of a phrase as it does the phrase
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/02 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/03 code_action (2): Go has actions in a manifest and in a catalog
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/03 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestPhrases_QuickFixAddsTheMissingArms/04 hover (2): Go shows the value of a literal, which it finds by running the program
@@ -25588,14 +25474,12 @@ snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 implementation
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 outgoing_calls (2): Go has the calls that a phrase compiles to
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/02 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 code_action (1): Go has actions in a manifest and in a catalog
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 definition (1): Go answers what nothing defines with itself
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 links "cart.nomi": Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 prepare_rename (2): both refuse, for two reasons
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 signature (5): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/03 signature (6): Go leaves out the type parameters of a host function
-snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/04 code_action (2): Go has actions in a manifest and in a catalog
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/04 hover (2): Go shows the declaration for the word `phrase` or `noun`
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/04 hover (2): Go shows the texts of a phrase for its parameters
 snippets/lsp/TestPhrases_QuickFixMarksAStaleTranslationCurrent/04 implementation (2): Go answers a parameter of a phrase as it does the phrase
@@ -26006,7 +25890,6 @@ snippets/lsp/TestSemanticTokens_BasicFunction/01 references (2): Go has no answe
 snippets/lsp/TestSemanticTokens_BasicFunction/01 rename (2): Go has no answer
 snippets/lsp/TestSemanticTokens_BasicFunction/01 signature (3): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestSemanticTokens_CatalogStrings/01 links: Go has what it makes for a declaration, on a line the file does not have
-snippets/lsp/TestSemanticTokens_CatalogStrings/01 tokens (6): a catalog, which is no document of this server
 snippets/lsp/TestSemanticTokens_ColumnsAreUTF16/01 references (3): Go has no answer
 snippets/lsp/TestSemanticTokens_ColumnsAreUTF16/01 rename (3): Go has no answer
 snippets/lsp/TestSemanticTokens_ColumnsAreUTF16/01 signature (6): Go answers in the parameters that a declaration writes, and for a broken call
@@ -26629,9 +26512,6 @@ snippets/lsp/runFnHoverCases/13 rename (4): Go has no answer
 snippets/lsp/runFnHoverCases/13 signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/runFnHoverCases/13 signature (2): Go leaves out the type parameters of a host function
 snippets/lsp/runFnHoverCases/13 signature (6): Go looks a callee up by its bare name in the file's scope, and finds no other
-snippets/lsp/runMF2HoverCases/01 code_action (1): Go has actions in a manifest and in a catalog
-snippets/lsp/runMF2HoverCases/01 code_action (1): a catalog, which is no document of this server
-snippets/lsp/runMF2HoverCases/01 hover (10): Go finds the uses of a name in a manifest
 snippets/lsp/runMF2HoverCases/01 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/runPipeHoverCases/01 definition (2): Go answers what nothing defines with itself
 snippets/lsp/runPipeHoverCases/01 hover (2): Go puts other types in a generic signature, or none

@@ -512,13 +512,8 @@ fn why_input(own: &Value, of_go: &Value) -> Option<String> {
     let has = |of: &Value, is_it: &dyn Fn(&Value) -> bool| {
         own.iter().any(|x| is_same(x, of, "range") && is_it(x))
     };
-    if of_go.iter().all(|x| is_toml(x) && has(x, &is_toml)) {
-        return Some("Go's reader of TOML has other words".into());
-    }
-    let is_said = |x: &Value| has(x, &|y| is_same(x, y, "message"));
-    { of_go.iter().all(is_said) }.then(|| {
-        "the program of a closed file does not load for it, which Go does not check".into()
-    })
+    let is_known = of_go.iter().all(|x| is_toml(x) && has(x, &is_toml));
+    is_known.then(|| "Go's reader of TOML has other words".into())
 }
 
 /// What a difference in what the checker says is of. Go's is `CHECKER` too when

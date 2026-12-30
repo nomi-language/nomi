@@ -76,7 +76,7 @@ impl Source {
 
     /// Whether `pos` is in a declaration that is only partly read. A problem
     /// there says what the parser missed, and nothing of the text.
-    pub(crate) fn is_damaged(&self, pos: Pos) -> bool {
+    pub fn is_damaged(&self, pos: Pos) -> bool {
         let mut damaged = self.damaged.iter();
         damaged.any(|x| x.start <= pos && pos <= x.end)
     }

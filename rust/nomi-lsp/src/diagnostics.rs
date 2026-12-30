@@ -197,10 +197,16 @@ fn beside(uri: String, text: &str, (start, end): (Pos, Pos), what: &str) -> Valu
 
 impl Shown<'_> {
     /// What is wrong with `file`, or with its catalog for `locale`. What the
-    /// parser says comes first, and a warning of each `dbg` and `todo` last.
+    /// parser says comes first, and a warning of each `dbg` and `todo` last,
+    /// after what its manifest says of it.
     pub fn of(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
         let mut out = self.problems(file, locale);
         if locale.is_none() {
+            let misplaced = self.view.misplaced(file).map(|(pos, message)| {
+                let range = Extents::new(self.view.text(file)).at(pos);
+                diagnostic(range, ERROR, CHECKER, "", &message)
+            });
+            out.extend(misplaced);
             out.extend(self.leftovers(file));
         }
         out
@@ -315,12 +321,27 @@ impl Shown<'_> {
 }
 
 /// That the project does not load, so nothing in it is checked. It is over the
-/// first token of the file.
-pub fn of_project(text: &str, why: &str) -> Value {
+/// first token of the file. `x` is the error in a manifest that says why.
+pub fn of_project(text: &str, why: &str, x: Option<&Report>, takes_related: bool) -> Value {
     let extents = Extents::new(text);
     let first = extents.tokens().first();
     let range = first.map_or(Range::default(), |x| extents.lines.range(x.0, x.1));
-    diagnostic(range, ERROR, CHECKER, "manifest", why)
+    let here = x.map(|x| Place {
+        path: x.path.clone(),
+        pos: x.pos,
+        end: x.end,
+        message: "the build stops here".to_string(),
+    });
+    let places: Vec<&Place> = here
+        .iter()
+        .chain(x.iter().flat_map(|x| &x.related))
+        .collect();
+    placed(
+        (range, ERROR, "manifest"),
+        why.to_string(),
+        &places,
+        takes_related,
+    )
 }
 
 /// That this server failed at a file.
@@ -457,9 +478,21 @@ pub fn in_manifest(text: &str, x: &Report) -> Findings {
 /// is `text`.
 pub fn of_unread(text: &str, x: &Report, takes_related: bool) -> Value {
     let range = Lines::new(text).range(x.pos, end_of(x.pos, x.end));
-    let mut message = helped(&x.message, &x.hints);
+    let message = helped(&x.message, &x.hints);
+    let places: Vec<&Place> = x.related.iter().collect();
+    let of = (range, number(x.severity), x.code);
+    placed(of, message, &places, takes_related)
+}
+
+/// An error of the checker's with the places of other files that it names.
+fn placed(
+    (range, severity, code): (Range, u8, &str),
+    mut message: String,
+    places: &[&Place],
+    takes_related: bool,
+) -> Value {
     let mut related = Vec::new();
-    for of in &x.related {
+    for of in places {
         let path = Path::new(&of.path);
         if takes_related {
             let text = fs::read_to_string(path).unwrap_or_default();
@@ -470,7 +503,7 @@ pub fn of_unread(text: &str, x: &Report, takes_related: bool) -> Value {
             message += &format!("\nnote: {} ({name}:{line}:{col})", of.message);
         }
     }
-    let mut out = diagnostic(range, number(x.severity), CHECKER, x.code, &message);
+    let mut out = diagnostic(range, severity, CHECKER, code, &message);
     if !related.is_empty() {
         out["relatedInformation"] = related.into();
     }
