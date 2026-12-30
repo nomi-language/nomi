@@ -2200,3 +2200,29 @@ import aaa.four
 fn main()
     _ = four()
 end
+
+=== the errors of the names, the types, the bodies and the impls of a file
+// FILE: main.nomi
+fn first() -> Int
+    missing1
+end
+
+struct Q
+    x: Int
+end
+
+struct Z
+    f: (Int) -> Int
+    q: Q
+end
+
+derive Display for Z
+
+fn sub(_x: Nope)
+end
+
+fn main()
+    dbg (first(), Z{f: fn x -> x, q: Q{x: 1}})
+    import nowhere
+    missing2
+end

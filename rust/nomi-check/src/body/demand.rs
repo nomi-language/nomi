@@ -743,10 +743,11 @@ impl<'a> Checker<'_, 'a> {
         self.problem_helped(node.head.pos, Problem::Lack(lack), help, None);
     }
 
-    /// Demands of each part of a type what its `derive` in `files` needs.
-    pub(super) fn derived_parts(&mut self, files: &[FileId]) {
-        // What is said of a part that is no declared type comes last.
-        let mut later: Vec<Diagnostic> = Vec::new();
+    /// Demands of each part of a type what its `derive` in `files` needs. It
+    /// answers what is wrong at each, but for the impls no type has.
+    pub(super) fn derived_parts(&mut self, files: &[FileId]) -> Vec<(Pos, Diagnostic)> {
+        let mut out = Vec::new();
+        let from = self.program().diagnostics.len();
         for id in self.program().impls.ids().collect::<Vec<_>>() {
             let of = self.program().impls[id].clone();
             if of.origin != ImplOrigin::Derive || !files.contains(&of.file) {
@@ -777,13 +778,13 @@ impl<'a> Checker<'_, 'a> {
             if self.program().known.is(interface, Item::FromJson) && self.unwritten(decl) {
                 continue;
             }
-            let mut unsaid = Vec::new();
+            let (mut read, mut unsaid) = (Vec::new(), Vec::new());
             for part in self.program().parts_of(receiver) {
                 let found = self.lacking(part.ty, interface, false);
                 // The error of a declared type inside the field's is enough.
                 let again = |x: &Lacking| x.ty == part.ty || self.named(x.ty).is_none();
                 if own && found.iter().any(again) && !self.implements(part.ty, interface) {
-                    later.extend(self.read_as(part.ty, (interface, decl)));
+                    read.extend(self.read_as(part.ty, (interface, decl)));
                 }
                 let pos = match own {
                     true => part.pos,
@@ -807,9 +808,12 @@ impl<'a> Checker<'_, 'a> {
                     self.lack(pos, lack);
                 }
             }
-            later.append(&mut unsaid);
+            let at = self.program().impls[id].pos;
+            let found = self.program().diagnostics.split_off(from);
+            let found = found.into_iter().chain(read).chain(unsaid);
+            out.extend(found.map(|x| (at, x)));
         }
-        self.program().diagnostics.append(&mut later);
+        out
     }
 
     /// What a derived `FromJson` of the struct `decl` says a second time of a

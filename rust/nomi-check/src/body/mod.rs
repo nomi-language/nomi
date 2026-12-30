@@ -86,22 +86,39 @@ use self::aside::{Patch, ReadPath};
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
 
-/// Checks every body of `files`, and gives how many errors there were after
-/// each of them.
-pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> {
+/// Checks every body of `files`.
+pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Ran {
     let Some(mut checker) = Checker::new(declared) else {
-        return Vec::new();
+        return Ran::default();
     };
     checker.index_provided();
     checker.index_ruled();
+    let from = checker.program().diagnostics.len();
     checker.untyped();
+    let valued = checker.program().diagnostics.split_off(from);
     checker.closings();
     let ends = checker.files(files);
-    checker.derived_parts(files);
+    let parts = checker.derived_parts(files);
     checker.tried_rules(files);
     checker.missing();
     checker.leave();
-    ends
+    Ran {
+        ends,
+        valued,
+        parts,
+    }
+}
+
+/// What [`run`] finds beside the problems it reports.
+#[derive(Default)]
+pub(crate) struct Ran {
+    /// How many problems there are after each file.
+    pub(crate) ends: Vec<usize>,
+    /// What is wrong with the value of each `once` whose value says its
+    /// type.
+    pub(crate) valued: Vec<Diagnostic>,
+    /// What the parts of a type keep a `derive` from, with where it is.
+    pub(crate) parts: Vec<(Pos, Diagnostic)>,
 }
 
 /// Has each body of `files` checked when [`demand`] first asks for it.

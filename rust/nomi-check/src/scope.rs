@@ -58,8 +58,9 @@ pub(crate) fn derivables() -> impl Iterator<Item = &'static str> {
 
 const PRELUDE: &str = "std/prelude";
 
-/// Binds every name of every file.
-pub fn run(sources: &Sources, program: &mut Program) {
+/// Binds every name of every file. It answers what the names inside blocks do
+/// wrong, which is said with the bodies.
+pub fn run(sources: &Sources, program: &mut Program) -> Vec<Diagnostic> {
     let mut stage = Scoping {
         sources,
         program,
@@ -97,20 +98,24 @@ pub fn run(sources: &Sources, program: &mut Program) {
     }
     stage.meant_names();
     stage.program.diagnostics[from..].sort_by_key(|x| x.file);
+    let mut inside = Vec::new();
     for &file in &files {
         let scope = stage.program.files[file].scope;
         let mut loose = HashMap::default();
         for node in &sources[file].tree {
             stage.loose(file, scope, node, &mut loose);
+            let from = stage.program.diagnostics.len();
             stage.blocks(file, scope, node.view());
+            stage.meant_names();
+            inside.append(&mut stage.program.diagnostics.split_off(from));
         }
     }
-    stage.meant_names();
     stage.reserved_names(prelude);
     stage.impls(&files);
     for file in files {
         decls::decls(sources, program, file);
     }
+    inside
 }
 
 /// An import, alone or in a block of them.

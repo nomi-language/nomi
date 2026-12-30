@@ -421,3 +421,47 @@ fn an_import_of_an_import_is_internal() {
     let want = "1:16 `uno` is internal, and `pub import` re-exports public items only";
     assert_eq!(errors_beside(&[base, mid], again), [want]);
 }
+
+/// The names of a file come first, then its types, its bodies and the impls
+/// that no declaration owes.
+#[test]
+fn the_errors_of_a_file_come_in_the_order_they_are_found() {
+    let text = "\
+fn first() -> Int
+    missing1
+end
+
+struct Q
+    x: Int
+end
+
+struct Z
+    f: (Int) -> Int
+    q: Q
+end
+
+derive Display for Z
+
+fn sub(_x: Nope)
+end
+
+fn main()
+    dbg (first(), Z{f: fn x -> x, q: Q{x: 1}})
+    import nowhere
+    missing2
+end
+";
+    let want = [
+        "21:12 no module `nowhere`",
+        "16:12 unknown type \"Nope\"",
+        "2:5 undefined variable 'missing1'",
+        "10:5 no impl of `Display` for `(Int) -> Int`",
+        "22:5 undefined variable 'missing2'",
+        "21:12 imports must appear at the top",
+        "11:5 no impl of `Display` for `Q`",
+    ];
+    let found = errors(text);
+    let agree = found.len() == want.len();
+    let agree = agree && found.iter().zip(want).all(|(x, y)| x.starts_with(y));
+    assert!(agree, "{found:#?}");
+}
