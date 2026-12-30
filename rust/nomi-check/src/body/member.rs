@@ -1525,7 +1525,7 @@ impl<'a> Checker<'_, 'a> {
             return Some(ty);
         };
         let TypeKind::Func(asked) = self.kind(want).clone() else {
-            return Some(ty);
+            return self.instantiated(node, found);
         };
         let params = self.type_params_of(decl, found.owner);
         let have = self.shorter(decl, have, asked.params.len());
@@ -1625,6 +1625,17 @@ impl<'a> Checker<'_, 'a> {
                 through.types(&mut |ty| self.open_type(opening, ty));
                 if let Some((_, Some(whole))) = callee.interface {
                     self.attempt(Mode::Same, through.receiver, whole);
+                }
+            }
+        } else if let Some((interface, Some(whole))) = callee.interface {
+            // `Square.describe` is the interface's function for a `Square`.
+            let of = self.program().type_decl(interface).map(|x| &x.shape);
+            if let Some(&Shape::Interface { self_param, .. }) = of {
+                let types = &mut self.program().types;
+                let mut its = |ty| types.substitute(ty, &[self_param], &[whole]);
+                instance.iter_mut().for_each(|x| x.1 = its(x.1));
+                if let Some(through) = &mut through {
+                    through.types(&mut its);
                 }
             }
         }

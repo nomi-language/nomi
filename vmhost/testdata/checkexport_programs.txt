@@ -2277,3 +2277,129 @@ end
 fn main()
     Struct.nope()
 end
+
+=== a local function as an argument that is no function
+// FILE: main.nomi
+fn ident<T>(x: T) -> T
+    x
+end
+
+fn top(m: Int) -> Int
+    m + 1
+end
+
+fn main()
+    fn len(m: Int) -> Int
+        m + 1
+    end
+    h = ident(top)
+    dbg h(3)
+    s = Some(len)
+    dbg Option.some?(s)
+    dbg Iter.to_list(Iter.map([1], len))
+end
+
+=== another name for a local function with a default
+// FILE: main.nomi
+fn main()
+  fn local(n: Int, m: Int = 5) -> Int
+    n * m
+  end
+  l = local
+  dbg l(3)
+  dbg l(3, 4)
+end
+
+=== a type variable closed by the bound of a where
+// FILE: main.nomi
+interface Marker
+    fn mark(m: self) -> String
+end
+
+impl Marker for Unit
+    fn mark(_m: Unit) -> String
+        "unit"
+    end
+end
+
+fn marked<T>(m: Option<T>) -> String where T: Marker
+    case m
+        Some(v) -> Marker.mark(v)
+        None -> "none"
+    end
+end
+
+fn main()
+    dbg marked(None)
+    dbg marked(Some(Unit))
+end
+
+=== generic functions as arguments that nothing gives a function type
+// FILE: main.nomi
+fn ident<T>(x: T) -> T
+    x
+end
+
+fn pair(a: Int, b: Int = 4) -> Int
+    a * b
+end
+
+fn main()
+    h = ident(pair)
+    dbg h(3)
+    k = ident(Int.max)
+    dbg k(3, 4)
+    m = ident(List.length)
+    dbg m([1])
+end
+
+=== defaults of an interface as values, for types that take them
+// FILE: main.nomi
+interface Shape
+    fn area(value: self) -> Int
+
+    open fn describe(value: self) -> String
+        "area ${Shape.area(value)}"
+    end
+end
+
+struct Square
+    side: Int
+end
+
+struct Row<T>
+    items: List<T>
+end
+
+impl Shape for Square
+    fn area(value: Square) -> Int
+        value.side * value.side
+    end
+end
+
+impl Shape for Row<T>
+    fn area(value: Row<T>) -> Int
+        List.length(value.items)
+    end
+end
+
+fn main()
+    g = Square.describe
+    dbg g(Square{side: 2})
+    h: (Row<Int>) -> String = Row.describe
+    dbg h(Row{items: [1, 2]})
+    i: (Square) -> String = Shape.describe
+    dbg i(Square{side: 3})
+    all = [Square{side: 4}] |> Iter.map(Square.describe) |> Iter.to_list()
+    dbg all
+    f = Int.inspect
+    dbg f(3)
+end
+
+=== Debug of a block's type as a value
+// FILE: main.nomi
+fn main()
+    type Meters Int end
+    f = Meters.inspect
+    dbg f(Meters(1))
+end

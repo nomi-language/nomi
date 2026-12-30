@@ -522,3 +522,53 @@ fn a_name_of_a_missing_module_hides_the_preludes() {
     let want = "1:8 no module `shapes`: no file shapes.nomi in this file's directory";
     assert_eq!(errors(text), [want]);
 }
+
+/// A generic function that is an argument where nothing asks for a function
+/// type has none, and a function that is not generic is a value there.
+#[test]
+fn a_function_where_no_function_type_is_asked_for() {
+    let same = "fn same<T>(x: T) -> T\n  x\nend\n\n";
+    let text = format!("{same}fn main()\n  f = same(Int.abs)\n  _ = f(-1)\nend\n");
+    assert_eq!(errors(&text), [""; 0]);
+    let text = format!("{same}fn main()\n  f = same(same)\n  _ = f(1)\nend\n");
+    let found = errors(&text);
+    let want = "6:12 cannot infer type parameter T of generic function 'same' used as a value";
+    assert!(found[0].starts_with(want), "{found:?}");
+}
+
+/// A type variable that nothing decides is closed to a type that meets what
+/// the `where` of a call asks of it.
+#[test]
+fn an_open_type_is_closed_by_a_where() {
+    let text = "\
+interface Marker
+    fn mark(m: self) -> String
+end
+
+impl Marker for Unit
+    fn mark(_m: Unit) -> String
+        \"unit\"
+    end
+end
+
+fn marked<T>(m: Option<T>) -> String where T: Marker
+    case m
+        Some(v) -> Marker.mark(v)
+        None -> \"none\"
+    end
+end
+
+fn main()
+    dbg marked(None)
+end
+";
+    let program = checked(&[], text);
+    assert!(program.diagnostics.is_empty());
+    let calls = program.elaboration.calls.values();
+    let marked = calls.filter(|x| {
+        let name = x.decl.map(|x| program.text(program.decls[x].name));
+        name == Some("marked")
+    });
+    let types = marked.flat_map(|x| x.instance.iter().map(|y| program.display(y.1)));
+    assert_eq!(types.collect::<Vec<_>>(), ["Unit"]);
+}
