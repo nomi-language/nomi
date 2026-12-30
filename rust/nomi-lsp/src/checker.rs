@@ -79,7 +79,7 @@ use crate::index::{self, covers};
 use crate::inputs::{self, Kind, Placed};
 use crate::library::{module_of, Library};
 use crate::lowering::{File, Job, Lowered, Lowerer, Taken};
-use crate::manifests::{self, Reaches};
+use crate::manifests;
 use crate::recover::{caught, Panic};
 use crate::rpc;
 use crate::uri;
@@ -291,7 +291,6 @@ pub struct Checker {
     /// When the last edit has waited long enough.
     due: Instant,
     lowerer: Lowerer,
-    reaches: Arc<Reaches>,
     /// The open files to lower, in order, and the open manifests whose
     /// programs' reach is wanted.
     unlowered: VecDeque<PathBuf>,
@@ -310,7 +309,6 @@ impl Checker {
         takes_related: bool,
         views: Arc<Views>,
         lowerer: Lowerer,
-        reaches: Arc<Reaches>,
         out: Sender<Value>,
     ) -> Checker {
         Checker {
@@ -334,7 +332,6 @@ impl Checker {
             faulty: BTreeSet::new(),
             due: Instant::now(),
             lowerer,
-            reaches,
             unlowered: VecDeque::new(),
             settled: Instant::now(),
             typed: None,
@@ -439,7 +436,7 @@ impl Checker {
                     .extend(files.into_iter().filter(|x| !open.contains_key(x)));
             }
             Task::Disk(changes) => {
-                self.reaches.clear();
+                self.lowerer.reaches.clear();
                 let open = self.open.keys();
                 let manifests = open.filter(|x| Kind::of(x).is_manifest());
                 let manifests: Vec<PathBuf> = manifests.cloned().collect();
@@ -608,7 +605,7 @@ impl Checker {
             if document.is_some_and(|x| manifests::has_lists(&x, &self.settings))
                 && path
                     .parent()
-                    .is_some_and(|x| self.reaches.known(x).is_none())
+                    .is_some_and(|x| self.lowerer.reaches.known(x).is_none())
                 && !self.unlowered.contains(&path)
             {
                 self.unlowered.push_back(path.clone());
@@ -801,7 +798,10 @@ impl Checker {
         if let Some(document) = document.filter(|x| Kind::of(&x.path).is_manifest()) {
             out.shown
                 .extend(manifests::problem(document, &self.settings));
-            let reach = path.parent().and_then(|x| self.reaches.known(x)).flatten();
+            let reach = path
+                .parent()
+                .and_then(|x| self.lowerer.reaches.known(x))
+                .flatten();
             if let Some(reach) = reach.filter(|_| Kind::of(path) == Kind::Package) {
                 out.add(manifests::unused(document, &reach, &self.settings));
             }

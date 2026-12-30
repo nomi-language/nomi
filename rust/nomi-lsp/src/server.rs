@@ -236,8 +236,12 @@ impl Server {
             self.folder.clone(),
             publish["relatedInformation"] == json!(true),
             self.views.clone(),
-            Lowerer::new(jobs, self.lowerings.clone(), refreshes),
-            self.reaches.clone(),
+            Lowerer::new(
+                jobs,
+                self.lowerings.clone(),
+                self.reaches.clone(),
+                refreshes,
+            ),
             self.out.clone(),
         );
         let unread = checker.unread();

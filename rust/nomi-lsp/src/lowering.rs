@@ -139,6 +139,8 @@ pub enum Taken {
 pub struct Lowerer {
     jobs: Sender<Job>,
     lowerings: Arc<Lowerings>,
+    /// What the programs of each project reach, which the thread works out.
+    pub reaches: Arc<Reaches>,
     /// Whether the editor can be told to ask for the colors again.
     refreshes: bool,
     is_busy: bool,
@@ -147,10 +149,16 @@ pub struct Lowerer {
 }
 
 impl Lowerer {
-    pub fn new(jobs: Sender<Job>, lowerings: Arc<Lowerings>, refreshes: bool) -> Lowerer {
+    pub fn new(
+        jobs: Sender<Job>,
+        lowerings: Arc<Lowerings>,
+        reaches: Arc<Reaches>,
+        refreshes: bool,
+    ) -> Lowerer {
         Lowerer {
             jobs,
             lowerings,
+            reaches,
             refreshes,
             is_busy: false,
             errors: BTreeMap::new(),
