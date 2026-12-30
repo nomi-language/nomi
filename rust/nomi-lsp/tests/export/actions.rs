@@ -162,6 +162,12 @@ fn known(path: &str, text: &str, line: &str, own: &[Value], of_go: &[Value]) -> 
         let mut lines = edits.flat_map(|x| x[1].as_str().unwrap_or_default().lines());
         is_example(line) && lines.any(|x| !is_example(x))
     };
+    // The `T` of the parameter that the call is the argument for.
+    let is_undeclared = |x: &Value| {
+        let text = x["edits"][0][1].as_str().unwrap_or_default();
+        let result = text.lines().find_map(|x| x.split_once(" -> "));
+        result.is_some_and(|x| x.1.split(|x: char| !x.is_alphanumeric()).any(|x| x == "T"))
+    };
     let why = reason(own, of_go).into_iter().map(|x| {
         let (what, title) = x.split_once(": ").unwrap_or(("", &x));
         let starts = |all: &[&str]| all.iter().any(|y| title.starts_with(y));
@@ -176,8 +182,10 @@ fn known(path: &str, text: &str, line: &str, own: &[Value], of_go: &[Value]) -> 
             "another edit" if starts(&["Pattern match"]) => {
                 "Go sees a name that is bound further down"
             }
-            "Go has no" | "another edit" if starts(&["Generate"]) => {
-                "Go leaves a type open, and the checker closes it with `Int`"
+            "only Go has" | "another edit"
+                if starts(&["Generate"]) && of_go.iter().any(is_undeclared) =>
+            {
+                "Go gives a generated function a type parameter that nothing declares"
             }
             "only Go has" if starts(&["Fix all", "Organize"]) && of_go.iter().any(removes) => {
                 "Go takes out an import that leads nowhere"

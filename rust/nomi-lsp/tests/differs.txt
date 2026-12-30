@@ -338,10 +338,8 @@ broken/internal/irbuild/testdata/int_sub_past_64.nomi/2-grown signature (2): Go 
 broken/internal/irbuild/testdata/int_sub_past_64.nomi/2-line hints (2): Go writes the name of a parameter at the operator of its argument
 broken/internal/irbuild/testdata/int_sub_past_64.nomi/2-line signature (2): Go answers in the parameters that a declaration writes, and for a broken call
 broken/internal/irbuild/testdata/int_sub_past_64.nomi/3-grown signature (2): Go answers in the parameters that a declaration writes, and for a broken call
-broken/internal/irbuild/testdata/int_sub_past_64.nomi/3-line diagnostics: this server's compiler does not lower the function
 broken/internal/irbuild/testdata/int_sub_past_64.nomi/3-line highlight (2): Go leaves out some of the uses
 broken/internal/irbuild/testdata/int_sub_past_64.nomi/3-line hints (2): Go writes the name of a parameter at the operator of its argument
-broken/internal/irbuild/testdata/int_sub_past_64.nomi/3-line references (1): Go leaves out some of the uses
 broken/internal/irbuild/testdata/int_sub_past_64.nomi/3-line signature (2): Go answers in the parameters that a declaration writes, and for a broken call
 broken/internal/irbuild/testdata/int_sub_past_64.nomi/4-grown signature (3): Go answers in the parameters that a declaration writes, and for a broken call
 broken/internal/irbuild/testdata/int_sub_past_64.nomi/4-line signature (1): Go leaves out the type parameters of a host function
@@ -1682,7 +1680,7 @@ broken/std/terminal.nomi/3-line tokens (2): Go has no token for some names after
 broken/std/terminal.nomi/3-line tokens (319): Go takes what it does not find for a variable
 broken/std/terminal.nomi/3-line type_definition (2): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/3-line type_definition (59): Go has no answer
-broken/std/terminal.nomi/4-grown code_action (1): Go leaves a type open, and the checker closes it with `Int`
+broken/std/terminal.nomi/4-grown code_action (1): Go gives a generated function a type parameter that nothing declares
 broken/std/terminal.nomi/4-grown completion (1): Go has no items
 broken/std/terminal.nomi/4-grown completion (1): Go knows no types in a file of std that does not check
 broken/std/terminal.nomi/4-grown definition (16): Go has no answer
@@ -1780,7 +1778,7 @@ broken/std/terminal.nomi/4-line tokens (2): Go has no token for some names after
 broken/std/terminal.nomi/4-line tokens (318): Go takes what it does not find for a variable
 broken/std/terminal.nomi/4-line type_definition (2): Go takes a name for std's when its import leads nowhere
 broken/std/terminal.nomi/4-line type_definition (63): Go has no answer
-broken/std/terminal.nomi/5-grown code_action (5): Go leaves a type open, and the checker closes it with `Int`
+broken/std/terminal.nomi/5-grown code_action (2): Go gives a generated function a type parameter that nothing declares
 broken/std/terminal.nomi/5-grown completion (1): Go has no items
 broken/std/terminal.nomi/5-grown completion (2): Go knows no types in a file of std that does not check
 broken/std/terminal.nomi/5-grown definition (12): Go answers a name with itself, and not what it is a use of
@@ -2421,7 +2419,6 @@ broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/1-line
 broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/1-line symbols: Go has what it makes for a declaration, on a line the file does not have
 broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/2-grown signature (2): Go answers in the parameters that a declaration writes, and for a broken call
 broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/2-grown symbols: Go has what it makes for a declaration, on a line the file does not have
-broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/2-line diagnostics: this server's compiler does not lower the function
 broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/2-line hints (1): Go names an argument by its place, and not by the parameter that it fills
 broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/2-line outgoing_calls (1): Go leaves out some of the calls
 broken/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi/2-line prepare_rename (1): both refuse, for two reasons
@@ -2792,7 +2789,7 @@ broken/tests/exercism/grains/grains.nomi/3-grown signature (1): Go answers in th
 broken/tests/exercism/grains/grains.nomi/3-line hints (1): Go names an argument by its place, and not by the parameter that it fills
 broken/tests/exercism/grains/grains.nomi/3-line hints (2): Go writes the name of a parameter at the operator of its argument
 broken/tests/exercism/grains/grains.nomi/3-line signature (2): Go answers in the parameters that a declaration writes, and for a broken call
-broken/tests/exercism/grains/grains.nomi/4-grown code_action (1): Go leaves a type open, and the checker closes it with `Int`
+broken/tests/exercism/grains/grains.nomi/4-grown code_action (1): Go gives a generated function a type parameter that nothing declares
 broken/tests/exercism/grains/grains.nomi/4-grown signature (1): Go answers in the parameters that a declaration writes, and for a broken call
 broken/tests/exercism/grains/grains.nomi/4-line hints (2): Go writes the name of a parameter at the operator of its argument
 broken/tests/exercism/grains/grains.nomi/4-line signature (2): Go answers in the parameters that a declaration writes, and for a broken call
@@ -3520,7 +3517,7 @@ broken/tour/interfaces-and-dispatch.md/L73/1-line type_definition (1): Go has no
 broken/tour/interfaces-and-dispatch.md/L73/2-grown diagnostics: Go's range is empty
 broken/tour/interfaces-and-dispatch.md/L73/2-grown rename (1): Go writes the new name over an interface's `self`
 broken/tour/interfaces-and-dispatch.md/L73/2-grown type_definition (1): Go has no answer
-broken/tour/interfaces-and-dispatch.md/L73/2-line code_action (1): Go leaves a type open, and the checker closes it with `Int`
+broken/tour/interfaces-and-dispatch.md/L73/2-line code_action (1): Go gives a generated function a type parameter that nothing declares
 broken/tour/interfaces-and-dispatch.md/L73/2-line diagnostics: Go's range is empty
 broken/tour/interfaces-and-dispatch.md/L73/2-line rename (1): Go writes the new name over an interface's `self`
 broken/tour/interfaces-and-dispatch.md/L73/2-line type_definition (1): Go has no answer
@@ -8365,7 +8362,6 @@ files/lib/sql/examples/shop/main.nomi rename (1): Go renames to a name that is t
 files/lib/sql/examples/shop/main.nomi signature (15): Go leaves out the type parameters of a host function
 files/lib/sql/examples/shop/main.nomi signature (33): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/lib/sql/examples/shop/main.nomi signature (4): Go answers in the parameters that a declaration writes, and for a broken call
-files/lib/sql/examples/shop/queries.nomi completion (1): another detail
 files/lib/sql/examples/shop/queries.nomi definition (112): Go answers what nothing defines with itself
 files/lib/sql/examples/shop/queries.nomi definition (8): Go joins things that share a name
 files/lib/sql/examples/shop/queries.nomi highlight (16): Go joins things that share a name
@@ -12757,7 +12753,6 @@ files/std/variants.nomi type_definition (1): Go has no answer
 files/std/vectors.nomi code_action (1): Go imports a type of std for a name that the file has from elsewhere
 files/std/vectors.nomi code_action (2): Go writes a change of a doc example outside its comment
 files/std/vectors.nomi code_action (7): Go tells a function to call itself
-files/std/vectors.nomi completion (1): another detail
 files/std/vectors.nomi definition (1): Go has another file at the line and column of an answer
 files/std/vectors.nomi definition (24): Go has no answer
 files/std/vectors.nomi definition (388): Go answers what nothing defines with itself
@@ -13468,7 +13463,6 @@ files/tests/04-scalars-and-text/not_test.nomi signature (9): Go answers in the p
 files/tests/04-scalars-and-text/path_test.nomi definition (32): Go answers what nothing defines with itself
 files/tests/04-scalars-and-text/path_test.nomi hints (1): Go names an argument by its place, and not by the parameter that it fills
 files/tests/04-scalars-and-text/path_test.nomi signature (3): Go looks a callee up by its bare name in the file's scope, and finds no other
-files/tests/04-scalars-and-text/random_test.nomi completion (1): another detail
 files/tests/04-scalars-and-text/random_test.nomi completion (1): the same items in another order
 files/tests/04-scalars-and-text/random_test.nomi definition (103): Go answers what nothing defines with itself
 files/tests/04-scalars-and-text/random_test.nomi highlight (6): Go has a place that does not write the name
@@ -13718,7 +13712,6 @@ files/tests/06-collections/named_literals_test.nomi prepare_rename (9): Go joins
 files/tests/06-collections/named_literals_test.nomi references (1): Go leaves out uses under another name
 files/tests/06-collections/named_literals_test.nomi signature (15): Go looks a callee up by its bare name in the file's scope, and finds no other
 files/tests/06-collections/named_literals_test.nomi signature (3): Go answers in the parameters that a declaration writes, and for a broken call
-files/tests/06-collections/nonempty_collections_test.nomi completion (1): another detail
 files/tests/06-collections/nonempty_collections_test.nomi definition (219): Go answers what nothing defines with itself
 files/tests/06-collections/nonempty_collections_test.nomi highlight (2): Go has a place that does not write the name; Go joins things that share a name
 files/tests/06-collections/nonempty_collections_test.nomi highlight (3): Go has a place that does not write the name
@@ -22604,7 +22597,6 @@ snippets/lsp/TestHover_Assertion_PatternDestructure/01 definition (4): Go answer
 snippets/lsp/TestHover_Assertion_PatternDestructure/01 references (6): Go has no answer
 snippets/lsp/TestHover_Assertion_PatternDestructure/01 rename (6): Go has no answer
 snippets/lsp/TestHover_Assertion_PipelineBool/01 definition (4): Go answers what nothing defines with itself
-snippets/lsp/TestHover_Assertion_PipelineBool/01 diagnostics: this server's compiler does not lower the function
 snippets/lsp/TestHover_Assertion_PipelineBool/01 hints (1): Go does not look into a `concurrent`, a range, a spread, a condition, a default or a nested function
 snippets/lsp/TestHover_Assertion_PipelineBool/01 implementation (1): Go leaves out what std derives
 snippets/lsp/TestHover_Assertion_PipelineBool/01 references (1): Go has no answer
@@ -24086,10 +24078,8 @@ snippets/lsp/TestHover_TypedLiteral/01 signature (3): Go leaves out the type par
 snippets/lsp/TestHover_TypedLiteral/01 signature (4): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestHover_TypedLiteral/02 definition (1): Go answers a mark or a keyword as it does a name beside it
 snippets/lsp/TestHover_TypedLiteral/02 definition (3): Go answers what nothing defines with itself
-snippets/lsp/TestHover_TypedLiteral/02 diagnostics: this server's compiler does not lower the function
 snippets/lsp/TestHover_TypedLiteral/02 highlight (1): Go leaves out uses under another name
 snippets/lsp/TestHover_TypedLiteral/02 highlight (4): Go leaves out some of the uses
-snippets/lsp/TestHover_TypedLiteral/02 hover (3): this server's compiler does not lower the function
 snippets/lsp/TestHover_TypedLiteral/02 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestHover_TypedLiteral/02 prepare_rename (4): both refuse, for two reasons
 snippets/lsp/TestHover_TypedLiteral/02 references (21): Go has no answer
@@ -24098,7 +24088,6 @@ snippets/lsp/TestHover_TypedLiteral/02 rename (2): both refuse, for two reasons
 snippets/lsp/TestHover_TypedLiteral/02 signature (10): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestHover_TypedLiteral/02 signature (2): Go leaves out the type parameters of a host function
 snippets/lsp/TestHover_TypedLiteral/02 signature (4): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestHover_TypedLiteral/02 tokens (2): this server's compiler does not lower the function
 snippets/lsp/TestHover_TypedLiteral/03 definition (1): Go answers a mark or a keyword as it does a name beside it
 snippets/lsp/TestHover_TypedLiteral/03 definition (3): Go answers what nothing defines with itself
 snippets/lsp/TestHover_TypedLiteral/03 highlight (1): Go leaves out uses under another name
@@ -24182,10 +24171,8 @@ snippets/lsp/TestHover_TypedLiteral/08 signature (3): Go leaves out the type par
 snippets/lsp/TestHover_TypedLiteral/08 signature (4): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/TestHover_TypedLiteral/09 definition (1): Go answers a mark or a keyword as it does a name beside it
 snippets/lsp/TestHover_TypedLiteral/09 definition (3): Go answers what nothing defines with itself
-snippets/lsp/TestHover_TypedLiteral/09 diagnostics: this server's compiler does not lower the function
 snippets/lsp/TestHover_TypedLiteral/09 highlight (1): Go leaves out uses under another name
 snippets/lsp/TestHover_TypedLiteral/09 highlight (4): Go leaves out some of the uses
-snippets/lsp/TestHover_TypedLiteral/09 hover (3): this server's compiler does not lower the function
 snippets/lsp/TestHover_TypedLiteral/09 links: Go has what it makes for a declaration, on a line the file does not have
 snippets/lsp/TestHover_TypedLiteral/09 prepare_rename (4): both refuse, for two reasons
 snippets/lsp/TestHover_TypedLiteral/09 references (21): Go has no answer
@@ -24194,7 +24181,6 @@ snippets/lsp/TestHover_TypedLiteral/09 rename (2): both refuse, for two reasons
 snippets/lsp/TestHover_TypedLiteral/09 signature (10): Go looks a callee up by its bare name in the file's scope, and finds no other
 snippets/lsp/TestHover_TypedLiteral/09 signature (2): Go leaves out the type parameters of a host function
 snippets/lsp/TestHover_TypedLiteral/09 signature (4): Go answers in the parameters that a declaration writes, and for a broken call
-snippets/lsp/TestHover_TypedLiteral/09 tokens (2): this server's compiler does not lower the function
 snippets/lsp/TestHover_TypedLiteral/10 definition (1): Go answers a mark or a keyword as it does a name beside it
 snippets/lsp/TestHover_TypedLiteral/10 definition (3): Go answers what nothing defines with itself
 snippets/lsp/TestHover_TypedLiteral/10 highlight (1): Go leaves out uses under another name
@@ -26579,7 +26565,7 @@ snippets/lsp/runPipeHoverCases/10 references (16): Go has no answer
 snippets/lsp/runPipeHoverCases/10 rename (14): Go has no answer
 snippets/lsp/runPipeHoverCases/10 signature (10): Go answers in the parameters that a declaration writes, and for a broken call
 snippets/lsp/runPipeHoverCases/10 signature (2): Go leaves out the type parameters of a host function
-snippets/lsp/runPipeHoverCases/11 code_action (1): Go leaves a type open, and the checker closes it with `Int`
+snippets/lsp/runPipeHoverCases/11 code_action (1): Go gives a generated function a type parameter that nothing declares
 snippets/lsp/runPipeHoverCases/11 definition (1): Go answers what nothing defines with itself
 snippets/lsp/runPipeHoverCases/11 hints (2): Go writes the name of a parameter at the operator of its argument
 snippets/lsp/runPipeHoverCases/11 hover (1): Go puts other types in a generic signature, or none
