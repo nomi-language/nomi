@@ -572,3 +572,21 @@ end
     let types = marked.flat_map(|x| x.instance.iter().map(|y| program.display(y.1)));
     assert_eq!(types.collect::<Vec<_>>(), ["Unit"]);
 }
+
+/// The place of a call says when nothing decided the type it asks for.
+#[test]
+fn a_place_says_that_nothing_decided_its_type() {
+    let text = "fn same<T>(x: T) -> T\n  x\nend\n\nfn main()\n  _ = same(missing(1))\n  \
+                x: Int = other(2)\n  _ = x\nend\n";
+    let program = checked(&[], text);
+    let int = |x: &nomi_check::elaborate::Place| program.display(x.ty) == "Int";
+    let entry = program.diagnostics[0].file;
+    let places = program.elaboration.places.iter();
+    let mut found: Vec<_> = places
+        .filter(|(at, x)| at.0 == entry && int(x))
+        .map(|x| x.1.open)
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    assert_eq!(found, [false, true]);
+}
