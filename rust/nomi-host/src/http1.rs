@@ -830,7 +830,7 @@ pub(crate) fn rarely_has_body(method: &str) -> bool {
 }
 
 /// A host as a request names it.
-fn host_header(host: &str) -> Result<Result<String, &'static str>, Halt> {
+pub(crate) fn host_header(host: &str) -> Result<Result<String, &'static str>, Halt> {
     if !host.is_ascii() {
         return Err(Halt::unsupported("a request to a host outside ASCII"));
     }

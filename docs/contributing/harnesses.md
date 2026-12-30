@@ -340,8 +340,11 @@ of users and the network interfaces, and locks a part of a file on Linux. These
 three are built on Unix systems alone. `socket2` makes a socket and has its
 options. `getrandom` has the system's random bytes. `rustls`, with `ring`'s ciphers, speaks TLS. What a machine
 trusts comes from `security-framework` on macOS and `rustls-native-certs`
-elsewhere. `wasmtime`, which compiles with Cranelift, runs the modules of
-`std::wasm`. Only `getrandom` is built for WebAssembly. After a change to any of
+elsewhere. `listenfd` takes the sockets that a service manager opened, on Unix
+systems. `h2` speaks HTTP/2, over the messages of `http`, the octets of `bytes`
+and the traits of `tokio`, whose runtime is not built. `wasmtime`, which
+compiles with Cranelift, runs the modules of `std::wasm`. Only `getrandom` and
+`h2` with its three are built for WebAssembly. After a change to any of
 them, build the engine for a WASI host too:
 
 ```sh
@@ -354,12 +357,11 @@ Each of these is unsupported when a program reaches it:
 
 - `std::wasm` where the engine is itself WebAssembly.
 - `system.memory`. Rust's allocator does not say what it holds.
-- HTTP/2 where nothing else is allowed, and unencrypted HTTP/2.
-- The DNS lookups of `std::net` but those of a host's addresses and a
-  service's port, a listener or a socket that a service manager opened, and
-  Multipath TCP.
+- Multipath TCP.
 - On a system that is no Unix: files, the programs it starts, the mode and the
-  size of a terminal, and the facts about the machine and its user.
+  size of a terminal, the facts about the machine and its user, and the DNS
+  lookups of `std::net` but those of a host's addresses and a service's port.
+  A program there has no listener or socket that a service manager opened.
 - Text that is not UTF-8 in a path, a variable or a header, and a host outside
   ASCII in a request.
 - What "TLS" below lists.
@@ -633,8 +635,6 @@ recorded programs of std::http and std::tls run on the engine like the others.
 
 These differ from Go, whose engine uses `crypto/tls`:
 
-- HTTP/2 is not offered, so a request or a server that would use it over TLS
-  with Go uses HTTP/1.1. One that allows HTTP/2 alone is unsupported.
 - TLS 1.0 and 1.1 are unsupported when nothing newer is allowed, and are left
   out otherwise. So are the cipher suites with CBC, 3DES, RC4 or the key
   exchange of RSA, and the curves but X25519, P-256 and P-384. The key

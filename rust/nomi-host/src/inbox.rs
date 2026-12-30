@@ -56,6 +56,21 @@ enum Stands {
     Broken,
 }
 
+/// The body of a request as it comes, over either version of HTTP.
+pub(crate) trait Arrives: Send {
+    /// What it has for a reader of this name: its next octets, or `None` at the
+    /// end.
+    fn chunk(&mut self, name: &str) -> Turn<Did<Option<Vec<u8>>>>;
+
+    fn trailers(&self) -> Result<Vec<String>, Halt>;
+
+    /// Whether the other end is gone, as far as can be told.
+    fn is_left(&mut self) -> bool;
+
+    /// What was read past the body. There is no more of it here.
+    fn rest(&mut self) -> Inbox;
+}
+
 /// The body of a message on its way over a connection.
 pub(crate) struct Body {
     line: Shared<Line>,
@@ -111,26 +126,6 @@ impl Body {
 
     pub(crate) fn left(&self) -> Option<u64> {
         self.framing.left()
-    }
-
-    pub(crate) fn trailers(&self) -> Result<Vec<String>, Halt> {
-        match self.stands {
-            Stands::Read => flat(self.framing.trailers()),
-            _ => Ok(Vec::new()),
-        }
-    }
-
-    /// What it has for a reader of this name: its next octets, or `None` at the
-    /// end.
-    pub(crate) fn chunk(&mut self, name: &str) -> Turn<Did<Option<Vec<u8>>>> {
-        if self.closed && !self.absent {
-            return Turn::Done(Err(CLOSED));
-        }
-        Turn::Done(match self.next(CHUNK) {
-            Ok(octets) => Ok((!octets.is_empty()).then_some(octets)),
-            Err(error) if error.kind() == ErrorKind::WouldBlock => return Turn::Wait(later()),
-            Err(error) => Err(IoError::of("read", name, &error)),
-        })
     }
 
     /// Up to `max` octets, or none at the end. It fails with `WouldBlock`
@@ -199,10 +194,30 @@ impl Body {
             }
         }
     }
+}
 
-    /// Whether the other end is gone, as far as can be told: it broke off in
-    /// the body, or it ended after it, where the next message may come.
-    pub(crate) fn is_left(&mut self) -> bool {
+impl Arrives for Body {
+    fn chunk(&mut self, name: &str) -> Turn<Did<Option<Vec<u8>>>> {
+        if self.closed && !self.absent {
+            return Turn::Done(Err(CLOSED));
+        }
+        Turn::Done(match self.next(CHUNK) {
+            Ok(octets) => Ok((!octets.is_empty()).then_some(octets)),
+            Err(error) if error.kind() == ErrorKind::WouldBlock => return Turn::Wait(later()),
+            Err(error) => Err(IoError::of("read", name, &error)),
+        })
+    }
+
+    fn trailers(&self) -> Result<Vec<String>, Halt> {
+        match self.stands {
+            Stands::Read => flat(self.framing.trailers()),
+            _ => Ok(Vec::new()),
+        }
+    }
+
+    /// It broke off in the body, or it ended after it, where the next message
+    /// may come.
+    fn is_left(&mut self) -> bool {
         match self.stands {
             Stands::Coming => false,
             Stands::Broken => self.inbox.ended,
@@ -211,8 +226,7 @@ impl Body {
         }
     }
 
-    /// What was read past the body. There is no more of it here.
-    pub(crate) fn rest(&mut self) -> Inbox {
+    fn rest(&mut self) -> Inbox {
         self.closed = true;
         std::mem::take(&mut self.inbox)
     }

@@ -404,6 +404,17 @@ impl Line {
         self.on(|wire| wire.read(into, self.is_late(Way::Read)))
     }
 
+    /// Writes what goes of `octets`. `waits` is whether a write of them has
+    /// begun, which it keeps.
+    pub(crate) fn write(
+        &self,
+        octets: &[u8],
+        waits: &mut bool,
+        is_late: bool,
+    ) -> std::io::Result<usize> {
+        self.on(|wire| wire.write(octets, waits, is_late))
+    }
+
     /// What Go says of an error of a read or a write (`way`).
     pub(crate) fn says(&self, way: &str, error: &Error) -> String {
         let network = match (&self.local, &self.remote) {
@@ -464,7 +475,7 @@ impl Put {
             let is_late = self.line.is_late(Way::Write);
             let rest = &self.octets[self.at..];
             let waits = &mut self.waits;
-            match self.line.on(|wire| wire.write(rest, waits, is_late)) {
+            match self.line.write(rest, waits, is_late) {
                 Ok(count) => self.at += count,
                 Err(error) => match error.kind() {
                     ErrorKind::Interrupted => {}

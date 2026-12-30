@@ -295,7 +295,7 @@ impl Opaque for Reader {
     }
 }
 
-pub(crate) fn locked<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn locked<T: ?Sized>(state: &Mutex<T>) -> MutexGuard<'_, T> {
     // Nothing that holds the lock can leave the state half changed.
     state.lock().unwrap_or_else(PoisonError::into_inner)
 }

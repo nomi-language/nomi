@@ -147,13 +147,15 @@ impl TlsConfig {
         self.asks.protocols.clone()
     }
 
-    /// The protocols that HTTP/1.1 is spoken by with it.
-    pub(crate) fn http_protocols(&self) -> Vec<String> {
-        const HTTP: &str = "http/1.1";
-        let own = self.asks.protocols.iter().filter(|name| *name != "h2");
-        let mut protocols: Vec<String> = own.cloned().collect();
-        if !protocols.iter().any(|name| name == HTTP) {
-            protocols.push(HTTP.to_owned());
+    /// The protocols that HTTP is spoken by with it, in either version.
+    pub(crate) fn http_protocols(&self, http1: bool, http2: bool) -> Vec<String> {
+        let mut protocols = self.asks.protocols.clone();
+        for (name, is_on) in [("h2", http2), ("http/1.1", http1)] {
+            match is_on {
+                true if protocols.iter().any(|own| own == name) => {}
+                true => protocols.push(name.to_owned()),
+                false => protocols.retain(|own| own != name),
+            }
         }
         protocols
     }
@@ -267,6 +269,11 @@ fn told(chain: &Chain) -> Vec<String> {
 }
 
 impl Facts {
+    /// Whether both ends agreed on HTTP/2.
+    pub(crate) fn is_http2(&self) -> bool {
+        self.protocol == "h2"
+    }
+
     /// `stateParts` of internal/stdhttp.
     fn listed(&self, is_complete: bool) -> Vec<Vec<String>> {
         let own = self.own.as_ref().map(|own| own.0.leaf.info());
@@ -744,4 +751,4 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -12,8 +12,13 @@
 //! It speaks HTTP/1.0 and HTTP/1.1, over TLS too (`tls`), whose handshake is
 //! a stage of a connection like the others. What a handshake asks the program
 //! goes the way of the server's other calls, through the task that waits in
-//! `next`, which hands the answer back to the connection. HTTP/2 is
-//! unsupported.
+//! `next`, which hands the answer back to the connection.
+//!
+//! A connection speaks HTTP/2 (`http2`) when its handshake agreed on that, or
+//! without TLS when the server takes it and the client starts with it. Such a
+//! connection stays at one stage, and its requests come and go. What a request
+//! arrives by and is answered through is a trait of each ([`Arrives`],
+//! [`Answers`]), and all that a program does is one path over both.
 
 use std::collections::VecDeque;
 use std::io::Write as _;
@@ -30,10 +35,11 @@ use crate::ask::{begin, later, watch, Away, Operation, Turn, Wants};
 use crate::connection::{answer, wall_clock, Conn, Line, Put, Way};
 use crate::http::{headers_wire, status_text};
 use crate::http1::{flat, is_host, read_request, text, Bad, Decoder, Request};
-use crate::inbox::{Body, Inbox};
+use crate::http2::{Hosting, Limits, Stream};
+use crate::inbox::{Arrives, Body, Inbox};
 use crate::io_error::{Did, CLOSED};
 use crate::mime::values;
-use crate::reply::{drop_header, has_word, Asked, Response, Unfit};
+use crate::reply::{drop_header, has_word, Answers, Asked, Response, Unfit, SNIFFED};
 use crate::sockets::{Door, Listener};
 use crate::streams::{locked, Chunks, Reader, Stage as Makes, CHUNK};
 use crate::system::local_time;
@@ -71,6 +77,9 @@ struct Rules {
     headers: i64,
     /// Whether the server answers `OPTIONS *` itself.
     answers_options: bool,
+    /// Whether it speaks HTTP/1, HTTP/2 over TLS, and HTTP/2 without.
+    speaks: [bool; 3],
+    http2: Limits,
 }
 
 /// What a server tells its program of.
@@ -90,6 +99,9 @@ enum Stage {
     Serves(Shared<Incoming>),
     /// The server answers it itself.
     Answers(Box<Response>),
+    /// It speaks HTTP/2, with these requests on it, and those that the server
+    /// answers itself.
+    Shares(Shared<Hosting>, Vec<Weak<Incoming>>, Vec<Stream>),
     /// It is on its way out: this is still to be said.
     Leaves(Option<Put>),
     /// Its client is given a moment to read what was said.
@@ -161,12 +173,13 @@ struct Incoming {
     id: u64,
     line: Shared<Line>,
     request: Request,
-    body: Shared<Mutex<Body>>,
+    body: Shared<Mutex<dyn Arrives>>,
     answering: Mutex<Answering>,
 }
 
 struct Answering {
-    response: Response,
+    /// Over HTTP/2 it is the request's `body` too.
+    response: Shared<Mutex<dyn Answers>>,
     /// Whether the program has begun its answer.
     wrote: bool,
     finished: bool,
@@ -307,6 +320,47 @@ impl Server {
         Ok(())
     }
 
+    /// Serves HTTP/2 on a connection.
+    fn host(&self, line: &Shared<Line>) -> Stage {
+        let rules = &self.rules;
+        let hosting = Hosting::new(
+            line.clone(),
+            &rules.http2,
+            rules.idle,
+            rules.headers,
+            rules.answers_options,
+            self.keeps_alive.clone(),
+        );
+        Stage::Shares(hosting, Vec::new(), Vec::new())
+    }
+
+    /// Hands a request to the program.
+    fn give(
+        self: &Shared<Server>,
+        state: &mut State,
+        (id, line): (u64, &Shared<Line>),
+        request: Request,
+        body: Shared<Mutex<dyn Arrives>>,
+        response: Shared<Mutex<dyn Answers>>,
+    ) -> Shared<Incoming> {
+        let incoming = Shared::new(Incoming {
+            server: Shared::downgrade(self),
+            id,
+            line: line.clone(),
+            request,
+            body,
+            answering: Mutex::new(Answering {
+                response,
+                wrote: false,
+                finished: false,
+                gone: false,
+                call: None,
+            }),
+        });
+        state.ready.push_back(incoming.clone());
+        incoming
+    }
+
     /// Waits for the first request of a connection.
     fn first(&self) -> Stage {
         Stage::Waits(Waiting {
@@ -326,7 +380,9 @@ impl Server {
         let until = from_now(time.unwrap_or(0));
         line.until(Way::Read, until);
         line.until(Way::Write, until);
-        let shaking = Shaking::server(line.clone(), config, config.http_protocols())?;
+        let [http1, http2, _] = self.rules.speaks;
+        let protocols = config.http_protocols(http1, http2);
+        let shaking = Shaking::server(line.clone(), config, protocols)?;
         Ok(Stage::Shakes(Box::new(shaking), false))
     }
 
@@ -402,10 +458,24 @@ impl Server {
         }
     }
 
+    /// Whether a request is how a client starts to speak HTTP/2, to a server
+    /// that takes that without TLS.
+    fn starts_http2(&self, line: &Line, waiting: &Waiting, request: &Request) -> bool {
+        self.rules.speaks[2]
+            && line.tls.is_none()
+            && waiting.is_first
+            && Server::is_preface(request)
+            && request.head.headers.is_empty()
+            && request.hosts.is_empty()
+    }
+
+    fn is_preface(request: &Request) -> bool {
+        request.method == "PRI" && request.head.version == (2, 0) && request.target == b"*"
+    }
+
     /// Why a request that is read is not served.
     fn refuses(request: &Request, hosts: &[Vec<u8>]) -> Option<Vec<u8>> {
-        let is_preface =
-            request.method == "PRI" && request.head.version == (2, 0) && request.target == b"*";
+        let is_preface = Server::is_preface(request);
         if request.head.version.0 != 1 && !is_preface {
             return Some(bad(505, ": unsupported protocol version"));
         }
@@ -475,21 +545,8 @@ impl Server {
             response.begin(200, nothing);
             return Ok(Stage::Answers(Box::new(response)));
         }
-        let incoming = Shared::new(Incoming {
-            server: Shared::downgrade(self),
-            id,
-            line: line.clone(),
-            request,
-            body,
-            answering: Mutex::new(Answering {
-                response,
-                wrote: false,
-                finished: false,
-                gone: false,
-                call: None,
-            }),
-        });
-        state.ready.push_back(incoming.clone());
+        let response = Shared::new(Mutex::new(response));
+        let incoming = self.give(state, (id, line), request, body, response);
         Ok(Stage::Serves(incoming))
     }
 
@@ -515,13 +572,27 @@ impl Server {
                 Turn::Done(Ok(line)) => {
                     line.until(Way::Read, 0);
                     line.until(Way::Write, 0);
+                    let is_http2 = line.tls.as_ref().is_some_and(|facts| facts.is_http2());
                     connection.line = line;
-                    Some(self.first())
+                    match is_http2 {
+                        true => Some(self.host(&connection.line)),
+                        false => self.rules.speaks[0].then(|| self.first()),
+                    }
                 }
                 Turn::Done(Err(broke)) => self.unshaken(state, &line, &broke),
             },
             Stage::Waits(mut waiting) => {
                 let came = self.read(&line, &mut waiting);
+                match &came {
+                    Came::Request(request) if self.starts_http2(&line, &waiting, request) => {
+                        let start = b"PRI * HTTP/2.0\r\n\r\n";
+                        line.unread(&[&start[..], &waiting.inbox.held].concat());
+                        return Ok(Some(self.host(&line)));
+                    }
+                    Came::Nothing => {}
+                    _ if !self.rules.speaks[0] => return Ok(None),
+                    _ => {}
+                }
                 if !matches!(came, Came::Nothing) && waiting.begun.is_some() {
                     let is_empty = matches!(came, Came::End(None)) && waiting.inbox.held.is_empty();
                     if !is_empty {
@@ -555,9 +626,42 @@ impl Server {
                 None => Some(Stage::Answers(response)),
                 Some(_) => match response.finish() {
                     None => Some(Stage::Answers(response)),
-                    Some(()) => self.after(state, connection, &response, Inbox::default(), false),
+                    Some(()) => self.after(state, connection, &*response, Inbox::default(), false),
                 },
             },
+            Stage::Shares(hosting, mut requests, mut own) => {
+                let looked = hosting.look(&mut own);
+                for (request, mut stream) in looked.requests {
+                    stream.until(Way::Read, from_now(self.rules.read));
+                    stream.until(Way::Write, from_now(self.rules.write));
+                    let stream = Shared::new(Mutex::new(stream));
+                    let at = (connection.id, &line);
+                    let incoming = self.give(state, at, request, stream.clone(), stream);
+                    requests.push(Shared::downgrade(&incoming));
+                }
+                for is_busy in looked.turns {
+                    self.tell(
+                        state,
+                        &line,
+                        if is_busy { Turns::Active } else { Turns::Idle },
+                    );
+                }
+                requests.retain(|incoming| match incoming.upgrade() {
+                    Some(incoming) => {
+                        incoming.watch(cx);
+                        true
+                    }
+                    None => false,
+                });
+                match looked.is_over {
+                    false => Some(Stage::Shares(hosting, requests, own)),
+                    // Its client was told why.
+                    true => looked.log.map(|why| {
+                        self.log(state, vec![why]);
+                        Server::linger(&line)
+                    }),
+                }
+            }
             Stage::Leaves(mut put) => match put.as_mut().map(|put| put.go().is_none()) {
                 Some(true) => Some(Stage::Leaves(put)),
                 _ => None,
@@ -582,7 +686,7 @@ impl Server {
         &self,
         state: &mut State,
         connection: &mut Connection,
-        response: &Response,
+        response: &dyn Answers,
         inbox: Inbox,
         after_post: bool,
     ) -> Option<Stage> {
@@ -590,7 +694,7 @@ impl Server {
         line.until(Way::Read, 0);
         line.until(Way::Write, 0);
         if !response.keeps() {
-            return response.lingers.then(|| Server::linger(line));
+            return response.lingers().then(|| Server::linger(line));
         }
         self.tell(state, line, Turns::Idle);
         connection.since = Instant::now();
@@ -648,17 +752,21 @@ impl Server {
     /// Goes on with a connection whose request is answered.
     fn answered(&self, incoming: &Incoming) {
         let mut state = locked(&self.state);
-        let mut answering = locked(&incoming.answering);
-        self.log(&mut state, std::mem::take(&mut answering.response.log));
+        let response = locked(&incoming.answering).response.clone();
+        let lines = locked(&response).take_log();
+        self.log(&mut state, lines);
         let is_it = |other: &Shared<Incoming>| std::ptr::eq(&**other, incoming);
         state.taken.retain(|other| !is_it(other));
         let at = state.connections.iter().position(|c| c.id == incoming.id);
         let Some(at) = at else { return };
+        if let Stage::Shares(..) = &state.connections[at].stage {
+            return;
+        }
         let mut connection = state.connections.remove(at);
         let inbox = locked(&incoming.body).rest();
         let after_post = incoming.request.method == "POST";
-        let response = &answering.response;
-        match self.after(&mut state, &mut connection, response, inbox, after_post) {
+        let response = locked(&response);
+        match self.after(&mut state, &mut connection, &*response, inbox, after_post) {
             Some(stage) => {
                 connection.stage = stage;
                 state.connections.push(connection);
@@ -678,6 +786,8 @@ impl Server {
             let is_idle = match &connection.stage {
                 Stage::Waits(waiting) => !waiting.is_first || connection.since.elapsed() > NEW,
                 Stage::Shakes(..) => connection.since.elapsed() > NEW,
+                Stage::Shares(hosting, ..) if hosting.is_new() => connection.since.elapsed() > NEW,
+                Stage::Shares(hosting, ..) => !hosting.serves(),
                 _ => false,
             };
             match is_idle || is_late {
@@ -709,6 +819,11 @@ impl Server {
         state.stands = Stands::Ending(until);
         self.keeps_alive.store(false, Ordering::Relaxed);
         self.door.close();
+        for connection in &state.connections {
+            if let Stage::Shares(hosting, ..) = &connection.stage {
+                hosting.wind_down();
+            }
+        }
         state.call(&self.hooks.on_shutdown, Vec::new());
     }
 }
@@ -749,16 +864,16 @@ fn listen(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     let tls = config.or_else(|| given.as_ref()?.tls.clone());
     let (times, limits) = (numbers(a, 2)?, numbers(a, 3)?);
     let flags: Vec<bool> = argument(a, 4)?;
-    if argument(a, 6)? {
-        let protocols: Vec<bool> = argument(a, 5)?;
-        let is_on = |at| protocols.get(at) == Some(&true);
-        if !is_on(0) && tls.is_some() {
-            return Err(Halt::unsupported("a server of HTTP/2 alone"));
-        }
-        if !is_on(0) || is_on(2) && tls.is_none() {
-            return Err(Halt::unsupported("a server of unencrypted HTTP/2"));
-        }
-    }
+    let protocols: Vec<bool> = match argument(a, 6)? {
+        true => argument(a, 5)?,
+        false => vec![true, true],
+    };
+    let speaks = [0, 1, 2].map(|at| protocols.get(at) == Some(&true));
+    let speaks = if speaks == [false; 3] {
+        [true, false, false]
+    } else {
+        speaks
+    };
     let hook = |at| {
         let is_set = argument::<bool>(a, at + 1)?;
         let function = is_set.then(|| argument::<&Value>(a, at)).transpose()?;
@@ -778,7 +893,8 @@ fn listen(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         (1.., head) => head.min(read),
         (_, head) => head,
     };
-    let octets = limit(0).unwrap_or(1 << 20).saturating_add(4096);
+    let head = limit(0).unwrap_or(1 << 20);
+    let octets = head.saturating_add(4096);
     let mut rules = Some(Rules {
         read,
         read_head,
@@ -787,6 +903,8 @@ fn listen(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
         octets: usize::try_from(octets).unwrap_or(usize::MAX),
         headers: limit(1).unwrap_or(500),
         answers_options: flags.get(1) == Some(&true),
+        speaks,
+        http2: Limits::of(&numbers(a, 7)?, &argument::<Vec<bool>>(a, 8)?, true, head),
     });
     let keeps_alive = Shared::new(AtomicBool::new(flags.first() == Some(&true)));
     let of = address.clone();
@@ -821,6 +939,13 @@ fn listen(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     })
 }
 
+/// One look at a server's connections, as whoever waits in `next` takes.
+#[cfg(test)]
+pub(crate) fn look_once(cx: &mut dyn Context, server: &Value) {
+    let server: Shared<Server> = argument(std::slice::from_ref(server), 0).unwrap();
+    server.look(cx, None).unwrap();
+}
+
 fn server(a: &[Value]) -> Result<Shared<Server>, Halt> {
     argument(a, 0)
 }
@@ -840,7 +965,6 @@ impl Answering {
     /// Starts the answer, with a limit on how long it takes to write.
     fn begin(
         &mut self,
-        line: &Line,
         status: i64,
         headers: Vec<String>,
         write_timeout: i64,
@@ -849,12 +973,15 @@ impl Answering {
         if !(100..1000).contains(&status) {
             return Err(fault(format!("invalid WriteHeader code {status}")));
         }
+        let mut response = locked(&self.response);
         if write_timeout > 0 {
-            line.until(Way::Write, from_now(write_timeout));
+            response.until(Way::Write, from_now(write_timeout));
         }
-        self.response.full_duplex |= full_duplex;
+        if full_duplex {
+            response.allow_full_duplex();
+        }
         self.wrote = true;
-        self.response.begin(status, headers);
+        response.begin(status, headers);
         Ok(())
     }
 }
@@ -889,19 +1016,17 @@ struct Respond {
     sends: bool,
 }
 
-/// How much of a stream Go reads before it sends the head.
-const SNIFFED: usize = 512;
-
 impl Operation for Respond {
     fn go(&mut self, cx: &mut dyn Context, mut given: Option<&Value>) -> Result<Turn<Value>, Halt> {
         loop {
             if self.sends {
                 let now = cx.now();
-                let mut answering = locked(&self.incoming.answering);
+                let answering = locked(&self.incoming.answering);
                 if answering.gone {
                     return Ok(Turn::Done(failure("Protocol", "http: Handler timeout")));
                 }
-                match answering.response.send(now, false) {
+                let sent = locked(&answering.response).send(now, false);
+                match sent {
                     None => return Ok(Turn::Wait(later())),
                     Some(Err(why)) => return Ok(Turn::Done(failure("Protocol", &why))),
                     Some(Ok(())) => self.sends = false,
@@ -930,14 +1055,14 @@ impl Operation for Respond {
                 return Ok(Turn::Done(Tried::<_, ()>(Ok(())).answer()));
             };
             self.came += octets.len();
-            let mut answering = locked(&self.incoming.answering);
-            let response = &mut answering.response;
+            let answering = locked(&self.incoming.answering);
+            let mut response = locked(&answering.response);
             let mut unfit = None;
             // Past what Go reads first, it sends what there is room for.
             let room = response
                 .room()
                 .map(|room| usize::try_from(room).unwrap_or(0));
-            if let Some(room) = room.filter(|_| response.head_is_sent()) {
+            if let Some(room) = room {
                 if octets.len() > room {
                     octets.truncate(room);
                     unfit = Some(Unfit::TooLong);
@@ -947,12 +1072,13 @@ impl Operation for Respond {
             let is_much = match (is_much, unfit) {
                 (Ok(is_much), None) => is_much,
                 (Err(unfit), _) | (_, Some(unfit)) => {
+                    drop(response);
                     drop(answering);
                     self.end();
                     return Ok(Turn::Done(failure("Protocol", unfit.text())));
                 }
             };
-            self.sends = is_much || self.came >= SNIFFED && !response.head_is_sent();
+            self.sends = is_much || response.starts(self.came);
         }
     }
 }
@@ -960,7 +1086,8 @@ impl Operation for Respond {
 impl Respond {
     fn end(&mut self) {
         let trailers = std::mem::take(&mut self.trailers);
-        locked(&self.incoming.answering).response.end_with(trailers);
+        let answering = locked(&self.incoming.answering);
+        locked(&answering.response).end_with(trailers);
     }
 }
 
@@ -984,13 +1111,14 @@ fn respond(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     };
     let names: Vec<&str> = trailers.iter().step_by(2).copied().collect();
     let headers = announced(argument(a, 2)?, length, &names);
-    answering.begin(&incoming.line, status, headers, int(8)?, argument(a, 9)?)?;
+    answering.begin(status, headers, int(8)?, argument(a, 9)?)?;
     let mut sends = false;
     if kind == 1 {
-        match answering.response.write(data) {
+        let mut response = locked(&answering.response);
+        match response.write(data) {
             Ok(is_much) => sends = is_much,
             Err(unfit) => {
-                answering.response.end_with(owned(trailers));
+                response.end_with(owned(trailers));
                 return answer(failure("Protocol", unfit.text()));
             }
         }
@@ -1014,20 +1142,17 @@ struct Produces(Shared<Incoming>);
 
 impl Sink for Produces {
     fn write(&mut self, _: i64, octets: &[u8]) -> Did<()> {
-        let mut answering = locked(&self.0.answering);
+        let answering = locked(&self.0.answering);
         if answering.gone || answering.finished {
             return Err(CLOSED);
         }
-        answering
-            .response
-            .write(octets)
-            .map(drop)
-            .map_err(|_| CLOSED)
+        let wrote = locked(&answering.response).write(octets);
+        wrote.map(drop).map_err(|_| CLOSED)
     }
 
     fn written(&mut self) -> Option<Did<()>> {
-        let mut answering = locked(&self.0.answering);
-        let sent = answering.response.send(wall_clock(), false)?;
+        let answering = locked(&self.0.answering);
+        let sent = locked(&answering.response).send(wall_clock(), false)?;
         // A connection that failed is closed.
         Some(sent.map_err(|_| CLOSED))
     }
@@ -1045,7 +1170,7 @@ fn produce(a: &[Value]) -> Result<Reply, Halt> {
     let mut answering = locked(&incoming.answering);
     if !answering.gone && !answering.wrote {
         let headers = announced(argument(a, 2)?, None, &names);
-        answering.begin(&incoming.line, int(1)?, headers, int(4)?, argument(a, 5)?)?;
+        answering.begin(int(1)?, headers, int(4)?, argument(a, 5)?)?;
     }
     drop(answering);
     answer(Writer::over(Box::new(Produces(incoming)), true))
@@ -1067,23 +1192,25 @@ fn finish(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
             ["X-Content-Type-Options", "nosniff"],
         ];
         let headers = owned(headers.concat());
-        answering.begin(&incoming.line, 500, headers, 0, false)?;
+        answering.begin(500, headers, 0, false)?;
         let why = format!("{}\n", status_text(500));
         // It has a body, and no length to be longer than.
-        let _ = answering.response.write(why.as_bytes());
+        let _ = locked(&answering.response).write(why.as_bytes());
     }
-    answering.response.end_with(owned(argument(a, 1)?));
+    locked(&answering.response).end_with(owned(argument(a, 1)?));
     drop(answering);
     watch(cx, move |cx| {
-        let mut answering = locked(&incoming.answering);
+        let answering = locked(&incoming.answering);
+        let mut response = locked(&answering.response);
         // One whose connection the program took has nothing to send.
-        let is_over = answering.gone || !answering.response.has_head();
-        if !is_over && answering.response.send(cx.now(), true).is_none() {
+        let is_over = answering.gone || !response.has_head();
+        if !is_over && response.send(cx.now(), true).is_none() {
             return Ok(None);
         }
-        if !is_over && answering.response.finish().is_none() {
+        if !is_over && response.finish().is_none() {
             return Ok(None);
         }
+        drop(response);
         drop(answering);
         if let Some(server) = incoming.server.upgrade() {
             server.answered(&incoming);
@@ -1099,6 +1226,10 @@ fn upgrade(cx: &mut dyn Context, a: &[Value]) -> Result<Reply, Halt> {
     let mut answering = locked(&incoming.answering);
     if answering.gone || answering.wrote {
         return answer(failure("Protocol", ALREADY));
+    }
+    if incoming.request.head.version.0 > 1 {
+        // The connection has other requests.
+        return answer(failure("Protocol", "feature not supported"));
     }
     answering.wrote = true;
     drop(answering);
@@ -1175,11 +1306,12 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
         "http/host.in_tls" => |_, a| answer(tls::state(&incoming(a)?.line)),
         "http/host.extend_read_deadline" => |_, a| {
             let incoming = incoming(a)?;
-            if locked(&incoming.answering).gone {
+            let answering = locked(&incoming.answering);
+            if answering.gone {
                 return answer(Tried::<(), _>(Err("the request is finished")));
             }
             let by = argument::<&Int>(a, 1)?.saturated();
-            incoming.line.until(Way::Read, from_now(by));
+            locked(&answering.response).until(Way::Read, from_now(by));
             answer(Tried::<_, ()>(Ok(())))
         },
         "http/host.upgrade" => upgrade,

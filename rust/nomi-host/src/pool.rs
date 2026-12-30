@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use nomi_rt::Shared;
 
 use crate::connection::Line;
+use crate::http2::Session;
 use crate::streams::locked;
 
 /// What a client keeps. `idle` and `open_per_place` are no limit when 0.
@@ -30,6 +31,8 @@ struct Idle {
 #[derive(Default)]
 struct Kept {
     idle: Vec<Idle>,
+    /// The connections that many requests share.
+    shared: Vec<(String, Shared<Session>)>,
     /// Whether the program closed what was kept, and has asked for nothing
     /// since. What comes back then is not kept.
     is_closed: bool,
@@ -74,6 +77,8 @@ impl Drop for Ticket {
 pub(crate) enum Found {
     /// A connection that stands, and how long it was not used.
     Idle(Shared<Line>, Duration),
+    /// One that others may be on.
+    Shared(Shared<Session>),
     /// It may open one.
     Room(Option<Seat>),
     /// It has to wait.
@@ -97,6 +102,10 @@ impl Pool {
     pub(crate) fn find(&self, place: &str, ticket: Option<Ticket>) -> Found {
         if ticket.is_none() {
             locked(&self.kept).is_closed = false;
+        }
+        // It has room for one that waits behind others too.
+        if let Some(session) = self.join(place) {
+            return Found::Shared(session);
         }
         let is_first = {
             let seats = locked(&self.seats);
@@ -126,6 +135,40 @@ impl Pool {
             seats.waiting.push_back((turn, place.to_owned()));
             Ticket(self.seats.clone(), turn)
         }))
+    }
+
+    /// The connection to `place` that takes one more request, if there is any.
+    fn join(&self, place: &str) -> Option<Shared<Session>> {
+        let shared = &mut locked(&self.kept).shared;
+        if shared.is_empty() {
+            return None;
+        }
+        let time = self.limits.idle_time;
+        shared.retain(|(_, session)| {
+            let is_old = session
+                .idle()
+                .zip(time)
+                .is_some_and(|(idle, time)| idle >= time);
+            !is_old && session.stands()
+        });
+        let mut here = shared.iter().filter(|(own, _)| own == place);
+        here.find(|(_, session)| session.has_room())
+            .map(|(_, session)| session.clone())
+    }
+
+    /// Lets others join a new connection to `place`. Answers one there is
+    /// already, if any, which does as well.
+    pub(crate) fn share(&self, place: &str, session: Shared<Session>) -> Shared<Session> {
+        if !self.limits.keeps_alive {
+            session.close_after();
+            return session;
+        }
+        if let Some(other) = self.join(place) {
+            return other;
+        }
+        let entry = (place.to_owned(), session.clone());
+        locked(&self.kept).shared.push(entry);
+        session
     }
 
     /// The connection to `place` that was used last, if any still stands.
@@ -174,6 +217,7 @@ impl Pool {
     pub(crate) fn close(&self) {
         let mut kept = locked(&self.kept);
         kept.idle.clear();
+        kept.shared.retain(|(_, session)| session.idle().is_none());
         kept.is_closed = true;
     }
 }
