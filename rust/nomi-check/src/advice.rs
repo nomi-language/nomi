@@ -90,7 +90,7 @@ impl Problem {
                     let tail = if file { ".nomi" } else { "" };
                     vec![text(name), format!("{home}{tail}")]
                 }
-                Unseen::Reexported { name, level } => {
+                Unseen::Reexported { name, level, .. } => {
                     vec![text(name), word(*level).to_string()]
                 }
                 Unseen::Exposed { in_body: true, .. } => Vec::new(),
@@ -403,6 +403,9 @@ impl Problem {
                 "to show a value, print it with `io.print` and return `Ok(Unit)`".into()
             }
             Problem::Unseen(x) => match &**x {
+                Unseen::Name { fetched: true, .. } | Unseen::Reexported { fetched: true, .. } => {
+                    return Vec::new()
+                }
                 Unseen::Name { private: true, .. } => {
                     "drop `private` to name it from the other files of its package, or write \
                       `pub` to name it from any package"

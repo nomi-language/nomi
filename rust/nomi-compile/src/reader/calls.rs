@@ -32,8 +32,8 @@ impl<'a> Reader<'_, 'a> {
             return self.check(&written, piped);
         }
         // A function in a body is a value, which has its own defaults.
-        let inside = call.decl.is_none_or(|x| self.functions.contains_key(&x));
-        let own = inside && call.copies.is_none();
+        let inside = |x: DeclId| self.functions.contains_key(&x);
+        let own = call.decl.is_none_or(inside) && call.copies.is_none_or(inside);
         let mut args = Vec::new();
         // The arguments are worked out as they are written.
         let mut order = Vec::new();
@@ -60,7 +60,10 @@ impl<'a> Reader<'_, 'a> {
         }
         order.sort_unstable();
         let order: Vec<usize> = order.into_iter().map(|x| x.1).collect();
-        let callee = match (call.decl, written.func) {
+        // Another name for one is called with them as the function is.
+        let filled = args.iter().any(|x| matches!(x, Arg::Own));
+        let copied = call.copies.filter(|_| own && filled);
+        let callee = match (call.decl.or(copied), written.func) {
             (Some(decl), func) => match (self.p.decls[decl].kind, func) {
                 (DeclKind::Variant, _) => {
                     let name: Str = self.decl_text(decl).into();

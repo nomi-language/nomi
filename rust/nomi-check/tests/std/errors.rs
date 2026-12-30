@@ -366,3 +366,227 @@ fn a_walk_of_tasks_that_nothing_reads_is_refused() {
         assert_eq!(errors(&text), expected, "{body}");
     }
 }
+
+/// A file's scope names the files it imports, and itself, and neither is a
+/// member that another file reaches through it.
+#[test]
+fn a_file_is_no_member_of_a_file() {
+    let text = "import std::io\n\nfn main()\n  io.\n  io.print(1)\nend\n";
+    assert_eq!(errors(text), ["5:3 file 'io' has no member 'io'"]);
+}
+
+#[test]
+fn an_assertion_asserts_something() {
+    let text = "test \"t\"\n  refute\n  assert\nend\n";
+    let want = [
+        "2:3 `refute` requires an expression",
+        "3:3 `assert` requires an expression",
+    ];
+    assert_eq!(errors(text), want);
+}
+
+/// An assertion is no stage of a pipe, with or without an expression.
+#[test]
+fn an_assertion_is_no_stage() {
+    let text = "test \"t\"\n  x = 1 == 2\n  x |> assert\n  x |> refute\nend\n";
+    let want = [
+        "3:8 `assert` must be placed at the head of the pipeline",
+        "4:8 `refute` must be placed at the head of the pipeline",
+    ];
+    assert_eq!(errors(text), want);
+}
+
+/// The text alone shows a name that is written twice, so that is said before
+/// what the bodies do wrong.
+#[test]
+fn a_name_written_twice_comes_before_the_bodies() {
+    let text = "fn add(a: Int, a: Int) -> Int\n  missing + a\nend\n\nfn main()\n  add(1, 2)\nend\n";
+    let found = errors(text);
+    let at = |what: &str| found.iter().position(|x| x.contains(what));
+    let (twice, missing) = (at("declared twice"), at("undefined variable"));
+    assert!(twice.is_some() && twice < missing, "{found:?}");
+}
+
+/// A file may import what another only imports, and may not pass it on.
+#[test]
+fn an_import_of_an_import_is_internal() {
+    let base = ("base", "pub fn one() -> Int\n  1\nend\n");
+    let mid = (
+        "mid",
+        "import base.one as uno\n\npub fn two() -> Int\n  uno() + 1\nend\n",
+    );
+    let plain = "import mid.uno\n\nfn main()\n  _ = uno()\nend\n";
+    assert_eq!(errors_beside(&[base, mid], plain), [""; 0]);
+    let again = "pub import mid.uno\n\nfn main()\nend\n";
+    let want = "1:16 `uno` is internal, and `pub import` re-exports public items only";
+    assert_eq!(errors_beside(&[base, mid], again), [want]);
+}
+
+/// The names of a file come first, then its types, its bodies and the impls
+/// that no declaration owes.
+#[test]
+fn the_errors_of_a_file_come_in_the_order_they_are_found() {
+    let text = "\
+fn first() -> Int
+    missing1
+end
+
+struct Q
+    x: Int
+end
+
+struct Z
+    f: (Int) -> Int
+    q: Q
+end
+
+derive Display for Z
+
+fn sub(_x: Nope)
+end
+
+fn main()
+    dbg (first(), Z{f: fn x -> x, q: Q{x: 1}})
+    import nowhere
+    missing2
+end
+";
+    let want = [
+        "21:12 no module `nowhere`",
+        "16:12 unknown type \"Nope\"",
+        "2:5 undefined variable 'missing1'",
+        "10:5 no impl of `Display` for `(Int) -> Int`",
+        "22:5 undefined variable 'missing2'",
+        "21:12 imports must appear at the top",
+        "11:5 no impl of `Display` for `Q`",
+    ];
+    let found = errors(text);
+    let agree = found.len() == want.len();
+    let agree = agree && found.iter().zip(want).all(|(x, y)| x.starts_with(y));
+    assert!(agree, "{found:#?}");
+}
+
+/// A variant with no enum is an argument that cannot choose an impl, which is
+/// the one thing to say of the call.
+#[test]
+fn a_variant_that_chooses_no_impl_has_one_error() {
+    let holds = "impl Holds<Color> for Box\n  fn holds?(_b: Box, x: Color) -> Bool\n    x == .Red\n  end\nend\n";
+    let text = format!(
+        "interface Holds<T>\n  fn holds?(b: self, x: T) -> Bool\nend\n\n\
+         enum Color\n  Red\nend\n\nenum Shade\n  Red\nend\n\nstruct Box\n  n: Int\nend\n\n\
+         {holds}\n{}\nfn main()\n  _ = Box.holds?(Box{{n: 1}}, .Red)\nend\n",
+        holds.replace("Color", "Shade"),
+    );
+    let want = "30:7 `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's \
+                type does not choose one: annotate it";
+    assert_eq!(errors(&text), [want]);
+}
+
+/// Two interfaces of one name are told apart by the file of the other.
+#[test]
+fn an_interface_beside_one_of_its_name_has_its_file() {
+    let text = "\
+import std::calendar
+
+interface DateParts
+    fn stamp(value: self) -> String
+end
+
+struct Q
+    n: Int
+end
+
+impl DateParts for Q
+    fn stamp(_: Q) -> String
+        \"local\"
+    end
+end
+
+fn as_value(x: calendar.DateParts) -> Int
+    calendar.DateParts.day(x)
+end
+
+fn main()
+    _d = as_value(Q{n: 1})
+end
+";
+    let found = errors(text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("calendar.DateParts"), "{found:?}");
+}
+
+/// A name that a file which is not there was to give is not the prelude's.
+#[test]
+fn a_name_of_a_missing_module_hides_the_preludes() {
+    let text = "import shapes.Struct\n\nfn main()\n  Struct.nope()\nend\n";
+    let want = "1:8 no module `shapes`: no file shapes.nomi in this file's directory";
+    assert_eq!(errors(text), [want]);
+}
+
+/// A generic function that is an argument where nothing asks for a function
+/// type has none, and a function that is not generic is a value there.
+#[test]
+fn a_function_where_no_function_type_is_asked_for() {
+    let same = "fn same<T>(x: T) -> T\n  x\nend\n\n";
+    let text = format!("{same}fn main()\n  f = same(Int.abs)\n  _ = f(-1)\nend\n");
+    assert_eq!(errors(&text), [""; 0]);
+    let text = format!("{same}fn main()\n  f = same(same)\n  _ = f(1)\nend\n");
+    let found = errors(&text);
+    let want = "6:12 cannot infer type parameter T of generic function 'same' used as a value";
+    assert!(found[0].starts_with(want), "{found:?}");
+}
+
+/// A type variable that nothing decides is closed to a type that meets what
+/// the `where` of a call asks of it.
+#[test]
+fn an_open_type_is_closed_by_a_where() {
+    let text = "\
+interface Marker
+    fn mark(m: self) -> String
+end
+
+impl Marker for Unit
+    fn mark(_m: Unit) -> String
+        \"unit\"
+    end
+end
+
+fn marked<T>(m: Option<T>) -> String where T: Marker
+    case m
+        Some(v) -> Marker.mark(v)
+        None -> \"none\"
+    end
+end
+
+fn main()
+    dbg marked(None)
+end
+";
+    let program = checked(&[], text);
+    assert!(program.diagnostics.is_empty());
+    let calls = program.elaboration.calls.values();
+    let marked = calls.filter(|x| {
+        let name = x.decl.map(|x| program.text(program.decls[x].name));
+        name == Some("marked")
+    });
+    let types = marked.flat_map(|x| x.instance.iter().map(|y| program.display(y.1)));
+    assert_eq!(types.collect::<Vec<_>>(), ["Unit"]);
+}
+
+/// The place of a call says when nothing decided the type it asks for.
+#[test]
+fn a_place_says_that_nothing_decided_its_type() {
+    let text = "fn same<T>(x: T) -> T\n  x\nend\n\nfn main()\n  _ = same(missing(1))\n  \
+                x: Int = other(2)\n  _ = x\nend\n";
+    let program = checked(&[], text);
+    let int = |x: &nomi_check::elaborate::Place| program.display(x.ty) == "Int";
+    let entry = program.diagnostics[0].file;
+    let places = program.elaboration.places.iter();
+    let mut found: Vec<_> = places
+        .filter(|(at, x)| at.0 == entry && int(x))
+        .map(|x| x.1.open)
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    assert_eq!(found, [false, true]);
+}

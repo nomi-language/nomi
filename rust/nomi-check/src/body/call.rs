@@ -639,7 +639,10 @@ impl<'a> Checker<'_, 'a> {
         let receives = self.receives(&callee);
         let selected = self.select((at, pos), &mut callee, args, (called_for, want));
         if !selected {
-            self.arguments(args);
+            // A bare `.Variant` waits for the impl, whose choice is the error.
+            let bare = |x: &Arg| matches!(argument(x.node).kind, NodeKind::DotVariant(_));
+            let others: Vec<Arg> = args.iter().filter(|x| !bare(x)).cloned().collect();
+            self.arguments(&others);
             return Applied::default();
         }
         if let (Some(item), [left, right]) = (self.operator_of(&callee), args) {

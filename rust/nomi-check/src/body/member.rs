@@ -11,7 +11,7 @@ use crate::known::Item;
 use crate::misshapen::Misshapen;
 use crate::names::Name;
 use crate::program::{DeclKind, ImplOrigin, Meaning, Means, Shape, Target};
-use crate::rules::visibility::{home_of, Unseen};
+use crate::rules::visibility::{home_of, is_fetched, Unseen};
 use crate::source::{Extent, Reached};
 use crate::suggest::did_you_mean;
 use crate::types::{FuncType, TypeKind};
@@ -818,6 +818,14 @@ impl<'a> Checker<'_, 'a> {
                 }
                 if let Some(Found::Decl(decl)) = self.find(&x.name) {
                     if self.is_type(decl) {
+                        // An import that found nothing hides an interface of
+                        // the language's, but `Iter`.
+                        let program = self.program();
+                        let hides = program.decls[decl].kind == DeclKind::Interface
+                            && !program.known.is(decl, Item::Iter);
+                        if hides && self.imported_nothing(&x.name) {
+                            return Owner::Value(None);
+                        }
                         return self.type_owner(node, pos, decl);
                     }
                 }
@@ -982,10 +990,8 @@ impl<'a> Checker<'_, 'a> {
                     }
                 }
                 Some(Target::Decl(decl)) => self.declaration(pos, decl, callee),
-                Some(Target::Module(file)) => {
-                    self.used(pos, Means::Module(file), None);
-                    Reference::default()
-                }
+                // A file's scope names the files it imports, and itself. They
+                // are no members of it.
                 _ => {
                     let name = self.intern(text);
                     let file = match &object.kind {
@@ -1076,7 +1082,7 @@ impl<'a> Checker<'_, 'a> {
             self.problem(pos, problem);
         } else if let Some(unseen) = hidden.and_then(|x| self.unseen(x, &owner)) {
             self.problem(pos, Problem::Unseen(Box::new(unseen)));
-        } else {
+        } else if !self.imported_nothing(&owner) {
             let (help, fix) = self.no_member_help(pos, decl, &owner, text);
             self.problem_helped(pos, Problem::NoTypeMember { owner, name }, help, fix);
         }
@@ -1108,6 +1114,7 @@ impl<'a> Checker<'_, 'a> {
             name: self.intern(&whole),
             private,
             home: home_of(sources, file, private),
+            fetched: is_fetched(sources, file),
         })
     }
 
@@ -1518,7 +1525,7 @@ impl<'a> Checker<'_, 'a> {
             return Some(ty);
         };
         let TypeKind::Func(asked) = self.kind(want).clone() else {
-            return Some(ty);
+            return self.instantiated(node, found);
         };
         let params = self.type_params_of(decl, found.owner);
         let have = self.shorter(decl, have, asked.params.len());
@@ -1618,6 +1625,17 @@ impl<'a> Checker<'_, 'a> {
                 through.types(&mut |ty| self.open_type(opening, ty));
                 if let Some((_, Some(whole))) = callee.interface {
                     self.attempt(Mode::Same, through.receiver, whole);
+                }
+            }
+        } else if let Some((interface, Some(whole))) = callee.interface {
+            // `Square.describe` is the interface's function for a `Square`.
+            let of = self.program().type_decl(interface).map(|x| &x.shape);
+            if let Some(&Shape::Interface { self_param, .. }) = of {
+                let types = &mut self.program().types;
+                let mut its = |ty| types.substitute(ty, &[self_param], &[whole]);
+                instance.iter_mut().for_each(|x| x.1 = its(x.1));
+                if let Some(through) = &mut through {
+                    through.types(&mut its);
                 }
             }
         }

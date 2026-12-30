@@ -2065,3 +2065,341 @@ end
 fn odd(n: Int) -> Bool
     n == 1
 end
+
+=== a file named as a member of itself
+import std::io
+
+fn main()
+    io.
+    io.print("a")
+end
+
+fn held()
+    x = io.io
+    _ = x
+end
+
+=== assertions of nothing and assertions as stages
+fn holds(x: Int) -> Result<Unit, AssertionFailure>
+    (x == 1) |> assert
+    x |> (assert x == 1)
+    Ok(Unit)
+end
+
+test "bare"
+    refute
+    assert
+end
+
+test "piped"
+    x = 1 == 2
+    x |> assert
+    x |> refute
+    y = Some(1) |> assert
+    _ = y
+end
+
+=== a value the host shows inside another
+import std::calendar.Date
+import std::io
+
+fn main()
+    month = "03"
+    io.print(Date"2026-${month}-04")
+    d = Date"2026-03-04"
+    io.print([d])
+    io.print((d, Some(d)))
+    dbg [d]
+end
+
+=== parameters and fields written twice, with errors in the bodies
+fn add(a: Int, a: Int) -> Int
+    missing + a
+end
+
+struct P
+    x: Int
+    y: Int
+    x: String
+
+    fn go(p: P, p: P) -> Int
+        gone
+    end
+end
+
+fn main()
+    f = fn x, x -> nope + x
+    _ = P{x: 1, x: 2}
+    _ = f
+    return
+end
+
+=== a name another file only imports
+// FILE: base.nomi
+pub fn one() -> Int
+    1
+end
+// FILE: mid.nomi
+import base.one
+
+pub fn two() -> Int
+    one() + 1
+end
+// FILE: main.nomi
+import mid.one
+
+fn main()
+    _ = one()
+end
+
+=== a pub import of a name another file only imports
+// FILE: base.nomi
+pub fn one() -> Int
+    1
+end
+// FILE: mid.nomi
+import base.one as uno
+
+pub fn two() -> Int
+    uno() + 1
+end
+// FILE: main.nomi
+import std::io
+pub import mid.uno
+
+fn main()
+    io.print(1)
+end
+
+=== files that import each other's imports
+// FILE: base.nomi
+pub fn one() -> Int
+    1
+end
+// FILE: aaa.nomi
+import mid.one
+import mid.two
+
+pub fn three() -> Int
+    one() + 2
+end
+
+pub fn four() -> Int
+    two()
+end
+// FILE: mid.nomi
+import aaa.three
+import base.one
+
+pub fn two() -> Int
+    one() + three()
+end
+// FILE: main.nomi
+import aaa.four
+
+fn main()
+    _ = four()
+end
+
+=== the errors of the names, the types, the bodies and the impls of a file
+// FILE: main.nomi
+fn first() -> Int
+    missing1
+end
+
+struct Q
+    x: Int
+end
+
+struct Z
+    f: (Int) -> Int
+    q: Q
+end
+
+derive Display for Z
+
+fn sub(_x: Nope)
+end
+
+fn main()
+    dbg (first(), Z{f: fn x -> x, q: Q{x: 1}})
+    import nowhere
+    missing2
+end
+
+=== a variant that chooses no impl, beside other arguments
+// FILE: main.nomi
+import std::io
+interface Holds<T>
+  fn holds?(b: self, x: T, extra: Int) -> Bool
+end
+enum Color
+  Red
+end
+enum Shade
+  Red
+end
+struct Box
+  n: Int
+end
+impl Holds<Color> for Box
+  fn holds?(_b: Box, x: Color, extra: Int) -> Bool
+    x == .Red and extra == 1
+  end
+end
+impl Holds<Shade> for Box
+  fn holds?(_b: Box, x: Shade, extra: Int) -> Bool
+    x == .Red and extra == 1
+  end
+end
+fn main()
+  _a = Box.holds?(Box{n: 1}, .Red, missing)
+  _c = Box.holds?(Box{n: 1}, .Red, "a")
+  _d = Box{n: 1} |> Holds.holds?(.Red, 1)
+  _e = Box.holds?(Box{n: 1}, [.Red], 1)
+  io.print("${Box.holds?(Box{n: 1}, .Red, 1)}")
+end
+
+=== names of the prelude that a missing module was to give
+// FILE: main.nomi
+import
+    shapes.{List, Option, Struct}
+end
+
+fn f(x: List<Int>) -> Option<Int>
+    List.first(x)
+end
+
+fn g() -> Int
+    List.length(["a"]) + List.nope() + Option.nope()
+end
+
+fn main()
+    Struct.nope()
+end
+
+=== a local function as an argument that is no function
+// FILE: main.nomi
+fn ident<T>(x: T) -> T
+    x
+end
+
+fn top(m: Int) -> Int
+    m + 1
+end
+
+fn main()
+    fn len(m: Int) -> Int
+        m + 1
+    end
+    h = ident(top)
+    dbg h(3)
+    s = Some(len)
+    dbg Option.some?(s)
+    dbg Iter.to_list(Iter.map([1], len))
+end
+
+=== another name for a local function with a default
+// FILE: main.nomi
+fn main()
+  fn local(n: Int, m: Int = 5) -> Int
+    n * m
+  end
+  l = local
+  dbg l(3)
+  dbg l(3, 4)
+end
+
+=== a type variable closed by the bound of a where
+// FILE: main.nomi
+interface Marker
+    fn mark(m: self) -> String
+end
+
+impl Marker for Unit
+    fn mark(_m: Unit) -> String
+        "unit"
+    end
+end
+
+fn marked<T>(m: Option<T>) -> String where T: Marker
+    case m
+        Some(v) -> Marker.mark(v)
+        None -> "none"
+    end
+end
+
+fn main()
+    dbg marked(None)
+    dbg marked(Some(Unit))
+end
+
+=== generic functions as arguments that nothing gives a function type
+// FILE: main.nomi
+fn ident<T>(x: T) -> T
+    x
+end
+
+fn pair(a: Int, b: Int = 4) -> Int
+    a * b
+end
+
+fn main()
+    h = ident(pair)
+    dbg h(3)
+    k = ident(Int.max)
+    dbg k(3, 4)
+    m = ident(List.length)
+    dbg m([1])
+end
+
+=== defaults of an interface as values, for types that take them
+// FILE: main.nomi
+interface Shape
+    fn area(value: self) -> Int
+
+    open fn describe(value: self) -> String
+        "area ${Shape.area(value)}"
+    end
+end
+
+struct Square
+    side: Int
+end
+
+struct Row<T>
+    items: List<T>
+end
+
+impl Shape for Square
+    fn area(value: Square) -> Int
+        value.side * value.side
+    end
+end
+
+impl Shape for Row<T>
+    fn area(value: Row<T>) -> Int
+        List.length(value.items)
+    end
+end
+
+fn main()
+    g = Square.describe
+    dbg g(Square{side: 2})
+    h: (Row<Int>) -> String = Row.describe
+    dbg h(Row{items: [1, 2]})
+    i: (Square) -> String = Shape.describe
+    dbg i(Square{side: 3})
+    all = [Square{side: 4}] |> Iter.map(Square.describe) |> Iter.to_list()
+    dbg all
+    f = Int.inspect
+    dbg f(3)
+end
+
+=== Debug of a block's type as a value
+// FILE: main.nomi
+fn main()
+    type Meters Int end
+    f = Meters.inspect
+    dbg f(Meters(1))
+end

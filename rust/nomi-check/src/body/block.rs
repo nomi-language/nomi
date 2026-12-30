@@ -380,8 +380,18 @@ impl<'a> Checker<'_, 'a> {
     }
 
     pub(super) fn assertion(&mut self, node: &Node, x: &'a Assertion) -> Ty {
-        let ty = self.expr(x.expr.as_deref()?);
-        self.asserted(node, x, ty)
+        let pos = node.head.pos;
+        let keyword = asserting(x);
+        let Some(subject) = x.expr.as_deref() else {
+            self.misshapen(pos, Misshapen::AssertsNothing { keyword });
+            return None;
+        };
+        let ty = self.expr(subject);
+        self.note_assertion(node.head.id, ty);
+        let what = if x.refute { "`refute`" } else { "`assert`" };
+        let gives = self.assertable(pos, what, ty);
+        self.asserts(pos, keyword);
+        gives
     }
 
     /// Notes that `at` asserts something of a value of `ty`.
@@ -389,16 +399,6 @@ impl<'a> Checker<'_, 'a> {
         if let (Some(ty), Some(within)) = (ty, self.within()) {
             self.note(at, Step::Assertion(Asserted { ty, within }));
         }
-    }
-
-    /// What the assertion `node` about a value of `ty` gives.
-    pub(super) fn asserted(&mut self, node: &Node, x: &Assertion, ty: Ty) -> Ty {
-        let pos = node.head.pos;
-        self.note_assertion(node.head.id, ty);
-        let what = if x.refute { "`refute`" } else { "`assert`" };
-        let gives = self.assertable(pos, what, ty);
-        self.asserts(pos, what.trim_matches('`'));
-        gives
     }
 
     /// What an assertion about a value of `ty` gives.
@@ -661,5 +661,13 @@ impl<'a> Checker<'_, 'a> {
             TypeKind::Func(f) => Some(f.clone()),
             _ => None,
         }
+    }
+}
+
+/// The word the assertion `x` begins with.
+pub(super) fn asserting(x: &Assertion) -> &'static str {
+    match x.refute {
+        true => "refute",
+        false => "assert",
     }
 }

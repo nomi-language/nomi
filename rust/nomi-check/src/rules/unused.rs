@@ -325,8 +325,12 @@ struct Known<'r> {
 }
 
 /// Adds to `files` what each of them names and nothing reads. `scopes` is
-/// what the names of the program do wrong.
-pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile], scopes: &[Diagnostic]) {
+/// what the names of the program do wrong, outside blocks and inside them.
+pub(crate) fn unused(
+    declared: &mut Declaring<'_>,
+    files: &mut [OfFile],
+    scopes: [&[Diagnostic]; 2],
+) {
     let reads = Reads::of(declared);
     for of in files {
         let file = of.file;
@@ -342,7 +346,11 @@ pub(crate) fn unused(declared: &mut Declaring<'_>, files: &mut [OfFile], scopes:
             shadows: at(|x| matches!(x, Problem::Pattern(Mispattern::ShadowsOnce { .. }))),
             taken: {
                 let is = |x: &&Diagnostic| matches!(x.problem, Problem::AlreadyDefined { .. });
-                let found = scopes.iter().filter(|x| x.file == file).filter(is);
+                let found = scopes
+                    .into_iter()
+                    .flatten()
+                    .filter(|x| x.file == file)
+                    .filter(is);
                 found.map(|x| x.pos).collect()
             },
         };

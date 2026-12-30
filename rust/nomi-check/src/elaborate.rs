@@ -162,6 +162,9 @@ impl Types for usize {
 pub struct Place {
     /// The type it asks for.
     pub ty: TypeId,
+    /// Whether nothing decided a part of `ty`, which the checker then closed:
+    /// it is what the program is built with, and nothing the text says.
+    pub open: bool,
     /// How the value becomes one of `ty`. The value that an interface's
     /// function is called for stays what it is and says which impl runs.
     pub enters: Enters,
@@ -218,6 +221,7 @@ impl Place {
     pub(crate) fn of(ty: TypeId) -> Place {
         Place {
             ty,
+            open: false,
             enters: Enters::Same,
         }
     }

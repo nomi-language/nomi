@@ -30,9 +30,16 @@ pub enum Unseen {
         /// Its file's name, for one that is private to it, or its package.
         private: bool,
         home: Box<str>,
+        /// Whether its package is one that was fetched, whose text is not for
+        /// the reader to edit.
+        fetched: bool,
     },
     /// An item that a `pub import` lists and that is not public.
-    Reexported { name: Name, level: Visibility },
+    Reexported {
+        name: Name,
+        level: Visibility,
+        fetched: bool,
+    },
     /// A declaration's signature names a type that fewer files see.
     Exposed {
         what: Box<str>,
@@ -89,12 +96,13 @@ impl Unseen {
                 name,
                 private,
                 home,
+                ..
             } => match (private, &**home) {
                 (true, _) => format!("`{}` is private to `{home}.nomi`", text(name)),
                 (false, "") => format!("`{}` is internal to the program's own package", text(name)),
                 (false, _) => format!("`{}` is internal to package `{home}`", text(name)),
             },
-            Unseen::Reexported { name, level } => format!(
+            Unseen::Reexported { name, level, .. } => format!(
                 "`{}` is {}, and `pub import` re-exports public items only",
                 text(name),
                 word(*level)
@@ -162,13 +170,13 @@ impl<'a> Rules<'_, 'a> {
         let program = self.program();
         let mut found = Vec::new();
         for x in &program.files[self.file].imported {
-            let again = x.written.is_some() && x.visibility == Visibility::Public;
-            let pos = x.written.unwrap_or(x.pos);
+            let pos = x.listed.map_or(x.pos, |x| x.pos);
+            let again = x.listed.filter(|_| x.visibility == Visibility::Public);
             found.extend(x.target.decl().map(|decl| (pos, decl, again)));
         }
         let mut qualified = |pos: Pos| {
             if let Some(Means::Decl(decl)) = self.means(pos) {
-                found.push((pos, decl, false));
+                found.push((pos, decl, None));
             }
         };
         self.every(&mut |at| {
@@ -186,15 +194,19 @@ impl<'a> Rules<'_, 'a> {
             let (level, home, name) = (of.visibility, of.file, of.name);
             if !self.program().sees(sources, self.file, level, home) {
                 let private = level == Visibility::Private;
-                let home = home_of(sources, home, private);
                 let unseen = Unseen::Name {
                     name,
                     private,
-                    home,
+                    fetched: is_fetched(sources, home),
+                    home: home_of(sources, home, private),
                 };
                 self.report(pos, Problem::Unseen(Box::new(unseen)));
-            } else if again && level != Visibility::Public {
-                let unseen = Unseen::Reexported { name, level };
+            } else if let Some(x) = again.filter(|x| x.level != Visibility::Public) {
+                let unseen = Unseen::Reexported {
+                    name: x.name,
+                    level: x.level,
+                    fetched: is_fetched(sources, home),
+                };
                 self.report(pos, Problem::Unseen(Box::new(unseen)));
             }
         }
@@ -478,6 +490,11 @@ impl<'a> Rules<'_, 'a> {
         };
         self.report(pos, Problem::Unseen(Box::new(unseen)));
     }
+}
+
+/// Whether the package of `file` was fetched.
+pub(crate) fn is_fetched(sources: &Sources, file: FileId) -> bool {
+    sources.package(file).is_some_and(|x| x.fetched)
 }
 
 /// The name of the file, or of its package.

@@ -15,7 +15,7 @@ use nomi_check::source::{
 };
 pub use nomi_project::files::shown;
 use nomi_project::manifest::Requirement;
-use nomi_project::{files, Manifest, Problem, Project, Settings, Target};
+use nomi_project::{files, Manifest, Origin, Problem, Project, Settings, Target};
 use nomi_syntax::ast::{ImportStmt, Node, NodeKind};
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer::lex;
@@ -585,6 +585,7 @@ fn describe_package(
         name: manifest.map_or("", |x| &x.name).into(),
         locales,
         files: Some(Arc::new(Disk(root.clone()))),
+        fetched: matches!(of.origin, Origin::Fetched(_)),
         needs: { manifest.iter() }
             .flat_map(|x| x.dependencies.iter().map(need))
             .collect(),
