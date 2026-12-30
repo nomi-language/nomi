@@ -54,7 +54,7 @@ go Operators alone Binary 1
 go Operators differs Binary 2
 go Operators differs Dbg 4
 go Sites alone name 1
-go Sites differs name 8
+go Sites differs name 7
 go SubtypeLiterals differs Call 2
 go SubtypeLiterals differs ListLit 1
 go SubtypeLiterals missing Call 1

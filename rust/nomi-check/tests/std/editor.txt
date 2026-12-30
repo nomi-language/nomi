@@ -2,12 +2,12 @@
 106 means + for a name that Go omits
 166 means - and + for a label of a record
 237 means - at no name
-1695 means - for an import that leads nowhere
+1697 means - for an import that leads nowhere
 72 means - for the `self` of an import
 267 means - in a statement at file level
 50 means - in the rule of a type that is refused
 41 names + for a name that its scope binds again later
-3374 names + for the parameters of a type
+3375 names + for the parameters of a type
 120 names + in a test above a declaration
 2090 names + in a type's rule
 31 names - after the `end` of a lambda
@@ -1270,6 +1270,7 @@ go/vmhost__programstd_test.go_82 names main.nomi:244 - fake@51 scope@41
 go/vmhost__programstd_test.go_82 names main.nomi:257 - fake@51 scope@41
 go/vmhost__programstd_test.go_82 names main.nomi:264 - fake@51 scope@41
 go/vmhost__qualifier_identity_test.go_119 written main.nomi:224 + Int
+go/vmhost__qualifier_identity_test.go_146 means main.nomi:140 - SymbolInterfaceMethod update std/structs.nomi:1675-1681
 go/vmhost__std_own_functions_test.go_88 means main.nomi:78 + SymbolInterface FromJson std/json.nomi:16713-16721
 go/vmhost__stdlib_reference_cost_test.go_84 error  - 1:26: tag 'Date' is not in scope — a typed literal `Date"..."` requires `Date` to be a type with an `impl Literal for Date` block
 go/vmhost__stdlib_reference_cost_test.go_84 error  - 1:44: tag 'Date' is not in scope — a typed literal `Date"..."` requires `Date` to be a type with an `impl Literal for Date` block
@@ -1286,6 +1287,14 @@ go/vmhost__subtype_checks_test.go_345 means main.nomi:22 + SymbolType T main.nom
 go/vmhost__subtypes_test.go_160 means main.nomi:38 + SymbolType T main.nomi:31-32
 go/vmhost__subtypes_test.go_160 means main.nomi:78 + SymbolType T main.nomi:61-62
 go/vmhost__sweep_test.go_116 names main.nomi:1079 - acc@1050 x@1055
+go/vmhost__testdata__checkexport_programs.txt_generic_functions_as_arguments_that_nothing_gives_a_function_type written main.nomi:201 + (List<Int>) -> Int
+go/vmhost__testdata__checkexport_programs.txt_names_of_the_prelude_that_a_missing_module_was_to_give written main.nomi:95 - List<Int>
+go/vmhost__testdata__checkexport_programs.txt_names_of_the_prelude_that_a_missing_module_was_to_give means main.nomi:121 - SymbolBinding List main.nomi:19-23
+go/vmhost__testdata__checkexport_programs.txt_names_of_the_prelude_that_a_missing_module_was_to_give means main.nomi:121 + SymbolType List std/lists.nomi:2810-2814
+go/vmhost__testdata__checkexport_programs.txt_names_of_the_prelude_that_a_missing_module_was_to_give means main.nomi:142 - SymbolBinding List main.nomi:19-23
+go/vmhost__testdata__checkexport_programs.txt_names_of_the_prelude_that_a_missing_module_was_to_give means main.nomi:142 + SymbolType List std/lists.nomi:2810-2814
+go/vmhost__testdata__checkexport_programs.txt_names_of_the_prelude_that_a_missing_module_was_to_give means main.nomi:156 - SymbolBinding Option main.nomi:25-31
+go/vmhost__testdata__checkexport_programs.txt_names_of_the_prelude_that_a_missing_module_was_to_give means main.nomi:156 + SymbolEnum Option std/option.nomi:1850-1856
 go/vmhost__testdata__checkexport_programs.txt_walks_of_tasks_among_the_last_errors_of_a_file written main.nomi:130 + Option<Int>
 go/vmhost__testdata__checkexport_programs.txt_what_a_path_at_a_use_is_meant_to_reach means main.nomi:67 - SymbolDirectory std main.nomi:7-10
 go/vmhost__testdata__checkexport_programs.txt_what_a_path_at_a_use_is_meant_to_reach means main.nomi:217 - SymbolDirectory parts main.nomi:18-23
