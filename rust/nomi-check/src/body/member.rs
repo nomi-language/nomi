@@ -818,6 +818,14 @@ impl<'a> Checker<'_, 'a> {
                 }
                 if let Some(Found::Decl(decl)) = self.find(&x.name) {
                     if self.is_type(decl) {
+                        // An import that found nothing hides an interface of
+                        // the language's, but `Iter`.
+                        let program = self.program();
+                        let hides = program.decls[decl].kind == DeclKind::Interface
+                            && !program.known.is(decl, Item::Iter);
+                        if hides && self.imported_nothing(&x.name) {
+                            return Owner::Value(None);
+                        }
                         return self.type_owner(node, pos, decl);
                     }
                 }
@@ -1074,7 +1082,7 @@ impl<'a> Checker<'_, 'a> {
             self.problem(pos, problem);
         } else if let Some(unseen) = hidden.and_then(|x| self.unseen(x, &owner)) {
             self.problem(pos, Problem::Unseen(Box::new(unseen)));
-        } else {
+        } else if !self.imported_nothing(&owner) {
             let (help, fix) = self.no_member_help(pos, decl, &owner, text);
             self.problem_helped(pos, Problem::NoTypeMember { owner, name }, help, fix);
         }

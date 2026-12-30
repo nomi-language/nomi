@@ -2226,3 +2226,54 @@ fn main()
     import nowhere
     missing2
 end
+
+=== a variant that chooses no impl, beside other arguments
+// FILE: main.nomi
+import std::io
+interface Holds<T>
+  fn holds?(b: self, x: T, extra: Int) -> Bool
+end
+enum Color
+  Red
+end
+enum Shade
+  Red
+end
+struct Box
+  n: Int
+end
+impl Holds<Color> for Box
+  fn holds?(_b: Box, x: Color, extra: Int) -> Bool
+    x == .Red and extra == 1
+  end
+end
+impl Holds<Shade> for Box
+  fn holds?(_b: Box, x: Shade, extra: Int) -> Bool
+    x == .Red and extra == 1
+  end
+end
+fn main()
+  _a = Box.holds?(Box{n: 1}, .Red, missing)
+  _c = Box.holds?(Box{n: 1}, .Red, "a")
+  _d = Box{n: 1} |> Holds.holds?(.Red, 1)
+  _e = Box.holds?(Box{n: 1}, [.Red], 1)
+  io.print("${Box.holds?(Box{n: 1}, .Red, 1)}")
+end
+
+=== names of the prelude that a missing module was to give
+// FILE: main.nomi
+import
+    shapes.{List, Option, Struct}
+end
+
+fn f(x: List<Int>) -> Option<Int>
+    List.first(x)
+end
+
+fn g() -> Int
+    List.length(["a"]) + List.nope() + Option.nope()
+end
+
+fn main()
+    Struct.nope()
+end

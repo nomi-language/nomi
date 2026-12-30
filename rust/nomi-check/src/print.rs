@@ -90,9 +90,24 @@ impl Program {
     }
 
     /// Two types as one message shows them. Where both read the same, each
-    /// name that is of two declarations has its module before it.
+    /// name that is of two declarations has its module before it. An interface
+    /// has it beside a type that implements another of its name.
     pub fn display_both(&self, a: TypeId, b: TypeId) -> (String, String) {
-        let shown = (self.display(a), self.display(b));
+        let beside = |interface: TypeId, ty: TypeId| {
+            let (of, _) = self.as_interface(interface)?;
+            let (decl, _) = self.types.as_named(ty)?;
+            let of_type = self.answers.keys().filter(|x| x.0 == decl).map(|x| x.1);
+            let twice = decl != of && self.namesakes(of, of_type);
+            twice.then(|| {
+                let mut out = String::new();
+                self.write_display(interface, &[of], &mut out);
+                out.strip_prefix("std/").map_or(out.clone(), str::to_string)
+            })
+        };
+        let shown = (
+            beside(a, b).unwrap_or_else(|| self.display(a)),
+            beside(b, a).unwrap_or_else(|| self.display(b)),
+        );
         if a == b || shown.0 != shown.1 {
             return shown;
         }

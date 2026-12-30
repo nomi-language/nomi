@@ -465,3 +465,60 @@ end
     let agree = agree && found.iter().zip(want).all(|(x, y)| x.starts_with(y));
     assert!(agree, "{found:#?}");
 }
+
+/// A variant with no enum is an argument that cannot choose an impl, which is
+/// the one thing to say of the call.
+#[test]
+fn a_variant_that_chooses_no_impl_has_one_error() {
+    let holds = "impl Holds<Color> for Box\n  fn holds?(_b: Box, x: Color) -> Bool\n    x == .Red\n  end\nend\n";
+    let text = format!(
+        "interface Holds<T>\n  fn holds?(b: self, x: T) -> Bool\nend\n\n\
+         enum Color\n  Red\nend\n\nenum Shade\n  Red\nend\n\nstruct Box\n  n: Int\nend\n\n\
+         {holds}\n{}\nfn main()\n  _ = Box.holds?(Box{{n: 1}}, .Red)\nend\n",
+        holds.replace("Color", "Shade"),
+    );
+    let want = "30:7 `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's \
+                type does not choose one: annotate it";
+    assert_eq!(errors(&text), [want]);
+}
+
+/// Two interfaces of one name are told apart by the file of the other.
+#[test]
+fn an_interface_beside_one_of_its_name_has_its_file() {
+    let text = "\
+import std::calendar
+
+interface DateParts
+    fn stamp(value: self) -> String
+end
+
+struct Q
+    n: Int
+end
+
+impl DateParts for Q
+    fn stamp(_: Q) -> String
+        \"local\"
+    end
+end
+
+fn as_value(x: calendar.DateParts) -> Int
+    calendar.DateParts.day(x)
+end
+
+fn main()
+    _d = as_value(Q{n: 1})
+end
+";
+    let found = errors(text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("calendar.DateParts"), "{found:?}");
+}
+
+/// A name that a file which is not there was to give is not the prelude's.
+#[test]
+fn a_name_of_a_missing_module_hides_the_preludes() {
+    let text = "import shapes.Struct\n\nfn main()\n  Struct.nope()\nend\n";
+    let want = "1:8 no module `shapes`: no file shapes.nomi in this file's directory";
+    assert_eq!(errors(text), [want]);
+}

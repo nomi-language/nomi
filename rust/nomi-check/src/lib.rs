@@ -173,10 +173,8 @@
 //!   subtype whose parent is unknown, a lambda whose result is unknown, a name
 //!   inside a literal without field names, a tag inside an expression written
 //!   at file level.
-//! - This crate reports what follows from one: a `.Variant` in a call that no
-//!   impl answers, and the result of a call through an alias of a name that an
-//!   import did not find.
-//! - Go shows the file of an interface that shares its name with another.
+//! - This crate reports what follows from one: the bare `..` of an update by a
+//!   function that an import did not find.
 //! - Go reads `True` and `False` as `Bool`'s in a program that declares types
 //!   of those names, takes a second import of a name that found no file for
 //!   the one that did, and reads the `Some` of `[..Some(x)]` as a type.
@@ -308,9 +306,9 @@ pub mod unchosen;
 pub mod unguaranteed;
 pub mod unproven;
 pub mod unreached;
-use nomi_syntax::ast::NodeKind;
 pub mod variance;
 
+use nomi_syntax::ast::NodeKind;
 use nomi_syntax::token::Pos;
 
 use diagnostic::{Diagnostic, Problem};
@@ -390,16 +388,16 @@ fn stages(
     let mut found = Found {
         whole: declared.program.diagnostics.split_off(bodies),
         types: Vec::new(),
+        scopes: Vec::new(),
+        files: Vec::new(),
         inside,
         placed: ran.parts,
-        scopes: Vec::new(),
+    };
     // The value of a `once` that says its type is checked before the bodies.
     found.placed.extend(ran.valued.into_iter().map(|x| {
         let at = once_around(&sources[x.file], x.pos);
         (at.unwrap_or(x.pos), x)
     }));
-        files: Vec::new(),
-    };
     found.types = declared.program.diagnostics.split_off(scoped);
     found.scopes = std::mem::take(&mut declared.program.diagnostics);
     let mut start = 0;
@@ -479,13 +477,13 @@ struct Found {
     /// What its declarations say.
     types: Vec<Diagnostic>,
     files: Vec<OfFile>,
+    /// What only all the bodies together show.
+    whole: Vec<Diagnostic>,
     /// What the names inside blocks do wrong.
     inside: Vec<Diagnostic>,
     /// What is wrong with a declaration that is not checked in its place
     /// among the bodies, with where it is.
     placed: Vec<(Pos, Diagnostic)>,
-    /// What only all the bodies together show.
-    whole: Vec<Diagnostic>,
 }
 
 /// What is wrong with one file.
@@ -535,26 +533,28 @@ impl Found {
                         idle.push(x)
                     }
                     _ => later.push(x),
-            names.sort_by_key(|x| x.pos);
-            out.append(&mut names);
                 }
             }
+            names.sort_by_key(|x| x.pos);
+            out.append(&mut names);
             out.append(&mut of.names);
             out.append(&mut idle);
             out.append(&mut types);
             out.extend(unknown.extract_if(.., of_file));
             let own = placed.extract_if(.., |x| x.1.file == of.file).collect();
+            out.append(&mut in_place(later, own));
+            out.append(&mut of.late);
             if Some(of.file) == entry {
                 out.append(&mut whole);
             }
-            out.append(&mut in_place(later, own));
-            out.append(&mut of.late);
         }
         out.append(&mut types);
         out.append(&mut whole);
         out.append(&mut unknown);
         out.extend(placed.into_iter().map(|x| x.1));
         out
+    }
+}
 
 /// `found`, the problems of a file's declarations in their order, with each of
 /// `placed` before the first that is past its place.
@@ -579,7 +579,5 @@ fn once_around(source: &source::Source, pos: Pos) -> Option<Pos> {
     match &node.kind {
         NodeKind::OnceBinding(x) if x.type_annotation.is_none() => Some(node.head.pos),
         _ => None,
-    }
-}
     }
 }
