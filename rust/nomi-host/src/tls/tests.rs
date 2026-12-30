@@ -3,14 +3,14 @@ use crate::ask::Wants;
 use crate::testing::{shown, Caller};
 
 /// The certificate of a test server, and its key.
-fn made(cx: &mut Caller) -> [String; 2] {
+pub(crate) fn made(cx: &mut Caller) -> [String; 2] {
     let made = cx.call("http/host.test_certificate", &[]);
     let texts: Vec<&str> = argument(std::slice::from_ref(&made), 0).unwrap();
     [texts[0].to_owned(), texts[1].to_owned()]
 }
 
 /// Those two as a `Certificate`.
-fn own(cx: &mut Caller, [text, key]: [&str; 2]) -> Value {
+pub(crate) fn own(cx: &mut Caller, [text, key]: [&str; 2]) -> Value {
     cx.must(
         "http/host.certificate_from_pem",
         &[text.answer(), key.answer()],
@@ -19,7 +19,7 @@ fn own(cx: &mut Caller, [text, key]: [&str; 2]) -> Value {
 
 /// The arguments of `tls_config` for a client that trusts these roots, or for
 /// a server of TLS 1.2 or later.
-fn asks(is_server: bool, roots: &str, name: &str) -> Vec<Value> {
+pub(crate) fn asks(is_server: bool, roots: &str, name: &str) -> Vec<Value> {
     let nothing = || Vec::<&str>::new().answer();
     let none = || Vec::<i64>::new().answer();
     vec![
