@@ -19,6 +19,9 @@
 //!   changes nothing. `h2` has neither.
 //! - An error that comes of a GOAWAY names its code, without the last stream
 //!   and the text that came with it.
+//! - A client sends a head that is over what the server says it takes, and has
+//!   the server's answer: status 431 from this one, and the end of the
+//!   connection from Go's. Go's client refuses to send it.
 //! - The head of a response that is over the client's limit is an error of its
 //!   stream, with the code PROTOCOL_ERROR.
 //! - A request with a header about the connection, which HTTP/2 has none of,
