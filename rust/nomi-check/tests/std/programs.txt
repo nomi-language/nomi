@@ -1,4 +1,3 @@
-embedded/tests__11-interfaces-and-impls__multiple_instantiations_test.nomi_1 + main.nomi:30:30: .Red requires a determinable enum type at this position; annotate the binding or qualify the variant
 go/internal__analysis__app_fields_recursion_test.go_93 - main.nomi:23:1: this test has no boot, but code it runs reads `App.n` (main.nomi:20)
 go/internal__analysis__bracket_literals_test.go_165 - main.nomi:3:12: unknown type "Some"
 go/internal__analysis__bracket_literals_test.go_165 + main.nomi:3:12: enum pattern requires an enum type, got Vector<Int>
@@ -12,9 +11,7 @@ go/internal__analysis__checker_try_boundary_test.go_299 - main.nomi:10:9: `try` 
 go/internal__analysis__checker_try_boundary_test.go_299 + main.nomi:10:9: `try` on an Option cannot propagate out of a lambda whose result is Result<Int, _>: the lambda must produce an Option
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:5:13: case branch type mismatch: expected (?) -> Unit, got (Int) -> Int
 go/internal__analysis__diagnostic_shape_test.go_191 - main.nomi:3:5: argument 1: expected (Int) -> Int, got (?) -> Unit
-go/internal__analysis__file_paths_test.go_148 order
 go/internal__analysis__file_paths_test.go_424 - main.nomi:2:10: imported module 'jobs' is unused — remove the import
-go/internal__analysis__interface_fuzz_test.go_553 order
 go/internal__analysis__is_test.go_59 - main.nomi:2:21: 'or' operands must be Bool, got Option<?1>
 go/internal__analysis__is_test.go_59 + main.nomi:2:21: 'or' operands must be Bool, got Option<_>
 go/internal__analysis__json_derive_gaps_test.go_23 - main.nomi:4:3: no impl of `ToJson` for `Map<Pt, Int>` (required via `derive ToJson for W`, field `a`)
@@ -25,9 +22,6 @@ go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:2:3: no impl of `
 go/internal__analysis__json_derive_gaps_test.go_61 - main.nomi:3:3: no impl of `FromJson` for `Map<Key, List<Key>>` (required via `derive FromJson for W`, field `n`)
 go/internal__analysis__occurs_typevar_test.go_11 - main.nomi:2:24: argument 1: expected (S) -> S, got (Int, (Int, Int), ?) -> (PositiveInt, Int)
 go/internal__analysis__occurs_typevar_test.go_11 + main.nomi:2:24: argument 1: expected (S) -> S, got (Int, _) -> (PositiveInt, Int)
-go/internal__analysis__program_order_test.go_28 order
-go/internal__analysis__qualified_interface_test.go_179 - main.nomi:22:19: argument 1: expected calendar.DateParts, got Q
-go/internal__analysis__qualified_interface_test.go_179 + main.nomi:22:19: argument 1: expected DateParts, got Q
 go/internal__analysis__subtype_base_forms_test.go_200 - main.nomi:2:5: map pattern with type prefix Kvs requires a map-distinct scrutinee, got %!s(<nil>)
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:1:10: parameter 'p' is never read
 go/internal__lsp__positional_struct_lit_test.go_10 - main.nomi:2:13: undefined variable 'p'
@@ -37,4 +31,4 @@ go/vmhost__display_test.go_592 - main.nomi:2:26: Unit does not implement Summabl
 go/vmhost__display_test.go_592 + main.nomi:2:38: the type argument T of `Iter.sum_by` is not determined: annotate the value passed in, or give the call its type arguments, as in `Iter.sum_by<T, N>(…)`
 go/vmhost__open_literal_test.go_46 - main.nomi:20:24: type mismatch: expected Some1<String>, got List<String>
 go/vmhost__programstd_test.go_82 - main.nomi:4:58: tag 'Sql' is not in scope — a typed literal `Sql"..."` requires `Sql` to be a type with an `impl Literal for Sql` block
-go/vmhost__qualifier_identity_test.go_146 + main.nomi:8:5: binding 'p' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`p: T = …`) or a type argument (`f<T>(…)`)
+go/vmhost__qualifier_identity_test.go_146 + main.nomi:8:35: a bare `..` has no value to update here

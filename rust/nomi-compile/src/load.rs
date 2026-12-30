@@ -14,7 +14,7 @@ use nomi_check::source::{
     Entry, EntryKind, Folder, Imports, Locale, Locales, Package, Sources, Stamp,
 };
 pub use nomi_project::files::shown;
-use nomi_project::{files, Manifest, Problem, Project, Settings, Target};
+use nomi_project::{files, Manifest, Origin, Problem, Project, Settings, Target};
 use nomi_syntax::ast::{ImportStmt, Node, NodeKind};
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer::lex;
@@ -569,6 +569,7 @@ fn describe_package(sources: &mut Sources, of: &nomi_project::Package, files: &[
         name: manifest.map_or("", |x| &x.name).into(),
         locales,
         files: Some(Arc::new(Disk(root.clone()))),
+        fetched: matches!(of.origin, Origin::Fetched(_)),
     };
     sources.describe(package, of);
 }

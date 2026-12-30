@@ -194,6 +194,8 @@ pub struct Package {
     pub locales: Locales,
     /// Absent when it has none, as a text that is on no disk.
     pub files: Option<Arc<dyn Folder>>,
+    /// Whether it is a copy in the package cache.
+    pub fetched: bool,
 }
 
 /// The locales a package's phrases and nouns are read in.

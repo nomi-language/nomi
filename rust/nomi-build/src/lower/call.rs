@@ -608,18 +608,28 @@ impl Builder<'_> {
         if !self.open || !self.dynamic(ty) {
             return Ok(None);
         }
+        let of = self.of_interface((module, interface), method, ty)?;
+        self.dispatched(&of, None, By::Bound, false).map(Some)
+    }
+
+    /// `method` of std's `interface`, as it is declared there, for a `ty`.
+    pub(super) fn of_interface(
+        &self,
+        (module, interface): (&str, &str),
+        method: &str,
+        ty: Ty,
+    ) -> Result<Instance> {
         let interface = self.checker.std_type(module, interface)?;
         let all = self.checker.methods(interface)?.into_iter();
         let mut all = all.filter(|&x| &*self.tables.func(x).name == method);
         let Some(func) = all.next() else {
             return gap("a function its interface does not declare");
         };
-        let of = Instance {
+        Ok(Instance {
             func,
             args: vec![("self".into(), ty)],
             via: None,
-        };
-        self.dispatched(&of, None, By::Bound, false).map(Some)
+        })
     }
 
     /// The symbol a call of an interface's function dispatches on: `of` is

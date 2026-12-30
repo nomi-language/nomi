@@ -86,22 +86,39 @@ use self::aside::{Patch, ReadPath};
 /// The type of an expression, or none after an error.
 type Ty = Option<TypeId>;
 
-/// Checks every body of `files`, and gives how many errors there were after
-/// each of them.
-pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Vec<usize> {
+/// Checks every body of `files`.
+pub(crate) fn run(declared: &mut Declaring<'_>, files: &[FileId]) -> Ran {
     let Some(mut checker) = Checker::new(declared) else {
-        return Vec::new();
+        return Ran::default();
     };
     checker.index_provided();
     checker.index_ruled();
+    let from = checker.program().diagnostics.len();
     checker.untyped();
+    let valued = checker.program().diagnostics.split_off(from);
     checker.closings();
     let ends = checker.files(files);
-    checker.derived_parts(files);
+    let parts = checker.derived_parts(files);
     checker.tried_rules(files);
     checker.missing();
     checker.leave();
-    ends
+    Ran {
+        ends,
+        valued,
+        parts,
+    }
+}
+
+/// What [`run`] finds beside the problems it reports.
+#[derive(Default)]
+pub(crate) struct Ran {
+    /// How many problems there are after each file.
+    pub(crate) ends: Vec<usize>,
+    /// What is wrong with the value of each `once` whose value says its
+    /// type.
+    pub(crate) valued: Vec<Diagnostic>,
+    /// What the parts of a type keep a `derive` from, with where it is.
+    pub(crate) parts: Vec<(Pos, Diagnostic)>,
 }
 
 /// Has each body of `files` checked when [`demand`] first asks for it.
@@ -520,7 +537,7 @@ impl<'a> Checker<'_, 'a> {
             }
         }
         self.undetermined();
-        let open = self.open_calls();
+        let (open, asked) = self.open_steps();
         for (node, ty) in std::mem::take(&mut self.body.values).into_found() {
             let ty = self.closed(ty);
             self.program().values.insert((file, node), ty);
@@ -540,6 +557,9 @@ impl<'a> Checker<'_, 'a> {
             self.program().labels.insert((file, pos), label);
         }
         for ((node, _), mut step) in std::mem::take(&mut self.body.steps).into_found() {
+            if let Step::Place(x) = &mut step {
+                x.open = asked.contains(&node);
+            }
             step.types(&mut |ty| self.closed(ty));
             if self.decide(node, &mut step) {
                 if !open.contains(&node) {
@@ -563,21 +583,26 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    /// The calls for a type that nothing said. An error before one is why, or
-    /// the type is closed to one its bounds take.
-    fn open_calls(&mut self) -> HashSet<NodeId> {
-        let mut out = HashSet::default();
+    /// The calls for a type that nothing said, and the places that ask for
+    /// one. An error before one is why, or the type is closed to one its
+    /// bounds take.
+    fn open_steps(&mut self) -> (HashSet<NodeId>, HashSet<NodeId>) {
+        let (mut calls, mut places) = (HashSet::default(), HashSet::default());
         for key in self.body.steps.since(Mark::default()) {
-            let Some(Step::Call(x)) = self.body.steps.get(key) else {
-                continue;
+            let (of, out) = match self.body.steps.get(key) {
+                Some(Step::Call(x)) => {
+                    let of = x.through.iter().map(|x| x.receiver);
+                    let of = of.chain(x.instance.iter().map(|x| x.1));
+                    (of.collect(), &mut calls)
+                }
+                Some(Step::Place(x)) => (vec![x.ty], &mut places),
+                _ => continue,
             };
-            let of = x.through.iter().map(|x| x.receiver);
-            let of: Vec<_> = of.chain(x.instance.iter().map(|x| x.1)).collect();
             if of.into_iter().any(|x| self.open(x)) {
                 out.insert(key.0);
             }
         }
-        out
+        (calls, places)
     }
 
     /// Reports a name a pattern bound whose type nothing in the body decided.

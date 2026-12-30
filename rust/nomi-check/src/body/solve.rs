@@ -347,13 +347,18 @@ impl<'a> Checker<'_, 'a> {
     /// implement: `T: Iter<E>` as a `List<Int>` says `E`.
     pub(super) fn solve_bounds(&mut self, of: &Opening, wheres: &[(ParamId, Box<[TypeId]>)]) {
         for (i, &param) in of.params.iter().enumerate() {
+            let wheres = wheres.iter().filter(|x| x.0 == param);
+            let also = wheres.flat_map(|x| x.1.iter().copied());
+            let also: Vec<TypeId> = also.collect();
+            // What is still open is asked for what the `where` asks.
+            let var = self.resolved(of.vars[i]);
+            let asked = also.iter().map(|&x| self.open_type(of, x)).collect();
+            self.body.infer.ask(&self.declared.program, var, asked);
             if !self.is_solved(of.vars[i]) {
                 continue;
             }
             let mut bounds = self.program().types.params[param].bounds.clone();
-            for (_, also) in wheres.iter().filter(|x| x.0 == param) {
-                bounds.extend(also.iter().copied());
-            }
+            bounds.extend(also);
             for bound in bounds {
                 let bound = self.open_type(of, bound);
                 if self.open(bound) {

@@ -173,17 +173,13 @@
 //!   subtype whose parent is unknown, a lambda whose result is unknown, a name
 //!   inside a literal without field names, a tag inside an expression written
 //!   at file level.
-//! - This crate reports what follows from one: a `.Variant` in a call that no
-//!   impl answers, and the result of a call through an alias of a name that an
-//!   import did not find.
-//! - Go shows the file of an interface that shares its name with another.
+//! - This crate reports what follows from one: the bare `..` of an update by a
+//!   function that an import did not find.
 //! - Go reads `True` and `False` as `Bool`'s in a program that declares types
 //!   of those names, takes a second import of a name that found no file for
 //!   the one that did, and reads the `Some` of `[..Some(x)]` as a type.
 //! - The test checks the bodies of a program's own files alone, so a read of the
 //!   app's fields through a function of std is not seen. [`check`] sees it.
-//! - Errors of files that import each other, or of a name that an import did
-//!   not find, come in another order.
 //!
 //! A catalog that nothing reads, for a locale the package does not list or a
 //! Nomi file it does not have, is not reported: it is found by reading the
@@ -312,10 +308,12 @@ pub mod unproven;
 pub mod unreached;
 pub mod variance;
 
+use nomi_syntax::ast::NodeKind;
 use nomi_syntax::token::Pos;
 
 use diagnostic::{Diagnostic, Problem};
 use mispattern::Mispattern;
+use rules::repeats::Miswritten;
 use table::HashMap;
 use unreached::Unreached;
 
@@ -370,7 +368,7 @@ fn stages(
     let checked = sources.checked.as_deref().cloned();
     let mut program = checked.unwrap_or_default();
     program.go_on();
-    scope::run(sources, &mut program);
+    let inside = scope::run(sources, &mut program);
     let scoped = program.diagnostics.len();
     let mut declared = declare::run(sources, program);
     variance::run(sources, &mut declared.program);
@@ -380,7 +378,7 @@ fn stages(
     let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
     let bodies = declared.program.diagnostics.len();
     rules::apps::apps(&mut declared);
-    let ends = body::run(&mut declared, &files);
+    let ran = body::run(&mut declared, &files);
     if sources.is_stopped() {
         return declared.leave();
     }
@@ -392,11 +390,18 @@ fn stages(
         types: Vec::new(),
         scopes: Vec::new(),
         files: Vec::new(),
+        inside,
+        placed: ran.parts,
     };
+    // The value of a `once` that says its type is checked before the bodies.
+    found.placed.extend(ran.valued.into_iter().map(|x| {
+        let at = once_around(&sources[x.file], x.pos);
+        (at.unwrap_or(x.pos), x)
+    }));
     found.types = declared.program.diagnostics.split_off(scoped);
     found.scopes = std::mem::take(&mut declared.program.diagnostics);
     let mut start = 0;
-    for (&file, end) in files.iter().zip(ends) {
+    for (&file, end) in files.iter().zip(ran.ends) {
         let rest = found.whole.split_off(end - bodies - start);
         found.files.push(OfFile {
             file,
@@ -408,7 +413,8 @@ fn stages(
     }
     rules::exports::names(&mut declared, sources);
     let twice = std::mem::take(&mut declared.program.diagnostics);
-    rules::unused::unused(&mut declared, &mut found.files, &found.scopes);
+    let scopes = [&found.scopes[..], &found.inside[..]];
+    rules::unused::unused(&mut declared, &mut found.files, scopes);
     let mut walks = rules::apps::Walks::default();
     let mut arcs = rules::onces::Arcs::default();
     for of in &mut found.files {
@@ -473,6 +479,11 @@ struct Found {
     files: Vec<OfFile>,
     /// What only all the bodies together show.
     whole: Vec<Diagnostic>,
+    /// What the names inside blocks do wrong.
+    inside: Vec<Diagnostic>,
+    /// What is wrong with a declaration that is not checked in its place
+    /// among the bodies, with where it is.
+    placed: Vec<(Pos, Diagnostic)>,
 }
 
 /// What is wrong with one file.
@@ -487,22 +498,24 @@ pub(crate) struct OfFile {
 
 impl Found {
     /// The errors in the order they are said. The entry's come first, and
-    /// what its names do wrong comes before the types of the program.
+    /// what its names do wrong comes before the types of the program. An impl
+    /// that a type lacks is said after them, before those of other files.
     fn in_order(self, entry: Option<arena::FileId>) -> Vec<Diagnostic> {
-        let mut out = self.scopes;
-        let mut types = self.types;
+        let (mut out, mut types, mut whole) = (self.scopes, self.types, self.whole);
+        let (mut inside, mut placed) = (self.inside, self.placed);
         let (first, others): (Vec<_>, Vec<_>) =
             self.files.into_iter().partition(|x| Some(x.file) == entry);
-        // A name in another file's declarations that is no type is said last.
-        let of_others = |x: &mut Diagnostic| {
+        // A name that is no type is said in its file's turn.
+        let no_type = |x: &mut Diagnostic| {
             Some(x.file) != entry && matches!(x.problem, Problem::UnknownType { .. })
         };
-        let mut elsewhere: Vec<Diagnostic> = types.extract_if(.., of_others).collect();
+        let mut unknown: Vec<Diagnostic> = types.extract_if(.., no_type).collect();
         for mut of in first.into_iter().chain(others) {
             let mut later = Vec::new();
             let not_reached = |x: &mut Diagnostic| matches!(x.problem, Problem::Unreached(_));
-            let of_file = |x: &mut Diagnostic| x.file == of.file && not_reached(x);
-            out.extend(types.extract_if(.., of_file));
+            let of_file = |x: &mut Diagnostic| x.file == of.file;
+            let mut names: Vec<Diagnostic> = inside.extract_if(.., of_file).collect();
+            out.extend(types.extract_if(.., |x| of_file(x) && not_reached(x)));
             let mut idle = Vec::new();
             for x in std::mem::take(&mut of.bodies) {
                 match x.problem {
@@ -513,20 +526,58 @@ impl Found {
                     | Problem::TagIsBinding { .. }
                     | Problem::TagIsInterface { .. }
                     | Problem::Unreached(_)
-                    | Problem::Pattern(Mispattern::BoundTwice { .. }) => out.push(x),
-                    Problem::Idle(_) => idle.push(x),
+                    | Problem::Pattern(Mispattern::BoundTwice { .. }) => names.push(x),
+                    // The text alone shows these, so no body is checked first.
+                    Problem::Idle(_)
+                    | Problem::Miswritten(Miswritten::Declared { .. } | Miswritten::Given { .. }) => {
+                        idle.push(x)
+                    }
                     _ => later.push(x),
                 }
             }
+            names.sort_by_key(|x| x.pos);
+            out.append(&mut names);
             out.append(&mut of.names);
             out.append(&mut idle);
             out.append(&mut types);
-            out.append(&mut later);
+            out.extend(unknown.extract_if(.., of_file));
+            let own = placed.extract_if(.., |x| x.1.file == of.file).collect();
+            out.append(&mut in_place(later, own));
             out.append(&mut of.late);
+            if Some(of.file) == entry {
+                out.append(&mut whole);
+            }
         }
         out.append(&mut types);
-        out.extend(self.whole);
-        out.append(&mut elsewhere);
+        out.append(&mut whole);
+        out.append(&mut unknown);
+        out.extend(placed.into_iter().map(|x| x.1));
         out
+    }
+}
+
+/// `found`, the problems of a file's declarations in their order, with each of
+/// `placed` before the first that is past its place.
+fn in_place(found: Vec<Diagnostic>, mut placed: Vec<(Pos, Diagnostic)>) -> Vec<Diagnostic> {
+    placed.sort_by_key(|x| x.0);
+    let mut placed = placed.into_iter().peekable();
+    let mut out = Vec::with_capacity(found.len());
+    for x in found {
+        while let Some((_, before)) = placed.next_if(|y| y.0 < x.pos) {
+            out.push(before);
+        }
+        out.push(x);
+    }
+    out.extend(placed.map(|x| x.1));
+    out
+}
+
+/// Where the `once` whose type is its value's and whose text holds `pos` is.
+fn once_around(source: &source::Source, pos: Pos) -> Option<Pos> {
+    let after = source.tree.partition_point(|x| x.head.pos <= pos);
+    let node = source.tree.get(after.checked_sub(1)?)?;
+    match &node.kind {
+        NodeKind::OnceBinding(x) if x.type_annotation.is_none() => Some(node.head.pos),
+        _ => None,
     }
 }

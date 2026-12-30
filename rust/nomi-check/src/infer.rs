@@ -159,6 +159,13 @@ impl Infer {
         vars
     }
 
+    /// What `var` stands for has to implement `bounds` too.
+    pub(crate) fn ask(&mut self, program: &Program, var: TypeId, bounds: Vec<TypeId>) {
+        if let TypeKind::Var(id) = program.types.kind(var) {
+            self.vars[id.index()].bounds.extend(bounds);
+        }
+    }
+
     /// The type parameters among `vars` that a call has left unsolved, as
     /// holes, which what uses the call's result may still solve.
     pub(crate) fn leave_open(&mut self, program: &Program, vars: &[TypeId]) {
