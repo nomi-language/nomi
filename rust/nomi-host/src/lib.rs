@@ -40,9 +40,10 @@
 //!
 //! `connection` is a connection, which a pipe in memory, a socket or a Unix
 //! socket carries, and `sockets` dials and listens, over the standard
-//! library's own sockets, whose options `socket2` sets. A read or a write that cannot go on rests the
-//! engine's worker for a fifth of a millisecond at most and is tried again, so
-//! other tasks run between. What only waits by blocking (a name to look up, a
+//! library's own sockets, whose options `socket2` sets. It takes those that a
+//! service manager opened too, and `resolver` under it asks DNS for records. A
+//! read or a write that cannot go on rests the engine's worker for a fifth of a
+//! millisecond at most and is tried again, so other tasks run between. What only waits by blocking (a name to look up, a
 //! connection to open) runs on a thread of its own.
 //!
 //! `http1` reads and writes the messages of HTTP/1.1 as Go's `net/http` does,
@@ -64,7 +65,13 @@
 //! and checks the certificates, and the program's own functions run between
 //! two records of a handshake. A module in WebAssembly has none.
 //!
-//! HTTP/2 is unsupported, and the call that needs it says so.
+//! `http2` is HTTP/2, for `client` and `server` alike, over TLS where the two
+//! ends agree on it and without where a program asks for that. The `h2` crate
+//! speaks it, and is asked how far it is as everything else here is. Its
+//! documentation lists where it differs from Go's.
+//!
+//! What is refused or missing: the records of DNS on Windows, a socket that a
+//! service manager opened there, and Multipath TCP.
 //!
 //! # The compiler
 //!
@@ -123,6 +130,7 @@ mod hash;
 mod html;
 mod http;
 mod http1;
+mod http2;
 mod inbox;
 mod incoming;
 mod io_error;

@@ -2,13 +2,15 @@
 //! and what a program reads of a response (internal/stdhttp/client.go, and
 //! Go's net/http/client.go and transport.go).
 //!
-//! It speaks HTTP/1.1 to one server at a time, over TCP or a Unix socket, and
-//! over TLS on top of either (`tls`), where it offers `http/1.1` alone. A
-//! `pool` has its connections between two requests, and `proxy` those that a
-//! proxy opens. A body that the server compressed because Go's client asks for
-//! that is decompressed as it is read. HTTP/2 is unsupported, which a client
-//! that speaks nothing else is told of. A connection that has waited too long
-//! for its next request closes when the client is next used.
+//! It speaks HTTP/1.1 over TCP or a Unix socket, and over TLS on top of either
+//! (`tls`), where it offers HTTP/2 (`http2`) too. Without TLS it speaks HTTP/2
+//! when the program lets it speak nothing else. To a proxy it speaks HTTP/1.1
+//! alone, where Go takes HTTP/2 from one that it reaches over TLS. A `pool` has
+//! its connections between two requests and those that requests share, and
+//! `proxy` those that a proxy opens. A body that the server compressed because
+//! Go's client asks for that is decompressed as it is read. A connection that
+//! has waited too long for its next request closes when the client is next
+//! used.
 
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -19,13 +21,14 @@ use nomi_rt::{Bytes, Halt, Opaque, Shared, Value};
 use crate::ask::{begin, later, Away, Operation, Turn, Wants};
 use crate::connection::{answer, wall_clock, Line, Way, Wire};
 use crate::cookie;
-use crate::flight::{Arriving, Flight, Lost, Rest, Shape};
+use crate::flight::{Arriving, Flight, Flown, Lost, Rest, Shape};
 use crate::get::Page;
 use crate::http::{canonical_key, is_token};
 use crate::http1::{
     asks_for_gzip, chunk, flat, rarely_has_body, request_head, text, unsendable, with_agent,
     Encoding, Outgoing, Response, UNKNOWN_SCHEME,
 };
+use crate::http2::{self, Session};
 use crate::io_error::{Did, IoError};
 use crate::jar::Jar;
 use crate::pool::{Found, Limits, Pool, Seat, Ticket};
@@ -94,7 +97,12 @@ struct Options {
     /// How long a handshake of TLS takes, in nanoseconds, or 0 for any time.
     shakes: i64,
     head: usize,
+    /// Whether HTTP/1 and HTTP/2 are offered over TLS, and whether HTTP/2 is
+    /// spoken without.
     speaks_http1: bool,
+    speaks_http2: bool,
+    is_bare_http2: bool,
+    http2: http2::Limits,
 }
 
 /// `http/host`'s `Client`.
@@ -335,6 +343,8 @@ struct Send {
     /// The program's request, and the one on its way.
     own: Hop,
     hop: Hop,
+    /// How often the one on its way was tried again.
+    tries: u32,
     /// How many were sent before it.
     before: i64,
     /// Whether a redirect took the body away, and those headers that say who
@@ -367,7 +377,9 @@ enum At {
     Judges(Shared<Line>, Box<Response>),
     /// The first chunk of the body is to come, which says whether there is one.
     Looks(Shared<Line>, bool, Chunks),
-    Flies(Flight, bool),
+    Flies(Flown, bool),
+    /// A server that did not look at the request is given a moment.
+    Rests(Instant),
     /// The body of a redirect to this is read.
     Passes(Box<Exchange>, Box<Hop>, usize),
     Reads(Box<Exchange>, Vec<u8>),
@@ -382,6 +394,104 @@ enum Go {
 }
 
 impl Send {
+    /// What the program gave to send, and who asks when the URL says that.
+    fn headers(&self) -> Vec<String> {
+        let mut headers = self.hop.headers.clone();
+        if let Some(who) = basic(&self.hop.url) {
+            if first(&headers, "Authorization").is_empty() {
+                drop_header(&mut headers, "Authorization");
+                headers.extend(["Authorization".to_owned(), who]);
+            }
+        }
+        headers
+    }
+
+    /// The host that the server is told.
+    fn host(&self) -> Result<String, Halt> {
+        match &*self.hop.host {
+            "" => text(&self.hop.url.host),
+            host => Ok(host.to_owned()),
+        }
+    }
+
+    /// Why the request is not sent.
+    fn unsent(&self, why: &str) -> Go {
+        self.trace.event(&["WroteRequest", why]);
+        Go::Done(Err(parts(["Protocol", why])))
+    }
+
+    /// Until when a body waits to be asked for, when it does.
+    fn waits(&self, has_body: bool) -> Option<Instant> {
+        let asks = has_body && has_word(first(&self.hop.headers, "Expect"), "100-continue");
+        if !asks {
+            return None;
+        }
+        self.trace.event(&["WaitContinue"]);
+        Some(Instant::now() + self.client.transport.options.asks_within)
+    }
+
+    /// Whether the connection ends with it.
+    fn closes(&self) -> bool {
+        self.hop.closes || has_word(first(&self.hop.headers, "Connection"), "close")
+    }
+
+    /// Sends it over a connection of HTTP/2.
+    fn share(&self, session: Shared<Session>, is_old: bool) -> Result<Go, Halt> {
+        let (hop, options) = (&self.hop, &self.client.transport.options);
+        let headers = self.headers();
+        let (headers, trailers) = (borrowed(&headers), borrowed(&hop.trailers));
+        let host = self.host()?;
+        let asks = http2::Asks {
+            method: &hop.method,
+            url: &hop.url,
+            host: &host,
+            headers: &headers,
+            trailers: &trailers,
+            length: hop.length(),
+            asks_for_gzip: options.asks_for_gzip
+                && asks_for_gzip(&hop.outgoing(&headers, &trailers)),
+        };
+        let body = match &hop.content {
+            Content::Stream(from) => Some(from.clone()),
+            Content::Octets(octets) if !octets.is_empty() => Some(Reader::held("", octets)),
+            // Trailers go after a body of nothing.
+            _ => (!trailers.is_empty()).then(|| Reader::held("", &[])),
+        };
+        if self.closes() {
+            session.close_after();
+        }
+        let trace = self.trace.clone();
+        let flight = http2::Flight::new(session, &asks, body.map(Chunks::of), trace)?;
+        Ok(match flight {
+            Ok(mut flight) => {
+                flight.wait_until(self.waits(asks.length != 0));
+                Go::On(At::Flies(Flown::Two(Box::new(flight)), is_old))
+            }
+            Err(why) => self.unsent(&format!("http2: {why}")),
+        })
+    }
+
+    /// Goes on when the server did not look at the request, for `why`, if it
+    /// may be sent again.
+    fn again(&mut self, why: String, is_whole: bool) -> Go {
+        const MOST: u32 = 7;
+        if self.tries >= MOST {
+            return Go::Done(Err(parts(["Protocol", &why])));
+        }
+        if !is_whole && matches!(self.hop.content, Content::Stream(_)) {
+            let why = format!(
+                "http2: Transport: cannot retry err [{why}] after Request.Body was written; \
+                 define Request.GetBody to avoid this error"
+            );
+            return Go::Done(Err(parts(["Protocol", &why])));
+        }
+        self.tries += 1;
+        Go::On(match self.tries {
+            1 => At::Starts,
+            tries => At::Rests(Instant::now() + Duration::from_secs(1 << (tries - 2))),
+        })
+    }
+
     /// Sends the head over `line`, and starts on the body, of which `begun` is
     /// the start.
     fn fly(
@@ -395,13 +505,7 @@ impl Send {
             .via
             .as_deref()
             .filter(|via| !is_socks(via) && !is_https(&hop.url));
-        let mut headers = hop.headers.clone();
-        if let Some(who) = basic(&hop.url) {
-            if first(&headers, "Authorization").is_empty() {
-                drop_header(&mut headers, "Authorization");
-                headers.extend(["Authorization".to_owned(), who]);
-            }
-        }
+        let headers = self.headers();
         let (headers, trailers) = (borrowed(&headers), borrowed(&hop.trailers));
         let mut out = hop.outgoing(&headers, &trailers);
         out.length = hop.length();
@@ -409,10 +513,8 @@ impl Send {
         if options.asks_for_gzip && asks_for_gzip(&out) {
             extra.push_str("Accept-Encoding: gzip\r\n");
         }
-        let connection = first(&hop.headers, "Connection");
-        let closes = hop.closes || has_word(connection, "close");
-        let upgrades = has_word(connection, "upgrade");
-        if !options.keeps_alive && !closes && !upgrades {
+        let upgrades = has_word(first(&hop.headers, "Connection"), "upgrade");
+        if !options.keeps_alive && !self.closes() && !upgrades {
             extra.push_str("Connection: close\r\n");
         }
         if let Some(who) = via.and_then(basic) {
@@ -424,20 +526,13 @@ impl Send {
             _ => false,
         };
         let first_goes_ahead = out.frame(has_body);
-        let host = match &*hop.host {
-            "" => text(&hop.url.host)?,
-            host => host.to_owned(),
-        };
-        let failed = |why: String| {
-            self.trace.event(&["WroteRequest", &why]);
-            Ok(Go::Done(Err(parts(["Protocol", &why]))))
-        };
+        let host = self.host()?;
         let mut head = match request_head(&hop.url, &host, &out, via.is_some(), &extra)? {
             Ok(head) => {
                 self.trace.head(&head);
                 head.into_bytes()
             }
-            Err(why) => return failed(why),
+            Err(why) => return Ok(self.unsent(&why)),
         };
         let rest = match (&hop.content, body) {
             _ if !has_body => Rest::Nothing,
@@ -446,7 +541,7 @@ impl Send {
                     Ok(octets) => Rest::Octets(octets),
                     // Go sends a long one as far as it goes.
                     Err(why) => match head.len() + octets.len() > HELD {
-                        false => return failed(why),
+                        false => return Ok(self.unsent(&why)),
                         true => {
                             let from = Chunks::of(Reader::held("", octets));
                             Rest::Stream(from, Shape::Exactly(out.length, 0))
@@ -469,15 +564,11 @@ impl Send {
             }
             _ => Rest::Nothing,
         };
-        let asks = has_body && has_word(first(&hop.headers, "Expect"), "100-continue");
-        if asks {
-            self.trace.event(&["WaitContinue"]);
-        }
-        let waits = asks.then(|| Instant::now() + options.asks_within);
+        let waits = self.waits(has_body);
         let most = options.head;
         let trace = self.trace.clone();
         let flight = Flight::new(line, head, rest, waits, most, hop.closes, trace);
-        Ok(Go::On(At::Flies(flight, is_old)))
+        Ok(Go::On(At::Flies(Flown::One(Box::new(flight)), is_old)))
     }
 
     /// Starts over a connection that is open.
@@ -506,7 +597,11 @@ impl Send {
     fn place(&self) -> Result<String, Halt> {
         let scheme = text(&self.hop.url.scheme)?;
         let (host, port) = address(&self.hop.url)?;
-        let there = format!("{scheme}://{host}:{port}");
+        let mut there = format!("{scheme}://{host}:{port}");
+        if self.upgrades() && is_https(&self.hop.url) {
+            // It is not to share a connection of HTTP/2.
+            there.push_str("|h1");
+        }
         Ok(match &self.via {
             None => there,
             // One to a proxy that speaks HTTP carries a request to anywhere.
@@ -515,6 +610,13 @@ impl Send {
             }
             Some(via) => format!("{}|{there}", text(&via.format())?),
         })
+    }
+
+    /// Whether it asks for a WebSocket, which takes a connection of HTTP/1.
+    fn upgrades(&self) -> bool {
+        let headers = &self.hop.headers;
+        has_word(first(headers, "Connection"), "upgrade")
+            && first(headers, "Upgrade").eq_ignore_ascii_case("websocket")
     }
 
     /// Where its connection goes first.
@@ -561,8 +663,29 @@ impl Send {
             // It is new, so it has none.
             let _ = line.seat.set(seat);
         }
+        let options = &self.client.transport.options;
+        let is_http2 = match &line.tls {
+            Some(facts) => facts.is_http2(),
+            None => options.is_bare_http2,
+        };
+        if is_http2 {
+            let session = Shared::new(Session::new(line, &options.http2));
+            let pool = &self.client.transport.pool;
+            return self.join(pool.share(&self.place()?, session));
+        }
         self.trace.event(&["GotConnection", "false", "false", "0"]);
         self.over(line, false)
+    }
+
+    /// Goes on over a connection of HTTP/2.
+    fn join(&self, session: Shared<Session>) -> Result<Go, Halt> {
+        let is_old = session.was_used();
+        let idle = session.idle().filter(|_| is_old);
+        let time = idle.unwrap_or_default().as_nanos().to_string();
+        let (is_reused, was_idle) = (is_old.to_string(), idle.is_some().to_string());
+        self.trace
+            .event(&["GotConnection", &is_reused, &was_idle, &time]);
+        self.share(session, is_old)
     }
 
     /// Goes on when the proxy answered `response`, which the program has seen.
@@ -589,13 +712,23 @@ impl Send {
         }
         let (host, _) = address(if first { self.there() } else { &self.hop.url })?;
         self.trace.event(&["TlsStart"]);
-        let protocols = client.tls.http_protocols();
+        let protocols = match first && self.via.is_some() {
+            true => client.tls.http_protocols(true, false),
+            // Go names none for a WebSocket.
+            false if self.upgrades() => Vec::new(),
+            false => {
+                let options = &client.options;
+                client
+                    .tls
+                    .http_protocols(options.speaks_http1, options.speaks_http2)
+            }
+        };
         let shaking = Shaking::client(line, &client.tls, &host, protocols)?;
         Ok(At::Shakes(Box::new(shaking), first))
     }
 
     /// What comes after the head of a response.
-    fn arrived(&mut self, flight: Flight, response: Response, place: String) -> Result<Go, Halt> {
+    fn arrived(&mut self, flight: Flown, response: Response, place: String) -> Result<Go, Halt> {
         let (status, head) = (response.status, &response.head);
         let mut headers = flat(&head.headers)?;
         let is_zipped = {
@@ -619,7 +752,7 @@ impl Send {
             closes: head.closes,
             url: text(&self.hop.url.format())?,
             read: OnceLock::new(),
-            tls: tls::state(&flight.line),
+            tls: tls::state(flight.line()),
             client: self.client.transport.clone(),
             trace: self.trace.clone(),
             place,
@@ -737,9 +870,6 @@ impl Send {
                     return Ok(Go::Done(Err(why)));
                 }
                 let options = &self.client.transport.options;
-                if !options.speaks_http1 {
-                    return Err(Halt::unsupported("a client of HTTP/2 alone"));
-                }
                 self.via = None;
                 if options.unix_socket.is_empty() {
                     let (host, port) = address(&self.hop.url)?;
@@ -761,6 +891,7 @@ impl Send {
                         self.trace.event(&["GotConnection", "true", "true", &idle]);
                         return self.over(line, true);
                     }
+                    Found::Shared(session) => return self.join(session),
                     Found::Full(ticket) => return Ok(Go::Wait(At::Finds(Some(ticket)), later())),
                     Found::Room(seat) => self.seat = seat,
                 }
@@ -845,7 +976,7 @@ impl Send {
                 Turn::Done(Ok(begun)) => self.fly(line, is_old, Some((from, begun)))?,
                 Turn::Done(Err(error)) => {
                     let mut go = self.fly(line, is_old, Some((from, Some(Vec::new()))))?;
-                    if let Go::On(At::Flies(flight, _)) = &mut go {
+                    if let Go::On(At::Flies(Flown::One(flight), _)) = &mut go {
                         flight.rest = Rest::Broken(error);
                     }
                     go
@@ -862,18 +993,22 @@ impl Send {
                         return Ok(Go::On(At::Starts));
                     }
                     Err(Lost::Halted(halt)) => return Err(halt),
+                    Err(Lost::Unsent(why)) => return Ok(self.again(why, true)),
+                    Err(Lost::Refused(why)) => return Ok(self.again(why, false)),
                     Err(Lost::Early(why) | Lost::Failed(why)) => {
                         return Ok(Go::Done(Err(parts(["Protocol", &why]))));
                     }
                     Ok(None) => {}
                 }
                 let time = self.client.transport.options.head_time;
-                let since = flight.sent_at.map(|at| at.elapsed());
+                let since = flight.sent_at().map(|at| at.elapsed());
                 if time.zip(since).is_some_and(|(time, since)| since >= time) {
                     return Ok(Go::Done(Err(too_late())));
                 }
                 Go::Wait(At::Flies(flight, is_old), wants.unwrap_or_else(later))
             }
+            At::Rests(until) if Instant::now() < until => Go::Wait(At::Rests(until), later()),
+            At::Rests(_) => Go::On(At::Starts),
             At::Passes(exchange, next, left) => {
                 let more = match left {
                     0 => Turn::Done(Ok(Vec::new())),
@@ -894,6 +1029,7 @@ impl Send {
                             return Ok(Go::Done(Err(parts(["TooManyRedirects", &sent]))));
                         }
                         self.hop = next.with_cookies(self.client.jar.as_deref())?;
+                        self.tries = 0;
                         Go::On(At::Starts)
                     }
                 }
@@ -940,6 +1076,7 @@ impl Send {
             client,
             hop: own.clone().with_cookies(jar.as_deref())?,
             own,
+            tries: 0,
             before: 0,
             drops: false,
             strips: false,
@@ -1040,10 +1177,10 @@ impl Exchange {
             return;
         };
         if self.length <= DROPPED as i64 {
-            arriving.body.drain(&mut { DROPPED });
+            arriving.drain(DROPPED);
         }
         // Trailers that are no text are dropped.
-        *locked(&self.trailers) = arriving.body.trailers().unwrap_or_default();
+        *locked(&self.trailers) = arriving.trailers().unwrap_or_default();
         if let Some(line) = arriving.home() {
             match self.client.pool.keep(&self.place, line) {
                 Ok(()) => self.trace.event(&["PutIdleConnection", ""]),
@@ -1090,8 +1227,16 @@ fn new_client(a: &[Value]) -> Result<Reply, Halt> {
     let int = |at| Ok::<_, Halt>(argument::<&Int>(a, at)?.saturated());
     let time = |at| Ok::<_, Halt>(Some(int(at)?).filter(|&n| n > 0).map(nanoseconds));
     let count = |at| Ok::<_, Halt>(usize::try_from(int(at)?).unwrap_or(0));
-    let protocols: Vec<bool> = argument(a, 18)?;
-    let has_protocols: bool = argument(a, 19)?;
+    // Without a word from the program it is HTTP/1, and HTTP/2 when that is
+    // wanted too.
+    let protocols: Vec<bool> = match argument(a, 19)? {
+        true => argument(a, 18)?,
+        false => vec![true, argument(a, 17)?],
+    };
+    let speaks = |at: usize| protocols.get(at) == Some(&true);
+    let numbers: Vec<&Int> = argument(a, 20)?;
+    let numbers: Vec<i64> = numbers.into_iter().map(Int::saturated).collect();
+    let flags: Vec<bool> = argument(a, 21)?;
     let head = match int(14)? {
         0 => HEAD,
         head => head,
@@ -1131,7 +1276,10 @@ fn new_client(a: &[Value]) -> Result<Reply, Halt> {
         asks_within: nanoseconds(int(13)?),
         shakes: int(5)?,
         head: usize::try_from(head).unwrap_or(0),
-        speaks_http1: !has_protocols || protocols.first() == Some(&true),
+        speaks_http1: speaks(0),
+        speaks_http2: speaks(1),
+        is_bare_http2: speaks(2) && !speaks(0),
+        http2: http2::Limits::of(&numbers, &flags, false, head),
     };
     answer(Shared::new(Client::new(
         Shared::new(options),
@@ -1164,6 +1312,9 @@ fn default_client() -> Shared<Client> {
         shakes: 10_000_000_000,
         head: HEAD as usize,
         speaks_http1: true,
+        speaks_http2: true,
+        is_bare_http2: false,
+        http2: http2::Limits::of(&[], &[], false, HEAD),
     };
     let made =
         CLIENT.get_or_init(|| Shared::new(Client::new(Shared::new(options()), TlsConfig::usual())));
