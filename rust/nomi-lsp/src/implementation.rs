@@ -38,9 +38,9 @@ fn entries(view: &View, decl: DeclId) -> Value {
     let found: Vec<Value> = catalogs(&view.sources, of.file, &path)
         .filter_map(|(locale, path)| {
             let text = view.sources.catalog_text(of.file, locale)?;
-            let mut entries = view.sources.catalog(of.file, locale)?.entries();
-            let start = entries.find(|x| x.0 == name)?.1.start;
-            let end = entries.map(|x| x.1.start).find(|x| *x > start);
+            let mut entries = view.sources.catalog(of.file, locale)?.entries().iter();
+            let start = entries.find(|x| x.name == name)?.span.start;
+            let end = entries.map(|x| x.span.start).find(|x| *x > start);
             let table = text.get(start..end.unwrap_or(text.len()))?;
             let range =
                 Lines::new(text).range(place(text, start), place(text, start + written(table)));

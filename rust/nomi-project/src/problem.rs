@@ -1,12 +1,13 @@
 //! Why a project does not load, in the words of the `nomi` command.
 
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use nomi_text::quote::quote;
 
 use crate::lines;
 use crate::version::{is_commit, Release};
+use crate::Settings;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Problem {
@@ -66,9 +67,9 @@ pub struct Place {
 impl Problem {
     /// Where it is, and then each entry of another file that leads there.
     /// There is nothing for a problem that is in no file.
-    pub fn places(&self) -> Vec<Place> {
+    pub fn places(&self, settings: &Settings) -> Vec<Place> {
         let line_in = |path: &PathBuf, find: &dyn Fn(&str) -> Option<u32>| {
-            let text = std::fs::read_to_string(path).unwrap_or_default();
+            let text = settings.text(path).unwrap_or_default();
             find(&text)
         };
         let one = |path: &PathBuf, line, message| {
@@ -96,7 +97,7 @@ impl Problem {
                 one(manifest, Some(1), message.to_string())
             }
             Problem::Reached(x) => {
-                let mut out = x.problem.places();
+                let mut out = x.problem.places(settings);
                 if !out.is_empty() {
                     let line = line_in(&x.by, &|text| match x.is_member {
                         true => lines::of_entry(text, &x.entry, &["members"]),
@@ -110,6 +111,24 @@ impl Problem {
             }
             Problem::Other(_) => Vec::new(),
         }
+    }
+
+    /// The line of `path`, the project's own manifest or the workspace's, that
+    /// shows it there, and what it says there. One of a package that an entry
+    /// of the file leads to is at that entry.
+    pub fn seen_in(&self, path: &Path, settings: &Settings) -> (Option<u32>, String) {
+        let places = self.places(settings);
+        let own = places.iter().position(|x| x.path == path);
+        let line = match (own, self) {
+            (Some(0), _) => return (places[0].line, places[0].message.clone()),
+            (Some(n), _) => places[n].line,
+            (None, Problem::Reached(x)) => x.through.as_ref().and_then(|x| {
+                let text = settings.text(path).ok()?;
+                lines::of_key(&text, &["dependencies", x])
+            }),
+            _ => None,
+        };
+        (line, self.to_string())
     }
 }
 

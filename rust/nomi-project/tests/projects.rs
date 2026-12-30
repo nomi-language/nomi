@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use json::{parse, Json};
 use nomi_locale::Data;
@@ -52,6 +52,7 @@ fn projects_load_the_same() -> Result<(), String> {
                 .filter(|x| !x.is_empty())
                 .map(PathBuf::from),
             is_strict: case.flag("strict"),
+            edited: Arc::default(),
         };
         let root = Path::new(case.text("root"));
         let mut differs = Vec::new();

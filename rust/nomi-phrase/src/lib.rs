@@ -16,7 +16,8 @@
 //! [`pieces`] is the syntax of a message, which an editor colors.
 //!
 //! [`set_source`] writes the text that a translation was made from into a
-//! catalog.
+//! catalog, [`fit_arms`] the arms that a language needs into a text, and
+//! [`block`] writes a text as an entry has it.
 //!
 //! The compiler asks the rest. [`Catalog`] reads the translations of a file,
 //! and [`Declared`] checks a declaration with its translations and makes the
@@ -43,6 +44,7 @@
 //!
 //! [`Data`]: nomi_locale::Data
 
+mod arms;
 mod catalog;
 mod check;
 mod declared;
@@ -58,7 +60,8 @@ mod problem;
 mod selectors;
 mod table;
 
-pub use catalog::{set_source, Catalog};
+pub use arms::{edited, fit_arms};
+pub use catalog::{block, literal, set_source, Catalog, Entry, Value};
 pub use check::Language;
 pub use declared::{Declared, Disagreement, Phrase, Translation, Use};
 pub use entry::GENDER;
@@ -66,7 +69,7 @@ pub use format::{format_raw, noun_raw};
 pub use help::Text;
 pub use language::language_name;
 pub use load::{load_raw, Tables};
-pub use message::{pieces, Piece, PieceKind};
+pub use message::{is_same, pieces, Piece, PieceKind};
 pub use problem::{Problem, Span};
 pub use selectors::{asked_cases, selectors, By, Selector};
 pub use table::{Kind, Param};

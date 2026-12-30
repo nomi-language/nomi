@@ -7,7 +7,7 @@ use nomi_check::arena::FileId;
 use nomi_check::program::Program;
 use nomi_check::source::{Locales, Sources};
 use nomi_locale::Data;
-use nomi_phrase::{asked_cases, selectors, By, Catalog, Language, Param, Selector};
+use nomi_phrase::{asked_cases, selectors, By, Catalog, Language, Param, Selector, GENDER};
 use nomi_syntax::ast::{KeywordDecl, Node, NodeKind};
 use nomi_syntax::token::Pos;
 
@@ -26,6 +26,62 @@ pub struct InCatalog<'a> {
     pub pos: Pos,
     /// The texts of the package's catalogs for that locale, this one too.
     pub all: &'a [String],
+}
+
+impl<'a> InCatalog<'a> {
+    /// The declarations of the file that start with `keyword` and have a
+    /// text.
+    pub fn declared(&self, keyword: &str) -> Vec<(&'a Node, &'a KeywordDecl)> {
+        let of = |x: &'a Node| match &x.kind {
+            NodeKind::KeywordDecl(of) if &*of.keyword == keyword => Some((x, &**of)),
+            _ => None,
+        };
+        let all = self.sources[self.file].tree.iter().filter_map(of);
+        all.filter(|x| x.1.body.is_some()).collect()
+    }
+
+    /// What the phrase that `node` declares takes.
+    pub fn params(&self, node: &Node) -> Vec<Param> {
+        self.program.phrase_params(self.file, node)
+    }
+
+    /// The phrase that `node`, `decl`, declares, as a signature.
+    pub fn signature(&self, node: &Node, decl: &KeywordDecl) -> String {
+        let params = self.params(node);
+        let params = params
+            .iter()
+            .map(|x| format!("{}: {}", x.name, x.type_name));
+        let params: Vec<String> = params.collect();
+        format!("phrase {}({})", decl.name, params.join(", "))
+    }
+
+    /// The genders that the nouns of the locale's catalogs have.
+    pub fn genders(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for text in self.all {
+            let catalog = Catalog::read(text);
+            let genders = catalog.entries().iter().filter_map(|x| x.field(GENDER));
+            out.extend(genders.map(|x| x.text.clone()));
+        }
+        out
+    }
+
+    /// The cases of the language that the phrases of the locale's catalogs ask
+    /// for, each once and the nominative first.
+    pub fn asked_cases(&self) -> Vec<String> {
+        let mut out = vec!["nominative".to_string()];
+        let language = Language::of(self.data, self.locale);
+        for text in self.all {
+            let catalog = Catalog::read(text);
+            let texts = catalog.entries().iter().filter_map(|x| x.text.as_ref());
+            for case in texts.flat_map(|x| asked_cases(&x.text)) {
+                if language.has_case(&case) && !out.contains(&case) {
+                    out.push(case);
+                }
+            }
+        }
+        out
+    }
 }
 
 /// The items at a place, the best first.
@@ -131,33 +187,17 @@ impl<'a> Place<'a> {
             return self.headers();
         }
         let named = |x: &&(&Node, &KeywordDecl)| &*x.1.name == self.cursor.table;
-        if self.declared("noun").iter().any(|x| named(&x)) {
+        if self.asked.declared("noun").iter().any(|x| named(&x)) {
             return self.of_noun();
         }
         if self.cursor.key.is_empty() {
             return Vec::new();
         }
-        let phrases = self.declared("phrase");
+        let phrases = self.asked.declared("phrase");
         phrases
             .iter()
             .find(named)
             .map_or(Vec::new(), |x| self.of_phrase(x.0, x.1))
-    }
-
-    /// The declarations of the file that start with `keyword` and have a
-    /// text.
-    fn declared(&self, keyword: &str) -> Vec<(&'a Node, &'a KeywordDecl)> {
-        let asked = self.asked;
-        let of = |x: &'a Node| match &x.kind {
-            NodeKind::KeywordDecl(of) if &*of.keyword == keyword => Some((x, &**of)),
-            _ => None,
-        };
-        let all = asked.sources[asked.file].tree.iter().filter_map(of);
-        all.filter(|x| x.1.body.is_some()).collect()
-    }
-
-    fn params(&self, node: &Node) -> Vec<Param> {
-        self.asked.program.phrase_params(self.asked.file, node)
     }
 
     /// An item that is written over the word before the cursor.
@@ -174,18 +214,13 @@ impl<'a> Place<'a> {
         let catalog = Catalog::read(self.asked.text);
         let is_new = |x: &str| x == self.cursor.table || !catalog.has(x);
         let mut out = Vec::new();
-        for (i, (node, x)) in self.declared("phrase").into_iter().enumerate() {
-            let params = self.params(node);
-            let params = params
-                .iter()
-                .map(|x| format!("{}: {}", x.name, x.type_name));
-            let params: Vec<String> = params.collect();
-            let detail = format!("phrase {}({})", x.name, params.join(", "));
+        for (i, (node, x)) in self.asked.declared("phrase").into_iter().enumerate() {
+            let detail = self.asked.signature(node, x);
             let mut item = self.item(&x.name, ItemKind::Function, detail);
             item.doc = x.doc.to_string();
             out.push(((0, i), item));
         }
-        for (i, (_, x)) in self.declared("noun").into_iter().enumerate() {
+        for (i, (_, x)) in self.asked.declared("noun").into_iter().enumerate() {
             let detail = format!("noun {}", x.name);
             let mut item = self.item(&x.name, ItemKind::Constant, detail);
             item.doc = x.doc.to_string();
@@ -195,36 +230,12 @@ impl<'a> Place<'a> {
         out
     }
 
-    /// The genders that the nouns of the locale's catalogs have.
-    fn genders(&self) -> Vec<String> {
-        let mut out: Vec<String> = Vec::new();
-        for text in self.asked.all {
-            let catalog = Catalog::read(text);
-            let entries = catalog.entries();
-            let genders = entries.filter_map(|x| catalog.value(x.0, "gender"));
-            out.extend(genders.map(str::to_string));
-        }
-        out
-    }
-
-    /// The cases that the phrases of the locale's catalogs ask for.
-    fn asked_cases(&self) -> Vec<String> {
-        let mut out = vec!["nominative".to_string()];
-        for text in self.asked.all {
-            let catalog = Catalog::read(text);
-            let texts = catalog.entries();
-            let texts = texts.filter_map(|x| catalog.value(x.0, "text"));
-            out.extend(texts.flat_map(asked_cases));
-        }
-        out
-    }
-
     /// In the table of a noun, the keys that it lacks, or its gender.
     fn of_noun(&self) -> Vec<Ranked> {
         let (cursor, language) = (&self.cursor, &self.language);
         let speaks = &language.name;
         if cursor.key == "gender" {
-            let had = self.genders();
+            let had = self.asked.genders();
             let all = language.genders().iter().enumerate();
             let item = |(i, x): (usize, &String)| {
                 let is_had = had.contains(x);
@@ -255,7 +266,7 @@ impl<'a> Place<'a> {
             let detail = format!("the noun's gender in {speaks}");
             out.push(((0, 0), self.item("gender", ItemKind::Property, detail)));
         }
-        let asked = self.asked_cases();
+        let asked = self.asked.asked_cases();
         for (i, case) in language.cases().into_iter().enumerate() {
             if has(case) {
                 continue;
@@ -287,7 +298,7 @@ impl<'a> Place<'a> {
             return cases;
         }
         let text = self.asked.text;
-        let params = self.params(node);
+        let params = self.asked.params(node);
         if text[..word_start(text.as_bytes(), self.at)].ends_with('$') {
             let item = |(i, x): (usize, &Param)| {
                 let of = self.item(&x.name, ItemKind::Variable, x.type_name.clone());
@@ -311,7 +322,7 @@ impl<'a> Place<'a> {
                 let language = Language::of(self.asked.data, tag);
                 self.keys(body, source, &params, &language, &[])
             }
-            _ => self.keys(body, source, &params, &self.language, &self.genders()),
+            _ => self.keys(body, source, &params, &self.language, &self.asked.genders()),
         }
     }
 

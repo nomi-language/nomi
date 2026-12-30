@@ -17,4 +17,5 @@ nomi-phrase = { path = "../nomi-phrase" }
 nomi-project = { path = "../nomi-project" }
 nomi-query = { path = "../nomi-query" }
 nomi-syntax = { path = "../nomi-syntax" }
+nomi-text = { path = "../nomi-text" }
 serde_json = "1"

@@ -10,6 +10,7 @@
 //! `tests/literals.txt` lists each that one side alone reports.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 
@@ -315,6 +316,7 @@ fn program(dir: &Path) -> Result<Exported, String> {
         missing: Vec::new(),
         workspace: None,
     };
-    load::describe(&mut sources, project, &read);
+    let text = |path: &Path| fs::read_to_string(path);
+    load::describe(&mut sources, project, &read, &text);
     Ok((sources, names, own))
 }

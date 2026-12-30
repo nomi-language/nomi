@@ -15,7 +15,7 @@ pub struct Catalog {
 
 /// The table of one phrase or noun.
 #[derive(Debug)]
-pub(crate) struct Entry {
+pub struct Entry {
     pub name: String,
     /// Its table's header.
     pub span: Span,
@@ -27,7 +27,7 @@ pub(crate) struct Entry {
 
 /// What a key is given.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Value {
+pub struct Value {
     pub text: String,
     pub key: Span,
     /// The string, with its quotes.
@@ -48,6 +48,12 @@ impl Value {
 }
 
 impl Entry {
+    /// The value of each of its keys, `source` and `text` first.
+    pub fn values(&self) -> impl Iterator<Item = &Value> {
+        let own = [&self.source, &self.text].into_iter().flatten();
+        own.chain(self.fields.iter().map(|x| &x.1))
+    }
+
     pub fn field(&self, name: &str) -> Option<&Value> {
         let mut fields = self.fields.iter();
         fields.find(|(key, _)| key == name).map(|(_, value)| value)
@@ -96,9 +102,9 @@ impl Catalog {
         &self.problems
     }
 
-    /// The name of each entry, and where its table starts.
-    pub fn entries(&self) -> impl Iterator<Item = (&str, Span)> {
-        self.entries.iter().map(|x| (&*x.name, x.span))
+    /// Its entries, in the order written.
+    pub fn entries(&self) -> &[Entry] {
+        &self.entries
     }
 
     /// The text of the key `key` of the entry `name`.
@@ -459,7 +465,7 @@ impl<'a> Reader<'a> {
 
 /// `text` as a string of a catalog: a literal one when it can be. One of
 /// several lines starts on the line after its quotes.
-pub(crate) fn literal(text: &str) -> String {
+pub fn literal(text: &str) -> String {
     if !text.contains("'''") && !text.ends_with('\'') && !text.contains('\r') {
         let start = if text.contains('\n') { "\n" } else { "" };
         return format!("'''{start}{text}'''");
@@ -479,7 +485,7 @@ pub(crate) fn literal(text: &str) -> String {
 /// `text` as the string of an entry's key. The line breaks around it are left
 /// out, but for one at the end of several lines, which puts the closing quotes
 /// on a line of their own.
-fn block(text: &str) -> String {
+pub fn block(text: &str) -> String {
     let text = text.trim_matches('\n');
     let end = if text.contains('\n') { "\n" } else { "" };
     literal(&format!("{text}{end}"))

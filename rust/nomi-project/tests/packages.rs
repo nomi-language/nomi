@@ -13,7 +13,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use json::{parse, Json};
 use nomi_locale::Data;
@@ -194,6 +194,7 @@ fn session<'a>(cache: PathBuf, here: PathBuf, host: &'a dyn Host) -> Session<'a>
             std: None,
             main_package: None,
             is_strict: true,
+            edited: Arc::default(),
         },
         host,
         git: None,

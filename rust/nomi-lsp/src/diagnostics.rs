@@ -6,14 +6,16 @@ use std::path::Path;
 
 use nomi_check::arena::FileId;
 use nomi_check::aside::Aside;
-use nomi_check::diagnostic::{Diagnostic, Problem, Severity};
+use nomi_check::diagnostic::{Diagnostic, Fix, Problem, Severity};
 use nomi_check::lack::Lack;
 use nomi_check::render::{Place, Report};
+use nomi_check::rules::leftovers::{leftovers, Leftover};
 use nomi_check::rules::onces::Cyclic;
 use nomi_check::rules::unused::Unused;
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::token::{Pos, TokenKind};
+use nomi_text::quote::quote;
 use serde_json::{json, Value};
 
 use crate::position::{Lines, Range};
@@ -32,6 +34,51 @@ const UNNECESSARY: u8 = 1;
 /// the server, or the checker.
 const NOMI: &str = "nomi";
 const CHECKER: &str = "nomi-type";
+
+/// The fix of something that is shown at `pos` with `message`, without its
+/// hints. A code action finds it by those two.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Carried {
+    pub pos: Pos,
+    pub message: String,
+    pub fix: Fix,
+}
+
+/// What is shown in a file, and the fixes of it that no check holds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Findings {
+    pub shown: Vec<Value>,
+    pub fixes: Vec<Carried>,
+}
+
+impl Findings {
+    pub fn of(shown: Vec<Value>) -> Findings {
+        let fixes = Vec::new();
+        Findings { shown, fixes }
+    }
+
+    pub fn add(&mut self, other: Findings) {
+        self.shown.extend(other.shown);
+        self.fixes.extend(other.fixes);
+    }
+
+    /// Leaves each thing that several programs say of a file once, and has them
+    /// by their places.
+    pub fn sort(&mut self) {
+        let mut said = Vec::new();
+        self.shown.retain(|x| {
+            let of = (x["message"].clone(), x["range"].clone());
+            let is_new = !said.contains(&of);
+            said.push(of);
+            is_new
+        });
+        let place = |x: &Value| {
+            let start = &x["range"]["start"];
+            (start["line"].as_u64(), start["character"].as_u64())
+        };
+        self.shown.sort_by_key(place);
+    }
+}
 
 /// A text, and what an error at a point of it is shown over.
 pub struct Extents<'t> {
@@ -150,8 +197,54 @@ fn beside(uri: String, text: &str, (start, end): (Pos, Pos), what: &str) -> Valu
 
 impl Shown<'_> {
     /// What is wrong with `file`, or with its catalog for `locale`. What the
-    /// parser says comes first.
+    /// parser says comes first, and a warning of each `dbg` and `todo` last,
+    /// after what its manifest says of it.
     pub fn of(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
+        let mut out = self.problems(file, locale);
+        if locale.is_none() {
+            let misplaced = self.view.misplaced(file).map(|(pos, message)| {
+                let range = Extents::new(self.view.text(file)).at(pos);
+                diagnostic(range, ERROR, CHECKER, "", &message)
+            });
+            out.extend(misplaced);
+            out.extend(self.leftovers(file));
+        }
+        out
+    }
+
+    fn leftovers(&self, file: FileId) -> Vec<Value> {
+        let found = leftovers(&self.view.sources, &self.view.program, file);
+        if found.is_empty() {
+            return Vec::new();
+        }
+        let lines = Lines::new(&self.view.sources[file].text);
+        let one = |(pos, of): (Pos, Leftover)| {
+            let (keyword, source, code, message) = match of {
+                Leftover::Dbg(_) => (
+                    "dbg",
+                    "nomi-dbg",
+                    "debug-expression",
+                    "`dbg` is debug-only code; remove it before production".to_string(),
+                ),
+                Leftover::Todo(reason) => (
+                    "todo",
+                    "nomi-todo",
+                    "todo-expression",
+                    match reason {
+                        Some(x) => format!("todo {}", quote(x.as_bytes())),
+                        None => "`todo`: code not written yet; `nomi build` refuses it".to_string(),
+                    },
+                ),
+            };
+            let range = lines.range(pos, pos.right(keyword.len()));
+            diagnostic(range, WARNING, source, code, &message)
+        };
+        let (dbgs, todos): (Vec<_>, Vec<_>) =
+            { found.into_iter() }.partition(|x| matches!(x.1, Leftover::Dbg(_)));
+        dbgs.into_iter().chain(todos).map(one).collect()
+    }
+
+    fn problems(&self, file: FileId, locale: Option<&str>) -> Vec<Value> {
         let (sources, program) = (&self.view.sources, &self.view.program);
         let source = &sources[file];
         let mut out = match locale {
@@ -228,33 +321,52 @@ impl Shown<'_> {
 }
 
 /// That the project does not load, so nothing in it is checked. It is over the
-/// first token of the file.
-pub fn of_project(text: &str, why: &str) -> Value {
+/// first token of the file. `x` is the error in a manifest that says why.
+pub fn of_project(text: &str, why: &str, x: Option<&Report>, takes_related: bool) -> Value {
     let extents = Extents::new(text);
     let first = extents.tokens().first();
     let range = first.map_or(Range::default(), |x| extents.lines.range(x.0, x.1));
-    diagnostic(range, ERROR, CHECKER, "manifest", why)
+    let here = x.map(|x| Place {
+        path: x.path.clone(),
+        pos: x.pos,
+        end: x.end,
+        message: "the build stops here".to_string(),
+    });
+    let places: Vec<&Place> = here
+        .iter()
+        .chain(x.iter().flat_map(|x| &x.related))
+        .collect();
+    placed(
+        (range, ERROR, "manifest"),
+        why.to_string(),
+        &places,
+        takes_related,
+    )
 }
 
+/// That this server failed at a file.
 pub fn of_panic(why: &Panic) -> Value {
     let code = "internal-language-server-error";
     diagnostic(Range::default(), ERROR, NOMI, code, &why.to_string())
 }
 
+/// That the compiler failed to lower the program that starts in a file, which
+/// a run of it says too.
+pub fn of_compiler_panic(why: &Panic) -> Value {
+    let code = "internal-compiler-error";
+    diagnostic(Range::default(), ERROR, NOMI, code, &why.of("compiler"))
+}
+
 /// What the lowering of the program that starts in `file` says there. An error
 /// in another file is where this one leads to it, or at the top. The other
 /// places that one names are beside it for every editor, as Go has them.
-pub fn of_lowering(view: &View, file: FileId, reports: &[Report]) -> Vec<Value> {
+pub fn of_lowering(view: &View, file: FileId, reports: &[Report]) -> Findings {
     let lines = Lines::new(view.text(file));
     let range = |x: &Place| lines.range(x.pos, end_of(x.pos, x.end));
     let own = view.path(file).unwrap_or_default().display().to_string();
-    let mut out = Vec::new();
+    let mut out = Findings::default();
     for x in reports {
-        let severity = match x.severity {
-            Severity::Error => ERROR,
-            Severity::Warning => WARNING,
-            Severity::Hint => HINT,
-        };
+        let severity = number(x.severity);
         let code = match x.code {
             "" => "not-supported-yet",
             code => code,
@@ -268,7 +380,8 @@ pub fn of_lowering(view: &View, file: FileId, reports: &[Report]) -> Vec<Value> 
             message: x.message.clone(),
         };
         let is_at = |x: &&Place| x.path == own;
-        let mut add = |range: Range, message: String, related: &[Place]| {
+        let mut add = |at: Option<&Place>, message: String, related: &[Place]| {
+            let range = at.map_or(Range::default(), range);
             let one = |of: &Place| {
                 let path = Path::new(&of.path);
                 // A manifest is no file of the program.
@@ -283,25 +396,124 @@ pub fn of_lowering(view: &View, file: FileId, reports: &[Report]) -> Vec<Value> 
             if !all.is_empty() {
                 one["relatedInformation"] = all.into();
             }
-            out.push(one);
+            out.shown.push(one);
+            out.fixes.extend(x.fix.clone().map(|mut fix| {
+                if x.path != own {
+                    fix.path.get_or_insert_with(|| x.path.clone());
+                }
+                Carried {
+                    pos: at.map_or(Pos::new(1, 1), |x| x.pos),
+                    message: message.split('\n').next().unwrap_or_default().to_string(),
+                    fix,
+                }
+            }));
         };
         if x.path == own {
-            add(range(&site), message, &related);
+            add(Some(&site), message, &related);
         } else if !x.pos.is_known() {
-            add(Range::default(), message, &related);
+            add(None, message, &related);
         } else if related.iter().any(|x| is_at(&x)) {
             for of in related.iter().filter(is_at) {
                 let message = format!("{}\n{message}", of.message);
-                add(range(of), message, std::slice::from_ref(&site));
+                add(Some(of), message, std::slice::from_ref(&site));
             }
         } else {
             let name = x.path.rsplit('/').next().unwrap_or_default();
             let Pos { line, col } = x.pos;
             let message = format!("in {name}:{line}:{col}: {message}");
             let all = [vec![site], related].concat();
-            add(Range::default(), message, &all);
+            add(None, message, &all);
         }
     }
+    out
+}
+
+fn number(severity: Severity) -> u8 {
+    match severity {
+        Severity::Error => ERROR,
+        Severity::Warning => WARNING,
+        Severity::Hint => HINT,
+    }
+}
+
+/// An error in `text`, a manifest, over what its line `line` holds. One that is
+/// at no line is at the top.
+pub fn at_line(text: &str, line: Option<u32>, message: &str) -> Value {
+    let range = line.map_or(Range::default(), |line| {
+        let held = text.split('\n').nth((line as usize).saturating_sub(1));
+        let held = held.unwrap_or_default().trim_end_matches([' ', '\t', '\r']);
+        let start = held.len() - held.trim_start_matches([' ', '\t']).len();
+        let at = |col: usize| Pos::new(line, col as u32 + 1);
+        Lines::new(text).range(at(start), at(held.len().max(start)))
+    });
+    diagnostic(range, ERROR, NOMI, "", message)
+}
+
+/// What the lowering of a program says of `text`, a manifest.
+pub fn in_manifest(text: &str, x: &Report) -> Findings {
+    let line = Some(x.pos.line).filter(|x| *x > 0);
+    let mut shown = at_line(text, line, &helped(&x.message, &x.hints));
+    if !x.code.is_empty() {
+        shown["code"] = json!(x.code);
+    }
+    let fix = x.fix.clone().map(|fix| {
+        let held = text
+            .split('\n')
+            .nth((x.pos.line as usize).saturating_sub(1));
+        let held = held.unwrap_or_default();
+        let start = held.len() - held.trim_start_matches([' ', '\t']).len();
+        Carried {
+            pos: Pos::new(x.pos.line.max(1), start as u32 + 1),
+            message: x.message.clone(),
+            fix,
+        }
+    });
+    Findings {
+        shown: vec![shown],
+        fixes: Vec::from_iter(fix),
+    }
+}
+
+/// Why a project does not load, `x`, in the manifest that says it, whose text
+/// is `text`.
+pub fn of_unread(text: &str, x: &Report, takes_related: bool) -> Value {
+    let range = Lines::new(text).range(x.pos, end_of(x.pos, x.end));
+    let message = helped(&x.message, &x.hints);
+    let places: Vec<&Place> = x.related.iter().collect();
+    let of = (range, number(x.severity), x.code);
+    placed(of, message, &places, takes_related)
+}
+
+/// An error of the checker's with the places of other files that it names.
+fn placed(
+    (range, severity, code): (Range, u8, &str),
+    mut message: String,
+    places: &[&Place],
+    takes_related: bool,
+) -> Value {
+    let mut related = Vec::new();
+    for of in places {
+        let path = Path::new(&of.path);
+        if takes_related {
+            let text = fs::read_to_string(path).unwrap_or_default();
+            related.push(beside(uri::of(path), &text, (of.pos, of.end), &of.message));
+        } else {
+            let name = of.path.rsplit('/').next().unwrap_or_default();
+            let Pos { line, col } = of.pos;
+            message += &format!("\nnote: {} ({name}:{line}:{col})", of.message);
+        }
+    }
+    let mut out = diagnostic(range, severity, CHECKER, code, &message);
+    if !related.is_empty() {
+        out["relatedInformation"] = related.into();
+    }
+    out
+}
+
+/// A part of a text that nothing needs, which an editor draws faded.
+pub fn unneeded(range: Range, message: &str) -> Value {
+    let mut out = diagnostic(range, HINT, NOMI, "", message);
+    out["tags"] = json!([UNNECESSARY]);
     out
 }
 

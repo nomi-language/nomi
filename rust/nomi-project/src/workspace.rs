@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use nomi_text::quote::quote;
 
 use crate::layout::{self, Run};
-use crate::manifest::{self, Manifest};
+use crate::manifest::{self, Manifest, Needs};
 use crate::paths::{absolute, below, clean, from_to, is_same, names};
 use crate::problem::{listed, Problem, Reached};
 use crate::schema::{Document, WORKSPACE};
@@ -44,7 +44,7 @@ impl Workspace {
         }
         for dir in root.ancestors() {
             let path = dir.join(FILE);
-            let text = match fs::read_to_string(&path) {
+            let text = match settings.text(&path) {
                 Ok(text) => text,
                 Err(why) if why.kind() == ErrorKind::NotFound || path.is_dir() => continue,
                 // Above a directory that is not to be read, a package is on
@@ -132,6 +132,19 @@ impl Workspace {
         members
             .map(|x| below(dir, &from_to(&self.root, x)))
             .collect()
+    }
+
+    /// What is wrong with `text`, the workspace's file at `path`, as a package
+    /// in it is refused for.
+    pub fn problem(path: &Path, text: &str, settings: &Settings) -> Option<Problem> {
+        let read = Workspace::parse(path, text, None, settings);
+        read.and_then(|x| x.refuse_lock()).err()
+    }
+
+    /// The directory of the workspace that the package at `root` is excluded
+    /// from, for one that [`Workspace::of`] has none for.
+    pub fn excluding(root: &Path) -> Option<&Path> {
+        root.ancestors().find(|x| x.join(FILE).is_file())
     }
 
     /// Reads `text`, which is the workspace's file at `path`. The manifest of
@@ -279,6 +292,18 @@ fn entry_problem(entry: &str) -> Option<&'static str> {
     entry.contains("**").then_some(
         "holds `**`: `*` matches within one path segment, and an entry matches no more segments than it writes",
     )
+}
+
+/// The directories under `root` that `entry` of its workspace's file names, in
+/// order: the path of each from there, and the name of the package that it
+/// has.
+pub fn named(root: &Path, entry: &str, settings: &Settings) -> Vec<(String, Option<String>)> {
+    let name = |x: &Path| {
+        let needs = Needs::load(x, settings).ok().flatten()?;
+        Some(needs.name).filter(|x| !x.is_empty())
+    };
+    let all = directories(root, entry).into_iter();
+    all.map(|x| (from_to(root, &x), name(&x))).collect()
 }
 
 /// The directories under `root` that `entry` names, in order.

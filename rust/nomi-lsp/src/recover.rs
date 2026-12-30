@@ -15,7 +15,14 @@ pub struct Panic(String);
 
 impl fmt::Display for Panic {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "internal language server error: {}\nThis is a bug in Nomi, not in your program; please report it at https://github.com/nomi-language/nomi/issues", self.0)
+        f.write_str(&self.of("language server"))
+    }
+}
+
+impl Panic {
+    /// What a user is told, which names the `part` of Nomi that failed.
+    pub fn of(&self, part: &str) -> String {
+        format!("internal {part} error: {}\nThis is a bug in Nomi, not in your program; please report it at https://github.com/nomi-language/nomi/issues", self.0)
     }
 }
 
@@ -38,9 +45,7 @@ mod tests {
     fn a_panic_is_an_answer() {
         assert_eq!(caught(|| 1).ok(), Some(1));
         let why = caught(|| -> i32 { panic!("no {}", "answer") });
-        let why = why.map_err(|x| x.to_string());
-        assert!(
-            matches!(why, Err(x) if x.starts_with("internal language server error: no answer\n"))
-        );
+        let why = why.map_err(|x| x.of("compiler"));
+        assert!(matches!(why, Err(x) if x.starts_with("internal compiler error: no answer\n")));
     }
 }

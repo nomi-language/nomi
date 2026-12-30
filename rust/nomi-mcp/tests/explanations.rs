@@ -23,24 +23,6 @@ const HINTS: [&str; 3] = [
     "restated-current-value",
 ];
 
-/// The codes that Go's diagnostics have and none here does, and why. All are
-/// the language server's own: `nomi check` has none of them.
-const MISSING: [(&str, &str); 3] = [
-    (
-        "debug-expression",
-        "The warning at each `dbg`, which nomi-lsp does not give yet.",
-    ),
-    (
-        "internal-compiler-error",
-        "Go's server says it of a lowering that panics. nomi-lsp says each panic of its own as an \
-         internal-language-server-error, which Go's has too.",
-    ),
-    (
-        "todo-expression",
-        "The warning at each `todo`, which nomi-lsp does not give yet.",
-    ),
-];
-
 /// Where Go builds diagnostics, from the repository's root.
 const GO: [&str; 3] = ["cmd", "internal", "vmhost"];
 
@@ -71,8 +53,7 @@ fn every_code_is_explained() {
     println!("{} codes", codes.len());
 }
 
-/// A code that Go has and that is not here is listed with why, and there is no
-/// code that Go does not have.
+/// Every code of Go's is here, and there is no code that Go does not have.
 #[test]
 fn every_code_of_go_is_here() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -94,14 +75,16 @@ fn every_code_of_go_is_here() {
     }
     let is_here = |x: &&String| own.contains(*x) || others.contains(&format!("\"{x}\""));
     let missing: Vec<&String> = go.iter().filter(|x| !is_here(x)).collect();
-    let listed: Vec<&str> = MISSING.iter().map(|x| x.0).collect();
-    assert_eq!(missing, listed, "the codes of Go that nothing here has");
+    assert!(
+        missing.is_empty(),
+        "the codes of Go that nothing here has: {missing:?}"
+    );
     let added: Vec<&String> = own.difference(&go).collect();
     assert!(
         added.is_empty(),
         "the codes that Go does not have: {added:?}"
     );
-    println!("{} codes in Go, {} missing", go.len(), missing.len());
+    println!("{} codes in Go", go.len());
 }
 
 /// Adds the codes that the Go files below `dir` write.

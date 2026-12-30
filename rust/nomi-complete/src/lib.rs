@@ -70,7 +70,7 @@ use nomi_syntax::token::Pos;
 pub use candidates::complete;
 pub use catalog::{catalog, InCatalog};
 pub use fill::Fill;
-pub use manifest::{manifest, InManifest};
+pub use manifest::{manifest, InManifest, ManifestPlace};
 pub use outside::{declared, Declared, Outside};
 
 /// What is asked.

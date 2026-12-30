@@ -127,12 +127,23 @@ fn message(x: &KeywordDecl, out: &mut Vec<Token>) {
         // How many of a noun there are is what its text reads.
         is_noun && name == "count" || params.any(|x| &*x.name == name)
     };
-    for piece in pieces(text) {
+    let place = |at: usize| body_place(x, body.head.pos, at);
+    out.extend(message_tokens(text, &is_param, &place));
+}
+
+/// The parts of `text`, a message, where `place` has each byte of it. A name of
+/// a variable is a parameter where `is_param` says so. A part that is on more
+/// than one line has none.
+pub fn message_tokens<'t>(
+    text: &'t str,
+    is_param: &'t dyn Fn(&str) -> bool,
+    place: &'t dyn Fn(usize) -> Pos,
+) -> impl Iterator<Item = Token> + 't {
+    pieces(text).into_iter().filter_map(move |piece| {
         let span = piece.span;
-        let start = body_place(x, body.head.pos, span.start);
-        let end = body_place(x, body.head.pos, span.end);
+        let (start, end) = (place(span.start), place(span.end));
         if start.line != end.line {
-            continue;
+            return None;
         }
         let kind = match piece.kind {
             PieceKind::Keyword => TokenKind::Keyword,
@@ -150,8 +161,8 @@ fn message(x: &KeywordDecl, out: &mut Vec<Token>) {
         };
         let len = (end.col - start.col) as usize;
         let pos = start;
-        out.push(Token { pos, len, kind });
-    }
+        Some(Token { pos, len, kind })
+    })
 }
 
 /// Whether the name of `decl` is written without that of the type it is in.

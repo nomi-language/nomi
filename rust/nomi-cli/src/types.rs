@@ -171,6 +171,7 @@ fn checked(entry: &Path) -> Result<Checked, String> {
     let std = std.map_err(|why| why.clone().at(Pos::default()).to_string())?;
     let loaded = load::program(std, entry).map_err(|why| match why {
         Unread::Refused(_, all) => text(&all),
+        Unread::Project(_, of) => text(&[*of]),
         Unread::Disk(why) => format!("nomi types: {}: {why}", shown(entry)),
     })?;
     let names = loaded.paths.iter();

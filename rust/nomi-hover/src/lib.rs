@@ -69,6 +69,7 @@ mod type_params;
 pub mod types;
 
 pub use examples::attached;
+pub use locales::param_doc;
 pub use names::{
     answers_for, described, in_reference, interface_function, subtype_note, with_params, Described,
 };

@@ -2,10 +2,10 @@
 //! an entry they require, for a tool to offer.
 
 use std::collections::HashMap;
-use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use nomi_project::manifest::Effects;
+use nomi_project::Settings;
 use nomi_text::quote::quote;
 
 use crate::lists::{List, Refusal};
@@ -140,17 +140,28 @@ impl Program<'_> {
     /// changes nothing, or when the text has to be edited by hand.
     fn fix(&self, title: &str, to: &Effects) -> Option<Fix> {
         let path = &self.project.own().manifest.as_ref()?.path;
-        let text = fs::read_to_string(path).ok()?;
-        let (edited, _) = written(path, &text, to, self.settings).ok()?;
-        let (start, end, with) = edit(&text, &edited)?;
-        Some(Fix {
-            title: title.to_string(),
-            path: path.clone(),
-            start,
-            end,
-            text: with,
-        })
+        let text = self.settings.text(path).ok()?;
+        fix(path, &text, title, to, self.settings)
     }
+}
+
+/// The fix that writes `to` as the lists of `text`, the manifest at `path`.
+pub(crate) fn fix(
+    path: &Path,
+    text: &str,
+    title: &str,
+    to: &Effects,
+    settings: &Settings,
+) -> Option<Fix> {
+    let (edited, _) = written(path, text, to, settings).ok()?;
+    let (start, end, with) = edit(text, &edited)?;
+    Some(Fix {
+        title: title.to_string(),
+        path: path.to_path_buf(),
+        start,
+        end,
+        text: with,
+    })
 }
 
 /// The one edit that makes `new` of `old`: the lines from the first that

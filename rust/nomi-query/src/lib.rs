@@ -47,5 +47,5 @@ pub use meaning::{
 pub use place::{name_at, nodes_at, Around};
 pub use scope::{frames_at, names_at, target, Visible};
 pub use spelled::spell_type;
-pub use tokens::{tokens, Token, TokenKind};
+pub use tokens::{message_tokens, tokens, Token, TokenKind};
 pub use typed::{declared, type_declared};

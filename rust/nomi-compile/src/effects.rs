@@ -478,7 +478,19 @@ fn report_in(x: &Diagnostic, text: &dyn Fn(&Path) -> String) -> Report {
     out.code = x.code;
     out.args = x.args.clone();
     out.hints = x.hints.clone();
-    out.fix = x.fix.as_ref().map(|x| Fix {
+    out.fix = x.fix.as_ref().map(fix_of);
+    out.related = Vec::from_iter(x.related.iter().map(|x| Shown {
+        path: path(&x.at),
+        pos: pos(&x.at),
+        end: Pos::new(x.end.0 as u32, x.end.1 as u32),
+        message: x.message.clone(),
+    }));
+    out
+}
+
+/// An edit of a manifest's lists, as every other fix is written.
+pub fn fix_of(x: &nomi_effects::Fix) -> Fix {
+    Fix {
         title: x.title.clone(),
         edits: vec![Edit {
             start: Pos::new(x.start.0, x.start.1),
@@ -487,14 +499,7 @@ fn report_in(x: &Diagnostic, text: &dyn Fn(&Path) -> String) -> Report {
         }],
         rename: false,
         path: Some(x.path.display().to_string()),
-    });
-    out.related = Vec::from_iter(x.related.iter().map(|x| Shown {
-        path: path(&x.at),
-        pos: pos(&x.at),
-        end: Pos::new(x.end.0 as u32, x.end.1 as u32),
-        message: x.message.clone(),
-    }));
-    out
+    }
 }
 
 /// The name that the image gives a file, from the path it was read from.

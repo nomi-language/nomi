@@ -4,6 +4,7 @@
 //! fills names syntax by a file and a node's id, and a stage that needs the
 //! syntax itself walks the tree here.
 
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
@@ -75,7 +76,7 @@ impl Source {
 
     /// Whether `pos` is in a declaration that is only partly read. A problem
     /// there says what the parser missed, and nothing of the text.
-    pub(crate) fn is_damaged(&self, pos: Pos) -> bool {
+    pub fn is_damaged(&self, pos: Pos) -> bool {
         let mut damaged = self.damaged.iter();
         damaged.any(|x| x.start <= pos && pos <= x.end)
     }
@@ -196,6 +197,18 @@ pub struct Package {
     pub files: Option<Arc<dyn Folder>>,
     /// Whether it is a copy in the package cache.
     pub fetched: bool,
+    /// The packages that its manifest names, by the name that its files import
+    /// each by.
+    pub needs: BTreeMap<Box<str>, Need>,
+}
+
+/// Where a package's manifest takes another from.
+#[derive(Clone)]
+pub struct Need {
+    /// The directory as it is written there, or the repository.
+    pub from: Box<str>,
+    /// Empty for a directory.
+    pub version: Box<str>,
 }
 
 /// The locales a package's phrases and nouns are read in.

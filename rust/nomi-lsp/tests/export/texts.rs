@@ -1,7 +1,7 @@
 //! The rows whose answers are texts, and why the ones that are not Go's are
 //! not.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use serde_json::Value;
@@ -53,6 +53,10 @@ pub fn of_hover(id: &str, at: &str, own: &Value, of_go: &Value) -> Option<String
     };
     if mine == theirs {
         return Some("Go measures a literal by its value, and not by its text".to_string());
+    }
+    let lines = |x: &str| x.lines().map(String::from).collect::<BTreeSet<_>>();
+    if mine.starts_with("```text\n") && lines(mine) == lines(theirs) {
+        return Some("Go has the calls that need an effect in another order".to_string());
     }
     // An operator's hover says "Uses `impl Equatable for Int`".
     let is_effect =
@@ -200,9 +204,6 @@ fn of_texts(mine: &str, theirs: &str) -> Option<&'static str> {
     }
     if theirs.contains("\n\nOpens `") {
         return Some("Go shows the impl it makes of a type's functions over the first of them");
-    }
-    if has("(nomi.toml)") {
-        return Some("Go says where nomi.toml has a package");
     }
     if theirs.contains("$`") {
         return Some("Go shows a module that the text does not name");

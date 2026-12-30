@@ -14,8 +14,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use nomi_check::arena::{FileId, ImplId};
 use nomi_check::program::{Means, Program};
+use nomi_check::render::Report;
 use nomi_check::source::{Sources, Stop};
-use nomi_compile::load::{self, Loaded, Reading};
+use nomi_compile::entries::shown_in;
+use nomi_compile::load::{self, Loaded, Reading, Unread};
 use nomi_project::Manifest;
 use nomi_query::Place;
 use nomi_syntax::token::Pos;
@@ -40,8 +42,9 @@ pub struct View {
 
 /// Why there is no [`View`] of a program.
 pub enum Unchecked {
-    /// The project is not one that loads.
-    Unread(String),
+    /// The project is not one that loads, and the error in the manifest that
+    /// says why. A file that is not read has none.
+    Unread(String, Option<Box<Report>>),
     /// Nothing wants it any more.
     Stopped,
 }
@@ -61,7 +64,10 @@ impl View {
         if stop() {
             return Err(Unchecked::Stopped);
         }
-        let loaded = loaded.map_err(|x| Unchecked::Unread(x.lines()))?;
+        let loaded = loaded.map_err(|x| match x {
+            Unread::Project(why, report) => Unchecked::Unread(why, Some(report)),
+            other => Unchecked::Unread(other.lines(), None),
+        })?;
         View::of(library, loaded, only, stop).ok_or(Unchecked::Stopped)
     }
 
@@ -143,6 +149,15 @@ impl View {
             let module = module_of(path)?;
             self.sources.find(&format!("std/{module}"))
         })
+    }
+
+    /// What of `file` is not as the manifest of its package says, and where.
+    /// Nothing is said of a `fn main` that the parser passed over a part of.
+    pub fn misplaced(&self, file: FileId) -> Option<(Pos, String)> {
+        let manifest = self.manifest.as_ref()?;
+        let is_own = *self.sources[file].package == *self.sources[self.sources.entry?].package;
+        let found = is_own.then(|| shown_in(manifest, &self.sources, file))?;
+        found.filter(|x| !self.sources[file].is_damaged(x.0))
     }
 
     pub fn text(&self, file: FileId) -> &str {

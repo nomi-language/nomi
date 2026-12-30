@@ -3,8 +3,8 @@
 //! Its signature comes from the call: a parameter for each argument, with the
 //! argument's name and type, and the type that the place of the call expects.
 //! Where the checker does not know one of them there is no offer, since the
-//! error would only move. A place that takes any type expects an `Int`, which is
-//! what the checker closes an open type with.
+//! error would only move. Nor does it know the type of a place that takes any
+//! (`Place::open`), but a statement whose value nothing reads needs none.
 
 use nomi_check::diagnostic::Problem;
 use nomi_syntax::ast::{Binary, Call, ExprStmt, FieldAccess, Ident, Node, NodeKind};
@@ -140,7 +140,7 @@ fn signature(code: &Code, name: &str, at: usize) -> Option<String> {
     let signature = format!("fn {name}({})", params.join(", "));
     let places = &code.doc.view.program.elaboration.places;
     let place = places.get(&(code.doc.file, code.parts[site].head.id));
-    match type_text(code, place.map(|x| x.ty)).as_deref() {
+    match type_text(code, place.filter(|x| !x.open).map(|x| x.ty)).as_deref() {
         Some("Unit") => Some(signature),
         Some(ty) => Some(format!("{signature} -> {ty}")),
         None => is_dropped(code, site).then_some(signature),

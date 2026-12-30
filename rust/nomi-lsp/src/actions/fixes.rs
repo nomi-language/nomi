@@ -6,7 +6,9 @@ use nomi_check::rules::returns::Idle;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
-use super::{Action, Asked, Doc, Shown};
+use super::{Action, Asked, Doc, Shown, QUICK_FIX};
+use crate::diagnostics::Carried;
+use crate::document::Document;
 use crate::position::Lines;
 use crate::reading::At;
 use crate::rename::rename;
@@ -27,7 +29,8 @@ struct Fixable<'v> {
 /// The fixes that the problems carry, in the order a reader would look for
 /// them: of what refuses the program first.
 pub fn carried<'r>(doc: &Doc<'r>, shown: &[Shown<'r>], asked: &Asked) -> Vec<Action<'r>> {
-    let mut groups = [const { Vec::new() }; 4];
+    let lowered = asked.lowerings.fixes(doc.path);
+    let mut groups = [const { Vec::new() }; 5];
     let source = &doc.view.sources[doc.file];
     for error in &source.errors {
         let Some(fix) = error.fix.as_deref() else {
@@ -72,6 +75,7 @@ pub fn carried<'r>(doc: &Doc<'r>, shown: &[Shown<'r>], asked: &Asked) -> Vec<Act
             path: fix.path.as_deref(),
         });
     }
+    groups[4].extend(lowered.iter().map(of_carried));
     let mut out = Vec::new();
     for group in groups {
         for shown in shown {
@@ -80,6 +84,55 @@ pub fn carried<'r>(doc: &Doc<'r>, shown: &[Shown<'r>], asked: &Asked) -> Vec<Act
         }
     }
     out
+}
+
+fn of_carried(x: &Carried) -> Fixable<'_> {
+    let edits = x.fix.edits.iter();
+    Fixable {
+        pos: x.pos,
+        message: x.message.clone(),
+        title: &x.fix.title,
+        edits: edits.map(|x| (x.start, x.end, &*x.text)).collect(),
+        renames: x.fix.rename,
+        path: x.fix.path.as_deref(),
+    }
+}
+
+/// The fixes in a manifest, of what is `shown` there. Each has the file that
+/// it is of.
+pub fn in_manifest<'r>(
+    fixes: &[Carried],
+    shown: &[Shown<'r>],
+    open: &[&Document],
+) -> Vec<Action<'r>> {
+    let one = |shown: &Shown<'r>| {
+        let of = fixes.iter().find(|x| shown.is_of(x.pos, &x.message))?;
+        let of = of_carried(of);
+        Some(Action {
+            title: of.title.to_string(),
+            kind: QUICK_FIX,
+            of: vec![shown.json],
+            is_preferred: Some(false),
+            edit: in_file(of.path?, &of, open)?,
+        })
+    };
+    shown.iter().filter_map(one).collect()
+}
+
+/// The `WorkspaceEdit` that `of` makes in the file at `path`.
+fn in_file(path: &str, of: &Fixable, open: &[&Document]) -> Option<Value> {
+    let text = match open.iter().find(|x| x.path.as_os_str() == path) {
+        Some(document) => document.text.clone(),
+        None => std::fs::read_to_string(path).ok()?,
+    };
+    let edits = edits(of, &Lines::new(&text));
+    Some(json!({"changes": {uri::of(path.as_ref()): edits}}))
+}
+
+fn edits(of: &Fixable, lines: &Lines) -> Vec<Value> {
+    let edits = of.edits.iter();
+    let edits = edits.map(|x| json!({"range": lines.range(x.0, x.1).json(), "newText": x.2}));
+    edits.collect()
 }
 
 /// The fix of a `return` that does nothing. Its line goes when it is alone
@@ -125,20 +178,9 @@ fn offered<'r>(
     if of.edits.is_empty() {
         return None;
     }
-    let edits = |lines: &Lines| -> Vec<Value> {
-        let edits = of.edits.iter();
-        let edits = edits.map(|x| json!({"range": lines.range(x.0, x.1).json(), "newText": x.2}));
-        edits.collect()
-    };
-    let mut out = doc.fix(of.title, shown, edits(doc.lines));
+    let mut out = doc.fix(of.title, shown, edits(of, doc.lines));
     if let Some(path) = of.path {
-        let is_it = |x: &&&crate::document::Document| x.path.as_os_str() == path;
-        let text = match asked.open.iter().find(is_it) {
-            Some(document) => document.text.clone(),
-            None => std::fs::read_to_string(path).ok()?,
-        };
-        let uri = uri::of(path.as_ref());
-        out.edit = json!({"changes": {uri: edits(&Lines::new(&text))}});
+        out.edit = in_file(path, of, &asked.inputs)?;
         // It is of another package's build, or of what the program may reach.
         out.is_preferred = Some(false);
     } else if let (true, [(pos, _, to)]) = (of.renames, &*of.edits) {

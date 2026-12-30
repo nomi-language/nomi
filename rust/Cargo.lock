@@ -1311,6 +1311,7 @@ dependencies = [
  "nomi-project",
  "nomi-query",
  "nomi-syntax",
+ "nomi-text",
  "serde_json",
 ]
 

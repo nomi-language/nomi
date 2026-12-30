@@ -373,9 +373,6 @@ fn of_token(
     own: Option<&Value>,
     of_go: Option<&Value>,
 ) -> Option<&'static str> {
-    if path.ends_with(".toml") {
-        return Some("a catalog, which is no document of this server");
-    }
     if path.starts_with("_fixtures/") {
         return Some("a fixture of std's tests, which this server's std does not have");
     }

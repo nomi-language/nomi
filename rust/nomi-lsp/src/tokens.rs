@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use nomi_complete::InCatalog;
 use nomi_effects::Mark;
 use nomi_query::{tokens, Token, TokenKind};
 use nomi_syntax::ast::{AttachedTest, Node, NodeKind};
@@ -9,6 +10,7 @@ use nomi_syntax::shape::{cast, Shape, View as Field};
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
+use crate::catalogs;
 use crate::position::Lines;
 use crate::reading::At;
 
@@ -85,13 +87,7 @@ pub fn semantic_tokens(at: &At, marks: &[Mark]) -> Value {
     let (program, sources) = (&at.view.program, &at.view.sources);
     let lines = Lines::new(at.view.text(at.file));
     let tested = tested_lines(&sources[at.file].tree);
-    let mut data: Vec<u32> = Vec::new();
-    let mut before = lines.position(Pos::new(1, 1));
-    for token in tokens(program, sources, at.file) {
-        let range = lines.range(token.pos, token.pos.right(token.len));
-        let (start, end) = (range.start, range.end);
-        let name = type_of(token.kind);
-        let number = TYPES.iter().position(|x| *x == name).unwrap_or_default();
+    let modified = |token: Token| {
         let mut modifiers = 0;
         if token.kind == TokenKind::Once {
             modifiers |= READONLY;
@@ -102,6 +98,29 @@ pub fn semantic_tokens(at: &At, marks: &[Mark]) -> Value {
         if acts(&token) {
             modifiers |= EFFECT;
         }
+        (token, modifiers)
+    };
+    let all = tokens(program, sources, at.file).into_iter().map(modified);
+    encoded(&lines, all)
+}
+
+/// [`semantic_tokens`] of a catalog.
+pub fn of_catalog(asked: &InCatalog) -> Value {
+    let mut all = catalogs::tokens(asked);
+    all.sort_by_key(|x| x.pos);
+    encoded(&Lines::new(asked.text), all.into_iter().map(|x| (x, 0)))
+}
+
+/// The numbers of `tokens`, each with its modifiers, which are in the order of
+/// the text.
+fn encoded(lines: &Lines, tokens: impl Iterator<Item = (Token, u32)>) -> Value {
+    let mut data: Vec<u32> = Vec::new();
+    let mut before = lines.position(Pos::new(1, 1));
+    for (token, modifiers) in tokens {
+        let range = lines.range(token.pos, token.pos.right(token.len));
+        let (start, end) = (range.start, range.end);
+        let name = type_of(token.kind);
+        let number = TYPES.iter().position(|x| *x == name).unwrap_or_default();
         let from = match start.line == before.line {
             true => before.character,
             false => 0,
