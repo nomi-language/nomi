@@ -46,8 +46,6 @@ mod tests {
         assert_eq!(caught(|| 1).ok(), Some(1));
         let why = caught(|| -> i32 { panic!("no {}", "answer") });
         let why = why.map_err(|x| x.of("compiler"));
-        assert!(
-            matches!(why, Err(x) if x.starts_with("internal compiler error: no answer\n"))
-        );
+        assert!(matches!(why, Err(x) if x.starts_with("internal compiler error: no answer\n")));
     }
 }

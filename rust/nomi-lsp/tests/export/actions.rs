@@ -16,11 +16,13 @@ use nomi_compile::std::locale_data;
 use nomi_lsp::actions::position;
 use nomi_lsp::diagnostics::Shown;
 use nomi_lsp::document::parse;
+use nomi_lsp::inputs::Kind;
 use nomi_lsp::library::Library;
 use nomi_lsp::position::Lines;
 use nomi_lsp::uri;
 use nomi_lsp::view::View;
-use nomi_project::Settings;
+use nomi_phrase::Catalog;
+use nomi_project::{Manifest, Settings, Workspace};
 use serde_json::{json, Value};
 
 use crate::{Client, Failed, Names, Row};
@@ -41,15 +43,7 @@ pub fn ask(
         let names = &client.names;
         let at = row["at"].as_str().unwrap_or_default();
         let of_go = row["answer"].as_array().cloned().unwrap_or_default();
-        if at.contains(".toml") {
-            let why = match of_go.is_empty() {
-                true => "",
-                false => "Go has actions in a manifest and in a catalog",
-            };
-            *counts.entry((KINDS[0], why.into())).or_default() += 1;
-            continue;
-        }
-        let (start, end) = at.split_once('-').ok_or("no range in a row")?;
+        let (start, end) = at.rsplit_once('-').ok_or("no range in a row")?;
         let (path, start) = names.place_of(start);
         let range = names.range(&path, &format!("{start}-{end}"));
         let range = range.ok_or("no range in a row")?;
@@ -195,12 +189,6 @@ fn known(path: &str, text: &str, line: &str, own: &[Value], of_go: &[Value]) -> 
                 "Go writes a change of a doc example outside its comment"
             }
             "only Go has" if starts(&["Call "]) => "Go tells a function to call itself",
-            "only Go has" if starts(&["Add the "]) => {
-                "a catalog, which is no document of this server"
-            }
-            "only Go has" if starts(&["Allow", "Remove std::", "Move std::", "Write "]) => {
-                "what a manifest lets a module do, which this server does not check yet"
-            }
             "only Go has" if starts(&["Annotate "]) => {
                 "the checker does not say yet which annotation would help"
             }
@@ -262,13 +250,13 @@ impl Names {
     /// An action as the export writes it.
     fn action(&self, x: &Value) -> Value {
         let mut edits: Vec<Value> = Vec::new();
-        let files = x["edit"]["changes"].as_object();
-        let mut files: Vec<_> = files.into_iter().flatten().collect();
-        files.sort_by_key(|x| x.0);
-        for (uri, of) in files {
+        for (uri, of) in changes(x) {
             let file = self.file(uri);
+            if x["edit"]["changes"].is_null() {
+                edits.push(json!([file]));
+            }
             let text = self.text(&file);
-            let mut of: Vec<&Value> = of.as_array().into_iter().flatten().collect();
+            let mut of = of;
             of.sort_by_key(|x| position(&x["range"]["start"]));
             edits.extend(of.into_iter().map(|x| {
                 let at = text.written(&x["range"]);
@@ -284,6 +272,24 @@ impl Names {
             out["preferred"] = json!(true);
         }
         out
+    }
+}
+
+/// The edits of an action, by their file. One that makes a file edits it alone.
+fn changes(action: &Value) -> Vec<(&String, Vec<&Value>)> {
+    fn all(x: &Value) -> Vec<&Value> {
+        x.as_array().into_iter().flatten().collect()
+    }
+    let edit = &action["edit"];
+    if let Some(files) = edit["changes"].as_object() {
+        let mut files: Vec<_> = files.iter().map(|x| (x.0, all(x.1))).collect();
+        files.sort_by_key(|x| x.0);
+        return files;
+    }
+    let made = &edit["documentChanges"][1];
+    match &made["textDocument"]["uri"] {
+        Value::String(uri) => vec![(uri, all(&made["edits"]))],
+        _ => Vec::new(),
     }
 }
 
@@ -339,20 +345,34 @@ impl Applied<'_> {
             .collect()
     }
 
+    /// Whether `text` is one that the file at `path` can have.
+    fn reads(&self, path: &Path, text: &str) -> bool {
+        let settings = Settings::of_command(locale_data);
+        match Kind::of(path) {
+            Kind::Source => parse(text).errors.is_empty(),
+            Kind::Package => Manifest::parse(path, text, &settings).is_ok(),
+            Kind::Workspace => Workspace::problem(path, text, &settings).is_none(),
+            Kind::Other => Catalog::read(text).problems().is_empty(),
+        }
+    }
+
     /// What is wrong with the text that `action` leaves, or "".
     fn wrong(&self, action: &Value, before: &mut HashMap<PathBuf, Vec<String>>) -> String {
         let mut edited = Texts::new();
-        let files = action["edit"]["changes"].as_object();
-        for (uri, edits) in files.into_iter().flatten() {
+        let makes = action["edit"]["changes"].is_null();
+        for (uri, edits) in changes(action) {
             let Some(path) = uri::path(uri) else {
                 return "an edit of a file that is no file's".into();
             };
-            let Ok(text) = self.text(&Texts::new(), &path) else {
-                return "an edit of a file that is not there".into();
+            let text = match self.text(&Texts::new(), &path) {
+                Ok(_) if makes => return "a file made that is there".into(),
+                Ok(text) => text,
+                Err(_) if makes => String::new(),
+                Err(_) => return "an edit of a file that is not there".into(),
             };
             let lines = Lines::new(&text);
             let place = |x: &Value| lines.offset(lines.pos(position(x)));
-            let edits = edits.as_array().into_iter().flatten();
+            let edits = edits.into_iter();
             let mut edits: Vec<_> = edits
                 .map(|x| {
                     (
@@ -370,8 +390,7 @@ impl Applied<'_> {
             for (start, end, with) in edits.into_iter().rev() {
                 new.replace_range(start..end, with.as_str().unwrap_or_default());
             }
-            let is_source = path.extension().is_some_and(|x| x == "nomi");
-            if is_source && parse(&text).errors.is_empty() && !parse(&new).errors.is_empty() {
+            if self.reads(&path, &text) && !self.reads(&path, &new) {
                 return format!("a text that does not parse: {}", about(action));
             }
             edited.insert(path, new);

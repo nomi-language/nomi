@@ -19,6 +19,7 @@ use serde_json::{json, Value};
 
 use crate::actions;
 use crate::calls;
+use crate::catalogs;
 use crate::checker::{Change, Checker, Task, Unread, KEPT};
 use crate::completion::{self, Completions};
 use crate::definition::definition;
@@ -29,11 +30,12 @@ use crate::hover::{hover, signature_help};
 use crate::implementation::implementation;
 use crate::index::{covers, Index, Read};
 use crate::inline_values::inline_values;
-use crate::inputs::Reads;
+use crate::inputs::{self, Kind, Reads};
 use crate::lenses::lenses;
 use crate::library::Library;
 use crate::links::{self, links};
 use crate::lowering::{self, Lowerer, Lowerings};
+use crate::manifests::{self, Reaches};
 use crate::reading::{At, Reader};
 use crate::recover::caught;
 use crate::references::{highlights, references};
@@ -84,10 +86,13 @@ pub struct Server {
     index: Arc<Index>,
     views: Arc<Views>,
     lowerings: Arc<Lowerings>,
+    reaches: Arc<Reaches>,
     /// The threads that work behind the requests, once the client is there.
     workers: Option<Workers>,
     requests: Requests,
     completions: Arc<Completions>,
+    /// Whether the client takes an edit that makes a file.
+    makes_files: bool,
     /// The inlay hints that the editor wants.
     pub hints: Hints,
     /// How long a request waits for what the server has not worked out yet,
@@ -140,9 +145,11 @@ impl Server {
             index: Arc::default(),
             views: Arc::new(Views::new(KEPT)),
             lowerings: Arc::default(),
+            reaches: Arc::default(),
             workers: None,
             requests: Requests::default(),
             completions: Arc::default(),
+            makes_files: false,
             hints: Hints::default(),
             wait: WAIT,
         }
@@ -215,6 +222,10 @@ impl Server {
         self.folder = params["rootUri"].as_str().and_then(uri::path);
         self.hints.apply(&params["initializationOptions"]);
         self.completions = Arc::new(Completions::new(&params["capabilities"]));
+        let edits = &params["capabilities"]["workspace"]["workspaceEdit"];
+        let kinds = edits["resourceOperations"].as_array();
+        self.makes_files = edits["documentChanges"] == json!(true)
+            && kinds.is_some_and(|x| x.contains(&json!("create")));
         let publish = &params["capabilities"]["textDocument"]["publishDiagnostics"];
         let tokens = &params["capabilities"]["workspace"]["semanticTokens"];
         let refreshes = tokens["refreshSupport"] == json!(true);
@@ -226,13 +237,14 @@ impl Server {
             publish["relatedInformation"] == json!(true),
             self.views.clone(),
             Lowerer::new(jobs, self.lowerings.clone(), refreshes),
+            self.reaches.clone(),
             self.out.clone(),
         );
         let unread = checker.unread();
         let (tasks, of_checker) = channel();
-        let (settings, ends) = (self.settings.clone(), tasks.clone());
+        let (reaches, ends) = (self.reaches.clone(), tasks.clone());
         spawn("lowering", move || {
-            lowering::run(&settings, &of_lowerer, &ends)
+            lowering::run(&reaches, &of_lowerer, &ends)
         });
         spawn("checker", move || checker.run(&of_checker));
         let (reads, of_index) = channel();
@@ -352,29 +364,33 @@ impl Server {
         }
     }
 
-    /// Whether the document at `uri` is one of Nomi. An editor sends manifests
-    /// and catalogs too, which only a completion is about.
-    fn is_source(uri: &str) -> bool {
-        !uri.ends_with(".toml") && !uri.ends_with(".lock")
-    }
-
     fn hold(&mut self, uri: &str, text: &str, task: fn(Arc<Document>) -> Task) {
         // A text that is on no disk is known by its URI.
         let path = uri::path(uri).unwrap_or_else(|| PathBuf::from(uri));
         let document = Arc::new(Document::new(uri.to_string(), path, text.to_string()));
-        if !Server::is_source(uri) {
-            self.inputs.insert(uri.to_string(), document);
-            return;
-        }
-        self.documents.insert(uri.to_string(), document.clone());
+        let held = match Kind::of(&document.path).is_source() {
+            true => &mut self.documents,
+            false => &mut self.inputs,
+        };
+        held.insert(uri.to_string(), document.clone());
+        self.edited(&document.path);
         self.check(task(document));
     }
 
+    /// Reads the project by the text of the manifest at `path`, when it is one
+    /// that an editor has or had.
+    fn edited(&mut self, path: &Path) {
+        if Kind::of(path).is_manifest() {
+            self.settings.edited = inputs::edited(self.inputs.values());
+        }
+    }
+
     fn close(&mut self, uri: &str) {
-        self.inputs.remove(uri);
-        let Some(document) = self.documents.remove(uri) else {
+        let document = self.documents.remove(uri);
+        let Some(document) = document.or_else(|| self.inputs.remove(uri)) else {
             return;
         };
+        self.edited(&document.path);
         self.reread(document.path.clone());
         self.check(Task::Close(document));
     }
@@ -392,7 +408,7 @@ impl Server {
             let uri = x["uri"].as_str()?;
             let path = uri::path(uri)?;
             // A manifest can change what every import leads to.
-            let is_same_file = Server::is_source(uri) && x["type"] == json!(2);
+            let is_same_file = Kind::of(&path).is_source() && x["type"] == json!(2);
             Some(Change { path, is_same_file })
         });
         let changes: Vec<Change> = changes.collect();
@@ -421,11 +437,13 @@ impl Server {
             inputs: self.inputs.values().cloned().collect(),
             index: self.index.clone(),
             lowerings: self.lowerings.clone(),
+            reaches: self.reaches.clone(),
             library: self.library.clone(),
             settings: self.settings.clone(),
             hints: self.hints,
             folder: self.folder.clone(),
             completions: self.completions.clone(),
+            makes_files: self.makes_files,
         };
         let key = id.to_string();
         let canceled = Arc::new(AtomicBool::new(false));
@@ -531,15 +549,21 @@ struct Snapshot {
     inputs: Vec<Arc<Document>>,
     index: Arc<Index>,
     lowerings: Arc<Lowerings>,
+    reaches: Arc<Reaches>,
     library: Arc<Library>,
     settings: Settings,
     hints: Hints,
     folder: Option<PathBuf>,
     completions: Arc<Completions>,
+    makes_files: bool,
 }
 
 impl Snapshot {
     fn answer(&self, asked: Asked, params: &Value) -> Result<Value, Error> {
+        if let Some(input) = &self.input {
+            let answer = self.in_input(input, asked, params);
+            return Ok(answer.unwrap_or(Value::Null));
+        }
         let open: Vec<&Document> = self.open.iter().map(|x| &**x).collect();
         match asked {
             Asked::Search => {
@@ -552,9 +576,6 @@ impl Snapshot {
                 return file_rename::edits(&self.reader, &open, folder, &self.settings, moves);
             }
             Asked::CompletionItem => return Ok(self.completions.resolve(params)),
-            Asked::Completion if self.input.is_some() => {
-                return Ok(self.in_input(&params["position"]).unwrap_or(Value::Null));
-            }
             Asked::IncomingCalls | Asked::OutgoingCalls => {
                 return Ok(self.calls(asked, &params["item"]).unwrap_or(Value::Null));
             }
@@ -630,6 +651,9 @@ impl Snapshot {
                 let asked = actions::Asked {
                     reader: &self.reader,
                     open: &open,
+                    inputs: self.inputs.iter().map(|x| &**x).collect(),
+                    lowerings: &self.lowerings,
+                    makes_files: self.makes_files,
                     folder: self.folder.as_deref(),
                     range: &params["range"],
                     context: &params["context"],
@@ -672,22 +696,47 @@ impl Snapshot {
         }
     }
 
-    /// What completes in the manifest or the catalog that the request names.
-    fn in_input(&self, position: &Value) -> Option<Value> {
-        let input = self.input.as_ref()?;
+    /// The answer to a request in `input`, a manifest or a catalog.
+    fn in_input(&self, input: &Document, asked: Asked, params: &Value) -> Option<Value> {
         let view = |path: &Path| self.reader.view(path, None).or_else(|| self.alone(path));
         let reads = Reads {
             settings: &self.settings,
+            reaches: &self.reaches,
             text: &|path| self.text(path),
             view: &view,
         };
-        let items = reads.items(input, completion::place_of(input, position));
-        let found = Completion {
-            items,
-            is_incomplete: false,
-        };
-        let is_some = !found.items.is_empty();
-        is_some.then(|| self.completions.list(found, input))
+        let pos = completion::place_of(input, &params["position"]);
+        let is_manifest = Kind::of(&input.path).is_manifest();
+        let reach = || reads.reach(input);
+        match asked {
+            Asked::Completion => {
+                let items = reads.items(input, pos);
+                let is_incomplete = false;
+                let found = Completion {
+                    items,
+                    is_incomplete,
+                };
+                let is_some = !found.items.is_empty();
+                is_some.then(|| self.completions.list(found, input))
+            }
+            Asked::Hover if is_manifest => manifests::hover(input, pos, &self.settings, &reach),
+            Asked::Hover => reads.in_catalog(input, pos, &catalogs::hover),
+            Asked::References if is_manifest => manifests::references(input, pos, &reach),
+            Asked::Tokens => reads.in_catalog(input, pos, &|x| Some(tokens::of_catalog(x))),
+            Asked::CodeAction => {
+                let asked = actions::InInput {
+                    document: input,
+                    open: self.open.iter().chain(&self.inputs).map(|x| &**x).collect(),
+                    range: &params["range"],
+                    context: &params["context"],
+                };
+                match is_manifest {
+                    true => asked.in_manifest(&self.lowerings.fixes(&input.path)),
+                    false => reads.in_catalog(input, pos, &|x| asked.in_catalog(x)),
+                }
+            }
+            _ => None,
+        }
     }
 
     /// The program of the package of the file at `path` alone, for a project

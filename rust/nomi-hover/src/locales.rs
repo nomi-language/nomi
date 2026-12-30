@@ -9,7 +9,7 @@ use nomi_check::rules::keywords;
 use nomi_check::source::Locales;
 use nomi_phrase::{language_name, Text, Translation};
 use nomi_query as query;
-use nomi_syntax::ast::KeywordDecl;
+use nomi_syntax::ast::{KeywordDecl, Param};
 use nomi_syntax::shape::cast;
 
 use crate::tree::declaration;
@@ -93,14 +93,7 @@ pub(crate) fn hover(at: At) -> Option<Hover> {
     });
     let types = types.map_or(&[][..], |x| &x.params);
     let params = of.params.iter().zip(types);
-    let params = params.map(|(x, ty)| {
-        let comments = &x.comments;
-        let around = comments.before.iter().chain(&comments.trailing);
-        let lines = around.filter_map(|x| x.text.trim().strip_prefix("//"));
-        let lines = lines.map(|x: &str| x.trim_start_matches('/').trim());
-        let doc = lines.collect::<Vec<_>>().join("\n");
-        (keywords::param_of(program, &x.name, *ty), doc)
-    });
+    let params = params.map(|(x, ty)| (keywords::param_of(program, &x.name, *ty), param_doc(x)));
     let params: Vec<_> = params.collect();
     let english = Locales::default();
     let locales = at.sources.package(at.file);
@@ -117,6 +110,15 @@ pub(crate) fn hover(at: At) -> Option<Hover> {
         start: place(span.start),
         end: place(span.end),
     })
+}
+
+/// What the comments around a parameter say of it.
+pub fn param_doc(of: &Param) -> String {
+    let comments = &of.comments;
+    let around = comments.before.iter().chain(&comments.trailing);
+    let lines = around.filter_map(|x| x.text.trim().strip_prefix("//"));
+    let lines = lines.map(|x: &str| x.trim_start_matches('/').trim());
+    lines.collect::<Vec<_>>().join("\n")
 }
 
 /// Adds a text in a fence that is longer than any in it.

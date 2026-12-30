@@ -491,7 +491,10 @@ pub(crate) fn catalogs(declared: &mut Declaring<'_>, file: FileId) {
             problem.message = format!("{tag}: {}", problem.message);
             found.say_in(sources, tag, problem.span, problem);
         }
-        let strays = catalog.entries().iter().filter(|x| !names.contains(&*x.name));
+        let strays = catalog
+            .entries()
+            .iter()
+            .filter(|x| !names.contains(&*x.name));
         for x in strays {
             let what = Unworded::Stray {
                 locale: tag.clone(),

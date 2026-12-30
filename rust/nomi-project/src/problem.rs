@@ -113,17 +113,22 @@ impl Problem {
         }
     }
 
-    /// The line of the file at `path` that shows it there, and what it says
-    /// there. One of a package that an entry of the file names is at that
-    /// entry, and one that the file has nothing of is at no line.
+    /// The line of `path`, the project's own manifest or the workspace's, that
+    /// shows it there, and what it says there. One of a package that an entry
+    /// of the file leads to is at that entry.
     pub fn seen_in(&self, path: &Path, settings: &Settings) -> (Option<u32>, String) {
         let places = self.places(settings);
         let own = places.iter().position(|x| x.path == path);
-        match own {
-            Some(0) => (places[0].line, places[0].message.clone()),
-            Some(n) => (places[n].line, self.to_string()),
-            None => (None, self.to_string()),
-        }
+        let line = match (own, self) {
+            (Some(0), _) => return (places[0].line, places[0].message.clone()),
+            (Some(n), _) => places[n].line,
+            (None, Problem::Reached(x)) => x.through.as_ref().and_then(|x| {
+                let text = settings.text(path).ok()?;
+                lines::of_key(&text, &["dependencies", x])
+            }),
+            _ => None,
+        };
+        (line, self.to_string())
     }
 }
 

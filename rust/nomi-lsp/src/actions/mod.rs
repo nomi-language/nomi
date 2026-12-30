@@ -20,6 +20,7 @@ mod generate;
 mod imports;
 mod pipes;
 mod plurals;
+mod translations;
 mod variables;
 
 use std::cell::OnceCell;
@@ -28,12 +29,15 @@ use std::path::Path;
 
 use nomi_check::arena::FileId;
 use nomi_check::diagnostic::Diagnostic;
+use nomi_complete::InCatalog;
 use nomi_query::names_at;
 use nomi_syntax::ast::Node;
 use nomi_syntax::token::Pos;
 use serde_json::{json, Value};
 
+use crate::diagnostics::Carried;
 use crate::document::Document;
+use crate::lowering::Lowerings;
 use crate::position::{Lines, Position};
 use crate::reading::{At, Reader};
 use crate::view::View;
@@ -55,7 +59,13 @@ pub fn provider() -> Value {
 /// What a request comes with, besides its document.
 pub struct Asked<'r> {
     pub reader: &'r Reader,
+    /// The open files of Nomi.
     pub open: &'r [&'r Document],
+    /// The open manifests and catalogs.
+    pub inputs: Vec<&'r Document>,
+    pub lowerings: &'r Lowerings,
+    /// Whether the editor takes an edit that makes a file.
+    pub makes_files: bool,
     pub folder: Option<&'r Path>,
     pub range: &'r Value,
     /// `context`: the diagnostics there, and the kinds that are wanted.
@@ -76,10 +86,7 @@ pub fn actions(at: &At, document: &Document, asked: &Asked) -> Value {
         lines: &lines,
         is_formatted: OnceCell::new(),
     };
-    let diagnostics = asked.context["diagnostics"].as_array();
-    let shown: Vec<Shown> = { diagnostics.into_iter().flatten() }
-        .map(|x| Shown::new(x, &lines))
-        .collect();
+    let shown = Shown::all(asked.context, &lines);
     let wants = |kind: &str| is_wanted(&asked.context["only"], kind);
     let mut out = Vec::new();
     if wants(QUICK_FIX) && !shown.is_empty() {
@@ -88,6 +95,9 @@ pub fn actions(at: &At, document: &Document, asked: &Asked) -> Value {
         out.extend(fills::fills(&doc, &shown));
         out.extend(fixes::returns(&doc, &shown));
         out.extend(fixes::carried(&doc, &shown, asked));
+    }
+    if wants(QUICK_FIX) {
+        out.extend(translations::missing(&doc, &shown, asked));
     }
     let start = lines.pos(position(&asked.range["start"]));
     let end = lines.pos(position(&asked.range["end"]));
@@ -121,9 +131,47 @@ pub fn actions(at: &At, document: &Document, asked: &Asked) -> Value {
     if wants(FIX_ALL) {
         out.extend(imports::fix_all(&doc));
     }
-    match out.is_empty() {
+    answer(out)
+}
+
+fn answer(all: Vec<Action>) -> Value {
+    match all.is_empty() {
         true => Value::Null,
-        false => out.into_iter().map(Action::json).collect(),
+        false => all.into_iter().map(Action::json).collect(),
+    }
+}
+
+/// A request for the actions in a manifest or a catalog.
+pub struct InInput<'r> {
+    pub document: &'r Document,
+    pub open: Vec<&'r Document>,
+    pub range: &'r Value,
+    pub context: &'r Value,
+}
+
+impl InInput<'_> {
+    /// Those of a manifest: the `fixes` of what is shown in it.
+    pub fn in_manifest(&self, fixes: &[Carried]) -> Option<Value> {
+        let shown = Shown::all(self.context, &self.document.lines());
+        let is_wanted = is_wanted(&self.context["only"], QUICK_FIX);
+        is_wanted.then(|| answer(fixes::in_manifest(fixes, &shown, &self.open)))
+    }
+
+    /// Those of a catalog.
+    pub fn in_catalog(&self, of: &InCatalog) -> Option<Value> {
+        let lines = self.document.lines();
+        let shown = Shown::all(self.context, &lines);
+        let place = |x: &str| lines.offset(lines.pos(position(&self.range[x])));
+        let range = place("start")..place("end");
+        let catalog = translations::InCatalog::new(of, &self.document.uri, &lines);
+        let mut out = Vec::new();
+        if is_wanted(&self.context["only"], QUICK_FIX) {
+            out.extend(catalog.fixes(&range, &shown));
+        }
+        if is_wanted(&self.context["only"], REWRITE) {
+            out.extend(catalog.plurals(range.start));
+        }
+        Some(answer(out))
     }
 }
 
@@ -150,6 +198,11 @@ pub struct Shown<'r> {
 }
 
 impl<'r> Shown<'r> {
+    fn all(context: &'r Value, lines: &Lines) -> Vec<Shown<'r>> {
+        let all = context["diagnostics"].as_array().into_iter().flatten();
+        all.map(|x| Shown::new(x, lines)).collect()
+    }
+
     fn new(json: &'r Value, lines: &Lines) -> Shown<'r> {
         let message = json["message"].as_str().unwrap_or_default();
         let place = |x: &str| lines.pos(position(&json["range"][x]));

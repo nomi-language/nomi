@@ -283,11 +283,16 @@ impl Names {
             return Value::Null;
         }
         let text = answer["contents"]["value"].as_str().unwrap_or_default();
-        let root = format!("{}/", self.root.display());
-        json!({
-            "range": self.text(path).written(&answer["range"]),
-            "text": text.replace(&root, ""),
-        })
+        let root = self.root.display().to_string();
+        let text = text.replace(&format!("{root}/"), "").replace(&root, ".");
+        let repository = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+        let text = text.replace(&nomi_project::clean_path(repository), "<root>");
+        // The export leaves out the way that a program reaches an effect.
+        let lines = text.split_inclusive('\n');
+        let text: String = lines
+            .filter(|x| !x.starts_with("    reached from "))
+            .collect();
+        json!({"range": self.text(path).written(&answer["range"]), "text": text})
     }
 
     /// A place of an answer about the document at `path`, with its text.
@@ -321,9 +326,6 @@ impl Names {
     /// Why the answer to `row` of the program `id` is another than Go's.
     fn reason(&self, kind: &str, id: &str, row: &Value, own: &Value, of_go: &Value) -> String {
         let (path, at) = self.asked(row);
-        if path.ends_with(".toml") {
-            return "Go finds the uses of a name in a manifest".into();
-        }
         let shown = std::env::var("NOMI_LSP_SHOW").unwrap_or_default();
         if let Some(why) = self.known((kind, id), &path, at, own, of_go) {
             if shown.split('|').any(|x| x == why) {

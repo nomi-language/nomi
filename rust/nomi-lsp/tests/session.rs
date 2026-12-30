@@ -51,6 +51,8 @@ struct Session {
     messages: Receiver<Value>,
     /// What came while something else was waited for.
     kept: Vec<Value>,
+    /// The diagnostics that `published` took last.
+    shown: Value,
     asked: u32,
 }
 
@@ -87,6 +89,7 @@ impl Session {
             server,
             messages,
             kept: Vec::new(),
+            shown: Value::Null,
             asked: 0,
         }
     }
@@ -189,8 +192,8 @@ impl Session {
         let is_it = |x: &Value| {
             x["method"] == "textDocument/publishDiagnostics" && x["params"]["uri"] == uri
         };
-        let message = self.next(is_it);
-        let found = message["params"]["diagnostics"].as_array().unwrap();
+        self.shown = self.next(is_it)["params"]["diagnostics"].take();
+        let found = self.shown.as_array().unwrap();
         let one = |x: &Value| {
             let line = x["range"]["start"]["line"].as_u64().unwrap();
             (line, x["message"].as_str().unwrap().to_string())
@@ -904,6 +907,100 @@ fn a_catalog_and_a_place_beside() {
         &at_cart,
         &[(1, "note: the return type is declared here (cart.nomi:1:13)")],
     );
+}
+
+/// The fixes that the document at `uri` gets at the line `line` for what was
+/// taken last.
+fn fixes(session: &mut Session, uri: &str, line: u32) -> Vec<Value> {
+    let place = json!({"line": line, "character": 0});
+    let more = json!({
+        "range": {"start": place, "end": place},
+        "context": {"diagnostics": session.shown, "only": ["quickfix"]},
+    });
+    let found = session.ask_at("textDocument/codeAction", uri, (line, 0), more);
+    found.unwrap().as_array().cloned().unwrap_or_default()
+}
+
+/// A manifest that is open counts before it is saved, and says which names of
+/// its lists nothing needs.
+#[test]
+fn a_manifest_is_a_document() {
+    let manifest = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\neffects = [\"std::io\"]\n";
+    let main = "import std::io\n\nfn main()\n    io.print(\"hi\")\nend\n";
+    let folder = Folder::new("manifest", &[("nomi.toml", manifest), ("main.nomi", main)]);
+    let (at_main, at_manifest) = (folder.uri("main.nomi"), folder.uri("nomi.toml"));
+    let mut session = Session::new(&folder.0);
+    session.open(&at_main, main);
+    session.open(&at_manifest, manifest);
+    session.settles(&at_manifest, &[]);
+
+    let wrong = manifest.replace("effects.self", "effect.self");
+    session.edit(&at_manifest, &wrong);
+    session.settles(&at_manifest, &[(4, "effect")]);
+    session.settles(&at_main, &[(0, "nomi.toml:5: ")]);
+
+    let more = manifest.replace("\"std::io\"", "\"std::io\", \"std::fs\"");
+    session.edit(&at_manifest, &more);
+    session.settles(&at_main, &[]);
+    session.settles(
+        &at_manifest,
+        &[(5, "nothing in this package's own code has")],
+    );
+    let hover = session.ask_at("textDocument/hover", &at_manifest, (5, 14), json!({}));
+    let hover = hover.unwrap()["contents"]["value"].to_string();
+    assert!(hover.contains("main.nomi:4:5"), "{hover}");
+    let uses = session.ask_at("textDocument/references", &at_manifest, (5, 14), json!({}));
+    assert_eq!(uses.unwrap()[0]["uri"], at_main);
+
+    // A call that the list does not allow has the edit of the manifest.
+    let none = manifest.replace("\"std::io\"", "");
+    session.edit(&at_manifest, &none);
+    session.settles(&at_main, &[(3, "std::io")]);
+    let found = fixes(&mut session, &at_main, 3);
+    assert_eq!(
+        found[0]["title"], "Allow std::io for this package in nomi.toml",
+        "{found:?}"
+    );
+    let edits = &found[0]["edit"]["changes"][&at_manifest];
+    assert_eq!(edits[0]["newText"], "effects = [\"std::io\"]\n");
+}
+
+#[test]
+fn a_catalog_is_a_document() {
+    let cart = "/// Greets.\npub phrase greeting(name: String) `Hello, {$name}!`\n\nfn main()\n    _ = greeting(\"Anna\")\nend\n";
+    let catalog = "[greeting]\nsource = '''Hi, {$name}!'''\ntext = '''Hej, {$name}!'''\n";
+    let manifest = "[package]\nname = \"shop\"\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n";
+    let files = [
+        ("main.nomi", cart),
+        ("locales/pl/main.toml", catalog),
+        ("nomi.toml", manifest),
+    ];
+    let folder = Folder::new("catalog-open", &files);
+    let (at_cart, at_catalog) = (folder.uri("main.nomi"), folder.uri("locales/pl/main.toml"));
+    let mut session = Session::new(&folder.0);
+    session.open(&at_cart, cart);
+    session.open(&at_catalog, catalog);
+    session.settles(&at_catalog, &[(1, "older English text")]);
+    let (parameter, column) = (6, 17);
+    assert!(tokens(&mut session, &at_catalog).contains(&(1, column, 5, parameter)));
+    let hover = session.ask_at("textDocument/hover", &at_catalog, (0, 2), json!({}));
+    let hover = hover.unwrap()["contents"]["value"].to_string();
+    assert!(hover.contains("phrase greeting(name: String)") && hover.contains("Greets."));
+    let found = fixes(&mut session, &at_catalog, 1);
+    let title = "Mark the pl translation of `greeting` current";
+    assert_eq!(found[0]["title"], title, "{found:?}");
+    session.edit(&at_catalog, &catalog.replace("Hi", "Hello"));
+    session.settles(&at_catalog, &[]);
+
+    // A phrase that the catalog lacks gets an entry in it.
+    session.edit(&at_catalog, "");
+    session.settles(&at_cart, &[(1, "pl: `greeting` has no translation")]);
+    let found = fixes(&mut session, &at_cart, 1);
+    let title = "Add the pl translation of `greeting` to locales/pl/main.toml";
+    assert_eq!(found[0]["title"], title, "{found:?}");
+    let entry = catalog.replace("Hej", "Hello").replace("Hi", "Hello");
+    let edits = &found[0]["edit"]["changes"][&at_catalog];
+    assert_eq!(edits[0]["newText"], entry);
 }
 
 #[test]

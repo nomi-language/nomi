@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use crate::check::Language;
 use crate::message::{is_number, Message, Variant};
-use crate::problem::{Span, At};
+use crate::problem::{At, Span};
 use crate::selectors::{selectors, By};
 use crate::table::Param;
 

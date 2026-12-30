@@ -6,6 +6,7 @@
 //! `[dependencies]`.
 
 use std::ops::Range;
+use std::sync::Arc;
 
 use nomi_effects::lists::key;
 use nomi_effects::{std_names, Reach};
@@ -26,7 +27,7 @@ pub struct InManifest<'a> {
     pub is_workspace: bool,
     /// What the programs of the project reach, when they check. It is asked
     /// for only where an item says it.
-    pub reach: &'a dyn Fn() -> Option<Reach>,
+    pub reach: &'a dyn Fn() -> Option<Arc<Reach>>,
 }
 
 /// The items at a place, in order.

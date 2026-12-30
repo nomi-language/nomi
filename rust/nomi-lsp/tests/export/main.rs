@@ -305,6 +305,7 @@ fn run(programs: &[PathBuf], temp: &Path, library: &Arc<Library>) -> Result<Vec<
         server: Server::new(library.clone(), out),
         messages,
         library: library.clone(),
+        inputs: BTreeSet::new(),
         kept: Vec::new(),
         names: Names {
             root: root.clone(),
@@ -316,11 +317,16 @@ fn run(programs: &[PathBuf], temp: &Path, library: &Arc<Library>) -> Result<Vec<
     };
     let folder = root.join(text(&program["folder"]));
     let publish = json!({"relatedInformation": program["no_related"] != json!(true)});
+    let kinds = match program["no_create"] == json!(true) {
+        true => json!([]),
+        false => json!(["create"]),
+    };
+    let edits = json!({"documentChanges": true, "resourceOperations": kinds});
     client.ask(
         "initialize",
         json!({
             "rootUri": uri::of(&folder),
-            "capabilities": {"textDocument": {
+            "capabilities": {"workspace": {"workspaceEdit": edits}, "textDocument": {
                 "publishDiagnostics": publish,
                 "completion": {"completionItem": {"snippetSupport": program["snippets"]}},
             }},
@@ -381,6 +387,45 @@ fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
         id: text(&program["id"]),
         rows: Vec::new(),
     };
+    for row in of_go("diagnostics")? {
+        let path = row["at"].as_str().unwrap_or(&main).to_string();
+        client.open(&json!({"textDocument": {"uri": uri::of(&root.join(&path))}}));
+        let answer = client.published(&uri::of(&root.join(&path)));
+        let answer = match path.ends_with(".nomi") {
+            true => answer?,
+            // Nothing is published of an input that is in no project.
+            false => answer.unwrap_or(json!([])),
+        };
+        let own = client.names.answer("diagnostics", &path, &answer);
+        let of = |x: &Value, is_parsed: bool| {
+            let all = x.as_array().into_iter().flatten();
+            let is = |x: &&Value| x["source"] == "nomi" && x["severity"] == 1;
+            let mut out: Vec<_> = all.filter(|x| is(x) == is_parsed).cloned().collect();
+            out.sort_by_key(Value::to_string);
+            Value::Array(out)
+        };
+        for (kind, is_parsed) in [("diagnostics", true), (CHECKER, false)] {
+            let all = &own;
+            let (own, of_go) = (of(all, is_parsed), of(&row["answer"], is_parsed));
+            let why = match own == of_go {
+                true => String::new(),
+                false if is_parsed && path.ends_with(".toml") => {
+                    why_input(all, &of_go).unwrap_or_else(|| why(kind, &own, &of_go))
+                }
+                false => why(kind, &own, &of_go),
+            };
+            let name = match row["at"].as_str() {
+                Some(at) => format!("{kind} {at:?}"),
+                None => kind.to_string(),
+            };
+            out.rows.push(Row {
+                kind,
+                name,
+                why,
+                count: 1,
+            });
+        }
+    }
     for (kind, method) in REQUESTS {
         for row in of_go(kind)? {
             let path = row["at"].as_str().unwrap_or(&main).to_string();
@@ -423,38 +468,7 @@ fn rows(client: &mut Client, dir: &Path) -> Result<Ran, Failed> {
         out.rows
             .extend(drawn::ask(client, &id, (kind, method), of_go(kind)?)?);
     }
-    for row in of_go("diagnostics")? {
-        let path = row["at"].as_str().unwrap_or(&main).to_string();
-        if !path.ends_with(".nomi") {
-            continue;
-        }
-        let answer = client.published(&uri::of(&root.join(&path)))?;
-        let own = client.names.answer("diagnostics", &path, &answer);
-        let of = |x: &Value, is_parsed: bool| {
-            let all = x.as_array().into_iter().flatten();
-            let is = |x: &&Value| x["source"] == "nomi" && x["severity"] == 1;
-            let mut out: Vec<_> = all.filter(|x| is(x) == is_parsed).cloned().collect();
-            out.sort_by_key(Value::to_string);
-            Value::Array(out)
-        };
-        for (kind, is_parsed) in [("diagnostics", true), (CHECKER, false)] {
-            let (own, of_go) = (of(&own, is_parsed), of(&row["answer"], is_parsed));
-            let why = match own == of_go {
-                true => String::new(),
-                false => why(kind, &own, &of_go),
-            };
-            let name = match row["at"].as_str() {
-                Some(at) => format!("{kind} {at:?}"),
-                None => kind.to_string(),
-            };
-            out.rows.push(Row {
-                kind,
-                name,
-                why,
-                count: 1,
-            });
-        }
-    }
+    client.close();
     Ok(out)
 }
 
@@ -488,6 +502,23 @@ fn why(kind: &str, own: &Value, of_go: &Value) -> String {
         println!("{kind}\n  own {own}\n  go  {of_go}");
     }
     "another answer".to_string()
+}
+
+/// Why what is said of a manifest, `own`, is another than Go's.
+fn why_input(own: &Value, of_go: &Value) -> Option<String> {
+    let (own, of_go) = (own.as_array()?, of_go.as_array()?);
+    let is_toml = |x: &Value| text(&x["message"]).starts_with("toml: ");
+    let is_same = |x: &Value, y: &Value, field: &str| x[field] == y[field];
+    let has = |of: &Value, is_it: &dyn Fn(&Value) -> bool| {
+        own.iter().any(|x| is_same(x, of, "range") && is_it(x))
+    };
+    if of_go.iter().all(|x| is_toml(x) && has(x, &is_toml)) {
+        return Some("Go's reader of TOML has other words".into());
+    }
+    let is_said = |x: &Value| has(x, &|y| is_same(x, y, "message"));
+    { of_go.iter().all(is_said) }.then(|| {
+        "the program of a closed file does not load for it, which Go does not check".into()
+    })
 }
 
 /// What a difference in what the checker says is of. Go's is `CHECKER` too when
@@ -568,6 +599,9 @@ struct Client {
     server: Server,
     messages: Receiver<Value>,
     library: Arc<Library>,
+    /// The manifests and the catalogs that were opened for a request. Go is
+    /// asked about closed ones, which no editor does.
+    inputs: BTreeSet<String>,
     kept: Vec<Value>,
     names: Names,
 }
@@ -577,6 +611,28 @@ impl Client {
         self.server.handle(rpc::notification(method, params));
     }
 
+    /// Opens the document that `params` name, when it is a manifest or a catalog
+    /// that is closed.
+    fn open(&mut self, params: &Value) {
+        let uri = text(&params["textDocument"]["uri"]);
+        let file = self.names.file(&uri);
+        let is_closed = !self.names.open.contains_key(&file) && !self.inputs.contains(&uri);
+        if uri.ends_with(".toml") && is_closed {
+            let document = json!({"uri": uri, "text": **self.names.text(&file)});
+            self.tell("textDocument/didOpen", json!({"textDocument": document}));
+            self.inputs.insert(uri);
+            self.server.rest();
+        }
+    }
+
+    /// Closes what [`Client::open`] opened.
+    fn close(&mut self) {
+        for uri in std::mem::take(&mut self.inputs) {
+            let document = json!({"uri": uri});
+            self.tell("textDocument/didClose", json!({"textDocument": document}));
+        }
+    }
+
     fn ask(&mut self, method: &str, params: Value) -> Result<Value, Failed> {
         let answer = self.asked(method, params)?;
         answer.map_err(|error| format!("{method}: {error}").into())
@@ -584,6 +640,7 @@ impl Client {
 
     /// What the server answers, or its error.
     fn asked(&mut self, method: &str, params: Value) -> Result<Result<Value, Value>, Failed> {
+        self.open(&params);
         self.server.handle(rpc::request("asked", method, params));
         let mut said = self.next(|x| x["id"] == "asked")?;
         Ok(match said.get("error") {

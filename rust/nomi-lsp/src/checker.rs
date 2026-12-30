@@ -37,8 +37,19 @@
 //! any text ends it. What it finds is published with what the checks say, until
 //! the next lowering of the file: in between it is of the text before.
 //!
-//! What is wrong in a catalog of translations is published for the catalog,
-//! by its text on the disk.
+//! # Manifests and catalogs
+//!
+//! They are documents too ([`Kind`]), and what is said of one is put together
+//! from what each program says there (`found_in_input`): the error that keeps
+//! a project from loading, those of the texts of a catalog, and those of the
+//! lists of effects, which the lowerings find. An open manifest also has what
+//! is wrong with its own text, and the names in its lists that nothing needs.
+//! For those the thread that lowers works out what the project's programs
+//! reach.
+//!
+//! An edit of a manifest checks every program again, since it can change what
+//! any import leads to, and one of a catalog the programs that read it. Neither
+//! is a file that is checked first on its own.
 //!
 //! # A file that does not parse
 //!
@@ -56,16 +67,19 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use nomi_check::arena::FileId;
+use nomi_check::render::Report;
 use nomi_check::source::{Sources, Stop};
 use nomi_compile::load::Reading;
 use nomi_project::{files, Manifest, Settings};
 use serde_json::{json, Value};
 
-use crate::diagnostics::{self, Shown};
+use crate::diagnostics::{self, Findings, Shown};
 use crate::document::Document;
 use crate::index::{self, covers};
+use crate::inputs::{self, Kind, Placed};
 use crate::library::{module_of, Library};
-use crate::lowering::{Job, Lowered, Lowerer, Taken};
+use crate::lowering::{File, Job, Lowered, Lowerer, Taken};
+use crate::manifests::{self, Reaches};
 use crate::recover::{caught, Panic};
 use crate::rpc;
 use crate::uri;
@@ -104,6 +118,8 @@ pub enum Task {
     Ask(Ask),
     /// The end of the lowering that ran.
     Lowered(Lowered),
+    /// What the programs of the project with this manifest reach is known.
+    Reached(PathBuf),
     /// Gets something once nothing is left to check, to publish or to lower.
     Rest(Sender<()>),
     /// The server stops. The thread that lowers holds a sender too, and waits
@@ -200,8 +216,9 @@ pub struct Change {
 enum Checked {
     /// What is wrong with each file that the program reaches.
     Whole(BTreeMap<PathBuf, Vec<Value>>),
-    /// The project is not one that loads.
-    Unread(String),
+    /// The project is not one that loads, and the error in the manifest that
+    /// says why.
+    Unread(String, Option<Box<Report>>),
     Panicked(Panic),
 }
 
@@ -209,6 +226,18 @@ impl Checked {
     /// Whether the program is known to have the file at `path`.
     fn reaches(&self, path: &Path) -> bool {
         matches!(self, Checked::Whole(files) if files.contains_key(path))
+    }
+
+    /// The manifests and the catalogs that it says something of, or read.
+    fn inputs(&self) -> Vec<PathBuf> {
+        match self {
+            Checked::Whole(files) => { files.keys() }
+                .filter(|x| !Kind::of(x).is_source())
+                .cloned()
+                .collect(),
+            Checked::Unread(_, why) => why.iter().map(|x| PathBuf::from(&x.path)).collect(),
+            Checked::Panicked(_) => Vec::new(),
+        }
     }
 }
 
@@ -262,7 +291,9 @@ pub struct Checker {
     /// When the last edit has waited long enough.
     due: Instant,
     lowerer: Lowerer,
-    /// The open files to lower, in order.
+    reaches: Arc<Reaches>,
+    /// The open files to lower, in order, and the open manifests whose
+    /// programs' reach is wanted.
     unlowered: VecDeque<PathBuf>,
     /// When the last edit has waited long enough for that, and its file.
     settled: Instant,
@@ -279,6 +310,7 @@ impl Checker {
         takes_related: bool,
         views: Arc<Views>,
         lowerer: Lowerer,
+        reaches: Arc<Reaches>,
         out: Sender<Value>,
     ) -> Checker {
         Checker {
@@ -302,6 +334,7 @@ impl Checker {
             faulty: BTreeSet::new(),
             due: Instant::now(),
             lowerer,
+            reaches,
             unlowered: VecDeque::new(),
             settled: Instant::now(),
             typed: None,
@@ -351,9 +384,15 @@ impl Checker {
             self.early = None;
         }
         match &task {
-            Task::Ask(_) | Task::Closed(_) | Task::Lowered(_) | Task::Rest(_) => {}
+            Task::Ask(_)
+            | Task::Closed(_)
+            | Task::Lowered(_)
+            | Task::Reached(_)
+            | Task::Rest(_) => {}
             // A text changes only the programs with its file.
-            Task::Open(x) | Task::Edit(x) if self.has_grouped(&x.path) => {
+            Task::Open(x) | Task::Edit(x)
+                if !Kind::of(&x.path).is_manifest() && self.has_grouped(&x.path) =>
+            {
                 self.wholes.forget(&x.path);
             }
             _ => {
@@ -367,8 +406,10 @@ impl Checker {
             Task::Edit(document) => {
                 self.due = Instant::now() + DELAY;
                 self.settled = Instant::now() + SETTLED;
-                self.typed = Some(document.path.clone());
-                self.edited = Some(document.path.clone());
+                if Kind::of(&document.path).is_source() {
+                    self.typed = Some(document.path.clone());
+                    self.edited = Some(document.path.clone());
+                }
                 self.edit(document);
             }
             Task::Close(document) => {
@@ -376,13 +417,20 @@ impl Checker {
                 self.first.retain(|x| *x != document.path);
                 self.said.remove(&document.path);
                 self.unlowered.retain(|x| *x != document.path);
+                let errors = self.lowerer.errors(&document.path);
                 self.lowerer.forget(&document.path);
-                self.forget(|x| x.reaches(&document.path));
+                self.moved(&document.path);
+                let inputs = errors.into_keys().filter(|x| *x != document.path);
+                inputs.for_each(|x| self.stale(x));
                 // An open document's errors are always published.
                 self.faulty.insert(document.path.clone());
                 self.later.insert(document.path.clone());
             }
             Task::Lowered(of) => self.lowered(of),
+            Task::Reached(manifest) => {
+                self.lowerer.reached();
+                self.stale(manifest);
+            }
             Task::Rest(answer) => self.resting.push(answer),
             Task::End => {}
             Task::Closed(files) => {
@@ -391,6 +439,11 @@ impl Checker {
                     .extend(files.into_iter().filter(|x| !open.contains_key(x)));
             }
             Task::Disk(changes) => {
+                self.reaches.clear();
+                let open = self.open.keys();
+                let manifests = open.filter(|x| Kind::of(x).is_manifest());
+                let manifests: Vec<PathBuf> = manifests.cloned().collect();
+                manifests.into_iter().for_each(|x| self.stale(x));
                 for Change { path, is_same_file } in changes {
                     match is_same_file {
                         // An open document's text is the editor's.
@@ -418,9 +471,27 @@ impl Checker {
         self.later.remove(&path);
         self.faulty.remove(&path);
         self.open.insert(path.clone(), document);
-        self.forget(|x| x.reaches(&path));
+        self.moved(&path);
         self.first.retain(|x| *x != path);
-        self.first.push_front(path);
+        match Kind::of(&path).is_source() {
+            true => self.first.push_front(path),
+            // What the programs say there comes with it.
+            false => self.first.push_back(path),
+        }
+    }
+
+    /// Drops the programs that the text of the open file at `path`, which
+    /// changed, is of.
+    fn moved(&mut self, path: &Path) {
+        let kind = Kind::of(path);
+        if kind.is_manifest() {
+            self.settings.edited = inputs::edited(self.open.values());
+            self.forget(|_| true);
+            return;
+        }
+        // A catalog that no program has may be one that a file has now.
+        let is_known = kind.is_source() || self.programs.values().any(|x| x.reaches(path));
+        self.forget(|x| !is_known || x.reaches(path));
     }
 
     /// Drops the programs that `is_old` says yes to, and those that no check
@@ -430,10 +501,13 @@ impl Checker {
         let old = self.programs.iter().filter(|x| is_old(x.1));
         let old: Vec<PathBuf> = old.map(|x| x.0.clone()).collect();
         for entry in old {
-            match self.programs.remove(&entry) {
+            let old = self.programs.remove(&entry);
+            let inputs = old.as_ref().map_or(Vec::new(), Checked::inputs);
+            match old {
                 Some(Checked::Whole(files)) => files.into_keys().for_each(|x| self.stale(x)),
                 _ => self.stale(entry),
             }
+            inputs.into_iter().for_each(|x| self.stale(x));
         }
     }
 
@@ -444,8 +518,8 @@ impl Checker {
                 self.first.push_back(path);
             }
         } else if let Some(folder) = &self.folder {
-            let is_catalog = path.extension().is_some_and(|x| x == "toml");
-            if covers(folder, &path) || is_catalog && path.starts_with(folder) {
+            let is_input = !Kind::of(&path).is_source();
+            if covers(folder, &path) || is_input && path.starts_with(folder) {
                 self.later.insert(path);
             }
         }
@@ -520,15 +594,29 @@ impl Checker {
             None => {
                 // An editor shows nothing for a file it was told nothing of.
                 let was_faulty = self.faulty.remove(&path);
-                if found.is_empty() && !was_faulty {
+                if found.shown.is_empty() && !was_faulty {
                     return;
                 }
-                if !found.is_empty() {
+                if !found.shown.is_empty() {
                     self.faulty.insert(path.clone());
                 }
                 uri::of(&path)
             }
         };
+        if !Kind::of(&path).is_source() {
+            self.lowerer.fix(&path, found.fixes);
+            if document.is_some_and(|x| manifests::has_lists(&x, &self.settings))
+                && path
+                    .parent()
+                    .is_some_and(|x| self.reaches.known(x).is_none())
+                && !self.unlowered.contains(&path)
+            {
+                self.unlowered.push_back(path.clone());
+            }
+            self.publish(uri, &path, &found.shown);
+            return;
+        }
+        let found = found.shown;
         let entry = self.said.get(&path).map(|x| &x.entry);
         let checked = entry.and_then(|x| self.programs.get(x));
         if document.is_some() && matches!(checked, Some(Checked::Whole(_))) {
@@ -556,6 +644,10 @@ impl Checker {
         let Some(path) = self.unlowered.pop_front() else {
             return;
         };
+        if Kind::of(&path).is_manifest() {
+            self.lowerer.start(Job::Reach(path));
+            return;
+        }
         let stop = self.unread.at_next();
         let entry = self.said.get(&path).map(|x| x.entry.clone());
         let Some(view) = entry.and_then(|x| self.view(&x)) else {
@@ -564,12 +656,13 @@ impl Checker {
             return;
         };
         if let Some(file) = view.file(&path) {
-            self.lowerer.start(Job {
+            self.lowerer.start(Job::File(Box::new(File {
                 path,
+                settings: self.settings.clone(),
                 view,
                 file,
                 stop,
-            });
+            })));
         }
     }
 
@@ -577,7 +670,7 @@ impl Checker {
     fn lowered(&mut self, of: Lowered) {
         let path = of.path.clone();
         let uri = self.open.get(&path).map(|x| x.uri.clone());
-        let had = self.lowerer.errors(&path).to_vec();
+        let had = self.lowerer.errors(&path);
         match self.lowerer.take(of, uri.is_some()) {
             Taken::Stopped => {
                 let is_said = self.said.contains_key(&path);
@@ -592,9 +685,17 @@ impl Checker {
             }
             Taken::Same => {}
         }
-        if let (Some(uri), Some(said)) = (uri, self.said.get(&path)) {
-            if had != self.lowerer.errors(&path) {
-                self.publish(uri, &path, &said.found);
+        let has = self.lowerer.errors(&path);
+        let moved = had.keys().chain(has.keys());
+        let moved: BTreeSet<_> = moved.filter(|x| had.get(*x) != has.get(*x)).collect();
+        for of in moved {
+            if *of != path {
+                self.stale(of.clone());
+                continue;
+            }
+            self.lowerer.fix(&path, self.lowerer.own(&path).fixes);
+            if let (Some(uri), Some(said)) = (&uri, self.said.get(&path)) {
+                self.publish(uri.clone(), &path, &said.found);
             }
         }
     }
@@ -620,7 +721,7 @@ impl Checker {
     /// Publishes `found`, what a check says of the file at `path`, with what
     /// its last lowering says.
     fn publish(&self, uri: String, path: &Path, found: &[Value]) {
-        let found = [found, self.lowerer.errors(path)].concat();
+        let found = [found, &self.lowerer.own(path).shown].concat();
         let params = json!({"uri": uri, "diagnostics": found});
         let message = rpc::notification("textDocument/publishDiagnostics", params);
         // Nothing reads it once the server has stopped.
@@ -656,7 +757,52 @@ impl Checker {
 
     /// What is wrong with the file at `path`, or None when a program was
     /// checked first.
-    fn found(&mut self, path: &Path, document: Option<&Document>) -> Option<Vec<Value>> {
+    fn found(&mut self, path: &Path, document: Option<&Document>) -> Option<Findings> {
+        match Kind::of(path).is_source() {
+            true => self.found_in_source(path, document).map(Findings::of),
+            false => self.found_in_input(path, document),
+        }
+    }
+
+    /// What is wrong with the manifest or the catalog at `path`.
+    fn found_in_input(&mut self, path: &Path, document: Option<&Document>) -> Option<Findings> {
+        let mut out = Findings::default();
+        let Ok(text) = self.text(path) else {
+            return Some(out);
+        };
+        if !Kind::of(path).is_manifest() {
+            let placed = Placed::of(path, &self.settings);
+            let placed = placed.filter(|x| self.text(&x.source).is_ok());
+            if let Some(placed) = placed {
+                self.program_of(&placed.source)?;
+            }
+        }
+        for checked in self.programs.values() {
+            match checked {
+                Checked::Whole(files) => out
+                    .shown
+                    .extend(files.get(path).into_iter().flatten().cloned()),
+                Checked::Unread(_, Some(x)) if Path::new(&x.path) == path => {
+                    let shown = diagnostics::of_unread(&text, x, self.takes_related);
+                    out.shown.push(shown);
+                }
+                _ => {}
+            }
+        }
+        out.add(self.lowerer.in_manifest(path));
+        if let Some(document) = document.filter(|x| Kind::of(&x.path).is_manifest()) {
+            out.shown
+                .extend(manifests::problem(document, &self.settings));
+            let reach = path.parent().and_then(|x| self.reaches.known(x)).flatten();
+            if let Some(reach) = reach.filter(|_| Kind::of(path) == Kind::Package) {
+                out.add(manifests::unused(document, &reach, &self.settings));
+            }
+        }
+        out.sort();
+        Some(out)
+    }
+
+    fn found_in_source(&mut self, path: &Path, document: Option<&Document>) -> Option<Vec<Value>> {
         if let Some(document) = document {
             if let Some(module) = module_of(path) {
                 let is_own = self.library.text(&module) == Some(&document.text);
@@ -672,7 +818,7 @@ impl Checker {
         let parsed = |x: &Document| diagnostics::of_parser(&x.text, &x.parsed().errors);
         Some(match (self.programs.get(&entry), document) {
             (Some(Checked::Panicked(why)), _) => vec![diagnostics::of_panic(why)],
-            (Some(Checked::Unread(why)), Some(x)) => {
+            (Some(Checked::Unread(why, _)), Some(x)) => {
                 let mut found = parsed(x);
                 found.push(diagnostics::of_project(&x.text, why));
                 found
@@ -690,18 +836,15 @@ impl Checker {
                 }
                 found
             }
-            // A project that does not load is said of what is open, and no
-            // program reads a manifest.
-            (Some(Checked::Unread(_)) | None, _) => Vec::new(),
+            // A project that does not load is said of what is open.
+            (Some(Checked::Unread(..)) | None, _) => Vec::new(),
         })
     }
 
     /// The entry of the program that the file at `path` is checked in, or None
     /// when one was checked first or its check was stopped.
     fn program_of(&mut self, path: &Path) -> Option<PathBuf> {
-        // A file that is no source is in the package that one beside it is in.
-        let beside = path.with_extension("nomi");
-        let root = files::root_of(&beside, self.folder.as_deref());
+        let root = files::root_of(path, self.folder.as_deref());
         let manifest = Manifest::load(&root, &self.settings).ok().flatten();
         let listed = manifest.map_or(Vec::new(), |x| x.entries(&root));
         let listed = listed.iter().map(|x| x.strip_suffix(".nomi").unwrap_or(x));
@@ -714,10 +857,11 @@ impl Checker {
             let checked = self.checked(&entry)?;
             if is_new {
                 // A file it reaches was in another program until now.
-                if let Checked::Whole(files) = checked {
-                    let files: Vec<PathBuf> = files.keys().cloned().collect();
-                    files.into_iter().for_each(|x| self.stale(x));
-                }
+                let files = match checked {
+                    Checked::Whole(files) => files.keys().cloned().collect(),
+                    other => other.inputs(),
+                };
+                files.into_iter().for_each(|x| self.stale(x));
                 return None;
             }
             if checked.reaches(path) {
@@ -725,7 +869,8 @@ impl Checker {
             }
         }
         if path.extension().is_some_and(|x| x == "nomi") && !self.programs.contains_key(path) {
-            self.checked(path);
+            let inputs = self.checked(path)?.inputs();
+            inputs.into_iter().for_each(|x| self.stale(x));
             return None;
         }
         Some(path.to_path_buf())
@@ -839,7 +984,7 @@ impl Checker {
         let before = self.views.get(entry).or_else(|| self.views.last());
         let view = match self.read(&[entry.to_path_buf()], None, before.as_deref()) {
             Ok(view) => Arc::new(view),
-            Err(Unchecked::Unread(why)) => return Some(Checked::Unread(why)),
+            Err(Unchecked::Unread(why, x)) => return Some(Checked::Unread(why, x)),
             Err(Unchecked::Stopped) => return None,
         };
         let shown = self.shown(&view, None);
@@ -888,9 +1033,14 @@ pub fn catalogs<'s>(
     let locales = package.map(|x| &x.locales);
     let listed = locales.into_iter().flat_map(|x| &x.listed);
     let listed = listed.filter(move |x| sources.catalog_text(file, &x.tag).is_some());
+    let root = root_of(sources, file, path);
+    listed.map(move |x| (&*x.tag, root.join(sources.catalog_path(file, &x.tag))))
+}
+
+/// The directory of the package of `file`, which is at `path`.
+pub fn root_of(sources: &Sources, file: FileId, path: &Path) -> PathBuf {
     let module = sources[file].module.strip_prefix(&*sources[file].package);
     let module = module.unwrap_or(&sources[file].module);
     let depth = module.trim_start_matches('/').split('/').count();
-    let root = path.ancestors().nth(depth).unwrap_or(path).to_path_buf();
-    listed.map(move |x| (&*x.tag, root.join(sources.catalog_path(file, &x.tag))))
+    path.ancestors().nth(depth).unwrap_or(path).to_path_buf()
 }

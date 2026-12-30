@@ -66,14 +66,19 @@ impl<'a> InCatalog<'a> {
         out
     }
 
-    /// The cases that the phrases of the locale's catalogs ask for, and the
-    /// nominative first.
+    /// The cases of the language that the phrases of the locale's catalogs ask
+    /// for, each once and the nominative first.
     pub fn asked_cases(&self) -> Vec<String> {
         let mut out = vec!["nominative".to_string()];
+        let language = Language::of(self.data, self.locale);
         for text in self.all {
             let catalog = Catalog::read(text);
             let texts = catalog.entries().iter().filter_map(|x| x.text.as_ref());
-            out.extend(texts.flat_map(|x| asked_cases(&x.text)));
+            for case in texts.flat_map(|x| asked_cases(&x.text)) {
+                if language.has_case(&case) && !out.contains(&case) {
+                    out.push(case);
+                }
+            }
         }
         out
     }

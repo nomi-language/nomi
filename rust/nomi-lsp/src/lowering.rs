@@ -9,8 +9,14 @@
 //! A hover and the colors of a file read what is there and wait for nothing.
 //! What a lowering said of a file counts while the file has the text that it
 //! read, so between an edit and the next lowering they say no effects.
+//!
+//! An error can be in the manifest of the project too, in its lists of effects.
+//! It is kept with those of the file, by where it is ([`Lowerer::in_manifest`]),
+//! and goes with them. The thread also works out what a project's programs
+//! reach ([`Reaches`](crate::manifests::Reaches)), which the lists of an open
+//! manifest are held to.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -23,21 +29,31 @@ use nomi_project::Settings;
 use serde_json::Value;
 
 use crate::checker::Task;
-use crate::diagnostics;
+use crate::diagnostics::{self, Carried, Findings};
+use crate::inputs::Kind;
+use crate::manifests::Reaches;
 use crate::reading::At;
 use crate::recover::caught;
 use crate::view::View;
 
+/// What the thread does next.
+pub enum Job {
+    File(Box<File>),
+    /// Works out what the programs of the project with this manifest reach.
+    Reach(PathBuf),
+}
+
 /// An open file to lower.
-pub struct Job {
+pub struct File {
     pub path: PathBuf,
+    pub settings: Settings,
     /// The program that it is checked in.
     pub view: Arc<View>,
     pub file: FileId,
     pub stop: Stop,
 }
 
-/// What came of a [`Job`].
+/// What came of a [`File`].
 pub struct Lowered {
     pub path: PathBuf,
     /// Nothing when it was stopped.
@@ -46,9 +62,12 @@ pub struct Lowered {
 
 #[derive(Default)]
 struct Found {
-    errors: Vec<Value>,
+    findings: Errors,
     said: Said,
 }
+
+/// What a lowering finds, by the file that it is shown in.
+pub type Errors = BTreeMap<PathBuf, Findings>;
 
 /// What a lowering said of the effects, by the file.
 #[derive(Default)]
@@ -68,11 +87,27 @@ impl Said {
 
 /// What the last lowering of each open file said, for the requests.
 #[derive(Default)]
-pub struct Lowerings(Mutex<HashMap<PathBuf, Said>>);
+pub struct Lowerings {
+    said: Mutex<HashMap<PathBuf, Said>>,
+    /// The fixes that are not in what a check holds, by the file that they are
+    /// shown in.
+    fixes: Mutex<HashMap<PathBuf, Vec<Carried>>>,
+}
 
 impl Lowerings {
     fn held(&self) -> MutexGuard<'_, HashMap<PathBuf, Said>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.said.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Keeps `fixes` as those of what is shown in the file at `path`.
+    pub fn fix(&self, path: &Path, fixes: Vec<Carried>) {
+        let mut held = self.fixes.lock().unwrap_or_else(PoisonError::into_inner);
+        held.insert(path.to_path_buf(), fixes);
+    }
+
+    pub fn fixes(&self, path: &Path) -> Vec<Carried> {
+        let held = self.fixes.lock().unwrap_or_else(PoisonError::into_inner);
+        held.get(path).cloned().unwrap_or_default()
     }
 
     /// What is known of the effects in the file of `at`: what its own lowering
@@ -108,7 +143,7 @@ pub struct Lowerer {
     refreshes: bool,
     is_busy: bool,
     /// The errors that the last lowering of each open file found.
-    errors: HashMap<PathBuf, Vec<Value>>,
+    errors: BTreeMap<PathBuf, Errors>,
 }
 
 impl Lowerer {
@@ -118,7 +153,7 @@ impl Lowerer {
             lowerings,
             refreshes,
             is_busy: false,
-            errors: HashMap::new(),
+            errors: BTreeMap::new(),
         }
     }
 
@@ -130,8 +165,28 @@ impl Lowerer {
         self.is_busy = self.jobs.send(job).is_ok();
     }
 
-    pub fn errors(&self, path: &Path) -> &[Value] {
-        self.errors.get(path).map_or(&[], |x| x)
+    /// What the lowering of the file at `path` found, in whichever file.
+    pub fn errors(&self, path: &Path) -> Errors {
+        self.errors.get(path).cloned().unwrap_or_default()
+    }
+
+    /// What it found in the file itself.
+    pub fn own(&self, path: &Path) -> Findings {
+        let of = self.errors.get(path).and_then(|x| x.get(path));
+        of.cloned().unwrap_or_default()
+    }
+
+    /// What the lowerings of the open files found in the manifest at `path`.
+    pub fn in_manifest(&self, path: &Path) -> Findings {
+        let mut out = Findings::default();
+        let its = self.errors.values().filter_map(|x| x.get(path));
+        its.for_each(|x| out.add(x.clone()));
+        out
+    }
+
+    /// Keeps the fixes of what is shown in the file at `path`.
+    pub fn fix(&self, path: &Path, fixes: Vec<Carried>) {
+        self.lowerings.fix(path, fixes);
     }
 
     /// Drops what is known of a file that is closed.
@@ -140,14 +195,19 @@ impl Lowerer {
         self.lowerings.held().remove(path);
     }
 
+    /// Takes the end of a [`Job::Reach`].
+    pub fn reached(&mut self) {
+        self.is_busy = false;
+    }
+
     /// Takes what came of the job that ran. Nothing of a file that is not open
     /// is kept.
     pub fn take(&mut self, of: Lowered, is_open: bool) -> Taken {
         self.is_busy = false;
-        let Some(Found { errors, said }) = of.found.filter(|_| is_open) else {
+        let Some(Found { findings, said }) = of.found.filter(|_| is_open) else {
             return Taken::Stopped;
         };
-        self.errors.insert(of.path.clone(), errors);
+        self.errors.insert(of.path.clone(), findings);
         let mut held = self.lowerings.held();
         let is_same = held.get(&of.path).is_some_and(|x| x.is_as(&said));
         held.insert(of.path, said);
@@ -159,38 +219,49 @@ impl Lowerer {
 }
 
 /// Lowers what `jobs` say, until the server stops.
-pub fn run(settings: &Settings, jobs: &Receiver<Job>, ends: &Sender<Task>) {
+pub fn run(reaches: &Reaches, jobs: &Receiver<Job>, ends: &Sender<Task>) {
     for job in jobs {
-        let found = caught(|| lowered(&job, settings));
-        let found = found.unwrap_or_else(|why| Found {
-            errors: vec![diagnostics::of_panic(&why)],
-            said: Said::default(),
-        });
-        let is_stopped = (job.stop)();
-        let end = Lowered {
-            path: job.path,
-            found: (!is_stopped).then_some(found),
+        let end = match job {
+            Job::File(file) => {
+                let found = caught(|| lowered(&file));
+                let failed = |why| Found::failed(&file, diagnostics::of_panic(&why));
+                let found = found.unwrap_or_else(failed);
+                let is_stopped = (file.stop)();
+                Task::Lowered(Lowered {
+                    path: file.path,
+                    found: (!is_stopped).then_some(found),
+                })
+            }
+            Job::Reach(manifest) => {
+                manifest.parent().map(|x| reaches.of(x));
+                Task::Reached(manifest)
+            }
         };
-        if ends.send(Task::Lowered(end)).is_err() {
+        if ends.send(end).is_err() {
             return;
         }
     }
 }
 
+impl Found {
+    fn failed(of: &File, why: Value) -> Found {
+        let findings = Findings::of(vec![why]);
+        Found {
+            findings: BTreeMap::from([(of.path.clone(), findings)]),
+            said: Said::default(),
+        }
+    }
+}
+
 /// A program that cannot be lowered for what is wrong with it says nothing.
-fn lowered(job: &Job, settings: &Settings) -> Found {
-    let view = &job.view;
+fn lowered(job: &File) -> Found {
+    let (view, settings) = (&job.view, &job.settings);
     let loaded = view.starting_in(job.file, job.stop.clone());
     let found = caught(|| effects::lowered(&loaded, view.program.clone(), settings.clone()));
     let found = match found {
         Ok(Some(found)) => found,
         Ok(None) => return Found::default(),
-        Err(why) => {
-            return Found {
-                errors: vec![diagnostics::of_compiler_panic(&why)],
-                said: Said::default(),
-            }
-        }
+        Err(why) => return Found::failed(job, diagnostics::of_compiler_panic(&why)),
     };
     let mut said = Said::default();
     for mark in found.marks {
@@ -201,6 +272,15 @@ fn lowered(job: &Job, settings: &Settings) -> Found {
         let new = || (view.sources.shared(file), Vec::new());
         said.0.entry(path).or_insert_with(new).1.push(mark);
     }
-    let errors = diagnostics::of_lowering(view, job.file, &found.reports);
-    Found { errors, said }
+    let own = diagnostics::of_lowering(view, job.file, &found.reports);
+    let mut findings = BTreeMap::from([(job.path.clone(), own)]);
+    for x in &found.reports {
+        let path = PathBuf::from(&x.path);
+        if Kind::of(&path).is_manifest() {
+            let text = settings.text(&path).unwrap_or_default();
+            let of = findings.entry(path).or_default();
+            of.add(diagnostics::in_manifest(&text, x));
+        }
+    }
+    Found { findings, said }
 }

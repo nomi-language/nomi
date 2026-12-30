@@ -11,9 +11,10 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use nomi_check::arena::FileId;
 use nomi_check::render::{self, Report};
 use nomi_check::source::{
-    Entry, EntryKind, Folder, Imports, Locale, Locales, Package, Sources, Stamp,
+    Entry, EntryKind, Folder, Imports, Locale, Locales, Need, Package, Sources, Stamp,
 };
 pub use nomi_project::files::shown;
+use nomi_project::manifest::Requirement;
 use nomi_project::{files, Manifest, Problem, Project, Settings, Target};
 use nomi_syntax::ast::{ImportStmt, Node, NodeKind};
 use nomi_syntax::diagnostic::ParseError;
@@ -584,8 +585,24 @@ fn describe_package(
         name: manifest.map_or("", |x| &x.name).into(),
         locales,
         files: Some(Arc::new(Disk(root.clone()))),
+        needs: { manifest.iter() }
+            .flat_map(|x| x.dependencies.iter().map(need))
+            .collect(),
     };
     sources.describe(package, of);
+}
+
+/// What an entry of `[dependencies]` names, and where it is from.
+fn need(of: &Requirement) -> (Box<str>, Need) {
+    let (from, version) = match &*of.dir {
+        "" => (of.id.to_string(), &*of.version),
+        dir => (dir.to_string(), ""),
+    };
+    let need = Need {
+        from: from.into(),
+        version: version.into(),
+    };
+    ((&*of.name).into(), need)
 }
 
 /// The locales that the checker reads a package's phrases in.

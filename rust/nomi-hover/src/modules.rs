@@ -4,7 +4,7 @@
 use nomi_check::arena::{DeclId, FileId};
 use nomi_check::made::Given;
 use nomi_check::program::{Means, Program, Target};
-use nomi_check::source::{Source, Sources};
+use nomi_check::source::{Need, Source, Sources};
 use nomi_query::{self as query, Named};
 use nomi_syntax::ast::{EmbedDecl, ImportBlock, ImportStmt, Node, NodeKind, Visibility};
 use nomi_syntax::shape::{cast, Shape, View};
@@ -230,11 +230,23 @@ fn import_of(source: &Source, node: nomi_syntax::ast::NodeId) -> Option<&ImportS
 /// That the first name of `path` is a package's, or None when it is not.
 fn package(at: At, path: &[&str]) -> Option<String> {
     let of = at.sources.package_named(at.file, path)?;
-    let line = format!("package `{}`", path.first()?);
+    let name = *path.first()?;
+    let line = format!("package `{name}`");
+    let own = at.sources.package(at.file);
+    let need = own.and_then(|x| x.needs.get(name));
     Some(match of {
         "std" => line + ", the standard library",
         _ if *of == *at.sources[at.file].package => line + ", the package this file is in",
-        _ => line,
+        _ => match need {
+            None => line,
+            Some(Need { from, version }) => {
+                let version = match &**version {
+                    "" => String::new(),
+                    x => format!(" at `{x}`"),
+                };
+                format!("{line}, from `{from}`{version} (nomi.toml)")
+            }
+        },
     })
 }
 
