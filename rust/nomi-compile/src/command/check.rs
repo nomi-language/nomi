@@ -5,6 +5,10 @@
 //! A program that the checker has no error in is lowered too, and each
 //! function that the image would be without is an error at its declaration.
 //! Such an error is one of nomi-rs, so when there is no other the status is 3.
+//!
+//! The programs are checked on several threads ([`super::ahead`]) and told of
+//! in order. Nothing of them runs, so none can change what another is read
+//! from.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -15,6 +19,7 @@ use nomi_syntax::token::Pos;
 use nomi_text::quote::quote;
 use nomi_vm::{write_standard, Json};
 
+use super::ahead::ahead;
 use super::files::{self, shown, Checks};
 use super::program::{checked, read, read_std, warn, For, Missing, Unmade};
 use super::{is_flag, say, takes_all_calls, unknown_flag, Ended, Standard, Words, ALL_CALLS};
@@ -87,8 +92,9 @@ pub fn check(args: &[String]) -> Ended {
         return Ok(0);
     }
     let mut failed = Failed::default();
-    for file in &of.programs {
-        match one(file, hints, &mut |all| warn(&all)) {
+    each(&of, hints, |file, warnings, ended| {
+        warnings.iter().for_each(|all| warn(all));
+        match ended {
             Ok(()) => say(Standard::Output, &format!("ok {}", shown(file))),
             Err(why) if of.is_file && !matches!(why.said, Unmade::Errors(_)) => {
                 failed.add(file, &why);
@@ -96,7 +102,7 @@ pub fn check(args: &[String]) -> Ended {
             }
             Err(why) => failed.say(file, &why, of.is_file),
         }
-    }
+    })?;
     for (helper, by) in failed.none_of(&of) {
         let by = by.file_name().unwrap_or_default().to_string_lossy();
         let line = format!("ok {} (through {by})", shown(helper));
@@ -119,10 +125,30 @@ impl From<Unmade> for Refusal {
     }
 }
 
+/// What a program warns of: what a run says too, and then, of one that passes,
+/// the rest.
+type Warnings = Vec<Vec<Report>>;
+
+/// Checks each program of `of`, and gives `take` what came of it, in order.
+fn each(
+    of: &Checks,
+    hints: bool,
+    mut take: impl FnMut(&Path, Warnings, Result<(), Refusal>),
+) -> Result<(), String> {
+    let make = |file: &PathBuf| {
+        let mut warnings = Warnings::new();
+        let ended = one(file, hints, &mut warnings);
+        (warnings, ended)
+    };
+    let took = ahead(&of.programs, make, |file, (warnings, ended)| {
+        take(file, warnings, ended);
+        true
+    });
+    took.map_err(|why| format!("nomi check: {why}"))
+}
+
 /// Checks the program that starts in `file`, or the module of std that it is.
-/// `warn` is given what it warns of: what a run says too, and then, of a
-/// program that passes, the rest.
-fn one(file: &Path, hints: bool, warn: &mut dyn FnMut(Vec<Report>)) -> Result<(), Refusal> {
+fn one(file: &Path, hints: bool, warnings: &mut Warnings) -> Result<(), Refusal> {
     let std = files::module_at(file);
     let loaded = match &std {
         Some(module) => read_std(module)?,
@@ -142,14 +168,14 @@ fn one(file: &Path, hints: bool, warn: &mut dyn FnMut(Vec<Report>)) -> Result<()
         }
         Some(_) => {}
         None => {
-            warn(checked.warnings(Diagnostic::is_of_a_run));
+            warnings.push(checked.warnings(Diagnostic::is_of_a_run));
             let is_said = |x: &Diagnostic| hints || x.problem.severity() != Severity::Hint;
             advice = checked.warnings(|x| !x.is_of_a_run() && is_said(x));
         }
     }
     let (_, missing) = checked.image(&|x| shown(x), For::Check)?;
     refuse(missing)?;
-    warn(advice);
+    warnings.push(advice);
     Ok(())
 }
 
@@ -253,14 +279,13 @@ fn in_records(path: &str, found: Result<Checks, Unmade>, hints: bool) -> Ended {
         }
     };
     let mut failed = Failed::default();
-    for file in &of.programs {
-        let ended = one(file, hints, &mut |all| {
-            all.iter().for_each(|x| records.diagnostic(x))
-        });
+    each(&of, hints, |file, warnings, ended| {
+        let warnings = warnings.iter().flatten();
+        warnings.for_each(|x| records.diagnostic(x));
         let why = ended.err();
         why.iter().for_each(|x| failed.add(file, x));
         records.file(file, why.as_ref().map(|x| &x.said));
-    }
+    })?;
     for (helper, by) in failed.none_of(&of) {
         records.files += 1;
         record(vec![
