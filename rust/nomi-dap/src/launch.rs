@@ -179,7 +179,8 @@ pub fn launch(std: &Sources, config: &Config) -> Result<Launched, String> {
     };
     let mut made = lower(&loaded.sources, program, setting).map_err(said)?;
     made.carry(locales_of(loaded.manifest.as_deref()));
-    let program = Program::load(&made.bytes()?).map_err(|halt| {
+    let region = made.region()?;
+    let program = Program::of(made.image, &region).map_err(|halt| {
         let (_, why) = nomi_vm::Outcome::from(halt).end();
         why.unwrap_or_default()
     })?;

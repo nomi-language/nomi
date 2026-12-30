@@ -39,10 +39,9 @@ impl<'i> Linked<'i> {
     /// which name none of the others.
     pub fn of_first(image: &'i Image, count: usize) -> Linked<'i> {
         let is_there = |x: &FuncId| (x.0 as usize) < count;
-        let text = image.strings.iter().map(|x| String::from_utf8_lossy(x));
         let mut out = Linked {
             image,
-            text: text.collect(),
+            text: image.texts().collect(),
             tests: HashMap::new(),
             own: HashMap::new(),
             others: HashMap::new(),

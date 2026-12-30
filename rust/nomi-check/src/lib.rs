@@ -235,7 +235,9 @@
 //!
 //! Std's bodies and rules are four fifths of a check of all of std and a small
 //! program, and a run reaches few of them. [`check_to_lower`] leaves the bodies
-//! of the files it is not asked for, and says nothing of them. [`Bodies`] checks
+//! of the files that its caller does not pick, and says nothing of them. The
+//! pick comes once the names are known, so it can follow what a file imports, as
+//! the tests of a file of std need. [`Bodies`] checks
 //! one of them when what lowers the program first asks for it: a function, a
 //! `once`, or a type's defaults and rule. The checker asks too, for each
 //! function that a program with a `boot` may run, since that one can call the
@@ -261,8 +263,9 @@
 //! | Std's scopes and declarations | 34 | |
 //! | The program's check, from a copy of std's | 3 | 3 |
 //! | The builder's tables, and the image | 11 | 11 |
-//! | Encoding the image and loading it | 8 | 8 |
-//! | All of it | 87 | 19 |
+//! | Linking the image | 1 | 1 |
+//!
+//! All of the command takes 69, of a later run at a load of 10.
 //!
 //! Checking std's bodies and rules as well takes 300 more.
 
@@ -328,16 +331,19 @@ pub fn check_bodies_of(
     sources: &source::Sources,
     wanted: impl Fn(arena::FileId) -> bool,
 ) -> program::Program {
-    stages(sources, wanted, false)
+    let files = |_: &program::Program| sources.ids().filter(|&x| wanted(x)).collect();
+    stages(sources, files, false)
 }
 
-/// [`check_bodies_of`], where a body of another file is checked when something
-/// asks [`Bodies`] for it, or when it may read a field of the application.
+/// [`check_bodies_of`] the files that `whole` picks, in the order of their ids,
+/// from what is known of the names of each file. A body of another file is
+/// checked when something asks [`Bodies`] for it, or when it may read a field of
+/// the application.
 pub fn check_to_lower(
     sources: &source::Sources,
-    wanted: impl Fn(arena::FileId) -> bool,
+    whole: impl FnOnce(&program::Program) -> Vec<arena::FileId>,
 ) -> program::Program {
-    stages(sources, wanted, true)
+    stages(sources, whole, true)
 }
 
 /// The bodies that [`check_to_lower`] left, each checked when it is first
@@ -362,7 +368,7 @@ impl<'a> Bodies<'a> {
 
 fn stages(
     sources: &source::Sources,
-    wanted: impl Fn(arena::FileId) -> bool,
+    whole: impl FnOnce(&program::Program) -> Vec<arena::FileId>,
     leaves: bool,
 ) -> program::Program {
     let checked = sources.checked.as_deref().cloned();
@@ -375,7 +381,7 @@ fn stages(
     coherence::run(&mut declared);
     made::run(&mut declared);
     rules::derives::derives(&mut declared);
-    let files: Vec<arena::FileId> = sources.ids().filter(|&x| wanted(x)).collect();
+    let files = whole(&declared.program);
     let bodies = declared.program.diagnostics.len();
     rules::apps::apps(&mut declared);
     let ran = body::run(&mut declared, &files);
@@ -383,7 +389,8 @@ fn stages(
         return declared.leave();
     }
     if leaves {
-        body::leave(&mut declared, sources.ids().filter(|&x| !wanted(x)));
+        let others = sources.ids().filter(|x| !files.contains(x));
+        body::leave(&mut declared, others);
     }
     let mut found = Found {
         whole: declared.program.diagnostics.split_off(bodies),

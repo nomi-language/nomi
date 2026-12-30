@@ -118,7 +118,7 @@ pub fn compile(sources: &Sources, setting: Setting) -> Result<Compiled, Refused>
 
 /// The checker's tables of a program that has no error.
 pub fn check(sources: &Sources, names: &BTreeMap<FileId, String>) -> Result<Program, Refused> {
-    let program = nomi_check::check_to_lower(sources, |x| world::is_whole(sources, x));
+    let program = nomi_check::check_to_lower(sources, |x| world::own_files(sources, x));
     if program.diagnostics.is_empty() {
         return Ok(program);
     }
@@ -190,6 +190,13 @@ impl Compiled {
     /// The image, with the files it carries after its code.
     pub fn bytes(&self) -> Result<Vec<u8>, String> {
         let mut out = nomi_image::encode(&self.image);
+        out.extend(self.region()?);
+        Ok(out)
+    }
+
+    /// What the files that it carries hold, one after another.
+    pub fn region(&self) -> Result<Vec<u8>, String> {
+        let mut out = Vec::new();
         for file in &self.files {
             let path = Path::new(&*file.source);
             let held = ::std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;

@@ -31,7 +31,7 @@ use nomi_text::quote::quote;
 use crate::command::{on_its_own_stack, shown};
 use crate::entries::misplaced;
 use crate::load::{held, Held, Loaded};
-use crate::world::is_whole;
+use crate::world::own_files;
 use crate::{lower, Refused, Setting};
 
 /// Gives the programs that this process runs the compiler.
@@ -321,7 +321,7 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         Err(why) => return errors(format!("line 1, col 1: {why}")),
     };
     let sources = &loaded.sources;
-    let program = nomi_check::check_to_lower(sources, |x| is_whole(sources, x));
+    let program = nomi_check::check_to_lower(sources, |x| own_files(sources, x));
     let refused = |why: &str| {
         Halt::unsupported(format!(
             "compiler.run: the VM's front end refused a source the shared front end accepted: {why}"
@@ -368,8 +368,8 @@ fn image(root: &str, source: String) -> Result<Made, Halt> {
         )),
     })?;
     made.carry(crate::std::locales_of(loaded.manifest.as_deref()));
-    let bytes = made.bytes().map_err(|why| refused(&why))?;
-    nomi_vm::Program::load(&bytes).map(|x| Made::Program(Arc::new(x)))
+    let region = made.region().map_err(|why| refused(&why))?;
+    nomi_vm::Program::of(made.image, &region).map(|x| Made::Program(Arc::new(x)))
 }
 
 fn in_line(x: &Found, program: &Program) -> String {

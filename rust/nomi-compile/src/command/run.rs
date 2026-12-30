@@ -123,13 +123,14 @@ fn run_in(entry: &Path, host: Host) -> Ended {
     let main = checked.loaded.require_main("run");
     main.map_err(|why| format!("nomi run: {why}"))?;
     let image = match checked.image(&|x| shown(x), For::Run) {
-        Ok((image, _)) => image.bytes()?,
+        Ok((image, _)) => image,
         Err(why) => return failed(why),
     };
-    let outcome = match Program::load(&image) {
+    let region = image.region()?;
+    let outcome = match Program::of(image.image, &region) {
         Err(halt) => halt.into(),
         Ok(program) => {
-            drop(image);
+            drop(region);
             let profile = std::env::var_os(PROFILED).unwrap_or_default();
             let program = program.profiled(&profile.to_string_lossy(), below_here);
             run_on(&Arc::new(program), u64::MAX, Clock::Real, host).outcome

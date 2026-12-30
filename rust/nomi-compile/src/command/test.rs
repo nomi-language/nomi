@@ -1,5 +1,11 @@
 //! `nomi test`: runs the tests of a file, or of each file below a directory,
 //! and reports them (cmd/nomi/vm_cmd.go, rt/testreport_json.go).
+//!
+//! The files' tests run one file at a time, in order. What a file's run needs
+//! is made ahead of it, on other threads, while the tests of the files before
+//! it run ([`super::ahead`]). So a file, what it imports and what it embeds may
+//! be read before an earlier file's tests have ended: a test that writes any of
+//! these for a later file does not count on that file to see it.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -7,13 +13,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use nomi_check::diagnostic::Diagnostic;
+use nomi_check::render::Report as Said;
 use nomi_effects::Cases as Walks;
 use nomi_host::FileSystem;
 use nomi_regex::Regex;
 use nomi_report::{Blocked, Case, Counts, LoadFailure, Reporter};
 use nomi_text::quote::quote;
-use nomi_vm::{run_unit, write_standard, Cases, Clock, Output, Program, Standard, Stopper, Unit};
+use nomi_vm::{
+    run_unit, write_standard, Cases, Clock, Outcome, Output, Program, Standard, Stopper, Unit,
+};
 
+use super::ahead::ahead;
 use super::files::{self, shown};
 use super::passes::{Decided, Pass, Passes, Which};
 use super::program::{checked, read, read_std, test_called, warn, For, Missing, Unmade};
@@ -316,11 +326,13 @@ fn once(options: &Options, stopper: &Stopper) -> Ended {
         report.summary();
         return Ok(1);
     }
-    for file in &files {
+    let make = |file: &PathBuf| Ready::of(file, &of, how);
+    let took = ahead(&files, make, |file, ready| {
         if stopper.is_stopped() {
-            break;
+            return false;
         }
-        match run_file(file, &of, how, stopper) {
+        warn(&ready.warnings);
+        match ready.made.and_then(|x| x.run(file, how, stopper)) {
             Ok(ran) => {
                 // What was written outside every test is no record's.
                 let out = match is_json {
@@ -333,7 +345,9 @@ fn once(options: &Options, stopper: &Stopper) -> Ended {
             }
             Err(why) => report.failed(file, &why),
         }
-    }
+        true
+    });
+    took.map_err(|why| format!("nomi test: {why}"))?;
     let is_nothing = report.counts == Counts::default();
     if let Some(Line { file, line }) = how.reaching.as_ref().filter(|_| is_nothing) {
         // A selection of nothing is no pass.
@@ -356,66 +370,157 @@ struct FileRun {
     output: Output,
 }
 
-/// Runs the tests of `file` that `of` selects, as `how` says.
-fn run_file(file: &Path, of: &Selection, how: &How, stopper: &Stopper) -> Result<FileRun, Unmade> {
-    let std = files::module_at(file);
-    let (loaded, cwd) = match &std {
-        Some(module) => (read_std(module)?, None),
-        None => (
-            read(file)?,
-            Some(test_directory(file).display().to_string()),
-        ),
-    };
-    let checked = checked(loaded)?;
-    warn(&checked.warnings(Diagnostic::is_of_a_run));
-    let sources = &checked.loaded.sources;
-    let tree = sources.entry.map(|x| &sources[x].tree[..]);
-    let places = of.of(listed(tree.unwrap_or_default()));
-    if places.is_empty() {
-        return Ok(FileRun::default());
+/// A file that is ready for its tests to run.
+struct Ready {
+    /// What the checker warns of in it, which is said when its turn comes.
+    warnings: Vec<Said>,
+    made: Result<ToRun, Unmade>,
+}
+
+/// The tests of a file that `of` selects, and the program that they run in.
+struct ToRun {
+    places: Vec<(String, Place)>,
+    /// Absent when no test is selected.
+    made: Option<Made>,
+}
+
+struct Made {
+    /// Absent when none of its tests is to run.
+    program: Option<Program>,
+    /// The directory that its tests start in.
+    cwd: Option<String>,
+    /// The tests to run, or None for all of them.
+    only: Option<Vec<String>>,
+    plan: Plan,
+    passes: Option<Passes>,
+    /// Every test that it has.
+    names: Vec<String>,
+    missing: Vec<Missing>,
+}
+
+impl Ready {
+    fn of(file: &Path, of: &Selection, how: &How) -> Ready {
+        let mut warnings = Vec::new();
+        let made = ToRun::of(file, of, how, &mut warnings);
+        Ready { warnings, made }
     }
-    let manifest = checked.loaded.manifest.as_deref();
-    let locales = manifest.and_then(|x| Some((x.carried_locales()?, x.source_locale.clone())));
-    let is_taken = |name: &str| places.iter().any(|x| x.0 == name);
-    let (image, missing) = checked.image(&|x| shown(x), For::Tests(&is_taken))?;
-    let passes = match std {
-        // What is of std is in this command, which is what a record is of.
-        Some(_) => None,
-        None => Passes::of(file, how.which, how.limit, &format!("{locales:?}")),
-    };
-    let plan = Plan::new(&image, &is_taken, passes.as_ref(), how.reaching.as_ref());
-    let mut ran = run_image(
-        file,
-        cwd,
-        &image,
-        plan.only(&places, of),
-        how.limit,
-        stopper,
-    )?;
-    let cases = std::mem::take(&mut ran.cases).into_iter();
-    let mut tests: Vec<Tested> = cases.map(|x| plan.tested(x)).collect();
-    if let Some(mut passes) = passes {
-        for test in &tests {
-            let is_pass = test.case.failure.is_none() && test.case.blocked.is_none();
-            let pass = plan.marks.get(&test.case.name).and_then(|x| x.pass.clone());
-            let pass = pass.filter(|_| is_pass).map(|mut pass| {
-                pass.rows = test.case.rows;
-                pass
-            });
-            passes.keep(&test.case.name, pass);
+}
+
+impl ToRun {
+    fn of(
+        file: &Path,
+        of: &Selection,
+        how: &How,
+        warnings: &mut Vec<Said>,
+    ) -> Result<ToRun, Unmade> {
+        let std = files::module_at(file);
+        let (loaded, cwd) = match &std {
+            Some(module) => (read_std(module)?, None),
+            None => (
+                read(file)?,
+                Some(test_directory(file).display().to_string()),
+            ),
+        };
+        let checked = checked(loaded)?;
+        *warnings = checked.warnings(Diagnostic::is_of_a_run);
+        let sources = &checked.loaded.sources;
+        let tree = sources.entry.map(|x| &sources[x].tree[..]);
+        let places = of.of(listed(tree.unwrap_or_default()));
+        if places.is_empty() {
+            return Ok(ToRun { places, made: None });
         }
+        let manifest = checked.loaded.manifest.as_deref();
+        let locales = manifest.and_then(|x| Some((x.carried_locales()?, x.source_locale.clone())));
+        let is_taken = |name: &str| places.iter().any(|x| x.0 == name);
+        let (image, missing) = checked.image(&|x| shown(x), For::Tests(&is_taken))?;
+        let passes = match std {
+            // What is of std is in this command, which is what a record is of.
+            Some(_) => None,
+            None => Passes::of(file, how.which, how.limit, &format!("{locales:?}")),
+        };
+        let plan = Plan::new(&image, &is_taken, passes.as_ref(), how.reaching.as_ref());
         let entry = image.image.entry.map(|x| &image.image[x]);
         let names = entry.iter().flat_map(|x| x.tests.iter());
-        let names = names.map(|x| String::from_utf8_lossy(&image.image[x.name]));
-        let names: Vec<_> = names.collect();
-        passes.store(names.iter().map(|x| &**x));
+        let names = names.map(|x| String::from_utf8_lossy(&image.image[x.name]).into_owned());
+        let names = names.collect();
+        let only = plan.only(&places, of);
+        let program = match &only {
+            Some(only) if only.is_empty() => None,
+            _ => Some(program(image)?),
+        };
+        let made = Made {
+            program,
+            cwd,
+            only,
+            plan,
+            passes,
+            names,
+            missing,
+        };
+        Ok(ToRun {
+            places,
+            made: Some(made),
+        })
     }
-    tests = with_unrun(tests, &places, &plan, &missing);
-    Ok(FileRun {
-        places,
-        tests,
-        output: ran.output,
-    })
+
+    /// Runs the tests, which are of `file`, as `how` says.
+    fn run(self, file: &Path, how: &How, stopper: &Stopper) -> Result<FileRun, Unmade> {
+        let places = self.places;
+        let Some(of) = self.made else {
+            return Ok(FileRun::default());
+        };
+        let plan = of.plan;
+        let mut ran = Cases::default();
+        if let Some(program) = of.program {
+            let unit = unit(shown(file), of.cwd, program, stopper);
+            let all = run_unit(&unit, of.only, how.limit, u64::MAX, Clock::Real);
+            ran = all.map_err(|x| stopped(x.outcome))?;
+        }
+        let cases = std::mem::take(&mut ran.cases).into_iter();
+        let tests: Vec<Tested> = cases.map(|x| plan.tested(x)).collect();
+        if let Some(mut passes) = of.passes {
+            for test in &tests {
+                let is_pass = test.case.failure.is_none() && test.case.blocked.is_none();
+                let pass = plan.marks.get(&test.case.name).and_then(|x| x.pass.clone());
+                let pass = pass.filter(|_| is_pass).map(|mut pass| {
+                    pass.rows = test.case.rows;
+                    pass
+                });
+                passes.keep(&test.case.name, pass);
+            }
+            passes.store(of.names.iter().map(String::as_str));
+        }
+        let tests = with_unrun(tests, &places, &plan, &of.missing);
+        Ok(FileRun {
+            places,
+            tests,
+            output: ran.output,
+        })
+    }
+}
+
+/// The program that `image` is.
+fn program(image: Compiled) -> Result<Program, Unmade> {
+    let region = image.region().map_err(Unmade::Other)?;
+    Program::of(image.image, &region).map_err(|halt| stopped(halt.into()))
+}
+
+/// The tests of `program`, which start in the directory `cwd`.
+fn unit(label: String, cwd: Option<String>, program: Program, stopper: &Stopper) -> Unit {
+    Unit {
+        program: Arc::new(program),
+        main: false,
+        label,
+        files: FileSystem::disk(cwd),
+        display: None,
+        stopper: stopper.clone(),
+    }
+}
+
+/// Why an engine that could not go on ran no tests.
+fn stopped(outcome: Outcome) -> Unmade {
+    let why = outcome.end().1;
+    Unmade::Gap(why.unwrap_or_else(|| "the engine ended before the tests did".into()))
 }
 
 /// What is known of a test before the run.
@@ -508,48 +613,6 @@ impl Plan {
     }
 }
 
-/// Runs the tests of `image` that `only` names, or all of them.
-fn run_image(
-    file: &Path,
-    cwd: Option<String>,
-    image: &Compiled,
-    only: Option<Vec<String>>,
-    limit: Option<Duration>,
-    stopper: &Stopper,
-) -> Result<Cases, Unmade> {
-    if only.as_ref().is_some_and(Vec::is_empty) {
-        return Ok(Cases::default());
-    }
-    let unit = unit(shown(file), cwd, image, stopper)?;
-    let ran = run_unit(&unit, only, limit, u64::MAX, Clock::Real);
-    ran.map_err(|x| stopped(x.outcome))
-}
-
-/// Why an engine that ended with `outcome` has no report.
-fn stopped(outcome: nomi_vm::Outcome) -> Unmade {
-    let why = outcome.end().1;
-    Unmade::Gap(why.unwrap_or_else(|| "the engine ended before the tests did".into()))
-}
-
-/// The tests of `image` in a directory.
-fn unit(
-    label: String,
-    cwd: Option<String>,
-    image: &Compiled,
-    stopper: &Stopper,
-) -> Result<Unit, Unmade> {
-    let image = image.bytes().map_err(Unmade::Other)?;
-    let program = Program::load(&image).map_err(|halt| stopped(halt.into()))?;
-    Ok(Unit {
-        program: Arc::new(program),
-        main: false,
-        label,
-        files: FileSystem::disk(cwd),
-        display: None,
-        stopper: stopper.clone(),
-    })
-}
-
 /// The tests of a module of std, ready to run.
 pub struct OfStd(Unit);
 
@@ -559,7 +622,8 @@ impl OfStd {
         let make = || {
             let checked = checked(read_std(module)?)?;
             let (image, _) = checked.image(&|x| shown(x), For::Tests(&|_| true))?;
-            unit(module.to_string(), None, &image, &Stopper::default())
+            let program = program(image)?;
+            Ok(unit(module.to_string(), None, program, &Stopper::default()))
         };
         make().map(OfStd).map_err(|why: Unmade| why.text())
     }
@@ -597,7 +661,9 @@ fn run_whole(file: &Path) -> Result<Vec<Case>, Unmade> {
     }
     let (image, missing) = checked.image(&|x| shown(x), For::Tests(&|_| true))?;
     let cwd = Some(test_directory(file).display().to_string());
-    let ran = run_image(file, cwd, &image, None, None, &Stopper::default())?;
+    let unit = unit(shown(file), cwd, program(image)?, &Stopper::default());
+    let ran = run_unit(&unit, None, None, u64::MAX, Clock::Real);
+    let ran = ran.map_err(|x| stopped(x.outcome))?;
     let ran = ran.cases.into_iter().map(Tested::from).collect();
     let all = with_unrun(ran, &places, &Plan::default(), &missing);
     Ok(all.into_iter().map(|x| x.case).collect())

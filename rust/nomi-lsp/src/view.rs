@@ -89,13 +89,13 @@ impl View {
         loaded.sources.stop = Some(stop.clone());
         // Std's bodies are not checked: they are this binary's own. A lowering
         // of the whole program asks for those it reaches.
-        let wanted = |file| {
-            let path = loaded.paths.get(&file);
-            path.is_some_and(|x| only.is_none_or(|only| only == x))
-        };
+        let (sources, paths) = (&loaded.sources, &loaded.paths);
         let program = match only {
-            Some(_) => nomi_check::check_bodies_of(&loaded.sources, wanted),
-            None => nomi_check::check_to_lower(&loaded.sources, wanted),
+            Some(only) => {
+                let is_it = |file| paths.get(&file).is_some_and(|x| x == only);
+                nomi_check::check_bodies_of(sources, is_it)
+            }
+            None => nomi_check::check_to_lower(sources, |_| paths.keys().copied().collect()),
         };
         if stop() {
             return None;

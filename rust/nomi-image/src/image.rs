@@ -1,6 +1,7 @@
 //! The image: its header, its sections and what a runner needs beside the
 //! modules.
 
+use std::borrow::Cow;
 use std::ops::Index;
 
 use crate::model::*;
@@ -111,6 +112,24 @@ pub struct FileEntry {
     pub offset: u64,
 }
 
+impl Image {
+    /// How many bytes the files region has.
+    pub fn region_size(&self) -> u64 {
+        self.files.last().map_or(0, |f| f.offset + f.size)
+    }
+
+    /// The text of each string, by its id. One that is not UTF-8 is a file
+    /// name, which only a `todo` prints. The locale data is no text that
+    /// anything prints, and is megabytes long, so what is here for it is "".
+    pub fn texts(&self) -> impl Iterator<Item = Cow<'_, str>> {
+        let strings = self.strings.iter().enumerate();
+        strings.map(|(id, x)| match id == self.locales.0 as usize {
+            true => "".into(),
+            false => String::from_utf8_lossy(x),
+        })
+    }
+}
+
 macro_rules! indexed {
     ($($id:ident => $list:ident: $entry:ty,)*) => {$(
         impl Index<$id> for Image {
@@ -189,7 +208,7 @@ pub fn decode(bytes: &[u8]) -> Result<Image> {
     }
     let image = body(code, head.start)?;
     let region = (bytes.len() - head.end) as u64;
-    let files = image.files.last().map_or(0, |f| f.offset + f.size);
+    let files = image.region_size();
     if region != 0 && region != files {
         return Err(DecodeError {
             offset: head.end,

@@ -1,6 +1,7 @@
 //! A loaded program: the image, and what every run of it reads and none
 //! changes.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
@@ -84,13 +85,24 @@ pub struct Program {
 }
 
 impl Program {
-    /// Reads an image and links it. Nothing is said here about what the
-    /// engine does not run yet: a run says so where it meets it.
+    /// Reads an image and links it ([`Program::of`]).
     pub fn load(bytes: &[u8]) -> Result<Program, Halt> {
         let image = nomi_image::decode(bytes).map_err(|e| Halt::malformed(e.to_string()))?;
-        let mut program = Program::new(image)?;
         let split = nomi_image::split_image(bytes);
         let (_, region) = split.map_err(|e| Halt::malformed(e.to_string()))?;
+        Program::of(image, region)
+    }
+
+    /// Links `image`, whose files hold what is in `region`. Nothing is said
+    /// here about what the engine does not run yet: a run says so where it
+    /// meets it.
+    pub fn of(image: Image, region: &[u8]) -> Result<Program, Halt> {
+        let (is, wanted) = (region.len(), image.region_size());
+        if is != 0 && is as u64 != wanted {
+            let why = format!("the image's files are {is} bytes, and not {wanted}");
+            return Err(Halt::malformed(why));
+        }
+        let mut program = Program::new(image)?;
         for file in &program.image.files {
             let at = |at: u64| usize::try_from(at).unwrap_or(usize::MAX);
             let held = region.get(at(file.offset)..at(file.offset.saturating_add(file.size)));
@@ -106,14 +118,11 @@ impl Program {
     pub(crate) fn new(image: Image) -> Result<Program, Halt> {
         let prelude = Prelude::default();
         let known: HashMap<&str, &Str> = prelude.names().map(|name| (&**name, name)).collect();
-        // A string that is not UTF-8 is a file name, which only a `todo`
-        // prints.
-        let string = |s: &[u8]| {
-            let text = String::from_utf8_lossy(s);
+        let string = |text: Cow<'_, str>| {
             let known = known.get(&*text).map(|&name| name.clone());
             known.unwrap_or_else(|| text.into_owned().into())
         };
-        let strings: Vec<Str> = image.strings.iter().map(|s| string(s)).collect();
+        let strings: Vec<Str> = image.texts().map(string).collect();
         let mut program = Program {
             types: Types::new(&image, &strings)?,
             code: image.funcs.iter().map(|_| OnceLock::new()).collect(),
