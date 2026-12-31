@@ -232,6 +232,11 @@ Add an entry whenever a port copies behavior that looks like a defect.
 - An assertion's row for a named argument of `Struct.update` has the name in
   it, `updates: {n: 5}`, where the row of any other call has the value alone.
   (`nomi-build` leaves the name out.)
+- **A piped call that names an argument past one left out shows its arguments,**
+  where no other piped call does. `assert (xs |> Iter.sort_by(key: f)) == ys`
+  has a row for `f`, since `namedPlacedCall` does not ask whether the call is
+  piped, as `recordedQualCall` does. There should be no row. (`nomi-build` has
+  none.)
 - A `subtests` row whose helper runs its own `subtests` reports "2 of 2
   subtests failed" and none of the inner rows.
 - A test that fails an assertion, and whose boot cleanup also traps, prints

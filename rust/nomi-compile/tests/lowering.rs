@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use nomi_build::program::Missing;
 use nomi_check::arena::FileId;
 use nomi_compile::{Compiled, Refused, Setting};
-use nomi_vm::{run_on, Clock, Host, Program};
+use nomi_vm::{run_on, run_tests, Clock, Host, Program, Stopper, TestFile, Unit};
 
 /// More functions than any of these programs has with what it calls of std.
 const MOST: usize = 5_000;
@@ -379,4 +379,46 @@ end
 "#;
     let said = "line 9: cyclic 'once' binding: 'Seed.first' depends on itself\n";
     assert_eq!(ran(of_type), said);
+}
+
+/// A call of std that leaves a default out before what it gives shows what it
+/// is given when the function has type parameters, as `Iter.sort_by` does, and
+/// its value alone when it has none.
+#[test]
+fn a_report_has_the_arguments_after_one_left_out() {
+    let text = r#"import std::strings.ListWidth
+
+test "generic"
+    assert Iter.sort_by(["bb", "a"], key: String.length) == ["bb", "a"]
+end
+
+test "not generic"
+    w = ListWidth.Short
+    assert String.join_list(["a", "b"], Locale"en", width: w) == "a and b"
+end
+"#;
+    let made = compiled(text);
+    assert!(made.gaps.is_empty(), "{}", made.gaps[0].why.0);
+    let program = Program::load(&made.bytes().expect("it is an image")).expect("it links");
+    let unit = Unit {
+        program: Arc::new(program),
+        main: false,
+        label: String::new(),
+        files: Host::default().files,
+        display: None,
+        stopper: Stopper::default(),
+    };
+    let tested = run_tests(&[TestFile::Image(unit)], None, u64::MAX, Clock::Moved(0));
+    let report = String::from_utf8(tested.ran.output.stdout).expect("it is text");
+    let row = |x: &&str| x.starts_with("      ") && !x.starts_with("        ");
+    let want = [
+        "      String.length",
+        "      Iter.sort_by([\"bb\", \"a\"], key: String.length)",
+        "      String.join_list([\"a\", \"b\"], Locale\"en\", width: w)",
+    ];
+    assert_eq!(
+        report.lines().filter(row).collect::<Vec<_>>(),
+        want,
+        "{report}"
+    );
 }

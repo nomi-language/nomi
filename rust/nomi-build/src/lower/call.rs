@@ -377,10 +377,14 @@ impl Builder<'_> {
             }
             Callee::Value(_) => false,
         };
-        // One of std's that leaves a default out before what it gives shows
-        // its value alone.
+        // One of std's with no type parameters that leaves a default out
+        // before what it gives shows its value alone.
+        let generic = match &c.callee {
+            Callee::Fn(_, args) | Callee::Method { args, .. } => !args.is_empty(),
+            Callee::Value(_) => false,
+        };
         let left = c.args.iter().position(|a| matches!(a, Arg::Default(_)));
-        let gap = of_std && left.is_some_and(|n| n < last_given(c));
+        let gap = of_std && !generic && left.is_some_and(|n| n < last_given(c));
         let shows = self.watching() && !gap && !c.args.iter().any(piped);
         // One of the program's records its arguments before it is made.
         let before = match &c.callee {
