@@ -1475,6 +1475,7 @@ name = "nomi-repo"
 version = "0.0.0"
 dependencies = [
  "nomi-docgen",
+ "nomi-format",
  "nomi-regex",
  "nomi-syntax",
  "nomi-web",
