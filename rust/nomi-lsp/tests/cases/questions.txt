@@ -46276,6 +46276,39 @@ source
 signature
 |6:21 => {"active":0,"parameter":1,"signatures":[{"label":"fn search(query: String, limit: Int = 10, mode: String = \"fast\") -> String","parameters":["query: String","limit: Int","mode: String"]}]}
 |
+== snippets lsp/TestSignatureHelp_CursorAfterNonASCII/01
+source
+|{"base":"","document":"main.nomi","no_create":true,"no_related":true,"snippets":false}
+|// FILE: main.nomi
+|fn f(a: Int, b: String, c: Int) -> Int
+|    a + c + String.length(b)
+|end
+|fn main()
+|    _ = f(1, "°°°°", 3)
+|    _ = f(1, "éé", 3)
+|    _ = f(1, "👍🏽", 3)
+|    _ = f(1, "日本語", 3)
+|end
+|// OPEN: main.nomi
+|fn f(a: Int, b: String, c: Int) -> Int
+|    a + c + String.length(b)
+|end
+|fn main()
+|    _ = f(1, "°°°°", 3)
+|    _ = f(1, "éé", 3)
+|    _ = f(1, "👍🏽", 3)
+|    _ = f(1, "日本語", 3)
+|end
+|
+signature
+|5:26 => {"active":0,"parameter":2,"signatures":[{"label":"fn f(a: Int, b: String, c: Int) -> Int","parameters":["a: Int","b: String","c: Int"]}]}
+|6:22 => {"active":0,"parameter":2,"signatures":[{"label":"fn f(a: Int, b: String, c: Int) -> Int","parameters":["a: Int","b: String","c: Int"]}]}
+|7:26 => {"active":0,"parameter":2,"signatures":[{"label":"fn f(a: Int, b: String, c: Int) -> Int","parameters":["a: Int","b: String","c: Int"]}]}
+|8:27 => {"active":0,"parameter":2,"signatures":[{"label":"fn f(a: Int, b: String, c: Int) -> Int","parameters":["a: Int","b: String","c: Int"]}]}
+|
+diagnostics
+|document => []
+|
 == snippets lsp/TestSignatureHelp_DestructuringParamLabel/01
 source
 |{"base":"","document":"sig_destructure.nomi","no_create":true,"no_related":true,"snippets":false}
