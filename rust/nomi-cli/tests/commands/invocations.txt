@@ -760,3 +760,8 @@ test --format json dist/hosted
 build dist/hosted/main.nomi
 effects dist/hosted/main.nomi
 effects dist/hosted
+
+# A program's own host type, by the name of one of std's that it reaches or not.
+check dist/handles/alone.nomi
+run dist/handles/alone.nomi
+check dist/handles/beside.nomi

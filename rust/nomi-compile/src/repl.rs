@@ -380,6 +380,7 @@ impl Session {
     ) -> Result<(Sources, BTreeMap<FileId, String>), Failed> {
         *source = Source::of(input, plan);
         let mut sources = self.std.clone();
+        sources.takes_part_of_std = true;
         load::describe_own(&mut sources, self.root.clone());
         let boot = plan.boot.map(module);
         sources.read_as_one(plan.in_scope(), boot.as_deref());

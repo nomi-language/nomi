@@ -121,6 +121,8 @@ pub const FILES: &[(&str, &str)] = &[
     ("dist/dated.nomi", DATED),
     ("dist/hosted/main.nomi", HOSTED),
     ("dist/hosted/greeting.nomi", GREETING),
+    ("dist/handles/alone.nomi", "host type Handle end\n\nfn main()\nend\n"),
+    ("dist/handles/beside.nomi", BESIDE_STD),
     ("ported_test.nomi", PORTED),
     ("coined/nomi.toml", COINED),
     ("coined/main.nomi", COINED_MAIN),
@@ -633,6 +635,16 @@ end
 "#;
 
 const GREETING: &str = r#"pub host fn greet(name: String) -> String
+"#;
+
+/// `std::http` has a host type of that name.
+const BESIDE_STD: &str = r#"import std::http
+
+host type Handle end
+
+fn main()
+    dbg http.Status.ok
+end
 "#;
 
 /// Each is past its time in another way, but for the last.

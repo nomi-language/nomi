@@ -149,7 +149,7 @@ pub(crate) fn dependencies_first(sources: &Sources) -> Vec<FileId> {
         }
         for import in imports(&sources[file].tree) {
             let path = path_of(&import.stmt.module_path);
-            if let Some((home, _)) = imported_file(sources, file, import, &path) {
+            if let Some((home, _)) = imported_file(sources, file, import.stmt, &path) {
                 reach(sources, home, seen, out);
             }
         }
@@ -163,15 +163,55 @@ pub(crate) fn dependencies_first(sources: &Sources) -> Vec<FileId> {
     out
 }
 
+/// What every program has of std, with all that these import (`stdBaseModules`
+/// in std/shared.go).
+const BASE: [&str; 3] = [PRELUDE, "std/assertions", "std/io"];
+
+/// The modules of std that the program reaches: those every one has, those that
+/// its files import, in a body too, and what each of these imports.
+pub(crate) fn std_reached(sources: &Sources) -> HashSet<FileId> {
+    let own = sources.ids().filter(|&x| !sources.is_std(x));
+    let mut work: Vec<FileId> = own.collect();
+    let exports = |x: &Node| matches!(&x.kind, NodeKind::FuncDef(x) if x.export);
+    // The arguments of an exported function cross as JSON.
+    let is_called = work.iter().any(|&x| sources[x].tree.iter().any(exports));
+    let base = BASE.iter().chain(is_called.then_some(&"std/json"));
+    work.extend(base.filter_map(|x| sources.find(x)));
+    let mut out: HashSet<FileId> = work.iter().copied().collect();
+    while let Some(file) = work.pop() {
+        for node in &sources[file].tree {
+            walk(node.view(), &mut |_, shape| {
+                let Some(stmt) = cast::<ImportStmt>(shape) else {
+                    return true;
+                };
+                let path = path_of(&stmt.module_path);
+                let found = imported_file(sources, file, stmt, &path);
+                let below = stmt.path_uses.iter().filter_map(|used| {
+                    let path: Vec<&str> = path.iter().copied().chain(used.split("::")).collect();
+                    sources.import(file, &path)
+                });
+                for next in found.map(|x| x.0).into_iter().chain(below) {
+                    if out.insert(next) {
+                        work.push(next);
+                    }
+                }
+                true
+            });
+        }
+    }
+    out.retain(|&x| sources.is_std(x));
+    out
+}
+
 /// The file at the longest start of `path` that is one, and the names after
 /// it, which are types inside the file.
 fn imported_file<'p>(
     sources: &Sources,
     from: FileId,
-    import: Import<'_>,
+    import: &ImportStmt,
     path: &'p [&'p str],
 ) -> Option<(FileId, &'p [&'p str])> {
-    let least = (import.stmt.file_segments as usize).max(1);
+    let least = (import.file_segments as usize).max(1);
     (least..=path.len()).rev().find_map(|split| {
         let file = sources.import(from, &path[..split])?;
         Some((file, &path[split..]))
@@ -1084,7 +1124,7 @@ impl<'a> Scoping<'a> {
     /// Whether the file `import` names holds each name already.
     fn resolves(&self, file: FileId, import: Import<'_>) -> bool {
         let path = path_of(&import.stmt.module_path);
-        let Some((home, owners)) = imported_file(self.sources, file, import, &path) else {
+        let Some((home, owners)) = imported_file(self.sources, file, import.stmt, &path) else {
             return true;
         };
         !owners.is_empty()
@@ -1356,7 +1396,7 @@ impl<'a> Scoping<'a> {
     fn import_names(&mut self, file: FileId, scope: ScopeId, import: Import<'_>) {
         let stmt = import.stmt;
         let path = path_of(&stmt.module_path);
-        let Some((home, owners)) = imported_file(self.sources, file, import, &path) else {
+        let Some((home, owners)) = imported_file(self.sources, file, import.stmt, &path) else {
             let segments = match stmt.file_segments as usize {
                 0 => {
                     let types = path.iter().rev();

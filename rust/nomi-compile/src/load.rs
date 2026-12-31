@@ -182,7 +182,8 @@ pub fn program(std: &Sources, entry: &Path) -> Result<Loaded, Unread> {
         kept: Some(&before),
         ..Reading::of_disk()
     };
-    let loaded = starting_in(std, std::slice::from_ref(&entry), &reading)?;
+    let mut loaded = starting_in(std, std::slice::from_ref(&entry), &reading)?;
+    loaded.sources.takes_part_of_std = true;
     let mut all = read();
     for &file in loaded.paths.keys() {
         let new = &loaded.sources[file];

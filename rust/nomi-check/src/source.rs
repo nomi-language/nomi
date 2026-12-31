@@ -298,6 +298,10 @@ pub struct Sources {
     /// Asked between the files of a check. Once it says yes the check ends,
     /// and the `Program` that it gives has only a part.
     pub stop: Option<Stop>,
+    /// Whether the program has only the modules of std that it reaches, so an
+    /// impl in another is not one of its impls. What reads the whole of std, as
+    /// an editor does, has every one.
+    pub takes_part_of_std: bool,
 }
 
 impl Sources {
