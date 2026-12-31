@@ -1,15 +1,32 @@
 //! Writes the site's generated pages (`cmd/nomi-docgen`).
 //!
-//! * [`reference`] is a page for each module of std, from the declarations that
-//!   the checker has of it and their doc comments. [`entries`] says what a page
-//!   has, `nomi-hover` how each reads, and [`effects`] which have an effect and
-//!   which examples a browser cannot run.
+//! * [`mod@reference`] is a page for each module of std, from the declarations
+//!   that the checker has of it and their doc comments. [`entries`] says what a
+//!   page has, `nomi-hover` how each reads, and [`effects`] which have an
+//!   effect and which examples a browser cannot run.
 //! * [`spec`] and [`guide`] are the documents of `docs/` as sections of the
 //!   site, with [`tabs`] and what [`site`] has for both.
 //! * [`llms`] is the cheat sheet's page and the files for models.
 //! * [`examples`] is a page for each exercise, with the report of its tests.
 //!
 //! Each answers its files as text, by name, and the command writes them.
+//!
+//! # Effects
+//!
+//! A function that has an effect says so on its page, with the name that a list
+//! in `nomi.toml` has for it: the module that declares it, since that is the
+//! module that a program calls. No table names those functions. Each is walked
+//! from its own body, as a check of a program is (`nomi-effects`), so what it
+//! could do counts, as each implementation of an interface that it calls.
+//! `Iter`'s functions that the builder makes operations of the machine have
+//! none, whatever their bodies say.
+//!
+//! # Examples
+//!
+//! Each `//!` example of a public declaration can be run on its page. One that
+//! does what a browser cannot is shown as text, with the reason. The walk finds
+//! those that could, and a run of the example then says whether it does, since
+//! what a fake answers never reaches the system.
 
 use std::collections::BTreeMap;
 

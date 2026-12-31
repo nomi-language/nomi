@@ -369,7 +369,7 @@ fn read(
     Ok(fields)
 }
 
-/// `Date.parse_in`, by a style ([`Calendar::style`]).
+/// `Date.parse_in`, by a style (`Calendar::style`).
 pub fn date_parse_style(
     data: &Data,
     text: &str,

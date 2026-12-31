@@ -156,7 +156,7 @@ impl TypeDesc {
     }
 
     /// A tuple's descriptor says no more than how many slots it has, so all
-    /// the tuples of a size up to [`SHARED_TUPLES`] have one.
+    /// the tuples of a size up to `SHARED_TUPLES` have one.
     pub fn tuple(arity: usize) -> Shared<TypeDesc> {
         static SHARED: [OnceLock<Shared<TypeDesc>>; SHARED_TUPLES + 1] =
             [const { OnceLock::new() }; SHARED_TUPLES + 1];

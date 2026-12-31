@@ -13,7 +13,7 @@
 //! An error can be in the manifest of the project too, in its lists of effects.
 //! It is kept with those of the file, by where it is ([`Lowerer::in_manifest`]),
 //! and goes with them. The thread also works out what a project's programs
-//! reach ([`Reaches`](crate::manifests::Reaches)), which the lists of an open
+//! reach ([`Reaches`]), which the lists of an open
 //! manifest are held to.
 
 use std::collections::{BTreeMap, HashMap};

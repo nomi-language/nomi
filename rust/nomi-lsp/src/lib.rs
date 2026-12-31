@@ -1,8 +1,6 @@
 //! The language server.
 //!
-//! `nomi-lsp` speaks the Language Server Protocol on its standard streams. The
-//! Go server (`internal/lsp`) is the specification of what a client sees. How
-//! this one works is its own.
+//! `nomi-lsp` speaks the Language Server Protocol on its standard streams.
 //!
 //! # Threads
 //!
@@ -30,9 +28,10 @@
 //! checker makes one at each check and never changes it. A request gets it
 //! from a [`reading::Reader`], which asks the checker on the channel that the
 //! edits go on, so the program has every edit that the client sent before the
-//! request. After [`server::Server::wait`] it takes the last program there is.
-//! That is of an earlier text, so a rename refuses it and asks to be sent
-//! again.
+//! request. After [`server::Server::wait`], two seconds in an editor, it takes
+//! the last program there is. That is of an earlier text, so a rename refuses
+//! it and asks to be sent again: no edit is ever made of a text that has
+//! changed since.
 //!
 //! An editor asks for the colors of names ([`tokens`]) after each edit. They
 //! need no body of another file, so [`reading::Reader::own`] gives them the
@@ -52,6 +51,20 @@
 //! program has values of. In a file alone, a function that is handed a `Conn`
 //! has none of its caller's. The errors of an `[effects]` table are said where
 //! the code is, and in `nomi.toml` where a list of it is wrong.
+//!
+//! # What the effects say
+//!
+//! A hover on a call has the effects of it, each through which functions and
+//! whether `nomi.toml` allows it. A hover on a function's name has those that
+//! the function can have, with a refused one written out and the others by
+//! name. One that nothing calls has them too, since a walk starts at it as well
+//! (`nomi_effects::Program::every_walk`). A call that acts through a value it
+//! is given says that it does, and one through an interface of which only some
+//! implementations act says that it may. The name of what can act has the
+//! modifier `effect` in the colors, which an editor draws bold.
+//!
+//! A file takes what its own lowering says first, and then what those of the
+//! other open files do.
 //!
 //! # Manifests and catalogs
 //!
@@ -77,6 +90,14 @@
 //! so it reads one for each package, and knows a thing of one in another by
 //! where it is defined. The next search reads the same ones ([`view::Views`]).
 //! It says what each name of a file is too, which [`tokens`] numbers.
+//!
+//! # Functions that no text holds
+//!
+//! A `derive` and a type with a rule have functions that nobody writes. The
+//! place of one is that of the text that caused it (nomi-check crate doc,
+//! "Impls"), so a definition leads to the `derive` or to the type. A search for
+//! implementations has the impl of a `derive`. A rename of `option_from` is
+//! refused, since the text has uses of it and no declaration.
 //!
 //! # Hovers and signature help
 //!

@@ -284,7 +284,7 @@ fn without_zone(pieces: Vec<Piece>) -> Vec<Piece> {
 }
 
 /// `Date.format`, `Time.format` and `DateTime.format`, by a style
-/// ([`Calendar::style`]).
+/// (`Calendar::style`).
 pub fn civil_format_style(data: &Data, locale: &str, value: &Civil, spec: &str) -> String {
     let calendar = Calendar::of(data, locale);
     let zone = value.offset.is_some();

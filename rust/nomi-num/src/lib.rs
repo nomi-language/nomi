@@ -1,18 +1,27 @@
-//! Nomi's numbers: Int at any size, Decimal and Float, with the arithmetic
-//! and text forms the Go runtime (`rt`) gives them.
+//! Nomi's numbers: Int at any size, Decimal and Float, with their arithmetic
+//! and their text.
 //!
-//! The Go code is the specification, and the program output both engines
-//! print must agree byte for byte. [`Int`] is `rt/bigint.go` and the Int
-//! functions of `rt/stdlib.go` and `rt/fixedwidth.go`; [`Decimal`] is
-//! `rt/decimal.go` and `rt/decimalstd.go`; [`float`] is `rt/text.go`'s
-//! `FormatFloat` and the Float rules of `rt/arith.go`, `rt/convert.go` and
-//! `rt/stdlib.go`; [`math`] and [`trig`] are the parts of Go's `math` package
-//! that Float's and Angle's functions call. `tests/cases.rs` checks them
-//! against results the Go functions wrote, and [`math`] and [`trig`] are
-//! checked by `nomi-host`'s.
+//! Every rule about a number has its one place here, and the engine, the host's
+//! functions and what reads a literal all call it. An operation that a program
+//! can make fail returns `Err` with a [`Fault`], which has the text of the
+//! trap.
 //!
-//! An operation that Go ends with a trap returns `Err` with a [`Fault`]
-//! holding the trap's text.
+//! An [`Int`] is exact. One that fits an `i64` is held as one and any other as
+//! a big integer, never the other way around. So two equal Ints are held alike,
+//! and neither equality nor a hash has to look at both forms. A sum, a
+//! difference and a product never fail. A division fails for a zero divisor,
+//! and a shift or a power for an answer of more than [`MAX_SHIFT`] bits.
+//!
+//! A [`Decimal`] keeps the digits after its point, so `1.50` prints as it was
+//! written and equals `1.5`. Only `/` and what takes a [`RoundingMode`] round.
+//!
+//! [`float`] has the rules of Float that are not `f64`'s own: its text, reading
+//! one, and an equality that holds for two NaNs. [`math`] and [`trig`] compute
+//! what `f64` leaves to the platform's C library, so a program prints the same
+//! digits on every machine.
+//!
+//! `tests/cases.rs` holds all of it to results that the Go runtime wrote, but
+//! for [`math`] and [`trig`], which `nomi-host`'s tests check.
 
 mod decimal;
 mod decimalstd;
