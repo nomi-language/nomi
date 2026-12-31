@@ -128,24 +128,30 @@ impl<'a> Checker<'_, 'a> {
                 }
             }
         }
-        if !program.beyond.is_empty() {
-            found.retain(|_, all| {
-                all.retain(|x| !program.beyond.contains(&x.file));
-                !all.is_empty()
-            });
-        }
         self.kept.provided = found;
+    }
+
+    /// Where the type `decl` has its functions `name` from, as the file that is
+    /// checked has them.
+    pub(super) fn provided(
+        &self,
+        decl: DeclId,
+        name: Name,
+    ) -> impl Iterator<Item = &Provided> + Clone {
+        let (program, file) = (&self.declared.program, self.file());
+        let all = self.kept.provided.get(&(decl, name)).into_iter().flatten();
+        all.filter(move |x| program.reaches(file, x.file))
     }
 
     /// The function `name` of the type `decl`: its own, or the one of the one
     /// interface that gives it one.
     pub(super) fn type_function(&mut self, decl: DeclId, name: Name) -> Option<DeclId> {
-        let provided = self.kept.provided.get(&(decl, name))?;
-        if let Some(own) = provided.iter().find(|x| x.interface.is_none()) {
+        let mut provided = self.provided(decl, name);
+        if let Some(own) = provided.clone().find(|x| x.interface.is_none()) {
             return own.item;
         }
-        let first = provided[0];
-        if provided.iter().any(|x| x.interface != first.interface) {
+        let first = *provided.next()?;
+        if provided.any(|x| x.interface != first.interface) {
             return None;
         }
         let interface = first.interface?;
@@ -160,12 +166,13 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         let name = self.name_of(decl);
-        let provided = self.kept.provided.get(&(ty, name))?;
-        if provided.len() < 2 || provided[0].item != Some(decl) {
+        let mut provided = self.provided(ty, name);
+        let first = *provided.next()?;
+        if provided.next().is_none() || first.item != Some(decl) {
             return None;
         }
-        let interface = provided[0].interface?;
-        self.program().members.get(&(interface, name)).copied()
+        let key = (first.interface?, name);
+        self.declared.program.members.get(&key).copied()
     }
 
     // Names.
@@ -1158,10 +1165,8 @@ impl<'a> Checker<'_, 'a> {
     /// The interfaces that give the type `decl` a function `name`, in the
     /// order of their names.
     pub(super) fn providers(&mut self, decl: DeclId, name: Name) -> Vec<DeclId> {
-        let provided = self.kept.provided.get(&(decl, name));
-        let provided = provided.map_or(&[][..], Vec::as_slice);
         let mut out: Vec<DeclId> = Vec::new();
-        for of in provided.iter().filter_map(|x| x.interface) {
+        for of in self.provided(decl, name).filter_map(|x| x.interface) {
             if !out.contains(&of) {
                 out.push(of);
             }

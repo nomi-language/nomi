@@ -336,9 +336,9 @@ impl<'a> Checker<'_, 'a> {
             return;
         }
         let name = self.name_of(decl);
-        let provided = self.kept.provided.get(&(receiver, name)).cloned();
-        let interfaces = provided.unwrap_or_default().into_iter();
-        for interface in interfaces.filter_map(|x| x.interface) {
+        let provided = self.provided(receiver, name);
+        let interfaces: Vec<DeclId> = provided.filter_map(|x| x.interface).collect();
+        for interface in interfaces {
             let item = self.program().known.item(interface);
             let member = self.program().members.get(&(interface, name)).copied();
             if let (true, Some(member)) = (item.is_some_and(is_operator), member) {

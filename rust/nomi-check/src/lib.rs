@@ -468,7 +468,10 @@
 //!
 //! What reads the whole of std has every module: a language server, the
 //! reference, `compiler.check` and `compiler.run`, and a check or the tests of
-//! std itself.
+//! std itself. A check that has them all knows which ones the program does not
+//! reach (`Program::beyond`), and a type has no function there from an impl in
+//! one of them. The files that are not reached have those of each other
+//! (`Program::reaches`), so std's own bodies are checked as they are written.
 //!
 //! What a check finds of the declarations of some modules of std is the same
 //! for every program that has just those, so it is found once for a process.
@@ -593,26 +596,20 @@ fn of_program(
     leaves: bool,
 ) -> program::Program {
     let std: Vec<_> = sources.ids().filter(|&x| sources.is_std(x)).collect();
-    let mut beyond = HashSet::default();
+    let reached = scope::std_reached(sources);
+    let (part, beyond): (Vec<_>, Vec<_>) = std.iter().partition(|x| reached.contains(x));
     if sources.takes_part_of_std {
-        let reached = scope::std_reached(sources);
-        let part: Vec<_> = std
-            .iter()
-            .copied()
-            .filter(|x| reached.contains(x))
-            .collect();
         let known = sources.checked(&part);
         let program = stages(sources, (&part, HashSet::default()), known, &whole, leaves);
         let is_said = !program.diagnostics.is_empty() || !program.warnings.is_empty();
         if !is_said || sources.is_stopped() {
             return program;
         }
-        beyond.extend(std.iter().copied().filter(|x| !reached.contains(x)));
     }
     sources.parse(&std);
     stages(
         sources,
-        (&std, beyond),
+        (&std, beyond.into_iter().collect()),
         sources.checked(&std),
         whole,
         leaves,

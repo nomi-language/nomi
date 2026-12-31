@@ -149,8 +149,7 @@ mod tests {
 
     #[test]
     fn what_is_said_of_a_program_does_not_depend_on_the_part_it_has_of_std() {
-        let text = "fn main()\n    x = Uuid.new()\n    y = uuid.parse(\"x\")\nend\n";
-        let said = |takes_part_of_std| {
+        let said = |text, takes_part_of_std| {
             let mut sources = sources();
             sources.add("", "main", text).expect("it parses");
             sources.takes_part_of_std = takes_part_of_std;
@@ -159,9 +158,16 @@ mod tests {
             let said = said.map(|x| (x.problem.message(&program), x.help.clone()));
             said.collect::<Vec<_>>()
         };
-        let part = said(true);
-        assert_eq!(part, said(false));
+        let text = "fn main()\n    x = Uuid.new()\n    y = uuid.parse(\"x\")\nend\n";
+        let part = said(text, true);
+        assert_eq!(part, said(text, false));
         let help: Vec<_> = part.iter().flat_map(|x| &x.1).collect();
         assert_eq!(help, ["import `std::uuid.Uuid`", "import `std::uuid`"]);
+        // The impl is in std::json, which nothing here imports.
+        let text = "fn main()\n    _ = Int.to_json(1)\nend\n";
+        let part = said(text, true);
+        assert_eq!(part, said(text, false));
+        let texts: Vec<_> = part.iter().map(|x| &x.0).collect();
+        assert_eq!(texts, ["type 'Int' has no member 'to_json'"]);
     }
 }
