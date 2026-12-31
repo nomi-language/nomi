@@ -90,7 +90,7 @@ Each was measured on the programs it was meant for.
 
 The crate `mimalloc` 0.1.52 has versions 2.3.2 (its feature `v2`) and 3.3.2 of
 the allocator. Each was the `#[global_allocator]` of `nomi-engine`, with the
-programs as built executables at the sizes of `benchmarks/RESULTS-rust.md`. Time
+programs as built executables at the sizes of `benchmarks/RESULTS.md`. Time
 is the least of five runs in CPU seconds, on a machine with other work, and memory
 is the peak footprint that `/usr/bin/time -l` gives, in MB. The system's
 allocator was timed again beside each version, and its time here is from the runs

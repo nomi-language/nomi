@@ -1,5 +1,0 @@
-[package]
-name = "qualified_alias_dep"
-
-[dependencies]
-qualified_alias_src = { dir = "../qualified_alias_src" }

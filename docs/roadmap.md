@@ -24,7 +24,7 @@ on it.
 
 ## Track 1: Execution and tooling
 
-- [ ] **The engine's speed.** Programs that compute take many times what the same program takes compiled to machine code ([`benchmarks/RESULTS-rust.md`](../benchmarks/RESULTS-rust.md)). Where the time goes, and what has been tried, is in [`rust/SPEED.md`](../rust/SPEED.md).
+- [ ] **The engine's speed.** Programs that compute take many times what the same program takes compiled to machine code ([`benchmarks/RESULTS.md`](../benchmarks/RESULTS.md)). Where the time goes, and what has been tried, is in [`rust/SPEED.md`](../rust/SPEED.md).
 - [ ] **Stdlib startup cost.** `nomi run` of a program that prints one line parses and checks 56 of std's modules in each run, and takes 0.03 s. About 70% of the CPU time is the parsing and checking of std, which a prebuilt form of its checked state would take away ([`rust/SPEED.md`](../rust/SPEED.md), "Start-up", has what it needs).
 - [ ] **Incremental compilation.** `nomi check` and `nomi test` keep what they found of a program and read it back when none of its files changed. A command that runs a program checks and lowers every file of it each time. The language server checks the edited file by itself first, then the program: a file whose text is the same keeps its tree, and nothing else is taken from an earlier check.
 - [ ] **Debugger follow-ups.** Beyond what feature-status's *Debugger* section lists as built: attaching to a running process or a `nomi build` executable (the image keeps the debug info), and step back in a program with more than one task, which a replay cannot reproduce without recording the scheduler's choices too.
