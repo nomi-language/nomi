@@ -1,0 +1,8 @@
+import
+    std::io
+    std::money.Money
+end
+
+fn main()
+    io.print(Money.format(Money"1299.5 USD", Locale"de"))
+end

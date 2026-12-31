@@ -1,0 +1,28 @@
+import
+    std::http.{self, Listener, Request, Response, Route, Router, Server}
+    std::io
+    std::tasks.Task
+    std::url.Url
+end
+
+struct App
+    scope: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{scope: Startup.scope(startup)})
+end
+
+fn main() -> Result<Unit, http.Error>
+    listener = try http.listen(Server{address: "127.0.0.1:0"})
+    router = try Router.new([Route.to("GET /hello", hello)])
+    _ = Task.spawn(App.scope, fn -> http.serve(listener, Router.handler(router), App.scope))
+    response = try http.get(must Url.parse("http://${Listener.address(listener)}/hello"))
+    io.print(try Response.text(response))
+    Listener.shutdown(listener)
+    Ok(Unit)
+end
+
+fn hello(Request) -> Response
+    Response{body: .Text("hello")}
+end

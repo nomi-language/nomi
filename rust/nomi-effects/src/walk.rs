@@ -5,11 +5,12 @@
 //! each implementation, and a function that is made into a value is reached
 //! whether or not it is called.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use nomi_image::*;
 
+use crate::calls::crosses;
 use crate::edge::{Edge, Step};
 use crate::held::{Held, Types};
 use crate::linked::{base, Linked};
@@ -68,6 +69,25 @@ pub fn host_roots(image: &Image) -> (Vec<FuncId>, Vec<SymbolId>) {
     let (mut funcs, boots) = main_roots(image);
     funcs.extend(image.exports.iter().map(|x| x.func));
     (funcs, boots)
+}
+
+/// All that a built program runs of `image`: what [`host_roots`] reach, and what
+/// the exports and the `host fn`s turn their values from JSON and to it with.
+pub fn built(image: &Image) -> Walk<'_> {
+    let (mut funcs, boots) = host_roots(image);
+    for x in &image.exports {
+        funcs.extend(x.params.iter().map(|p| p.decode).chain(x.encode));
+    }
+    for x in &image.host_fns {
+        funcs.extend(x.params.iter().filter_map(|p| p.encode).chain(x.decode));
+    }
+    let roots = Roots {
+        funcs: &funcs,
+        kind: Edge::Root,
+        boots: &boots,
+        late: &[],
+    };
+    Walk::new(image, roots)
 }
 
 pub(crate) fn entry(image: &Image) -> Option<&Module> {
@@ -370,6 +390,13 @@ impl<'i> Walk<'i> {
     /// position.
     pub fn functions(&self) -> &[FuncId] {
         &self.order
+    }
+
+    /// The host functions that what the walk reached can call, by name.
+    pub fn host_functions(&self) -> BTreeSet<&str> {
+        let instrs = self.order.iter().flat_map(|&x| self.linked.instrs(x));
+        let called = instrs.filter_map(crosses).filter_map(|x| x.callee);
+        called.map(|x| self.linked.symbol(x)).collect()
     }
 
     /// Each declaration that the walk came to and the image has no function for,

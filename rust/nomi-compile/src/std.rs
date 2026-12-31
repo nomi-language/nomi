@@ -4,7 +4,7 @@
 use std::sync::{Arc, LazyLock};
 
 use nomi_check::source::Sources;
-use nomi_locale::Data;
+use nomi_locale::{Data, Selection};
 use nomi_project::Manifest;
 
 /// Each module of std, with its text.
@@ -48,6 +48,14 @@ const COLLATION: &[u8] = include_bytes!("../../nomi-locale/data/collation-cjk.cl
 /// The data that the image of a program with this manifest carries: what the
 /// locales that it lists reach, or every locale's when it lists none.
 pub fn locales_of(manifest: Option<&Manifest>) -> Vec<u8> {
+    match manifest.and_then(Manifest::carried_locales) {
+        Some(_) => locales_read(manifest, &Selection::WHOLE),
+        None => every_locale(),
+    }
+}
+
+/// The part of [`locales_of`] that a program reads which reads what `of` says.
+pub fn locales_read(manifest: Option<&Manifest>, of: &Selection) -> Vec<u8> {
     static ALL: LazyLock<Data> = LazyLock::new(|| {
         let mut data = Data::decode(&every_locale()).unwrap_or_default();
         // The bundle is this repository's own, as the others are.
@@ -56,8 +64,8 @@ pub fn locales_of(manifest: Option<&Manifest>) -> Vec<u8> {
     });
     let listed = manifest.and_then(|x| Some((x.carried_locales()?, &x.source_locale)));
     match listed {
-        Some((locales, source)) => ALL.select(&locales, source),
-        None => every_locale(),
+        Some((locales, source)) => ALL.cut(Some((&locales, source)), of),
+        None => locale_data().cut(None, of),
     }
 }
 
@@ -84,6 +92,8 @@ mod tests {
 
     use nomi_build::input::Checker;
     use nomi_build::Builder;
+    use nomi_host::HostFn;
+    use nomi_locale::Parts;
 
     use super::*;
     use crate::world::World;
@@ -145,6 +155,21 @@ mod tests {
         let names = all.iter().filter_map(|x| builder.host_function(x));
         let lacks: BTreeSet<_> = names.filter(|x| !nomi_vm::is_answered(x)).collect();
         assert_eq!(lacks, BTreeSet::from(NOT_CALLED.map(str::to_string)));
+    }
+
+    #[test]
+    fn what_reads_locale_data_says_which() {
+        let std = include_str!("../../nomi-effects/src/crossings.txt").lines();
+        let names = std.filter_map(|x| x.split('\t').next());
+        let mut count = 0;
+        for name in names {
+            // The one that acts on a run, too, is not `Localized`.
+            let reads = matches!(nomi_host::find(name), Some(HostFn::Localized(_)));
+            let reads = reads || name == "phrase/format.load_raw";
+            assert_eq!(!Parts::read_by(name).is_empty(), reads, "{name}");
+            count += usize::from(reads);
+        }
+        assert!(count > 30, "{count} functions read locale data");
     }
 
     #[test]

@@ -5,7 +5,7 @@
 //!
 //! A bundle is lines of fields with a tab between them, one record to a line.
 //! The files of `rust/nomi-locale/data` are bundles that `nomi-cldr` writes, and
-//! [`Data::select`] writes the one that an image carries, from them. The first
+//! [`Data::cut`] writes the one that an image carries, from them. The first
 //! line is `nomi-cldr` and [`FORMAT_VERSION`]. The records of no locale are:
 //!
 //! ```text
@@ -59,6 +59,7 @@ use std::sync::Arc;
 
 use crate::collator::Collators;
 use crate::locale::{chain, Inheritance};
+use crate::parts::Parts;
 use crate::plural::Rules;
 
 /// The minor digits of a currency the bundle names no digits for.
@@ -110,22 +111,32 @@ struct Section {
     tailorings: HashMap<String, Vec<u8>>,
 }
 
-/// How many fields a record of a locale has after its kind, and how many of
-/// them are part of its key.
-fn shape(kind: &str) -> Option<(usize, usize)> {
+/// What a record of a locale is, by its kind: how many fields it has after the
+/// kind, how many of them are part of its key, and the part of the data that it
+/// is of.
+pub(crate) fn shape(kind: &str) -> Option<(usize, usize, Parts)> {
     Some(match kind {
-        "min-grouping" | "genders" | "cases" | "collation-default" => (1, 0),
-        "numbering" => (2, 0),
-        "gmt" => (3, 0),
-        "currency-unit" => (6, 0),
-        "decimal" | "percent" | "currency-symbol" | "currency-narrow" | "date-format"
-        | "time-format" | "datetime-format" | "skeleton" | "collation" => (2, 1),
-        "day-periods" | "eras" => (3, 1),
-        "list" | "currency-pattern" => (5, 1),
-        "relative" => (6, 1),
-        "currency-names" | "relative-future" | "relative-past" | "duration-unit" => (7, 1),
-        "symbols" | "days" => (8, 1),
-        "months" => (13, 1),
+        "numbering" => (2, 0, Parts::NUMBERS),
+        "min-grouping" => (1, 0, Parts::NUMBERS),
+        "symbols" => (8, 1, Parts::NUMBERS),
+        "decimal" | "percent" => (2, 1, Parts::NUMBERS),
+        "list" => (5, 1, Parts::LISTS),
+        "genders" | "cases" => (1, 0, Parts::GRAMMAR),
+        "currency-symbol" | "currency-narrow" => (2, 1, Parts::CURRENCIES),
+        "currency-pattern" => (5, 1, Parts::CURRENCIES),
+        "currency-names" => (7, 1, Parts::CURRENCY_NAMES),
+        "currency-unit" => (6, 0, Parts::CURRENCY_NAMES),
+        "months" => (13, 1, Parts::DATES),
+        "days" => (8, 1, Parts::DATES),
+        "day-periods" | "eras" => (3, 1, Parts::DATES),
+        "date-format" | "time-format" | "datetime-format" => (2, 1, Parts::DATES),
+        "gmt" => (3, 0, Parts::DATES),
+        "skeleton" => (2, 1, Parts::SKELETONS),
+        "relative" => (6, 1, Parts::RELATIVE),
+        "relative-future" | "relative-past" => (7, 1, Parts::RELATIVE),
+        "duration-unit" => (7, 1, Parts::UNITS),
+        "collation-default" => (1, 0, Parts::COLLATION),
+        "collation" => (2, 1, Parts::COLLATION),
         _ => return None,
     })
 }
@@ -169,7 +180,7 @@ impl Data {
                     .ok_or_else(|| bad(format!("bad length of {}", fields[0])))?;
                 (table, rest) = (&rest[..size], &rest[size + 1..]);
             }
-            if let Some((count, keys)) = shape(fields[0]) {
+            if let Some((count, keys, _)) = shape(fields[0]) {
                 let section = locale.as_ref().and_then(|tag| self.sections.get_mut(tag));
                 let Some(section) = section else {
                     return Err(bad(format!("{} outside a locale section", fields[0])));
@@ -321,6 +332,13 @@ pub struct Records<'a> {
 impl<'a> Records<'a> {
     pub fn of(data: &'a Data, locale: &str) -> Records<'a> {
         Records::along(data, &chain(data, locale, Inheritance::Main))
+    }
+
+    /// The records of the locale's own section.
+    pub(crate) fn own(data: &'a Data, tag: &str) -> Records<'a> {
+        Records {
+            sections: data.sections.get(tag).into_iter().collect(),
+        }
     }
 
     pub(crate) fn along(data: &'a Data, chain: &[String]) -> Records<'a> {

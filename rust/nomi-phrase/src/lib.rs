@@ -25,6 +25,9 @@
 //! genders and the cases of the locale a text is in, so a compiler has the
 //! [`Data`] of every locale and not a program's cut of it.
 //!
+//! A build asks what of the locale data the texts of a phrase read ([`reads`]),
+//! and those that a program loads ([`reads_of_a_catalog`]).
+//!
 //! An editor asks what can stand in a text that is being written:
 //! [`selectors`] has the keys of a `.match`, [`Language`] the genders and the
 //! cases of a locale, and [`asked_cases`] those that a text asks a noun for.
@@ -65,7 +68,7 @@ pub use catalog::{block, literal, set_source, Catalog, Entry, Value};
 pub use check::Language;
 pub use declared::{Declared, Disagreement, Phrase, Translation, Use};
 pub use entry::GENDER;
-pub use format::{format_raw, noun_raw};
+pub use format::{format_raw, noun_raw, reads, reads_of_a_catalog};
 pub use help::Text;
 pub use language::language_name;
 pub use load::{load_raw, Tables};

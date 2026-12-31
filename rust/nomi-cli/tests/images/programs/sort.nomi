@@ -1,0 +1,14 @@
+import
+    std::collation.Collator
+    std::io
+end
+
+fn main()
+    by_name = Collator.new(Locale"de")
+
+    words = Iter.sort_with(["Zorn", "Äpfel", "Apfel", "Öl"], fn a, b ->
+        Collator.compare(by_name, a, b)
+    end)
+
+    io.print(String.join(words, ", "))
+end

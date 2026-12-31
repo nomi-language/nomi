@@ -1,0 +1,14 @@
+import
+    std::io
+    std::money.Money
+end
+
+// Nothing here names std::currency, whose `Currency` is what is shown.
+fn main()
+    price = Money"12.50 EUR"
+    io.print(show(price.currency))
+end
+
+fn show(value: Display) -> String
+    "it is ${value}"
+end

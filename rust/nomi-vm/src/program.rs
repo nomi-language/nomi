@@ -251,7 +251,7 @@ impl Program {
     }
 
     pub(crate) fn phrases(&self) -> &PhraseTables {
-        self.phrases.get_or_init(|| phrases::tables(self))
+        self.phrases.get_or_init(|| phrases::tables(&self.image))
     }
 
     /// What the embedded file with this SHA-256 holds.

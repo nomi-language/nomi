@@ -20,6 +20,7 @@ mod engine;
 pub mod files;
 pub mod fmt;
 mod kept;
+mod locales;
 pub mod passes;
 pub mod program;
 pub use program::programs_checked;

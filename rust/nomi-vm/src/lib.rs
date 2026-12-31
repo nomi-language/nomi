@@ -482,6 +482,7 @@ pub use json::Json;
 pub use manifest::run_listed_tests;
 pub use nomi_host::Standard;
 pub use output::{drop_standard, write_standard, Output, Sink};
+pub use phrases::phrase_tables;
 pub use program::Program;
 pub use record::Record;
 pub use run::{run, run_for_another, run_on, Outcome, Ran, Session};

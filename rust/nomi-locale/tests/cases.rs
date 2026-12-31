@@ -69,6 +69,73 @@ fn every_exported_case_agrees() {
     );
 }
 
+/// A built program carries what the functions that it reaches read
+/// (`Parts::read_by`), and those answer as they do with all of the data.
+#[test]
+fn a_function_answers_from_the_parts_that_it_reads() {
+    let file = json::cases("NOMI_LOCALE_CASES", "locales.txt");
+    let mut programs: BTreeMap<String, Json> = BTreeMap::new();
+    let mut held: BTreeMap<(String, String), Option<Data>> = BTreeMap::new();
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut failures = Vec::new();
+    for (n, line) in file.lines().enumerate() {
+        let line = json::parse(line);
+        let Some(program) = line.get("data").map(|x| x.string().to_string()) else {
+            continue;
+        };
+        let Some(name) = line.get("name").map(Json::string) else {
+            programs.insert(program, line);
+            continue;
+        };
+        let (name, check) = CHECKS.iter().find(|x| x.0 == name).expect("a check");
+        let args = line.get("args").expect("arguments").list();
+        let is_listed = programs[&program].get("locales").is_some();
+        let mut of = Selection {
+            parts: Parts::read_by(name),
+            ..Selection::WHOLE
+        };
+        // A program that knows its skeletons and currencies carries less yet.
+        match *name {
+            "calendar.civil_format_fields" if is_listed => {
+                of.parts = of.parts.without(Parts::SKELETONS);
+                of.skeletons = Some(vec![text(&args[3])]);
+            }
+            "money/format.money_format_raw" | "money/format.money_parse_raw" if is_listed => {
+                of.currencies = Some(vec![text(&args[2])]);
+            }
+            _ => {}
+        }
+        let key = (program.clone(), format!("{of:?}"));
+        let data = held.entry(key);
+        let data = data.or_insert_with(|| programs::built(&programs[&program], &of));
+        let Some(data) = data else { continue };
+        let case = Case {
+            data: Some(data),
+            args,
+            want: line.get("want").expect("an answer"),
+        };
+        *counts.entry(name).or_default() += 1;
+        if let Err((why, _)) = check(&case) {
+            failures.push(format!("line {}, {name}: {why}", n + 1));
+        }
+    }
+    println!(
+        "{} cases of {} functions",
+        counts.values().sum::<usize>(),
+        counts.len()
+    );
+    let read = CHECKS.iter().filter(|x| !Parts::read_by(x.0).is_empty());
+    for (name, _) in read {
+        println!("{name}: {} cases", counts.get(name).unwrap_or(&0));
+    }
+    assert!(
+        failures.is_empty(),
+        "{} cases differ:\n{}",
+        failures.len(),
+        failures[..failures.len().min(40)].join("\n")
+    );
+}
+
 struct Case<'a> {
     data: Option<&'a Data>,
     args: &'a [Json],

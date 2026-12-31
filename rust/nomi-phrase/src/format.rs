@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use nomi_locale::{
     civil_format_fields, civil_format_style, currency_digits_of, likely_script, locale_fallbacks,
-    money_format_raw, number_format, Civil, Data, Grouping, NumberStyle, PluralRules,
+    money_format_raw, number_format, Civil, Data, Grouping, NumberStyle, Parts, PluralRules,
 };
 use nomi_num::float::parse_float;
 use nomi_zones::civil::{read_date, read_naive, read_offset, read_time, Date, Naive, Time};
@@ -693,6 +693,47 @@ fn skeleton(function: &Function) -> String {
         out.extend(std::iter::repeat_n(letter, letters));
     }
     out
+}
+
+/// What of the locale data the texts of the phrase `table` read beside what
+/// [`format_raw`] does for every phrase, and the skeletons that they write dates
+/// with.
+pub fn reads(table: &str) -> (Parts, Vec<String>) {
+    let (mut parts, mut skeletons) = (Parts::default(), Vec::new());
+    let table = PhraseTable::read(table);
+    let texts = table.iter().flat_map(|x| x.texts.values());
+    for message in texts.filter_map(|x| Message::read(x).ok()) {
+        for function in message.expressions().filter_map(|x| x.is.function.as_ref()) {
+            match function.name.as_str() {
+                "currency" => {
+                    parts |= Parts::CURRENCIES | Parts::CURRENCY_CODES;
+                    // A `$variable` may hold any of them.
+                    let display = function.option("currencyDisplay");
+                    if display.is_some()
+                        && function
+                            .literal("currencyDisplay")
+                            .is_none_or(|x| x == "name")
+                    {
+                        parts |= Parts::CURRENCY_NAMES | Parts::PLURALS;
+                    }
+                }
+                "date" | "time" | "datetime" => {
+                    parts |= Parts::DATES;
+                    skeletons.extend(Some(skeleton(function)).filter(|x| !x.is_empty()));
+                }
+                _ => {}
+            }
+        }
+    }
+    (parts, skeletons)
+}
+
+/// What the text of a catalog that a program loads while it runs can read, which
+/// is what any text can.
+pub fn reads_of_a_catalog() -> Parts {
+    let names = Parts::CURRENCY_NAMES | Parts::PLURALS;
+    let amounts = Parts::CURRENCIES | Parts::CURRENCY_CODES | names;
+    amounts | Parts::DATES | Parts::SKELETONS
 }
 
 /// The date and the time that a value's ISO 8601 text gives.
