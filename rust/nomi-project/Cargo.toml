@@ -6,6 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+nomi-cache = { path = "../nomi-cache" }
 nomi-crypto = { path = "../nomi-crypto" }
 nomi-locale = { path = "../nomi-locale" }
 nomi-text = { path = "../nomi-text" }

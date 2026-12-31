@@ -39,7 +39,7 @@ use crate::{lower, Refused, Setting};
 /// cache for the machine code of their WebAssembly modules.
 pub fn register() {
     nomi_host::compile_with(&Toolchain);
-    nomi_host::keep_modules_in(nomi_project::artifacts::modules);
+    nomi_host::keep_modules_in(nomi_cache::artifacts::modules);
 }
 
 struct Toolchain;

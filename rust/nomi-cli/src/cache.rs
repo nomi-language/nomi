@@ -11,12 +11,13 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use nomi_compile::command::Ended;
-use nomi_project::artifacts;
-use nomi_project::cache::{
-    self, age, clean, directories_in, foreign_entry, is_hex, mark_pruned, prune_entries, size,
-    Pruned, UNUSED,
+use nomi_cache::artifacts;
+use nomi_cache::{
+    age, clean, directories_in, foreign_entry, is_hex, mark_pruned, prune_entries, size,
+    user_directory, Pruned, UNUSED,
 };
+use nomi_compile::command::Ended;
+use nomi_project::cache;
 use nomi_project::packages::command::columns;
 use nomi_text::quote::quote;
 use nomi_vm::{write_standard, Json, Standard};
@@ -65,7 +66,7 @@ const CACHES: &[Cache] = &[
             match set("NOMI_RUNNER_CACHE_ROOT") {
                 Some(dir) => Ok(Some(dir)),
                 None => {
-                    let user = cache::user_directory().map_err(failed)?;
+                    let user = user_directory().map_err(failed)?;
                     Ok(Some(user.join("nomi/builds")))
                 }
             }

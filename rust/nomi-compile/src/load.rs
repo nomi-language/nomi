@@ -8,12 +8,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
 
+use nomi_cache::hex;
 use nomi_check::arena::FileId;
 use nomi_check::render::{self, Report};
 use nomi_check::source::{
     Entry, EntryKind, Folder, Imports, Locale, Locales, Need, Package, Sources, Stamp,
 };
-use nomi_project::cache::hex;
 pub use nomi_project::files::shown;
 use nomi_project::manifest::Requirement;
 use nomi_project::{files, Manifest, Origin, Problem, Project, Settings, Target};

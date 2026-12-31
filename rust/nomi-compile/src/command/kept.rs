@@ -15,9 +15,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use nomi_cache::artifacts::{build, root, Record};
+use nomi_cache::hex;
 use nomi_crypto::sha256;
-use nomi_project::artifacts::{build, root, Record};
-use nomi_project::cache::hex;
 use nomi_project::files::nomi_files;
 
 use crate::load::{Basis, Loaded, Question};
