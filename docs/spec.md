@@ -7121,13 +7121,15 @@ Taught in [Defer](/defer/).
   before the next starts.
 - **Every way out of the block runs it:** reaching its end, `return`, a
   callback's `break` or `continue`, a `try` that propagates a failure, and a
-  trap.
-  A task stopped by cancellation runs its pending deferred calls as it unwinds
-  (§16), and that stop does not stop them: their waits run to their end
-  unless time runs out (§16 *Safe points*). However a deferred call ends, by
-  returning, by a trap or cut short by a cancellation, the ones registered
-  before it still run, and its failure does not hide the failure that ended
-  the block.
+  trap. A task stopped by cancellation runs its pending deferred calls as it
+  unwinds (§16).
+- **A deferred call runs whole.** A cancellation does not cut it short,
+  whichever way the block ended, and whether the cancellation came before the
+  call started or while it runs. The call's waits run to their end unless time
+  runs out, and the cancellation takes effect after the block's last deferred
+  call (§16 *Safe points*). However a deferred call ends, by returning or by a
+  trap, the ones registered before it still run, and its failure does not hide
+  the failure that ended the block.
 - **It is a statement.** `x = defer f()` is a parse error (``unexpected
   `defer` ``). At file level it is the error `this statement cannot be written
   at file level: a file holds declarations, and code runs inside a function`.
@@ -11189,11 +11191,11 @@ end
 
 ### Safe points
 
-A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emitter.emit`, `Stream.next`, a read of standard input). Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait.
+A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emitter.emit`, `Stream.next`, a read of standard input); and the end of a block that ran a deferred call, once its last one has run. Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait.
 
 A task that was canceled stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
-The deferred calls a stopped task runs as it unwinds have no safe point, and their waits do not wake for the cancellation or withdrawn call that is unwinding the task, so a cleanup that calls an actor or sleeps finishes. Time running out still ends them: the end of the program's drain (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
+A deferred call has no safe point, however its block ended, and its waits do not wake for a cancellation or a withdrawn call. So a cleanup that calls an actor or sleeps finishes, and so do the block's other deferred calls, before a cancellation that is pending stops the task. When the time limit of a `Task.with_timeout` runs out during a deferred call of its body, the call answers `Err(TimedOut)` once the deferred calls have finished. A deferred call that waits forever therefore cannot be canceled. The wait of a `concurrent` block for its tasks is not a deferred call: a cancellation ends it. Time running out still ends them: the end of the program's drain (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
 
 ### Streams
 

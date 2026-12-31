@@ -20,8 +20,8 @@ pub(crate) struct Scope {
     /// or by a module-level binding's initializer does not: it reads those of
     /// the call that calls it.
     keeps: bool,
-    /// The call is part of a cleanup that the cancel of its task brought
-    /// about, so that cancel does not stop it.
+    /// The call is part of a deferred one, so the cancel of its task does not
+    /// stop it.
     pub(crate) shielded: bool,
 }
 

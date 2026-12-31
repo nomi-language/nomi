@@ -213,8 +213,8 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Whether the innermost call is part of a cleanup that the cancel of the
-    /// task does not stop.
+    /// Whether the innermost call is part of a deferred one, which the cancel
+    /// of the task does not stop.
     fn shielded(&mut self) -> bool {
         self.stack.caller().is_some_and(|at| at.shielded())
     }
@@ -678,13 +678,16 @@ impl<'a> Machine<'a> {
     /// Runs the next call that a call that is leaving deferred, or ends it.
     fn leave(&mut self) -> Progress {
         let at = self.stack.nomi().ok_or_else(nothing)?;
-        let rest = at.rest();
-        rest.shielded = false;
-        if let Some(deferred) = rest.deferred.pop() {
+        let cleaned = at.unshield();
+        if let Some(deferred) = at.rest().deferred.pop() {
             let came = self.clean(deferred)?;
             return self.came(came);
         }
-        let end = rest.end.take().unwrap_or(End::Return(Value::Unit));
+        if cleaned {
+            self.safe_point()?;
+        }
+        let at = self.stack.nomi().ok_or_else(nothing)?;
+        let end = at.rest().end.take().unwrap_or(End::Return(Value::Unit));
         if let End::Return(value) = &end {
             if self.stops_before(value, true) {
                 if let Some(at) = self.stack.nomi() {
@@ -727,14 +730,14 @@ impl<'a> Machine<'a> {
         self.given(Given::Answer(value))
     }
 
-    /// Starts a deferred call. Once the task was canceled, that no longer stops
-    /// it.
+    /// Starts a deferred call, which the cancel of the task does not stop. The
+    /// end of a `concurrent` block waits for the block's tasks by the block's
+    /// own token, and what cancels the task ends that wait.
     fn clean(&mut self, deferred: Deferred) -> Progress {
-        let canceled = self.cx.own.token.is_canceled();
         if let Some(at) = self.stack.nomi() {
             let rest = at.rest();
             rest.cleaning = (deferred.pos, deferred.block);
-            rest.shielded = canceled;
+            rest.shielded = !deferred.block;
         }
         self.begin(deferred.call)
     }
@@ -891,7 +894,11 @@ impl<'a> Machine<'a> {
                         let trace = &mut at.rest().trace;
                         assertion::observe(program, &program.image[func], record, &answer, trace)?;
                     }
-                    Link::RunDefer(_) => at.rest().shielded = false,
+                    Link::RunDefer(_) => {
+                        if at.unshield() && cx.own.token.is_canceled() && !at.shielded() {
+                            return Err(Halt::Canceled);
+                        }
+                    }
                     _ => temps.write(step.dst, answer)?,
                 }
                 at.index += 1;

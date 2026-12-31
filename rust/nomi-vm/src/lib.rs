@@ -170,8 +170,11 @@
 //! A cancel marks a token and those under it, and ends their waits. A task
 //! looks at its token when it calls a function, jumps back or has walked many
 //! elements without a call, and leaves its frames with `Halt::Canceled`,
-//! which runs what they deferred. A deferred call that starts after the cancel
-//! is shielded from it and runs whole.
+//! which runs what they deferred. A deferred call is shielded from the cancel
+//! and runs whole, whether it came before the call started or while it runs, and
+//! however the block ended. The task looks at its token again when the last of a
+//! block's deferred calls is over. The end of a `concurrent` block has no
+//! shield: a cancel ends its wait for the block's tasks.
 //!
 //! Two tasks may be at one queue, slot, token or binding at the same moment.
 //! Each has a lock of its own, and whoever holds one may take the
